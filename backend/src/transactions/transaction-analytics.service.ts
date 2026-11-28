@@ -87,10 +87,6 @@ import {
   readTopGroupParts,
   splitByRateBasis,
 } from "../built-in-reports/rate-basis-parts";
-import {
-  ownTransferLegs,
-  transferRateSql,
-} from "../built-in-reports/transfer-rate-sql";
 
 /**
  * The ordinary-cash amount of one transaction, for the recurring-charge
@@ -368,117 +364,62 @@ export class TransactionAnalyticsService {
    * its parent's account at its own signed amount (INV-REPORT-006). Shared by the AI Assistant's tool executor and the MCP server so
    * both surfaces return the same shape. `inbound` counts positive-sign
    * transfer rows (money received), `outbound` counts the absolute value of
-   * negative-sign rows (money sent). When no account filter is applied,
-   * `totalInbound` equals `totalOutbound` (modulo multi-currency conversions)
-   * because every transfer is stored as two linked rows, one on each side.
+   * negative-sign rows (money sent). Each matched leg contributes before pagination.
    */
   async getTransfersByAccount(
     userId: string,
     startDate: string,
     endDate: string,
     accountIds?: string[],
+    filters: Pick<
+      LlmListTransactionsInput,
+      "categoryIds" | "payeeIds" | "searchText" | "minAmount" | "maxAmount"
+    > = {},
   ): Promise<TransfersByAccountResult> {
     return withScopedDb(this.dataSource, async (m) => {
       const reporting = await resolveUserDefaultCurrency(
         this.dataSource,
         userId,
       );
-      const qb = m
-        .getRepository(Transaction)
-        .createQueryBuilder("t")
-        .leftJoin("t.account", "transferAccount")
-        .select("transferAccount.name", "accountName")
-        .addSelect("transferAccount.id", "accountId")
-        .addSelect("t.currencyCode", "currencyCode")
-        .addSelect(
-          "SUM(CASE WHEN t.amount > 0 THEN t.amount ELSE 0 END)",
-          "inbound",
-        )
-        .addSelect(
-          "SUM(CASE WHEN t.amount < 0 THEN ABS(t.amount) ELSE 0 END)",
-          "outbound",
-        )
+      const qb = await this.createFilteredAnalyticsQuery(m, userId, {
+        startDate,
+        endDate,
+        accountIds,
+        categoryIds: filters.categoryIds,
+        payeeIds: filters.payeeIds,
+        search: filters.searchText,
+        amountFrom: filters.minAmount,
+        amountTo: filters.maxAmount,
+      });
+      const amount = "COALESCE(splits.amount, transaction.amount)";
+      qb.andWhere(
+        "((splits.id IS NULL AND transaction.isTransfer = true) OR splits.transferAccountId IS NOT NULL)",
+      )
+        .select("summaryAccount.name", "accountName")
+        .addSelect("summaryAccount.id", "accountId")
+        .addSelect("transaction.currencyCode", "currencyCode")
+        .addSelect(`SUM(GREATEST(${amount}, 0))`, "inbound")
+        .addSelect(`SUM(GREATEST(-${amount}, 0))`, "outbound")
         .addSelect("COUNT(*)", "count")
-        // Every row here is a whole transfer leg, the only kind that can be
-        // provisional (design section 6, P5).
-        .addSelect(
-          "COUNT(*) FILTER (WHERE t.amountIsProvisional = true)",
-          "provisionalCount",
-        )
-        .where("t.userId = :userId", { userId })
-        .andWhere("t.isTransfer = true")
-        .andWhere("t.transactionDate >= :startDate", { startDate })
-        .andWhere("t.transactionDate <= :endDate", { endDate })
-        .andWhere("t.status != 'VOID'")
-        .groupBy("transferAccount.id")
-        .addGroupBy("transferAccount.name")
-        .addGroupBy("t.currencyCode")
-        .orderBy("transferAccount.name", "ASC");
-
-      if (accountIds && accountIds.length > 0) {
-        qb.andWhere("t.accountId IN (:...accountIds)", { accountIds });
+        .addSelect(PROVISIONAL_COUNT_SQL, "provisionalCount")
+        .groupBy("summaryAccount.id")
+        .addGroupBy("summaryAccount.name")
+        .addGroupBy("transaction.currencyCode");
+      // The detail list applies amount bounds to the parent and to each
+      // expanded line. The shared query has applied the parent bounds.
+      if (filters.minAmount !== undefined) {
+        qb.andWhere(`${amount} >= :amountFrom`);
       }
-
-      // A foreign part is split by its day and the rate it settled at, so the
-      // totals convert per row as the headline totals do (INV-FX-002).
-      splitByRateBasis(
-        qb,
-        {
-          currency: "t.currencyCode",
-          date: "t.transactionDate",
-          originalCurrency: "t.originalCurrencyCode",
-          exchangeRate: "t.exchangeRate",
-          transferLegs: { transactionAlias: "t" },
-        },
-        reporting,
-      );
-      const wholeRows = await qb.getRawMany();
-
-      // A split's transfer line is a transfer of its parent's account, at the
-      // line's own signed amount and the parent's currency (INV-REPORT-006).
-      // Same scope as the whole-row query above, so inbound and outbound net.
-      const lineParams: unknown[] = [userId, startDate, endDate];
-      let lineScope = "";
-      if (accountIds && accountIds.length > 0) {
-        lineScope = ` AND t.account_id = ANY($4::uuid[])`;
-        lineParams.push(accountIds);
+      if (filters.maxAmount !== undefined) {
+        qb.andWhere(`${amount} <= :amountTo`);
       }
-      const reportingParam = `$${lineParams.push(reporting)}::text`;
-      const foreignSql = `t.currency_code <> ${reportingParam}`;
-      const legs = ownTransferLegs(userId, "$1", "ts");
-      const lineRows: typeof wholeRows = await m.query(
-        `SELECT a.name AS "accountName", a.id AS "accountId",
-                t.currency_code AS "currencyCode",
-                SUM(CASE WHEN ts.amount > 0 THEN ts.amount ELSE 0 END) AS inbound,
-                SUM(CASE WHEN ts.amount < 0 THEN ABS(ts.amount) ELSE 0 END) AS outbound,
-                COUNT(*) AS count,
-                CASE WHEN ${foreignSql} THEN TO_CHAR(t.transaction_date, 'YYYY-MM-DD') END AS fx_day,
-                CASE WHEN ${foreignSql} THEN t.original_currency_code END AS fx_original_currency,
-                CASE WHEN ${foreignSql} THEN t.exchange_rate END AS fx_exchange_rate${
-                  legs
-                    ? `,
-                ${transferRateSql(reportingParam, "t", legs)} AS fx_transfer_rate`
-                    : ""
-                }
-           FROM transactions t
-           JOIN transaction_splits ts ON ts.transaction_id = t.id
-           JOIN accounts a ON a.id = t.account_id
-          WHERE t.user_id = $1
-            AND ts.transfer_account_id IS NOT NULL
-            AND t.transaction_date >= $2
-            AND t.transaction_date <= $3
-            AND (t.status IS NULL OR t.status != 'VOID')
-            ${lineScope}
-          GROUP BY a.id, a.name, t.currency_code, fx_day, fx_original_currency,
-                   fx_exchange_rate${legs ? ", fx_transfer_rate" : ""}`,
-        lineParams,
-      );
-
-      const currencies = [...wholeRows, ...lineRows].map((r) => r.currencyCode);
+      splitByRateBasis(qb, TRANSACTION_RATE_BASIS, reporting);
+      const transferRows = await qb.getRawMany();
+      const currencies = transferRows.map((r) => r.currencyCode);
       // Each row is in its account's currency, rounded at its precision.
       const places = await loadCurrencyPlacesForRead(m, currencies);
       const merged = new Map<string, Record<string, unknown>>();
-      for (const r of [...wholeRows, ...lineRows]) {
+      for (const r of transferRows) {
         const key = `${r.accountId}|${r.currencyCode}`;
         const prev = merged.get(key);
         if (!prev) {
@@ -500,7 +441,7 @@ export class TransactionAnalyticsService {
       }
       const rows = [...merged.values()].sort((x, y) =>
         String(x.accountName).localeCompare(String(y.accountName)),
-      ) as typeof wholeRows;
+      ) as typeof transferRows;
       const accounts: TransferAccountSummary[] = rows.map((r) => {
         const decimals = moneyDecimalsForCode(places, r.currencyCode);
         const inbound = roundMoney(Number(r.inbound) || 0, decimals);
@@ -521,7 +462,7 @@ export class TransactionAnalyticsService {
       // it settled at, else the market rate on its own day, as the headline
       // totals do; a part with no rate is named and left out of the known
       // subtotal, with its provisional legs.
-      const parts = [...wholeRows, ...lineRows].map((r) => ({
+      const parts = transferRows.map((r) => ({
         ...r,
         txDate: r.fx_day ?? null,
       }));
@@ -2160,6 +2101,7 @@ export class TransactionAnalyticsService {
         input.startDate,
         input.endDate,
         input.accountIds,
+        input,
       );
     }
 
