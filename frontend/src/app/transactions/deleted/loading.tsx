@@ -6,7 +6,7 @@ export default function DeletedTransactionsLoading() {
       <div className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
         <PageHeaderSkeleton />
         <FilterBarSkeleton />
-        <TableSkeleton rows={10} columns={6} />
+        <TableSkeleton rows={10} columns={9} />
       </div>
     </div>
   );

@@ -67,9 +67,12 @@ export function DeletedTransactionsTable({ rows }: { rows: DeletedTransactionRec
             <Td className="hidden sm:table-cell whitespace-nowrap">{formatDate(r.transactionDate)}</Td>
             <Td className={SECONDARY}>{account(r)}</Td>
             <Td className="break-words">
-              {/* A search matches the description, so a row with no payee shows it. */}
-              {r.payeeName ?? (
-                <span className="text-gray-500 dark:text-gray-400">{r.description ? <LinkifiedText text={r.description} /> : ''}</span>
+              {r.payeeName}
+              {/* A search matches the description, so a row always shows it. */}
+              {r.description && (
+                <div className="text-xs text-gray-500 dark:text-gray-400">
+                  <LinkifiedText text={r.description} />
+                </div>
               )}
               <div className="lg:hidden text-xs text-gray-500 dark:text-gray-400 space-y-0.5">
                 {/* The Date column is hidden below `sm` so the amount fits a phone. */}
@@ -90,7 +93,10 @@ export function DeletedTransactionsTable({ rows }: { rows: DeletedTransactionRec
             <Td className={SECONDARY}>{category(r)}</Td>
             <Td align="right" className="whitespace-nowrap">
               {/* Rows are in several currencies: the number at its places, then the code, never a symbol. */}
-              {formatNumber(r.amount, getDecimalPlacesForCurrency(r.currencyCode))} {r.currencyCode}
+              {t('deleted.amountWithCode', {
+                amount: formatNumber(r.amount, getDecimalPlacesForCurrency(r.currencyCode)),
+                code: r.currencyCode,
+              })}
             </Td>
             <Td className={`${SECONDARY} whitespace-nowrap`}>{formatDateTime(r.deletedAt)}</Td>
             <Td className={SECONDARY}>{author(r)}</Td>

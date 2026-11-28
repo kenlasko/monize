@@ -260,6 +260,44 @@ describe('DeletedTransactionsPage', () => {
     await waitFor(() => expect(getDeleted.mock.calls.at(-1)?.[0]?.includeSuperseded).toBe(true));
   });
 
+  it('toggles replaced rows when the visible text is clicked', async () => {
+    getDeleted.mockResolvedValue(page([row()]));
+    await renderPage();
+    await waitFor(() => expect(getDeleted).toHaveBeenCalled());
+    await act(async () => {
+      fireEvent.click(screen.getByText('Show rows replaced by edits'));
+    });
+    await waitFor(() => expect(getDeleted.mock.calls.at(-1)?.[0]?.includeSuperseded).toBe(true));
+    // One accessible name, not two.
+    expect(screen.getAllByLabelText('Show rows replaced by edits')).toHaveLength(1);
+  });
+
+  it('shows the description under a payee, so a description match is explained', async () => {
+    getDeleted.mockResolvedValue(page([row({ description: 'birthday cake' })]));
+    await renderPage();
+    await waitFor(() => expect(screen.getAllByText('birthday cake').length).toBeGreaterThan(0));
+    expect(screen.getAllByText('Corner Shop').length).toBeGreaterThan(0);
+  });
+
+  it('sends exactly one request for a typed search, on page 1', async () => {
+    getDeleted.mockResolvedValue(page([row()], 120, 3));
+    await renderPage();
+    await waitFor(() => expect(screen.getAllByText('Corner Shop').length).toBeGreaterThan(0));
+    await act(async () => {
+      fireEvent.click(screen.getAllByTitle('Next page')[0]);
+    });
+    await waitFor(() => expect(getDeleted.mock.calls.at(-1)?.[0]?.page).toBe(2));
+    getDeleted.mockClear();
+    await act(async () => {
+      fireEvent.change(screen.getByPlaceholderText('Search by payee, category or description...'), {
+        target: { value: 'cake' },
+      });
+    });
+    await waitFor(() => expect(getDeleted).toHaveBeenCalled());
+    expect(getDeleted).toHaveBeenCalledTimes(1);
+    expect(getDeleted.mock.calls[0][0]).toMatchObject({ search: 'cake', page: 1 });
+  });
+
   it('sends the account filter and returns to page 1', async () => {
     getDeleted.mockResolvedValue(page([row()], 120, 3));
     await renderPage();

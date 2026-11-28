@@ -58,6 +58,14 @@ function DeletedTransactionsContent() {
   const accountOptionLabel = useAccountOptionLabel();
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
 
+  // The debounced search is what is sent, so it is what returns to page 1:
+  // resetting on each keystroke sent the old search on page 1 first.
+  const [prevSearch, setPrevSearch] = useState(debouncedSearch);
+  if (prevSearch !== debouncedSearch) {
+    setPrevSearch(debouncedSearch);
+    setPage(1);
+  }
+
   const query = useMemo(
     () => ({
       page,
@@ -178,14 +186,14 @@ function DeletedTransactionsContent() {
         <PageHeader title={t('deleted.title')} subtitle={t('deleted.subtitle')} help="deletedTransactions" />
 
         <div className="mb-6 flex flex-wrap items-end gap-4">
-          <div className="w-full sm:w-auto sm:flex-1 sm:max-w-md">
+          <div className="w-full lg:w-auto lg:flex-1 lg:max-w-md">
             <Input
               type="text"
               maxLength={100}
               placeholder={t('deleted.filters.searchPlaceholder')}
               aria-label={t('deleted.filters.searchPlaceholder')}
               value={search}
-              onChange={(e) => change(setSearch)(e.target.value)}
+              onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <div className="w-full sm:w-56">
@@ -217,14 +225,14 @@ function DeletedTransactionsContent() {
               onChange={(e) => change(setTo)(e.target.value)}
             />
           </div>
-          <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+          <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
             <ToggleSwitch
               checked={includeSuperseded}
               onChange={change(setIncludeSuperseded)}
               label={t('deleted.filters.showReplaced')}
             />
             <span>{t('deleted.filters.showReplaced')}</span>
-          </div>
+          </label>
         </div>
 
         {rangeInvalid && (

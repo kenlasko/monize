@@ -558,7 +558,7 @@ Undo is refused after you edit a transfer, change its status (void, cleared or r
 
 Monize keeps a record of every transaction you delete. Open it from **Deleted Transactions** on the Transactions page or at the bottom of the **Action History** panel. The page is read-only: it shows what was deleted, and you cannot restore a transaction from it.
 
-Each row shows the transaction date, account, payee, category and amount (in the transaction's own currency), when it was deleted, who deleted it and how. A split transaction shows **Split** in the category column. Use the filters to narrow the list by account, by the dates it was deleted, or by payee, category or description.
+Each row shows the transaction date, account, payee, category and amount (in the transaction's own currency), when it was deleted, who deleted it and how. A split transaction shows **Split** in the category column. Use the filters to narrow the list by account, by the dates it was deleted, or by payee, category or description. The category search matches the category of the row itself, not the categories of the lines of a split.
 
 | Column | Meaning |
 |--------|---------|

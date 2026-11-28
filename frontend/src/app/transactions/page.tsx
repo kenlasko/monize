@@ -1656,6 +1656,7 @@ function TransactionsContent() {
           title={t('page.title')}
           subtitle={t('page.subtitle')}
           help='transactions'
+          compactMobileActions
           // The audit is the owner's: the route refuses a delegate.
           actions={
             !actingAsDelegate && (
