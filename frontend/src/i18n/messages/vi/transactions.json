@@ -859,8 +859,6 @@
     },
     "unknown": "Không rõ",
     "accountDeleted": "Tài khoản đã xóa",
-    "transfer": "Chuyển khoản",
-    "splitOrNone": "Chia nhỏ hoặc không có",
     "restoredAt": "Đã khôi phục {date}",
     "replaced": "Bị thay thế do chỉnh sửa",
     "deletedCaption": "Đã xóa {date} bởi {by} qua {via}",
@@ -873,6 +871,10 @@
     "emptyTitle": "Không có giao dịch đã xóa",
     "emptyBody": "Giao dịch bạn xóa sẽ hiện ở đây.",
     "itemName": "giao dịch đã xóa",
-    "count": "{count, plural, other {# giao dịch đã xóa}}"
+    "count": "{count, plural, other {# giao dịch đã xóa}}",
+    "filteredEmptyTitle": "Không có giao dịch đã xóa nào khớp với bộ lọc này",
+    "filteredEmptyBody": "Hãy đổi hoặc xóa bộ lọc để xem thêm.",
+    "dateRangeHint": "\"Xóa từ\" không được sau \"Xóa đến\".",
+    "accountsFailed": "Không tải được tài khoản."
   }
 }

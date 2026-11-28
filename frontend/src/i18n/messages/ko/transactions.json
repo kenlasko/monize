@@ -859,8 +859,6 @@
     },
     "unknown": "알 수 없음",
     "accountDeleted": "삭제된 계좌",
-    "transfer": "이체",
-    "splitOrNone": "분할 또는 없음",
     "restoredAt": "{date}에 복원됨",
     "replaced": "수정으로 대체됨",
     "deletedCaption": "{date}에 {by}이(가) {via}을(를) 통해 삭제함",
@@ -873,6 +871,10 @@
     "emptyTitle": "삭제된 거래 없음",
     "emptyBody": "삭제한 거래가 여기에 표시됩니다.",
     "itemName": "삭제된 거래",
-    "count": "{count, plural, other {삭제된 거래 #건}}"
+    "count": "{count, plural, other {삭제된 거래 #건}}",
+    "filteredEmptyTitle": "이 필터와 일치하는 삭제된 거래가 없습니다",
+    "filteredEmptyBody": "더 보려면 필터를 변경하거나 지우세요.",
+    "dateRangeHint": "'삭제 시작일'은 '삭제 종료일'보다 늦을 수 없습니다.",
+    "accountsFailed": "계좌를 불러오지 못했습니다."
   }
 }

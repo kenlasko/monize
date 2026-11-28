@@ -859,8 +859,6 @@
     },
     "unknown": "Tidak diketahui",
     "accountDeleted": "Akun yang dihapus",
-    "transfer": "Transfer",
-    "splitOrNone": "Terpisah atau tidak ada",
     "restoredAt": "Dipulihkan {date}",
     "replaced": "Diganti oleh pengeditan",
     "deletedCaption": "Dihapus {date} oleh {by} melalui {via}",
@@ -873,6 +871,10 @@
     "emptyTitle": "Tidak ada transaksi yang dihapus",
     "emptyBody": "Transaksi yang Anda hapus muncul di sini.",
     "itemName": "transaksi yang dihapus",
-    "count": "{count, plural, other {# transaksi yang dihapus}}"
+    "count": "{count, plural, other {# transaksi yang dihapus}}",
+    "filteredEmptyTitle": "Tidak ada transaksi yang dihapus yang cocok dengan filter ini",
+    "filteredEmptyBody": "Ubah atau hapus filter untuk melihat lebih banyak.",
+    "dateRangeHint": "\"Dihapus dari\" tidak boleh lebih akhir daripada \"Dihapus sampai\".",
+    "accountsFailed": "Akun tidak dapat dimuat."
   }
 }

@@ -859,8 +859,6 @@
     },
     "unknown": "Unbekannt",
     "accountDeleted": "Gelöschtes Konto",
-    "transfer": "Überweisung",
-    "splitOrNone": "Aufteilung oder keine",
     "restoredAt": "Wiederhergestellt {date}",
     "replaced": "Durch eine Bearbeitung ersetzt",
     "deletedCaption": "Gelöscht {date} von {by} über {via}",
@@ -873,6 +871,10 @@
     "emptyTitle": "Keine gelöschten Transaktionen",
     "emptyBody": "Transaktionen, die Sie löschen, erscheinen hier.",
     "itemName": "gelöschte Transaktionen",
-    "count": "{count, plural, one {# gelöschte Transaktion} other {# gelöschte Transaktionen}}"
+    "count": "{count, plural, one {# gelöschte Transaktion} other {# gelöschte Transaktionen}}",
+    "filteredEmptyTitle": "Keine gelöschten Transaktionen entsprechen diesen Filtern",
+    "filteredEmptyBody": "Ändern oder entfernen Sie die Filter, um mehr zu sehen.",
+    "dateRangeHint": "„Gelöscht ab“ darf nicht nach „Gelöscht bis“ liegen.",
+    "accountsFailed": "Konten konnten nicht geladen werden."
   }
 }

@@ -859,8 +859,6 @@
     },
     "unknown": "Onbekend",
     "accountDeleted": "Verwijderde rekening",
-    "transfer": "Overboeking",
-    "splitOrNone": "Gesplitst of geen",
     "restoredAt": "Hersteld op {date}",
     "replaced": "Vervangen door een bewerking",
     "deletedCaption": "Verwijderd op {date} door {by} via {via}",
@@ -873,6 +871,10 @@
     "emptyTitle": "Geen verwijderde transacties",
     "emptyBody": "Transacties die u verwijdert, verschijnen hier.",
     "itemName": "verwijderde transacties",
-    "count": "{count, plural, one {# verwijderde transactie} other {# verwijderde transacties}}"
+    "count": "{count, plural, one {# verwijderde transactie} other {# verwijderde transacties}}",
+    "filteredEmptyTitle": "Geen verwijderde transacties komen overeen met deze filters",
+    "filteredEmptyBody": "Wijzig of wis de filters om meer te zien.",
+    "dateRangeHint": "'Verwijderd vanaf' mag niet na 'Verwijderd tot' liggen.",
+    "accountsFailed": "Rekeningen konden niet worden geladen."
   }
 }

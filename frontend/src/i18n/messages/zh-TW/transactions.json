@@ -859,8 +859,6 @@
     },
     "unknown": "未知",
     "accountDeleted": "已刪除的帳戶",
-    "transfer": "轉帳",
-    "splitOrNone": "拆分或無",
     "restoredAt": "已於 {date} 還原",
     "replaced": "已被編輯取代",
     "deletedCaption": "{date} 由 {by} 透過 {via} 刪除",
@@ -873,6 +871,10 @@
     "emptyTitle": "沒有已刪除的交易",
     "emptyBody": "你刪除的交易會顯示在這裡。",
     "itemName": "筆已刪除的交易",
-    "count": "{count, plural, other {# 筆已刪除的交易}}"
+    "count": "{count, plural, other {# 筆已刪除的交易}}",
+    "filteredEmptyTitle": "沒有符合這些篩選條件的已刪除交易",
+    "filteredEmptyBody": "變更或清除篩選條件以查看更多。",
+    "dateRangeHint": "「刪除起始日」不能晚於「刪除截止日」。",
+    "accountsFailed": "無法載入帳戶。"
   }
 }

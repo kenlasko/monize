@@ -859,8 +859,6 @@
     },
     "unknown": "Nieznane",
     "accountDeleted": "Usunięte konto",
-    "transfer": "Przelew",
-    "splitOrNone": "Podział lub brak",
     "restoredAt": "Przywrócono {date}",
     "replaced": "Zastąpiono edycją",
     "deletedCaption": "Usunięto {date}. Usunął: {by}. Przez: {via}.",
@@ -873,6 +871,10 @@
     "emptyTitle": "Brak usuniętych transakcji",
     "emptyBody": "Usunięte transakcje pojawią się tutaj.",
     "itemName": "usuniętych transakcji",
-    "count": "{count, plural, one {# usunięta transakcja} few {# usunięte transakcje} many {# usuniętych transakcji} other {# usuniętej transakcji}}"
+    "count": "{count, plural, one {# usunięta transakcja} few {# usunięte transakcje} many {# usuniętych transakcji} other {# usuniętej transakcji}}",
+    "filteredEmptyTitle": "Żadna usunięta transakcja nie pasuje do filtrów",
+    "filteredEmptyBody": "Zmień filtry lub je wyczyść, aby zobaczyć więcej.",
+    "dateRangeHint": "Data „Usunięto od” nie może być późniejsza niż „Usunięto do”.",
+    "accountsFailed": "Nie udało się wczytać kont."
   }
 }

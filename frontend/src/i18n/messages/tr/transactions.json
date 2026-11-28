@@ -859,8 +859,6 @@
     },
     "unknown": "Bilinmiyor",
     "accountDeleted": "Silinmiş hesap",
-    "transfer": "Transfer",
-    "splitOrNone": "Bölünmüş veya yok",
     "restoredAt": "{date} tarihinde geri yüklendi",
     "replaced": "Bir düzenlemeyle değiştirildi",
     "deletedCaption": "{date} tarihinde silindi. Silen: {by}. Kaynak: {via}",
@@ -873,6 +871,10 @@
     "emptyTitle": "Silinen işlem yok",
     "emptyBody": "Sildiğiniz işlemler burada görünür.",
     "itemName": "silinen işlem",
-    "count": "{count, plural, one {# silinen işlem} other {# silinen işlem}}"
+    "count": "{count, plural, one {# silinen işlem} other {# silinen işlem}}",
+    "filteredEmptyTitle": "Bu filtrelere uyan silinmiş işlem yok",
+    "filteredEmptyBody": "Daha fazlasını görmek için filtreleri değiştirin veya temizleyin.",
+    "dateRangeHint": "\"Silinme başlangıcı\", \"Silinme bitişi\" tarihinden sonra olamaz.",
+    "accountsFailed": "Hesaplar yüklenemedi."
   }
 }

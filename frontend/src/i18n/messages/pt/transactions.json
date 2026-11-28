@@ -859,8 +859,6 @@
     },
     "unknown": "Desconhecido",
     "accountDeleted": "Conta eliminada",
-    "transfer": "Transferência",
-    "splitOrNone": "Dividida ou nenhuma",
     "restoredAt": "Restaurada em {date}",
     "replaced": "Substituída por uma edição",
     "deletedCaption": "Eliminada em {date} por {by} através de {via}",
@@ -873,6 +871,10 @@
     "emptyTitle": "Sem transações eliminadas",
     "emptyBody": "As transações que eliminar aparecem aqui.",
     "itemName": "transações eliminadas",
-    "count": "{count, plural, one {# transação eliminada} other {# transações eliminadas}}"
+    "count": "{count, plural, one {# transação eliminada} other {# transações eliminadas}}",
+    "filteredEmptyTitle": "Nenhuma transação eliminada corresponde a estes filtros",
+    "filteredEmptyBody": "Altere ou limpe os filtros para ver mais.",
+    "dateRangeHint": "«Eliminadas desde» não pode ser posterior a «Eliminadas até».",
+    "accountsFailed": "Não foi possível carregar as contas."
   }
 }

@@ -859,8 +859,6 @@
     },
     "unknown": "不明",
     "accountDeleted": "削除された口座",
-    "transfer": "振替",
-    "splitOrNone": "分割またはなし",
     "restoredAt": "{date}に復元",
     "replaced": "編集で置き換え",
     "deletedCaption": "{date}に{by}が{via}から削除",
@@ -873,6 +871,10 @@
     "emptyTitle": "削除済みの取引はありません",
     "emptyBody": "削除した取引はここに表示されます。",
     "itemName": "件の削除済み取引",
-    "count": "{count, plural, other {削除済みの取引 #件}}"
+    "count": "{count, plural, other {削除済みの取引 #件}}",
+    "filteredEmptyTitle": "これらの絞り込みに一致する削除済みの取引はありません",
+    "filteredEmptyBody": "絞り込みを変更または解除すると、さらに表示されます。",
+    "dateRangeHint": "「削除日(開始)」は「削除日(終了)」より後にできません。",
+    "accountsFailed": "口座を読み込めませんでした。"
   }
 }

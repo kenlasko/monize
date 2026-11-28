@@ -859,8 +859,6 @@
     },
     "unknown": "Inconnu",
     "accountDeleted": "Compte supprimé",
-    "transfer": "Virement",
-    "splitOrNone": "Ventilée ou aucune",
     "restoredAt": "Restaurée le {date}",
     "replaced": "Remplacée par une modification",
     "deletedCaption": "Supprimée le {date} par {by} via {via}",
@@ -873,6 +871,10 @@
     "emptyTitle": "Aucune transaction supprimée",
     "emptyBody": "Les transactions que vous supprimez apparaissent ici.",
     "itemName": "transactions supprimées",
-    "count": "{count, plural, one {# transaction supprimée} other {# transactions supprimées}}"
+    "count": "{count, plural, one {# transaction supprimée} other {# transactions supprimées}}",
+    "filteredEmptyTitle": "Aucune transaction supprimée ne correspond à ces filtres",
+    "filteredEmptyBody": "Modifiez ou effacez les filtres pour en voir plus.",
+    "dateRangeHint": "« Supprimées depuis le » ne peut pas être postérieure à « Supprimées jusqu'au ».",
+    "accountsFailed": "Impossible de charger les comptes."
   }
 }
