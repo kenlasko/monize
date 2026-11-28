@@ -876,6 +876,7 @@
     "filteredEmptyBody": "Измените или сбросьте фильтры, чтобы увидеть больше.",
     "dateRangeHint": "Дата «Удалено с» не может быть позже даты «Удалено по».",
     "accountsFailed": "Не удалось загрузить счета.",
-    "accountCategoryCaption": "{account} · {category}"
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

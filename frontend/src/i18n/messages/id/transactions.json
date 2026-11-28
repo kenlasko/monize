@@ -876,6 +876,7 @@
     "filteredEmptyBody": "Ubah atau hapus filter untuk melihat lebih banyak.",
     "dateRangeHint": "\"Dihapus dari\" tidak boleh lebih akhir daripada \"Dihapus sampai\".",
     "accountsFailed": "Akun tidak dapat dimuat.",
-    "accountCategoryCaption": "{account} · {category}"
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

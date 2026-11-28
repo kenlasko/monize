@@ -876,6 +876,7 @@
     "filteredEmptyBody": "Ändern oder entfernen Sie die Filter, um mehr zu sehen.",
     "dateRangeHint": "„Gelöscht ab“ darf nicht nach „Gelöscht bis“ liegen.",
     "accountsFailed": "Konten konnten nicht geladen werden.",
-    "accountCategoryCaption": "{account} · {category}"
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

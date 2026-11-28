@@ -876,6 +876,7 @@
     "filteredEmptyBody": "更改或清除筛选条件以查看更多。",
     "dateRangeHint": "“删除起始日”不能晚于“删除截止日”。",
     "accountsFailed": "无法加载账户。",
-    "accountCategoryCaption": "{account} · {category}"
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

@@ -876,6 +876,7 @@
     "filteredEmptyBody": "Daha fazlasını görmek için filtreleri değiştirin veya temizleyin.",
     "dateRangeHint": "\"Silinme başlangıcı\", \"Silinme bitişi\" tarihinden sonra olamaz.",
     "accountsFailed": "Hesaplar yüklenemedi.",
-    "accountCategoryCaption": "{account} · {category}"
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

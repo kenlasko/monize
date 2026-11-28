@@ -876,6 +876,7 @@
     "filteredEmptyBody": "Cambie o borre los filtros para ver más.",
     "dateRangeHint": "«Eliminadas desde» no puede ser posterior a «Eliminadas hasta».",
     "accountsFailed": "No se pudieron cargar las cuentas.",
-    "accountCategoryCaption": "{account} · {category}"
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

@@ -876,6 +876,7 @@
     "filteredEmptyBody": "Hãy đổi hoặc xóa bộ lọc để xem thêm.",
     "dateRangeHint": "\"Xóa từ\" không được sau \"Xóa đến\".",
     "accountsFailed": "Không tải được tài khoản.",
-    "accountCategoryCaption": "{account} · {category}"
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

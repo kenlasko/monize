@@ -876,6 +876,7 @@
     "filteredEmptyBody": "더 보려면 필터를 변경하거나 지우세요.",
     "dateRangeHint": "'삭제 시작일'은 '삭제 종료일'보다 늦을 수 없습니다.",
     "accountsFailed": "계좌를 불러오지 못했습니다.",
-    "accountCategoryCaption": "{account} · {category}"
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

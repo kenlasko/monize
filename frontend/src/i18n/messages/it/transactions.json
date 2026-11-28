@@ -876,6 +876,7 @@
     "filteredEmptyBody": "Modifica o cancella i filtri per vedere altro.",
     "dateRangeHint": "«Eliminate dal» non può essere successiva a «Eliminate fino al».",
     "accountsFailed": "Impossibile caricare i conti.",
-    "accountCategoryCaption": "{account} · {category}"
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

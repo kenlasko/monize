@@ -876,6 +876,7 @@
     "filteredEmptyBody": "Змініть або скиньте фільтри, щоб побачити більше.",
     "dateRangeHint": "Дата «Видалено з» не може бути пізнішою за «Видалено по».",
     "accountsFailed": "Не вдалося завантажити рахунки.",
-    "accountCategoryCaption": "{account} · {category}"
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }
