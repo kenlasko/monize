@@ -7,6 +7,12 @@ const mockGetAll = vi.fn();
 const mockGetTrend = vi.fn();
 const mockExportToPdf = vi.fn();
 
+// A fixed day, so the period selector's months are known: 1Y is Dec 2025 to
+// Nov 2026.
+vi.mock('@/hooks/useFinancialToday', () => ({ useFinancialToday: () => '2026-11-28' }));
+
+const YEAR = { startMonth: '2025-12', endMonth: '2026-11' };
+
 vi.mock('@/lib/budgets', () => ({
   budgetsApi: {
     getAll: (...args: any[]) => mockGetAll(...args),
@@ -120,7 +126,7 @@ describe('BudgetTrendReport', () => {
     ]);
     mockGetTrend.mockResolvedValue([]);
     await renderReport();
-    await waitFor(() => expect(mockGetTrend).toHaveBeenCalledWith('a', 12));
+    await waitFor(() => expect(mockGetTrend).toHaveBeenCalledWith('a', YEAR));
   });
 
   it('renders empty trend message', async () => {
@@ -160,19 +166,36 @@ describe('BudgetTrendReport', () => {
     });
   });
 
-  it('switches budget and months selectors and refetches', async () => {
+  it('switches budget and period and refetches the months the period covers', async () => {
     mockGetAll.mockResolvedValue([
       makeBudget({ id: 'b-1' }),
       makeBudget({ id: 'b-2', isActive: false }),
     ]);
     mockGetTrend.mockResolvedValue([]);
     await renderReport();
-    // Re-query selects after each change: a re-render can replace the nodes.
-    const selects = () => document.querySelectorAll('select');
-    await act(async () => { fireEvent.change(selects()[0], { target: { value: 'b-2' } }); });
-    await waitFor(() => expect(mockGetTrend).toHaveBeenCalledWith('b-2', 12));
-    await act(async () => { fireEvent.change(selects()[1], { target: { value: '24' } }); });
-    await waitFor(() => expect(mockGetTrend).toHaveBeenCalledWith('b-2', 24));
+    await act(async () => {
+      fireEvent.change(document.querySelectorAll('select')[0], { target: { value: 'b-2' } });
+    });
+    await waitFor(() => expect(mockGetTrend).toHaveBeenCalledWith('b-2', YEAR));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '5Y' })); });
+    await waitFor(() =>
+      expect(mockGetTrend).toHaveBeenLastCalledWith('b-2', { startMonth: '2021-12', endMonth: '2026-11' }),
+    );
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'All Time' })); });
+    await waitFor(() =>
+      expect(mockGetTrend).toHaveBeenLastCalledWith('b-2', { startMonth: undefined, endMonth: '2026-11' }),
+    );
+  });
+
+  it('steps the period back with the chevron', async () => {
+    mockGetAll.mockResolvedValue([makeBudget({ id: 'b-1' })]);
+    mockGetTrend.mockResolvedValue([]);
+    await renderReport();
+    await waitFor(() => expect(mockGetTrend).toHaveBeenCalledWith('b-1', YEAR));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Previous period' })); });
+    await waitFor(() =>
+      expect(mockGetTrend).toHaveBeenLastCalledWith('b-1', { startMonth: '2025-01', endMonth: '2025-12' }),
+    );
   });
 
   it('shows a retryable error when loading the trend fails', async () => {

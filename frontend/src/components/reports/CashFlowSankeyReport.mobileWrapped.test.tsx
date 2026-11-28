@@ -23,10 +23,10 @@ vi.mock('@/hooks/useNumberFormat', async () => {
   return { useNumberFormat: () => ({ ...numberFormatMockDefaults() }) };
 });
 
-vi.mock('@/hooks/useDateRange', () => {
+vi.mock('@/hooks/useReportPeriod', () => {
   const resolvedRange = { start: '2026-09-01', end: '2026-09-30' };
   return {
-    useDateRange: () => ({
+    useReportPeriod: () => ({
       dateRange: 'mtd',
       setDateRange: vi.fn(),
       startDate: '',

@@ -1,8 +1,11 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { DateInput } from './DateInput';
+import { ReportPeriodNavigator } from './ReportPeriodNavigator';
+import type { ReportPeriodNav } from '@/hooks/useReportPeriod';
 
 interface DateRangeSelectorProps {
   /** Ordered list of preset range keys to display as buttons. */
@@ -42,6 +45,17 @@ interface DateRangeSelectorProps {
    * is not applied, since the root renders as `display: contents`.
    */
   fillRowHeight?: boolean;
+  /**
+   * A report's period stepper (`useReportPeriod().periodNav`): chevrons and a
+   * dropdown of earlier periods after the preset buttons. Absent for All Time
+   * and Custom, which have no neighbouring period.
+   */
+  periodNav?: ReportPeriodNav;
+  /**
+   * What Custom asks for, in place of the start and end date fields: a report
+   * whose window is whole years (Year Over Year) offers year pickers here.
+   */
+  customFields?: ReactNode;
 }
 
 const formatLabel = (range: string): string => {
@@ -64,6 +78,8 @@ export function DateRangeSelector({
   size = 'md',
   className,
   fillRowHeight = false,
+  periodNav,
+  customFields,
 }: DateRangeSelectorProps) {
   const t = useTranslations('common');
   const sizeClasses = size === 'sm'
@@ -104,8 +120,14 @@ export function DateRangeSelector({
             {t('dateRange.custom')}
           </button>
         )}
+        {periodNav && (
+          <ReportPeriodNavigator nav={periodNav} size={size} fillRowHeight={fillRowHeight} />
+        )}
       </div>
-      {showCustom && value === 'custom' && (
+      {showCustom && value === 'custom' && customFields && (
+        <div className={cn('flex gap-4', fillRowHeight ? 'w-full' : 'mt-4')}>{customFields}</div>
+      )}
+      {showCustom && value === 'custom' && !customFields && (
         <div className={cn('flex gap-4', fillRowHeight ? 'w-full' : 'mt-4')}>
           {/* `onDateChange` is the whole contract: it fires with a canonical
               YYYY-MM-DD however the user entered the date. The raw `onChange`

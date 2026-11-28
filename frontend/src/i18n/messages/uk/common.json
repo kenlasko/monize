@@ -80,7 +80,13 @@
   "dateRange": {
     "custom": "Довільний",
     "startDate": "Дата початку",
-    "endDate": "Дата завершення"
+    "endDate": "Дата завершення",
+    "previousPeriod": "Попередній період",
+    "nextPeriod": "Наступний період",
+    "choosePeriod": "Період: {period}. Вибрати інший",
+    "periods": "Періоди",
+    "startYear": "Рік початку",
+    "endYear": "Рік завершення"
   },
   "colorPicker": {
     "custom": "Довільний:",

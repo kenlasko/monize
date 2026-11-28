@@ -27,6 +27,12 @@ import {
   rateIndexOf,
 } from "../test-helpers/report-rate-testing";
 
+/** The window `yearsToCompare` years ending this year, as the controller resolves it. */
+const lastYears = (years: number) => {
+  const endYear = new Date().getFullYear();
+  return { startYear: endYear - years + 1, endYear };
+};
+
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
 );
@@ -887,7 +893,7 @@ describe("BuiltInReportsService", () => {
     it("returns data for the requested number of years with zero-filled months", async () => {
       scopedManager.query.mockResolvedValue([]);
 
-      const result = await service.getYearOverYear(mockUserId, 3);
+      const result = await service.getYearOverYear(mockUserId, lastYears(3));
 
       expect(result.data).toHaveLength(3);
       result.data.forEach((yearData) => {
@@ -929,7 +935,7 @@ describe("BuiltInReportsService", () => {
         },
       ]);
 
-      const result = await service.getYearOverYear(mockUserId, 1);
+      const result = await service.getYearOverYear(mockUserId, lastYears(1));
 
       expect(result.data).toHaveLength(1);
       const yearData = result.data[0];
@@ -970,7 +976,7 @@ describe("BuiltInReportsService", () => {
         },
       ]);
 
-      const result = await service.getYearOverYear(mockUserId, 1);
+      const result = await service.getYearOverYear(mockUserId, lastYears(1));
 
       const march = result.data[0].months[2];
       // USD: 1000 income, 500 expenses
@@ -993,7 +999,7 @@ describe("BuiltInReportsService", () => {
         },
       ]);
 
-      const result = await service.getYearOverYear(mockUserId, 1);
+      const result = await service.getYearOverYear(mockUserId, lastYears(1));
 
       expect(yearData(result, currentYear).totals.income).toBe(100.33);
       expect(yearData(result, currentYear).totals.expenses).toBe(50.67);
@@ -1002,7 +1008,7 @@ describe("BuiltInReportsService", () => {
     it("sorts year data in ascending order", async () => {
       scopedManager.query.mockResolvedValue([]);
 
-      const result = await service.getYearOverYear(mockUserId, 3);
+      const result = await service.getYearOverYear(mockUserId, lastYears(3));
 
       for (let i = 1; i < result.data.length; i++) {
         expect(result.data[i].year).toBeGreaterThan(result.data[i - 1].year);
@@ -1013,7 +1019,7 @@ describe("BuiltInReportsService", () => {
       scopedManager.query.mockResolvedValue([]);
       const currentYear = new Date().getFullYear();
 
-      await service.getYearOverYear(mockUserId, 3);
+      await service.getYearOverYear(mockUserId, lastYears(3));
 
       const queryCall = scopedManager.query.mock.calls[0];
       expect(queryCall[1]).toEqual([

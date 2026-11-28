@@ -46,6 +46,10 @@ const TRANSACTION_DERIVED: ReadonlyArray<[string, string]> = [
     "each rule carries paidToDate and remaining, the category's sum over the period's transaction rows (docs/specs/payroll-deductions.md section 5.3)",
   ],
   [
+    'transactions:',
+    "the first transaction's date (getFirstTransactionDate), which a backdated transaction write moves",
+  ],
+  [
     'scheduled:',
     "schedule definitions plus their #1167 FX-derived forecast fields and, since payroll deductions, each bill's payrollDeductions figures (remaining is the category's sum over transaction rows), so a transaction write changes the forecast the read model drives; an FX-input change still drops it via invalidateScheduledFxReadModel",
   ],

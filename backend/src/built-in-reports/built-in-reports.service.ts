@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { SpendingReportsService } from "./spending-reports.service";
+import type { YearOverYearWindow } from "./year-over-year-window";
 import { IncomeReportsService } from "./income-reports.service";
 import { ComparisonReportsService } from "./comparison-reports.service";
 import {
@@ -141,9 +142,9 @@ export class BuiltInReportsService {
 
   getYearOverYear(
     userId: string,
-    yearsToCompare: number,
+    window: YearOverYearWindow,
   ): Promise<YearOverYearResponse> {
-    return this.comparisonReports.getYearOverYear(userId, yearsToCompare);
+    return this.comparisonReports.getYearOverYear(userId, window);
   }
 
   getWeekendVsWeekday(

@@ -44,8 +44,8 @@ const STABLE_RANGE = {
   start: '2024-01-01',
   get end() { return rangeMock.end; },
 };
-vi.mock('@/hooks/useDateRange', () => ({
-  useDateRange: () => ({
+vi.mock('@/hooks/useReportPeriod', () => ({
+  useReportPeriod: () => ({
     dateRange: dateRangeMock.value,
     setDateRange: vi.fn(),
     startDate: '',

@@ -35,6 +35,7 @@ import {
   SPLIT_CATEGORY_ID,
 } from "../common/transaction-split-query.util";
 import { applyTransactionSearch } from "./apply-transaction-search";
+import { onlyBalanceAffecting } from "./balance-affecting.util";
 import { tagFilterExistsSql } from "./tag-key-filter.util";
 import { RecurringCharge, detectFrequency } from "./recurring-charges.util";
 import {
@@ -1019,11 +1020,7 @@ export class TransactionAnalyticsService {
 
     queryBuilder.andWhere(brokerageExclusionForEntity("summaryAccount"));
 
-    // A voided row moved no balance, so no amount aggregate counts it (the
-    // list endpoint still shows it). A NULL status predates the column.
-    queryBuilder.andWhere(
-      "(transaction.status IS NULL OR transaction.status != 'VOID')",
-    );
+    onlyBalanceAffecting(queryBuilder, "transaction");
 
     // Always expand split transactions so mixed-sign splits are bucketed
     // into income/expense per split. A split parent carries `amount =

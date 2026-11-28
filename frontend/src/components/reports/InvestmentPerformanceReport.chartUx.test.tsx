@@ -358,11 +358,12 @@ describe('InvestmentPerformanceReport chart UX', () => {
   });
 
   it.each([
-    // The Investments page's 1M is thirty days back, not a calendar month.
-    ['1m', () => format(subDays(new Date(), 30), 'yyyy-MM-dd')],
+    // The report's 1M is the calendar month, measured from the close before
+    // it opens: the last day of the previous month, asked as a dated window.
+    ['1m', () => format(subDays(startOfMonth(new Date()), 1), 'yyyy-MM-dd'), undefined],
     // 1D is the day's move: the chart is drawn from the prior close.
-    ['1d', () => format(subDays(new Date(), 1), 'yyyy-MM-dd')],
-  ])('opens the %s chart on the day its figures are measured from', async (range, expected) => {
+    ['1d', () => format(subDays(new Date(), 1), 'yyyy-MM-dd'), '1d'],
+  ])('opens the %s chart on the day its figures are measured from', async (range, expected, period) => {
     window.localStorage.setItem(
       'reports.investment-performance.range',
       JSON.stringify({ dateRange: range, startDate: '', endDate: '' }),
@@ -375,13 +376,15 @@ describe('InvestmentPerformanceReport chart UX', () => {
     const chart = await screen.findByTestId('performance-chart');
     expect(chart.getAttribute('data-start')).toBe(expected());
     expect(chart.getAttribute('data-end')).toBe(format(new Date(), 'yyyy-MM-dd'));
-    // Both figures name the range as the Investments page does.
+    // 1D on today asks for the server's named day; a calendar period asks
+    // for its dates, measured from the close the chart opens on.
+    const asked = period
+      ? { period }
+      : { startDate: format(startOfMonth(new Date()), 'yyyy-MM-dd'), baselineDate: expected() };
     await waitFor(() =>
-      expect(mockSecurityPeriodResults).toHaveBeenCalledWith(
-        expect.objectContaining({ period: range }),
-      ),
+      expect(mockSecurityPeriodResults).toHaveBeenCalledWith(expect.objectContaining(asked)),
     );
-    expect(mockPeriodResult).toHaveBeenCalledWith(expect.objectContaining({ period: range }));
+    expect(mockPeriodResult).toHaveBeenCalledWith(expect.objectContaining(asked));
   });
 
   it('names a month-to-date window by its dates, measured from the prior month-end', async () => {

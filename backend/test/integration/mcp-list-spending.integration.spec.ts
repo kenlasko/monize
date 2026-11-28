@@ -118,6 +118,27 @@ describe("list_transactions grouped spending through MCP (USD)", () => {
     return config.outputSchema.parse(result.structuredContent);
   }
 
+  it("counts a split once when a legacy child transaction is also present", async () => {
+    const parent = await post(-80, { isSplit: true, categoryId: null });
+    await db.manager.save(TransactionSplit, [
+      { transactionId: parent.id, categoryId, amount: -52 },
+      { transactionId: parent.id, categoryId, amount: -28 },
+    ]);
+    await post(14);
+
+    const expected = {
+      transactionCount: 2,
+      totalIncome: 14,
+      totalExpenses: 80,
+      netCashFlow: -66,
+      breakdown: [{ total: 80 }],
+    };
+    expect(await list("outgoing", "month")).toMatchObject(expected);
+
+    await post(-52, { parentTransactionId: parent.id });
+    expect(await list("outgoing", "month")).toMatchObject(expected);
+  });
+
   it.each([
     ["categoryNames", "Groceries", "Books"],
     ["accountNames", "Checking", "Cash"],

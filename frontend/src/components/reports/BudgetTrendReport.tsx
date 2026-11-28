@@ -26,6 +26,10 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { CHART_GRID_PROPS, CHART_TOOLTIP_CLASS } from '@/lib/chart-style';
 import { ChartActiveDot } from '@/components/ui/ChartActiveDot';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
+import { REPORT_RANGES_MONTHLY } from '@/lib/report-period';
+import { budgetReportMonths } from '@/lib/budget-report-months';
 
 
 export function BudgetTrendReport() {
@@ -39,7 +43,16 @@ export function BudgetTrendReport() {
   const formatChartMonth = useChartMonthFormat();
   const chartRef = useRef<HTMLDivElement>(null);
   const [selectedBudgetIdState, setSelectedBudgetId] = useState<string>('');
-  const [months, setMonths] = useState(12);
+  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
+    useReportPeriod({ defaultRange: '1y', alignment: 'month' });
+  // The budget reports are month-granular: the period's months, or none for
+  // an unfinished custom range.
+  const reportMonths = useMemo(
+    () => (isValid ? budgetReportMonths(resolvedRange) : null),
+    [isValid, resolvedRange],
+  );
+  const startMonth = reportMonths?.startMonth;
+  const endMonth = reportMonths?.endMonth;
 
   const {
     data: budgetsData,
@@ -65,19 +78,13 @@ export function BudgetTrendReport() {
     reload: reloadTrend,
   } = useReportData(
     () =>
-      selectedBudgetId
-        ? budgetsApi.getTrend(selectedBudgetId, months)
+      selectedBudgetId && endMonth
+        ? budgetsApi.getTrend(selectedBudgetId, { startMonth, endMonth })
         : Promise.resolve(null),
-    [selectedBudgetId, months],
+    [selectedBudgetId, startMonth, endMonth],
   );
 
   const trendData = useMemo(() => trendResponse ?? [], [trendResponse]);
-  const isLoading = budgetsLoading || trendLoading;
-  const error = budgetsError || trendError;
-  const reload = () => {
-    reloadBudgets();
-    reloadTrend();
-  };
 
   const handleExportPdf = async () => {
     const { exportToPdf } = await import('@/lib/pdf-export');
@@ -100,11 +107,14 @@ export function BudgetTrendReport() {
     });
   };
 
-  if (error) {
-    return <ReportError onRetry={reload} />;
+  // The budget list is a one-shot prerequisite: it resolves before the
+  // period's date fields exist. The trend's own error and load render inside
+  // the one tree below, so a reload never unmounts a date being typed.
+  if (budgetsError) {
+    return <ReportError onRetry={reloadBudgets} />;
   }
 
-  if (isLoading) {
+  if (budgetsLoading) {
     return (
       <div className={`${CARD_CLASS} p-6`}>
         <div className="space-y-4">
@@ -139,22 +149,29 @@ export function BudgetTrendReport() {
               <option key={b.id} value={b.id}>{b.name}</option>
             ))}
           </select>
-          <select
-            value={months}
-            onChange={(e) => setMonths(Number(e.target.value))}
-            className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-          >
-            <option value={6}>{t('budgetTrend.months6')}</option>
-            <option value={12}>{t('budgetTrend.months12')}</option>
-            <option value={24}>{t('budgetTrend.months24')}</option>
-          </select>
+          <DateRangeSelector
+            ranges={REPORT_RANGES_MONTHLY}
+            value={dateRange}
+            onChange={setDateRange}
+            periodNav={periodNav}
+            showCustom
+            customStartDate={startDate}
+            onCustomStartDateChange={setStartDate}
+            customEndDate={endDate}
+            onCustomEndDateChange={setEndDate}
+          />
           <ReportToolbarActions onExportPdf={handleExportPdf} />
         </div>
       </div>
 
-      {/* Chart */}
+      {/* Chart -- the controls above stay mounted while it reloads, so focus
+          inside a custom date survives the refetch. */}
       <div ref={chartRef} className={`${CARD_CLASS} px-2 py-4 sm:p-6`}>
-        {trendData.length === 0 ? (
+        {trendError ? (
+          <ReportError onRetry={reloadTrend} />
+        ) : trendLoading ? (
+          <Skeleton className="h-64 w-full" />
+        ) : trendData.length === 0 ? (
           <EmptyState title={t('budgetTrend.noData')} />
         ) : (
           <>

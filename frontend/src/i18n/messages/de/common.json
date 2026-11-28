@@ -80,7 +80,13 @@
   "dateRange": {
     "custom": "Benutzerdefiniert",
     "startDate": "Startdatum",
-    "endDate": "Enddatum"
+    "endDate": "Enddatum",
+    "previousPeriod": "Vorheriger Zeitraum",
+    "nextPeriod": "Nächster Zeitraum",
+    "choosePeriod": "Zeitraum: {period}. Anderen wählen",
+    "periods": "Zeiträume",
+    "startYear": "Startjahr",
+    "endYear": "Endjahr"
   },
   "colorPicker": {
     "custom": "Benutzerdefiniert:",

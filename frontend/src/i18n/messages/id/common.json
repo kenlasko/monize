@@ -80,7 +80,13 @@
   "dateRange": {
     "custom": "Kustom",
     "startDate": "Tanggal Mulai",
-    "endDate": "Tanggal Selesai"
+    "endDate": "Tanggal Selesai",
+    "previousPeriod": "Periode sebelumnya",
+    "nextPeriod": "Periode berikutnya",
+    "choosePeriod": "Periode: {period}. Pilih yang lain",
+    "periods": "Periode",
+    "startYear": "Tahun Mulai",
+    "endYear": "Tahun Selesai"
   },
   "colorPicker": {
     "custom": "Kustom:",

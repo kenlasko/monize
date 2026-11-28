@@ -19,7 +19,7 @@ import {
 import { builtInReportsApi } from '@/lib/built-in-reports';
 import { CHART_SERIES } from '@/lib/chart-colors';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { useDateRange } from '@/hooks/useDateRange';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
 import { useReportData } from '@/hooks/useReportData';
@@ -84,7 +84,7 @@ export function WeekendVsWeekdayReport() {
   const DAY_NAMES = tc.raw('weekdaysShort') as string[];
   const { formatCurrencyCompact: formatCurrency, formatCurrencyAxis, formatPercent, defaultCurrency } = useNumberFormat();
   const chartRef = useRef<HTMLDivElement>(null);
-  const { dateRange, setDateRange, resolvedRange } = useDateRange({ defaultRange: '3m', alignment: 'day' });
+  const { dateRange, setDateRange, resolvedRange, periodNav } = useReportPeriod({ defaultRange: '3m' });
   const [viewType, setViewType] = useState<WeekendViewType>('comparison');
 
   const { start: rangeStart, end: rangeEnd } = resolvedRange;
@@ -288,6 +288,7 @@ export function WeekendVsWeekdayReport() {
             ranges={['1m', '3m', '6m', '1y']}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
           />
           <div
             className={`${SEGMENTED_GROUP_CLASS} flex-wrap`}

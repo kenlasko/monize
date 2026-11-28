@@ -641,7 +641,8 @@
     "notFound": "Nie znaleziono raportu o ID {{ id }}",
     "customTimeframeMissingDates": "Niestandardowy zakres czasu wymaga zarówno daty początkowej, jak i końcowej",
     "transferMeasureBudgetVariance": "Miary przelewów nie można łączyć z odchyleniem od budżetu",
-    "investmentNotFound": "Nie znaleziono raportu inwestycyjnego o ID {{ id }}"
+    "investmentNotFound": "Nie znaleziono raportu inwestycyjnego o ID {{ id }}",
+    "yearRangeReversed": "Rok początkowy {{ startYear }} jest późniejszy niż rok końcowy {{ endYear }}"
   },
   "scheduled": {
     "notTransferAndInvestment": "Zaplanowana transakcja nie może być jednocześnie przelewem i inwestycją",

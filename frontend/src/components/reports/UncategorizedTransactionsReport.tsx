@@ -11,7 +11,7 @@ import { builtInReportsApi } from '@/lib/built-in-reports';
 import { UncategorizedTransactionItem } from '@/types/built-in-reports';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
-import { useDateRange } from '@/hooks/useDateRange';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { exportToCsv } from '@/lib/csv-export';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
@@ -128,7 +128,7 @@ export function UncategorizedTransactionsReport() {
   const router = useRouter();
   const { formatCurrency, defaultCurrency } = useNumberFormat();
   const { formatDate } = useDateFormat();
-  const { dateRange, setDateRange, resolvedRange, isValid } = useDateRange({ defaultRange: '3m', alignment: 'day' });
+  const { dateRange, setDateRange, resolvedRange, isValid, periodNav } = useReportPeriod({ defaultRange: '3m' });
   const { sortField, sortDirection, handleSort } = useSortableTable<SortField>(
     'reports.uncategorized-transactions.sort',
     { field: 'date', direction: 'desc' },
@@ -356,6 +356,7 @@ export function UncategorizedTransactionsReport() {
             ranges={['1m', '3m', '6m', '1y', 'all']}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
           />
           <div className="flex gap-2">
             <button

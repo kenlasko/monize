@@ -146,6 +146,9 @@ export function invalidateBalanceCaches(): void {
   // for the forecast, are sums over transaction rows (INV-PAYROLL-003).
   invalidateCache('payroll-deductions:');
   invalidateCache('scheduled:');
+  // The first transaction's date, which a report's list of earlier years
+  // reaches back to: a backdated write can move it.
+  invalidateCache('transactions:');
 }
 
 /**

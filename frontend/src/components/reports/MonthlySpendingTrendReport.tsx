@@ -20,7 +20,8 @@ import { builtInReportsApi } from "@/lib/built-in-reports";
 import { IncomeExpensePeriodItem } from "@/types/built-in-reports";
 import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { useChartDateFormat } from "@/hooks/useChartDateFormat";
-import { useDateRange } from "@/hooks/useDateRange";
+import { useReportPeriod } from "@/hooks/useReportPeriod";
+import { REPORT_RANGES_TREND } from "@/lib/report-period";
 import { useReportData } from "@/hooks/useReportData";
 import { useSortableTable, compareValues } from "@/hooks/useSortableTable";
 import { DateRangeSelector } from "@/components/ui/DateRangeSelector";
@@ -93,7 +94,8 @@ export function MonthlySpendingTrendReport() {
     setEndDate,
     resolvedRange,
     isValid,
-  } = useDateRange({ defaultRange: "1y", alignment: "month" });
+    periodNav,
+  } = useReportPeriod({ defaultRange: "1y", alignment: 'month' });
   const { sortField, sortDirection, handleSort } = useSortableTable<MonthlySpendingSortField>(
     'reports.monthly-spending-trend.table.sort',
     { field: 'name', direction: 'asc' },
@@ -234,9 +236,10 @@ export function MonthlySpendingTrendReport() {
       <div className={`${CARD_CLASS} p-4`}>
         <div className="flex flex-wrap gap-4 items-center justify-between">
           <DateRangeSelector
-            ranges={["6m", "1y", "2y"]}
+            ranges={REPORT_RANGES_TREND}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
             showCustom
             customStartDate={startDate}
             onCustomStartDateChange={setStartDate}

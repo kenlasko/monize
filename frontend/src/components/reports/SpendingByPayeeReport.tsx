@@ -18,7 +18,8 @@ import {
 import { builtInReportsApi } from '@/lib/built-in-reports';
 import { PayeeSpendingItem } from '@/types/built-in-reports';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { useDateRange } from '@/hooks/useDateRange';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
+import { REPORT_RANGES_SPENDING } from '@/lib/report-period';
 import { useReportData } from '@/hooks/useReportData';
 import { useSortableTable, compareValues } from '@/hooks/useSortableTable';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
@@ -69,8 +70,8 @@ export function SpendingByPayeeReport() {
   const chartRef = useRef<HTMLDivElement>(null);
   const { formatCurrencyCompact: formatCurrency, formatCurrencyAxis, formatPercent, defaultCurrency } = useNumberFormat();
   const [viewType, setViewType] = useState<'bar' | 'table'>('bar');
-  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid } =
-    useDateRange({ defaultRange: '3m' });
+  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
+    useReportPeriod({ defaultRange: '3m' });
   const { sortField, sortDirection, handleSort } = useSortableTable<SpendingPayeeSortField>(
     'reports.spending-by-payee.table.sort',
     { field: 'value', direction: 'desc' },
@@ -174,9 +175,10 @@ export function SpendingByPayeeReport() {
       <div className={`${CARD_CLASS} p-4`}>
         <div className="flex flex-wrap gap-4 items-center justify-between">
           <DateRangeSelector
-            ranges={['1m', '3m', '6m', '1y', 'ytd']}
+            ranges={REPORT_RANGES_SPENDING}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
             showCustom
             customStartDate={startDate}
             onCustomStartDateChange={setStartDate}

@@ -80,7 +80,13 @@
   "dateRange": {
     "custom": "Personalizado",
     "startDate": "Fecha de inicio",
-    "endDate": "Fecha de fin"
+    "endDate": "Fecha de fin",
+    "previousPeriod": "Período anterior",
+    "nextPeriod": "Período siguiente",
+    "choosePeriod": "Período: {period}. Elegir otro",
+    "periods": "Períodos",
+    "startYear": "Año de inicio",
+    "endYear": "Año de fin"
   },
   "colorPicker": {
     "custom": "Personalizado:",

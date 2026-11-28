@@ -641,7 +641,8 @@
     "notFound": "{{ id }} kimliğine sahip rapor bulunamadı",
     "customTimeframeMissingDates": "Özel zaman dilimi için hem başlangıç hem de bitiş tarihi gereklidir",
     "transferMeasureBudgetVariance": "Bir transfer ölçüsü bütçe sapmasıyla birleştirilemez",
-    "investmentNotFound": "{{ id }} kimliğine sahip yatırım raporu bulunamadı"
+    "investmentNotFound": "{{ id }} kimliğine sahip yatırım raporu bulunamadı",
+    "yearRangeReversed": "Başlangıç yılı {{ startYear }}, bitiş yılı {{ endYear }} sonrasında"
   },
   "scheduled": {
     "notTransferAndInvestment": "Zamanlanmış işlem hem transfer hem de yatırım olamaz",

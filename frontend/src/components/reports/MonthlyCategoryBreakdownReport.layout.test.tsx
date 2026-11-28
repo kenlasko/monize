@@ -31,8 +31,8 @@ vi.mock('@/hooks/useDateFormat', () => ({
   }),
 }));
 
-vi.mock('@/hooks/useDateRange', () => ({
-  useDateRange: () => ({
+vi.mock('@/hooks/useReportPeriod', () => ({
+  useReportPeriod: () => ({
     dateRange: '6m',
     setDateRange: vi.fn(),
     startDate: '',
@@ -41,6 +41,7 @@ vi.mock('@/hooks/useDateRange', () => ({
     setEndDate: vi.fn(),
     resolvedRange: { start: '2025-01-01', end: '2025-06-30' },
     isValid: true,
+    offset: 0,
   }),
 }));
 

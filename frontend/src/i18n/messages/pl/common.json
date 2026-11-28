@@ -80,7 +80,13 @@
   "dateRange": {
     "custom": "Niestandardowy",
     "startDate": "Data początkowa",
-    "endDate": "Data końcowa"
+    "endDate": "Data końcowa",
+    "previousPeriod": "Poprzedni okres",
+    "nextPeriod": "Następny okres",
+    "choosePeriod": "Okres: {period}. Wybierz inny",
+    "periods": "Okresy",
+    "startYear": "Rok początkowy",
+    "endYear": "Rok końcowy"
   },
   "colorPicker": {
     "custom": "Własny:",

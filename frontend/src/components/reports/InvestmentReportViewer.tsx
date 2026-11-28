@@ -330,6 +330,7 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
                 {t('investmentReportViewer.accountsLabel')}
               </span>
               <MultiSelect
+                menuFitsOptions
                 ariaLabel={t('investmentReportViewer.accountsLabel')}
                 placeholder={t('investmentReportViewer.accountsPlaceholder')}
                 options={accounts.map((a) => ({ value: a.id, label: a.name, icon: accountIcon(a) }))}

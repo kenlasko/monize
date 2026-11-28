@@ -80,7 +80,13 @@
   "dateRange": {
     "custom": "Aangepast",
     "startDate": "Begindatum",
-    "endDate": "Einddatum"
+    "endDate": "Einddatum",
+    "previousPeriod": "Vorige periode",
+    "nextPeriod": "Volgende periode",
+    "choosePeriod": "Periode: {period}. Kies een andere",
+    "periods": "Perioden",
+    "startYear": "Beginjaar",
+    "endYear": "Eindjaar"
   },
   "colorPicker": {
     "custom": "Aangepast:",

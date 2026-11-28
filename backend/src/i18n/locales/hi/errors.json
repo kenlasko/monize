@@ -641,7 +641,8 @@
     "notFound": "ID {{ id }} वाली रिपोर्ट नहीं मिली",
     "customTimeframeMissingDates": "कस्टम समय-सीमा के लिए प्रारंभ और समाप्ति दोनों तिथियाँ आवश्यक हैं",
     "transferMeasureBudgetVariance": "ट्रांसफर माप को बजट विचलन के साथ जोड़ा नहीं जा सकता",
-    "investmentNotFound": "ID {{ id }} वाली निवेश रिपोर्ट नहीं मिली"
+    "investmentNotFound": "ID {{ id }} वाली निवेश रिपोर्ट नहीं मिली",
+    "yearRangeReversed": "प्रारंभ वर्ष {{ startYear }} समाप्ति वर्ष {{ endYear }} के बाद है"
   },
   "scheduled": {
     "notTransferAndInvestment": "एक अनुसूचित लेनदेन एक साथ स्थानांतरण और निवेश दोनों नहीं हो सकता",

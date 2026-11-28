@@ -1,6 +1,6 @@
 import { categoryTypeOfOrUndefined } from "../categories/category-type.util";
 import { Injectable, Logger } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { Between, DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
   BudgetCategory,
@@ -14,13 +14,13 @@ import {
   lineFiguresKnown,
   lineUnknownPairs,
 } from "./budgets.service";
-import { formatMonthKey, getMonthEndYMD } from "../common/date-utils";
+import { formatMonthKey } from "../common/date-utils";
 import {
   HealthScoreResult,
   HealthScoreHistoryPoint,
   SavingsRatePoint,
 } from "./budget-reports.service";
-import { roundToDecimals, sumMoney } from "../common/round.util";
+import { MONEY_SCALE, roundToDecimals, sumMoney } from "../common/round.util";
 import { reportPlacesOf } from "../common/report-figure";
 import {
   budgetExcludedAccountIds,
@@ -46,6 +46,87 @@ import {
   splitByRateBasis,
 } from "../built-in-reports/rate-basis-parts";
 import { Budget } from "./entities/budget.entity";
+import { BudgetTrendReportsService } from "./budget-trend-reports.service";
+import {
+  BudgetReportMonthsQuery,
+  BudgetReportWindow,
+  isCurrentMonthWindow,
+  namesReportWindow,
+  resolveBudgetReportWindow,
+  trailingWindow,
+  windowEndYMD,
+  windowMonthKeys,
+  windowStartYMD,
+} from "./budget-report-window";
+
+/** One expense line as the health score reads it. */
+interface ScoredLine {
+  categoryId: string;
+  categoryName: string;
+  budgeted: number;
+  percentUsed: number;
+  group: CategoryGroup | null;
+}
+
+/**
+ * The score's deductions and bonuses over `lines`: the one rule both the
+ * current period and a window are scored by. A line with no budget is left
+ * out; a NEED line over budget weighs 1.5 and adds the essential penalty.
+ */
+function scoreLines(lines: readonly ScoredLine[]): {
+  overBudgetDeductions: number;
+  underBudgetBonus: number;
+  essentialWeightPenalty: number;
+  categoryScores: HealthScoreResult["categoryScores"];
+} {
+  let overBudgetDeductions = 0;
+  let underBudgetBonus = 0;
+  let essentialWeightPenalty = 0;
+  const categoryScores: HealthScoreResult["categoryScores"] = [];
+
+  for (const line of lines) {
+    if (line.budgeted <= 0) continue;
+
+    const isEssential = line.group === CategoryGroup.NEED;
+    const weight = isEssential ? 1.5 : 1.0;
+
+    let impact = 0;
+
+    if (line.percentUsed > 100) {
+      // Over budget: deduct proportionally
+      const overagePercent = line.percentUsed - 100;
+      const deduction = Math.min(overagePercent * 0.3 * weight, 15);
+      overBudgetDeductions += deduction;
+      impact = -deduction;
+
+      if (isEssential) {
+        // Extra penalty for essential categories over budget
+        const extraPenalty = Math.min(overagePercent * 0.1, 5);
+        essentialWeightPenalty += extraPenalty;
+      }
+    } else if (line.percentUsed <= 80) {
+      // Under budget: small bonus
+      const bonus = Math.min((100 - line.percentUsed) * 0.05, 3);
+      underBudgetBonus += bonus;
+      impact = bonus;
+    }
+
+    categoryScores.push({
+      categoryId: line.categoryId,
+      categoryName: line.categoryName,
+      percentUsed: line.percentUsed,
+      impact: roundToDecimals(impact, 2),
+      categoryGroup: line.group,
+    });
+  }
+
+  return {
+    overBudgetDeductions,
+    underBudgetBonus,
+    essentialWeightPenalty,
+    categoryScores,
+  };
+}
 
 /** A transaction's calendar month, `YYYY-MM`. */
 const MONTH_SQL = "TO_CHAR(DATE_TRUNC('month', t.transaction_date), 'YYYY-MM')";
@@ -65,13 +146,33 @@ export class BudgetHealthReportsService {
   constructor(
     private dataSource: DataSource,
     private budgetsService: BudgetsService,
+    private trendReports: BudgetTrendReportsService,
   ) {}
 
+  /**
+   * The budget's health, 0-100. Without a window (or with one that is just
+   * the current month) it scores the current period from the budget page's
+   * own summary. Over any other window it scores the window as ONE period:
+   * each line's budget and actual summed across the window's months, never an
+   * average of monthly scores.
+   */
   async getHealthScore(
     userId: string,
     budgetId: string,
+    query?: BudgetReportMonthsQuery,
   ): Promise<HealthScoreResult> {
     const budget = await this.budgetsService.findOne(userId, budgetId);
+
+    if (namesReportWindow(query)) {
+      const window = await resolveBudgetReportWindow(
+        this.dataSource,
+        budget,
+        query,
+      );
+      if (!isCurrentMonthWindow(window)) {
+        return this.getWindowHealthScore(userId, budget, window);
+      }
+    }
 
     const summary = await this.budgetsService.getSummary(userId, budgetId);
     const expenseCategories = summary.categoryBreakdown.filter(
@@ -107,53 +208,143 @@ export class BudgetHealthReportsService {
         categoryScores: [],
       };
     }
-    let overBudgetDeductions = 0;
-    let underBudgetBonus = 0;
-    let essentialWeightPenalty = 0;
-
-    const categoryScores: HealthScoreResult["categoryScores"] = [];
-
-    for (const cat of expenseCategories) {
-      if (cat.budgeted <= 0) continue;
-
-      const bc = bcMap.get(cat.budgetCategoryId);
-      const group = bc?.categoryGroup || null;
-      const isEssential = group === CategoryGroup.NEED;
-      const weight = isEssential ? 1.5 : 1.0;
-
-      let impact = 0;
-
-      if (cat.percentUsed > 100) {
-        // Over budget: deduct proportionally
-        const overagePercent = cat.percentUsed - 100;
-        const deduction = Math.min(overagePercent * 0.3 * weight, 15);
-        overBudgetDeductions += deduction;
-        impact = -deduction;
-
-        if (isEssential) {
-          // Extra penalty for essential categories over budget
-          const extraPenalty = Math.min(overagePercent * 0.1, 5);
-          essentialWeightPenalty += extraPenalty;
-        }
-      } else if (cat.percentUsed <= 80) {
-        // Under budget: small bonus
-        const bonus = Math.min((100 - cat.percentUsed) * 0.05, 3);
-        underBudgetBonus += bonus;
-        impact = bonus;
-      }
-
-      categoryScores.push({
+    const {
+      overBudgetDeductions,
+      underBudgetBonus,
+      essentialWeightPenalty,
+      categoryScores,
+    } = scoreLines(
+      expenseCategories.map((cat) => ({
         categoryId: cat.categoryId || "",
         categoryName: cat.categoryName,
+        budgeted: cat.budgeted,
         percentUsed: cat.percentUsed,
-        impact: roundToDecimals(impact, 2),
-        categoryGroup: group,
-      });
-    }
+        group: bcMap.get(cat.budgetCategoryId)?.categoryGroup || null,
+      })),
+    );
 
     // Trend bonus: compare current vs previous period
     const trendBonus = await this.computeTrendBonus(userId, budget);
 
+    return this.assembleScore(
+      { overBudgetDeductions, underBudgetBonus, essentialWeightPenalty },
+      trendBonus,
+      categoryScores,
+    );
+  }
+
+  /**
+   * A window scored as one period: per expense line, the window's budget and
+   * actual summed unrounded across its months (rule 2 of
+   * `docs/specs/report-rounding-and-aggregation.md`), the percentage of the two
+   * sums scored by the current period's rule. Budget 100 a month for three
+   * months against 120 + 90 + 150 is 360 of 300, 120% used, not the mean of
+   * three months' scores. The trend bonus compares the window's last two
+   * closed periods.
+   */
+  private async getWindowHealthScore(
+    userId: string,
+    budget: Budget,
+    window: BudgetReportWindow,
+  ): Promise<HealthScoreResult> {
+    const baseScore = 100;
+    const figures = await this.trendReports.getCategoryTrendFigures(
+      userId,
+      budget,
+      windowMonthKeys(window).length,
+      undefined,
+      window,
+    );
+
+    // A month with a row that had no rate leaves its line's sum unknown, and
+    // a score over partial spending would read as a measurement.
+    const unknownPoints = figures.flatMap((series) =>
+      series.data.filter((point) => point.valuationComplete === false),
+    );
+    if (unknownPoints.length > 0) {
+      return {
+        score: null,
+        label: null,
+        valuationComplete: false,
+        missingRatePairs: [
+          ...new Set(unknownPoints.flatMap((p) => p.missingRatePairs ?? [])),
+        ].sort(),
+        breakdown: {
+          baseScore,
+          overBudgetDeductions: 0,
+          underBudgetBonus: 0,
+          trendBonus: 0,
+          essentialWeightPenalty: 0,
+        },
+        categoryScores: [],
+      };
+    }
+
+    const bcMap = new Map<string, BudgetCategory>();
+    for (const bc of budget.categories || []) {
+      bcMap.set(bc.id, bc);
+    }
+
+    const lines: ScoredLine[] = figures.map((series) => {
+      const budgeted = sumMoney(
+        series.data.map((p) => p.budgeted),
+        MONEY_SCALE,
+      );
+      const actual = sumMoney(
+        series.data.map((p) => p.actual),
+        MONEY_SCALE,
+      );
+      const line = series.budgetCategoryId
+        ? bcMap.get(series.budgetCategoryId)
+        : undefined;
+      return {
+        categoryId: series.categoryId,
+        categoryName: series.categoryName,
+        budgeted,
+        percentUsed:
+          budgeted > 0 ? roundToDecimals((actual / budgeted) * 100, 2) : 0,
+        group: line?.categoryGroup || null,
+      };
+    });
+
+    // A window with nothing budgeted in it (months before the budget began)
+    // has nothing to score: the base of 100 with no deductions would read as
+    // an "Excellent" month that was never budgeted.
+    if (!lines.some((line) => line.budgeted > 0)) {
+      return {
+        score: null,
+        label: null,
+        valuationComplete: true,
+        missingRatePairs: [],
+        budgetedInPeriod: false,
+        breakdown: {
+          baseScore,
+          overBudgetDeductions: 0,
+          underBudgetBonus: 0,
+          trendBonus: 0,
+          essentialWeightPenalty: 0,
+        },
+        categoryScores: [],
+      };
+    }
+
+    const scored = scoreLines(lines);
+    const trendBonus = await this.computeTrendBonus(userId, budget, window);
+    return this.assembleScore(scored, trendBonus, scored.categoryScores);
+  }
+
+  private assembleScore(
+    parts: {
+      overBudgetDeductions: number;
+      underBudgetBonus: number;
+      essentialWeightPenalty: number;
+    },
+    trendBonus: number,
+    categoryScores: HealthScoreResult["categoryScores"],
+  ): HealthScoreResult {
+    const baseScore = 100;
+    const { overBudgetDeductions, underBudgetBonus, essentialWeightPenalty } =
+      parts;
     const rawScore =
       baseScore -
       overBudgetDeductions -
@@ -184,14 +375,28 @@ export class BudgetHealthReportsService {
     userId: string,
     budgetId: string,
     months: number,
+    query?: BudgetReportMonthsQuery,
   ): Promise<HealthScoreHistoryPoint[]> {
     const budget = await this.budgetsService.findOne(userId, budgetId);
+    const window = namesReportWindow(query)
+      ? await resolveBudgetReportWindow(this.dataSource, budget, query)
+      : null;
 
+    // A window reads every period starting in it; the `months` form keeps
+    // its original read of the first `months` periods.
     const periods = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(BudgetPeriod).find({
-        where: { budgetId: budget.id },
+        where: window
+          ? {
+              budgetId: budget.id,
+              periodStart: Between(
+                windowStartYMD(window),
+                windowEndYMD(window),
+              ),
+            }
+          : { budgetId: budget.id },
         order: { periodStart: "ASC" },
-        take: months,
+        ...(window ? {} : { take: months }),
         relations: ["periodCategories", "periodCategories.budgetCategory"],
       }),
     );
@@ -278,8 +483,15 @@ export class BudgetHealthReportsService {
     userId: string,
     budgetId: string,
     months: number,
+    query?: BudgetReportMonthsQuery,
   ): Promise<SavingsRatePoint[]> {
     const budget = await this.budgetsService.findOne(userId, budgetId);
+    // The window `query` names, or the `months` ending with the current one.
+    const window = namesReportWindow(query)
+      ? await resolveBudgetReportWindow(this.dataSource, budget, query)
+      : trailingWindow(months);
+    const rangeStart = windowStartYMD(window);
+    const rangeEnd = windowEndYMD(window);
     // Each figure leaves rounded once at the budget currency's places
     // (docs/specs/report-rounding-and-aggregation.md section 6).
     const places = await reportPlacesOf(this.dataSource, budget.currencyCode);
@@ -311,7 +523,6 @@ export class BudgetHealthReportsService {
     ];
 
     const excludedAccountIds = budgetExcludedAccountIds(budget.config);
-    const today = new Date();
 
     // No income categories: the income side is every positive non-transfer
     // transaction of the window, converted into the budget's currency at each
@@ -324,16 +535,6 @@ export class BudgetHealthReportsService {
     const incomeByMonth = new Map<string, FxAggregate>();
     const foreignIncomeMonths = new Set<string>();
     if (incomeLines.length === 0) {
-      const startD = new Date(
-        today.getFullYear(),
-        today.getMonth() - (months - 1),
-        1,
-      );
-      const rangeStart = `${startD.getFullYear()}-${String(startD.getMonth() + 1).padStart(2, "0")}-01`;
-      const rangeEnd = getMonthEndYMD(
-        today.getFullYear(),
-        today.getMonth() + 1,
-      );
       const { rows, converted } = await withScopedDb(
         this.dataSource,
         async (m) => {
@@ -409,34 +610,23 @@ export class BudgetHealthReportsService {
     const spendingByMonth =
       queryLines.length > 0
         ? (
-            await withScopedDb(this.dataSource, (m) => {
-              const first = new Date(
-                today.getFullYear(),
-                today.getMonth() - (months - 1),
-                1,
-              );
-              return queryCategorySpendingBuckets(
+            await withScopedDb(this.dataSource, (m) =>
+              queryCategorySpendingBuckets(
                 m.getRepository(Transaction),
                 m.getRepository(TransactionSplit),
                 userId,
                 queryLines,
-                formatMonthKey(first.getFullYear(), first.getMonth() + 1) +
-                  "-01",
-                getMonthEndYMD(today.getFullYear(), today.getMonth() + 1),
+                rangeStart,
+                rangeEnd,
                 (txDate) => txDate.slice(0, 7),
-              );
-            })
+              ),
+            )
           ).buckets
         : null;
 
     const result: SavingsRatePoint[] = [];
 
-    for (let i = months - 1; i >= 0; i--) {
-      const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
-      const year = d.getFullYear();
-      const month = d.getMonth();
-      const monthKey = formatMonthKey(year, month + 1);
-
+    for (const monthKey of windowMonthKeys(window)) {
       const spending = spendingByMonth?.get(monthKey) ?? null;
       const sumSide = (isIncome: boolean): number =>
         spending
@@ -501,11 +691,24 @@ export class BudgetHealthReportsService {
   private async computeTrendBonus(
     userId: string,
     budget: { id: string },
+    window?: BudgetReportWindow,
   ): Promise<number> {
-    // Get the last 2 closed periods for trend comparison
+    // The last 2 closed periods for trend comparison: the budget's, or the
+    // last two the window holds.
     const recentPeriods = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(BudgetPeriod).find({
-        where: { budgetId: budget.id, status: PeriodStatus.CLOSED },
+        where: {
+          budgetId: budget.id,
+          status: PeriodStatus.CLOSED,
+          ...(window
+            ? {
+                periodStart: Between(
+                  windowStartYMD(window),
+                  windowEndYMD(window),
+                ),
+              }
+            : {}),
+        },
         order: { periodStart: "DESC" },
         take: 2,
       }),
