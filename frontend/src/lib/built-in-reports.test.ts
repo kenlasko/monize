@@ -92,11 +92,15 @@ describe('builtInReportsApi', () => {
     });
   });
 
-  it('getYearOverYear passes custom years', async () => {
+  it('getYearOverYear passes the window it is given', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: {} });
-    await builtInReportsApi.getYearOverYear(5);
+    await builtInReportsApi.getYearOverYear({ yearsToCompare: 5, endYear: 2024 });
     expect(apiClient.get).toHaveBeenCalledWith('/built-in-reports/year-over-year', {
-      params: { yearsToCompare: 5 },
+      params: { yearsToCompare: 5, endYear: 2024 },
+    });
+    await builtInReportsApi.getYearOverYear({ startYear: 2010, endYear: 2012 });
+    expect(apiClient.get).toHaveBeenLastCalledWith('/built-in-reports/year-over-year', {
+      params: { startYear: 2010, endYear: 2012 },
     });
   });
 

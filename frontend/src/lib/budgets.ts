@@ -28,6 +28,11 @@ import {
   BudgetBucketStatusResult,
 } from '@/types/budget';
 import { dedupe, invalidateCache } from './apiCache';
+import {
+  reportPeriodParams,
+  type BudgetReportMonths,
+  type BudgetReportPeriod,
+} from './budget-report-months';
 
 export const budgetsApi = {
   // Budget CRUD
@@ -231,34 +236,41 @@ export const budgetsApi = {
   },
 
 
-  // Reports
+  // Reports. The five period reports take a month count (the `months` form,
+  // ending this month) or a window of calendar months, which wins on the
+  // server; `budgetReportMonths` turns a report period into one.
   getTrend: async (
     budgetId: string,
-    months = 6,
+    period: BudgetReportPeriod = 6,
   ): Promise<BudgetTrendPoint[]> => {
     const response = await apiClient.get<BudgetTrendPoint[]>(
       `/budgets/${budgetId}/reports/trend`,
-      { params: { months } },
+      { params: reportPeriodParams(period) },
     );
     return response.data;
   },
 
   getCategoryTrend: async (
     budgetId: string,
-    months = 6,
+    period: BudgetReportPeriod = 6,
     categoryIds?: string[],
   ): Promise<CategoryTrendSeries[]> => {
     const response = await apiClient.get<CategoryTrendSeries[]>(
       `/budgets/${budgetId}/reports/category-trend`,
-      { params: { months, categoryIds } },
+      { params: { ...reportPeriodParams(period), categoryIds } },
     );
     return response.data;
   },
 
-  getHealthScore: async (budgetId: string): Promise<HealthScoreResult> => {
-    const response = await apiClient.get<HealthScoreResult>(
-      `/budgets/${budgetId}/reports/health-score`,
-    );
+  /** The current period's score, or a window of months scored as one period. */
+  getHealthScore: async (
+    budgetId: string,
+    window?: BudgetReportMonths,
+  ): Promise<HealthScoreResult> => {
+    const url = `/budgets/${budgetId}/reports/health-score`;
+    const response = window
+      ? await apiClient.get<HealthScoreResult>(url, { params: reportPeriodParams(window) })
+      : await apiClient.get<HealthScoreResult>(url);
     return response.data;
   },
 
@@ -291,22 +303,22 @@ export const budgetsApi = {
 
   getSavingsRate: async (
     budgetId: string,
-    months = 12,
+    period: BudgetReportPeriod = 12,
   ): Promise<SavingsRatePoint[]> => {
     const response = await apiClient.get<SavingsRatePoint[]>(
       `/budgets/${budgetId}/reports/savings-rate`,
-      { params: { months } },
+      { params: reportPeriodParams(period) },
     );
     return response.data;
   },
 
   getHealthScoreHistory: async (
     budgetId: string,
-    months = 12,
+    period: BudgetReportPeriod = 12,
   ): Promise<HealthScoreHistoryPoint[]> => {
     const response = await apiClient.get<HealthScoreHistoryPoint[]>(
       `/budgets/${budgetId}/reports/health-score-history`,
-      { params: { months } },
+      { params: reportPeriodParams(period) },
     );
     return response.data;
   },

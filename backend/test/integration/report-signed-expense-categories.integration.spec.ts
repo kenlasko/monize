@@ -213,7 +213,7 @@ describe("signed expenses in Spending by Category (integration)", () => {
       }
 
       const annual = await withUserContext(userId, () =>
-        comparison.getYearOverYear(userId, 1),
+        comparison.getYearOverYear(userId, { startYear: year, endYear: year }),
       );
       const expected = { income: 120, expenses: 30, savings: 90 };
       expect(annual.data[0].totals).toMatchObject(expected);

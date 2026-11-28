@@ -709,6 +709,7 @@ export function MonteCarloReport() {
               />
             </div>
             <MultiSelect
+              menuFitsOptions
               label={t('monteCarlo.investmentAccounts')}
               options={accountOptions}
               value={form.accountIds}

@@ -23,9 +23,9 @@ import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMult
 import { SecurityComparisonChart, SecurityComparisonChartHandle } from '@/components/reports/SecurityComparisonChart';
 import { PortfolioReturnChart } from '@/components/reports/PortfolioReturnChart';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
-import { useDateRange } from '@/hooks/useDateRange';
-import { usePortfolioRangeWindow } from '@/hooks/usePortfolioRangeWindow';
-import { PORTFOLIO_CHART_RANGES } from '@/components/investments/portfolio-range-window';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
+import { REPORT_RANGES_MARKET } from '@/lib/report-period';
+import { useReportPeriodPortfolioWindow } from '@/hooks/usePortfolioRangeWindow';
 import { previousCalendarDay } from '@/components/investments/portfolio-change-baseline';
 import { withheldPeriodCause } from '@/components/investments/portfolio-period-result';
 import { usePortfolioPeriodResult } from '@/hooks/usePortfolioPeriodResult';
@@ -127,21 +127,40 @@ export function InvestmentPerformanceReport() {
   const [chartMode, setChartMode] = useState<PerformanceChartMode>('portfolio');
   // The report's window, persisted like the other report ranges. It governs
   // the chart, the Gain/Loss and Return cards and the table's period columns,
-  // so it is shown in both views. The ranges and the days each one opens on
-  // are the Investments page's (`usePortfolioRangeWindow`), so the same
-  // caption names the same window on both screens
-  // (`docs/specs/investment-performance-report-period.md`).
-  const { dateRange: perfRange, setDateRange: setPerfRange, resolvedRange: perfResolvedRange } =
-    useDateRange({
-      defaultRange: '1y',
-      storageKey: 'reports.investment-performance.range',
-    });
-  const perfWindow = usePortfolioRangeWindow({ range: perfRange, base: perfResolvedRange });
+  // so it is shown in both views. It is a calendar period the chevrons step
+  // (`docs/specs/report-period-navigation.md`), unlike the Investments page's
+  // rolling windows (`docs/specs/investment-performance-report-period.md`).
+  const {
+    dateRange: perfRange,
+    setDateRange: setPerfRange,
+    resolvedRange: perfResolvedRange,
+    startDate: perfCustomStart,
+    setStartDate: setPerfCustomStart,
+    endDate: perfCustomEnd,
+    setEndDate: setPerfCustomEnd,
+    offset: perfOffset,
+    periodNav: perfPeriodNav,
+    isValid: perfDatesEntered,
+  } = useReportPeriod({
+    defaultRange: '1y',
+    storageKey: 'reports.investment-performance.range',
+  });
+  // A Custom window with a date missing or its dates reversed is not a window:
+  // nothing is asked until the reader corrects it (Portfolio Value's rule).
+  const perfWindowValid =
+    perfRange !== 'custom' || (perfDatesEntered && perfCustomStart <= perfCustomEnd);
+  // A calendar period, measured from the close before it opens; asked as a
+  // dated window except 1D on today and All (`reportPeriodPortfolioWindow`).
+  const { range: perfRequestRange, window: perfWindow } = useReportPeriodPortfolioWindow({
+    range: perfRange,
+    offset: perfOffset,
+    period: perfResolvedRange,
+  });
   // The window's figures are a day's move for 1D, from the prior close; the
   // series a value chart falls back to is widened to a week, which a return
   // line would rebase a week earlier than the column beside it. The chart is
   // drawn over the same two closes instead.
-  const chartStart = perfRange === '1d' ? previousCalendarDay(perfWindow.end) : perfWindow.start;
+  const chartStart = perfRequestRange === '1d' ? previousCalendarDay(perfWindow.end) : perfWindow.start;
   const isSingleAccount = selectedAccountIds.length === 1;
   const { sortField, sortDirection, handleSort } = useSortableTable<HoldingsSortField>(
     'reports.investment-performance.holdings.sort',
@@ -209,14 +228,14 @@ export function InvestmentPerformanceReport() {
   // asked until the accounts are known, or a single account's request would
   // first go out in the wrong currency.
   const periodRequest = {
-    range: perfRange,
+    range: perfRequestRange,
     startDate: perfWindow.start,
     periodStartDate: perfWindow.periodStart,
     endDate: perfWindow.end,
     accountIds: selectedAccountIds.length > 0 ? selectedAccountIds.join(',') : undefined,
     displayCurrency: selectedAccount?.currencyCode,
     reloadKey,
-    skip: response === null,
+    skip: response === null || !perfWindowValid,
   };
   // The cards: the Investments page's own figure for the window.
   const { periodResult, failed: periodFailed } = usePortfolioPeriodResult({
@@ -473,22 +492,12 @@ export function InvestmentPerformanceReport() {
     });
   };
 
-  if (error) {
-    return <ReportError onRetry={reload} />;
-  }
-
-  if (isLoading && response === null) {
-    return (
-      <div className={`${CARD_CLASS} p-6`}>
-        <div className="space-y-4">
-          <Skeleton className="h-8 w-1/3" />
-          <Skeleton className="h-64 w-full" />
-        </div>
-      </div>
-    );
-  }
-
-  if (!portfolio || !summaryValues || portfolio.holdings.length === 0) {
+  // The load and the error are drawn inside the one tree below, so the
+  // controls (and a Custom date being typed) survive a reload; only a loaded
+  // portfolio with nothing in it replaces the report.
+  const ready = !error && !(isLoading && response === null);
+  const hasHoldings = !!portfolio && !!summaryValues && portfolio.holdings.length > 0;
+  if (ready && !hasHoldings) {
     return (
       <div className={`${CARD_CLASS} p-6`}>
         <EmptyState title={t('investmentPerformance.noHoldings')} />
@@ -498,6 +507,8 @@ export function InvestmentPerformanceReport() {
 
   return (
     <div className="space-y-6">
+      {ready && summaryValues && (
+        <>
       {/* Portfolio Summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className={`${CARD_CLASS} ui-rep-tile p-4`}>
@@ -563,6 +574,8 @@ export function InvestmentPerformanceReport() {
           )}
         </div>
       </div>
+        </>
+      )}
 
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4`}>
@@ -614,12 +627,18 @@ export function InvestmentPerformanceReport() {
             allocation view has hidden the window. */}
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <DateRangeSelector
-            ranges={PORTFOLIO_CHART_RANGES}
+            ranges={REPORT_RANGES_MARKET}
             // Only `all` needs translating; the rest are locale-neutral
             // abbreviations `formatLabel` handles.
             labels={{ all: t('investmentPerformance.rangeAll') }}
             value={perfRange}
             onChange={setPerfRange}
+            periodNav={perfPeriodNav}
+            showCustom
+            customStartDate={perfCustomStart}
+            onCustomStartDateChange={setPerfCustomStart}
+            customEndDate={perfCustomEnd}
+            onCustomEndDateChange={setPerfCustomEnd}
             activeColour="bg-blue-600"
             size="sm"
           />
@@ -632,6 +651,17 @@ export function InvestmentPerformanceReport() {
         </div>
       </div>
 
+      {error ? (
+        <ReportError onRetry={reload} />
+      ) : !ready ? (
+        <div className={`${CARD_CLASS} p-6`}>
+          <div className="space-y-4">
+            <Skeleton className="h-8 w-1/3" />
+            <Skeleton className="h-64 w-full" />
+          </div>
+        </div>
+      ) : (
+        <>
       <div ref={chartRef}>
       {viewType === 'performance' ? (
         <>
@@ -660,16 +690,18 @@ export function InvestmentPerformanceReport() {
           </div>
           {chartMode === 'security' ? (
             <>
-              <SecurityComparisonChart
-                securityIds={performanceSecurityIds}
-                indexCodes={activeIndexCodes}
-                startDate={chartStart}
-                endDate={perfWindow.end}
-                subtitle={t('investmentPerformance.chartSubtitle')}
-                reloadKey={reloadKey}
-                exportRef={comparisonExportRef}
-                onExportableChange={setComparisonExportable}
-              />
+              {perfWindowValid && (
+                <SecurityComparisonChart
+                  securityIds={performanceSecurityIds}
+                  indexCodes={activeIndexCodes}
+                  startDate={chartStart}
+                  endDate={perfWindow.end}
+                  subtitle={t('investmentPerformance.chartSubtitle')}
+                  reloadKey={reloadKey}
+                  exportRef={comparisonExportRef}
+                  onExportableChange={setComparisonExportable}
+                />
+              )}
               {isPerformanceChartCapped && (
                 <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
                   {t('investmentPerformance.chartLimitedNote', {
@@ -683,7 +715,7 @@ export function InvestmentPerformanceReport() {
             <>
               <PortfolioReturnChart
                 groupBy={chartMode}
-                range={perfRange}
+                range={perfRequestRange}
                 startDate={perfWindow.start}
                 periodStartDate={perfWindow.periodStart}
                 endDate={perfWindow.end}
@@ -796,6 +828,8 @@ export function InvestmentPerformanceReport() {
         </div>
       )}
       </div>
+        </>
+      )}
     </div>
   );
 }

@@ -31,6 +31,12 @@ The report measures each window with the measure the Investments page's
 return (`docs/specs/portfolio-period-result.md` section 10), over the same
 window, the same series, the same flows and the same rate index.
 
+> **Superseded for the report's window** by `docs/specs/report-period-navigation.md`
+> section 5: the report's ranges are now calendar periods stepped by chevrons
+> and asked as dated windows from the close before each opens; the measure
+> below is unchanged. The paragraph that follows still describes the
+> Investments page.
+
 **The window.** The ten ranges the Investments page's value chart offers: 1D,
 1W, MTD, 1M, 3M, YTD, 1Y, 2Y, 5Y, All. A range with a server preset is sent as
 `period` and the server draws its window from `portfolio-period-presets.util.ts`

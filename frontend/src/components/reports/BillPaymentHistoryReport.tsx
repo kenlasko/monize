@@ -19,7 +19,7 @@ import { BillPaymentHistoryResponse } from '@/types/built-in-reports';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useChartMonthFormat } from '@/hooks/useChartMonthFormat';
-import { useDateRange } from '@/hooks/useDateRange';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { exportToCsv } from '@/lib/csv-export';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
@@ -157,7 +157,7 @@ export function BillPaymentHistoryReport() {
   const { formatDate } = useDateFormat();
   const formatChartMonth = useChartMonthFormat();
   const chartRef = useRef<HTMLDivElement>(null);
-  const { dateRange, setDateRange, resolvedRange } = useDateRange({ defaultRange: '1y', alignment: 'day' });
+  const { dateRange, setDateRange, resolvedRange, periodNav } = useReportPeriod({ defaultRange: '1y' });
   const [viewType, setViewType] = useState<'overview' | 'byBill'>('overview');
   const { sortField, sortDirection, handleSort } = useSortableTable<BillSortField>(
     'reports.bill-payment-history.sort',
@@ -374,6 +374,7 @@ export function BillPaymentHistoryReport() {
             ranges={['6m', '1y', '2y']}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
           />
           <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label={t('reportPage.viewLabel')}>
             {(['overview', 'byBill'] as const).map((view) => (

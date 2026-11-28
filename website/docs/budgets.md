@@ -418,14 +418,16 @@ Nine budget-specific reports are available in the **Budget** category of the [Re
 | Report | Description |
 |--------|-------------|
 | **Budget vs Actual** | Compare your budgeted amounts to actual spending over time across all categories |
-| **Budget Health Score** | Get a 0--100 health score for your budget with detailed per-category impact analysis |
+| **Budget Health Score** | Get a 0--100 health score for your budget with detailed per-category impact analysis, for the current month or any period you pick (the budget and spending of every month in it are added together and scored as one) |
 | **Seasonal Spending Patterns** | Discover seasonal trends and high-spending months across your budget categories |
-| **Budget Trend** | Line chart showing total budgeted vs total actual spending over 6--12 months to track improvement |
+| **Budget Trend** | Line chart showing total budgeted vs total actual spending over the period you pick, to track improvement |
 | **Category Performance** | Table showing each category's budget performance over multiple months. A rise from −20% to +10% is marked **Up**, and a fall from −20% to −40% is marked **Down** |
 | **Savings Rate** | Track your savings rate (income minus expenses divided by income) over time vs your target. Without an income category in the budget, income is every deposit of the month, each line of a split on its own, leaving out transfers and investment trades |
 | **Health Score History** | Line chart of monthly budget health scores showing your financial trajectory over time |
 | **Flex Group Analysis** | Stacked bar chart for each flex group showing component categories with group limit reference |
 | **Seasonal Spending Map** | Heatmap grid showing 12 months across all categories to identify seasonal spending patterns |
+
+Budget Health Score, Budget Trend, Category Performance, Savings Rate and Health Score History share the period selector the other reports use (**MTD**, **1M**, **3M**, **YTD**, **1Y**, **2Y**, **5Y**, **All Time** and **Custom**), with arrows to step back through earlier periods. Budgets work in whole months, so **MTD** and **1M** both show the current month, the current **1Y** is the twelve months ending this one, and **All Time** starts at the budget's first month. When the period ends before the current month, Savings Rate shows the **Last Rate in Period** and Health Score History the **Last Score in Period** in place of the current figure. See [Date Range Selection](reports.md#date-range-selection).
 
 ![The Budget vs Actual report](images/report-budget-vs-actual.png)
 

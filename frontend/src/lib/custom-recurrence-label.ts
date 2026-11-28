@@ -12,19 +12,10 @@ import {
   LAST_DAY_OF_MONTH,
   normalizeCustomRecurrence,
 } from './custom-recurrence';
+import { intlLocale } from './helpers/intl-locale';
 
 /** The `scheduledTransactions` translator, as far as these helpers call it. */
 export type CustomRecurrenceTranslator = (key: string, values?: Record<string, string | number>) => string;
-
-/** A locale `Intl` accepts, falling back to English for the pseudo-locale or a malformed tag. */
-function intlLocale(locale: string | undefined): string {
-  if (!locale || locale === 'xx') return 'en';
-  try {
-    return Intl.getCanonicalLocales(locale)[0] ?? 'en';
-  } catch {
-    return 'en';
-  }
-}
 
 /** 2024-01-01 was a Monday, so ISO weekday `n` falls on 2024-01-0n. */
 function isoWeekdayDate(iso: number): Date {

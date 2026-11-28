@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { createPortal } from 'react-dom';
@@ -54,6 +54,13 @@ interface MultiSelectProps {
    * kept inside the viewport.
    */
   variant?: 'field' | 'caret';
+  /**
+   * Let the open list grow past the trigger to its longest option, each on one
+   * line, rather than wrapping a long name under a narrow trigger (the report
+   * account pickers). The trigger's width stays the minimum, the window less a
+   * margin the maximum, and the list is slid left to stay inside it.
+   */
+  menuFitsOptions?: boolean;
 }
 
 /** The caret variant's menu: wide enough for an account name and its checkbox. */
@@ -73,6 +80,7 @@ export function MultiSelect({
   createNewLabel = 'Create new...',
   sizeToLongestOption = false,
   variant = 'field',
+  menuFitsOptions = false,
 }: MultiSelectProps) {
   const isCaret = variant === 'caret';
   const t = useTranslations('common');
@@ -246,6 +254,30 @@ export function MultiSelect({
     });
   }, [isCaret]);
 
+  // What the list's width depends on, as a value: a caller that rebuilds its
+  // options array on every render must not re-measure (and so narrow) a list
+  // the reader is searching.
+  const optionLabelsKey = useMemo(() => options.map((o) => o.label).join('\n'), [options]);
+
+  // A list sized to its options only knows its width once it is drawn. Before
+  // it paints, fix that width (so a search that hides the longest name does not
+  // narrow it under the reader's cursor) and keep it inside the window by
+  // sliding it left. Options that arrive while it is open (accounts still
+  // loading) are measured again from the list's natural size and place.
+  useLayoutEffect(() => {
+    const dropdown = dropdownRef.current;
+    if (!menuFitsOptions || !isOpen || !dropdown || !dropdownPos) return;
+    const margin = 8;
+    dropdown.style.width = 'max-content';
+    dropdown.style.left = `${dropdownPos.left}px`;
+    const rect = dropdown.getBoundingClientRect();
+    if (rect.width > 0) dropdown.style.width = `${rect.width}px`;
+    const overflow = rect.right - (window.innerWidth - margin);
+    if (overflow > 0) {
+      dropdown.style.left = `${Math.max(margin, dropdownPos.left - overflow)}px`;
+    }
+  }, [menuFitsOptions, isOpen, dropdownPos, optionLabelsKey]);
+
   // Update position when opening
   useEffect(() => {
     if (isOpen) updatePosition();
@@ -405,7 +437,13 @@ export function MultiSelect({
             top: dropdownPos.top,
             bottom: dropdownPos.bottom,
             left: dropdownPos.left,
-            width: dropdownPos.width,
+            ...(menuFitsOptions
+              ? {
+                  width: 'max-content',
+                  minWidth: dropdownPos.width,
+                  maxWidth: 'calc(100vw - 1rem)',
+                }
+              : { width: dropdownPos.width }),
             maxHeight: dropdownPos.maxHeight,
           }}
         >
@@ -519,7 +557,8 @@ export function MultiSelect({
                       )}
                       <span className={cn(
                         'ml-2 text-sm text-gray-900 dark:text-gray-100',
-                        option.hasChildren && 'font-medium'
+                        option.hasChildren && 'font-medium',
+                        menuFitsOptions && 'whitespace-nowrap'
                       )}>
                         {isSearching && parentLabel && (
                           <span className="text-gray-500 dark:text-gray-400">

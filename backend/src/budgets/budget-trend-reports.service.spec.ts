@@ -1188,4 +1188,139 @@ describe("BudgetTrendReportsService", () => {
       }
     });
   });
+  describe("a startMonth/endMonth window", () => {
+    it("answers a 60-month window from the transactions, one point per month", async () => {
+      const result = await service.getTrend("user-1", "budget-1", 6, {
+        startMonth: "2021-12",
+        endMonth: "2026-11",
+      });
+
+      expect(result).toHaveLength(60);
+      expect(result[0].monthKey).toBe("2021-12");
+      expect(result[59].monthKey).toBe("2026-11");
+      expect(mockedBuckets).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        "user-1",
+        expect.anything(),
+        "2021-12-01",
+        "2026-11-30",
+        expect.any(Function),
+      );
+    });
+
+    it("reads the closed periods in the window and leaves out an open one after it", async () => {
+      periodsRepository.find.mockResolvedValueOnce([
+        {
+          id: "p-sep",
+          budgetId: "budget-1",
+          periodStart: "2025-09-01",
+          periodEnd: "2025-09-30",
+          totalBudgeted: 800,
+          actualExpenses: 700,
+          status: PeriodStatus.CLOSED,
+        },
+        {
+          id: "p-oct",
+          budgetId: "budget-1",
+          periodStart: "2025-10-01",
+          periodEnd: "2025-10-31",
+          totalBudgeted: 800,
+          actualExpenses: 900,
+          status: PeriodStatus.CLOSED,
+        },
+      ]);
+      // The open period is this month's, after the stepped-back window.
+      periodsRepository.findOne.mockResolvedValueOnce({
+        id: "p-open",
+        budgetId: "budget-1",
+        periodStart: "2026-11-01",
+        periodEnd: "2026-11-30",
+        totalBudgeted: 800,
+        status: PeriodStatus.OPEN,
+      });
+
+      const result = await service.getTrend("user-1", "budget-1", 6, {
+        startMonth: "2025-09",
+        endMonth: "2025-11",
+      });
+
+      const [options] = periodsRepository.find.mock.calls[0];
+      expect(options.take).toBeUndefined();
+      expect(options.where.periodStart).toEqual(
+        expect.objectContaining({
+          _type: "between",
+          _value: ["2025-09-01", "2025-11-30"],
+        }),
+      );
+      expect(result.map((p) => p.monthKey)).toEqual(["2025-09", "2025-10"]);
+      expect(mockedPeriodSpending).not.toHaveBeenCalled();
+    });
+
+    it("keeps to the closed periods when the window misses them", async () => {
+      // None in the window, but the budget has one: no invented live months.
+      periodsRepository.find.mockResolvedValueOnce([]);
+      periodsRepository.findOne
+        .mockResolvedValueOnce({ id: "p-any", status: PeriodStatus.CLOSED })
+        .mockResolvedValueOnce(null);
+
+      const result = await service.getTrend("user-1", "budget-1", 6, {
+        startMonth: "2020-01",
+        endMonth: "2020-03",
+      });
+
+      expect(result).toEqual([]);
+      expect(mockedBuckets).not.toHaveBeenCalled();
+    });
+
+    it("returns a window's category figures, rounded once per month", async () => {
+      mockedBuckets.mockImplementation(
+        monthBuckets((key) =>
+          key === "2026-02" ? spending({ "cat-1": -250.123 }) : spending({}),
+        ),
+      );
+
+      const result = await service.getCategoryTrend(
+        "user-1",
+        "budget-1",
+        6,
+        undefined,
+        { startMonth: "2026-01", endMonth: "2026-03" },
+      );
+
+      const groceries = result.find((s) => s.categoryId === "cat-1")!;
+      expect(groceries.data.map((d) => d.monthKey)).toEqual([
+        "2026-01",
+        "2026-02",
+        "2026-03",
+      ]);
+      expect(groceries.data[1]).toEqual({
+        monthKey: "2026-02",
+        budgeted: 500,
+        actual: 250.12,
+        variance: -249.88,
+        percentUsed: 50.02,
+        valuationComplete: true,
+        missingRatePairs: [],
+      });
+    });
+
+    it("hands the health score the unrounded figures and the line they belong to", async () => {
+      mockedBuckets.mockImplementation(
+        monthBuckets(() => spending({ "cat-1": -250.123 })),
+      );
+
+      const figures = await service.getCategoryTrendFigures(
+        "user-1",
+        mockBudget,
+        6,
+        undefined,
+        { startMonth: "2026-01", endMonth: "2026-02" },
+      );
+
+      const groceries = figures.find((s) => s.categoryId === "cat-1")!;
+      expect(groceries.budgetCategoryId).toBe("bc-1");
+      expect(groceries.data.map((d) => d.actual)).toEqual([250.123, 250.123]);
+    });
+  });
 });

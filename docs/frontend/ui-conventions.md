@@ -506,6 +506,16 @@ What the shared row encodes, for the two places that still compose by hand:
   a row takes `fillRowHeight`, which makes its presets flex items of the row so
   they stretch with everything else (the Cash Flow Sankey toolbar).
 
+**A report's date range is `useReportPeriod` handing `periodNav` to
+`DateRangeSelector`**, never `useDateRange`: a report's presets are calendar
+periods the chevrons step back and forward, captioned between them, and the
+rolling windows `useDateRange` resolves belong to the dashboard widgets
+(`docs/specs/report-period-navigation.md`). The preset lists are the
+`REPORT_RANGES_*` constants in `lib/report-period.ts`. A report whose period
+reaches a portfolio figure asks for it through `useReportPeriodPortfolioWindow`.
+`components/reports/report-period.guard.test.ts` fails a report on the rolling
+hook or a selector without a stepper.
+
 `ChartLegend` is the same trade-off answered per caller: it is one column on a
 phone by default, and `phoneColumns={2}` halves the scroll for a legend of short
 names (the spending-by-category legend). A name that has to truncate at half

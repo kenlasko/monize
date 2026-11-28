@@ -80,7 +80,13 @@
   "dateRange": {
     "custom": "[XX-Custom-XX]",
     "startDate": "[XX-Start Date-XX]",
-    "endDate": "[XX-End Date-XX]"
+    "endDate": "[XX-End Date-XX]",
+    "previousPeriod": "[XX-Previous period-XX]",
+    "nextPeriod": "[XX-Next period-XX]",
+    "choosePeriod": "[XX-Period: {period}. Choose another-XX]",
+    "periods": "[XX-Periods-XX]",
+    "startYear": "[XX-Start Year-XX]",
+    "endYear": "[XX-End Year-XX]"
   },
   "colorPicker": {
     "custom": "[XX-Custom:-XX]",

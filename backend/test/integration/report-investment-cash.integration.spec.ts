@@ -1046,7 +1046,10 @@ describe("built-in reports and investment cash accounts (integration)", () => {
         ),
         incomeBySource: await income.getIncomeBySource(userId, START, END),
         incomeVsExpenses: await income.getIncomeVsExpenses(userId, START, END),
-        yearOverYear: await comparison.getYearOverYear(userId, 2),
+        yearOverYear: await comparison.getYearOverYear(userId, {
+          startYear: new Date().getFullYear() - 1,
+          endYear: new Date().getFullYear(),
+        }),
         weekendVsWeekday: await comparison.getWeekendVsWeekday(
           userId,
           START,

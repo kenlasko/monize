@@ -80,7 +80,13 @@
   "dateRange": {
     "custom": "Tùy chỉnh",
     "startDate": "Ngày bắt đầu",
-    "endDate": "Ngày kết thúc"
+    "endDate": "Ngày kết thúc",
+    "previousPeriod": "Kỳ trước",
+    "nextPeriod": "Kỳ sau",
+    "choosePeriod": "Kỳ: {period}. Chọn kỳ khác",
+    "periods": "Các kỳ",
+    "startYear": "Năm bắt đầu",
+    "endYear": "Năm kết thúc"
   },
   "colorPicker": {
     "custom": "Tùy chỉnh:",

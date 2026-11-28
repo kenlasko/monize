@@ -7,6 +7,12 @@ const mockGetAll = vi.fn();
 const mockGetSavingsRate = vi.fn();
 const mockExportToPdf = vi.fn();
 
+// A fixed day, so the period selector's months are known: 1Y is Dec 2025 to
+// Nov 2026.
+vi.mock('@/hooks/useFinancialToday', () => ({ useFinancialToday: () => '2026-11-28' }));
+
+const YEAR = { startMonth: '2025-12', endMonth: '2026-11' };
+
 vi.mock('@/lib/budgets', () => ({
   budgetsApi: {
     getAll: (...args: any[]) => mockGetAll(...args),
@@ -145,8 +151,22 @@ describe('SavingsRateReport', () => {
     mockGetSavingsRate.mockResolvedValue([]);
     await renderReport();
     await waitFor(() =>
-      expect(mockGetSavingsRate).toHaveBeenCalledWith('a', 12),
+      expect(mockGetSavingsRate).toHaveBeenCalledWith('a', YEAR),
     );
+  });
+
+  it('sums Total Saved exactly, not as a running float', async () => {
+    // 0.01 + 2.01 + 0.48 is 2.4999999999999996 in doubles and 2.50 exactly; the
+    // whole-unit formatter here reads the first as $2 and the second as $3.
+    mockGetAll.mockResolvedValue([makeBudget()]);
+    mockGetSavingsRate.mockResolvedValue([
+      { ...makePoint('2025-01', 10, 9.99), savings: 0.01 },
+      { ...makePoint('2025-02', 10, 7.99), savings: 2.01 },
+      { ...makePoint('2025-03', 10, 9.52), savings: 0.48 },
+    ]);
+    await renderReport();
+    const card = (await screen.findByText('Total Saved')).parentElement!;
+    expect(card).toHaveTextContent('$3');
   });
 
   it('renders summary, chart, and breakdown table covering positive/negative savings', async () => {
@@ -188,15 +208,15 @@ describe('SavingsRateReport', () => {
       expect(screen.getByText(/Monthly Breakdown/)).toBeInTheDocument();
     });
     const selects = document.querySelectorAll('select');
-    // selects: budget, months, target
+    // selects: budget, target
     await act(async () => {
-      fireEvent.change(selects[2], { target: { value: '10' } });
+      fireEvent.change(selects[1], { target: { value: '10' } });
     });
     // 15% > 10% => meets target
     expect(screen.getAllByText('15.0%').length).toBeGreaterThan(0);
   });
 
-  it('switches budget and months selectors and refetches', async () => {
+  it('switches budget and period and refetches the months the period covers', async () => {
     mockGetAll.mockResolvedValue([
       makeBudget({ id: 'b-1', name: 'A' }),
       makeBudget({ id: 'b-2', name: 'B', isActive: false }),
@@ -204,23 +224,36 @@ describe('SavingsRateReport', () => {
     mockGetSavingsRate.mockResolvedValue([]);
     await renderReport();
     await waitFor(() =>
-      expect(mockGetSavingsRate).toHaveBeenCalledWith('b-1', 12),
+      expect(mockGetSavingsRate).toHaveBeenCalledWith('b-1', YEAR),
     );
-    // Re-query the selects after each reload: the loading skeleton briefly
-    // unmounts the controls during a refetch, so a reference captured before
-    // the change would be detached from the live DOM.
     await act(async () => {
       fireEvent.change(document.querySelectorAll('select')[0], { target: { value: 'b-2' } });
     });
     await waitFor(() =>
-      expect(mockGetSavingsRate).toHaveBeenCalledWith('b-2', 12),
+      expect(mockGetSavingsRate).toHaveBeenCalledWith('b-2', YEAR),
     );
-    await act(async () => {
-      fireEvent.change(document.querySelectorAll('select')[1], { target: { value: '6' } });
-    });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'YTD' })); });
     await waitFor(() =>
-      expect(mockGetSavingsRate).toHaveBeenCalledWith('b-2', 6),
+      expect(mockGetSavingsRate).toHaveBeenLastCalledWith('b-2', {
+        startMonth: '2026-01',
+        endMonth: '2026-11',
+      }),
     );
+  });
+
+  it('steps back a year and calls the last month the latest, not the current, rate', async () => {
+    mockGetAll.mockResolvedValue([makeBudget()]);
+    mockGetSavingsRate.mockResolvedValue([makePoint('2025-01', 1000, 850)]);
+    await renderReport();
+    await waitFor(() => expect(screen.getByText('Current Rate')).toBeInTheDocument());
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Previous period' })); });
+    await waitFor(() =>
+      expect(mockGetSavingsRate).toHaveBeenLastCalledWith('b-1', {
+        startMonth: '2025-01',
+        endMonth: '2025-12',
+      }),
+    );
+    await waitFor(() => expect(screen.getByText('Last Rate in Period')).toBeInTheDocument());
   });
 
   it('handles getAll error gracefully', async () => {

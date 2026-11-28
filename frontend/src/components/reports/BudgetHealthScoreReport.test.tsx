@@ -7,6 +7,13 @@ const mockGetAll = vi.fn();
 const mockGetHealthScore = vi.fn();
 const mockExportToPdf = vi.fn();
 
+// A fixed day, so the period selector's months are known.
+vi.mock('@/hooks/useFinancialToday', () => ({ useFinancialToday: () => '2026-11-28' }));
+
+// MTD, the default: the current month alone, which the server scores from
+// the budget page's own summary.
+const THIS_MONTH = { startMonth: '2026-11', endMonth: '2026-11' };
+
 vi.mock('@/lib/budgets', () => ({
   budgetsApi: {
     getAll: (...args: any[]) => mockGetAll(...args),
@@ -90,7 +97,7 @@ describe('BudgetHealthScoreReport', () => {
     ]);
     mockGetHealthScore.mockResolvedValue(makeScore());
     await renderReport();
-    await waitFor(() => expect(mockGetHealthScore).toHaveBeenCalledWith('a'));
+    await waitFor(() => expect(mockGetHealthScore).toHaveBeenCalledWith('a', THIS_MONTH));
   });
 
   it('renders gauge, breakdown, and category impact table covering all groups', async () => {
@@ -117,6 +124,18 @@ describe('BudgetHealthScoreReport', () => {
     });
   });
 
+  it('says nothing was budgeted rather than scoring an empty period', async () => {
+    mockGetAll.mockResolvedValue([makeBudget()]);
+    mockGetHealthScore.mockResolvedValue(
+      makeScore({ score: null, label: null, budgetedInPeriod: false, categoryScores: [] }),
+    );
+    await renderReport();
+    await waitFor(() =>
+      expect(screen.getByText('Nothing was budgeted in this period, so there is no score.')).toBeInTheDocument(),
+    );
+    expect(screen.queryByText('Excellent')).not.toBeInTheDocument();
+  });
+
   it('switches budget selector', async () => {
     mockGetAll.mockResolvedValue([
       makeBudget({ id: 'b-1' }),
@@ -126,7 +145,23 @@ describe('BudgetHealthScoreReport', () => {
     await renderReport();
     const select = document.querySelector('select')!;
     await act(async () => { fireEvent.change(select, { target: { value: 'b-2' } }); });
-    await waitFor(() => expect(mockGetHealthScore).toHaveBeenCalledWith('b-2'));
+    await waitFor(() => expect(mockGetHealthScore).toHaveBeenCalledWith('b-2', THIS_MONTH));
+  });
+
+  it('scores a chosen period and a stepped-back one', async () => {
+    mockGetAll.mockResolvedValue([makeBudget({ id: 'b-1' })]);
+    mockGetHealthScore.mockResolvedValue(makeScore());
+    await renderReport();
+    await waitFor(() => expect(mockGetHealthScore).toHaveBeenCalledWith('b-1', THIS_MONTH));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '1Y' })); });
+    await waitFor(() =>
+      expect(mockGetHealthScore).toHaveBeenLastCalledWith('b-1', { startMonth: '2025-12', endMonth: '2026-11' }),
+    );
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'MTD' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Previous period' })); });
+    await waitFor(() =>
+      expect(mockGetHealthScore).toHaveBeenLastCalledWith('b-1', { startMonth: '2026-10', endMonth: '2026-10' }),
+    );
   });
 
   it('shows a retryable error when loading the health score fails', async () => {

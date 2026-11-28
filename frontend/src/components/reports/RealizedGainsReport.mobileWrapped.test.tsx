@@ -31,8 +31,8 @@ vi.mock('@/hooks/useExchangeRates', () => ({
   }),
 }));
 
-vi.mock('@/hooks/useDateRange', () => ({
-  useDateRange: () => ({
+vi.mock('@/hooks/useReportPeriod', () => ({
+  useReportPeriod: () => ({
     dateRange: '1y',
     setDateRange: vi.fn(),
     resolvedRange: { start: '2025-01-01', end: '2026-01-01' },

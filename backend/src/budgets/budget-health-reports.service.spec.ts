@@ -10,6 +10,7 @@ import {
   queryCategorySpendingBuckets,
 } from "./budget-spending.util";
 import { BudgetsService } from "./budgets.service";
+import { BudgetTrendReportsService } from "./budget-trend-reports.service";
 import { monthBuckets } from "../test-helpers/budget-spending-buckets";
 import { Budget, BudgetType, BudgetStrategy } from "./entities/budget.entity";
 import {
@@ -100,6 +101,7 @@ describe("BudgetHealthReportsService", () => {
   let scopedDataSource: DataSourceMock;
   let scopedManager: ManagerMock;
   let service: BudgetHealthReportsService;
+  let trendReports: BudgetTrendReportsService;
   let periodsRepository: Record<string, jest.Mock>;
   let transactionsRepository: Record<string, jest.Mock>;
   let splitsRepository: Record<string, jest.Mock>;
@@ -186,6 +188,7 @@ describe("BudgetHealthReportsService", () => {
     mockedPeriodSpending.mockResolvedValue(spending({}));
     periodsRepository = {
       find: jest.fn().mockResolvedValue([]),
+      findOne: jest.fn().mockResolvedValue(null),
     };
     transactionsRepository = {
       createQueryBuilder: jest.fn(() => createMockQueryBuilder()),
@@ -210,6 +213,7 @@ describe("BudgetHealthReportsService", () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BudgetHealthReportsService,
+        BudgetTrendReportsService,
         {
           provide: getRepositoryToken(BudgetPeriod),
           useValue: periodsRepository,
@@ -228,6 +232,7 @@ describe("BudgetHealthReportsService", () => {
     }).compile();
 
     service = module.get(BudgetHealthReportsService);
+    trendReports = module.get(BudgetTrendReportsService);
   });
 
   describe("getHealthScore", () => {
@@ -435,9 +440,215 @@ describe("BudgetHealthReportsService", () => {
 
       expect(result.breakdown.trendBonus).toBeGreaterThan(0);
     });
+
+    describe("over a window of months", () => {
+      /** NEED line budgeted 100 a month, WANT line 200 a month. */
+      const windowBudget = {
+        ...mockBudget,
+        categories: [
+          makeBudgetCategory({
+            id: "bc-need",
+            categoryId: "cat-need",
+            categoryGroup: CategoryGroup.NEED,
+            amount: 100,
+          }),
+          makeBudgetCategory({
+            id: "bc-want",
+            categoryId: "cat-want",
+            categoryGroup: CategoryGroup.WANT,
+            amount: 200,
+          }),
+        ],
+      } as Budget;
+
+      const byMonth: Record<string, Record<string, number>> = {
+        "2026-06": { "cat-need": -120, "cat-want": -100 },
+        "2026-07": { "cat-need": -90, "cat-want": -100 },
+        "2026-08": { "cat-need": -150, "cat-want": -100 },
+      };
+
+      beforeEach(() => {
+        budgetsService.findOne.mockResolvedValue(windowBudget);
+        mockedSpending.mockImplementation(
+          monthBuckets((key) => spending(byMonth[key] ?? {})),
+        );
+      });
+
+      it("gives no score to a window with nothing budgeted in it, never the base 100", async () => {
+        // A period before the budget began: the trend read answers no lines.
+        jest
+          .spyOn(trendReports, "getCategoryTrendFigures")
+          .mockResolvedValue([]);
+
+        const result = await service.getHealthScore("user-1", "budget-1", {
+          startMonth: "2025-12",
+          endMonth: "2025-12",
+        });
+
+        expect(result.score).toBeNull();
+        expect(result.label).toBeNull();
+        expect(result.budgetedInPeriod).toBe(false);
+        // Not a missing rate: nothing is unknown, there is just nothing to score.
+        expect(result.valuationComplete).toBe(true);
+        expect(result.missingRatePairs).toEqual([]);
+        expect(result.categoryScores).toEqual([]);
+      });
+
+      it("scores the window as one period: summed budget against summed actual", async () => {
+        const result = await service.getHealthScore("user-1", "budget-1", {
+          startMonth: "2026-06",
+          endMonth: "2026-08",
+        });
+
+        // NEED: 120 + 90 + 150 = 360 of 3 x 100 = 300 -> 120% used:
+        //   deduction min(20 x 0.3 x 1.5, 15) = 9, essential min(20 x 0.1, 5) = 2.
+        // WANT: 300 of 3 x 200 = 600 -> 50% used: bonus min(50 x 0.05, 3) = 2.5.
+        // 100 - 9 - 2 + 2.5 = 91.5 -> 92. Averaging the three monthly scores
+        // (92, 100, 83) instead would give 91.67, and would let August's
+        // capped 150% hide behind June and July.
+        expect(result.categoryScores).toEqual([
+          expect.objectContaining({
+            categoryId: "cat-need",
+            percentUsed: 120,
+            impact: -9,
+            categoryGroup: CategoryGroup.NEED,
+          }),
+          expect.objectContaining({
+            categoryId: "cat-want",
+            percentUsed: 50,
+            impact: 2.5,
+            categoryGroup: CategoryGroup.WANT,
+          }),
+        ]);
+        expect(result.breakdown).toEqual({
+          baseScore: 100,
+          overBudgetDeductions: 9,
+          essentialWeightPenalty: 2,
+          underBudgetBonus: 2.5,
+          trendBonus: 0,
+        });
+        expect(result.score).toBe(92);
+        expect(result.label).toBe("Excellent");
+        expect(result.valuationComplete).toBe(true);
+        // One converted read over the whole window, not the summary.
+        expect(budgetsService.getSummary).not.toHaveBeenCalled();
+        expect(mockedSpending).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.anything(),
+          "user-1",
+          expect.anything(),
+          "2026-06-01",
+          "2026-08-31",
+          expect.any(Function),
+        );
+      });
+
+      it("withholds the score when a month of the window had a row with no rate", async () => {
+        mockedSpending.mockImplementation(
+          monthBuckets((key) =>
+            spending(byMonth[key] ?? {}, key === "2026-07" ? ["cat-need"] : []),
+          ),
+        );
+
+        const result = await service.getHealthScore("user-1", "budget-1", {
+          startMonth: "2026-06",
+          endMonth: "2026-08",
+        });
+
+        expect(result.score).toBeNull();
+        expect(result.valuationComplete).toBe(false);
+        expect(result.missingRatePairs).toEqual(["JPY->USD"]);
+      });
+
+      it("takes the trend bonus from the window's last two closed periods", async () => {
+        periodsRepository.find.mockImplementation(
+          async (options: { where: { status?: string } }) =>
+            options.where.status === PeriodStatus.CLOSED
+              ? [
+                  {
+                    id: "p-aug",
+                    status: PeriodStatus.CLOSED,
+                    totalBudgeted: 1000,
+                    actualExpenses: 600,
+                    periodStart: "2026-08-01",
+                  },
+                  {
+                    id: "p-jul",
+                    status: PeriodStatus.CLOSED,
+                    totalBudgeted: 1000,
+                    actualExpenses: 900,
+                    periodStart: "2026-07-01",
+                  },
+                ]
+              : [],
+        );
+        // The window holds stored periods only for the trend bonus here, so
+        // the category figures still come from the transactions.
+        const result = await service.getHealthScore("user-1", "budget-1", {
+          startMonth: "2026-06",
+          endMonth: "2026-08",
+        });
+
+        // (90% - 60%) x 0.2 = 6, capped at 5.
+        expect(result.breakdown.trendBonus).toBe(5);
+        const trendRead = periodsRepository.find.mock.calls.find(
+          ([options]) => options.where.status === PeriodStatus.CLOSED,
+        )![0];
+        expect(trendRead.where.periodStart).toEqual(
+          expect.objectContaining({
+            _type: "between",
+            _value: ["2026-06-01", "2026-08-31"],
+          }),
+        );
+      });
+
+      it("reads the current month alone from the budget page's own summary", async () => {
+        const today = new Date();
+        const current = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+        budgetsService.getSummary.mockResolvedValue({
+          budget: windowBudget,
+          categoryBreakdown: [],
+        });
+
+        await service.getHealthScore("user-1", "budget-1", {
+          startMonth: current,
+          endMonth: current,
+        });
+
+        expect(budgetsService.getSummary).toHaveBeenCalledWith(
+          "user-1",
+          "budget-1",
+        );
+        expect(mockedSpending).not.toHaveBeenCalled();
+      });
+    });
   });
 
   describe("getHealthScoreHistory", () => {
+    it("reads every period starting in a window, with no take", async () => {
+      await service.getHealthScoreHistory("user-1", "budget-1", 12, {
+        startMonth: "2021-12",
+        endMonth: "2026-11",
+      });
+
+      const [options] = periodsRepository.find.mock.calls[0];
+      expect(options.take).toBeUndefined();
+      expect(options.where.periodStart).toEqual(
+        expect.objectContaining({
+          _type: "between",
+          _value: ["2021-12-01", "2026-11-30"],
+        }),
+      );
+    });
+
+    it("keeps the months form's read", async () => {
+      await service.getHealthScoreHistory("user-1", "budget-1", 6);
+
+      const [options] = periodsRepository.find.mock.calls[0];
+      expect(options.take).toBe(6);
+      expect(options.where).toEqual({ budgetId: "budget-1" });
+    });
+
     it("returns an empty array when no periods exist", async () => {
       periodsRepository.find.mockResolvedValue([]);
       const result = await service.getHealthScoreHistory(
@@ -615,6 +826,56 @@ describe("BudgetHealthReportsService", () => {
   });
 
   describe("getSavingsRate", () => {
+    it("answers a 60-month window, one entry per calendar month", async () => {
+      const result = await service.getSavingsRate("user-1", "budget-1", 12, {
+        startMonth: "2021-12",
+        endMonth: "2026-11",
+      });
+
+      expect(result).toHaveLength(60);
+      expect(result[0].monthKey).toBe("2021-12");
+      expect(result[59].monthKey).toBe("2026-11");
+      expect(mockedSpending).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        "user-1",
+        expect.anything(),
+        "2021-12-01",
+        "2026-11-30",
+        expect.any(Function),
+      );
+    });
+
+    it("reads All Time from the earlier of the budget's start and its first period", async () => {
+      // The budget starts 2026-05; its earliest stored period is 2026-03.
+      periodsRepository.findOne.mockResolvedValue({
+        id: "p-first",
+        periodStart: "2026-03-01",
+      });
+
+      const result = await service.getSavingsRate("user-1", "budget-1", 12, {
+        endMonth: "2026-08",
+      });
+
+      expect(result.map((p) => p.monthKey)).toEqual([
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+      ]);
+    });
+
+    it("refuses a window whose start is after its end", async () => {
+      await expect(
+        service.getSavingsRate("user-1", "budget-1", 12, {
+          startMonth: "2026-09",
+          endMonth: "2026-08",
+        }),
+      ).rejects.toThrow('"startMonth" must be on or before "endMonth"');
+    });
+
     it("returns one entry per month requested", async () => {
       const result = await service.getSavingsRate("user-1", "budget-1", 3);
       expect(result).toHaveLength(3);

@@ -166,6 +166,31 @@ describe('budgetsApi', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/budgets/b-1/reports/health-score');
   });
 
+  it('report calls send a month window instead of a month count', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: [] });
+    const window = { startMonth: '2025-12', endMonth: '2026-11' };
+    await budgetsApi.getTrend('b-1', window);
+    await budgetsApi.getCategoryTrend('b-1', window);
+    await budgetsApi.getSavingsRate('b-1', window);
+    await budgetsApi.getHealthScoreHistory('b-1', window);
+    await budgetsApi.getHealthScore('b-1', window);
+    expect(apiClient.get).toHaveBeenCalledWith('/budgets/b-1/reports/trend', { params: window });
+    expect(apiClient.get).toHaveBeenCalledWith('/budgets/b-1/reports/category-trend', {
+      params: { ...window, categoryIds: undefined },
+    });
+    expect(apiClient.get).toHaveBeenCalledWith('/budgets/b-1/reports/savings-rate', { params: window });
+    expect(apiClient.get).toHaveBeenCalledWith('/budgets/b-1/reports/health-score-history', { params: window });
+    expect(apiClient.get).toHaveBeenCalledWith('/budgets/b-1/reports/health-score', { params: window });
+  });
+
+  it('All Time sends only the end month', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: [] });
+    await budgetsApi.getTrend('b-1', { endMonth: '2026-11' });
+    expect(apiClient.get).toHaveBeenCalledWith('/budgets/b-1/reports/trend', {
+      params: { endMonth: '2026-11' },
+    });
+  });
+
   it('getSeasonalPatterns fetches patterns', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: [] });
     await budgetsApi.getSeasonalPatterns('b-1');

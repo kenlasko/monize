@@ -350,30 +350,65 @@ describe("BuiltInReportsController", () => {
   });
 
   describe("getYearOverYear()", () => {
-    it("delegates to service with userId and parsed yearsToCompare", async () => {
+    const thisYear = new Date().getFullYear();
+
+    it("delegates to service with userId and the years yearsToCompare counts back", async () => {
       const expected = { years: [] };
       mockService.getYearOverYear.mockResolvedValue(expected);
 
-      const result = await controller.getYearOverYear(mockReq, "3");
+      const result = await controller.getYearOverYear(mockReq, {
+        yearsToCompare: "3",
+      });
 
       expect(result).toEqual(expected);
-      expect(mockService.getYearOverYear).toHaveBeenCalledWith("user-1", 3);
+      expect(mockService.getYearOverYear).toHaveBeenCalledWith("user-1", {
+        startYear: thisYear - 2,
+        endYear: thisYear,
+      });
     });
 
-    it("defaults yearsToCompare to 2 when not provided", async () => {
+    it("defaults to two years ending this year when nothing is provided", async () => {
       mockService.getYearOverYear.mockResolvedValue({ years: [] });
 
       await controller.getYearOverYear(mockReq);
 
-      expect(mockService.getYearOverYear).toHaveBeenCalledWith("user-1", 2);
+      expect(mockService.getYearOverYear).toHaveBeenCalledWith("user-1", {
+        startYear: thisYear - 1,
+        endYear: thisYear,
+      });
     });
 
     it("falls back to 2 when yearsToCompare is not a number", async () => {
       mockService.getYearOverYear.mockResolvedValue({ years: [] });
 
-      await controller.getYearOverYear(mockReq, "abc");
+      await controller.getYearOverYear(mockReq, { yearsToCompare: "abc" });
 
-      expect(mockService.getYearOverYear).toHaveBeenCalledWith("user-1", 2);
+      expect(mockService.getYearOverYear).toHaveBeenCalledWith("user-1", {
+        startYear: thisYear - 1,
+        endYear: thisYear,
+      });
+    });
+
+    it("passes a stepped-back window and All Time through", async () => {
+      mockService.getYearOverYear.mockResolvedValue({ years: [] });
+
+      await controller.getYearOverYear(mockReq, {
+        yearsToCompare: "2",
+        endYear: 2024,
+      });
+      expect(mockService.getYearOverYear).toHaveBeenLastCalledWith("user-1", {
+        startYear: 2023,
+        endYear: 2024,
+      });
+
+      await controller.getYearOverYear(mockReq, {
+        allTime: true,
+        endYear: 2026,
+      });
+      expect(mockService.getYearOverYear).toHaveBeenLastCalledWith("user-1", {
+        startYear: null,
+        endYear: 2026,
+      });
     });
   });
 

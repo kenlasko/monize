@@ -28,7 +28,8 @@ import { spendingFunds } from '@/lib/spending-funds';
 import { categorySpendingShare } from '@/lib/category-spending';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
-import { useDateRange } from '@/hooks/useDateRange';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
+import { REPORT_RANGES_SPENDING } from '@/lib/report-period';
 import { useReportData } from '@/hooks/useReportData';
 import { useSortableTable, compareValues } from '@/hooks/useSortableTable';
 import { CHART_COLOURS } from '@/lib/chart-colours';
@@ -144,8 +145,8 @@ export function SpendingByCategoryReport() {
   const asStatement = useReportStatement();
   const { defaultCurrency } = useExchangeRates();
   const [viewType, setViewType] = useState<'pie' | 'bar' | 'table'>('pie');
-  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid } =
-    useDateRange({ defaultRange: '3m' });
+  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
+    useReportPeriod({ defaultRange: '3m' });
   const { sortField: savedSortField, sortDirection, setSort } = useSortableTable<SpendingCategorySortField>(
     'reports.spending-by-category.table.sort',
     { field: 'value', direction: 'desc' },
@@ -342,9 +343,10 @@ export function SpendingByCategoryReport() {
             filter={nonInvestmentAccounts}
           />
           <DateRangeSelector
-            ranges={['1m', '3m', '6m', '1y', 'ytd']}
+            ranges={REPORT_RANGES_SPENDING}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
             showCustom
             customStartDate={startDate}
             onCustomStartDateChange={setStartDate}

@@ -462,6 +462,7 @@ describe("BudgetsController", () => {
         "user-1",
         "budget-1",
         6,
+        undefined,
       );
     });
 
@@ -477,6 +478,36 @@ describe("BudgetsController", () => {
         "user-1",
         "budget-1",
         12,
+        undefined,
+      );
+    });
+
+    it("passes a startMonth/endMonth window through, empty fields read as absent", () => {
+      mockBudgetReportsService.getTrend!.mockReturnValue("trend-window");
+
+      controller.getTrend(mockReq, "budget-1", {
+        months: 6,
+        startMonth: "2021-12",
+        endMonth: "2026-11",
+      } as any);
+      controller.getTrend(mockReq, "budget-1", {
+        startMonth: "",
+        endMonth: "2026-11",
+      } as any);
+
+      expect(mockBudgetReportsService.getTrend).toHaveBeenNthCalledWith(
+        1,
+        "user-1",
+        "budget-1",
+        6,
+        { startMonth: "2021-12", endMonth: "2026-11" },
+      );
+      expect(mockBudgetReportsService.getTrend).toHaveBeenNthCalledWith(
+        2,
+        "user-1",
+        "budget-1",
+        6,
+        { startMonth: undefined, endMonth: "2026-11" },
       );
     });
   });
@@ -494,6 +525,7 @@ describe("BudgetsController", () => {
         "budget-1",
         3,
         ["cat-1", "cat-2"],
+        undefined,
       );
     });
   });
@@ -502,12 +534,28 @@ describe("BudgetsController", () => {
     it("delegates to budgetReportsService.getHealthScore", () => {
       mockBudgetReportsService.getHealthScore!.mockReturnValue("health");
 
-      const result = controller.getHealthScore(mockReq, "budget-1");
+      const result = controller.getHealthScore(mockReq, "budget-1", {});
 
       expect(result).toBe("health");
       expect(mockBudgetReportsService.getHealthScore).toHaveBeenCalledWith(
         "user-1",
         "budget-1",
+        undefined,
+      );
+    });
+
+    it("passes a month window through", () => {
+      mockBudgetReportsService.getHealthScore!.mockReturnValue("health");
+
+      controller.getHealthScore(mockReq, "budget-1", {
+        startMonth: "2026-09",
+        endMonth: "2026-11",
+      });
+
+      expect(mockBudgetReportsService.getHealthScore).toHaveBeenCalledWith(
+        "user-1",
+        "budget-1",
+        { startMonth: "2026-09", endMonth: "2026-11" },
       );
     });
   });
@@ -635,6 +683,7 @@ describe("BudgetsController", () => {
         "user-1",
         "budget-1",
         12,
+        undefined,
       );
     });
 
@@ -650,6 +699,7 @@ describe("BudgetsController", () => {
         "user-1",
         "budget-1",
         6,
+        undefined,
       );
     });
   });
@@ -667,7 +717,7 @@ describe("BudgetsController", () => {
       expect(result).toBe("hist");
       expect(
         mockBudgetReportsService.getHealthScoreHistory,
-      ).toHaveBeenCalledWith("user-1", "budget-1", 12);
+      ).toHaveBeenCalledWith("user-1", "budget-1", 12, undefined);
     });
 
     it("forwards specified months", () => {
@@ -680,7 +730,7 @@ describe("BudgetsController", () => {
       expect(result).toBe("h-3");
       expect(
         mockBudgetReportsService.getHealthScoreHistory,
-      ).toHaveBeenCalledWith("user-1", "budget-1", 3);
+      ).toHaveBeenCalledWith("user-1", "budget-1", 3, undefined);
     });
   });
 
@@ -695,6 +745,7 @@ describe("BudgetsController", () => {
         "budget-1",
         6,
         undefined,
+        undefined,
       );
     });
   });
@@ -707,6 +758,7 @@ describe("BudgetsController", () => {
         "user-1",
         "budget-1",
         12,
+        undefined,
       );
     });
 
@@ -717,6 +769,7 @@ describe("BudgetsController", () => {
         "user-1",
         "budget-1",
         6,
+        undefined,
       );
     });
   });

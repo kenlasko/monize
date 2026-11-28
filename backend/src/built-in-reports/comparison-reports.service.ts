@@ -23,6 +23,8 @@ import {
   CategoryWeekendWeekday,
 } from "./dto";
 import { investmentExclusionSql } from "../common/investment-filter.util";
+import { YEAR_OVER_YEAR_MIN_YEAR } from "./dto/year-over-year-query.dto";
+import type { YearOverYearWindow } from "./year-over-year-window";
 import { isNetSpending, NET_SPEND_AMOUNT } from "./spending-reports.service";
 
 /**
@@ -45,9 +47,14 @@ export class ComparisonReportsService {
     private currencyService: ReportCurrencyService,
   ) {}
 
+  /**
+   * Income, expenses and savings per month for each year in `window`, oldest
+   * first. A window with no `startYear` opens on the first year with
+   * transactions (All Time), or on `endYear` when there are none.
+   */
   async getYearOverYear(
     userId: string,
-    yearsToCompare: number,
+    window: YearOverYearWindow,
   ): Promise<YearOverYearResponse> {
     const defaultCurrency =
       await this.currencyService.getDefaultCurrency(userId);
@@ -55,8 +62,8 @@ export class ComparisonReportsService {
     // (docs/specs/report-rounding-and-aggregation.md section 6).
     const places = await this.currencyService.getReportPlaces(defaultCurrency);
 
-    const currentYear = new Date().getFullYear();
-    const oldestYear = currentYear - yearsToCompare + 1;
+    const { endYear } = window;
+    const queryFromYear = window.startYear ?? YEAR_OVER_YEAR_MIN_YEAR;
 
     const query = `
       SELECT
@@ -104,8 +111,14 @@ export class ComparisonReportsService {
 
     const rawResults: RawYearMonth[] = await withScopedDb(
       this.dataSource,
-      (m) => m.query(query, [userId, oldestYear, currentYear, defaultCurrency]),
+      (m) => m.query(query, [userId, queryFromYear, endYear, defaultCurrency]),
     );
+    const oldestYear =
+      window.startYear ??
+      rawResults.reduce(
+        (earliest, row) => Math.min(earliest, Number(row.year)),
+        endYear,
+      );
     const convert = wholeGroups(
       rawResults,
       await this.currencyService.buildConverter(rawResults, defaultCurrency),
@@ -129,7 +142,7 @@ export class ComparisonReportsService {
         complete: boolean;
       }
     >();
-    for (let year = oldestYear; year <= currentYear; year++) {
+    for (let year = oldestYear; year <= endYear; year++) {
       yearMap.set(year, {
         year,
         months: Array.from({ length: 12 }, (_, i) => ({

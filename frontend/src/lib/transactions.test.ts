@@ -207,6 +207,14 @@ describe('transactionsApi', () => {
     expect(params.payeeIds).toBe('p1');
   });
 
+  it('getFirstTransactionDate reads the unfiltered summary once and keeps it', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { firstTransactionDate: '2014-03-02' } });
+    expect(await transactionsApi.getFirstTransactionDate()).toBe('2014-03-02');
+    expect(await transactionsApi.getFirstTransactionDate()).toBe('2014-03-02');
+    expect(vi.mocked(apiClient.get).mock.calls.filter(([url]) => url === '/transactions/summary')).toHaveLength(1);
+    expect(vi.mocked(apiClient.get).mock.calls[0][1]).toEqual({ timeout: 60000 });
+  });
+
   it('getSummary uses singular ids as fallback', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: { total: 500 } });
     await transactionsApi.getSummary({ accountId: 'a1', categoryId: 'c1', payeeId: 'p1' });

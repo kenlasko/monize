@@ -641,7 +641,8 @@
     "notFound": "Отчёт с ID {{ id }} не найден",
     "customTimeframeMissingDates": "Для пользовательского периода требуются даты начала и окончания",
     "transferMeasureBudgetVariance": "Показатель переводов нельзя сочетать с отклонением от бюджета",
-    "investmentNotFound": "Инвестиционный отчёт с ID {{ id }} не найден"
+    "investmentNotFound": "Инвестиционный отчёт с ID {{ id }} не найден",
+    "yearRangeReversed": "Год начала {{ startYear }} позже года окончания {{ endYear }}"
   },
   "scheduled": {
     "notTransferAndInvestment": "Плановая проводка не может быть одновременно переводом и инвестиционной",

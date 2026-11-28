@@ -36,7 +36,11 @@ import { UpdateBudgetCategoryDto } from "./dto/update-budget-category.dto";
 import { BulkUpdateBudgetCategoriesDto } from "./dto/bulk-update-budget-categories.dto";
 import { GenerateBudgetDto } from "./dto/generate-budget.dto";
 import { ApplyGeneratedBudgetDto } from "./dto/apply-generated-budget.dto";
-import { BudgetReportQueryDto } from "./dto/budget-report-query.dto";
+import {
+  BudgetReportMonthsQueryDto,
+  BudgetReportQueryDto,
+  reportMonthsOf,
+} from "./dto/budget-report-query.dto";
 import { CategoryBudgetStatusDto } from "./dto/category-budget-status.dto";
 import {
   AllowDelegate,
@@ -398,6 +402,20 @@ export class BudgetsController {
     type: Number,
     description: "Number of months (default 6)",
   })
+  @ApiQuery({
+    name: "startMonth",
+    required: false,
+    type: String,
+    description:
+      "First month (YYYY-MM, 1900-2100); requires endMonth. Omit with endMonth for All Time (from the budget's first month)",
+  })
+  @ApiQuery({
+    name: "endMonth",
+    required: false,
+    type: String,
+    description:
+      "Last month (YYYY-MM, 1900-2100), at most 1200 months after startMonth; wins over months",
+  })
   @ApiResponse({ status: 200, description: "Trend data retrieved" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 404, description: "Budget not found" })
@@ -410,6 +428,7 @@ export class BudgetsController {
       req.user.id,
       id,
       query.months || 6,
+      reportMonthsOf(query),
     );
   }
 
@@ -429,6 +448,20 @@ export class BudgetsController {
     type: [String],
     description: "Filter to specific category IDs",
   })
+  @ApiQuery({
+    name: "startMonth",
+    required: false,
+    type: String,
+    description:
+      "First month (YYYY-MM, 1900-2100); requires endMonth. Omit with endMonth for All Time (from the budget's first month)",
+  })
+  @ApiQuery({
+    name: "endMonth",
+    required: false,
+    type: String,
+    description:
+      "Last month (YYYY-MM, 1900-2100), at most 1200 months after startMonth; wins over months",
+  })
   @ApiResponse({ status: 200, description: "Category trend data retrieved" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 404, description: "Budget not found" })
@@ -442,18 +475,45 @@ export class BudgetsController {
       id,
       query.months || 6,
       query.categoryIds,
+      reportMonthsOf(query),
     );
   }
 
   @Get(":id/reports/health-score")
   @AllowDelegate()
-  @ApiOperation({ summary: "Get budget health score (0-100)" })
+  @ApiOperation({
+    summary:
+      "Get budget health score (0-100): the current period, or a window of months scored as one period",
+  })
   @ApiParam({ name: "id", description: "Budget UUID" })
+  @ApiQuery({
+    name: "startMonth",
+    required: false,
+    type: String,
+    description:
+      "First month (YYYY-MM, 1900-2100); requires endMonth. Omit with endMonth for All Time (from the budget's first month)",
+  })
+  @ApiQuery({
+    name: "endMonth",
+    required: false,
+    type: String,
+    description:
+      "Last month (YYYY-MM, 1900-2100), at most 1200 months after startMonth; wins over months",
+  })
   @ApiResponse({ status: 200, description: "Health score calculated" })
+  @ApiResponse({ status: 400, description: "Invalid month window" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 404, description: "Budget not found" })
-  getHealthScore(@Request() req, @Param("id", ParseUUIDPipe) id: string) {
-    return this.budgetReportsService.getHealthScore(req.user.id, id);
+  getHealthScore(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Query() query: BudgetReportMonthsQueryDto,
+  ) {
+    return this.budgetReportsService.getHealthScore(
+      req.user.id,
+      id,
+      reportMonthsOf(query),
+    );
   }
 
   @Get(":id/reports/seasonal")
@@ -510,6 +570,20 @@ export class BudgetsController {
     type: Number,
     description: "Number of months (default 12)",
   })
+  @ApiQuery({
+    name: "startMonth",
+    required: false,
+    type: String,
+    description:
+      "First month (YYYY-MM, 1900-2100); requires endMonth. Omit with endMonth for All Time (from the budget's first month)",
+  })
+  @ApiQuery({
+    name: "endMonth",
+    required: false,
+    type: String,
+    description:
+      "Last month (YYYY-MM, 1900-2100), at most 1200 months after startMonth; wins over months",
+  })
   @ApiResponse({ status: 200, description: "Savings rate data retrieved" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 404, description: "Budget not found" })
@@ -522,6 +596,7 @@ export class BudgetsController {
       req.user.id,
       id,
       query.months || 12,
+      reportMonthsOf(query),
     );
   }
 
@@ -534,6 +609,20 @@ export class BudgetsController {
     required: false,
     type: Number,
     description: "Number of months (default 12)",
+  })
+  @ApiQuery({
+    name: "startMonth",
+    required: false,
+    type: String,
+    description:
+      "First month (YYYY-MM, 1900-2100); requires endMonth. Omit with endMonth for All Time (from the budget's first month)",
+  })
+  @ApiQuery({
+    name: "endMonth",
+    required: false,
+    type: String,
+    description:
+      "Last month (YYYY-MM, 1900-2100), at most 1200 months after startMonth; wins over months",
   })
   @ApiResponse({
     status: 200,
@@ -550,6 +639,7 @@ export class BudgetsController {
       req.user.id,
       id,
       query.months || 12,
+      reportMonthsOf(query),
     );
   }
 }

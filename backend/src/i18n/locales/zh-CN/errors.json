@@ -641,7 +641,8 @@
     "notFound": "未找到 ID 为 {{ id }} 的报告",
     "customTimeframeMissingDates": "自定义时间范围需要开始日期和结束日期",
     "transferMeasureBudgetVariance": "转账度量不能与预算差异同时使用",
-    "investmentNotFound": "未找到 ID 为 {{ id }} 的投资报告"
+    "investmentNotFound": "未找到 ID 为 {{ id }} 的投资报告",
+    "yearRangeReversed": "开始年份 {{ startYear }} 晚于结束年份 {{ endYear }}"
   },
   "scheduled": {
     "notTransferAndInvestment": "计划交易不能同时是转账和投资",

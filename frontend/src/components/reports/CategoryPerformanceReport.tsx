@@ -24,6 +24,10 @@ import { createLogger } from '@/lib/logger';
 import { useTranslations } from 'next-intl';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
+import { REPORT_RANGES_MONTHLY } from '@/lib/report-period';
+import { budgetReportMonths } from '@/lib/budget-report-months';
 
 const logger = createLogger('CategoryPerformanceReport');
 
@@ -178,7 +182,10 @@ const cellPadding = (col: SortColumn) => (col.last ? 'sm:py-2.5' : 'sm:py-2.5 sm
 // The figures are the server's, not an English fixture's: `avgPercent` is
 // `Math.round(avgPercent * 10) / 10` with NO ceiling, so a category budgeted
 // 10 against 12,345.68 spent renders `123456.8%` (69px); `overCount/monthCount`
-// runs to `12/12` (35px, the months selector offers 3/6/12); and the trend is
+// runs to `12/12` (35px, measured when a months selector offered 3/6/12; the
+// period selector now reaches 5Y and All Time, so `60/60` keeps the width but
+// a budget older than a hundred months reads `120/120`, unmeasured, as is a
+// Total Variance summed over more than twelve months); and the trend is
 // a catalogue WORD rather than a glyph -- `Стабильно` is 68px and the
 // pseudo-locale's `[XX-Down-XX]` 84px.
 //
@@ -250,7 +257,14 @@ export function CategoryPerformanceReport() {
   };
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [selectedBudgetId, setSelectedBudgetId] = useState<string>('');
-  const [months, setMonths] = useState(6);
+  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
+    useReportPeriod({ defaultRange: '1y', alignment: 'month' });
+  const reportMonths = useMemo(
+    () => (isValid ? budgetReportMonths(resolvedRange) : null),
+    [isValid, resolvedRange],
+  );
+  const startMonth = reportMonths?.startMonth;
+  const endMonth = reportMonths?.endMonth;
   const { sortField, sortDirection, handleSort } = useSortableTable<CategoryPerformanceSortField>(
     'reports.category-performance.sort',
     { field: 'avgPercent', direction: 'desc' },
@@ -276,10 +290,10 @@ export function CategoryPerformanceReport() {
 
   const { data: response, isLoading, error, reload } = useReportData(
     () =>
-      selectedBudgetId
-        ? budgetsApi.getCategoryTrend(selectedBudgetId, months)
+      selectedBudgetId && endMonth
+        ? budgetsApi.getCategoryTrend(selectedBudgetId, { startMonth, endMonth })
         : Promise.resolve<CategoryTrendSeries[]>([]),
-    [selectedBudgetId, months],
+    [selectedBudgetId, startMonth, endMonth],
   );
 
   const categoryData = useMemo<CategoryTrendSeries[]>(() => response ?? [], [response]);
@@ -437,11 +451,10 @@ export function CategoryPerformanceReport() {
     });
   };
 
-  if (error) {
-    return <ReportError onRetry={reload} />;
-  }
 
-  if (isLoading) {
+  // Until the budget list arrives there is no toolbar, and so no date field
+  // to lose; afterwards the load and error render inside the one tree below.
+  if (budgets.length === 0 && isLoading) {
     return (
       <div className={`${CARD_CLASS} p-6`}>
         <div className="space-y-4">
@@ -462,201 +475,217 @@ export function CategoryPerformanceReport() {
     );
   }
 
+  const controls = (
+    <div className={`${CARD_CLASS} p-4`}>
+      <div className="flex flex-wrap gap-3 items-center">
+        <select
+          value={selectedBudgetId}
+          onChange={(e) => setSelectedBudgetId(e.target.value)}
+          className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+        >
+          {budgets.map((b) => (
+            <option key={b.id} value={b.id}>{b.name}</option>
+          ))}
+        </select>
+        <DateRangeSelector
+          ranges={REPORT_RANGES_MONTHLY}
+          value={dateRange}
+          onChange={setDateRange}
+          periodNav={periodNav}
+          showCustom
+          customStartDate={startDate}
+          onCustomStartDateChange={setStartDate}
+          customEndDate={endDate}
+          onCustomEndDateChange={setEndDate}
+        />
+        <ReportToolbarActions onExportPdf={handleExportPdf} />
+      </div>
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       {/* Controls */}
-      <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-3 items-center">
-          <select
-            value={selectedBudgetId}
-            onChange={(e) => setSelectedBudgetId(e.target.value)}
-            className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-          >
-            {budgets.map((b) => (
-              <option key={b.id} value={b.id}>{b.name}</option>
-            ))}
-          </select>
-          <select
-            value={months}
-            onChange={(e) => setMonths(Number(e.target.value))}
-            className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-          >
-            <option value={3}>{t('categoryPerformance.months3')}</option>
-            <option value={6}>{t('categoryPerformance.months6')}</option>
-            <option value={12}>{t('categoryPerformance.months12')}</option>
-          </select>
-          <ReportToolbarActions onExportPdf={handleExportPdf} />
+      {controls}
+
+      {error ? (
+        <ReportError onRetry={reload} />
+      ) : isLoading ? (
+        <div className={`${CARD_CLASS} p-6`}>
+          <Skeleton className="h-64 w-full" />
         </div>
-      </div>
+      ) : (
+        <>
+          {/* Table */}
+          <div className={`${CARD_CLASS} p-4 sm:p-6`}>
+            {sortedData.length === 0 ? (
+              <EmptyState title={t('categoryPerformance.noData')} />
+            ) : (
+              /* Below `sm` the table becomes a block and each row wraps into a
+                 two-column grid of EQUAL `minmax(0,1fr)` tracks (for the reason
+                 `FIGURE_CELL` measures), so all EIGHT columns fit a phone without a
+                 horizontal scroll, on FOUR lines:
 
-      {/* Table */}
-      <div className={`${CARD_CLASS} p-4 sm:p-6`}>
-        {sortedData.length === 0 ? (
-          <EmptyState title={t('categoryPerformance.noData')} />
-        ) : (
-          /* Below `sm` the table becomes a block and each row wraps into a
-             two-column grid of EQUAL `minmax(0,1fr)` tracks (for the reason
-             `FIGURE_CELL` measures), so all EIGHT columns fit a phone without a
-             horizontal scroll, on FOUR lines:
+                   1  category name          | total variance
+                   2  avg budget             | avg actual
+                   3  over/total months      | % used
+                   4  status pill            | trend
 
-               1  category name          | total variance
-               2  avg budget             | avg actual
-               3  over/total months      | % used
-               4  status pill            | trend
+                 Four lines rather than three because eight columns over two tracks
+                 cannot be fewer, and two tracks is what this box holds -- a third
+                 track is 77px at 320px, which both the money and twelve catalogue
+                 captions overflow (`FIGURE_CELL` has the numbers). It is the
+                 widest table this layout has carried.
 
-             Four lines rather than three because eight columns over two tracks
-             cannot be fewer, and two tracks is what this box holds -- a third
-             track is 77px at 320px, which both the money and twelve catalogue
-             captions overflow (`FIGURE_CELL` has the numbers). It is the
-             widest table this layout has carried.
+                 The pairing is the report's own reading: the row is read for what
+                 the category cost against what it was given, so the money figure
+                 the whole row summarises -- the total variance -- sits beside the
+                 name, with the two averages it is the difference of on line 2 and
+                 the two ways of expressing the same overrun on line 3 (how many
+                 months went over, and how much of the budget was used). The two
+                 verdicts derived from all of it close the card on line 4. Each
+                 right-hand cell sits under the one it derives from: % used under
+                 avg actual, trend under % used.
 
-             The pairing is the report's own reading: the row is read for what
-             the category cost against what it was given, so the money figure
-             the whole row summarises -- the total variance -- sits beside the
-             name, with the two averages it is the difference of on line 2 and
-             the two ways of expressing the same overrun on line 3 (how many
-             months went over, and how much of the budget was used). The two
-             verdicts derived from all of it close the card on line 4. Each
-             right-hand cell sits under the one it derives from: % used under
-             avg actual, trend under % used.
+                 The status pill and the trend are separate columns, so they are
+                 two grid items and cannot share one area with the name: the pill
+                 takes the left of line 4. It carries no caption -- a coloured
+                 status chip names itself -- and below `sm` it becomes an inline
+                 BLOCK capped at the track, so a label too wide for a 122px track
+                 (`Au-dessus du budget`, `Melebihi Anggaran`) wraps inside ONE
+                 rounded rectangle instead of splitting into two ragged inline
+                 fragments. That pair of classes is phone-only; from `sm` up the
+                 pill's markup resolves exactly as it does today.
 
-             The status pill and the trend are separate columns, so they are
-             two grid items and cannot share one area with the name: the pill
-             takes the left of line 4. It carries no caption -- a coloured
-             status chip names itself -- and below `sm` it becomes an inline
-             BLOCK capped at the track, so a label too wide for a 122px track
-             (`Au-dessus du budget`, `Melebihi Anggaran`) wraps inside ONE
-             rounded rectangle instead of splitting into two ragged inline
-             fragments. That pair of classes is phone-only; from `sm` up the
-             pill's markup resolves exactly as it does today.
+                 The category name is UNBOUNDED (the server sends `Parent: Child`),
+                 so it sits in a `minmax(0,1fr)` track with `min-w-0`: a track that
+                 may be zero plus a cell that may be narrower than its own content
+                 is what lets a long name shrink instead of setting the table's
+                 minimum width. It is not clamped -- a clamp would CUT the tail of
+                 a name that no other surface shows in full, and containment here
+                 does not need one: `break-words` breaks a word too long for the
+                 track (Russian category names run to 15 characters before a
+                 space), and the measured 40-character name renders whole on three
+                 lines at 320px inside a 122px track. `sm:break-normal` hands
+                 today's wrapping back from `sm` up.
 
-             The category name is UNBOUNDED (the server sends `Parent: Child`),
-             so it sits in a `minmax(0,1fr)` track with `min-w-0`: a track that
-             may be zero plus a cell that may be narrower than its own content
-             is what lets a long name shrink instead of setting the table's
-             minimum width. It is not clamped -- a clamp would CUT the tail of
-             a name that no other surface shows in full, and containment here
-             does not need one: `break-words` breaks a word too long for the
-             track (Russian category names run to 15 characters before a
-             space), and the measured 40-character name renders whole on three
-             lines at 320px inside a 122px track. `sm:break-normal` hands
-             today's wrapping back from `sm` up.
+                 From `sm` up it is the ordinary table: each cell restores this
+                 table's own `py-2.5 pr-4` (and the last column's bare `py-2.5`)
+                 through `cellPadding`, against `py-2` on the header cells --
+                 an asymmetry this table has always had. A Chromium replica renders
+                 it pixel-identically to today at 800px in every locale. The one
+                 deliberate difference above `sm` is `whitespace-nowrap` on the
+                 five cells that hold a NUMBER, for the reason `FIGURE_CELL` gives
+                 -- the trend, which holds a word, keeps today's wrapping
+                 (`WORD_CELL`). The sort controls survive as their own phone-only
+                 header row, because the column header row that carries them on
+                 desktop is hidden there.
 
-             From `sm` up it is the ordinary table: each cell restores this
-             table's own `py-2.5 pr-4` (and the last column's bare `py-2.5`)
-             through `cellPadding`, against `py-2` on the header cells --
-             an asymmetry this table has always had. A Chromium replica renders
-             it pixel-identically to today at 800px in every locale. The one
-             deliberate difference above `sm` is `whitespace-nowrap` on the
-             five cells that hold a NUMBER, for the reason `FIGURE_CELL` gives
-             -- the trend, which holds a word, keeps today's wrapping
-             (`WORD_CELL`). The sort controls survive as their own phone-only
-             header row, because the column header row that carries them on
-             desktop is hidden there.
-
-             Two costs of restyling one tree, both deliberate. Changing the
-             display roles drops the table semantics below `sm`, which is why
-             the roles are restated explicitly and every figure carries a
-             `CellLabel` naming its column -- the category needs none, being
-             the row's identity rather than one of its figures, and neither
-             does the status pill. And the phone reading order differs from the
-             DOM order, which is the desktop column order the grid placement
-             overrides visually. Both are properties of the mechanism, not of
-             this table. */
-          <div className="overflow-x-auto">
-            <table role="table" className="block min-w-full text-sm sm:table">
-              <thead role="rowgroup" className="block sm:table-header-group">
-                {/* Phone sort strip: the same eight controls, wrapped. */}
-                <tr role="row" className="flex flex-wrap gap-x-2 gap-y-1 pb-2 border-b border-gray-200 dark:border-gray-700 sm:hidden">
-                  {sortColumns.map((col) => (
-                    <SortableHeader<CategoryPerformanceSortField>
-                      key={col.field}
-                      field={col.field}
-                      sortField={sortField}
-                      sortDirection={sortDirection}
-                      onSort={handleSort}
-                      className={PHONE_HEADER_CLASS}
-                    >
-                      {col.label}
-                    </SortableHeader>
-                  ))}
-                </tr>
-                <tr role="row" className="hidden border-b border-gray-200 dark:border-gray-700 sm:table-row">
-                  {sortColumns.map((col) => (
-                    <SortableHeader<CategoryPerformanceSortField>
-                      key={col.field}
-                      field={col.field}
-                      sortField={sortField}
-                      sortDirection={sortDirection}
-                      onSort={handleSort}
-                      align={col.align}
-                      className={headerClass(col)}
-                    >
-                      {col.label}
-                    </SortableHeader>
-                  ))}
-                </tr>
-              </thead>
-              <tbody role="rowgroup" className="block sm:table-row-group">
-                {sortedData.map((row) => (
-                  <tr
-                    key={row.categoryId}
-                    role="row"
-                    className="grid grid-cols-2 items-start gap-x-3 gap-y-1.5 py-2.5 border-b border-gray-100 dark:border-gray-700/50 sm:table-row sm:py-0"
-                  >
-                    <td
-                      role="cell"
-                      className={`col-start-1 row-start-1 min-w-0 break-words p-0 text-gray-900 dark:text-gray-100 font-medium sm:table-cell sm:break-normal ${cellPadding(columns.name)}`}
-                    >
-                      {columns.name.value(row)}
-                    </td>
-                    <td role="cell" className={`col-start-1 row-start-2 text-gray-600 dark:text-gray-400 ${cellPadding(columns.avgBudgeted)} ${FIGURE_CELL}`}>
-                      <CellLabel className={CAPTION_CLASS}>{columns.avgBudgeted.label}</CellLabel>
-                      {columns.avgBudgeted.value(row)}
-                    </td>
-                    <td role="cell" className={`col-start-2 row-start-2 text-gray-600 dark:text-gray-400 ${cellPadding(columns.avgActual)} ${FIGURE_CELL}`}>
-                      <CellLabel className={CAPTION_CLASS}>{columns.avgActual.label}</CellLabel>
-                      <PartialTrendFigure points={row.monthData}>
-                        {formatCurrency(row.avgActual)}
-                      </PartialTrendFigure>
-                    </td>
-                    {/* Percent used sits under the actual it is a share of. */}
-                    <td role="cell" className={`col-start-2 row-start-3 font-medium ${percentUsedColor(row.avgPercent)} ${cellPadding(columns.avgPercent)} ${FIGURE_CELL}`}>
-                      <CellLabel className={CAPTION_CLASS}>{columns.avgPercent.label}</CellLabel>
-                      {columns.avgPercent.value(row)}
-                    </td>
-                    {/* The total variance takes the right of line 1 beside the
-                        category: it is the figure the row is read for. */}
-                    <td role="cell" className={`col-start-2 row-start-1 font-medium ${varianceColor(row.totalVariance)} ${cellPadding(columns.variance)} ${FIGURE_CELL}`}>
-                      <CellLabel className={CAPTION_CLASS}>{columns.variance.label}</CellLabel>
-                      {columns.variance.value(row)}
-                    </td>
-                    {/* Over/Total and Trend are centred columns from `sm` up;
-                        on a phone they are right-aligned like every other
-                        figure in their track. */}
-                    <td role="cell" className={`col-start-1 row-start-3 text-gray-600 dark:text-gray-400 sm:text-center ${cellPadding(columns.overCount)} ${FIGURE_CELL}`}>
-                      <CellLabel className={CAPTION_CLASS}>{columns.overCount.label}</CellLabel>
-                      {columns.overCount.value(row)}
-                    </td>
-                    <td role="cell" className={`col-start-2 row-start-4 font-medium ${row.trend.color} sm:text-center ${cellPadding(columns.trend)} ${WORD_CELL}`}>
-                      <CellLabel className={CAPTION_CLASS}>{columns.trend.label}</CellLabel>
-                      {columns.trend.value(row)}
-                    </td>
-                    <td role="cell" className={`col-start-1 row-start-4 min-w-0 p-0 sm:table-cell sm:text-center ${cellPadding(columns.status)}`}>
-                      <span className={`px-2 py-0.5 text-xs font-medium rounded max-sm:inline-block max-sm:max-w-full ${row.status.className}`}>
-                        {columns.status.value(row)}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <BudgetTrendPartialNote
-              points={categoryData.flatMap((series) => series.data)}
-            />
+                 Two costs of restyling one tree, both deliberate. Changing the
+                 display roles drops the table semantics below `sm`, which is why
+                 the roles are restated explicitly and every figure carries a
+                 `CellLabel` naming its column -- the category needs none, being
+                 the row's identity rather than one of its figures, and neither
+                 does the status pill. And the phone reading order differs from the
+                 DOM order, which is the desktop column order the grid placement
+                 overrides visually. Both are properties of the mechanism, not of
+                 this table. */
+              <div className="overflow-x-auto">
+                <table role="table" className="block min-w-full text-sm sm:table">
+                  <thead role="rowgroup" className="block sm:table-header-group">
+                    {/* Phone sort strip: the same eight controls, wrapped. */}
+                    <tr role="row" className="flex flex-wrap gap-x-2 gap-y-1 pb-2 border-b border-gray-200 dark:border-gray-700 sm:hidden">
+                      {sortColumns.map((col) => (
+                        <SortableHeader<CategoryPerformanceSortField>
+                          key={col.field}
+                          field={col.field}
+                          sortField={sortField}
+                          sortDirection={sortDirection}
+                          onSort={handleSort}
+                          className={PHONE_HEADER_CLASS}
+                        >
+                          {col.label}
+                        </SortableHeader>
+                      ))}
+                    </tr>
+                    <tr role="row" className="hidden border-b border-gray-200 dark:border-gray-700 sm:table-row">
+                      {sortColumns.map((col) => (
+                        <SortableHeader<CategoryPerformanceSortField>
+                          key={col.field}
+                          field={col.field}
+                          sortField={sortField}
+                          sortDirection={sortDirection}
+                          onSort={handleSort}
+                          align={col.align}
+                          className={headerClass(col)}
+                        >
+                          {col.label}
+                        </SortableHeader>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody role="rowgroup" className="block sm:table-row-group">
+                    {sortedData.map((row) => (
+                      <tr
+                        key={row.categoryId}
+                        role="row"
+                        className="grid grid-cols-2 items-start gap-x-3 gap-y-1.5 py-2.5 border-b border-gray-100 dark:border-gray-700/50 sm:table-row sm:py-0"
+                      >
+                        <td
+                          role="cell"
+                          className={`col-start-1 row-start-1 min-w-0 break-words p-0 text-gray-900 dark:text-gray-100 font-medium sm:table-cell sm:break-normal ${cellPadding(columns.name)}`}
+                        >
+                          {columns.name.value(row)}
+                        </td>
+                        <td role="cell" className={`col-start-1 row-start-2 text-gray-600 dark:text-gray-400 ${cellPadding(columns.avgBudgeted)} ${FIGURE_CELL}`}>
+                          <CellLabel className={CAPTION_CLASS}>{columns.avgBudgeted.label}</CellLabel>
+                          {columns.avgBudgeted.value(row)}
+                        </td>
+                        <td role="cell" className={`col-start-2 row-start-2 text-gray-600 dark:text-gray-400 ${cellPadding(columns.avgActual)} ${FIGURE_CELL}`}>
+                          <CellLabel className={CAPTION_CLASS}>{columns.avgActual.label}</CellLabel>
+                          <PartialTrendFigure points={row.monthData}>
+                            {formatCurrency(row.avgActual)}
+                          </PartialTrendFigure>
+                        </td>
+                        {/* Percent used sits under the actual it is a share of. */}
+                        <td role="cell" className={`col-start-2 row-start-3 font-medium ${percentUsedColor(row.avgPercent)} ${cellPadding(columns.avgPercent)} ${FIGURE_CELL}`}>
+                          <CellLabel className={CAPTION_CLASS}>{columns.avgPercent.label}</CellLabel>
+                          {columns.avgPercent.value(row)}
+                        </td>
+                        {/* The total variance takes the right of line 1 beside the
+                            category: it is the figure the row is read for. */}
+                        <td role="cell" className={`col-start-2 row-start-1 font-medium ${varianceColor(row.totalVariance)} ${cellPadding(columns.variance)} ${FIGURE_CELL}`}>
+                          <CellLabel className={CAPTION_CLASS}>{columns.variance.label}</CellLabel>
+                          {columns.variance.value(row)}
+                        </td>
+                        {/* Over/Total and Trend are centred columns from `sm` up;
+                            on a phone they are right-aligned like every other
+                            figure in their track. */}
+                        <td role="cell" className={`col-start-1 row-start-3 text-gray-600 dark:text-gray-400 sm:text-center ${cellPadding(columns.overCount)} ${FIGURE_CELL}`}>
+                          <CellLabel className={CAPTION_CLASS}>{columns.overCount.label}</CellLabel>
+                          {columns.overCount.value(row)}
+                        </td>
+                        <td role="cell" className={`col-start-2 row-start-4 font-medium ${row.trend.color} sm:text-center ${cellPadding(columns.trend)} ${WORD_CELL}`}>
+                          <CellLabel className={CAPTION_CLASS}>{columns.trend.label}</CellLabel>
+                          {columns.trend.value(row)}
+                        </td>
+                        <td role="cell" className={`col-start-1 row-start-4 min-w-0 p-0 sm:table-cell sm:text-center ${cellPadding(columns.status)}`}>
+                          <span className={`px-2 py-0.5 text-xs font-medium rounded max-sm:inline-block max-sm:max-w-full ${row.status.className}`}>
+                            {columns.status.value(row)}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <BudgetTrendPartialNote
+                  points={categoryData.flatMap((series) => series.data)}
+                />
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 }

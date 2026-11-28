@@ -7,6 +7,12 @@ const mockGetAll = vi.fn();
 const mockGetHealthScoreHistory = vi.fn();
 const mockExportToPdf = vi.fn();
 
+// A fixed day, so the period selector's months are known: 1Y is Dec 2025 to
+// Nov 2026.
+vi.mock('@/hooks/useFinancialToday', () => ({ useFinancialToday: () => '2026-11-28' }));
+
+const YEAR = { startMonth: '2025-12', endMonth: '2026-11' };
+
 vi.mock('@/lib/budgets', () => ({
   budgetsApi: {
     getAll: (...args: any[]) => mockGetAll(...args),
@@ -141,7 +147,7 @@ describe('HealthScoreHistoryReport', () => {
     mockGetHealthScoreHistory.mockResolvedValue([]);
     await renderReport();
     await waitFor(() =>
-      expect(mockGetHealthScoreHistory).toHaveBeenCalledWith('b-x', 12),
+      expect(mockGetHealthScoreHistory).toHaveBeenCalledWith('b-x', YEAR),
     );
   });
 
@@ -208,21 +214,36 @@ describe('HealthScoreHistoryReport', () => {
     expect(screen.getByText('-30')).toBeInTheDocument();
   });
 
-  it('switches months selector and refetches', async () => {
+  it('switches the period and refetches the months it covers', async () => {
     mockGetAll.mockResolvedValue([makeBudget()]);
     mockGetHealthScoreHistory.mockResolvedValue([]);
     await renderReport();
     await waitFor(() =>
-      expect(mockGetHealthScoreHistory).toHaveBeenCalledWith('b-1', 12),
+      expect(mockGetHealthScoreHistory).toHaveBeenCalledWith('b-1', YEAR),
     );
-    const selects = document.querySelectorAll('select');
-    // Second select is months
-    await act(async () => {
-      fireEvent.change(selects[1], { target: { value: '24' } });
-    });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '2Y' })); });
     await waitFor(() =>
-      expect(mockGetHealthScoreHistory).toHaveBeenCalledWith('b-1', 24),
+      expect(mockGetHealthScoreHistory).toHaveBeenLastCalledWith('b-1', {
+        startMonth: '2024-12',
+        endMonth: '2026-11',
+      }),
     );
+  });
+
+  it('steps back a year and calls the last month the latest, not the current, score', async () => {
+    mockGetAll.mockResolvedValue([makeBudget()]);
+    mockGetHealthScoreHistory.mockResolvedValue([]);
+    await renderReport();
+    await waitFor(() => expect(screen.getAllByText('Current Score').length).toBeGreaterThan(0));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Previous period' })); });
+    await waitFor(() =>
+      expect(mockGetHealthScoreHistory).toHaveBeenLastCalledWith('b-1', {
+        startMonth: '2025-01',
+        endMonth: '2025-12',
+      }),
+    );
+    await waitFor(() => expect(screen.getByText('Last Score in Period')).toBeInTheDocument());
+    expect(screen.queryByText('Current Score')).not.toBeInTheDocument();
   });
 
   it('switches budget selector', async () => {
@@ -237,7 +258,7 @@ describe('HealthScoreHistoryReport', () => {
       fireEvent.change(select, { target: { value: 'b-2' } });
     });
     await waitFor(() =>
-      expect(mockGetHealthScoreHistory).toHaveBeenCalledWith('b-2', 12),
+      expect(mockGetHealthScoreHistory).toHaveBeenCalledWith('b-2', YEAR),
     );
   });
 

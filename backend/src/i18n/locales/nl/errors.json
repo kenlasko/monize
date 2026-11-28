@@ -641,7 +641,8 @@
     "notFound": "Rapport met ID {{ id }} niet gevonden",
     "customTimeframeMissingDates": "Aangepast tijdsbestek vereist zowel een begin- als einddatum",
     "transferMeasureBudgetVariance": "Een overboekingsmaat kan niet worden gecombineerd met een budgetafwijking",
-    "investmentNotFound": "Beleggingsrapport met ID {{ id }} niet gevonden"
+    "investmentNotFound": "Beleggingsrapport met ID {{ id }} niet gevonden",
+    "yearRangeReversed": "Het beginjaar {{ startYear }} ligt na het eindjaar {{ endYear }}"
   },
   "scheduled": {
     "notTransferAndInvestment": "Een geplande transactie kan niet tegelijk een overboeking en een belegging zijn",

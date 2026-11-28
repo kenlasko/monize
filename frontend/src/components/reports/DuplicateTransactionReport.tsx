@@ -13,7 +13,7 @@ import { showErrorToast } from '@/lib/errors';
 import type { DuplicateConfidence, DuplicateTransactionItem } from '@/types/built-in-reports';
 import { parseLocalDate } from '@/lib/utils';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { useDateRange } from '@/hooks/useDateRange';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
 import { exportToCsv } from '@/lib/csv-export';
@@ -47,7 +47,7 @@ export function DuplicateTransactionReport() {
   const tc = useTranslations('common');
   const router = useRouter();
   const { formatCurrency, defaultCurrency } = useNumberFormat();
-  const { dateRange, setDateRange, resolvedRange } = useDateRange({ defaultRange: '3m', alignment: 'day' });
+  const { dateRange, setDateRange, resolvedRange, periodNav } = useReportPeriod({ defaultRange: '3m' });
   const [sensitivity, setSensitivity] = useState<'high' | 'medium' | 'low'>('medium');
   const [selected, setSelected] = useState<ReadonlySet<string>>(EMPTY_SELECTION);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -261,6 +261,7 @@ export function DuplicateTransactionReport() {
             labels={{ all: t('duplicateTransactions.rangeAll') }}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
           />
           <div className="flex flex-wrap items-stretch gap-3">
             <div className="flex items-center gap-2">

@@ -641,7 +641,8 @@
     "notFound": "[XX-Report with ID {{ id }} not found-XX]",
     "customTimeframeMissingDates": "[XX-Custom timeframe requires both start and end dates-XX]",
     "transferMeasureBudgetVariance": "[XX-A transfer measure cannot be combined with a budget variance-XX]",
-    "investmentNotFound": "[XX-Investment report with ID {{ id }} not found-XX]"
+    "investmentNotFound": "[XX-Investment report with ID {{ id }} not found-XX]",
+    "yearRangeReversed": "[XX-The start year {{ startYear }} is after the end year {{ endYear }}-XX]"
   },
   "scheduled": {
     "notTransferAndInvestment": "[XX-A scheduled transaction cannot be both a transfer and an investment-XX]",

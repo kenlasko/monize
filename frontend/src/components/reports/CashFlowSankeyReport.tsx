@@ -10,7 +10,7 @@ import { exportCsvSections } from '@/lib/csv-export';
 import type { ConvertedTotal } from '@/lib/currency-total';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
-import { useDateRange } from '@/hooks/useDateRange';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { useReportData } from '@/hooks/useReportData';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { useIsMobile } from '@/hooks/useIsMobile';
@@ -103,8 +103,8 @@ export function CashFlowSankeyReport() {
   // the picker then shows as the accounts the response says it used.
   const [storedAccountIds, setAccountIds] = useLocalStorage<string[] | null>(SANKEY_STORAGE_KEYS.accounts, null);
   const accountIds = asAccountIds(storedAccountIds);
-  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid } =
-    useDateRange({ defaultRange: 'mtd', storageKey: SANKEY_STORAGE_KEYS.range });
+  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
+    useReportPeriod({ defaultRange: 'mtd', storageKey: SANKEY_STORAGE_KEYS.range });
   const { start: rangeStart, end: rangeEnd } = resolvedRange;
   const requestedIds = accountIds ?? NO_IDS;
   const scopeKey = requestedIds.join(',');
@@ -272,6 +272,7 @@ export function CashFlowSankeyReport() {
             ranges={['mtd', '1m', '3m', '6m', 'ytd', '1y']}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
             showCustom
             customStartDate={startDate}
             onCustomStartDateChange={setStartDate}

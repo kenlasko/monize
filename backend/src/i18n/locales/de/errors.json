@@ -641,7 +641,8 @@
     "notFound": "Bericht mit ID {{ id }} nicht gefunden",
     "customTimeframeMissingDates": "Benutzerdefinierter Zeitraum erfordert Start- und Enddatum",
     "transferMeasureBudgetVariance": "Ein Überweisungsmaß kann nicht mit einer Budgetabweichung kombiniert werden",
-    "investmentNotFound": "Investmentbericht mit ID {{ id }} nicht gefunden"
+    "investmentNotFound": "Investmentbericht mit ID {{ id }} nicht gefunden",
+    "yearRangeReversed": "Das Startjahr {{ startYear }} liegt nach dem Endjahr {{ endYear }}"
   },
   "scheduled": {
     "notTransferAndInvestment": "Eine terminierte Buchung kann nicht gleichzeitig eine Überweisung und eine Investition sein",

@@ -346,6 +346,47 @@ describe('SecurityPerformanceReport', () => {
     expect(screen.getByTestId('area-chart')).toBeInTheDocument();
   });
 
+  it('draws a calendar period from the close before it opens, and steps it back', async () => {
+    window.localStorage.setItem(
+      'reports.security-performance.range',
+      JSON.stringify({ dateRange: '1m', startDate: '', endDate: '' }),
+    );
+    mockGetSecurities.mockResolvedValue(mockSecurities);
+    mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
+    mockGetSecurityPrices.mockResolvedValue([]);
+    mockGetTransactions.mockResolvedValue({ data: [], pagination: { hasMore: false } });
+
+    render(<SecurityPerformanceReport />);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: SELECT_PLACEHOLDER })).toBeInTheDocument();
+    });
+    await selectSecurity('AAPL - Apple Inc.');
+
+    // 1M is this calendar month, measured from the last close of the previous one.
+    const now = new Date();
+    const ymd = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const lastOfPrevious = new Date(now.getFullYear(), now.getMonth(), 0);
+    await waitFor(() =>
+      expect(mockGetSecurityPrices).toHaveBeenLastCalledWith('s-1', {
+        startDate: ymd(lastOfPrevious),
+        endDate: ymd(now),
+      }),
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Previous period' }));
+    });
+    const lastOfTwoBack = new Date(now.getFullYear(), now.getMonth() - 1, 0);
+    await waitFor(() =>
+      expect(mockGetSecurityPrices).toHaveBeenLastCalledWith('s-1', {
+        startDate: ymd(lastOfTwoBack),
+        endDate: ymd(lastOfPrevious),
+      }),
+    );
+    window.localStorage.removeItem('reports.security-performance.range');
+  });
+
   it('switches to transactions view', async () => {
     mockGetSecurities.mockResolvedValue(mockSecurities);
     mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });

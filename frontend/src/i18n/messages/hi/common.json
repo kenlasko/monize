@@ -80,7 +80,13 @@
   "dateRange": {
     "custom": "कस्टम",
     "startDate": "प्रारंभ तिथि",
-    "endDate": "समाप्ति तिथि"
+    "endDate": "समाप्ति तिथि",
+    "previousPeriod": "पिछली अवधि",
+    "nextPeriod": "अगली अवधि",
+    "choosePeriod": "अवधि: {period}. दूसरी चुनें",
+    "periods": "अवधियाँ",
+    "startYear": "प्रारंभ वर्ष",
+    "endYear": "समाप्ति वर्ष"
   },
   "colorPicker": {
     "custom": "कस्टम:",
