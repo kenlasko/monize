@@ -104,7 +104,8 @@
     "toasts": {
       "scheduledCreated": "Transação agendada criada",
       "investmentLinked": "Esta transação está associada a um investimento. Abrindo na página de Investimentos."
-    }
+    },
+    "deletedLink": "Transações excluídas"
   },
   "list": {
     "empty": {
@@ -819,5 +820,59 @@
       "tab": "Tab passa de um campo para o seguinte",
       "esc": "Esc fecha"
     }
+  },
+  "deleted": {
+    "title": "Transações excluídas",
+    "subtitle": "Um registro das transações que você excluiu. Ele é somente leitura.",
+    "columns": {
+      "date": "Data",
+      "account": "Conta",
+      "payee": "Beneficiário",
+      "category": "Categoria",
+      "amount": "Valor",
+      "deletedAt": "Excluída",
+      "deletedBy": "Excluída por",
+      "via": "Via",
+      "status": "Status"
+    },
+    "filters": {
+      "searchPlaceholder": "Pesquisar por beneficiário, categoria ou descrição...",
+      "account": "Conta",
+      "allAccounts": "Todas as contas",
+      "from": "Excluídas desde",
+      "to": "Excluídas até",
+      "showReplaced": "Mostrar linhas substituídas por edições"
+    },
+    "by": {
+      "self": "Eu",
+      "delegate": "Um delegado",
+      "other": "Outro usuário"
+    },
+    "via": {
+      "app": "Aplicativo",
+      "api": "API",
+      "mcp": "MCP",
+      "assistant": "Assistente de IA",
+      "import": "Importação",
+      "bank_sync": "Sincronização bancária",
+      "system": "Sistema"
+    },
+    "unknown": "Desconhecido",
+    "accountDeleted": "Conta excluída",
+    "transfer": "Transferência",
+    "splitOrNone": "Dividida ou nenhuma",
+    "restoredAt": "Restaurada em {date}",
+    "replaced": "Substituída por uma edição",
+    "deletedCaption": "Excluída em {date} por {by} via {via}",
+    "forbiddenTitle": "Indisponível",
+    "forbiddenBody": "Somente o titular da conta pode ver as transações excluídas. Volte aos seus próprios dados para vê-las.",
+    "loadFailedTitle": "Falha ao carregar as transações excluídas",
+    "loadFailedBody": "Verifique sua conexão e tente novamente.",
+    "tryAgain": "Tentar novamente",
+    "loading": "Carregando as transações excluídas...",
+    "emptyTitle": "Nenhuma transação excluída",
+    "emptyBody": "As transações que você excluir aparecem aqui.",
+    "itemName": "transações excluídas",
+    "count": "{count, plural, one {# transação excluída} other {# transações excluídas}}"
   }
 }

@@ -933,7 +933,8 @@
         "sharedPostings": "Ortak giderlerin kişisel kayıtları",
         "sharedLedgerLinks": "Bağlı kişisel işlemler",
         "budgetBuckets": "Bütçe zarfları",
-        "budgetPeriodBuckets": "Bütçe dönemi zarfları"
+        "budgetPeriodBuckets": "Bütçe dönemi zarfları",
+        "deletedTransactions": "Silinen işlemler"
       },
       "delegationRowsLost": "Geri yüklenemeyen paylaşılan erişim kayıtları: {count}. Bunlar izinler veya başka bir kullanıcının hesaplarınızdan biri için belirlediği favoriler ya da net değer dışı bırakmalardır. Hesap yedekte yok ya da paylaşım kaldırılmış. Hesabı bu kullanıcıyla yeniden paylaşın.",
       "delegationRowsKept": "Korunan paylaşılan erişim kayıtları: {count}. Hesaplarınızı paylaştığınız kişiler, geri yüklenen hesaplarda erişimlerini, favorilerini ve net değer dışı bırakmalarını korur.",

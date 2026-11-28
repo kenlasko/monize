@@ -141,7 +141,8 @@
       "ranTransactionRule": "Se ejecutó la regla «{name}» en {count, plural, one {# transacción} other {# transacciones}}"
     },
     "undonePrefix": "Deshecho: {description}",
-    "redonePrefix": "Rehecho: {description}"
+    "redonePrefix": "Rehecho: {description}",
+    "deletedTransactionsLink": "Transacciones eliminadas"
   },
   "pageHeader": {
     "helpAriaLabel": "Ayuda sobre esta página",

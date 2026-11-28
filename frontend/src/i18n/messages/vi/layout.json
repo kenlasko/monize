@@ -141,7 +141,8 @@
       "ranTransactionRule": "Đã chạy quy tắc “{name}” trên {count, plural, other {# giao dịch}}"
     },
     "undonePrefix": "Đã hoàn tác: {description}",
-    "redonePrefix": "Đã làm lại: {description}"
+    "redonePrefix": "Đã làm lại: {description}",
+    "deletedTransactionsLink": "Giao dịch đã xóa"
   },
   "pageHeader": {
     "helpAriaLabel": "Trợ giúp về trang này",

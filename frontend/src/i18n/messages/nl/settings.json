@@ -933,7 +933,8 @@
         "sharedPostings": "Persoonlijke boekingen van gedeelde uitgaven",
         "sharedLedgerLinks": "Gekoppelde persoonlijke transacties",
         "budgetBuckets": "Budgetpotjes",
-        "budgetPeriodBuckets": "Budgetperiodepotjes"
+        "budgetPeriodBuckets": "Budgetperiodepotjes",
+        "deletedTransactions": "Verwijderde transacties"
       },
       "delegationRowsLost": "Items voor gedeelde toegang die niet konden worden hersteld: {count}. Dit zijn machtigingen, of favorieten of uitsluitingen van het nettovermogen die een andere gebruiker op een van uw rekeningen heeft ingesteld. De rekening staat niet in de back-up, of het delen is verwijderd. Deel de rekening opnieuw met die gebruiker.",
       "delegationRowsKept": "Items voor gedeelde toegang die bewaard zijn: {count}. Mensen met wie u rekeningen deelt, behouden hun toegang, favorieten en uitsluitingen van het nettovermogen op de herstelde rekeningen.",

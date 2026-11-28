@@ -141,7 +141,8 @@
       "ranTransactionRule": "“{name}” kuralı {count, plural, other {# işlemde}} çalıştırıldı"
     },
     "undonePrefix": "Geri Alındı: {description}",
-    "redonePrefix": "Yeniden Yapıldı: {description}"
+    "redonePrefix": "Yeniden Yapıldı: {description}",
+    "deletedTransactionsLink": "Silinen İşlemler"
   },
   "pageHeader": {
     "helpAriaLabel": "Bu sayfa için yardım",

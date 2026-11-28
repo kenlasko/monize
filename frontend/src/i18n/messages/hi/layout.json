@@ -141,7 +141,8 @@
       "ranTransactionRule": "नियम “{name}” को {count, plural, one {# लेनदेन} other {# लेनदेन}} पर चलाया गया"
     },
     "undonePrefix": "पूर्ववत: {description}",
-    "redonePrefix": "फिर से किया: {description}"
+    "redonePrefix": "फिर से किया: {description}",
+    "deletedTransactionsLink": "हटाए गए लेनदेन"
   },
   "pageHeader": {
     "helpAriaLabel": "इस पेज के लिए सहायता",

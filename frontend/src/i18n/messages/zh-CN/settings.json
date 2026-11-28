@@ -933,7 +933,8 @@
         "sharedPostings": "共同支出的个人记账",
         "sharedLedgerLinks": "已关联的个人交易",
         "budgetBuckets": "预算资金桶",
-        "budgetPeriodBuckets": "预算期间资金桶"
+        "budgetPeriodBuckets": "预算期间资金桶",
+        "deletedTransactions": "已删除的交易"
       },
       "delegationRowsLost": "无法恢复的共享访问条目：{count} 个。它们是其他用户在您某个账户上设置的授权、收藏或净资产排除。该账户不在备份中，或共享已被移除。请重新与该用户共享此账户。",
       "delegationRowsKept": "已保留的共享访问条目：{count} 个。与您共享账户的人在已恢复的账户上保留其访问权限、收藏和净资产排除。",

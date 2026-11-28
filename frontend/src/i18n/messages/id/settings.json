@@ -933,7 +933,8 @@
         "sharedPostings": "Pencatatan pribadi pengeluaran bersama",
         "sharedLedgerLinks": "Transaksi pribadi tertaut",
         "budgetBuckets": "Kantong anggaran",
-        "budgetPeriodBuckets": "Kantong periode anggaran"
+        "budgetPeriodBuckets": "Kantong periode anggaran",
+        "deletedTransactions": "Transaksi yang dihapus"
       },
       "delegationRowsLost": "Entri akses bersama yang tidak dapat dipulihkan: {count}. Entri ini adalah izin, atau favorit atau pengecualian kekayaan bersih yang diatur pengguna lain pada salah satu akun Anda. Akun tidak ada di cadangan, atau berbagi telah dihapus. Bagikan lagi akun itu kepada pengguna tersebut.",
       "delegationRowsKept": "Entri akses bersama yang dipertahankan: {count}. Orang yang berbagi akun dengan Anda tetap memiliki akses, favorit, dan pengecualian kekayaan bersih pada akun yang dipulihkan.",

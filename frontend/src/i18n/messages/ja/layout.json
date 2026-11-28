@@ -141,7 +141,8 @@
       "ranTransactionRule": "ルール「{name}」を {count, plural, other {# 件}}の取引に対して実行しました"
     },
     "undonePrefix": "元に戻しました: {description}",
-    "redonePrefix": "やり直しました: {description}"
+    "redonePrefix": "やり直しました: {description}",
+    "deletedTransactionsLink": "削除済みの取引"
   },
   "pageHeader": {
     "helpAriaLabel": "このページのヘルプ",

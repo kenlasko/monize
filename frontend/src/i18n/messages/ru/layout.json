@@ -141,7 +141,8 @@
       "ranTransactionRule": "{count, plural, one {Правило «{name}» запущено для # проводки} few {Правило «{name}» запущено для # проводок} many {Правило «{name}» запущено для # проводок} other {Правило «{name}» запущено для # проводок}}"
     },
     "undonePrefix": "Отменено: {description}",
-    "redonePrefix": "Повторено: {description}"
+    "redonePrefix": "Повторено: {description}",
+    "deletedTransactionsLink": "Удалённые транзакции"
   },
   "pageHeader": {
     "helpAriaLabel": "Помощь по этой странице",

@@ -104,7 +104,8 @@
     "toasts": {
       "scheduledCreated": "Transazione pianificata creata",
       "investmentLinked": "Questa transazione è collegata a un investimento. Apertura nella pagina Investimenti."
-    }
+    },
+    "deletedLink": "Transazioni eliminate"
   },
   "list": {
     "empty": {
@@ -819,5 +820,59 @@
       "tab": "Tab passa da un campo all’altro",
       "esc": "Esc chiude"
     }
+  },
+  "deleted": {
+    "title": "Transazioni eliminate",
+    "subtitle": "Un registro delle transazioni che hai eliminato. È di sola lettura.",
+    "columns": {
+      "date": "Data",
+      "account": "Conto",
+      "payee": "Beneficiario",
+      "category": "Categoria",
+      "amount": "Importo",
+      "deletedAt": "Eliminata",
+      "deletedBy": "Eliminata da",
+      "via": "Tramite",
+      "status": "Stato"
+    },
+    "filters": {
+      "searchPlaceholder": "Cerca per beneficiario, categoria o descrizione...",
+      "account": "Conto",
+      "allAccounts": "Tutti i conti",
+      "from": "Eliminate dal",
+      "to": "Eliminate fino al",
+      "showReplaced": "Mostra le righe sostituite da modifiche"
+    },
+    "by": {
+      "self": "Io",
+      "delegate": "Un delegato",
+      "other": "Un altro utente"
+    },
+    "via": {
+      "app": "App",
+      "api": "API",
+      "mcp": "MCP",
+      "assistant": "Assistente IA",
+      "import": "Importazione",
+      "bank_sync": "Sincronizzazione bancaria",
+      "system": "Sistema"
+    },
+    "unknown": "Sconosciuto",
+    "accountDeleted": "Conto eliminato",
+    "transfer": "Trasferimento",
+    "splitOrNone": "Suddivisa o nessuna",
+    "restoredAt": "Ripristinata il {date}",
+    "replaced": "Sostituita da una modifica",
+    "deletedCaption": "Eliminata il {date} da {by} tramite {via}",
+    "forbiddenTitle": "Non disponibile",
+    "forbiddenBody": "Solo il proprietario del conto può vedere le transazioni eliminate. Torna ai tuoi dati per vederle.",
+    "loadFailedTitle": "Impossibile caricare le transazioni eliminate",
+    "loadFailedBody": "Controlla la connessione e riprova.",
+    "tryAgain": "Riprova",
+    "loading": "Caricamento delle transazioni eliminate...",
+    "emptyTitle": "Nessuna transazione eliminata",
+    "emptyBody": "Le transazioni che elimini compaiono qui.",
+    "itemName": "transazioni eliminate",
+    "count": "{count, plural, one {# transazione eliminata} other {# transazioni eliminate}}"
   }
 }

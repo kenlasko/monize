@@ -104,7 +104,8 @@
     "toasts": {
       "scheduledCreated": "Transaction récurrente créée",
       "investmentLinked": "Cette transaction est liée à un investissement. Ouverture dans la page Investissements."
-    }
+    },
+    "deletedLink": "Transactions supprimées"
   },
   "list": {
     "empty": {
@@ -819,5 +820,59 @@
       "tab": "Tab passe d’un champ à l’autre",
       "esc": "Échap ferme"
     }
+  },
+  "deleted": {
+    "title": "Transactions supprimées",
+    "subtitle": "Un historique des transactions que vous avez supprimées. Il est en lecture seule.",
+    "columns": {
+      "date": "Date",
+      "account": "Compte",
+      "payee": "Bénéficiaire",
+      "category": "Catégorie",
+      "amount": "Montant",
+      "deletedAt": "Supprimée",
+      "deletedBy": "Supprimée par",
+      "via": "Via",
+      "status": "Statut"
+    },
+    "filters": {
+      "searchPlaceholder": "Rechercher par bénéficiaire, catégorie ou description...",
+      "account": "Compte",
+      "allAccounts": "Tous les comptes",
+      "from": "Supprimées depuis le",
+      "to": "Supprimées jusqu'au",
+      "showReplaced": "Afficher les lignes remplacées par des modifications"
+    },
+    "by": {
+      "self": "Moi",
+      "delegate": "Un délégué",
+      "other": "Un autre utilisateur"
+    },
+    "via": {
+      "app": "Application",
+      "api": "API",
+      "mcp": "MCP",
+      "assistant": "Assistant IA",
+      "import": "Import",
+      "bank_sync": "Synchronisation bancaire",
+      "system": "Système"
+    },
+    "unknown": "Inconnu",
+    "accountDeleted": "Compte supprimé",
+    "transfer": "Virement",
+    "splitOrNone": "Ventilée ou aucune",
+    "restoredAt": "Restaurée le {date}",
+    "replaced": "Remplacée par une modification",
+    "deletedCaption": "Supprimée le {date} par {by} via {via}",
+    "forbiddenTitle": "Indisponible",
+    "forbiddenBody": "Seul le propriétaire du compte peut voir les transactions supprimées. Revenez à vos propres données pour les voir.",
+    "loadFailedTitle": "Échec du chargement des transactions supprimées",
+    "loadFailedBody": "Vérifiez votre connexion et réessayez.",
+    "tryAgain": "Réessayer",
+    "loading": "Chargement des transactions supprimées...",
+    "emptyTitle": "Aucune transaction supprimée",
+    "emptyBody": "Les transactions que vous supprimez apparaissent ici.",
+    "itemName": "transactions supprimées",
+    "count": "{count, plural, one {# transaction supprimée} other {# transactions supprimées}}"
   }
 }

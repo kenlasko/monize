@@ -933,7 +933,8 @@
         "sharedPostings": "Persönliche Buchungen gemeinsamer Ausgaben",
         "sharedLedgerLinks": "Verknüpfte persönliche Transaktionen",
         "budgetBuckets": "Budget-Töpfe",
-        "budgetPeriodBuckets": "Budget-Periodentöpfe"
+        "budgetPeriodBuckets": "Budget-Periodentöpfe",
+        "deletedTransactions": "Gelöschte Transaktionen"
       },
       "delegationRowsLost": "Einträge für geteilten Zugriff, die nicht wiederhergestellt werden konnten: {count}. Es sind Freigaben oder Favoriten bzw. Nettovermögen-Ausschlüsse, die ein anderer Nutzer für eines Ihrer Konten gesetzt hat. Das Konto ist nicht in der Sicherung, oder die Freigabe wurde entfernt. Geben Sie das Konto für diesen Nutzer erneut frei.",
       "delegationRowsKept": "Einträge für geteilten Zugriff, die erhalten blieben: {count}. Personen, für die Sie Konten freigeben, behalten Zugriff, Favoriten und Nettovermögen-Ausschlüsse auf den wiederhergestellten Konten.",

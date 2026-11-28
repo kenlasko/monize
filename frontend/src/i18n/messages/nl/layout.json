@@ -141,7 +141,8 @@
       "ranTransactionRule": "Regel “{name}” uitgevoerd op {count, plural, one {# transactie} other {# transacties}}"
     },
     "undonePrefix": "Ongedaan gemaakt: {description}",
-    "redonePrefix": "Opnieuw gedaan: {description}"
+    "redonePrefix": "Opnieuw gedaan: {description}",
+    "deletedTransactionsLink": "Verwijderde transacties"
   },
   "pageHeader": {
     "helpAriaLabel": "Help voor deze pagina",

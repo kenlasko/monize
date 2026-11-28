@@ -933,7 +933,8 @@
         "sharedPostings": "Lançamentos pessoais de despesas compartilhadas",
         "sharedLedgerLinks": "Transações pessoais vinculadas",
         "budgetBuckets": "Caixinhas do orçamento",
-        "budgetPeriodBuckets": "Caixinhas do período do orçamento"
+        "budgetPeriodBuckets": "Caixinhas do período do orçamento",
+        "deletedTransactions": "Transações excluídas"
       },
       "delegationRowsLost": "Entradas de acesso compartilhado que não puderam ser restauradas: {count}. São permissões, ou favoritos ou exclusões do patrimônio líquido definidos por outro usuário em uma das suas contas. A conta não está no backup, ou o compartilhamento foi removido. Compartilhe a conta novamente com esse usuário.",
       "delegationRowsKept": "Entradas de acesso compartilhado mantidas: {count}. As pessoas com quem você compartilha contas mantêm o acesso, os favoritos e as exclusões do patrimônio líquido nas contas restauradas.",

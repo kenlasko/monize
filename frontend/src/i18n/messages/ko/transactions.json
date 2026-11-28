@@ -104,7 +104,8 @@
     "toasts": {
       "scheduledCreated": "반복 거래가 생성되었습니다",
       "investmentLinked": "이 거래는 투자에 연결되어 있습니다. 투자 페이지에서 열립니다."
-    }
+    },
+    "deletedLink": "삭제된 거래"
   },
   "list": {
     "empty": {
@@ -819,5 +820,59 @@
       "tab": "Tab으로 필드 이동",
       "esc": "Esc로 닫기"
     }
+  },
+  "deleted": {
+    "title": "삭제된 거래",
+    "subtitle": "삭제한 거래의 기록입니다. 읽기 전용입니다.",
+    "columns": {
+      "date": "날짜",
+      "account": "계좌",
+      "payee": "수취인",
+      "category": "카테고리",
+      "amount": "금액",
+      "deletedAt": "삭제 시각",
+      "deletedBy": "삭제한 사람",
+      "via": "경로",
+      "status": "상태"
+    },
+    "filters": {
+      "searchPlaceholder": "수취인, 카테고리 또는 설명으로 검색...",
+      "account": "계좌",
+      "allAccounts": "모든 계좌",
+      "from": "삭제 시작일",
+      "to": "삭제 종료일",
+      "showReplaced": "수정으로 대체된 행 표시"
+    },
+    "by": {
+      "self": "나",
+      "delegate": "대리인",
+      "other": "다른 사용자"
+    },
+    "via": {
+      "app": "앱",
+      "api": "API",
+      "mcp": "MCP",
+      "assistant": "AI 어시스턴트",
+      "import": "가져오기",
+      "bank_sync": "은행 동기화",
+      "system": "시스템"
+    },
+    "unknown": "알 수 없음",
+    "accountDeleted": "삭제된 계좌",
+    "transfer": "이체",
+    "splitOrNone": "분할 또는 없음",
+    "restoredAt": "{date}에 복원됨",
+    "replaced": "수정으로 대체됨",
+    "deletedCaption": "{date}에 {by}이(가) {via}을(를) 통해 삭제함",
+    "forbiddenTitle": "사용할 수 없음",
+    "forbiddenBody": "삭제된 거래는 계좌 소유자만 볼 수 있습니다. 보려면 내 데이터로 돌아가세요.",
+    "loadFailedTitle": "삭제된 거래를 불러오지 못했습니다",
+    "loadFailedBody": "연결을 확인한 후 다시 시도하세요.",
+    "tryAgain": "다시 시도",
+    "loading": "삭제된 거래를 불러오는 중...",
+    "emptyTitle": "삭제된 거래 없음",
+    "emptyBody": "삭제한 거래가 여기에 표시됩니다.",
+    "itemName": "삭제된 거래",
+    "count": "{count, plural, other {삭제된 거래 #건}}"
   }
 }

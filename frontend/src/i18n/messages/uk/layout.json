@@ -141,7 +141,8 @@
       "ranTransactionRule": "{count, plural, one {Правило «{name}» запущено для # транзакції} few {Правило «{name}» запущено для # транзакцій} many {Правило «{name}» запущено для # транзакцій} other {Правило «{name}» запущено для # транзакцій}}"
     },
     "undonePrefix": "Скасовано: {description}",
-    "redonePrefix": "Повторено: {description}"
+    "redonePrefix": "Повторено: {description}",
+    "deletedTransactionsLink": "Видалені транзакції"
   },
   "pageHeader": {
     "helpAriaLabel": "Довідка щодо цієї сторінки",

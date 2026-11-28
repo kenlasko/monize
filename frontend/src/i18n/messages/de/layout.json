@@ -141,7 +141,8 @@
       "ranTransactionRule": "Regel „{name}“ auf {count, plural, one {# Buchung} other {# Buchungen}} angewendet"
     },
     "undonePrefix": "Rückgängig gemacht: {description}",
-    "redonePrefix": "Wiederholt: {description}"
+    "redonePrefix": "Wiederholt: {description}",
+    "deletedTransactionsLink": "Gelöschte Transaktionen"
   },
   "pageHeader": {
     "helpAriaLabel": "Hilfe zu dieser Seite",
