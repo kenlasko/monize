@@ -859,8 +859,6 @@
     },
     "unknown": "Unknown",
     "accountDeleted": "Deleted account",
-    "transfer": "Transfer",
-    "splitOrNone": "Split or none",
     "restoredAt": "Restored {date}",
     "replaced": "Replaced by an edit",
     "deletedCaption": "Deleted {date} by {by} via {via}",
@@ -873,6 +871,10 @@
     "emptyTitle": "No deleted transactions",
     "emptyBody": "Transactions you delete appear here.",
     "itemName": "deleted transactions",
-    "count": "{count, plural, one {# deleted transaction} other {# deleted transactions}}"
+    "count": "{count, plural, one {# deleted transaction} other {# deleted transactions}}",
+    "filteredEmptyTitle": "No deleted transactions match these filters",
+    "filteredEmptyBody": "Change or clear the filters to see more.",
+    "dateRangeHint": "Deleted From must not be later than Deleted To.",
+    "accountsFailed": "Accounts could not be loaded."
   }
 }

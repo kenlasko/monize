@@ -52,6 +52,7 @@ function DeletedTransactionsContent() {
   const [page, setPage] = useState(1);
   // Bumped by undo/redo and "Try Again" so the same query is asked again.
   const [reloadToken, setReloadToken] = useState(0);
+  const [accountsFailed, setAccountsFailed] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const accountOptionLabel = useAccountOptionLabel();
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
@@ -77,8 +78,13 @@ function DeletedTransactionsContent() {
       .then((all) => {
         if (!cancelled) setAccounts(all.filter((a) => !a.isJoint));
       })
-      // The filter is optional; the list still works without it.
-      .catch((error) => logger.error(error));
+      // The filter is optional and "All accounts" still works, but a failed
+      // lookup is said to be one, not drawn as an account-less user.
+      .catch((error) => {
+        if (cancelled) return;
+        logger.error(error);
+        setAccountsFailed(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -86,7 +92,11 @@ function DeletedTransactionsContent() {
 
   // The answer carries the key that produced it, so a slow older answer never
   // lands over a newer query.
+  // A range that ends before it starts has no rows; ask nothing and say so.
+  const rangeInvalid = !!from && !!to && from > to;
+
   useEffect(() => {
+    if (rangeInvalid) return;
     let cancelled = false;
     transactionsApi
       .getDeleted(query)
@@ -101,7 +111,7 @@ function DeletedTransactionsContent() {
     return () => {
       cancelled = true;
     };
-  }, [query, requestKey]);
+  }, [query, requestKey, rangeInvalid]);
 
   const reload = useCallback(() => setReloadToken((n) => n + 1), []);
   useOnUndoRedo(reload);
@@ -113,6 +123,11 @@ function DeletedTransactionsContent() {
   };
 
   const current = outcome?.key === requestKey ? outcome : null;
+  // The last good answer stays drawn (dimmed) while the next one loads, so the
+  // pager does not unmount; it is replaced only by a new answer or an error.
+  const lastData = !rangeInvalid && outcome && 'data' in outcome ? outcome.data : null;
+  const isFetching = !rangeInvalid && !current;
+  const filtered = !!(debouncedSearch || accountId || from || to);
 
   const accountOptions = [
     { value: '', label: t('deleted.filters.allAccounts') },
@@ -120,7 +135,9 @@ function DeletedTransactionsContent() {
   ];
 
   let body;
-  if (current && 'error' in current) {
+  if (rangeInvalid) {
+    body = <EmptyState icon={<TrashIcon />} title={t('deleted.filteredEmptyTitle')} />;
+  } else if (current && 'error' in current) {
     body = (
       <div role="alert">
         <EmptyState
@@ -131,20 +148,25 @@ function DeletedTransactionsContent() {
         />
       </div>
     );
-  } else if (!current) {
+  } else if (!lastData) {
     body = <LoadingSpinner text={t('deleted.loading')} />;
-  } else if (current.data.data.length === 0) {
-    body = <EmptyState icon={<TrashIcon />} title={t('deleted.emptyTitle')} description={t('deleted.emptyBody')} help="deletedTransactions" />;
+  } else if (lastData.data.length === 0) {
+    body = filtered ? (
+      <EmptyState icon={<TrashIcon />} title={t('deleted.filteredEmptyTitle')} description={t('deleted.filteredEmptyBody')} />
+    ) : (
+      <EmptyState icon={<TrashIcon />} title={t('deleted.emptyTitle')} description={t('deleted.emptyBody')} help="deletedTransactions" />
+    );
   } else {
     body = (
-      <div className="overflow-x-auto">
-        <DeletedTransactionsTable rows={current.data.data} />
+      <div className={isFetching ? 'overflow-x-auto opacity-60' : 'overflow-x-auto'} aria-busy={isFetching}>
+        <DeletedTransactionsTable rows={lastData.data} />
       </div>
     );
   }
 
-  const total = current && 'data' in current ? current.data.pagination.total : 0;
-  const totalPages = current && 'data' in current ? current.data.pagination.totalPages : 0;
+  const failed = !!current && 'error' in current;
+  const total = !failed && lastData ? lastData.pagination.total : 0;
+  const totalPages = !failed && lastData ? lastData.pagination.totalPages : 0;
 
   return (
     <PageLayout>
@@ -169,6 +191,11 @@ function DeletedTransactionsContent() {
               onChange={(e) => change(setAccountId)(e.target.value)}
               options={accountOptions}
             />
+            {accountsFailed && (
+              <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">
+                {t('deleted.accountsFailed')}
+              </p>
+            )}
           </div>
           <div className="w-full sm:w-44">
             <DateInput
@@ -195,6 +222,12 @@ function DeletedTransactionsContent() {
             <span>{t('deleted.filters.showReplaced')}</span>
           </div>
         </div>
+
+        {rangeInvalid && (
+          <p role="alert" className="-mt-4 mb-6 text-sm text-red-600 dark:text-red-400">
+            {t('deleted.dateRangeHint')}
+          </p>
+        )}
 
         <div className={`${CARD_CLASS} overflow-hidden`}>{body}</div>
 

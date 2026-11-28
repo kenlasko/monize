@@ -609,6 +609,8 @@ export interface DeletedTransactionRecord {
   categoryName: string | null;
   description: string | null;
   isTransfer: boolean;
+  /** A split parent, whose category is null. */
+  isSplit: boolean;
   /** null is unknown, never a guess. */
   deletedBy: DeletedTransactionAuthor | null;
   deletedVia: DeletedTransactionSource | null;

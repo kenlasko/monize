@@ -157,7 +157,8 @@ Restore from the audit table (level 2), retention limits, admin-wide views.
   registered before `TransactionsController`. It returns `deletedBy` as
   `self` (the owner), `delegate` (one of the owner's delegates, any status),
   `other` (another user, such as a cross-owner transfer partner) or null
-  (unknown), never a user id; `from`/`to` bound `deleted_at` as
+  (unknown), never a user id; `isSplit` is read from the snapshot (`is_split`, false when
+  absent) so a null `categoryName` tells a split parent from an uncategorized row; `from`/`to` bound `deleted_at` as
   whole days in the request's time zone.
 - **A replace is marked, not skipped.** Capture stays on for every delete.
   `deleted_transactions.superseded_by` (UUID, no FK) is set when the same operation

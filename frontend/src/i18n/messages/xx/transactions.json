@@ -859,8 +859,6 @@
     },
     "unknown": "[XX-Unknown-XX]",
     "accountDeleted": "[XX-Deleted account-XX]",
-    "transfer": "[XX-Transfer-XX]",
-    "splitOrNone": "[XX-Split or none-XX]",
     "restoredAt": "[XX-Restored {date}-XX]",
     "replaced": "[XX-Replaced by an edit-XX]",
     "deletedCaption": "[XX-Deleted {date} by {by} via {via}-XX]",
@@ -873,6 +871,10 @@
     "emptyTitle": "[XX-No deleted transactions-XX]",
     "emptyBody": "[XX-Transactions you delete appear here.-XX]",
     "itemName": "[XX-deleted transactions-XX]",
-    "count": "[XX-{count, plural, one {# deleted transaction} other {# deleted transactions}}-XX]"
+    "count": "[XX-{count, plural, one {# deleted transaction} other {# deleted transactions}}-XX]",
+    "filteredEmptyTitle": "[XX-No deleted transactions match these filters-XX]",
+    "filteredEmptyBody": "[XX-Change or clear the filters to see more.-XX]",
+    "dateRangeHint": "[XX-Deleted From must not be later than Deleted To.-XX]",
+    "accountsFailed": "[XX-Accounts could not be loaded.-XX]"
   }
 }

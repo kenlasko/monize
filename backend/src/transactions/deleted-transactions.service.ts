@@ -26,6 +26,8 @@ export interface DeletedTransactionRow {
   categoryName: string | null;
   description: string | null;
   isTransfer: boolean;
+  /** A split parent (its category is null); false when the snapshot does not say. */
+  isSplit: boolean;
   /**
    * Who deleted it, as decided when it was deleted: the owner, one of the owner's delegates,
    * somebody else (a cross-owner transfer partner), or null when unknown. Never
@@ -52,6 +54,7 @@ interface RawDeletedRow {
   category_name: string | null;
   description: string | null;
   is_transfer: boolean;
+  is_split: boolean;
   deleted_by: "self" | "delegate" | "other" | null;
   deleted_via: string | null;
   deleted_at: Date;
@@ -116,6 +119,7 @@ export class DeletedTransactionsService {
                   TO_CHAR(transaction_date, 'YYYY-MM-DD') AS transaction_date,
                   amount, currency_code, payee_name, category_name, description,
                   is_transfer,
+                  COALESCE((snapshot->>'is_split')::boolean, false) AS is_split,
                   deleted_by_kind AS deleted_by,
                   deleted_via, deleted_at, restored_at,
                   (superseded_by IS NOT NULL) AS superseded,
@@ -156,6 +160,7 @@ export class DeletedTransactionsService {
         categoryName: r.category_name,
         description: r.description,
         isTransfer: r.is_transfer,
+        isSplit: r.is_split,
         deletedBy: r.deleted_by,
         deletedVia: r.deleted_via,
         deletedAt: new Date(r.deleted_at).toISOString(),

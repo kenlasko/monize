@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/Badge';
+import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { Td, Th, TABLE_BODY_CLASS, TABLE_CLASS } from '@/components/ui/Table';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -29,7 +30,12 @@ export function DeletedTransactionsTable({ rows }: { rows: DeletedTransactionRec
       : t('deleted.unknown');
   const account = (r: DeletedTransactionRecord) => r.accountName ?? t('deleted.accountDeleted');
   const category = (r: DeletedTransactionRecord) =>
-    r.categoryName ?? (r.isTransfer ? t('deleted.transfer') : t('deleted.splitOrNone'));
+    r.categoryName ??
+    (r.isTransfer
+      ? t('list.row.transfer')
+      : r.isSplit
+        ? t('list.row.split')
+        : t('list.row.uncategorized'));
   const status = (r: DeletedTransactionRecord) => (
     <>
       {r.restoredAt && (
@@ -60,7 +66,10 @@ export function DeletedTransactionsTable({ rows }: { rows: DeletedTransactionRec
             <Td className="whitespace-nowrap">{formatDate(r.transactionDate)}</Td>
             <Td className={SECONDARY}>{account(r)}</Td>
             <Td className="break-words">
-              {r.payeeName ?? ''}
+              {/* A search matches the description, so a row with no payee shows it. */}
+              {r.payeeName ?? (
+                <span className="text-gray-500 dark:text-gray-400">{r.description ? <LinkifiedText text={r.description} /> : ''}</span>
+              )}
               <div className="lg:hidden text-xs text-gray-500 dark:text-gray-400 space-y-0.5">
                 <div>{account(r)} · {category(r)}</div>
                 <div>

@@ -22,6 +22,7 @@ function rawRow(overrides: Record<string, unknown> = {}) {
     category_name: null,
     description: null,
     is_transfer: false,
+    is_split: false,
     deleted_by: null,
     superseded: false,
     deleted_via: null,
@@ -65,6 +66,7 @@ describe("DeletedTransactionsService", () => {
         categoryName: null,
         description: null,
         isTransfer: false,
+        isSplit: false,
         deletedBy: null,
         deletedVia: null,
         deletedAt: "2026-03-01T10:00:00.000Z",
@@ -80,6 +82,15 @@ describe("DeletedTransactionsService", () => {
       totalPages: 1,
       hasMore: false,
     });
+  });
+
+  it("reads isSplit from the snapshot, false when it does not say", async () => {
+    const { service, query } = setup([rawRow({ is_split: true })]);
+
+    const result = await service.list(USER, {});
+
+    expect(query.mock.calls[0][0]).toContain("snapshot->>'is_split'");
+    expect(result.data[0].isSplit).toBe(true);
   });
 
   it("returns the author's relation to the owner, never an id", async () => {

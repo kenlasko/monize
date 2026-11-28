@@ -558,12 +558,12 @@ Undo is refused after you edit a transfer, change its status (void, cleared or r
 
 Monize keeps a record of every transaction you delete. Open it from **Deleted Transactions** on the Transactions page or at the bottom of the **Action History** panel. The page is read-only: it shows what was deleted, and you cannot restore a transaction from it.
 
-Each row shows the transaction date, account, payee, category and amount (in the transaction's own currency), when it was deleted, who deleted it and how. Use the filters to narrow the list by account, by the dates it was deleted, or by payee, category or description.
+Each row shows the transaction date, account, payee, category and amount (in the transaction's own currency), when it was deleted, who deleted it and how. A split transaction shows **Split** in the category column. Use the filters to narrow the list by account, by the dates it was deleted, or by payee, category or description.
 
 | Column | Meaning |
 |--------|---------|
 | **Deleted By** | **Me**, **A delegate** (someone you gave access to), **Another user** (for example the other side of a transfer between two owners), or **Unknown** |
-| **Via** | Where the delete came from: the app, the API, MCP, the AI assistant, an import or a bank sync. **Unknown** means the source was not recorded |
+| **Via** | Where the delete came from: the app, the API, MCP, the AI assistant, an import, a bank sync or **System** (a background job). **Unknown** means the source was not recorded |
 | **Status** | **Restored** when you brought the transaction back with Undo |
 
 ### What is recorded

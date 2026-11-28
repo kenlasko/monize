@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act } from '@/test/render';
 import DeletedTransactionsPage from './page';
 import { transactionsApi } from '@/lib/transactions';
+import { accountsApi } from '@/lib/accounts';
 import type { DeletedTransactionRecord } from '@/types/transaction';
 
 vi.mock('@/lib/logger', () => ({
@@ -57,6 +58,7 @@ const row = (over: Partial<DeletedTransactionRecord> = {}): DeletedTransactionRe
   categoryName: 'Groceries',
   description: null,
   isTransfer: false,
+  isSplit: false,
   deletedBy: 'self',
   deletedVia: 'app',
   deletedAt: '2026-03-05T12:00:00.000Z',
@@ -118,6 +120,73 @@ describe('DeletedTransactionsPage', () => {
     getDeleted.mockResolvedValue(page([row({ categoryName: null, isTransfer: true })]));
     await renderPage();
     await waitFor(() => expect(screen.getAllByText(/Transfer/).length).toBeGreaterThan(0));
+  });
+
+  it('names a split and an uncategorized row, and shows the description when there is no payee', async () => {
+    getDeleted.mockResolvedValue(
+      page([
+        row({ categoryName: null, isSplit: true }),
+        row({ id: 'd2', categoryName: null, payeeName: null, description: 'Cash for the fair' }),
+      ]),
+    );
+    await renderPage();
+    await waitFor(() => expect(screen.getAllByText(/Split/).length).toBeGreaterThan(0));
+    expect(screen.getAllByText(/Uncategorized/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Cash for the fair').length).toBeGreaterThan(0);
+  });
+
+  it('says the filters match nothing, not that nothing was recorded', async () => {
+    getDeleted.mockResolvedValue(page([]));
+    await renderPage();
+    await waitFor(() => expect(screen.getByText('No deleted transactions')).toBeInTheDocument());
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Account'), { target: { value: 'a1' } });
+    });
+    await waitFor(() =>
+      expect(screen.getByText('No deleted transactions match these filters')).toBeInTheDocument(),
+    );
+    expect(screen.queryByText('No deleted transactions')).not.toBeInTheDocument();
+  });
+
+  it('hints at a range that ends before it starts and asks nothing', async () => {
+    getDeleted.mockResolvedValue(page([row()]));
+    await renderPage();
+    await waitFor(() => expect(getDeleted).toHaveBeenCalled());
+    getDeleted.mockClear();
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Deleted From'), { target: { value: '2026-05-10' } });
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Deleted To'), { target: { value: '2026-05-01' } });
+    });
+    expect(screen.getByText('Deleted From must not be later than Deleted To.')).toBeInTheDocument();
+    expect(getDeleted.mock.calls.every(([q]) => !(q?.from && q?.to))).toBe(true);
+  });
+
+  it('says a failed accounts lookup failed and keeps All accounts usable', async () => {
+    vi.mocked(accountsApi.getAll).mockRejectedValueOnce(new Error('boom'));
+    getDeleted.mockResolvedValue(page([row()]));
+    await renderPage();
+    await waitFor(() => expect(screen.getByText('Accounts could not be loaded.')).toBeInTheDocument());
+    expect(screen.getByRole('option', { name: 'All accounts' })).toBeInTheDocument();
+  });
+
+  it('keeps the pager and the last rows while the next page loads', async () => {
+    let release: (v: ReturnType<typeof page>) => void = () => {};
+    getDeleted.mockResolvedValueOnce(page([row()], 120, 3));
+    await renderPage();
+    await waitFor(() => expect(screen.getAllByText('Corner Shop').length).toBeGreaterThan(0));
+    getDeleted.mockReturnValueOnce(new Promise((r) => (release = r)));
+    await act(async () => {
+      fireEvent.click(screen.getAllByTitle('Next page')[0]);
+    });
+    // Next page still on the wire: the pager and the old rows are still drawn.
+    expect(screen.getAllByTitle('Next page').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Corner Shop').length).toBeGreaterThan(0);
+    await act(async () => {
+      release(page([row({ payeeName: 'Later Shop' })], 120, 3));
+    });
+    await waitFor(() => expect(screen.getAllByText('Later Shop').length).toBeGreaterThan(0));
   });
 
   it('shows the empty state for an empty answer', async () => {
