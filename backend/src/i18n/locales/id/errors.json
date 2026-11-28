@@ -641,7 +641,8 @@
     "notFound": "Laporan dengan ID {{ id }} tidak ditemukan",
     "customTimeframeMissingDates": "Rentang waktu kustom memerlukan tanggal awal dan akhir",
     "transferMeasureBudgetVariance": "Ukuran transfer tidak dapat digabungkan dengan selisih anggaran",
-    "investmentNotFound": "Laporan investasi dengan ID {{ id }} tidak ditemukan"
+    "investmentNotFound": "Laporan investasi dengan ID {{ id }} tidak ditemukan",
+    "yearRangeReversed": "Tahun mulai {{ startYear }} lebih lambat dari tahun selesai {{ endYear }}"
   },
   "scheduled": {
     "notTransferAndInvestment": "Transaksi terjadwal tidak dapat sekaligus menjadi transfer dan investasi",

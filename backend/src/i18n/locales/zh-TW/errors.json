@@ -641,7 +641,8 @@
     "notFound": "找不到 ID 為 {{ id }} 的報表",
     "customTimeframeMissingDates": "自訂時間範圍需要提供開始和結束日期",
     "transferMeasureBudgetVariance": "轉帳衡量方式不能與預算差異同時使用",
-    "investmentNotFound": "找不到 ID 為 {{ id }} 的投資報表"
+    "investmentNotFound": "找不到 ID 為 {{ id }} 的投資報表",
+    "yearRangeReversed": "開始年份 {{ startYear }} 晚於結束年份 {{ endYear }}"
   },
   "scheduled": {
     "notTransferAndInvestment": "定期交易不能同時為轉帳和投資",

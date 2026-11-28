@@ -80,7 +80,13 @@
   "dateRange": {
     "custom": "自訂",
     "startDate": "開始日期",
-    "endDate": "結束日期"
+    "endDate": "結束日期",
+    "previousPeriod": "上一期間",
+    "nextPeriod": "下一期間",
+    "choosePeriod": "期間：{period}。選擇其他期間",
+    "periods": "期間",
+    "startYear": "開始年份",
+    "endYear": "結束年份"
   },
   "colorPicker": {
     "custom": "自訂：",

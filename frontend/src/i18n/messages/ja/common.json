@@ -80,7 +80,13 @@
   "dateRange": {
     "custom": "カスタム",
     "startDate": "開始日",
-    "endDate": "終了日"
+    "endDate": "終了日",
+    "previousPeriod": "前の期間",
+    "nextPeriod": "次の期間",
+    "choosePeriod": "期間: {period}。別の期間を選択",
+    "periods": "期間",
+    "startYear": "開始年",
+    "endYear": "終了年"
   },
   "colorPicker": {
     "custom": "カスタム:",

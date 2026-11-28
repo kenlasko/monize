@@ -641,7 +641,8 @@
     "notFound": "Không tìm thấy báo cáo với ID {{ id }}",
     "customTimeframeMissingDates": "Khung thời gian tùy chỉnh yêu cầu cả ngày bắt đầu và ngày kết thúc",
     "transferMeasureBudgetVariance": "Không thể kết hợp thước đo chuyển khoản với chênh lệch ngân sách",
-    "investmentNotFound": "Không tìm thấy báo cáo đầu tư với ID {{ id }}"
+    "investmentNotFound": "Không tìm thấy báo cáo đầu tư với ID {{ id }}",
+    "yearRangeReversed": "Năm bắt đầu {{ startYear }} sau năm kết thúc {{ endYear }}"
   },
   "scheduled": {
     "notTransferAndInvestment": "Giao tác theo lịch không thể vừa là chuyển tiền vừa là đầu tư",

@@ -641,7 +641,8 @@
     "notFound": "Relatório com ID {{ id }} não encontrado",
     "customTimeframeMissingDates": "O intervalo de datas personalizado requer datas de início e fim",
     "transferMeasureBudgetVariance": "Uma medida de transferências não pode ser combinada com um desvio orçamental",
-    "investmentNotFound": "Relatório de investimento com ID {{ id }} não encontrado"
+    "investmentNotFound": "Relatório de investimento com ID {{ id }} não encontrado",
+    "yearRangeReversed": "O ano de início {{ startYear }} é posterior ao ano de fim {{ endYear }}"
   },
   "scheduled": {
     "notTransferAndInvestment": "Uma transação agendada não pode ser simultaneamente uma transferência e um investimento",

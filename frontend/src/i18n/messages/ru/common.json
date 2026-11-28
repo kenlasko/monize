@@ -80,7 +80,13 @@
   "dateRange": {
     "custom": "Произвольный",
     "startDate": "Дата начала",
-    "endDate": "Дата окончания"
+    "endDate": "Дата окончания",
+    "previousPeriod": "Предыдущий период",
+    "nextPeriod": "Следующий период",
+    "choosePeriod": "Период: {period}. Выбрать другой",
+    "periods": "Периоды",
+    "startYear": "Год начала",
+    "endYear": "Год окончания"
   },
   "colorPicker": {
     "custom": "Произвольный:",

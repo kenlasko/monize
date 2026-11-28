@@ -641,7 +641,8 @@
     "notFound": "ID가 {{ id }}인 보고서를 찾을 수 없습니다",
     "customTimeframeMissingDates": "사용자 지정 기간에는 시작일과 종료일이 모두 필요합니다",
     "transferMeasureBudgetVariance": "이체 측정 기준은 예산 편차와 함께 사용할 수 없습니다",
-    "investmentNotFound": "ID가 {{ id }}인 투자 보고서를 찾을 수 없습니다"
+    "investmentNotFound": "ID가 {{ id }}인 투자 보고서를 찾을 수 없습니다",
+    "yearRangeReversed": "시작 연도 {{ startYear }}이(가) 종료 연도 {{ endYear }}보다 늦습니다"
   },
   "scheduled": {
     "notTransferAndInvestment": "예약 거래는 이체이면서 동시에 투자일 수 없습니다",

@@ -80,7 +80,13 @@
   "dateRange": {
     "custom": "Özel",
     "startDate": "Başlangıç Tarihi",
-    "endDate": "Bitiş Tarihi"
+    "endDate": "Bitiş Tarihi",
+    "previousPeriod": "Önceki dönem",
+    "nextPeriod": "Sonraki dönem",
+    "choosePeriod": "Dönem: {period}. Başka birini seçin",
+    "periods": "Dönemler",
+    "startYear": "Başlangıç Yılı",
+    "endYear": "Bitiş Yılı"
   },
   "colorPicker": {
     "custom": "Özel:",

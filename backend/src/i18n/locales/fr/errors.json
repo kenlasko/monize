@@ -641,7 +641,8 @@
     "notFound": "Rapport avec l'ID {{ id }} introuvable",
     "customTimeframeMissingDates": "La période personnalisée nécessite une date de début et une date de fin",
     "transferMeasureBudgetVariance": "Une mesure de virements ne peut pas être combinée avec un écart budgétaire",
-    "investmentNotFound": "Rapport d'investissement avec l'ID {{ id }} introuvable"
+    "investmentNotFound": "Rapport d'investissement avec l'ID {{ id }} introuvable",
+    "yearRangeReversed": "L'année de début {{ startYear }} est postérieure à l'année de fin {{ endYear }}"
   },
   "scheduled": {
     "notTransferAndInvestment": "Une transaction récurrente ne peut pas être à la fois un virement et un investissement",

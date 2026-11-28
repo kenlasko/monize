@@ -641,7 +641,8 @@
     "notFound": "ID {{ id }} のレポートが見つかりません",
     "customTimeframeMissingDates": "カスタム期間には開始日と終了日の両方が必要です",
     "transferMeasureBudgetVariance": "振替の集計方法は予算差異と併用できません",
-    "investmentNotFound": "ID {{ id }} の投資レポートが見つかりません"
+    "investmentNotFound": "ID {{ id }} の投資レポートが見つかりません",
+    "yearRangeReversed": "開始年 {{ startYear }} が終了年 {{ endYear }} より後です"
   },
   "scheduled": {
     "notTransferAndInvestment": "スケジュール取引は振替と投資の両方にはなれません",

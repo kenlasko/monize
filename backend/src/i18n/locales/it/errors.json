@@ -641,7 +641,8 @@
     "notFound": "Report con ID {{ id }} non trovato",
     "customTimeframeMissingDates": "L'intervallo di date personalizzato richiede sia la data di inizio che quella di fine",
     "transferMeasureBudgetVariance": "Una misura dei trasferimenti non può essere combinata con uno scostamento di budget",
-    "investmentNotFound": "Report di investimento con ID {{ id }} non trovato"
+    "investmentNotFound": "Report di investimento con ID {{ id }} non trovato",
+    "yearRangeReversed": "L'anno di inizio {{ startYear }} è successivo all'anno di fine {{ endYear }}"
   },
   "scheduled": {
     "notTransferAndInvestment": "Una transazione pianificata non può essere sia un trasferimento che un investimento",
