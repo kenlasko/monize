@@ -63,7 +63,8 @@ vi.mock("@/components/ui/ExportDropdown", () => ({
     <div data-testid="export-dropdown">
       <button data-testid="export-pdf" onClick={onExportPdf} data-disabled={String(disabled === true)}>PDF</button>
       {onExportCsv && (
-        <button data-testid="export-csv" onClick={onExportCsv}>CSV</button>
+        // Disabled as the real one is, so a test can wait for the data.
+        <button data-testid="export-csv" onClick={onExportCsv} disabled={disabled === true}>CSV</button>
       )}
     </div>
   ),
@@ -426,7 +427,9 @@ describe("IncomeVsExpensesReport", () => {
     it("reads each month's savings from the server's net and writes the server's figures to the CSV", async () => {
       mockGetIncomeVsExpenses.mockResolvedValue(response);
       render(<IncomeVsExpensesReport />);
-      await waitFor(() => expect(screen.getByTestId("export-csv")).toBeInTheDocument());
+      // The toolbar renders before the data does; the export is usable only
+      // once the figures are in (it raced the response under CI load).
+      await waitFor(() => expect(screen.getByTestId("export-csv")).toBeEnabled());
       await act(async () => { fireEvent.click(screen.getByTestId("export-csv")); });
       const [, , rows] = mockExportToCsv.mock.calls[0];
       expect(rows.map((r: unknown[]) => r.slice(1, 4))).toEqual([

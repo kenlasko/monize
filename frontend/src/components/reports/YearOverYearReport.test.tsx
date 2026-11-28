@@ -70,10 +70,11 @@ vi.mock("@/lib/logger", () => ({
 }));
 
 vi.mock("@/components/ui/ExportDropdown", () => ({
-  ExportDropdown: ({ onExportCsv, onExportPdf }: any) => (
+  ExportDropdown: ({ onExportCsv, onExportPdf, disabled }: any) => (
     <div data-testid="export-dropdown">
       {onExportCsv && (
-        <button data-testid="export-csv" onClick={onExportCsv}>CSV</button>
+        // Disabled as the real one is, so a test can wait for the data.
+        <button data-testid="export-csv" onClick={onExportCsv} disabled={disabled === true}>CSV</button>
       )}
       <button data-testid="export-pdf" onClick={onExportPdf}>PDF</button>
     </div>
@@ -454,7 +455,8 @@ describe("YearOverYearReport", () => {
     it("writes the server's monthly figure and leaves a missing month empty in the CSV", async () => {
       mockGetYearOverYear.mockResolvedValue(response);
       render(<YearOverYearReport />);
-      await waitFor(() => expect(screen.getByTestId("export-csv")).toBeInTheDocument());
+      // The toolbar renders while the report loads; wait for a usable export.
+      await waitFor(() => expect(screen.getByTestId("export-csv")).toBeEnabled());
       await act(async () => { fireEvent.click(screen.getByTestId("export-csv")); });
       const rows = mockExportToCsv.mock.calls[0][2] as unknown[][];
       expect(rows[0][1]).toBe(10.6);
