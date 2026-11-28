@@ -27,7 +27,8 @@ import { convertRowAmount } from '@/lib/investment-row-currency';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
-import { useDateRange } from '@/hooks/useDateRange';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
+import { REPORT_RANGES_TREND } from '@/lib/report-period';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
 import { MultiSelect } from '@/components/ui/MultiSelect';
@@ -226,7 +227,7 @@ export function DividendIncomeReport() {
   // selection (all accounts) or several selected accounts we may have mixed
   // currencies, so we convert into the user's default currency.
   const isSingleAccount = selectedAccountIds.length === 1;
-  const { dateRange, setDateRange, resolvedRange, isValid } = useDateRange({ defaultRange: '1y', alignment: 'month' });
+  const { dateRange, setDateRange, resolvedRange, isValid, startDate, setStartDate, endDate, setEndDate, periodNav } = useReportPeriod({ defaultRange: '1y' });
   const [viewType, setViewType] = useState<'monthly' | 'daily' | 'bySecurity'>('monthly');
   const [monthlyDisplay, setMonthlyDisplay] = useState<'chart' | 'table'>('chart');
   const [hideInactiveDays, setHideInactiveDays] = useState(false);
@@ -1036,26 +1037,13 @@ export function DividendIncomeReport() {
     capitalGains: t('dividendIncome.seriesCapitalGains'),
   };
 
-  if (error) {
-    return <ReportError onRetry={reloadAll} />;
-  }
-
-  if (isLoading && !response) {
-    return (
-      <div className={`${CARD_CLASS} p-6`}>
-        <div className="space-y-4">
-          <Skeleton className="h-8 w-1/3" />
-          <Skeleton className="h-64 w-full" />
-        </div>
-      </div>
-    );
-  }
-
   const stackId = hasNegativeCapitalGains ? undefined : 'a';
   const dailyStackId = dailyHasNegativeCapitalGains ? undefined : 'a';
 
   return (
     <div className="space-y-6">
+      {!error && !(isLoading && !response) && (
+        <>
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="ui-rep-tile bg-green-50 dark:bg-green-900/20 rounded-lg p-4">
@@ -1083,6 +1071,8 @@ export function DividendIncomeReport() {
           </div>
         </div>
       </div>
+        </>
+      )}
 
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4`}>
@@ -1127,9 +1117,15 @@ export function DividendIncomeReport() {
             ))}
           </select>
           <DateRangeSelector
-            ranges={['6m', '1y', '2y', 'all']}
+            ranges={REPORT_RANGES_TREND}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
+            showCustom
+            customStartDate={startDate}
+            onCustomStartDateChange={setStartDate}
+            customEndDate={endDate}
+            onCustomEndDateChange={setEndDate}
           />
           {/* The three view buttons wrap onto their own line on a phone: this
               group used to hold the refresh and the export too, unwrapped, and
@@ -1243,6 +1239,17 @@ export function DividendIncomeReport() {
           />
         </div>
       </div>
+      {error ? (
+        <ReportError onRetry={reloadAll} />
+      ) : isLoading && !response ? (
+        <div className={`${CARD_CLASS} p-6`}>
+          <div className="space-y-4">
+            <Skeleton className="h-8 w-1/3" />
+            <Skeleton className="h-64 w-full" />
+          </div>
+        </div>
+      ) : (
+        <>
 
       {filteredTransactions.length === 0 && filteredCapitalGains.length === 0 && filteredDailyCapitalGains.length === 0 ? (
         <div className={`${CARD_CLASS} p-6`}>
@@ -1765,6 +1772,8 @@ export function DividendIncomeReport() {
             </table>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

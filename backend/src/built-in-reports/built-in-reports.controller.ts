@@ -7,6 +7,7 @@ import {
   ApiBearerAuth,
 } from "@nestjs/swagger";
 import { BuiltInReportsService } from "./built-in-reports.service";
+import { resolveYearOverYearWindow } from "./year-over-year-window";
 import type { WeekStartsOn } from "./income-expense-buckets";
 import {
   IncomeVsExpensesQueryDto,
@@ -20,6 +21,7 @@ import {
   MonthlySpendingTrendResponse,
   IncomeVsExpensesResponse,
   YearOverYearResponse,
+  YearOverYearQueryDto,
   WeekendVsWeekdayResponse,
   SpendingAnomaliesResponse,
   TaxSummaryResponse,
@@ -177,10 +179,12 @@ export class BuiltInReportsController {
   @ApiResponse({ status: 200, type: YearOverYearResponse })
   getYearOverYear(
     @Request() req,
-    @Query("yearsToCompare") yearsToCompare: string = "2",
+    @Query() query: YearOverYearQueryDto = {},
   ): Promise<YearOverYearResponse> {
-    const years = Math.min(Math.max(parseInt(yearsToCompare, 10) || 2, 1), 10);
-    return this.reportsService.getYearOverYear(req.user.id, years);
+    return this.reportsService.getYearOverYear(
+      req.user.id,
+      resolveYearOverYearWindow(query, new Date().getFullYear()),
+    );
   }
 
   @Get("weekend-vs-weekday")

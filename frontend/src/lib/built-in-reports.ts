@@ -26,6 +26,14 @@ import {
 } from '@/types/built-in-reports';
 import { MonthlyComparisonResponse } from '@/types/monthly-comparison';
 
+/** Which years a Year Over Year request covers (see `getYearOverYear`). */
+export interface YearOverYearWindowParams {
+  yearsToCompare?: number;
+  startYear?: number;
+  endYear?: number;
+  allTime?: boolean;
+}
+
 /**
  * The server takes each account-id list (the filter, and the tagged-transfer
  * boundary of spec 10.8.1) as one comma-separated value; an empty list means
@@ -112,12 +120,17 @@ export const builtInReportsApi = {
     return response.data;
   },
 
+  /**
+   * Year Over Year over a window of calendar years: `yearsToCompare` ending at
+   * `endYear` (today's year when absent), `startYear`-`endYear` for Custom, or
+   * every year with transactions for `allTime`.
+   */
   getYearOverYear: async (
-    yearsToCompare: number = 2,
+    window: YearOverYearWindowParams = { yearsToCompare: 2 },
   ): Promise<YearOverYearResponse> => {
     const response = await apiClient.get<YearOverYearResponse>(
       '/built-in-reports/year-over-year',
-      { params: { yearsToCompare } },
+      { params: window },
     );
     return response.data;
   },

@@ -23,7 +23,8 @@ import { usePersistedAccountFilter } from "@/hooks/usePersistedAccountFilter";
 import { transferScopeFor, transferScopeKey } from '@/lib/transfer-scope';
 import { ReportAccountMultiSelect } from "@/components/reports/ReportAccountMultiSelect";
 import { useNumberFormat } from "@/hooks/useNumberFormat";
-import { useDateRange } from "@/hooks/useDateRange";
+import { useReportPeriod } from "@/hooks/useReportPeriod";
+import { REPORT_RANGES_TREND } from "@/lib/report-period";
 import { useReportData } from "@/hooks/useReportData";
 import { useSortableTable, compareValues } from "@/hooks/useSortableTable";
 import { DateRangeSelector } from "@/components/ui/DateRangeSelector";
@@ -138,7 +139,8 @@ export function IncomeVsExpensesReport() {
     setEndDate,
     resolvedRange,
     isValid,
-  } = useDateRange({ defaultRange: "1y", alignment: "month" });
+    periodNav,
+  } = useReportPeriod({ defaultRange: "1y" });
   const { sortField, sortDirection, handleSort } = useSortableTable<IncomeVsExpensesSortField>(
     'reports.income-vs-expenses.table.sort',
     { field: 'name', direction: 'asc' },
@@ -463,9 +465,10 @@ export function IncomeVsExpensesReport() {
             filter={nonInvestmentAccounts}
           />
           <DateRangeSelector
-            ranges={["6m", "1y", "2y"]}
+            ranges={REPORT_RANGES_TREND}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
             showCustom
             customStartDate={startDate}
             onCustomStartDateChange={setStartDate}

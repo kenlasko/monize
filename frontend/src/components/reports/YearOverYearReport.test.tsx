@@ -324,18 +324,78 @@ describe("YearOverYearReport", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("changes years-to-compare select and reloads data", async () => {
-    mockGetYearOverYear.mockResolvedValue({ data: [] });
-    render(<YearOverYearReport />);
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Expenses" })).toBeInTheDocument();
+  describe("the year window", () => {
+    const thisYear = new Date().getFullYear();
+    const renderLoaded = async () => {
+      mockGetYearOverYear.mockResolvedValue({ data: [] });
+      render(<YearOverYearReport />);
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: "Expenses" })).toBeInTheDocument();
+      });
+    };
+
+    it("opens on the last two calendar years", async () => {
+      await renderLoaded();
+      expect(mockGetYearOverYear).toHaveBeenLastCalledWith({ yearsToCompare: 2, endYear: thisYear });
     });
-    const select = screen.getByDisplayValue("2 Years");
-    await act(async () => {
-      fireEvent.change(select, { target: { value: "3" } });
+
+    it("asks for the preset's years when one is chosen", async () => {
+      await renderLoaded();
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "3Y" }));
+      });
+      await waitFor(() => {
+        expect(mockGetYearOverYear).toHaveBeenLastCalledWith({ yearsToCompare: 3, endYear: thisYear });
+      });
     });
-    await waitFor(() => {
-      expect(mockGetYearOverYear).toHaveBeenCalledWith(3);
+
+    it("steps the window back one year with the chevron, and forward again", async () => {
+      await renderLoaded();
+      expect(screen.getByRole("button", { name: "Next period" })).toBeDisabled();
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Previous period" }));
+      });
+      await waitFor(() => {
+        expect(mockGetYearOverYear).toHaveBeenLastCalledWith({ yearsToCompare: 2, endYear: thisYear - 1 });
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Next period" }));
+      });
+      await waitFor(() => {
+        expect(mockGetYearOverYear).toHaveBeenLastCalledWith({ yearsToCompare: 2, endYear: thisYear });
+      });
+    });
+
+    it("asks for every year with transactions under All Time", async () => {
+      await renderLoaded();
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "All Time" }));
+      });
+      await waitFor(() => {
+        expect(mockGetYearOverYear).toHaveBeenLastCalledWith({ allTime: true, endYear: thisYear });
+      });
+      expect(screen.queryByRole("button", { name: "Previous period" })).not.toBeInTheDocument();
+    });
+
+    it("asks for the picked years under Custom, and nothing while they are reversed", async () => {
+      await renderLoaded();
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Custom" }));
+      });
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText("Start Year"), { target: { value: "2010" } });
+      });
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText("End Year"), { target: { value: "2012" } });
+      });
+      await waitFor(() => {
+        expect(mockGetYearOverYear).toHaveBeenLastCalledWith({ startYear: 2010, endYear: 2012 });
+      });
+      const calls = mockGetYearOverYear.mock.calls.length;
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText("Start Year"), { target: { value: "2015" } });
+      });
+      expect(mockGetYearOverYear).toHaveBeenCalledTimes(calls);
     });
   });
 

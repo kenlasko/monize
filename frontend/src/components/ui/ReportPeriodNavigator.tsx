@@ -1,0 +1,141 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
+import { cn } from '@/lib/utils';
+import { useClickOutside } from '@/hooks/useClickOutside';
+import { MENU_ENTER_CLASS, MENU_ORIGIN_LEFT } from '@/components/ui/menu-motion';
+import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
+import type { ReportPeriodNav } from '@/hooks/useReportPeriod';
+
+interface ReportPeriodNavigatorProps {
+  nav: ReportPeriodNav;
+  size?: 'sm' | 'md';
+  /** Stretch to the row's height (`DateRangeSelector`'s `fillRowHeight`). */
+  fillRowHeight?: boolean;
+}
+
+const CHEVRON_CLASS =
+  'flex items-center justify-center px-2 text-gray-600 dark:text-gray-300 transition-colors motion-reduce:transition-none hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
+
+const OPTION_CLASS = `w-full px-4 py-2 text-left text-sm whitespace-nowrap ${HOVER_ROW_ON_CARD} focus-visible:outline-none focus-visible:bg-gray-100 dark:focus-visible:bg-gray-700`;
+
+/**
+ * `< Sep - Nov 2026 >`: the chevrons step a report's period back and forward,
+ * and the caption between them opens a list of earlier periods. There is no
+ * period after today's, so the forward chevron is disabled on the current one.
+ */
+export function ReportPeriodNavigator({ nav, size = 'md', fillRowHeight = false }: ReportPeriodNavigatorProps) {
+  const t = useTranslations('common');
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const selectedRef = useRef<HTMLButtonElement>(null);
+
+  const close = useCallback(() => setIsOpen(false), []);
+  useClickOutside(containerRef, close, {
+    enabled: isOpen,
+    onEscape: () => {
+      close();
+      triggerRef.current?.focus();
+    },
+  });
+
+  // Bring the selected period into view, and focus it, when the list opens.
+  useEffect(() => {
+    if (!isOpen) return;
+    selectedRef.current?.scrollIntoView?.({ block: 'nearest' });
+    selectedRef.current?.focus();
+  }, [isOpen]);
+
+  const choose = (offset: number) => {
+    close();
+    nav.onOffsetChange(offset);
+    triggerRef.current?.focus();
+  };
+
+  const textClass = size === 'sm' ? 'text-xs py-1' : 'text-sm py-1.5';
+
+  return (
+    <div
+      ref={containerRef}
+      className={cn('relative w-full sm:w-auto', fillRowHeight && 'flex')}
+      data-testid="report-period-navigator"
+    >
+      <div className="flex h-full items-stretch rounded-md bg-gray-100 dark:bg-gray-700 overflow-hidden">
+        <button
+          type="button"
+          className={cn(CHEVRON_CLASS, 'rounded-l-md')}
+          onClick={() => nav.onOffsetChange(nav.offset - 1)}
+          aria-label={t('dateRange.previousPeriod')}
+          title={t('dateRange.previousPeriod')}
+        >
+          <ChevronLeftIcon className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => setIsOpen((open) => !open)}
+          aria-haspopup="listbox"
+          aria-expanded={isOpen}
+          aria-label={t('dateRange.choosePeriod', { period: nav.label })}
+          className={cn(
+            textClass,
+            'flex flex-1 items-center justify-center gap-1.5 px-3 font-medium whitespace-nowrap text-gray-900 dark:text-gray-100 transition-colors motion-reduce:transition-none hover:bg-gray-200 dark:hover:bg-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
+          )}
+        >
+          <span>{nav.label}</span>
+          <ChevronDownIcon
+            className={cn('h-3 w-3 transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')}
+            aria-hidden="true"
+          />
+        </button>
+        <button
+          type="button"
+          className={cn(CHEVRON_CLASS, 'rounded-r-md')}
+          onClick={() => nav.onOffsetChange(nav.offset + 1)}
+          disabled={nav.offset >= 0}
+          aria-label={t('dateRange.nextPeriod')}
+          title={t('dateRange.nextPeriod')}
+        >
+          <ChevronRightIcon className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      {isOpen && (
+        <div
+          role="listbox"
+          aria-label={t('dateRange.periods')}
+          className={cn(
+            'absolute left-0 top-full mt-1 z-50 max-h-72 w-full min-w-max overflow-y-auto rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg',
+            MENU_ENTER_CLASS,
+            MENU_ORIGIN_LEFT,
+          )}
+        >
+          {nav.choices.map((choice) => {
+            const selected = choice.offset === nav.offset;
+            return (
+              <button
+                key={choice.offset}
+                ref={selected ? selectedRef : undefined}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                onClick={() => choose(choice.offset)}
+                className={cn(
+                  OPTION_CLASS,
+                  selected
+                    ? 'font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30'
+                    : 'text-gray-700 dark:text-gray-300',
+                )}
+              >
+                {choice.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

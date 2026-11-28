@@ -28,7 +28,8 @@ import { Account } from '@/types/account';
 import { parseLocalDate } from '@/lib/utils';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
-import { useDateRange } from '@/hooks/useDateRange';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
+import { REPORT_RANGES_TREND } from '@/lib/report-period';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
@@ -116,7 +117,7 @@ export function RealizedGainsReport() {
     ACCOUNTS_STORAGE_KEY,
     accounts,
   );
-  const { dateRange, setDateRange, resolvedRange, isValid } = useDateRange({ defaultRange: '1y', alignment: 'month' });
+  const { dateRange, setDateRange, resolvedRange, isValid, startDate, setStartDate, endDate, setEndDate, periodNav } = useReportPeriod({ defaultRange: '1y' });
   const [viewType, setViewType] = useState<'chart' | 'table'>('chart');
   const isSingleAccount = selectedAccountIds.length === 1;
   const securityGainsSort = useSortableTable<SecurityGainsSortField>(
@@ -506,23 +507,10 @@ export function RealizedGainsReport() {
    
   }, [getExportData, securityGains.length, fmtValue, totals, partialSuffix, t]);
 
-  if (error) {
-    return <ReportError onRetry={reload} />;
-  }
-
-  if (isLoading && !response) {
-    return (
-      <div className={`${CARD_CLASS} p-6`}>
-        <div className="space-y-4">
-          <Skeleton className="h-8 w-1/3" />
-          <Skeleton className="h-64 w-full" />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
+      {!error && !(isLoading && !response) && (
+        <>
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className={`${CARD_CLASS} ui-rep-tile p-4`}>
@@ -588,6 +576,8 @@ export function RealizedGainsReport() {
           {t('realizedGains.unknownCostNotice', { count: totals.unknownCount })}
         </p>
       )}
+        </>
+      )}
 
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4`}>
@@ -600,9 +590,15 @@ export function RealizedGainsReport() {
             className="w-full sm:w-48"
           />
           <DateRangeSelector
-            ranges={['6m', '1y', '2y', 'all']}
+            ranges={REPORT_RANGES_TREND}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
+            showCustom
+            customStartDate={startDate}
+            onCustomStartDateChange={setStartDate}
+            customEndDate={endDate}
+            onCustomEndDateChange={setEndDate}
           />
           {/* `ml-auto` only from `sm` up: on a phone every group is a row of
               its own, and pushing this one right left it hanging under two
@@ -621,6 +617,17 @@ export function RealizedGainsReport() {
           />
         </div>
       </div>
+      {error ? (
+        <ReportError onRetry={reload} />
+      ) : isLoading && !response ? (
+        <div className={`${CARD_CLASS} p-6`}>
+          <div className="space-y-4">
+            <Skeleton className="h-8 w-1/3" />
+            <Skeleton className="h-64 w-full" />
+          </div>
+        </div>
+      ) : (
+        <>
 
       {entries.length === 0 ? (
         <div className={`${CARD_CLASS} p-6`}>
@@ -879,6 +886,8 @@ export function RealizedGainsReport() {
             </table>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

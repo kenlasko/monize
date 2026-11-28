@@ -26,7 +26,8 @@ import { useTaggedFunding } from '@/hooks/useTaggedFunding';
 import { incomeFundsEntry } from '@/lib/income-by-source-funds';
 import { IncomeSourceItem } from '@/types/built-in-reports';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { useDateRange } from '@/hooks/useDateRange';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
+import { REPORT_RANGES_MONTHLY } from '@/lib/report-period';
 import { useReportData } from '@/hooks/useReportData';
 import { useSortableTable, compareValues } from '@/hooks/useSortableTable';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
@@ -162,7 +163,7 @@ export function IncomeBySourceReport() {
   const chartRef = useRef<HTMLDivElement>(null);
   const { formatCurrencyCompact: formatCurrency, formatPercent, defaultCurrency } = useNumberFormat();
   const tCommon = useTranslations('common');
-  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid } = useDateRange({ defaultRange: '1y', alignment: 'day' });
+  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } = useReportPeriod({ defaultRange: '1y' });
   const [selectedView, setViewType] = useState<'pie' | 'bar' | 'table'>('pie');
   const { sortField, sortDirection, handleSort } = useSortableTable<IncomeSourceSortField>(
     'reports.income-by-source.table.sort',
@@ -375,9 +376,10 @@ export function IncomeBySourceReport() {
             filter={nonInvestmentAccounts}
           />
           <DateRangeSelector
-            ranges={['1m', '3m', '6m', '1y', 'ytd']}
+            ranges={REPORT_RANGES_MONTHLY}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
             showCustom
             customStartDate={startDate}
             onCustomStartDateChange={setStartDate}

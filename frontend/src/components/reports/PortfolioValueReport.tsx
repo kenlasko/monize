@@ -25,9 +25,10 @@ import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { gainLossColor } from '@/lib/format';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
-import { useDateRange } from '@/hooks/useDateRange';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
+import { REPORT_RANGES_MARKET } from '@/lib/report-period';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
-import { usePortfolioRangeWindow } from '@/hooks/usePortfolioRangeWindow';
+import { useReportPeriodPortfolioWindow } from '@/hooks/usePortfolioRangeWindow';
 import { usePortfolioPeriodResult } from '@/hooks/usePortfolioPeriodResult';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
@@ -359,32 +360,46 @@ export function PortfolioValueReport() {
     '2y',
   );
   const {
-    dateRange,
+    dateRange: selectedRange,
     setDateRange,
-    startDate: customStartDate,
+    startDate: enteredStartDate,
     setStartDate: setCustomStartDate,
-    endDate: customEndDate,
+    endDate: enteredEndDate,
     setEndDate: setCustomEndDate,
     resolvedRange,
     isValid: datesEntered,
-  } = useDateRange({
+    offset,
+    periodNav,
+  } = useReportPeriod({
     defaultRange: persistedRange,
-    alignment: 'month',
   });
+  // The selected preset names a calendar period the chevrons step; what the
+  // chart asks for is that period as a portfolio window. Only 1D on today
+  // (intraday) and All keep their preset; every other period is a dated
+  // window from the close before it opens, read below exactly as a custom
+  // window is, so its daily/monthly choice follows its length.
+  const { range: dateRange, window: chartWindow } = useReportPeriodPortfolioWindow({
+    range: selectedRange,
+    offset,
+    period: resolvedRange,
+  });
+  const datedWindow = dateRange === 'custom' && selectedRange !== 'custom';
+  const customStartDate = datedWindow ? resolvedRange.start : enteredStartDate;
+  const customEndDate = datedWindow ? resolvedRange.end : enteredEndDate;
   const today = useFinancialToday();
   const handleRangeChange = useCallback(
     (next: string) => {
       setDateRange(next);
       if (next === 'custom') {
         // The To date opens on today; the From date is the reader's to pick.
-        if (!customEndDate) setCustomEndDate(today);
+        if (!enteredEndDate) setCustomEndDate(today);
         // Only the presets are remembered: the custom dates are not stored, so
         // a remembered "custom" would reopen on a window with no dates.
         return;
       }
       setPersistedRange(next);
     },
-    [setDateRange, setPersistedRange, customEndDate, setCustomEndDate, today],
+    [setDateRange, setPersistedRange, enteredEndDate, setCustomEndDate, today],
   );
 
   const isCustom = dateRange === 'custom';
@@ -402,10 +417,6 @@ export function PortfolioValueReport() {
   // The window this chart requests is not the period the range names: a price
   // series opens on the close it is measured from. See
   // `portfolio-range-window.ts` for the per-range rules.
-  const chartWindow = usePortfolioRangeWindow({
-    range: dateRange,
-    base: resolvedRange,
-  });
 
   // Per-security stacked view. Available on every range: intraday ranges pull
   // the live per-security intraday series, the rest use the daily breakdown
@@ -1432,13 +1443,14 @@ export function PortfolioValueReport() {
               className="w-full sm:w-48"
             />
             <DateRangeSelector
-              ranges={['1d', '1w', 'mtd', '1m', '3m', 'ytd', '1y', '2y', '5y', 'all']}
-              value={dateRange}
+              ranges={REPORT_RANGES_MARKET}
+              value={selectedRange}
               onChange={handleRangeChange}
+              periodNav={periodNav}
               showCustom
-              customStartDate={customStartDate}
+              customStartDate={enteredStartDate}
               onCustomStartDateChange={setCustomStartDate}
-              customEndDate={customEndDate}
+              customEndDate={enteredEndDate}
               onCustomEndDateChange={setCustomEndDate}
               activeColour="bg-emerald-600"
             />

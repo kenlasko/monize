@@ -9,6 +9,7 @@ export * from "./income-vs-expenses.dto";
 export * from "./income-vs-expenses-query.dto";
 export * from "./cash-flow-query.dto";
 export * from "./year-over-year.dto";
+export * from "./year-over-year-query.dto";
 export * from "./weekend-vs-weekday.dto";
 export * from "./spending-anomalies.dto";
 export * from "./tax-summary.dto";

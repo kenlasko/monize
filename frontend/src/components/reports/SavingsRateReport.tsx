@@ -36,6 +36,11 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { CHART_GRID_PROPS, CHART_TOOLTIP_CLASS } from '@/lib/chart-style';
 import { ChartActiveDot } from '@/components/ui/ChartActiveDot';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { REPORT_RANGES_MONTHLY } from '@/lib/report-period';
+import { budgetReportMonths } from '@/lib/budget-report-months';
 
 const logger = createLogger('SavingsRateReport');
 
@@ -139,7 +144,19 @@ export function SavingsRateReport() {
   const chartRef = useRef<HTMLDivElement>(null);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [selectedBudgetId, setSelectedBudgetId] = useState<string>('');
-  const [months, setMonths] = useState(12);
+  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
+    useReportPeriod({ defaultRange: '1y' });
+  const reportMonths = useMemo(
+    () => (isValid ? budgetReportMonths(resolvedRange) : null),
+    [isValid, resolvedRange],
+  );
+  const startMonth = reportMonths?.startMonth;
+  const endMonth = reportMonths?.endMonth;
+  // The last month's rate is the CURRENT one only while the period ends this
+  // month; a stepped-back period's last month is just its latest.
+  const thisMonth = useFinancialToday().slice(0, 7);
+  const endsThisMonth = endMonth === undefined || endMonth >= thisMonth;
+  const lastRateLabel = endsThisMonth ? t('savingsRate.currentRate') : t('savingsRate.latestRate');
   const [targetRate, setTargetRate] = useState(20);
   const { sortField, sortDirection, handleSort } = useSortableTable<SavingsRateSortField>(
     'reports.savings-rate.sort',
@@ -148,10 +165,10 @@ export function SavingsRateReport() {
 
   const { data: response, isLoading, error, reload } = useReportData(
     () =>
-      selectedBudgetId
-        ? budgetsApi.getSavingsRate(selectedBudgetId, months)
+      selectedBudgetId && endMonth
+        ? budgetsApi.getSavingsRate(selectedBudgetId, { startMonth, endMonth })
         : Promise.resolve(null),
-    [selectedBudgetId, months],
+    [selectedBudgetId, startMonth, endMonth],
   );
 
   const data = useMemo<SavingsRatePoint[]>(() => response ?? [], [response]);
@@ -223,12 +240,19 @@ export function SavingsRateReport() {
     loadBudgets();
   }, []);
 
+  const avgRate = data.length > 0
+    ? data.reduce((s, p) => s + p.savingsRate, 0) / data.length
+    : 0;
+  const currentRate = data.length > 0 ? data[data.length - 1].savingsRate : 0;
+  const totalSaved = data.reduce((s, p) => s + p.savings, 0);
+  const meetsTarget = currentRate >= targetRate;
+
   const handleExportPdf = async () => {
     const { exportToPdf } = await import('@/lib/pdf-export');
     await exportToPdf({
       title: t('savingsRate.pdfTitle'),
       summaryCards: [
-        { label: t('savingsRate.pdfCurrentRate'), value: formatPercent(currentRate, 1), color: meetsTarget ? '#16a34a' : '#dc2626' },
+        { label: endsThisMonth ? t('savingsRate.pdfCurrentRate') : t('savingsRate.latestRate'), value: formatPercent(currentRate, 1), color: meetsTarget ? '#16a34a' : '#dc2626' },
         { label: t('savingsRate.pdfAverageRate'), value: formatPercent(avgRate, 1), color: '#111827' },
         { label: t('savingsRate.pdfTargetRate'), value: `${formatPercentTrimmed(targetRate)}`, color: '#2563eb' },
         { label: t('savingsRate.pdfTotalSaved'), value: formatCurrency(totalSaved), color: totalSaved >= 0 ? '#16a34a' : '#dc2626' },
@@ -255,11 +279,10 @@ export function SavingsRateReport() {
     });
   };
 
-  if (error) {
-    return <ReportError onRetry={reload} />;
-  }
 
-  if (isLoading) {
+  // Until the budget list arrives there is no toolbar, and so no date field
+  // to lose; afterwards the load and error render inside the one tree below.
+  if (budgets.length === 0 && isLoading) {
     return (
       <div className={`${CARD_CLASS} p-6`}>
         <div className="space-y-4">
@@ -280,243 +303,252 @@ export function SavingsRateReport() {
     );
   }
 
-  const avgRate = data.length > 0
-    ? data.reduce((s, p) => s + p.savingsRate, 0) / data.length
-    : 0;
-  const currentRate = data.length > 0 ? data[data.length - 1].savingsRate : 0;
-  const totalSaved = data.reduce((s, p) => s + p.savings, 0);
-  const meetsTarget = currentRate >= targetRate;
+  const controls = (
+    <div className={`${CARD_CLASS} p-4`}>
+      <div className="flex flex-wrap gap-3 items-center">
+        <select
+          value={selectedBudgetId}
+          onChange={(e) => setSelectedBudgetId(e.target.value)}
+          className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+        >
+          {budgets.map((b) => (
+            <option key={b.id} value={b.id}>{b.name}</option>
+          ))}
+        </select>
+        <DateRangeSelector
+          ranges={REPORT_RANGES_MONTHLY}
+          value={dateRange}
+          onChange={setDateRange}
+          periodNav={periodNav}
+          showCustom
+          customStartDate={startDate}
+          onCustomStartDateChange={setStartDate}
+          customEndDate={endDate}
+          onCustomEndDateChange={setEndDate}
+        />
+        <div className="flex items-center gap-2">
+          <label className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">{t('savingsRate.targetLabel')}</label>
+          <select
+            value={targetRate}
+            onChange={(e) => setTargetRate(Number(e.target.value))}
+            className="px-2 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+          >
+            <option value={10}>10%</option>
+            <option value={15}>15%</option>
+            <option value={20}>20%</option>
+            <option value={25}>25%</option>
+            <option value={30}>30%</option>
+            <option value={50}>50%</option>
+          </select>
+        </div>
+        <ReportToolbarActions onExportPdf={handleExportPdf} />
+      </div>
+    </div>
+  );
 
   return (
     <div ref={chartRef} className="space-y-6">
       {/* Controls */}
-      <div className={`${CARD_CLASS} p-4`}>
-        <div className="flex flex-wrap gap-3 items-center">
-          <select
-            value={selectedBudgetId}
-            onChange={(e) => setSelectedBudgetId(e.target.value)}
-            className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-          >
-            {budgets.map((b) => (
-              <option key={b.id} value={b.id}>{b.name}</option>
-            ))}
-          </select>
-          <select
-            value={months}
-            onChange={(e) => setMonths(Number(e.target.value))}
-            className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-          >
-            <option value={6}>{t('savingsRate.months6')}</option>
-            <option value={12}>{t('savingsRate.months12')}</option>
-            <option value={24}>{t('savingsRate.months24')}</option>
-          </select>
-          <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">{t('savingsRate.targetLabel')}</label>
-            <select
-              value={targetRate}
-              onChange={(e) => setTargetRate(Number(e.target.value))}
-              className="px-2 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-            >
-              <option value={10}>10%</option>
-              <option value={15}>15%</option>
-              <option value={20}>20%</option>
-              <option value={25}>25%</option>
-              <option value={30}>30%</option>
-              <option value={50}>50%</option>
-            </select>
+      {controls}
+
+      {error ? (
+        <ReportError onRetry={reload} />
+      ) : isLoading ? (
+        <div className={`${CARD_CLASS} p-6`}>
+          <Skeleton className="h-64 w-full" />
+        </div>
+      ) : (
+        <>
+          {/* Summary cards */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className={`${CARD_CLASS} ui-rep-tile p-4 text-center`}>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{lastRateLabel}</p>
+              <p className={`text-2xl font-bold ${meetsTarget ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                {formatPercent(currentRate, 1)}
+              </p>
+            </div>
+            <div className={`${CARD_CLASS} ui-rep-tile p-4 text-center`}>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{t('savingsRate.averageRate')}</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                {formatPercent(avgRate, 1)}
+              </p>
+            </div>
+            <div className={`${CARD_CLASS} ui-rep-tile p-4 text-center`}>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{t('savingsRate.targetRate')}</p>
+              <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                {formatPercentTrimmed(targetRate)}
+              </p>
+            </div>
+            <div className={`${CARD_CLASS} ui-rep-tile p-4 text-center`}>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{t('savingsRate.totalSaved')}</p>
+              <p className={`text-2xl font-bold ${gainLossColor(totalSaved)}`}>
+                {formatCurrency(totalSaved)}
+              </p>
+            </div>
           </div>
-          <ReportToolbarActions onExportPdf={handleExportPdf} />
-        </div>
-      </div>
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className={`${CARD_CLASS} ui-rep-tile p-4 text-center`}>
-          <p className="text-xs text-gray-500 dark:text-gray-400">{t('savingsRate.currentRate')}</p>
-          <p className={`text-2xl font-bold ${meetsTarget ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-            {formatPercent(currentRate, 1)}
-          </p>
-        </div>
-        <div className={`${CARD_CLASS} ui-rep-tile p-4 text-center`}>
-          <p className="text-xs text-gray-500 dark:text-gray-400">{t('savingsRate.averageRate')}</p>
-          <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            {formatPercent(avgRate, 1)}
-          </p>
-        </div>
-        <div className={`${CARD_CLASS} ui-rep-tile p-4 text-center`}>
-          <p className="text-xs text-gray-500 dark:text-gray-400">{t('savingsRate.targetRate')}</p>
-          <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-            {formatPercentTrimmed(targetRate)}
-          </p>
-        </div>
-        <div className={`${CARD_CLASS} ui-rep-tile p-4 text-center`}>
-          <p className="text-xs text-gray-500 dark:text-gray-400">{t('savingsRate.totalSaved')}</p>
-          <p className={`text-2xl font-bold ${gainLossColor(totalSaved)}`}>
-            {formatCurrency(totalSaved)}
-          </p>
-        </div>
-      </div>
-
-      {/* Chart */}
-      <div className={`${CARD_CLASS} px-2 py-4 sm:p-6`}>
-        {data.length === 0 ? (
-          <EmptyState title={t('savingsRate.noData')} />
-        ) : (
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-              <LineChart data={data}>
-                <CartesianGrid {...CHART_GRID_PROPS} />
-                <XAxis
-                  dataKey="monthKey"
-                  tick={{ fontSize: 12 }}
-                  tickFormatter={(value: string) => formatChartMonth(value)}
-                />
-                <YAxis
-                  tickFormatter={(v) => `${formatPercentTrimmed(v)}`}
-                  tick={{ fontSize: 12 }}
-                  domain={['auto', 'auto']}
-                />
-                <Tooltip
-                  content={({ active, payload, label }) => {
-                    if (!active || !payload || payload.length === 0) return null;
-                    const point = payload[0]?.payload as SavingsRatePoint | undefined;
-                    if (!point) return null;
-                    return (
-                      <div className={CHART_TOOLTIP_CLASS}>
-                        <p className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">{formatChartMonth(String(label))}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{t('savingsRate.tooltipIncome', { amount: formatCurrency(point.income) })}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{t('savingsRate.tooltipExpenses', { amount: formatCurrency(point.expenses) })}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{t('savingsRate.tooltipSavings', { amount: formatCurrency(point.savings) })}</p>
-                        <p className={`text-sm font-medium ${point.savingsRate >= targetRate ? 'text-green-600' : 'text-red-600'}`}>
-                          {t('savingsRate.tooltipRate', { rate: point.savingsRate.toFixed(1) })}
-                        </p>
-                      </div>
-                    );
-                  }}
-                />
-                <Legend />
-                <ReferenceLine
-                  y={targetRate}
-                  stroke={chartColors.primary}
-                  strokeDasharray="3 3"
-                  label={{ value: t('savingsRate.targetPrefix', { rate: targetRate }), position: 'right', fill: chartColors.primary, fontSize: 11 }}
-                />
-                <ReferenceLine y={0} stroke={chartColors.axis} />
-                <Line
-                  activeDot={ChartActiveDot}
-                  type="monotone"
-                  dataKey="savingsRate"
-                  stroke={chartColors.income}
-                  strokeWidth={2}
-                  dot={{ r: 4 }}
-                  name={t('savingsRate.seriesSavingsRate')}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+          {/* Chart */}
+          <div className={`${CARD_CLASS} px-2 py-4 sm:p-6`}>
+            {data.length === 0 ? (
+              <EmptyState title={t('savingsRate.noData')} />
+            ) : (
+              <div className="h-80">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <LineChart data={data}>
+                    <CartesianGrid {...CHART_GRID_PROPS} />
+                    <XAxis
+                      dataKey="monthKey"
+                      tick={{ fontSize: 12 }}
+                      tickFormatter={(value: string) => formatChartMonth(value)}
+                    />
+                    <YAxis
+                      tickFormatter={(v) => `${formatPercentTrimmed(v)}`}
+                      tick={{ fontSize: 12 }}
+                      domain={['auto', 'auto']}
+                    />
+                    <Tooltip
+                      content={({ active, payload, label }) => {
+                        if (!active || !payload || payload.length === 0) return null;
+                        const point = payload[0]?.payload as SavingsRatePoint | undefined;
+                        if (!point) return null;
+                        return (
+                          <div className={CHART_TOOLTIP_CLASS}>
+                            <p className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">{formatChartMonth(String(label))}</p>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">{t('savingsRate.tooltipIncome', { amount: formatCurrency(point.income) })}</p>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">{t('savingsRate.tooltipExpenses', { amount: formatCurrency(point.expenses) })}</p>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">{t('savingsRate.tooltipSavings', { amount: formatCurrency(point.savings) })}</p>
+                            <p className={`text-sm font-medium ${point.savingsRate >= targetRate ? 'text-green-600' : 'text-red-600'}`}>
+                              {t('savingsRate.tooltipRate', { rate: point.savingsRate.toFixed(1) })}
+                            </p>
+                          </div>
+                        );
+                      }}
+                    />
+                    <Legend />
+                    <ReferenceLine
+                      y={targetRate}
+                      stroke={chartColors.primary}
+                      strokeDasharray="3 3"
+                      label={{ value: t('savingsRate.targetPrefix', { rate: targetRate }), position: 'right', fill: chartColors.primary, fontSize: 11 }}
+                    />
+                    <ReferenceLine y={0} stroke={chartColors.axis} />
+                    <Line
+                      activeDot={ChartActiveDot}
+                      type="monotone"
+                      dataKey="savingsRate"
+                      stroke={chartColors.income}
+                      strokeWidth={2}
+                      dot={{ r: 4 }}
+                      name={t('savingsRate.seriesSavingsRate')}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      {/* Monthly breakdown table */}
-      {data.length > 0 && (
-        <div className={`${CARD_CLASS} p-4 sm:p-6`}>
-          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{t('savingsRate.monthlyBreakdown')}</h3>
-          {/* Below `sm` the table becomes a block and each row wraps into a
-              three-column grid so all five columns fit a phone without a
-              horizontal scroll, on two lines: the month, its savings and its
-              income share line 1; the savings rate (spanning the first two
-              tracks) and the expenses share line 2. Each derived figure sits
-              under the figure it derives from -- rate under savings, expenses
-              under income -- and the month is the one cell allowed to wrap,
-              since a compact amount never may. No column is dropped, and no
-              figure is truncated -- an amount wider than its track overflows
-              the end edge and reopens the wrapper's scroll, which `MONEY_CELL`
-              measures and argues for. From `sm` up it is the
-              ordinary table: each cell restores this table's own `py-2 pr-4`
-              (and the Rate column's bare `py-2`) through `cellPadding`, and a
-              Chromium replica renders it pixel-identically to today at 800px.
-              The one deliberate difference above `sm` is `whitespace-nowrap`
-              on the figures, for the reason `MONEY_CELL` gives. The sort
-              controls survive as their own phone-only header row, because the
-              column header row that carries them on desktop is hidden there.
+          {/* Monthly breakdown table */}
+          {data.length > 0 && (
+            <div className={`${CARD_CLASS} p-4 sm:p-6`}>
+              <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{t('savingsRate.monthlyBreakdown')}</h3>
+              {/* Below `sm` the table becomes a block and each row wraps into a
+                  three-column grid so all five columns fit a phone without a
+                  horizontal scroll, on two lines: the month, its savings and its
+                  income share line 1; the savings rate (spanning the first two
+                  tracks) and the expenses share line 2. Each derived figure sits
+                  under the figure it derives from -- rate under savings, expenses
+                  under income -- and the month is the one cell allowed to wrap,
+                  since a compact amount never may. No column is dropped, and no
+                  figure is truncated -- an amount wider than its track overflows
+                  the end edge and reopens the wrapper's scroll, which `MONEY_CELL`
+                  measures and argues for. From `sm` up it is the
+                  ordinary table: each cell restores this table's own `py-2 pr-4`
+                  (and the Rate column's bare `py-2`) through `cellPadding`, and a
+                  Chromium replica renders it pixel-identically to today at 800px.
+                  The one deliberate difference above `sm` is `whitespace-nowrap`
+                  on the figures, for the reason `MONEY_CELL` gives. The sort
+                  controls survive as their own phone-only header row, because the
+                  column header row that carries them on desktop is hidden there.
 
-              Two costs of restyling one tree, both deliberate. Changing the
-              display roles drops the table semantics below `sm`, which is why
-              the roles are restated explicitly and every figure carries a
-              `CellLabel` naming its column -- the month needs none, being the
-              row's identity rather than one of its figures. And the phone
-              reading order differs from the DOM order, which is the desktop
-              column order the grid placement overrides visually. Both are
-              properties of the mechanism, not of this table. */}
-          <div className="overflow-x-auto">
-            <table role="table" className="block min-w-full text-sm sm:table">
-              <thead role="rowgroup" className="block sm:table-header-group">
-                {/* Phone sort strip: the same five controls, wrapped. */}
-                <tr role="row" className="flex flex-wrap gap-x-2 gap-y-1 pb-2 border-b border-gray-200 dark:border-gray-700 sm:hidden">
-                  {sortColumns.map((col) => (
-                    <SortableHeader<SavingsRateSortField>
-                      key={col.field}
-                      field={col.field}
-                      sortField={sortField}
-                      sortDirection={sortDirection}
-                      onSort={handleSort}
-                      className={PHONE_HEADER_CLASS}
-                    >
-                      {col.label}
-                    </SortableHeader>
-                  ))}
-                </tr>
-                <tr role="row" className="hidden border-b border-gray-200 dark:border-gray-700 sm:table-row">
-                  {sortColumns.map((col) => (
-                    <SortableHeader<SavingsRateSortField>
-                      key={col.field}
-                      field={col.field}
-                      sortField={sortField}
-                      sortDirection={sortDirection}
-                      onSort={handleSort}
-                      align={col.align}
-                      className={headerClass(col)}
-                    >
-                      {col.label}
-                    </SortableHeader>
-                  ))}
-                </tr>
-              </thead>
-              <tbody role="rowgroup" className="block sm:table-row-group">
-                {sortedData.map((point) => (
-                  <tr
-                    key={point.monthKey}
-                    role="row"
-                    className="grid grid-cols-3 items-start gap-x-3 gap-y-1.5 py-2 border-b border-gray-100 dark:border-gray-700/50 sm:table-row sm:py-0"
-                  >
-                    <td role="cell" className={`col-start-1 row-start-1 p-0 text-gray-900 dark:text-gray-100 sm:table-cell ${cellPadding(columns.month)}`}>{formatMonth(point.monthKey)}</td>
-                    <td role="cell" className={`col-start-3 row-start-1 text-gray-600 dark:text-gray-400 ${cellPadding(columns.income)} ${MONEY_CELL}`}>
-                      <CellLabel className={CAPTION_CLASS}>{t('savingsRate.colIncome')}</CellLabel>
-                      {formatCurrency(point.income)}
-                    </td>
-                    <td role="cell" className={`col-start-3 row-start-2 text-gray-600 dark:text-gray-400 ${cellPadding(columns.expenses)} ${MONEY_CELL}`}>
-                      <CellLabel className={CAPTION_CLASS}>{t('savingsRate.colExpenses')}</CellLabel>
-                      {formatCurrency(point.expenses)}
-                    </td>
-                    {/* Savings takes the middle of line 1 beside the month:
-                        it is the figure the row is read for. */}
-                    <td role="cell" className={`col-start-2 row-start-1 font-medium ${gainLossColor(point.savings)} ${cellPadding(columns.savings)} ${MONEY_CELL}`}>
-                      <CellLabel className={CAPTION_CLASS}>{t('savingsRate.colSavings')}</CellLabel>
-                      {formatCurrency(point.savings)}
-                    </td>
-                    {/* The rate spans the first two tracks so it has room
-                        beneath the savings it is derived from; right-aligned,
-                        it ends under that figure. */}
-                    <td role="cell" className={`col-start-1 col-span-2 row-start-2 font-medium ${point.savingsRate >= targetRate ? 'text-green-600 dark:text-green-400' : point.savingsRate >= 0 ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400'} ${cellPadding(columns.rate)} ${MONEY_CELL}`}>
-                      <CellLabel className={CAPTION_CLASS}>{t('savingsRate.colRate')}</CellLabel>
-                      {formatPercent(point.savingsRate, 1)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                  Two costs of restyling one tree, both deliberate. Changing the
+                  display roles drops the table semantics below `sm`, which is why
+                  the roles are restated explicitly and every figure carries a
+                  `CellLabel` naming its column -- the month needs none, being the
+                  row's identity rather than one of its figures. And the phone
+                  reading order differs from the DOM order, which is the desktop
+                  column order the grid placement overrides visually. Both are
+                  properties of the mechanism, not of this table. */}
+              <div className="overflow-x-auto">
+                <table role="table" className="block min-w-full text-sm sm:table">
+                  <thead role="rowgroup" className="block sm:table-header-group">
+                    {/* Phone sort strip: the same five controls, wrapped. */}
+                    <tr role="row" className="flex flex-wrap gap-x-2 gap-y-1 pb-2 border-b border-gray-200 dark:border-gray-700 sm:hidden">
+                      {sortColumns.map((col) => (
+                        <SortableHeader<SavingsRateSortField>
+                          key={col.field}
+                          field={col.field}
+                          sortField={sortField}
+                          sortDirection={sortDirection}
+                          onSort={handleSort}
+                          className={PHONE_HEADER_CLASS}
+                        >
+                          {col.label}
+                        </SortableHeader>
+                      ))}
+                    </tr>
+                    <tr role="row" className="hidden border-b border-gray-200 dark:border-gray-700 sm:table-row">
+                      {sortColumns.map((col) => (
+                        <SortableHeader<SavingsRateSortField>
+                          key={col.field}
+                          field={col.field}
+                          sortField={sortField}
+                          sortDirection={sortDirection}
+                          onSort={handleSort}
+                          align={col.align}
+                          className={headerClass(col)}
+                        >
+                          {col.label}
+                        </SortableHeader>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody role="rowgroup" className="block sm:table-row-group">
+                    {sortedData.map((point) => (
+                      <tr
+                        key={point.monthKey}
+                        role="row"
+                        className="grid grid-cols-3 items-start gap-x-3 gap-y-1.5 py-2 border-b border-gray-100 dark:border-gray-700/50 sm:table-row sm:py-0"
+                      >
+                        <td role="cell" className={`col-start-1 row-start-1 p-0 text-gray-900 dark:text-gray-100 sm:table-cell ${cellPadding(columns.month)}`}>{formatMonth(point.monthKey)}</td>
+                        <td role="cell" className={`col-start-3 row-start-1 text-gray-600 dark:text-gray-400 ${cellPadding(columns.income)} ${MONEY_CELL}`}>
+                          <CellLabel className={CAPTION_CLASS}>{t('savingsRate.colIncome')}</CellLabel>
+                          {formatCurrency(point.income)}
+                        </td>
+                        <td role="cell" className={`col-start-3 row-start-2 text-gray-600 dark:text-gray-400 ${cellPadding(columns.expenses)} ${MONEY_CELL}`}>
+                          <CellLabel className={CAPTION_CLASS}>{t('savingsRate.colExpenses')}</CellLabel>
+                          {formatCurrency(point.expenses)}
+                        </td>
+                        {/* Savings takes the middle of line 1 beside the month:
+                            it is the figure the row is read for. */}
+                        <td role="cell" className={`col-start-2 row-start-1 font-medium ${gainLossColor(point.savings)} ${cellPadding(columns.savings)} ${MONEY_CELL}`}>
+                          <CellLabel className={CAPTION_CLASS}>{t('savingsRate.colSavings')}</CellLabel>
+                          {formatCurrency(point.savings)}
+                        </td>
+                        {/* The rate spans the first two tracks so it has room
+                            beneath the savings it is derived from; right-aligned,
+                            it ends under that figure. */}
+                        <td role="cell" className={`col-start-1 col-span-2 row-start-2 font-medium ${point.savingsRate >= targetRate ? 'text-green-600 dark:text-green-400' : point.savingsRate >= 0 ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400'} ${cellPadding(columns.rate)} ${MONEY_CELL}`}>
+                          <CellLabel className={CAPTION_CLASS}>{t('savingsRate.colRate')}</CellLabel>
+                          {formatPercent(point.savingsRate, 1)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

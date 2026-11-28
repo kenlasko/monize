@@ -25,7 +25,7 @@ import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { gainLossColor, moneyDecimalsForCurrency } from '@/lib/format';
 import { netWorthWindowChange } from '@/lib/net-worth-change';
-import { useDateRange } from '@/hooks/useDateRange';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useSortableTable, compareValues } from '@/hooks/useSortableTable';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
@@ -145,7 +145,7 @@ export function NetWorthReport() {
     'accountType',
   );
   const chartRef = useRef<HTMLDivElement>(null);
-  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid } = useDateRange({ defaultRange: '1y', alignment: 'month' });
+  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } = useReportPeriod({ defaultRange: '1y' });
   const { sortField, sortDirection, handleSort } = useSortableTable<NetWorthSortField>(
     'reports.net-worth.table.sort',
     { field: 'name', direction: 'asc' },
@@ -517,6 +517,7 @@ export function NetWorthReport() {
             ranges={['1y', '2y', '5y', '10y', 'all']}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
             showCustom
             customStartDate={startDate}
             onCustomStartDateChange={setStartDate}

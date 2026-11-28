@@ -159,3 +159,42 @@ export function applyPortfolioWindowStart(
       : periodStart;
   return { start, periodStart, end: base.end };
 }
+
+/** The window a report asks for, and the range name it asks under. */
+export interface ReportPortfolioWindow {
+  /**
+   * The range sent with the request: the preset itself where the server's
+   * named window is the period (1D on today, All), `'custom'` for a dated one.
+   */
+  range: string;
+  window: PortfolioRangeWindow;
+}
+
+/**
+ * A report's calendar period (`lib/report-period.ts`) as a portfolio window.
+ *
+ * A calendar period is measured from the close before it opens -- November
+ * from the 31 October close, 2025 YTD from the 31 December 2024 close -- so
+ * `start` is the day before `periodStart` and the request is a dated one; the
+ * server's named presets are rolling windows and would answer a different
+ * period. Two ranges keep their preset: 1D on today, whose figure is the day's
+ * move and whose chart is intraday, and All, which has no opening day. Custom
+ * opens on its own first day, as it always has.
+ */
+export function reportPeriodPortfolioWindow(
+  range: string,
+  offset: number,
+  period: { start: string; end: string },
+  options: ResolveRangeOptions = {},
+): ReportPortfolioWindow {
+  if (range === 'all' || (range === '1d' && offset >= 0)) {
+    return { range, window: resolvePortfolioRangeWindow(range, options) };
+  }
+  if (range === 'custom' || !period.start) {
+    return { range: 'custom', window: { start: period.start, periodStart: period.start, end: period.end } };
+  }
+  return {
+    range: 'custom',
+    window: { start: previousCalendarDay(period.start), periodStart: period.start, end: period.end },
+  };
+}

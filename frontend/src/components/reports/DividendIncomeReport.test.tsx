@@ -55,8 +55,8 @@ const STABLE_RESOLVED_RANGE = { start: '2024-01-01', end: '2025-01-01' };
 const STABLE_SET_DATE_RANGE = vi.fn();
 const STABLE_SET_START = vi.fn();
 const STABLE_SET_END = vi.fn();
-vi.mock('@/hooks/useDateRange', () => ({
-  useDateRange: () => ({
+vi.mock('@/hooks/useReportPeriod', () => ({
+  useReportPeriod: () => ({
     dateRange: '1y',
     setDateRange: STABLE_SET_DATE_RANGE,
     startDate: '',

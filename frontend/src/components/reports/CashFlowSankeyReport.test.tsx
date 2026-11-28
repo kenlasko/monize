@@ -19,10 +19,10 @@ vi.mock('@/hooks/useNumberFormat', async () => {
 });
 
 const mockDateRangeOptions = vi.fn();
-vi.mock('@/hooks/useDateRange', () => {
+vi.mock('@/hooks/useReportPeriod', () => {
   const resolvedRange = { start: '2026-09-01', end: '2026-09-30' };
   return {
-    useDateRange: (options: unknown) => (mockDateRangeOptions(options), {
+    useReportPeriod: (options: unknown) => (mockDateRangeOptions(options), {
       dateRange: 'mtd',
       setDateRange: vi.fn(),
       startDate: '',

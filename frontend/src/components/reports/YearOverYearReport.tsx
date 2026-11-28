@@ -35,6 +35,10 @@ import { UnknownAmount } from "@/components/ui/UnknownAmount";
 import { reportTotal, type ConvertedTotal } from "@/lib/currency-total";
 import { CHART_GRID_PROPS, CHART_TOOLTIP_CLASS } from '@/lib/chart-style';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
+import { Select } from '@/components/ui/Select';
+import { YEAR_OVER_YEAR_RANGES, useYearOverYearWindow } from '@/hooks/useYearOverYearWindow';
+import { YEAR_OVER_YEAR_MIN_YEAR } from '@/lib/report-period';
 
 type YearOverYearSortField = string; // 'name' or any year as a string
 
@@ -119,7 +123,18 @@ export function YearOverYearReport() {
   const tCommon = useTranslations('common');
   const formatChartDate = useChartDateFormat();
   const chartRef = useRef<HTMLDivElement>(null);
-  const [yearsToCompare, setYearsToCompare] = useState(2);
+  const yearWindow = useYearOverYearWindow();
+  const { request: yearRequest, isValid: yearWindowValid } = yearWindow;
+  // Custom offers every year from the first the report can cover to this one,
+  // newest first.
+  const yearOptions = useMemo(
+    () =>
+      Array.from({ length: yearWindow.currentYear - YEAR_OVER_YEAR_MIN_YEAR + 1 }, (_, i) => {
+        const year = String(yearWindow.currentYear - i);
+        return { value: year, label: year };
+      }),
+    [yearWindow.currentYear],
+  );
   const [metric, setMetric] = useState<"expenses" | "income" | "savings">(
     "expenses",
   );
@@ -130,8 +145,8 @@ export function YearOverYearReport() {
   );
 
   const { data: response, isLoading, error, reload } = useReportData(
-    () => builtInReportsApi.getYearOverYear(yearsToCompare),
-    [yearsToCompare],
+    () => (yearWindowValid ? builtInReportsApi.getYearOverYear(yearRequest) : Promise.resolve(null)),
+    [yearRequest, yearWindowValid],
   );
 
   const yearData = useMemo<YearData[]>(() => response?.data ?? [], [response]);
@@ -278,49 +293,34 @@ export function YearOverYearReport() {
     exportToCsv(`year-over-year-${metric}`, headers, rows);
   };
 
-  if (error) {
-    return <ReportError onRetry={reload} />;
-  }
-
-  if (isLoading) {
-    return (
-      <div className={`${CARD_CLASS} p-6`}>
-        <div className="space-y-4">
-          <Skeleton className="h-8 w-1/3" />
-          <Skeleton className="h-96 w-full" />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       {/* Controls */}
       <div className={`${CARD_CLASS} p-4`}>
         <div className="flex flex-wrap gap-6 items-center">
-          <div className="flex items-center gap-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              {t('yearOverYear.compareLabel')}
-            </label>
-            <select
-              value={yearsToCompare}
-              onChange={(e) => setYearsToCompare(Number(e.target.value))}
-              className="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm font-sans"
-            >
-              <option value={2} className="font-sans">
-                {t('yearOverYear.years2')}
-              </option>
-              <option value={3} className="font-sans">
-                {t('yearOverYear.years3')}
-              </option>
-              <option value={4} className="font-sans">
-                {t('yearOverYear.years4')}
-              </option>
-              <option value={5} className="font-sans">
-                {t('yearOverYear.years5')}
-              </option>
-            </select>
-          </div>
+          <DateRangeSelector
+            ranges={YEAR_OVER_YEAR_RANGES}
+            value={yearWindow.range}
+            onChange={yearWindow.setRange}
+            periodNav={yearWindow.periodNav}
+            showCustom
+            customFields={
+              <>
+                <Select
+                  label={tCommon('dateRange.startYear')}
+                  value={String(yearWindow.customStartYear)}
+                  onChange={(e) => yearWindow.setCustomStartYear(Number(e.target.value))}
+                  options={yearOptions}
+                />
+                <Select
+                  label={tCommon('dateRange.endYear')}
+                  value={String(yearWindow.customEndYear)}
+                  onChange={(e) => yearWindow.setCustomEndYear(Number(e.target.value))}
+                  options={yearOptions}
+                />
+              </>
+            }
+          />
           <div className="flex gap-2 items-center">
             {(["expenses", "income", "savings"] as const).map((m) => (
               <button
@@ -354,6 +354,17 @@ export function YearOverYearReport() {
           />
         </div>
       </div>
+      {error ? (
+        <ReportError onRetry={reload} />
+      ) : isLoading ? (
+        <div className={`${CARD_CLASS} p-6`}>
+          <div className="space-y-4">
+            <Skeleton className="h-8 w-1/3" />
+            <Skeleton className="h-96 w-full" />
+          </div>
+        </div>
+      ) : (
+        <>
 
       <PartialDataNotice
         missingCurrencies={response?.missingCurrencies ?? []}
@@ -592,6 +603,8 @@ export function YearOverYearReport() {
             </table>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

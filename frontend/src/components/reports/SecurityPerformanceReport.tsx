@@ -48,8 +48,9 @@ import { SecurityComparisonChart, SecurityComparisonChartHandle } from '@/compon
 import { MultiSelect, MultiSelectOption } from '@/components/ui/MultiSelect';
 import { useMarketIndexPicker } from '@/hooks/useMarketIndexPicker';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
-import { useDateRange } from '@/hooks/useDateRange';
-import { CHART_RANGES } from '@/lib/security-detail';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
+import { REPORT_RANGES_MARKET, isSteppablePeriod } from '@/lib/report-period';
+import { previousCalendarDay } from '@/components/investments/portfolio-change-baseline';
 import { MarketIndex } from '@/types/investment';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
@@ -144,11 +145,29 @@ export function SecurityPerformanceReport() {
   const [selectedSecurityIds, setSelectedSecurityIds] = useState<string[]>([]);
   const [viewType, setViewType] = useState<'chart' | 'transactions' | 'dividends'>('chart');
   // The chart's window. Persisted per user, like the security detail page's.
-  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange } =
-    useDateRange({
-      defaultRange: '1y',
-      storageKey: 'reports.security-performance.range',
-    });
+  const {
+    dateRange,
+    setDateRange,
+    startDate,
+    setStartDate,
+    endDate,
+    setEndDate,
+    resolvedRange: period,
+    periodNav,
+  } = useReportPeriod({
+    defaultRange: '1y',
+    storageKey: 'reports.security-performance.range',
+  });
+  // A calendar period is drawn from the close before it opens, so its first
+  // move is inside the chart (1D is that day's move: two closes). Custom and
+  // All open on their own first day.
+  const resolvedRange = useMemo(
+    () =>
+      isSteppablePeriod(dateRange) && period.start
+        ? { start: previousCalendarDay(period.start), end: period.end }
+        : period,
+    [dateRange, period],
+  );
   // Bumped on a manual price refresh so the comparison chart re-fetches its
   // (separately loaded) per-security price history.
   const [allRefreshKey, setAllRefreshKey] = useState(0);
@@ -667,9 +686,10 @@ export function SecurityPerformanceReport() {
         */}
         <div className="flex flex-wrap gap-3 items-center justify-between">
           <DateRangeSelector
-            ranges={CHART_RANGES}
+            ranges={REPORT_RANGES_MARKET}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
             showCustom
             customStartDate={startDate}
             onCustomStartDateChange={setStartDate}

@@ -15,6 +15,7 @@ import {
   getPreviousMonthPeriodDates,
   parsePeriodFromYYYYMM,
 } from "./budget-date.utils";
+import type { BudgetReportMonthsQuery } from "./budget-report-window";
 
 export interface BudgetTrendPoint {
   monthKey: string;
@@ -278,12 +279,17 @@ export class BudgetReportsService {
     private readonly bucketReports: BudgetBucketReportsService,
   ) {}
 
+  /**
+   * The five period reports take the `months` form or, through `query`, a
+   * window of calendar months (`startMonth`/`endMonth`), which wins.
+   */
   getTrend(
     userId: string,
     budgetId: string,
     months: number,
+    query?: BudgetReportMonthsQuery,
   ): Promise<BudgetTrendPoint[]> {
-    return this.trendReports.getTrend(userId, budgetId, months);
+    return this.trendReports.getTrend(userId, budgetId, months, query);
   }
 
   getCategoryTrend(
@@ -291,33 +297,46 @@ export class BudgetReportsService {
     budgetId: string,
     months: number,
     categoryIds?: string[],
+    query?: BudgetReportMonthsQuery,
   ): Promise<CategoryTrendSeries[]> {
     return this.trendReports.getCategoryTrend(
       userId,
       budgetId,
       months,
       categoryIds,
+      query,
     );
   }
 
-  getHealthScore(userId: string, budgetId: string): Promise<HealthScoreResult> {
-    return this.healthReports.getHealthScore(userId, budgetId);
+  getHealthScore(
+    userId: string,
+    budgetId: string,
+    query?: BudgetReportMonthsQuery,
+  ): Promise<HealthScoreResult> {
+    return this.healthReports.getHealthScore(userId, budgetId, query);
   }
 
   getHealthScoreHistory(
     userId: string,
     budgetId: string,
     months: number,
+    query?: BudgetReportMonthsQuery,
   ): Promise<HealthScoreHistoryPoint[]> {
-    return this.healthReports.getHealthScoreHistory(userId, budgetId, months);
+    return this.healthReports.getHealthScoreHistory(
+      userId,
+      budgetId,
+      months,
+      query,
+    );
   }
 
   getSavingsRate(
     userId: string,
     budgetId: string,
     months: number,
+    query?: BudgetReportMonthsQuery,
   ): Promise<SavingsRatePoint[]> {
-    return this.healthReports.getSavingsRate(userId, budgetId, months);
+    return this.healthReports.getSavingsRate(userId, budgetId, months, query);
   }
 
   getSeasonalPatterns(

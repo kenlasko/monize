@@ -22,13 +22,13 @@ vi.mock('@/hooks/useExchangeRates', () => ({
 
 // The selection the mocked range hook reports; a test moves it and re-renders.
 const mockRange = { end: '2026-01-01' };
-vi.mock('@/hooks/useDateRange', () => {
+vi.mock('@/hooks/useReportPeriod', () => {
   const resolvedRange = {
     start: '2025-01-01',
     get end() { return mockRange.end; },
   };
   return {
-    useDateRange: () => ({
+    useReportPeriod: () => ({
       dateRange: '1y',
       setDateRange: vi.fn(),
       startDate: '',
@@ -59,7 +59,8 @@ vi.mock('@/components/ui/DateRangeSelector', () => ({
 vi.mock('@/components/ui/ExportDropdown', () => ({
   ExportDropdown: ({ onExportCsv, onExportPdf, disabled }: any) => (
     <div data-testid="export-dropdown">
-      <button data-testid="export-csv" onClick={onExportCsv}>CSV</button>
+      {/* Disabled as the real one is, so a test can wait for the data. */}
+      <button data-testid="export-csv" onClick={onExportCsv} disabled={disabled === true}>CSV</button>
       <button data-testid="export-pdf" onClick={onExportPdf} data-disabled={String(disabled === true)}>PDF</button>
     </div>
   ),
@@ -232,7 +233,7 @@ describe('RealizedGainsReport', () => {
       mockGetInvestmentAccounts.mockResolvedValue([]);
       render(<RealizedGainsReport />);
       await waitFor(() => {
-        expect(screen.getByTestId('export-csv')).toBeInTheDocument();
+        expect(screen.getByTestId('export-csv')).toBeEnabled();
       });
       await act(async () => {
         fireEvent.click(screen.getByTestId('export-csv'));
@@ -545,7 +546,7 @@ describe('RealizedGainsReport', () => {
     mockGetInvestmentAccounts.mockResolvedValue([]);
     render(<RealizedGainsReport />);
     await waitFor(() => {
-      expect(screen.getByTestId('export-csv')).toBeInTheDocument();
+      expect(screen.getByTestId('export-csv')).toBeEnabled();
     });
     await act(async () => {
       fireEvent.click(screen.getByTestId('export-csv'));
@@ -564,7 +565,7 @@ describe('RealizedGainsReport', () => {
     mockGetInvestmentAccounts.mockResolvedValue([]);
     render(<RealizedGainsReport />);
     await waitFor(() => {
-      expect(screen.getByTestId('export-csv')).toBeInTheDocument();
+      expect(screen.getByTestId('export-csv')).toBeEnabled();
     });
     await act(async () => {
       fireEvent.click(screen.getByTestId('export-csv'));
@@ -582,7 +583,7 @@ describe('RealizedGainsReport', () => {
     mockGetInvestmentAccounts.mockResolvedValue([]);
     render(<RealizedGainsReport />);
     await waitFor(() => {
-      expect(screen.getByTestId('export-csv')).toBeInTheDocument();
+      expect(screen.getByTestId('export-csv')).toBeEnabled();
     });
     await act(async () => {
       fireEvent.click(screen.getByTestId('export-csv'));

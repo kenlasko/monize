@@ -28,7 +28,8 @@ import {
 } from "@/types/built-in-reports";
 import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { useChartDateFormat } from "@/hooks/useChartDateFormat";
-import { useDateRange } from "@/hooks/useDateRange";
+import { useReportPeriod } from "@/hooks/useReportPeriod";
+import { REPORT_RANGES_SPENDING } from "@/lib/report-period";
 import { useReportData } from "@/hooks/useReportData";
 import { DateRangeSelector } from "@/components/ui/DateRangeSelector";
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
@@ -133,7 +134,8 @@ export function CashFlowReport() {
     setEndDate,
     resolvedRange,
     isValid,
-  } = useDateRange({ defaultRange: "6m", alignment: "month" });
+    periodNav,
+  } = useReportPeriod({ defaultRange: "6m" });
   const tagKeys = useTagKeys();
   const [tagKey, setTagKey] = useState('');
   // Which tag-key bucket is selected. Owned here so the main chart can follow
@@ -432,9 +434,10 @@ export function CashFlowReport() {
             filter={nonInvestmentAccounts}
           />
           <DateRangeSelector
-            ranges={["3m", "6m", "1y"]}
+            ranges={REPORT_RANGES_SPENDING}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
             showCustom
             customStartDate={startDate}
             onCustomStartDateChange={setStartDate}

@@ -12,6 +12,12 @@ import {
 } from "../test-helpers/scoped-db-testing";
 import { reportPlacesMock } from "../test-helpers/report-rate-testing";
 
+/** The window `yearsToCompare` years ending this year, as the controller resolves it. */
+const lastYears = (years: number) => {
+  const endYear = new Date().getFullYear();
+  return { startYear: endYear - years + 1, endYear };
+};
+
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
 );
@@ -154,7 +160,7 @@ describe("ComparisonReportsService", () => {
         },
       ]);
 
-      const result = await service.getYearOverYear(mockUserId, 1);
+      const result = await service.getYearOverYear(mockUserId, lastYears(1));
 
       expect(result.data[0].months[0].expenses).toBe(0);
       expect(result.data[0].totals.expenses).toBeNull();
@@ -165,7 +171,7 @@ describe("ComparisonReportsService", () => {
 
     it("classifies income and expenses by category, like Income vs Expenses", async () => {
       scopedManager.query.mockResolvedValue([]);
-      await service.getYearOverYear(mockUserId, 1);
+      await service.getYearOverYear(mockUserId, lastYears(1));
 
       const sql = scopedManager.query.mock.calls[0][0];
       expect(sql).toContain(
@@ -182,7 +188,7 @@ describe("ComparisonReportsService", () => {
     it("returns empty year structures when no transactions exist", async () => {
       scopedManager.query.mockResolvedValue([]);
 
-      const result = await service.getYearOverYear(mockUserId, 3);
+      const result = await service.getYearOverYear(mockUserId, lastYears(3));
 
       expect(result.data).toHaveLength(3);
       result.data.forEach((yearData) => {
@@ -203,13 +209,64 @@ describe("ComparisonReportsService", () => {
       });
     });
 
+    it("answers a window that ends in a past year, bounding the query by it", async () => {
+      scopedManager.query.mockResolvedValue([]);
+
+      const result = await service.getYearOverYear(mockUserId, {
+        startYear: 2019,
+        endYear: 2020,
+      });
+
+      expect(result.data.map((y) => y.year)).toEqual([2019, 2020]);
+      const params =
+        scopedManager.query.mock.calls[
+          scopedManager.query.mock.calls.length - 1
+        ][1];
+      expect(params.slice(1, 3)).toEqual([2019, 2020]);
+    });
+
+    it("opens All Time on the first year with transactions", async () => {
+      scopedManager.query.mockResolvedValue([
+        {
+          year: 2017,
+          month: 3,
+          currency_code: "USD",
+          tx_date: "2017-03-04",
+          own_rate: null,
+          income: "10",
+          expenses: "0",
+        },
+      ]);
+
+      const result = await service.getYearOverYear(mockUserId, {
+        startYear: null,
+        endYear: 2020,
+      });
+
+      expect(result.data.map((y) => y.year)).toEqual([2017, 2018, 2019, 2020]);
+      const params =
+        scopedManager.query.mock.calls[
+          scopedManager.query.mock.calls.length - 1
+        ][1];
+      expect(params[1]).toBe(1900);
+    });
+
+    it("opens All Time on the end year when there are no transactions", async () => {
+      scopedManager.query.mockResolvedValue([]);
+      const result = await service.getYearOverYear(mockUserId, {
+        startYear: null,
+        endYear: 2020,
+      });
+      expect(result.data.map((y) => y.year)).toEqual([2020]);
+    });
+
     it("creates correct number of year entries based on yearsToCompare", async () => {
       scopedManager.query.mockResolvedValue([]);
 
-      const result1 = await service.getYearOverYear(mockUserId, 1);
+      const result1 = await service.getYearOverYear(mockUserId, lastYears(1));
       expect(result1.data).toHaveLength(1);
 
-      const result5 = await service.getYearOverYear(mockUserId, 5);
+      const result5 = await service.getYearOverYear(mockUserId, lastYears(5));
       expect(result5.data).toHaveLength(5);
     });
 
@@ -232,7 +289,7 @@ describe("ComparisonReportsService", () => {
         },
       ]);
 
-      const result = await service.getYearOverYear(mockUserId, 1);
+      const result = await service.getYearOverYear(mockUserId, lastYears(1));
 
       expect(result.data).toHaveLength(1);
       const yearData = result.data[0];
@@ -264,7 +321,7 @@ describe("ComparisonReportsService", () => {
         },
       ]);
 
-      const result = await service.getYearOverYear(mockUserId, 1);
+      const result = await service.getYearOverYear(mockUserId, lastYears(1));
       const yearData = result.data[0];
 
       expect(yearData.totals.income).toBe(3000);
@@ -298,7 +355,7 @@ describe("ComparisonReportsService", () => {
         },
       ]);
 
-      const result = await service.getYearOverYear(mockUserId, 1);
+      const result = await service.getYearOverYear(mockUserId, lastYears(1));
       const march = result.data[0].months[2];
 
       // USD: 1000 income, 400 expenses
@@ -327,7 +384,7 @@ describe("ComparisonReportsService", () => {
         },
       ]);
 
-      const result = await service.getYearOverYear(mockUserId, 3);
+      const result = await service.getYearOverYear(mockUserId, lastYears(3));
 
       expect(result.data[0].year).toBe(currentYear - 2);
       expect(result.data[1].year).toBe(currentYear - 1);
@@ -338,7 +395,7 @@ describe("ComparisonReportsService", () => {
       const currentYear = new Date().getFullYear();
       scopedManager.query.mockResolvedValue([]);
 
-      await service.getYearOverYear(mockUserId, 3);
+      await service.getYearOverYear(mockUserId, lastYears(3));
 
       const queryCall = scopedManager.query.mock.calls[0];
       expect(queryCall[1]).toEqual([
@@ -361,7 +418,7 @@ describe("ComparisonReportsService", () => {
         },
       ]);
 
-      const result = await service.getYearOverYear(mockUserId, 1);
+      const result = await service.getYearOverYear(mockUserId, lastYears(1));
       const jan = result.data[0].months[0];
 
       // USD's two places (issue #2410); savings is income less expenses
@@ -390,7 +447,7 @@ describe("ComparisonReportsService", () => {
         },
       ]);
 
-      const result = await service.getYearOverYear(mockUserId, 1);
+      const result = await service.getYearOverYear(mockUserId, lastYears(1));
       const totals = result.data[0].totals;
 
       expect(totals.income).toBe(66.67);
@@ -401,7 +458,7 @@ describe("ComparisonReportsService", () => {
     it("initializes all 12 months for each year", async () => {
       scopedManager.query.mockResolvedValue([]);
 
-      const result = await service.getYearOverYear(mockUserId, 1);
+      const result = await service.getYearOverYear(mockUserId, lastYears(1));
 
       expect(result.data[0].months).toHaveLength(12);
       result.data[0].months.forEach((m, index) => {
@@ -421,7 +478,7 @@ describe("ComparisonReportsService", () => {
         },
       ]);
 
-      const result = await service.getYearOverYear(mockUserId, 1);
+      const result = await service.getYearOverYear(mockUserId, lastYears(1));
       const may = result.data[0].months[4];
 
       expect(may.income).toBe(0);
@@ -432,7 +489,7 @@ describe("ComparisonReportsService", () => {
     it("calls currency service with correct user id", async () => {
       scopedManager.query.mockResolvedValue([]);
 
-      await service.getYearOverYear(mockUserId, 1);
+      await service.getYearOverYear(mockUserId, lastYears(1));
 
       expect(currencyService.getDefaultCurrency).toHaveBeenCalledWith(
         mockUserId,
@@ -1072,7 +1129,7 @@ describe("ComparisonReportsService", () => {
         })),
       );
 
-      const result = await service.getYearOverYear(mockUserId, 1);
+      const result = await service.getYearOverYear(mockUserId, lastYears(1));
 
       const yearData = result.data[0];
       expect(yearData.months[0].income).toBe(4.81);
@@ -1096,7 +1153,7 @@ describe("ComparisonReportsService", () => {
         },
       ]);
 
-      const result = await service.getYearOverYear(mockUserId, 1);
+      const result = await service.getYearOverYear(mockUserId, lastYears(1));
 
       const yearData = result.data[0];
       expect(yearData.months[0].income).toBe(1.25);
@@ -1162,7 +1219,7 @@ describe("ComparisonReportsService", () => {
         },
       ]);
 
-      const result = await service.getYearOverYear(mockUserId, 1);
+      const result = await service.getYearOverYear(mockUserId, lastYears(1));
       const year = result.data[0];
 
       expect(year.totals.expenses).toBeNull();
@@ -1198,7 +1255,7 @@ describe("ComparisonReportsService", () => {
         },
       ]);
 
-      const result = await service.getYearOverYear(mockUserId, 2);
+      const result = await service.getYearOverYear(mockUserId, lastYears(2));
 
       expect(result.data[0].totals.expenses).toBe(5);
       expect(result.data[1].totals.expenses).toBeNull();

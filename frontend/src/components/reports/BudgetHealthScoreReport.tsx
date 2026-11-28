@@ -20,6 +20,10 @@ import type { HealthScoreCategoryDetail } from '@/types/budget';
 
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
+import { REPORT_RANGES_MONTHLY } from '@/lib/report-period';
+import { budgetReportMonths } from '@/lib/budget-report-months';
 function getImpactColor(impact: number): string {
   if (impact > 0) return 'text-green-600 dark:text-green-400';
   if (impact < 0) return 'text-red-600 dark:text-red-400';
@@ -177,6 +181,16 @@ export function BudgetHealthScoreReport() {
     return t('budgetHealthScore.groupUncategorized');
   }, [t]);
   const [selectedBudgetIdState, setSelectedBudgetId] = useState<string>('');
+  // MTD is the current period, scored exactly as the budget page scores it;
+  // any other period is scored by the server as one combined period.
+  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
+    useReportPeriod({ defaultRange: 'mtd' });
+  const reportMonths = useMemo(
+    () => (isValid ? budgetReportMonths(resolvedRange) : null),
+    [isValid, resolvedRange],
+  );
+  const startMonth = reportMonths?.startMonth;
+  const endMonth = reportMonths?.endMonth;
   const { sortField, sortDirection, handleSort } = useSortableTable<CategoryImpactSortField>(
     'reports.budget-health-score.categoryImpact.sort',
     { field: 'impact', direction: 'asc' },
@@ -206,18 +220,12 @@ export function BudgetHealthScoreReport() {
     reload: reloadScore,
   } = useReportData(
     () =>
-      selectedBudgetId
-        ? budgetsApi.getHealthScore(selectedBudgetId)
+      selectedBudgetId && endMonth
+        ? budgetsApi.getHealthScore(selectedBudgetId, { startMonth, endMonth })
         : Promise.resolve(null),
-    [selectedBudgetId],
+    [selectedBudgetId, startMonth, endMonth],
   );
 
-  const isLoading = budgetsLoading || scoreLoading;
-  const error = budgetsError || scoreError;
-  const reload = () => {
-    reloadBudgets();
-    reloadScore();
-  };
 
   const sortedCategoryScores = useMemo(() => {
     if (!healthScore) return [];
@@ -331,11 +339,14 @@ export function BudgetHealthScoreReport() {
     });
   };
 
-  if (error) {
-    return <ReportError onRetry={reload} />;
+  // The budget list is a one-shot prerequisite: it resolves before the
+  // period's date fields exist. The score's own error and load render inside
+  // the one tree below, so a reload never unmounts a date being typed.
+  if (budgetsError) {
+    return <ReportError onRetry={reloadBudgets} />;
   }
 
-  if (isLoading) {
+  if (budgetsLoading) {
     return (
       <div className={`${CARD_CLASS} p-6`}>
         <div className="space-y-4">
@@ -359,7 +370,7 @@ export function BudgetHealthScoreReport() {
 
   return (
     <div className="space-y-6">
-      {/* Budget selector */}
+      {/* Budget and period selectors */}
       <div className={`${CARD_CLASS} p-4`}>
         <div className="flex flex-wrap gap-3 items-center justify-between">
           <select
@@ -373,11 +384,33 @@ export function BudgetHealthScoreReport() {
               </option>
             ))}
           </select>
+          <DateRangeSelector
+            ranges={REPORT_RANGES_MONTHLY}
+            value={dateRange}
+            onChange={setDateRange}
+            periodNav={periodNav}
+            showCustom
+            customStartDate={startDate}
+            onCustomStartDateChange={setStartDate}
+            customEndDate={endDate}
+            onCustomEndDateChange={setEndDate}
+          />
           <ReportToolbarActions onExportPdf={handleExportPdf} />
         </div>
       </div>
 
-      {healthScore && (
+      {scoreError && <ReportError onRetry={reloadScore} />}
+
+      {!scoreError && scoreLoading && (
+        <div className={`${CARD_CLASS} p-6`}>
+          <div className="space-y-4">
+            <div className="h-40 w-40 bg-gray-200 dark:bg-gray-700 rounded-full mx-auto" />
+            <Skeleton className="h-32 w-full" />
+          </div>
+        </div>
+      )}
+
+      {!scoreError && !scoreLoading && healthScore && (
         <>
           {/* Gauge */}
           <div ref={chartRef} className="grid grid-cols-1 md:grid-cols-2 gap-6">

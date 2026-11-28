@@ -28,13 +28,13 @@ vi.mock('@/hooks/useNumberFormat', async () => {
 let mockIsValid = true;
 // The selection the mocked range hook reports; a test moves it and re-renders.
 const mockRange = { end: "2025-01-01" };
-vi.mock("@/hooks/useDateRange", () => {
+vi.mock("@/hooks/useReportPeriod", () => {
   const resolvedRange = {
     start: "2024-01-01",
     get end() { return mockRange.end; },
   };
   return {
-    useDateRange: () => ({
+    useReportPeriod: () => ({
       dateRange: "1y",
       setDateRange: vi.fn(),
       startDate: "",

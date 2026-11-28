@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  reportPeriodPortfolioWindow,
   applyPortfolioWindowStart,
   resolvePortfolioRangeWindow,
 } from './portfolio-range-window';
@@ -169,6 +170,51 @@ describe('applyPortfolioWindowStart', () => {
       start: '2026-08-31',
       periodStart: '2026-09-01',
       end: '2026-09-28',
+    });
+  });
+});
+
+describe('reportPeriodPortfolioWindow', () => {
+  const today = '2026-11-28';
+
+  it('measures a calendar period from the close before it opens, as a dated window', () => {
+    expect(
+      reportPeriodPortfolioWindow('1m', -1, { start: '2026-10-01', end: '2026-10-31' }, { today }),
+    ).toEqual({
+      range: 'custom',
+      window: { start: '2026-09-30', periodStart: '2026-10-01', end: '2026-10-31' },
+    });
+    expect(
+      reportPeriodPortfolioWindow('ytd', 0, { start: '2026-01-01', end: today }, { today }),
+    ).toEqual({
+      range: 'custom',
+      window: { start: '2025-12-31', periodStart: '2026-01-01', end: today },
+    });
+  });
+
+  it('keeps 1D on today and All on their named presets', () => {
+    expect(reportPeriodPortfolioWindow('1d', 0, { start: today, end: today }, { today })).toEqual({
+      range: '1d',
+      window: resolvePortfolioRangeWindow('1d', { today }),
+    });
+    expect(reportPeriodPortfolioWindow('all', 0, { start: '', end: today }, { today }).range).toBe('all');
+  });
+
+  it('dates a past day from the close before it', () => {
+    expect(
+      reportPeriodPortfolioWindow('1d', -1, { start: '2026-11-27', end: '2026-11-27' }, { today }),
+    ).toEqual({
+      range: 'custom',
+      window: { start: '2026-11-26', periodStart: '2026-11-27', end: '2026-11-27' },
+    });
+  });
+
+  it('opens Custom on its own first day', () => {
+    expect(
+      reportPeriodPortfolioWindow('custom', 0, { start: '2026-02-03', end: '2026-03-04' }, { today }),
+    ).toEqual({
+      range: 'custom',
+      window: { start: '2026-02-03', periodStart: '2026-02-03', end: '2026-03-04' },
     });
   });
 });

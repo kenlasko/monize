@@ -22,7 +22,7 @@ import {
 } from '@/types/built-in-reports';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
-import { useDateRange } from '@/hooks/useDateRange';
+import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useReportData } from '@/hooks/useReportData';
 import { useIsMobile } from '@/hooks/useIsMobile';
@@ -49,6 +49,7 @@ import {
   yearlyWindowStart,
   type BreakdownPeriod,
 } from '@/lib/breakdown-period';
+import { rangeAnchor } from '@/lib/date-range';
 import { CARD_CLASS } from '@/components/ui/Card';
 
 // The storage keys keep the report's original id so a reader's choices survive
@@ -672,11 +673,11 @@ export function MonthlyCategoryBreakdownReport() {
   };
 
   // Each width keeps its own window, since their presets differ.
-  const monthlyRange = useDateRange({
+  const monthlyRange = useReportPeriod({
     defaultRange: '6m',
     storageKey: RANGE_STORAGE_KEY,
   });
-  const yearlyRange = useDateRange({
+  const yearlyRange = useReportPeriod({
     defaultRange: '5y',
     storageKey: YEARLY_RANGE_STORAGE_KEY,
   });
@@ -689,6 +690,7 @@ export function MonthlyCategoryBreakdownReport() {
     setEndDate,
     resolvedRange,
     isValid,
+    periodNav,
   } = isYearly ? yearlyRange : monthlyRange;
 
   const { start: rangeStart, end: rangeEnd } = resolvedRange;
@@ -700,8 +702,10 @@ export function MonthlyCategoryBreakdownReport() {
   // different figures depending on the preset. Snap the start down to the
   // first day of its column so every visible column is fully covered and
   // consistent across presets. An empty start ("all") stays empty.
+  // A yearly preset counts its years back from the window's own end, so a
+  // period the chevrons stepped back to opens where that period does.
   const reportStart = isYearly
-    ? yearlyWindowStart(dateRange, rangeStart, new Date())
+    ? yearlyWindowStart(dateRange, rangeStart, rangeAnchor({ today: rangeEnd }))
     : alignPeriodStart(rangeStart, period);
 
   // The window asked for: the column in progress is left out by ending it the
@@ -1616,6 +1620,7 @@ export function MonthlyCategoryBreakdownReport() {
             labels={{ all: t('monthlyCategoryBreakdown.rangeAll') }}
             value={dateRange}
             onChange={setDateRange}
+            periodNav={periodNav}
             showCustom
             customStartDate={startDate}
             onCustomStartDateChange={setStartDate}

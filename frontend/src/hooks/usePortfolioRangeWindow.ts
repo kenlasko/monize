@@ -4,7 +4,9 @@ import { useMemo } from 'react';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import {
   applyPortfolioWindowStart,
+  reportPeriodPortfolioWindow,
   type PortfolioRangeWindow,
+  type ReportPortfolioWindow,
 } from '@/components/investments/portfolio-range-window';
 
 /**
@@ -28,5 +30,22 @@ export function usePortfolioRangeWindow(params: {
   return useMemo(
     () => applyPortfolioWindowStart(range, base, { now, today }),
     [range, base, now, today],
+  );
+}
+
+/**
+ * A report's calendar period as the portfolio window it is asked over
+ * (`reportPeriodPortfolioWindow`), with the range name to ask under.
+ */
+export function useReportPeriodPortfolioWindow(params: {
+  range: string;
+  offset: number;
+  period: { start: string; end: string };
+}): ReportPortfolioWindow {
+  const { range, offset, period } = params;
+  const today = useFinancialToday();
+  return useMemo(
+    () => reportPeriodPortfolioWindow(range, offset, period, { today }),
+    [range, offset, period, today],
   );
 }

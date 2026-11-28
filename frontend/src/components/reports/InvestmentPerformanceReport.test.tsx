@@ -492,7 +492,8 @@ describe('InvestmentPerformanceReport', () => {
       expect(chart.getAttribute('data-group-by')).toBe('portfolio');
       expect(screen.queryByTestId('performance-chart')).not.toBeInTheDocument();
       const props = lastReturnChartProps();
-      expect(props.range).toBe('1y');
+      // 1Y is twelve calendar months, so the chart asks for a dated window.
+      expect(props.range).toBe('custom');
       expect(props.startDate).toBeTruthy();
       expect(props.periodStartDate).toBeTruthy();
       expect(props.endDate).toBeTruthy();
@@ -803,7 +804,7 @@ describe('InvestmentPerformanceReport', () => {
       for (const mock of [mockPeriodResult, mockSecurityPeriodResults]) {
         expect(mock).toHaveBeenCalledTimes(1);
         expect(mock).toHaveBeenCalledWith(
-          expect.objectContaining({ period: '1y', accountIds: 'acc-1', displayCurrency: 'USD' }),
+          expect.objectContaining({ accountIds: 'acc-1', displayCurrency: 'USD' }),
         );
       }
       window.localStorage.removeItem('monize-reports-investment-performance-accounts');
