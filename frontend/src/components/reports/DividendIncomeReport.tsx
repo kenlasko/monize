@@ -1079,6 +1079,7 @@ export function DividendIncomeReport() {
         <div className="flex flex-wrap gap-3 items-center">
           <div className="w-48">
             <MultiSelect
+              menuFitsOptions
               ariaLabel={t('dividendIncome.filterByAccountLabel')}
               placeholder={t('dividendIncome.allAccountsPlaceholder')}
               options={accountOptions}

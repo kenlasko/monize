@@ -137,6 +137,7 @@ export function ReportAccountMultiSelect({
         options={options}
         value={draft}
         onChange={handleChange}
+        menuFitsOptions
       />
     </div>
   );
