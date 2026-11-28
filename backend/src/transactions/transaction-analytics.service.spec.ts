@@ -2455,11 +2455,15 @@ describe("TransactionAnalyticsService", () => {
       ]);
     });
 
-    it("leaves voided rows out of the monthly totals", async () => {
+    it("leaves voided rows and legacy split children out of the monthly totals", async () => {
       await service.getMonthlyTotals(userId);
 
       expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
-        "(transaction.status IS NULL OR transaction.status != 'VOID')",
+        "(transaction.status IS NULL OR transaction.status != :balanceAffectingVoid)",
+        { balanceAffectingVoid: "VOID" },
+      );
+      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+        "transaction.parentTransactionId IS NULL",
       );
     });
 
