@@ -251,6 +251,7 @@
     "finalScore": "最終スコア",
     "categoryImpact": "カテゴリの影響",
     "noCategories": "評価するカテゴリがありません。",
+    "nothingBudgeted": "この期間には予算が設定されていないため、スコアはありません。",
     "colCategory": "カテゴリ",
     "colGroup": "グループ",
     "colPercentUsed": "使用率",

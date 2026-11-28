@@ -71,6 +71,12 @@ export interface HealthScoreResult {
   valuationComplete: boolean;
   /** `"JPY->CAD"` for each pair with no rate behind an unknown score. */
   missingRatePairs: string[];
+  /**
+   * `false` when nothing was budgeted in the window asked for (a period before
+   * the budget began): there is nothing to score, so `score` is `null` rather
+   * than the untouched base of 100. Absent on the current-period score.
+   */
+  budgetedInPeriod?: boolean;
   breakdown: {
     baseScore: number;
     overBudgetDeductions: number;

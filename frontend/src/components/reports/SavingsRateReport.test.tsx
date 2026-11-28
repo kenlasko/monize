@@ -155,6 +155,20 @@ describe('SavingsRateReport', () => {
     );
   });
 
+  it('sums Total Saved exactly, not as a running float', async () => {
+    // 0.01 + 2.01 + 0.48 is 2.4999999999999996 in doubles and 2.50 exactly; the
+    // whole-unit formatter here reads the first as $2 and the second as $3.
+    mockGetAll.mockResolvedValue([makeBudget()]);
+    mockGetSavingsRate.mockResolvedValue([
+      { ...makePoint('2025-01', 10, 9.99), savings: 0.01 },
+      { ...makePoint('2025-02', 10, 7.99), savings: 2.01 },
+      { ...makePoint('2025-03', 10, 9.52), savings: 0.48 },
+    ]);
+    await renderReport();
+    const card = (await screen.findByText('Total Saved')).parentElement!;
+    expect(card).toHaveTextContent('$3');
+  });
+
   it('renders summary, chart, and breakdown table covering positive/negative savings', async () => {
     mockGetAll.mockResolvedValue([makeBudget()]);
     mockGetSavingsRate.mockResolvedValue([

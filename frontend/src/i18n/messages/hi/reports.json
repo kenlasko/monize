@@ -251,6 +251,7 @@
     "finalScore": "अंतिम स्कोर",
     "categoryImpact": "श्रेणी प्रभाव",
     "noCategories": "मूल्यांकन के लिए कोई श्रेणी नहीं।",
+    "nothingBudgeted": "इस अवधि में कुछ भी बजट नहीं किया गया था, इसलिए कोई स्कोर नहीं है।",
     "colCategory": "श्रेणी",
     "colGroup": "समूह",
     "colPercentUsed": "% उपयोग",

@@ -799,6 +799,51 @@ describe('MultiSelect', () => {
       expect(menu.style.left).toBe('100px');
     });
 
+    it('measures again when options arrive while the list is open', () => {
+      let menuWidth = 200;
+      const longName = 'Joint Tax-Free Savings Account (Questrade)';
+      const { rerender } = render(
+        <MultiSelect menuFitsOptions placeholder="Accounts" options={[{ value: 'a', label: 'Cash' }]} value={[]} onChange={onChange} />,
+      );
+      const trigger = screen.getByRole('button', { name: /Accounts/ });
+      vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(rectOf(100, 192));
+      const original = HTMLElement.prototype.getBoundingClientRect;
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        if (this.classList.contains('fixed')) return rectOf(parseFloat(this.style.left), menuWidth);
+        return original.call(this);
+      });
+      fireEvent.click(trigger);
+      const menu = screen.getByText('Cash').closest('.fixed') as HTMLElement;
+      expect(menu.style.width).toBe('200px');
+
+      menuWidth = 340;
+      rerender(
+        <MultiSelect
+          menuFitsOptions
+          placeholder="Accounts"
+          options={[{ value: 'a', label: 'Cash' }, { value: 'b', label: longName }]}
+          value={[]}
+          onChange={onChange}
+        />,
+      );
+      expect(menu.style.width).toBe('340px');
+
+      // The same options rebuilt by a parent's render, mid-search, do not
+      // re-measure the narrower filtered list.
+      menuWidth = 150;
+      fireEvent.change(screen.getByPlaceholderText('Search...'), { target: { value: 'Cash' } });
+      rerender(
+        <MultiSelect
+          menuFitsOptions
+          placeholder="Accounts"
+          options={[{ value: 'a', label: 'Cash' }, { value: 'b', label: longName }]}
+          value={['a']}
+          onChange={onChange}
+        />,
+      );
+      expect(menu.style.width).toBe('340px');
+    });
+
     it('slides the list left to keep it inside the window', () => {
       const menu = openWith(320, window.innerWidth - 200).closest('.fixed') as HTMLElement;
       expect(menu.style.left).toBe(`${window.innerWidth - 320 - 8}px`);

@@ -140,10 +140,15 @@ export function InvestmentPerformanceReport() {
     setEndDate: setPerfCustomEnd,
     offset: perfOffset,
     periodNav: perfPeriodNav,
+    isValid: perfDatesEntered,
   } = useReportPeriod({
     defaultRange: '1y',
     storageKey: 'reports.investment-performance.range',
   });
+  // A Custom window with a date missing or its dates reversed is not a window:
+  // nothing is asked until the reader corrects it (Portfolio Value's rule).
+  const perfWindowValid =
+    perfRange !== 'custom' || (perfDatesEntered && perfCustomStart <= perfCustomEnd);
   // A calendar period, measured from the close before it opens; asked as a
   // dated window except 1D on today and All (`reportPeriodPortfolioWindow`).
   const { range: perfRequestRange, window: perfWindow } = useReportPeriodPortfolioWindow({
@@ -230,7 +235,7 @@ export function InvestmentPerformanceReport() {
     accountIds: selectedAccountIds.length > 0 ? selectedAccountIds.join(',') : undefined,
     displayCurrency: selectedAccount?.currencyCode,
     reloadKey,
-    skip: response === null,
+    skip: response === null || !perfWindowValid,
   };
   // The cards: the Investments page's own figure for the window.
   const { periodResult, failed: periodFailed } = usePortfolioPeriodResult({
@@ -685,16 +690,18 @@ export function InvestmentPerformanceReport() {
           </div>
           {chartMode === 'security' ? (
             <>
-              <SecurityComparisonChart
-                securityIds={performanceSecurityIds}
-                indexCodes={activeIndexCodes}
-                startDate={chartStart}
-                endDate={perfWindow.end}
-                subtitle={t('investmentPerformance.chartSubtitle')}
-                reloadKey={reloadKey}
-                exportRef={comparisonExportRef}
-                onExportableChange={setComparisonExportable}
-              />
+              {perfWindowValid && (
+                <SecurityComparisonChart
+                  securityIds={performanceSecurityIds}
+                  indexCodes={activeIndexCodes}
+                  startDate={chartStart}
+                  endDate={perfWindow.end}
+                  subtitle={t('investmentPerformance.chartSubtitle')}
+                  reloadKey={reloadKey}
+                  exportRef={comparisonExportRef}
+                  onExportableChange={setComparisonExportable}
+                />
+              )}
               {isPerformanceChartCapped && (
                 <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
                   {t('investmentPerformance.chartLimitedNote', {

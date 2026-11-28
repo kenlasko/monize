@@ -72,6 +72,15 @@ describe('resolveReportPeriod', () => {
     });
   });
 
+  it('opens a month-aligned current year on the 1st, so every month is whole', () => {
+    const aligned = { alignment: 'month' as const };
+    expect(at('1y', 0, aligned)).toEqual({ start: '2025-12-01', end: '2026-11-28' });
+    expect(at('5y', 0, aligned)).toEqual({ start: '2021-12-01', end: '2026-11-28' });
+    // Earlier periods and the shorter presets are whole months already.
+    expect(at('1y', -1, aligned)).toEqual(at('1y', -1));
+    expect(at('3m', 0, aligned)).toEqual(at('3m', 0));
+  });
+
   it('steps the year presets back through whole calendar years', () => {
     expect(at('1y', -1)).toEqual({ start: '2025-01-01', end: '2025-12-31' });
     expect(at('1y', -2)).toEqual({ start: '2024-01-01', end: '2024-12-31' });

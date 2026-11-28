@@ -55,6 +55,14 @@ today. Today is `useFinancialToday()`; the week starts on
   extend to reach a period the chevrons stepped past the end of the list.
 - The list is as tall as the room below it on screen allows, so it scrolls
   only when it must.
+- The back chevron stops at the period that opens in 1900
+  (`REPORT_PERIOD_MIN_DATE`), the servers' own lower bound for budget months
+  and Year Over Year years.
+- A report that buckets by calendar month resolves its period with
+  `alignment: 'month'`: the rolling current 1Y-10Y then opens on the 1st of
+  the month after the same date N years back (1Y on 28 Nov 2026 is
+  1 Dec 2025 - 28 Nov 2026), so its first bucket is a whole month rather than
+  two days of one. `report-period.guard.test.ts` names those reports.
 - Choosing a preset returns to the current period. The preset (and Custom's
   dates) persist where a report already persisted them; the offset does not.
 
@@ -109,8 +117,9 @@ Consequence: the report's 1M is no longer the Investments page's 1M (the last
 The budget endpoints work in whole months. The report's period is sent as the
 month of its start and the month of its end (`budgetReportMonths`,
 `frontend/src/lib/budget-report-months.ts`), so MTD and 1M both ask for that
-one month. A rolling current year leaves out the few days of its first month,
-so the current 1Y is the twelve whole months ending this one. An unfinished Custom range, or one whose start month is after its
+one month. The budget reports resolve month-aligned, so the current 1Y is the
+twelve whole months ending this one; a Custom range keeps every month it
+touches, and a reversed one (even inside one month) asks for nothing. An unfinished Custom range, or one whose start month is after its
 end month, asks for nothing.
 
 When a period ends before the current month, Savings Rate captions its last
@@ -135,7 +144,10 @@ rather than "Current".
 - **Health score over a range** is one combined period, not an average of
   monthly scores: each line's monthly budget and actual are summed unrounded
   (`sumMoney` at `MONEY_SCALE`), the percentage is taken from the two sums, and
-  the existing scoring rule (`scoreLines`) scores it. A window that is exactly
+  the existing scoring rule (`scoreLines`) scores it. A window with nothing
+  budgeted in it (months before the budget began) has no score:
+  `budgetedInPeriod: false`, `score: null`, and the report says so, never the
+  untouched base of 100. A window that is exactly
   the current month is scored exactly as before. A month with no rate makes the
   score `null` with the missing pairs named. The trend bonus compares the last
   two closed periods inside the window.

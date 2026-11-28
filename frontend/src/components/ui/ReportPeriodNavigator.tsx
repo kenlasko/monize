@@ -95,6 +95,7 @@ export function ReportPeriodNavigator({ nav, size = 'md', fillRowHeight = false 
           type="button"
           className={cn(CHEVRON_CLASS, 'rounded-l-md')}
           onClick={() => nav.onOffsetChange(nav.offset - 1)}
+          disabled={nav.canStepBack === false}
           aria-label={t('dateRange.previousPeriod')}
           title={t('dateRange.previousPeriod')}
         >

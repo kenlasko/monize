@@ -117,7 +117,7 @@ export function RealizedGainsReport() {
     ACCOUNTS_STORAGE_KEY,
     accounts,
   );
-  const { dateRange, setDateRange, resolvedRange, isValid, startDate, setStartDate, endDate, setEndDate, periodNav } = useReportPeriod({ defaultRange: '1y' });
+  const { dateRange, setDateRange, resolvedRange, isValid, startDate, setStartDate, endDate, setEndDate, periodNav } = useReportPeriod({ defaultRange: '1y', alignment: 'month' });
   const [viewType, setViewType] = useState<'chart' | 'table'>('chart');
   const isSingleAccount = selectedAccountIds.length === 1;
   const securityGainsSort = useSortableTable<SecurityGainsSortField>(

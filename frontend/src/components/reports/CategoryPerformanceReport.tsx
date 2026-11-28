@@ -258,7 +258,7 @@ export function CategoryPerformanceReport() {
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [selectedBudgetId, setSelectedBudgetId] = useState<string>('');
   const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
-    useReportPeriod({ defaultRange: '1y' });
+    useReportPeriod({ defaultRange: '1y', alignment: 'month' });
   const reportMonths = useMemo(
     () => (isValid ? budgetReportMonths(resolvedRange) : null),
     [isValid, resolvedRange],

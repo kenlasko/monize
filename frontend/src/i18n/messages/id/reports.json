@@ -251,6 +251,7 @@
     "finalScore": "Skor Akhir",
     "categoryImpact": "Dampak Kategori",
     "noCategories": "Tidak ada kategori untuk dievaluasi.",
+    "nothingBudgeted": "Tidak ada yang dianggarkan dalam periode ini, jadi tidak ada skor.",
     "colCategory": "Kategori",
     "colGroup": "Grup",
     "colPercentUsed": "% Digunakan",

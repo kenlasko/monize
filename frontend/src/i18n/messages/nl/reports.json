@@ -251,6 +251,7 @@
     "finalScore": "Eindscore",
     "categoryImpact": "Categorieimpact",
     "noCategories": "Geen categorieën om te evalueren.",
+    "nothingBudgeted": "In deze periode was niets gebudgetteerd, dus er is geen score.",
     "colCategory": "Categorie",
     "colGroup": "Groep",
     "colPercentUsed": "% Gebruikt",

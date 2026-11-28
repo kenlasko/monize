@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
-import { Transform, Type } from "class-transformer";
+import { Transform } from "class-transformer";
 import {
   IsBoolean,
   IsInt,
@@ -8,7 +8,18 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from "class-validator";
+
+/**
+ * An empty or null year is no year: `?startYear=` reads as absent rather than
+ * as the 0 `Number("")` would make it. Anything else is read as a number, so a
+ * repeated key (an array) fails `IsInt` instead of slipping through.
+ */
+function emptyAsAbsent(value: unknown): unknown {
+  if (value === "" || value === null || value === undefined) return undefined;
+  return Number(value);
+}
 
 /** The calendar years a Year Over Year report can cover. */
 export const YEAR_OVER_YEAR_MIN_YEAR = 1900;
@@ -28,8 +39,12 @@ export class YearOverYearQueryDto {
     example: "2",
   })
   @IsOptional()
+  // Lenient as the old raw query parameter was: a repeated key reads its
+  // first value, and the resolver clamps the number to 1-10. The length cap
+  // only bounds the input; "12345" still reads as 10.
+  @Transform(({ value }) => (Array.isArray(value) ? value[0] : value))
   @IsString()
-  @MaxLength(4)
+  @MaxLength(32)
   yearsToCompare?: string;
 
   @ApiPropertyOptional({
@@ -38,7 +53,8 @@ export class YearOverYearQueryDto {
     maximum: YEAR_OVER_YEAR_MAX_YEAR,
   })
   @IsOptional()
-  @Type(() => Number)
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @Transform(({ value }) => emptyAsAbsent(value))
   @IsInt()
   @Min(YEAR_OVER_YEAR_MIN_YEAR)
   @Max(YEAR_OVER_YEAR_MAX_YEAR)
@@ -50,7 +66,8 @@ export class YearOverYearQueryDto {
     maximum: YEAR_OVER_YEAR_MAX_YEAR,
   })
   @IsOptional()
-  @Type(() => Number)
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @Transform(({ value }) => emptyAsAbsent(value))
   @IsInt()
   @Min(YEAR_OVER_YEAR_MIN_YEAR)
   @Max(YEAR_OVER_YEAR_MAX_YEAR)

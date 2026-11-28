@@ -251,6 +251,7 @@
     "finalScore": "Endpunktzahl",
     "categoryImpact": "Kategorieauswirkung",
     "noCategories": "Keine Kategorien zu bewerten.",
+    "nothingBudgeted": "In diesem Zeitraum war nichts budgetiert, daher gibt es keinen Wert.",
     "colCategory": "Kategorie",
     "colGroup": "Gruppe",
     "colPercentUsed": "% genutzt",

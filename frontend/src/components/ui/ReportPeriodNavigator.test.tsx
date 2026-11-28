@@ -36,6 +36,11 @@ describe('ReportPeriodNavigator', () => {
     expect(onOffsetChange).toHaveBeenLastCalledWith(0);
   });
 
+  it('disables the back chevron at the earliest period the report can ask for', () => {
+    render(<ReportPeriodNavigator nav={{ ...navAt(-2), canStepBack: false }} />);
+    expect(screen.getByRole('button', { name: 'Previous period' })).toBeDisabled();
+  });
+
   it('opens a list of periods with the current one selected, and picks one', () => {
     const onOffsetChange = vi.fn();
     render(<ReportPeriodNavigator nav={navAt(-1, onOffsetChange)} />);

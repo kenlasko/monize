@@ -35,6 +35,33 @@ describe('report period guard', () => {
     expect(offenders, 'use useReportPeriod (hooks/useReportPeriod.ts) in a report').toEqual([]);
   });
 
+  it('resolves a month-bucketed report month-aligned', () => {
+    // These draw one bar or row per calendar month. Without month alignment
+    // the rolling current 5Y opens on the 29th, and its first bucket is two
+    // days of a month among sixty whole ones.
+    const MONTH_BUCKETED = [
+      'NetWorthReport',
+      'MonthlySpendingTrendReport',
+      'IncomeVsExpensesReport',
+      'CashFlowReport',
+      'DividendIncomeReport',
+      'RealizedGainsReport',
+      'InvestmentTransactionHistoryReport',
+      'BudgetHealthScoreReport',
+      'BudgetTrendReport',
+      'CategoryPerformanceReport',
+      'SavingsRateReport',
+      'HealthScoreHistoryReport',
+    ];
+    const byName = new Map(
+      productionSources().map(([path, source]) => [path.split('/').pop()!.replace(/\.tsx$/, ''), source]),
+    );
+    const offenders = MONTH_BUCKETED.filter(
+      (name) => !/useReportPeriod\(\{[^}]*alignment:\s*['"]month['"]/.test(byName.get(name) ?? ''),
+    );
+    expect(offenders, "pass alignment: 'month' to useReportPeriod").toEqual([]);
+  });
+
   it('hands every DateRangeSelector in a report a period stepper', () => {
     const offenders: string[] = [];
     let scanned = 0;

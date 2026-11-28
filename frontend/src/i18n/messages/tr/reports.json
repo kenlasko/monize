@@ -251,6 +251,7 @@
     "finalScore": "Son Puan",
     "categoryImpact": "Kategori Etkisi",
     "noCategories": "Değerlendirilecek kategori yok.",
+    "nothingBudgeted": "Bu dönemde bütçelenen bir şey yoktu, bu yüzden puan yok.",
     "colCategory": "Kategori",
     "colGroup": "Grup",
     "colPercentUsed": "% Kullanılan",

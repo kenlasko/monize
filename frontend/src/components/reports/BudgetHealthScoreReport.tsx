@@ -20,6 +20,7 @@ import type { HealthScoreCategoryDetail } from '@/types/budget';
 
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { REPORT_RANGES_MONTHLY } from '@/lib/report-period';
@@ -184,7 +185,7 @@ export function BudgetHealthScoreReport() {
   // MTD is the current period, scored exactly as the budget page scores it;
   // any other period is scored by the server as one combined period.
   const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
-    useReportPeriod({ defaultRange: 'mtd' });
+    useReportPeriod({ defaultRange: 'mtd', alignment: 'month' });
   const reportMonths = useMemo(
     () => (isValid ? budgetReportMonths(resolvedRange) : null),
     [isValid, resolvedRange],
@@ -410,7 +411,13 @@ export function BudgetHealthScoreReport() {
         </div>
       )}
 
-      {!scoreError && !scoreLoading && healthScore && (
+      {!scoreError && !scoreLoading && healthScore?.budgetedInPeriod === false && (
+        <div className={`${CARD_CLASS} p-6`}>
+          <EmptyState title={t('budgetHealthScore.nothingBudgeted')} />
+        </div>
+      )}
+
+      {!scoreError && !scoreLoading && healthScore && healthScore.budgetedInPeriod !== false && (
         <>
           {/* Gauge */}
           <div ref={chartRef} className="grid grid-cols-1 md:grid-cols-2 gap-6">

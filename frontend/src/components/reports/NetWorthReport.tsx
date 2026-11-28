@@ -145,7 +145,7 @@ export function NetWorthReport() {
     'accountType',
   );
   const chartRef = useRef<HTMLDivElement>(null);
-  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } = useReportPeriod({ defaultRange: '1y' });
+  const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } = useReportPeriod({ defaultRange: '1y', alignment: 'month' });
   const { sortField, sortDirection, handleSort } = useSortableTable<NetWorthSortField>(
     'reports.net-worth.table.sort',
     { field: 'name', direction: 'asc' },

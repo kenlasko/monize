@@ -44,7 +44,7 @@ export function BudgetTrendReport() {
   const chartRef = useRef<HTMLDivElement>(null);
   const [selectedBudgetIdState, setSelectedBudgetId] = useState<string>('');
   const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
-    useReportPeriod({ defaultRange: '1y' });
+    useReportPeriod({ defaultRange: '1y', alignment: 'month' });
   // The budget reports are month-granular: the period's months, or none for
   // an unfinished custom range.
   const reportMonths = useMemo(

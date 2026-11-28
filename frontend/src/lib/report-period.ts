@@ -98,6 +98,14 @@ export interface ReportPeriodOptions {
   startDate?: string;
   /** Custom end date (YYYY-MM-DD); only read for 'custom'. */
   endDate?: string;
+  /**
+   * `month` for a report that buckets by calendar month: the rolling current
+   * 1Y-10Y then opens on the 1st of the month after the same date N years back
+   * (1Y on 28 Nov 2026 is 1 Dec 2025 - 28 Nov 2026), so its first bucket is a
+   * whole month, not two days of one. Every other period is month-aligned
+   * already.
+   */
+  alignment?: 'day' | 'month';
 }
 
 export interface ReportPeriodRange {
@@ -106,6 +114,13 @@ export interface ReportPeriodRange {
   /** Last day, YYYY-MM-DD; never after today. */
   end: string;
 }
+
+/**
+ * The earliest day a report period may open on: the servers' own lower bound
+ * (budget months and Year Over Year years from 1900), so the back chevron
+ * stops before a request it would refuse.
+ */
+export const REPORT_PERIOD_MIN_DATE = '1900-01-01';
 
 /** Whether `preset` names a period the chevrons can step (not All or Custom). */
 export function isSteppablePeriod(preset: string): boolean {
@@ -146,7 +161,7 @@ export function resolveReportPeriod(
   offset: number,
   options: ReportPeriodOptions,
 ): ReportPeriodRange {
-  const { today, weekStartsOn = 1, startDate = '', endDate = '' } = options;
+  const { today, weekStartsOn = 1, startDate = '', endDate = '', alignment = 'day' } = options;
   if (preset === 'custom') return { start: startDate, end: endDate };
   const shape = PERIOD_SHAPES[preset];
   if (!shape) return { start: '', end: today };
@@ -182,7 +197,9 @@ export function resolveReportPeriod(
           // The last N years of days, ending today: the day after the same
           // date N years back (Feb 29 clamps to Feb 28 first).
           const back = sameDayIn(`${String(ty - shape.years).padStart(4, '0')}-${String(tm).padStart(2, '0')}`, td);
-          return { start: shiftDate(back, 1), end: today };
+          const start =
+            alignment === 'month' ? `${shiftMonth(back.slice(0, 7), 1)}-01` : shiftDate(back, 1);
+          return { start, end: today };
         }
         const endYear = ty + k;
         const pad = (year: number) => String(year).padStart(4, '0');

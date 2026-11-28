@@ -135,7 +135,7 @@ export function CashFlowReport() {
     resolvedRange,
     isValid,
     periodNav,
-  } = useReportPeriod({ defaultRange: "6m" });
+  } = useReportPeriod({ defaultRange: "6m", alignment: 'month' });
   const tagKeys = useTagKeys();
   const [tagKey, setTagKey] = useState('');
   // Which tag-key bucket is selected. Owned here so the main chart can follow

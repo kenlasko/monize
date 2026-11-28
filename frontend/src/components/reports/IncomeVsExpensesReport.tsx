@@ -140,7 +140,7 @@ export function IncomeVsExpensesReport() {
     resolvedRange,
     isValid,
     periodNav,
-  } = useReportPeriod({ defaultRange: "1y" });
+  } = useReportPeriod({ defaultRange: "1y", alignment: 'month' });
   const { sortField, sortDirection, handleSort } = useSortableTable<IncomeVsExpensesSortField>(
     'reports.income-vs-expenses.table.sort',
     { field: 'name', direction: 'asc' },

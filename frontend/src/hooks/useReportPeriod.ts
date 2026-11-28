@@ -11,6 +11,7 @@ import {
   reportPeriodChoices,
   reportPeriodStep,
   resolveReportPeriod,
+  REPORT_PERIOD_MIN_DATE,
   type ReportPeriodChoice,
 } from '@/lib/report-period';
 
@@ -25,6 +26,8 @@ export interface ReportPeriodNav {
   choices: readonly ReportPeriodChoice[];
   /** Called when the dropdown opens: a yearly list then learns how far back data goes. */
   onOpen?: () => void;
+  /** `false` when the period before this one would open before 1900. */
+  canStepBack?: boolean;
 }
 
 interface UseReportPeriodOptions {
@@ -32,6 +35,8 @@ interface UseReportPeriodOptions {
   defaultRange: string;
   /** Persists the chosen preset and custom dates (`useDateRange`); the step offset is not kept. */
   storageKey?: string;
+  /** `month` for a report that buckets by calendar month (`ReportPeriodOptions.alignment`). */
+  alignment?: 'day' | 'month';
 }
 
 /**
@@ -40,7 +45,7 @@ interface UseReportPeriodOptions {
  * calendar-aligned (`lib/report-period.ts`) and `periodNav` to hand to
  * `DateRangeSelector`. Choosing a preset returns to the current period.
  */
-export function useReportPeriod({ defaultRange, storageKey }: UseReportPeriodOptions) {
+export function useReportPeriod({ defaultRange, storageKey, alignment = 'day' }: UseReportPeriodOptions) {
   const base = useDateRange({ defaultRange, storageKey });
   const { dateRange, setDateRange: setBaseRange, startDate, endDate } = base;
   const today = useFinancialToday();
@@ -60,8 +65,8 @@ export function useReportPeriod({ defaultRange, storageKey }: UseReportPeriodOpt
   const onOffsetChange = useCallback((next: number) => setOffset(Math.min(0, Math.trunc(next))), []);
 
   const resolvedRange = useMemo(
-    () => resolveReportPeriod(dateRange, offset, { today, weekStartsOn, startDate, endDate }),
-    [dateRange, offset, today, weekStartsOn, startDate, endDate],
+    () => resolveReportPeriod(dateRange, offset, { today, weekStartsOn, startDate, endDate, alignment }),
+    [dateRange, offset, today, weekStartsOn, startDate, endDate, alignment],
   );
 
   const periodNav = useMemo<ReportPeriodNav | undefined>(() => {
@@ -70,10 +75,13 @@ export function useReportPeriod({ defaultRange, storageKey }: UseReportPeriodOpt
       offset,
       onOffsetChange,
       label: formatReportPeriod(dateRange, resolvedRange, locale),
-      choices: reportPeriodChoices(dateRange, offset, { today, weekStartsOn, locale, firstYear }),
+      choices: reportPeriodChoices(dateRange, offset, { today, weekStartsOn, locale, firstYear, alignment }),
       onOpen: reportPeriodStep(dateRange) === 'year' ? requestFirstYear : undefined,
+      canStepBack:
+        resolveReportPeriod(dateRange, offset - 1, { today, weekStartsOn, alignment }).start >=
+        REPORT_PERIOD_MIN_DATE,
     };
-  }, [dateRange, offset, onOffsetChange, resolvedRange, locale, today, weekStartsOn, firstYear, requestFirstYear]);
+  }, [dateRange, offset, onOffsetChange, resolvedRange, locale, today, weekStartsOn, firstYear, requestFirstYear, alignment]);
 
   return { ...base, setDateRange, resolvedRange, offset, setOffset: onOffsetChange, periodNav };
 }

@@ -141,7 +141,7 @@ export function InvestmentTransactionHistoryReport() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [t],
   );
-  const { dateRange, setDateRange, resolvedRange, isValid, startDate, setStartDate, endDate, setEndDate, periodNav } = useReportPeriod({ defaultRange: '1y' });
+  const { dateRange, setDateRange, resolvedRange, isValid, startDate, setStartDate, endDate, setEndDate, periodNav } = useReportPeriod({ defaultRange: '1y', alignment: 'month' });
   const { start: rangeStart, end: rangeEnd } = resolvedRange;
   const isSingleAccount = selectedAccountIds.length === 1;
   const { sortField, sortDirection, handleSort } = useSortableTable<InvestmentTxSortField>(

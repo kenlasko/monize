@@ -43,6 +43,17 @@ describe('useReportPeriod', () => {
     expect(result.current.resolvedRange).toEqual({ start: '2025-11-29', end: '2026-11-28' });
   });
 
+  it('stops the back chevron at 1900, where the servers stop', () => {
+    const { result } = renderHook(() => useReportPeriod({ defaultRange: '1y' }));
+    expect(result.current.periodNav?.canStepBack).toBe(true);
+    // 2026 - 126 = 1900: the whole year 1900 is the last period offered.
+    act(() => result.current.periodNav!.onOffsetChange(-125));
+    expect(result.current.periodNav?.canStepBack).toBe(true);
+    act(() => result.current.periodNav!.onOffsetChange(-126));
+    expect(result.current.resolvedRange).toEqual({ start: '1900-01-01', end: '1900-12-31' });
+    expect(result.current.periodNav?.canStepBack).toBe(false);
+  });
+
   it('cuts 1W on the user first weekday', () => {
     usePreferencesStore.setState({ preferences: { weekStartsOn: 0 } } as never);
     const { result } = renderHook(() => useReportPeriod({ defaultRange: '1w' }));

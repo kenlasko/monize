@@ -251,6 +251,7 @@
     "finalScore": "Wynik końcowy",
     "categoryImpact": "Wpływ kategorii",
     "noCategories": "Brak kategorii do oceny.",
+    "nothingBudgeted": "W tym okresie nic nie było budżetowane, więc nie ma wyniku.",
     "colCategory": "Kategoria",
     "colGroup": "Grupa",
     "colPercentUsed": "% wykorzystania",

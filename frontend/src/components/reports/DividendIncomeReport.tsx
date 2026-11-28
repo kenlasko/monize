@@ -227,7 +227,7 @@ export function DividendIncomeReport() {
   // selection (all accounts) or several selected accounts we may have mixed
   // currencies, so we convert into the user's default currency.
   const isSingleAccount = selectedAccountIds.length === 1;
-  const { dateRange, setDateRange, resolvedRange, isValid, startDate, setStartDate, endDate, setEndDate, periodNav } = useReportPeriod({ defaultRange: '1y' });
+  const { dateRange, setDateRange, resolvedRange, isValid, startDate, setStartDate, endDate, setEndDate, periodNav } = useReportPeriod({ defaultRange: '1y', alignment: 'month' });
   const [viewType, setViewType] = useState<'monthly' | 'daily' | 'bySecurity'>('monthly');
   const [monthlyDisplay, setMonthlyDisplay] = useState<'chart' | 'table'>('chart');
   const [hideInactiveDays, setHideInactiveDays] = useState(false);

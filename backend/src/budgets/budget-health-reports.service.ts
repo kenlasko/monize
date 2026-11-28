@@ -307,6 +307,27 @@ export class BudgetHealthReportsService {
       };
     });
 
+    // A window with nothing budgeted in it (months before the budget began)
+    // has nothing to score: the base of 100 with no deductions would read as
+    // an "Excellent" month that was never budgeted.
+    if (!lines.some((line) => line.budgeted > 0)) {
+      return {
+        score: null,
+        label: null,
+        valuationComplete: true,
+        missingRatePairs: [],
+        budgetedInPeriod: false,
+        breakdown: {
+          baseScore,
+          overBudgetDeductions: 0,
+          underBudgetBonus: 0,
+          trendBonus: 0,
+          essentialWeightPenalty: 0,
+        },
+        categoryScores: [],
+      };
+    }
+
     const scored = scoreLines(lines);
     const trendBonus = await this.computeTrendBonus(userId, budget, window);
     return this.assembleScore(scored, trendBonus, scored.categoryScores);

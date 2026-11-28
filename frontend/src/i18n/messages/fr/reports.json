@@ -251,6 +251,7 @@
     "finalScore": "Score final",
     "categoryImpact": "Impact par catégorie",
     "noCategories": "Aucune catégorie à évaluer.",
+    "nothingBudgeted": "Rien n'était budgété sur cette période, il n'y a donc pas de score.",
     "colCategory": "Catégorie",
     "colGroup": "Groupe",
     "colPercentUsed": "% utilisé",

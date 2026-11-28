@@ -124,6 +124,18 @@ describe('BudgetHealthScoreReport', () => {
     });
   });
 
+  it('says nothing was budgeted rather than scoring an empty period', async () => {
+    mockGetAll.mockResolvedValue([makeBudget()]);
+    mockGetHealthScore.mockResolvedValue(
+      makeScore({ score: null, label: null, budgetedInPeriod: false, categoryScores: [] }),
+    );
+    await renderReport();
+    await waitFor(() =>
+      expect(screen.getByText('Nothing was budgeted in this period, so there is no score.')).toBeInTheDocument(),
+    );
+    expect(screen.queryByText('Excellent')).not.toBeInTheDocument();
+  });
+
   it('switches budget selector', async () => {
     mockGetAll.mockResolvedValue([
       makeBudget({ id: 'b-1' }),

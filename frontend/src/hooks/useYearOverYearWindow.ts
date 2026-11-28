@@ -3,7 +3,12 @@ import { useLocale } from 'next-intl';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import type { ReportPeriodNav } from '@/hooks/useReportPeriod';
 import type { YearOverYearWindowParams } from '@/lib/built-in-reports';
-import { formatYearSpan, yearWindow, yearWindowChoices } from '@/lib/report-period';
+import {
+  YEAR_OVER_YEAR_MIN_YEAR,
+  formatYearSpan,
+  yearWindow,
+  yearWindowChoices,
+} from '@/lib/report-period';
 import { useFirstDataYear } from '@/hooks/useFirstDataYear';
 
 /** The presets Year Over Year offers, each a count of whole calendar years. */
@@ -49,6 +54,7 @@ export function useYearOverYearWindow() {
       label: formatYearSpan(startYear, endYear, locale),
       choices: yearWindowChoices(years, offset, currentYear, locale, firstYear),
       onOpen: requestFirstYear,
+      canStepBack: yearWindow(years, offset - 1, currentYear).startYear >= YEAR_OVER_YEAR_MIN_YEAR,
     };
   }, [years, offset, onOffsetChange, currentYear, locale, firstYear, requestFirstYear]);
 

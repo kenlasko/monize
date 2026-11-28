@@ -251,6 +251,7 @@
     "finalScore": "最终评分",
     "categoryImpact": "分类影响",
     "noCategories": "无分类可评估。",
+    "nothingBudgeted": "此期间没有任何预算，因此没有得分。",
     "colCategory": "分类",
     "colGroup": "组别",
     "colPercentUsed": "已用 %",

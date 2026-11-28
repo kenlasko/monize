@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
-import { gainLossColor } from '@/lib/format';
+import { gainLossColor, moneyDecimalsForCurrency, sumMoney } from '@/lib/format';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import {
   LineChart,
@@ -145,7 +145,7 @@ export function SavingsRateReport() {
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [selectedBudgetId, setSelectedBudgetId] = useState<string>('');
   const { dateRange, setDateRange, startDate, setStartDate, endDate, setEndDate, resolvedRange, isValid, periodNav } =
-    useReportPeriod({ defaultRange: '1y' });
+    useReportPeriod({ defaultRange: '1y', alignment: 'month' });
   const reportMonths = useMemo(
     () => (isValid ? budgetReportMonths(resolvedRange) : null),
     [isValid, resolvedRange],
@@ -244,7 +244,13 @@ export function SavingsRateReport() {
     ? data.reduce((s, p) => s + p.savingsRate, 0) / data.length
     : 0;
   const currentRate = data.length > 0 ? data[data.length - 1].savingsRate : 0;
-  const totalSaved = data.reduce((s, p) => s + p.savings, 0);
+  // Money summed exactly at the budget currency's places, never as a running
+  // float: All Time can add up hundreds of months.
+  const budgetCurrency = budgets.find((b) => b.id === selectedBudgetId)?.currencyCode;
+  const totalSaved = sumMoney(
+    data.map((p) => p.savings),
+    moneyDecimalsForCurrency(budgetCurrency),
+  );
   const meetsTarget = currentRate >= targetRate;
 
   const handleExportPdf = async () => {

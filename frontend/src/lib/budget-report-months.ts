@@ -7,10 +7,9 @@
  * same month, and All Time (no first day) sends only `endMonth`, which the
  * server reads as "from the budget's first month".
  *
- * One exception: a rolling year (the current 1Y/2Y/5Y, 29 Nov 2025-28 Nov 2026)
- * opens on the day after today's date some years back, so its first month holds
- * only a sliver of days. Counting it would make a thirteen-month year; it is
- * left out, and the year is the twelve whole months ending this one.
+ * The budget reports resolve their period month-aligned (`useReportPeriod`'s
+ * `alignment: 'month'`), so the current 1Y is the twelve whole months ending
+ * this one rather than a rolling year with a sliver of a thirteenth.
  */
 export interface BudgetReportMonths {
   /** First month, `YYYY-MM`; absent for All Time. */
@@ -21,8 +20,6 @@ export interface BudgetReportMonths {
 
 /** A month count (the older `months` form, ending this month) or a window. */
 export type BudgetReportPeriod = number | BudgetReportMonths;
-
-import { shiftDate, shiftMonth } from './calendar-month';
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -38,11 +35,9 @@ export function budgetReportMonths(range: {
   const endMonth = range.end.slice(0, 7);
   if (range.start === '') return { endMonth };
   if (!YMD.test(range.start)) return null;
-  let startMonth = range.start.slice(0, 7);
-  if (startMonth > endMonth) return null;
-  if (!range.start.endsWith('-01') && shiftDate(range.start, -1).slice(5) === range.end.slice(5)) {
-    startMonth = shiftMonth(startMonth, 1);
-  }
+  // A reversed range is no range, even inside one month (20 Apr - 10 Apr).
+  if (range.start > range.end) return null;
+  const startMonth = range.start.slice(0, 7);
   return { startMonth, endMonth };
 }
 

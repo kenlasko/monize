@@ -588,6 +588,8 @@ export interface HealthScoreResult {
   label: string | null;
   valuationComplete?: boolean;
   missingRatePairs?: string[];
+  /** `false` when nothing was budgeted in the period asked for: no score to give. */
+  budgetedInPeriod?: boolean;
   breakdown: HealthScoreBreakdown;
   categoryScores: HealthScoreCategoryDetail[];
 }

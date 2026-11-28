@@ -577,6 +577,40 @@ describe('InvestmentPerformanceReport', () => {
   });
 
   describe('the window figures', () => {
+    it('asks for nothing while a custom window has its dates reversed', async () => {
+      window.localStorage.setItem(
+        'reports.investment-performance.range',
+        JSON.stringify({ dateRange: 'custom', startDate: '2026-06-01', endDate: '2026-03-01' }),
+      );
+      mockGetPortfolioSummary.mockResolvedValue(fullPortfolio);
+      mockGetInvestmentAccounts.mockResolvedValue([]);
+      render(<InvestmentPerformanceReport />);
+      await screen.findAllByText('VFV');
+      expect(mockPeriodResult).not.toHaveBeenCalled();
+      expect(mockSecurityPeriodResults).not.toHaveBeenCalled();
+
+      window.localStorage.setItem(
+        'reports.investment-performance.range',
+        JSON.stringify({ dateRange: 'custom', startDate: '2026-03-01', endDate: '2026-06-01' }),
+      );
+    });
+
+    it('asks for a custom window once its dates are in order', async () => {
+      window.localStorage.setItem(
+        'reports.investment-performance.range',
+        JSON.stringify({ dateRange: 'custom', startDate: '2026-03-01', endDate: '2026-06-01' }),
+      );
+      mockGetPortfolioSummary.mockResolvedValue(fullPortfolio);
+      mockGetInvestmentAccounts.mockResolvedValue([]);
+      render(<InvestmentPerformanceReport />);
+      await waitFor(() =>
+        expect(mockSecurityPeriodResults).toHaveBeenCalledWith(
+          expect.objectContaining({ startDate: '2026-03-01', endDate: '2026-06-01' }),
+        ),
+      );
+      window.localStorage.removeItem('reports.investment-performance.range');
+    });
+
     it('shows each security\'s gain, return and % Change for the window', async () => {
       mockGetPortfolioSummary.mockResolvedValue(fullPortfolio);
       mockGetInvestmentAccounts.mockResolvedValue([]);

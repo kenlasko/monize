@@ -101,6 +101,7 @@ describe("BudgetHealthReportsService", () => {
   let scopedDataSource: DataSourceMock;
   let scopedManager: ManagerMock;
   let service: BudgetHealthReportsService;
+  let trendReports: BudgetTrendReportsService;
   let periodsRepository: Record<string, jest.Mock>;
   let transactionsRepository: Record<string, jest.Mock>;
   let splitsRepository: Record<string, jest.Mock>;
@@ -231,6 +232,7 @@ describe("BudgetHealthReportsService", () => {
     }).compile();
 
     service = module.get(BudgetHealthReportsService);
+    trendReports = module.get(BudgetTrendReportsService);
   });
 
   describe("getHealthScore", () => {
@@ -470,6 +472,26 @@ describe("BudgetHealthReportsService", () => {
         mockedSpending.mockImplementation(
           monthBuckets((key) => spending(byMonth[key] ?? {})),
         );
+      });
+
+      it("gives no score to a window with nothing budgeted in it, never the base 100", async () => {
+        // A period before the budget began: the trend read answers no lines.
+        jest
+          .spyOn(trendReports, "getCategoryTrendFigures")
+          .mockResolvedValue([]);
+
+        const result = await service.getHealthScore("user-1", "budget-1", {
+          startMonth: "2025-12",
+          endMonth: "2025-12",
+        });
+
+        expect(result.score).toBeNull();
+        expect(result.label).toBeNull();
+        expect(result.budgetedInPeriod).toBe(false);
+        // Not a missing rate: nothing is unknown, there is just nothing to score.
+        expect(result.valuationComplete).toBe(true);
+        expect(result.missingRatePairs).toEqual([]);
+        expect(result.categoryScores).toEqual([]);
       });
 
       it("scores the window as one period: summed budget against summed actual", async () => {

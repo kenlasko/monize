@@ -251,6 +251,7 @@
     "finalScore": "최종 점수",
     "categoryImpact": "카테고리 영향",
     "noCategories": "평가할 카테고리가 없습니다.",
+    "nothingBudgeted": "이 기간에는 예산이 없어 점수가 없습니다.",
     "colCategory": "카테고리",
     "colGroup": "그룹",
     "colPercentUsed": "사용 비율",

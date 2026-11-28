@@ -251,6 +251,7 @@
     "finalScore": "最終分數",
     "categoryImpact": "類別影響",
     "noCategories": "無類別可評估。",
+    "nothingBudgeted": "此期間沒有任何預算，因此沒有分數。",
     "colCategory": "類別",
     "colGroup": "群組",
     "colPercentUsed": "使用百分比",

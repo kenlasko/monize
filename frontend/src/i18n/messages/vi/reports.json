@@ -251,6 +251,7 @@
     "finalScore": "Điểm cuối cùng",
     "categoryImpact": "Tác động danh mục",
     "noCategories": "Không có danh mục nào để đánh giá.",
+    "nothingBudgeted": "Không có khoản nào được lập ngân sách trong kỳ này, nên không có điểm.",
     "colCategory": "Danh mục",
     "colGroup": "Nhóm",
     "colPercentUsed": "% Đã dùng",

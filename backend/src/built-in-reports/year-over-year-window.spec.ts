@@ -79,6 +79,34 @@ describe("YearOverYearQueryDto", () => {
     expect(await errorsOf({ endYear: ["2020", "2021"] })).toEqual(["endYear"]);
   });
 
+  it("reads an empty year as absent, not as 0", async () => {
+    expect(await errorsOf({ startYear: "", endYear: "" })).toEqual([]);
+    const dto = plainToInstance(YearOverYearQueryDto, {
+      startYear: "",
+      endYear: "",
+    });
+    expect(dto.startYear).toBeUndefined();
+    expect(resolveYearOverYearWindow(dto, 2026)).toEqual({
+      startYear: 2025,
+      endYear: 2026,
+    });
+  });
+
+  it("keeps yearsToCompare lenient: a long number clamps, a repeated key reads its first", async () => {
+    expect(await errorsOf({ yearsToCompare: "12345" })).toEqual([]);
+    expect(
+      resolveYearOverYearWindow(
+        plainToInstance(YearOverYearQueryDto, { yearsToCompare: "12345" }),
+        2026,
+      ),
+    ).toEqual({ startYear: 2017, endYear: 2026 });
+    expect(await errorsOf({ yearsToCompare: ["2", "3"] })).toEqual([]);
+    expect(
+      plainToInstance(YearOverYearQueryDto, { yearsToCompare: ["2", "3"] })
+        .yearsToCompare,
+    ).toBe("2");
+  });
+
   it("reads allTime as a boolean", () => {
     expect(
       plainToInstance(YearOverYearQueryDto, { allTime: "true" }).allTime,

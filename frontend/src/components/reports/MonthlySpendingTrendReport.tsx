@@ -95,7 +95,7 @@ export function MonthlySpendingTrendReport() {
     resolvedRange,
     isValid,
     periodNav,
-  } = useReportPeriod({ defaultRange: "1y" });
+  } = useReportPeriod({ defaultRange: "1y", alignment: 'month' });
   const { sortField, sortDirection, handleSort } = useSortableTable<MonthlySpendingSortField>(
     'reports.monthly-spending-trend.table.sort',
     { field: 'name', direction: 'asc' },
