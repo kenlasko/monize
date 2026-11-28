@@ -49,3 +49,12 @@ export function buildTransactionsHref(options: TransactionsHrefOptions): string 
   const query = params.toString();
   return query ? `/transactions?${query}` : '/transactions';
 }
+
+/** The report owns the account selection for this visit, including All Accounts.
+ * A saved Active/Closed register preference could otherwise prune its accounts. */
+export function buildReportRegisterHref(
+  accountIds: readonly string[],
+  filters: Omit<TransactionsHrefOptions, 'accountIds' | 'accountStatus'>,
+): string {
+  return buildTransactionsHref({ ...filters, accountIds, accountStatus: 'all' });
+}
