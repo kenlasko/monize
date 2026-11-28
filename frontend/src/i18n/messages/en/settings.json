@@ -942,7 +942,8 @@
         "sharedPostings": "Personal shared-expense bookings",
         "sharedLedgerLinks": "Linked personal transactions",
         "budgetBuckets": "Budget buckets",
-        "budgetPeriodBuckets": "Budget period buckets"
+        "budgetPeriodBuckets": "Budget period buckets",
+        "deletedTransactions": "Deleted transactions"
       }
     },
     "storedBackups": {

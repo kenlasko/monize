@@ -3,7 +3,11 @@ import { TransactionsModule } from "@/transactions/transactions.module";
 import { TransactionsService } from "@/transactions/transactions.service";
 import { DeletedTransactionsService } from "@/transactions/deleted-transactions.service";
 import { withScopedDb } from "@/common/db/scoped-db";
-import { withSystemContext, withUserContext } from "@/common/db/with-context";
+import {
+  withRequestSource,
+  withSystemContext,
+  withUserContext,
+} from "@/common/db/with-context";
 import {
   cleanTables,
   createEnforcedIntegrationModule,
@@ -94,6 +98,25 @@ describe("Deleted transactions audit under RLS enforcement (integration)", () =>
     );
 
     expect(await recordCount(aliceId)).toBe(1);
+  });
+
+  it("records the same author in every mode: the actor when a source is named, NULL when not", async () => {
+    const first = await seedTransaction();
+    const second = await seedTransaction();
+
+    await withUserContext(aliceId, () => transactions.remove(aliceId, first));
+    await withUserContext(aliceId, () =>
+      withRequestSource("app", () => transactions.remove(aliceId, second)),
+    );
+
+    const rows: { transaction_id: string; deleted_by: string | null }[] =
+      await owner.query(
+        "SELECT transaction_id, deleted_by FROM deleted_transactions WHERE user_id = $1",
+        [aliceId],
+      );
+    const byId = new Map(rows.map((r) => [r.transaction_id, r.deleted_by]));
+    expect(byId.get(first)).toBeNull();
+    expect(byId.get(second)).toBe(aliceId);
   });
 
   it("shows a record to its owner only", async () => {

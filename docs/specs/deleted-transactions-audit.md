@@ -128,15 +128,16 @@ Restore from the audit table (level 2), retention limits, admin-wide views.
 - **RLS is enabled, not forced.** The repo never uses `FORCE ROW LEVEL SECURITY`
   (it would apply the policies to the owner and break `db-migrate`, `db-init` and
   the backup restore); the table has the uniform owner policy of its siblings.
-- **Author.** The default `RLS_MODE=off` emits no `app.real_user_id`, and a system
-  context has none, so `deleted_by` is `COALESCE(app_real_user_id(),
-  app.audit_actor_id)`. `withScopedDb` emits `app.audit_actor_id` together with
-  `app.request_source`, in every RLS mode, and only when the request context names
-  a `source`; `withSystemContext` inherits the source and the actor from the
-  request that opened it.
+- **Author.** `deleted_by` is `app.audit_actor_id` only, so every RLS mode
+  records the same thing (the default `RLS_MODE=off` emits no
+  `app.real_user_id`, and a system context has none). `withScopedDb` emits it
+  together with `app.request_source`, in every mode, only when the request context
+  names a `source`; `withSystemContext` inherits both from the request that opened
+  it. A job with no source records NULL.
 - **Source.** `RequestContextInterceptor` sets it: `api` for a personal access
-  token, `assistant` for `ai/actions`, `import`, `bank_sync`, else `app`; the MCP
-  transport, the import job and the daily bank sync set it with
+  token, `import`, `bank_sync`, else `app`, and only for an authenticated request;
+  `AiActionsService.confirm` sets `assistant` for every caller (the route and the
+  review approval); the MCP transport, the import job and the daily bank sync set it with
   `withRequestSource`. A context that names none (a cron's `withUserContext`, a
   bare `withSystemContext`) records NULL, so no extra statement runs in those
   transactions; the `system` value is not set anywhere yet.
@@ -153,5 +154,15 @@ Restore from the audit table (level 2), retention limits, admin-wide views.
   `RESTORE_HISTORICAL_ID_COLUMNS`, only canonicalised on restore. Excluded from
   the support (de-identified) backup: free text and a full row snapshot.
 - **Endpoint.** A separate controller (`DeletedTransactionsController`), `@OwnerOnly()`,
-  registered before `TransactionsController`; `from`/`to` bound `deleted_at` as
+  registered before `TransactionsController`. It returns `deletedBy` as
+  `self` (the owner), `delegate` (one of the owner's delegates, any status),
+  `other` (another user, such as a cross-owner transfer partner) or null
+  (unknown), never a user id; `from`/`to` bound `deleted_at` as
   whole days in the request's time zone.
+- **Internal replaces are not deletions.** A split update and a conversion delete
+  rows only to recreate them in the same operation; `withoutDeleteAudit`
+  (`common/db/delete-audit.ts`) wraps those deletes and restores the flag after.
+- **Restore marker and restore.** The `AFTER INSERT` trigger only marks a record of
+  the inserted row's own owner. A restore maps `deleted_by` equal to the backup's
+  owner to the restoring user, any other to NULL, and clamps a future
+  `deleted_at` / `restored_at` to now.

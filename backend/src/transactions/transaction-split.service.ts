@@ -58,6 +58,7 @@ import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { validateSplitAmountSum } from "../common/split-amount.util";
 import { tr } from "../i18n/translate";
 import { withScopedDb } from "../common/db/scoped-db";
+import { withoutDeleteAudit } from "../common/db/delete-audit";
 import {
   lockCategoryOwnerShared,
   lockTransactionRow,
@@ -1244,16 +1245,19 @@ export class TransactionSplitService {
       // leaves the lots as they were is not refused half way, and one that
       // leaves a removal uncovered rolls everything back (INV-BOND-007).
       const bondGuard: BondWriteGuard = createBondWriteGuard(m, userId);
-      for (const acc of await this.deleteSplitSideEffects(
-        transaction.id,
-        userId,
-        { touchedSecurityIds, bondGuard },
-      )) {
-        affectedAccountIds.add(acc);
-      }
+      // An internal replace, not a deletion: the new splits recreate these.
+      await withoutDeleteAudit(m, async () => {
+        for (const acc of await this.deleteSplitSideEffects(
+          transaction.id,
+          userId,
+          { touchedSecurityIds, bondGuard },
+        )) {
+          affectedAccountIds.add(acc);
+        }
 
-      await m.delete(TransactionSplit, {
-        transactionId: transaction.id,
+        await m.delete(TransactionSplit, {
+          transactionId: transaction.id,
+        });
       });
 
       // Every field the new splits are built from comes off the locked parent,

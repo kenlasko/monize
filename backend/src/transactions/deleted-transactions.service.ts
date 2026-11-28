@@ -26,10 +26,12 @@ export interface DeletedTransactionRow {
   categoryName: string | null;
   description: string | null;
   isTransfer: boolean;
-  /** The authenticated user who deleted it; null when unknown. */
-  deletedBy: string | null;
-  /** True when `deletedBy` is somebody other than the owner. */
-  deletedByDelegate: boolean;
+  /**
+   * Who deleted it: the owner, one of the owner's delegates (past or present),
+   * somebody else (a cross-owner transfer partner), or null when unknown. Never
+   * another user's id.
+   */
+  deletedBy: "self" | "delegate" | "other" | null;
   /** app | api | mcp | assistant | import | bank_sync | system; null when unknown. */
   deletedVia: string | null;
   deletedAt: string;
@@ -48,7 +50,7 @@ interface RawDeletedRow {
   category_name: string | null;
   description: string | null;
   is_transfer: boolean;
-  deleted_by: string | null;
+  deleted_by: "self" | "delegate" | "other" | null;
   deleted_via: string | null;
   deleted_at: Date;
   restored_at: Date | null;
@@ -108,7 +110,15 @@ export class DeletedTransactionsService {
           `SELECT id, transaction_id, account_id, account_name,
                   TO_CHAR(transaction_date, 'YYYY-MM-DD') AS transaction_date,
                   amount, currency_code, payee_name, category_name, description,
-                  is_transfer, deleted_by, deleted_via, deleted_at, restored_at,
+                  is_transfer,
+                  CASE WHEN deleted_by IS NULL THEN NULL
+                       WHEN deleted_by = user_id THEN 'self'
+                       WHEN EXISTS (SELECT 1 FROM account_delegates ad
+                                     WHERE ad.owner_user_id = deleted_transactions.user_id
+                                       AND ad.delegate_user_id = deleted_transactions.deleted_by)
+                         THEN 'delegate'
+                       ELSE 'other' END AS deleted_by,
+                  deleted_via, deleted_at, restored_at,
                   COUNT(*) OVER () AS total
              FROM deleted_transactions
             WHERE ${where.join(" AND ")}
@@ -147,7 +157,6 @@ export class DeletedTransactionsService {
         description: r.description,
         isTransfer: r.is_transfer,
         deletedBy: r.deleted_by,
-        deletedByDelegate: r.deleted_by !== null && r.deleted_by !== userId,
         deletedVia: r.deleted_via,
         deletedAt: new Date(r.deleted_at).toISOString(),
         restoredAt: r.restored_at

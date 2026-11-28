@@ -1,3 +1,4 @@
+import { getRequestContext } from "../../common/request-context";
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createHash } from "crypto";
@@ -371,6 +372,17 @@ describe("AiActionsService", () => {
     expect(transactions.updateSplits).not.toHaveBeenCalled();
   });
 
+  it("confirms every action under the assistant request source", async () => {
+    let seen: string | undefined;
+    jest.spyOn(service as any, "confirmAction").mockImplementation(async () => {
+      seen = getRequestContext()?.source;
+      return {} as never;
+    });
+
+    await service.confirm("user-1", {} as never);
+
+    expect(seen).toBe("assistant");
+  });
   describe("attachments on create/update", () => {
     const FILE_BYTES = Buffer.from("fake image bytes");
     const FILE_SHA = createHash("sha256").update(FILE_BYTES).digest("hex");

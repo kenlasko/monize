@@ -7,7 +7,6 @@ jest.mock("../common/db/scoped-db", () =>
 );
 
 const USER = "11111111-1111-4111-8111-111111111111";
-const DELEGATE = "22222222-2222-4222-8222-222222222222";
 const ACCOUNT = "33333333-3333-4333-8333-333333333333";
 
 function rawRow(overrides: Record<string, unknown> = {}) {
@@ -66,7 +65,6 @@ describe("DeletedTransactionsService", () => {
         description: null,
         isTransfer: false,
         deletedBy: null,
-        deletedByDelegate: false,
         deletedVia: null,
         deletedAt: "2026-03-01T10:00:00.000Z",
         restoredAt: null,
@@ -82,16 +80,21 @@ describe("DeletedTransactionsService", () => {
     });
   });
 
-  it("flags a delete by somebody other than the owner, and not the owner's own", async () => {
-    const { service } = setup([
-      rawRow({ deleted_by: DELEGATE, deleted_via: "mcp", total: "2" }),
-      rawRow({ deleted_by: USER, deleted_via: "app", total: "2" }),
+  it("returns the author's relation to the owner, never an id", async () => {
+    const { service, query } = setup([
+      rawRow({ deleted_by: "delegate", deleted_via: "mcp", total: "3" }),
+      rawRow({ deleted_by: "self", deleted_via: "app", total: "3" }),
+      rawRow({ deleted_by: "other", total: "3" }),
     ]);
 
     const result = await service.list(USER, {});
 
-    expect(result.data.map((r) => r.deletedByDelegate)).toEqual([true, false]);
-    expect(result.data.map((r) => r.deletedVia)).toEqual(["mcp", "app"]);
+    expect(result.data.map((r) => r.deletedBy)).toEqual([
+      "delegate",
+      "self",
+      "other",
+    ]);
+    expect(query.mock.calls[0][0]).toContain("FROM account_delegates ad");
   });
 
   it("binds every filter as a parameter and matches the search as plain text", async () => {

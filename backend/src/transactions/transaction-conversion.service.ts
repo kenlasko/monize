@@ -19,6 +19,7 @@ import {
 } from "../common/db/locks";
 import { lockCategoryOwnerShared } from "../common/db/locks";
 import { withScopedDb } from "../common/db/scoped-db";
+import { withoutDeleteAudit } from "../common/db/delete-audit";
 import { deletionBalanceEffect } from "../common/deletion-balance.util";
 import { formatCurrency } from "../common/format-currency.util";
 import { tr } from "../i18n/translate";
@@ -134,14 +135,18 @@ export class TransactionConversionService {
       //    split lines (their counterparts and embedded rows) first, then the
       //    row's own effect. A VOID row contributed nothing.
       if (locked.isSplit) {
-        for (const acc of await this.splitService.deleteSplitSideEffects(
-          transactionId,
-          userId,
-          { touchedSecurityIds },
-        )) {
-          affectedAccountIds.add(acc);
-        }
-        await m.delete(TransactionSplit, { transactionId });
+        // An internal replace, not a deletion: the row is rewritten as a
+        // transfer leg below.
+        await withoutDeleteAudit(m, async () => {
+          for (const acc of await this.splitService.deleteSplitSideEffects(
+            transactionId,
+            userId,
+            { touchedSecurityIds },
+          )) {
+            affectedAccountIds.add(acc);
+          }
+          await m.delete(TransactionSplit, { transactionId });
+        });
       }
       const reversal = deletionBalanceEffect(locked);
 

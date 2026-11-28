@@ -82,12 +82,16 @@ describe("RequestContextInterceptor", () => {
 
     it.each([
       ["/api/v1/transactions", "app"],
-      ["/api/v1/ai/actions/confirm", "assistant"],
+      ["/api/v1/ai/actions/confirm", "app"],
       ["/api/v1/import/mny/start?x=1", "import"],
       ["/api/v1/bank-sync/connections", "bank_sync"],
       [undefined, "app"],
     ])("reads %s as %s", async (url, expected) => {
       expect(await sourceOf({ url })).toBe(expected);
+    });
+
+    it("names no source for an unauthenticated request", async () => {
+      expect(await sourceOf({ user: {} as never })).toBeUndefined();
     });
 
     it("reads a personal access token as api, whatever the route", async () => {

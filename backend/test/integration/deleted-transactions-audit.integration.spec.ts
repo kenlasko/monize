@@ -11,6 +11,7 @@ import {
 import { UsersService } from "@/users/users.service";
 import { deleteAllUserData } from "@/backup/restore-wipe";
 import { withScopedDb } from "@/common/db/scoped-db";
+import { withoutDeleteAudit } from "@/common/db/delete-audit";
 import {
   withDelegateContext,
   withRequestSource,
@@ -248,7 +249,17 @@ describe("Deleted transactions audit (integration)", () => {
   it("names the delegate and the source when they are known", async () => {
     const t1 = await createExpense(-7, "By Delegate");
     const t2 = await createExpense(-8, "By Assistant");
+    const t3 = await createExpense(-9, "By Partner");
     const delegateId = otherUserId;
+    const partnerId = (await createTestUserDirect(db)).id;
+    await db.query(
+      `INSERT INTO account_delegates (owner_user_id, delegate_user_id, status)
+       VALUES ($1, $2, 'active')`,
+      [userId, delegateId],
+    );
+    await withDelegateContext(userId, partnerId, () =>
+      withRequestSource("app", () => transactions.remove(userId, t3.id)),
+    );
 
     await withDelegateContext(userId, delegateId, () =>
       withRequestSource("mcp", () => transactions.remove(userId, t1.id)),
@@ -269,10 +280,13 @@ describe("Deleted transactions audit (integration)", () => {
 
     const listed = await asUser(() => deleted.list(userId, {}));
     const delegated = listed.data.find((r) => r.transactionId === t1.id)!;
-    expect(delegated.deletedByDelegate).toBe(true);
-    expect(
-      listed.data.find((r) => r.transactionId === t2.id)!.deletedByDelegate,
-    ).toBe(false);
+    expect(delegated.deletedBy).toBe("delegate");
+    const by = (id: string) =>
+      listed.data.find((r) => r.transactionId === id)!.deletedBy;
+    expect(by(t2.id)).toBe("self");
+    expect(by(t3.id)).toBe("other");
+    expect(JSON.stringify(listed.data)).not.toContain(delegateId);
+    expect(JSON.stringify(listed.data)).not.toContain(partnerId);
   });
 
   it("keeps the request source and the actor under a system context", async () => {
@@ -348,6 +362,83 @@ describe("Deleted transactions audit (integration)", () => {
     await asUser(() => transactions.remove(userId, tx.id));
 
     expect(await records()).toHaveLength(1);
+  });
+
+  it("does not mark another user's record when a row with its id is inserted for a different owner", async () => {
+    const tx = await createExpense();
+    await asUser(() => transactions.remove(userId, tx.id));
+    const otherAccount = (await createTestAccount(db, otherUserId)).id;
+
+    await db.query(
+      `INSERT INTO transactions (id, user_id, account_id, transaction_date, amount, currency_code)
+       VALUES ($1, $2, $3, '2026-02-10', -1, 'USD')`,
+      [tx.id, otherUserId, otherAccount],
+    );
+
+    expect((await records())[0].restored_at).toBeNull();
+  });
+
+  describe("internal replaces are not deletions", () => {
+    async function createSplitWithTransfer() {
+      return asUser(() =>
+        transactions.create(userId, {
+          accountId: aId,
+          transactionDate: "2026-02-12",
+          amount: -100,
+          currencyCode: "USD",
+          payeeName: "Market",
+          splits: [
+            { amount: -60, categoryId },
+            { amount: -40, transferAccountId: bId },
+          ],
+        } as never),
+      );
+    }
+
+    it("writes no record when a split with a transfer line is edited, and one per row when it is deleted", async () => {
+      const parent = await createSplitWithTransfer();
+      const legs = await db.query(
+        "SELECT id FROM transactions WHERE user_id = $1 AND id <> $2",
+        [userId, parent.id],
+      );
+      expect(legs).toHaveLength(1);
+
+      await asUser(() =>
+        transactions.update(userId, parent.id, {
+          splits: [
+            { amount: -50, categoryId },
+            { amount: -50, transferAccountId: bId },
+          ],
+        } as never),
+      );
+
+      expect(await records()).toHaveLength(0);
+
+      await asUser(() => transactions.remove(userId, parent.id));
+      // The parent and its (recreated) transfer leg.
+      expect(await records()).toHaveLength(2);
+    });
+
+    it("restores the capture after the replace, in the same transaction", async () => {
+      await withUserContext(userId, () =>
+        withScopedDb(db, async (m) => {
+          await withoutDeleteAudit(m, async () => undefined);
+          const [row] = await m.query(
+            "SELECT current_setting('app.skip_delete_audit', true) AS v",
+          );
+          expect(row.v).toBe("off");
+          await expect(
+            withoutDeleteAudit(m, async () => {
+              throw new Error("boom");
+            }),
+          ).rejects.toThrow("boom");
+          const [after] = await m.query(
+            "SELECT current_setting('app.skip_delete_audit', true) AS v",
+          );
+          expect(after.v).toBe("off");
+        }),
+      );
+    });
   });
 
   it("lists only the caller's own records, newest first, with filters", async () => {

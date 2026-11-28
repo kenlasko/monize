@@ -11,9 +11,10 @@
 -- not depend on the caller's RLS scope (a cross-owner transfer delete runs under
 -- the system context). The capture is skipped when `app.skip_delete_audit` is
 -- 'on' (set locally by the backup restore wipe, the "delete my data" reset and
--- account erasure). `deleted_by` comes from `app.real_user_id` or, where RLS
--- emits no identity GUC, `app.audit_actor_id`; `deleted_via` from
--- `app.request_source`. Each may be unset and then reads NULL ("unknown").
+-- account erasure). `deleted_by` comes from `app.audit_actor_id` and `deleted_via`
+-- from `app.request_source`, both set together by withScopedDb in every RLS mode
+-- for a context that names a source. Each may be unset and then reads NULL
+-- ("unknown"). The restore marker only matches the new row's own owner.
 
 CREATE TABLE IF NOT EXISTS deleted_transactions (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -70,10 +71,7 @@ BEGIN
         OLD.amount, OLD.currency_code, COALESCE(v_payee_name, OLD.payee_name),
         v_category_name, OLD.description, COALESCE(OLD.is_transfer, false),
         to_jsonb(OLD) || jsonb_build_object('splits', v_splits),
-        COALESCE(
-            NULLIF(current_setting('app.real_user_id', true), '')::uuid,
-            NULLIF(current_setting('app.audit_actor_id', true), '')::uuid
-        ),
+        NULLIF(current_setting('app.audit_actor_id', true), '')::uuid,
         NULLIF(current_setting('app.request_source', true), '')
     );
     RETURN OLD;
@@ -88,7 +86,8 @@ BEGIN
      WHERE id = (
         SELECT d.id
           FROM deleted_transactions d
-         WHERE d.transaction_id = NEW.id AND d.restored_at IS NULL
+         WHERE d.transaction_id = NEW.id AND d.user_id = NEW.user_id
+           AND d.restored_at IS NULL
          ORDER BY d.deleted_at DESC
          LIMIT 1
      );

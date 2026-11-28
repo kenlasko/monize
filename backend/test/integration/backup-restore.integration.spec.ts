@@ -1118,12 +1118,28 @@ describe("Backup export/restore round-trip (integration)", () => {
       [userA.id, gone],
     );
 
+    // An author that was the owner, another author, and a date from the future.
+    const byOwner = randomUUID();
+    const byStranger = randomUUID();
+    const future = randomUUID();
+    const insertRecord = (tx: string, by: string | null, at: string) =>
+      dataSource.query(
+        `INSERT INTO deleted_transactions
+           (user_id, transaction_id, transaction_date, amount, currency_code,
+            is_transfer, snapshot, deleted_by, deleted_at)
+         VALUES ($1, $2, '2026-05-02', -1, 'USD', false, '{}', $3, $4)`,
+        [userA.id, tx, by, at],
+      );
+    await insertRecord(byOwner, userA.id, "2026-05-02T10:00:00Z");
+    await insertRecord(byStranger, randomUUID(), "2026-05-02T10:00:00Z");
+    await insertRecord(future, null, "2999-01-01T00:00:00Z");
+
     const { buffer: backup } = await withUserContext(userA.id, () =>
       service.exportToBuffer(userA.id),
     );
     expect(
       JSON.parse(gunzipSync(backup).toString("utf-8")).deleted_transactions,
-    ).toHaveLength(1);
+    ).toHaveLength(4);
 
     await withUserContext(userB.id, () =>
       service.restoreData(userB.id, {
@@ -1133,18 +1149,28 @@ describe("Backup export/restore round-trip (integration)", () => {
     );
 
     const restored = await dataSource.query(
-      `SELECT transaction_id, account_name, amount, payee_name, deleted_via
+      `SELECT transaction_id, account_name, amount, payee_name, deleted_via, deleted_by, deleted_at
          FROM deleted_transactions WHERE user_id = $1`,
       [userB.id],
     );
-    expect(restored).toHaveLength(1);
-    expect(restored[0]).toMatchObject({
+    expect(restored).toHaveLength(4);
+    const byTx = new Map<string, any>(
+      restored.map((r: any) => [r.transaction_id, r]),
+    );
+    expect(byTx.get(byOwner).deleted_by).toBe(userB.id);
+    expect(byTx.get(byStranger).deleted_by).toBeNull();
+    expect(new Date(byTx.get(future).deleted_at).getTime()).toBeLessThanOrEqual(
+      Date.now(),
+    );
+    expect(restored.find((r: any) => r.transaction_id === gone)).toMatchObject({
       transaction_id: gone,
       account_name: "Old account",
       payee_name: "Corner Shop",
       deleted_via: "app",
     });
-    expect(Number(restored[0].amount)).toBe(-12.5);
+    expect(
+      Number(restored.find((r: any) => r.transaction_id === gone).amount),
+    ).toBe(-12.5);
   });
 
   it("keeps a security's bond link where this deployment's catalog has the program and restores it unlinked elsewhere, with the series of its transactions", async () => {

@@ -7,6 +7,7 @@ import {
   Injectable,
   Logger,
 } from "@nestjs/common";
+import { withRequestSource } from "../../common/db/with-context";
 import { createHash, timingSafeEqual } from "crypto";
 import { plainToInstance } from "class-transformer";
 import { validateOrReject } from "class-validator";
@@ -154,6 +155,16 @@ export class AiActionsService {
   ) {}
 
   async confirm(
+    userId: string,
+    dto: ConfirmAiActionDto,
+  ): Promise<ConfirmActionResult> {
+    // Every caller (the route, the review approval) records the same source.
+    return withRequestSource("assistant", () =>
+      this.confirmAction(userId, dto),
+    );
+  }
+
+  private async confirmAction(
     userId: string,
     dto: ConfirmAiActionDto,
   ): Promise<ConfirmActionResult> {

@@ -6051,10 +6051,7 @@ BEGIN
         OLD.amount, OLD.currency_code, COALESCE(v_payee_name, OLD.payee_name),
         v_category_name, OLD.description, COALESCE(OLD.is_transfer, false),
         to_jsonb(OLD) || jsonb_build_object('splits', v_splits),
-        COALESCE(
-            NULLIF(current_setting('app.real_user_id', true), '')::uuid,
-            NULLIF(current_setting('app.audit_actor_id', true), '')::uuid
-        ),
+        NULLIF(current_setting('app.audit_actor_id', true), '')::uuid,
         NULLIF(current_setting('app.request_source', true), '')
     );
     RETURN OLD;
@@ -6069,7 +6066,8 @@ BEGIN
      WHERE id = (
         SELECT d.id
           FROM deleted_transactions d
-         WHERE d.transaction_id = NEW.id AND d.restored_at IS NULL
+         WHERE d.transaction_id = NEW.id AND d.user_id = NEW.user_id
+           AND d.restored_at IS NULL
          ORDER BY d.deleted_at DESC
          LIMIT 1
      );
