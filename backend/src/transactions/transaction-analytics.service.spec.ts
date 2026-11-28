@@ -4302,6 +4302,32 @@ describe("TransactionAnalyticsService", () => {
       expect(labels).toContain("Other (aggregated)");
     });
 
+    it("keeps a named merchant separate from a hidden group with the same label", async () => {
+      const label = "Other (aggregated)";
+      mockQueryBuilder.getRawMany
+        .mockResolvedValueOnce([
+          row({ label, total: "60", count: "3" }),
+          row({ label: "Books", total: "30", count: "3" }),
+          row({ label: "Newspaper", total: "5", count: "1" }),
+        ])
+        .mockResolvedValueOnce([
+          row({ label, total: "90", count: "4" }),
+          row({ label: "Books", total: "30", count: "2" }),
+          row({ label: "New shop", total: "45", count: "3" }),
+        ]);
+      const result = await service.getLlmPeriodComparison(userId, {
+        ...periods,
+        groupBy: "payee",
+      });
+      expect(result.comparison).toMatchObject([
+        { label: "New shop", period1Amount: 0, period2Amount: 45 },
+        { label, period1Amount: 60, period2Amount: 90 },
+        { label, period1Amount: 35, period2Amount: 30 },
+      ]);
+      expect(result.period1.total).toBe(95);
+      expect(result.period2.total).toBe(165);
+    });
+
     it("supports income direction", async () => {
       mockQueryBuilder.getRawMany
         .mockResolvedValueOnce([
