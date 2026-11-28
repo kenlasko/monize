@@ -223,6 +223,105 @@ describe("list_transactions grouped spending through MCP (USD)", () => {
       });
     },
   );
+  async function compare(groupBy: "payee" | "category") {
+    const [, config, handler] = registerTool.mock.calls.find(
+      ([name]) => name === "compare_periods",
+    )!;
+    const args = config.inputSchema.parse({
+      period1Start: startDate,
+      period1End: "2026-11-30",
+      period2Start: "2026-12-01",
+      period2End: endDate,
+      groupBy,
+    });
+    const result = await withUserContext<{ structuredContent: unknown }>(
+      userId,
+      () => handler(args, mcpTestCtx({ userId, scopes: "read" })),
+    );
+    expect(result).not.toHaveProperty("isError", true);
+    const data = config.outputSchema.parse(result.structuredContent);
+    const ai = await withUserContext(userId, () =>
+      tools.get(ToolExecutorService).execute(userId, "compare_periods", args),
+    );
+    expect(ai.isError).toBeFalsy();
+    expect(ai.data).toMatchObject({
+      period1: data.period1,
+      period2: data.period2,
+      comparison: data.comparison,
+    });
+    return data;
+  }
+
+  it("joins a named payee and the anonymous group separately in both periods", async () => {
+    const name = "Other (aggregated)";
+    const named = await createTestPayee(db, userId, { name });
+    for (const [transactionDate, amount, rare] of [
+      [startDate, -10, -7],
+      ["2026-12-01", -6, -9],
+    ] as const) {
+      for (let i = 0; i < 3; i++) {
+        await post(amount, {
+          transactionDate,
+          payeeId: named.id,
+          payeeName: name,
+        });
+      }
+      await post(rare, { transactionDate, payeeName: "Shop" });
+    }
+    const data = await compare("payee");
+    expect(data).toMatchObject({
+      period1: { total: 37 },
+      period2: { total: 27 },
+      comparison: [
+        { label: name, period1Amount: 30, period2Amount: 18, change: -12 },
+        { label: name, period1Amount: 7, period2Amount: 9, change: 2 },
+      ],
+    });
+    expect(JSON.stringify(data.comparison)).not.toContain(payeeId);
+  });
+
+  it("resolves linked payees without cached names and keeps free text separate", async () => {
+    const shop = await createTestPayee(db, userId, { name: "Bookshop" });
+    const bakery = await createTestPayee(db, userId, { name: "Bakery" });
+    for (let i = 0; i < 3; i++) {
+      await post(-10, { payeeId: shop.id });
+      await post(-5, { payeeId: bakery.id });
+      await post(-4, {
+        transactionDate: "2026-12-01",
+        payeeId: shop.id,
+        payeeName: "Old shop name",
+      });
+      await post(-2, {
+        transactionDate: "2026-12-01",
+        payeeId: null,
+        payeeName: "Bookshop",
+      });
+    }
+    expect(await compare("payee")).toMatchObject({
+      period1: { total: 45 },
+      period2: { total: 18 },
+      comparison: [
+        { label: "Bookshop", period1Amount: 30, period2Amount: 12 },
+        { label: "Bakery", period1Amount: 15, period2Amount: 0 },
+        { label: "Bookshop", period1Amount: 0, period2Amount: 6 },
+      ],
+    });
+  });
+
+  it("keeps a category named Uncategorized separate from missing categories", async () => {
+    const named = await createTestCategory(db, userId, {
+      name: "Uncategorized",
+    });
+    await post(-20, { categoryId: named.id });
+    await post(-7, { categoryId: null });
+    expect(await compare("category")).toMatchObject({
+      period1: { total: 27 },
+      comparison: [
+        { label: "Uncategorized", period1Amount: 20 },
+        { label: "Uncategorized", period1Amount: 7 },
+      ],
+    });
+  });
 
   it.each([30, 100, 150])(
     "nets a %i USD refund in every grouping and keeps cash flows separate",
@@ -274,7 +373,7 @@ describe("list_transactions grouped spending through MCP (USD)", () => {
     async (refund) => {
       for (const debit of [-30, -30, -40])
         await post(debit, { payeeName: "Shop" });
-      await post(refund, { payeeName: "Returns desk" });
+      await post(refund, { payeeId: null, payeeName: "Returns desk" });
       const other = (
         await createTestCategory(db, userId, {
           name: "Earnings",

@@ -2714,11 +2714,6 @@ export class TransactionAnalyticsService {
       ),
     ]);
 
-    const allLabels = new Set([
-      ...period1.items.map((i) => i.label),
-      ...period2.items.map((i) => i.label),
-    ]);
-
     // Each figure is read once at the reporting currency's places, and each
     // change is the difference of the two periods' aggregates read once: the
     // difference of the two readings can sit a cent off the exact change
@@ -2729,8 +2724,8 @@ export class TransactionAnalyticsService {
       this.dataSource,
       period1.totalsCurrency,
     );
-    const p1Map = new Map(period1.items.map((i) => [i.label, i.agg]));
-    const p2Map = new Map(period2.items.map((i) => [i.label, i.agg]));
+    const p1Map = new Map(period1.items.map((item) => [item.key, item]));
+    const p2Map = new Map(period2.items.map((item) => [item.key, item]));
     const none = new FxAggregate();
     const percentOf = (difference: FxAggregate, base: FxAggregate): number =>
       percentToTwoPlaces(difference.unroundedSubtotal / base.unroundedSubtotal);
@@ -2740,9 +2735,10 @@ export class TransactionAnalyticsService {
       (base.sign < 0 ||
         (base.knownSubtotalAt(places) === 0 && current.sign < 0));
 
-    const comparison = Array.from(allLabels).map((label) => {
-      const p1 = p1Map.get(label) ?? none;
-      const p2 = p2Map.get(label) ?? none;
+    const itemsByKey = new Map([...p1Map, ...p2Map]);
+    const comparison = [...itemsByKey].map(([key, { label }]) => {
+      const p1 = p1Map.get(key)?.agg ?? none;
+      const p2 = p2Map.get(key)?.agg ?? none;
       const difference = FxAggregate.difference(p2, p1);
       const p1Amount = p1.totalAt(places);
       const p2Amount = p2.totalAt(places);
@@ -2866,10 +2862,14 @@ export class TransactionAnalyticsService {
 
       const payeeExpenses = groupBy === "payee" && direction === "expenses";
       if (groupBy === "payee") {
-        qb.select("COALESCE(t.payeeName, 'Unknown')", "label")
+        const label = "COALESCE(periodPayee.name, NULLIF(t.payeeName, ''))";
+        qb.leftJoin("t.payee", "periodPayee", "periodPayee.userId = t.userId")
+          .select(label, "label")
+          .addSelect("t.payeeId", "payeeId")
           .addSelect(`SUM(${amountExpr})`, "total")
-          .addSelect("COUNT(*)", "count")
-          .groupBy("t.payeeName");
+          .addSelect("COUNT(DISTINCT t.id)", "count")
+          .groupBy("t.payeeId")
+          .addGroupBy(label);
         if (payeeExpenses) {
           const splitParent = "CASE WHEN ts.id IS NOT NULL THEN t.id END";
           qb.addSelect(`${SPLIT_CATEGORY_ID}::text`, "categoryId")
@@ -2908,11 +2908,15 @@ export class TransactionAnalyticsService {
         groupBy === "category" || payeeExpenses
           ? await this.loadReportCategories(m, userId)
           : undefined;
+      const groupKey = (row: RawGroupRow): string => {
+        if (groupBy === "category") return row.categoryId ?? "uncategorized";
+        if (row.payeeId) return `payee:${row.payeeId}`;
+        return row.label == null ? "unknown" : `text:${row.label}`;
+      };
       const categoryKey = (row: RawGroupRow) => row.categoryId ?? "";
-      const payeeKey = (row: RawGroupRow) => row.label;
       let groups = this.foldGroups(
         rows,
-        groupBy === "payee" && !payeeExpenses ? payeeKey : categoryKey,
+        groupBy === "payee" && !payeeExpenses ? groupKey : categoryKey,
         reporting,
         rates,
       );
@@ -2939,13 +2943,14 @@ export class TransactionAnalyticsService {
               parents.add(row.splitParent);
               return { ...row, count };
             });
-          groups = this.foldGroups(eligible, payeeKey, reporting, rates);
+          groups = this.foldGroups(eligible, groupKey, reporting, rates);
         }
       }
       let items: ComparisonItem[] = groups.map((g) => ({
+        key: groupKey(g.first),
         label:
           groupBy === "payee"
-            ? g.first.label
+            ? (g.first.label ?? "Unknown")
             : g.first.categoryId
               ? (categories?.names.get(g.first.categoryId) ??
                 UNKNOWN_CATEGORY_LABEL)
@@ -2962,6 +2967,7 @@ export class TransactionAnalyticsService {
           const other = new FxAggregate();
           for (const i of below) other.merge(i.agg);
           above.push({
+            key: "aggregated",
             label: "Other (aggregated)",
             agg: other,
             count: below.reduce((s, i) => s + i.count, 0),
@@ -3361,6 +3367,7 @@ interface LlmBreakdown {
 }
 
 interface ComparisonItem {
+  key: string;
   label: string;
   agg: FxAggregate;
   count: number;
