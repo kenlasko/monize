@@ -21,6 +21,8 @@ const CHEVRON_CLASS =
 
 /** The gap the list keeps from the window's edges, in px. */
 const VIEWPORT_MARGIN = 8;
+/** The list's height floor (`max-h-72`, 18rem), in px. */
+const MIN_LIST_HEIGHT = 288;
 
 // `block`, not a button's own inline-block: the list is sized to its content
 // (`min-w-max`), and inline-block options measure as one line side by side,
@@ -49,15 +51,18 @@ export function ReportPeriodNavigator({ nav, size = 'md', fillRowHeight = false 
     },
   });
 
-  // The list hangs from the selector's left edge and is as wide as its longest
-  // period, so a selector near the right of the screen would carry it off the
-  // page. Before it paints, slide it left by exactly what it overflows, never
-  // past the left margin. The list mounts fresh on every open, so the shift
-  // is measured from its natural place each time.
+  // Fit the list to the window before it paints. It is as tall as the room
+  // below it allows, so a long list scrolls only when it must (never shorter
+  // than its 18rem floor, where the page scrolls instead). It hangs from the
+  // selector's left edge, so near the right of the screen it slides left by
+  // exactly what it would overflow, never past the left margin. The list
+  // mounts fresh on every open, so both are measured from its natural place.
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!isOpen || !list) return;
     const rect = list.getBoundingClientRect();
+    const room = window.innerHeight - rect.top - VIEWPORT_MARGIN;
+    if (room > MIN_LIST_HEIGHT) list.style.maxHeight = `${room}px`;
     const overflow = rect.right - (document.documentElement.clientWidth - VIEWPORT_MARGIN);
     if (overflow <= 0) return;
     const shift = Math.min(overflow, Math.max(0, rect.left - VIEWPORT_MARGIN));
@@ -98,7 +103,10 @@ export function ReportPeriodNavigator({ nav, size = 'md', fillRowHeight = false 
         <button
           ref={triggerRef}
           type="button"
-          onClick={() => setIsOpen((open) => !open)}
+          onClick={() => {
+            if (!isOpen) nav.onOpen?.();
+            setIsOpen(!isOpen);
+          }}
           aria-haspopup="listbox"
           aria-expanded={isOpen}
           aria-label={t('dateRange.choosePeriod', { period: nav.label })}

@@ -26,7 +26,7 @@ import {
   RegisterFilterOptions,
   TransactionExportRow,
 } from '@/types/transaction';
-import { invalidateBalanceCaches } from './apiCache';
+import { dedupe, invalidateBalanceCaches } from './apiCache';
 import { API_MAX_PAGE_LIMIT } from './api-page-limits';
 
 /** Convert array filter params to comma-separated strings for the API. */
@@ -316,6 +316,23 @@ export const transactionsApi = {
     });
     return response.data;
   },
+
+  /**
+   * The date of the user's first transaction (YYYY-MM-DD), or `null` with none:
+   * how far back a report's list of earlier years reaches. The unfiltered
+   * summary's own `firstTransactionDate`, asked once and kept for ten minutes.
+   */
+  getFirstTransactionDate: async (): Promise<string | null> =>
+    dedupe(
+      'transactions:first-date',
+      async () => {
+        const response = await apiClient.get<TransactionSummary>('/transactions/summary', {
+          timeout: 60000,
+        });
+        return response.data.firstTransactionDate ?? null;
+      },
+      600_000,
+    ),
 
   // Get totals grouped by category or payee under the same filters as the summary
   getGroupedTotals: async (params: {

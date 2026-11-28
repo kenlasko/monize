@@ -85,6 +85,21 @@ describe('ReportPeriodNavigator', () => {
     it('never slides it past the left margin', () => {
       expect(openAt(20, 1200).style.marginLeft).toBe('-12px');
     });
+
+    it('grows as tall as the room below it, so a long list need not scroll', () => {
+      // jsdom's window is 768px tall; the list opens at the top.
+      expect(openAt(100, 200).style.maxHeight).toBe('760px');
+    });
+  });
+
+  it('tells the report when the list opens, once per opening', () => {
+    const onOpen = vi.fn();
+    render(<ReportPeriodNavigator nav={{ ...navAt(0), onOpen }} />);
+    const trigger = screen.getByRole('button', { name: /Choose another/ });
+    fireEvent.click(trigger);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    fireEvent.click(trigger);
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
   it('closes the list on Escape without choosing', () => {

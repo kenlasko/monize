@@ -36,7 +36,7 @@ today. Today is `useFinancialToday()`; the week starts on
 | 1M | a calendar month | a month | Nov 1-28 | Oct 1-31 |
 | 3M, 6M | 3 / 6 calendar months | a month | Sep 1-Nov 28 | Aug 1-Oct 31 |
 | YTD | Jan 1 to today's month and day | a year | Jan 1-Nov 28, 2026 | Jan 1-Nov 28, 2025 |
-| 1Y, 2Y, 5Y, 10Y | 12 / 24 / 60 / 120 calendar months | a year | Dec 2025-Nov 28, 2026 | Dec 2024-Nov 2025 |
+| 1Y, 2Y, 5Y, 10Y | now: the last 1 / 2 / 5 / 10 years of days; earlier: that many whole calendar years | a year | Nov 29, 2025-Nov 28, 2026 (365 days) | 2025 (2Y: 2024-2025) |
 | All | unbounded start, ends today | - | - | - |
 | Custom | the reader's dates | - | - | - |
 
@@ -45,8 +45,16 @@ today. Today is `useFinancialToday()`; the week starts on
 - MTD and YTD are like-for-like: stepped back, they keep today's day (clamped to
   a shorter month, so Feb 29 steps to Feb 28), so each earlier period covers the
   same stretch. That is what separates MTD from 1M and YTD from 1Y.
-- The dropdown lists the current period and the 23 before it (9 for a yearly
-  step), extended to reach a period the chevrons stepped past the end of it.
+- The year presets are rolling only for the current period; every earlier
+  entry is whole calendar years, so a past year is never split across two
+  entries. Captions follow: "Nov 29, 2025 - Nov 28, 2026", then "2025".
+- The dropdown lists the current period and the 47 before it for the shorter
+  presets. A yearly list (YTD, 1Y-10Y, Year Over Year) reaches back to the
+  first year with transactions (`transactionsApi.getFirstTransactionDate`,
+  asked once when such a list first opens; 10 entries until it answers). Both
+  extend to reach a period the chevrons stepped past the end of the list.
+- The list is as tall as the room below it on screen allows, so it scrolls
+  only when it must.
 - Choosing a preset returns to the current period. The preset (and Custom's
   dates) persist where a report already persisted them; the offset does not.
 
@@ -101,7 +109,8 @@ Consequence: the report's 1M is no longer the Investments page's 1M (the last
 The budget endpoints work in whole months. The report's period is sent as the
 month of its start and the month of its end (`budgetReportMonths`,
 `frontend/src/lib/budget-report-months.ts`), so MTD and 1M both ask for that
-one month. An unfinished Custom range, or one whose start month is after its
+one month. A rolling current year leaves out the few days of its first month,
+so the current 1Y is the twelve whole months ending this one. An unfinished Custom range, or one whose start month is after its
 end month, asks for nothing.
 
 When a period ends before the current month, Savings Rate captions its last

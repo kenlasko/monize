@@ -41,6 +41,7 @@ vi.mock('@/hooks/useReportPeriod', () => ({
     setEndDate: vi.fn(),
     resolvedRange: { start: '2025-01-01', end: '2025-06-30' },
     isValid: true,
+    offset: 0,
   }),
 }));
 

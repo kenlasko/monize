@@ -3,11 +3,13 @@ import { useLocale } from 'next-intl';
 import { useDateRange } from '@/hooks/useDateRange';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { usePreferencesStore } from '@/store/preferencesStore';
+import { useFirstDataYear } from '@/hooks/useFirstDataYear';
 import type { WeekStart } from '@/lib/calendar-month';
 import {
   formatReportPeriod,
   isSteppablePeriod,
   reportPeriodChoices,
+  reportPeriodStep,
   resolveReportPeriod,
   type ReportPeriodChoice,
 } from '@/lib/report-period';
@@ -21,6 +23,8 @@ export interface ReportPeriodNav {
   label: string;
   /** The periods the dropdown lists, newest first. */
   choices: readonly ReportPeriodChoice[];
+  /** Called when the dropdown opens: a yearly list then learns how far back data goes. */
+  onOpen?: () => void;
 }
 
 interface UseReportPeriodOptions {
@@ -43,6 +47,7 @@ export function useReportPeriod({ defaultRange, storageKey }: UseReportPeriodOpt
   const locale = useLocale();
   const weekStartsOn = (usePreferencesStore((s) => s.preferences?.weekStartsOn) ?? 1) as WeekStart;
   const [offset, setOffset] = useState(0);
+  const { firstYear, request: requestFirstYear } = useFirstDataYear();
 
   const setDateRange = useCallback(
     (range: string) => {
@@ -65,9 +70,10 @@ export function useReportPeriod({ defaultRange, storageKey }: UseReportPeriodOpt
       offset,
       onOffsetChange,
       label: formatReportPeriod(dateRange, resolvedRange, locale),
-      choices: reportPeriodChoices(dateRange, offset, { today, weekStartsOn, locale }),
+      choices: reportPeriodChoices(dateRange, offset, { today, weekStartsOn, locale, firstYear }),
+      onOpen: reportPeriodStep(dateRange) === 'year' ? requestFirstYear : undefined,
     };
-  }, [dateRange, offset, onOffsetChange, resolvedRange, locale, today, weekStartsOn]);
+  }, [dateRange, offset, onOffsetChange, resolvedRange, locale, today, weekStartsOn, firstYear, requestFirstYear]);
 
   return { ...base, setDateRange, resolvedRange, offset, setOffset: onOffsetChange, periodNav };
 }

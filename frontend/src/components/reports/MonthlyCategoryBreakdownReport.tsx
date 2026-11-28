@@ -691,6 +691,7 @@ export function MonthlyCategoryBreakdownReport() {
     resolvedRange,
     isValid,
     periodNav,
+    offset: periodOffset,
   } = isYearly ? yearlyRange : monthlyRange;
 
   const { start: rangeStart, end: rangeEnd } = resolvedRange;
@@ -702,10 +703,13 @@ export function MonthlyCategoryBreakdownReport() {
   // different figures depending on the preset. Snap the start down to the
   // first day of its column so every visible column is fully covered and
   // consistent across presets. An empty start ("all") stays empty.
-  // A yearly preset counts its years back from the window's own end, so a
-  // period the chevrons stepped back to opens where that period does.
+  // The current yearly preset counts its finished years back from today. A
+  // period the chevrons stepped back to is already whole calendar years
+  // (2021-2025 for 5Y), so it opens on its own first year.
   const reportStart = isYearly
-    ? yearlyWindowStart(dateRange, rangeStart, rangeAnchor({ today: rangeEnd }))
+    ? periodOffset === 0
+      ? yearlyWindowStart(dateRange, rangeStart, rangeAnchor({ today: rangeEnd }))
+      : alignPeriodStart(rangeStart, 'year')
     : alignPeriodStart(rangeStart, period);
 
   // The window asked for: the column in progress is left out by ending it the

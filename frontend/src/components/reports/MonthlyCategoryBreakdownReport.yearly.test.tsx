@@ -35,6 +35,7 @@ vi.mock('@/hooks/useDateFormat', () => ({
 // resolved start; an N-year preset counts calendar years instead.
 const mockResolvedRange = { start: '2024-11-15', end: '2025-06-30' };
 let mockDateRange = 'custom';
+let mockOffset = 0;
 vi.mock('@/hooks/useReportPeriod', () => ({
   useReportPeriod: () => ({
     dateRange: mockDateRange,
@@ -45,6 +46,9 @@ vi.mock('@/hooks/useReportPeriod', () => ({
     setEndDate: vi.fn(),
     resolvedRange: mockResolvedRange,
     isValid: true,
+    get offset() {
+      return mockOffset;
+    },
   }),
 }));
 
@@ -126,6 +130,7 @@ describe('MonthlyCategoryBreakdownReport yearly view', () => {
     vi.clearAllMocks();
     window.localStorage.clear();
     mockDateRange = 'custom';
+    mockOffset = 0;
     mockGetMonthlyCategoryBreakdown.mockResolvedValue(response);
   });
 
@@ -138,6 +143,22 @@ describe('MonthlyCategoryBreakdownReport yearly view', () => {
     expect(mockGetMonthlyCategoryBreakdown).toHaveBeenLastCalledWith(
       expect.objectContaining({ startDate: '2020-01-01' }),
     );
+  });
+
+  it('opens a stepped-back yearly period on its own first year', async () => {
+    // One step back, 5Y is the whole calendar years 2021-2025: five columns,
+    // not the six that counting five years back from its end would draw.
+    mockDateRange = '5y';
+    mockOffset = -1;
+    mockResolvedRange.start = '2021-01-01';
+    mockResolvedRange.end = '2025-12-31';
+    window.localStorage.setItem(PERIOD_KEY, '"year"');
+    await renderReport();
+    expect(mockGetMonthlyCategoryBreakdown).toHaveBeenLastCalledWith(
+      expect.objectContaining({ startDate: '2021-01-01' }),
+    );
+    mockResolvedRange.start = '2024-11-15';
+    mockResolvedRange.end = '2025-06-30';
   });
 
   it('opens monthly, with the monthly presets', async () => {

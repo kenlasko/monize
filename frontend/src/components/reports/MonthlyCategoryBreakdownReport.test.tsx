@@ -44,6 +44,7 @@ vi.mock('@/hooks/useReportPeriod', () => {
       endDate: '',
       setEndDate: vi.fn(),
       resolvedRange: mockResolvedRange,
+      offset: 0,
       get isValid() {
         return mockIsValid;
       },

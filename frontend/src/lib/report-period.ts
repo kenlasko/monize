@@ -15,12 +15,16 @@
  * | 1M | a calendar month | a month |
  * | 3M, 6M | three / six calendar months | a month |
  * | YTD | 1 January up to today's month and day | a year |
- * | 1Y, 2Y, 5Y, 10Y | 12 / 24 / 60 / 120 calendar months | a year |
+ * | 1Y, 2Y, 5Y, 10Y | now: the last 1 / 2 / 5 / 10 years of days; earlier: that many whole calendar years | a year |
  * | All, Custom | not stepped | - |
  *
  * The current period's end is today, never the end of its month or week: data
  * only exists up to today. MTD and YTD keep today's day when stepped back, so
  * each earlier period covers the same stretch (Oct 1-28, Jan 1-Nov 28 2025).
+ * The year presets are rolling only for the current period (1Y on 28 Nov 2026
+ * is 29 Nov 2025-28 Nov 2026, 365 days); one step back is the previous whole
+ * calendar year (2025), then 2024, so a past year is never split across two
+ * entries.
  *
  * Separate from `resolveRangePreset` on purpose: the dashboard widgets and the
  * Investments page keep their rolling windows; only the reports are calendar
@@ -45,6 +49,8 @@ interface PeriodShape {
   step: ReportPeriodStep;
   /** Calendar months the period spans, for the month-built shapes. */
   months?: number;
+  /** Years the period spans, for the year presets (rolling now, whole years before). */
+  years?: number;
 }
 
 const PERIOD_SHAPES: Readonly<Record<string, PeriodShape>> = {
@@ -55,19 +61,33 @@ const PERIOD_SHAPES: Readonly<Record<string, PeriodShape>> = {
   '3m': { step: 'month', months: 3 },
   '6m': { step: 'month', months: 6 },
   ytd: { step: 'year' },
-  '1y': { step: 'year', months: 12 },
-  '2y': { step: 'year', months: 24 },
-  '5y': { step: 'year', months: 60 },
-  '10y': { step: 'year', months: 120 },
+  '1y': { step: 'year', years: 1 },
+  '2y': { step: 'year', years: 2 },
+  '5y': { step: 'year', years: 5 },
+  '10y': { step: 'year', years: 10 },
 };
 
-/** How many periods the dropdown lists, by step: a short list for years. */
+/**
+ * How many periods the dropdown lists, by step. A yearly list reaches back to
+ * the first year with data once that is known (`yearChoiceCount`); 10 is its
+ * length until then.
+ */
 export const REPORT_PERIOD_DROPDOWN_DEPTH: Readonly<Record<ReportPeriodStep, number>> = {
-  day: 24,
-  week: 24,
-  month: 24,
+  day: 48,
+  week: 48,
+  month: 48,
   year: 10,
 };
+
+/**
+ * How many yearly periods to list: every window whose last year is on or after
+ * `firstYear` (the year of the first transaction), so no year with data is out
+ * of reach and none before it is offered; the default depth while unknown.
+ */
+function yearChoiceCount(currentYear: number, firstYear: number | null | undefined): number {
+  if (firstYear == null || firstYear > currentYear) return REPORT_PERIOD_DROPDOWN_DEPTH.year;
+  return currentYear - firstYear + 1;
+}
 
 export interface ReportPeriodOptions {
   /** The user's day (YYYY-MM-DD, `useFinancialToday()`). */
@@ -157,8 +177,19 @@ export function resolveReportPeriod(
       };
     }
     default: {
+      if (shape.years) {
+        if (k === 0) {
+          // The last N years of days, ending today: the day after the same
+          // date N years back (Feb 29 clamps to Feb 28 first).
+          const back = sameDayIn(`${String(ty - shape.years).padStart(4, '0')}-${String(tm).padStart(2, '0')}`, td);
+          return { start: shiftDate(back, 1), end: today };
+        }
+        const endYear = ty + k;
+        const pad = (year: number) => String(year).padStart(4, '0');
+        return { start: `${pad(endYear - shape.years + 1)}-01-01`, end: `${pad(endYear)}-12-31` };
+      }
       const months = shape.months ?? 1;
-      const lastMonth = shiftMonth(thisMonth, shape.step === 'year' ? 12 * k : k);
+      const lastMonth = shiftMonth(thisMonth, k);
       const firstMonth = shiftMonth(lastMonth, -(months - 1));
       return { start: `${firstMonth}-01`, end: minDate(monthEnd(lastMonth), today) };
     }
@@ -205,6 +236,15 @@ export function formatReportPeriod(
     case 'mtd':
     case 'ytd':
       return formatSpan(range.start, range.end, lang, DAY_FIELDS);
+    case '1y':
+    case '2y':
+    case '5y':
+    case '10y':
+      // Whole calendar years read as years ("2025", "2024 - 2025"); the
+      // rolling current period by its days.
+      return range.start.endsWith('-01-01') && range.end.endsWith('-12-31')
+        ? formatSpan(range.start, range.end, lang, { year: 'numeric' })
+        : formatSpan(range.start, range.end, lang, DAY_FIELDS);
     default:
       return formatSpan(range.start.slice(0, 8) + '01', range.end.slice(0, 8) + '01', lang, MONTH_FIELDS);
   }
@@ -217,17 +257,22 @@ export interface ReportPeriodChoice {
 
 /**
  * The periods the dropdown offers, newest first: the current one and the
- * `REPORT_PERIOD_DROPDOWN_DEPTH` before it, extended to reach `offset` when the
- * chevrons have stepped past the end of the list.
+ * `REPORT_PERIOD_DROPDOWN_DEPTH` before it (for a yearly step, back to
+ * `firstYear`), extended to reach `offset` when the chevrons have stepped past
+ * the end of the list.
  */
 export function reportPeriodChoices(
   preset: string,
   offset: number,
-  options: ReportPeriodOptions & { locale?: string },
+  options: ReportPeriodOptions & { locale?: string; firstYear?: number | null },
 ): ReportPeriodChoice[] {
   const step = reportPeriodStep(preset);
   if (!step) return [];
-  const count = Math.max(REPORT_PERIOD_DROPDOWN_DEPTH[step], 1 - Math.min(0, offset));
+  const depth =
+    step === 'year'
+      ? yearChoiceCount(Number(options.today.slice(0, 4)), options.firstYear)
+      : REPORT_PERIOD_DROPDOWN_DEPTH[step];
+  const count = Math.max(depth, 1 - Math.min(0, offset));
   return Array.from({ length: count }, (_, index) => {
     const choiceOffset = 0 - index;
     return {
@@ -277,14 +322,15 @@ export function formatYearSpan(startYear: number, endYear: number, locale: strin
   });
 }
 
-/** The year windows the dropdown lists, newest first (`REPORT_PERIOD_DROPDOWN_DEPTH.year` deep). */
+/** The year windows the dropdown lists, newest first, back to the window ending in `firstYear`. */
 export function yearWindowChoices(
   years: number,
   offset: number,
   currentYear: number,
   locale: string | undefined,
+  firstYear?: number | null,
 ): ReportPeriodChoice[] {
-  const count = Math.max(REPORT_PERIOD_DROPDOWN_DEPTH.year, 1 - Math.min(0, offset));
+  const count = Math.max(yearChoiceCount(currentYear, firstYear), 1 - Math.min(0, offset));
   return Array.from({ length: count }, (_, index) => {
     const choiceOffset = 0 - index;
     const { startYear, endYear } = yearWindow(years, choiceOffset, currentYear);

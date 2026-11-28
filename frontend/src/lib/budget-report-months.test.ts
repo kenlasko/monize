@@ -13,10 +13,13 @@ describe('budgetReportMonths', () => {
     expect(months('1m')).toEqual({ startMonth: '2026-11', endMonth: '2026-11' });
     expect(months('3m')).toEqual({ startMonth: '2026-09', endMonth: '2026-11' });
     expect(months('ytd')).toEqual({ startMonth: '2026-01', endMonth: '2026-11' });
+    // The rolling current year leaves out the sliver of its first month: the
+    // twelve (or sixty) whole months ending this one.
     expect(months('1y')).toEqual({ startMonth: '2025-12', endMonth: '2026-11' });
     expect(months('5y')).toEqual({ startMonth: '2021-12', endMonth: '2026-11' });
-    // A stepped-back period.
-    expect(months('1y', -1)).toEqual({ startMonth: '2024-12', endMonth: '2025-11' });
+    // A stepped-back year is the whole calendar year.
+    expect(months('1y', -1)).toEqual({ startMonth: '2025-01', endMonth: '2025-12' });
+    expect(months('2y', -1)).toEqual({ startMonth: '2024-01', endMonth: '2025-12' });
     expect(months('mtd', -2)).toEqual({ startMonth: '2026-09', endMonth: '2026-09' });
   });
 

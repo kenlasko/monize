@@ -4,6 +4,7 @@ import { useFinancialToday } from '@/hooks/useFinancialToday';
 import type { ReportPeriodNav } from '@/hooks/useReportPeriod';
 import type { YearOverYearWindowParams } from '@/lib/built-in-reports';
 import { formatYearSpan, yearWindow, yearWindowChoices } from '@/lib/report-period';
+import { useFirstDataYear } from '@/hooks/useFirstDataYear';
 
 /** The presets Year Over Year offers, each a count of whole calendar years. */
 export const YEAR_OVER_YEAR_RANGES = ['2y', '3y', '4y', '5y', 'all'] as const;
@@ -23,6 +24,7 @@ export function useYearOverYearWindow() {
   const [offset, setOffsetState] = useState(0);
   const [customStartYear, setCustomStartYear] = useState(currentYear - 1);
   const [customEndYear, setCustomEndYear] = useState(currentYear);
+  const { firstYear, request: requestFirstYear } = useFirstDataYear();
 
   const setRange = useCallback((next: string) => {
     setRangeState(next);
@@ -45,9 +47,10 @@ export function useYearOverYearWindow() {
       offset,
       onOffsetChange,
       label: formatYearSpan(startYear, endYear, locale),
-      choices: yearWindowChoices(years, offset, currentYear, locale),
+      choices: yearWindowChoices(years, offset, currentYear, locale, firstYear),
+      onOpen: requestFirstYear,
     };
-  }, [years, offset, onOffsetChange, currentYear, locale]);
+  }, [years, offset, onOffsetChange, currentYear, locale, firstYear, requestFirstYear]);
 
   /** Custom with its years reversed is not a window: nothing is asked. */
   const isValid = range !== 'custom' || customStartYear <= customEndYear;

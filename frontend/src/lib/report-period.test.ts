@@ -60,11 +60,24 @@ describe('resolveReportPeriod', () => {
     ).toEqual({ start: '2027-01-01', end: '2027-02-28' });
   });
 
-  it('makes 1Y/2Y/5Y trailing calendar months that step by a year', () => {
-    expect(at('1y', 0)).toEqual({ start: '2025-12-01', end: '2026-11-28' });
-    expect(at('1y', -1)).toEqual({ start: '2024-12-01', end: '2025-11-30' });
-    expect(at('2y', 0)).toEqual({ start: '2024-12-01', end: '2026-11-28' });
-    expect(at('5y', -1)).toEqual({ start: '2020-12-01', end: '2025-11-30' });
+  it('makes the current 1Y/2Y/5Y the last years of days, ending today', () => {
+    // 29 Nov 2025 - 28 Nov 2026: 365 days.
+    expect(at('1y', 0)).toEqual({ start: '2025-11-29', end: '2026-11-28' });
+    expect(at('2y', 0)).toEqual({ start: '2024-11-29', end: '2026-11-28' });
+    expect(at('10y', 0)).toEqual({ start: '2016-11-29', end: '2026-11-28' });
+    // A leap day clamps to 28 February a year back, so the year opens on 1 March.
+    expect(resolveReportPeriod('1y', 0, { today: '2028-02-29' })).toEqual({
+      start: '2027-03-01',
+      end: '2028-02-29',
+    });
+  });
+
+  it('steps the year presets back through whole calendar years', () => {
+    expect(at('1y', -1)).toEqual({ start: '2025-01-01', end: '2025-12-31' });
+    expect(at('1y', -2)).toEqual({ start: '2024-01-01', end: '2024-12-31' });
+    expect(at('2y', -1)).toEqual({ start: '2024-01-01', end: '2025-12-31' });
+    expect(at('5y', -1)).toEqual({ start: '2021-01-01', end: '2025-12-31' });
+    expect(at('5y', -2)).toEqual({ start: '2020-01-01', end: '2024-12-31' });
   });
 
   it('never resolves a period after today', () => {
@@ -91,7 +104,14 @@ describe('formatReportPeriod', () => {
     expect(words(label('1m', 0))).toBe('Nov 2026');
     expect(words(label('3m', 0))).toBe('Sep - Nov 2026');
     expect(words(label('3m', -10))).toBe('Nov 2025 - Jan 2026');
-    expect(words(label('1y', 0))).toBe('Dec 2025 - Nov 2026');
+    expect(words(label('6m', 0))).toBe('Jun - Nov 2026');
+  });
+
+  it('names the current year period by its days and earlier ones by their years', () => {
+    expect(words(label('1y', 0))).toBe('Nov 29, 2025 - Nov 28, 2026');
+    expect(words(label('1y', -1))).toBe('2025');
+    expect(words(label('2y', -1))).toBe('2024 - 2025');
+    expect(words(label('5y', -3))).toBe('2019 - 2023');
   });
 
   it('names day-cut periods by their days', () => {
@@ -107,12 +127,27 @@ describe('formatReportPeriod', () => {
 });
 
 describe('reportPeriodChoices', () => {
-  it('lists 24 months or 10 years, newest first', () => {
+  it('lists 48 shorter periods or 10 years, newest first', () => {
     const months = reportPeriodChoices('1m', 0, { today, locale: 'en' });
-    expect(months).toHaveLength(24);
+    expect(months).toHaveLength(48);
+    expect(reportPeriodChoices('1w', 0, { today, locale: 'en' })).toHaveLength(48);
     expect(months[0].offset).toBe(0);
     expect(months[1].offset).toBe(-1);
     expect(reportPeriodChoices('1y', 0, { today, locale: 'en' })).toHaveLength(10);
+  });
+
+  it('reaches back to the first year with data once it is known', () => {
+    // Data from 2009: 1Y lists the current 365 days and every year 2025..2009.
+    const years = reportPeriodChoices('1y', 0, { today, locale: 'en', firstYear: 2009 });
+    expect(years).toHaveLength(18);
+    expect(years.at(-1)?.label).toBe('2009');
+    // 5Y's last window is the one ending in 2009 (2005 - 2009).
+    const fives = reportPeriodChoices('5y', 0, { today, locale: 'en', firstYear: 2009 });
+    expect(fives.at(-1)?.label.replace(/\s+/g, ' ').replace(/\u2013/g, '-')).toBe('2005 - 2009');
+    // Data from this year only: just the current period.
+    expect(reportPeriodChoices('1y', 0, { today, locale: 'en', firstYear: 2026 })).toHaveLength(1);
+    // The shorter presets keep their fixed length.
+    expect(reportPeriodChoices('3m', 0, { today, locale: 'en', firstYear: 2009 })).toHaveLength(48);
   });
 
   it('reaches a period the chevrons stepped past the end of the list', () => {
@@ -140,6 +175,7 @@ describe('yearWindow', () => {
     expect(formatYearSpan(2026, 2026, 'en')).toBe('2026');
     const choices = yearWindowChoices(3, 0, 2026, 'en');
     expect(choices).toHaveLength(10);
+    expect(yearWindowChoices(3, 0, 2026, 'en', 2001)).toHaveLength(26);
     expect(words(choices[1].label)).toBe('2023 - 2025');
   });
 });

@@ -238,8 +238,8 @@ describe('HealthScoreHistoryReport', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Previous period' })); });
     await waitFor(() =>
       expect(mockGetHealthScoreHistory).toHaveBeenLastCalledWith('b-1', {
-        startMonth: '2024-12',
-        endMonth: '2025-11',
+        startMonth: '2025-01',
+        endMonth: '2025-12',
       }),
     );
     await waitFor(() => expect(screen.getByText('Last Score in Period')).toBeInTheDocument());
