@@ -215,8 +215,8 @@ The **GEM Strategy** report follows the Global Equities Momentum strategy: at ea
 | Report | Description |
 |--------|-------------|
 | **Recurring Expenses Tracker** | Identify and monitor subscriptions, memberships, and recurring charges |
-| **Spending Anomalies** | Detect unusually large transactions and spending spikes that need attention |
-| **Weekend vs Weekday Spending** | Analyze your spending patterns based on day of week to understand habits |
+| **Spending Anomalies** | Detect unusually large transactions and spending spikes. The spending history excludes entries in configured asset valuation categories |
+| **Weekend vs Weekday Spending** | Compare purchases by day of week. Asset revaluations are excluded from spending and transaction counts |
 | **Monthly Comparison** | Compare any month to the previous month across income, expenses, net worth, and investments. A net refund in the earlier month leaves the expense change in money without a percentage. If a month lacks an exchange rate, the report and PDF label the converted subtotal and withhold the comparison |
 | **Cash Flow Sankey** | See where your money came from and where it went: income flowing into spending, savings, investments and debt payments, with what was left over or drawn from your balances. A purchase of 100 and a refund of 150 show 50 coming in, labelled as an expense refund. A refund of 100 leaves a zero row in the table and exports. The **Detail** switch shows categories or subcategories; click a flow to open its transactions. Each side's total is shared out between its flows so the diagram adds up exactly, which can leave a category a cent off the same category in Spending by Category or Income by Source; the report says so under the diagram |
 | **Foreign Currency Transaction Fees** | Track the foreign-transaction fees charged by accounts that apply a conversion fee. See [Currency Management](currency-management.md#foreign-transaction-fees) |

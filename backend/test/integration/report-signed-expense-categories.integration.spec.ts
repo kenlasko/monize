@@ -1,3 +1,5 @@
+import { formatDateYMD } from "@/common/date-utils";
+import { AnomalyReportsService } from "@/built-in-reports/anomaly-reports.service";
 import { ComparisonReportsService } from "@/built-in-reports/comparison-reports.service";
 import { Account, AccountType } from "@/accounts/entities/account.entity";
 import { IncomeReportsService } from "@/built-in-reports/income-reports.service";
@@ -24,6 +26,7 @@ describe("signed expenses in Spending by Category (integration)", () => {
   const end = "2026-03-31";
   let module: TestingModule;
   let db: DataSource;
+  let anomalies: AnomalyReportsService;
   let comparison: ComparisonReportsService;
   let tax: TaxRecurringReportsService;
   let income: IncomeReportsService;
@@ -39,6 +42,7 @@ describe("signed expenses in Spending by Category (integration)", () => {
     const currency = new ReportCurrencyService(db, {
       getRateIndex: async () => new Map(),
     } as never);
+    anomalies = new AnomalyReportsService(db, currency);
     comparison = new ComparisonReportsService(db, currency);
     tax = new TaxRecurringReportsService(db, currency);
     income = new IncomeReportsService(db, currency);
@@ -171,6 +175,51 @@ describe("signed expenses in Spending by Category (integration)", () => {
     },
   );
 
+  async function createAsset() {
+    const appraisal = await createTestCategory(db, userId, {
+      name: "Appraisal",
+    });
+    const asset = await createTestAccount(db, userId, {
+      name: "House",
+      accountType: AccountType.ASSET,
+    });
+    await db.manager.update(Account, asset.id, {
+      assetCategoryId: appraisal.id,
+    });
+    return { appraisal, asset };
+  }
+
+  it("excludes a write-down from Saturday's purchase count and the anomaly sample", async () => {
+    const saturday = new Date();
+    saturday.setUTCDate(
+      saturday.getUTCDate() - ((saturday.getUTCDay() + 1) % 7),
+    );
+    const transactionDate = formatDateYMD(saturday);
+    const { appraisal, asset } = await createAsset();
+    for (let i = 0; i < 10; i++) {
+      await post(-3, { transactionDate });
+    }
+    await post(-75, {
+      accountId: asset.id,
+      categoryId: appraisal.id,
+      transactionDate,
+    });
+    const pattern = await withUserContext(userId, () =>
+      comparison.getWeekendVsWeekday(userId, transactionDate, transactionDate),
+    );
+    expect(pattern.summary).toMatchObject({
+      weekendTotal: 30,
+      weekendCount: 10,
+    });
+    const report = await withUserContext(userId, () =>
+      anomalies.getSpendingAnomalies(userId),
+    );
+    expect(report.statistics).toEqual({ mean: 3, stdDev: 0 });
+    expect(
+      report.anomalies.filter((row) => row.type === "large_transaction"),
+    ).toEqual([]);
+  });
+
   it.each([
     { delta: 75, split: false },
     { delta: -50, split: false },
@@ -181,16 +230,7 @@ describe("signed expenses in Spending by Category (integration)", () => {
       const year = new Date().getFullYear();
       const transactionDate = `${year}-03-10`;
       const medical = await createTestCategory(db, userId, { name: "Medical" });
-      const appraisal = await createTestCategory(db, userId, {
-        name: "Appraisal",
-      });
-      const asset = await createTestAccount(db, userId, {
-        name: "House",
-        accountType: AccountType.ASSET,
-      });
-      await db.manager.update(Account, asset.id, {
-        assetCategoryId: appraisal.id,
-      });
+      const { appraisal, asset } = await createAsset();
       await post(120, { categoryId: salary, transactionDate });
       if (split) {
         const parent = await post(delta - 30, {
