@@ -458,8 +458,10 @@ export class ConversionGaps {
    * #2106): the parts of one group count once, so "amounts left out" still
    * counts what the report shows, not the days it was paid on.
    */
-  record(currency: string, group?: string): void {
-    if (!this.currencies.includes(currency)) {
+  record(currency: string | undefined, group?: string): void {
+    // An intermediate conversion can withhold a row even when its currency
+    // has a reporting rate. Its caller discloses the intermediate pair.
+    if (currency !== undefined && !this.currencies.includes(currency)) {
       this.currencies = [...this.currencies, currency];
     }
     if (group !== undefined) {

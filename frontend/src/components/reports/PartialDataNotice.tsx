@@ -9,12 +9,21 @@ interface PartialDataNoticeProps {
   excludedCount: number;
   /** Currency the figures on the report are expressed in. */
   displayCurrency: string;
+  /** Additional missing pairs whose destination may differ from the report currency. */
+  intermediateRatePairs?: readonly string[];
 }
 
 export function partialDataNoticeText(
   t: ReturnType<typeof useTranslations<'reports'>>,
-  { missingCurrencies, excludedCount, displayCurrency }: PartialDataNoticeProps,
+  { missingCurrencies, excludedCount, displayCurrency, intermediateRatePairs }: PartialDataNoticeProps,
 ): string | null {
+  if (intermediateRatePairs?.length) {
+    const pairs = new Set([...intermediateRatePairs, ...missingCurrencies.map((source) => `${source}->${displayCurrency}`)]);
+    return [
+      t('partialData.noticeExcluded', { count: excludedCount }),
+      t('partialData.weightingNoRate', { pairs: [...pairs].sort().join(', ') }),
+    ].join(' ');
+  }
   if (missingCurrencies.length > 0) {
     return t('partialData.notice', {
       count: excludedCount,

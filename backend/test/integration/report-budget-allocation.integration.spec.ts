@@ -42,8 +42,13 @@ describe("custom report budget allocation (integration)", () => {
     await module.close();
   });
 
-  async function setup(incomeLinked: boolean, income: number) {
+  async function setup(
+    incomeLinked: boolean,
+    income: number,
+    budgetCurrency = "USD",
+  ) {
     await cleanTables(db, [
+      "exchange_rates",
       "custom_reports",
       "budget_categories",
       "budgets",
@@ -53,7 +58,7 @@ describe("custom report budget allocation (integration)", () => {
       "users",
     ]);
     await db.query(
-      "INSERT INTO currencies (code,name,symbol,decimal_places) VALUES ('USD','US Dollar','$',2) ON CONFLICT DO NOTHING",
+      "INSERT INTO currencies (code,name,symbol,decimal_places) VALUES ('USD','US Dollar','$',2), ('CAD','Canadian Dollar','$',2) ON CONFLICT DO NOTHING",
     );
     const { id: userId } = await createTestUserDirect(db);
     await db.manager.save(UserPreference, { userId, defaultCurrency: "USD" });
@@ -68,7 +73,7 @@ describe("custom report budget allocation (integration)", () => {
     return withUserContext(userId, async () => {
       const budget = await budgets.create(userId, {
         name: "Training",
-        currencyCode: "USD",
+        currencyCode: budgetCurrency,
         budgetType: BudgetType.MONTHLY,
         periodStart,
         incomeLinked,
@@ -106,6 +111,7 @@ describe("custom report budget allocation (integration)", () => {
         filters: { categoryIds: [courses.id] },
         config: {
           metric: MetricType.BUDGET_VARIANCE,
+          includeTransfers: false,
           direction: DirectionFilter.BOTH,
           categoryType: ReportCategoryType.EXPENSE,
           customStartDate: periodStart,
@@ -180,37 +186,57 @@ describe("custom report budget allocation (integration)", () => {
     });
   });
 
-  it("withholds the variance while eligible income lacks a conversion rate", async () => {
-    const { userId, report, courses, salary } = await setup(true, 1000);
-    await db.query(
-      "INSERT INTO currencies (code,name,symbol,decimal_places) VALUES ('JPY','Japanese Yen','¥',0) ON CONFLICT DO NOTHING",
-    );
-    const account = await createTestAccount(db, userId, {
-      currencyCode: "JPY",
-    });
-    await db.getRepository(Transaction).save({
-      userId,
-      accountId: account.id,
-      categoryId: salary.id,
-      currencyCode: "JPY",
-      transactionDate: getCurrentMonthPeriodDates().periodStart,
-      amount: 500,
-    });
-    const result = await withUserContext(userId, () =>
-      module.get(ReportsService).execute(userId, report.id),
-    );
-    expect(result.data).toEqual([
-      expect.objectContaining({
-        id: courses.id,
-        actual: 40,
-        value: null,
-        incomplete: true,
-      }),
-    ]);
-    expect(result.data[0].budgeted).toBeUndefined();
-    expect(result.summary.total).toBeNull();
-    expect(result.missingCurrencies).toEqual(["JPY"]);
-  });
+  it.each(["USD", "CAD"])(
+    "names the missing JPY income rate for a %s plan in a USD report",
+    async (budgetCurrency) => {
+      const { userId, report, courses, salary } = await setup(
+        true,
+        1000,
+        budgetCurrency,
+      );
+      await db.query(
+        "INSERT INTO currencies (code,name,symbol,decimal_places) VALUES ('JPY','Japanese Yen','¥',0) ON CONFLICT DO NOTHING",
+      );
+      if (budgetCurrency === "CAD") {
+        await db.query(
+          `INSERT INTO exchange_rates (from_currency, to_currency, rate_date, rate, source)
+         VALUES ('CAD', 'USD', $1, 0.75, 'test'), ('JPY', 'USD', $1, 0.007, 'test')`,
+          [getCurrentMonthPeriodDates().periodStart],
+        );
+      }
+      const account = await createTestAccount(db, userId, {
+        currencyCode: "JPY",
+      });
+      await db.getRepository(Transaction).save({
+        userId,
+        accountId: account.id,
+        categoryId: salary.id,
+        currencyCode: "JPY",
+        transactionDate: getCurrentMonthPeriodDates().periodStart,
+        amount: 500,
+      });
+      const result = await withUserContext(userId, () =>
+        module.get(ReportsService).execute(userId, report.id),
+      );
+      expect(result.data).toEqual([
+        expect.objectContaining({
+          id: courses.id,
+          actual: 40,
+          value: null,
+          incomplete: true,
+        }),
+      ]);
+      expect(result.data[0].budgeted).toBeUndefined();
+      expect(result.summary.total).toBeNull();
+      expect(result.budgetIncomeMissingRatePairs).toEqual([
+        `JPY->${budgetCurrency}`,
+      ]);
+      expect(result.missingCurrencies).toEqual(
+        budgetCurrency === "USD" ? ["JPY"] : [],
+      );
+      expect(result.excludedCount).toBe(1);
+    },
+  );
   it("discloses an estimated transfer funding the category plan", async () => {
     const { userId, budget, report, account, courses } = await setup(
       true,

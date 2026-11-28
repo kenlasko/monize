@@ -119,6 +119,7 @@ interface RowConverter {
    */
   readonly places: number;
   readonly gaps: ConversionGaps;
+  readonly budgetIncomeMissingRatePairs: Set<string>;
   /**
    * The provisional transfer legs (`amountIsProvisional`) whose converted
    * amounts are inside the report's figures, by id: a row with no rate is in
@@ -222,6 +223,7 @@ export class ReportsService {
       currency,
       places,
       gaps,
+      budgetIncomeMissingRatePairs: new Set<string>(),
       provisionalRows: new Set<string>(),
       convert: (amount, row, split) => {
         // Zero converts to zero at any rate, so an empty row records no gap.
@@ -552,6 +554,11 @@ export class ReportsService {
       summary,
       currency: converter.currency,
       missingCurrencies: converter.gaps.missingCurrencies,
+      ...(converter.budgetIncomeMissingRatePairs.size > 0 && {
+        budgetIncomeMissingRatePairs: [
+          ...converter.budgetIncomeMissingRatePairs,
+        ].sort(),
+      }),
       excludedCount: converter.gaps.excludedCount,
       provisionalCount: summary.provisionalCount,
       truncated,
@@ -1754,7 +1761,12 @@ export class ReportsService {
           if (linked && !linked.complete && Number(bc.amount) !== 0) {
             budgetMap.set(bc.categoryId, null);
             for (const pair of linked.missingRatePairs) {
-              conv.gaps.record(pair.split("->")[0], `budget:${bc.categoryId}`);
+              conv.budgetIncomeMissingRatePairs.add(pair);
+              const source =
+                budget.currencyCode === conv.currency
+                  ? pair.split("->")[0]
+                  : undefined;
+              conv.gaps.record(source, `budget:${bc.categoryId}`);
             }
             continue;
           }
