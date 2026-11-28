@@ -87,7 +87,9 @@ describe('DeletedTransactionsPage', () => {
     getDeleted.mockResolvedValue(page([row()]));
     await renderPage();
     await waitFor(() => expect(screen.getAllByText('Corner Shop').length).toBeGreaterThan(0));
-    expect(screen.getAllByText(/\$1,234\.50/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('-1,234.50 USD').length).toBeGreaterThan(0);
+    // The phone markup keeps the date (the Date column is hidden below sm).
+    expect(screen.getByTestId('deleted-date-caption')).toHaveTextContent(/2026|03|04/);
     expect(screen.getByRole('heading', { name: 'Deleted Transactions' })).toHaveAttribute(
       'data-help',
       'deletedTransactions',
@@ -95,6 +97,17 @@ describe('DeletedTransactionsPage', () => {
     // Joint accounts are not the owner's to filter by.
     expect(screen.queryByRole('option', { name: 'Shared' })).not.toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Chequing' })).toBeInTheDocument();
+  });
+
+  it('names every row\'s own currency code, once, and never a symbol', async () => {
+    getDeleted.mockResolvedValue(
+      page([row({ id: 'u' }), row({ id: 'c', currencyCode: 'CAD', amount: -129.99 }), row({ id: 'j', currencyCode: 'JPY', amount: -500 })]),
+    );
+    await renderPage();
+    await waitFor(() => expect(screen.getAllByText('-129.99 CAD').length).toBe(1));
+    expect(screen.getAllByText('-1,234.50 USD')).toHaveLength(1);
+    expect(screen.getAllByText('-500 JPY')).toHaveLength(1);
+    expect(screen.queryByText(/\$/)).not.toBeInTheDocument();
   });
 
   it('shows a null or unrecognised author and source as unknown', async () => {

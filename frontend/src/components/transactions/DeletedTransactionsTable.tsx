@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge';
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { Td, Th, TABLE_BODY_CLASS, TABLE_CLASS } from '@/components/ui/Table';
 import { useDateFormat } from '@/hooks/useDateFormat';
+import { getDecimalPlacesForCurrency } from '@/lib/format';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { DeletedTransactionRecord } from '@/types/transaction';
 
@@ -17,7 +18,7 @@ const SECONDARY = 'hidden lg:table-cell';
 
 export function DeletedTransactionsTable({ rows }: { rows: DeletedTransactionRecord[] }) {
   const t = useTranslations('transactions');
-  const { formatCurrency } = useNumberFormat();
+  const { formatNumber } = useNumberFormat();
   const { formatDate, formatDateTime } = useDateFormat();
 
   const author = (r: DeletedTransactionRecord) =>
@@ -49,7 +50,7 @@ export function DeletedTransactionsTable({ rows }: { rows: DeletedTransactionRec
     <table className={TABLE_CLASS}>
       <thead>
         <tr>
-          <Th>{t('deleted.columns.date')}</Th>
+          <Th className="hidden sm:table-cell">{t('deleted.columns.date')}</Th>
           <Th className={SECONDARY}>{t('deleted.columns.account')}</Th>
           <Th>{t('deleted.columns.payee')}</Th>
           <Th className={SECONDARY}>{t('deleted.columns.category')}</Th>
@@ -63,7 +64,7 @@ export function DeletedTransactionsTable({ rows }: { rows: DeletedTransactionRec
       <tbody className={TABLE_BODY_CLASS}>
         {rows.map((r) => (
           <tr key={r.id} data-testid="deleted-transaction-row">
-            <Td className="whitespace-nowrap">{formatDate(r.transactionDate)}</Td>
+            <Td className="hidden sm:table-cell whitespace-nowrap">{formatDate(r.transactionDate)}</Td>
             <Td className={SECONDARY}>{account(r)}</Td>
             <Td className="break-words">
               {/* A search matches the description, so a row with no payee shows it. */}
@@ -71,6 +72,10 @@ export function DeletedTransactionsTable({ rows }: { rows: DeletedTransactionRec
                 <span className="text-gray-500 dark:text-gray-400">{r.description ? <LinkifiedText text={r.description} /> : ''}</span>
               )}
               <div className="lg:hidden text-xs text-gray-500 dark:text-gray-400 space-y-0.5">
+                {/* The Date column is hidden below `sm` so the amount fits a phone. */}
+                <div className="sm:hidden" data-testid="deleted-date-caption">
+                  {formatDate(r.transactionDate)}
+                </div>
                 <div>{t('deleted.accountCategoryCaption', { account: account(r), category: category(r) })}</div>
                 <div>
                   {t('deleted.deletedCaption', {
@@ -84,7 +89,8 @@ export function DeletedTransactionsTable({ rows }: { rows: DeletedTransactionRec
             </Td>
             <Td className={SECONDARY}>{category(r)}</Td>
             <Td align="right" className="whitespace-nowrap">
-              {formatCurrency(r.amount, r.currencyCode)}
+              {/* Rows are in several currencies: the number at its places, then the code, never a symbol. */}
+              {formatNumber(r.amount, getDecimalPlacesForCurrency(r.currencyCode))} {r.currencyCode}
             </Td>
             <Td className={`${SECONDARY} whitespace-nowrap`}>{formatDateTime(r.deletedAt)}</Td>
             <Td className={SECONDARY}>{author(r)}</Td>
