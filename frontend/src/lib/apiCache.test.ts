@@ -75,6 +75,7 @@ describe('invalidateBalanceCaches', () => {
     'warranties:list:status=all',
     'payroll-deductions:list',
     'scheduled:all',
+    'transactions:first-date',
   ])('drops %s', (key) => {
     setCache(key, 'stale', 120_000);
     invalidateBalanceCaches();
