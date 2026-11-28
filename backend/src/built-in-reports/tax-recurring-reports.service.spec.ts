@@ -987,7 +987,9 @@ describe("TaxRecurringReportsService", () => {
         expect(history).toContain("h.status != 'VOID'");
         expect(history).toContain("h.parent_transaction_id IS NULL");
         // Investment cash is not spending history either (INV-REPORT-001).
-        expect(history).toContain(`${reportableTransactionAmountSql("h")} < 0`);
+        expect(history).toContain(
+          `${reportableTransactionAmountSql("h", "history_split", { excludeAssetValueChanges: true })} < 0`,
+        );
         expect(history).toContain(
           investmentExclusionSql({ accountAlias: "ha", transactionAlias: "h" }),
         );

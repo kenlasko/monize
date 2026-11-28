@@ -1,3 +1,4 @@
+import { assetValueChangeExclusionSql } from "./asset-value-change-filter.util";
 import { SelectQueryBuilder } from "typeorm";
 import { SplitKind } from "../transactions/entities/split-kind.enum";
 import { roundMoney, sumMoney } from "./round.util";
@@ -124,16 +125,23 @@ export function investmentLinkedSplitExclusion(splitAlias: string): string {
 export function reportableTransactionAmountSql(
   transactionAlias: string,
   splitAlias: string = "reportable_split",
+  { excludeAssetValueChanges = false } = {},
 ): string {
+  const splitFilter = excludeAssetValueChanges
+    ? ` AND ${assetValueChangeExclusionSql(transactionAlias, splitAlias)}`
+    : "";
+  const ordinaryAmount = excludeAssetValueChanges
+    ? `CASE WHEN ${assetValueChangeExclusionSql(transactionAlias)} THEN ${transactionAlias}.amount END`
+    : `${transactionAlias}.amount`;
   return `CASE
           WHEN ${transactionAlias}.is_split = true THEN (
             SELECT SUM(${splitAlias}.amount)
               FROM transaction_splits ${splitAlias}
              WHERE ${splitAlias}.transaction_id = ${transactionAlias}.id
                AND ${splitAlias}.transfer_account_id IS NULL
-               AND ${investmentLinkedSplitExclusion(splitAlias)}
+               AND ${investmentLinkedSplitExclusion(splitAlias)}${splitFilter}
           )
-          ELSE ${transactionAlias}.amount
+          ELSE ${ordinaryAmount}
         END`;
 }
 

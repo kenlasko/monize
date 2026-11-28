@@ -270,6 +270,78 @@ describe("signed expenses in Spending by Category (integration)", () => {
     },
   );
 
+  it.each(["recurring", "bill"])(
+    "counts only the payment in %s history when an appraisal has the same payee",
+    async (report) => {
+      const today = new Date().toISOString().slice(0, 10);
+      const appraisal = await createTestCategory(db, userId, {
+        name: "Appraisal",
+      });
+      const asset = await createTestAccount(db, userId, {
+        name: "House",
+        accountType: AccountType.ASSET,
+      });
+      await db.manager.update(Account, asset.id, {
+        assetCategoryId: appraisal.id,
+      });
+      await post(-30, {
+        accountId: asset.id,
+        categoryId: appraisal.id,
+        transactionDate: "2000-01-01",
+      });
+      await post(-30, {
+        accountId: asset.id,
+        categoryId: appraisal.id,
+        transactionDate: today,
+      });
+      const parent = await post(-105, {
+        categoryId: null,
+        isSplit: true,
+        transactionDate: today,
+      });
+      await db.manager.save(TransactionSplit, [
+        { transactionId: parent.id, categoryId: groceries, amount: -30 },
+        { transactionId: parent.id, categoryId: appraisal.id, amount: -75 },
+      ]);
+      if (report === "recurring") {
+        const result = await withUserContext(userId, () =>
+          tax.getRecurringExpenses(userId, 1, "all"),
+        );
+        expect(result.summary).toMatchObject({
+          monthCount: 1,
+          monthlyEstimate: 30,
+          totalRecurring: 30,
+        });
+        expect(result.data).toEqual([
+          expect.objectContaining({
+            payeeName: "Co-op",
+            occurrences: 1,
+            averageAmount: 30,
+          }),
+        ]);
+      } else {
+        await db.query(
+          `INSERT INTO scheduled_transactions (user_id, account_id, name, payee_name, amount, currency_code, frequency, next_due_date, start_date)
+           VALUES ($1, $2, 'Food delivery', 'Co-op', -30, 'USD', 'MONTHLY', $3, $3)`,
+          [userId, accountId, today],
+        );
+        const result = await withUserContext(userId, () =>
+          tax.getBillPaymentHistory(userId, undefined, today),
+        );
+        expect(result.summary).toMatchObject({
+          totalPayments: 1,
+          totalPaid: 30,
+        });
+        expect(result.billPayments).toEqual([
+          expect.objectContaining({
+            lastPaymentDate: today,
+            averagePayment: 30,
+          }),
+        ]);
+      }
+    },
+  );
+
   it.each([100, 150])(
     "keeps a %i refund or reversal in the assigned tax category",
     async (reversal) => {
