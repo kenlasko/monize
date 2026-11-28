@@ -131,6 +131,14 @@ export const TOUR_ANCHORS = {
   emailReceiptsUncovered: 'email-receipts-uncovered',
   emailReceiptsProfiles: 'email-receipts-profiles',
 
+  // Deleted transactions: the Transactions header link, the audit page's
+  // filter row, its "show replaced" switch and its results card (drawn in
+  // every state: loading, error, empty and rows).
+  deletedTransactionsLink: 'deleted-transactions-link',
+  deletedTransactionsFilters: 'deleted-transactions-filters',
+  deletedTransactionsReplaced: 'deleted-transactions-replaced',
+  deletedTransactionsResults: 'deleted-transactions-results',
+
   // Warranties (the page's status cards and its toolbar buttons). The two
   // buttons render with the list, in its empty state too, and only for the
   // owner, as the tour that points at them is.

@@ -1660,7 +1660,11 @@ function TransactionsContent() {
           // The audit is the owner's: the route refuses a delegate.
           actions={
             !actingAsDelegate && (
-              <Link href="/transactions/deleted" className={buttonClassName('outline', 'md')}>
+              <Link
+                href="/transactions/deleted"
+                className={buttonClassName('outline', 'md')}
+                {...tourAnchor(TOUR_ANCHORS.deletedTransactionsLink)}
+              >
                 {t('page.deletedLink')}
               </Link>
             )

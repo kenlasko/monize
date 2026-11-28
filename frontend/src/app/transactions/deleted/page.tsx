@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { ExclamationTriangleIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PageLayout } from '@/components/layout/PageLayout';
@@ -185,7 +186,7 @@ function DeletedTransactionsContent() {
       <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
         <PageHeader title={t('deleted.title')} subtitle={t('deleted.subtitle')} help="deletedTransactions" />
 
-        <div className="mb-6 flex flex-wrap items-end gap-4">
+        <div className="mb-6 flex flex-wrap items-end gap-4" {...tourAnchor(TOUR_ANCHORS.deletedTransactionsFilters)}>
           <div className="w-full lg:w-auto lg:flex-1 lg:max-w-md">
             <Input
               type="text"
@@ -225,7 +226,10 @@ function DeletedTransactionsContent() {
               onChange={(e) => change(setTo)(e.target.value)}
             />
           </div>
-          <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+          <label
+            className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer"
+            {...tourAnchor(TOUR_ANCHORS.deletedTransactionsReplaced)}
+          >
             <ToggleSwitch
               checked={includeSuperseded}
               onChange={change(setIncludeSuperseded)}
@@ -241,7 +245,7 @@ function DeletedTransactionsContent() {
           </p>
         )}
 
-        <div className={`${CARD_CLASS} overflow-hidden`}><div aria-busy={isFetching}>{body}</div></div>
+        <div className={`${CARD_CLASS} overflow-hidden`} {...tourAnchor(TOUR_ANCHORS.deletedTransactionsResults)}><div aria-busy={isFetching}>{body}</div></div>
 
         <ListBottomPager
           currentPage={page}
