@@ -684,5 +684,36 @@
         }
       }
     }
+  },
+  "deletedTransactions": {
+    "basics": {
+      "title": "Transações eliminadas",
+      "steps": {
+        "welcome": {
+          "title": "Um registo do que elimina",
+          "body": "O Monize guarda um registo de cada transação que elimina. O registo é só de leitura. Mostra o que foi eliminado, quando, por quem e como."
+        },
+        "link": {
+          "title": "Abrir o registo",
+          "body": "Selecione **Transações eliminadas** para abrir o registo."
+        },
+        "filters": {
+          "title": "Encontrar uma transação eliminada",
+          "body": "Pesquise por beneficiário, categoria ou descrição. Também pode filtrar por conta e pela data de eliminação."
+        },
+        "replaced": {
+          "title": "As edições ficam ocultas por predefinição",
+          "body": "Uma edição pode substituir uma transação por uma nova. A antiga fica oculta. Ative **Mostrar linhas substituídas por edições** para ver estas linhas."
+        },
+        "table": {
+          "title": "Ler cada linha",
+          "body": "Cada linha mostra a transação, quando foi eliminada, quem a eliminou (você, um delegado ou outro utilizador) e como (a aplicação, a API, uma importação e mais). **Restaurada** significa que recuperou a transação com Anular."
+        },
+        "done": {
+          "title": "O que não é registado",
+          "body": "Duas coisas não são registadas: a reposição com **eliminar os meus dados** e a restauração de uma cópia de segurança. Ainda não pode restaurar uma transação a partir desta lista. Para recuperar uma eliminação recente, use **Anular**."
+        }
+      }
+    }
   }
 }

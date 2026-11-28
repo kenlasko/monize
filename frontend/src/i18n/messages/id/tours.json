@@ -684,5 +684,36 @@
         }
       }
     }
+  },
+  "deletedTransactions": {
+    "basics": {
+      "title": "Transaksi yang dihapus",
+      "steps": {
+        "welcome": {
+          "title": "Catatan dari apa yang Anda hapus",
+          "body": "Monize menyimpan catatan setiap transaksi yang Anda hapus. Catatan ini hanya dapat dibaca. Catatan menunjukkan apa yang dihapus, kapan, siapa yang menghapus, dan bagaimana."
+        },
+        "link": {
+          "title": "Buka catatan",
+          "body": "Pilih **Transaksi yang Dihapus** untuk membuka catatan."
+        },
+        "filters": {
+          "title": "Temukan transaksi yang dihapus",
+          "body": "Cari berdasarkan penerima, kategori, atau deskripsi. Anda juga dapat memfilter berdasarkan akun dan tanggal penghapusan."
+        },
+        "replaced": {
+          "title": "Pengeditan disembunyikan secara bawaan",
+          "body": "Pengeditan dapat mengganti transaksi dengan yang baru. Yang lama disembunyikan. Aktifkan **Tampilkan baris yang diganti oleh pengeditan** untuk melihat baris ini."
+        },
+        "table": {
+          "title": "Baca setiap baris",
+          "body": "Setiap baris menunjukkan transaksi, kapan dihapus, siapa yang menghapus (Anda, seorang delegasi, atau pengguna lain), dan bagaimana (aplikasi, API, impor, dan lainnya). **Dipulihkan** berarti Anda mengembalikan transaksi dengan Urungkan."
+        },
+        "done": {
+          "title": "Yang tidak dicatat",
+          "body": "Dua hal tidak dicatat: pengaturan ulang **hapus data saya** dan pemulihan cadangan. Anda belum dapat memulihkan transaksi dari daftar ini. Untuk mengembalikan penghapusan terbaru, gunakan **Urungkan**."
+        }
+      }
+    }
   }
 }

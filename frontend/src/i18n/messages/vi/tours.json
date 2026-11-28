@@ -684,5 +684,36 @@
         }
       }
     }
+  },
+  "deletedTransactions": {
+    "basics": {
+      "title": "Giao dịch đã xóa",
+      "steps": {
+        "welcome": {
+          "title": "Nhật ký những gì bạn xóa",
+          "body": "Monize lưu lại mọi giao dịch bạn xóa. Nhật ký chỉ để xem. Nó cho biết cái gì đã bị xóa, khi nào, ai xóa và xóa bằng cách nào."
+        },
+        "link": {
+          "title": "Mở nhật ký",
+          "body": "Chọn **Giao dịch đã xóa** để mở nhật ký."
+        },
+        "filters": {
+          "title": "Tìm một giao dịch đã xóa",
+          "body": "Tìm theo người nhận, danh mục hoặc mô tả. Bạn cũng có thể lọc theo tài khoản và theo ngày xóa."
+        },
+        "replaced": {
+          "title": "Chỉnh sửa được ẩn theo mặc định",
+          "body": "Một lần chỉnh sửa có thể thay giao dịch bằng giao dịch mới. Giao dịch cũ bị ẩn. Bật **Hiện các dòng bị thay thế do chỉnh sửa** để xem các dòng này."
+        },
+        "table": {
+          "title": "Đọc từng dòng",
+          "body": "Mỗi dòng cho biết giao dịch, thời điểm xóa, ai xóa (bạn, người được ủy quyền hoặc người dùng khác) và xóa bằng cách nào (ứng dụng, API, nhập dữ liệu và các cách khác). **Đã khôi phục** nghĩa là bạn đã đưa giao dịch trở lại bằng Hoàn tác."
+        },
+        "done": {
+          "title": "Những gì không được ghi lại",
+          "body": "Hai thứ không được ghi lại: việc đặt lại **xóa dữ liệu của tôi** và việc khôi phục bản sao lưu. Bạn chưa thể khôi phục giao dịch từ danh sách này. Để lấy lại giao dịch vừa xóa, hãy dùng **Hoàn tác**."
+        }
+      }
+    }
   }
 }

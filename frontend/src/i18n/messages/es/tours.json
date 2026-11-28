@@ -684,5 +684,36 @@
         }
       }
     }
+  },
+  "deletedTransactions": {
+    "basics": {
+      "title": "Transacciones eliminadas",
+      "steps": {
+        "welcome": {
+          "title": "Un registro de lo que elimina",
+          "body": "Monize guarda un registro de cada transacción que elimina. El registro es de solo lectura. Muestra qué se eliminó, cuándo, quién lo eliminó y cómo."
+        },
+        "link": {
+          "title": "Abrir el registro",
+          "body": "Seleccione **Transacciones eliminadas** para abrir el registro."
+        },
+        "filters": {
+          "title": "Encontrar una transacción eliminada",
+          "body": "Busque por beneficiario, categoría o descripción. También puede filtrar por cuenta y por las fechas de eliminación."
+        },
+        "replaced": {
+          "title": "Las ediciones están ocultas por defecto",
+          "body": "Una edición puede reemplazar una transacción por una nueva. La antigua se oculta. Active **Mostrar filas reemplazadas por ediciones** para ver estas filas."
+        },
+        "table": {
+          "title": "Leer cada fila",
+          "body": "Cada fila muestra la transacción, cuándo se eliminó, quién la eliminó (usted, un delegado u otro usuario) y cómo (la aplicación, la API, una importación y más). **Restaurada** significa que recuperó la transacción con Deshacer."
+        },
+        "done": {
+          "title": "Qué no se registra",
+          "body": "No se registran dos cosas: el restablecimiento con **eliminar mis datos** y la restauración de una copia de seguridad. Aún no puede restaurar una transacción desde esta lista. Para recuperar una eliminación reciente, use **Deshacer**."
+        }
+      }
+    }
   }
 }
