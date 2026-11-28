@@ -734,7 +734,7 @@ describe('TransactionsPage', () => {
       });
     });
 
-    it('links to the deleted-transactions audit, and not for an acting delegate', async () => {
+    it('links to the deleted-transactions audit', async () => {
       await act(async () => {
         render(<TransactionsPage />);
       });

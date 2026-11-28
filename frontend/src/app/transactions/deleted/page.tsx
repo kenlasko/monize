@@ -17,6 +17,7 @@ import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 import { Input } from '@/components/ui/Input';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useOnAiAction } from '@/hooks/useOnAiAction';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
 import { accountsApi } from '@/lib/accounts';
@@ -52,7 +53,7 @@ function DeletedTransactionsContent() {
   const [page, setPage] = useState(1);
   // Bumped by undo/redo and "Try Again" so the same query is asked again.
   const [reloadToken, setReloadToken] = useState(0);
-  const [accountsFailed, setAccountsFailed] = useState(false)
+  const [accountsFailed, setAccountsFailed] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const accountOptionLabel = useAccountOptionLabel();
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
@@ -115,6 +116,7 @@ function DeletedTransactionsContent() {
 
   const reload = useCallback(() => setReloadToken((n) => n + 1), []);
   useOnUndoRedo(reload);
+  useOnAiAction(reload);
 
   // A changed filter starts again from the first page.
   const change = <T,>(set: (v: T) => void) => (value: T) => {
@@ -148,7 +150,9 @@ function DeletedTransactionsContent() {
         />
       </div>
     );
-  } else if (!lastData) {
+  } else if (!lastData || (isFetching && lastData.data.length === 0)) {
+    // An empty answer's wording belongs to the filters that produced it, not
+    // to the ones now on screen, so it waits for the new answer.
     body = <LoadingSpinner text={t('deleted.loading')} />;
   } else if (lastData.data.length === 0) {
     body = filtered ? (
@@ -158,7 +162,7 @@ function DeletedTransactionsContent() {
     );
   } else {
     body = (
-      <div className={isFetching ? 'overflow-x-auto opacity-60' : 'overflow-x-auto'} aria-busy={isFetching}>
+      <div className={isFetching ? 'overflow-x-auto opacity-60' : 'overflow-x-auto'}>
         <DeletedTransactionsTable rows={lastData.data} />
       </div>
     );
@@ -229,7 +233,7 @@ function DeletedTransactionsContent() {
           </p>
         )}
 
-        <div className={`${CARD_CLASS} overflow-hidden`}>{body}</div>
+        <div className={`${CARD_CLASS} overflow-hidden`}><div aria-busy={isFetching}>{body}</div></div>
 
         <ListBottomPager
           currentPage={page}

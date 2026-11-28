@@ -474,6 +474,31 @@ describe("Deleted transactions audit (integration)", () => {
     expect((await records())[0].restored_at).toBeNull();
   });
 
+  it("lists isSplit true for a deleted split parent and false for a plain row", async () => {
+    const split = await asUser(() =>
+      transactions.create(userId, {
+        accountId: aId,
+        transactionDate: "2026-02-12",
+        amount: -100,
+        currencyCode: "USD",
+        payeeName: "Market",
+        splits: [
+          { amount: -60, categoryId },
+          { amount: -40, categoryId },
+        ],
+      } as never),
+    );
+    const plain = await createExpense();
+    await asUser(() => transactions.remove(userId, split.id));
+    await asUser(() => transactions.remove(userId, plain.id));
+
+    const listed = await asUser(() => deleted.list(userId, {}));
+    const byId = new Map(listed.data.map((r) => [r.transactionId, r]));
+    expect(byId.get(split.id)?.isSplit).toBe(true);
+    expect(byId.get(split.id)?.categoryName).toBeNull();
+    expect(byId.get(plain.id)?.isSplit).toBe(false);
+  });
+
   it("lists only the caller's own records, newest first, with filters", async () => {
     const t1 = await createExpense(-1, "Alpha Store");
     const t2 = await createExpense(-2, "Beta Store");

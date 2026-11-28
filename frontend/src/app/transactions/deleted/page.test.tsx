@@ -148,6 +148,26 @@ describe('DeletedTransactionsPage', () => {
     expect(screen.queryByText('No deleted transactions')).not.toBeInTheDocument();
   });
 
+  it('keeps the spinner, not the nothing-recorded wording, while the cleared search loads', async () => {
+    getDeleted.mockResolvedValue(page([]));
+    await renderPage();
+    await waitFor(() => expect(screen.getByText('No deleted transactions')).toBeInTheDocument());
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Account'), { target: { value: 'a1' } });
+    });
+    await waitFor(() =>
+      expect(screen.getByText('No deleted transactions match these filters')).toBeInTheDocument(),
+    );
+    // Clear the filter; its answer is still pending.
+    getDeleted.mockReturnValueOnce(new Promise(() => {}));
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Account'), { target: { value: '' } });
+    });
+    expect(screen.queryByText('No deleted transactions')).not.toBeInTheDocument();
+    expect(screen.queryByText('No deleted transactions match these filters')).not.toBeInTheDocument();
+    expect(screen.getByText('Loading deleted transactions...')).toBeInTheDocument();
+  });
+
   it('hints at a range that ends before it starts and asks nothing', async () => {
     getDeleted.mockResolvedValue(page([row()]));
     await renderPage();

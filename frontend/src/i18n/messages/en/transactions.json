@@ -875,6 +875,7 @@
     "filteredEmptyTitle": "No deleted transactions match these filters",
     "filteredEmptyBody": "Change or clear the filters to see more.",
     "dateRangeHint": "Deleted From must not be later than Deleted To.",
-    "accountsFailed": "Accounts could not be loaded."
+    "accountsFailed": "Accounts could not be loaded.",
+    "accountCategoryCaption": "{account} · {category}"
   }
 }

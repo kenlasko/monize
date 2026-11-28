@@ -71,7 +71,7 @@ export function DeletedTransactionsTable({ rows }: { rows: DeletedTransactionRec
                 <span className="text-gray-500 dark:text-gray-400">{r.description ? <LinkifiedText text={r.description} /> : ''}</span>
               )}
               <div className="lg:hidden text-xs text-gray-500 dark:text-gray-400 space-y-0.5">
-                <div>{account(r)} · {category(r)}</div>
+                <div>{t('deleted.accountCategoryCaption', { account: account(r), category: category(r) })}</div>
                 <div>
                   {t('deleted.deletedCaption', {
                     date: formatDateTime(r.deletedAt),
