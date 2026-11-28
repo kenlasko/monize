@@ -43,6 +43,7 @@ describe("list_transactions grouped spending through MCP (USD)", () => {
       providers: [
         McpTransactionsTools,
         ToolExecutorService,
+        { provide: DataSource, useValue: db },
         ...[
           AccountsService,
           PayeesService,
