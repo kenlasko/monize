@@ -711,7 +711,7 @@
         },
         "done": {
           "title": "Nelerin kaydedilmediği",
-          "body": "İki şey kaydedilmez: **verilerimi sil** sıfırlaması ve yedekten geri yükleme. Bu listeden henüz bir işlemi geri yükleyemezsiniz. Yakın zamanda silineni geri getirmek için **Geri Al** işlevini kullanın."
+          "body": "İki şey kaydedilmez: **Verileri Sil** sıfırlaması ve yedekten geri yükleme. Bu listeden henüz bir işlemi geri yükleyemezsiniz. Yakın zamanda silineni geri getirmek için **Geri Al** işlevini kullanın."
         }
       }
     }

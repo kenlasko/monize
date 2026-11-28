@@ -581,7 +581,8 @@
         "customReports": "कस्टम रिपोर्ट, टैग और आयात मैपिंग",
         "actionHistory": "क्रिया इतिहास (पूर्ववत/फिर से करें)",
         "rules": "सभी लेनदेन नियम",
-        "institutions": "वित्तीय संस्थान"
+        "institutions": "वित्तीय संस्थान",
+        "deletedTransactions": "हटाए गए लेनदेन का रिकॉर्ड"
       },
       "optionalHeading": "वैकल्पिक रूप से भी हटाएं:",
       "accountsOption": "खाते",

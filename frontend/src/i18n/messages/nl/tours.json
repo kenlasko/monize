@@ -711,7 +711,7 @@
         },
         "done": {
           "title": "Wat niet wordt vastgelegd",
-          "body": "Twee dingen worden niet vastgelegd: de reset **mijn gegevens verwijderen** en een back-uphersteloperatie. U kunt een transactie nog niet herstellen vanuit deze lijst. Gebruik **Ongedaan maken** om een recente verwijdering terug te halen."
+          "body": "Twee dingen worden niet vastgelegd: de reset **Gegevens verwijderen** en een back-uphersteloperatie. U kunt een transactie nog niet herstellen vanuit deze lijst. Gebruik **Ongedaan maken** om een recente verwijdering terug te halen."
         }
       }
     }

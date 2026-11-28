@@ -711,7 +711,7 @@
         },
         "done": {
           "title": "Was nicht aufgezeichnet wird",
-          "body": "Zwei Dinge werden nicht aufgezeichnet: das Zurücksetzen mit **Meine Daten löschen** und eine Backup-Wiederherstellung. Sie können eine Transaktion noch nicht aus dieser Liste wiederherstellen. Um eine neue Löschung zurückzuholen, nutzen Sie **Rückgängig**."
+          "body": "Zwei Dinge werden nicht aufgezeichnet: das Zurücksetzen mit **Daten löschen** und eine Backup-Wiederherstellung. Sie können eine Transaktion noch nicht aus dieser Liste wiederherstellen. Um eine neue Löschung zurückzuholen, nutzen Sie **Rückgängig**."
         }
       }
     }

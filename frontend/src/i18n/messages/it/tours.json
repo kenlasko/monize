@@ -711,7 +711,7 @@
         },
         "done": {
           "title": "Cosa non viene registrato",
-          "body": "Due cose non vengono registrate: il ripristino con **elimina i miei dati** e il ripristino di un backup. Non puoi ancora ripristinare una transazione da questo elenco. Per recuperare un'eliminazione recente, usa **Annulla**."
+          "body": "Due cose non vengono registrate: il ripristino con **Elimina dati** e il ripristino di un backup. Non puoi ancora ripristinare una transazione da questo elenco. Per recuperare un'eliminazione recente, usa **Annulla**."
         }
       }
     }

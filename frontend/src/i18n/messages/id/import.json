@@ -497,7 +497,8 @@
       "scheduled": "Setiap transaksi terjadwal dan berulang",
       "investments": "Setiap efek, harga, kepemilikan, dan transaksi investasi",
       "accounts": "Setiap akun, kategori, dan penerima",
-      "budgets": "Setiap anggaran, laporan khusus, tag, dan pemetaan impor"
+      "budgets": "Setiap anggaran, laporan khusus, tag, dan pemetaan impor",
+      "deletedTransactions": "Catatan transaksi yang dihapus"
     },
     "irreversible": "Ini tidak bisa dibatalkan. Jika impor kemudian gagal, data yang dihapus tidak kembali.",
     "typeToConfirm": "Ketik {word} untuk mengonfirmasi",

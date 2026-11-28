@@ -581,7 +581,8 @@
         "customReports": "Báo cáo tùy chỉnh, thẻ và ánh xạ nhập",
         "actionHistory": "Lịch sử thao tác (hoàn tác/làm lại)",
         "rules": "Tất cả quy tắc giao dịch",
-        "institutions": "Các tổ chức tài chính"
+        "institutions": "Các tổ chức tài chính",
+        "deletedTransactions": "Nhật ký giao dịch đã xóa"
       },
       "optionalHeading": "Tùy chọn cũng xóa:",
       "accountsOption": "Tài khoản",

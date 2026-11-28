@@ -581,7 +581,8 @@
         "customReports": "Aangepaste rapporten, tags en importtoewijzingen",
         "actionHistory": "Actiegeschiedenis (ongedaan maken/opnieuw)",
         "rules": "Alle transactieregels",
-        "institutions": "Financiële instellingen"
+        "institutions": "Financiële instellingen",
+        "deletedTransactions": "Het overzicht van verwijderde transacties"
       },
       "optionalHeading": "Optioneel ook verwijderen:",
       "accountsOption": "Rekeningen",

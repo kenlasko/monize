@@ -711,7 +711,7 @@
         },
         "done": {
           "title": "Yang tidak dicatat",
-          "body": "Dua hal tidak dicatat: pengaturan ulang **hapus data saya** dan pemulihan cadangan. Anda belum dapat memulihkan transaksi dari daftar ini. Untuk mengembalikan penghapusan terbaru, gunakan **Urungkan**."
+          "body": "Dua hal tidak dicatat: pengaturan ulang **Hapus Data** dan pemulihan cadangan. Anda belum dapat memulihkan transaksi dari daftar ini. Untuk mengembalikan penghapusan terbaru, gunakan **Urungkan**."
         }
       }
     }

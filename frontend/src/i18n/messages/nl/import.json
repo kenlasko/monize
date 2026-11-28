@@ -497,7 +497,8 @@
       "scheduled": "Elke geplande en terugkerende transactie",
       "investments": "Elk effect, elke koers, elke positie en elke beleggingstransactie",
       "accounts": "Elke rekening, categorie en begunstigde",
-      "budgets": "Elk budget, aangepast rapport, label en importtoewijzing"
+      "budgets": "Elk budget, aangepast rapport, label en importtoewijzing",
+      "deletedTransactions": "Het overzicht van verwijderde transacties"
     },
     "irreversible": "Dit kan niet ongedaan worden gemaakt. Als het importeren daarna mislukt, komen de verwijderde gegevens niet terug.",
     "typeToConfirm": "Typ {word} om te bevestigen",

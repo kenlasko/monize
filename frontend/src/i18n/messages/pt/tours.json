@@ -711,7 +711,7 @@
         },
         "done": {
           "title": "O que não é registado",
-          "body": "Duas coisas não são registadas: a reposição com **eliminar os meus dados** e a restauração de uma cópia de segurança. Ainda não pode restaurar uma transação a partir desta lista. Para recuperar uma eliminação recente, use **Anular**."
+          "body": "Duas coisas não são registadas: a reposição com **Eliminar Dados** e a restauração de uma cópia de segurança. Ainda não pode restaurar uma transação a partir desta lista. Para recuperar uma eliminação recente, use **Anular**."
         }
       }
     }

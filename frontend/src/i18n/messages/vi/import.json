@@ -497,7 +497,8 @@
       "scheduled": "Mọi giao dịch theo lịch và định kỳ",
       "investments": "Mọi chứng khoán, giá, khoản nắm giữ và giao dịch đầu tư",
       "accounts": "Mọi tài khoản, danh mục và người nhận",
-      "budgets": "Mọi ngân sách, báo cáo tùy chỉnh, thẻ và ánh xạ nhập"
+      "budgets": "Mọi ngân sách, báo cáo tùy chỉnh, thẻ và ánh xạ nhập",
+      "deletedTransactions": "Nhật ký giao dịch đã xóa"
     },
     "irreversible": "Không thể hoàn tác. Nếu việc nhập sau đó thất bại, dữ liệu đã xóa sẽ không quay lại.",
     "typeToConfirm": "Nhập {word} để xác nhận",

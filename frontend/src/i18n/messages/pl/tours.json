@@ -711,7 +711,7 @@
         },
         "done": {
           "title": "Czego nie zapisujemy",
-          "body": "Dwie rzeczy nie są zapisywane: reset **usuń moje dane** i przywrócenie kopii zapasowej. Nie możesz jeszcze przywrócić transakcji z tej listy. Aby cofnąć świeże usunięcie, użyj **Cofnij**."
+          "body": "Dwie rzeczy nie są zapisywane: reset **Usuń dane** i przywrócenie kopii zapasowej. Nie możesz jeszcze przywrócić transakcji z tej listy. Aby cofnąć świeże usunięcie, użyj **Cofnij**."
         }
       }
     }

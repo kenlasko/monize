@@ -711,7 +711,7 @@
         },
         "done": {
           "title": "Ce qui n'est pas enregistré",
-          "body": "Deux choses ne sont pas enregistrées : la réinitialisation **supprimer mes données** et la restauration d'une sauvegarde. Vous ne pouvez pas encore restaurer une transaction depuis cette liste. Pour récupérer une suppression récente, utilisez **Annuler**."
+          "body": "Deux choses ne sont pas enregistrées : la réinitialisation **Supprimer les données** et la restauration d'une sauvegarde. Vous ne pouvez pas encore restaurer une transaction depuis cette liste. Pour récupérer une suppression récente, utilisez **Annuler**."
         }
       }
     }

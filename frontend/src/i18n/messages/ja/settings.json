@@ -581,7 +581,8 @@
         "customReports": "カスタムレポート、タグ、インポートマッピング",
         "actionHistory": "操作履歴（元に戻す/やり直す）",
         "rules": "すべての取引ルール",
-        "institutions": "金融機関"
+        "institutions": "金融機関",
+        "deletedTransactions": "削除済みの取引の記録"
       },
       "optionalHeading": "オプションで追加削除:",
       "accountsOption": "口座",

@@ -581,7 +581,8 @@
         "customReports": "Report personalizzati, tag e mappature di importazione",
         "actionHistory": "Cronologia azioni (annulla/ripristina)",
         "rules": "Tutte le regole delle transazioni",
-        "institutions": "Istituti finanziari"
+        "institutions": "Istituti finanziari",
+        "deletedTransactions": "Il registro delle transazioni eliminate"
       },
       "optionalHeading": "Facoltativamente elimina anche:",
       "accountsOption": "Conti",

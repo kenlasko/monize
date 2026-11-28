@@ -711,7 +711,7 @@
         },
         "done": {
           "title": "Những gì không được ghi lại",
-          "body": "Hai thứ không được ghi lại: việc đặt lại **xóa dữ liệu của tôi** và việc khôi phục bản sao lưu. Bạn chưa thể khôi phục giao dịch từ danh sách này. Để lấy lại giao dịch vừa xóa, hãy dùng **Hoàn tác**."
+          "body": "Hai thứ không được ghi lại: việc đặt lại **Xóa dữ liệu** và việc khôi phục bản sao lưu. Bạn chưa thể khôi phục giao dịch từ danh sách này. Để lấy lại giao dịch vừa xóa, hãy dùng **Hoàn tác**."
         }
       }
     }

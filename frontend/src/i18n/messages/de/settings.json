@@ -581,7 +581,8 @@
         "customReports": "Benutzerdefinierte Berichte, Tags und Importzuordnungen",
         "actionHistory": "Aktionsverlauf (Rückgängig/Wiederholen)",
         "rules": "Alle Transaktionsregeln",
-        "institutions": "Finanzinstitute"
+        "institutions": "Finanzinstitute",
+        "deletedTransactions": "Die Aufzeichnung gelöschter Transaktionen"
       },
       "optionalHeading": "Optional auch löschen:",
       "accountsOption": "Konten",

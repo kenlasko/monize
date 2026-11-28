@@ -581,7 +581,8 @@
         "customReports": "Informes personalizados, etiquetas y asignaciones de importación",
         "actionHistory": "Historial de acciones (deshacer/rehacer)",
         "rules": "Todas las reglas de transacciones",
-        "institutions": "Instituciones financieras"
+        "institutions": "Instituciones financieras",
+        "deletedTransactions": "El registro de transacciones eliminadas"
       },
       "optionalHeading": "Opcionalmente también eliminar:",
       "accountsOption": "Cuentas",

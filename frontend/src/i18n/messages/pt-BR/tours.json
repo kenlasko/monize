@@ -711,7 +711,7 @@
         },
         "done": {
           "title": "O que não é registrado",
-          "body": "Duas coisas não são registradas: a redefinição com **excluir meus dados** e a restauração de um backup. Você ainda não pode restaurar uma transação por esta lista. Para recuperar uma exclusão recente, use **Desfazer**."
+          "body": "Duas coisas não são registradas: a redefinição com **Excluir Dados** e a restauração de um backup. Você ainda não pode restaurar uma transação por esta lista. Para recuperar uma exclusão recente, use **Desfazer**."
         }
       }
     }

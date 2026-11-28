@@ -711,7 +711,7 @@
         },
         "done": {
           "title": "Qué no se registra",
-          "body": "No se registran dos cosas: el restablecimiento con **eliminar mis datos** y la restauración de una copia de seguridad. Aún no puede restaurar una transacción desde esta lista. Para recuperar una eliminación reciente, use **Deshacer**."
+          "body": "No se registran dos cosas: el restablecimiento con **Eliminar datos** y la restauración de una copia de seguridad. Aún no puede restaurar una transacción desde esta lista. Para recuperar una eliminación reciente, use **Deshacer**."
         }
       }
     }

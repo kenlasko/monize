@@ -581,7 +581,8 @@
         "customReports": "Niestandardowe raporty, tagi i mapowania importu",
         "actionHistory": "Historia działań (cofnij/ponów)",
         "rules": "Wszystkie reguły transakcji",
-        "institutions": "Instytucje finansowe"
+        "institutions": "Instytucje finansowe",
+        "deletedTransactions": "Lista usuniętych transakcji"
       },
       "optionalHeading": "Opcjonalnie usuń także:",
       "accountsOption": "Konta",

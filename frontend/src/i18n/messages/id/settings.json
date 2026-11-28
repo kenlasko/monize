@@ -581,7 +581,8 @@
         "customReports": "Laporan khusus, tag, dan pemetaan impor",
         "actionHistory": "Riwayat tindakan (batalkan/ulangi)",
         "rules": "Semua aturan transaksi",
-        "institutions": "Institusi keuangan"
+        "institutions": "Institusi keuangan",
+        "deletedTransactions": "Catatan transaksi yang dihapus"
       },
       "optionalHeading": "Opsional juga hapus:",
       "accountsOption": "Akun",

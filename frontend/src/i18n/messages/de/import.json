@@ -497,7 +497,8 @@
       "scheduled": "Jede geplante und wiederkehrende Transaktion",
       "investments": "Jedes Wertpapier, jeden Kurs, jeden Bestand und jede Anlagetransaktion",
       "accounts": "Jedes Konto, jede Kategorie und jeden Zahlungsempfänger",
-      "budgets": "Jedes Budget, jeden benutzerdefinierten Bericht, jedes Tag und jede Importzuordnung"
+      "budgets": "Jedes Budget, jeden benutzerdefinierten Bericht, jedes Tag und jede Importzuordnung",
+      "deletedTransactions": "Die Aufzeichnung gelöschter Transaktionen"
     },
     "irreversible": "Dies kann nicht rückgängig gemacht werden. Wenn der Import anschließend fehlschlägt, kommen die entfernten Daten nicht zurück.",
     "typeToConfirm": "Geben Sie zur Bestätigung {word} ein",

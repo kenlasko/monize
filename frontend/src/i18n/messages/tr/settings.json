@@ -581,7 +581,8 @@
         "customReports": "Özel raporlar, etiketler ve içe aktarma eşlemeleri",
         "actionHistory": "İşlem geçmişi (geri al/yeniden yap)",
         "rules": "Tüm işlem kuralları",
-        "institutions": "Finansal kurumlar"
+        "institutions": "Finansal kurumlar",
+        "deletedTransactions": "Silinen işlemlerin kaydı"
       },
       "optionalHeading": "İsteğe bağlı olarak ayrıca şunları silin:",
       "accountsOption": "Hesaplar",
