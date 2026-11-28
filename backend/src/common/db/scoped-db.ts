@@ -41,6 +41,28 @@ import { getRlsMode } from "./rls-config";
 interface ActiveTransaction {
   manager: EntityManager;
   identity: TransactionIdentity;
+  /**
+   * What the deleted-transactions audit GUCs currently say. Not part of the
+   * identity: a nested call under another source re-emits them for its own
+   * duration instead of being refused.
+   */
+  audit?: AuditGucs;
+}
+
+interface AuditGucs {
+  source?: string;
+  actor?: string;
+}
+
+function auditOf(ctx: RequestContext): AuditGucs {
+  return { source: ctx.source, actor: ctx.actorUserId };
+}
+
+function setAuditGucs(manager: EntityManager, audit: AuditGucs) {
+  return manager.query(
+    "SELECT set_config('app.request_source', $1, true), set_config('app.audit_actor_id', $2, true)",
+    [audit.source ?? "", audit.actor ?? ""],
+  );
 }
 
 const activeManagerStorage = new AsyncLocalStorage<ActiveTransaction>();
@@ -109,8 +131,9 @@ export function runWithActiveScopedManager<T>(
   manager: EntityManager,
   fn: () => T,
   identity: TransactionIdentity = identityOf(getRequestContext() ?? {}),
+  audit?: AuditGucs,
 ): T {
-  return activeManagerStorage.run({ manager, identity }, fn);
+  return activeManagerStorage.run({ manager, identity, audit }, fn);
 }
 
 /**
@@ -189,7 +212,25 @@ export async function withScopedDb<T>(
     }
     // Re-entrant call under the same identity: join the ambient transaction
     // (same connection, same GUCs, same atomicity). Never open a second one.
-    return fn(active.manager);
+    // Only the audit source may differ (the assistant's confirm inside a
+    // request): it is re-emitted for the nested call and put back after it.
+    const wantedAudit = auditOf(ctx);
+    const current = active.audit ?? {};
+    if (
+      (wantedAudit.source ?? "") === (current.source ?? "") &&
+      (wantedAudit.actor ?? "") === (current.actor ?? "")
+    ) {
+      return fn(active.manager);
+    }
+    await setAuditGucs(active.manager, wantedAudit);
+    try {
+      return await activeManagerStorage.run(
+        { ...active, audit: wantedAudit },
+        () => fn(active.manager),
+      );
+    } finally {
+      await setAuditGucs(active.manager, current);
+    }
   }
 
   const runInTransaction = async (manager: EntityManager) => {
@@ -204,11 +245,9 @@ export async function withScopedDb<T>(
       ? {
           sql: (n: number) =>
             `, set_config('app.request_source', $${n}, true), set_config('app.audit_actor_id', $${n + 1}, true)`,
-          params: [
-            ctx.source,
-            (ctx.system ? ctx.actorUserId : (ctx.realUserId ?? ctx.userId)) ??
-              "",
-          ],
+          // The actor is an authenticated entry point's explicit claim, never the
+          // context's own user: a job seeds that user and nobody acted.
+          params: [ctx.source, ctx.actorUserId ?? ""],
         }
       : null;
     if (mode !== "off") {
@@ -246,6 +285,7 @@ export async function withScopedDb<T>(
       manager,
       () => fn(manager),
       identityOf(ctx),
+      ctx.source ? auditOf(ctx) : undefined,
     );
   };
 

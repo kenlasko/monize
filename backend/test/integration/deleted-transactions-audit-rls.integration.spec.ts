@@ -106,7 +106,11 @@ describe("Deleted transactions audit under RLS enforcement (integration)", () =>
 
     await withUserContext(aliceId, () => transactions.remove(aliceId, first));
     await withUserContext(aliceId, () =>
-      withRequestSource("app", () => transactions.remove(aliceId, second)),
+      withRequestSource(
+        "app",
+        () => transactions.remove(aliceId, second),
+        aliceId,
+      ),
     );
 
     const rows: { transaction_id: string; deleted_by: string | null }[] =

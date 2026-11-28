@@ -105,6 +105,28 @@ describe("withPreserveTimestamps", () => {
 });
 
 describe("withRequestSource", () => {
+  it("names an actor only when the entry point passes one", () => {
+    expect(
+      withUserContext(VALID_UUID, () =>
+        withRequestSource("bank_sync", () => getRequestContext()),
+      ),
+    ).not.toHaveProperty("actorUserId");
+    expect(
+      withUserContext(VALID_UUID, () =>
+        withRequestSource("mcp", () => getRequestContext(), VALID_UUID),
+      ),
+    ).toMatchObject({ source: "mcp", actorUserId: VALID_UUID });
+  });
+
+  it("does not turn a job's user into its actor under a system context", () => {
+    const seen = withUserContext(VALID_UUID, () =>
+      withRequestSource("bank_sync", () =>
+        withSystemContext(() => getRequestContext()),
+      ),
+    );
+    expect(seen).toEqual({ system: true, source: "bank_sync" });
+  });
+
   it("adds the source to the ambient identity and grants none", () => {
     const seen = withUserContext(VALID_UUID, () =>
       withRequestSource("mcp", () => getRequestContext()),
@@ -117,10 +139,15 @@ describe("withRequestSource", () => {
 });
 
 describe("withSystemContext request source", () => {
-  it("inherits the source and the real user from the request that opened it", () => {
+  it("inherits the source and the authenticated actor from the request that opened it", () => {
     const delegate = "22222222-2222-4222-8222-222222222222";
     const inherited = requestContextStorage.run(
-      { userId: VALID_UUID, realUserId: delegate, source: "assistant" },
+      {
+        userId: VALID_UUID,
+        realUserId: delegate,
+        source: "assistant",
+        actorUserId: delegate,
+      },
       () => withSystemContext(() => getRequestContext()),
     );
     expect(inherited).toEqual({

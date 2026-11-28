@@ -257,14 +257,26 @@ describe("Deleted transactions audit (integration)", () => {
       [userId, delegateId],
     );
     await withDelegateContext(userId, partnerId, () =>
-      withRequestSource("app", () => transactions.remove(userId, t3.id)),
+      withRequestSource(
+        "app",
+        () => transactions.remove(userId, t3.id),
+        partnerId,
+      ),
     );
 
     await withDelegateContext(userId, delegateId, () =>
-      withRequestSource("mcp", () => transactions.remove(userId, t1.id)),
+      withRequestSource(
+        "mcp",
+        () => transactions.remove(userId, t1.id),
+        delegateId,
+      ),
     );
     await asUser(() =>
-      withRequestSource("assistant", () => transactions.remove(userId, t2.id)),
+      withRequestSource(
+        "assistant",
+        () => transactions.remove(userId, t2.id),
+        userId,
+      ),
     );
 
     const byId = new Map((await records()).map((r) => [r.transaction_id, r]));
@@ -297,7 +309,11 @@ describe("Deleted transactions audit (integration)", () => {
       [userId, delegateId],
     );
     await withDelegateContext(userId, delegateId, () =>
-      withRequestSource("app", () => transactions.remove(userId, tx.id)),
+      withRequestSource(
+        "app",
+        () => transactions.remove(userId, tx.id),
+        delegateId,
+      ),
     );
 
     await db.query("DELETE FROM account_delegates WHERE owner_user_id = $1", [
@@ -319,18 +335,72 @@ describe("Deleted transactions audit (integration)", () => {
     const tx = await createExpense();
 
     await asUser(() =>
-      withRequestSource("app", () =>
-        withSystemContext(() =>
-          withScopedDb(db, (m) =>
-            m.query("DELETE FROM transactions WHERE id = $1", [tx.id]),
+      withRequestSource(
+        "app",
+        () =>
+          withSystemContext(() =>
+            withScopedDb(db, (m) =>
+              m.query("DELETE FROM transactions WHERE id = $1", [tx.id]),
+            ),
           ),
-        ),
+        userId,
       ),
     );
 
     const rows = await records();
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ deleted_by: userId, deleted_via: "app" });
+  });
+
+  it("records a background job's delete with its source and no author", async () => {
+    const tx = await createExpense();
+
+    await asUser(() =>
+      withRequestSource("bank_sync", () => transactions.remove(userId, tx.id)),
+    );
+
+    const rows = await records();
+    expect(rows[0]).toMatchObject({
+      deleted_via: "bank_sync",
+      deleted_by: null,
+      deleted_by_kind: null,
+    });
+  });
+
+  it("refuses a source or relation the table does not know", async () => {
+    const tx = await createExpense();
+    await asUser(() => transactions.remove(userId, tx.id));
+
+    await expect(
+      db.query(
+        "UPDATE deleted_transactions SET deleted_via = 'carrier-pigeon'",
+      ),
+    ).rejects.toThrow();
+  });
+
+  it("deletes a split parent with its splits when its last counterpart leg goes", async () => {
+    const parent = await asUser(() =>
+      transactions.create(userId, {
+        accountId: aId,
+        transactionDate: "2026-02-12",
+        amount: -60,
+        currencyCode: "USD",
+        payeeName: "Market",
+        splits: [{ amount: -60, transferAccountId: bId }],
+      } as never),
+    );
+    const [leg] = await db.query(
+      "SELECT id FROM transactions WHERE user_id = $1 AND id <> $2",
+      [userId, parent.id],
+    );
+
+    await asUser(() => transactions.remove(userId, leg.id));
+
+    const rows = (await records()).filter(
+      (r) => r.transaction_id === parent.id,
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].snapshot.splits).toHaveLength(1);
   });
 
   it("records a delete under a bare system context as unknown", async () => {

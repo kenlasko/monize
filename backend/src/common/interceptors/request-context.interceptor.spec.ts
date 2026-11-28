@@ -90,6 +90,23 @@ describe("RequestContextInterceptor", () => {
       expect(await sourceOf({ url })).toBe(expected);
     });
 
+    it("names the authenticated actor, the delegate while one acts", async () => {
+      let captured: RequestContext | undefined;
+      const next = {
+        handle: jest.fn(() => {
+          captured = getRequestContext();
+          return of("ok");
+        }),
+      };
+      const ctx = makeContext({
+        user: { id: UID, realUserId: "33333333-3333-3333-3333-333333333333" },
+      });
+      await firstValueFrom(interceptor.intercept(ctx, next as any) as any);
+      expect(captured?.actorUserId).toBe(
+        "33333333-3333-3333-3333-333333333333",
+      );
+    });
+
     it("names no source for an unauthenticated request", async () => {
       expect(await sourceOf({ user: {} as never })).toBeUndefined();
     });
@@ -136,6 +153,7 @@ describe("RequestContextInterceptor", () => {
       realUserId: "11111111-1111-1111-1111-111111111111",
       timezone: "America/Toronto",
       source: "app",
+      actorUserId: "11111111-1111-1111-1111-111111111111",
     });
     expect(preferencesRepository.findOne).toHaveBeenCalledWith({
       where: { userId: "11111111-1111-1111-1111-111111111111" },
@@ -170,6 +188,7 @@ describe("RequestContextInterceptor", () => {
       realUserId: "33333333-3333-3333-3333-333333333333",
       timezone: "America/Toronto",
       source: "app",
+      actorUserId: "33333333-3333-3333-3333-333333333333",
     });
   });
 

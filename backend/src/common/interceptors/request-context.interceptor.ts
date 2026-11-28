@@ -155,7 +155,14 @@ export class RequestContextInterceptor implements NestInterceptor {
               ? requestSourceOf(request.originalUrl, !!user?.pat)
               : undefined;
             requestContextStorage.run(
-              { userId, realUserId, timezone, source },
+              {
+                userId,
+                realUserId,
+                timezone,
+                source,
+                // The authenticated actor (the delegate while one acts).
+                ...(userId ? { actorUserId: realUserId } : {}),
+              },
               () => {
                 next.handle().subscribe({
                   next: (value) => subscriber.next(value),

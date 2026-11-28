@@ -170,6 +170,11 @@ export class ImportRegularProcessorService {
     });
 
     const savedTx = await ctx.manager.save(transaction);
+    if (ctx.supersedes) {
+      await markSuperseded(ctx.manager, ctx.userId, [
+        { oldId: ctx.supersedes, newId: savedTx.id },
+      ]);
+    }
 
     // Assign tags to the transaction
     await this.assignTransactionTags(ctx, savedTx.id, qifTx.tagNames);

@@ -4760,7 +4760,8 @@ export class TransactionsService {
         }
       }
 
-      await m.remove(allSplits);
+      // The splits go with the parent (ON DELETE CASCADE), after the delete
+      // audit has read them for its snapshot.
 
       const parentEffect = deletionBalanceEffect(parentTransaction);
       const parentRemoved = await m.delete(Transaction, {

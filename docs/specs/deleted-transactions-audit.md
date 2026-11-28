@@ -179,6 +179,24 @@ Restore from the audit table (level 2), retention limits, admin-wide views.
   delete (the parent row stays, only its structure is undone).
 - **Source parameter.** `AiActionsService.confirm(userId, dto, source = "assistant")`;
   the email-receipt auto-apply passes `import`.
+- **More replaces.** A bank-sync "replace", an import duplicate "replace" and the
+  Quicken merged-split cleanup also mark the old record (`superseded_by` the
+  bank's row, the imported row, or the split parent). Pairing of a split edit is
+  by account and amount first, then by account alone (10 and 50 becoming 55 keeps
+  the 10 line's own leg). The investment cash leg is rewritten in place when the
+  cash account changes; the delete-then-recreate branch only runs when the cash
+  row is already gone, so there is nothing to mark.
+- **Author is an authenticated claim.** `app.audit_actor_id` comes from an
+  explicit `actorUserId` in the request context, set by the interceptor and the
+  MCP transport only; `withRequestSource` sets the source alone, so a cron, the
+  bank-sync job, the import job and the email-receipt auto-apply record their
+  source with `deleted_by` and `deleted_by_kind` NULL. A nested `withScopedDb`
+  under another source re-emits the GUCs for its own duration and restores them.
+- **Splits in snapshots.** Deleting a split parent (the last counterpart leg, the
+  shared-expense undo) leaves the splits to the cascade; the shared-expense undo
+  still deletes them first for a bank row it keeps and restores.
+- **Constraints.** `deleted_by_kind` and `deleted_via` carry CHECK constraints;
+  a restore reads a value outside them as NULL.
 - **One statement.** The source and actor GUCs ride in the identity (or bypass)
   `set_config` statement; with `RLS_MODE=off` they are one statement of their own.
 - **Restore marker and restore.** The `AFTER INSERT` trigger only marks a record of

@@ -35,7 +35,11 @@ CREATE TABLE IF NOT EXISTS deleted_transactions (
     deleted_via VARCHAR(20), -- request source; NULL when unknown
     deleted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     restored_at TIMESTAMPTZ,
-    superseded_by UUID -- the row that replaced this one in the same operation (no FK); NULL for a real deletion
+    superseded_by UUID, -- the row that replaced this one in the same operation (no FK); NULL for a real deletion
+    CONSTRAINT ck_deleted_transactions_kind
+        CHECK (deleted_by_kind IN ('self', 'delegate', 'other')),
+    CONSTRAINT ck_deleted_transactions_via
+        CHECK (deleted_via IN ('app', 'api', 'mcp', 'assistant', 'import', 'bank_sync', 'system'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_deleted_transactions_user_deleted

@@ -307,7 +307,7 @@ export class McpHttpController implements OnModuleDestroy {
     }
     return withUserContext(
       userId,
-      () => withRequestSource("mcp", fn),
+      () => withRequestSource("mcp", fn, userId),
       timezone,
     );
   }

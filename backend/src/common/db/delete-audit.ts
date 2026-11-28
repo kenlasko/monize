@@ -18,6 +18,8 @@ export async function skipDeleteAudit(manager: EntityManager): Promise<void> {
 export interface SplitLeg {
   legId: string;
   accountId: string;
+  /** The split line's amount, as the database holds it (text). */
+  amount: string;
 }
 
 /**
@@ -29,15 +31,21 @@ export async function readSplitLegs(
   manager: EntityManager,
   parentId: string,
 ): Promise<SplitLeg[]> {
-  const rows: { leg: string; account: string }[] = await manager.query(
-    `SELECT linked_transaction_id AS leg, transfer_account_id AS account
+  const rows: { leg: string; account: string; amount: string }[] =
+    await manager.query(
+      `SELECT linked_transaction_id AS leg, transfer_account_id AS account,
+            amount::text AS amount
        FROM transaction_splits
       WHERE transaction_id = $1
         AND linked_transaction_id IS NOT NULL AND transfer_account_id IS NOT NULL
       ORDER BY transfer_account_id, amount, id`,
-    [parentId],
-  );
-  return rows.map((r) => ({ legId: r.leg, accountId: r.account }));
+      [parentId],
+    );
+  return rows.map((r) => ({
+    legId: r.leg,
+    accountId: r.account,
+    amount: r.amount,
+  }));
 }
 
 /**
@@ -64,9 +72,11 @@ export async function markSuperseded(
 
 /**
  * After a split replace has recreated its lines: pair each old transfer leg with
- * a new leg of the same account (several: in the order `readSplitLegs` gives) and
- * mark the old records superseded. Old legs left without a partner (a dropped
- * transfer line) stay deletions.
+ * a new leg of the same account, the same amount first and then, for what is
+ * left, the same account in the order `readSplitLegs` gives, and mark the old
+ * records superseded. An edit that changes one line's amount (10 and 50 becoming
+ * 55) therefore still pairs the unchanged line with its own leg. Old legs left
+ * without a partner (a dropped transfer line) stay deletions.
  */
 export async function supersedeReplacedSplitLegs(
   manager: EntityManager,
@@ -75,18 +85,25 @@ export async function supersedeReplacedSplitLegs(
   parentId: string,
 ): Promise<void> {
   if (before.length === 0) return;
-  const after = await readSplitLegs(manager, parentId);
-  const unused = new Map<string, string[]>();
-  for (const leg of after) {
-    unused.set(leg.accountId, [
-      ...(unused.get(leg.accountId) ?? []),
-      leg.legId,
-    ]);
-  }
+  const after = [...(await readSplitLegs(manager, parentId))];
   const pairs: { oldId: string; newId: string }[] = [];
+  const unpaired: SplitLeg[] = [];
+  const take = (match: (leg: SplitLeg) => boolean): SplitLeg | undefined => {
+    const at = after.findIndex(match);
+    return at === -1 ? undefined : after.splice(at, 1)[0];
+  };
   for (const old of before) {
-    const partner = unused.get(old.accountId)?.shift();
-    if (partner) pairs.push({ oldId: old.legId, newId: partner });
+    const same = take(
+      (n) =>
+        n.accountId === old.accountId &&
+        Number(n.amount) === Number(old.amount),
+    );
+    if (same) pairs.push({ oldId: old.legId, newId: same.legId });
+    else unpaired.push(old);
+  }
+  for (const old of unpaired) {
+    const partner = take((n) => n.accountId === old.accountId);
+    if (partner) pairs.push({ oldId: old.legId, newId: partner.legId });
   }
   await markSuperseded(manager, userId, pairs);
 }

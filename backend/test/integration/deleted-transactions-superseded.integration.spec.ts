@@ -269,6 +269,60 @@ describe("Deleted transactions audit: replaces (integration)", () => {
     expect(await records()).toEqual([]);
   });
 
+  it("pairs an unchanged line with its own leg when another line's amount changes", async () => {
+    const parent = await asUser(() =>
+      transactions.create(userId, {
+        accountId: aId,
+        transactionDate: "2026-02-12",
+        amount: -60,
+        currencyCode: "USD",
+        payeeName: "Market",
+        splits: [
+          { amount: -10, transferAccountId: bId },
+          { amount: -50, transferAccountId: bId },
+        ],
+      } as never),
+    );
+    const legAmounts = async () =>
+      new Map<string, number>(
+        (
+          await db.query(
+            `SELECT linked_transaction_id AS leg, amount FROM transaction_splits
+              WHERE transaction_id = $1`,
+            [parent.id],
+          )
+        ).map((r: { leg: string; amount: string }) => [
+          r.leg,
+          Number(r.amount),
+        ]),
+      );
+    const before = await legAmounts();
+
+    await asUser(() =>
+      transactions.update(userId, parent.id, {
+        amount: -65,
+        splits: [
+          { amount: -10, transferAccountId: bId },
+          { amount: -55, transferAccountId: bId },
+        ],
+      } as never),
+    );
+
+    const after = await legAmounts();
+    const byOldAmount = new Map<number, string>(
+      [...before].map(([leg, amount]) => [amount, leg]),
+    );
+    const byNewAmount = new Map<number, string>(
+      [...after].map(([leg, amount]) => [amount, leg]),
+    );
+    const rows = await records();
+    const supersededBy = (old: string) =>
+      rows.find((r) => r.transaction_id === old)?.superseded_by;
+    // The 10 line pairs with the new 10 leg, the 50 line with the 55 leg.
+    expect(supersededBy(byOldAmount.get(-10)!)).toBe(byNewAmount.get(-10));
+    expect(supersededBy(byOldAmount.get(-50)!)).toBe(byNewAmount.get(-55));
+  });
+
   it("keeps the splits in the snapshot when an undo removes a split create", async () => {
     const parent = await createSplit({ amount: -40, categoryId });
     await settlePendingHistoryWrites();
