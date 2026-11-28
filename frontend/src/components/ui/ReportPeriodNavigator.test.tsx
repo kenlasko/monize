@@ -43,6 +43,9 @@ describe('ReportPeriodNavigator', () => {
     const options = screen.getAllByRole('option');
     expect(options.map((o) => o.textContent)).toEqual(['Sep - Nov 2026', 'Aug - Oct 2026', 'Jul - Sep 2026']);
     expect(screen.getByRole('option', { name: 'Aug - Oct 2026' })).toHaveAttribute('aria-selected', 'true');
+    // Each option is its own block, so the list measures as wide as its
+    // longest period rather than as all of them side by side.
+    options.forEach((option) => expect(option.className.split(' ')).toContain('block'));
     fireEvent.click(screen.getByRole('option', { name: 'Jul - Sep 2026' }));
     expect(onOffsetChange).toHaveBeenLastCalledWith(-2);
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();

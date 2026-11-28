@@ -22,7 +22,10 @@ const CHEVRON_CLASS =
 /** The gap the list keeps from the window's edges, in px. */
 const VIEWPORT_MARGIN = 8;
 
-const OPTION_CLASS = `w-full px-4 py-2 text-left text-sm whitespace-nowrap ${HOVER_ROW_ON_CARD} focus-visible:outline-none focus-visible:bg-gray-100 dark:focus-visible:bg-gray-700`;
+// `block`, not a button's own inline-block: the list is sized to its content
+// (`min-w-max`), and inline-block options measure as one line side by side,
+// which made the list several hundred pixels wider than its longest period.
+const OPTION_CLASS = `block w-full px-4 py-2 text-left text-sm whitespace-nowrap ${HOVER_ROW_ON_CARD} focus-visible:outline-none focus-visible:bg-gray-100 dark:focus-visible:bg-gray-700`;
 
 /**
  * `< Sep - Nov 2026 >`: the chevrons step a report's period back and forward,
