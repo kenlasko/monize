@@ -4119,6 +4119,7 @@ describe("TransactionAnalyticsService", () => {
       expect(result.totalChangePercent).toBe(1812.5);
       expect(result.comparison).toEqual([
         {
+          groupKey: "category:cat-food",
           label: "Food",
           period1Amount: 400,
           period2Amount: 7650,

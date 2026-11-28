@@ -273,8 +273,20 @@ describe("list_transactions grouped spending through MCP (USD)", () => {
       period1: { total: 37 },
       period2: { total: 27 },
       comparison: [
-        { label: name, period1Amount: 30, period2Amount: 18, change: -12 },
-        { label: name, period1Amount: 7, period2Amount: 9, change: 2 },
+        {
+          groupKey: `payee:${named.id}`,
+          label: name,
+          period1Amount: 30,
+          period2Amount: 18,
+          change: -12,
+        },
+        {
+          groupKey: "aggregated",
+          label: name,
+          period1Amount: 7,
+          period2Amount: 9,
+          change: 2,
+        },
       ],
     });
     expect(JSON.stringify(data.comparison)).not.toContain(payeeId);
@@ -301,9 +313,24 @@ describe("list_transactions grouped spending through MCP (USD)", () => {
       period1: { total: 45 },
       period2: { total: 18 },
       comparison: [
-        { label: "Bookshop", period1Amount: 30, period2Amount: 12 },
-        { label: "Bakery", period1Amount: 15, period2Amount: 0 },
-        { label: "Bookshop", period1Amount: 0, period2Amount: 6 },
+        {
+          groupKey: `payee:${shop.id}`,
+          label: "Bookshop",
+          period1Amount: 30,
+          period2Amount: 12,
+        },
+        {
+          groupKey: `payee:${bakery.id}`,
+          label: "Bakery",
+          period1Amount: 15,
+          period2Amount: 0,
+        },
+        {
+          groupKey: "text:Bookshop",
+          label: "Bookshop",
+          period1Amount: 0,
+          period2Amount: 6,
+        },
       ],
     });
   });
@@ -317,8 +344,12 @@ describe("list_transactions grouped spending through MCP (USD)", () => {
     expect(await compare("category")).toMatchObject({
       period1: { total: 27 },
       comparison: [
-        { label: "Uncategorized", period1Amount: 20 },
-        { label: "Uncategorized", period1Amount: 7 },
+        {
+          groupKey: `category:${named.id}`,
+          label: "Uncategorized",
+          period1Amount: 20,
+        },
+        { groupKey: "uncategorized", label: "Uncategorized", period1Amount: 7 },
       ],
     });
   });

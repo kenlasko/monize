@@ -346,6 +346,7 @@ export interface LlmPeriodComparisonResult {
   missingRatePairs: string[];
   /** Incomplete row amounts are null; their known converted parts are separate. */
   comparison: Array<{
+    groupKey: string;
     label: string;
     period1Amount: number | null;
     period2Amount: number | null;
@@ -2753,6 +2754,7 @@ export class TransactionAnalyticsService {
               : 0;
 
       return {
+        groupKey: key,
         label,
         period1Amount: p1Amount,
         period2Amount: p2Amount,
@@ -2865,10 +2867,10 @@ export class TransactionAnalyticsService {
         const label = "COALESCE(periodPayee.name, NULLIF(t.payeeName, ''))";
         qb.leftJoin("t.payee", "periodPayee", "periodPayee.userId = t.userId")
           .select(label, "label")
-          .addSelect("t.payeeId", "payeeId")
+          .addSelect("periodPayee.id", "payeeId")
           .addSelect(`SUM(${amountExpr})`, "total")
           .addSelect("COUNT(DISTINCT t.id)", "count")
-          .groupBy("t.payeeId")
+          .groupBy("periodPayee.id")
           .addGroupBy(label);
         if (payeeExpenses) {
           const splitParent = "CASE WHEN ts.id IS NOT NULL THEN t.id END";
@@ -2909,7 +2911,11 @@ export class TransactionAnalyticsService {
           ? await this.loadReportCategories(m, userId)
           : undefined;
       const groupKey = (row: RawGroupRow): string => {
-        if (groupBy === "category") return row.categoryId ?? "uncategorized";
+        if (groupBy === "category") {
+          return row.categoryId
+            ? `category:${row.categoryId}`
+            : "uncategorized";
+        }
         if (row.payeeId) return `payee:${row.payeeId}`;
         return row.label == null ? "unknown" : `text:${row.label}`;
       };
