@@ -508,6 +508,7 @@ OIDC_CALLBACK_URL=https://monize.example.com/api/v1/auth/oidc/callback
 <ul>
 <li><strong>Names are masked</strong> -- the first and last two characters are kept</li>
 <li><strong>Notes, descriptions and account numbers are removed</strong></li>
+<li><strong>The record of deleted transactions is left out</strong>, because it holds free text and a full copy of each row</li>
 <li><strong>Every private amount is multiplied by a single hidden factor</strong>, while public values (exchange rates, security prices, interest rates) are left intact so the data still behaves correctly</li>
 <li><strong>Dates, frequencies and structure are preserved</strong>, which is what makes bugs still reproduce</li>
 <li>The file is <strong>always encrypted</strong> with the password shown in the dialog, and restores like any other backup</li>
@@ -597,6 +598,7 @@ OIDC_CALLBACK_URL=https://monize.example.com/api/v1/auth/oidc/callback
 <li>Tags</li>
 <li>Import column mapping presets</li>
 <li>Action history (undo/redo)</li>
+<li>The record of <a href="/docs/transactions#deleted-transactions">deleted transactions</a></li>
 <li>AI insights and usage logs</li>
 <li>Transaction rules</li>
 <li>Financial institutions</li>

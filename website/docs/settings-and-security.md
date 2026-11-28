@@ -852,6 +852,7 @@ A **support backup** lets you hand a maintainer a file that reproduces your bug 
 
 - **Names are masked** -- the first and last two characters are kept
 - **Notes, descriptions and account numbers are removed**
+- **The record of deleted transactions is left out**, because it holds free text and a full copy of each row
 - **Every private amount is multiplied by a single hidden factor**, while public values (exchange rates, security prices, interest rates) are left intact so the data still behaves correctly
 - **Dates, frequencies and structure are preserved**, which is what makes bugs still reproduce
 - The file is **always encrypted** with the password shown in the dialog, and restores like any other backup
@@ -1044,6 +1045,7 @@ The following data is always removed when you delete data:
 - Tags
 - Import column mapping presets
 - Action history (undo/redo)
+- The record of [deleted transactions](transactions.md#deleted-transactions)
 - AI insights and usage logs
 - Transaction rules
 - Financial institutions

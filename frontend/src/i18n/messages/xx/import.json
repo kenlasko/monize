@@ -497,7 +497,8 @@
       "scheduled": "[XX-Every scheduled and recurring transaction-XX]",
       "investments": "[XX-Every security, price, holding and investment transaction-XX]",
       "accounts": "[XX-Every account, category and payee-XX]",
-      "budgets": "[XX-Every budget, custom report, tag and import mapping-XX]"
+      "budgets": "[XX-Every budget, custom report, tag and import mapping-XX]",
+      "deletedTransactions": "[XX-The record of deleted transactions-XX]"
     },
     "irreversible": "[XX-This cannot be undone. If the import then fails, the removed data does not come back.-XX]",
     "typeToConfirm": "[XX-Type {word} to Confirm-XX]",

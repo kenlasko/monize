@@ -576,7 +576,7 @@ An edit can replace a transaction with a new one. Those rows show as **Replaced 
 
 ### What is not recorded
 
-- The **delete my data** reset in your settings: you asked for the data to be gone, so no copy is kept.
+- The **Delete Data** reset in your settings: you asked for the data to be gone, so no copy is kept.
 - A backup restore: the transactions come back from the backup.
 
 > [!NOTE]

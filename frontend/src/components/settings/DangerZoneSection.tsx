@@ -196,6 +196,7 @@ export function DangerZoneSection({ user }: DangerZoneSectionProps) {
               <li>{t('deleteData.alwaysDeletedItems.monthlySummaries')}</li>
               <li>{t('deleteData.alwaysDeletedItems.customReports')}</li>
               <li>{t('deleteData.alwaysDeletedItems.actionHistory')}</li>
+              <li>{t('deleteData.alwaysDeletedItems.deletedTransactions')}</li>
               <li>{t('deleteData.alwaysDeletedItems.rules')}</li>
               <li>{t('deleteData.alwaysDeletedItems.institutions')}</li>
             </ul>

@@ -711,7 +711,7 @@
         },
         "done": {
           "title": "What is not recorded",
-          "body": "Two things are not recorded: the **delete my data** reset and a backup restore. You cannot restore a transaction from this list yet. To bring back a recent delete, use **Undo**."
+          "body": "Two things are not recorded: the **Delete Data** reset and a backup restore. You cannot restore a transaction from this list yet. To bring back a recent delete, use **Undo**."
         }
       }
     }

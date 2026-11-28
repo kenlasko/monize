@@ -390,7 +390,7 @@ A backup includes all of your own data:
 |----------|---------------|
 | **Preferences** | User preferences, currency preferences, notification preferences, reminders and notifications |
 | **Accounts** | All account types and their settings, and financial institutions |
-| **Transactions** | Transactions, splits, tags, and attachments **including the files themselves** |
+| **Transactions** | Transactions, splits, tags, and attachments **including the files themselves**, and the record of deleted transactions |
 | **Scheduled Transactions** | Recurring bills/deposits, splits, overrides, postings and payroll deduction rules |
 | **Categories & Payees** | Category hierarchy, payees, and payee aliases |
 | **Tags** | All tags and tag assignments |

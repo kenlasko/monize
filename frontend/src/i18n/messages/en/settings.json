@@ -581,7 +581,8 @@
         "customReports": "Custom reports, tags, and import mappings",
         "actionHistory": "Action history (undo/redo)",
         "rules": "All transaction rules",
-        "institutions": "Financial institutions"
+        "institutions": "Financial institutions",
+        "deletedTransactions": "The record of deleted transactions"
       },
       "optionalHeading": "Optionally also delete:",
       "accountsOption": "Accounts",
