@@ -875,6 +875,7 @@
     "filteredEmptyTitle": "これらの絞り込みに一致する削除済みの取引はありません",
     "filteredEmptyBody": "絞り込みを変更または解除すると、さらに表示されます。",
     "dateRangeHint": "「削除日(開始)」は「削除日(終了)」より後にできません。",
-    "accountsFailed": "口座を読み込めませんでした。"
+    "accountsFailed": "口座を読み込めませんでした。",
+    "accountCategoryCaption": "{account} · {category}"
   }
 }

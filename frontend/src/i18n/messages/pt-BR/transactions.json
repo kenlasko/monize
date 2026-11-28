@@ -875,6 +875,7 @@
     "filteredEmptyTitle": "Nenhuma transação excluída corresponde a estes filtros",
     "filteredEmptyBody": "Altere ou limpe os filtros para ver mais.",
     "dateRangeHint": "\"Excluídas desde\" não pode ser posterior a \"Excluídas até\".",
-    "accountsFailed": "Não foi possível carregar as contas."
+    "accountsFailed": "Não foi possível carregar as contas.",
+    "accountCategoryCaption": "{account} · {category}"
   }
 }

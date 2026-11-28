@@ -875,6 +875,7 @@
     "filteredEmptyTitle": "Không có giao dịch đã xóa nào khớp với bộ lọc này",
     "filteredEmptyBody": "Hãy đổi hoặc xóa bộ lọc để xem thêm.",
     "dateRangeHint": "\"Xóa từ\" không được sau \"Xóa đến\".",
-    "accountsFailed": "Không tải được tài khoản."
+    "accountsFailed": "Không tải được tài khoản.",
+    "accountCategoryCaption": "{account} · {category}"
   }
 }

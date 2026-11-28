@@ -875,6 +875,7 @@
     "filteredEmptyTitle": "Bu filtrelere uyan silinmiş işlem yok",
     "filteredEmptyBody": "Daha fazlasını görmek için filtreleri değiştirin veya temizleyin.",
     "dateRangeHint": "\"Silinme başlangıcı\", \"Silinme bitişi\" tarihinden sonra olamaz.",
-    "accountsFailed": "Hesaplar yüklenemedi."
+    "accountsFailed": "Hesaplar yüklenemedi.",
+    "accountCategoryCaption": "{account} · {category}"
   }
 }

@@ -875,6 +875,7 @@
     "filteredEmptyTitle": "Geen verwijderde transacties komen overeen met deze filters",
     "filteredEmptyBody": "Wijzig of wis de filters om meer te zien.",
     "dateRangeHint": "'Verwijderd vanaf' mag niet na 'Verwijderd tot' liggen.",
-    "accountsFailed": "Rekeningen konden niet worden geladen."
+    "accountsFailed": "Rekeningen konden niet worden geladen.",
+    "accountCategoryCaption": "{account} · {category}"
   }
 }

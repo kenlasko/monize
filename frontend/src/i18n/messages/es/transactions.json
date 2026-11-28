@@ -875,6 +875,7 @@
     "filteredEmptyTitle": "Ninguna transacción eliminada coincide con estos filtros",
     "filteredEmptyBody": "Cambie o borre los filtros para ver más.",
     "dateRangeHint": "«Eliminadas desde» no puede ser posterior a «Eliminadas hasta».",
-    "accountsFailed": "No se pudieron cargar las cuentas."
+    "accountsFailed": "No se pudieron cargar las cuentas.",
+    "accountCategoryCaption": "{account} · {category}"
   }
 }

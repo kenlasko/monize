@@ -875,6 +875,7 @@
     "filteredEmptyTitle": "इन फ़िल्टर से कोई हटाया गया लेनदेन मेल नहीं खाता",
     "filteredEmptyBody": "अधिक देखने के लिए फ़िल्टर बदलें या हटाएँ।",
     "dateRangeHint": "\"हटाने की शुरुआत\" \"हटाने की अंतिम तारीख\" के बाद की नहीं हो सकती।",
-    "accountsFailed": "खाते लोड नहीं हो सके।"
+    "accountsFailed": "खाते लोड नहीं हो सके।",
+    "accountCategoryCaption": "{account} · {category}"
   }
 }

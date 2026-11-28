@@ -875,6 +875,7 @@
     "filteredEmptyTitle": "Немає видалених транзакцій, що відповідають цим фільтрам",
     "filteredEmptyBody": "Змініть або скиньте фільтри, щоб побачити більше.",
     "dateRangeHint": "Дата «Видалено з» не може бути пізнішою за «Видалено по».",
-    "accountsFailed": "Не вдалося завантажити рахунки."
+    "accountsFailed": "Не вдалося завантажити рахунки.",
+    "accountCategoryCaption": "{account} · {category}"
   }
 }

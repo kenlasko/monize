@@ -875,6 +875,7 @@
     "filteredEmptyTitle": "Żadna usunięta transakcja nie pasuje do filtrów",
     "filteredEmptyBody": "Zmień filtry lub je wyczyść, aby zobaczyć więcej.",
     "dateRangeHint": "Data „Usunięto od” nie może być późniejsza niż „Usunięto do”.",
-    "accountsFailed": "Nie udało się wczytać kont."
+    "accountsFailed": "Nie udało się wczytać kont.",
+    "accountCategoryCaption": "{account} · {category}"
   }
 }

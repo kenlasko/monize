@@ -875,6 +875,7 @@
     "filteredEmptyTitle": "Keine gelöschten Transaktionen entsprechen diesen Filtern",
     "filteredEmptyBody": "Ändern oder entfernen Sie die Filter, um mehr zu sehen.",
     "dateRangeHint": "„Gelöscht ab“ darf nicht nach „Gelöscht bis“ liegen.",
-    "accountsFailed": "Konten konnten nicht geladen werden."
+    "accountsFailed": "Konten konnten nicht geladen werden.",
+    "accountCategoryCaption": "{account} · {category}"
   }
 }

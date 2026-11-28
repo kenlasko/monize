@@ -875,6 +875,7 @@
     "filteredEmptyTitle": "Tidak ada transaksi yang dihapus yang cocok dengan filter ini",
     "filteredEmptyBody": "Ubah atau hapus filter untuk melihat lebih banyak.",
     "dateRangeHint": "\"Dihapus dari\" tidak boleh lebih akhir daripada \"Dihapus sampai\".",
-    "accountsFailed": "Akun tidak dapat dimuat."
+    "accountsFailed": "Akun tidak dapat dimuat.",
+    "accountCategoryCaption": "{account} · {category}"
   }
 }
