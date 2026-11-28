@@ -165,11 +165,15 @@ describe("withScopedDb -- preserveTimestamps", () => {
 });
 
 describe("withScopedDb -- request source (deleted-transactions audit)", () => {
-  const SOURCE_SQL =
+  const OFF_SQL =
     "SELECT set_config('app.request_source', $1, true), set_config('app.audit_actor_id', $2, true)";
+  const REAL_SQL =
+    "SELECT set_config('app.real_user_id', $1, true), set_config('app.request_source', $2, true), set_config('app.audit_actor_id', $3, true)";
+  const BYPASS_SQL =
+    "SELECT set_config('app.bypass_rls', 'on', true), set_config('app.request_source', $1, true), set_config('app.audit_actor_id', $2, true)";
 
-  it.each(["off", "shadow", "enforce"])(
-    "emits the source and the real user when the context names a source (mode %s)",
+  it.each(["shadow", "enforce"])(
+    "rides in the identity statement when the mode has one (%s)",
     async (mode) => {
       process.env.RLS_MODE = mode;
       const { dataSource, queries } = makeDataSource();
@@ -177,29 +181,32 @@ describe("withScopedDb -- request source (deleted-transactions audit)", () => {
         { userId: "owner", realUserId: "delegate", source: "mcp" },
         () => withScopedDb(dataSource, async () => undefined),
       );
-      expect(queries).toContainEqual({
-        text: SOURCE_SQL,
-        params: ["mcp", "delegate"],
-      });
+      expect(queries).toEqual([
+        {
+          text: "SELECT set_config('app.current_user_id', $1, true)",
+          params: ["owner"],
+        },
+        { text: REAL_SQL, params: ["delegate", "mcp", "delegate"] },
+      ]);
     },
   );
 
-  it("defaults the actor to the effective user outside delegation", async () => {
+  it("rides in the bypass statement of a system context, with the inherited actor", async () => {
+    process.env.RLS_MODE = "enforce";
+    const { dataSource, queries } = makeDataSource();
+    await run({ system: true, source: "app", actorUserId: "owner" }, () =>
+      withScopedDb(dataSource, async () => undefined),
+    );
+    expect(queries).toEqual([{ text: BYPASS_SQL, params: ["app", "owner"] }]);
+  });
+
+  it("is one statement of its own at off, defaulting the actor to the effective user", async () => {
     process.env.RLS_MODE = "off";
     const { dataSource, queries } = makeDataSource();
     await run({ userId: "owner", source: "app" }, () =>
       withScopedDb(dataSource, async () => undefined),
     );
-    expect(queries).toEqual([{ text: SOURCE_SQL, params: ["app", "owner"] }]);
-  });
-
-  it("emits the inherited actor of a system context", async () => {
-    process.env.RLS_MODE = "off";
-    const { dataSource, queries } = makeDataSource();
-    await run({ system: true, source: "app", actorUserId: "owner" }, () =>
-      withScopedDb(dataSource, async () => undefined),
-    );
-    expect(queries).toEqual([{ text: SOURCE_SQL, params: ["app", "owner"] }]);
+    expect(queries).toEqual([{ text: OFF_SQL, params: ["app", "owner"] }]);
   });
 
   it("emits nothing for a context with no source: the audit reads unknown", async () => {

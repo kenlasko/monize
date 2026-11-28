@@ -27,7 +27,7 @@ export interface DeletedTransactionRow {
   description: string | null;
   isTransfer: boolean;
   /**
-   * Who deleted it: the owner, one of the owner's delegates (past or present),
+   * Who deleted it, as decided when it was deleted: the owner, one of the owner's delegates,
    * somebody else (a cross-owner transfer partner), or null when unknown. Never
    * another user's id.
    */
@@ -36,6 +36,8 @@ export interface DeletedTransactionRow {
   deletedVia: string | null;
   deletedAt: string;
   restoredAt: string | null;
+  /** True when a later row replaced it in the same operation (a split edit). */
+  superseded: boolean;
 }
 
 interface RawDeletedRow {
@@ -54,6 +56,7 @@ interface RawDeletedRow {
   deleted_via: string | null;
   deleted_at: Date;
   restored_at: Date | null;
+  superseded: boolean;
   total: string;
 }
 
@@ -76,6 +79,8 @@ export class DeletedTransactionsService {
 
     const params: unknown[] = [userId];
     const where = ["user_id = $1"];
+    // A replace is not a deletion: its old rows are marked and hidden by default.
+    if (!query.includeSuperseded) where.push("superseded_by IS NULL");
     const bind = (value: unknown): string => {
       params.push(value);
       return `$${params.length}`;
@@ -111,14 +116,9 @@ export class DeletedTransactionsService {
                   TO_CHAR(transaction_date, 'YYYY-MM-DD') AS transaction_date,
                   amount, currency_code, payee_name, category_name, description,
                   is_transfer,
-                  CASE WHEN deleted_by IS NULL THEN NULL
-                       WHEN deleted_by = user_id THEN 'self'
-                       WHEN EXISTS (SELECT 1 FROM account_delegates ad
-                                     WHERE ad.owner_user_id = deleted_transactions.user_id
-                                       AND ad.delegate_user_id = deleted_transactions.deleted_by)
-                         THEN 'delegate'
-                       ELSE 'other' END AS deleted_by,
+                  deleted_by_kind AS deleted_by,
                   deleted_via, deleted_at, restored_at,
+                  (superseded_by IS NOT NULL) AS superseded,
                   COUNT(*) OVER () AS total
              FROM deleted_transactions
             WHERE ${where.join(" AND ")}
@@ -162,6 +162,7 @@ export class DeletedTransactionsService {
         restoredAt: r.restored_at
           ? new Date(r.restored_at).toISOString()
           : null,
+        superseded: r.superseded,
       })),
       pagination: buildPaginationMeta(page, limit, total),
     };

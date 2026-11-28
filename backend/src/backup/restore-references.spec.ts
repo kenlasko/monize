@@ -267,6 +267,21 @@ describe("RESTORE_REFERENCE_COLUMNS against database/schema.sql", () => {
     expect(unclassified).toEqual([]);
   });
 
+  it("leaves a historical JSON column as written instead of remapping its ids", () => {
+    const known = randomUUID();
+    const fresh = randomUUID();
+    const stranger = randomUUID();
+    const row = { id: known, snapshot: { id: known, other: stranger } };
+    const remap = new Map([[known, fresh]]);
+
+    const plain = remapRestoreRow(row, remap, new Map(), randomUUID) as any;
+    expect(plain.snapshot.id).toBe(fresh);
+    const kept = remapRestoreRow(row, remap, new Map(), randomUUID, [
+      "snapshot",
+    ]) as any;
+    expect(kept.snapshot).toEqual({ id: known, other: stranger });
+  });
+
   it("declares historical id columns only where the schema has a UUID column and no foreign key", () => {
     for (const [table, columns] of Object.entries(
       RESTORE_HISTORICAL_ID_COLUMNS,

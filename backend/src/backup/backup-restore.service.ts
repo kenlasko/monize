@@ -58,6 +58,7 @@ import {
 } from "./restore-delegations";
 import {
   remapRestoreRow,
+  RESTORE_HISTORICAL_JSON_COLUMNS,
   resolveRestoreReferences,
 } from "./restore-references";
 import {
@@ -1062,7 +1063,13 @@ export class BackupRestoreService {
     for (const [table, rows] of Object.entries(data)) {
       if (table === "currencies" || !Array.isArray(rows)) continue;
       result[table] = rows.map((row) =>
-        remapRestoreRow(row, remap, unresolved, randomUUID),
+        remapRestoreRow(
+          row,
+          remap,
+          unresolved,
+          randomUUID,
+          RESTORE_HISTORICAL_JSON_COLUMNS[table],
+        ),
       );
     }
     return result as unknown as BackupData;

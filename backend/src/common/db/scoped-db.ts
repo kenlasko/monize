@@ -194,20 +194,43 @@ export async function withScopedDb<T>(
 
   const runInTransaction = async (manager: EntityManager) => {
     const mode = getRlsMode();
+    // The deleted-transactions audit trigger reads the request source and the
+    // acting user, for a context that names its source (the interceptor, MCP,
+    // import, bank sync). NOT gated on the RLS mode, and a separate GUC from
+    // `app.real_user_id` because a system context has no identity of its own. They
+    // ride in the last identity statement when there is one, so they add no round
+    // trip; a context with no source adds nothing and the audit reads NULL.
+    const audit = ctx.source
+      ? {
+          sql: (n: number) =>
+            `, set_config('app.request_source', $${n}, true), set_config('app.audit_actor_id', $${n + 1}, true)`,
+          params: [
+            ctx.source,
+            (ctx.system ? ctx.actorUserId : (ctx.realUserId ?? ctx.userId)) ??
+              "",
+          ],
+        }
+      : null;
     if (mode !== "off") {
       if (ctx.system) {
         // Privileged escape hatch -- policies OR in app_bypass_rls().
-        await manager.query("SELECT set_config('app.bypass_rls', 'on', true)");
+        await manager.query(
+          `SELECT set_config('app.bypass_rls', 'on', true)${audit ? audit.sql(1) : ""}`,
+          ...(audit ? [audit.params] : []),
+        );
       } else {
         // Both identity GUCs. `real` defaults to `current` outside delegation.
         await manager.query(
           "SELECT set_config('app.current_user_id', $1, true)",
           [ctx.userId],
         );
-        await manager.query("SELECT set_config('app.real_user_id', $1, true)", [
-          ctx.realUserId ?? ctx.userId,
-        ]);
+        await manager.query(
+          `SELECT set_config('app.real_user_id', $1, true)${audit ? audit.sql(2) : ""}`,
+          [ctx.realUserId ?? ctx.userId, ...(audit ? audit.params : [])],
+        );
       }
+    } else if (audit) {
+      await manager.query(`SELECT ${audit.sql(1).slice(2)}`, audit.params);
     }
 
     if (ctx.preserveTimestamps) {
@@ -216,21 +239,6 @@ export async function withScopedDb<T>(
       // the GUC-aware `updated_at` trigger has shipped (migration M1).
       await manager.query(
         "SELECT set_config('app.preserve_timestamps', 'on', true)",
-      );
-    }
-
-    // The deleted-transactions audit trigger reads these two, for a context
-    // that names its source (the interceptor, MCP, import, bank sync). NOT gated
-    // on the RLS mode (the default, `off`, emits no identity GUC), and a separate
-    // GUC from `app.real_user_id` because a system context has no identity of its
-    // own. A context with no source emits nothing: the audit reads NULL.
-    if (ctx.source) {
-      const actor = ctx.system
-        ? ctx.actorUserId
-        : (ctx.realUserId ?? ctx.userId);
-      await manager.query(
-        "SELECT set_config('app.request_source', $1, true), set_config('app.audit_actor_id', $2, true)",
-        [ctx.source, actor ?? ""],
       );
     }
 

@@ -1126,9 +1126,10 @@ describe("Backup export/restore round-trip (integration)", () => {
       dataSource.query(
         `INSERT INTO deleted_transactions
            (user_id, transaction_id, transaction_date, amount, currency_code,
-            is_transfer, snapshot, deleted_by, deleted_at)
-         VALUES ($1, $2, '2026-05-02', -1, 'USD', false, '{}', $3, $4)`,
-        [userA.id, tx, by, at],
+            is_transfer, snapshot, deleted_by, deleted_by_kind, deleted_at)
+         VALUES ($1, $2, '2026-05-02', -1, 'USD', false, $5, $3,
+                 CASE WHEN $3::uuid = $1::uuid THEN 'self' ELSE 'delegate' END, $4)`,
+        [userA.id, tx, by, at, JSON.stringify({ id: tx })],
       );
     await insertRecord(byOwner, userA.id, "2026-05-02T10:00:00Z");
     await insertRecord(byStranger, randomUUID(), "2026-05-02T10:00:00Z");
@@ -1149,7 +1150,7 @@ describe("Backup export/restore round-trip (integration)", () => {
     );
 
     const restored = await dataSource.query(
-      `SELECT transaction_id, account_name, amount, payee_name, deleted_via, deleted_by, deleted_at
+      `SELECT transaction_id, account_name, amount, payee_name, deleted_via, deleted_by, deleted_by_kind, snapshot, deleted_at
          FROM deleted_transactions WHERE user_id = $1`,
       [userB.id],
     );
@@ -1159,6 +1160,10 @@ describe("Backup export/restore round-trip (integration)", () => {
     );
     expect(byTx.get(byOwner).deleted_by).toBe(userB.id);
     expect(byTx.get(byStranger).deleted_by).toBeNull();
+    // Written NULL by the export, the relation is kept; the snapshot is as it was.
+    expect(byTx.get(byStranger).deleted_by_kind).toBe("delegate");
+    expect(byTx.get(byOwner).deleted_by_kind).toBe("self");
+    expect(byTx.get(byStranger).snapshot).toEqual({ id: byStranger });
     expect(new Date(byTx.get(future).deleted_at).getTime()).toBeLessThanOrEqual(
       Date.now(),
     );

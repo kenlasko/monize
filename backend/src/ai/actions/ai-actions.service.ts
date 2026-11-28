@@ -8,6 +8,7 @@ import {
   Logger,
 } from "@nestjs/common";
 import { withRequestSource } from "../../common/db/with-context";
+import type { RequestSource } from "../../common/request-context";
 import { createHash, timingSafeEqual } from "crypto";
 import { plainToInstance } from "class-transformer";
 import { validateOrReject } from "class-validator";
@@ -157,11 +158,11 @@ export class AiActionsService {
   async confirm(
     userId: string,
     dto: ConfirmAiActionDto,
+    /** The deleted-transactions audit source; the assistant's own by default. */
+    source: RequestSource = "assistant",
   ): Promise<ConfirmActionResult> {
     // Every caller (the route, the review approval) records the same source.
-    return withRequestSource("assistant", () =>
-      this.confirmAction(userId, dto),
-    );
+    return withRequestSource(source, () => this.confirmAction(userId, dto));
   }
 
   private async confirmAction(

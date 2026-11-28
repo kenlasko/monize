@@ -66,8 +66,23 @@ describe("DeletedTransactionsQueryDto", () => {
     ).toEqual([]);
   });
 
-  it("accepts an empty bound as no bound", async () => {
-    expect(await check({ from: "", to: "" })).toEqual([]);
+  it("accepts an empty bound or an empty account as no filter", async () => {
+    expect(await check({ from: "", to: "", accountId: "" })).toEqual([]);
+    const dto = plainToInstance(DeletedTransactionsQueryDto, { accountId: "" });
+    expect(dto.accountId).toBeUndefined();
+  });
+
+  it("reads includeSuperseded as a boolean flag", async () => {
+    const read = (value: string) =>
+      plainToInstance(DeletedTransactionsQueryDto, {
+        includeSuperseded: value,
+      }).includeSuperseded;
+    expect(read("true")).toBe(true);
+    expect(read("false")).toBe(false);
+    expect(await check({ includeSuperseded: "true" })).toEqual([]);
+    expect(
+      (await check({ includeSuperseded: "maybe" })).length,
+    ).toBeGreaterThan(0);
   });
 
   it.each([

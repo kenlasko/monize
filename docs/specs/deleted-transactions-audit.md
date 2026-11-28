@@ -159,10 +159,30 @@ Restore from the audit table (level 2), retention limits, admin-wide views.
   `other` (another user, such as a cross-owner transfer partner) or null
   (unknown), never a user id; `from`/`to` bound `deleted_at` as
   whole days in the request's time zone.
-- **Internal replaces are not deletions.** A split update and a conversion delete
-  rows only to recreate them in the same operation; `withoutDeleteAudit`
-  (`common/db/delete-audit.ts`) wraps those deletes and restores the flag after.
+- **A replace is marked, not skipped.** Capture stays on for every delete.
+  `deleted_transactions.superseded_by` (UUID, no FK) is set when the same operation
+  recreated the row: a split update (`TransactionsService.update`, `updateSplits`)
+  pairs each old transfer leg with a new leg of the same account (several: by
+  amount, then id, since a split line has no order column), the conversion pairs
+  the old leg of the new counterpart's account, and an import that replaces a
+  placeholder marks the placeholder (`markSuperseded`, `readSplitLegs`,
+  `supersedeReplacedSplitLegs` in `common/db/delete-audit.ts`). An old leg with no
+  partner (a dropped transfer line) stays a deletion. The list hides superseded
+  rows unless `includeSuperseded=true`, and returns `superseded` on each row. An
+  investment edit that moves the cash account rewrites the cash leg in place, so
+  it records nothing.
+- **Author relation is stored.** `deleted_by_kind` (`self`, `delegate`, `other`,
+  NULL when `deleted_by` is NULL) is decided by the trigger at capture time, since
+  a revoked delegation row is hard-deleted; the API returns it as `deletedBy`.
+- **Undo of a create** no longer deletes the splits before the parent: the cascade
+  removes them after the capture has read them. The rule-run undo keeps its split
+  delete (the parent row stays, only its structure is undone).
+- **Source parameter.** `AiActionsService.confirm(userId, dto, source = "assistant")`;
+  the email-receipt auto-apply passes `import`.
+- **One statement.** The source and actor GUCs ride in the identity (or bypass)
+  `set_config` statement; with `RLS_MODE=off` they are one statement of their own.
 - **Restore marker and restore.** The `AFTER INSERT` trigger only marks a record of
   the inserted row's own owner. A restore maps `deleted_by` equal to the backup's
-  owner to the restoring user, any other to NULL, and clamps a future
+  owner to the restoring user, any other to NULL (the export already writes NULL for
+  another author and keeps `deleted_by_kind`), leaves `snapshot` unremapped, and clamps a future
   `deleted_at` / `restored_at` to now.

@@ -382,6 +382,10 @@ describe("AiActionsService", () => {
     await service.confirm("user-1", {} as never);
 
     expect(seen).toBe("assistant");
+
+    await service.confirm("user-1", {} as never, "import");
+
+    expect(seen).toBe("import");
   });
   describe("attachments on create/update", () => {
     const FILE_BYTES = Buffer.from("fake image bytes");

@@ -224,7 +224,23 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
 export const RESTORE_HISTORICAL_ID_COLUMNS: Readonly<
   Record<string, readonly string[]>
 > = {
-  deleted_transactions: ["transaction_id", "account_id", "deleted_by"],
+  deleted_transactions: [
+    "transaction_id",
+    "account_id",
+    "deleted_by",
+    "superseded_by",
+  ],
+};
+
+/**
+ * JSON columns that hold history, not references: `remapRestoreRow` leaves them
+ * as written instead of replacing every UUID in them with a fresh id (the
+ * deleted-transactions snapshot is the row as it was).
+ */
+export const RESTORE_HISTORICAL_JSON_COLUMNS: Readonly<
+  Record<string, readonly string[]>
+> = {
+  deleted_transactions: ["snapshot"],
 };
 
 /**
@@ -531,14 +547,18 @@ export function remapRestoreRow(
   remap: ReadonlyMap<string, string>,
   unresolved: Map<string, string>,
   freshId: () => string,
+  /** Columns of this row's table that are history and are not remapped. */
+  historicalKeys: readonly string[] = [],
 ): unknown {
   if (!isRow(row)) return row;
   return Object.fromEntries(
     Object.entries(row).map(([key, value]) => [
       key,
-      typeof value === "string"
-        ? (remap.get(value) ?? value)
-        : remapNested(value, remap, unresolved, freshId),
+      historicalKeys.includes(key)
+        ? value
+        : typeof value === "string"
+          ? (remap.get(value) ?? value)
+          : remapNested(value, remap, unresolved, freshId),
     ]),
   );
 }

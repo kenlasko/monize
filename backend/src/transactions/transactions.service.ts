@@ -158,7 +158,10 @@ import {
 } from "../common/bulk-create.types";
 import { deletionBalanceEffect } from "../common/deletion-balance.util";
 import { getActiveScopedManager, withScopedDb } from "../common/db/scoped-db";
-import { withoutDeleteAudit } from "../common/db/delete-audit";
+import {
+  readSplitLegs,
+  supersedeReplacedSplitLegs,
+} from "../common/db/delete-audit";
 import { isExternalIdConflict } from "./transaction-external-id";
 import {
   lockCategoryOwnerShared,
@@ -4040,18 +4043,18 @@ export class TransactionsService {
           const provisionalLegs = await readProvisionalSplitLegs(m, id);
 
           const replacementGuard = createBondWriteGuard(m, userId);
-          // An internal replace, not a deletion: createSplits recreates these.
-          await withoutDeleteAudit(m, async () => {
-            for (const acc of await this.splitService.deleteSplitSideEffects(
-              id,
-              userId,
-              { touchedSecurityIds, bondGuard: replacementGuard },
-            )) {
-              counterpartAccountIds.add(acc);
-            }
-            await m.delete(TransactionSplit, {
-              transactionId: id,
-            });
+          // The old transfer legs are recorded as deletions, then marked
+          // superseded once their successors exist (a dropped line stays one).
+          const legsBefore = await readSplitLegs(m, id);
+          for (const acc of await this.splitService.deleteSplitSideEffects(
+            id,
+            userId,
+            { touchedSecurityIds, bondGuard: replacementGuard },
+          )) {
+            counterpartAccountIds.add(acc);
+          }
+          await m.delete(TransactionSplit, {
+            transactionId: id,
           });
 
           // Fallbacks come off the locked row, never the caller's snapshot: the
@@ -4081,6 +4084,7 @@ export class TransactionsService {
             counterpartAccountIds,
           );
           await carryProvisionalSplitLegs(m, id, provisionalLegs);
+          await supersedeReplacedSplitLegs(m, userId, legsBefore, id);
           await replacementGuard.verify();
 
           // Set split-level tags (and mirror them onto any transfer counterpart)

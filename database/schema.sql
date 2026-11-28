@@ -6011,9 +6011,11 @@ CREATE TABLE IF NOT EXISTS deleted_transactions (
     is_transfer BOOLEAN NOT NULL,
     snapshot JSONB NOT NULL, -- to_jsonb(OLD) plus "splits"
     deleted_by UUID, -- the authenticated user (a delegate's own id); NULL when unknown
+    deleted_by_kind VARCHAR(10), -- 'self' | 'delegate' | 'other', decided at capture; NULL when deleted_by is
     deleted_via VARCHAR(20), -- request source; NULL when unknown
     deleted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    restored_at TIMESTAMPTZ
+    restored_at TIMESTAMPTZ,
+    superseded_by UUID -- the row that replaced this one in the same operation (no FK); NULL for a real deletion
 );
 
 CREATE INDEX IF NOT EXISTS idx_deleted_transactions_user_deleted
@@ -6028,6 +6030,8 @@ DECLARE
     v_payee_name VARCHAR;
     v_category_name VARCHAR;
     v_splits JSONB;
+    v_actor UUID;
+    v_kind VARCHAR;
 BEGIN
     IF current_setting('app.skip_delete_audit', true) = 'on' THEN
         RETURN OLD;
@@ -6041,17 +6045,30 @@ BEGIN
       FROM transaction_splits s
      WHERE s.transaction_id = OLD.id;
 
+    -- The author's relation to the owner is decided now: a delegation row is
+    -- hard-deleted on revoke, so it cannot be worked out later.
+    v_actor := NULLIF(current_setting('app.audit_actor_id', true), '')::uuid;
+    v_kind := CASE
+        WHEN v_actor IS NULL THEN NULL
+        WHEN v_actor = OLD.user_id THEN 'self'
+        WHEN EXISTS (SELECT 1 FROM account_delegates ad
+                      WHERE ad.owner_user_id = OLD.user_id
+                        AND ad.delegate_user_id = v_actor) THEN 'delegate'
+        ELSE 'other'
+    END;
+
     -- migration-lint-disable-next-line insert-without-on-conflict: inside a trigger function body, runs per delete and never at migration time
     INSERT INTO deleted_transactions (
         user_id, transaction_id, account_id, account_name, transaction_date,
         amount, currency_code, payee_name, category_name, description,
-        is_transfer, snapshot, deleted_by, deleted_via
+        is_transfer, snapshot, deleted_by, deleted_by_kind, deleted_via
     ) VALUES (
         OLD.user_id, OLD.id, OLD.account_id, v_account_name, OLD.transaction_date,
         OLD.amount, OLD.currency_code, COALESCE(v_payee_name, OLD.payee_name),
         v_category_name, OLD.description, COALESCE(OLD.is_transfer, false),
         to_jsonb(OLD) || jsonb_build_object('splits', v_splits),
-        NULLIF(current_setting('app.audit_actor_id', true), '')::uuid,
+        v_actor,
+        v_kind,
         NULLIF(current_setting('app.request_source', true), '')
     );
     RETURN OLD;

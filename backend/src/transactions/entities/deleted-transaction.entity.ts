@@ -70,6 +70,14 @@ export class DeletedTransaction {
   @Column({ type: "uuid", name: "deleted_by", nullable: true })
   deletedBy: string | null;
 
+  @Column({
+    type: "varchar",
+    length: 10,
+    name: "deleted_by_kind",
+    nullable: true,
+  })
+  deletedByKind: "self" | "delegate" | "other" | null;
+
   @Column({ type: "varchar", length: 20, name: "deleted_via", nullable: true })
   deletedVia: string | null;
 
@@ -82,4 +90,7 @@ export class DeletedTransaction {
 
   @Column({ type: "timestamptz", name: "restored_at", nullable: true })
   restoredAt: Date | null;
+
+  @Column({ type: "uuid", name: "superseded_by", nullable: true })
+  supersededBy: string | null;
 }

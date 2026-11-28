@@ -23,6 +23,7 @@ function rawRow(overrides: Record<string, unknown> = {}) {
     description: null,
     is_transfer: false,
     deleted_by: null,
+    superseded: false,
     deleted_via: null,
     deleted_at: new Date("2026-03-01T10:00:00.000Z"),
     restored_at: null,
@@ -68,6 +69,7 @@ describe("DeletedTransactionsService", () => {
         deletedVia: null,
         deletedAt: "2026-03-01T10:00:00.000Z",
         restoredAt: null,
+        superseded: false,
       },
     ]);
     expect(result.data[0]).not.toHaveProperty("snapshot");
@@ -94,7 +96,18 @@ describe("DeletedTransactionsService", () => {
       "self",
       "other",
     ]);
-    expect(query.mock.calls[0][0]).toContain("FROM account_delegates ad");
+    expect(query.mock.calls[0][0]).toContain("deleted_by_kind AS deleted_by");
+  });
+
+  it("hides superseded rows unless asked", async () => {
+    const hidden = setup([rawRow()]);
+    await hidden.service.list(USER, {});
+    expect(hidden.query.mock.calls[0][0]).toContain("superseded_by IS NULL");
+
+    const shown = setup([rawRow({ superseded: true })]);
+    const result = await shown.service.list(USER, { includeSuperseded: true });
+    expect(shown.query.mock.calls[0][0]).not.toContain("superseded_by IS NULL");
+    expect(result.data[0].superseded).toBe(true);
   });
 
   it("binds every filter as a parameter and matches the search as plain text", async () => {

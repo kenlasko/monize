@@ -1,4 +1,5 @@
 import { statusFromQifFlags } from "./qif-status.util";
+import { markSuperseded } from "../common/db/delete-audit";
 import {
   categoryIdForCategoryRow,
   categoryRowFit,
@@ -958,6 +959,10 @@ export class ImportRegularProcessorService {
         }
         ctx.affectedAccountIds.add(ctx.accountId);
         await ctx.manager.delete(Transaction, placeholderTx.id);
+        // The imported row replaces the placeholder: not a deletion.
+        await markSuperseded(ctx.manager, ctx.userId, [
+          { oldId: placeholderTx.id, newId: savedTx.id },
+        ]);
         await ctx.manager.update(Transaction, existingLinkedTx.id, {
           linkedTransactionId: null,
         });
