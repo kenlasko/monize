@@ -555,6 +555,12 @@ describe("currency global liveness", () => {
       // hide, and takes the per-owner advisory lock; one uuid and one table name
       // in, nothing out, raising only when the category is a Transfer category.
       "assert_category_fits_category_row",
+      // The deleted-transactions audit capture (#777): a BEFORE DELETE trigger
+      // writing the removed row's record as the table owner, so a cross-owner
+      // transfer delete under the system context is captured for the leg's own
+      // owner; it writes only from OLD and two GUCs, and is skipped only by the
+      // local app.skip_delete_audit (docs/specs/deleted-transactions-audit.md).
+      "capture_deleted_transaction",
       // The categories triggers (INV-CATEGORY-003): the type mirror of the legacy
       // flag and a child's type from its parent, and the subtree cascade of a
       // type change. They read and write the owner's own categories, and run as
@@ -587,6 +593,10 @@ describe("currency global liveness", () => {
       // under RLS (the accounts policy reads the grants -- a policy cycle). One
       // boolean about two ids the caller supplies (A26-M06).
       "delegation_grant_account_is_owners",
+      // The audit's AFTER INSERT sibling: marks the newest unrestored record of
+      // the re-inserted row's own id and owner restored (an undo); it updates
+      // only restored_at, scoped by NEW.user_id.
+      "mark_deleted_transaction_restored",
       // Records an attachment-blob tombstone as the table owner, so the deletion
       // is captured under RLS whichever tenant's DELETE fired the trigger
       // (migration 140).
