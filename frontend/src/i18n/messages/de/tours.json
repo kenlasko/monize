@@ -684,5 +684,36 @@
         }
       }
     }
+  },
+  "deletedTransactions": {
+    "basics": {
+      "title": "Gelöschte Transaktionen",
+      "steps": {
+        "welcome": {
+          "title": "Eine Aufzeichnung dessen, was Sie löschen",
+          "body": "Monize speichert jede Transaktion, die Sie löschen. Die Aufzeichnung ist schreibgeschützt. Sie zeigt, was gelöscht wurde, wann, von wem und wie."
+        },
+        "link": {
+          "title": "Aufzeichnung öffnen",
+          "body": "Wählen Sie **Gelöschte Transaktionen**, um die Aufzeichnung zu öffnen."
+        },
+        "filters": {
+          "title": "Eine gelöschte Transaktion finden",
+          "body": "Suchen Sie nach Zahlungsempfänger, Kategorie oder Beschreibung. Sie können auch nach Konto und nach dem Löschdatum filtern."
+        },
+        "replaced": {
+          "title": "Bearbeitungen sind standardmäßig ausgeblendet",
+          "body": "Eine Bearbeitung kann eine Transaktion durch eine neue ersetzen. Die alte wird ausgeblendet. Aktivieren Sie **Durch Bearbeitungen ersetzte Zeilen anzeigen**, um diese Zeilen zu sehen."
+        },
+        "table": {
+          "title": "Jede Zeile lesen",
+          "body": "Jede Zeile zeigt die Transaktion, wann sie gelöscht wurde, wer sie gelöscht hat (Sie, ein Bevollmächtigter oder ein anderer Benutzer) und wie (die App, die API, ein Import und mehr). **Wiederhergestellt** heißt, Sie haben die Transaktion mit „Rückgängig“ zurückgeholt."
+        },
+        "done": {
+          "title": "Was nicht aufgezeichnet wird",
+          "body": "Zwei Dinge werden nicht aufgezeichnet: das Zurücksetzen mit **Daten löschen** und eine Backup-Wiederherstellung. Sie können eine Transaktion noch nicht aus dieser Liste wiederherstellen. Um eine neue Löschung zurückzuholen, nutzen Sie **Rückgängig**."
+        }
+      }
+    }
   }
 }

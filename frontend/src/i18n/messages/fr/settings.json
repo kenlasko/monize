@@ -581,7 +581,8 @@
         "customReports": "Rapports personnalisés, étiquettes et correspondances d'importation",
         "actionHistory": "Historique des actions (annuler/rétablir)",
         "rules": "Toutes les règles de transaction",
-        "institutions": "Institutions financières"
+        "institutions": "Institutions financières",
+        "deletedTransactions": "L'historique des transactions supprimées"
       },
       "optionalHeading": "Supprimer également en option :",
       "accountsOption": "Comptes",
@@ -933,7 +934,8 @@
         "sharedPostings": "Écritures personnelles des dépenses partagées",
         "sharedLedgerLinks": "Transactions personnelles liées",
         "budgetBuckets": "Enveloppes budgétaires",
-        "budgetPeriodBuckets": "Enveloppes de périodes budgétaires"
+        "budgetPeriodBuckets": "Enveloppes de périodes budgétaires",
+        "deletedTransactions": "Transactions supprimées"
       },
       "delegationRowsLost": "Entrées d'accès partagé qui n'ont pas pu être restaurées : {count}. Ce sont des autorisations, ou des favoris ou exclusions du patrimoine net définis par un autre utilisateur sur l'un de vos comptes. Le compte n'est pas dans la sauvegarde, ou le partage a été supprimé. Partagez de nouveau le compte avec cet utilisateur.",
       "delegationRowsKept": "Entrées d'accès partagé conservées : {count}. Les personnes avec qui vous partagez des comptes gardent leur accès, leurs favoris et leurs exclusions du patrimoine net sur les comptes restaurés.",

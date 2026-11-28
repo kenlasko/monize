@@ -581,7 +581,8 @@
         "customReports": "Report personalizzati, tag e mappature di importazione",
         "actionHistory": "Cronologia azioni (annulla/ripristina)",
         "rules": "Tutte le regole delle transazioni",
-        "institutions": "Istituti finanziari"
+        "institutions": "Istituti finanziari",
+        "deletedTransactions": "Il registro delle transazioni eliminate"
       },
       "optionalHeading": "Facoltativamente elimina anche:",
       "accountsOption": "Conti",
@@ -933,7 +934,8 @@
         "sharedPostings": "Registrazioni personali delle spese condivise",
         "sharedLedgerLinks": "Transazioni personali collegate",
         "budgetBuckets": "Buste del budget",
-        "budgetPeriodBuckets": "Buste dei periodi del budget"
+        "budgetPeriodBuckets": "Buste dei periodi del budget",
+        "deletedTransactions": "Transazioni eliminate"
       },
       "delegationRowsLost": "Voci di accesso condiviso che non è stato possibile ripristinare: {count}. Sono autorizzazioni, oppure preferiti o esclusioni dal patrimonio netto impostati da un altro utente su uno dei tuoi conti. Il conto non è nel backup, oppure la condivisione è stata rimossa. Condividi di nuovo il conto con quell'utente.",
       "delegationRowsKept": "Voci di accesso condiviso mantenute: {count}. Le persone con cui condividi conti mantengono accesso, preferiti ed esclusioni dal patrimonio netto sui conti ripristinati.",

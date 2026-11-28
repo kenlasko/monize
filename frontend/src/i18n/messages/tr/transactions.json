@@ -104,7 +104,8 @@
     "toasts": {
       "scheduledCreated": "Zamanlanmış işlem oluşturuldu",
       "investmentLinked": "Bu işlem bir yatırıma bağlı. Yatırımlar sayfasında açılıyor."
-    }
+    },
+    "deletedLink": "Silinen İşlemler"
   },
   "list": {
     "empty": {
@@ -819,5 +820,63 @@
       "tab": "Tab alanlar arasında geçiş yapar",
       "esc": "Esc kapatır"
     }
+  },
+  "deleted": {
+    "title": "Silinen İşlemler",
+    "subtitle": "Sildiğiniz işlemlerin kaydı. Salt okunurdur.",
+    "columns": {
+      "date": "Tarih",
+      "account": "Hesap",
+      "payee": "Alıcı",
+      "category": "Kategori",
+      "amount": "Tutar",
+      "deletedAt": "Silindi",
+      "deletedBy": "Silen",
+      "via": "Kaynak",
+      "status": "Durum"
+    },
+    "filters": {
+      "searchPlaceholder": "Alıcı, kategori veya açıklamaya göre ara...",
+      "account": "Hesap",
+      "allAccounts": "Tüm hesaplar",
+      "from": "Silinme başlangıcı",
+      "to": "Silinme bitişi",
+      "showReplaced": "Düzenlemeyle değiştirilen satırları göster"
+    },
+    "by": {
+      "self": "Ben",
+      "delegate": "Bir vekil",
+      "other": "Başka bir kullanıcı"
+    },
+    "via": {
+      "app": "Uygulama",
+      "api": "API",
+      "mcp": "MCP",
+      "assistant": "Yapay zeka asistanı",
+      "import": "İçe aktarma",
+      "bank_sync": "Banka eşitleme",
+      "system": "Sistem"
+    },
+    "unknown": "Bilinmiyor",
+    "accountDeleted": "Silinmiş hesap",
+    "restoredAt": "{date} tarihinde geri yüklendi",
+    "replaced": "Bir düzenlemeyle değiştirildi",
+    "deletedCaption": "{date} tarihinde silindi. Silen: {by}. Kaynak: {via}",
+    "forbiddenTitle": "Kullanılamıyor",
+    "forbiddenBody": "Silinen işlemleri yalnızca hesap sahibi görebilir. Görmek için kendi verilerinize dönün.",
+    "loadFailedTitle": "Silinen işlemler yüklenemedi",
+    "loadFailedBody": "Bağlantınızı kontrol edin ve tekrar deneyin.",
+    "tryAgain": "Tekrar Dene",
+    "loading": "Silinen işlemler yükleniyor...",
+    "emptyTitle": "Silinen işlem yok",
+    "emptyBody": "Sildiğiniz işlemler burada görünür.",
+    "itemName": "silinen işlem",
+    "count": "{count, plural, one {# silinen işlem} other {# silinen işlem}}",
+    "filteredEmptyTitle": "Bu filtrelere uyan silinmiş işlem yok",
+    "filteredEmptyBody": "Daha fazlasını görmek için filtreleri değiştirin veya temizleyin.",
+    "dateRangeHint": "\"Silinme başlangıcı\", \"Silinme bitişi\" tarihinden sonra olamaz.",
+    "accountsFailed": "Hesaplar yüklenemedi.",
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

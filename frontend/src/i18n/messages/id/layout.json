@@ -141,7 +141,8 @@
       "ranTransactionRule": "Aturan “{name}” dijalankan pada {count, plural, other {# transaksi}}"
     },
     "undonePrefix": "Dibatalkan: {description}",
-    "redonePrefix": "Diulangi: {description}"
+    "redonePrefix": "Diulangi: {description}",
+    "deletedTransactionsLink": "Transaksi yang Dihapus"
   },
   "pageHeader": {
     "helpAriaLabel": "Bantuan untuk halaman ini",

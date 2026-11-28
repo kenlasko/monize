@@ -684,5 +684,36 @@
         }
       }
     }
+  },
+  "deletedTransactions": {
+    "basics": {
+      "title": "Silinen işlemler",
+      "steps": {
+        "welcome": {
+          "title": "Sildiklerinizin kaydı",
+          "body": "Monize sildiğiniz her işlemin kaydını tutar. Kayıt salt okunurdur. Neyin silindiğini, ne zaman, kimin ve nasıl sildiğini gösterir."
+        },
+        "link": {
+          "title": "Kaydı açın",
+          "body": "Kaydı açmak için **Silinen İşlemler** seçeneğini seçin."
+        },
+        "filters": {
+          "title": "Silinen bir işlemi bulun",
+          "body": "Alıcı, kategori veya açıklamaya göre arayın. Hesaba ve silinme tarihine göre de filtreleyebilirsiniz."
+        },
+        "replaced": {
+          "title": "Düzenlemeler varsayılan olarak gizlidir",
+          "body": "Bir düzenleme, bir işlemi yenisiyle değiştirebilir. Eski işlem gizlenir. Bu satırları görmek için **Düzenlemeyle değiştirilen satırları göster** seçeneğini açın."
+        },
+        "table": {
+          "title": "Her satırı okuyun",
+          "body": "Her satır işlemi, ne zaman silindiğini, kimin sildiğini (siz, bir vekil veya başka bir kullanıcı) ve nasıl silindiğini (uygulama, API, içe aktarma ve diğerleri) gösterir. **Geri yüklendi**, işlemi Geri Al ile geri getirdiğiniz anlamına gelir."
+        },
+        "done": {
+          "title": "Nelerin kaydedilmediği",
+          "body": "İki şey kaydedilmez: **Verileri Sil** sıfırlaması ve yedekten geri yükleme. Bu listeden henüz bir işlemi geri yükleyemezsiniz. Yakın zamanda silineni geri getirmek için **Geri Al** işlevini kullanın."
+        }
+      }
+    }
   }
 }

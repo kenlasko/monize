@@ -25,6 +25,8 @@ import {
   StaleUnreconciledSummary,
   RegisterFilterOptions,
   TransactionExportRow,
+  DeletedTransactionsQuery,
+  PaginatedDeletedTransactions,
 } from '@/types/transaction';
 import { dedupe, invalidateBalanceCaches } from './apiCache';
 import { API_MAX_PAGE_LIMIT } from './api-page-limits';
@@ -137,6 +139,13 @@ export const transactionsApi = {
   create: async (data: CreateTransactionData): Promise<Transaction> => {
     const response = await apiClient.post<Transaction>('/transactions', data);
     invalidateBalanceCaches();
+    return response.data;
+  },
+
+  // The audit of deleted transactions. Never cached: a delete must show on the
+  // next read, and nothing here invalidates it.
+  getDeleted: async (params?: DeletedTransactionsQuery): Promise<PaginatedDeletedTransactions> => {
+    const response = await apiClient.get<PaginatedDeletedTransactions>('/transactions/deleted', { params });
     return response.data;
   },
 

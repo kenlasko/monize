@@ -497,7 +497,8 @@
       "scheduled": "Her planlanmış ve yinelenen işlem",
       "investments": "Her menkul kıymet, fiyat, pozisyon ve yatırım işlemi",
       "accounts": "Her hesap, kategori ve alacaklı",
-      "budgets": "Her bütçe, özel rapor, etiket ve içe aktarma eşlemesi"
+      "budgets": "Her bütçe, özel rapor, etiket ve içe aktarma eşlemesi",
+      "deletedTransactions": "Silinen işlemlerin kaydı"
     },
     "irreversible": "Bu geri alınamaz. İçe aktarma sonrasında başarısız olursa kaldırılan veriler geri gelmez.",
     "typeToConfirm": "Onaylamak için {word} yazın",

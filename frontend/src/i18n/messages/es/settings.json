@@ -581,7 +581,8 @@
         "customReports": "Informes personalizados, etiquetas y asignaciones de importación",
         "actionHistory": "Historial de acciones (deshacer/rehacer)",
         "rules": "Todas las reglas de transacciones",
-        "institutions": "Instituciones financieras"
+        "institutions": "Instituciones financieras",
+        "deletedTransactions": "El registro de transacciones eliminadas"
       },
       "optionalHeading": "Opcionalmente también eliminar:",
       "accountsOption": "Cuentas",
@@ -933,7 +934,8 @@
         "sharedPostings": "Registros personales de gastos compartidos",
         "sharedLedgerLinks": "Transacciones personales vinculadas",
         "budgetBuckets": "Bolsillos del presupuesto",
-        "budgetPeriodBuckets": "Bolsillos de períodos del presupuesto"
+        "budgetPeriodBuckets": "Bolsillos de períodos del presupuesto",
+        "deletedTransactions": "Transacciones eliminadas"
       },
       "delegationRowsLost": "Entradas de acceso compartido que no se pudieron restaurar: {count}. Son permisos, o favoritos o exclusiones del patrimonio neto que otro usuario definió en una de sus cuentas. La cuenta no está en la copia de seguridad, o se quitó el uso compartido. Vuelva a compartir la cuenta con ese usuario.",
       "delegationRowsKept": "Entradas de acceso compartido que se conservaron: {count}. Las personas con las que comparte cuentas mantienen su acceso, favoritos y exclusiones del patrimonio neto en las cuentas restauradas.",

@@ -158,6 +158,10 @@ import {
 } from "../common/bulk-create.types";
 import { deletionBalanceEffect } from "../common/deletion-balance.util";
 import { getActiveScopedManager, withScopedDb } from "../common/db/scoped-db";
+import {
+  readSplitLegs,
+  supersedeReplacedSplitLegs,
+} from "../common/db/delete-audit";
 import { isExternalIdConflict } from "./transaction-external-id";
 import {
   lockCategoryOwnerShared,
@@ -4039,6 +4043,9 @@ export class TransactionsService {
           const provisionalLegs = await readProvisionalSplitLegs(m, id);
 
           const replacementGuard = createBondWriteGuard(m, userId);
+          // The old transfer legs are recorded as deletions, then marked
+          // superseded once their successors exist (a dropped line stays one).
+          const legsBefore = await readSplitLegs(m, id);
           for (const acc of await this.splitService.deleteSplitSideEffects(
             id,
             userId,
@@ -4077,6 +4084,7 @@ export class TransactionsService {
             counterpartAccountIds,
           );
           await carryProvisionalSplitLegs(m, id, provisionalLegs);
+          await supersedeReplacedSplitLegs(m, userId, legsBefore, id);
           await replacementGuard.verify();
 
           // Set split-level tags (and mirror them onto any transfer counterpart)
@@ -4752,7 +4760,8 @@ export class TransactionsService {
         }
       }
 
-      await m.remove(allSplits);
+      // The splits go with the parent (ON DELETE CASCADE), after the delete
+      // audit has read them for its snapshot.
 
       const parentEffect = deletionBalanceEffect(parentTransaction);
       const parentRemoved = await m.delete(Transaction, {

@@ -497,7 +497,8 @@
       "scheduled": "所有排程交易和定期交易",
       "investments": "所有證券、價格、持股和投資交易",
       "accounts": "所有帳戶、分類和收款人",
-      "budgets": "所有預算、自訂報表、標籤和匯入對應"
+      "budgets": "所有預算、自訂報表、標籤和匯入對應",
+      "deletedTransactions": "已刪除交易的記錄"
     },
     "irreversible": "此操作無法復原。如果隨後匯入失敗，已刪除的資料不會恢復。",
     "typeToConfirm": "輸入 {word} 以確認",

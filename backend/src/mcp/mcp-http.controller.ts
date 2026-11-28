@@ -33,7 +33,7 @@ import { McpUserContext, toAuthInfo } from "./mcp-context";
 import { OAuthProviderService } from "../oauth/oauth-provider.service";
 import { ConfigService } from "@nestjs/config";
 import { DataSource } from "typeorm";
-import { withUserContext } from "../common/db/with-context";
+import { withRequestSource, withUserContext } from "../common/db/with-context";
 import { withScopedDb } from "../common/db/scoped-db";
 import { getStoredTimezoneOfUser } from "../common/users-by-timezone.util";
 
@@ -305,7 +305,11 @@ export class McpHttpController implements OnModuleDestroy {
         `MCP timezone lookup failed: ${error instanceof Error ? error.name : "unknown error"}`,
       );
     }
-    return withUserContext(userId, fn, timezone);
+    return withUserContext(
+      userId,
+      () => withRequestSource("mcp", fn, userId),
+      timezone,
+    );
   }
 
   private bearerToken(req: Request): string {

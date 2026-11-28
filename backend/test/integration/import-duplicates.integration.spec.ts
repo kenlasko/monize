@@ -101,6 +101,7 @@ describe("file import possible duplicates (integration)", () => {
   beforeEach(async () => {
     jest.restoreAllMocks();
     await cleanTables(db, [
+      "deleted_transactions",
       "action_history",
       "transaction_splits",
       "transactions",
@@ -211,6 +212,14 @@ describe("file import possible duplicates (integration)", () => {
     expect(rows[0].id).not.toBe(manualId);
     expect(rows[0].payee_name).toBe("HYDRO ONE");
     expect(await balance()).toBe(920);
+    // Recorded, and marked as replaced by the statement's row: not a deletion.
+    const records = await db.query(
+      `SELECT transaction_id, superseded_by FROM deleted_transactions WHERE user_id = $1`,
+      [aliceId],
+    );
+    expect(records).toEqual([
+      { transaction_id: manualId, superseded_by: rows[0].id },
+    ]);
     // The delete ran inside the import's transaction, which records no
     // history entry per row, so none was written into it before the commit.
     expect(

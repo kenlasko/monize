@@ -61,6 +61,66 @@ describe("RequestContextInterceptor", () => {
     interceptor = new RequestContextInterceptor(dataSource as never);
   });
 
+  describe("request source (deleted-transactions audit)", () => {
+    const UID = "11111111-1111-1111-1111-111111111111";
+    async function sourceOf(opts: {
+      user?: { id?: string; pat?: { tokenId: string; scopes: string } };
+      url?: string;
+    }) {
+      let captured: RequestContext | undefined;
+      const next = {
+        handle: jest.fn(() => {
+          captured = getRequestContext();
+          return of("ok");
+        }),
+      };
+      const ctx = makeContext({ user: opts.user ?? { id: UID } });
+      ctx.switchToHttp().getRequest().originalUrl = opts.url;
+      await firstValueFrom(interceptor.intercept(ctx, next as any) as any);
+      return captured?.source;
+    }
+
+    it.each([
+      ["/api/v1/transactions", "app"],
+      ["/api/v1/ai/actions/confirm", "app"],
+      ["/api/v1/import/mny/start?x=1", "import"],
+      ["/api/v1/bank-sync/connections", "bank_sync"],
+      [undefined, "app"],
+    ])("reads %s as %s", async (url, expected) => {
+      expect(await sourceOf({ url })).toBe(expected);
+    });
+
+    it("names the authenticated actor, the delegate while one acts", async () => {
+      let captured: RequestContext | undefined;
+      const next = {
+        handle: jest.fn(() => {
+          captured = getRequestContext();
+          return of("ok");
+        }),
+      };
+      const ctx = makeContext({
+        user: { id: UID, realUserId: "33333333-3333-3333-3333-333333333333" },
+      });
+      await firstValueFrom(interceptor.intercept(ctx, next as any) as any);
+      expect(captured?.actorUserId).toBe(
+        "33333333-3333-3333-3333-333333333333",
+      );
+    });
+
+    it("names no source for an unauthenticated request", async () => {
+      expect(await sourceOf({ user: {} as never })).toBeUndefined();
+    });
+
+    it("reads a personal access token as api, whatever the route", async () => {
+      expect(
+        await sourceOf({
+          user: { id: UID, pat: { tokenId: "t", scopes: "read" } },
+          url: "/api/v1/ai/actions/confirm",
+        }),
+      ).toBe("api");
+    });
+  });
+
   it("bypasses non-http contexts and returns next.handle() directly", async () => {
     const next = makeNext("rpc-result");
     const ctx = makeContext({ type: "rpc" });
@@ -92,6 +152,8 @@ describe("RequestContextInterceptor", () => {
       userId: "11111111-1111-1111-1111-111111111111",
       realUserId: "11111111-1111-1111-1111-111111111111",
       timezone: "America/Toronto",
+      source: "app",
+      actorUserId: "11111111-1111-1111-1111-111111111111",
     });
     expect(preferencesRepository.findOne).toHaveBeenCalledWith({
       where: { userId: "11111111-1111-1111-1111-111111111111" },
@@ -125,6 +187,8 @@ describe("RequestContextInterceptor", () => {
       userId: "22222222-2222-2222-2222-222222222222",
       realUserId: "33333333-3333-3333-3333-333333333333",
       timezone: "America/Toronto",
+      source: "app",
+      actorUserId: "33333333-3333-3333-3333-333333333333",
     });
   });
 

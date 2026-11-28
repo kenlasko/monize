@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent, waitFor, act } from '@/test/render';
 import { ActionHistoryPanel } from './ActionHistoryPanel';
+import { useAuthStore } from '@/store/authStore';
 import { actionHistoryApi } from '@/lib/action-history';
 import { notifyUndoRedo, clearUndoRefused } from '@/lib/undoRedoSignal';
 
@@ -92,6 +93,21 @@ describe('ActionHistoryPanel', () => {
       expect(actionHistoryApi.getHistory).toHaveBeenCalledWith(20);
     });
     expect(getByTestId('action-history-panel')).toBeInTheDocument();
+  });
+
+  it('links to the deleted-transactions audit', async () => {
+    const { getByRole } = await openPanel();
+    expect(getByRole('link', { name: 'Deleted Transactions' })).toHaveAttribute('href', '/transactions/deleted');
+  });
+
+  it('hides the audit link from an acting delegate', async () => {
+    act(() => useAuthStore.setState({ actingAsUserId: 'owner-1' }));
+    try {
+      const { queryByRole } = await openPanel();
+      expect(queryByRole('link', { name: 'Deleted Transactions' })).not.toBeInTheDocument();
+    } finally {
+      act(() => useAuthStore.setState({ actingAsUserId: null }));
+    }
   });
 
   it('should display history items', async () => {

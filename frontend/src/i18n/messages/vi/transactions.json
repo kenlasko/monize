@@ -104,7 +104,8 @@
     "toasts": {
       "scheduledCreated": "Giao tác đã định đã được tạo",
       "investmentLinked": "Giao tác này được liên kết với một khoản đầu tư. Đang mở trong trang Đầu tư."
-    }
+    },
+    "deletedLink": "Giao dịch đã xóa"
   },
   "list": {
     "empty": {
@@ -819,5 +820,63 @@
       "tab": "Tab chuyển qua các trường",
       "esc": "Esc để đóng"
     }
+  },
+  "deleted": {
+    "title": "Giao dịch đã xóa",
+    "subtitle": "Nhật ký các giao dịch bạn đã xóa. Chỉ có thể xem.",
+    "columns": {
+      "date": "Ngày",
+      "account": "Tài khoản",
+      "payee": "Người nhận",
+      "category": "Danh mục",
+      "amount": "Số tiền",
+      "deletedAt": "Đã xóa",
+      "deletedBy": "Xóa bởi",
+      "via": "Qua",
+      "status": "Trạng thái"
+    },
+    "filters": {
+      "searchPlaceholder": "Tìm theo người nhận, danh mục hoặc mô tả...",
+      "account": "Tài khoản",
+      "allAccounts": "Tất cả tài khoản",
+      "from": "Xóa từ",
+      "to": "Xóa đến",
+      "showReplaced": "Hiện các dòng bị thay thế do chỉnh sửa"
+    },
+    "by": {
+      "self": "Tôi",
+      "delegate": "Người được ủy quyền",
+      "other": "Người dùng khác"
+    },
+    "via": {
+      "app": "Ứng dụng",
+      "api": "API",
+      "mcp": "MCP",
+      "assistant": "Trợ lý AI",
+      "import": "Nhập",
+      "bank_sync": "Đồng bộ ngân hàng",
+      "system": "Hệ thống"
+    },
+    "unknown": "Không rõ",
+    "accountDeleted": "Tài khoản đã xóa",
+    "restoredAt": "Đã khôi phục {date}",
+    "replaced": "Bị thay thế do chỉnh sửa",
+    "deletedCaption": "Đã xóa {date} bởi {by} qua {via}",
+    "forbiddenTitle": "Không khả dụng",
+    "forbiddenBody": "Chỉ chủ tài khoản mới xem được giao dịch đã xóa. Hãy quay lại dữ liệu của bạn để xem.",
+    "loadFailedTitle": "Không tải được giao dịch đã xóa",
+    "loadFailedBody": "Kiểm tra kết nối và thử lại.",
+    "tryAgain": "Thử lại",
+    "loading": "Đang tải giao dịch đã xóa...",
+    "emptyTitle": "Không có giao dịch đã xóa",
+    "emptyBody": "Giao dịch bạn xóa sẽ hiện ở đây.",
+    "itemName": "giao dịch đã xóa",
+    "count": "{count, plural, other {# giao dịch đã xóa}}",
+    "filteredEmptyTitle": "Không có giao dịch đã xóa nào khớp với bộ lọc này",
+    "filteredEmptyBody": "Hãy đổi hoặc xóa bộ lọc để xem thêm.",
+    "dateRangeHint": "\"Xóa từ\" không được sau \"Xóa đến\".",
+    "accountsFailed": "Không tải được tài khoản.",
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

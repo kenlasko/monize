@@ -1241,12 +1241,8 @@ export class ActionHistoryService {
       await removeLockedTransactionLeg(manager, leg, action.userId, balances);
     }
 
-    // Delete splits first
-    if (transaction.splits && transaction.splits.length > 0) {
-      await manager.delete(TransactionSplit, {
-        transactionId: transaction.id,
-      });
-    }
+    // The splits go with the parent (ON DELETE CASCADE), after the delete audit
+    // has read them for its snapshot.
 
     // Delete tag associations
     await manager.query(

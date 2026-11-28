@@ -497,7 +497,8 @@
       "scheduled": "Toutes les transactions planifiées et récurrentes",
       "investments": "Tous les titres, cours, positions et transactions d'investissement",
       "accounts": "Tous les comptes, catégories et bénéficiaires",
-      "budgets": "Tous les budgets, rapports personnalisés, étiquettes et mappages d'import"
+      "budgets": "Tous les budgets, rapports personnalisés, étiquettes et mappages d'import",
+      "deletedTransactions": "L'historique des transactions supprimées"
     },
     "irreversible": "Cette action est irréversible. Si l'import échoue ensuite, les données supprimées ne reviennent pas.",
     "typeToConfirm": "Saisissez {word} pour confirmer",

@@ -581,7 +581,8 @@
         "customReports": "사용자 지정 보고서, 태그 및 가져오기 매핑",
         "actionHistory": "작업 기록(실행 취소/다시 실행)",
         "rules": "모든 거래 규칙",
-        "institutions": "금융 기관"
+        "institutions": "금융 기관",
+        "deletedTransactions": "삭제된 거래의 기록"
       },
       "optionalHeading": "선택적으로 삭제 가능:",
       "accountsOption": "계정",
@@ -933,7 +934,8 @@
         "sharedPostings": "공동 지출의 개인 기록",
         "sharedLedgerLinks": "연결된 개인 거래",
         "budgetBuckets": "예산 버킷",
-        "budgetPeriodBuckets": "예산 기간 버킷"
+        "budgetPeriodBuckets": "예산 기간 버킷",
+        "deletedTransactions": "삭제된 거래"
       },
       "delegationRowsLost": "복원하지 못한 공유 액세스 항목: {count}개. 다른 사용자가 내 계좌에 설정한 권한, 즐겨찾기 또는 순자산 제외입니다. 계좌가 백업에 없거나 공유가 삭제되었습니다. 해당 사용자와 계좌를 다시 공유하세요.",
       "delegationRowsKept": "유지된 공유 액세스 항목: {count}개. 계좌를 공유한 사람은 복원된 계좌에 대한 액세스, 즐겨찾기, 순자산 제외를 그대로 유지합니다.",

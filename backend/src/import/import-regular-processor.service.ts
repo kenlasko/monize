@@ -1,4 +1,5 @@
 import { statusFromQifFlags } from "./qif-status.util";
+import { markSuperseded } from "../common/db/delete-audit";
 import {
   categoryIdForCategoryRow,
   categoryRowFit,
@@ -169,6 +170,11 @@ export class ImportRegularProcessorService {
     });
 
     const savedTx = await ctx.manager.save(transaction);
+    if (ctx.supersedes) {
+      await markSuperseded(ctx.manager, ctx.userId, [
+        { oldId: ctx.supersedes, newId: savedTx.id },
+      ]);
+    }
 
     // Assign tags to the transaction
     await this.assignTransactionTags(ctx, savedTx.id, qifTx.tagNames);
@@ -958,6 +964,10 @@ export class ImportRegularProcessorService {
         }
         ctx.affectedAccountIds.add(ctx.accountId);
         await ctx.manager.delete(Transaction, placeholderTx.id);
+        // The imported row replaces the placeholder: not a deletion.
+        await markSuperseded(ctx.manager, ctx.userId, [
+          { oldId: placeholderTx.id, newId: savedTx.id },
+        ]);
         await ctx.manager.update(Transaction, existingLinkedTx.id, {
           linkedTransactionId: null,
         });

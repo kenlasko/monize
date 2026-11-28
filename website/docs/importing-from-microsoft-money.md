@@ -130,7 +130,7 @@ Set on the review step, before you start the import.
 
 ![Import options](images/import-mny-options.png)
 
-With **Start fresh** ticked, **Start import** first opens **Remove Existing Data**. It lists what is removed -- every transaction and split; every scheduled transaction; every security, price, holding and investment transaction; every account, category and payee; every budget, custom report, tag and import mapping -- and warns that this cannot be undone, even if the import then fails. Type `DELETE` and your **Password** (an account that signs in through single sign-on confirms with its identity provider instead), then click **Delete my data and import**.
+With **Start fresh** ticked, **Start import** first opens **Remove Existing Data**. It lists what is removed -- every transaction and split; every scheduled transaction; every security, price, holding and investment transaction; every account, category and payee; every budget, custom report, tag and import mapping; the record of deleted transactions -- and warns that this cannot be undone, even if the import then fails. Type `DELETE` and your **Password** (an account that signs in through single sign-on confirms with its identity provider instead), then click **Delete my data and import**.
 
 ![Remove Existing Data: the confirmation before Start fresh](images/import-mny-start-fresh.png)
 

@@ -19,6 +19,10 @@ const WITH_CONTEXT_ALLOWLIST = [
   "src/accounts/mortgage-reminder.service.ts",
   "src/action-history/action-history.service.ts",
   "src/admin/admin.service.ts",
+  // Only `withRequestSource("assistant", ...)` around `confirm`, so every caller
+  // (the route, the AI review approval) records the deleted-transactions source;
+  // no identity or bypass is seeded (docs/specs/deleted-transactions-audit.md).
+  "src/ai/actions/ai-actions.service.ts",
   "src/ai/ai-usage.service.ts",
   "src/ai/insights/ai-insights.service.ts",
   // The daily dashboard trivia: a system-context fan-out over the active users,

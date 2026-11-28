@@ -734,6 +734,24 @@ describe('TransactionsPage', () => {
       });
     });
 
+    it('links to the deleted-transactions audit', async () => {
+      await act(async () => {
+        render(<TransactionsPage />);
+      });
+      expect(screen.getByRole('link', { name: 'Deleted Transactions' })).toHaveAttribute(
+        'href',
+        '/transactions/deleted',
+      );
+    });
+
+    it('hides the audit link from an acting delegate (the route refuses one)', async () => {
+      mockActing.actingAsUserId = 'owner-1';
+      await act(async () => {
+        render(<TransactionsPage />);
+      });
+      expect(screen.queryByRole('link', { name: 'Deleted Transactions' })).not.toBeInTheDocument();
+    });
+
     it('renders the subtitle', async () => {
       render(<TransactionsPage />);
       await waitFor(() => {
@@ -4168,7 +4186,10 @@ describe('TransactionsPage Quick Add', () => {
     const desktopOnly = screen.getByTestId('page-header-primary-action');
     expect(within(desktopOnly).getByRole('button', { name: 'Quick Add' })).toBeInTheDocument();
     expect(within(desktopOnly).getByText('+ New Transaction')).toBeInTheDocument();
-    expect(screen.queryByTestId('page-header-actions')).not.toBeInTheDocument();
+    // The actions slot holds only the audit link, never a second Quick Add.
+    expect(
+      within(screen.getByTestId('page-header-actions')).queryByRole('button', { name: 'Quick Add' }),
+    ).not.toBeInTheDocument();
   });
 
   it('runs Quick Add from the + below xl', async () => {

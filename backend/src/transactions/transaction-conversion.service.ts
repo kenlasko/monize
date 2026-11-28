@@ -19,6 +19,7 @@ import {
 } from "../common/db/locks";
 import { lockCategoryOwnerShared } from "../common/db/locks";
 import { withScopedDb } from "../common/db/scoped-db";
+import { markSuperseded, readSplitLegs } from "../common/db/delete-audit";
 import { deletionBalanceEffect } from "../common/deletion-balance.util";
 import { formatCurrency } from "../common/format-currency.util";
 import { tr } from "../i18n/translate";
@@ -133,6 +134,11 @@ export class TransactionConversionService {
       // 1. Reverse what the row contributes today, as its deletion would: the
       //    split lines (their counterparts and embedded rows) first, then the
       //    row's own effect. A VOID row contributed nothing.
+      // The old legs are recorded as deletions; the one the new counterpart
+      // replaces (same account) is marked superseded below.
+      const legsBefore = locked.isSplit
+        ? await readSplitLegs(m, transactionId)
+        : [];
       if (locked.isSplit) {
         for (const acc of await this.splitService.deleteSplitSideEffects(
           transactionId,
@@ -186,6 +192,12 @@ export class TransactionConversionService {
       );
       const counterpart = await m.save(m.create(Transaction, other));
       counterpartId = counterpart.id;
+      const replaced = legsBefore.find((l) => l.accountId === other.accountId);
+      if (replaced) {
+        await markSuperseded(m, userId, [
+          { oldId: replaced.legId, newId: counterpartId },
+        ]);
+      }
       await m.update(
         Transaction,
         { id: counterpartId, userId },

@@ -141,7 +141,8 @@
       "ranTransactionRule": "“{name}” 규칙을 {count, plural, other {# 건}}의 거래에 실행했습니다"
     },
     "undonePrefix": "취소됨: {description}",
-    "redonePrefix": "다시 실행됨: {description}"
+    "redonePrefix": "다시 실행됨: {description}",
+    "deletedTransactionsLink": "삭제된 거래"
   },
   "pageHeader": {
     "helpAriaLabel": "이 페이지 도움말",

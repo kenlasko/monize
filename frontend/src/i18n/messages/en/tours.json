@@ -684,5 +684,36 @@
         }
       }
     }
+  },
+  "deletedTransactions": {
+    "basics": {
+      "title": "Deleted transactions",
+      "steps": {
+        "welcome": {
+          "title": "A record of what you delete",
+          "body": "Monize keeps a record of every transaction you delete. The record is read-only. It shows what was deleted, when, who deleted it and how."
+        },
+        "link": {
+          "title": "Open the record",
+          "body": "Select **Deleted Transactions** to open the record."
+        },
+        "filters": {
+          "title": "Find a deleted transaction",
+          "body": "Search by payee, category or description. You can also filter by account and by the dates when the transaction was deleted."
+        },
+        "replaced": {
+          "title": "Edits are hidden by default",
+          "body": "An edit can replace a transaction with a new one. The old one is hidden. Turn on **Show rows replaced by edits** to see these rows."
+        },
+        "table": {
+          "title": "Read each row",
+          "body": "Each row shows the transaction, when it was deleted, who deleted it (you, a delegate or another user) and how (the app, the API, an import and more). **Restored** means you brought the transaction back with Undo."
+        },
+        "done": {
+          "title": "What is not recorded",
+          "body": "Two things are not recorded: the **Delete Data** reset and a backup restore. You cannot restore a transaction from this list yet. To bring back a recent delete, use **Undo**."
+        }
+      }
+    }
   }
 }

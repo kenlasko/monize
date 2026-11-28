@@ -73,6 +73,7 @@ export function MnyWipeConfirmDialog({
           <li>{t('mnyWipe.removes.investments')}</li>
           <li>{t('mnyWipe.removes.accounts')}</li>
           <li>{t('mnyWipe.removes.budgets')}</li>
+          <li>{t('mnyWipe.removes.deletedTransactions')}</li>
         </ul>
 
         <p className="mt-3 text-sm text-muted-foreground">

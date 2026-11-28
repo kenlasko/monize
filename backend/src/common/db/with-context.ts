@@ -1,4 +1,8 @@
-import { getRequestContext, requestContextStorage } from "../request-context";
+import {
+  getRequestContext,
+  requestContextStorage,
+  RequestSource,
+} from "../request-context";
 import { UUID_REGEX } from "../query-param-utils";
 
 /**
@@ -111,5 +115,44 @@ export function withPreserveTimestamps<T>(fn: () => T): T {
  * time, which is strictly earlier than noticing a line in production.
  */
 export function withSystemContext<T>(fn: () => T): T {
-  return requestContextStorage.run({ system: true }, fn);
+  // The bypass drops the identity, but a delete made under it still has an
+  // author and a source (the deleted-transactions audit): inherit both from the
+  // request that opened it. With no request source there is nothing to inherit
+  // and the audit reads "unknown".
+  const ambient = getRequestContext();
+  const actorUserId = ambient?.actorUserId;
+  return requestContextStorage.run(
+    ambient?.source
+      ? {
+          system: true,
+          source: ambient.source,
+          ...(actorUserId ? { actorUserId } : {}),
+        }
+      : { system: true },
+    fn,
+  );
+}
+
+/**
+ * Extend the ambient context with the request `source` the deleted-transactions
+ * audit records as `deleted_via`. Identity is inherited, never granted (like
+ * `withPreserveTimestamps`). Used where the entry point is not the cookie
+ * session the interceptor assumes: the MCP transport, an import job, bank sync.
+ * `actorUserId` is passed only by an authenticated entry point (the MCP
+ * transport): a job or cron names a source and no actor, so its deletes read
+ * "unknown" for the author instead of the owner.
+ */
+export function withRequestSource<T>(
+  source: RequestSource,
+  fn: () => T,
+  actorUserId?: string,
+): T {
+  return requestContextStorage.run(
+    {
+      ...getRequestContext(),
+      source,
+      ...(actorUserId ? { actorUserId } : {}),
+    },
+    fn,
+  );
 }

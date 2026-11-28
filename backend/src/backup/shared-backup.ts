@@ -98,7 +98,64 @@ export function prepareSharedRestore(
         (row.accepted_snapshot as { effect: SharedPersonalEffect }).effect,
       ),
     }));
+  if (tables.deleted_transactions) {
+    next.deleted_transactions = restoredDeletedTransactions(
+      tables.deleted_transactions,
+      userId,
+    );
+  }
   return next as unknown as BackupData;
+}
+
+const DELETED_BY_KINDS: ReadonlySet<string> = new Set([
+  "self",
+  "delegate",
+  "other",
+]);
+const DELETED_VIA_VALUES: ReadonlySet<string> = new Set([
+  "app",
+  "api",
+  "mcp",
+  "assistant",
+  "import",
+  "bank_sync",
+  "system",
+]);
+
+/**
+ * The deleted-transactions audit of an archive, made safe to restore: an
+ * author that was the backup's owner becomes the restoring user and any other
+ * (a delegate, a partner) becomes unknown, since those ids mean nothing here;
+ * a `deleted_at` or `restored_at` in the future is clamped to now, so a crafted
+ * file cannot order itself above every real record.
+ */
+function restoredDeletedTransactions(
+  rows: Record<string, unknown>[],
+  userId: string,
+): Record<string, unknown>[] {
+  const now = Date.now();
+  const clamp = (value: unknown): unknown => {
+    if (value === null || value === undefined) return value;
+    const t = new Date(value as string).getTime();
+    return Number.isNaN(t) || t <= now ? value : new Date(now).toISOString();
+  };
+  return rows.map((row) => {
+    const owner = canonicalUuid(row.user_id);
+    const author = canonicalUuid(row.deleted_by);
+    return {
+      ...row,
+      deleted_by: owner !== null && owner === author ? userId : null,
+      // Values the table's CHECK constraints would refuse read as unknown.
+      deleted_by_kind: DELETED_BY_KINDS.has(String(row.deleted_by_kind))
+        ? row.deleted_by_kind
+        : null,
+      deleted_via: DELETED_VIA_VALUES.has(String(row.deleted_via))
+        ? row.deleted_via
+        : null,
+      deleted_at: clamp(row.deleted_at),
+      restored_at: clamp(row.restored_at),
+    };
+  });
 }
 
 /** Only freshly remapped groups receive a new owner membership; no old grant is replayed. */

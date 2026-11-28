@@ -164,6 +164,104 @@ describe("withScopedDb -- preserveTimestamps", () => {
   });
 });
 
+describe("withScopedDb -- request source (deleted-transactions audit)", () => {
+  const OFF_SQL =
+    "SELECT set_config('app.request_source', $1, true), set_config('app.audit_actor_id', $2, true)";
+  const REAL_SQL =
+    "SELECT set_config('app.real_user_id', $1, true), set_config('app.request_source', $2, true), set_config('app.audit_actor_id', $3, true)";
+  const BYPASS_SQL =
+    "SELECT set_config('app.bypass_rls', 'on', true), set_config('app.request_source', $1, true), set_config('app.audit_actor_id', $2, true)";
+
+  it.each(["shadow", "enforce"])(
+    "rides in the identity statement when the mode has one (%s)",
+    async (mode) => {
+      process.env.RLS_MODE = mode;
+      const { dataSource, queries } = makeDataSource();
+      await run(
+        {
+          userId: "owner",
+          realUserId: "delegate",
+          source: "mcp",
+          actorUserId: "delegate",
+        },
+        () => withScopedDb(dataSource, async () => undefined),
+      );
+      expect(queries).toEqual([
+        {
+          text: "SELECT set_config('app.current_user_id', $1, true)",
+          params: ["owner"],
+        },
+        { text: REAL_SQL, params: ["delegate", "mcp", "delegate"] },
+      ]);
+    },
+  );
+
+  it("rides in the bypass statement of a system context, with the inherited actor", async () => {
+    process.env.RLS_MODE = "enforce";
+    const { dataSource, queries } = makeDataSource();
+    await run({ system: true, source: "app", actorUserId: "owner" }, () =>
+      withScopedDb(dataSource, async () => undefined),
+    );
+    expect(queries).toEqual([{ text: BYPASS_SQL, params: ["app", "owner"] }]);
+  });
+
+  it("is one statement of its own at off, with the explicit actor", async () => {
+    process.env.RLS_MODE = "off";
+    const { dataSource, queries } = makeDataSource();
+    await run({ userId: "owner", source: "app", actorUserId: "owner" }, () =>
+      withScopedDb(dataSource, async () => undefined),
+    );
+    expect(queries).toEqual([{ text: OFF_SQL, params: ["app", "owner"] }]);
+  });
+
+  it("names no actor for a job: a source and the job's own user", async () => {
+    process.env.RLS_MODE = "off";
+    const { dataSource, queries } = makeDataSource();
+    await run({ userId: "owner", source: "bank_sync" }, () =>
+      withScopedDb(dataSource, async () => undefined),
+    );
+    expect(queries).toEqual([{ text: OFF_SQL, params: ["bank_sync", ""] }]);
+  });
+
+  it("re-emits the audit GUCs for a nested call under another source, and puts them back", async () => {
+    process.env.RLS_MODE = "off";
+    const { dataSource, queries } = makeDataSource();
+    await run({ userId: "owner", source: "app", actorUserId: "owner" }, () =>
+      withScopedDb(dataSource, async () => {
+        await run(
+          { userId: "owner", source: "assistant", actorUserId: "owner" },
+          () => withScopedDb(dataSource, async () => undefined),
+        );
+      }),
+    );
+    expect(queries.map((q) => q.params)).toEqual([
+      ["app", "owner"],
+      ["assistant", "owner"],
+      ["app", "owner"],
+    ]);
+  });
+
+  it("emits nothing on a join under the same source", async () => {
+    process.env.RLS_MODE = "off";
+    const { dataSource, queries } = makeDataSource();
+    await run({ userId: "owner", source: "app", actorUserId: "owner" }, () =>
+      withScopedDb(dataSource, async () => {
+        await withScopedDb(dataSource, async () => undefined);
+      }),
+    );
+    expect(queries).toHaveLength(1);
+  });
+
+  it("emits nothing for a context with no source: the audit reads unknown", async () => {
+    process.env.RLS_MODE = "off";
+    const { dataSource, queries } = makeDataSource();
+    await run({ userId: "owner" }, () =>
+      withScopedDb(dataSource, async () => undefined),
+    );
+    expect(queries).toEqual([]);
+  });
+});
+
 describe("withScopedDb -- re-entrancy", () => {
   it("joins the ambient transaction and opens no second one", async () => {
     process.env.RLS_MODE = "enforce";

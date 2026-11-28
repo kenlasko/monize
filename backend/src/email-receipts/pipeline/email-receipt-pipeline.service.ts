@@ -1335,11 +1335,16 @@ export class EmailReceiptPipelineService {
     action: PendingAiAction,
   ): Promise<boolean> {
     try {
-      await this.actions.confirm(userId, {
-        actionId: action.actionId,
-        signature: action.signature,
-        descriptor: action.descriptor as unknown as Record<string, unknown>,
-      });
+      // The pipeline applies it, not the assistant: recorded as an import.
+      await this.actions.confirm(
+        userId,
+        {
+          actionId: action.actionId,
+          signature: action.signature,
+          descriptor: action.descriptor as unknown as Record<string, unknown>,
+        },
+        "import",
+      );
       return true;
     } catch (error) {
       this.logger.warn(

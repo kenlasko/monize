@@ -466,6 +466,21 @@ export function buildExportTableQueries(
       sql: "SELECT * FROM warranty_claims WHERE user_id = $1 ORDER BY claim_date, created_at, id",
     },
     {
+      // The deleted-transactions audit (issue #777): the user's own record of
+      // what they removed, kept for as long as the account exists. Ids inside it
+      // name rows that no longer exist and are not references.
+      // `deleted_by` travels only when it is the owner: another user's id means
+      // nothing in the file, and `deleted_by_kind` keeps the relation.
+      key: "deleted_transactions",
+      sql: `SELECT id, user_id, transaction_id, account_id, account_name,
+                   transaction_date, amount, currency_code, payee_name,
+                   category_name, description, is_transfer, snapshot,
+                   CASE WHEN deleted_by = user_id THEN deleted_by END AS deleted_by,
+                   deleted_by_kind, deleted_via, deleted_at, restored_at,
+                   superseded_by
+              FROM deleted_transactions WHERE user_id = $1 ORDER BY deleted_at, id`,
+    },
+    {
       // Attachment metadata. Restored after transactions (FK) and before
       // attachment_blobs (which references transaction_attachments).
       key: "transaction_attachments",

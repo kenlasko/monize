@@ -104,7 +104,8 @@
     "toasts": {
       "scheduledCreated": "Geplande transactie aangemaakt",
       "investmentLinked": "Deze transactie is gekoppeld aan een belegging. Openen op de pagina Beleggingen."
-    }
+    },
+    "deletedLink": "Verwijderde transacties"
   },
   "list": {
     "empty": {
@@ -819,5 +820,63 @@
       "tab": "Tab gaat door de velden",
       "esc": "Esc sluit"
     }
+  },
+  "deleted": {
+    "title": "Verwijderde transacties",
+    "subtitle": "Een overzicht van de transacties die u hebt verwijderd. Het is alleen-lezen.",
+    "columns": {
+      "date": "Datum",
+      "account": "Rekening",
+      "payee": "Begunstigde",
+      "category": "Categorie",
+      "amount": "Bedrag",
+      "deletedAt": "Verwijderd",
+      "deletedBy": "Verwijderd door",
+      "via": "Via",
+      "status": "Status"
+    },
+    "filters": {
+      "searchPlaceholder": "Zoeken op begunstigde, categorie of omschrijving...",
+      "account": "Rekening",
+      "allAccounts": "Alle rekeningen",
+      "from": "Verwijderd vanaf",
+      "to": "Verwijderd tot",
+      "showReplaced": "Door bewerkingen vervangen rijen tonen"
+    },
+    "by": {
+      "self": "Ik",
+      "delegate": "Een gemachtigde",
+      "other": "Een andere gebruiker"
+    },
+    "via": {
+      "app": "App",
+      "api": "API",
+      "mcp": "MCP",
+      "assistant": "AI-assistent",
+      "import": "Import",
+      "bank_sync": "Banksynchronisatie",
+      "system": "Systeem"
+    },
+    "unknown": "Onbekend",
+    "accountDeleted": "Verwijderde rekening",
+    "restoredAt": "Hersteld op {date}",
+    "replaced": "Vervangen door een bewerking",
+    "deletedCaption": "Verwijderd op {date} door {by} via {via}",
+    "forbiddenTitle": "Niet beschikbaar",
+    "forbiddenBody": "Alleen de eigenaar van de rekening kan verwijderde transacties zien. Ga terug naar uw eigen gegevens om ze te zien.",
+    "loadFailedTitle": "Verwijderde transacties laden mislukt",
+    "loadFailedBody": "Controleer uw verbinding en probeer het opnieuw.",
+    "tryAgain": "Opnieuw proberen",
+    "loading": "Verwijderde transacties laden...",
+    "emptyTitle": "Geen verwijderde transacties",
+    "emptyBody": "Transacties die u verwijdert, verschijnen hier.",
+    "itemName": "verwijderde transacties",
+    "count": "{count, plural, one {# verwijderde transactie} other {# verwijderde transacties}}",
+    "filteredEmptyTitle": "Geen verwijderde transacties komen overeen met deze filters",
+    "filteredEmptyBody": "Wijzig of wis de filters om meer te zien.",
+    "dateRangeHint": "'Verwijderd vanaf' mag niet na 'Verwijderd tot' liggen.",
+    "accountsFailed": "Rekeningen konden niet worden geladen.",
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

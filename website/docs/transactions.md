@@ -551,3 +551,33 @@ Undo is refused after you edit a transfer, change its status (void, cleared or r
 
 > [!NOTE]
 > These shortcuts are disabled when focus is inside a text input field, so they do not interfere with normal text editing.
+
+---
+
+## Deleted Transactions
+
+Monize keeps a record of every transaction you delete. Open it from **Deleted Transactions** on the Transactions page or at the bottom of the **Action History** panel. The page is read-only: it shows what was deleted, and you cannot restore a transaction from it. A short guided tour of this page can be started from **Settings > Guided Tours**.
+
+Each row shows the transaction date, account, payee, category and amount (in the transaction's own currency), when it was deleted, who deleted it and how. A split transaction shows **Split** in the category column. Use the filters to narrow the list by account, by the dates it was deleted, or by payee, category or description. The category search matches the category of the row itself, not the categories of the lines of a split.
+
+| Column | Meaning |
+|--------|---------|
+| **Deleted By** | **Me**, **A delegate** (someone you gave access to), **Another user** (for example the other side of a transfer between two owners), or **Unknown** |
+| **Via** | Where the delete came from: the app, the API, MCP, the AI assistant, an import, a bank sync or **System** (a background job). **Unknown** means the source was not recorded |
+| **Status** | **Restored** when you brought the transaction back with Undo |
+
+### What is recorded
+
+- Deleting a transaction, a transfer (both sides), a split transaction or several transactions at once.
+- A delete that an import, a bank sync, the AI assistant or a delegate made.
+- Undoing the creation of a transaction.
+
+An edit can replace a transaction with a new one. Those rows show as **Replaced by an edit** and are hidden by default. Turn on **Show rows replaced by edits** to see them.
+
+### What is not recorded
+
+- The **Delete Data** reset in your settings: you asked for the data to be gone, so no copy is kept.
+- A backup restore: the transactions come back from the backup.
+
+> [!NOTE]
+> Restoring a deleted transaction from this page is not available. To bring back a recent delete, use **Undo** in the Action History panel. The record then shows as **Restored**.

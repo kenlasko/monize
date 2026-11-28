@@ -104,7 +104,8 @@
     "toasts": {
       "scheduledCreated": "Transação agendada criada",
       "investmentLinked": "Esta transação está associada a um investimento. A abrir na página de Investimentos."
-    }
+    },
+    "deletedLink": "Transações eliminadas"
   },
   "list": {
     "empty": {
@@ -819,5 +820,63 @@
       "tab": "Tab passa de um campo para o seguinte",
       "esc": "Esc fecha"
     }
+  },
+  "deleted": {
+    "title": "Transações eliminadas",
+    "subtitle": "Um registo das transações que eliminou. É só de leitura.",
+    "columns": {
+      "date": "Data",
+      "account": "Conta",
+      "payee": "Beneficiário",
+      "category": "Categoria",
+      "amount": "Montante",
+      "deletedAt": "Eliminada",
+      "deletedBy": "Eliminada por",
+      "via": "Através de",
+      "status": "Estado"
+    },
+    "filters": {
+      "searchPlaceholder": "Pesquisar por beneficiário, categoria ou descrição...",
+      "account": "Conta",
+      "allAccounts": "Todas as contas",
+      "from": "Eliminadas desde",
+      "to": "Eliminadas até",
+      "showReplaced": "Mostrar linhas substituídas por edições"
+    },
+    "by": {
+      "self": "Eu",
+      "delegate": "Um delegado",
+      "other": "Outro utilizador"
+    },
+    "via": {
+      "app": "Aplicação",
+      "api": "API",
+      "mcp": "MCP",
+      "assistant": "Assistente de IA",
+      "import": "Importação",
+      "bank_sync": "Sincronização bancária",
+      "system": "Sistema"
+    },
+    "unknown": "Desconhecido",
+    "accountDeleted": "Conta eliminada",
+    "restoredAt": "Restaurada em {date}",
+    "replaced": "Substituída por uma edição",
+    "deletedCaption": "Eliminada em {date} por {by} através de {via}",
+    "forbiddenTitle": "Indisponível",
+    "forbiddenBody": "Só o titular da conta pode ver as transações eliminadas. Volte aos seus próprios dados para as ver.",
+    "loadFailedTitle": "Falha ao carregar as transações eliminadas",
+    "loadFailedBody": "Verifique a ligação e tente novamente.",
+    "tryAgain": "Tentar novamente",
+    "loading": "A carregar as transações eliminadas...",
+    "emptyTitle": "Sem transações eliminadas",
+    "emptyBody": "As transações que eliminar aparecem aqui.",
+    "itemName": "transações eliminadas",
+    "count": "{count, plural, one {# transação eliminada} other {# transações eliminadas}}",
+    "filteredEmptyTitle": "Nenhuma transação eliminada corresponde a estes filtros",
+    "filteredEmptyBody": "Altere ou limpe os filtros para ver mais.",
+    "dateRangeHint": "«Eliminadas desde» não pode ser posterior a «Eliminadas até».",
+    "accountsFailed": "Não foi possível carregar as contas.",
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

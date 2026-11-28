@@ -684,5 +684,36 @@
         }
       }
     }
+  },
+  "deletedTransactions": {
+    "basics": {
+      "title": "Verwijderde transacties",
+      "steps": {
+        "welcome": {
+          "title": "Een overzicht van wat u verwijdert",
+          "body": "Monize bewaart elke transactie die u verwijdert. Het overzicht is alleen-lezen. Het toont wat is verwijderd, wanneer, door wie en hoe."
+        },
+        "link": {
+          "title": "Open het overzicht",
+          "body": "Kies **Verwijderde transacties** om het overzicht te openen."
+        },
+        "filters": {
+          "title": "Een verwijderde transactie vinden",
+          "body": "Zoek op begunstigde, categorie of omschrijving. U kunt ook filteren op rekening en op de datum van verwijderen."
+        },
+        "replaced": {
+          "title": "Bewerkingen zijn standaard verborgen",
+          "body": "Een bewerking kan een transactie vervangen door een nieuwe. De oude is verborgen. Zet **Door bewerkingen vervangen rijen tonen** aan om deze rijen te zien."
+        },
+        "table": {
+          "title": "Elke rij lezen",
+          "body": "Elke rij toont de transactie, wanneer die is verwijderd, wie dat deed (u, een gemachtigde of een andere gebruiker) en hoe (de app, de API, een import en meer). **Hersteld** betekent dat u de transactie hebt teruggehaald met Ongedaan maken."
+        },
+        "done": {
+          "title": "Wat niet wordt vastgelegd",
+          "body": "Twee dingen worden niet vastgelegd: de reset **Gegevens verwijderen** en een back-uphersteloperatie. U kunt een transactie nog niet herstellen vanuit deze lijst. Gebruik **Ongedaan maken** om een recente verwijdering terug te halen."
+        }
+      }
+    }
   }
 }

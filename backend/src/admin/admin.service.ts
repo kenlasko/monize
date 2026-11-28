@@ -17,6 +17,7 @@ import {
 } from "../auth/oidc/oidc-password-login";
 import { DataSource, EntityManager, FindOptionsWhere } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
+import { skipDeleteAudit } from "../common/db/delete-audit";
 import { withSystemContext } from "../common/db/with-context";
 import * as bcrypt from "bcryptjs";
 import * as crypto from "crypto";
@@ -553,6 +554,8 @@ export class AdminService {
         );
       }
 
+      // The users cascade removes the audit records with the account.
+      await skipDeleteAudit(manager);
       await eraseSharedUser(manager, targetUserId);
       const refreshTokens = manager.getRepository(RefreshToken);
       await refreshTokens.delete({ userId: targetUserId });

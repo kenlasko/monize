@@ -28,7 +28,13 @@ export async function undoSharedPosting(
     [postingId, userId],
   );
   // Split children must be removed while the protected parent is still present.
-  for (const link of plan.sourceLinks.filter((l) => l.kind === "BANK")) {
+  // Only for a row that is kept and restored below: a row that is deleted takes
+  // its splits with it (ON DELETE CASCADE), after the delete audit has read them.
+  for (const link of plan.sourceLinks.filter(
+    (l) =>
+      l.kind === "BANK" &&
+      (!l.created || keepBankIds.includes(l.transactionId)),
+  )) {
     await manager.query(
       "DELETE FROM transaction_splits WHERE transaction_id = $1",
       [link.transactionId],

@@ -497,7 +497,8 @@
       "scheduled": "Ogni transazione pianificata e ricorrente",
       "investments": "Ogni titolo, quotazione, posizione e transazione di investimento",
       "accounts": "Ogni conto, categoria e beneficiario",
-      "budgets": "Ogni budget, report personalizzato, tag e mappatura di importazione"
+      "budgets": "Ogni budget, report personalizzato, tag e mappatura di importazione",
+      "deletedTransactions": "Il registro delle transazioni eliminate"
     },
     "irreversible": "Questa operazione non può essere annullata. Se l'importazione poi fallisce, i dati rimossi non tornano.",
     "typeToConfirm": "Digita {word} per confermare",

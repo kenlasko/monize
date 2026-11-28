@@ -11,13 +11,28 @@ import { withScopedDb } from "../../common/db/scoped-db";
 import { Request } from "express";
 import { User } from "../../users/entities/user.entity";
 import { UserPreference } from "../../users/entities/user-preference.entity";
-import { requestContextStorage } from "../request-context";
+import { requestContextStorage, RequestSource } from "../request-context";
 import { withUserContext } from "../db/with-context";
 import { isValidIanaTimezone } from "../date-utils";
 
 // Update last_activity_at at most once every 5 minutes per user so a busy
 // session does not hammer the users table.
 const ACTIVITY_WRITE_INTERVAL_MS = 5 * 60 * 1000;
+
+/**
+ * The source of an authenticated request, from what it already carries: a
+ * personal access token is `api`, `import` and `bank-sync` are their own, everything else is the app.
+ */
+export function requestSourceOf(
+  url: string | undefined,
+  isPat: boolean,
+): RequestSource {
+  if (isPat) return "api";
+  const path = (url ?? "").split("?")[0];
+  if (/^\/api\/v\d+\/import(\/|$)/.test(path)) return "import";
+  if (/^\/api\/v\d+\/bank-sync(\/|$)/.test(path)) return "bank_sync";
+  return "app";
+}
 
 /**
  * Populates the request-scoped RequestContext with the authenticated user's
@@ -136,13 +151,26 @@ export class RequestContextInterceptor implements NestInterceptor {
       switchMap(
         (timezone) =>
           new Observable<unknown>((subscriber) => {
-            requestContextStorage.run({ userId, realUserId, timezone }, () => {
-              next.handle().subscribe({
-                next: (value) => subscriber.next(value),
-                error: (err) => subscriber.error(err),
-                complete: () => subscriber.complete(),
-              });
-            });
+            const source = userId
+              ? requestSourceOf(request.originalUrl, !!user?.pat)
+              : undefined;
+            requestContextStorage.run(
+              {
+                userId,
+                realUserId,
+                timezone,
+                source,
+                // The authenticated actor (the delegate while one acts).
+                ...(userId ? { actorUserId: realUserId } : {}),
+              },
+              () => {
+                next.handle().subscribe({
+                  next: (value) => subscriber.next(value),
+                  error: (err) => subscriber.error(err),
+                  complete: () => subscriber.complete(),
+                });
+              },
+            );
           }),
       ),
     );

@@ -104,7 +104,8 @@
     "toasts": {
       "scheduledCreated": "Zaplanowana transakcja utworzona",
       "investmentLinked": "Ta transakcja jest powiązana z inwestycją. Otwieram na stronie Inwestycji."
-    }
+    },
+    "deletedLink": "Usunięte transakcje"
   },
   "list": {
     "empty": {
@@ -819,5 +820,63 @@
       "tab": "Tab przechodzi między polami",
       "esc": "Esc zamyka"
     }
+  },
+  "deleted": {
+    "title": "Usunięte transakcje",
+    "subtitle": "Lista transakcji, które usunięto. Jest tylko do odczytu.",
+    "columns": {
+      "date": "Data",
+      "account": "Konto",
+      "payee": "Odbiorca",
+      "category": "Kategoria",
+      "amount": "Kwota",
+      "deletedAt": "Usunięto",
+      "deletedBy": "Usunął",
+      "via": "Przez",
+      "status": "Stan"
+    },
+    "filters": {
+      "searchPlaceholder": "Szukaj wg odbiorcy, kategorii lub opisu...",
+      "account": "Konto",
+      "allAccounts": "Wszystkie konta",
+      "from": "Usunięto od",
+      "to": "Usunięto do",
+      "showReplaced": "Pokaż wiersze zastąpione edycją"
+    },
+    "by": {
+      "self": "Ja",
+      "delegate": "Pełnomocnik",
+      "other": "Inny użytkownik"
+    },
+    "via": {
+      "app": "Aplikacja",
+      "api": "API",
+      "mcp": "MCP",
+      "assistant": "Asystent AI",
+      "import": "Import",
+      "bank_sync": "Synchronizacja z bankiem",
+      "system": "System"
+    },
+    "unknown": "Nieznane",
+    "accountDeleted": "Usunięte konto",
+    "restoredAt": "Przywrócono {date}",
+    "replaced": "Zastąpiono edycją",
+    "deletedCaption": "Usunięto {date}. Usunął: {by}. Przez: {via}.",
+    "forbiddenTitle": "Niedostępne",
+    "forbiddenBody": "Tylko właściciel konta może zobaczyć usunięte transakcje. Wróć do własnych danych, aby je zobaczyć.",
+    "loadFailedTitle": "Nie udało się wczytać usuniętych transakcji",
+    "loadFailedBody": "Sprawdź połączenie i spróbuj ponownie.",
+    "tryAgain": "Spróbuj ponownie",
+    "loading": "Wczytywanie usuniętych transakcji...",
+    "emptyTitle": "Brak usuniętych transakcji",
+    "emptyBody": "Usunięte transakcje pojawią się tutaj.",
+    "itemName": "usuniętych transakcji",
+    "count": "{count, plural, one {# usunięta transakcja} few {# usunięte transakcje} many {# usuniętych transakcji} other {# usuniętej transakcji}}",
+    "filteredEmptyTitle": "Żadna usunięta transakcja nie pasuje do filtrów",
+    "filteredEmptyBody": "Zmień filtry lub je wyczyść, aby zobaczyć więcej.",
+    "dateRangeHint": "Data „Usunięto od” nie może być późniejsza niż „Usunięto do”.",
+    "accountsFailed": "Nie udało się wczytać kont.",
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

@@ -141,7 +141,8 @@
       "ranTransactionRule": "已在 {count, plural, other {# 笔交易}}上运行规则“{name}”"
     },
     "undonePrefix": "已撤销：{description}",
-    "redonePrefix": "已重做：{description}"
+    "redonePrefix": "已重做：{description}",
+    "deletedTransactionsLink": "已删除的交易"
   },
   "pageHeader": {
     "helpAriaLabel": "此页面的帮助",
