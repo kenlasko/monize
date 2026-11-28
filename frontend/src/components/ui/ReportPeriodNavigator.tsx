@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
@@ -19,6 +19,9 @@ interface ReportPeriodNavigatorProps {
 const CHEVRON_CLASS =
   'flex items-center justify-center px-2 text-gray-600 dark:text-gray-300 transition-colors motion-reduce:transition-none hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
 
+/** The gap the list keeps from the window's edges, in px. */
+const VIEWPORT_MARGIN = 8;
+
 const OPTION_CLASS = `w-full px-4 py-2 text-left text-sm whitespace-nowrap ${HOVER_ROW_ON_CARD} focus-visible:outline-none focus-visible:bg-gray-100 dark:focus-visible:bg-gray-700`;
 
 /**
@@ -32,6 +35,7 @@ export function ReportPeriodNavigator({ nav, size = 'md', fillRowHeight = false 
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const selectedRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const close = useCallback(() => setIsOpen(false), []);
   useClickOutside(containerRef, close, {
@@ -41,6 +45,21 @@ export function ReportPeriodNavigator({ nav, size = 'md', fillRowHeight = false 
       triggerRef.current?.focus();
     },
   });
+
+  // The list hangs from the selector's left edge and is as wide as its longest
+  // period, so a selector near the right of the screen would carry it off the
+  // page. Before it paints, slide it left by exactly what it overflows, never
+  // past the left margin. The list mounts fresh on every open, so the shift
+  // is measured from its natural place each time.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!isOpen || !list) return;
+    const rect = list.getBoundingClientRect();
+    const overflow = rect.right - (document.documentElement.clientWidth - VIEWPORT_MARGIN);
+    if (overflow <= 0) return;
+    const shift = Math.min(overflow, Math.max(0, rect.left - VIEWPORT_MARGIN));
+    list.style.marginLeft = `-${shift}px`;
+  }, [isOpen]);
 
   // Bring the selected period into view, and focus it, when the list opens.
   useEffect(() => {
@@ -105,6 +124,7 @@ export function ReportPeriodNavigator({ nav, size = 'md', fillRowHeight = false 
 
       {isOpen && (
         <div
+          ref={listRef}
           role="listbox"
           aria-label={t('dateRange.periods')}
           className={cn(

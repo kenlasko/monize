@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@/test/render';
 import { DateRangeSelector } from './DateRangeSelector';
 import { ReportPeriodNavigator } from './ReportPeriodNavigator';
@@ -46,6 +46,42 @@ describe('ReportPeriodNavigator', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Jul - Sep 2026' }));
     expect(onOffsetChange).toHaveBeenLastCalledWith(-2);
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  describe('near the right edge of the window', () => {
+    const openAt = (left: number, width: number) => {
+      // Measure the list as it mounts: jsdom lays nothing out.
+      const original = Element.prototype.getBoundingClientRect;
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        if (this.getAttribute('role') === 'listbox') {
+          return { left, right: left + width, width, top: 0, bottom: 0, height: 0, x: left, y: 0, toJSON: () => ({}) } as DOMRect;
+        }
+        return original.call(this);
+      });
+      render(<ReportPeriodNavigator nav={navAt(0)} />);
+      fireEvent.click(screen.getByRole('button', { name: /Choose another/ }));
+      return screen.getByRole('listbox');
+    };
+
+    beforeEach(() => {
+      Object.defineProperty(document.documentElement, 'clientWidth', { value: 1000, configurable: true });
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('slides the list left by what it would overflow', () => {
+      // 900 + 200 = 1100 against a 1000px window less its 8px margin.
+      expect(openAt(900, 200).style.marginLeft).toBe('-108px');
+    });
+
+    it('leaves a list that fits where it hangs', () => {
+      expect(openAt(100, 200).style.marginLeft).toBe('');
+    });
+
+    it('never slides it past the left margin', () => {
+      expect(openAt(20, 1200).style.marginLeft).toBe('-12px');
+    });
   });
 
   it('closes the list on Escape without choosing', () => {
