@@ -335,6 +335,8 @@ The signs, totals, and transactions included can change. For a purchase of −10
 
 In a category-grouped **Budget Variance** report, an expense refund reduces the actual cost. With a budget of 100, a purchase of 100 and a refund of 150, actual spending is −50. The variance (actual spending minus budget) is −150. If the budget currency has no exchange rate, the variance is unknown. The known subtotal includes only rows with a valued variance. A zero budget can be valued in any currency. An actual that includes spending with a missing rate also stays unknown. A category with no spending has an actual of zero.
 
+For an income-linked budget, the plan uses eligible income received during the selected dates. With income of 1,000 and a 20% allocation, the plan is 200. Spending 40 gives a variance of −160. A fixed allocation of 20 gives a variance of +20 for the same month.
+
 On the next run, a saved **Both / Total Amount** report uses the signed calculation without editing or resaving. For example, salary of +1,000 in one category, a purchase of −100 and a refund of +30 in another previously showed 1,070. The same report now shows 930. Sorting by amount can change the order of the rows. Signed totals have no percentage shares. A report previously sorted by percentage now sorts by signed amount in the same ascending or descending order. When an exchange rate is missing, each grouping withholds the same incomplete category and currency from the known subtotal.
 
 To see one report of everything that came in and went out for a set of categories, in date order, choose **No Grouping**, **No Aggregation** and **Both**, and filter by those categories.

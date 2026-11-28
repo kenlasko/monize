@@ -349,6 +349,8 @@ export interface CategorySpending {
    * however many figures hold it.
    */
   provisionalCount: number;
+  /** The same converted legs, for reports that also count them in another figure. */
+  provisionalRowIds?: ReadonlySet<string>;
 }
 
 interface SpendingRow {
@@ -912,6 +914,7 @@ export async function queryCategorySpendingBuckets(
       for (const id of outsideIds) provisionalIds.add(id);
     }
     spending.provisionalCount = provisionalIds.size;
+    spending.provisionalRowIds = provisionalIds;
     spending.missingRatePairs = [
       ...new Set([
         ...categories.pairs,

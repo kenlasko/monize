@@ -75,7 +75,13 @@ import {
 import { transferPayeeLabel } from "../transactions/transfer-payee-label.util";
 import { applyRegisterOrder } from "../transactions/register-order";
 import { BudgetsService } from "../budgets/budgets.service";
-import { BudgetType } from "../budgets/entities/budget.entity";
+import { Budget, BudgetType } from "../budgets/entities/budget.entity";
+import {
+  queryCategorySpending,
+  resolveBudgetIncome,
+  resolveBudgetIncomeCompleteness,
+  resolveBudgetLineBudgeted,
+} from "../budgets/budget-spending.util";
 import { LOAN_PERIODS_PER_YEAR } from "../accounts/payment-frequency.util";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import {
@@ -1659,6 +1665,31 @@ export class ReportsService {
     return result.sort((a, b) => a.point.id!.localeCompare(b.point.id!));
   }
 
+  private async budgetIncomeForWindow(
+    userId: string,
+    budget: Budget,
+    startDate: string,
+    endDate: string,
+  ) {
+    const incomeLines = budget.categories.filter((line) => line.isIncome);
+    const spending = await withScopedDb(this.dataSource, (m) =>
+      queryCategorySpending(
+        m.getRepository(Transaction),
+        m.getRepository(TransactionSplit),
+        userId,
+        incomeLines,
+        startDate,
+        endDate,
+        budget.id,
+      ),
+    );
+    return {
+      income: resolveBudgetIncome(incomeLines, spending),
+      provisionalRowIds: spending.provisionalRowIds,
+      ...resolveBudgetIncomeCompleteness(incomeLines, spending),
+    };
+  }
+
   private async enrichWithBudgetVariance(
     userId: string,
     data: ReportRow[],
@@ -1674,8 +1705,10 @@ export class ReportsService {
       if (!activeBudget) return data;
 
       const budget = await this.budgetsService.findOne(userId, activeBudget.id);
-      // A budget amount is one month's; the actuals span the whole window, so
-      // the budget is scaled by the exact months of the window (see below).
+      // Linked allocations already use income for the whole report window.
+      const linked = budget.incomeLinked
+        ? await this.budgetIncomeForWindow(userId, budget, startDate, endDate)
+        : undefined;
       const months = windowMonthFraction(startDate, endDate);
       // Budget amounts are per budget period: a month, a year, or a pay period
       // (cadence from the budget's `payFrequency`, monthly when unset).
@@ -1708,6 +1741,7 @@ export class ReportsService {
         (filters?.filterGroups?.length ?? 0) > 0;
       const inScope = new Set(filters?.categoryIds ?? []);
       const seen = new Set(data.map((row) => row.point.id));
+      let includesLinkedIncome = false;
       for (const bc of budget.categories || []) {
         if (
           bc.categoryId &&
@@ -1717,16 +1751,31 @@ export class ReportsService {
           (!narrowed || seen.has(bc.categoryId)) &&
           (!inScope.size || inScope.has(bc.categoryId))
         ) {
-          const amount = (Number(bc.amount) || 0) * periodsInWindow;
+          if (linked && !linked.complete && Number(bc.amount) !== 0) {
+            budgetMap.set(bc.categoryId, null);
+            for (const pair of linked.missingRatePairs) {
+              conv.gaps.record(pair.split("->")[0], `budget:${bc.categoryId}`);
+            }
+            continue;
+          }
+          const amount = linked
+            ? resolveBudgetLineBudgeted(bc, true, linked.income)
+            : Number(bc.amount) * periodsInWindow;
           // Zero converts to zero at any rate, so it records no gap.
           const converted =
             amount === 0 ? 0 : convertBudget(amount, budgetBasis);
           if (converted === null) {
             conv.gaps.record(budget.currencyCode);
+          } else if (linked && Number(bc.amount) !== 0) {
+            includesLinkedIncome = true;
           }
           if (budgetMap.get(bc.categoryId) !== null)
             budgetMap.set(bc.categoryId, converted);
         }
+      }
+
+      if (includesLinkedIncome && linked?.provisionalRowIds) {
+        for (const id of linked.provisionalRowIds) conv.provisionalRows.add(id);
       }
 
       // The variance is the actual's unrounded sum less the plan, rounded
