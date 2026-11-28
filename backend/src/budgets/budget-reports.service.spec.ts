@@ -1,3 +1,4 @@
+import { BudgetPeriodService } from "./budget-period.service";
 import { DataSource } from "typeorm";
 import { FxAggregate } from "../common/fx-aggregate";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -89,6 +90,7 @@ describe("BudgetReportsService", () => {
   let scopedDataSource: DataSourceMock;
   let scopedManager: ManagerMock;
   let service: BudgetReportsService;
+  const closedMonths = { findClosedMonth: jest.fn() };
   let periodsRepository: Record<string, jest.Mock>;
   let periodCategoriesRepository: Record<string, jest.Mock>;
   let transactionsRepository: Record<string, jest.Mock>;
@@ -334,6 +336,10 @@ describe("BudgetReportsService", () => {
         BudgetActivityReportsService,
         BudgetBucketReportsService,
         BudgetReportsService,
+        {
+          provide: BudgetPeriodService,
+          useValue: closedMonths,
+        },
         {
           provide: getRepositoryToken(BudgetPeriod),
           useValue: periodsRepository,
@@ -2424,6 +2430,36 @@ describe("BudgetReportsService", () => {
       (
         service as unknown as { healthReports: { getHealthScore: jest.Mock } }
       ).healthReports.getHealthScore = jest.fn().mockResolvedValue(healthScore);
+    });
+
+    it("reads an explicitly requested closed current month and preserves the unknown funding split in an older snapshot", async () => {
+      const month = new Date().toISOString().slice(0, 7);
+      closedMonths.findClosedMonth.mockResolvedValueOnce({
+        periodStart: month + "-01",
+        periodEnd: month + "-28",
+        actualIncome: "65",
+        actualExpenses: "-5",
+        totalBudgeted: "0",
+        transferFunding: null,
+        categoryIncome: null,
+        periodCategories: [],
+        periodBuckets: [],
+      });
+      const result = await service.getLlmBudgetStatus("user-1", month);
+      expect(result).toMatchObject({
+        totalIncome: null,
+        totalSpent: null,
+        remaining: null,
+        percentUsed: null,
+        recordedAtClose: {
+          funding: 65,
+          spent: -5,
+          categoryIncome: null,
+          transferFunding: null,
+        },
+      });
+      expect(budgetsService.getSummary).not.toHaveBeenCalled();
+      expect(budgetsService.getVelocity).not.toHaveBeenCalled();
     });
 
     it("returns a full status payload for the first active budget when no name given", async () => {

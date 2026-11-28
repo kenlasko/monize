@@ -1,3 +1,4 @@
+import { BudgetReportsService } from "@/budgets/budget-reports.service";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
@@ -1082,5 +1083,65 @@ describe("bucket budgets (integration)", () => {
         ]),
       ).toEqual([[s.savingsId, n(850)]]);
     });
+  });
+  it("reads each requested closed month's signed spending and frozen bucket", async () => {
+    const report = module.get(BudgetReportsService);
+    const budget = await seedBudget(aliceId, "Monthly repairs");
+    const bucketId = await createBucket(
+      aliceId,
+      budget.id,
+      "Repairs",
+      BudgetBucketTargetType.AMOUNT,
+      40,
+      { carryOver: true, carryCap: 15 },
+    );
+    await withUserContext(aliceId, () =>
+      budgets.addCategory(aliceId, budget.id, {
+        categoryId: miscId,
+        amount: 40,
+        rolloverType: RolloverType.MONTHLY,
+        rolloverCap: 15,
+        bucketId,
+      }),
+    );
+    await openFirstPeriod(budget.id, twoBack);
+    await spend(miscId, twoBack, 98);
+    await close(budget.id);
+    await spend(miscId, previous, -55);
+    await close(budget.id);
+    const status = (month: string) =>
+      withUserContext(aliceId, () =>
+        report.getLlmBudgetStatus(aliceId, month, budget.name),
+      );
+    const older = await status(twoBack.periodStart.slice(0, 7));
+    const newer = await status("PREVIOUS");
+    expect(older).toMatchObject({
+      totalSpent: null,
+      recordedAtClose: {
+        spent: 98,
+        buckets: [
+          expect.objectContaining({
+            name: "Repairs",
+            spent: 98,
+            carriedOut: -58,
+          }),
+        ],
+      },
+    });
+    expect(newer).toMatchObject({
+      totalSpent: null,
+      remaining: null,
+      recordedAtClose: {
+        spent: -55,
+        buckets: [expect.objectContaining({ spent: -55, carriedIn: -58 })],
+      },
+    });
+    expect(newer).toEqual(await status(previous.periodStart.slice(0, 7)));
+    expect(newer).not.toHaveProperty("velocity");
+    expect(newer).not.toHaveProperty("healthScore");
+    expect(await status("CURRENT")).toMatchObject({ totalSpent: 0 });
+    expect(
+      await status(monthBefore(twoBack).periodStart.slice(0, 7)),
+    ).toHaveProperty("error");
   });
 });

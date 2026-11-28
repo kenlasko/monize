@@ -9,7 +9,9 @@ import {
   lineFiguresKnown,
   lineUnknownPairs,
 } from "./budgets.service";
-import { BudgetStrategy } from "./entities/budget.entity";
+import { Budget, BudgetStrategy } from "./entities/budget.entity";
+import { BudgetPeriod } from "./entities/budget-period.entity";
+import { BudgetPeriodService } from "./budget-period.service";
 import {
   getCurrentMonthPeriodDates,
   getPreviousMonthPeriodDates,
@@ -266,6 +268,46 @@ export interface LlmBudgetStatusError {
   availableBudgets?: string[];
 }
 
+/** Closed periods preserve the amounts used at close but never stored FX coverage. */
+function recordedBudgetStatus(budget: Budget, period: BudgetPeriod) {
+  return {
+    budgetName: budget.name,
+    period: { start: period.periodStart, end: period.periodEnd },
+    currencyCode: budget.currencyCode,
+    valuationComplete: null,
+    totalSpent: null,
+    totalIncome: null,
+    remaining: null,
+    percentUsed: null,
+    completenessNote:
+      "Exchange-rate completeness was not recorded when this period closed.",
+    recordedAtClose: {
+      spent: Number(period.actualExpenses),
+      funding: Number(period.actualIncome),
+      categoryIncome: period.categoryIncome ?? null,
+      transferFunding:
+        period.transferFunding == null ? null : Number(period.transferFunding),
+      budgeted: Number(period.totalBudgeted),
+      categories: period.periodCategories.map((row) => ({
+        categoryId: row.categoryId,
+        name:
+          row.budgetCategory?.transferAccount?.name ??
+          row.category?.name ??
+          null,
+        actual: Number(row.actualAmount),
+        effectiveBudget: Number(row.effectiveBudget),
+      })),
+      buckets: (period.periodBuckets ?? []).map((row) => ({
+        name: row.bucketName,
+        allocated: row.allocatedAmount,
+        carriedIn: row.carryIn,
+        spent: row.actualAmount,
+        carriedOut: row.carryOut,
+      })),
+    },
+  };
+}
+
 @Injectable()
 export class BudgetReportsService {
   private readonly logger = new Logger(BudgetReportsService.name);
@@ -276,6 +318,7 @@ export class BudgetReportsService {
     private readonly activityReports: BudgetActivityReportsService,
     private readonly budgetsService: BudgetsService,
     private readonly bucketReports: BudgetBucketReportsService,
+    private readonly periods: BudgetPeriodService,
   ) {}
 
   getTrend(
@@ -359,9 +402,23 @@ export class BudgetReportsService {
    */
   async getLlmBudgetStatus(
     userId: string,
+    period?: "CURRENT",
+    budgetName?: string,
+  ): Promise<LlmBudgetStatusResult | LlmBudgetStatusError>;
+  async getLlmBudgetStatus(
+    userId: string,
+    period: string,
+    budgetName?: string,
+  ): Promise<
+    | LlmBudgetStatusResult
+    | ReturnType<typeof recordedBudgetStatus>
+    | LlmBudgetStatusError
+  >;
+  async getLlmBudgetStatus(
+    userId: string,
     period: string = "CURRENT",
     budgetName?: string,
-  ): Promise<LlmBudgetStatusResult | LlmBudgetStatusError> {
+  ) {
     const allBudgets = await this.budgetsService.findAll(userId);
     const activeBudgets = allBudgets.filter((b) => b.isActive);
 
@@ -383,6 +440,20 @@ export class BudgetReportsService {
     }
 
     const { periodStart, periodEnd } = this.resolvePeriodDates(period);
+
+    if (period === "PREVIOUS" || parsePeriodFromYYYYMM(period)) {
+      const closed = await this.periods.findClosedMonth(
+        userId,
+        budget.id,
+        periodStart,
+      );
+      if (closed) return recordedBudgetStatus(budget, closed);
+      if (periodStart !== getCurrentMonthPeriodDates().periodStart) {
+        return {
+          error: `No closed budget period for ${periodStart.slice(0, 7)}`,
+        };
+      }
+    }
 
     let summary: Awaited<ReturnType<BudgetsService["getSummary"]>>;
     try {
