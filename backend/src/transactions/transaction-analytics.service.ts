@@ -2714,10 +2714,18 @@ export class TransactionAnalyticsService {
       ),
     ]);
 
-    const allLabels = new Set([
-      ...period1.items.map((i) => i.label),
-      ...period2.items.map((i) => i.label),
-    ]);
+    // A payee hidden in either period must stay in the same comparison row
+    // on both sides. An absent payee has no transactions to disclose.
+    const hidden = new Set(
+      groupBy === "payee"
+        ? [...period1.items, ...period2.items]
+            .filter((item) => item.count < MIN_AGGREGATION_COUNT)
+            .map((item) => item.label)
+        : [],
+    );
+    const p1Map = comparisonAggregates(period1.items, hidden);
+    const p2Map = comparisonAggregates(period2.items, hidden);
+    const allLabels = new Set([...p1Map.keys(), ...p2Map.keys()]);
 
     // Each figure is read once at the reporting currency's places, and each
     // change is the difference of the two periods' aggregates read once: the
@@ -2729,8 +2737,6 @@ export class TransactionAnalyticsService {
       this.dataSource,
       period1.totalsCurrency,
     );
-    const p1Map = new Map(period1.items.map((i) => [i.label, i.agg]));
-    const p2Map = new Map(period2.items.map((i) => [i.label, i.agg]));
     const none = new FxAggregate();
     const percentOf = (difference: FxAggregate, base: FxAggregate): number =>
       percentToTwoPlaces(difference.unroundedSubtotal / base.unroundedSubtotal);
@@ -2757,7 +2763,7 @@ export class TransactionAnalyticsService {
               : 0;
 
       return {
-        label,
+        label: label === HIDDEN_PAYEES ? "Other (aggregated)" : label,
         period1Amount: p1Amount,
         period2Amount: p2Amount,
         ...(p1Amount === null && {
@@ -2942,7 +2948,7 @@ export class TransactionAnalyticsService {
           groups = this.foldGroups(eligible, payeeKey, reporting, rates);
         }
       }
-      let items: ComparisonItem[] = groups.map((g) => ({
+      const items: ComparisonItem[] = groups.map((g) => ({
         label:
           groupBy === "payee"
             ? g.first.label
@@ -2954,22 +2960,6 @@ export class TransactionAnalyticsService {
         count: g.count,
         provisionalCount: g.provisionalCount,
       }));
-
-      if (groupBy === "payee") {
-        const above = items.filter((i) => i.count >= MIN_AGGREGATION_COUNT);
-        const below = items.filter((i) => i.count < MIN_AGGREGATION_COUNT);
-        if (below.length > 0) {
-          const other = new FxAggregate();
-          for (const i of below) other.merge(i.agg);
-          above.push({
-            label: "Other (aggregated)",
-            agg: other,
-            count: below.reduce((s, i) => s + i.count, 0),
-            provisionalCount: below.reduce((s, i) => s + i.provisionalCount, 0),
-          });
-        }
-        items = above;
-      }
 
       const total = new FxAggregate();
       for (const i of items) total.merge(i.agg);
@@ -3365,6 +3355,23 @@ interface ComparisonItem {
   agg: FxAggregate;
   count: number;
   provisionalCount: number;
+}
+
+// A merchant can have the same display name as the aggregate.
+const HIDDEN_PAYEES = Symbol("hidden payees");
+
+function comparisonAggregates(items: ComparisonItem[], hidden: Set<string>) {
+  const aggregates = new Map<string | typeof HIDDEN_PAYEES, FxAggregate>();
+  for (const item of items) {
+    if (hidden.has(item.label)) {
+      const bucket = aggregates.get(HIDDEN_PAYEES) ?? new FxAggregate();
+      bucket.merge(item.agg);
+      aggregates.set(HIDDEN_PAYEES, bucket);
+    } else {
+      aggregates.set(item.label, item.agg);
+    }
+  }
+  return aggregates;
 }
 
 interface ComparisonPeriodData {

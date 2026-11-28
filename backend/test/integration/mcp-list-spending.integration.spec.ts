@@ -41,6 +41,7 @@ describe("list_transactions grouped spending through MCP (USD)", () => {
     db = module.get(DataSource);
     tools = await Test.createTestingModule({
       providers: [
+        { provide: DataSource, useValue: db },
         McpTransactionsTools,
         ToolExecutorService,
         ...[
@@ -309,6 +310,67 @@ describe("list_transactions grouped spending through MCP (USD)", () => {
       );
     },
   );
+
+  it("compares the same anonymous payees in both period orders", async () => {
+    const account = await createTestAccount(db, userId, {
+      currencyCode: "EUR",
+    });
+    await db.manager.update(
+      UserPreference,
+      { userId },
+      { defaultCurrency: "EUR" },
+    );
+    const dates = ["2026-01-01", "2026-02-01"] as const;
+    for (const [index, amounts] of [
+      [-10, -10, -10],
+      [-15, -15],
+    ].entries()) {
+      for (const amount of amounts)
+        await post(amount, {
+          accountId: account.id,
+          currencyCode: "EUR",
+          payeeName: "Harbor Books",
+          transactionDate: dates[index],
+        });
+    }
+    const [, config, handler] = registerTool.mock.calls.find(
+      ([name]) => name === "compare_periods",
+    )!;
+    for (const [first, second] of [dates, [dates[1], dates[0]]]) {
+      const args = config.inputSchema.parse({
+        period1Start: first,
+        period1End: first,
+        period2Start: second,
+        period2End: second,
+        groupBy: "payee",
+      });
+      const expected = {
+        period1: { total: 30 },
+        period2: { total: 30 },
+        totalsCurrency: "EUR",
+        comparison: [
+          {
+            label: "Other (aggregated)",
+            period1Amount: 30,
+            period2Amount: 30,
+            change: 0,
+            changePercent: 0,
+          },
+        ],
+      };
+      const mcp = await withUserContext<{ structuredContent: unknown }>(
+        userId,
+        () => handler(args, mcpTestCtx({ userId, scopes: "read" })),
+      );
+      const ai = await withUserContext(userId, () =>
+        tools.get(ToolExecutorService).execute(userId, "compare_periods", args),
+      );
+      expect(config.outputSchema.parse(mcp.structuredContent)).toMatchObject(
+        expected,
+      );
+      expect(ai.data).toMatchObject(expected);
+    }
+  });
 
   it("keeps a single split payee anonymous across its qualifying categories", async () => {
     const second = (await createTestCategory(db, userId, { name: "Home" })).id;
