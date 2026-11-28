@@ -59,6 +59,10 @@ import { validateSplitAmountSum } from "../common/split-amount.util";
 import { tr } from "../i18n/translate";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
+  readSplitLegs,
+  supersedeReplacedSplitLegs,
+} from "../common/db/delete-audit";
+import {
   lockCategoryOwnerShared,
   lockTransactionRow,
   lockTransactionRows,
@@ -1244,6 +1248,9 @@ export class TransactionSplitService {
       // leaves the lots as they were is not refused half way, and one that
       // leaves a removal uncovered rolls everything back (INV-BOND-007).
       const bondGuard: BondWriteGuard = createBondWriteGuard(m, userId);
+      // The old transfer legs are recorded as deletions, then marked superseded
+      // once their successors exist (a dropped line stays one).
+      const legsBefore = await readSplitLegs(m, transaction.id);
       for (const acc of await this.deleteSplitSideEffects(
         transaction.id,
         userId,
@@ -1290,6 +1297,7 @@ export class TransactionSplitService {
       );
 
       await carryProvisionalSplitLegs(m, parent.id, provisionalLegs);
+      await supersedeReplacedSplitLegs(m, userId, legsBefore, parent.id);
       await bondGuard.verify();
 
       await m.update(Transaction, transaction.id, {

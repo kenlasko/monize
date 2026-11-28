@@ -9245,8 +9245,9 @@ describe("TransactionsService", () => {
         userId: "user-1",
       });
 
-      // Should remove all splits
-      expect(splitsRepository.remove).toHaveBeenCalledWith(allSplits);
+      // The splits go with the parent (ON DELETE CASCADE), after the delete
+      // audit has read them for its snapshot.
+      expect(splitsRepository.remove).not.toHaveBeenCalled();
 
       // Should revert parent balance and remove
       expect(accountsService.updateBalance).toHaveBeenCalledWith(

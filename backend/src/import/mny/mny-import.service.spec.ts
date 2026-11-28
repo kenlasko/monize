@@ -58,6 +58,7 @@ jest.mock("../../common/db/with-context", () => ({
           fn,
         ),
   ),
+  withRequestSource: <T>(_source: string, fn: () => T): T => fn(),
   withSystemContext: <T>(fn: () => T): T => fn(),
 }));
 

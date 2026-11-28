@@ -141,7 +141,8 @@
       "ranTransactionRule": "Uruchomiono regułę „{name}” dla {count, plural, one {# transakcji} few {# transakcji} many {# transakcji} other {# transakcji}}"
     },
     "undonePrefix": "Cofnięto: {description}",
-    "redonePrefix": "Ponowiono: {description}"
+    "redonePrefix": "Ponowiono: {description}",
+    "deletedTransactionsLink": "Usunięte transakcje"
   },
   "pageHeader": {
     "helpAriaLabel": "Pomoc dotycząca tej strony",

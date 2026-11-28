@@ -9,7 +9,10 @@ import {
 } from "@nestjs/common";
 import { DataSource, In } from "typeorm";
 import { withScopedDb } from "../../common/db/scoped-db";
-import { withUserContext } from "../../common/db/with-context";
+import {
+  withRequestSource,
+  withUserContext,
+} from "../../common/db/with-context";
 import { isValidIanaTimezone } from "../../common/date-utils";
 import { getRequestTimezone } from "../../common/request-context";
 import { getStoredTimezoneOfUser } from "../../common/users-by-timezone.util";
@@ -276,13 +279,15 @@ export class MnyImportService {
       return withUserContext(
         userId,
         () =>
-          this.jobs.runClaimed(userId, job.id, (context) =>
-            format === "mny"
-              ? this.runImport(userId, staged.id, options, context)
-              : this.runImport(userId, staged.id, options, context, {
-                  format,
-                  filename: staged.filename,
-                }),
+          withRequestSource("import", () =>
+            this.jobs.runClaimed(userId, job.id, (context) =>
+              format === "mny"
+                ? this.runImport(userId, staged.id, options, context)
+                : this.runImport(userId, staged.id, options, context, {
+                    format,
+                    filename: staged.filename,
+                  }),
+            ),
           ),
         timezone,
       );

@@ -581,7 +581,8 @@
         "customReports": "Niestandardowe raporty, tagi i mapowania importu",
         "actionHistory": "Historia działań (cofnij/ponów)",
         "rules": "Wszystkie reguły transakcji",
-        "institutions": "Instytucje finansowe"
+        "institutions": "Instytucje finansowe",
+        "deletedTransactions": "Lista usuniętych transakcji"
       },
       "optionalHeading": "Opcjonalnie usuń także:",
       "accountsOption": "Konta",
@@ -933,7 +934,8 @@
         "sharedPostings": "Prywatne księgowania wspólnych wydatków",
         "sharedLedgerLinks": "Powiązane transakcje osobiste",
         "budgetBuckets": "Koperty budżetu",
-        "budgetPeriodBuckets": "Koperty okresów budżetu"
+        "budgetPeriodBuckets": "Koperty okresów budżetu",
+        "deletedTransactions": "Usunięte transakcje"
       },
       "delegationRowsLost": "Wpisy udostępnionego dostępu, których nie udało się przywrócić: {count}. Są to uprawnienia albo ulubione lub wyłączenia z wartości netto, które inny użytkownik ustawił na jednym z Twoich kont. Konta nie ma w kopii zapasowej albo udostępnienie usunięto. Udostępnij konto temu użytkownikowi ponownie.",
       "delegationRowsKept": "Wpisy udostępnionego dostępu, które zachowano: {count}. Osoby, którym udostępniasz konta, zachowują dostęp, ulubione i wyłączenia z wartości netto na przywróconych kontach.",

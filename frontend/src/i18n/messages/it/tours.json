@@ -684,5 +684,36 @@
         }
       }
     }
+  },
+  "deletedTransactions": {
+    "basics": {
+      "title": "Transazioni eliminate",
+      "steps": {
+        "welcome": {
+          "title": "Un registro di ciò che elimini",
+          "body": "Monize conserva un registro di ogni transazione che elimini. Il registro è di sola lettura. Mostra cosa è stato eliminato, quando, da chi e come."
+        },
+        "link": {
+          "title": "Apri il registro",
+          "body": "Seleziona **Transazioni eliminate** per aprire il registro."
+        },
+        "filters": {
+          "title": "Trova una transazione eliminata",
+          "body": "Cerca per beneficiario, categoria o descrizione. Puoi anche filtrare per conto e per data di eliminazione."
+        },
+        "replaced": {
+          "title": "Le modifiche sono nascoste per impostazione predefinita",
+          "body": "Una modifica può sostituire una transazione con una nuova. La vecchia viene nascosta. Attiva **Mostra le righe sostituite da modifiche** per vedere queste righe."
+        },
+        "table": {
+          "title": "Leggi ogni riga",
+          "body": "Ogni riga mostra la transazione, quando è stata eliminata, chi l'ha eliminata (tu, un delegato o un altro utente) e come (l'app, l'API, un'importazione e altro). **Ripristinata** significa che hai recuperato la transazione con Annulla."
+        },
+        "done": {
+          "title": "Cosa non viene registrato",
+          "body": "Due cose non vengono registrate: il ripristino con **Elimina dati** e il ripristino di un backup. Non puoi ancora ripristinare una transazione da questo elenco. Per recuperare un'eliminazione recente, usa **Annulla**."
+        }
+      }
+    }
   }
 }

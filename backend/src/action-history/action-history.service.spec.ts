@@ -1,3 +1,4 @@
+import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { Test, TestingModule } from "@nestjs/testing";
 import { Currency } from "../currencies/entities/currency.entity";
 import { currencyPlacesRepoMock } from "../test-helpers/currency-places-testing";
@@ -4663,7 +4664,7 @@ describe("ActionHistoryService", () => {
       expect(mockQueryRunner.manager.remove).not.toHaveBeenCalled();
     });
 
-    it("should delete splits when transaction has splits", async () => {
+    it("should leave the splits to the cascade when the transaction has splits", async () => {
       const txAction = {
         ...mockAction,
         entityType: "transaction",
@@ -4692,7 +4693,12 @@ describe("ActionHistoryService", () => {
       const result = await service.undo(userId);
 
       expect(result.description).toContain("Undone");
-      expect(mockQueryRunner.manager.delete).toHaveBeenCalled();
+      // The splits go with the parent (ON DELETE CASCADE), after the delete
+      // audit has read them for its snapshot.
+      expect(mockQueryRunner.manager.delete).not.toHaveBeenCalledWith(
+        TransactionSplit,
+        expect.anything(),
+      );
       expect(mockQueryRunner.manager.remove).toHaveBeenCalled();
     });
 

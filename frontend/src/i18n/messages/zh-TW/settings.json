@@ -581,7 +581,8 @@
         "customReports": "自訂報表、標籤與匯入對應",
         "actionHistory": "操作紀錄（復原/重做）",
         "rules": "所有交易規則",
-        "institutions": "金融機構"
+        "institutions": "金融機構",
+        "deletedTransactions": "已刪除交易的記錄"
       },
       "optionalHeading": "選擇性也刪除：",
       "accountsOption": "科目",
@@ -933,7 +934,8 @@
         "sharedPostings": "共同支出的個人記帳",
         "sharedLedgerLinks": "已連結的個人交易",
         "budgetBuckets": "預算資金桶",
-        "budgetPeriodBuckets": "預算期間資金桶"
+        "budgetPeriodBuckets": "預算期間資金桶",
+        "deletedTransactions": "已刪除的交易"
       },
       "delegationRowsLost": "無法還原的共用存取項目：{count} 個。它們是其他使用者在您某個帳戶上設定的授權、我的最愛或淨資產排除。該帳戶不在備份中，或共用已被移除。請重新與該使用者共用此帳戶。",
       "delegationRowsKept": "已保留的共用存取項目：{count} 個。與您共用帳戶的人在已還原的帳戶上保留其存取權限、我的最愛和淨資產排除。",

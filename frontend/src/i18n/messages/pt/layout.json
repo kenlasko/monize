@@ -141,7 +141,8 @@
       "ranTransactionRule": "Regra «{name}» executada em {count, plural, one {# transação} other {# transações}}"
     },
     "undonePrefix": "Desfeito: {description}",
-    "redonePrefix": "Refeito: {description}"
+    "redonePrefix": "Refeito: {description}",
+    "deletedTransactionsLink": "Transações eliminadas"
   },
   "pageHeader": {
     "helpAriaLabel": "Ajuda para esta página",

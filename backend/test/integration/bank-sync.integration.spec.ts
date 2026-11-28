@@ -242,6 +242,7 @@ describe("Bank sync (integration)", () => {
   beforeEach(async () => {
     jest.restoreAllMocks();
     await cleanTables(db, [
+      "deleted_transactions",
       "bank_sync_imported_transactions",
       "bank_sync_accounts",
       "bank_sync_connections",
@@ -3278,6 +3279,21 @@ describe("Bank sync (integration)", () => {
       expect(await count("transactions")).toBe(4);
       expect(await storedBalance()).toBe(OPENING + BANK_SUM);
       expect(await storedBalance()).toBe(await ledgerBalance());
+
+      // The deleted row is recorded, marked as replaced by the bank's row, and
+      // so not listed as a deletion.
+      const records = await query<{
+        transaction_id: string;
+        superseded_by: string;
+      }>(
+        `SELECT transaction_id, superseded_by FROM deleted_transactions WHERE user_id = $1`,
+        [aliceId],
+      );
+      expect(records).toHaveLength(1);
+      expect(records[0].transaction_id).toBe(manualId);
+      expect(records[0].superseded_by).toBe(
+        (await ledgerOf(KEY.r1))?.transaction_id,
+      );
     });
 
     it("refuses a merge once the pair is not the one the preview showed, and writes nothing", async () => {

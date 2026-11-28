@@ -581,7 +581,8 @@
         "customReports": "Báo cáo tùy chỉnh, thẻ và ánh xạ nhập",
         "actionHistory": "Lịch sử thao tác (hoàn tác/làm lại)",
         "rules": "Tất cả quy tắc giao dịch",
-        "institutions": "Các tổ chức tài chính"
+        "institutions": "Các tổ chức tài chính",
+        "deletedTransactions": "Nhật ký giao dịch đã xóa"
       },
       "optionalHeading": "Tùy chọn cũng xóa:",
       "accountsOption": "Tài khoản",
@@ -933,7 +934,8 @@
         "sharedPostings": "Bút toán cá nhân cho chi tiêu chung",
         "sharedLedgerLinks": "Giao dịch cá nhân được liên kết",
         "budgetBuckets": "Hũ ngân sách",
-        "budgetPeriodBuckets": "Hũ kỳ ngân sách"
+        "budgetPeriodBuckets": "Hũ kỳ ngân sách",
+        "deletedTransactions": "Giao dịch đã xóa"
       },
       "delegationRowsLost": "Số mục truy cập chia sẻ không thể khôi phục: {count}. Đó là quyền được cấp, hoặc mục yêu thích hay mục loại trừ khỏi giá trị ròng mà người dùng khác đặt cho một trong các tài khoản của bạn. Tài khoản không có trong bản sao lưu, hoặc việc chia sẻ đã bị gỡ. Hãy chia sẻ lại tài khoản với người dùng đó.",
       "delegationRowsKept": "Số mục truy cập chia sẻ được giữ lại: {count}. Những người bạn chia sẻ tài khoản vẫn giữ quyền truy cập, mục yêu thích và mục loại trừ khỏi giá trị ròng trên các tài khoản đã khôi phục.",

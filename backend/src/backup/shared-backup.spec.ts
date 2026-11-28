@@ -235,3 +235,39 @@ describe("shared snapshots at the restore boundary (SE-010)", () => {
     ).toBe(true);
   });
 });
+
+describe("the deleted-transactions audit at the restore boundary (#777)", () => {
+  const owner = randomUUID();
+  const restoring = randomUUID();
+  const restored = (row: Record<string, unknown>) =>
+    backupTables(
+      prepareSharedRestore(
+        archive({ deleted_transactions: [{ user_id: owner, ...row }] }),
+        restoring,
+      ),
+    ).deleted_transactions![0];
+
+  it("maps the owner to the restoring user and anyone else to unknown", () => {
+    expect(restored({ deleted_by: owner }).deleted_by).toBe(restoring);
+    expect(restored({ deleted_by: randomUUID() }).deleted_by).toBeNull();
+    expect(restored({ deleted_by: null }).deleted_by).toBeNull();
+  });
+
+  it("reads a source or relation the table would refuse as unknown", () => {
+    expect(restored({ deleted_via: "mcp" }).deleted_via).toBe("mcp");
+    expect(restored({ deleted_via: "carrier-pigeon" }).deleted_via).toBeNull();
+    expect(restored({ deleted_by_kind: "delegate" }).deleted_by_kind).toBe(
+      "delegate",
+    );
+    expect(restored({ deleted_by_kind: "boss" }).deleted_by_kind).toBeNull();
+  });
+
+  it("clamps a date in the future to now and keeps a past one", () => {
+    const past = "2026-05-02T10:00:00.000Z";
+    expect(restored({ deleted_at: past }).deleted_at).toBe(past);
+    const clamped = restored({ deleted_at: "2999-01-01T00:00:00Z" });
+    expect(
+      new Date(clamped.deleted_at as string).getTime(),
+    ).toBeLessThanOrEqual(Date.now());
+  });
+});

@@ -19,4 +19,8 @@ export const ALWAYS_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   "transaction_attachments",
   "attachment_blobs",
   "push_chart_artifacts",
+  // The deleted-transactions audit holds payee names, descriptions and a full
+  // row snapshot of every removed transaction: free text with no de-identified
+  // form, and no diagnostic value a support engineer needs.
+  "deleted_transactions",
 ]);

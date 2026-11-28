@@ -581,7 +581,8 @@
         "customReports": "Relatórios personalizados, etiquetas e mapeamentos de importação",
         "actionHistory": "Histórico de ações (desfazer/refazer)",
         "rules": "Todas as regras de transações",
-        "institutions": "Instituições financeiras"
+        "institutions": "Instituições financeiras",
+        "deletedTransactions": "O registo das transações eliminadas"
       },
       "optionalHeading": "Opcionalmente, também eliminar:",
       "accountsOption": "Contas",
@@ -933,7 +934,8 @@
         "sharedPostings": "Lançamentos pessoais de despesas partilhadas",
         "sharedLedgerLinks": "Transações pessoais associadas",
         "budgetBuckets": "Cofres do orçamento",
-        "budgetPeriodBuckets": "Cofres do período do orçamento"
+        "budgetPeriodBuckets": "Cofres do período do orçamento",
+        "deletedTransactions": "Transações eliminadas"
       },
       "delegationRowsLost": "Entradas de acesso partilhado que não foi possível restaurar: {count}. São permissões, ou favoritos ou exclusões do património líquido definidos por outro utilizador numa das suas contas. A conta não está na cópia de segurança, ou a partilha foi removida. Partilhe de novo a conta com esse utilizador.",
       "delegationRowsKept": "Entradas de acesso partilhado mantidas: {count}. As pessoas com quem partilha contas mantêm o acesso, os favoritos e as exclusões do património líquido nas contas restauradas.",

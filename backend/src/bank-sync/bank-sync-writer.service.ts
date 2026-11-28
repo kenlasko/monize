@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
+import { markSuperseded } from "../common/db/delete-audit";
 import { I18nService } from "nestjs-i18n";
 import { DataSource, EntityManager } from "typeorm";
 import {
@@ -516,6 +517,7 @@ export class BankSyncWriterService {
           skipped += 1;
           continue;
         }
+        let replacedId: string | null = null;
         if (pair !== undefined && decision === "replace") {
           // Only once the key is this write's: a key a concurrent sync
           // claimed writes nothing, so it must delete nothing either. Through
@@ -527,6 +529,7 @@ export class BankSyncWriterService {
             deferDerivedRecompute: deferred,
           });
           replaced += 1;
+          replacedId = pair.id;
         }
 
         const payee = await this.resolvePayee(
@@ -559,6 +562,12 @@ export class BankSyncWriterService {
             createdAt: new Date(baseTime + counter),
           }),
         );
+        // The bank's row replaces the one it matched: not a deletion.
+        if (replacedId !== null) {
+          await markSuperseded(m, userId, [
+            { oldId: replacedId, newId: saved.id },
+          ]);
+        }
         await m.query(
           `UPDATE bank_sync_imported_transactions
               SET transaction_id = $1

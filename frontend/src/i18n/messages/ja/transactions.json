@@ -104,7 +104,8 @@
     "toasts": {
       "scheduledCreated": "定期取引を作成しました",
       "investmentLinked": "この取引は投資にリンクされています。投資ページで開きます。"
-    }
+    },
+    "deletedLink": "削除済みの取引"
   },
   "list": {
     "empty": {
@@ -819,5 +820,63 @@
       "tab": "Tabでフィールドを移動",
       "esc": "Escで閉じる"
     }
+  },
+  "deleted": {
+    "title": "削除済みの取引",
+    "subtitle": "削除した取引の記録です。閲覧のみ可能です。",
+    "columns": {
+      "date": "日付",
+      "account": "口座",
+      "payee": "支払先",
+      "category": "カテゴリ",
+      "amount": "金額",
+      "deletedAt": "削除日時",
+      "deletedBy": "削除者",
+      "via": "経由",
+      "status": "状態"
+    },
+    "filters": {
+      "searchPlaceholder": "支払先、カテゴリ、説明で検索...",
+      "account": "口座",
+      "allAccounts": "すべての口座",
+      "from": "削除日(開始)",
+      "to": "削除日(終了)",
+      "showReplaced": "編集で置き換えられた行を表示"
+    },
+    "by": {
+      "self": "自分",
+      "delegate": "代理人",
+      "other": "別のユーザー"
+    },
+    "via": {
+      "app": "アプリ",
+      "api": "API",
+      "mcp": "MCP",
+      "assistant": "AIアシスタント",
+      "import": "インポート",
+      "bank_sync": "銀行同期",
+      "system": "システム"
+    },
+    "unknown": "不明",
+    "accountDeleted": "削除された口座",
+    "restoredAt": "{date}に復元",
+    "replaced": "編集で置き換え",
+    "deletedCaption": "{date}に{by}が{via}から削除",
+    "forbiddenTitle": "利用できません",
+    "forbiddenBody": "削除済みの取引は口座の所有者のみ表示できます。表示するには自分のデータに戻してください。",
+    "loadFailedTitle": "削除済みの取引を読み込めませんでした",
+    "loadFailedBody": "接続を確認して、もう一度お試しください。",
+    "tryAgain": "再試行",
+    "loading": "削除済みの取引を読み込み中...",
+    "emptyTitle": "削除済みの取引はありません",
+    "emptyBody": "削除した取引はここに表示されます。",
+    "itemName": "件の削除済み取引",
+    "count": "{count, plural, other {削除済みの取引 #件}}",
+    "filteredEmptyTitle": "これらの絞り込みに一致する削除済みの取引はありません",
+    "filteredEmptyBody": "絞り込みを変更または解除すると、さらに表示されます。",
+    "dateRangeHint": "「削除日(開始)」は「削除日(終了)」より後にできません。",
+    "accountsFailed": "口座を読み込めませんでした。",
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

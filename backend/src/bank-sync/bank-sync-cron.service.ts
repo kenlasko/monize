@@ -12,7 +12,11 @@ import { Cron } from "@nestjs/schedule";
 import { DataSource } from "typeorm";
 import { returnedRows } from "../common/db/query-result";
 import { withScopedDb } from "../common/db/scoped-db";
-import { withSystemContext, withUserContext } from "../common/db/with-context";
+import {
+  withRequestSource,
+  withSystemContext,
+  withUserContext,
+} from "../common/db/with-context";
 import {
   JobClaimService,
   JobClaimType,
@@ -88,7 +92,9 @@ export class BankSyncCronService {
     for (const userId of userIds) {
       try {
         const ran = await withUserContext(userId, () =>
-          this.withUserFormats(userId, () => this.syncUser(userId, day)),
+          withRequestSource("bank_sync", () =>
+            this.withUserFormats(userId, () => this.syncUser(userId, day)),
+          ),
         );
         if (ran) synced += 1;
       } catch (error) {

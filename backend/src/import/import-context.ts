@@ -93,6 +93,12 @@ export interface ImportContext {
   accountId: string;
   account: Account;
   /**
+   * The transaction a duplicate "replace" just deleted: the row the processor
+   * writes next replaces it, so its deleted-transactions record is marked
+   * superseded by that row. Set by the import loop around one row.
+   */
+  supersedes?: string;
+  /**
    * The money precision of `account`'s currency (`moneyDecimalsFor` of its
    * `decimal_places`), loaded once per file by the import service. Absent
    * reads as the fiat default; read it through `importMoneyDecimals`.

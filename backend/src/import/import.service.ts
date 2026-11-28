@@ -7,6 +7,7 @@ import {
   Inject,
   forwardRef,
 } from "@nestjs/common";
+import { markSuperseded } from "../common/db/delete-audit";
 import { DataSource, EntityManager, In, IsNull } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { lockHoldingScope } from "../common/db/locks";
@@ -1754,7 +1755,15 @@ export class ImportService {
                   deferredRecompute,
                 ))
               ) {
-                await this.regularProcessor.processTransaction(ctx, qifTx);
+                ctx.supersedes =
+                  duplicate?.action === "replace"
+                    ? duplicate.existing.id
+                    : undefined;
+                try {
+                  await this.regularProcessor.processTransaction(ctx, qifTx);
+                } finally {
+                  ctx.supersedes = undefined;
+                }
                 if (duplicate?.action === "replace") {
                   importResult.duplicatesReplaced =
                     (importResult.duplicatesReplaced ?? 0) + 1;
@@ -2224,10 +2233,17 @@ export class ImportService {
               // touched; without this the post-import recompute skips it.
               affectedAccountIds.add(linkedTx.accountId);
               await manager.delete(Transaction, linkedId);
+              // Merged into the split parent: not a deletion.
+              await markSuperseded(manager, userId, [
+                { oldId: linkedId, newId: group.parentId },
+              ]);
             }
           }
 
           await manager.delete(Transaction, candidate.id);
+          await markSuperseded(manager, userId, [
+            { oldId: candidate.id, newId: group.parentId },
+          ]);
           mergedCount++;
           matched = true;
 

@@ -581,7 +581,8 @@
         "customReports": "[XX-Custom reports, tags, and import mappings-XX]",
         "actionHistory": "[XX-Action history (undo/redo)-XX]",
         "rules": "[XX-All transaction rules-XX]",
-        "institutions": "[XX-Financial institutions-XX]"
+        "institutions": "[XX-Financial institutions-XX]",
+        "deletedTransactions": "[XX-The record of deleted transactions-XX]"
       },
       "optionalHeading": "[XX-Optionally also delete:-XX]",
       "accountsOption": "[XX-Accounts-XX]",
@@ -942,7 +943,8 @@
         "sharedPostings": "[XX-Personal shared-expense bookings-XX]",
         "sharedLedgerLinks": "[XX-Linked personal transactions-XX]",
         "budgetBuckets": "[XX-Budget buckets-XX]",
-        "budgetPeriodBuckets": "[XX-Budget period buckets-XX]"
+        "budgetPeriodBuckets": "[XX-Budget period buckets-XX]",
+        "deletedTransactions": "[XX-Deleted transactions-XX]"
       }
     },
     "storedBackups": {

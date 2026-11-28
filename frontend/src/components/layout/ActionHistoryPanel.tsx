@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
+import { useAuthStore } from '@/store/authStore';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { actionHistoryApi, type ActionHistoryItem } from '@/lib/action-history';
 import { renderActionDescription } from '@/lib/action-history-format';
@@ -39,6 +41,8 @@ export function ActionHistoryPanel() {
   const t = useTranslations('layout');
   const { formatCurrency } = useNumberFormat();
   const formatRelativeTime = useRelativeTime();
+  // The audit is the owner's: the route refuses an acting delegate.
+  const actingAsDelegate = useAuthStore((s) => s.actingAsUserId) !== null;
   const [isOpen, setIsOpen] = useState(false);
   const [history, setHistory] = useState<ActionHistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -328,6 +332,18 @@ export function ActionHistoryPanel() {
               </ul>
             )}
           </div>
+
+          {!actingAsDelegate && (
+            <div className="px-4 py-2 border-t border-gray-200 dark:border-gray-700 text-sm">
+              <Link
+                href="/transactions/deleted"
+                onClick={() => setIsOpen(false)}
+                className="text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                {t('actionHistory.deletedTransactionsLink')}
+              </Link>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -2150,11 +2150,15 @@ describe("EmailReceiptPipelineService.process", () => {
       const h = ready();
       const result = await run(h);
       expect(h.actions.confirm).toHaveBeenCalledTimes(1);
-      expect(h.actions.confirm).toHaveBeenCalledWith(USER, {
-        actionId: "action-1",
-        signature: "sig-1",
-        descriptor: action.descriptor,
-      });
+      expect(h.actions.confirm).toHaveBeenCalledWith(
+        USER,
+        {
+          actionId: "action-1",
+          signature: "sig-1",
+          descriptor: action.descriptor,
+        },
+        "import",
+      );
       expect(result).toMatchObject({ status: "review", autoApplied: true });
     });
 
@@ -3036,11 +3040,15 @@ describe("EmailReceiptPipelineService.process: the email's own schema.org order"
         expect.anything(),
         expect.objectContaining({ mailboxAutoApply: true }),
       );
-      expect(h.actions.confirm).toHaveBeenCalledWith(USER, {
-        actionId: action.actionId,
-        signature: action.signature,
-        descriptor: action.descriptor,
-      });
+      expect(h.actions.confirm).toHaveBeenCalledWith(
+        USER,
+        {
+          actionId: action.actionId,
+          signature: action.signature,
+          descriptor: action.descriptor,
+        },
+        "import",
+      );
       expect(result.autoApplied).toBe(true);
     });
 

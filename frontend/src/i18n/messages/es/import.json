@@ -497,7 +497,8 @@
       "scheduled": "Todas las transacciones programadas y recurrentes",
       "investments": "Todos los valores, precios, posiciones y transacciones de inversión",
       "accounts": "Todas las cuentas, categorías y beneficiarios",
-      "budgets": "Todos los presupuestos, informes personalizados, etiquetas y asignaciones de importación"
+      "budgets": "Todos los presupuestos, informes personalizados, etiquetas y asignaciones de importación",
+      "deletedTransactions": "El registro de transacciones eliminadas"
     },
     "irreversible": "Esto no se puede deshacer. Si la importación falla después, los datos eliminados no vuelven.",
     "typeToConfirm": "Escribe {word} para confirmar",

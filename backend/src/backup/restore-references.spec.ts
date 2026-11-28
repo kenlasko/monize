@@ -11,6 +11,7 @@ import { DEFERRED_FK_COLUMNS, RESTORE_PLAN } from "./restore-plan";
 import {
   CATALOG_ON_SEVERED,
   CATALOG_REFERENCE_COLUMNS,
+  RESTORE_HISTORICAL_ID_COLUMNS,
   NON_UUID_ID_TABLES,
   remapRestoreRow,
   resolveRestoreReferences,
@@ -255,6 +256,7 @@ describe("RESTORE_REFERENCE_COLUMNS against database/schema.sql", () => {
         if (
           RESTORE_REFERENCE_COLUMNS[table]?.[name] === undefined &&
           CATALOG_REFERENCE_COLUMNS[table]?.[name] === undefined &&
+          !RESTORE_HISTORICAL_ID_COLUMNS[table]?.includes(name) &&
           RESTORE_PRINCIPAL_COLUMNS[table]?.[name] === undefined &&
           !RESTORE_CLEARED_COLUMNS[table]?.includes(name)
         ) {
@@ -263,6 +265,60 @@ describe("RESTORE_REFERENCE_COLUMNS against database/schema.sql", () => {
       }
     }
     expect(unclassified).toEqual([]);
+  });
+
+  it("leaves a historical JSON column as written instead of remapping its ids", () => {
+    const known = randomUUID();
+    const fresh = randomUUID();
+    const stranger = randomUUID();
+    const row = { id: known, snapshot: { id: known, other: stranger } };
+    const remap = new Map([[known, fresh]]);
+
+    const plain = remapRestoreRow(row, remap, new Map(), randomUUID) as any;
+    expect(plain.snapshot.id).toBe(fresh);
+    const kept = remapRestoreRow(row, remap, new Map(), randomUUID, [
+      "snapshot",
+    ]) as any;
+    expect(kept.snapshot).toEqual({ id: known, other: stranger });
+  });
+
+  it("declares historical id columns only where the schema has a UUID column and no foreign key", () => {
+    for (const [table, columns] of Object.entries(
+      RESTORE_HISTORICAL_ID_COLUMNS,
+    )) {
+      expect(restored.has(table)).toBe(true);
+      for (const column of columns) {
+        expect(
+          parseTableColumns(schema, table)?.some(
+            (field) => field.name === column && field.type === "UUID",
+          ),
+        ).toBe(true);
+        expect(
+          foreignKeys.some((fk) => fk.table === table && fk.column === column),
+        ).toBe(false);
+      }
+    }
+  });
+
+  it("canonicalises a historical id and refuses one that is not a UUID", () => {
+    const id = randomUUID();
+    const row = {
+      id: randomUUID(),
+      transaction_id: id.toUpperCase(),
+      account_id: null,
+      deleted_by: null,
+    };
+    const resolved = backupTables(
+      resolveRestoreReferences(backup({ deleted_transactions: [row] })).data,
+    ).deleted_transactions![0];
+    expect(resolved.transaction_id).toBe(id);
+    expect(() =>
+      resolveRestoreReferences(
+        backup({
+          deleted_transactions: [{ ...row, transaction_id: "not-a-uuid" }],
+        }),
+      ),
+    ).toThrow(BadRequestException);
   });
 
   it("classifies cleared fields only when restore writes NULL to nullable schema columns", () => {

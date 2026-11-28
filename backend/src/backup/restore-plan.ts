@@ -358,6 +358,14 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     countKey: "gemStrategySignals",
     scopeToUser: true,
   },
+  // The deleted-transactions audit: references only `users`, so any position is
+  // FK-safe. Last, so the restore's own transaction inserts cannot match a
+  // record by id (the AFTER INSERT trigger stamps `restored_at`).
+  {
+    table: "deleted_transactions",
+    countKey: "deletedTransactions",
+    scopeToUser: true,
+  },
 ];
 
 /**

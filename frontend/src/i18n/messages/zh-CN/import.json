@@ -497,7 +497,8 @@
       "scheduled": "所有计划交易和定期交易",
       "investments": "所有证券、价格、持仓和投资交易",
       "accounts": "所有账户、分类和收款人",
-      "budgets": "所有预算、自定义报表、标签和导入映射"
+      "budgets": "所有预算、自定义报表、标签和导入映射",
+      "deletedTransactions": "已删除交易的记录"
     },
     "irreversible": "此操作无法撤销。如果随后导入失败，已删除的数据不会恢复。",
     "typeToConfirm": "输入 {word} 以确认",

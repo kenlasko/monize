@@ -104,7 +104,8 @@
     "toasts": {
       "scheduledCreated": "Terminierte Buchung erstellt",
       "investmentLinked": "Diese Buchung ist mit einer Investition verknüpft. Öffnet die Investitionsseite."
-    }
+    },
+    "deletedLink": "Gelöschte Transaktionen"
   },
   "list": {
     "empty": {
@@ -819,5 +820,63 @@
       "tab": "Tab wechselt zwischen den Feldern",
       "esc": "Esc schließt"
     }
+  },
+  "deleted": {
+    "title": "Gelöschte Transaktionen",
+    "subtitle": "Eine Aufzeichnung der Transaktionen, die Sie gelöscht haben. Sie ist schreibgeschützt.",
+    "columns": {
+      "date": "Datum",
+      "account": "Konto",
+      "payee": "Zahlungsempfänger",
+      "category": "Kategorie",
+      "amount": "Betrag",
+      "deletedAt": "Gelöscht",
+      "deletedBy": "Gelöscht von",
+      "via": "Über",
+      "status": "Status"
+    },
+    "filters": {
+      "searchPlaceholder": "Nach Zahlungsempfänger, Kategorie oder Beschreibung suchen...",
+      "account": "Konto",
+      "allAccounts": "Alle Konten",
+      "from": "Gelöscht ab",
+      "to": "Gelöscht bis",
+      "showReplaced": "Durch Bearbeitungen ersetzte Zeilen anzeigen"
+    },
+    "by": {
+      "self": "Ich",
+      "delegate": "Ein Bevollmächtigter",
+      "other": "Ein anderer Benutzer"
+    },
+    "via": {
+      "app": "App",
+      "api": "API",
+      "mcp": "MCP",
+      "assistant": "KI-Assistent",
+      "import": "Import",
+      "bank_sync": "Bankabgleich",
+      "system": "System"
+    },
+    "unknown": "Unbekannt",
+    "accountDeleted": "Gelöschtes Konto",
+    "restoredAt": "Wiederhergestellt {date}",
+    "replaced": "Durch eine Bearbeitung ersetzt",
+    "deletedCaption": "Gelöscht {date} von {by} über {via}",
+    "forbiddenTitle": "Nicht verfügbar",
+    "forbiddenBody": "Nur der Kontoinhaber kann gelöschte Transaktionen sehen. Wechseln Sie zurück zu Ihren eigenen Daten, um sie zu sehen.",
+    "loadFailedTitle": "Gelöschte Transaktionen konnten nicht geladen werden",
+    "loadFailedBody": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "tryAgain": "Erneut versuchen",
+    "loading": "Gelöschte Transaktionen werden geladen...",
+    "emptyTitle": "Keine gelöschten Transaktionen",
+    "emptyBody": "Transaktionen, die Sie löschen, erscheinen hier.",
+    "itemName": "gelöschte Transaktionen",
+    "count": "{count, plural, one {# gelöschte Transaktion} other {# gelöschte Transaktionen}}",
+    "filteredEmptyTitle": "Keine gelöschten Transaktionen entsprechen diesen Filtern",
+    "filteredEmptyBody": "Ändern oder entfernen Sie die Filter, um mehr zu sehen.",
+    "dateRangeHint": "„Gelöscht ab“ darf nicht nach „Gelöscht bis“ liegen.",
+    "accountsFailed": "Konten konnten nicht geladen werden.",
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }

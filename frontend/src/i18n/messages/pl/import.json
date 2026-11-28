@@ -497,7 +497,8 @@
       "scheduled": "Każdą zaplanowaną i cykliczną transakcję",
       "investments": "Każdy papier wartościowy, cenę, pozycję i transakcję inwestycyjną",
       "accounts": "Każde konto, kategorię i odbiorcę",
-      "budgets": "Każdy budżet, raport niestandardowy, tag i mapowanie importu"
+      "budgets": "Każdy budżet, raport niestandardowy, tag i mapowanie importu",
+      "deletedTransactions": "Lista usuniętych transakcji"
     },
     "irreversible": "Tej operacji nie można cofnąć. Jeśli import się później nie powiedzie, usunięte dane nie wrócą.",
     "typeToConfirm": "Wpisz {word}, aby potwierdzić",

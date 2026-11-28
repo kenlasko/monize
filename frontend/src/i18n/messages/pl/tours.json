@@ -684,5 +684,36 @@
         }
       }
     }
+  },
+  "deletedTransactions": {
+    "basics": {
+      "title": "Usunięte transakcje",
+      "steps": {
+        "welcome": {
+          "title": "Lista tego, co usuwasz",
+          "body": "Monize zapisuje każdą transakcję, którą usuniesz. Lista jest tylko do odczytu. Pokazuje, co usunięto, kiedy, kto to zrobił i jak."
+        },
+        "link": {
+          "title": "Otwórz listę",
+          "body": "Wybierz **Usunięte transakcje**, aby otworzyć listę."
+        },
+        "filters": {
+          "title": "Znajdź usuniętą transakcję",
+          "body": "Szukaj wg odbiorcy, kategorii lub opisu. Możesz też filtrować wg konta i daty usunięcia."
+        },
+        "replaced": {
+          "title": "Edycje są domyślnie ukryte",
+          "body": "Edycja może zastąpić transakcję nową. Stara jest ukryta. Włącz **Pokaż wiersze zastąpione edycją**, aby zobaczyć te wiersze."
+        },
+        "table": {
+          "title": "Odczytaj każdy wiersz",
+          "body": "Każdy wiersz pokazuje transakcję, kiedy ją usunięto, kto ją usunął (Ty, pełnomocnik lub inny użytkownik) i jak (aplikacja, API, import i inne). **Przywrócono** oznacza, że transakcja wróciła po użyciu Cofnij."
+        },
+        "done": {
+          "title": "Czego nie zapisujemy",
+          "body": "Dwie rzeczy nie są zapisywane: reset **Usuń dane** i przywrócenie kopii zapasowej. Nie możesz jeszcze przywrócić transakcji z tej listy. Aby cofnąć świeże usunięcie, użyj **Cofnij**."
+        }
+      }
+    }
   }
 }

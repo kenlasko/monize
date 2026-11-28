@@ -141,7 +141,8 @@
       "ranTransactionRule": "[XX-Ran rule \"{name}\" on {count, plural, one {# transaction} other {# transactions}}-XX]"
     },
     "undonePrefix": "[XX-Undone: {description}-XX]",
-    "redonePrefix": "[XX-Redone: {description}-XX]"
+    "redonePrefix": "[XX-Redone: {description}-XX]",
+    "deletedTransactionsLink": "[XX-Deleted Transactions-XX]"
   },
   "pageHeader": {
     "helpAriaLabel": "[XX-Help for this page-XX]",

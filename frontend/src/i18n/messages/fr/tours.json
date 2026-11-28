@@ -684,5 +684,36 @@
         }
       }
     }
+  },
+  "deletedTransactions": {
+    "basics": {
+      "title": "Transactions supprimées",
+      "steps": {
+        "welcome": {
+          "title": "Un historique de ce que vous supprimez",
+          "body": "Monize garde une trace de chaque transaction que vous supprimez. Cet historique est en lecture seule. Il montre ce qui a été supprimé, quand, par qui et comment."
+        },
+        "link": {
+          "title": "Ouvrir l'historique",
+          "body": "Sélectionnez **Transactions supprimées** pour ouvrir l'historique."
+        },
+        "filters": {
+          "title": "Retrouver une transaction supprimée",
+          "body": "Cherchez par bénéficiaire, catégorie ou description. Vous pouvez aussi filtrer par compte et par date de suppression."
+        },
+        "replaced": {
+          "title": "Les modifications sont masquées par défaut",
+          "body": "Une modification peut remplacer une transaction par une nouvelle. L'ancienne est masquée. Activez **Afficher les lignes remplacées par des modifications** pour voir ces lignes."
+        },
+        "table": {
+          "title": "Lire chaque ligne",
+          "body": "Chaque ligne montre la transaction, quand elle a été supprimée, qui l'a supprimée (vous, un délégué ou un autre utilisateur) et comment (l'application, l'API, un import et plus). **Restaurée** signifie que vous avez récupéré la transaction avec Annuler."
+        },
+        "done": {
+          "title": "Ce qui n'est pas enregistré",
+          "body": "Deux choses ne sont pas enregistrées : la réinitialisation **Supprimer les données** et la restauration d'une sauvegarde. Vous ne pouvez pas encore restaurer une transaction depuis cette liste. Pour récupérer une suppression récente, utilisez **Annuler**."
+        }
+      }
+    }
   }
 }

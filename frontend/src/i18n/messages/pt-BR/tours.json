@@ -684,5 +684,36 @@
         }
       }
     }
+  },
+  "deletedTransactions": {
+    "basics": {
+      "title": "Transações excluídas",
+      "steps": {
+        "welcome": {
+          "title": "Um registro do que você exclui",
+          "body": "O Monize guarda um registro de cada transação que você exclui. O registro é somente leitura. Ele mostra o que foi excluído, quando, por quem e como."
+        },
+        "link": {
+          "title": "Abrir o registro",
+          "body": "Selecione **Transações excluídas** para abrir o registro."
+        },
+        "filters": {
+          "title": "Encontrar uma transação excluída",
+          "body": "Pesquise por beneficiário, categoria ou descrição. Você também pode filtrar por conta e pela data da exclusão."
+        },
+        "replaced": {
+          "title": "As edições ficam ocultas por padrão",
+          "body": "Uma edição pode substituir uma transação por uma nova. A antiga fica oculta. Ative **Mostrar linhas substituídas por edições** para ver essas linhas."
+        },
+        "table": {
+          "title": "Ler cada linha",
+          "body": "Cada linha mostra a transação, quando foi excluída, quem a excluiu (você, um delegado ou outro usuário) e como (o aplicativo, a API, uma importação e mais). **Restaurada** significa que você recuperou a transação com Desfazer."
+        },
+        "done": {
+          "title": "O que não é registrado",
+          "body": "Duas coisas não são registradas: a redefinição com **Excluir Dados** e a restauração de um backup. Você ainda não pode restaurar uma transação por esta lista. Para recuperar uma exclusão recente, use **Desfazer**."
+        }
+      }
+    }
   }
 }

@@ -104,7 +104,8 @@
     "toasts": {
       "scheduledCreated": "Transaksi terjadwal dibuat",
       "investmentLinked": "Transaksi ini terkait dengan investasi. Membuka di halaman Investasi."
-    }
+    },
+    "deletedLink": "Transaksi yang Dihapus"
   },
   "list": {
     "empty": {
@@ -819,5 +820,63 @@
       "tab": "Tab berpindah antar kolom",
       "esc": "Esc menutup"
     }
+  },
+  "deleted": {
+    "title": "Transaksi yang Dihapus",
+    "subtitle": "Catatan transaksi yang Anda hapus. Catatan ini hanya dapat dibaca.",
+    "columns": {
+      "date": "Tanggal",
+      "account": "Akun",
+      "payee": "Penerima",
+      "category": "Kategori",
+      "amount": "Jumlah",
+      "deletedAt": "Dihapus",
+      "deletedBy": "Dihapus oleh",
+      "via": "Melalui",
+      "status": "Status"
+    },
+    "filters": {
+      "searchPlaceholder": "Cari berdasarkan penerima, kategori, atau deskripsi...",
+      "account": "Akun",
+      "allAccounts": "Semua akun",
+      "from": "Dihapus dari",
+      "to": "Dihapus sampai",
+      "showReplaced": "Tampilkan baris yang diganti oleh pengeditan"
+    },
+    "by": {
+      "self": "Saya",
+      "delegate": "Seorang delegasi",
+      "other": "Pengguna lain"
+    },
+    "via": {
+      "app": "Aplikasi",
+      "api": "API",
+      "mcp": "MCP",
+      "assistant": "Asisten AI",
+      "import": "Impor",
+      "bank_sync": "Sinkronisasi bank",
+      "system": "Sistem"
+    },
+    "unknown": "Tidak diketahui",
+    "accountDeleted": "Akun yang dihapus",
+    "restoredAt": "Dipulihkan {date}",
+    "replaced": "Diganti oleh pengeditan",
+    "deletedCaption": "Dihapus {date} oleh {by} melalui {via}",
+    "forbiddenTitle": "Tidak tersedia",
+    "forbiddenBody": "Hanya pemilik akun yang dapat melihat transaksi yang dihapus. Kembali ke data Anda sendiri untuk melihatnya.",
+    "loadFailedTitle": "Gagal memuat transaksi yang dihapus",
+    "loadFailedBody": "Periksa koneksi Anda dan coba lagi.",
+    "tryAgain": "Coba Lagi",
+    "loading": "Memuat transaksi yang dihapus...",
+    "emptyTitle": "Tidak ada transaksi yang dihapus",
+    "emptyBody": "Transaksi yang Anda hapus muncul di sini.",
+    "itemName": "transaksi yang dihapus",
+    "count": "{count, plural, other {# transaksi yang dihapus}}",
+    "filteredEmptyTitle": "Tidak ada transaksi yang dihapus yang cocok dengan filter ini",
+    "filteredEmptyBody": "Ubah atau hapus filter untuk melihat lebih banyak.",
+    "dateRangeHint": "\"Dihapus dari\" tidak boleh lebih akhir daripada \"Dihapus sampai\".",
+    "accountsFailed": "Akun tidak dapat dimuat.",
+    "accountCategoryCaption": "{account} · {category}",
+    "amountWithCode": "{amount} {code}"
   }
 }
