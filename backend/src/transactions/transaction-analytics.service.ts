@@ -2715,6 +2715,18 @@ export class TransactionAnalyticsService {
       ),
     ]);
 
+    // A payee hidden in either period must stay in the same comparison row
+    // on both sides. An absent payee has no transactions to disclose.
+    const hidden = new Set(
+      groupBy === "payee"
+        ? [...period1.items, ...period2.items]
+            .filter((item) => item.count < MIN_AGGREGATION_COUNT)
+            .map((item) => item.key)
+        : [],
+    );
+    const p1Map = comparisonAggregates(period1.items, hidden);
+    const p2Map = comparisonAggregates(period2.items, hidden);
+
     // Each figure is read once at the reporting currency's places, and each
     // change is the difference of the two periods' aggregates read once: the
     // difference of the two readings can sit a cent off the exact change
@@ -2725,8 +2737,6 @@ export class TransactionAnalyticsService {
       this.dataSource,
       period1.totalsCurrency,
     );
-    const p1Map = new Map(period1.items.map((item) => [item.key, item]));
-    const p2Map = new Map(period2.items.map((item) => [item.key, item]));
     const none = new FxAggregate();
     const percentOf = (difference: FxAggregate, base: FxAggregate): number =>
       percentToTwoPlaces(difference.unroundedSubtotal / base.unroundedSubtotal);
@@ -2952,7 +2962,7 @@ export class TransactionAnalyticsService {
           groups = this.foldGroups(eligible, groupKey, reporting, rates);
         }
       }
-      let items: ComparisonItem[] = groups.map((g) => ({
+      const items: ComparisonItem[] = groups.map((g) => ({
         key: groupKey(g.first),
         label:
           groupBy === "payee"
@@ -2965,23 +2975,6 @@ export class TransactionAnalyticsService {
         count: g.count,
         provisionalCount: g.provisionalCount,
       }));
-
-      if (groupBy === "payee") {
-        const above = items.filter((i) => i.count >= MIN_AGGREGATION_COUNT);
-        const below = items.filter((i) => i.count < MIN_AGGREGATION_COUNT);
-        if (below.length > 0) {
-          const other = new FxAggregate();
-          for (const i of below) other.merge(i.agg);
-          above.push({
-            key: "aggregated",
-            label: "Other (aggregated)",
-            agg: other,
-            count: below.reduce((s, i) => s + i.count, 0),
-            provisionalCount: below.reduce((s, i) => s + i.provisionalCount, 0),
-          });
-        }
-        items = above;
-      }
 
       const total = new FxAggregate();
       for (const i of items) total.merge(i.agg);
@@ -3378,6 +3371,20 @@ interface ComparisonItem {
   agg: FxAggregate;
   count: number;
   provisionalCount: number;
+}
+
+function comparisonAggregates(items: ComparisonItem[], hidden: Set<string>) {
+  const aggregates = new Map<string, Pick<ComparisonItem, "label" | "agg">>();
+  const other = { label: "Other (aggregated)", agg: new FxAggregate() };
+  for (const item of items) {
+    if (hidden.has(item.key)) {
+      other.agg.merge(item.agg);
+      aggregates.set("aggregated", other);
+    } else {
+      aggregates.set(item.key, item);
+    }
+  }
+  return aggregates;
 }
 
 interface ComparisonPeriodData {
