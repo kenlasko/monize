@@ -1,0 +1,91 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/ui/Badge';
+import { Td, Th, TABLE_BODY_CLASS, TABLE_CLASS } from '@/components/ui/Table';
+import { useDateFormat } from '@/hooks/useDateFormat';
+import { useNumberFormat } from '@/hooks/useNumberFormat';
+import type { DeletedTransactionRecord } from '@/types/transaction';
+
+// A value outside these lists (a newer server) reads as unknown, never a guess.
+const AUTHORS = ['self', 'delegate', 'other'] as const;
+const SOURCES = ['app', 'api', 'mcp', 'assistant', 'import', 'bank_sync', 'system'] as const;
+
+/** Columns hidden below `lg` are repeated in the identity cell's caption. */
+const SECONDARY = 'hidden lg:table-cell';
+
+export function DeletedTransactionsTable({ rows }: { rows: DeletedTransactionRecord[] }) {
+  const t = useTranslations('transactions');
+  const { formatCurrency } = useNumberFormat();
+  const { formatDate, formatDateTime } = useDateFormat();
+
+  const author = (r: DeletedTransactionRecord) =>
+    r.deletedBy && (AUTHORS as readonly string[]).includes(r.deletedBy)
+      ? t(`deleted.by.${r.deletedBy}`)
+      : t('deleted.unknown');
+  const source = (r: DeletedTransactionRecord) =>
+    r.deletedVia && (SOURCES as readonly string[]).includes(r.deletedVia)
+      ? t(`deleted.via.${r.deletedVia}`)
+      : t('deleted.unknown');
+  const account = (r: DeletedTransactionRecord) => r.accountName ?? t('deleted.accountDeleted');
+  const category = (r: DeletedTransactionRecord) =>
+    r.categoryName ?? (r.isTransfer ? t('deleted.transfer') : t('deleted.splitOrNone'));
+  const status = (r: DeletedTransactionRecord) => (
+    <>
+      {r.restoredAt && (
+        <Badge variant="green">{t('deleted.restoredAt', { date: formatDateTime(r.restoredAt) })}</Badge>
+      )}
+      {r.superseded && <Badge variant="gray">{t('deleted.replaced')}</Badge>}
+    </>
+  );
+
+  return (
+    <table className={TABLE_CLASS}>
+      <thead>
+        <tr>
+          <Th>{t('deleted.columns.date')}</Th>
+          <Th className={SECONDARY}>{t('deleted.columns.account')}</Th>
+          <Th>{t('deleted.columns.payee')}</Th>
+          <Th className={SECONDARY}>{t('deleted.columns.category')}</Th>
+          <Th align="right">{t('deleted.columns.amount')}</Th>
+          <Th className={SECONDARY}>{t('deleted.columns.deletedAt')}</Th>
+          <Th className={SECONDARY}>{t('deleted.columns.deletedBy')}</Th>
+          <Th className={SECONDARY}>{t('deleted.columns.via')}</Th>
+          <Th className={SECONDARY}>{t('deleted.columns.status')}</Th>
+        </tr>
+      </thead>
+      <tbody className={TABLE_BODY_CLASS}>
+        {rows.map((r) => (
+          <tr key={r.id} data-testid="deleted-transaction-row">
+            <Td className="whitespace-nowrap">{formatDate(r.transactionDate)}</Td>
+            <Td className={SECONDARY}>{account(r)}</Td>
+            <Td className="break-words">
+              {r.payeeName ?? ''}
+              <div className="lg:hidden text-xs text-gray-500 dark:text-gray-400 space-y-0.5">
+                <div>{account(r)} · {category(r)}</div>
+                <div>
+                  {t('deleted.deletedCaption', {
+                    date: formatDateTime(r.deletedAt),
+                    by: author(r),
+                    via: source(r),
+                  })}
+                </div>
+                <div className="flex flex-wrap gap-1">{status(r)}</div>
+              </div>
+            </Td>
+            <Td className={SECONDARY}>{category(r)}</Td>
+            <Td align="right" className="whitespace-nowrap">
+              {formatCurrency(r.amount, r.currencyCode)}
+            </Td>
+            <Td className={`${SECONDARY} whitespace-nowrap`}>{formatDateTime(r.deletedAt)}</Td>
+            <Td className={SECONDARY}>{author(r)}</Td>
+            <Td className={SECONDARY}>{source(r)}</Td>
+            <Td className={SECONDARY}>
+              <div className="flex flex-wrap gap-1">{status(r)}</div>
+            </Td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

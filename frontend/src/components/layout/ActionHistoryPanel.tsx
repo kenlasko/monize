@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { useClickOutside } from '@/hooks/useClickOutside';
@@ -327,6 +328,16 @@ export function ActionHistoryPanel() {
                 ))}
               </ul>
             )}
+          </div>
+
+          <div className="px-4 py-2 border-t border-gray-200 dark:border-gray-700 text-sm">
+            <Link
+              href="/transactions/deleted"
+              onClick={() => setIsOpen(false)}
+              className="text-blue-600 dark:text-blue-400 hover:underline"
+            >
+              {t('actionHistory.deletedTransactionsLink')}
+            </Link>
           </div>
         </div>
       )}

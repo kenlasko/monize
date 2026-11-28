@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useOnAiAction } from '@/hooks/useOnAiAction';
 import toast from 'react-hot-toast';
-import { Button } from '@/components/ui/Button';
+import Link from 'next/link';
+import { Button, buttonClassName } from '@/components/ui/Button';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { isSpecialCategoryFilterId } from '@/lib/categoryUtils';
 import { TransactionFilterPanel } from '@/components/transactions/TransactionFilterPanel';
@@ -1655,6 +1656,14 @@ function TransactionsContent() {
           title={t('page.title')}
           subtitle={t('page.subtitle')}
           help='transactions'
+          // The audit is the owner's: the route refuses a delegate.
+          actions={
+            !actingAsDelegate && (
+              <Link href="/transactions/deleted" className={buttonClassName('outline', 'md')}>
+                {t('page.deletedLink')}
+              </Link>
+            )
+          }
           // Narrowed to one account, the account's own bar pins instead.
           floatingBar={!accountBandActive}
           collapsedContext={singleFilteredAccount?.name}

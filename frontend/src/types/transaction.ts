@@ -584,3 +584,56 @@ export interface BulkDeleteData {
 export interface BulkDeleteResult {
   deleted: number;
 }
+
+export type DeletedTransactionAuthor = 'self' | 'delegate' | 'other';
+export type DeletedTransactionSource =
+  | 'app'
+  | 'api'
+  | 'mcp'
+  | 'assistant'
+  | 'import'
+  | 'bank_sync'
+  | 'system';
+
+/** One record of the deleted-transactions audit (read-only). */
+export interface DeletedTransactionRecord {
+  id: string;
+  transactionId: string;
+  accountId: string | null;
+  accountName: string | null;
+  transactionDate: string;
+  /** In the row's own currency. */
+  amount: number;
+  currencyCode: string;
+  payeeName: string | null;
+  categoryName: string | null;
+  description: string | null;
+  isTransfer: boolean;
+  /** null is unknown, never a guess. */
+  deletedBy: DeletedTransactionAuthor | null;
+  deletedVia: DeletedTransactionSource | null;
+  deletedAt: string;
+  restoredAt: string | null;
+  superseded: boolean;
+}
+
+export interface DeletedTransactionsQuery {
+  page?: number;
+  limit?: number;
+  accountId?: string;
+  from?: string;
+  to?: string;
+  search?: string;
+  includeSuperseded?: boolean;
+}
+
+export interface PaginatedDeletedTransactions {
+  data: DeletedTransactionRecord[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasMore: boolean;
+  };
+}

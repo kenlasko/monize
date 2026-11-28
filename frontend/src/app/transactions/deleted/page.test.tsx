@@ -1,0 +1,170 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor, fireEvent, act } from '@/test/render';
+import DeletedTransactionsPage from './page';
+import { transactionsApi } from '@/lib/transactions';
+import type { DeletedTransactionRecord } from '@/types/transaction';
+
+vi.mock('@/lib/logger', () => ({
+  createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
+}));
+vi.mock('@/components/auth/ProtectedRoute', () => ({
+  ProtectedRoute: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock('@/components/layout/PageLayout', () => ({
+  PageLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}));
+vi.mock('@/components/layout/PageHeader', () => ({
+  PageHeader: ({ title, help }: { title: string; help?: string }) => (
+    <h1 data-help={help}>{title}</h1>
+  ),
+}));
+vi.mock('@/hooks/useMainAccountName', () => ({
+  useAccountOptionLabel: () => (a: { name: string }) => a.name,
+}));
+// IconSelect is not a native select; a stub keeps these tests on the page's own logic.
+vi.mock('@/components/accounts/shared/AccountSelect', () => ({
+  AccountSelect: ({ label, value, onChange, options }: any) => (
+    <select aria-label={label} value={value} onChange={onChange}>
+      {options.map((o: any) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  ),
+}));
+vi.mock('@/lib/transactions', () => ({ transactionsApi: { getDeleted: vi.fn() } }));
+vi.mock('@/lib/accounts', () => ({
+  accountsApi: {
+    getAll: vi.fn().mockResolvedValue([
+      { id: 'a1', name: 'Chequing', isJoint: false },
+      { id: 'a2', name: 'Shared', isJoint: true },
+    ]),
+  },
+}));
+
+const getDeleted = vi.mocked(transactionsApi.getDeleted);
+
+const row = (over: Partial<DeletedTransactionRecord> = {}): DeletedTransactionRecord => ({
+  id: 'd1',
+  transactionId: 't1',
+  accountId: 'a1',
+  accountName: 'Chequing',
+  transactionDate: '2026-03-04',
+  amount: -1234.5,
+  currencyCode: 'USD',
+  payeeName: 'Corner Shop',
+  categoryName: 'Groceries',
+  description: null,
+  isTransfer: false,
+  deletedBy: 'self',
+  deletedVia: 'app',
+  deletedAt: '2026-03-05T12:00:00.000Z',
+  restoredAt: null,
+  superseded: false,
+  ...over,
+});
+
+const page = (data: DeletedTransactionRecord[], total = data.length, totalPages = 1) => ({
+  data,
+  pagination: { page: 1, limit: 50, total, totalPages, hasMore: false },
+});
+
+async function renderPage() {
+  await act(async () => {
+    render(<DeletedTransactionsPage />);
+  });
+}
+
+describe('DeletedTransactionsPage', () => {
+  beforeEach(() => {
+    getDeleted.mockReset();
+  });
+
+  it('renders rows with the amount in its own currency and the guide link', async () => {
+    getDeleted.mockResolvedValue(page([row()]));
+    await renderPage();
+    await waitFor(() => expect(screen.getAllByText('Corner Shop').length).toBeGreaterThan(0));
+    expect(screen.getAllByText(/\$1,234\.50/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('heading', { name: 'Deleted Transactions' })).toHaveAttribute(
+      'data-help',
+      'deletedTransactions',
+    );
+    // Joint accounts are not the owner's to filter by.
+    expect(screen.queryByRole('option', { name: 'Shared' })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Chequing' })).toBeInTheDocument();
+  });
+
+  it('shows a null or unrecognised author and source as unknown', async () => {
+    getDeleted.mockResolvedValue(
+      page([row({ deletedBy: null, deletedVia: 'future-source' as never, accountName: null })]),
+    );
+    await renderPage();
+    await waitFor(() => expect(screen.getAllByText('Corner Shop').length).toBeGreaterThan(0));
+    expect(screen.getAllByText('Unknown').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('Deleted account').length).toBeGreaterThan(0);
+  });
+
+  it('marks a restored row and a replaced row', async () => {
+    getDeleted.mockResolvedValue(
+      page([row({ restoredAt: '2026-03-06T12:00:00.000Z' }), row({ id: 'd2', superseded: true })]),
+    );
+    await renderPage();
+    await waitFor(() => expect(screen.getAllByText(/^Restored /).length).toBeGreaterThan(0));
+    expect(screen.getAllByText('Replaced by an edit').length).toBeGreaterThan(0);
+  });
+
+  it('labels a transfer with no category as Transfer', async () => {
+    getDeleted.mockResolvedValue(page([row({ categoryName: null, isTransfer: true })]));
+    await renderPage();
+    await waitFor(() => expect(screen.getAllByText(/Transfer/).length).toBeGreaterThan(0));
+  });
+
+  it('shows the empty state for an empty answer', async () => {
+    getDeleted.mockResolvedValue(page([]));
+    await renderPage();
+    await waitFor(() => expect(screen.getByText('No deleted transactions')).toBeInTheDocument());
+  });
+
+  it('shows a failed request as an error, never as an empty list, and retries', async () => {
+    getDeleted.mockRejectedValueOnce({ response: { status: 500 } });
+    getDeleted.mockResolvedValue(page([row()]));
+    await renderPage();
+    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+    expect(screen.getByText('Failed to load deleted transactions')).toBeInTheDocument();
+    expect(screen.queryByText('No deleted transactions')).not.toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    });
+    await waitFor(() => expect(screen.getAllByText('Corner Shop').length).toBeGreaterThan(0));
+  });
+
+  it('explains a 403 for a delegate without offering a retry', async () => {
+    getDeleted.mockRejectedValue({ response: { status: 403 } });
+    await renderPage();
+    await waitFor(() => expect(screen.getByText('Not available')).toBeInTheDocument());
+    expect(screen.getByText(/Only the account owner/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try Again' })).not.toBeInTheDocument();
+  });
+
+  it('sends includeSuperseded only when the toggle is on', async () => {
+    getDeleted.mockResolvedValue(page([row()]));
+    await renderPage();
+    await waitFor(() => expect(getDeleted).toHaveBeenCalled());
+    expect(getDeleted.mock.calls.at(-1)?.[0]?.includeSuperseded).toBeUndefined();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('switch', { name: 'Show rows replaced by edits' }));
+    });
+    await waitFor(() => expect(getDeleted.mock.calls.at(-1)?.[0]?.includeSuperseded).toBe(true));
+  });
+
+  it('sends the account filter and returns to page 1', async () => {
+    getDeleted.mockResolvedValue(page([row()], 120, 3));
+    await renderPage();
+    await waitFor(() => expect(getDeleted).toHaveBeenCalled());
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Account'), { target: { value: 'a1' } });
+    });
+    await waitFor(() => expect(getDeleted.mock.calls.at(-1)?.[0]).toMatchObject({ accountId: 'a1', page: 1 }));
+  });
+});

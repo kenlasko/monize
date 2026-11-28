@@ -104,7 +104,8 @@
     "toasts": {
       "scheduledCreated": "[XX-Scheduled transaction created-XX]",
       "investmentLinked": "[XX-This transaction is linked to an investment. Opening in Investments page.-XX]"
-    }
+    },
+    "deletedLink": "[XX-Deleted Transactions-XX]"
   },
   "list": {
     "empty": {
@@ -819,5 +820,59 @@
       "tab": "[XX-Tab steps through the fields-XX]",
       "esc": "[XX-Esc closes-XX]"
     }
+  },
+  "deleted": {
+    "title": "[XX-Deleted Transactions-XX]",
+    "subtitle": "[XX-A record of the transactions you deleted. It is read-only.-XX]",
+    "columns": {
+      "date": "[XX-Date-XX]",
+      "account": "[XX-Account-XX]",
+      "payee": "[XX-Payee-XX]",
+      "category": "[XX-Category-XX]",
+      "amount": "[XX-Amount-XX]",
+      "deletedAt": "[XX-Deleted-XX]",
+      "deletedBy": "[XX-Deleted By-XX]",
+      "via": "[XX-Via-XX]",
+      "status": "[XX-Status-XX]"
+    },
+    "filters": {
+      "searchPlaceholder": "[XX-Search by payee, category or description...-XX]",
+      "account": "[XX-Account-XX]",
+      "allAccounts": "[XX-All accounts-XX]",
+      "from": "[XX-Deleted From-XX]",
+      "to": "[XX-Deleted To-XX]",
+      "showReplaced": "[XX-Show rows replaced by edits-XX]"
+    },
+    "by": {
+      "self": "[XX-Me-XX]",
+      "delegate": "[XX-A delegate-XX]",
+      "other": "[XX-Another user-XX]"
+    },
+    "via": {
+      "app": "[XX-App-XX]",
+      "api": "[XX-API-XX]",
+      "mcp": "[XX-MCP-XX]",
+      "assistant": "[XX-AI assistant-XX]",
+      "import": "[XX-Import-XX]",
+      "bank_sync": "[XX-Bank sync-XX]",
+      "system": "[XX-System-XX]"
+    },
+    "unknown": "[XX-Unknown-XX]",
+    "accountDeleted": "[XX-Deleted account-XX]",
+    "transfer": "[XX-Transfer-XX]",
+    "splitOrNone": "[XX-Split or none-XX]",
+    "restoredAt": "[XX-Restored {date}-XX]",
+    "replaced": "[XX-Replaced by an edit-XX]",
+    "deletedCaption": "[XX-Deleted {date} by {by} via {via}-XX]",
+    "forbiddenTitle": "[XX-Not available-XX]",
+    "forbiddenBody": "[XX-Only the account owner can see deleted transactions. Switch back to your own data to see them.-XX]",
+    "loadFailedTitle": "[XX-Failed to load deleted transactions-XX]",
+    "loadFailedBody": "[XX-Check your connection and try again.-XX]",
+    "tryAgain": "[XX-Try Again-XX]",
+    "loading": "[XX-Loading deleted transactions...-XX]",
+    "emptyTitle": "[XX-No deleted transactions-XX]",
+    "emptyBody": "[XX-Transactions you delete appear here.-XX]",
+    "itemName": "[XX-deleted transactions-XX]",
+    "count": "[XX-{count, plural, one {# deleted transaction} other {# deleted transactions}}-XX]"
   }
 }

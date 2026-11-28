@@ -104,7 +104,8 @@
     "toasts": {
       "scheduledCreated": "Scheduled transaction created",
       "investmentLinked": "This transaction is linked to an investment. Opening in Investments page."
-    }
+    },
+    "deletedLink": "Deleted Transactions"
   },
   "list": {
     "empty": {
@@ -819,5 +820,59 @@
       "tab": "Tab steps through the fields",
       "esc": "Esc closes"
     }
+  },
+  "deleted": {
+    "title": "Deleted Transactions",
+    "subtitle": "A record of the transactions you deleted. It is read-only.",
+    "columns": {
+      "date": "Date",
+      "account": "Account",
+      "payee": "Payee",
+      "category": "Category",
+      "amount": "Amount",
+      "deletedAt": "Deleted",
+      "deletedBy": "Deleted By",
+      "via": "Via",
+      "status": "Status"
+    },
+    "filters": {
+      "searchPlaceholder": "Search by payee, category or description...",
+      "account": "Account",
+      "allAccounts": "All accounts",
+      "from": "Deleted From",
+      "to": "Deleted To",
+      "showReplaced": "Show rows replaced by edits"
+    },
+    "by": {
+      "self": "Me",
+      "delegate": "A delegate",
+      "other": "Another user"
+    },
+    "via": {
+      "app": "App",
+      "api": "API",
+      "mcp": "MCP",
+      "assistant": "AI assistant",
+      "import": "Import",
+      "bank_sync": "Bank sync",
+      "system": "System"
+    },
+    "unknown": "Unknown",
+    "accountDeleted": "Deleted account",
+    "transfer": "Transfer",
+    "splitOrNone": "Split or none",
+    "restoredAt": "Restored {date}",
+    "replaced": "Replaced by an edit",
+    "deletedCaption": "Deleted {date} by {by} via {via}",
+    "forbiddenTitle": "Not available",
+    "forbiddenBody": "Only the account owner can see deleted transactions. Switch back to your own data to see them.",
+    "loadFailedTitle": "Failed to load deleted transactions",
+    "loadFailedBody": "Check your connection and try again.",
+    "tryAgain": "Try Again",
+    "loading": "Loading deleted transactions...",
+    "emptyTitle": "No deleted transactions",
+    "emptyBody": "Transactions you delete appear here.",
+    "itemName": "deleted transactions",
+    "count": "{count, plural, one {# deleted transaction} other {# deleted transactions}}"
   }
 }

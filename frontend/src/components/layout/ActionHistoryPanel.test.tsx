@@ -94,6 +94,11 @@ describe('ActionHistoryPanel', () => {
     expect(getByTestId('action-history-panel')).toBeInTheDocument();
   });
 
+  it('links to the deleted-transactions audit', async () => {
+    const { getByRole } = await openPanel();
+    expect(getByRole('link', { name: 'Deleted Transactions' })).toHaveAttribute('href', '/transactions/deleted');
+  });
+
   it('should display history items', async () => {
     const { getAllByTestId } = await openPanel();
     await waitFor(() => {
