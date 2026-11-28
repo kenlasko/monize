@@ -164,6 +164,54 @@ describe("withScopedDb -- preserveTimestamps", () => {
   });
 });
 
+describe("withScopedDb -- request source (deleted-transactions audit)", () => {
+  const SOURCE_SQL =
+    "SELECT set_config('app.request_source', $1, true), set_config('app.audit_actor_id', $2, true)";
+
+  it.each(["off", "shadow", "enforce"])(
+    "emits the source and the real user when the context names a source (mode %s)",
+    async (mode) => {
+      process.env.RLS_MODE = mode;
+      const { dataSource, queries } = makeDataSource();
+      await run(
+        { userId: "owner", realUserId: "delegate", source: "mcp" },
+        () => withScopedDb(dataSource, async () => undefined),
+      );
+      expect(queries).toContainEqual({
+        text: SOURCE_SQL,
+        params: ["mcp", "delegate"],
+      });
+    },
+  );
+
+  it("defaults the actor to the effective user outside delegation", async () => {
+    process.env.RLS_MODE = "off";
+    const { dataSource, queries } = makeDataSource();
+    await run({ userId: "owner", source: "app" }, () =>
+      withScopedDb(dataSource, async () => undefined),
+    );
+    expect(queries).toEqual([{ text: SOURCE_SQL, params: ["app", "owner"] }]);
+  });
+
+  it("emits the inherited actor of a system context", async () => {
+    process.env.RLS_MODE = "off";
+    const { dataSource, queries } = makeDataSource();
+    await run({ system: true, source: "app", actorUserId: "owner" }, () =>
+      withScopedDb(dataSource, async () => undefined),
+    );
+    expect(queries).toEqual([{ text: SOURCE_SQL, params: ["app", "owner"] }]);
+  });
+
+  it("emits nothing for a context with no source: the audit reads unknown", async () => {
+    process.env.RLS_MODE = "off";
+    const { dataSource, queries } = makeDataSource();
+    await run({ userId: "owner" }, () =>
+      withScopedDb(dataSource, async () => undefined),
+    );
+    expect(queries).toEqual([]);
+  });
+});
+
 describe("withScopedDb -- re-entrancy", () => {
   it("joins the ambient transaction and opens no second one", async () => {
     process.env.RLS_MODE = "enforce";

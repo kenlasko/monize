@@ -20,6 +20,7 @@ import {
 } from "typeorm";
 import { ConfigService } from "@nestjs/config";
 import { withScopedDb } from "../common/db/scoped-db";
+import { skipDeleteAudit } from "../common/db/delete-audit";
 import { withSystemContext } from "../common/db/with-context";
 import * as bcrypt from "bcryptjs";
 import { tr } from "../i18n/translate";
@@ -723,6 +724,8 @@ export class UsersService {
           );
         }
 
+        // The users cascade removes the audit records with the account.
+        await skipDeleteAudit(manager);
         // shared_groups.owner_user_id and shared_memberships.user_id are ON DELETE
         // RESTRICT; the admin path erases them the same way.
         await eraseSharedUser(manager, userId);
@@ -835,6 +838,8 @@ export class UsersService {
     },
     manager: EntityManager,
   ): Promise<Record<string, number>> {
+    // A wipe the user asked for: keeping a copy of the rows would contradict it.
+    await skipDeleteAudit(manager);
     await detachSharedLedgerForErasure(manager, userId);
     const deleted: Record<string, number> = {};
 
@@ -999,6 +1004,13 @@ export class UsersService {
       userId,
     ]);
     deleted.warranties = result[1] ?? 0;
+
+    // The deleted-transactions audit: the user asked for the data to be gone.
+    // Cleared before the transactions delete, so a record that delete wrote
+    // would survive.
+    await manager.query("DELETE FROM deleted_transactions WHERE user_id = $1", [
+      userId,
+    ]);
 
     // Transactions
     result = await manager.query(

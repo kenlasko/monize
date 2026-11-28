@@ -1,0 +1,83 @@
+import "reflect-metadata";
+import { PATH_METADATA, GUARDS_METADATA } from "@nestjs/common/constants";
+import { validate } from "class-validator";
+import { plainToInstance } from "class-transformer";
+import { AuthGuard } from "@nestjs/passport";
+import { ALLOW_PAT_KEY } from "../auth/pat-access/pat-access.decorator";
+import { DeletedTransactionsController } from "./deleted-transactions.controller";
+import { DeletedTransactionsService } from "./deleted-transactions.service";
+import { DeletedTransactionsQueryDto } from "./dto/deleted-transactions-query.dto";
+import { TransactionsModule } from "./transactions.module";
+
+describe("DeletedTransactionsController", () => {
+  it("lists with the JWT's user id, never a request value", () => {
+    const service = { list: jest.fn().mockReturnValue("page") };
+    const controller = new DeletedTransactionsController(
+      service as unknown as DeletedTransactionsService,
+    );
+    const query = new DeletedTransactionsQueryDto();
+
+    expect(controller.list({ user: { id: "jwt-user" } }, query)).toBe("page");
+
+    expect(service.list).toHaveBeenCalledWith("jwt-user", query);
+  });
+
+  it("is a JWT-only route with no personal access token access", () => {
+    expect(
+      Reflect.getMetadata(PATH_METADATA, DeletedTransactionsController),
+    ).toBe("transactions/deleted");
+    expect(
+      Reflect.getMetadata(GUARDS_METADATA, DeletedTransactionsController),
+    ).toEqual([AuthGuard("jwt")]);
+    expect(
+      Reflect.getMetadata(ALLOW_PAT_KEY, DeletedTransactionsController),
+    ).toBeUndefined();
+  });
+
+  it("is registered before TransactionsController, so `deleted` is never read as an :id", () => {
+    const controllers: unknown[] = Reflect.getMetadata(
+      "controllers",
+      TransactionsModule,
+    );
+    const names = controllers.map((c) => (c as { name: string }).name);
+    expect(
+      names.indexOf("DeletedTransactionsController"),
+    ).toBeGreaterThanOrEqual(0);
+    expect(names.indexOf("DeletedTransactionsController")).toBeLessThan(
+      names.indexOf("TransactionsController"),
+    );
+  });
+});
+
+describe("DeletedTransactionsQueryDto", () => {
+  const check = (raw: Record<string, unknown>) =>
+    validate(plainToInstance(DeletedTransactionsQueryDto, raw));
+
+  it("accepts every filter", async () => {
+    expect(
+      await check({
+        page: "2",
+        limit: "20",
+        accountId: "33333333-3333-4333-8333-333333333333",
+        from: "2026-03-01",
+        to: "2026-03-31",
+        search: "milk",
+      }),
+    ).toEqual([]);
+  });
+
+  it("accepts an empty bound as no bound", async () => {
+    expect(await check({ from: "", to: "" })).toEqual([]);
+  });
+
+  it.each([
+    ["a calendar date that does not exist", { from: "2026-02-30" }],
+    ["a malformed date", { to: "yesterday" }],
+    ["a non-UUID account", { accountId: "abc" }],
+    ["a page size over the cap", { limit: "201" }],
+    ["a page below one", { page: "0" }],
+    ["an oversized search", { search: "x".repeat(101) }],
+  ])("refuses %s", async (_name, raw) => {
+    expect((await check(raw)).length).toBeGreaterThan(0);
+  });
+});

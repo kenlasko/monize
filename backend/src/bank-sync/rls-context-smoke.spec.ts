@@ -67,6 +67,8 @@ describe("bank sync RLS context smoke (real withScopedDb)", () => {
     };
     manager.query.mockImplementation(async (sql: string) => {
       const text = String(sql);
+      // The audit's source GUC is not a statement this spec is about.
+      if (text.includes("app.request_source")) return [];
       record(text);
       if (text.includes("SELECT DISTINCT c.user_id")) {
         return [{ user_id: USER_ID }];

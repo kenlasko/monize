@@ -390,6 +390,7 @@ export interface BackupData {
   transaction_splits: Record<string, unknown>[];
   warranties: Record<string, unknown>[];
   warranty_claims: Record<string, unknown>[];
+  deleted_transactions: Record<string, unknown>[];
   transaction_attachments: Record<string, unknown>[];
   attachment_blobs: Record<string, unknown>[];
   transaction_tags: Record<string, unknown>[];

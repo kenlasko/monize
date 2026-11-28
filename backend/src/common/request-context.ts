@@ -1,6 +1,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 /**
+ * Where a request came from, written to `deleted_transactions.deleted_via` by
+ * the capture trigger. Unset means unknown and is stored as NULL, never guessed.
+ */
+export type RequestSource =
+  "app" | "api" | "mcp" | "assistant" | "import" | "bank_sync" | "system";
+
+/**
  * Request-scoped (or job-scoped) ambient context, entered via the
  * RequestContextInterceptor for HTTP requests and via
  * `withUserContext`/`withSystemContext` for out-of-request code paths.
@@ -18,6 +25,12 @@ import { AsyncLocalStorage } from "node:async_hooks";
  *   - `preserveTimestamps` -- set by the backup restore path; makes `withScopedDb`
  *                      emit `app.preserve_timestamps` (in every mode) so the
  *                      GUC-aware `updated_at` trigger keeps restored values.
+ *   - `source`      -- the request source; `withScopedDb` emits
+ *                      `app.request_source` (in every mode) for the
+ *                      deleted-transactions audit trigger.
+ *   - `actorUserId` -- the authenticated actor a system context inherited from
+ *                      the request that opened it, so an audited delete made
+ *                      under the bypass still names who asked for it.
  */
 export interface RequestContext {
   userId?: string;
@@ -25,6 +38,8 @@ export interface RequestContext {
   timezone?: string;
   system?: boolean;
   preserveTimestamps?: boolean;
+  source?: RequestSource;
+  actorUserId?: string;
 }
 
 export const requestContextStorage = new AsyncLocalStorage<RequestContext>();

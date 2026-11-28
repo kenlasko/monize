@@ -466,6 +466,13 @@ export function buildExportTableQueries(
       sql: "SELECT * FROM warranty_claims WHERE user_id = $1 ORDER BY claim_date, created_at, id",
     },
     {
+      // The deleted-transactions audit (issue #777): the user's own record of
+      // what they removed, kept for as long as the account exists. Ids inside it
+      // name rows that no longer exist and are not references.
+      key: "deleted_transactions",
+      sql: "SELECT * FROM deleted_transactions WHERE user_id = $1 ORDER BY deleted_at, id",
+    },
+    {
       // Attachment metadata. Restored after transactions (FK) and before
       // attachment_blobs (which references transaction_attachments).
       key: "transaction_attachments",

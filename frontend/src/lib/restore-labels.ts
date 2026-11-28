@@ -64,6 +64,7 @@ export const RESTORE_LABELS: Record<string, string | { translationKey: string }>
   gemStrategyAccounts: 'GEM Strategy Accounts',
   gemStrategyAssets: 'GEM Strategy Assets',
   gemStrategySignals: 'GEM Strategy Signals',
+  deletedTransactions: 'Deleted Transactions',
   sharedGroups: { translationKey: 'restoreResult.counts.sharedGroups' },
   sharedParticipants: { translationKey: 'restoreResult.counts.sharedParticipants' },
   sharedEntries: { translationKey: 'restoreResult.counts.sharedEntries' },

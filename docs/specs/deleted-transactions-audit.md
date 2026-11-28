@@ -1,7 +1,11 @@
 # Deleted transactions audit (issue #777, level 1)
 
-Status: implementing. Level 1 only: a durable, read-only record of every deleted
-transaction. Restore (level 2) is out of scope and can build on the same table.
+Status: backend implemented; the page is not yet. Level 1 only: a durable,
+read-only record of every deleted transaction. Restore (level 2) is out of scope
+and can build on the same table. Where the backend differs from the text below
+(see "Implementation notes" at the end): RLS is enabled but not forced, the
+author comes from `app.audit_actor_id` as well, a context that names no source
+records NULL, and an account cascade has no `account_name`.
 
 ## Problem
 
@@ -118,3 +122,36 @@ it, in the same order rules as the other per-user tables.
 ## Out of scope
 
 Restore from the audit table (level 2), retention limits, admin-wide views.
+
+## Implementation notes
+
+- **RLS is enabled, not forced.** The repo never uses `FORCE ROW LEVEL SECURITY`
+  (it would apply the policies to the owner and break `db-migrate`, `db-init` and
+  the backup restore); the table has the uniform owner policy of its siblings.
+- **Author.** The default `RLS_MODE=off` emits no `app.real_user_id`, and a system
+  context has none, so `deleted_by` is `COALESCE(app_real_user_id(),
+  app.audit_actor_id)`. `withScopedDb` emits `app.audit_actor_id` together with
+  `app.request_source`, in every RLS mode, and only when the request context names
+  a `source`; `withSystemContext` inherits the source and the actor from the
+  request that opened it.
+- **Source.** `RequestContextInterceptor` sets it: `api` for a personal access
+  token, `assistant` for `ai/actions`, `import`, `bank_sync`, else `app`; the MCP
+  transport, the import job and the daily bank sync set it with
+  `withRequestSource`. A context that names none (a cron's `withUserContext`, a
+  bare `withSystemContext`) records NULL, so no extra statement runs in those
+  transactions; the `system` value is not set anywhere yet.
+- **Account delete.** `AccountsService.delete` refuses an account that still holds
+  transactions, so the cascade is not reachable from the UI today; if one happens,
+  every row is recorded but `account_name` is NULL (the account row is already
+  gone when the cascade fires). The records of the account's rows keep
+  `account_id`.
+- **Reset and wipe.** Both also delete the user's existing records (the reset
+  because the user asked for the data to be gone, the restore because the archive
+  supplies them), before the transactions delete.
+- **Backup.** Exported and restored last in `RESTORE_PLAN`; its id columns
+  (`transaction_id`, `account_id`, `deleted_by`) name rows that are gone and are
+  `RESTORE_HISTORICAL_ID_COLUMNS`, only canonicalised on restore. Excluded from
+  the support (de-identified) backup: free text and a full row snapshot.
+- **Endpoint.** A separate controller (`DeletedTransactionsController`), `@OwnerOnly()`,
+  registered before `TransactionsController`; `from`/`to` bound `deleted_at` as
+  whole days in the request's time zone.

@@ -1,9 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Logger } from "@nestjs/common";
-import { getRequestContext, getRequestTimezone } from "../request-context";
+import {
+  getRequestContext,
+  getRequestTimezone,
+  requestContextStorage,
+} from "../request-context";
 import {
   withPreserveTimestamps,
+  withRequestSource,
   withSystemContext,
   withUserContext,
 } from "./with-context";
@@ -96,6 +101,45 @@ describe("withPreserveTimestamps", () => {
         }),
       ),
     ).resolves.toBe(true);
+  });
+});
+
+describe("withRequestSource", () => {
+  it("adds the source to the ambient identity and grants none", () => {
+    const seen = withUserContext(VALID_UUID, () =>
+      withRequestSource("mcp", () => getRequestContext()),
+    );
+    expect(seen).toEqual({ userId: VALID_UUID, source: "mcp" });
+    expect(withRequestSource("api", () => getRequestContext())).toEqual({
+      source: "api",
+    });
+  });
+});
+
+describe("withSystemContext request source", () => {
+  it("inherits the source and the real user from the request that opened it", () => {
+    const delegate = "22222222-2222-4222-8222-222222222222";
+    const inherited = requestContextStorage.run(
+      { userId: VALID_UUID, realUserId: delegate, source: "assistant" },
+      () => withSystemContext(() => getRequestContext()),
+    );
+    expect(inherited).toEqual({
+      system: true,
+      source: "assistant",
+      actorUserId: delegate,
+    });
+    // Nested again, the actor survives.
+    const nested = requestContextStorage.run(inherited!, () =>
+      withSystemContext(() => getRequestContext()),
+    );
+    expect(nested).toEqual(inherited);
+  });
+
+  it("stays a bare system context when the request names no source", () => {
+    const seen = requestContextStorage.run({ userId: VALID_UUID }, () =>
+      withSystemContext(() => getRequestContext()),
+    );
+    expect(seen).toEqual({ system: true });
   });
 });
 

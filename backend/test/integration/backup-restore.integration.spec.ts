@@ -1101,6 +1101,52 @@ describe("Backup export/restore round-trip (integration)", () => {
     ]);
   });
 
+  it("carries the deleted-transactions audit through an export and restore, (#777)", async () => {
+    const userA = await createTestUserDirect(dataSource, {
+      email: "audit-a@example.com",
+    });
+    const userB = await createTestUserDirect(dataSource, {
+      email: "audit-b@example.com",
+    });
+    const gone = randomUUID();
+    await dataSource.query(
+      `INSERT INTO deleted_transactions
+         (user_id, transaction_id, account_name, transaction_date, amount, currency_code,
+          payee_name, is_transfer, snapshot, deleted_via)
+       VALUES ($1, $2, 'Old account', '2026-05-01', -12.5, 'USD', 'Corner Shop', false,
+               '{"splits": []}', 'app')`,
+      [userA.id, gone],
+    );
+
+    const { buffer: backup } = await withUserContext(userA.id, () =>
+      service.exportToBuffer(userA.id),
+    );
+    expect(
+      JSON.parse(gunzipSync(backup).toString("utf-8")).deleted_transactions,
+    ).toHaveLength(1);
+
+    await withUserContext(userB.id, () =>
+      service.restoreData(userB.id, {
+        compressedData: backup,
+        password: PASSWORD,
+      }),
+    );
+
+    const restored = await dataSource.query(
+      `SELECT transaction_id, account_name, amount, payee_name, deleted_via
+         FROM deleted_transactions WHERE user_id = $1`,
+      [userB.id],
+    );
+    expect(restored).toHaveLength(1);
+    expect(restored[0]).toMatchObject({
+      transaction_id: gone,
+      account_name: "Old account",
+      payee_name: "Corner Shop",
+      deleted_via: "app",
+    });
+    expect(Number(restored[0].amount)).toBe(-12.5);
+  });
+
   it("keeps a security's bond link where this deployment's catalog has the program and restores it unlinked elsewhere, with the series of its transactions", async () => {
     // bond_programs and bond_instruments are reference data a backup does not
     // carry, so a link survives only where the target's catalog holds the same

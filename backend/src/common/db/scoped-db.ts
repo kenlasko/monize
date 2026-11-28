@@ -219,6 +219,21 @@ export async function withScopedDb<T>(
       );
     }
 
+    // The deleted-transactions audit trigger reads these two, for a context
+    // that names its source (the interceptor, MCP, import, bank sync). NOT gated
+    // on the RLS mode (the default, `off`, emits no identity GUC), and a separate
+    // GUC from `app.real_user_id` because a system context has no identity of its
+    // own. A context with no source emits nothing: the audit reads NULL.
+    if (ctx.source) {
+      const actor = ctx.system
+        ? ctx.actorUserId
+        : (ctx.realUserId ?? ctx.userId);
+      await manager.query(
+        "SELECT set_config('app.request_source', $1, true), set_config('app.audit_actor_id', $2, true)",
+        [ctx.source, actor ?? ""],
+      );
+    }
+
     return runWithActiveScopedManager(
       manager,
       () => fn(manager),

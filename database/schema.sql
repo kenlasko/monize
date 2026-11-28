@@ -5993,3 +5993,103 @@ ALTER TABLE shared_groups DROP CONSTRAINT IF EXISTS shared_groups_ownership_pair
 ALTER TABLE shared_groups ADD CONSTRAINT shared_groups_ownership_pair CHECK ((ownership_request_id IS NULL) = (ownership_candidate_id IS NULL));
 ALTER TABLE shared_groups DROP CONSTRAINT IF EXISTS shared_groups_ownership_candidate_fk;
 ALTER TABLE shared_groups ADD CONSTRAINT shared_groups_ownership_candidate_fk FOREIGN KEY (ownership_candidate_id) REFERENCES shared_participants(id) DEFERRABLE INITIALLY DEFERRED;
+
+-- Deleted transactions audit (issue #777; migration 20261128164458_deleted_transactions_audit.sql,
+-- docs/specs/deleted-transactions-audit.md). Policy and enable ship with the table.
+CREATE TABLE IF NOT EXISTS deleted_transactions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    transaction_id UUID NOT NULL, -- the deleted row's id; no FK, the row is gone
+    account_id UUID, -- no FK, the account may be deleted later
+    account_name VARCHAR,
+    transaction_date DATE NOT NULL,
+    amount NUMERIC(24, 8) NOT NULL,
+    currency_code VARCHAR(3) NOT NULL,
+    payee_name VARCHAR,
+    category_name VARCHAR,
+    description TEXT,
+    is_transfer BOOLEAN NOT NULL,
+    snapshot JSONB NOT NULL, -- to_jsonb(OLD) plus "splits"
+    deleted_by UUID, -- the authenticated user (a delegate's own id); NULL when unknown
+    deleted_via VARCHAR(20), -- request source; NULL when unknown
+    deleted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    restored_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_deleted_transactions_user_deleted
+    ON deleted_transactions(user_id, deleted_at DESC);
+CREATE INDEX IF NOT EXISTS idx_deleted_transactions_transaction
+    ON deleted_transactions(transaction_id);
+
+CREATE OR REPLACE FUNCTION capture_deleted_transaction() RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+    v_account_name VARCHAR;
+    v_payee_name VARCHAR;
+    v_category_name VARCHAR;
+    v_splits JSONB;
+BEGIN
+    IF current_setting('app.skip_delete_audit', true) = 'on' THEN
+        RETURN OLD;
+    END IF;
+
+    SELECT a.name INTO v_account_name FROM accounts a WHERE a.id = OLD.account_id;
+    SELECT p.name INTO v_payee_name FROM payees p WHERE p.id = OLD.payee_id;
+    SELECT c.name INTO v_category_name FROM categories c WHERE c.id = OLD.category_id;
+    SELECT COALESCE(jsonb_agg(to_jsonb(s) ORDER BY s.created_at, s.id), '[]'::jsonb)
+      INTO v_splits
+      FROM transaction_splits s
+     WHERE s.transaction_id = OLD.id;
+
+    -- migration-lint-disable-next-line insert-without-on-conflict: inside a trigger function body, runs per delete and never at migration time
+    INSERT INTO deleted_transactions (
+        user_id, transaction_id, account_id, account_name, transaction_date,
+        amount, currency_code, payee_name, category_name, description,
+        is_transfer, snapshot, deleted_by, deleted_via
+    ) VALUES (
+        OLD.user_id, OLD.id, OLD.account_id, v_account_name, OLD.transaction_date,
+        OLD.amount, OLD.currency_code, COALESCE(v_payee_name, OLD.payee_name),
+        v_category_name, OLD.description, COALESCE(OLD.is_transfer, false),
+        to_jsonb(OLD) || jsonb_build_object('splits', v_splits),
+        COALESCE(
+            NULLIF(current_setting('app.real_user_id', true), '')::uuid,
+            NULLIF(current_setting('app.audit_actor_id', true), '')::uuid
+        ),
+        NULLIF(current_setting('app.request_source', true), '')
+    );
+    RETURN OLD;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION mark_deleted_transaction_restored() RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+    UPDATE deleted_transactions
+       SET restored_at = now()
+     WHERE id = (
+        SELECT d.id
+          FROM deleted_transactions d
+         WHERE d.transaction_id = NEW.id AND d.restored_at IS NULL
+         ORDER BY d.deleted_at DESC
+         LIMIT 1
+     );
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_capture_deleted_transaction ON transactions;
+CREATE TRIGGER trg_capture_deleted_transaction
+    BEFORE DELETE ON transactions
+    FOR EACH ROW EXECUTE FUNCTION capture_deleted_transaction();
+
+DROP TRIGGER IF EXISTS trg_mark_deleted_transaction_restored ON transactions;
+CREATE TRIGGER trg_mark_deleted_transaction_restored
+    AFTER INSERT ON transactions
+    FOR EACH ROW EXECUTE FUNCTION mark_deleted_transaction_restored();
+
+ALTER TABLE deleted_transactions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS deleted_transactions_isolation ON deleted_transactions;
+CREATE POLICY deleted_transactions_isolation ON deleted_transactions
+    USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()))
+    WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
