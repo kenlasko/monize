@@ -86,10 +86,10 @@ import { NetWorthService } from "../net-worth/net-worth.service";
 import { TransactionSplitService } from "./transaction-split.service";
 import { ownRowIds, removedBetween } from "./remove-transaction-leg";
 import {
+  applyPostingPage,
   applyRegisterOrder,
   creditsBeforeDebitsDirection,
   isNewestPage,
-  registerPrimaryOrder,
   restrictToRowsNewerThanPage,
   type RegisterPageWindow,
   type RegisterSortDirection,
@@ -5960,29 +5960,14 @@ export class TransactionsService {
           maxAmount: filters.maxAmount,
         });
       }
-      const primary = registerPrimaryOrder(sortBy, "transaction", {
-        account: "account",
-        category: "category",
-      });
-      const postingColumns: Partial<Record<TransactionSortField, string>> = {
-        amount,
-        category: "COALESCE(splitCategory.name, category.name)",
-        description: "COALESCE(splits.memo, transaction.description)",
-      };
-      const column = postingColumns[sortBy] ?? primary.expression;
-      const order = `${column} ${sortDirection} NULLS LAST, transaction.transactionDate ${sortDirection},
-        transaction.createdAt ${sortDirection}, transaction.amount ${creditsBeforeDebitsDirection(sortDirection)},
-        transaction.id ${sortDirection}, splits.id ${sortDirection}`;
       page
         .select("transaction.id", "parent_id")
         .addSelect("splits.id", "split_id")
         .addSelect("COUNT(*) OVER ()", "total")
-        .addSelect(`ROW_NUMBER() OVER (ORDER BY ${order})`, "position")
         .groupBy(
           "transaction.id, splits.id, account.id, category.id, splitCategory.id",
-        )
-        .orderBy("position", "ASC")
-        .limit(limit);
+        );
+      applyPostingPage(page, sortBy, sortDirection, limit, amount);
 
       // A single statement keeps the page, its count and the returned amounts
       // on the same snapshot. Nullable split_id identifies a standalone row.
