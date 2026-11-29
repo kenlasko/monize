@@ -346,6 +346,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Applies to the entire transaction, including hidden lines: {fields}.",
+      "category": "The category changes only on matching lines.",
+      "match": "In this report",
+      "hidden": "Hidden in this report",
+      "exclude": "Exclude transaction"
+    },
     "banner": {
       "selected": "{count, plural, one {# transaction selected} other {# transactions selected}}",
       "selectAllMatching": "Select all {count} matching transactions",

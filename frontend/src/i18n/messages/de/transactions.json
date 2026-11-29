@@ -346,6 +346,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Gilt für die gesamte Buchung einschließlich ausgeblendeter Zeilen: {fields}.",
+      "category": "Die Kategorie ändert sich nur für passende Zeilen.",
+      "match": "Im Bericht",
+      "hidden": "Im Bericht ausgeblendet",
+      "exclude": "Buchung ausschließen"
+    },
     "banner": {
       "selected": "{count, plural, one {# Buchung ausgewählt} other {# Buchungen ausgewählt}}",
       "selectAllMatching": "Alle {count} übereinstimmenden Buchungen auswählen",

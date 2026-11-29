@@ -346,6 +346,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Geldt voor de hele transactie, inclusief verborgen regels: {fields}.",
+      "category": "De categorie verandert alleen voor overeenkomende regels.",
+      "match": "In dit rapport",
+      "hidden": "Verborgen in dit rapport",
+      "exclude": "Transactie uitsluiten"
+    },
     "banner": {
       "selected": "{count, plural, one {# transactie geselecteerd} other {# transacties geselecteerd}}",
       "selectAllMatching": "Alle {count} overeenkomende transacties selecteren",

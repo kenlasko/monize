@@ -346,6 +346,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "以下操作适用于整笔交易，包括隐藏的明细：{fields}。",
+      "category": "仅更改符合条件的明细的类别。",
+      "match": "报表中显示",
+      "hidden": "报表中隐藏",
+      "exclude": "从选择中排除此交易"
+    },
     "banner": {
       "selected": "{count, plural, one {已选 # 笔交易} other {已选 # 笔交易}}",
       "selectAllMatching": "选择全部 {count} 笔匹配交易",

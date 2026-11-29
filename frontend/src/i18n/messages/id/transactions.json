@@ -346,6 +346,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Berlaku untuk seluruh transaksi, termasuk baris tersembunyi: {fields}.",
+      "category": "Kategori hanya berubah pada baris yang cocok.",
+      "match": "Dalam laporan ini",
+      "hidden": "Tersembunyi dalam laporan ini",
+      "exclude": "Keluarkan transaksi dari pilihan"
+    },
     "banner": {
       "selected": "{count, plural, one {# transaksi dipilih} other {# transaksi dipilih}}",
       "selectAllMatching": "Pilih semua {count} transaksi yang cocok",

@@ -346,6 +346,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Dotyczy całej transakcji, w tym ukrytych pozycji: {fields}.",
+      "category": "Kategoria zmieni się tylko w pasujących pozycjach.",
+      "match": "W raporcie",
+      "hidden": "Pozycja ukryta w raporcie",
+      "exclude": "Wyklucz transakcję"
+    },
     "banner": {
       "selected": "{count, plural, one {Zaznaczono # transakcję} few {Zaznaczono # transakcje} many {Zaznaczono # transakcji} other {Zaznaczono # transakcji}}",
       "selectAllMatching": "Zaznacz wszystkie pasujące transakcje: {count}",

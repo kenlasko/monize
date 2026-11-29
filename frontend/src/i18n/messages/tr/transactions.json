@@ -346,6 +346,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Gizli satırlar dahil işlemin tamamına uygulanır: {fields}.",
+      "category": "Kategori yalnızca eşleşen satırlarda değişir.",
+      "match": "Bu raporda",
+      "hidden": "Bu raporda gizli",
+      "exclude": "İşlemi seçimden çıkar"
+    },
     "banner": {
       "selected": "{count, plural, one {# işlem seçildi} other {# işlem seçildi}}",
       "selectAllMatching": "Eşleşen {count} işlemin tümünü seç",

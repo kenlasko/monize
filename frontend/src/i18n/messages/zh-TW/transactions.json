@@ -346,6 +346,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "以下操作適用於整筆交易，包括隱藏的明細：{fields}。",
+      "category": "僅變更符合條件的明細的類別。",
+      "match": "報表中顯示",
+      "hidden": "報表中隱藏",
+      "exclude": "從選取範圍排除此交易"
+    },
     "banner": {
       "selected": "{count, plural, one {已選 # 筆交易} other {已選 # 筆交易}}",
       "selectAllMatching": "選取所有 {count} 筆符合交易",

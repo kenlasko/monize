@@ -346,6 +346,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "非表示の明細を含む取引全体に適用されます：{fields}。",
+      "category": "カテゴリの変更は条件に一致する明細にのみ適用されます。",
+      "match": "レポートに表示",
+      "hidden": "レポートでは非表示",
+      "exclude": "取引を除外"
+    },
     "banner": {
       "selected": "{count, plural, one {# 件の取引が選択されています} other {# 件の取引が選択されています}}",
       "selectAllMatching": "一致する{count}件の取引をすべて選択",

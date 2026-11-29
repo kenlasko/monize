@@ -373,12 +373,22 @@ describe('transactionsApi', () => {
     expect(params.tagIds).toBe('t1');
   });
 
+  it.each(['update', 'delete'] as const)('previews a bulk %s without dropping cached balances', async (action) => {
+    const selection = { mode: 'ids' as const, transactionIds: ['tx-1'] };
+    const preview = { count: 1, digest: 'reviewed', partial: [] };
+    vi.mocked(apiClient.post).mockResolvedValue({ data: preview });
+    expect(await transactionsApi.previewReportBulk(action, selection)).toEqual(preview);
+    expect(apiClient.post).toHaveBeenCalledWith(`/transactions/bulk-${action}/preview`, selection);
+    expect(invalidateBalanceCaches).not.toHaveBeenCalled();
+  });
+
   it('bulkUpdate posts to /transactions/bulk-update', async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ data: { updated: 5 } });
     await transactionsApi.bulkUpdate({ transactionIds: ['tx-1'] } as any);
     expect(apiClient.post).toHaveBeenCalledWith('/transactions/bulk-update', {
       transactionIds: ['tx-1'],
     });
+    expect(invalidateBalanceCaches).toHaveBeenCalledTimes(1);
   });
 
   it('bulkDelete posts to /transactions/bulk-delete', async () => {
@@ -387,5 +397,6 @@ describe('transactionsApi', () => {
     expect(apiClient.post).toHaveBeenCalledWith('/transactions/bulk-delete', {
       transactionIds: ['tx-1', 'tx-2', 'tx-3'],
     });
+    expect(invalidateBalanceCaches).toHaveBeenCalledTimes(1);
   });
 });

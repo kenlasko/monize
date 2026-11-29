@@ -128,7 +128,16 @@ import {
   BulkUpdateResult,
   BulkDeleteResult,
 } from "./transaction-bulk-update.service";
-import { BulkUpdateDto, BulkDeleteDto } from "./dto/bulk-update.dto";
+import {
+  readReportBulkPreview,
+  reportSelectionChanged,
+  updatesParent,
+} from "./report-bulk-preview";
+import {
+  BulkUpdateDto,
+  BulkDeleteDto,
+  BulkSelectionDto,
+} from "./dto/bulk-update.dto";
 import { isTransactionInFuture } from "../common/date-utils";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { getAllCategoryIdsWithChildren } from "../common/category-tree.util";
@@ -5624,57 +5633,114 @@ export class TransactionsService {
     }
   }
 
+  private async reportBulkPostings(
+    m: EntityManager,
+    userId: string,
+    dto: BulkSelectionDto,
+  ) {
+    const scope = dto.reportCategoryScope;
+    if (!scope) throw reportSelectionChanged();
+    const filters = dto.filters ?? {};
+    const query = await this.unpagedRegisterQuery(m, userId, {
+      ...filters,
+      ...scope,
+      tagKeyFilter: parseTagKeyFilter(
+        scope.tagKey,
+        scope.tagKeyOp,
+        scope.tagKeyValue,
+      ),
+      includeInvestmentBrokerage: false,
+      jointAccountIds: [],
+      sortBy: "date",
+      sortDirection: "ASC",
+    });
+    if (dto.mode === "ids") {
+      if (!dto.transactionIds?.length) return [];
+      query.andWhere("transaction.id = ANY(:selectedIds)", {
+        selectedIds: dto.transactionIds,
+      });
+    } else if (dto.excludedIds?.length) {
+      query.andWhere("NOT (transaction.id = ANY(:excludedIds))", {
+        excludedIds: dto.excludedIds,
+      });
+    }
+    return query
+      .orderBy()
+      .select("transaction.id", "transactionId")
+      .addSelect("splits.id", "splitId")
+      .distinct(true)
+      .getRawMany<{ transactionId: string; splitId: string | null }>();
+  }
+
+  async previewReportBulk(
+    userId: string,
+    action: "delete" | "update",
+    dto: BulkUpdateDto | BulkDeleteDto,
+  ) {
+    return withScopedDb(
+      this.dataSource,
+      async (m) => {
+        const postings = await this.reportBulkPostings(m, userId, dto);
+        return readReportBulkPreview(m, userId, postings, action, dto);
+      },
+      "REPEATABLE READ",
+    );
+  }
+
+  private confirmedReportPostings(
+    userId: string,
+    action: "delete" | "update",
+    dto: BulkUpdateDto | BulkDeleteDto,
+  ) {
+    return async (m: EntityManager) => {
+      const postings = await this.reportBulkPostings(m, userId, dto);
+      if (action === "delete" || updatesParent(dto as BulkUpdateDto)) {
+        const preview = await readReportBulkPreview(
+          m,
+          userId,
+          postings,
+          action,
+          dto,
+        );
+        if (
+          (dto.previewDigest || preview.partial.length > 0) &&
+          preview.digest !== dto.previewDigest
+        ) {
+          throw reportSelectionChanged();
+        }
+      }
+      return postings;
+    };
+  }
+
   async bulkUpdate(
     userId: string,
-    bulkUpdateDto: BulkUpdateDto,
+    dto: BulkUpdateDto,
   ): Promise<BulkUpdateResult> {
-    const scope = bulkUpdateDto.reportCategoryScope;
-    if (scope) {
-      const filters = bulkUpdateDto.filters ?? {};
-      return this.bulkUpdateService.bulkUpdate(
-        userId,
-        bulkUpdateDto,
-        async (m) => {
-          const query = await this.unpagedRegisterQuery(m, userId, {
-            ...filters,
-            ...scope,
-            tagKeyFilter: parseTagKeyFilter(
-              scope.tagKey,
-              scope.tagKeyOp,
-              scope.tagKeyValue,
-            ),
-            includeInvestmentBrokerage: false,
-            jointAccountIds: [],
-            sortBy: "date",
-            sortDirection: "ASC",
-          });
-          if (bulkUpdateDto.mode === "ids") {
-            if (!bulkUpdateDto.transactionIds?.length) return [];
-            query.andWhere("transaction.id = ANY(:selectedIds)", {
-              selectedIds: bulkUpdateDto.transactionIds,
-            });
-          } else if (bulkUpdateDto.excludedIds?.length) {
-            query.andWhere("NOT (transaction.id = ANY(:excludedIds))", {
-              excludedIds: bulkUpdateDto.excludedIds,
-            });
-          }
-          return query
-            .orderBy()
-            .select("transaction.id", "transactionId")
-            .addSelect("splits.id", "splitId")
-            .distinct(true)
-            .getRawMany<{ transactionId: string; splitId: string | null }>();
-        },
-      );
+    if (!dto.reportCategoryScope) {
+      if (dto.previewDigest) throw reportSelectionChanged();
+      return this.bulkUpdateService.bulkUpdate(userId, dto);
     }
-    return this.bulkUpdateService.bulkUpdate(userId, bulkUpdateDto);
+    return this.bulkUpdateService.bulkUpdate(
+      userId,
+      dto,
+      this.confirmedReportPostings(userId, "update", dto),
+    );
   }
 
   async bulkDelete(
     userId: string,
-    bulkDeleteDto: BulkDeleteDto,
+    dto: BulkDeleteDto,
   ): Promise<BulkDeleteResult> {
-    return this.bulkUpdateService.bulkDelete(userId, bulkDeleteDto);
+    if (!dto.reportCategoryScope) {
+      if (dto.previewDigest) throw reportSelectionChanged();
+      return this.bulkUpdateService.bulkDelete(userId, dto);
+    }
+    return this.bulkUpdateService.bulkDelete(
+      userId,
+      dto,
+      this.confirmedReportPostings(userId, "delete", dto),
+    );
   }
 
   /**
