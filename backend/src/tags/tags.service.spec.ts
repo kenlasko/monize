@@ -328,6 +328,23 @@ describe("TagsService", () => {
       );
     });
 
+    it("strips and counts by the lowercase id when the route id is uppercase", async () => {
+      tagsRepository.findOne.mockResolvedValue(mockTag);
+      tagsRepository.remove.mockResolvedValue(mockTag);
+      answerBlockers(0);
+
+      await service.remove(userId, "ABC-1");
+
+      expect(mockManager.query).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE scheduled_transactions"),
+        ["abc-1", userId],
+      );
+      expect(mockManager.query).toHaveBeenCalledWith(
+        expect.stringContaining("FROM custom_reports"),
+        [userId, "%abc-1%"],
+      );
+    });
+
     it("refuses with 409 naming each kind and count while a rule or a saved report names the tag, writing nothing", async () => {
       tagsRepository.findOne.mockResolvedValue(mockTag);
       answerBlockers(2);

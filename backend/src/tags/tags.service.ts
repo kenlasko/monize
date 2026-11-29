@@ -271,6 +271,8 @@ export class TagsService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
+    // A UUID is valid in either case; the JSON ids below are lowercase.
+    id = id.toLowerCase();
     const tag = await this.findOne(userId, id);
     const beforeData = {
       id: tag.id,
@@ -293,7 +295,7 @@ export class TagsService {
         );
       }
       const references = await findTagBlockers(m, userId, id);
-      refuseWhileNamed(tag.name, references);
+      refuseWhileNamed(locked.name, references);
       // scheduled_transactions.tag_ids is JSONB with no foreign key, so the
       // delete would leave a dead id that makes posting the schedule fail
       // ("One or more tags not found"). Strip it in the same transaction.
@@ -301,9 +303,9 @@ export class TagsService {
         `UPDATE scheduled_transactions
             SET tag_ids = tag_ids - $1::text
           WHERE user_id = $2 AND tag_ids @> to_jsonb($1::text)`,
-        [id, tag.userId],
+        [id, locked.userId],
       );
-      await m.getRepository(Tag).remove(tag);
+      await m.getRepository(Tag).remove(locked);
     });
     this.actionHistoryService.record(userId, {
       entityType: "tag",
