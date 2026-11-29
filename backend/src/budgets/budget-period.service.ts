@@ -8,7 +8,7 @@ import {
   BadRequestException,
 } from "@nestjs/common";
 import { tr } from "../i18n/translate";
-import { DataSource, EntityManager } from "typeorm";
+import { DataSource, EntityManager, FindOptionsWhere } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { returnedRows } from "../common/db/query-result";
 import { Budget } from "./entities/budget.entity";
@@ -95,23 +95,7 @@ export class BudgetPeriodService {
     budgetId: string,
     periodId: string,
   ): Promise<BudgetPeriod> {
-    await this.budgetsService.findOne(userId, budgetId);
-
-    const period = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(BudgetPeriod).findOne({
-        where: { id: periodId, budgetId },
-        relations: [
-          "periodCategories",
-          "periodCategories.budgetCategory",
-          // A transfer line is named by its account (issue #2141).
-          "periodCategories.budgetCategory.transferAccount",
-          "periodCategories.category",
-          "periodBuckets",
-        ],
-        order: { periodBuckets: { bucketName: "ASC" } },
-      }),
-    );
-
+    const period = await this.findDetail(userId, budgetId, { id: periodId });
     if (!period) {
       throw new NotFoundException(
         tr(
@@ -123,6 +107,40 @@ export class BudgetPeriodService {
     }
 
     return withCategoryIncome(period);
+  }
+
+  async findClosedMonth(userId: string, budgetId: string, periodStart: string) {
+    const period = await this.findDetail(userId, budgetId, {
+      periodStart,
+      status: PeriodStatus.CLOSED,
+    });
+    return period ? withCategoryIncome(period) : null;
+  }
+
+  private async findDetail(
+    userId: string,
+    budgetId: string,
+    where: Pick<
+      FindOptionsWhere<BudgetPeriod>,
+      "id" | "periodStart" | "status"
+    >,
+  ) {
+    await this.budgetsService.findOne(userId, budgetId);
+
+    return withScopedDb(this.dataSource, (m) =>
+      m.getRepository(BudgetPeriod).findOne({
+        where: { ...where, budgetId },
+        relations: [
+          "periodCategories",
+          "periodCategories.budgetCategory",
+          // A transfer line is named by its account (issue #2141).
+          "periodCategories.budgetCategory.transferAccount",
+          "periodCategories.category",
+          "periodBuckets",
+        ],
+        order: { periodBuckets: { bucketName: "ASC" } },
+      }),
+    );
   }
 
   async closePeriod(userId: string, budgetId: string): Promise<BudgetPeriod> {

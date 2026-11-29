@@ -27,7 +27,7 @@ export class McpBudgetsTools {
         title: "Budget status",
         annotations: READ_ONLY,
         description:
-          "Category budgets, actuals, pace and health score. Unpriced bills: " +
+          "Closed: recordedAtClose, completeness unknown. Unpriced bills: " +
           "upcomingBillsComplete=false, safeDailySpend=null.",
         inputSchema: z.object({
           period: z
