@@ -346,6 +346,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "S’applique à toute la transaction, lignes masquées comprises : {fields}.",
+      "category": "La catégorie change uniquement pour les lignes correspondantes.",
+      "match": "Dans ce rapport",
+      "hidden": "Masquée dans ce rapport",
+      "exclude": "Exclure la transaction"
+    },
     "banner": {
       "selected": "{count, plural, one {# transaction sélectionnée} other {# transactions sélectionnées}}",
       "selectAllMatching": "Sélectionner les {count} transactions correspondantes",

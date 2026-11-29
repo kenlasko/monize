@@ -346,6 +346,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Si applica a tutta la transazione, incluse le righe nascoste: {fields}.",
+      "category": "La categoria cambia solo per le righe corrispondenti.",
+      "match": "Nel report",
+      "hidden": "Nascosta nel report",
+      "exclude": "Escludi transazione"
+    },
     "banner": {
       "selected": "{count, plural, one {# transazione selezionata} other {# transazioni selezionate}}",
       "selectAllMatching": "Seleziona tutte le {count} transazioni corrispondenti",

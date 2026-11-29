@@ -346,6 +346,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Se aplica a toda la transacción, incluidas las líneas ocultas: {fields}.",
+      "category": "La categoría cambia solo en las líneas coincidentes.",
+      "match": "En este informe",
+      "hidden": "Oculta en este informe",
+      "exclude": "Excluir transacción"
+    },
     "banner": {
       "selected": "{count, plural, one {# transacción seleccionada} other {# transacciones seleccionadas}}",
       "selectAllMatching": "Seleccionar las {count} transacciones coincidentes",

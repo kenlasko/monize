@@ -346,6 +346,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "숨겨진 항목을 포함한 거래 전체에 적용됩니다: {fields}.",
+      "category": "분류는 조건에 맞는 항목에서만 변경됩니다.",
+      "match": "보고서에 표시",
+      "hidden": "보고서에서 숨김",
+      "exclude": "거래 제외"
+    },
     "banner": {
       "selected": "{count, plural, one {# 건의 거래 선택됨} other {# 건의 거래 선택됨}}",
       "selectAllMatching": "일치하는 {count}건의 거래 모두 선택",

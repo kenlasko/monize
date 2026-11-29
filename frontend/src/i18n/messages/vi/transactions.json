@@ -346,6 +346,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Áp dụng cho toàn bộ giao dịch, kể cả các dòng bị ẩn: {fields}.",
+      "category": "Chỉ các dòng phù hợp mới đổi danh mục.",
+      "match": "Trong báo cáo này",
+      "hidden": "Bị ẩn trong báo cáo này",
+      "exclude": "Loại giao dịch khỏi lựa chọn"
+    },
     "banner": {
       "selected": "{count, plural, one {# giao tác đã chọn} other {# giao tác đã chọn}}",
       "selectAllMatching": "Chọn tất cả {count} giao tác phù hợp",

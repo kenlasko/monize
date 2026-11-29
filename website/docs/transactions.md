@@ -467,6 +467,12 @@ Bulk Update allows you to modify multiple transactions at once, such as changing
 
 Transfers have their linked counterpart updated as well.
 
+### Bulk actions from Income vs Expenses
+
+When you open an income or expense bar, **Select all matching** keeps the side of the bar and your current register filters across pages. Clear a transaction’s checkbox to leave it out.
+
+Changing the category affects only the lines that contributed to the report. Deletion and changes to status, payee, description or tags affect the whole transaction. For a split with hidden lines, the confirmation shows its full amount and which lines contributed. For example, an income line of +5 and an expense line of −8 appear as +5 in the income register. Deleting that split removes the whole −3 transaction. Choose **Exclude transaction** to keep it, or **Cancel** to keep the entire selection unchanged.
+
 ### Exiting Bulk Update Mode
 
 - Click **Cancel Bulk** in the filter panel to exit without making changes
