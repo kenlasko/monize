@@ -26,7 +26,11 @@ import {
   LlmTagsResult,
 } from "./tag-llm-shape";
 import { searchIncludes } from "../common/helpers/search-match";
-import { countTagUsage } from "./tag-references";
+import {
+  countTagUsage,
+  findTagBlockers,
+  refuseWhileNamed,
+} from "./tag-references";
 
 export interface TagDeleteImpact {
   transactions: number;
@@ -34,7 +38,7 @@ export interface TagDeleteImpact {
   scheduledTransactions: number;
   scheduledSplits: number;
   securities: number;
-  /** Rules and saved reports keep the tag id in JSON; a delete leaves it dangling. */
+  /** Rules and saved reports keep the tag id in JSON; while any names it, the delete is refused (409). */
   rules: number;
   customReports: number;
 }
@@ -275,6 +279,14 @@ export class TagsService {
       icon: tag.icon,
     };
     await withScopedDb(this.dataSource, async (m) => {
+      // Lock the tag, then refuse before any write while a rule or a saved
+      // report names it (neither has a foreign key to cascade).
+      await m.getRepository(Tag).findOne({
+        where: { id, userId },
+        lock: { mode: "pessimistic_write" },
+      });
+      const references = await findTagBlockers(m, userId, id);
+      refuseWhileNamed(tag.name, references);
       // scheduled_transactions.tag_ids is JSONB with no foreign key, so the
       // delete would leave a dead id that makes posting the schedule fail
       // ("One or more tags not found"). Strip it in the same transaction.

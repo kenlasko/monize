@@ -7,7 +7,10 @@ import {
   countReferences,
   countReferencesById,
   jsonIdListSql,
+  recordInUseException,
+  recordInUseSummary,
 } from "../common/helpers/record-in-use";
+import { tr } from "../i18n/translate";
 
 /** What still uses a tag: one entry per kind of row carrying it. */
 export type TagReferenceKind =
@@ -19,9 +22,10 @@ export type TagReferenceKind =
 
 /**
  * How a tag's removal treats each column with a foreign key to `tags(id)`.
- * Deleting a tag is deliberate and removes it everywhere (PR #2378), so every
- * one is `clear` (ON DELETE CASCADE); this map exists for the undo of creating
- * a tag, which refuses while any row carries it (`findTagReferences`).
+ * Deleting a tag removes it from these rows on purpose (PR #2378), so every
+ * one is `clear` (ON DELETE CASCADE); a delete is refused only for the JSON
+ * references (`findTagBlockers`). This map serves the undo of creating a tag,
+ * which refuses while any row carries it (`findTagReferences`).
  *
  * Keyed `table.column`; `tag-references.spec.ts` parses `database/schema.sql`
  * and fails when this and the foreign keys disagree in either direction.
@@ -107,6 +111,43 @@ export function findTagReferences(
     ...Object.values(TAG_REFERENCES),
     ...JSON_REFERENCES,
   ]);
+}
+
+/**
+ * What blocks deleting a tag (409 RECORD_IN_USE): a rule or a saved report that
+ * names it, since neither has a foreign key and the delete would leave their
+ * JSON pointing at a tag that is gone. The link tables cascade and a schedule's
+ * `tag_ids` is stripped by `TagsService.remove`, on purpose (PR #2378), so
+ * neither is counted. Run inside the delete's transaction, after locking the tag.
+ */
+export function findTagBlockers(
+  m: EntityManager,
+  userId: string,
+  tagId: string,
+): Promise<RecordInUseEntry[]> {
+  return countReferences(
+    m,
+    userId,
+    tagId.toLowerCase(),
+    JSON_REFERENCES.filter((r) => r.kind !== "scheduledTransactions"),
+  );
+}
+
+/** Throw the 409 for a delete (or its preview) while a rule or a saved report names the tag. */
+export function refuseWhileNamed(
+  name: string,
+  references: RecordInUseEntry[],
+): void {
+  if (references.length === 0) return;
+  const summary = recordInUseSummary(references);
+  throw recordInUseException(
+    tr(
+      "errors.tags.inUse",
+      `Tag "${name}" cannot be deleted: it is still named by ${summary}. Remove it from these first.`,
+      { name, summary },
+    ),
+    references,
+  );
 }
 
 /**

@@ -161,6 +161,13 @@ export const RULES_JSON = {
   userColumn: "r.user_id",
   text: "r.condition::text || ' ' || r.actions::text",
 };
+/** Email receipt profiles keep category and account ids in `definition`. */
+export const RECEIPT_PARSERS_JSON = {
+  from: "email_receipt_parsers r",
+  rowId: "r.id",
+  userColumn: "r.user_id",
+  text: "r.definition::text",
+};
 /** Custom reports keep ids in `filters`. */
 export const REPORTS_JSON = {
   from: "custom_reports r",

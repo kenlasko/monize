@@ -8,6 +8,7 @@ import { foreignKeysTo } from "../common/schema-references.test-helpers";
 import { PayeeAlias } from "./entities/payee-alias.entity";
 import {
   PAYEE_REFERENCE_MOVES,
+  countPayeeUsage,
   findPayeeReferences,
   reassignPayeeReferences,
 } from "./payee-references";
@@ -140,6 +141,35 @@ describe("reassignPayeeReferences", () => {
     );
 
     expect(result["transactions.payee_id"]).toBe(0);
+  });
+});
+
+describe("findPayeeReferences and saved reports", () => {
+  it("refuses a payee named only by a saved report's filters, by kind and count", async () => {
+    const m = {
+      query: jest.fn((sql: string) =>
+        Promise.resolve(
+          sql.startsWith("SELECT id FROM")
+            ? []
+            : [{ count: sql.includes("FROM custom_reports") ? 2 : 0 }],
+        ),
+      ),
+    };
+    expect(
+      await findPayeeReferences(m as unknown as EntityManager, "u", "p-1"),
+    ).toEqual([{ kind: "customReports", count: 2 }]);
+    expect(m.query).toHaveBeenCalledWith(
+      expect.stringContaining("lower(filters::text) LIKE $2"),
+      ["u", "%p-1%"],
+    );
+  });
+
+  it("counts the same references in the list as in the guard", async () => {
+    const m = { query: jest.fn().mockResolvedValue([]) };
+    await countPayeeUsage(m as unknown as EntityManager, "u");
+    expect(
+      m.query.mock.calls.some(([sql]) => sql.includes("FROM custom_reports")),
+    ).toBe(true);
   });
 });
 

@@ -80,6 +80,7 @@ describe("findCategoryReferences", () => {
         "FROM transaction_rules": 4,
         "FROM custom_reports": 5,
         "FROM categories WHERE": 6,
+        "FROM email_receipt_parsers": 1,
       },
       ["a1", "a2"],
     );
@@ -94,11 +95,12 @@ describe("findCategoryReferences", () => {
         { kind: "budgetLines", count: 1 },
         { kind: "rules", count: 4 },
         { kind: "customReports", count: 5 },
+        { kind: "emailReceiptParsers", count: 1 },
         { kind: "subcategories", count: 6 },
         { kind: "loanAccounts", count: 2, ids: ["a1", "a2"] },
       ]),
     );
-    expect(found).toHaveLength(6);
+    expect(found).toHaveLength(7);
   });
 
   it("matches the id inside rule JSON as a LIKE pattern", async () => {
@@ -107,6 +109,27 @@ describe("findCategoryReferences", () => {
     expect(m.query).toHaveBeenCalledWith(
       expect.stringContaining("FROM transaction_rules"),
       ["u", "%c-1%"],
+    );
+  });
+});
+
+describe("findCategoryReferences and receipt parser definitions", () => {
+  it("counts a parser definition naming the category by the lowercase id", async () => {
+    const m = {
+      query: jest.fn((sql: string) =>
+        Promise.resolve(
+          sql.startsWith("SELECT id FROM accounts")
+            ? []
+            : [{ count: sql.includes("FROM email_receipt_parsers") ? 1 : 0 }],
+        ),
+      ),
+    };
+    expect(
+      await findCategoryReferences(m as unknown as EntityManager, "u", "ABC"),
+    ).toEqual([{ kind: "emailReceiptParsers", count: 1 }]);
+    expect(m.query).toHaveBeenCalledWith(
+      expect.stringContaining("lower(definition::text) LIKE $2"),
+      ["u", "%abc%"],
     );
   });
 });

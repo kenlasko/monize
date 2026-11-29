@@ -57,9 +57,10 @@ describe("findSecurityReferences", () => {
   it("counts every refuse column once, scoped to the user", async () => {
     const m = makeManager();
     await findSecurityReferences(m as unknown as EntityManager, "u", "s");
+    // The refuse columns plus the override JSON entry.
     expect(m.query).toHaveBeenCalledTimes(
       Object.values(SECURITY_REFERENCES).filter((r) => r.policy === "refuse")
-        .length,
+        .length + 1,
     );
     for (const [, params] of m.query.mock.calls) {
       expect(params).toEqual(["u", "s"]);
@@ -84,15 +85,30 @@ describe("findSecurityReferences", () => {
       "FROM gem_strategy_assets": 1,
       "FROM gem_strategy_signals": 9, // history: never counted
       "FROM security_documents": 3,
+      "FROM scheduled_transaction_overrides": 2,
     });
     expect(
       await findSecurityReferences(m as unknown as EntityManager, "u", "s"),
     ).toEqual([
       { kind: "holdings", count: 4 },
       { kind: "investmentTransactions", count: 5 },
-      { kind: "scheduledTransactions", count: 3 },
+      { kind: "scheduledTransactions", count: 5 },
       { kind: "gemStrategies", count: 1 },
       { kind: "securityDocuments", count: 3 },
     ]);
+  });
+
+  it("refuses a security named only by an upcoming override's investment line", async () => {
+    const m = makeManager({ "FROM scheduled_transaction_overrides": 1 });
+    expect(
+      await findSecurityReferences(m as unknown as EntityManager, "u", "S"),
+    ).toEqual([{ kind: "scheduledTransactions", count: 1 }]);
+    const sql = m.query.mock.calls
+      .map(([s]) => s as string)
+      .find((s) => s.includes("scheduled_transaction_overrides"));
+    expect(sql).toContain("line->'investment'->>'securityId'");
+    expect(sql).toContain("sto.original_date >= st.next_due_date");
+    // JSON keeps ids lowercase.
+    expect(m.query).toHaveBeenLastCalledWith(expect.any(String), ["u", "s"]);
   });
 });

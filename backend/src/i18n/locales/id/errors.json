@@ -824,6 +824,7 @@
   "tags": {
     "notFound": "Tag dengan ID {{ id }} tidak ditemukan",
     "nameConflict": "Tag bernama \"{{ name }}\" sudah ada",
+    "inUse": "Tag \"{{ name }}\" tidak dapat dihapus: tag ini masih disebut oleh {{ summary }}. Hapus tag dari item tersebut terlebih dahulu.",
     "oneOrMoreNotFound": "Satu atau lebih tag tidak ditemukan",
     "oneOrMoreTransactionsNotFound": "Satu atau lebih transaksi tidak ditemukan",
     "tooManyTags": "Maksimal {{ max }} tag dapat diubah dalam satu panggilan",

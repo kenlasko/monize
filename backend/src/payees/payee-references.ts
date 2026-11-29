@@ -7,6 +7,7 @@ import { Warranty } from "../warranties/entities/warranty.entity";
 import {
   CountedReference,
   RecordInUseEntry,
+  REPORTS_JSON,
   RULES_JSON,
   countReferences,
   countReferencesById,
@@ -169,7 +170,8 @@ export type PayeeReferenceKind =
   | "loanOverpaymentPayee"
   | "sharedPeople"
   | "sharedPostings"
-  | "rules";
+  | "rules"
+  | "customReports";
 
 const countRows = (table: string) =>
   `SELECT count(*)::int AS count FROM ${table} WHERE user_id = $1 AND payee_id = $2`;
@@ -239,6 +241,14 @@ const PAYEE_RULES_REFERENCE: CountedReference = {
   listSql: jsonIdListSql({ ...RULES_JSON, target: "payees" }),
 };
 
+/** Saved reports keep a payee id in `filters` JSONB; same shortcut as the rules. */
+const PAYEE_REPORTS_REFERENCE: CountedReference = {
+  kind: "customReports",
+  like: true,
+  sql: "SELECT count(*)::int AS count FROM custom_reports WHERE user_id = $1 AND lower(filters::text) LIKE $2",
+  listSql: jsonIdListSql({ ...REPORTS_JSON, target: "payees" }),
+};
+
 /**
  * How many rows point at each of the user's payees, by the same references
  * `findPayeeReferences` refuses a delete for, so the list's count and the 409
@@ -251,9 +261,11 @@ export function countPayeeUsage(
   return countReferencesById(
     m,
     userId,
-    [...Object.values(PAYEE_REFERENCE_COUNTS), PAYEE_RULES_REFERENCE].map(
-      (c) => c.listSql,
-    ),
+    [
+      ...Object.values(PAYEE_REFERENCE_COUNTS),
+      PAYEE_RULES_REFERENCE,
+      PAYEE_REPORTS_REFERENCE,
+    ].map((c) => c.listSql),
   );
 }
 
@@ -270,5 +282,6 @@ export function findPayeeReferences(
   return countReferences(m, userId, payeeId.toLowerCase(), [
     ...Object.values(PAYEE_REFERENCE_COUNTS),
     PAYEE_RULES_REFERENCE,
+    PAYEE_REPORTS_REFERENCE,
   ]);
 }

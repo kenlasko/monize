@@ -321,6 +321,7 @@ describe('payeeInUseHref', () => {
     [{ kind: 'sharedPeople', count: 1 }, '/shared-expenses'],
     [{ kind: 'sharedPostings', count: 1 }, '/shared-expenses'],
     [{ kind: 'rules', count: 1 }, '/rules'],
+    [{ kind: 'customReports', count: 1 }, '/reports'],
     [{ kind: 'unknown', count: 1 }, undefined],
   ])('links %o to %s', (entry, href) => {
     expect(payeeInUseHref('p1', entry)).toBe(href);

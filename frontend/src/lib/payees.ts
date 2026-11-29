@@ -343,6 +343,8 @@ export function payeeInUseHref(payeeId: string, entry: RecordInUseEntry): string
       return '/shared-expenses';
     case 'rules':
       return '/rules';
+    case 'customReports':
+      return '/reports';
     default:
       return undefined;
   }

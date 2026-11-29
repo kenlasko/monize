@@ -824,6 +824,7 @@
   "tags": {
     "notFound": "Etichetta con ID {{ id }} non trovata",
     "nameConflict": "Esiste già un'etichetta chiamata \"{{ name }}\"",
+    "inUse": "Impossibile eliminare l'etichetta \"{{ name }}\": è ancora citata da {{ summary }}. Rimuovetela prima da questi elementi.",
     "oneOrMoreNotFound": "Una o più etichette non trovate",
     "oneOrMoreTransactionsNotFound": "Una o più transazioni non trovate",
     "tooManyTags": "Al massimo {{ max }} tag possono essere modificati in una sola chiamata",

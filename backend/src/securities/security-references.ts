@@ -1,6 +1,7 @@
 import { EntityManager } from "typeorm";
 import {
   RecordInUseEntry,
+  ReferenceCount,
   countReferences,
 } from "../common/helpers/record-in-use";
 
@@ -81,12 +82,35 @@ export function findSecurityReferences(
   userId: string,
   securityId: string,
 ): Promise<RecordInUseEntry[]> {
-  return countReferences(
-    m,
-    userId,
-    securityId,
-    Object.values(SECURITY_REFERENCES).flatMap((ref) =>
+  return countReferences(m, userId, securityId.toLowerCase(), [
+    ...Object.values(SECURITY_REFERENCES).flatMap((ref) =>
       ref.policy === "refuse" ? [ref] : [],
     ),
-  );
+    ...JSON_REFERENCES,
+  ]);
 }
+
+/**
+ * A security id kept inside JSONB has no foreign key, so the delete would leave
+ * it dangling. A split override's investment line names it at
+ * `splits[].investment.securityId`; the id is read from that path, not matched
+ * in the text. Only overrides on or after the schedule's `next_due_date` count
+ * (as `account-schedule-references.ts` does): an earlier occurrence has been
+ * posted or skipped, so its override is history that is never posted again.
+ * Counted per schedule, as the other `scheduledTransactions` entries are.
+ */
+const JSON_REFERENCES: readonly ReferenceCount[] = [
+  {
+    kind: "scheduledTransactions",
+    sql: `SELECT count(DISTINCT st.id)::int AS count
+            FROM scheduled_transaction_overrides sto
+            JOIN scheduled_transactions st
+              ON st.id = sto.scheduled_transaction_id
+             AND sto.original_date >= st.next_due_date
+           CROSS JOIN LATERAL jsonb_array_elements(
+             CASE WHEN jsonb_typeof(sto.splits) = 'array'
+                  THEN sto.splits ELSE '[]'::jsonb END) line
+           WHERE st.user_id = $1
+             AND lower(line->'investment'->>'securityId') = $2`,
+  },
+];

@@ -5,7 +5,7 @@ import { findAccountReferences } from "../accounts/account-references";
 import { findCategoryReferences } from "../categories/category-references";
 import { findPayeeReferences } from "../payees/payee-references";
 import { findSecurityReferences } from "../securities/security-references";
-import { findTagReferences } from "../tags/tag-references";
+import { findTagBlockers, findTagReferences } from "../tags/tag-references";
 import {
   RecordInUseEntry,
   recordInUseException,
@@ -29,13 +29,18 @@ type Finder = (
  */
 const REFERENCE_CHECKS: Record<
   string,
-  { table: string; label?: string; find: Finder; skipOnRedo?: boolean }
+  { table: string; label?: string; find: Finder; redoFind?: Finder }
 > = {
   category: { table: "categories", find: findCategoryReferences },
   payee: { table: "payees", find: findPayeeReferences },
-  // Deleting a tag removes it everywhere on purpose (PR #2378), so its redo is
-  // not refused; only the undo of a create is.
-  tag: { table: "tags", find: findTagReferences, skipOnRedo: true },
+  // A tag delete strips the tag from rows on purpose (PR #2378), so its redo
+  // is refused only for what the delete itself refuses (a rule or a saved
+  // report naming it); the undo of a create refuses every row carrying it.
+  tag: {
+    table: "tags",
+    find: findTagReferences,
+    redoFind: findTagBlockers,
+  },
   account: {
     table: "accounts",
     find: (m, userId, id) =>
@@ -65,14 +70,15 @@ export async function assertNoReferencesBeforeDelete(
     return;
   }
   const check = REFERENCE_CHECKS[action.entityType];
-  if (!check || !action.entityId || (isRedo && check.skipOnRedo)) return;
+  if (!check || !action.entityId) return;
   // `table` and `label` come from the map above, never from the request.
   const rows: { name?: string }[] = await manager.query(
     `SELECT ${check.label ?? "name"} AS name FROM ${check.table} WHERE id = $1 AND user_id = $2 FOR UPDATE`,
     [action.entityId, action.userId],
   );
   if (!rows?.length) return;
-  const references = await check.find(manager, action.userId, action.entityId);
+  const find = (isRedo && check.redoFind) || check.find;
+  const references = await find(manager, action.userId, action.entityId);
   if (references.length === 0) return;
   const name = rows[0].name ?? "";
   const summary = recordInUseSummary(references);

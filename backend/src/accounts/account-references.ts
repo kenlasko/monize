@@ -20,7 +20,8 @@ export type AccountReferenceKind =
   | "rules"
   | "customReports"
   | "monteCarloScenarios"
-  | "investmentReports";
+  | "investmentReports"
+  | "emailReceiptParsers";
 
 /**
  * How deleting an account treats each column with a foreign key to
@@ -160,6 +161,12 @@ const JSON_SQL: ReferenceCount[] = [
   {
     kind: "investmentReports",
     sql: "SELECT count(*)::int AS count FROM investment_reports WHERE user_id = $1 AND config::text LIKE $2",
+    like: true,
+  },
+  // A receipt profile's trade `accountRules[].accountId` / `defaultAccountId`.
+  {
+    kind: "emailReceiptParsers",
+    sql: "SELECT count(*)::int AS count FROM email_receipt_parsers WHERE user_id = $1 AND lower(definition::text) LIKE $2",
     like: true,
   },
   // A UUID[] column, so a real array match rather than LIKE.
