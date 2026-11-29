@@ -1393,6 +1393,24 @@ export function validateReceiptParserDefinition(
 }
 
 /**
+ * Where a definition names a category or an account, as SQL/JSON paths (lax
+ * mode: a path through an array visits each element). The delete guards
+ * (`category-references.ts`, `account-references.ts`) read the ids from these
+ * paths, and `collectParserCategoryIds` / `collectParserAccountIds` read the
+ * same fields; `receipt-parser.validation.spec.ts` fails when the two differ.
+ */
+export const PARSER_CATEGORY_ID_PATHS = [
+  "$.categoryRules.categoryId",
+  "$.defaultCategoryId",
+  "$.shippingCategoryId",
+  "$.feesCategoryId",
+] as const;
+export const PARSER_ACCOUNT_ID_PATHS = [
+  "$.trade.accountRules.accountId",
+  "$.trade.defaultAccountId",
+] as const;
+
+/**
  * Every account id a `trade` section refers to, each once (the rules, then the
  * default). The proposal checks each is the user's INVESTMENT account when it
  * builds the card, so a foreign id fails there and nowhere writes a row.

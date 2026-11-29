@@ -7894,11 +7894,18 @@ Enforcement         PAYEE_REFERENCE_MOVES (backend/src/payees/payee-references.t
                     A tag delete refuses only for ids kept in JSON with no
                     foreign key (findTagBlockers: transaction_rules and
                     custom_reports); the link tables cascade and the schedules'
-                    tag_ids is stripped, on purpose (PR #2378), so the redo of
-                    a tag delete refuses for the same two kinds and the undo of
-                    a create for every row carrying it. A category or account
+                    tag_ids is stripped, on purpose (PR #2378), by one helper,
+                    stripTagFromSchedules (tags/tag-references.ts), which
+                    TagsService.remove and the action-history delete of a tag
+                    (the redo of a delete, the undo of a create:
+                    undoSimpleEntity) both run in their own transaction before
+                    the row goes. The redo of a tag delete refuses for the same
+                    two kinds as the delete and the undo of a create for every
+                    row carrying the tag. A category or account
                     delete also refuses for an email_receipt_parsers.definition
-                    that names it at a category or account field (the paths
+                    that names it at a category or account field (the paths in
+                    PARSER_CATEGORY_ID_PATHS / PARSER_ACCOUNT_ID_PATHS, which
+                    receipt-parser.id-paths.spec.ts holds equal to the fields
                     collectParserCategoryIds / collectParserAccountIds read, not
                     the definition's free text), and a security delete for an
                     upcoming scheduled override's investment line

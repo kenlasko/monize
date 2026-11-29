@@ -133,6 +133,27 @@ export function findTagBlockers(
   );
 }
 
+/**
+ * Take a tag's id out of the owner's schedules (`scheduled_transactions.tag_ids`
+ * is JSONB with no foreign key, so a delete would leave a dead id that makes
+ * posting the schedule fail with "One or more tags not found"). The one
+ * mechanism both `TagsService.remove` and the action-history redo of a delete
+ * (or undo of a create) use, in the caller's transaction; `tagId` is matched
+ * in lowercase, as JSON keeps it.
+ */
+export async function stripTagFromSchedules(
+  m: EntityManager,
+  userId: string,
+  tagId: string,
+): Promise<void> {
+  await m.query(
+    `UPDATE scheduled_transactions
+        SET tag_ids = tag_ids - $1::text
+      WHERE user_id = $2 AND tag_ids @> to_jsonb($1::text)`,
+    [tagId.toLowerCase(), userId],
+  );
+}
+
 /** Throw the 409 for a delete (or its preview) while a rule or a saved report names the tag. */
 export function refuseWhileNamed(
   name: string,

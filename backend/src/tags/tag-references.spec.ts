@@ -4,6 +4,7 @@ import {
   TAG_REFERENCES,
   findTagBlockers,
   findTagReferences,
+  stripTagFromSchedules,
 } from "./tag-references";
 
 describe("TAG_REFERENCES", () => {
@@ -112,6 +113,18 @@ describe("findTagBlockers", () => {
     expect(
       await findTagBlockers(manager(0) as unknown as EntityManager, "u", "t"),
     ).toEqual([]);
+  });
+});
+
+describe("stripTagFromSchedules", () => {
+  it("strips the lowercase id from the owner's schedules only", async () => {
+    const m = { query: jest.fn().mockResolvedValue([]) };
+    await stripTagFromSchedules(m as unknown as EntityManager, "u", "ABC-1");
+    expect(m.query).toHaveBeenCalledWith(
+      expect.stringContaining("SET tag_ids = tag_ids - $1::text"),
+      ["abc-1", "u"],
+    );
+    expect(m.query.mock.calls[0][0]).toContain("WHERE user_id = $2");
   });
 });
 

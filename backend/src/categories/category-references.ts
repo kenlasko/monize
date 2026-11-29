@@ -9,6 +9,7 @@ import {
   countReferencesById,
   jsonIdListSql,
 } from "../common/helpers/record-in-use";
+import { PARSER_CATEGORY_ID_PATHS } from "../email-receipts/parsing/receipt-parser.validation";
 
 /**
  * How deleting a category treats each column with a foreign key to
@@ -187,15 +188,7 @@ const CATEGORY_OTHER_REFERENCES: readonly CountedReference[] = [
   // a reference.
   {
     kind: "emailReceiptParsers",
-    ...receiptParserIdCounts(
-      [
-        "$.categoryRules.categoryId",
-        "$.defaultCategoryId",
-        "$.shippingCategoryId",
-        "$.feesCategoryId",
-      ],
-      "categories",
-    ),
+    ...receiptParserIdCounts(PARSER_CATEGORY_ID_PATHS, "categories"),
   },
 ];
 

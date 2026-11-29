@@ -473,6 +473,36 @@ describe("ActionHistoryService", () => {
       expect(mockQueryRunner.manager.delete).toHaveBeenCalled();
     });
 
+    it("undoing a tag create strips its id from the schedules' tag_ids before the delete", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        action: "create",
+        entityType: "tag",
+        entityId: "TAG-1",
+        afterData: { id: "TAG-1", name: "Test Tag" },
+      });
+      mockQueryRunner.manager.delete.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockImplementation(async (sql: string) =>
+        String(sql).includes("FOR UPDATE") ? [{ name: "Test Tag" }] : [],
+      );
+
+      await service.undo(userId);
+
+      const strip = mockQueryRunner.query.mock.calls.findIndex(([sql]) =>
+        String(sql).includes("UPDATE scheduled_transactions"),
+      );
+      expect(strip).toBeGreaterThanOrEqual(0);
+      expect(mockQueryRunner.query.mock.calls[strip][1]).toEqual([
+        "tag-1",
+        userId,
+      ]);
+      expect(
+        mockQueryRunner.query.mock.invocationCallOrder[strip],
+      ).toBeLessThan(
+        mockQueryRunner.manager.delete.mock.invocationCallOrder[0],
+      );
+    });
+
     it("undoing a loan's creation clears the loan's link, then deletes its schedule", async () => {
       mockRepository.findOne.mockResolvedValue({
         ...mockAction,

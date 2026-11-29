@@ -30,6 +30,7 @@ import {
   countTagUsage,
   findTagBlockers,
   refuseWhileNamed,
+  stripTagFromSchedules,
 } from "./tag-references";
 
 export interface TagDeleteImpact {
@@ -296,15 +297,7 @@ export class TagsService {
       }
       const references = await findTagBlockers(m, userId, id);
       refuseWhileNamed(locked.name, references);
-      // scheduled_transactions.tag_ids is JSONB with no foreign key, so the
-      // delete would leave a dead id that makes posting the schedule fail
-      // ("One or more tags not found"). Strip it in the same transaction.
-      await m.query(
-        `UPDATE scheduled_transactions
-            SET tag_ids = tag_ids - $1::text
-          WHERE user_id = $2 AND tag_ids @> to_jsonb($1::text)`,
-        [id, locked.userId],
-      );
+      await stripTagFromSchedules(m, locked.userId, id);
       await m.getRepository(Tag).remove(locked);
     });
     this.actionHistoryService.record(userId, {

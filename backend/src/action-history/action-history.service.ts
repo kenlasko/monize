@@ -66,6 +66,7 @@ import { withResolvedCategoryTypeProperty } from "../categories/legacy-income-fl
 import { Category } from "../categories/entities/category.entity";
 import { Payee } from "../payees/entities/payee.entity";
 import { Tag } from "../tags/entities/tag.entity";
+import { stripTagFromSchedules } from "../tags/tag-references";
 import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
 import { Security } from "../securities/entities/security.entity";
 import { ScheduledTransaction } from "../scheduled-transactions/entities/scheduled-transaction.entity";
@@ -2714,6 +2715,16 @@ export class ActionHistoryService {
               `DELETE FROM holdings h USING accounts a
                 WHERE a.id = h.account_id AND a.user_id = $1 AND h.security_id = $2`,
               [action.userId, action.entityId],
+            );
+          }
+          if (tableName === "tags") {
+            // Same strip a direct delete does (the undo of a create and the
+            // redo of a delete both land here): the schedules' tag_ids has no
+            // foreign key, so a dead id would make posting the schedule fail.
+            await stripTagFromSchedules(
+              manager,
+              action.userId,
+              action.entityId,
             );
           }
           await manager.delete(entityClass, {

@@ -5,6 +5,7 @@ import {
   countReferences,
   receiptParserIdCounts,
 } from "../common/helpers/record-in-use";
+import { PARSER_ACCOUNT_ID_PATHS } from "../email-receipts/parsing/receipt-parser.validation";
 import { countSchedulesReferencingAccounts } from "./account-schedule-references";
 
 /** What blocks deleting an account: one entry per kind of row still using it. */
@@ -167,10 +168,7 @@ const JSON_SQL: ReferenceCount[] = [
   // A receipt profile's trade account ids, read from their paths (not text).
   {
     kind: "emailReceiptParsers",
-    sql: receiptParserIdCounts(
-      ["$.trade.accountRules.accountId", "$.trade.defaultAccountId"],
-      "accounts",
-    ).sql,
+    sql: receiptParserIdCounts(PARSER_ACCOUNT_ID_PATHS, "accounts").sql,
   },
   // A UUID[] column, so a real array match rather than LIKE.
   {
