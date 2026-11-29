@@ -1,3 +1,4 @@
+import { Account, AccountType } from "@/accounts/entities/account.entity";
 import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { TransactionsModule } from "@/transactions/transactions.module";
@@ -140,6 +141,46 @@ describe("budget health income fallback over splits (integration)", () => {
     );
     return points[points.length - 1].income;
   };
+
+  it.each([false, true])(
+    "keeps valuation income out of the fallback (split: %s)",
+    async (split) => {
+      const asset = await createTestAccount(dataSource, userId, {
+        name: "House",
+        accountType: AccountType.ASSET,
+        currencyCode: "CAD",
+      });
+      const appraisal = await createTestCategory(dataSource, userId, {
+        name: "Appraisal",
+      });
+      await dataSource.manager.update(Account, asset.id, {
+        assetCategoryId: appraisal.id,
+      });
+      await insertTransaction({ amount: -30, categoryId: groceriesId });
+      if (split) {
+        const parent = await insertTransaction({ amount: 195, isSplit: true });
+        await insertCategoryLine(parent.id, salaryId, 120);
+        await insertCategoryLine(parent.id, appraisal.id, 75);
+      } else {
+        await insertTransaction({ amount: 120, categoryId: salaryId });
+        await insertTransaction({
+          accountId: asset.id,
+          amount: 75,
+          categoryId: appraisal.id,
+        });
+      }
+      const points = await withUserContext(userId, () =>
+        health.getSavingsRate(userId, budgetId, 1),
+      );
+      expect(points).toHaveLength(1);
+      expect(points[0]).toMatchObject({
+        income: 120,
+        expenses: 30,
+        savings: 90,
+        savingsRate: 75,
+      });
+    },
+  );
 
   it("leaves a positive split transfer line out of income", async () => {
     const parent = await insertTransaction({ amount: 600, isSplit: true });

@@ -61,7 +61,7 @@ Reports that can be limited to some of your accounts have an accounts selector. 
 
 You can click most data points -- a bar, a pie segment, a Sankey flow, or a table row -- to open the Transactions page with filters pre-applied, so you can drill down from a summary to the transactions behind it. A payee opens exactly that payee's transactions.
 
-On the **Income vs Expenses** report, clicking an income or expense bar filters by the corresponding **category type** (income categories or expense categories) and opens the days of that month included in the report. For example, if the report covers May 1–14, both bars open May 1–14 in Transactions.
+On the **Income vs Expenses** report, clicking an income or expense bar opens the contributing transactions and split lines for the days of that month included in the report. An uncategorized receipt appears under income and an uncategorized payment under expenses. A salary reversal stays with income, and a purchase refund stays with expenses. For example, if the report covers May 1–14, both bars open May 1–14 in Transactions. Changing the category of selected rows in this view updates only the matching postings, including when you select all matching pages. If a split has an uncategorized +5 receipt and −8 payment, changing its category from the income bar updates the +5 line.
 
 ### Partial Figures
 
@@ -215,8 +215,8 @@ The **GEM Strategy** report follows the Global Equities Momentum strategy: at ea
 | Report | Description |
 |--------|-------------|
 | **Recurring Expenses Tracker** | Identify and monitor subscriptions, memberships, and recurring charges |
-| **Spending Anomalies** | Detect unusually large transactions and spending spikes that need attention |
-| **Weekend vs Weekday Spending** | Analyze your spending patterns based on day of week to understand habits |
+| **Spending Anomalies** | Detect unusually large transactions and spending spikes. The spending history excludes entries in configured asset valuation categories |
+| **Weekend vs Weekday Spending** | Compare purchases by day of week. Asset revaluations are excluded from spending and transaction counts |
 | **Monthly Comparison** | Compare any month to the previous month across income, expenses, net worth, and investments. A net refund in the earlier month leaves the expense change in money without a percentage. If a month lacks an exchange rate, the report and PDF label the converted subtotal and withhold the comparison |
 | **Cash Flow Sankey** | See where your money came from and where it went: income flowing into spending, savings, investments and debt payments, with what was left over or drawn from your balances. A purchase of 100 and a refund of 150 show 50 coming in, labelled as an expense refund. A refund of 100 leaves a zero row in the table and exports. The **Detail** switch shows categories or subcategories; click a flow to open its transactions. Each side's total is shared out between its flows so the diagram adds up exactly, which can leave a category a cent off the same category in Spending by Category or Income by Source; the report says so under the diagram |
 | **Foreign Currency Transaction Fees** | Track the foreign-transaction fees charged by accounts that apply a conversion fee. See [Currency Management](currency-management.md#foreign-transaction-fees) |
