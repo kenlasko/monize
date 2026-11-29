@@ -79,20 +79,19 @@ describe("findSecurityReferences", () => {
   it("merges schedule and scheduled-split rows into one kind", async () => {
     const m = makeManager({
       "FROM scheduled_transactions WHERE": 1,
-      "FROM scheduled_transaction_splits": 2,
+      "FROM scheduled_transaction_splits s JOIN": 2,
       "FROM holdings": 4,
       "FROM investment_transactions": 5,
       "FROM gem_strategy_assets": 1,
       "FROM gem_strategy_signals": 9, // history: never counted
       "FROM security_documents": 3,
-      "FROM scheduled_transaction_overrides": 2,
     });
     expect(
       await findSecurityReferences(m as unknown as EntityManager, "u", "s"),
     ).toEqual([
       { kind: "holdings", count: 4 },
       { kind: "investmentTransactions", count: 5 },
-      { kind: "scheduledTransactions", count: 5 },
+      { kind: "scheduledTransactions", count: 3 },
       { kind: "gemStrategies", count: 1 },
       { kind: "securityDocuments", count: 3 },
     ]);
@@ -108,6 +107,13 @@ describe("findSecurityReferences", () => {
       .find((s) => s.includes("scheduled_transaction_overrides"));
     expect(sql).toContain("line->'investment'->>'securityId'");
     expect(sql).toContain("sto.original_date >= st.next_due_date");
+    // An override that never posts its splits is not a reference.
+    expect(sql).toContain("sto.is_split IS NOT FALSE");
+    // A schedule the foreign-key entries already count is not counted again.
+    expect(sql).toContain(
+      "st.investment_security_id::text IS DISTINCT FROM $2",
+    );
+    expect(sql).toContain("FROM scheduled_transaction_splits sts");
     // JSON keeps ids lowercase.
     expect(m.query).toHaveBeenLastCalledWith(expect.any(String), ["u", "s"]);
   });

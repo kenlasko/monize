@@ -3,6 +3,7 @@ import {
   RecordInUseEntry,
   ReferenceCount,
   countReferences,
+  receiptParserIdCounts,
 } from "../common/helpers/record-in-use";
 import { countSchedulesReferencingAccounts } from "./account-schedule-references";
 
@@ -163,11 +164,13 @@ const JSON_SQL: ReferenceCount[] = [
     sql: "SELECT count(*)::int AS count FROM investment_reports WHERE user_id = $1 AND config::text LIKE $2",
     like: true,
   },
-  // A receipt profile's trade `accountRules[].accountId` / `defaultAccountId`.
+  // A receipt profile's trade account ids, read from their paths (not text).
   {
     kind: "emailReceiptParsers",
-    sql: "SELECT count(*)::int AS count FROM email_receipt_parsers WHERE user_id = $1 AND lower(definition::text) LIKE $2",
-    like: true,
+    sql: receiptParserIdCounts(
+      ["$.trade.accountRules.accountId", "$.trade.defaultAccountId"],
+      "accounts",
+    ).sql,
   },
   // A UUID[] column, so a real array match rather than LIKE.
   {

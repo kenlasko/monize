@@ -72,7 +72,7 @@ Click **Delete** on a category's row or detail page. Monize first checks how man
 
 - If none do, the dialog says the category can be safely deleted.
 - If transactions or scheduled bills and deposits use it, choose where they go under **Reassign to:** another category, or **Leave uncategorized**. They are moved and the category is deleted in one step. The picker is shown only when there is something to move.
-- If something else still uses the category, the delete is refused and nothing is moved. The dialog lists what uses it, with a link to each kind: budgets, rules, reports, payroll deductions, loan accounts and shared-expense postings. Change or remove those, then delete the category again.
+- If something else still uses the category, the delete is refused and nothing is moved. The dialog lists what uses it, with a link to each kind: budgets, rules, reports, email receipt profiles, payroll deductions, loan accounts and shared-expense postings. Change or remove those, then delete the category again.
 
 ![The delete dialog for a category in use, offering to reassign its transactions to another category](images/categories-delete-dialog.png)
 
@@ -183,7 +183,7 @@ When you set or change the default category of a payee that already has transact
 
 #### Deleting a Payee
 
-Click **Delete** on a payee's row and confirm. Only a payee that no transaction or scheduled transaction uses can be deleted; for one that is still in use, [merge](#merging-payees) it into another payee, or [deactivate](#deactivating-unused-payees) it to hide it from the payee lists while keeping its history.
+Click **Delete** on a payee's row and confirm. Only a payee that nothing uses can be deleted. If a transaction, a scheduled transaction, a warranty, a rule, a saved report or another record still uses it, the dialog says **Cannot delete** and lists each kind with a count and a link. For a payee that is still in use, [merge](#merging-payees) it into another payee, or [deactivate](#deactivating-unused-payees) it to hide it from the payee lists while keeping its history.
 
 ### Payee Detail Page
 

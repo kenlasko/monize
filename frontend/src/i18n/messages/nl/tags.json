@@ -32,9 +32,7 @@
         "transactionSplits": "{count, plural, one {# transactiesplitsregel} other {# transactiesplitsregels}}",
         "scheduledTransactions": "{count, plural, one {# geplande transactie} other {# geplande transacties}}",
         "scheduledSplits": "{count, plural, one {# geplande splitsregel} other {# geplande splitsregels}}",
-        "securities": "{count, plural, one {# effect} other {# effecten}}",
-        "rules": "{count, plural, one {# regel} other {# regels}}",
-        "customReports": "{count, plural, one {# opgeslagen rapport} other {# opgeslagen rapporten}}"
+        "securities": "{count, plural, one {# effect} other {# effecten}}"
       }
     },
     "toasts": {

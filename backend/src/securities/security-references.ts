@@ -97,7 +97,10 @@ export function findSecurityReferences(
  * in the text. Only overrides on or after the schedule's `next_due_date` count
  * (as `account-schedule-references.ts` does): an earlier occurrence has been
  * posted or skipped, so its override is history that is never posted again.
- * Counted per schedule, as the other `scheduledTransactions` entries are.
+ * An override with `is_split = false` never posts its splits, so its lines are
+ * not counted either. A schedule that names the security in its own columns is
+ * already counted by the foreign-key entries above, so it is left out here and
+ * the 409 does not count it twice.
  */
 const JSON_REFERENCES: readonly ReferenceCount[] = [
   {
@@ -111,6 +114,12 @@ const JSON_REFERENCES: readonly ReferenceCount[] = [
              CASE WHEN jsonb_typeof(sto.splits) = 'array'
                   THEN sto.splits ELSE '[]'::jsonb END) line
            WHERE st.user_id = $1
-             AND lower(line->'investment'->>'securityId') = $2`,
+             AND sto.is_split IS NOT FALSE
+             AND lower(line->'investment'->>'securityId') = $2
+             AND st.investment_security_id::text IS DISTINCT FROM $2
+             AND NOT EXISTS (
+               SELECT 1 FROM scheduled_transaction_splits sts
+                WHERE sts.scheduled_transaction_id = st.id
+                  AND sts.investment_security_id::text = $2)`,
   },
 ];

@@ -109,6 +109,17 @@ describe("findAccountReferences", () => {
     expect(found).toHaveLength(14);
   });
 
+  it("reads a receipt profile's account ids from their paths, not its text", async () => {
+    const m = makeManager();
+    await run(m);
+    const sql = m.query.mock.calls
+      .map(([s]) => s as string)
+      .find((s) => s.includes("FROM email_receipt_parsers"));
+    expect(sql).toContain("$.trade.accountRules.accountId");
+    expect(sql).toContain("$.trade.defaultAccountId");
+    expect(sql).not.toContain("definition::text");
+  });
+
   it("counts only a nonzero position as a holding", async () => {
     const m = makeManager();
     await run(m);

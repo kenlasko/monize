@@ -127,10 +127,16 @@ describe("findCategoryReferences and receipt parser definitions", () => {
     expect(
       await findCategoryReferences(m as unknown as EntityManager, "u", "ABC"),
     ).toEqual([{ kind: "emailReceiptParsers", count: 1 }]);
-    expect(m.query).toHaveBeenCalledWith(
-      expect.stringContaining("lower(definition::text) LIKE $2"),
-      ["u", "%abc%"],
-    );
+    // Read from the named fields, never from the definition's text.
+    const sql = m.query.mock.calls
+      .map(([s]) => s as string)
+      .find((s) => s.includes("FROM email_receipt_parsers"));
+    expect(sql).toContain("$.categoryRules.categoryId");
+    expect(sql).toContain("$.defaultCategoryId");
+    expect(sql).toContain("$.shippingCategoryId");
+    expect(sql).toContain("$.feesCategoryId");
+    expect(sql).not.toContain("definition::text");
+    expect(m.query).toHaveBeenCalledWith(sql, ["u", "abc"]);
   });
 });
 

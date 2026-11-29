@@ -357,6 +357,22 @@ describe("TagsService", () => {
         NotFoundException,
       );
     });
+
+    it("writes and records nothing when the tag is deleted between the read and the lock", async () => {
+      tagsRepository.findOne
+        .mockResolvedValueOnce(mockTag)
+        .mockResolvedValueOnce(null);
+      answerBlockers(0);
+
+      await expect(service.remove(userId, "tag-1")).rejects.toThrow(
+        NotFoundException,
+      );
+
+      expect(tagsRepository.remove).not.toHaveBeenCalled();
+      expect(
+        (service as any).actionHistoryService.record,
+      ).not.toHaveBeenCalled();
+    });
   });
 
   describe("getTransactionCount()", () => {

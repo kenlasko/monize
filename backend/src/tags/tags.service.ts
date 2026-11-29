@@ -280,11 +280,18 @@ export class TagsService {
     };
     await withScopedDb(this.dataSource, async (m) => {
       // Lock the tag, then refuse before any write while a rule or a saved
-      // report names it (neither has a foreign key to cascade).
-      await m.getRepository(Tag).findOne({
+      // report names it (neither has a foreign key to cascade). Same
+      // guarantee as the category guard: a rule written concurrently takes no
+      // lock on the tag, so one committed after this count is not seen.
+      const locked = await m.getRepository(Tag).findOne({
         where: { id, userId },
         lock: { mode: "pessimistic_write" },
       });
+      if (!locked) {
+        throw new NotFoundException(
+          tr("errors.tags.notFound", `Tag with ID ${id} not found`, { id }),
+        );
+      }
       const references = await findTagBlockers(m, userId, id);
       refuseWhileNamed(tag.name, references);
       // scheduled_transactions.tag_ids is JSONB with no foreign key, so the

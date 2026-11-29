@@ -2,7 +2,7 @@ import { EntityManager } from "typeorm";
 import {
   CountedReference,
   RecordInUseEntry,
-  RECEIPT_PARSERS_JSON,
+  receiptParserIdCounts,
   REPORTS_JSON,
   RULES_JSON,
   countReferences,
@@ -182,15 +182,20 @@ const CATEGORY_OTHER_REFERENCES: readonly CountedReference[] = [
     sql: "SELECT count(*)::int AS count FROM custom_reports WHERE user_id = $1 AND lower(filters::text) LIKE $2",
     listSql: jsonIdListSql({ ...REPORTS_JSON, target: "categories" }),
   },
-  // A receipt profile's `definition` names categories (`categoryRules[].categoryId`,
-  // `defaultCategoryId`, `shippingCategoryId`, `feesCategoryId`), with no
-  // foreign key. shortcut: matched anywhere in the JSON text like the entries
-  // above; upgrade to the exact paths if a definition ever holds another UUID.
+  // A receipt profile's `definition` names categories at fixed paths, with no
+  // foreign key; read from those paths, so a sample text holding the id is not
+  // a reference.
   {
     kind: "emailReceiptParsers",
-    like: true,
-    sql: "SELECT count(*)::int AS count FROM email_receipt_parsers WHERE user_id = $1 AND lower(definition::text) LIKE $2",
-    listSql: jsonIdListSql({ ...RECEIPT_PARSERS_JSON, target: "categories" }),
+    ...receiptParserIdCounts(
+      [
+        "$.categoryRules.categoryId",
+        "$.defaultCategoryId",
+        "$.shippingCategoryId",
+        "$.feesCategoryId",
+      ],
+      "categories",
+    ),
   },
 ];
 

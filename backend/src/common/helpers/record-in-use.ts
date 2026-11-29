@@ -161,13 +161,35 @@ export const RULES_JSON = {
   userColumn: "r.user_id",
   text: "r.condition::text || ' ' || r.actions::text",
 };
-/** Email receipt profiles keep category and account ids in `definition`. */
-export const RECEIPT_PARSERS_JSON = {
-  from: "email_receipt_parsers r",
-  rowId: "r.id",
-  userColumn: "r.user_id",
-  text: "r.definition::text",
-};
+/**
+ * A receipt profile's `definition` names categories and accounts at fixed
+ * paths (`collectParserCategoryIds` / `collectParserAccountIds` read the same
+ * ones); the sample text and patterns in it are free text and never count.
+ * Returns the two counts for `paths` (SQL/JSON paths written in this
+ * repository, lax mode so a path through an array visits each element): `sql`
+ * for one record (`$2` the lowercase id) and `listSql` for all of the user's
+ * `target` records. A profile counts once per record however often it names it.
+ */
+export function receiptParserIdCounts(
+  paths: readonly string[],
+  target: "categories" | "accounts",
+): { sql: string; listSql: string } {
+  const refs = paths
+    .map(
+      (p) =>
+        `SELECT r.id AS row_id, lower(v #>> '{}') AS ref
+           FROM email_receipt_parsers r, LATERAL jsonb_path_query(r.definition, '${p}') v
+          WHERE r.user_id = $1`,
+    )
+    .join(" UNION ");
+  return {
+    sql: `SELECT count(DISTINCT row_id)::int AS count FROM (${refs}) x WHERE x.ref = $2`,
+    listSql: `SELECT t.id, count(DISTINCT x.row_id)::int AS count
+      FROM (${refs}) x
+      JOIN ${target} t ON t.user_id = $1 AND t.id::text = x.ref
+     GROUP BY t.id`,
+  };
+}
 /** Custom reports keep ids in `filters`. */
 export const REPORTS_JSON = {
   from: "custom_reports r",

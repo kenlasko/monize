@@ -32,9 +32,7 @@
         "transactionSplits": "{count, plural, one {# linha de divisão de transação} other {# linhas de divisão de transação}}",
         "scheduledTransactions": "{count, plural, one {# transação agendada} other {# transações agendadas}}",
         "scheduledSplits": "{count, plural, one {# linha de divisão agendada} other {# linhas de divisão agendadas}}",
-        "securities": "{count, plural, one {# título} other {# títulos}}",
-        "rules": "{count, plural, one {# regra} other {# regras}}",
-        "customReports": "{count, plural, one {# relatório salvo} other {# relatórios salvos}}"
+        "securities": "{count, plural, one {# título} other {# títulos}}"
       }
     },
     "toasts": {

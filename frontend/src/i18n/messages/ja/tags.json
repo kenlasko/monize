@@ -32,9 +32,7 @@
         "transactionSplits": "{count, plural, other {# 件の取引分割行}}",
         "scheduledTransactions": "{count, plural, other {# 件の予定取引}}",
         "scheduledSplits": "{count, plural, other {# 件の予定分割行}}",
-        "securities": "{count, plural, other {# 件の証券}}",
-        "rules": "{count, plural, other {# 件のルール}}",
-        "customReports": "{count, plural, other {# 件の保存済みレポート}}"
+        "securities": "{count, plural, other {# 件の証券}}"
       }
     },
     "toasts": {

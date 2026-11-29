@@ -51,6 +51,7 @@ describe("usage counts agree with the delete guard (integration)", () => {
 
   beforeEach(async () => {
     await cleanTables(db, [
+      "email_receipt_parsers",
       "transaction_rules",
       "custom_reports",
       "budget_categories",
@@ -198,6 +199,36 @@ describe("usage counts agree with the delete guard (integration)", () => {
       tags.getDeleteImpact(userId, tag.id),
     );
     expect(impact).toMatchObject({ rules: 1, customReports: 1 });
+  });
+
+  it("counts a receipt profile that names the category at a field, not one whose sample text holds the id", async () => {
+    const named = await createTestCategory(db, userId);
+    const mentioned = await createTestCategory(db, userId);
+    await db.query(
+      `INSERT INTO email_receipt_parsers (user_id, name, from_domains, definition)
+       VALUES ($1, 'named', ARRAY['shop.example.com'], $2::jsonb),
+              ($1, 'text only', ARRAY['shop.example.com'], $3::jsonb)`,
+      [
+        userId,
+        JSON.stringify({
+          version: 2,
+          categoryRules: [{ categoryId: named.id, match: "x" }],
+          defaultCategoryId: named.id.toUpperCase(),
+        }),
+        JSON.stringify({
+          version: 2,
+          total: [`Order ${mentioned.id}: {amount}`],
+          defaultCategoryId: named.id,
+        }),
+      ],
+    );
+
+    // Two profiles name `named` (one counts once despite two fields); the
+    // other's free text holding `mentioned`'s id is not a reference.
+    expect(await guardCount(findCategoryReferences, named.id)).toBe(2);
+    expect((await listedCategory(named.id))?.usageCount).toBe(2);
+    expect(await guardCount(findCategoryReferences, mentioned.id)).toBe(0);
+    expect((await listedCategory(mentioned.id))?.usageCount).toBe(0);
   });
 
   it("counts a schedule override naming the category", async () => {

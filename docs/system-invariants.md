@@ -1177,7 +1177,9 @@ Enforcement         AccountsService.delete runs one transaction: the account's
                     The delete also refuses on rows that keep an account id with
                     no foreign key: transaction_rules (condition, actions),
                     custom_reports.filters and investment_reports.config
-                    (matched as text, LIKE), and monte_carlo_scenarios.account_ids
+                    (matched as text, LIKE), the trade account ids of
+                    email_receipt_parsers.definition (read from their JSON
+                    paths, not text), and monte_carlo_scenarios.account_ids
                     (a UUID[], matched with ANY). Nothing locks the account row
                     for a save of one of these, so a save that names the account
                     while the delete runs is not blocked: it can commit after
@@ -7866,7 +7868,8 @@ Enforcement         PAYEE_REFERENCE_MOVES (backend/src/payees/payee-references.t
                     refused rather than writing the deleted payee back.
                     A plain delete is refused the same way: PayeesService.remove
                     locks the payee row, findPayeeReferences counts every
-                    reference (aliases excepted, plus rule JSONB) in the same
+                    reference (aliases excepted, plus rule and saved-report
+                    JSONB) in the same
                     transaction, and any count above zero is a 409 RECORD_IN_USE
                     (recordInUseException, common/helpers/record-in-use.ts) with
                     { kind, count } per kind and nothing written;
@@ -7888,6 +7891,23 @@ Enforcement         PAYEE_REFERENCE_MOVES (backend/src/payees/payee-references.t
                     (findAccountReferences, findTagReferences); the undo of a
                     create and the redo of a delete run the entity's finder
                     first (action-history/undo-references.ts).
+                    A tag delete refuses only for ids kept in JSON with no
+                    foreign key (findTagBlockers: transaction_rules and
+                    custom_reports); the link tables cascade and the schedules'
+                    tag_ids is stripped, on purpose (PR #2378), so the redo of
+                    a tag delete refuses for the same two kinds and the undo of
+                    a create for every row carrying it. A category or account
+                    delete also refuses for an email_receipt_parsers.definition
+                    that names it at a category or account field (the paths
+                    collectParserCategoryIds / collectParserAccountIds read, not
+                    the definition's free text), and a security delete for an
+                    upcoming scheduled override's investment line
+                    (splits[].investment.securityId, is_split not false, on or
+                    after the schedule's next_due_date; a schedule already
+                    counted through its own columns is not counted twice).
+                    Not enforced: a rule, report, parser or override saved while
+                    the delete runs takes no lock on the record, so it can
+                    commit after the count and leave a dangling id.
                     repointPayeeJsonReferences (payee-json-references.ts)
                     rewrites the JSON ids; payee-json-references.spec.ts fails
                     when a rule action type carrying a payeeId is missing from
