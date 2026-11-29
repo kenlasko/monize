@@ -1,4 +1,4 @@
-import { Account } from "@/accounts/entities/account.entity";
+import { Account, AccountType } from "@/accounts/entities/account.entity";
 import { AccountsService } from "@/accounts/accounts.service";
 import { ToolExecutorService } from "@/ai/query/tool-executor.service";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -119,6 +119,66 @@ describe("list_transactions grouped spending through MCP (USD)", () => {
     expect(result).not.toHaveProperty("isError", true);
     return config.outputSchema.parse(result.structuredContent);
   }
+
+  it.each([0, -75, 75])(
+    "keeps an asset appraisal of %i out of cash measures on both tools",
+    async (delta) => {
+      await post(-32);
+      await post(12);
+      const house = await createTestAccount(db, userId, {
+        name: "House",
+        accountType: AccountType.ASSET,
+        currencyCode: "USD",
+      });
+      const appraisal = await createTestCategory(db, userId, {
+        name: "Valuation",
+      });
+      await db.manager.update(Account, house.id, {
+        assetCategoryId: appraisal.id,
+      });
+
+      async function both(
+        direction: "expenses" | "outgoing",
+        filters = {},
+      ) {
+        const mcp = await list(direction, "month", filters);
+        const ai = await withUserContext(userId, () =>
+          tools.get(ToolExecutorService).execute(userId, "list_transactions", {
+            startDate,
+            endDate,
+            direction,
+            groupBy: "month",
+            ...filters,
+          }),
+        );
+        expect(ai.isError).toBeFalsy();
+        return [mcp, ai.data];
+      }
+      if (delta) {
+        const entry = await post(delta, {
+          accountId: house.id,
+          categoryId: appraisal.id,
+          payeeId: null,
+        });
+        const rows = await both("expenses", {
+          categoryNames: [appraisal.name],
+          includeTransactions: true,
+        });
+        for (const result of rows) {
+          expect(result).toMatchObject({
+            transactions: [{ id: entry.id, amount: delta }],
+          });
+        }
+      }
+
+      const net = { netCashFlow: -20, breakdown: [{ total: 20 }] };
+      const gross = { netCashFlow: -20, breakdown: [{ total: 32 }] };
+      expect({
+        spending: await both("expenses"),
+        outgoing: await both("outgoing"),
+      }).toMatchObject({ spending: [net, net], outgoing: [gross, gross] });
+    },
+  );
 
   it("counts a split once when a legacy child transaction is also present", async () => {
     const parent = await post(-80, { isSplit: true, categoryId: null });
