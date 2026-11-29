@@ -1988,8 +1988,12 @@ export class TransactionAnalyticsService {
       undefined,
       true,
       true,
+      undefined,
+      undefined,
+      { excludeAssetValueChanges: true },
     );
     const converted = await this.getConvertedFlowTotals(userId, {
+      excludeAssetValueChanges: true,
       accountIds: input.accountIds,
       startDate: input.startDate,
       endDate: input.endDate,
@@ -2067,8 +2071,12 @@ export class TransactionAnalyticsService {
       input.maxAmount,
       true,
       true,
+      undefined,
+      undefined,
+      { excludeAssetValueChanges: true },
     );
     const converted = await this.getConvertedFlowTotals(userId, {
+      excludeAssetValueChanges: true,
       accountIds: input.accountIds,
       startDate: input.startDate,
       endDate: input.endDate,
@@ -2408,6 +2416,7 @@ export class TransactionAnalyticsService {
       joinSplitsForAnalytics(qb);
       applyInvestmentTransactionFilters(qb, "breakdownAccount", "t");
       qb.andWhere(investmentLinkedSplitExclusion("ts"));
+      qb.andWhere(assetValueChangeExclusionSql("t", "ts"));
 
       // Select the posting population before grouping it. In particular, a
       // refund in an expense category keeps its sign even in a later month.
