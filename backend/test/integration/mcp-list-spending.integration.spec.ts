@@ -120,6 +120,123 @@ describe("list_transactions grouped spending through MCP (USD)", () => {
     return config.outputSchema.parse(result.structuredContent);
   }
 
+  it("filters signed posting amounts before counting and limiting raw rows", async () => {
+    const other = (await createTestCategory(db, userId, { name: "Other" })).id;
+    const parent = await post(-100, { isSplit: true, categoryId: null });
+    const [part] = await db.manager.save(TransactionSplit, [
+      { transactionId: parent.id, categoryId, amount: -25 },
+      { transactionId: parent.id, categoryId: other, amount: -75 },
+    ]);
+    const standalone = await post(-24, { transactionDate: endDate });
+    const args = {
+      minAmount: -26,
+      maxAmount: -24,
+      includeTransactions: true,
+      sortBy: "amount",
+      sortDirection: "asc",
+    };
+    const expected = {
+      totalExpenses: 49,
+      netCashFlow: -49,
+      transactionCount: 2,
+      breakdown: [{ total: 49 }],
+      total: 2,
+      hasMore: false,
+      transactions: [
+        { id: parent.id, splitId: part.id, amount: -25 },
+        { id: standalone.id, amount: -24 },
+      ],
+    };
+    expect(await list("outgoing", "category", args)).toMatchObject(expected);
+    const ai = await withUserContext(userId, () =>
+      tools.get(ToolExecutorService).execute(userId, "list_transactions", {
+        startDate,
+        endDate,
+        direction: "outgoing",
+        groupBy: "category",
+        ...args,
+      }),
+    );
+    expect(ai.data).toMatchObject(expected);
+    expect(
+      await list("outgoing", "category", { ...args, limit: 1 }),
+    ).toMatchObject({
+      total: 2,
+      hasMore: true,
+      transactions: [expected.transactions[0]],
+    });
+    expect(
+      await list("outgoing", "category", {
+        ...args,
+        minAmount: -100,
+        maxAmount: -100,
+      }),
+    ).toMatchObject({
+      totalExpenses: 0,
+      total: 0,
+      transactions: [],
+    });
+  });
+
+  it("returns the stored posting when a restored parent has a stale split flag", async () => {
+    // Backups restore transactions and their split rows independently.
+    const parent = await post(-100, { isSplit: false });
+    const [part] = await db.manager.save(TransactionSplit, [
+      { transactionId: parent.id, categoryId, amount: -25 },
+      { transactionId: parent.id, categoryId, amount: -75 },
+    ]);
+    const result = await list("outgoing", "category", {
+      minAmount: -25,
+      maxAmount: -25,
+      includeTransactions: true,
+    });
+    expect(result).toMatchObject({
+      totalExpenses: 25,
+      total: 1,
+      transactions: [{ id: parent.id, splitId: part.id, amount: -25 }],
+    });
+  });
+
+  it("counts matching sibling postings once each and intersects their category and range", async () => {
+    const other = (await createTestCategory(db, userId, { name: "Other" })).id;
+    const parent = await post(-74, { isSplit: true, categoryId: null });
+    await db.manager.save(TransactionSplit, [
+      { transactionId: parent.id, categoryId, amount: -25 },
+      { transactionId: parent.id, categoryId, amount: -25 },
+      { transactionId: parent.id, categoryId: other, amount: -24 },
+    ]);
+    const input = {
+      includeTransactions: true,
+      categoryNames: ["Groceries"],
+      minAmount: -25,
+      limit: 1,
+    };
+    expect(await list("outgoing", "month", input)).toMatchObject({
+      transactionCount: 1,
+      totalExpenses: 50,
+      total: 2,
+      hasMore: true,
+      transactions: [{ amount: -25 }],
+    });
+    const all = await list("outgoing", "month", { ...input, limit: 2 });
+    expect(
+      new Set(all.transactions.map((t: { splitId?: string }) => t.splitId))
+        .size,
+    ).toBe(2);
+    expect(
+      await list("outgoing", "month", {
+        ...input,
+        categoryNames: ["Other"],
+        minAmount: undefined,
+        maxAmount: -25,
+      }),
+    ).toMatchObject({
+      totalExpenses: 0,
+      total: 0,
+      transactions: [],
+    });
+  });
+
   it.each([0, -75, 75])(
     "keeps an asset appraisal of %i out of cash measures on both tools",
     async (delta) => {

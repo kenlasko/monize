@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { SelectQueryBuilder } from "typeorm";
 import { Transaction } from "./entities/transaction.entity";
 import {
+  applyPostingPage,
   applyRegisterOrder,
   creditsBeforeDebitsDirection,
   isNewestPage,
@@ -368,6 +369,41 @@ function backendSources(): Array<[string, string]> {
   walk(root);
   return found;
 }
+
+describe("the posting page", () => {
+  it.each(["ASC", "DESC"] as const)(
+    "uses the register tiebreaks and split identity for an amount tie (%s)",
+    (direction) => {
+      const page = {
+        addSelect: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        limit: jest.fn().mockReturnThis(),
+      };
+      const amount = "COALESCE(splits.amount, transaction.amount)";
+      applyPostingPage(
+        page as unknown as SelectQueryBuilder<Transaction>,
+        "amount",
+        direction,
+        1,
+        amount,
+      );
+      const ties = columnsFor(direction, "amount").slice(1);
+      const order = [
+        `${amount} ${direction} NULLS LAST`,
+        ...ties.map(
+          ([key, sort]) => `${key.replace(/^t\./, "transaction.")} ${sort}`,
+        ),
+        `splits.id ${direction}`,
+      ].join(", ");
+      expect(page.addSelect).toHaveBeenCalledWith(
+        `ROW_NUMBER() OVER (ORDER BY ${order})`,
+        "position",
+      );
+      expect(page.orderBy).toHaveBeenCalledWith("position", "ASC");
+      expect(page.limit).toHaveBeenCalledWith(1);
+    },
+  );
+});
 
 describe("the register ordering is written once", () => {
   it("has no hand-rolled copy left in the transactions service", () => {

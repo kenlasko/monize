@@ -10896,31 +10896,13 @@ describe("TransactionsService", () => {
       expect(result.transactions[0].payeeName).toBe("Transfer to Savings");
     });
 
-    it("applies min/max amount filters to the expanded rows", async () => {
-      jest.spyOn(service, "findAll").mockResolvedValue({
-        data: [
-          {
-            id: "t-split",
-            transactionDate: "2025-01-15",
-            payeeName: "Costco",
-            amount: -150,
-            account: { name: "Checking" },
-            isSplit: true,
-            splits: [
-              { id: "s1", amount: -100, category: { name: "Groceries" } },
-              { id: "s2", amount: -50, category: { name: "Household" } },
-            ],
-          },
-        ],
-        pagination: { total: 1, hasMore: false },
-      } as any);
-
-      const result = await service.getLlmTransactionRows("user-1", {
-        minAmount: -75,
-      });
-
-      expect(result.transactions).toHaveLength(1);
-      expect(result.transactions[0].amount).toBe(-50);
+    it("passes both bounds and the capped limit to the posting query", async () => {
+      const page = jest
+        .spyOn(service as any, "getLlmRowsInAmountRange")
+        .mockResolvedValue({ transactions: [], total: 0, hasMore: false });
+      const filters = { minAmount: -75, maxAmount: -25, limit: 999 };
+      await service.getLlmTransactionRows("user-1", filters);
+      expect(page).toHaveBeenCalledWith("user-1", filters, 100, "date", "DESC");
     });
 
     it("caps the limit at 100 and passes filters to findAll", async () => {
@@ -10937,13 +10919,8 @@ describe("TransactionsService", () => {
         payeeIds: ["p1"],
         query: "q",
         limit: 999,
-        minAmount: 25,
-        maxAmount: 500,
       });
 
-      // Amount filters must reach findAll so SQL-level pagination/total/hasMore
-      // reflect them, rather than being applied only to the already-paginated
-      // page (which returned a biased sample with a misleading total).
       expect(spy).toHaveBeenCalledWith(
         "user-1",
         ["a1"],
@@ -10956,8 +10933,8 @@ describe("TransactionsService", () => {
         false,
         "q",
         undefined,
-        25,
-        500,
+        undefined,
+        undefined,
         undefined,
         undefined,
         "date",
