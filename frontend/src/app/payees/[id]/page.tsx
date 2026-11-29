@@ -22,6 +22,7 @@ import { TopGroupsPanel } from '@/components/accounts/shared/TopGroupsPanel';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { ReactivatePayeeDialog } from '@/components/payees/ReactivatePayeeDialog';
 import { useFormModal } from '@/hooks/useFormModal';
+import { useSupportingList } from '@/hooks/useSupportingList';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useOnAiAction } from '@/hooks/useOnAiAction';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
@@ -43,7 +44,6 @@ import {
 import type { Payee, PayeeDetail, UpdatePayeeData } from '@/types/payee';
 import type { PayeeFormSubmitData } from '@/components/payees/PayeeForm';
 import type { Category } from '@/types/category';
-import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import type {
   GroupedTotal,
   MonthlyTotal,
@@ -168,7 +168,12 @@ function PayeeDetailContent() {
   // Supporting data; a failure costs its feature, never the page.
   const [payees, setPayees] = useState<Payee[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [scheduled, setScheduled] = useState<ScheduledTransaction[]>([]);
+  // A failed read leaves `scheduled` empty, which is not "no next bill".
+  const {
+    data: scheduled,
+    status: scheduledStatus,
+    reload: reloadScheduled,
+  } = useSupportingList(() => scheduledTransactionsApi.getAll());
 
   const {
     showForm,
@@ -292,7 +297,8 @@ function PayeeDetailContent() {
   }, [fetchData]);
 
   // Supporting data, loaded once: the switcher and merge dialog need the payee
-  // list, the edit form needs categories, the recurring panel the schedules.
+  // list, the edit form needs categories (the recurring panel's schedules load
+  // through `useSupportingList`).
   useEffect(() => {
     let cancelled = false;
     payeesApi
@@ -311,21 +317,18 @@ function PayeeDetailContent() {
       .catch(() => {
         if (!cancelled) setCategories([]);
       });
-    scheduledTransactionsApi
-      .getAll()
-      .then((list) => {
-        if (!cancelled) setScheduled(list);
-      })
-      .catch(() => {
-        if (!cancelled) setScheduled([]);
-      });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  useOnUndoRedo(loadData);
-  useOnAiAction(loadData);
+  // Undo/redo and AI actions can change the schedules too.
+  const reloadAll = useCallback(() => {
+    loadData();
+    reloadScheduled(true);
+  }, [loadData, reloadScheduled]);
+  useOnUndoRedo(reloadAll);
+  useOnAiAction(reloadAll);
 
   const currencyStrategy = useMemo(
     () =>
@@ -734,6 +737,9 @@ function PayeeDetailContent() {
                   <PayeeRecurringPanel
                     charges={analytics?.recurringCharges ?? []}
                     nextBill={nextBill}
+                    nextBillLoading={scheduledStatus === 'loading'}
+                    nextBillFailed={scheduledStatus === 'failed'}
+                    onRetryNextBill={() => reloadScheduled()}
                     isLoading={false}
                   />
                   <PayeeSeasonalityPanel

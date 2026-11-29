@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent, waitFor, within } from '@/test/render';
 import CategoryDetailPage from './page';
+import { notifyUndoRedo } from '@/lib/undoRedoSignal';
+import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import type { Category, CategoryDetail } from '@/types/category';
 import type { TransactionSummary } from '@/types/transaction';
 
@@ -251,6 +253,109 @@ describe('CategoryDetailPage', () => {
     expect(screen.getByText('Upcoming Scheduled')).toBeInTheDocument();
     expect(screen.getByText('Seasonality')).toBeInTheDocument();
     expect(screen.getByTestId('chart')).toBeInTheDocument();
+  });
+
+  it('says the schedules failed, not that nothing is scheduled, and retries only the schedules', async () => {
+    vi.mocked(scheduledTransactionsApi.getAll).mockRejectedValueOnce(
+      new Error('500'),
+    );
+    await renderPage();
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /Couldn't load the scheduled bills\./,
+    );
+    expect(
+      screen.queryByText('Nothing scheduled in this category'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Top Payees')).toBeInTheDocument();
+    const categoryCalls = mockGetAllCategories.mock.calls.length;
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByText('Nothing scheduled in this category'),
+    ).toBeInTheDocument();
+    expect(mockGetAllCategories).toHaveBeenCalledTimes(categoryCalls);
+  });
+
+  it('says the category list failed where it is needed, and retries only the categories', async () => {
+    mockGetAllCategories.mockRejectedValueOnce(new Error('500'));
+    await renderPage();
+
+    const alerts = screen
+      .getAllByRole('alert')
+      .map((el) => el.textContent ?? '');
+    expect(
+      alerts.some((t) => /category list, so the scheduled bills/.test(t)),
+    ).toBe(true);
+    // The overview's subcategory breakdown says so too, not "no subcategories".
+    expect(
+      alerts.some((t) => /category list, so the subcategories/.test(t)),
+    ).toBe(true);
+    expect(
+      screen.queryByText('This category has no subcategories'),
+    ).not.toBeInTheDocument();
+    // The Subcategories tab is offered even though the list is unknown, and says why.
+    fireEvent.click(screen.getByRole('tab', { name: /Subcategories/ }));
+    expect(
+      screen.getByText(/category list, so the subcategories/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Nothing scheduled in this category'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Couldn't load the scheduled bills\./),
+    ).not.toBeInTheDocument();
+    const scheduledCalls = vi.mocked(scheduledTransactionsApi.getAll).mock.calls
+      .length;
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Try Again' })[0]);
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/Couldn't load the category list/),
+      ).not.toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByRole('tab', { name: /Overview/ }));
+    expect(
+      screen.getByText('Nothing scheduled in this category'),
+    ).toBeInTheDocument();
+    expect(vi.mocked(scheduledTransactionsApi.getAll)).toHaveBeenCalledTimes(
+      scheduledCalls,
+    );
+  });
+
+  it('shows the scheduled panel as loading, not empty, until the schedules answer', async () => {
+    vi.mocked(scheduledTransactionsApi.getAll).mockReturnValueOnce(
+      new Promise(() => {}),
+    );
+    await renderPage();
+
+    expect(
+      screen.queryByText('Nothing scheduled in this category'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('re-reads the schedules and the categories after an undo or an AI action', async () => {
+    await renderPage();
+    const scheduledCalls = vi.mocked(scheduledTransactionsApi.getAll).mock.calls
+      .length;
+    const categoryCalls = mockGetAllCategories.mock.calls.length;
+
+    await act(async () => {
+      notifyUndoRedo();
+    });
+
+    expect(vi.mocked(scheduledTransactionsApi.getAll).mock.calls.length).toBe(
+      scheduledCalls + 1,
+    );
+    expect(mockGetAllCategories.mock.calls.length).toBe(categoryCalls + 1);
   });
 
   it('titles a subcategory page "Parent: Child"', async () => {

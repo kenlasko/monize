@@ -60,6 +60,8 @@
     "title": "[XX-Upcoming Scheduled-XX]",
     "subtitle": "[XX-Bills and deposits in this category-XX]",
     "empty": "[XX-Nothing scheduled in this category-XX]",
+    "loadFailed": "[XX-Couldn't load the scheduled bills.-XX]",
+    "categoriesLoadFailed": "[XX-Couldn't load the category list, so the scheduled bills of its subcategories can't be found.-XX]",
     "noPayee": "[XX-No payee-XX]"
   },
   "tagPanel": {
@@ -98,6 +100,7 @@
     "openInRegister": "[XX-Open in the register-XX]"
   },
   "subcategoriesTab": {
+    "loadFailed": "[XX-Couldn't load the category list, so the subcategories can't be shown.-XX]",
     "empty": "[XX-This category has no subcategories-XX]",
     "name": "[XX-Name-XX]",
     "total": "[XX-Total-XX]",

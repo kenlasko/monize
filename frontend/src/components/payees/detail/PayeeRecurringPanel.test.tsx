@@ -41,6 +41,25 @@ function renderPanel(
 }
 
 describe('PayeeRecurringPanel', () => {
+  it('says the next bill failed to load, not that there is none', () => {
+    const onRetry = vi.fn();
+    render(
+      <PayeeRecurringPanel
+        charges={[]}
+        nextBill={null}
+        nextBillFailed
+        onRetryNextBill={onRetry}
+        isLoading={false}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /Couldn't load the next bill/,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Next Bill')).toBeNull();
+  });
+
   it('shows the empty state when nothing recurs', () => {
     renderPanel([]);
     expect(

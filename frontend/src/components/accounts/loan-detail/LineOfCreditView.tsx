@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { accountsApi } from '@/lib/accounts';
 import { DailyBalancePoint, computeBalanceSummary } from '@/lib/balance-history';
@@ -12,6 +12,8 @@ import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
 import { createLogger } from '@/lib/logger';
 import type { Account } from '@/types/account';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { ReportError } from '@/components/reports/ReportError';
+import { UnknownAmount } from '@/components/ui/UnknownAmount';
 
 const logger = createLogger('LineOfCreditView');
 
@@ -30,11 +32,18 @@ export function LineOfCreditView({ account }: LineOfCreditViewProps) {
   const { formatCurrency, formatPercent } = useNumberFormat();
   const currency = account.currencyCode;
 
-  const [dailyBalances, setDailyBalances] = useState<DailyBalancePoint[]>([]);
-  // The load is "done" for whichever account id we last resolved; deriving
-  // loading from that avoids a synchronous setState inside the effect.
-  const [loadedForId, setLoadedForId] = useState<string | null>(null);
-  const isLoading = loadedForId !== account.id;
+  // The answer is stamped with the account it belongs to, so a previous
+  // account's series is never read under this one. `rows` is null on failure:
+  // a failed read is not an empty history.
+  const [history, setHistory] = useState<{
+    accountId: string;
+    rows: DailyBalancePoint[] | null;
+  } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const current = history?.accountId === account.id ? history : null;
+  const isLoading = current === null;
+  const historyFailed = current !== null && current.rows === null;
+  const dailyBalances = useMemo(() => current?.rows ?? [], [current]);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,20 +51,26 @@ export function LineOfCreditView({ account }: LineOfCreditViewProps) {
       .getDailyBalances({ accountIds: account.id })
       .then((rows) => {
         if (!cancelled) {
-          setDailyBalances(rows.map((r) => ({ date: r.date, balance: r.balance })));
-          setLoadedForId(account.id);
+          setHistory({
+            accountId: account.id,
+            rows: rows.map((r) => ({ date: r.date, balance: r.balance })),
+          });
         }
       })
       .catch((error) => {
         if (cancelled) return;
         logger.error('Failed to load balance history:', error);
-        setDailyBalances([]);
-        setLoadedForId(account.id);
+        setHistory({ accountId: account.id, rows: null });
       });
     return () => {
       cancelled = true;
     };
-  }, [account.id]);
+  }, [account.id, attempt]);
+
+  const retry = () => {
+    setHistory(null);
+    setAttempt((n) => n + 1);
+  };
 
   const used = Math.abs(Number(account.currentBalance) || 0);
   const limit = Number(account.creditLimit) || 0;
@@ -70,7 +85,14 @@ export function LineOfCreditView({ account }: LineOfCreditViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the registry version re-runs the read
     [dailyBalances, currency, registryVersion],
   );
-  const peakBalance = summary ? Math.abs(Math.min(0, summary.minBalance)) : 0;
+  // Today's balance is a known point of the history, so the peak is the maximum
+  // over the series and `used`: an empty history peaks at `used`. With rows but
+  // no summary a day is unknown, and so is the peak.
+  const peakBalance = summary
+    ? Math.max(Math.abs(Math.min(0, summary.minBalance)), used)
+    : dailyBalances.length > 0
+      ? null
+      : used;
 
   return (
     <div className="space-y-6">
@@ -95,7 +117,21 @@ export function LineOfCreditView({ account }: LineOfCreditViewProps) {
         ) : (
           <SummaryCard
             label={t('loanDetail.lineOfCredit.peakBalance')}
-            value={formatCurrency(peakBalance, currency)}
+            value={
+              historyFailed ? (
+                <UnknownAmount
+                  reasonText={t('loanDetail.lineOfCredit.historyLoadFailed')}
+                />
+              ) : isLoading ? (
+                <span className="inline-block h-6 w-20 animate-pulse skeleton-shimmer rounded bg-gray-200 dark:bg-gray-700 align-middle" />
+              ) : peakBalance === null ? (
+                <UnknownAmount
+                  reasonText={t('loanDetail.lineOfCredit.peakUnknownDay')}
+                />
+              ) : (
+                formatCurrency(peakBalance, currency)
+              )
+            }
           />
         )}
         {hasLimit && (
@@ -123,7 +159,15 @@ export function LineOfCreditView({ account }: LineOfCreditViewProps) {
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 px-4 sm:px-0">
           {t('loanDetail.lineOfCredit.balanceHistory')}
         </h3>
-        {!isLoading && dailyBalances.length === 0 ? (
+        {historyFailed ? (
+          <div role="alert">
+            <ReportError
+              inline
+              message={t('loanDetail.lineOfCredit.historyLoadFailed')}
+              onRetry={retry}
+            />
+          </div>
+        ) : !isLoading && dailyBalances.length === 0 ? (
           <p className="text-gray-500 dark:text-gray-400 text-center py-8">
             {t('loanDetail.lineOfCredit.noHistory')}
           </p>
@@ -148,7 +192,7 @@ function SummaryCard({
   valueClass = 'text-gray-900 dark:text-gray-100',
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   valueClass?: string;
 }) {
   return (

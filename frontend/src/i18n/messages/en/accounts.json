@@ -766,7 +766,9 @@
       "peakBalance": "Highest Balance",
       "utilization": "Utilization",
       "balanceHistory": "Balance History",
-      "noHistory": "No balance history available."
+      "noHistory": "No balance history available.",
+      "historyLoadFailed": "Couldn't load the balance history.",
+      "peakUnknownDay": "The highest balance cannot be worked out: the balance of at least one day in the history is unknown."
     },
     "paymentMatching": {
       "title": "Payment matching",
