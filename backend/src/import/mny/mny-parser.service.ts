@@ -1,4 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { todayYMD } from "../../common/date-utils";
 import type { ImportSourceFormat, KmyFileSummary } from "./model/import-source";
 import {
   MnyDatabase,
@@ -208,14 +209,6 @@ export interface MnyFileCounts {
   readonly exchangeRates: number;
   readonly bills: number;
   readonly transactions: number;
-}
-
-/** Today in the local calendar, as the repository's `YYYY-MM-DD` DATE strings. */
-export function todayIsoDate(now: Date = new Date()): string {
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 }
 
 /**
@@ -501,7 +494,7 @@ export class MnyParserService {
       securities,
     });
 
-    const asOf = input.asOf ?? todayIsoDate();
+    const asOf = input.asOf ?? todayYMD();
     const bills = mapBills({
       bills: tables.bills,
       transactions: tables.transactions,

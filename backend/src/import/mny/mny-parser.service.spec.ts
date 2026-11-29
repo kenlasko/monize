@@ -15,15 +15,33 @@ import { MappedBill, MappedTransactions } from "./model/mny-import-model";
 import {
   MnyParserService,
   computeExpectedBalances,
-  todayIsoDate,
 } from "./mny-parser.service";
+import { requestContextStorage } from "../../common/request-context";
 import { buildPreview } from "./mny-preview";
 
-describe("todayIsoDate", () => {
-  it("formats from local calendar components, not a UTC shift", () => {
-    // 23:30 local on the 5th must be the 5th, whatever the offset.
-    expect(todayIsoDate(new Date(2026, 6, 5, 23, 30))).toBe("2026-07-05");
-    expect(todayIsoDate(new Date(2026, 0, 1, 0, 5))).toBe("2026-01-01");
+describe("the parse's default as-of day", () => {
+  // money99 holds a 78.81 row on 2026-04-01 in one account. 2026-03-31T20:00Z
+  // is 2026-04-01 08:00 in Auckland and still 2026-03-31 in UTC.
+  const parseIn = (timezone: string) => {
+    jest.useFakeTimers({ now: new Date("2026-03-31T20:00:00Z") });
+    try {
+      return requestContextStorage.run({ timezone }, () =>
+        new MnyParserService().parse({
+          buffer: readMnyFixture("money99"),
+          userDefaultCurrency: "CAD",
+        }),
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  };
+  const balance = (parsed: ReturnType<typeof parseIn>) =>
+    parsed.expectedBalances.get("acct-6") as number;
+
+  it("counts a row dated the user's today when their day is ahead of the server's", () => {
+    const auckland = balance(parseIn("Pacific/Auckland"));
+    const utc = balance(parseIn("UTC"));
+    expect(Math.round((auckland - utc) * 100) / 100).toBe(78.81);
   });
 });
 

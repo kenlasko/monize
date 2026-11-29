@@ -37,7 +37,8 @@ import {
 import { mapBills } from "./map/map-bills";
 import { mapLoans } from "./map/map-loans";
 import { crossCheckHoldings } from "./map/check-holdings";
-import { computeExpectedBalances, todayIsoDate } from "./mny-parser.service";
+import { todayYMD } from "../../common/date-utils";
+import { computeExpectedBalances } from "./mny-parser.service";
 import { DEFAULT_MNY_IMPORT_OPTIONS } from "./model/mny-import-options";
 import { isClassificationItem } from "./model/mny-model";
 import { summarizeWarnings } from "./model/mny-warnings";
@@ -236,7 +237,7 @@ export function mappingSummary(tables: MnyTables): string[] {
     accounts,
     securities,
     payees: tables.reference.payees,
-    asOf: todayIsoDate(),
+    asOf: todayYMD(),
   });
   const loans = mapLoans({ accounts, transactions, bills: bills.bills });
   const tags = mapClassificationTags(
@@ -249,7 +250,7 @@ export function mappingSummary(tables: MnyTables): string[] {
   const balances = computeExpectedBalances(
     accounts,
     transactions,
-    todayIsoDate(),
+    todayYMD(),
     investments,
   );
 
