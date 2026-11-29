@@ -1,3 +1,7 @@
+import {
+  IncomeExpenseSide,
+  registerIncomeExpensePosting,
+} from "../common/income-expense-posting";
 import { createBondWriteGuard } from "../bonds/bond-write-guard";
 import {
   attachRegisterReportingRates,
@@ -145,6 +149,7 @@ import {
 import { ParsedSearch } from "./transaction-search-query.util";
 import {
   buildTagKeyFilterClause,
+  parseTagKeyFilter,
   tagFilterExistsSql,
   TagKeyFilter,
 } from "./tag-key-filter.util";
@@ -175,7 +180,7 @@ import {
   findCategoryPartner,
   writeCategoryPartner,
 } from "./transfer-category-partner";
-import { moneyDecimalsFor, roundMoney } from "../common/round.util";
+import { moneyDecimalsFor, roundMoney, sumMoney } from "../common/round.util";
 import { assertAmountPrecision } from "../common/amount-precision.util";
 import { hasForeignEntryRequest } from "../common/foreign-entry.util";
 import {
@@ -240,6 +245,8 @@ export interface CreateTransactionOutcome {
 
 export interface TransactionWithInvestmentLink
   extends Transaction, Partial<RegisterRowReportingRate> {
+  /** For a split opened from a report bar, the amount of its contributing lines. */
+  reportAmount?: number;
   linkedInvestmentTransactionId?: string | null;
   attachmentCount?: number;
   /** Unarchived warranties linked to the row. */
@@ -262,6 +269,7 @@ export interface TransactionWithInvestmentLink
  * `buildFilteredIdsSubquery` too.
  */
 export interface RegisterRowFilters {
+  reportSide: IncomeExpenseSide | undefined;
   startDate: string | undefined;
   endDate: string | undefined;
   categoryIds: string[] | undefined;
@@ -311,12 +319,14 @@ function hasRegisterContentFilters(
       filters.originalCurrencyCodes.length > 0) ||
     filters?.hasAttachments !== undefined ||
     filters?.tagKeyFilter ||
+    filters?.reportSide !== undefined ||
     filters?.externalId !== undefined
   );
 }
 
 /** The register's filters as the export reads them (the paged list's, unparsed). */
 export interface RegisterExportListing {
+  reportSide?: IncomeExpenseSide;
   accountIds?: string[];
   startDate?: string;
   endDate?: string;
@@ -2081,6 +2091,7 @@ export class TransactionsService {
     hasAttachments?: boolean,
     jointAccountIds: string[] = [],
     externalId?: string,
+    reportSide?: IncomeExpenseSide,
   ): Promise<PaginatedTransactions> {
     // A page number for one row is counted by comparing that row against the
     // register's order, and only the date order has a comparison to make here
@@ -2111,6 +2122,7 @@ export class TransactionsService {
     // link lands on nor any of the three balance regimes can be handed a
     // narrower set of rows than the listing itself used.
     const rowFilters: RegisterRowFilters = {
+      reportSide,
       startDate,
       endDate,
       categoryIds,
@@ -2199,10 +2211,17 @@ export class TransactionsService {
       // currencies take the finest of them, which drops nothing.
       const needsSeed =
         singleAccountSeed || multiAccountSeed || allAccountsSeed;
-      const balanceDecimals =
-        sortBy === "date" && needsSeed
-          ? await this.registerBalanceDecimals(m, data)
-          : moneyDecimalsFor(undefined);
+      const needsPlaces =
+        (sortBy === "date" && needsSeed) ||
+        (reportSide && data.some((row) => row.isSplit));
+      const places = await loadCurrencyPlacesForRead(
+        m,
+        needsPlaces ? data.map((row) => row.currencyCode) : [],
+      );
+      const balanceDecimals = Math.max(
+        moneyDecimalsFor(undefined),
+        ...data.map((row) => moneyDecimalsForCode(places, row.currencyCode)),
+      );
 
       if (sortBy !== "date") {
         // A running balance is a figure about the row above, so it means
@@ -2254,6 +2273,16 @@ export class TransactionsService {
       // A page holding several currencies is totalled at each row's own
       // rate into the reporting currency, never at the client's latest one.
       await attachRegisterReportingRates(m, userId, enrichedData);
+      if (reportSide) {
+        for (const row of enrichedData) {
+          if (row.isSplit && row.splits?.length) {
+            row.reportAmount = sumMoney(
+              row.splits.map((line) => Number(line.amount)),
+              moneyDecimalsForCode(places, row.currencyCode),
+            );
+          }
+        }
+      }
 
       return {
         data: enrichedData,
@@ -2308,6 +2337,17 @@ export class TransactionsService {
       account: "account",
       category: "category",
     });
+
+    if (filters.reportSide) {
+      queryBuilder.andWhere(
+        registerIncomeExpensePosting(
+          "transaction",
+          "splits",
+          filters.reportSide,
+        ),
+        { incomeExpenseOwner: userId },
+      );
+    }
 
     if (!includeInvestmentBrokerage) {
       queryBuilder.andWhere(brokerageExclusionForEntity("account"));
@@ -2440,38 +2480,47 @@ export class TransactionsService {
     listing: RegisterExportListing,
   ): Promise<Transaction[]> {
     return withScopedDb(this.dataSource, async (m) => {
-      const parsedSearch = await resolveTransactionSearch(
-        m,
-        userId,
-        listing.search,
-      );
-      const rowFilters: RegisterRowFilters = {
-        startDate: listing.startDate,
-        endDate: listing.endDate,
-        categoryIds: listing.categoryIds,
-        payeeIds: listing.payeeIds,
-        tagIds: listing.tagIds,
-        search: parsedSearch,
-        amountFrom: listing.amountFrom,
-        amountTo: listing.amountTo,
-        statuses: listing.statuses,
-        originalCurrencyCodes: listing.originalCurrencyCodes,
-        hasAttachments: listing.hasAttachments,
-        tagKeyFilter: listing.tagKeyFilter,
-        externalId: listing.externalId,
-        includeInvestmentBrokerage: listing.includeInvestmentBrokerage,
-      };
-      const queryBuilder = await this.buildRegisterListingQuery(
-        m,
-        userId,
-        listing.accountIds,
-        rowFilters,
-        listing.jointAccountIds,
-        listing.sortBy,
-        listing.sortDirection,
-      );
+      const queryBuilder = await this.unpagedRegisterQuery(m, userId, listing);
       return queryBuilder.getMany();
     });
+  }
+
+  private async unpagedRegisterQuery(
+    m: EntityManager,
+    userId: string,
+    listing: RegisterExportListing,
+  ) {
+    const parsedSearch = await resolveTransactionSearch(
+      m,
+      userId,
+      listing.search,
+    );
+    const rowFilters: RegisterRowFilters = {
+      startDate: listing.startDate,
+      endDate: listing.endDate,
+      categoryIds: listing.categoryIds,
+      payeeIds: listing.payeeIds,
+      tagIds: listing.tagIds,
+      search: parsedSearch,
+      amountFrom: listing.amountFrom,
+      amountTo: listing.amountTo,
+      statuses: listing.statuses,
+      originalCurrencyCodes: listing.originalCurrencyCodes,
+      hasAttachments: listing.hasAttachments,
+      tagKeyFilter: listing.tagKeyFilter,
+      externalId: listing.externalId,
+      reportSide: listing.reportSide,
+      includeInvestmentBrokerage: listing.includeInvestmentBrokerage,
+    };
+    return this.buildRegisterListingQuery(
+      m,
+      userId,
+      listing.accountIds,
+      rowFilters,
+      listing.jointAccountIds,
+      listing.sortBy,
+      listing.sortDirection,
+    );
   }
 
   /**
@@ -2734,23 +2783,6 @@ export class TransactionsService {
       );
       return fallbackPage;
     }
-  }
-
-  /**
-   * The money precision a register page's running balance rounds at: the
-   * finest among the currencies of the rows it lists (one, for a single
-   * account), read in one query on the listing's manager.
-   */
-  private async registerBalanceDecimals(
-    m: EntityManager,
-    rows: readonly { currencyCode: string }[],
-  ): Promise<number> {
-    const codes = [...new Set(rows.map((row) => row.currencyCode))];
-    const places = await loadCurrencyPlacesForRead(m, codes);
-    return Math.max(
-      moneyDecimalsFor(undefined),
-      ...codes.map((code) => moneyDecimalsForCode(places, code)),
-    );
   }
 
   private async calculateStartingBalance(
@@ -3091,6 +3123,7 @@ export class TransactionsService {
     const hasTransferCategory = !!filters.categoryIds?.includes("transfer");
 
     if (
+      !filters.reportSide &&
       !hasRegularCategories &&
       !hasTags &&
       !hasUncategorized &&
@@ -3118,6 +3151,18 @@ export class TransactionsService {
     );
 
     sumQb.leftJoin("sa.splits", "saSplits");
+    if (filters.reportSide) {
+      sumQb.andWhere(
+        registerIncomeExpensePosting("sa", "saSplits", filters.reportSide),
+        { incomeExpenseOwner: userId },
+      );
+      applyParsedSearch(sumQb, filters.search, {
+        transaction: "sa",
+        splits: "saSplits",
+        grain: "split",
+        paramPrefix: "saReportSearch",
+      });
+    }
 
     // The category filter's arms are alternatives to each other, exactly as
     // they are in the listing and in `buildFilteredIdsSubquery`: a filter of
@@ -3316,6 +3361,7 @@ export class TransactionsService {
     // and the uncategorised pseudo-category, whose listing arm asks about a
     // split parent's children).
     const needsSplitsJoin = !!(
+      filters.reportSide ||
       searchNarrows(filters.search) ||
       (filters.categoryIds && filters.categoryIds.length > 0) ||
       (filters.tagIds && filters.tagIds.length > 0)
@@ -3323,6 +3369,12 @@ export class TransactionsService {
 
     if (needsSplitsJoin) {
       qb.leftJoin("bf.splits", "bfSplits");
+    }
+    if (filters.reportSide) {
+      qb.andWhere(
+        registerIncomeExpensePosting("bf", "bfSplits", filters.reportSide),
+        { incomeExpenseOwner: userId },
+      );
     }
 
     // The same terms and grain as the listing, under this subquery's own
@@ -5060,6 +5112,7 @@ export class TransactionsService {
     amountTo?: number,
     tagIds?: string[],
     jointAccountIds?: string[],
+    reportSide?: IncomeExpenseSide,
   ) {
     return this.analyticsService.getMonthlyTotals(
       userId,
@@ -5073,6 +5126,7 @@ export class TransactionsService {
       amountTo,
       tagIds,
       jointAccountIds,
+      reportSide,
     );
   }
 
@@ -5574,6 +5628,45 @@ export class TransactionsService {
     userId: string,
     bulkUpdateDto: BulkUpdateDto,
   ): Promise<BulkUpdateResult> {
+    const scope = bulkUpdateDto.reportCategoryScope;
+    if (scope) {
+      const filters = bulkUpdateDto.filters ?? {};
+      return this.bulkUpdateService.bulkUpdate(
+        userId,
+        bulkUpdateDto,
+        async (m) => {
+          const query = await this.unpagedRegisterQuery(m, userId, {
+            ...filters,
+            ...scope,
+            tagKeyFilter: parseTagKeyFilter(
+              scope.tagKey,
+              scope.tagKeyOp,
+              scope.tagKeyValue,
+            ),
+            includeInvestmentBrokerage: false,
+            jointAccountIds: [],
+            sortBy: "date",
+            sortDirection: "ASC",
+          });
+          if (bulkUpdateDto.mode === "ids") {
+            if (!bulkUpdateDto.transactionIds?.length) return [];
+            query.andWhere("transaction.id = ANY(:selectedIds)", {
+              selectedIds: bulkUpdateDto.transactionIds,
+            });
+          } else if (bulkUpdateDto.excludedIds?.length) {
+            query.andWhere("NOT (transaction.id = ANY(:excludedIds))", {
+              excludedIds: bulkUpdateDto.excludedIds,
+            });
+          }
+          return query
+            .orderBy()
+            .select("transaction.id", "transactionId")
+            .addSelect("splits.id", "splitId")
+            .distinct(true)
+            .getRawMany<{ transactionId: string; splitId: string | null }>();
+        },
+      );
+    }
     return this.bulkUpdateService.bulkUpdate(userId, bulkUpdateDto);
   }
 
