@@ -18,6 +18,7 @@ import {
   In,
   SelectQueryBuilder,
 } from "typeorm";
+import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
 import { withScopedDb } from "../common/db/scoped-db";
 import { Transaction, TransactionStatus } from "./entities/transaction.entity";
 import { Category } from "../categories/entities/category.entity";
@@ -630,7 +631,10 @@ export class TransactionAnalyticsService {
      * day and own rate, and only the summary endpoint's readers (the category
      * and payee pages and widgets) use it.
      */
-    options: { inReportingCurrency?: boolean } = {},
+    options: {
+      inReportingCurrency?: boolean;
+      excludeAssetValueChanges?: boolean;
+    } = {},
   ): Promise<{
     /** `null` when the period holds more than one currency: read `converted`. */
     totalIncome: number | null;
@@ -662,6 +666,7 @@ export class TransactionAnalyticsService {
         search,
         amountFrom,
         amountTo,
+        excludeAssetValueChanges: options.excludeAssetValueChanges,
         excludeInvestmentLinked,
         excludeTransfers,
         tagIds,
@@ -972,6 +977,11 @@ export class TransactionAnalyticsService {
     // whose incoming row is a whole row, so a read keeping one without the
     // other counts half the transfer (issue #2337).
     queryBuilder.leftJoin("transaction.splits", "splits");
+    if (filters.excludeAssetValueChanges) {
+      queryBuilder.andWhere(
+        assetValueChangeExclusionSql("transaction", "splits"),
+      );
+    }
     if (excludeTransfers) {
       queryBuilder.andWhere(
         "(splits.transferAccountId IS NULL OR splits.id IS NULL)",
@@ -2131,6 +2141,7 @@ export class TransactionAnalyticsService {
       search?: string;
       amountFrom?: number;
       amountTo?: number;
+      excludeAssetValueChanges?: boolean;
       /** Default true: the totals answer "how much did I spend/earn". */
       excludeTransfers?: boolean;
     },
@@ -2221,7 +2232,12 @@ export class TransactionAnalyticsService {
    */
   async getLlmFlowTotals(
     userId: string,
-    filters: { startDate: string; endDate: string; excludeTransfers?: boolean },
+    filters: {
+      startDate: string;
+      endDate: string;
+      excludeTransfers?: boolean;
+      excludeAssetValueChanges?: boolean;
+    },
   ): Promise<LlmConvertedFlowFields> {
     return this.convertedFlowFields(
       await this.getConvertedFlowTotals(userId, filters),
@@ -3212,6 +3228,7 @@ interface AnalyticsReadFilters {
   amountFrom?: number;
   amountTo?: number;
   excludeInvestmentLinked?: boolean;
+  excludeAssetValueChanges?: boolean;
   /** Leave out whole transfer rows and a split's transfer lines alike. */
   excludeTransfers?: boolean;
   tagIds?: string[];

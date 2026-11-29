@@ -7,6 +7,7 @@ import { withUserContext } from "@/common/db/with-context";
 import { McpFinancialSummaryResource } from "@/mcp/resources/financial-summary.resource";
 import { mcpTestCtx } from "@/mcp/testing/mcp-test-context";
 import { SharedReviewService } from "@/shared-expenses/shared-review.service";
+import { TransactionSplit } from "@/transactions/entities/transaction-split.entity";
 import { Transaction } from "@/transactions/entities/transaction.entity";
 import { TransactionAnalyticsService } from "@/transactions/transaction-analytics.service";
 import { TransactionsModule } from "@/transactions/transactions.module";
@@ -43,9 +44,14 @@ describe("MCP financial summary with a physical asset revaluation", () => {
     await app?.close();
   });
 
-  it.each([75, -75])(
-    "keeps the appraisal of %i in the register and out of monthly cash totals",
-    async (delta) => {
+  it.each([
+    { delta: 0, split: false },
+    { delta: 75, split: false },
+    { delta: -75, split: false },
+    { delta: -75, split: true },
+  ])(
+    "keeps the $delta appraisal in the register and out of monthly cash totals (split: $split)",
+    async ({ delta, split }) => {
       await cleanTables(db, [
         "transaction_splits",
         "transactions",
@@ -66,7 +72,7 @@ describe("MCP financial summary with a physical asset revaluation", () => {
       });
       const salary = await createTestCategory(db, userId, {
         name: "Salary",
-        type: "income",
+        isIncome: true,
       });
       const shopping = await createTestCategory(db, userId, {
         name: "Groceries",
@@ -78,18 +84,41 @@ describe("MCP financial summary with a physical asset revaluation", () => {
         assetCategoryId: valuation.id,
       });
       const transactionDate = todayYMD();
-      const post = (accountId: string, categoryId: string, amount: number) =>
+      const post = (
+        accountId: string,
+        categoryId: string | null,
+        amount: number,
+        isSplit = false,
+      ) =>
         db.manager.save(Transaction, {
           userId,
           accountId,
           categoryId,
           amount,
+          isSplit,
           transactionDate,
           currencyCode: "USD",
         });
       await post(checking.id, salary.id, 120);
-      await post(checking.id, shopping.id, -30);
-      const adjustment = await post(house.id, valuation.id, delta);
+      let adjustment: Transaction | undefined;
+      if (split) {
+        adjustment = await post(house.id, null, delta - 30, true);
+        await db.manager.save(TransactionSplit, [
+          {
+            transactionId: adjustment.id,
+            categoryId: shopping.id,
+            amount: -30,
+          },
+          {
+            transactionId: adjustment.id,
+            categoryId: valuation.id,
+            amount: delta,
+          },
+        ]);
+      } else {
+        await post(checking.id, shopping.id, -30);
+        if (delta) adjustment = await post(house.id, valuation.id, delta);
+      }
 
       const register = await withUserContext(userId, () =>
         app
@@ -98,7 +127,9 @@ describe("MCP financial summary with a physical asset revaluation", () => {
             valuation.id,
           ]),
       );
-      expect(register.data.map((row) => row.id)).toEqual([adjustment.id]);
+      expect(register.data.map((row) => row.id)).toEqual(
+        adjustment ? [adjustment.id] : [],
+      );
 
       const [, , , handler] = registerResource.mock.calls.find(
         ([name, address]) => name === "financial-summary" && address === uri,
