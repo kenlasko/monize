@@ -1779,18 +1779,22 @@ describe("TransactionAnalyticsService", () => {
       await service.getTransfersByAccount(userId, "2026-01-01", "2026-01-31");
 
       expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
-        "t.isTransfer = true",
+        "((splits.id IS NULL AND transaction.isTransfer = true) OR splits.transferAccountId IS NOT NULL)",
       );
       expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
-        "t.transactionDate >= :startDate",
+        "transaction.transactionDate >= :startDate",
         { startDate: "2026-01-01" },
       );
       expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
-        "t.transactionDate <= :endDate",
+        "transaction.transactionDate <= :endDate",
         { endDate: "2026-01-31" },
       );
       expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
-        "t.status != 'VOID'",
+        "(transaction.status IS NULL OR transaction.status != :balanceAffectingVoid)",
+        { balanceAffectingVoid: "VOID" },
+      );
+      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+        "transaction.parentTransactionId IS NULL",
       );
     });
 
@@ -1817,10 +1821,9 @@ describe("TransactionAnalyticsService", () => {
         },
       ];
       mockQueryBuilder.getRawMany.mockResolvedValue(rows("2026-01-15"));
-      // The line-row read answers first, then the rate history.
-      managerMock.query
-        .mockResolvedValueOnce([])
-        .mockResolvedValue([storedRate("EUR", "USD", 1.25, "2026-01-10")]);
+      managerMock.query.mockResolvedValue([
+        storedRate("EUR", "USD", 1.25, "2026-01-10"),
+      ]);
 
       const result = await service.getTransfersByAccount(
         userId,
@@ -1829,7 +1832,7 @@ describe("TransactionAnalyticsService", () => {
       );
 
       expect(mockQueryBuilder.addSelect).toHaveBeenCalledWith(
-        "COUNT(*) FILTER (WHERE t.amountIsProvisional = true)",
+        "COUNT(DISTINCT transaction.id) FILTER (WHERE splits.id IS NULL AND transaction.amountIsProvisional = true)",
         "provisionalCount",
       );
       // Accounts come back sorted by name: Euro Savings, then US Chequing.
@@ -1945,9 +1948,9 @@ describe("TransactionAnalyticsService", () => {
         ...extra,
       });
       const answer = () =>
-        managerMock.query
-          .mockResolvedValueOnce([]) // the split-line read
-          .mockResolvedValue([storedRate("EUR", "USD", 1.25, "2026-01-10")]);
+        managerMock.query.mockResolvedValue([
+          storedRate("EUR", "USD", 1.25, "2026-01-10"),
+        ]);
 
       answer();
       mockQueryBuilder.getRawMany.mockResolvedValue([
@@ -2029,11 +2032,9 @@ describe("TransactionAnalyticsService", () => {
       userPreferenceRepository.findOne.mockResolvedValue({
         defaultCurrency: "BTC",
       });
-      managerMock.query
-        .mockResolvedValueOnce([])
-        .mockResolvedValue([
-          storedRate("EUR", "BTC", 0.00001234567, "2026-01-10"),
-        ]);
+      managerMock.query.mockResolvedValue([
+        storedRate("EUR", "BTC", 0.00001234567, "2026-01-10"),
+      ]);
       const btc = await service.getTransfersByAccount(
         userId,
         "2026-01-01",
@@ -2047,9 +2048,9 @@ describe("TransactionAnalyticsService", () => {
         defaultCurrency: "JPY",
       });
       managerMock.query.mockReset();
-      managerMock.query
-        .mockResolvedValueOnce([])
-        .mockResolvedValue([storedRate("EUR", "JPY", 157.4, "2026-01-10")]);
+      managerMock.query.mockResolvedValue([
+        storedRate("EUR", "JPY", 157.4, "2026-01-10"),
+      ]);
       const jpy = await service.getTransfersByAccount(
         userId,
         "2026-01-01",
@@ -2076,7 +2077,7 @@ describe("TransactionAnalyticsService", () => {
       );
 
       expect(mockQueryBuilder.addSelect).toHaveBeenCalledWith(
-        "transferAccount.id",
+        "summaryAccount.id",
         "accountId",
       );
       expect(result.accounts[0].accountId).toBeNull();
@@ -2091,7 +2092,7 @@ describe("TransactionAnalyticsService", () => {
       ]);
 
       expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
-        "t.accountId IN (:...accountIds)",
+        "transaction.accountId IN (:...accountIds)",
         { accountIds: ["acc-1", "acc-2"] },
       );
     });
@@ -2106,8 +2107,6 @@ describe("TransactionAnalyticsService", () => {
           outbound: "100",
           count: "1",
         },
-      ]);
-      managerMock.query.mockResolvedValue([
         {
           accountId: "acc-1",
           accountName: "Chequing",
@@ -2133,16 +2132,6 @@ describe("TransactionAnalyticsService", () => {
         ["acc-1", "acc-2"],
       );
 
-      // Deliberate change: the reporting currency is bound last, for the
-      // line rows' rate-basis columns.
-      expect(managerMock.query.mock.calls[0][1]).toEqual([
-        userId,
-        "2026-01-01",
-        "2026-01-31",
-        ["acc-1", "acc-2"],
-        "USD",
-      ]);
-      expect(managerMock.query.mock.calls[0][0]).toContain("ANY($4::uuid[])");
       expect(result.accounts).toEqual([
         expect.objectContaining({
           accountId: "acc-1",

@@ -3017,6 +3017,20 @@ export class ToolExecutorService {
       };
     }
 
+    if ("recordedAtClose" in data) {
+      return {
+        data,
+        summary: `Budget "${data.budgetName}": recorded spending ${data.recordedAtClose.spent} ${data.currencyCode}. ${data.completenessNote} Total spending and percent used are unknown.`,
+        sources: [
+          {
+            type: "budget",
+            description: `Budget status for "${data.budgetName}"`,
+            dateRange: `${data.period.start} to ${data.period.end}`,
+          },
+        ],
+      };
+    }
+
     const summaryParts = [
       data.totalSpent === null
         ? `Budget "${data.budgetName}": total spent unknown (no exchange rate for ${data.missingRatePairs.join(", ")}); $${data.knownTotalSpent.toFixed(2)} of $${data.totalBudgeted.toFixed(2)} converted so far`

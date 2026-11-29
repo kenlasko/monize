@@ -1,4 +1,9 @@
-import { TestingModule } from "@nestjs/testing";
+import { Test, TestingModule } from "@nestjs/testing";
+import { BudgetReportsService } from "@/budgets/budget-reports.service";
+import { ToolExecutorService } from "@/ai/query/tool-executor.service";
+import { McpBudgetsTools } from "@/mcp/tools/budgets.tool";
+import { mcpTestCtx } from "@/mcp/testing/mcp-test-context";
+import { SharedReviewService } from "@/shared-expenses/shared-review.service";
 import { DataSource } from "typeorm";
 import { TransactionsModule } from "@/transactions/transactions.module";
 import { BudgetsModule } from "@/budgets/budgets.module";
@@ -54,6 +59,8 @@ import {
  */
 describe("budget period close (integration)", () => {
   let module: TestingModule;
+  let tools: TestingModule;
+  const registerTool = jest.fn();
   let dataSource: DataSource;
   let budgets: BudgetsService;
   let periods: BudgetPeriodService;
@@ -71,12 +78,30 @@ describe("budget period close (integration)", () => {
   beforeAll(async () => {
     module = await createIntegrationModule([TransactionsModule, BudgetsModule]);
     dataSource = module.get(DataSource);
+    tools = await Test.createTestingModule({
+      providers: [
+        McpBudgetsTools,
+        ToolExecutorService,
+        {
+          provide: BudgetReportsService,
+          useValue: module.get(BudgetReportsService),
+        },
+        {
+          provide: SharedReviewService,
+          useValue: new SharedReviewService(dataSource),
+        },
+      ],
+    })
+      .useMocker(() => ({}))
+      .compile();
+    tools.get(McpBudgetsTools).register({ registerTool } as never);
     budgets = module.get(BudgetsService);
     periods = module.get(BudgetPeriodService);
     notifications = module.get(NotificationService, { strict: false });
   });
 
   afterAll(async () => {
+    await tools?.close();
     await module.close();
   });
 
@@ -195,6 +220,75 @@ describe("budget period close (integration)", () => {
         ORDER BY p.period_start`,
       [budget.id],
     );
+
+  it.each([false, true])(
+    "reports recorded spending separately after close, missing rate=%s",
+    async (withGap) => {
+      await openPeriod(current);
+      await insertTransaction({ amount: -40 });
+      if (withGap) {
+        await dataSource.query(
+          "INSERT INTO currencies (code,name,symbol,decimal_places,is_active) VALUES ('XZZ','Test Currency','X',2,true) ON CONFLICT (code) DO NOTHING",
+        );
+        const account = await createTestAccount(dataSource, userId, {
+          name: "Foreign",
+          currencyCode: "XZZ",
+        });
+        await insertTransaction({
+          accountId: account.id,
+          currencyCode: "XZZ",
+          amount: -800,
+        });
+      }
+      const [, config, handler] = registerTool.mock.calls.find(
+        ([name]) => name === "get_budget_status",
+      )!;
+      const status = async (period: string) => {
+        const result = await withUserContext<{ structuredContent: unknown }>(
+          userId,
+          () =>
+            handler(
+              config.inputSchema.parse({ period }),
+              mcpTestCtx({ userId, scopes: "read" }),
+            ),
+        );
+        expect(result).not.toHaveProperty("isError", true);
+        return config.outputSchema.parse(result.structuredContent);
+      };
+      expect(await status("CURRENT")).toMatchObject({
+        valuationComplete: !withGap,
+        totalSpent: withGap ? null : 40,
+        knownTotalSpent: 40,
+      });
+      await withUserContext(userId, () =>
+        periods.closePeriod(userId, budget.id),
+      );
+      const period = current.periodStart.slice(0, 7);
+      const expected = {
+        currencyCode: "USD",
+        valuationComplete: null,
+        totalSpent: null,
+        percentUsed: null,
+        recordedAtClose: {
+          spent: 40,
+          categories: [
+            expect.objectContaining({ categoryId: groceriesId, actual: 40 }),
+          ],
+        },
+      };
+      expect(await status(period)).toMatchObject(expected);
+      const result = await withUserContext(userId, () =>
+        tools
+          .get(ToolExecutorService)
+          .execute(userId, "get_budget_status", { period }),
+      );
+      expect(result.data).toMatchObject(expected);
+      expect(result.summary).toContain("recorded spending 40 USD");
+      expect(result.summary).toContain(
+        "Exchange-rate completeness was not recorded",
+      );
+    },
+  );
 
   it("leaves an excluded account's spending out of the live budget", async () => {
     await insertTransaction({ amount: -200 });
