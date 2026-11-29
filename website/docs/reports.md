@@ -214,7 +214,7 @@ The **GEM Strategy** report follows the Global Equities Momentum strategy: at ea
 
 | Report | Description |
 |--------|-------------|
-| **Recurring Expenses Tracker** | Identify and monitor subscriptions, memberships, and recurring charges |
+| **Recurring Expenses Tracker** | Identify subscriptions, memberships, and recurring charges. Asset revaluations are excluded from payment counts and from the history used to estimate monthly spending |
 | **Spending Anomalies** | Detect unusually large transactions and spending spikes. The spending history excludes entries in configured asset valuation categories |
 | **Weekend vs Weekday Spending** | Compare purchases by day of week. Asset revaluations are excluded from spending and transaction counts |
 | **Monthly Comparison** | Compare any month to the previous month across income, expenses, net worth, and investments. A net refund in the earlier month leaves the expense change in money without a percentage. If a month lacks an exchange rate, the report and PDF label the converted subtotal and withhold the comparison |
@@ -258,7 +258,7 @@ The report then reloads without the deleted transactions. If **Lock reconciled t
 | Report | Description |
 |--------|-------------|
 | **Upcoming Bills Calendar** | Visual calendar of scheduled transactions and upcoming bill due dates |
-| **Bill Payment History** | Track payment patterns and history for recurring bills and scheduled transactions |
+| **Bill Payment History** | Track payments for recurring bills and scheduled transactions. A valuation change with the same payee and amount does not settle a bill |
 
 ### Budget Reports
 

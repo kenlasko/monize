@@ -63,7 +63,11 @@ const INVESTMENT_EXCLUSION_NO_SPLITS = investmentExclusionSql({
  * joined split line, so one payment stays one occurrence (branch audit
  * F-RPT-001).
  */
-const REPORTABLE_TX_AMOUNT = reportableTransactionAmountSql("t");
+const REPORTABLE_TX_AMOUNT = reportableTransactionAmountSql(
+  "t",
+  "payment_split",
+  { excludeAssetValueChanges: true },
+);
 
 /**
  * A split parent's ordinary lines as JSON (`[{ categoryId, amount }]`), so an
@@ -76,6 +80,7 @@ const SPLIT_CATEGORY_LINES = `CASE WHEN t.is_split = true THEN (
            WHERE bl.transaction_id = t.id
              AND bl.transfer_account_id IS NULL
              AND ${investmentLinkedSplitExclusion("bl")}
+             AND ${assetValueChangeExclusionSql("t", "bl")}
         ) END`;
 
 /**
@@ -87,7 +92,11 @@ const HISTORY_INVESTMENT_EXCLUSION_NO_SPLITS = investmentExclusionSql({
   accountAlias: "ha",
   transactionAlias: "h",
 });
-const HISTORY_REPORTABLE_TX_AMOUNT = reportableTransactionAmountSql("h");
+const HISTORY_REPORTABLE_TX_AMOUNT = reportableTransactionAmountSql(
+  "h",
+  "history_split",
+  { excludeAssetValueChanges: true },
+);
 
 /** Months each bounded recurring-expense window looks back. */
 const RECURRING_RANGE_MONTHS: Record<
