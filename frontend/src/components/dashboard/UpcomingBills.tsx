@@ -28,6 +28,7 @@ import {
   nextOccurrenceAutoPosts,
   nextOccurrenceDueDate,
   nextOccurrenceEffectiveAmount,
+  nextOccurrenceTransferCredits,
   occurrenceFollowsEstimate,
   occurrenceSettlementAccountId,
 } from '@/lib/scheduled-effective-amount';
@@ -112,7 +113,36 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
     /** Accounts whose projection hit an unknown amount and cannot continue. */
     const unknown = new Set<string>();
 
+    // Items apply in list order, so two items on one date apply in the order
+    // the list shows them (manual first); a credit and a debit on the same date
+    // are not reordered to favour either.
     for (const item of upcomingItems) {
+      // A transfer credits its destination (the list shows transfers, so the
+      // projection sees them). A liability destination is skipped like a
+      // liability source; a currency mismatch is unknown, as for the source.
+      for (const credit of nextOccurrenceTransferCredits(item)) {
+        const destination = accountMap.get(credit.destinationId);
+        if (!destination || LIABILITY_TYPES.has(destination.accountType)) continue;
+        const decimals = moneyDecimalsForCurrency(destination.currencyCode);
+        if (!runningBalances.has(destination.id)) {
+          runningBalances.set(
+            destination.id,
+            roundMoney(
+              (Number(destination.currentBalance) || 0) + (Number(destination.futureTransactionsSum) || 0),
+              decimals,
+            ),
+          );
+        }
+        if (credit.amount === null || credit.currencyCode !== destination.currencyCode) {
+          unknown.add(destination.id);
+        } else if (!unknown.has(destination.id)) {
+          runningBalances.set(
+            destination.id,
+            roundMoney(runningBalances.get(destination.id)! + credit.amount, decimals),
+          );
+        }
+      }
+
       // The account the cash actually moves through, which for an investment
       // schedule is the settlement account and not `accountId` (the brokerage).
       // Charging the brokerage warned that a purchase would overdraw it while

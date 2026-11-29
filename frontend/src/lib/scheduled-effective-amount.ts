@@ -122,16 +122,47 @@ export function templateTransferLineTotal(
   st: ScheduledTransaction,
   override?: ScheduledTransactionOverride | null,
 ): number {
+  return sumMoney(
+    effectiveTransferLines(st, override).map((l) => Number(l.amount)),
+    moneyDecimalsForCurrency(st.currencyCode),
+  );
+}
+
+/** The transfer lines an occurrence carries: an override's own, none when it unsplits, else the template's. */
+function effectiveTransferLines(
+  st: ScheduledTransaction,
+  override?: ScheduledTransactionOverride | null,
+) {
   const lines =
     override?.isSplit === true && override.splits?.length
       ? override.splits
       : override?.isSplit === false || !st.isSplit
         ? []
         : (st.splits ?? []);
-  return sumMoney(
-    lines.filter((l) => l.transferAccountId).map((l) => Number(l.amount)),
-    moneyDecimalsForCurrency(st.currencyCode),
-  );
+  return lines.filter((l) => l.transferAccountId);
+}
+
+/**
+ * What the schedule's next occurrence credits to each destination account of
+ * its transfer: a plain transfer's destination receives the source leg
+ * negated, a split's transfer line its own amount negated. `amount` is `null`
+ * when the credit is unknown (the source leg's amount is unknown), and
+ * `currencyCode` is the SOURCE's: the occurrence carries no destination
+ * amount, so a destination in another currency cannot state the credit.
+ */
+export function nextOccurrenceTransferCredits(
+  st: ScheduledTransaction,
+): { destinationId: string; amount: number | null; currencyCode: string }[] {
+  if (st.isTransfer && st.transferAccountId) {
+    const { amount, currencyCode } = nextOccurrenceEffectiveAmount(st);
+    return [{ destinationId: st.transferAccountId, amount: amount === null ? null : -amount, currencyCode }];
+  }
+  const currencyCode = st.effectiveCurrencyCode ?? st.currencyCode;
+  return effectiveTransferLines(st, st.nextOverride).map((l) => ({
+    destinationId: l.transferAccountId as string,
+    amount: -Number(l.amount),
+    currencyCode,
+  }));
 }
 
 /**

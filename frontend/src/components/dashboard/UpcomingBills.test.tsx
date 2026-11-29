@@ -752,6 +752,80 @@ describe('UpcomingBills', () => {
     expect(screen.queryByTitle(BELOW_ZERO_TITLE)).not.toBeInTheDocument();
   });
 
+  describe('a scheduled transfer credits its destination (issue #2365)', () => {
+    const acct = (id: string, balance: number, extra: Record<string, unknown> = {}) => ({
+      id,
+      accountType: 'CHECKING',
+      currencyCode: 'CAD',
+      currentBalance: balance,
+      futureTransactionsSum: 0,
+      ...extra,
+    });
+    const schedule = (id: string, accountId: string, amount: number, days: number, extra: Record<string, unknown> = {}) => ({
+      id,
+      name: id,
+      accountId,
+      amount,
+      currencyCode: 'CAD',
+      effectiveAmount: amount,
+      effectiveCurrencyCode: 'CAD',
+      settlementAccountId: accountId,
+      nextDueDate: futureDateStr(days),
+      isActive: true,
+      autoPost: true,
+      ...extra,
+    });
+    const transfer = (amount: number, extra: Record<string, unknown> = {}) =>
+      schedule('xfer', 'acc-sav', amount, 1, { isTransfer: true, transferAccountId: 'acc-chq', ...extra });
+    const renderWidget = (transactions: any[], accounts: any[]) =>
+      render(<UpcomingBills accounts={accounts} scheduledTransactions={transactions} isLoading={false} maxItems={defaultMaxItems} />);
+    const rent = schedule('rent', 'acc-chq', -500, 2);
+
+    it('does not flag a bill the transfer into the account covers', () => {
+      renderWidget([transfer(-1000), rent], [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })]);
+      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+    });
+
+    it('still flags a bill the transfer leaves uncovered', () => {
+      renderWidget([transfer(-50), rent], [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })]);
+      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+    });
+
+    it('treats a cross-currency destination as unknown, never as credited or converted', () => {
+      renderWidget(
+        [transfer(-1000), rent],
+        [acct('acc-chq', 100, { currencyCode: 'USD' }), acct('acc-sav', 5000, { accountType: 'SAVINGS' })],
+      );
+      // The rent (CAD) is also unknown against a USD account; no credit was invented.
+      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+    });
+
+    it('an unknown destination stops later bills of the same currency from warning', () => {
+      // Destination is CAD but the transfer amount is unknown: the balance after it is unknown.
+      renderWidget(
+        [transfer(-1000, { effectiveAmount: null }), rent],
+        [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })],
+      );
+      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+    });
+
+    it('credits the destination of a split schedule transfer line', () => {
+      const split = schedule('split', 'acc-sav', -1000, 1, {
+        isSplit: true,
+        splits: [{ amount: -1000, transferAccountId: 'acc-chq' }],
+      });
+      renderWidget([split, rent], [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })]);
+      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+    });
+
+    it('skips a liability destination', () => {
+      // Paying a credit card: the card is not projected, and the source still is.
+      const pay = schedule('pay', 'acc-chq', -900, 1, { isTransfer: true, transferAccountId: 'acc-card' });
+      renderWidget([pay], [acct('acc-chq', 100), acct('acc-card', -900, { accountType: 'CREDIT_CARD' })]);
+      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+    });
+  });
+
   it('charges a scheduled investment to its settlement account, not the brokerage', () => {
     // The purchase spends the linked cash account to exactly zero. Projected
     // onto the brokerage -- whose own balance is not the cash the trade spends
