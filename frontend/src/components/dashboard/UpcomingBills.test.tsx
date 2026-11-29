@@ -792,12 +792,80 @@ describe('UpcomingBills', () => {
     });
 
     it('treats a cross-currency destination as unknown, never as credited or converted', () => {
+      // A CAD transfer into a USD account. Credited raw, 100 + 1000 - 1200 would
+      // read as an overdraft; unknown, nothing after the transfer is flagged.
+      const usdBill = schedule('usd-bill', 'acc-chq', -1200, 2, {
+        currencyCode: 'USD',
+        effectiveCurrencyCode: 'USD',
+      });
       renderWidget(
-        [transfer(-1000), rent],
+        [transfer(-1000), usdBill],
         [acct('acc-chq', 100, { currencyCode: 'USD' }), acct('acc-sav', 5000, { accountType: 'SAVINGS' })],
       );
-      // The rent (CAD) is also unknown against a USD account; no credit was invented.
       expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+    });
+
+    it('labels a split line in the schedule currency, not the effective one', () => {
+      // Line amounts are stored in `currencyCode` (CAD); the USD effective label
+      // must not make the line a same-currency credit to a USD account.
+      const split = schedule('split', 'acc-sav', -1000, 1, {
+        isSplit: true,
+        effectiveCurrencyCode: 'USD',
+        splits: [{ amount: -1000, transferAccountId: 'acc-chq' }],
+      });
+      const usdBill = schedule('usd-bill', 'acc-chq', -1200, 2, {
+        currencyCode: 'USD',
+        effectiveCurrencyCode: 'USD',
+      });
+      renderWidget(
+        [split, usdBill],
+        [acct('acc-chq', 100, { currencyCode: 'USD' }), acct('acc-sav', 5000, { accountType: 'SAVINGS' })],
+      );
+      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+    });
+
+    it('credits a transfer outside its own reminder window to a later listed bill', () => {
+      const farTransfer = schedule('xfer', 'acc-sav', -1000, 5, {
+        isTransfer: true,
+        transferAccountId: 'acc-chq',
+        reminderDaysBefore: 3,
+      });
+      const wideRent = schedule('rent', 'acc-chq', -500, 6, { reminderDaysBefore: 7 });
+      renderWidget(
+        [farTransfer, wideRent],
+        [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })],
+      );
+      // The list still shows only what is inside its window.
+      expect(screen.getByText('rent')).toBeInTheDocument();
+      expect(screen.queryByText('xfer')).not.toBeInTheDocument();
+      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+    });
+
+    it('credits the override lines when the next override turns a transfer into a split', () => {
+      const overridden = transfer(-1000, {
+        nextOverride: {
+          isSplit: true,
+          splits: [{ amount: -1000, transferAccountId: 'acc-other' }],
+        },
+      });
+      renderWidget(
+        [overridden, rent],
+        [
+          acct('acc-chq', 100),
+          acct('acc-other', 0),
+          acct('acc-sav', 5000, { accountType: 'SAVINGS' }),
+        ],
+      );
+      // The money went to acc-other, so the rent on acc-chq is uncovered.
+      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+    });
+
+    it('flags a transfer whose positive source amount pulls its destination below zero', () => {
+      renderWidget(
+        [transfer(900)],
+        [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })],
+      );
+      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
     });
 
     it('an unknown destination stops later bills of the same currency from warning', () => {
@@ -819,10 +887,14 @@ describe('UpcomingBills', () => {
     });
 
     it('skips a liability destination', () => {
-      // Paying a credit card: the card is not projected, and the source still is.
-      const pay = schedule('pay', 'acc-chq', -900, 1, { isTransfer: true, transferAccountId: 'acc-card' });
-      renderWidget([pay], [acct('acc-chq', 100), acct('acc-card', -900, { accountType: 'CREDIT_CARD' })]);
-      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+      // A transfer pulling 900 from a card that already owes: its balance is
+      // expected to be negative, so it is never projected or flagged.
+      const pull = schedule('pull', 'acc-sav', 900, 1, { isTransfer: true, transferAccountId: 'acc-card' });
+      renderWidget(
+        [pull],
+        [acct('acc-sav', 5000, { accountType: 'SAVINGS' }), acct('acc-card', -100, { accountType: 'CREDIT_CARD' })],
+      );
+      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
     });
   });
 

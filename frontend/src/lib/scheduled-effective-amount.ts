@@ -153,15 +153,19 @@ function effectiveTransferLines(
 export function nextOccurrenceTransferCredits(
   st: ScheduledTransaction,
 ): { destinationId: string; amount: number | null; currencyCode: string }[] {
-  if (st.isTransfer && st.transferAccountId) {
+  const lines = effectiveTransferLines(st, st.nextOverride);
+  // An override that turns a plain transfer into a split replaces its single
+  // destination with the override's own lines.
+  const overriddenToSplit = st.nextOverride?.isSplit === true && lines.length > 0;
+  if (st.isTransfer && st.transferAccountId && !overriddenToSplit) {
     const { amount, currencyCode } = nextOccurrenceEffectiveAmount(st);
     return [{ destinationId: st.transferAccountId, amount: amount === null ? null : -amount, currencyCode }];
   }
-  const currencyCode = st.effectiveCurrencyCode ?? st.currencyCode;
-  return effectiveTransferLines(st, st.nextOverride).map((l) => ({
+  // Line amounts are stored in the schedule's own currency.
+  return lines.map((l) => ({
     destinationId: l.transferAccountId as string,
     amount: -Number(l.amount),
-    currencyCode,
+    currencyCode: st.currencyCode,
   }));
 }
 

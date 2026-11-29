@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import type { ApiClient } from '../helpers/api';
 import { uniqueId } from '../helpers/api';
@@ -45,14 +46,26 @@ async function seed(api: ApiClient, transferAmount: number) {
   return { rentName: rent.name, transferName };
 }
 
+// The Upcoming Bills card: the innermost block holding both its heading and the
+// named row. The hero's next-up card and the Folio/Pebble strip can show the
+// same name outside it.
+function widget(page: Page, rowName: string) {
+  return page
+    .locator('div')
+    .filter({ has: page.getByRole('heading', { name: 'Upcoming Bills & Deposits' }) })
+    .filter({ hasText: rowName })
+    .last();
+}
+
 test.describe('Dashboard overdraft projection with transfers', () => {
   test('a transfer into the account covers the later bill', async ({ authedPage: page, api }, testInfo) => {
     const { rentName, transferName } = await seed(api, 1000);
 
     await page.goto('/dashboard');
-    await expect(page.getByText(rentName)).toBeVisible();
-    await expect(page.getByText(transferName)).toBeVisible();
-    await expect(page.getByRole('img', { name: WARNING })).toHaveCount(0);
+    const card = widget(page, rentName);
+    await expect(card.getByText(rentName)).toBeVisible();
+    await expect(card.getByText(transferName)).toBeVisible();
+    await expect(card.getByRole('img', { name: WARNING })).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('transfer-covers-rent.png'), fullPage: true });
   });
 
@@ -60,8 +73,9 @@ test.describe('Dashboard overdraft projection with transfers', () => {
     const { rentName } = await seed(api, 50);
 
     await page.goto('/dashboard');
-    await expect(page.getByText(rentName)).toBeVisible();
-    await expect(page.getByRole('img', { name: WARNING })).toHaveCount(1);
+    const card = widget(page, rentName);
+    await expect(card.getByText(rentName)).toBeVisible();
+    await expect(card.getByRole('img', { name: WARNING })).toHaveCount(1);
     await page.screenshot({ path: testInfo.outputPath('transfer-too-small.png'), fullPage: true });
   });
 });

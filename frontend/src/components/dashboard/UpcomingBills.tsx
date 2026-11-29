@@ -107,6 +107,17 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
   // Compute which upcoming items will cause a non-liability account balance to go negative.
   // Uses running balances per account, processing items in date order (which they already are).
   const negativeBalanceItems = useMemo(() => {
+    // The projection reads every active schedule's next occurrence up to the
+    // last date the list shows, not the list itself: the list filters each
+    // schedule by its own reminder window, and a transfer outside its window
+    // still moves the money a listed bill is paid from.
+    const lastListed = upcomingItems.reduce((max, it) => {
+      const d = nextOccurrenceDueDate(it);
+      return d > max ? d : max;
+    }, '');
+    const projected = upcomingOccurrences(scheduledTransactions, today, true).filter(
+      (it) => nextOccurrenceDueDate(it) <= lastListed,
+    );
     const result = new Set<string>();
     // Running balance per settlement account: currentBalance + futureTransactionsSum
     const runningBalances = new Map<string, number>();
@@ -116,10 +127,9 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
     // Items apply in list order, so two items on one date apply in the order
     // the list shows them (manual first); a credit and a debit on the same date
     // are not reordered to favour either.
-    for (const item of upcomingItems) {
-      // A transfer credits its destination (the list shows transfers, so the
-      // projection sees them). A liability destination is skipped like a
-      // liability source; a currency mismatch is unknown, as for the source.
+    for (const item of projected) {
+      // A transfer credits its destination. A liability destination is skipped
+      // like a liability source; a currency mismatch is unknown, as for the source.
       for (const credit of nextOccurrenceTransferCredits(item)) {
         const destination = accountMap.get(credit.destinationId);
         if (!destination || LIABILITY_TYPES.has(destination.accountType)) continue;
@@ -136,10 +146,11 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
         if (credit.amount === null || credit.currencyCode !== destination.currencyCode) {
           unknown.add(destination.id);
         } else if (!unknown.has(destination.id)) {
-          runningBalances.set(
-            destination.id,
-            roundMoney(runningBalances.get(destination.id)! + credit.amount, decimals),
-          );
+          const delta = credit.amount;
+          const credited = roundMoney(runningBalances.get(destination.id)! + delta, decimals);
+          runningBalances.set(destination.id, credited);
+          // A positive source amount pulls money out of the destination.
+          if (credited < 0 && delta < 0) result.add(item.id);
         }
       }
 
@@ -197,7 +208,7 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
       }
     }
     return result;
-  }, [upcomingItems, accountMap]);
+  }, [upcomingItems, scheduledTransactions, today, accountMap]);
 
   // The two weeks from today as the Folio and Pebble styles draw them: the
   // same scoped occurrences as the list, placed on their own due dates.
