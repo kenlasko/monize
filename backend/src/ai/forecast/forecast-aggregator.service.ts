@@ -134,7 +134,11 @@ export { RecurringCharge };
  * included -- is not what the household spent. A -60 grocery split beside a -500
  * embedded BUY taught the baseline 560 of monthly spending (re-audit).
  */
-const REPORTABLE_TX_AMOUNT = reportableTransactionAmountSql("t");
+const REPORTABLE_TX_AMOUNT = reportableTransactionAmountSql(
+  "t",
+  "forecast_split",
+  { excludeAssetValueChanges: true },
+);
 
 /**
  * What a forecast read splits a foreign row by ({@link splitByRateBasis}): its
@@ -206,7 +210,11 @@ export class ForecastAggregatorService {
         twelveMonthsAgo,
         today,
         // In the forecast's currency, beside every other figure (issue #2155).
-        { uncategorizedLabel: "Uncategorized", reportingCurrency: currency },
+        {
+          uncategorizedLabel: "Uncategorized",
+          reportingCurrency: currency,
+          excludeAssetValueChanges: true,
+        },
       ),
     ]);
 
@@ -358,6 +366,7 @@ export class ForecastAggregatorService {
         // side-effects don't skew the historical income/expense baseline
         // used to train the forecast.
         .andWhere(investmentLinkedTransactionExclusion("t"))
+        .andWhere(`${REPORTABLE_TX_AMOUNT} IS NOT NULL`)
         .groupBy("TO_CHAR(t.transactionDate, 'YYYY-MM')")
         .addGroupBy("cat.id")
         .addGroupBy("cat.name")

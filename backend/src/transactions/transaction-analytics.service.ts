@@ -93,14 +93,6 @@ import {
   splitByRateBasis,
 } from "../built-in-reports/rate-basis-parts";
 
-/**
- * The ordinary-cash amount of one transaction, for the recurring-charge
- * detector: it reads one row per payment and joins no splits, so a split
- * parent's own amount (the sum of every line, embedded investment included) is
- * not what recurred.
- */
-const RECURRING_REPORTABLE_AMOUNT = reportableTransactionAmountSql("t");
-
 /** A percentage to two places is a whole number of basis points. */
 const BASIS_POINTS_PER_UNIT = 10000;
 
@@ -2987,9 +2979,15 @@ export class TransactionAnalyticsService {
       payeeIds?: string[];
       accountId?: string;
       reportingCurrency?: string;
+      excludeAssetValueChanges?: boolean;
     } = {},
   ): Promise<RecurringCharge[]> {
     return withScopedDb(this.dataSource, async (m) => {
+      const paymentAmount = reportableTransactionAmountSql(
+        "t",
+        "reportable_split",
+        { excludeAssetValueChanges: options.excludeAssetValueChanges },
+      );
       const categoryNameSelect = options.uncategorizedLabel
         ? "COALESCE(cat.name, :uncategorizedLabel)"
         : "cat.name";
@@ -3012,7 +3010,7 @@ export class TransactionAnalyticsService {
         // has to be the ordinary part -- otherwise this answers 560 where the
         // built-in Recurring Expenses report answers 60 for the same rows.
         .addSelect(
-          `ARRAY_AGG(ABS(${RECURRING_REPORTABLE_AMOUNT}) ORDER BY t.transactionDate ASC, t.id ASC)`,
+          `ARRAY_AGG(ABS(${paymentAmount}) ORDER BY t.transactionDate ASC, t.id ASC)`,
           "amounts",
         )
         .addSelect(
@@ -3035,7 +3033,7 @@ export class TransactionAnalyticsService {
         .where("t.userId = :userId", { userId })
         .andWhere("t.transactionDate >= :startDate", { startDate })
         .andWhere("t.transactionDate <= :endDate", { endDate })
-        .andWhere(`${RECURRING_REPORTABLE_AMOUNT} < 0`)
+        .andWhere(`${paymentAmount} < 0`)
         .andWhere("t.status != 'VOID'")
         .andWhere("t.isTransfer = false")
         .andWhere("t.parentTransactionId IS NULL")
