@@ -124,12 +124,20 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
     /** Accounts whose projection hit an unknown amount and cannot continue. */
     const unknown = new Set<string>();
 
-    // Items apply in list order, so two items on one date apply in the order
-    // the list shows them (manual first); a credit and a debit on the same date
-    // are not reordered to favour either.
-    for (const item of projected) {
+    // Within one due date every transfer credit applies before any debit, so a
+    // payday transfer and a bill on the same day give the end-of-day balance;
+    // otherwise items apply in list order (manual first). The projected set
+    // includes bills outside their own reminder window (up to the last listed
+    // date): their money really leaves, so they debit even when unlisted.
+    const dates = [...new Set(projected.map(nextOccurrenceDueDate))];
+    for (const date of dates) {
+    const dayItems = projected.filter((it) => nextOccurrenceDueDate(it) === date);
+    for (const item of dayItems) {
       // A transfer credits its destination. A liability destination is skipped
       // like a liability source; a currency mismatch is unknown, as for the source.
+      // The server posts the transfer leg on the named destination account itself
+      // (no redirect to a brokerage's linked cash account), so that is the
+      // account credited here.
       for (const credit of nextOccurrenceTransferCredits(item)) {
         const destination = accountMap.get(credit.destinationId);
         if (!destination || LIABILITY_TYPES.has(destination.accountType)) continue;
@@ -153,7 +161,9 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
           if (credited < 0 && delta < 0) result.add(item.id);
         }
       }
+    }
 
+    for (const item of dayItems) {
       // The account the cash actually moves through, which for an investment
       // schedule is the settlement account and not `accountId` (the brokerage).
       // Charging the brokerage warned that a purchase would overdraw it while
@@ -206,6 +216,7 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
       if (newBalance < 0) {
         result.add(item.id);
       }
+    }
     }
     return result;
   }, [upcomingItems, scheduledTransactions, today, accountMap]);

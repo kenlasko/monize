@@ -156,15 +156,24 @@ export function nextOccurrenceTransferCredits(
   const lines = effectiveTransferLines(st, st.nextOverride);
   // An override that turns a plain transfer into a split replaces its single
   // destination with the override's own lines.
-  const overriddenToSplit = st.nextOverride?.isSplit === true && lines.length > 0;
+  // Its lines are then the whole answer, even when none is a transfer line
+  // (category lines only credit nothing).
+  const overriddenToSplit = st.nextOverride?.isSplit === true;
   if (st.isTransfer && st.transferAccountId && !overriddenToSplit) {
     const { amount, currencyCode } = nextOccurrenceEffectiveAmount(st);
     return [{ destinationId: st.transferAccountId, amount: amount === null ? null : -amount, currencyCode }];
   }
+  // An override that restates only the amount of a split leaves its template
+  // lines in place, and the posting writes those lines under the overridden
+  // parent amount; the credit that results is not what the lines state.
+  const amountOnlyOverride =
+    st.nextOverride != null &&
+    st.nextOverride.isSplit == null &&
+    nextOccurrenceEffectiveAmount(st).amount !== scheduleEffectiveAmount(st).amount;
   // Line amounts are stored in the schedule's own currency.
   return lines.map((l) => ({
     destinationId: l.transferAccountId as string,
-    amount: -Number(l.amount),
+    amount: amountOnlyOverride ? null : -Number(l.amount),
     currencyCode: st.currencyCode,
   }));
 }

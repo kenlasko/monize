@@ -15,7 +15,16 @@ function ymd(daysAhead: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-async function seed(api: ApiClient, transferAmount: number) {
+interface SeedOptions {
+  transferAmount: number;
+  transferDays?: number;
+  transferReminder?: number;
+  rentDays?: number;
+  rentReminder?: number;
+}
+
+async function seed(api: ApiClient, opts: SeedOptions) {
+  const { transferAmount, transferDays = 1, transferReminder, rentDays = 2, rentReminder } = opts;
   const chequing = await createAccount(api, {
     name: `Chequing ${uniqueId()}`,
     accountType: 'CHEQUING',
@@ -27,13 +36,12 @@ async function seed(api: ApiClient, transferAmount: number) {
     openingBalance: 5000,
   });
   const transferName = `Top up ${uniqueId()}`;
-  await api.post('/scheduled-transactions', {
+  await createScheduledTransaction(api, {
     accountId: savings.id,
     name: transferName,
     amount: -transferAmount,
-    currencyCode: 'USD',
-    frequency: 'MONTHLY',
-    nextDueDate: ymd(1),
+    nextDueDate: ymd(transferDays),
+    reminderDaysBefore: transferReminder,
     isTransfer: true,
     transferAccountId: chequing.id,
   });
@@ -41,7 +49,8 @@ async function seed(api: ApiClient, transferAmount: number) {
     accountId: chequing.id,
     name: `Rent ${uniqueId()}`,
     amount: -500,
-    nextDueDate: ymd(2),
+    nextDueDate: ymd(rentDays),
+    reminderDaysBefore: rentReminder,
   });
   return { rentName: rent.name, transferName };
 }
@@ -59,7 +68,7 @@ function widget(page: Page, rowName: string) {
 
 test.describe('Dashboard overdraft projection with transfers', () => {
   test('a transfer into the account covers the later bill', async ({ authedPage: page, api }, testInfo) => {
-    const { rentName, transferName } = await seed(api, 1000);
+    const { rentName, transferName } = await seed(api, { transferAmount: 1000 });
 
     await page.goto('/dashboard');
     const card = widget(page, rentName);
@@ -70,12 +79,32 @@ test.describe('Dashboard overdraft projection with transfers', () => {
   });
 
   test('a transfer too small to cover the bill still warns', async ({ authedPage: page, api }, testInfo) => {
-    const { rentName } = await seed(api, 50);
+    const { rentName } = await seed(api, { transferAmount: 50 });
 
     await page.goto('/dashboard');
     const card = widget(page, rentName);
     await expect(card.getByText(rentName)).toBeVisible();
     await expect(card.getByRole('img', { name: WARNING })).toHaveCount(1);
     await page.screenshot({ path: testInfo.outputPath('transfer-too-small.png'), fullPage: true });
+  });
+
+  // Gaps are wide (transfer in 5 days, rent in 9) so a runner/browser day
+  // boundary moves neither across its reminder window nor past the other.
+  test('a transfer outside its own reminder window still covers a listed bill', async ({ authedPage: page, api }, testInfo) => {
+    const { rentName, transferName } = await seed(api, {
+      transferAmount: 1000,
+      transferDays: 5,
+      transferReminder: 3,
+      rentDays: 9,
+      rentReminder: 10,
+    });
+
+    await page.goto('/dashboard');
+    const card = widget(page, rentName);
+    await expect(card.getByText(rentName)).toBeVisible();
+    // The list still shows only what is inside its window.
+    await expect(card.getByText(transferName)).toHaveCount(0);
+    await expect(card.getByRole('img', { name: WARNING })).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('transfer-outside-window.png'), fullPage: true });
   });
 });

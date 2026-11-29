@@ -860,6 +860,68 @@ describe('UpcomingBills', () => {
       expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
     });
 
+    it('credits nothing when the override splits a plain transfer into category lines only', () => {
+      const overridden = transfer(-1000, {
+        nextOverride: { isSplit: true, splits: [{ amount: -1000, categoryId: 'cat-1' }] },
+      });
+      renderWidget(
+        [overridden, rent],
+        [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })],
+      );
+      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+    });
+
+    it('treats a split line credit as unknown when an override restates only the amount', () => {
+      // The posting writes the template lines under the overridden parent
+      // amount, so the 300 the line states is not a credit to rely on: credited
+      // as stated, 100 + 300 - 500 would warn.
+      const split = schedule('split', 'acc-sav', -300, 1, {
+        isSplit: true,
+        splits: [{ amount: -300, transferAccountId: 'acc-chq' }],
+        nextOverride: { effectiveAmount: -250, effectiveCurrencyCode: 'CAD', amount: -250 },
+      });
+      renderWidget([split, rent], [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })]);
+      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+    });
+
+    it('credits the named brokerage row, not its linked cash account', () => {
+      // The server posts the transfer leg on the account named as destination.
+      const toBrokerage = schedule('xfer', 'acc-sav', -1000, 1, {
+        isTransfer: true,
+        transferAccountId: 'acc-brk',
+      });
+      const cashBill = schedule('cash-bill', 'acc-cash', -500, 2);
+      renderWidget(
+        [toBrokerage, cashBill],
+        [
+          acct('acc-sav', 5000, { accountType: 'SAVINGS' }),
+          acct('acc-brk', 0, { accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', linkedAccountId: 'acc-cash' }),
+          acct('acc-cash', 100, { accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH' }),
+        ],
+      );
+      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+    });
+
+    it('applies a same-day transfer credit before the bill, whatever the list order', () => {
+      // The manual bill lists first on the shared day; the payday transfer still
+      // counts toward the end-of-day balance.
+      const manualRent = schedule('rent', 'acc-chq', -500, 1, { autoPost: false });
+      const payday = transfer(-1000, { autoPost: true });
+      renderWidget([manualRent, payday], [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })]);
+      expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+    });
+
+    it('debits a bill outside its own reminder window that precedes a listed one', () => {
+      // 'hidden' is not listed (due in 2 days, reminder 0) but its money leaves
+      // before the listed bill, which is therefore the one that overdraws.
+      const first = schedule('first', 'acc-chq', -80, 1);
+      const hidden = schedule('hidden', 'acc-chq', -50, 2, { reminderDaysBefore: 0 });
+      const last = schedule('last', 'acc-chq', -10, 4, { reminderDaysBefore: 7 });
+      renderWidget([first, hidden, last], [acct('acc-chq', 100)]);
+      expect(screen.queryByText('hidden')).not.toBeInTheDocument();
+      expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+    });
+
     it('flags a transfer whose positive source amount pulls its destination below zero', () => {
       renderWidget(
         [transfer(900)],

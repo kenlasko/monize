@@ -261,9 +261,15 @@ export function createScheduledTransaction(
     frequency?: string;
     nextDueDate?: string;
     currencyCode?: string;
+    reminderDaysBefore?: number;
+    /** A transfer out of `accountId` into `transferAccountId`; the amount is the source leg (negative). */
+    isTransfer?: boolean;
+    transferAccountId?: string;
   },
 ): Promise<CreatedScheduledTransaction> {
   return api.post<CreatedScheduledTransaction>('/scheduled-transactions', {
+    ...(data.reminderDaysBefore !== undefined && { reminderDaysBefore: data.reminderDaysBefore }),
+    ...(data.isTransfer && { isTransfer: true, transferAccountId: data.transferAccountId }),
     accountId: data.accountId,
     name: data.name ?? `E2E Schedule ${uniqueId()}`,
     amount: data.amount ?? -100,
