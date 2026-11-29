@@ -158,7 +158,9 @@ export function nextOccurrenceTransferCredits(
   // destination with the override's own lines.
   // Its lines are then the whole answer, even when none is a transfer line
   // (category lines only credit nothing).
-  const overriddenToSplit = st.nextOverride?.isSplit === true;
+  // `isSplit: true` with no lines is not one: the posting then still makes the
+  // plain transfer, as `effectiveTransferLines` reads it.
+  const overriddenToSplit = st.nextOverride?.isSplit === true && !!st.nextOverride.splits?.length;
   if (st.isTransfer && st.transferAccountId && !overriddenToSplit) {
     const { amount, currencyCode } = nextOccurrenceEffectiveAmount(st);
     return [{ destinationId: st.transferAccountId, amount: amount === null ? null : -amount, currencyCode }];
@@ -166,10 +168,9 @@ export function nextOccurrenceTransferCredits(
   // An override that restates only the amount of a split leaves its template
   // lines in place, and the posting writes those lines under the overridden
   // parent amount; the credit that results is not what the lines state.
-  const amountOnlyOverride =
-    st.nextOverride != null &&
-    st.nextOverride.isSplit == null &&
-    nextOccurrenceEffectiveAmount(st).amount !== scheduleEffectiveAmount(st).amount;
+  // Decided by the stored override (as `occurrenceFollowsEstimate` does), so a
+  // date-only override, or an estimate, keeps the lines' credits known.
+  const amountOnlyOverride = st.nextOverride?.amount != null && st.nextOverride.isSplit == null;
   // Line amounts are stored in the schedule's own currency.
   return lines.map((l) => ({
     destinationId: l.transferAccountId as string,

@@ -124,99 +124,89 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
     /** Accounts whose projection hit an unknown amount and cannot continue. */
     const unknown = new Set<string>();
 
-    // Within one due date every transfer credit applies before any debit, so a
-    // payday transfer and a bill on the same day give the end-of-day balance;
-    // otherwise items apply in list order (manual first). The projected set
+    // The movements of one due date apply inflows first (a transfer credit, a
+    // deposit), then outflows (a bill, a pull), each in list order, so a payday
+    // and a bill on the same day give the end-of-day balance. The projected set
     // includes bills outside their own reminder window (up to the last listed
     // date): their money really leaves, so they debit even when unlisted.
-    const dates = [...new Set(projected.map(nextOccurrenceDueDate))];
-    for (const date of dates) {
-    const dayItems = projected.filter((it) => nextOccurrenceDueDate(it) === date);
-    for (const item of dayItems) {
-      // A transfer credits its destination. A liability destination is skipped
-      // like a liability source; a currency mismatch is unknown, as for the source.
-      // The server posts the transfer leg on the named destination account itself
-      // (no redirect to a brokerage's linked cash account), so that is the
-      // account credited here.
+    interface Move {
+      item: ScheduledTransaction;
+      account: Account;
+      /** The signed change, `null` when it cannot be stated (the account is then unknown). */
+      delta: number | null;
+      /** A credit flags only when it lowers the balance; a settlement flags whenever it ends below zero. */
+      isCredit: boolean;
+    }
+    const movesOf = (item: ScheduledTransaction): Move[] => {
+      const moves: Move[] = [];
+      // A transfer credits its destination, which the server posts on the named
+      // account itself (no redirect to a brokerage's linked cash account). A
+      // liability destination is skipped like a liability source. A credit that
+      // is unknown or in another currency is an inflow this widget cannot state:
+      // it is skipped, never marks the destination unknown, so the projection
+      // stays the lower bound it was before transfers were credited.
       for (const credit of nextOccurrenceTransferCredits(item)) {
         const destination = accountMap.get(credit.destinationId);
         if (!destination || LIABILITY_TYPES.has(destination.accountType)) continue;
-        const decimals = moneyDecimalsForCurrency(destination.currencyCode);
-        if (!runningBalances.has(destination.id)) {
-          runningBalances.set(
-            destination.id,
-            roundMoney(
-              (Number(destination.currentBalance) || 0) + (Number(destination.futureTransactionsSum) || 0),
-              decimals,
-            ),
-          );
-        }
-        if (credit.amount === null || credit.currencyCode !== destination.currencyCode) {
-          unknown.add(destination.id);
-        } else if (!unknown.has(destination.id)) {
-          const delta = credit.amount;
-          const credited = roundMoney(runningBalances.get(destination.id)! + delta, decimals);
-          runningBalances.set(destination.id, credited);
-          // A positive source amount pulls money out of the destination.
-          if (credited < 0 && delta < 0) result.add(item.id);
-        }
+        if (credit.amount === null || credit.currencyCode !== destination.currencyCode) continue;
+        moves.push({ item, account: destination, delta: credit.amount, isCredit: true });
       }
-    }
-
-    for (const item of dayItems) {
       // The account the cash actually moves through, which for an investment
       // schedule is the settlement account and not `accountId` (the brokerage).
       // Charging the brokerage warned that a purchase would overdraw it while
       // the funding account covering the trade to the cent went unprojected
       // (issue #1247).
       const settlementAccountId = occurrenceSettlementAccountId(item, accountMap);
-      if (!settlementAccountId) continue;
-      const account = accountMap.get(settlementAccountId);
-      if (!account) continue;
-
+      const account = settlementAccountId ? accountMap.get(settlementAccountId) : undefined;
       // Skip liability accounts - they normally carry negative balances
-      if (LIABILITY_TYPES.has(account.accountType)) continue;
+      if (!account || LIABILITY_TYPES.has(account.accountType)) return moves;
+      const { amount, currencyCode } = nextOccurrenceEffectiveAmount(item);
+      // An amount and its currency are one value. Converting here would invent a
+      // rate this widget holds no table for, and adding the bare number would
+      // compare foreign units against this balance, so a mismatch is unknown.
+      moves.push({
+        item,
+        account,
+        delta: amount === null || currencyCode !== account.currencyCode ? null : amount,
+        isCredit: false,
+      });
+      return moves;
+    };
+    const apply = ({ item, account, delta, isCredit }: Move) => {
       // The account currency's money precision: four for fiat, a coin's eight.
       const decimals = moneyDecimalsForCurrency(account.currencyCode);
-
-      if (!runningBalances.has(settlementAccountId)) {
+      if (!runningBalances.has(account.id)) {
         runningBalances.set(
-          settlementAccountId,
+          account.id,
           roundMoney(
             (Number(account.currentBalance) || 0) + (Number(account.futureTransactionsSum) || 0),
             decimals,
           ),
         );
       }
-
       // A running balance built from an unknown amount is not a smaller
       // balance, it is an unknown one -- so the projection stops for that
       // account rather than carrying on as if the item cost nothing and
       // flagging (or clearing) the rows after it (issue #1247).
-      const { amount: effectiveAmount, currencyCode } = nextOccurrenceEffectiveAmount(item);
-      if (effectiveAmount === null) {
-        unknown.add(settlementAccountId);
-        continue;
+      if (delta === null) {
+        unknown.add(account.id);
+        return;
       }
-      // An amount and its currency are one value. Converting here would invent a
-      // rate this widget holds no table for, and adding the bare number would
-      // compare foreign units against this balance, so a mismatch is unknown.
-      if (currencyCode !== account.currencyCode) {
-        unknown.add(settlementAccountId);
-        continue;
-      }
-      if (unknown.has(settlementAccountId)) continue;
+      if (unknown.has(account.id)) return;
       // Money precision, not float precision: a balance and the amount that
       // empties it are both stored at the currency's money precision, and only
       // the rounded difference is one. An unrounded sum lands a fraction of a
       // unit below zero and warns about an account that ends at exactly zero.
-      const newBalance = roundMoney(runningBalances.get(settlementAccountId)! + effectiveAmount, decimals);
-      runningBalances.set(settlementAccountId, newBalance);
-
-      if (newBalance < 0) {
-        result.add(item.id);
-      }
-    }
+      const newBalance = roundMoney(runningBalances.get(account.id)! + delta, decimals);
+      runningBalances.set(account.id, newBalance);
+      if (newBalance < 0 && (!isCredit || delta < 0)) result.add(item.id);
+    };
+    const dates = [...new Set(projected.map(nextOccurrenceDueDate))];
+    for (const date of dates) {
+      const moves = projected.filter((it) => nextOccurrenceDueDate(it) === date).flatMap(movesOf);
+      const isInflow = (m: Move) => m.delta !== null && m.delta > 0;
+      moves.filter(isInflow).forEach(apply);
+      moves.filter((m) => !isInflow(m)).forEach(apply);
     }
     return result;
   }, [upcomingItems, scheduledTransactions, today, accountMap]);
