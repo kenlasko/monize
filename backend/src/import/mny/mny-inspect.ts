@@ -230,6 +230,7 @@ export function mappingSummary(tables: MnyTables): string[] {
     accounts,
     securities,
   });
+  const asOf = todayYMD();
   const bills = mapBills({
     bills: tables.bills,
     transactions: tables.transactions,
@@ -237,7 +238,7 @@ export function mappingSummary(tables: MnyTables): string[] {
     accounts,
     securities,
     payees: tables.reference.payees,
-    asOf: todayYMD(),
+    asOf,
   });
   const loans = mapLoans({ accounts, transactions, bills: bills.bills });
   const tags = mapClassificationTags(
@@ -250,7 +251,7 @@ export function mappingSummary(tables: MnyTables): string[] {
   const balances = computeExpectedBalances(
     accounts,
     transactions,
-    todayYMD(),
+    asOf,
     investments,
   );
 

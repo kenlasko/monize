@@ -41,7 +41,9 @@ export class MnyMarketRateService {
   ) {}
 
   async parse(input: MnyParseInput): Promise<MnyParsedFile> {
-    const parsed = this.parser.parse(input);
+    // One day for both parses, so a midnight between them cannot split them.
+    const asOf = input.asOf ?? todayYMD();
+    const parsed = this.parser.parse({ ...input, asOf });
     const gaps = parsed.investments.rateGaps;
     if (gaps.length === 0) {
       return parsed;
@@ -55,6 +57,7 @@ export class MnyMarketRateService {
     // re-encrypt it (`MnyParseInput.alreadyDecrypted`).
     return this.parser.parse({
       ...input,
+      asOf,
       password: undefined,
       alreadyDecrypted: true,
       marketRates,

@@ -146,7 +146,11 @@ export class MnyImportController {
     // Parse first, stage second: an unreadable file, or one whose password is
     // wrong, must not leave bytes behind. The buffer is decrypted in place, so
     // what gets staged is already plaintext and the password is spent here.
-    const parsed = await this.parseOrTranslate(bytes, dto.password);
+    const parsed = await this.parseOrTranslate(
+      bytes,
+      await this.importService.importAsOf(req.user.id),
+      dto.password,
+    );
     const staged = await this.staging.stage(req.user.id, {
       filename: file.originalname,
       data: bytes,
@@ -241,11 +245,16 @@ export class MnyImportController {
    * The password is never part of a message here, and the underlying error's
    * message never contains it either -- see `mny-errors.ts`.
    */
-  private async parseOrTranslate(buffer: Buffer, password?: string) {
+  private async parseOrTranslate(
+    buffer: Buffer,
+    asOf: string,
+    password?: string,
+  ) {
     try {
       return await this.parser.parse({
         buffer,
         password,
+        asOf,
         // Only used when the file names no base currency of its own; the import
         // itself re-reads the user's real preference.
         userDefaultCurrency: "USD",

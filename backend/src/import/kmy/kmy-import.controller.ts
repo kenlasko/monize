@@ -124,6 +124,7 @@ export class KmyImportController {
       req.user.id,
       bytes,
       file.originalname,
+      await this.importService.importAsOf(req.user.id),
     );
     const staged = await this.staging.stage(req.user.id, {
       filename: file.originalname,
@@ -213,9 +214,10 @@ export class KmyImportController {
     userId: string,
     buffer: Buffer,
     filename: string,
+    asOf: string,
   ) {
     try {
-      return await this.parser.parse({ userId, buffer, filename });
+      return await this.parser.parse({ userId, buffer, filename, asOf });
     } catch (error) {
       if (error instanceof MnyImportError && error.code in KMY_ERROR_MESSAGES) {
         const code = error.code as KmyErrorCode;
