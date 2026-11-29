@@ -6008,7 +6008,7 @@ export class TransactionsService {
       const byId = new Map(
         rows
           .flatMap((t) =>
-            this.toLlmRows(t, undefined, (category) =>
+            this.toLlmRows(t, t.splits, (category) =>
               category ? (names.get(category.id) ?? category.name) : undefined,
             ),
           )
@@ -6031,18 +6031,20 @@ export class TransactionsService {
    */
   private toLlmRows(
     t: Transaction,
-    completeSplits: TransactionSplit[] | undefined,
+    selectedSplits: TransactionSplit[] | undefined,
     nameOf: (
       category?: { id: string; name: string } | null,
     ) => string | undefined,
   ): LlmTransactionRow[] {
-    const splits = completeSplits ?? t.splits;
+    const splits = selectedSplits ?? t.splits;
     const tagNamesOf = (tags?: readonly { name: string }[] | null) =>
       tags?.length ? { tagNames: tags.map((tag) => tag.name) } : {};
     const transactionTags = t.tags?.length
       ? { transactionTagNames: t.tags.map((tag) => tag.name) }
       : {};
-    return t.isSplit && Array.isArray(splits) && splits.length > 0
+    // A range query identifies its postings by stored split ID, including on
+    // a restored parent whose denormalized split flag is stale.
+    return (t.isSplit || selectedSplits !== undefined) && splits?.length
       ? splits.map((s) => ({
           id: t.id,
           splitId: s.id,

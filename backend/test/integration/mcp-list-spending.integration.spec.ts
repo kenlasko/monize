@@ -178,6 +178,25 @@ describe("list_transactions grouped spending through MCP (USD)", () => {
     });
   });
 
+  it("returns the stored posting when a restored parent has a stale split flag", async () => {
+    // Backups restore transactions and their split rows independently.
+    const parent = await post(-100, { isSplit: false });
+    const [part] = await db.manager.save(TransactionSplit, [
+      { transactionId: parent.id, categoryId, amount: -25 },
+      { transactionId: parent.id, categoryId, amount: -75 },
+    ]);
+    const result = await list("outgoing", "category", {
+      minAmount: -25,
+      maxAmount: -25,
+      includeTransactions: true,
+    });
+    expect(result).toMatchObject({
+      totalExpenses: 25,
+      total: 1,
+      transactions: [{ id: parent.id, splitId: part.id, amount: -25 }],
+    });
+  });
+
   it("counts matching sibling postings once each and intersects their category and range", async () => {
     const other = (await createTestCategory(db, userId, { name: "Other" })).id;
     const parent = await post(-74, { isSplit: true, categoryId: null });
