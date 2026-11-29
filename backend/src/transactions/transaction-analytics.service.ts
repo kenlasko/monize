@@ -347,6 +347,7 @@ export interface LlmPeriodComparisonResult {
   missingRatePairs: string[];
   /** Incomplete row amounts are null; their known converted parts are separate. */
   comparison: Array<{
+    groupKey: string;
     label: string;
     period1Amount: number | null;
     period2Amount: number | null;
@@ -2690,12 +2691,11 @@ export class TransactionAnalyticsService {
       groupBy === "payee"
         ? [...period1.items, ...period2.items]
             .filter((item) => item.count < MIN_AGGREGATION_COUNT)
-            .map((item) => item.label)
+            .map((item) => item.key)
         : [],
     );
     const p1Map = comparisonAggregates(period1.items, hidden);
     const p2Map = comparisonAggregates(period2.items, hidden);
-    const allLabels = new Set([...p1Map.keys(), ...p2Map.keys()]);
 
     // Each figure is read once at the reporting currency's places, and each
     // change is the difference of the two periods' aggregates read once: the
@@ -2716,9 +2716,10 @@ export class TransactionAnalyticsService {
       (base.sign < 0 ||
         (base.knownSubtotalAt(places) === 0 && current.sign < 0));
 
-    const comparison = Array.from(allLabels).map((label) => {
-      const p1 = p1Map.get(label) ?? none;
-      const p2 = p2Map.get(label) ?? none;
+    const itemsByKey = new Map([...p1Map, ...p2Map]);
+    const comparison = [...itemsByKey].map(([key, { label }]) => {
+      const p1 = p1Map.get(key)?.agg ?? none;
+      const p2 = p2Map.get(key)?.agg ?? none;
       const difference = FxAggregate.difference(p2, p1);
       const p1Amount = p1.totalAt(places);
       const p2Amount = p2.totalAt(places);
@@ -2733,7 +2734,8 @@ export class TransactionAnalyticsService {
               : 0;
 
       return {
-        label: label === HIDDEN_PAYEES ? "Other (aggregated)" : label,
+        groupKey: key,
+        label,
         period1Amount: p1Amount,
         period2Amount: p2Amount,
         ...(p1Amount === null && {
@@ -2842,10 +2844,14 @@ export class TransactionAnalyticsService {
 
       const payeeExpenses = groupBy === "payee" && direction === "expenses";
       if (groupBy === "payee") {
-        qb.select("COALESCE(t.payeeName, 'Unknown')", "label")
+        const label = "COALESCE(periodPayee.name, NULLIF(t.payeeName, ''))";
+        qb.leftJoin("t.payee", "periodPayee", "periodPayee.userId = t.userId")
+          .select(label, "label")
+          .addSelect("periodPayee.id", "payeeId")
           .addSelect(`SUM(${amountExpr})`, "total")
-          .addSelect("COUNT(*)", "count")
-          .groupBy("t.payeeName");
+          .addSelect("COUNT(DISTINCT t.id)", "count")
+          .groupBy("periodPayee.id")
+          .addGroupBy(label);
         if (payeeExpenses) {
           const splitParent = "CASE WHEN ts.id IS NOT NULL THEN t.id END";
           qb.addSelect(`${SPLIT_CATEGORY_ID}::text`, "categoryId")
@@ -2884,11 +2890,19 @@ export class TransactionAnalyticsService {
         groupBy === "category" || payeeExpenses
           ? await this.loadReportCategories(m, userId)
           : undefined;
+      const groupKey = (row: RawGroupRow): string => {
+        if (groupBy === "category") {
+          return row.categoryId
+            ? `category:${row.categoryId}`
+            : "uncategorized";
+        }
+        if (row.payeeId) return `payee:${row.payeeId}`;
+        return row.label == null ? "unknown" : `text:${row.label}`;
+      };
       const categoryKey = (row: RawGroupRow) => row.categoryId ?? "";
-      const payeeKey = (row: RawGroupRow) => row.label;
       let groups = this.foldGroups(
         rows,
-        groupBy === "payee" && !payeeExpenses ? payeeKey : categoryKey,
+        groupBy === "payee" && !payeeExpenses ? groupKey : categoryKey,
         reporting,
         rates,
       );
@@ -2915,13 +2929,14 @@ export class TransactionAnalyticsService {
               parents.add(row.splitParent);
               return { ...row, count };
             });
-          groups = this.foldGroups(eligible, payeeKey, reporting, rates);
+          groups = this.foldGroups(eligible, groupKey, reporting, rates);
         }
       }
       const items: ComparisonItem[] = groups.map((g) => ({
+        key: groupKey(g.first),
         label:
           groupBy === "payee"
-            ? g.first.label
+            ? (g.first.label ?? "Unknown")
             : g.first.categoryId
               ? (categories?.names.get(g.first.categoryId) ??
                 UNKNOWN_CATEGORY_LABEL)
@@ -3322,24 +3337,22 @@ interface LlmBreakdown {
 }
 
 interface ComparisonItem {
+  key: string;
   label: string;
   agg: FxAggregate;
   count: number;
   provisionalCount: number;
 }
 
-// A merchant can have the same display name as the aggregate.
-const HIDDEN_PAYEES = Symbol("hidden payees");
-
 function comparisonAggregates(items: ComparisonItem[], hidden: Set<string>) {
-  const aggregates = new Map<string | typeof HIDDEN_PAYEES, FxAggregate>();
+  const aggregates = new Map<string, Pick<ComparisonItem, "label" | "agg">>();
+  const other = { label: "Other (aggregated)", agg: new FxAggregate() };
   for (const item of items) {
-    if (hidden.has(item.label)) {
-      const bucket = aggregates.get(HIDDEN_PAYEES) ?? new FxAggregate();
-      bucket.merge(item.agg);
-      aggregates.set(HIDDEN_PAYEES, bucket);
+    if (hidden.has(item.key)) {
+      other.agg.merge(item.agg);
+      aggregates.set("aggregated", other);
     } else {
-      aggregates.set(item.label, item.agg);
+      aggregates.set(item.key, item);
     }
   }
   return aggregates;

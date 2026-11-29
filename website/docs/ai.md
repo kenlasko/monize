@@ -350,7 +350,7 @@ The approval step is a confirmation dialog that Monize asks your MCP client to s
 | `list_warranties` | Warranties and their expiry dates | read |
 | `get_portfolio_summary` | Portfolio holdings and performance | read |
 | `get_budget_status` | Budget vs. actual for the current period or a requested closed month. For closed months, amounts recorded at close are shown separately. Exchange-rate completeness was not recorded, so complete spending and percent used are unknown. | read |
-| `compare_periods` | Side-by-side comparison of two date ranges (absolute and percentage changes) | read |
+| `compare_periods` | Absolute and percentage changes between two date ranges by category or payee. Linked payees use their saved names. Rows with the same display name have distinct `groupKey` values. Rare payees share the key `aggregated`. | read |
 | `calculate` | Arithmetic over supplied values (percentage, difference, ratio, sum, average, currency conversion) | read |
 | `generate_report` | Run a built-in report (spending by category/payee, income vs. expenses, trends, anomalies, month comparison, net-worth history) | read |
 | `lookup_securities` | Look up securities by name or symbol | read |
