@@ -125,6 +125,11 @@ function splitLineConfirmNote(splitLine: {
   return `\nThis removes only this transfer line from the split transaction${splitLine.payeeName ? ` with ${splitLine.payeeName}` : ""} dated ${splitLine.transactionDate}, and re-totals the split. The split and its other lines stay.`;
 }
 
+/** The category a transfer card writes to both legs, as a line of an MCP confirmation prompt. */
+function categoryConfirmNote(p: { categoryName?: string | null }): string {
+  return p.categoryName ? `\nCategory: ${p.categoryName}` : "";
+}
+
 /** The tag change an edit makes, as lines of an MCP confirmation prompt. */
 function tagConfirmNote(change: {
   tagNames?: string[];
@@ -1448,7 +1453,7 @@ export class McpTransactionsTools {
         ctx,
         userId,
         action,
-        `Create this transfer?\nFrom: ${preview.fromAccountName}\nTo: ${preview.toAccountName}\nAmount: ${preview.amount} ${preview.fromCurrencyCode}\nDate: ${preview.transactionDate}`,
+        `Create this transfer?\nFrom: ${preview.fromAccountName}\nTo: ${preview.toAccountName}\nAmount: ${preview.amount} ${preview.fromCurrencyCode}\nDate: ${preview.transactionDate}${categoryConfirmNote(preview)}`,
       );
       if (isAsk(outcome)) return outcome.ask;
       if (outcome === "relay") return toolResult(RELAY_PREVIEW_SHOWN);
@@ -1607,7 +1612,7 @@ export class McpTransactionsTools {
           ctx,
           userId,
           action,
-          `Apply this transfer edit?\nFrom: ${preview.fromAccountName}\nTo: ${preview.toAccountName}\nAmount: ${preview.amount} ${preview.fromCurrencyCode}\nDate: ${preview.transactionDate}${preview.categoryName ? `\nCategory: ${preview.categoryName}` : ""}${tagConfirmNote(preview)}`,
+          `Apply this transfer edit?\nFrom: ${preview.fromAccountName}\nTo: ${preview.toAccountName}\nAmount: ${preview.amount} ${preview.fromCurrencyCode}\nDate: ${preview.transactionDate}${categoryConfirmNote(preview)}${tagConfirmNote(preview)}`,
         );
         if (isAsk(outcome)) return outcome.ask;
         if (outcome === "relay") return toolResult(RELAY_PREVIEW_SHOWN);
@@ -1984,7 +1989,7 @@ export class McpTransactionsTools {
     switch (card.type) {
       case "create_transfer":
       case "update_transfer":
-        return `${card.type === "create_transfer" ? "Create" : "Edit"} transfer?\nFrom: ${p.fromAccountName}\nTo: ${p.toAccountName}\nAmount: ${p.amount} ${p.currencyCode}${tagConfirmNote(p)}`;
+        return `${card.type === "create_transfer" ? "Create" : "Edit"} transfer?\nFrom: ${p.fromAccountName}\nTo: ${p.toAccountName}\nAmount: ${p.amount} ${p.currencyCode}${categoryConfirmNote(p)}${tagConfirmNote(p)}`;
       case "delete_transaction":
         return `Delete this transaction?\nAccount: ${p.accountName}${p.splitLine ? splitLineConfirmNote(p.splitLine) : ""}${p.transferPair ? TRANSFER_PAIR_CONFIRM_NOTE : ""}${p.isReconciled ? RECONCILED_CONFIRM_NOTE : ""}`;
       case "update_transaction":
@@ -2035,6 +2040,7 @@ export class McpTransactionsTools {
           description: d.description ?? undefined,
           payeeId,
           payeeName: d.payeeName ?? undefined,
+          categoryId: d.categoryId ?? undefined,
         });
         await this.writeLimiter.record(userId, "create_transfer");
         return r.fromTransaction.id;

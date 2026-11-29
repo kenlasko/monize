@@ -16,6 +16,8 @@ import { collectToolConfigs } from "../testing/collect-tool-configs";
 import { FINANCIAL_TOOLS } from "../../ai/query/tool-definitions";
 import { SEARCH_SYNTAX_SUMMARY } from "../../transactions/transaction-search-query.util";
 import {
+  CreateTransferDescriptor,
+  PendingAiAction,
   ResolvedSplitLine,
   toSplitRowDescriptor,
 } from "../../ai/actions/ai-action.types";
@@ -2616,7 +2618,7 @@ describe("McpTransactionsTools", () => {
           toAmount: 100,
           payeeId: null,
           payeeName: "Rent",
-          payeeWillBeCreated: true,
+          createPayee: true,
         },
       });
       transactionsService.createTransfer.mockResolvedValue({
@@ -2647,6 +2649,160 @@ describe("McpTransactionsTools", () => {
       expect(transactionsService.createTransfer).toHaveBeenCalledTimes(2);
       const parsed = result.structuredContent as any;
       expect(parsed.ids).toEqual(["tf1", "tf1"]);
+    });
+
+    it("commits an individual create_transfer card with the category its descriptor carries", async () => {
+      relayService.emitPendingAction.mockResolvedValue(false);
+      acceptingClient();
+      prepService.prepareCreate.mockResolvedValue(emptyStd());
+      prepService.prepareCreateTransfer.mockResolvedValue({
+        okPreviews: [xferPreview, xferPreview],
+        okIndex: [0, 1],
+        previewRows: [{ status: "ok" }, { status: "ok" }],
+        skipped: [],
+      });
+      const card = (categoryId: string | null): PendingAiAction => {
+        const descriptor: CreateTransferDescriptor = {
+          type: "create_transfer",
+          userId: "u1",
+          actionId: "act-1",
+          expiresAt: 4102444800000,
+          fromAccountId: "a1",
+          toAccountId: "a2",
+          transactionDate: "2025-01-15",
+          amount: 100,
+          fromCurrencyCode: "USD",
+          toCurrencyCode: "USD",
+          exchangeRate: 1,
+          toAmount: 100,
+          description: "Monthly",
+          payeeId: "p1",
+          payeeName: "Landlord",
+          createPayee: false,
+          categoryId,
+        };
+        return {
+          actionId: "act-1",
+          type: "create_transfer",
+          expiresAt: 4102444800000,
+          descriptor,
+          signature: "sig",
+          preview: {
+            fromAccountName: "Checking",
+            toAccountName: "Savings",
+            amount: 100,
+            currencyCode: "USD",
+            categoryName: categoryId ? "Rent" : null,
+          },
+        };
+      };
+      actionBuilder.buildCreateTransfer
+        .mockReturnValueOnce(card("cat-1"))
+        .mockReturnValueOnce(card(null));
+      transactionsService.createTransfer.mockResolvedValue({
+        fromTransaction: { id: "tf1" },
+        toTransaction: { id: "tf2" },
+      });
+      await handlers["manage_transactions"](
+        {
+          operation: "create",
+          items: [
+            {
+              fromAccountName: "Checking",
+              toAccountName: "Savings",
+              amount: 100,
+              date: "2025-01-15",
+            },
+            {
+              fromAccountName: "Checking",
+              toAccountName: "Savings",
+              amount: 100,
+              date: "2025-01-15",
+            },
+          ],
+          approvalMode: "individual",
+        },
+        ctx,
+      );
+      // The prompt shows the category the card writes, and only when it has one.
+      const prompt = JSON.stringify(elicitInput.mock.calls);
+      expect(prompt).toContain("Create transfer?");
+      expect(prompt.match(/Category: Rent/g)).toHaveLength(1);
+      const base = {
+        fromAccountId: "a1",
+        toAccountId: "a2",
+        transactionDate: "2025-01-15",
+        amount: 100,
+        fromCurrencyCode: "USD",
+        toCurrencyCode: "USD",
+        exchangeRate: 1,
+        toAmount: 100,
+        description: "Monthly",
+        payeeId: "p1",
+        payeeName: "Landlord",
+      };
+      expect(transactionsService.createTransfer).toHaveBeenNthCalledWith(
+        1,
+        "u1",
+        { ...base, categoryId: "cat-1" },
+      );
+      // A card with no category sends none, like the inline single path.
+      expect(transactionsService.createTransfer).toHaveBeenNthCalledWith(
+        2,
+        "u1",
+        { ...base, categoryId: undefined },
+      );
+    });
+
+    it("shows the category in a single transfer's confirmation prompt only when it has one", async () => {
+      relayService.emitPendingAction.mockResolvedValue(false);
+      acceptingClient();
+      const base = {
+        fromAccountId: "a1",
+        fromAccountName: "Checking",
+        fromCurrencyCode: "USD",
+        toAccountId: "a2",
+        toAccountName: "Savings",
+        toCurrencyCode: "USD",
+        amount: 100,
+        toAmount: 100,
+        exchangeRate: 1,
+        transactionDate: "2025-01-15",
+        description: null,
+        payeeId: null,
+        payeeName: null,
+      };
+      prepService.prepareCreate.mockResolvedValue(emptyStd());
+      transactionsService.createTransfer.mockResolvedValue({
+        fromTransaction: { id: "tf1" },
+        toTransaction: { id: "tf2" },
+      });
+      const createOne = async (categoryName: string | null) => {
+        prepService.prepareCreateTransfer.mockResolvedValue({
+          okPreviews: [{ ...base, categoryId: null, categoryName }],
+          okIndex: [0],
+          previewRows: [{ status: "ok" }],
+          skipped: [],
+        });
+        elicitInput.mockClear();
+        await handlers["manage_transactions"](
+          {
+            operation: "create",
+            items: [
+              {
+                fromAccountName: "Checking",
+                toAccountName: "Savings",
+                amount: 100,
+                date: "2025-01-15",
+              },
+            ],
+          },
+          ctx,
+        );
+        return elicitInput.mock.calls[0][0].message as string;
+      };
+      expect(await createOne("Rent")).toContain("\nCategory: Rent");
+      expect(await createOne(null)).not.toContain("Category:");
     });
 
     it("commits an individual update_transfer card via confirmWrite", async () => {
