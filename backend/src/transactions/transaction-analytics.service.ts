@@ -387,6 +387,7 @@ export class TransactionAnalyticsService {
         payeeIds: filters.payeeIds,
         search: filters.searchText,
         amountFrom: filters.minAmount,
+        filterPostingAmounts: true,
         amountTo: filters.maxAmount,
       });
       const amount = "COALESCE(splits.amount, transaction.amount)";
@@ -403,14 +404,6 @@ export class TransactionAnalyticsService {
         .groupBy("summaryAccount.id")
         .addGroupBy("summaryAccount.name")
         .addGroupBy("transaction.currencyCode");
-      // The detail list applies amount bounds to the parent and to each
-      // expanded line. The shared query has applied the parent bounds.
-      if (filters.minAmount !== undefined) {
-        qb.andWhere(`${amount} >= :amountFrom`);
-      }
-      if (filters.maxAmount !== undefined) {
-        qb.andWhere(`${amount} <= :amountTo`);
-      }
       splitByRateBasis(qb, TRANSACTION_RATE_BASIS, reporting);
       const transferRows = await qb.getRawMany();
       const currencies = transferRows.map((r) => r.currencyCode);
@@ -630,6 +623,7 @@ export class TransactionAnalyticsService {
      */
     options: {
       inReportingCurrency?: boolean;
+      filterPostingAmounts?: boolean;
       excludeAssetValueChanges?: boolean;
     } = {},
   ): Promise<{
@@ -664,6 +658,7 @@ export class TransactionAnalyticsService {
         amountFrom,
         amountTo,
         excludeAssetValueChanges: options.excludeAssetValueChanges,
+        filterPostingAmounts: options.filterPostingAmounts,
         excludeInvestmentLinked,
         excludeTransfers,
         tagIds,
@@ -1135,14 +1130,14 @@ export class TransactionAnalyticsService {
       paramPrefix: "srch",
     });
 
+    const rangeAmount = filters.filterPostingAmounts
+      ? "COALESCE(splits.amount, transaction.amount)"
+      : "transaction.amount";
     if (amountFrom !== undefined) {
-      queryBuilder.andWhere("transaction.amount >= :amountFrom", {
-        amountFrom,
-      });
+      queryBuilder.andWhere(`${rangeAmount} >= :amountFrom`, { amountFrom });
     }
-
     if (amountTo !== undefined) {
-      queryBuilder.andWhere("transaction.amount <= :amountTo", { amountTo });
+      queryBuilder.andWhere(`${rangeAmount} <= :amountTo`, { amountTo });
     }
 
     if (tagIds && tagIds.length > 0) {
@@ -2067,6 +2062,9 @@ export class TransactionAnalyticsService {
       input.maxAmount,
       true,
       true,
+      undefined,
+      undefined,
+      { filterPostingAmounts: true },
     );
     const converted = await this.getConvertedFlowTotals(userId, {
       accountIds: input.accountIds,
@@ -2077,6 +2075,7 @@ export class TransactionAnalyticsService {
       search: input.searchText,
       amountFrom: input.minAmount,
       amountTo: input.maxAmount,
+      filterPostingAmounts: true,
     });
 
     let breakdown: LlmBreakdown | undefined;
@@ -2144,6 +2143,7 @@ export class TransactionAnalyticsService {
       categoryIds?: string[];
       payeeIds?: string[];
       search?: string;
+      filterPostingAmounts?: boolean;
       amountFrom?: number;
       amountTo?: number;
       excludeAssetValueChanges?: boolean;
@@ -3250,6 +3250,7 @@ interface AnalyticsReadFilters {
   categoryIds?: string[];
   payeeIds?: string[];
   search?: string;
+  filterPostingAmounts?: boolean;
   amountFrom?: number;
   amountTo?: number;
   excludeInvestmentLinked?: boolean;
