@@ -604,30 +604,15 @@ function TransactionsContent() {
         const requestedSearch = filters.filterSearch;
         const [transactionsResponse, chartResult] = await Promise.all([
           transactionsApi.getAll({
-            reportSide: filters.reportSide,
-            accountIds: accountIdsForQuery,
+            // The filters the export reads too: one derivation for both.
+            ...calendarFilters,
             startDate: filters.filterStartDate || undefined,
             endDate: filters.filterEndDate || undefined,
-            categoryIds: filters.filterCategoryIds.length > 0 ? filters.filterCategoryIds : undefined,
-            payeeIds: filters.filterPayeeIds.length > 0 ? filters.filterPayeeIds : undefined,
-            tagIds: filters.filterTagIds.length > 0 ? filters.filterTagIds : undefined,
-            search: filters.filterSearch || undefined,
             page: safePage,
             limit: PAGE_SIZE,
             targetTransactionId: targetTransactionId || undefined,
             sortBy: effectiveSort.field,
             sortDirection: effectiveSort.direction,
-            amountFrom: parsedAmountFrom,
-            amountTo: parsedAmountTo,
-            statuses: filters.filterStatuses.length > 0 ? filters.filterStatuses : undefined,
-            originalCurrencyCodes: filters.filterOriginalCurrencyCodes.length > 0 ? filters.filterOriginalCurrencyCodes : undefined,
-            tagKey: filters.filterTagKey || undefined,
-            tagKeyOp: filters.filterTagKeyOp,
-            tagKeyValue: filters.filterTagKeyValue || undefined,
-            hasAttachments:
-              filters.filterHasAttachments === ''
-                ? undefined
-                : filters.filterHasAttachments === 'yes',
           }),
           chartPromise,
         ]);
@@ -1573,26 +1558,13 @@ function TransactionsContent() {
   const handleExport = useCallback(async () => {
     setIsExporting(true);
     try {
-      const parsedAmountFrom = filters.filterAmountFrom ? parseFloat(filters.filterAmountFrom) : undefined;
-      const parsedAmountTo = filters.filterAmountTo ? parseFloat(filters.filterAmountTo) : undefined;
-
+      // The filters the register's own request reads (`calendarFilters`, every
+      // filter but the date range), so the file holds the rows the register
+      // shows and a filter added there cannot be dropped here.
       const queryParams = {
-        reportSide: filters.reportSide,
-        accountIds: accountIdsForQuery,
+        ...calendarFilters,
         startDate: filters.filterStartDate || undefined,
         endDate: filters.filterEndDate || undefined,
-        categoryIds: filters.filterCategoryIds.length > 0 ? filters.filterCategoryIds : undefined,
-        payeeIds: filters.filterPayeeIds.length > 0 ? filters.filterPayeeIds : undefined,
-        tagIds: filters.filterTagIds.length > 0 ? filters.filterTagIds : undefined,
-        search: filters.filterSearch || undefined,
-        amountFrom: parsedAmountFrom,
-        amountTo: parsedAmountTo,
-        statuses: filters.filterStatuses.length > 0 ? filters.filterStatuses : undefined,
-        originalCurrencyCodes: filters.filterOriginalCurrencyCodes.length > 0 ? filters.filterOriginalCurrencyCodes : undefined,
-        hasAttachments:
-          filters.filterHasAttachments === ''
-            ? undefined
-            : filters.filterHasAttachments === 'yes',
       };
 
       // One request for every filtered row: walking the paged list from here
@@ -1673,7 +1645,7 @@ function TransactionsContent() {
     } finally {
       setIsExporting(false);
     }
-  }, [accountIdsForQuery, filters.reportSide, filters.filterCategoryIds, filters.filterPayeeIds, filters.filterTagIds, filters.filterStartDate, filters.filterEndDate, filters.filterSearch, filters.filterAmountFrom, filters.filterAmountTo, filters.filterStatuses, filters.filterOriginalCurrencyCodes, filters.filterHasAttachments, t]);
+  }, [calendarFilters, filters.filterStartDate, filters.filterEndDate, t]);
 
   return (
     <PageLayout>

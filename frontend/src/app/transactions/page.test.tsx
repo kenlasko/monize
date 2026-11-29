@@ -486,6 +486,11 @@ vi.mock('@/components/transactions/TransactionFilterPanel', () => ({
       <button data-testid="set-tag-filter" onClick={() => {
         props.handleArrayFilterChange(props.setFilterTagIds, ['tag-1']);
       }}>Set Tag Filter</button>
+      <button data-testid="set-tag-key-filter" onClick={() => {
+        props.setFilterTagKey('country');
+        props.setFilterTagKeyOp('contains');
+        props.setFilterTagKeyValue('can');
+      }}>Set Tag Key Filter</button>
       <span data-testid="active-filter-count">{props.activeFilterCount}</span>
       <span data-testid="filters-expanded">{props.filtersExpanded ? 'expanded' : 'collapsed'}</span>
       <span data-testid="search-input">{props.searchInput}</span>
@@ -3376,6 +3381,68 @@ describe('TransactionsPage', () => {
       const [params] = mockGetAllForExport.mock.calls[0];
       expect(params).not.toHaveProperty('page');
       expect(params).not.toHaveProperty('limit');
+    });
+
+    it('sends every filter the register applies, tag-key filter included', async () => {
+      window.localStorage.clear();
+      const exportRows = [
+        { id: 'tx-1', transactionDate: '2026-02-01', amount: -50, status: 'UNRECONCILED', payee: null, payeeName: null, category: null, account: { name: 'Checking' }, description: null, tags: [], currencyCode: 'USD', isTransfer: false, isSplit: false, linkedTransaction: null, splits: [] },
+      ];
+      mockGetAll.mockResolvedValue({
+        data: exportRows,
+        pagination: { page: 1, totalPages: 1, total: 1 },
+        startingBalance: 0,
+      });
+      mockGetAllForExport.mockResolvedValue(exportRows);
+
+      await act(async () => render(<TransactionsPage />));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('set-tag-key-filter')).toBeInTheDocument();
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('set-tag-key-filter'));
+        fireEvent.click(screen.getByTestId('set-date-filter'));
+        fireEvent.click(screen.getByTestId('set-tag-filter'));
+      });
+
+      // The register read the same filters, so the export has to match it.
+      await waitFor(() => {
+        expect(mockGetAll).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            tagKey: 'country',
+            tagKeyOp: 'contains',
+            tagKeyValue: 'can',
+            tagIds: ['tag-1'],
+            startDate: '2026-01-01',
+            endDate: '2026-01-31',
+          }),
+        );
+      }, { timeout: 3000 });
+      const listParams = mockGetAll.mock.calls[mockGetAll.mock.calls.length - 1][0];
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('export-btn'));
+      });
+
+      await waitFor(() => {
+        expect(mockGetAllForExport).toHaveBeenCalledTimes(1);
+      });
+      const [params] = mockGetAllForExport.mock.calls[0];
+      expect(params).toEqual(
+        expect.objectContaining({
+          tagKey: 'country',
+          tagKeyOp: 'contains',
+          tagKeyValue: 'can',
+          tagIds: ['tag-1'],
+          startDate: '2026-01-01',
+          endDate: '2026-01-31',
+        }),
+      );
+      // Every filter the list sent, the export sends too: only paging and
+      // ordering belong to the list alone.
+      const { page: _page, limit: _limit, targetTransactionId: _target, sortBy: _sortBy, sortDirection: _sortDirection, ...listFilters } = listParams;
+      expect(params).toEqual(listFilters);
     });
 
     it('shows error toast when no transactions to export', async () => {
