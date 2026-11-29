@@ -410,7 +410,7 @@ describe("InsightsAggregatorService", () => {
         userId,
         expect.any(String),
         expect.any(String),
-        { reportingCurrency: "USD" },
+        { reportingCurrency: "USD", excludeAssetValueChanges: true },
       );
       expect(result.recurringCharges).toEqual(charges);
     });

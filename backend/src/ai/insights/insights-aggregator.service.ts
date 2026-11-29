@@ -1,3 +1,4 @@
+import { assetValueChangeExclusionSql } from "../../common/asset-value-change-filter.util";
 import { Injectable, Logger } from "@nestjs/common";
 import type { CategoryType } from "../../categories/category-type.util";
 import { DataSource } from "typeorm";
@@ -127,7 +128,7 @@ export class InsightsAggregatorService {
         userId,
         sixMonthsAgo,
         today,
-        { reportingCurrency: currency },
+        { reportingCurrency: currency, excludeAssetValueChanges: true },
       ),
     ]);
     const { categorySpending, monthlySpending, monthTotals, missingRatePairs } =
@@ -224,6 +225,7 @@ export class InsightsAggregatorService {
           .andWhere("t.isTransfer = false")
           .andWhere("t.parentTransactionId IS NULL")
           .andWhere("(ts.transferAccountId IS NULL OR ts.id IS NULL)")
+          .andWhere(assetValueChangeExclusionSql("t", "ts"))
           .groupBy("TO_CHAR(t.transactionDate, 'YYYY-MM')")
           .addGroupBy("cat.id")
           .addGroupBy("cat.name")

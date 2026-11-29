@@ -994,7 +994,11 @@ describe("ForecastAggregatorService", () => {
         expect.any(String),
         expect.any(String),
         // Converted into the forecast's currency (issue #2155).
-        { uncategorizedLabel: "Uncategorized", reportingCurrency: "USD" },
+        {
+          uncategorizedLabel: "Uncategorized",
+          reportingCurrency: "USD",
+          excludeAssetValueChanges: true,
+        },
       );
       expect(result.recurringCharges).toEqual(charges);
     });
