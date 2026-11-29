@@ -609,6 +609,23 @@ describe("CustomReportViewer", () => {
       );
     });
 
+    it("names both the budget-income pair and an independent reporting-rate gap", async () => {
+      mockGetById.mockResolvedValue({ ...savedReport, config: { ...savedReport.config, metric: "BUDGET_VARIANCE" } });
+      mockExecute.mockResolvedValue({
+        ...executed,
+        currency: "USD",
+        summary: { total: null, knownTotal: 0, count: 2, average: null },
+        missingCurrencies: ["EUR"],
+        budgetIncomeMissingRatePairs: ["JPY->CAD"],
+        excludedCount: 2,
+      });
+      render(<CustomReportViewer reportId="rpt-1" />);
+      const notice = await screen.findByTestId("partial-data-notice");
+      expect(notice).toHaveTextContent("JPY->CAD");
+      expect(notice).toHaveTextContent("EUR->USD");
+      expect(notice).not.toHaveTextContent("JPY->USD");
+    });
+
     it("shows no marker or notice when nothing was excluded", async () => {
       mockGetById.mockResolvedValue(savedReport);
       mockExecute.mockResolvedValue({

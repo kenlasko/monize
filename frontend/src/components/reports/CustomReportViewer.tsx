@@ -25,7 +25,7 @@ import { getErrorMessage } from '@/lib/errors';
 import { useTranslations } from 'next-intl';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PartialTotal } from '@/components/ui/PartialTotal';
-import { PartialDataNotice } from '@/components/reports/PartialDataNotice';
+import { PartialDataNotice, partialDataNoticeText } from '@/components/reports/PartialDataNotice';
 import { ProvisionalDataNotice } from '@/components/reports/ProvisionalDataNotice';
 import { isComplete, reportTotal, type ConvertedTotal } from '@/lib/currency-total';
 import { customReportMeasure } from '@/lib/custom-report-measure';
@@ -134,6 +134,15 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
   const provisionalCount = result ? (result.summary.provisionalCount ?? result.provisionalCount) : undefined;
   const truncatedOnly =
     !!result?.truncated && result.summary.total === null && !!summaryTotal && isComplete(summaryTotal);
+  const notice = {
+    missingCurrencies: result?.missingCurrencies ?? [],
+    excludedCount: result?.excludedCount ?? 0,
+    displayCurrency: result?.currency ?? defaultCurrency,
+    intermediateRatePairs: result?.budgetIncomeMissingRatePairs,
+  };
+  const partialExplanation = truncatedOnly
+    ? t('customReportViewer.truncatedNotice')
+    : notice.intermediateRatePairs?.length ? partialDataNoticeText(t, notice) ?? undefined : undefined;
   // A truncated total is partial too: the Total row (table and PDF) carries the marker.
   const partialTotal = !summaryTotal
     ? null
@@ -264,7 +273,7 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
                       : (summaryTotal ?? reportTotal(0, null))
                   }
                   displayCurrency={result.currency ?? defaultCurrency}
-                  explanation={truncatedOnly ? t('customReportViewer.truncatedNotice') : undefined}
+                  explanation={partialExplanation}
                   provisionalCount={provisionalCount}
                 >
                   {formatValue(summaryTotal?.value ?? 0)}
@@ -281,11 +290,7 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
             </p>
           )}
           <div className="mb-4">
-            <PartialDataNotice
-              missingCurrencies={result.missingCurrencies ?? []}
-              excludedCount={result.excludedCount ?? 0}
-              displayCurrency={result.currency ?? defaultCurrency}
-            />
+            <PartialDataNotice {...notice} />
             <ProvisionalDataNotice count={provisionalCount} />
           </div>
 

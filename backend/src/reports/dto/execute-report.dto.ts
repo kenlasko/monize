@@ -137,6 +137,8 @@ export interface ReportResult {
    * are in none of the figures. Empty when the report is complete.
    */
   missingCurrencies: string[];
+  /** Income-to-budget pairs missing from a percentage plan in the selected window. */
+  budgetIncomeMissingRatePairs?: string[];
   /**
    * Rows (or split lines) excluded because a rate was missing. Signed TOTAL_AMOUNT
    * excludes the incomplete category/currency across every display group and

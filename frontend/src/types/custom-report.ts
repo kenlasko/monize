@@ -248,6 +248,8 @@ export interface ReportResult {
   currency: string;
   /** Source currencies with no rate into `currency`; their rows are in no figure. */
   missingCurrencies: string[];
+  /** Income-to-budget pairs missing from a percentage plan in the selected window. */
+  budgetIncomeMissingRatePairs?: string[];
   /** Rows (or split lines) left out of every figure for want of a rate. */
   excludedCount: number;
   /** {@link ReportSummary.provisionalCount}, beside the other completeness fields. */
