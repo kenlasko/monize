@@ -127,6 +127,11 @@ export class BulkUpdateFilterDto {
   tagIds?: string[];
 }
 
+// The register already accepts at most 10 MiB of JSON. Each UUID in an
+// array needs 36 characters, two quotes and a separator. This bound keeps
+// every selection that fits in a request, including large lists of exclusions.
+const MAX_SELECTION_IDS = Math.floor((10 * 1024 * 1024) / 39);
+
 export class BulkSelectionDto {
   @ApiPropertyOptional()
   @IsOptional()
@@ -151,9 +156,11 @@ export class BulkSelectionDto {
   @ApiPropertyOptional({
     description: 'Transaction IDs (required when mode is "ids")',
     type: [String],
+    maxItems: MAX_SELECTION_IDS,
   })
   @ValidateIf((o) => o.mode === "ids")
   @IsArray()
+  @ArrayMaxSize(MAX_SELECTION_IDS)
   @IsUUID("4", { each: true })
   transactionIds?: string[];
 
@@ -171,10 +178,12 @@ export class BulkSelectionDto {
     description:
       'Transaction IDs to exclude (used when mode is "filter" to deselect specific items)',
     type: [String],
+    maxItems: MAX_SELECTION_IDS,
   })
   @ValidateIf((o) => o.mode === "filter")
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(MAX_SELECTION_IDS)
   @IsUUID("4", { each: true })
   excludedIds?: string[];
 }
