@@ -754,7 +754,9 @@
       "peakBalance": "Hoogste saldo",
       "utilization": "Benutting",
       "balanceHistory": "Saldogeschiedenis",
-      "noHistory": "Geen saldogeschiedenis beschikbaar."
+      "noHistory": "Geen saldogeschiedenis beschikbaar.",
+      "historyLoadFailed": "De saldogeschiedenis kon niet worden geladen.",
+      "peakUnknownDay": "Het hoogste saldo kan niet worden berekend: het saldo van minstens één dag in de geschiedenis is onbekend."
     },
     "rateHistory": {
       "scheduledUpdateTitle": "Geplande betaling bijwerken?",

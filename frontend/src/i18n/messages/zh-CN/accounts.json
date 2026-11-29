@@ -754,7 +754,9 @@
       "peakBalance": "最高余额",
       "utilization": "使用率",
       "balanceHistory": "余额历史",
-      "noHistory": "没有可用的余额历史。"
+      "noHistory": "没有可用的余额历史。",
+      "historyLoadFailed": "无法加载余额历史。",
+      "peakUnknownDay": "无法计算最高余额：历史中至少有一天的余额未知。"
     },
     "rateHistory": {
       "scheduledUpdateTitle": "更新预定付款？",

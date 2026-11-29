@@ -78,6 +78,7 @@
     "wasAmount": "antes {amount}",
     "usualDay": "Normalmente alrededor del día {day} del mes",
     "nextBill": "Próxima factura",
+    "nextBillLoadFailed": "No se pudo cargar la próxima factura.",
     "viewBills": "Ver en Facturas y depósitos"
   },
   "keyInfo": {

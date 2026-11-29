@@ -60,6 +60,8 @@
     "title": "Prochaines transactions planifiées",
     "subtitle": "Factures et dépôts dans cette catégorie",
     "empty": "Rien de planifié dans cette catégorie",
+    "loadFailed": "Impossible de charger les factures planifiées.",
+    "categoriesLoadFailed": "Impossible de charger la liste des catégories, donc les factures planifiées de ses sous-catégories sont introuvables.",
     "noPayee": "Aucun bénéficiaire"
   },
   "tagPanel": {
@@ -98,6 +100,7 @@
     "openInRegister": "Ouvrir dans le registre"
   },
   "subcategoriesTab": {
+    "loadFailed": "Impossible de charger la liste des catégories, donc les sous-catégories ne peuvent pas être affichées.",
     "empty": "Cette catégorie n’a pas de sous-catégories",
     "name": "Nom",
     "total": "Total",

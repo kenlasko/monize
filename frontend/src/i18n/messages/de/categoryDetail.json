@@ -60,6 +60,8 @@
     "title": "Anstehende geplante Buchungen",
     "subtitle": "Rechnungen und Einzahlungen in dieser Kategorie",
     "empty": "In dieser Kategorie ist nichts geplant",
+    "loadFailed": "Die geplanten Rechnungen konnten nicht geladen werden.",
+    "categoriesLoadFailed": "Die Kategorienliste konnte nicht geladen werden, daher sind die geplanten Rechnungen der Unterkategorien nicht auffindbar.",
     "noPayee": "Kein Zahlungsempfänger"
   },
   "tagPanel": {
@@ -98,6 +100,7 @@
     "openInRegister": "Im Kontobuch öffnen"
   },
   "subcategoriesTab": {
+    "loadFailed": "Die Kategorienliste konnte nicht geladen werden, daher können die Unterkategorien nicht angezeigt werden.",
     "empty": "Diese Kategorie hat keine Unterkategorien",
     "name": "Name",
     "total": "Gesamt",

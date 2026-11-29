@@ -78,6 +78,7 @@
     "wasAmount": "was {amount}",
     "usualDay": "Meestal rond dag {day} van de maand",
     "nextBill": "Volgende rekening",
+    "nextBillLoadFailed": "De volgende rekening kon niet worden geladen.",
     "viewBills": "Bekijk in rekeningen & stortingen"
   },
   "keyInfo": {

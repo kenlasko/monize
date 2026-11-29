@@ -60,6 +60,8 @@
     "title": "Lịch sắp tới",
     "subtitle": "Hóa đơn và tiền gửi trong danh mục này",
     "empty": "Không có gì được lên lịch trong danh mục này",
+    "loadFailed": "Không thể tải các hóa đơn đã lên lịch.",
+    "categoriesLoadFailed": "Không thể tải danh sách danh mục, nên không tìm được các hóa đơn đã lên lịch của danh mục con.",
     "noPayee": "Không có người nhận"
   },
   "tagPanel": {
@@ -98,6 +100,7 @@
     "openInRegister": "Mở trong sổ ghi"
   },
   "subcategoriesTab": {
+    "loadFailed": "Không thể tải danh sách danh mục, nên không thể hiển thị các danh mục con.",
     "empty": "Danh mục này không có danh mục con",
     "name": "Tên",
     "total": "Tổng",

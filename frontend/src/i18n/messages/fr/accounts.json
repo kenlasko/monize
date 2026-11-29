@@ -754,7 +754,9 @@
       "peakBalance": "Solde le plus élevé",
       "utilization": "Utilisation",
       "balanceHistory": "Historique du solde",
-      "noHistory": "Aucun historique de solde disponible."
+      "noHistory": "Aucun historique de solde disponible.",
+      "historyLoadFailed": "Impossible de charger l'historique du solde.",
+      "peakUnknownDay": "Impossible de calculer le solde le plus élevé : le solde d'au moins un jour de l'historique est inconnu."
     },
     "rateHistory": {
       "scheduledUpdateTitle": "Mettre à jour le paiement planifié ?",

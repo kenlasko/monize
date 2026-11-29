@@ -60,6 +60,8 @@
     "title": "即将到来的计划交易",
     "subtitle": "该分类中的账单与存款",
     "empty": "该分类中没有计划交易",
+    "loadFailed": "无法加载计划账单。",
+    "categoriesLoadFailed": "无法加载分类列表，因此找不到其子分类的计划账单。",
     "noPayee": "无收款人"
   },
   "tagPanel": {
@@ -98,6 +100,7 @@
     "openInRegister": "在交易列表中打开"
   },
   "subcategoriesTab": {
+    "loadFailed": "无法加载分类列表，因此无法显示子分类。",
     "empty": "该分类没有子分类",
     "name": "名称",
     "total": "合计",
