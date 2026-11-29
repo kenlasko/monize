@@ -1103,6 +1103,20 @@ describe('TransactionsPage', () => {
   });
 
   describe('Filter Panel', () => {
+    it.each(['income', 'expense'])('loads the %s bar postings until the report filter is cleared', async (side) => {
+      mockSearchParams.value = `reportSide=${side}&startDate=2025-09-01&endDate=2025-09-30`;
+      try {
+        await act(async () => { render(<TransactionsPage />); });
+        const dates = { startDate: '2025-09-01', endDate: '2025-09-30' };
+        await waitFor(() => expect(mockGetAll).toHaveBeenCalledWith(expect.objectContaining({ ...dates, reportSide: side })));
+        expect(mockGetMonthlyTotals).toHaveBeenCalledWith(expect.objectContaining({ ...dates, reportSide: side }));
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Clear$/ })); });
+        await waitFor(() => expect(mockGetAll).toHaveBeenLastCalledWith(expect.objectContaining({ ...dates, reportSide: undefined })));
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+
     it('renders the filter panel', async () => {
       render(<TransactionsPage />);
       await waitFor(() => {
@@ -2354,6 +2368,22 @@ describe('TransactionsPage', () => {
       });
     });
 
+    it('keeps a partial report split out of the edit form if the full transaction cannot load', async () => {
+      const { showErrorToast } = await import('@/lib/errors');
+      mockSearchParams.value = 'reportSide=income';
+      const splitTx = { ...mockTransactions[0], id: 'tx-partial', isSplit: true };
+      mockGetAll.mockResolvedValue({ data: [splitTx], pagination: { page: 1, totalPages: 1, total: 1 } });
+      mockGetById.mockRejectedValue(new Error('Failed to load split'));
+      try {
+        await act(async () => { render(<TransactionsPage />); });
+        await act(async () => { fireEvent.click(await screen.findByTestId('tx-tx-partial')); });
+        expect(mockTxOpenEdit).not.toHaveBeenCalled();
+        expect(showErrorToast).toHaveBeenCalledWith(expect.any(Error), 'Failed to load form data');
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+
     it('falls back to filtered transaction if getById fails for split transaction', async () => {
       const splitTx = { id: 'tx-split', transactionDate: '2026-02-01', amount: -100, payee: { name: 'Store' }, isTransfer: false, isSplit: true, splits: [{ id: 's1', amount: -60 }] };
       mockGetAll.mockResolvedValue({
@@ -2969,6 +2999,27 @@ describe('TransactionsPage', () => {
         fireEvent.click(screen.getByTestId('bulk-modal-submit'));
       });
     }
+
+    it.each(['ids', 'filter'] as const)('sends the report side and current filters for a category update in %s mode', async (mode) => {
+      mockSearchParams.value = 'reportSide=income&startDate=2025-09-01&endDate=2025-09-30&hasAttachments=yes';
+      mockBulkUpdate.mockResolvedValue({ updated: 1, skipped: 0, skippedReasons: [] });
+      try {
+        render(<TransactionsPage />);
+        await waitFor(() => expect(mockGetAll).toHaveBeenCalledWith(expect.objectContaining({ reportSide: 'income' })));
+        fireEvent.click(await screen.findByTestId('select-tx-1'));
+        if (mode === 'filter') fireEvent.click(await screen.findByTestId('select-all-matching'));
+        fireEvent.click(await screen.findByTestId('bulk-update-btn'));
+        const submit = await screen.findByTestId('bulk-modal-submit');
+        await act(async () => { fireEvent.click(submit); });
+        expect(mockBulkUpdate).toHaveBeenCalledWith(expect.objectContaining({
+          mode, categoryId: 'cat-1',
+          filters: expect.objectContaining({ startDate: '2025-09-01', endDate: '2025-09-30' }),
+          reportCategoryScope: expect.objectContaining({reportSide: 'income', hasAttachments: true}),
+        }));
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
 
     it('shows the success toast from the catalog, without a split-lines part when splitLinesUpdated is omitted', async () => {
       mockBulkUpdate.mockResolvedValue({ updated: 2, skipped: 0, skippedReasons: [] });

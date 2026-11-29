@@ -1,4 +1,5 @@
 import type { SpecialCategoryFilterId } from '@/lib/categoryUtils';
+import type { IncomeExpenseSide } from '@/lib/transactions';
 
 /**
  * What a drill-down from a report into Transactions filters by. `categoryId`
@@ -17,6 +18,7 @@ export interface TransactionsHrefOptions {
   startDate?: string;
   endDate?: string;
   categoryType?: 'income' | 'expense';
+  reportSide?: IncomeExpenseSide;
   targetTransactionId?: string;
   /** Overrides the stored Show Accounts toggle so a named closed account is not pruned. */
   accountStatus?: 'all';
@@ -26,7 +28,7 @@ export interface TransactionsHrefOptions {
  * The Transactions URL a report links to, in the parameters
  * `useTransactionFilters` reads: `categoryId`, `categoryType`, `categoryIds`,
  * `accountIds`, `payeeIds`, `tagIds` (lists comma-separated), `search`,
- * `startDate`, `endDate`, `targetTransactionId`, `accountStatus`. An absent or
+ * `startDate`, `endDate`, `reportSide`, `targetTransactionId`, `accountStatus`. An absent or
  * empty value is left out, since any parameter at all replaces the reader's
  * stored filters.
  */
@@ -45,6 +47,7 @@ export function buildTransactionsHref(options: TransactionsHrefOptions): string 
   if (options.search) params.set('search', options.search);
   if (options.startDate) params.set('startDate', options.startDate);
   if (options.endDate) params.set('endDate', options.endDate);
+  if (options.reportSide) params.set('reportSide', options.reportSide);
   if (options.targetTransactionId) params.set('targetTransactionId', options.targetTransactionId);
   const query = params.toString();
   return query ? `/transactions?${query}` : '/transactions';

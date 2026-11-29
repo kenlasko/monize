@@ -1,3 +1,4 @@
+import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
 import { categoryTypeOfOrUndefined } from "../categories/category-type.util";
 import { Injectable, Logger } from "@nestjs/common";
 import { Between, DataSource } from "typeorm";
@@ -525,7 +526,7 @@ export class BudgetHealthReportsService {
     const excludedAccountIds = budgetExcludedAccountIds(budget.config);
 
     // No income categories: the income side is every positive non-transfer
-    // transaction of the window, converted into the budget's currency at each
+    // transaction of the window outside the asset valuation categories, converted into the budget's currency at each
     // row's own rate or the market rate on its date (issue #2155). A month
     // with a foreign row that has no rate is reported incomplete and keeps
     // only its budget-currency income (`convertRatePartAggregates` withholds
@@ -559,6 +560,7 @@ export class BudgetHealthReportsService {
           // An embedded investment line is the trade's cash side, not income.
           joinSplitsForAnalytics(qb)
             .andWhere(investmentLinkedSplitExclusion("ts"))
+            .andWhere(assetValueChangeExclusionSql("t", "ts"))
             .groupBy(MONTH_SQL)
             .addGroupBy("t.currency_code");
           splitByRateBasis(qb, INCOME_RATE_BASIS, budget.currencyCode);
