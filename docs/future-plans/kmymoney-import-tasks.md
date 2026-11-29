@@ -332,8 +332,8 @@ backend/src/import/kmy/map/kmy-map-file.ts              mapKmyFile: orchestratio
 backend/src/import/kmy/__fixtures__/kmy-raw-builders.ts  plain-object KmyRawFile builders with defaults and overrides
 ```
 
-**Consumes.** `kmy-raw`, `kmy-rational`, the shared model; `computeExpectedBalances` and `todayYMD`
-from `backend/src/import/mny/mny-parser.service.ts`; `investmentWritesOwnCashRow`; `mapLoans`;
+**Consumes.** `kmy-raw`, `kmy-rational`, the shared model; `computeExpectedBalances`
+from `backend/src/import/mny/mny-parser.service.ts`; `todayYMD` from `backend/src/common/date-utils.ts`; `investmentWritesOwnCashRow`; `mapLoans`;
 `selectedBills`; `pairShareTransfers`; `placeholderSymbol` and `MAX_SECURITY_SYMBOL_LENGTH`;
 `cashSuffix` / `brokerageSuffix`; `derivePriceFromTotal`; `moneyDecimalsFor`; `roundFxRate`;
 `normalizeCustomRecurrence`; `applyActionToQuantity` (replay of mapped rows for `replayQuantity`);

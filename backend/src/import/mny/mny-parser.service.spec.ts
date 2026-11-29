@@ -19,7 +19,7 @@ import {
 import { requestContextStorage } from "../../common/request-context";
 import { buildPreview } from "./mny-preview";
 
-describe("the parse's default as-of day", () => {
+describe("the parse's default as-of day, seen in the expected balances", () => {
   // money99 holds a 78.81 row on 2026-04-01 in one account. 2026-03-31T20:00Z
   // is 2026-04-01 08:00 in Auckland and still 2026-03-31 in UTC.
   const parseIn = (timezone: string) => {
