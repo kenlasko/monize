@@ -137,10 +137,7 @@ describe("list_transactions grouped spending through MCP (USD)", () => {
         assetCategoryId: appraisal.id,
       });
 
-      async function both(
-        direction: "expenses" | "outgoing",
-        filters = {},
-      ) {
+      async function both(direction: "expenses" | "outgoing", filters = {}) {
         const mcp = await list(direction, "month", filters);
         const ai = await withUserContext(userId, () =>
           tools.get(ToolExecutorService).execute(userId, "list_transactions", {
@@ -179,6 +176,34 @@ describe("list_transactions grouped spending through MCP (USD)", () => {
       }).toMatchObject({ spending: [net, net], outgoing: [gross, gross] });
     },
   );
+
+  it("keeps the purchase line in a split with an asset appraisal", async () => {
+    const appraisal = await createTestCategory(db, userId, {
+      name: "Valuation",
+    });
+    const house = await createTestAccount(db, userId, {
+      name: "House",
+      accountType: AccountType.ASSET,
+      currencyCode: "USD",
+    });
+    await db.manager.update(Account, house.id, {
+      assetCategoryId: appraisal.id,
+    });
+    const parent = await post(-107, { isSplit: true, categoryId: null });
+    await db.manager.save(TransactionSplit, [
+      { transactionId: parent.id, categoryId, amount: -32 },
+      { transactionId: parent.id, categoryId: appraisal.id, amount: -75 },
+    ]);
+    await post(12);
+
+    expect(await list("expenses", "category")).toMatchObject({
+      totalIncome: 12,
+      totalExpenses: 32,
+      netCashFlow: -20,
+      transactionCount: 2,
+      breakdown: [{ category: "Groceries", total: 20 }],
+    });
+  });
 
   it("counts a split once when a legacy child transaction is also present", async () => {
     const parent = await post(-80, { isSplit: true, categoryId: null });
