@@ -827,14 +827,14 @@ jobs:
           # b65bd7b1a0585cd1d0a326cdb09ce40d_0 (seed.service.ts) and
           # 95857358158e4664c01c05441df9f2a9_0 (login/page.tsx), which no longer hold
           # the literal.
-          # df1db3090cab23fd55c9a22789aa6b2f_0 - Demo login [CWE-798], backend/src/database/demo-credentials.ts, public by design - review-by: 2026-12-08
-          # 9a51af5fd92c92c4c022addd331ee9c6_0 - Demo login [CWE-798], frontend/src/lib/demo-credentials.ts, public by design and contract-tested against the backend copy - review-by: 2026-12-08
+          # df1db3090cab23fd55c9a22789aa6b2f_0 - Demo login [CWE-798], backend/src/database/demo-credentials.ts, public by design - review-by: 2027-03-01
+          # 9a51af5fd92c92c4c022addd331ee9c6_0 - Demo login [CWE-798], frontend/src/lib/demo-credentials.ts, public by design and contract-tested against the backend copy - review-by: 2027-03-01
           # The password the E2E suite registers every throwaway user with. It opens
           # nothing outside the e2e database the run creates and drops, and the admin
           # fixture already overrides it from the environment. Eight literal copies
           # across helpers and specs became one constant in e2e/helpers/credentials.ts;
           # the id below replaces da119900eefffd8b84e7693e0388568a_0 (e2e/helpers/auth.ts).
-          # 8145f16fcf77da087020769e5609a11b_0 - E2E test password [CWE-798], e2e/helpers/credentials.ts, throwaway database only - review-by: 2026-12-08
+          # 8145f16fcf77da087020769e5609a11b_0 - E2E test password [CWE-798], e2e/helpers/credentials.ts, throwaway database only - review-by: 2027-03-01
           # Retired by the same review (issue #1323), with no replacement:
           #   842822dd22cd4403ab5800ac89480c0a_0 (Math.random for a split row's temporary
           #     id in SplitEditor.tsx) -- fixed: crypto.randomUUID(), and
@@ -844,34 +844,16 @@ jobs:
           #     payee-auto-merge.service.ts) -- the compared value was a payee-name word
           #     held in a local named `token`, which is what the rule keys on; renamed,
           #     so the rule reads the comparison correctly and no exception is needed.
-          # The two below are safePath() in backend/src/backup/auto-backup.service.ts:
-          # resolve(basePath, filename) and the containment check on its result. The
-          # same shape as the local-storage pair above, and the same false positive:
-          # Bearer's dataflow cannot see that the startsWith() guard constrains the
-          # value, so it reports the resolve() and the guard itself. What reaches it
-          # is the user id turned into shard segments, artifact names the service
-          # composes itself, and directory entries it just listed -- and the guard is
-          # what turns an id that is not a safe path segment into a refusal:
-          # auto-backup.service.spec.ts has runManualBackup("../../etc") rejecting
-          # with nothing written under the root. The folder the segments are joined
-          # to is validated separately by assertAllowedRoot. NOTE: the finding depends on
-          # Bearer's dataflow, and a local binary older than CI's (v2.1.1 at the time
-          # of writing) does not report it -- a scan that says these ids are "no
-          # longer detected" is only evidence if it ran the version CI runs.
-          # b04cb91b90deb5e16504baa7ab95f678_0 - resolve() of the backup filename against its validated base [CWE-22] - review-by: 2026-12-08
-          # b04cb91b90deb5e16504baa7ab95f678_1 - containment check on the resolved backup path [CWE-22] - review-by: 2026-12-08
-          # The two below are readArtifact() in
-          # backend/src/backup/offsite/backup-offsite-dispatch.service.ts, the off-site
-          # copy reading the artifact back to upload it. Same shape and same false
-          # positive as the safePath pair above: what reaches resolve() is the
-          # server-computed user backup folder and a directory entry the service just
-          # listed, the requested name is only matched against that listing
-          # (classifyBackupFileName rejects any separator first), and the startsWith()
-          # guard on the next line is the very check Bearer reports while being what
-          # constrains the path. No request input reaches it. Same NOTE as above: the
-          # finding depends on Bearer's dataflow at CI's version (v2.1.1).
-          # fae1b07dcb3c5444235e7e0b4bcae188_0 - resolve() of an off-site backup artifact against its validated folder [CWE-22] - review-by: 2026-12-08
-          # fae1b07dcb3c5444235e7e0b4bcae188_1 - containment check on the resolved off-site backup path [CWE-22] - review-by: 2026-12-08
+          # Retired by the review of issue #2635, with no replacement:
+          #   b04cb91b90deb5e16504baa7ab95f678_0/_1 (resolve() and the containment
+          #     check in safePath, backend/src/backup/auto-backup.service.ts) and
+          #   fae1b07dcb3c5444235e7e0b4bcae188_0/_1 (the same pair in readArtifact,
+          #     backend/src/backup/offsite/backup-offsite-dispatch.service.ts) --
+          #     the path handling moved behind the backup store
+          #     (backend/src/backup/storage/local-backup-storage.target.ts,
+          #     safeBackupPath), neither file calls resolve() any more, and Bearer
+          #     v2.1.1 (CI's version) no longer reports either id nor anything in
+          #     the store's file.
           # The five below are in backend/src/updates/release-notes.service.ts, which reads the
           # committed docs/release-notes/<version>.md digest. The version is the trusted
           # package.json value matched against a strict semver regex that forbids path separators,
@@ -962,7 +944,10 @@ jobs:
           # above. NOTE for whoever tidies this file: the fingerprint covers that
           # exact line, so hoisting the two `token.trim()` calls into a local will
           # re-report it under a new id.
-          # 173289a7a56f6f6b27dc2314746e9451_0 - Observable timing discrepancy [CWE-208] on the ticket presence check, no secret compared - review-by: 2026-11-26
+          # Re-reviewed 2026-11-30: the presence check is unchanged, the signature
+          # is still compared with timingSafeEqual before the expiry is read, and
+          # Bearer v2.1.1 still reports this id at that line.
+          # 173289a7a56f6f6b27dc2314746e9451_0 - Observable timing discrepancy [CWE-208] on the ticket presence check, no secret compared - review-by: 2027-03-01
           # The two below arrived with the push notification work.
           #
           # The first is the Playwright fixture's stub backend (e2e/push/fixture.ts):
@@ -980,8 +965,8 @@ jobs:
           # ticket-presence entries above, and for the same reason: no secret sits on
           # either side of it. NOTE, as on the ticket entry: the fingerprint covers
           # that line, so splitting the condition re-reports it under a new id.
-          # 242a05abd45296bc2ba6d9174dc6f3dd_0 - Observable timing discrepancy [CWE-208] in the E2E push fixture's stub backend, e2e/push/fixture.ts, a mock comparing its own invented token - review-by: 2026-12-08
-          # 90aa4e42622acc64795b7d291a5d74f9_0 - Observable timing discrepancy [CWE-208] on the SW CSRF presence guard, frontend/public/sw.js, a typeof/length check with no value compared - review-by: 2026-12-08
+          # 242a05abd45296bc2ba6d9174dc6f3dd_0 - Observable timing discrepancy [CWE-208] in the E2E push fixture's stub backend, e2e/push/fixture.ts, a mock comparing its own invented token - review-by: 2027-03-01
+          # 90aa4e42622acc64795b7d291a5d74f9_0 - Observable timing discrepancy [CWE-208] on the SW CSRF presence guard, frontend/public/sw.js, a typeof/length check with no value compared - review-by: 2027-03-01
           # The two below are the Deutsche Börse request signature in
           # backend/src/securities/deutsche-boerse-finance.service.ts. MD5 is not a
           # security control here: it reproduces, byte for byte, the exact
@@ -1039,7 +1024,7 @@ jobs:
           # for the "Move data folder" refusals; it opens nothing.
           # 3282e1a4a347b1d24e25476f60c08a82_0 - loadURL of an app-origin notification link [CWE-22] - review-by: 2027-02-14
           # 7254ad08500a2051f88804ac75b3fb16_0 - path.resolve of two folder names compared as strings [CWE-22] - review-by: 2027-02-14
-          exclude-fingerprint: "3282e1a4a347b1d24e25476f60c08a82_0,7254ad08500a2051f88804ac75b3fb16_0,d4f8d392d818168193ab2bb2a7566871_0,d4f8d392d818168193ab2bb2a7566871_1,4ec6862f6eb8000234e8fdabf8959e74_0,4ec6862f6eb8000234e8fdabf8959e74_1,df1db3090cab23fd55c9a22789aa6b2f_0,9a51af5fd92c92c4c022addd331ee9c6_0,8145f16fcf77da087020769e5609a11b_0,b04cb91b90deb5e16504baa7ab95f678_0,b04cb91b90deb5e16504baa7ab95f678_1,b6c4552155ecc9b65a9205911f502bf1_0,b6c4552155ecc9b65a9205911f502bf1_1,b6c4552155ecc9b65a9205911f502bf1_2,b6c4552155ecc9b65a9205911f502bf1_3,c055716bae113b20589f9ea5c5963e65_0,f9b26e7d59d0f577ff9a0e93ea4f7b7c_0,f9b26e7d59d0f577ff9a0e93ea4f7b7c_1,f6196720ad017b3d11d24487792c1479_0,45093073db7d96d61cd30bceb943f63f_0,45093073db7d96d61cd30bceb943f63f_1,45093073db7d96d61cd30bceb943f63f_2,b7502b6ea7c0a272ab08099b55d0392c_0,4beb484f871a7489b5f5ff2df93f72f1_0,0ff64c8083ce01b1e8c867832c0dff85_0,1f87dd3b3950178c2eac383cfcead816_0,e717be7fe9c133adba7d48ccb371c6ba_0,173289a7a56f6f6b27dc2314746e9451_0,242a05abd45296bc2ba6d9174dc6f3dd_0,90aa4e42622acc64795b7d291a5d74f9_0,fae1b07dcb3c5444235e7e0b4bcae188_0,fae1b07dcb3c5444235e7e0b4bcae188_1,dc1e615df30fcceb5a3cd2fd3ccd4c32_0,dc1e615df30fcceb5a3cd2fd3ccd4c32_1,693f53c921285bddc3861f6027338c94_0,f4213ea85085fdf7e12b1eb1ee903f75_0,cc8be0f09d430af908c2fcbbd4b6de11_0"
+          exclude-fingerprint: "3282e1a4a347b1d24e25476f60c08a82_0,7254ad08500a2051f88804ac75b3fb16_0,d4f8d392d818168193ab2bb2a7566871_0,d4f8d392d818168193ab2bb2a7566871_1,4ec6862f6eb8000234e8fdabf8959e74_0,4ec6862f6eb8000234e8fdabf8959e74_1,df1db3090cab23fd55c9a22789aa6b2f_0,9a51af5fd92c92c4c022addd331ee9c6_0,8145f16fcf77da087020769e5609a11b_0,b6c4552155ecc9b65a9205911f502bf1_0,b6c4552155ecc9b65a9205911f502bf1_1,b6c4552155ecc9b65a9205911f502bf1_2,b6c4552155ecc9b65a9205911f502bf1_3,c055716bae113b20589f9ea5c5963e65_0,f9b26e7d59d0f577ff9a0e93ea4f7b7c_0,f9b26e7d59d0f577ff9a0e93ea4f7b7c_1,f6196720ad017b3d11d24487792c1479_0,45093073db7d96d61cd30bceb943f63f_0,45093073db7d96d61cd30bceb943f63f_1,45093073db7d96d61cd30bceb943f63f_2,b7502b6ea7c0a272ab08099b55d0392c_0,4beb484f871a7489b5f5ff2df93f72f1_0,0ff64c8083ce01b1e8c867832c0dff85_0,1f87dd3b3950178c2eac383cfcead816_0,e717be7fe9c133adba7d48ccb371c6ba_0,173289a7a56f6f6b27dc2314746e9451_0,242a05abd45296bc2ba6d9174dc6f3dd_0,90aa4e42622acc64795b7d291a5d74f9_0,dc1e615df30fcceb5a3cd2fd3ccd4c32_0,dc1e615df30fcceb5a3cd2fd3ccd4c32_1,693f53c921285bddc3861f6027338c94_0,f4213ea85085fdf7e12b1eb1ee903f75_0,cc8be0f09d430af908c2fcbbd4b6de11_0"
 
   # The desktop package's own checks (desktop/README.md, "CI"). Its jest suite
   # includes guard specs that read backend/docker-entrypoint.sh, both
