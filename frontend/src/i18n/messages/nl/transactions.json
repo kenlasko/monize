@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "Geselecteerde transactie",
       "balanceAfter": "Saldo erna",
+      "splits": "Splitsingen",
       "yesterday": "Gisteren"
     },
     "dayHeading": {
@@ -346,6 +347,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Geldt voor de hele transactie, inclusief verborgen regels: {fields}.",
+      "category": "De categorie verandert alleen voor overeenkomende regels.",
+      "match": "In dit rapport",
+      "hidden": "Verborgen in dit rapport",
+      "exclude": "Transactie uitsluiten"
+    },
     "banner": {
       "selected": "{count, plural, one {# transactie geselecteerd} other {# transacties geselecteerd}}",
       "selectAllMatching": "Alle {count} overeenkomende transacties selecteren",
@@ -517,7 +525,28 @@
       "expires": "Verloopt op {date}",
       "loading": "Garanties laden",
       "loadError": "De garanties bij deze transactie konden niet worden geladen.",
-      "empty": "Nog geen garanties"
+      "empty": "Nog geen garanties",
+      "linkExisting": "Bestaande koppelen",
+      "link": {
+        "title": "Een garantie koppelen",
+        "help": "Kies een garantie die u al hebt om die aan deze transactie te koppelen. Een garantie hoort bij één aankoop, dus een garantie die elders gekoppeld is, wordt hierheen verplaatst.",
+        "searchPlaceholder": "Garanties zoeken",
+        "loadFailed": "De garanties konden niet worden geladen.",
+        "retry": "Opnieuw proberen",
+        "empty": "Geen andere garanties om te koppelen. Voeg er in plaats daarvan een toe.",
+        "emptySearch": "Geen garanties komen overeen met de zoekopdracht.",
+        "bought": "Gekocht op {date}",
+        "boughtFrom": "Gekocht op {date} bij {vendor}",
+        "linkedElsewhere": "Gekoppeld aan een andere aankoop; koppelen verplaatst hem hierheen.",
+        "linkRow": "{name} koppelen",
+        "linkButton": "Koppelen",
+        "hasMore": "De eerste {count} worden getoond. Zoek om de juiste te vinden.",
+        "failed": "De garantie kon niet worden gekoppeld.",
+        "linked": "Garantie gekoppeld",
+        "moveTitle": "Garantie verplaatsen",
+        "moveMessage": "\"{name}\" is gekoppeld aan een andere aankoop. In plaats daarvan aan deze transactie koppelen? De andere aankoop toont hem dan niet meer.",
+        "moveConfirm": "Hierheen verplaatsen"
+      }
     },
     "conversionLockedNote": "Deze overboeking hoort bij een gesplitste transactie of bij de rekening van een andere eigenaar en kan hier alleen een overboeking blijven. Wijzig hem via de splitsing of verwijder hem en maak de gewenste boeking aan.",
     "modeGroupLabel": "Soort transactie",

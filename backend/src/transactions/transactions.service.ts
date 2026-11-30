@@ -86,6 +86,7 @@ import { NetWorthService } from "../net-worth/net-worth.service";
 import { TransactionSplitService } from "./transaction-split.service";
 import { ownRowIds, removedBetween } from "./remove-transaction-leg";
 import {
+  applyPostingPage,
   applyRegisterOrder,
   creditsBeforeDebitsDirection,
   isNewestPage,
@@ -128,7 +129,16 @@ import {
   BulkUpdateResult,
   BulkDeleteResult,
 } from "./transaction-bulk-update.service";
-import { BulkUpdateDto, BulkDeleteDto } from "./dto/bulk-update.dto";
+import {
+  readReportBulkPreview,
+  reportSelectionChanged,
+  updatesParent,
+} from "./report-bulk-preview";
+import {
+  BulkUpdateDto,
+  BulkDeleteDto,
+  BulkSelectionDto,
+} from "./dto/bulk-update.dto";
 import { isTransactionInFuture } from "../common/date-utils";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { getAllCategoryIdsWithChildren } from "../common/category-tree.util";
@@ -432,6 +442,20 @@ export interface LlmTransactionRow {
    * and on a split line, which is never provisional.
    */
   amountIsProvisional?: boolean;
+}
+
+interface LlmTransactionRowFilters {
+  accountIds?: string[];
+  categoryIds?: string[];
+  payeeIds?: string[];
+  startDate?: string;
+  endDate?: string;
+  query?: string;
+  minAmount?: number;
+  maxAmount?: number;
+  limit?: number;
+  sortBy?: TransactionSortField;
+  sortDirection?: "asc" | "desc";
 }
 
 export interface LlmTransactionSearch {
@@ -5624,57 +5648,114 @@ export class TransactionsService {
     }
   }
 
+  private async reportBulkPostings(
+    m: EntityManager,
+    userId: string,
+    dto: BulkSelectionDto,
+  ) {
+    const scope = dto.reportCategoryScope;
+    if (!scope) throw reportSelectionChanged();
+    const filters = dto.filters ?? {};
+    const query = await this.unpagedRegisterQuery(m, userId, {
+      ...filters,
+      ...scope,
+      tagKeyFilter: parseTagKeyFilter(
+        scope.tagKey,
+        scope.tagKeyOp,
+        scope.tagKeyValue,
+      ),
+      includeInvestmentBrokerage: false,
+      jointAccountIds: [],
+      sortBy: "date",
+      sortDirection: "ASC",
+    });
+    if (dto.mode === "ids") {
+      if (!dto.transactionIds?.length) return [];
+      query.andWhere("transaction.id = ANY(:selectedIds)", {
+        selectedIds: dto.transactionIds,
+      });
+    } else if (dto.excludedIds?.length) {
+      query.andWhere("NOT (transaction.id = ANY(:excludedIds))", {
+        excludedIds: dto.excludedIds,
+      });
+    }
+    return query
+      .orderBy()
+      .select("transaction.id", "transactionId")
+      .addSelect("splits.id", "splitId")
+      .distinct(true)
+      .getRawMany<{ transactionId: string; splitId: string | null }>();
+  }
+
+  async previewReportBulk(
+    userId: string,
+    action: "delete" | "update",
+    dto: BulkUpdateDto | BulkDeleteDto,
+  ) {
+    return withScopedDb(
+      this.dataSource,
+      async (m) => {
+        const postings = await this.reportBulkPostings(m, userId, dto);
+        return readReportBulkPreview(m, userId, postings, action, dto);
+      },
+      "REPEATABLE READ",
+    );
+  }
+
+  private confirmedReportPostings(
+    userId: string,
+    action: "delete" | "update",
+    dto: BulkUpdateDto | BulkDeleteDto,
+  ) {
+    return async (m: EntityManager) => {
+      const postings = await this.reportBulkPostings(m, userId, dto);
+      if (action === "delete" || updatesParent(dto as BulkUpdateDto)) {
+        const preview = await readReportBulkPreview(
+          m,
+          userId,
+          postings,
+          action,
+          dto,
+        );
+        if (
+          (dto.previewDigest || preview.partial.length > 0) &&
+          preview.digest !== dto.previewDigest
+        ) {
+          throw reportSelectionChanged();
+        }
+      }
+      return postings;
+    };
+  }
+
   async bulkUpdate(
     userId: string,
-    bulkUpdateDto: BulkUpdateDto,
+    dto: BulkUpdateDto,
   ): Promise<BulkUpdateResult> {
-    const scope = bulkUpdateDto.reportCategoryScope;
-    if (scope) {
-      const filters = bulkUpdateDto.filters ?? {};
-      return this.bulkUpdateService.bulkUpdate(
-        userId,
-        bulkUpdateDto,
-        async (m) => {
-          const query = await this.unpagedRegisterQuery(m, userId, {
-            ...filters,
-            ...scope,
-            tagKeyFilter: parseTagKeyFilter(
-              scope.tagKey,
-              scope.tagKeyOp,
-              scope.tagKeyValue,
-            ),
-            includeInvestmentBrokerage: false,
-            jointAccountIds: [],
-            sortBy: "date",
-            sortDirection: "ASC",
-          });
-          if (bulkUpdateDto.mode === "ids") {
-            if (!bulkUpdateDto.transactionIds?.length) return [];
-            query.andWhere("transaction.id = ANY(:selectedIds)", {
-              selectedIds: bulkUpdateDto.transactionIds,
-            });
-          } else if (bulkUpdateDto.excludedIds?.length) {
-            query.andWhere("NOT (transaction.id = ANY(:excludedIds))", {
-              excludedIds: bulkUpdateDto.excludedIds,
-            });
-          }
-          return query
-            .orderBy()
-            .select("transaction.id", "transactionId")
-            .addSelect("splits.id", "splitId")
-            .distinct(true)
-            .getRawMany<{ transactionId: string; splitId: string | null }>();
-        },
-      );
+    if (!dto.reportCategoryScope) {
+      if (dto.previewDigest) throw reportSelectionChanged();
+      return this.bulkUpdateService.bulkUpdate(userId, dto);
     }
-    return this.bulkUpdateService.bulkUpdate(userId, bulkUpdateDto);
+    return this.bulkUpdateService.bulkUpdate(
+      userId,
+      dto,
+      this.confirmedReportPostings(userId, "update", dto),
+    );
   }
 
   async bulkDelete(
     userId: string,
-    bulkDeleteDto: BulkDeleteDto,
+    dto: BulkDeleteDto,
   ): Promise<BulkDeleteResult> {
-    return this.bulkUpdateService.bulkDelete(userId, bulkDeleteDto);
+    if (!dto.reportCategoryScope) {
+      if (dto.previewDigest) throw reportSelectionChanged();
+      return this.bulkUpdateService.bulkDelete(userId, dto);
+    }
+    return this.bulkUpdateService.bulkDelete(
+      userId,
+      dto,
+      this.confirmedReportPostings(userId, "delete", dto),
+    );
   }
 
   /**
@@ -5767,30 +5848,20 @@ export class TransactionsService {
    */
   async getLlmTransactionRows(
     userId: string,
-    filters: {
-      accountIds?: string[];
-      categoryIds?: string[];
-      payeeIds?: string[];
-      startDate?: string;
-      endDate?: string;
-      query?: string;
-      minAmount?: number;
-      maxAmount?: number;
-      limit?: number;
-      sortBy?: TransactionSortField;
-      sortDirection?: "asc" | "desc";
-    },
+    filters: LlmTransactionRowFilters,
   ): Promise<LlmTransactionSearch> {
     const limit = Math.min(filters.limit || 50, 100);
     const sortBy = filters.sortBy ?? "date";
     const sortDirection = filters.sortDirection === "asc" ? "ASC" : "DESC";
-    // Push the amount filter into the SQL WHERE clause so pagination, total and
-    // hasMore reflect the filtered set. Filtering only the expanded rows after
-    // the page was fetched returned a biased sample with a total/hasMore that
-    // counted unfiltered parent rows -- the model would see e.g. 3 rows but be
-    // told there were 50 and never page to the real matches. The per-row filter
-    // below still applies to split sub-rows (whose individual amounts differ
-    // from the parent total) so a split row outside the range is not shown.
+    if (filters.minAmount !== undefined || filters.maxAmount !== undefined) {
+      return this.getLlmRowsInAmountRange(
+        userId,
+        filters,
+        limit,
+        sortBy,
+        sortDirection,
+      );
+    }
     const result = await this.findAll(
       userId,
       filters.accountIds,
@@ -5815,11 +5886,7 @@ export class TransactionsService {
     // counterparts the user cannot read are masked here, before projection
     // (rewrites the auto payee tail on the visible leg). Pure-payload fast
     // path first: same-owner result sets never pay the grants query.
-    if (payloadHasCrossOwnerTransfer(result.data)) {
-      const readable =
-        await this.crossOwnerAccess.readableAccountIdSetFor(userId);
-      maskTransactionsAgainst(readable, result.data);
-    }
+    await this.maskLlmCounterparts(userId, result.data);
 
     // Category names are qualified ("Business: Cell Phone"), because a leaf
     // name does not identify a category: a chart of accounts with "Cell Phone"
@@ -5846,23 +5913,99 @@ export class TransactionsService {
     const nameOf = (category?: { id: string; name: string } | null) =>
       category ? (categoryNames.get(category.id) ?? category.name) : undefined;
 
-    const transactions = result.data
-      .flatMap((t) => this.toLlmRows(t, completeSplits.get(t.id), nameOf))
-      .filter((row) => {
-        if (filters.minAmount !== undefined && row.amount < filters.minAmount) {
-          return false;
-        }
-        if (filters.maxAmount !== undefined && row.amount > filters.maxAmount) {
-          return false;
-        }
-        return true;
-      });
+    const transactions = result.data.flatMap((t) =>
+      this.toLlmRows(t, completeSplits.get(t.id), nameOf),
+    );
 
     return {
       transactions,
       total: result.pagination.total,
       hasMore: result.pagination.hasMore,
     };
+  }
+
+  private async maskLlmCounterparts(userId: string, rows: Transaction[]) {
+    if (payloadHasCrossOwnerTransfer(rows)) {
+      const readable =
+        await this.crossOwnerAccess.readableAccountIdSetFor(userId);
+      maskTransactionsAgainst(readable, rows);
+    }
+  }
+
+  /** Page the matching postings before hydrating their tags and transfer links. */
+  private async getLlmRowsInAmountRange(
+    userId: string,
+    filters: LlmTransactionRowFilters,
+    limit: number,
+    sortBy: TransactionSortField,
+    sortDirection: RegisterSortDirection,
+  ): Promise<LlmTransactionSearch> {
+    return withScopedDb(this.dataSource, async (m) => {
+      const page = await this.unpagedRegisterQuery(m, userId, {
+        ...filters,
+        search: filters.query,
+        sortBy,
+        sortDirection,
+        jointAccountIds: [],
+        includeInvestmentBrokerage: false,
+      });
+      const amount = "COALESCE(splits.amount, transaction.amount)";
+      if (filters.minAmount !== undefined) {
+        page.andWhere(`${amount} >= :minAmount`, {
+          minAmount: filters.minAmount,
+        });
+      }
+      if (filters.maxAmount !== undefined) {
+        page.andWhere(`${amount} <= :maxAmount`, {
+          maxAmount: filters.maxAmount,
+        });
+      }
+      page
+        .select("transaction.id", "parent_id")
+        .addSelect("splits.id", "split_id")
+        .addSelect("COUNT(*) OVER ()", "total")
+        .groupBy(
+          "transaction.id, splits.id, account.id, category.id, splitCategory.id",
+        );
+      applyPostingPage(page, sortBy, sortDirection, limit, amount);
+
+      // A single statement keeps the page, its count and the returned amounts
+      // on the same snapshot. Nullable split_id identifies a standalone row.
+      const { entities, raw } = await this.registerRowsQuery(m)
+        .addCommonTableExpression(page, "matching_postings")
+        .innerJoin(
+          "matching_postings",
+          "p",
+          "transaction.id = p.parent_id AND splits.id IS NOT DISTINCT FROM p.split_id",
+        )
+        .addSelect("p.total", "match_count")
+        .addSelect("p.parent_id", "parent_id")
+        .addSelect("p.split_id", "split_id")
+        .orderBy("p.position", "ASC")
+        .getRawAndEntities<{
+          match_count: string;
+          parent_id: string;
+          split_id: string | null;
+        }>();
+      const rows = ownSplitCounterpartsOnly(userId, entities);
+      await this.maskLlmCounterparts(userId, rows);
+      const names = await loadQualifiedCategoryNames(m, userId);
+      const byId = new Map(
+        rows
+          .flatMap((t) =>
+            this.toLlmRows(t, t.splits, (category) =>
+              category ? (names.get(category.id) ?? category.name) : undefined,
+            ),
+          )
+          .map((row) => [row.id + "/" + (row.splitId ?? ""), row]),
+      );
+      const keys = new Set(
+        raw.map((r) => r.parent_id + "/" + (r.split_id ?? "")),
+      );
+      const transactions = Array.from(keys, (key) => byId.get(key)!);
+      const total = Number(raw[0]?.match_count ?? 0);
+      return { transactions, total, hasMore: transactions.length < total };
+    });
   }
 
   /**
@@ -5873,18 +6016,20 @@ export class TransactionsService {
    */
   private toLlmRows(
     t: Transaction,
-    completeSplits: TransactionSplit[] | undefined,
+    selectedSplits: TransactionSplit[] | undefined,
     nameOf: (
       category?: { id: string; name: string } | null,
     ) => string | undefined,
   ): LlmTransactionRow[] {
-    const splits = completeSplits ?? t.splits;
+    const splits = selectedSplits ?? t.splits;
     const tagNamesOf = (tags?: readonly { name: string }[] | null) =>
       tags?.length ? { tagNames: tags.map((tag) => tag.name) } : {};
     const transactionTags = t.tags?.length
       ? { transactionTagNames: t.tags.map((tag) => tag.name) }
       : {};
-    return t.isSplit && Array.isArray(splits) && splits.length > 0
+    // A range query identifies its postings by stored split ID, including on
+    // a restored parent whose denormalized split flag is stale.
+    return (t.isSplit || selectedSplits !== undefined) && splits?.length
       ? splits.map((s) => ({
           id: t.id,
           splitId: s.id,

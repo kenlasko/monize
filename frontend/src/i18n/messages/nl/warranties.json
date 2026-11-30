@@ -201,7 +201,37 @@
       "dateInAccount": "{date} · {account}",
       "none": "Geen gekoppelde transactie",
       "unreadable": "De aankoop staat op een rekening die je niet mag lezen.",
-      "noPayee": "Geen begunstigde"
+      "noPayee": "Geen begunstigde",
+      "link": "Transactie koppelen",
+      "change": "Wijzigen",
+      "unlink": "Ontkoppelen"
+    },
+    "link": {
+      "title": "Een transactie koppelen",
+      "changeTitle": "Gekoppelde transactie wijzigen",
+      "help": "Kies de aankoop waar deze garantie bij hoort. De documenten van de garantie verschijnen dan bij de bijlagen van die transactie.",
+      "fromLabel": "Van",
+      "toLabel": "Tot",
+      "searchPlaceholder": "Zoek in begunstigden, omschrijvingen en notities",
+      "loading": "Transacties laden",
+      "loadFailed": "De transacties konden niet worden geladen.",
+      "empty": "Geen transacties in deze periode. Verruim de periode of zoek op de begunstigde.",
+      "emptySearch": "Geen transacties in deze periode komen overeen met de zoekopdracht.",
+      "rangeReversed": "De Van-datum ligt na de Tot-datum.",
+      "rangeIncomplete": "Vul beide datums in om de transacties te tonen.",
+      "row": "{date} · {payee} · {amount}",
+      "linkRow": "Aankoop van {date} koppelen: {payee}, {amount}",
+      "linkButton": "Koppelen",
+      "hasMore": "De eerste {count} worden getoond. Verklein de periode of zoek om de juiste te vinden.",
+      "failed": "De transactie kon niet worden gekoppeld.",
+      "linked": "Transactie gekoppeld"
+    },
+    "unlink": {
+      "title": "Transactie ontkoppelen",
+      "message": "De aankoop loskoppelen van \"{name}\"? De garantie en de transactie blijven allebei bestaan; de documenten van de garantie verschijnen niet meer bij de bijlagen van de transactie.",
+      "confirm": "Ontkoppelen",
+      "done": "Transactie ontkoppeld",
+      "failed": "De transactie kon niet worden ontkoppeld."
     }
   },
   "documents": {

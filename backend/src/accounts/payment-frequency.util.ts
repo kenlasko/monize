@@ -24,7 +24,6 @@ import {
   calculateNextDueDate,
   ensureYMD,
 } from "../common/recurrence";
-import { localDateForColumn } from "../common/date-utils";
 
 /**
  * Payment frequencies a loan account can carry.
@@ -310,17 +309,14 @@ export function unpayableEndDate(startDate: Date): Date {
  * plus one month became 3 March, skipping February) where the scheduler's own
  * calendar clamps.
  *
- * The result is LOCAL midnight, not UTC, and that is not an inconsistency with
- * the rest of this module: it is the only `Date` here that goes into a TypeORM
- * `date` COLUMN, and TypeORM serializes those with local getters -- so a
- * UTC-midnight value is stored a day early west of Greenwich. `localDateForColumn`
- * carries the reasoning; which convention applies is decided by the destination.
+ * The result is the `YYYY-MM-DD` text a `date` COLUMN stores and PostgreSQL
+ * returns, so no `Date` and no container timezone is involved: a UTC-midnight
+ * `Date` was stored a day early west of Greenwich, and `localDateForColumn`
+ * (which this used to return) was the workaround.
  */
 export function mortgageTermEndDate(
   paymentStartDate: Date | string,
   termMonths: number,
-): Date {
-  return localDateForColumn(
-    addMonthsClamped(ensureYMD(paymentStartDate), termMonths),
-  );
+): string {
+  return addMonthsClamped(ensureYMD(paymentStartDate), termMonths);
 }

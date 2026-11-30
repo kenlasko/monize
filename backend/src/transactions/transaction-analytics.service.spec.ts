@@ -3605,11 +3605,11 @@ describe("TransactionAnalyticsService", () => {
         { payeeIds: ["payee-1"] },
       );
       expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
-        "transaction.amount >= :amountFrom",
+        "COALESCE(splits.amount, transaction.amount) >= :amountFrom",
         { amountFrom: -100 },
       );
       expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
-        "transaction.amount <= :amountTo",
+        "COALESCE(splits.amount, transaction.amount) <= :amountTo",
         { amountTo: -10 },
       );
       expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(

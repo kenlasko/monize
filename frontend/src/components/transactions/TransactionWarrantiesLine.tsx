@@ -3,6 +3,7 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import toast from 'react-hot-toast';
 import { ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button';
 import { WarrantyStatusBadge } from '@/components/warranties/WarrantyStatusBadge';
@@ -12,6 +13,7 @@ import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { warrantiesApi } from '@/lib/warranties';
 import type { Transaction } from '@/types/transaction';
 import type { Warranty } from '@/types/warranty';
+import { TransactionLinkWarrantyDialog } from './TransactionLinkWarrantyDialog';
 import { rowHasWarranties } from './WarrantyBadge';
 
 const logger = createLogger('TransactionWarrantiesLine');
@@ -19,10 +21,10 @@ const logger = createLogger('TransactionWarrantiesLine');
 const ROW_CLASS =
   'flex min-w-0 items-center gap-3 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
 
-/** The answer for one transaction id, so a reply for another is never shown. */
+/** The answer for one request (transaction id and link count), so a reply for another is never shown. */
 type LoadState =
-  | { transactionId: string; warranties: Warranty[] }
-  | { transactionId: string; failed: true };
+  | { requestKey: string; warranties: Warranty[] }
+  | { requestKey: string; failed: true };
 
 interface TransactionWarrantiesLineProps {
   /** The saved transaction, or none on a new one, which has no warranties yet. */
@@ -44,6 +46,14 @@ interface TransactionWarrantiesLineProps {
    * warranty is listed as text, never as a link that would be undone.
    */
   onOpenWarranty?: (warrantyId: string) => void;
+  /**
+   * Offer "Link Existing": a picker over the reader's warranties that links
+   * the chosen one to this saved transaction on the spot (issue #2595). A new
+   * transaction has no id to link to, so the host offers it on an edit only.
+   */
+  canLink?: boolean;
+  /** A warranty was linked here; the host refreshes what shows the count (the register's badge). */
+  onLinked?: () => void;
 }
 
 /** A click the browser should handle itself: a new tab or window, a download. */
@@ -62,11 +72,26 @@ function isModifiedClick(event: MouseEvent<HTMLAnchorElement>): boolean {
  * nothing is fetched and the line says there are none yet, as it does when the
  * fetch comes back empty.
  */
-export function TransactionWarrantiesLine({ transaction, onAddWarranty, isAdding, onOpenWarranty }: TransactionWarrantiesLineProps) {
+export function TransactionWarrantiesLine({
+  transaction,
+  onAddWarranty,
+  isAdding,
+  onOpenWarranty,
+  canLink = false,
+  onLinked,
+}: TransactionWarrantiesLineProps) {
   const t = useTranslations('transactions');
   const { formatDate } = useDateFormat();
-  const fetchId = transaction !== undefined && rowHasWarranties(transaction) ? transaction.id : null;
+  // Bumped by each link made here: the row's `warrantyCount` predates it, so
+  // a link both starts the fetch on a row that had none and asks again. Held
+  // with the transaction it was made on, so another row starts from none.
+  const [links, setLinks] = useState<{ transactionId: string; count: number } | null>(null);
+  const linkCount = transaction !== undefined && links?.transactionId === transaction.id ? links.count : 0;
+  const [linkOpen, setLinkOpen] = useState(false);
+  const fetchId =
+    transaction !== undefined && (rowHasWarranties(transaction) || linkCount > 0) ? transaction.id : null;
   const shouldFetch = fetchId !== null;
+  const requestKey = `${fetchId}|${linkCount}`;
   const [loaded, setLoaded] = useState<LoadState | null>(null);
 
   useEffect(() => {
@@ -75,18 +100,19 @@ export function TransactionWarrantiesLine({ transaction, onAddWarranty, isAdding
     warrantiesApi
       .list({ transactionId: fetchId })
       .then((result) => {
-        if (!cancelled) setLoaded({ transactionId: fetchId, warranties: result.data });
+        if (!cancelled) setLoaded({ requestKey, warranties: result.data });
       })
       .catch((error) => {
         logger.error('Failed to load the transaction warranties:', error);
-        if (!cancelled) setLoaded({ transactionId: fetchId, failed: true });
+        if (!cancelled) setLoaded({ requestKey, failed: true });
       });
     return () => {
       cancelled = true;
     };
-  }, [fetchId]);
+  }, [fetchId, requestKey]);
 
-  const current = shouldFetch && loaded?.transactionId === fetchId ? loaded : null;
+  const current = shouldFetch && loaded?.requestKey === requestKey ? loaded : null;
+  const offerLink = canLink && transaction !== undefined;
 
   return (
     <div className="space-y-2" data-testid="transaction-warranties" {...tourAnchor(TOUR_ANCHORS.transactionWarrantiesLine)}>
@@ -94,12 +120,33 @@ export function TransactionWarrantiesLine({ transaction, onAddWarranty, isAdding
         <span className="block text-sm font-medium text-gray-700 dark:text-gray-300">
           {t('form.warranties.title')}
         </span>
-        {onAddWarranty && (
-          <Button type="button" variant="outline" size="sm" isLoading={isAdding} onClick={onAddWarranty}>
-            {t('form.warranties.add')}
-          </Button>
+        {(onAddWarranty || offerLink) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {offerLink && (
+              <Button type="button" variant="outline" size="sm" disabled={isAdding} onClick={() => setLinkOpen(true)}>
+                {t('form.warranties.linkExisting')}
+              </Button>
+            )}
+            {onAddWarranty && (
+              <Button type="button" variant="outline" size="sm" isLoading={isAdding} onClick={onAddWarranty}>
+                {t('form.warranties.add')}
+              </Button>
+            )}
+          </div>
         )}
       </div>
+      {linkOpen && transaction !== undefined && (
+        <TransactionLinkWarrantyDialog
+          transactionId={transaction.id}
+          onClose={() => setLinkOpen(false)}
+          onLinked={() => {
+            setLinkOpen(false);
+            setLinks({ transactionId: transaction.id, count: linkCount + 1 });
+            toast.success(t('form.warranties.link.linked'));
+            onLinked?.();
+          }}
+        />
+      )}
       {shouldFetch && current === null && (
         <p className="text-sm text-gray-500 dark:text-gray-400" role="status">
           {t('form.warranties.loading')}

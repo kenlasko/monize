@@ -201,7 +201,37 @@
       "dateInAccount": "{date} · {account}",
       "none": "没有关联的交易",
       "unreadable": "此购买记录位于您无权读取的账户中。",
-      "noPayee": "无收款人"
+      "noPayee": "无收款人",
+      "link": "关联交易",
+      "change": "更改",
+      "unlink": "取消关联"
+    },
+    "link": {
+      "title": "关联交易",
+      "changeTitle": "更改关联的交易",
+      "help": "选择这份保修所对应的购买。之后保修的文档会显示在该交易的附件中。",
+      "fromLabel": "从",
+      "toLabel": "至",
+      "searchPlaceholder": "搜索收款人、描述和备注",
+      "loading": "正在加载交易",
+      "loadFailed": "无法加载交易。",
+      "empty": "这些日期内没有交易。请扩大范围或搜索收款人。",
+      "emptySearch": "这些日期内没有与搜索匹配的交易。",
+      "rangeReversed": "开始日期晚于结束日期。",
+      "rangeIncomplete": "请输入两个日期以列出交易。",
+      "row": "{date} · {payee} · {amount}",
+      "linkRow": "关联 {date} 的购买：{payee}，{amount}",
+      "linkButton": "关联",
+      "hasMore": "仅显示前 {count} 条。请缩小日期范围或搜索以找到所需交易。",
+      "failed": "无法关联交易。",
+      "linked": "已关联交易"
+    },
+    "unlink": {
+      "title": "取消关联交易",
+      "message": "要取消“{name}”与该购买的关联吗？保修和交易都会保留；保修的文档将不再显示在该交易的附件中。",
+      "confirm": "取消关联",
+      "done": "已取消关联交易",
+      "failed": "无法取消关联交易。"
     }
   },
   "documents": {

@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "Transação selecionada",
       "balanceAfter": "Saldo depois",
+      "splits": "Divisões",
       "yesterday": "Ontem"
     },
     "dayHeading": {
@@ -346,6 +347,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Aplica-se à transação inteira, incluindo as linhas ocultas: {fields}.",
+      "category": "A categoria muda apenas nas linhas correspondentes.",
+      "match": "Neste relatório",
+      "hidden": "Oculta neste relatório",
+      "exclude": "Excluir da seleção"
+    },
     "banner": {
       "selected": "{count, plural, one {# transação selecionada} other {# transações selecionadas}}",
       "selectAllMatching": "Selecionar todas as {count} transações correspondentes",
@@ -517,7 +525,28 @@
       "expires": "Expira em {date}",
       "loading": "Carregando garantias",
       "loadError": "Não foi possível carregar as garantias desta transação.",
-      "empty": "Ainda não há garantias"
+      "empty": "Ainda não há garantias",
+      "linkExisting": "Vincular existente",
+      "link": {
+        "title": "Vincular uma garantia",
+        "help": "Escolha uma garantia que você já tem para vinculá-la a esta transação. Uma garantia fica vinculada a uma só compra, então uma vinculada a outra é movida para cá.",
+        "searchPlaceholder": "Pesquisar garantias",
+        "loadFailed": "Não foi possível carregar as garantias.",
+        "retry": "Tentar novamente",
+        "empty": "Nenhuma outra garantia para vincular. Adicione uma.",
+        "emptySearch": "Nenhuma garantia corresponde à pesquisa.",
+        "bought": "Comprado em {date}",
+        "boughtFrom": "Comprado em {date} de {vendor}",
+        "linkedElsewhere": "Vinculada a outra compra; vincular a move para cá.",
+        "linkRow": "Vincular {name}",
+        "linkButton": "Vincular",
+        "hasMore": "Mostrando as primeiras {count}. Pesquise para encontrar a que deseja.",
+        "failed": "Não foi possível vincular a garantia.",
+        "linked": "Garantia vinculada",
+        "moveTitle": "Mover garantia",
+        "moveMessage": "\"{name}\" está vinculada a outra compra. Vincular a esta transação em vez disso? A outra compra deixa de exibi-la.",
+        "moveConfirm": "Mover para cá"
+      }
     },
     "conversionLockedNote": "Esta transferência pertence a uma transação dividida ou à conta de outro proprietário, por isso aqui só pode continuar sendo uma transferência. Altere-a a partir da divisão ou exclua-a e crie o lançamento desejado.",
     "modeGroupLabel": "Tipo de transação",

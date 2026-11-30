@@ -8,6 +8,7 @@ jest.mock("../common/db/scoped-db", () =>
 import { ConfigService } from "@nestjs/config";
 import { I18nService } from "nestjs-i18n";
 import { MortgageReminderService } from "./mortgage-reminder.service";
+import { formatDateYMDLocal } from "../common/date-utils";
 import { Account, AccountType } from "./entities/account.entity";
 import { User } from "../users/entities/user.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
@@ -35,10 +36,12 @@ describe("MortgageReminderService", () => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  function daysFromNow(days: number): Date {
+  // A PostgreSQL DATE reaches the service as 'YYYY-MM-DD' text
+  // (main.ts setTypeParser(1082)), which is how the entity types it.
+  function daysFromNow(days: number): string {
     const date = new Date(today);
     date.setDate(date.getDate() + days);
-    return date;
+    return formatDateYMDLocal(date);
   }
 
   const mockMortgage = {
@@ -168,7 +171,7 @@ describe("MortgageReminderService", () => {
 
     it("includes mortgages expiring today", async () => {
       accountsRepository.find.mockResolvedValue([
-        { ...mockMortgage, termEndDate: new Date(today) },
+        { ...mockMortgage, termEndDate: formatDateYMDLocal(today) },
       ]);
 
       const result = await service.findUpcomingRenewals(60);
@@ -188,6 +191,18 @@ describe("MortgageReminderService", () => {
   });
 
   describe("checkMortgageRenewals", () => {
+    it("sends the notice for a mortgage inside the window whose termEndDate is DATE text", async () => {
+      accountsRepository.find.mockResolvedValue([
+        { ...mockMortgage, termEndDate: daysFromNow(30) },
+      ]);
+      preferencesRepository.findOne.mockResolvedValue(mockPrefsEmailEnabled);
+      usersRepository.findOne.mockResolvedValue(mockUser);
+
+      await service.checkMortgageRenewals();
+
+      expect(emailService.sendMail).toHaveBeenCalledTimes(1);
+    });
+
     /**
      * Coordination and delivery are two different facts (audit RV4-006). A
      * permanent claim taken before the send was consumed by a replica killed in

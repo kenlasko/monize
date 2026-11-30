@@ -269,7 +269,7 @@ To add a security here, open **Tools -> Securities** and star the securities you
 The **Expenses by Category** widget is a donut chart of your spending by category over a selectable timeframe (default: 1M), optionally filtered to specific accounts. The total spent sits inside the donut.
 
 - Hover over a segment to see the category name and amount
-- Click a segment to open its transactions for the same period
+- Click a segment to open its transactions for the same period and the accounts selected in the widget
 - Small categories are grouped into **Other**; click it to see what it contains
 - Refunds reduce the category they were filed under, so the figures agree with the Spending by Category report
 - In the gear settings, **Top level categories** counts subcategories against their parent, and the **View** choice names the categories in **Labels** beside the donut or in a **Legend** under it

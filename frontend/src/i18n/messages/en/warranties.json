@@ -201,7 +201,37 @@
       "dateInAccount": "{date} · {account}",
       "none": "No linked transaction",
       "unreadable": "The purchase is in an account you cannot read.",
-      "noPayee": "No payee"
+      "noPayee": "No payee",
+      "link": "Link Transaction",
+      "change": "Change",
+      "unlink": "Unlink"
+    },
+    "link": {
+      "title": "Link a Transaction",
+      "changeTitle": "Change the Linked Transaction",
+      "help": "Choose the purchase this warranty came from. The warranty's documents then appear among that transaction's attachments.",
+      "fromLabel": "From",
+      "toLabel": "To",
+      "searchPlaceholder": "Search payees, descriptions and notes",
+      "loading": "Loading transactions",
+      "loadFailed": "The transactions could not be loaded.",
+      "empty": "No transactions in these dates. Widen the range or search for the payee.",
+      "emptySearch": "No transactions in these dates match the search.",
+      "rangeReversed": "The From date is after the To date.",
+      "rangeIncomplete": "Enter both dates to list the transactions.",
+      "row": "{date} · {payee} · {amount}",
+      "linkRow": "Link the purchase of {date}: {payee}, {amount}",
+      "linkButton": "Link",
+      "hasMore": "Showing the first {count}. Narrow the dates or search to find the one you want.",
+      "failed": "The transaction could not be linked.",
+      "linked": "Transaction linked"
+    },
+    "unlink": {
+      "title": "Unlink Transaction",
+      "message": "Unlink the purchase from \"{name}\"? The warranty and the transaction both stay; the warranty's documents stop appearing among the transaction's attachments.",
+      "confirm": "Unlink",
+      "done": "Transaction unlinked",
+      "failed": "The transaction could not be unlinked."
     }
   },
   "documents": {
