@@ -338,7 +338,7 @@ const PebbleRow = React.memo(function PebbleRow({
         <span className={`sm:hidden flex items-center gap-1 min-w-0 text-xs ${inspected ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'}`}>
           <span className="truncate">{categoryLabel}</span>
           <span className="shrink-0 -ml-1 [&>button]:text-xs [&>button]:px-2">
-            <StatusCellButton status={tx.status} dense={false} onCycle={() => p.onCycleStatus(tx)} />
+            <StatusCellButton status={tx.status} dense={false} onInk={inspected} onCycle={() => p.onCycleStatus(tx)} />
           </span>
           {showAttachments && <RowFileBadges tx={tx} onInk={inspected} />}
         </span>
@@ -357,7 +357,7 @@ const PebbleRow = React.memo(function PebbleRow({
         {showAttachments && <RowFileBadges tx={tx} onInk={inspected} />}
       </span>
       <span className="hidden sm:flex shrink-0 w-24 justify-start">
-        <StatusCellButton status={tx.status} dense={false} onCycle={() => p.onCycleStatus(tx)} />
+        <StatusCellButton status={tx.status} dense={false} onInk={inspected} onCycle={() => p.onCycleStatus(tx)} />
       </span>
       <span className={`shrink-0 text-right font-semibold text-[15px] sm:w-28 whitespace-nowrap ${isVoid ? 'line-through' : ''} ${amountTone(amount, inspected)}`}>
         <MoneyFigure amount={amount} currencyCode={tx.currencyCode} />
