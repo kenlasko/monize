@@ -15,16 +15,22 @@ export const DELETED_TRANSACTIONS_MINOR = '1.22';
  * lives on `/transactions` and advances with a `route` advance, because the
  * click on the link navigates; the three page steps share `/transactions/deleted`.
  *
+ * **The link is inside Action History.** The record is opened from the foot of
+ * the header's Action History panel (and from the toast after a delete, which
+ * a tour cannot rely on). The link step carries `openActionHistory` so the
+ * panel stays open under it: the panel closes on a click outside itself.
+ *
  * **No empty views.** The page answers in four states (loading, error, empty,
  * rows). The filters, the switch and the results card are drawn in all of them,
  * so no step needs a fallback and a user with no records meets no dead end. The
  * table step anchors the results card, not the table.
  *
- * **Phone.** `compactMobileActions` keeps the header link drawn inline on a
- * phone, so the link step needs no `skipOnMobile`.
+ * **Phone.** The Action History button is in the header at every width and
+ * its panel spans the screen on a phone, so the link step needs no
+ * `skipOnMobile`.
  *
  * **Gated on `ownerView`.** The page and `GET /transactions/deleted` are
- * owner-only: an acting delegate gets a 403, and the header link is hidden.
+ * owner-only: an acting delegate gets a 403, and the panel's link is hidden.
  */
 export const DELETED_TRANSACTIONS_TOUR: TourDefinition = {
   id: 'deleted-transactions/basics',
@@ -42,7 +48,8 @@ export const DELETED_TRANSACTIONS_TOUR: TourDefinition = {
       id: 'link',
       route: '/transactions',
       anchorId: TOUR_ANCHORS.deletedTransactionsLink,
-      placement: 'bottom',
+      openActionHistory: true,
+      placement: 'auto',
       advance: { type: 'route', route: '/transactions/deleted' },
     },
     {

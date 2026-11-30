@@ -70,7 +70,7 @@
 <li>On a phone, tap the <strong>+</strong> button while the Transactions page is showing. See <a href="/docs/settings-and-security#mobile-navigation">Mobile Navigation</a> to make the <strong>+</strong> open the New Transaction form instead.</li>
 <li>From any page, open the command palette and type a line that has an amount in it. A <strong>Quick add</strong> row appears, such as &quot;Quick add: $84.37 Loblaws&quot;. Choose it and Monize goes to the Transactions page with Quick Add open on your line.</li>
 </ul>
-<p>If you are viewing the Transactions page filtered to one account, Quick Add starts with that account. Otherwise it guesses the account from the payee: if most of your recent transactions with that payee were on one account (say, <code>43.55 lcbo</code> when you usually pay the LCBO with your Visa), Quick Add suggests that account, with the payee&#x27;s other recent accounts listed first when you click the chip.</p>
+<p>Quick Add guesses the account from the payee: if most of your recent transactions with that payee were on one account (say, <code>43.55 lcbo</code> when you usually pay the LCBO with your Visa), Quick Add suggests that account even when you are viewing the Transactions page filtered to another one. The filtered account is then listed first when you click the chip, followed by the payee&#x27;s other recent accounts. A payee you have not used yet, or a line with no payee, starts with the filtered account, or with the account you last entered a transaction in when the page is not filtered to one.</p>
 <h3 id="what-to-type">What to Type<a class="hlink" href="#what-to-type" aria-label="Link to this section">#</a></h3>
 <p>Type the amount and as much of the rest as you like, in any order that reads naturally:</p>
 <div class="table-wrap"><table><thead><tr><th>You type</th><th>Quick Add reads</th></tr></thead><tbody><tr><td><code>84.37 loblaws groceries</code></td><td>A payment of 84.37 to Loblaws, in the Groceries category</td></tr><tr><td><code>500 chequing to savings</code></td><td>A transfer of 500 from Chequing to Savings</td></tr><tr><td><code>refund 20 amazon</code></td><td>A deposit of 20 from Amazon</td></tr><tr><td><code>12.50 bakery yesterday</code></td><td>A payment of 12.50 dated yesterday</td></tr><tr><td><code>45 shell friday</code></td><td>A payment of 45 dated the most recent Friday</td></tr></tbody></table></div>
@@ -217,6 +217,7 @@
 <p>Set a transaction&#x27;s status to <strong>Void</strong> to cancel it while keeping the record. A void transaction keeps its amount but no longer moves the account balance, and it is shown struck through. Voiding one side of a transfer voids both. To bring it back, edit the transaction and choose another status.</p>
 <h3 id="deleting">Deleting<a class="hlink" href="#deleting" aria-label="Link to this section">#</a></h3>
 <p>Click <strong>Delete</strong> on the row to permanently remove a transaction. The account balance is adjusted accordingly. You can undo a deletion right away (see <a href="#undo-and-redo">Undo and Redo</a>), except for one side of a transfer and a split with a transfer or investment line: undo cannot restore the other account&#x27;s side, so edit the side that is still there or enter the transaction again. Deleting a whole transfer from either side cannot be undone either.</p>
+<p>The message that confirms the delete links to <a href="#deleted-transactions">Deleted Transactions</a>, the record Monize keeps of every transaction you delete.</p>
 <aside class="callout callout-caution">
 <p class="callout-title">Caution</p>
 <p>If the transaction is part of a linked transfer, deleting it also deletes the linked transaction in the other account.</p>
@@ -278,6 +279,7 @@
 <li>Linked transfer counterparts are automatically deleted along with the selected transaction</li>
 <li>Account balances are recalculated after deletion</li>
 <li>A confirmation dialog shows the count of transactions to be deleted before proceeding</li>
+<li>The message that confirms the delete links to <a href="#deleted-transactions">Deleted Transactions</a></li>
 </ul>
 <h2 id="transaction-status">Transaction Status<a class="hlink" href="#transaction-status" aria-label="Link to this section">#</a></h2>
 <p>Each transaction has a reconciliation status:</p>
@@ -301,7 +303,7 @@
 <p>These shortcuts are disabled when focus is inside a text input field, so they do not interfere with normal text editing.</p>
 </aside>
 <h2 id="deleted-transactions">Deleted Transactions<a class="hlink" href="#deleted-transactions" aria-label="Link to this section">#</a></h2>
-<p>Monize keeps a record of every transaction you delete. Open it from <strong>Deleted Transactions</strong> on the Transactions page or at the bottom of the <strong>Action History</strong> panel. The page is read-only: it shows what was deleted, and you cannot restore a transaction from it. A short guided tour of this page can be started from <strong>Settings &gt; Guided Tours</strong>.</p>
+<p>Monize keeps a record of every transaction you delete. Open it from <strong>Deleted Transactions</strong> at the bottom of the <strong>Action History</strong> panel (the clock icon in the header), or from the link in the message that confirms a delete. The page is read-only: it shows what was deleted, and you cannot restore a transaction from it. A short guided tour of this page can be started from <strong>Settings &gt; Guided Tours</strong>.</p>
 <p>Each row shows the transaction date, account, payee, category and amount (in the transaction&#x27;s own currency), when it was deleted, who deleted it and how. A split transaction shows <strong>Split</strong> in the category column. Use the filters to narrow the list by account, by the dates it was deleted, or by payee, category or description. The category search matches the category of the row itself, not the categories of the lines of a split.</p>
 <div class="table-wrap"><table><thead><tr><th>Column</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>Deleted By</strong></td><td><strong>Me</strong>, <strong>A delegate</strong> (someone you gave access to), <strong>Another user</strong> (for example the other side of a transfer between two owners), or <strong>Unknown</strong></td></tr><tr><td><strong>Via</strong></td><td>Where the delete came from: the app, the API, MCP, the AI assistant, an import, a bank sync or <strong>System</strong> (a background job). <strong>Unknown</strong> means the source was not recorded</td></tr><tr><td><strong>Status</strong></td><td><strong>Restored</strong> when you brought the transaction back with Undo</td></tr></tbody></table></div>
 <h3 id="what-is-recorded">What is recorded<a class="hlink" href="#what-is-recorded" aria-label="Link to this section">#</a></h3>

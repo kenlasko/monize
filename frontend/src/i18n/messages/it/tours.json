@@ -695,7 +695,7 @@
         },
         "link": {
           "title": "Apri il registro",
-          "body": "Seleziona **Transazioni eliminate** per aprire il registro."
+          "body": "Il registro si trova in fondo al pannello **Cronologia azioni**, che si apre con il pulsante a forma di orologio nell'intestazione. Seleziona **Transazioni eliminate** per aprirlo."
         },
         "filters": {
           "title": "Trova una transazione eliminata",

@@ -6,8 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useOnAiAction } from '@/hooks/useOnAiAction';
 import toast from 'react-hot-toast';
-import Link from 'next/link';
-import { Button, buttonClassName } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { isSpecialCategoryFilterId } from '@/lib/categoryUtils';
 import { TransactionFilterPanel } from '@/components/transactions/TransactionFilterPanel';
@@ -119,6 +118,7 @@ import { transactionModalProps } from '@/components/transactions/transaction-mod
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { toastTransactionsDeleted } from '@/components/transactions/deleted-toast';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
@@ -1556,7 +1556,11 @@ function TransactionsContent() {
     const result = await transactionsApi.bulkDelete(payload);
 
     if (result.deleted > 0) {
-      toast.success(t('toasts.deleted', { count: result.deleted }));
+      // The record is the owner's: the route refuses an acting delegate.
+      toastTransactionsDeleted(
+        t('toasts.deleted', { count: result.deleted }),
+        actingAsDelegate ? null : t('deleted.viewLink'),
+      );
     }
 
     setShowBulkDeleteConfirm(false);
@@ -1664,19 +1668,6 @@ function TransactionsContent() {
           title={t('page.title')}
           subtitle={t('page.subtitle')}
           help='transactions'
-          compactMobileActions
-          // The audit is the owner's: the route refuses a delegate.
-          actions={
-            !actingAsDelegate && (
-              <Link
-                href="/transactions/deleted"
-                className={buttonClassName('outline', 'md')}
-                {...tourAnchor(TOUR_ANCHORS.deletedTransactionsLink)}
-              >
-                {t('page.deletedLink')}
-              </Link>
-            )
-          }
           // Narrowed to one account, the account's own bar pins instead.
           floatingBar={!accountBandActive}
           collapsedContext={singleFilteredAccount?.name}

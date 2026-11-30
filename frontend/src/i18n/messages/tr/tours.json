@@ -695,7 +695,7 @@
         },
         "link": {
           "title": "Kaydı açın",
-          "body": "Kaydı açmak için **Silinen İşlemler** seçeneğini seçin."
+          "body": "Kayıt, başlıktaki saat düğmesiyle açılan **İşlem Geçmişi** panelinin en altındadır. Açmak için **Silinen İşlemler** seçeneğini seçin."
         },
         "filters": {
           "title": "Silinen bir işlemi bulun",

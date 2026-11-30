@@ -695,7 +695,7 @@
         },
         "link": {
           "title": "Open the record",
-          "body": "Select **Deleted Transactions** to open the record."
+          "body": "The record is at the bottom of the **Action History** panel, which the clock button in the header opens. Select **Deleted Transactions** to open it."
         },
         "filters": {
           "title": "Find a deleted transaction",

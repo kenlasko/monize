@@ -104,8 +104,7 @@
     "toasts": {
       "scheduledCreated": "Geplande transactie aangemaakt",
       "investmentLinked": "Deze transactie is gekoppeld aan een belegging. Openen op de pagina Beleggingen."
-    },
-    "deletedLink": "Verwijderde transacties"
+    }
   },
   "list": {
     "empty": {
@@ -906,6 +905,7 @@
     "dateRangeHint": "'Verwijderd vanaf' mag niet na 'Verwijderd tot' liggen.",
     "accountsFailed": "Rekeningen konden niet worden geladen.",
     "accountCategoryCaption": "{account} · {category}",
-    "amountWithCode": "{amount} {code}"
+    "amountWithCode": "{amount} {code}",
+    "viewLink": "Verwijderde transacties bekijken"
   }
 }

@@ -104,8 +104,7 @@
     "toasts": {
       "scheduledCreated": "排程交易已建立",
       "investmentLinked": "此交易已連結至投資。正在投資頁面中開啟。"
-    },
-    "deletedLink": "已刪除的交易"
+    }
   },
   "list": {
     "empty": {
@@ -906,6 +905,7 @@
     "dateRangeHint": "「刪除起始日」不能晚於「刪除截止日」。",
     "accountsFailed": "無法載入帳戶。",
     "accountCategoryCaption": "{account} · {category}",
-    "amountWithCode": "{amount} {code}"
+    "amountWithCode": "{amount} {code}",
+    "viewLink": "檢視已刪除的交易"
   }
 }

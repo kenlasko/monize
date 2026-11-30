@@ -107,6 +107,12 @@ export interface TourStep {
    */
   openNotificationBell?: boolean;
   /**
+   * Open the header's Action History panel while this step is showing, for
+   * the same reason as `openNotificationBell`: the panel closes on a click
+   * outside itself, so a step pointing inside it must hold it open.
+   */
+  openActionHistory?: boolean;
+  /**
    * Disable Quick Add's Full Form button while this step is showing. Full Form
    * closes Quick Add and opens New Transaction with the entry, and a step that
    * moves on once Quick Add closes would then navigate away, unmounting the form

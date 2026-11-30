@@ -695,7 +695,7 @@
         },
         "link": {
           "title": "Mở nhật ký",
-          "body": "Chọn **Giao dịch đã xóa** để mở nhật ký."
+          "body": "Nhật ký nằm ở cuối bảng **Lịch sử hành động**, mở bằng nút đồng hồ ở thanh tiêu đề. Chọn **Giao dịch đã xóa** để mở."
         },
         "filters": {
           "title": "Tìm một giao dịch đã xóa",

@@ -695,7 +695,7 @@
         },
         "link": {
           "title": "Aufzeichnung öffnen",
-          "body": "Wählen Sie **Gelöschte Transaktionen**, um die Aufzeichnung zu öffnen."
+          "body": "Die Aufzeichnung finden Sie unten im Bereich **Aktionsverlauf**, den die Uhr-Schaltfläche in der Kopfzeile öffnet. Wählen Sie **Gelöschte Transaktionen**, um sie zu öffnen."
         },
         "filters": {
           "title": "Eine gelöschte Transaktion finden",

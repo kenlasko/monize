@@ -30,6 +30,7 @@ import { PartialTotal } from '@/components/ui/PartialTotal';
 import { sumProvisionalCounts } from '@/lib/provisional-amount';
 import { MoneyFigure } from '@/components/ui/MoneyFigure';
 import { AccountsSummary } from '@/components/accounts/variants/AccountsSummary';
+import { NetWorthBackdrop } from '@/components/accounts/NetWorthBackdrop';
 import { sumConverted, combineTotals } from '@/lib/currency-total';
 import { getDecimalPlacesForCurrency } from '@/lib/format';
 import { accountCarriesBalance } from '@/lib/account-carries-balance';
@@ -85,6 +86,9 @@ function AccountsContent() {
   // already on screen only marks the list busy.
   const [isLoading, setIsLoading] = useState(snapshot === undefined);
   const [isRefreshing, setIsRefreshing] = useState(snapshot !== undefined);
+  // Bumped with every reload after a write, so the net worth history behind
+  // the summary is asked again with the balances the figure over it shows.
+  const [backdropRefreshKey, setBackdropRefreshKey] = useState(0);
   const [summaryCollapsed, setSummaryCollapsed] = useLocalStorage<boolean>(
     SUMMARY_COLLAPSED_KEY,
     false,
@@ -152,6 +156,7 @@ function AccountsContent() {
   // keeps their place in it.
   const loadAccounts = useCallback(() => {
     setIsRefreshing(true);
+    setBackdropRefreshKey((key) => key + 1);
     return fetchAccounts();
   }, [fetchAccounts]);
 
@@ -380,6 +385,9 @@ function AccountsContent() {
               assets: t('page.summary.totalAssets'),
               liabilities: t('page.summary.totalLiabilities'),
             }}
+            // The net worth's whole history, faintly behind the headline in
+            // the Folio and Pebble styles.
+            netWorthBackdrop={<NetWorthBackdrop refreshKey={backdropRefreshKey} />}
             netWorth={
               <PartialTotal total={summary.totalBalance} displayCurrency={defaultCurrency} provisionalCount={summary.provisional.netWorth}>
                 <MoneyFigure amount={summary.totalBalance.value} currencyCode={defaultCurrency} display />

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { backdropSegments } from './portfolio-backdrop-path';
+import { backdropSegments } from './value-backdrop-path';
 
 describe('backdropSegments', () => {
   it('spans the whole width and scales the known values into the height', () => {

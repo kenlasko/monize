@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '@/store/authStore';
+import { useTourOpensActionHistory } from '@/store/tourStore';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { actionHistoryApi, type ActionHistoryItem } from '@/lib/action-history';
 import { renderActionDescription } from '@/lib/action-history-format';
@@ -44,6 +46,11 @@ export function ActionHistoryPanel() {
   // The audit is the owner's: the route refuses an acting delegate.
   const actingAsDelegate = useAuthStore((s) => s.actingAsUserId) !== null;
   const [isOpen, setIsOpen] = useState(false);
+  // A tour step can ask for the panel to stay open so it can point inside it;
+  // that wins over local state and over the click-outside close, the same way
+  // NotificationBell and the header's Tools dropdown handle it.
+  const tourOpensPanel = useTourOpensActionHistory();
+  const panelOpen = isOpen || tourOpensPanel;
   const [history, setHistory] = useState<ActionHistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const pendingRef = useRef(false);
@@ -55,10 +62,10 @@ export function ActionHistoryPanel() {
 
   // Opening the panel starts a read: show it as loading from this render on
   // ("info from previous render"), not from the effect that fetches.
-  const [wasOpen, setWasOpen] = useState(isOpen);
-  if (wasOpen !== isOpen) {
-    setWasOpen(isOpen);
-    if (isOpen) setIsLoading(true);
+  const [wasOpen, setWasOpen] = useState(panelOpen);
+  if (wasOpen !== panelOpen) {
+    setWasOpen(panelOpen);
+    if (panelOpen) setIsLoading(true);
   }
 
   // The writes live in the inner `run`, so they happen after the request, not during the effect.
@@ -84,16 +91,16 @@ export function ActionHistoryPanel() {
 
   // Fetch history when panel opens
   useEffect(() => {
-    if (isOpen) {
+    if (panelOpen) {
       fetchHistory();
     }
-  }, [isOpen, fetchHistory]);
+  }, [panelOpen, fetchHistory]);
 
   // Refresh history when undo/redo happens via keyboard
   useEffect(() => {
-    if (!isOpen) return;
+    if (!panelOpen) return;
     return subscribeUndoRedo(() => refetchHistory());
-  }, [isOpen, refetchHistory]);
+  }, [panelOpen, refetchHistory]);
 
   // Close on click outside
   useClickOutside(dropdownRef, () => setIsOpen(false));
@@ -187,7 +194,7 @@ export function ActionHistoryPanel() {
         </svg>
       </button>
 
-      {isOpen && (
+      {panelOpen && (
         <div
           className={`fixed left-3 right-3 top-[calc(3.5rem+env(safe-area-inset-top))] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl z-50 flex flex-col max-h-[28rem] ${MENU_ENTER_CLASS} ${MENU_ORIGIN_RIGHT}`}
           data-testid="action-history-panel"
@@ -339,6 +346,7 @@ export function ActionHistoryPanel() {
                 href="/transactions/deleted"
                 onClick={() => setIsOpen(false)}
                 className="text-blue-600 dark:text-blue-400 hover:underline"
+                {...tourAnchor(TOUR_ANCHORS.deletedTransactionsLink)}
               >
                 {t('actionHistory.deletedTransactionsLink')}
               </Link>
