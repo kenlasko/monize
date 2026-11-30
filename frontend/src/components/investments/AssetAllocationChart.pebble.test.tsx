@@ -66,14 +66,14 @@ vi.mock('@/components/dashboard/DonutCalloutChart', () => ({
   }: {
     slices: CapturedSlice[];
     view: string;
-    formatValue: (v: number) => string;
+    formatValue: (v: number, slice: any) => string;
     renderTooltip: (s: CapturedSlice) => ReactNode;
   }) => (
     <ul data-testid="donut-callouts" data-view={view}>
       {slices.map((s) => (
         <li key={s.key} data-color={s.color}>
           <span>{s.name}</span>
-          <span>{formatValue(s.value)}</span>
+          <span>{formatValue(s.value, s)}</span>
           <div data-testid={`tooltip-${s.key}`}>{renderTooltip(s)}</div>
         </li>
       ))}
@@ -132,8 +132,7 @@ describe('AssetAllocationChart on Pebble', () => {
     expect(callouts).toHaveAttribute('data-view', 'callouts');
     expect(screen.queryByTestId('pie-chart')).not.toBeInTheDocument();
     expect(screen.getByText('SEC1')).toBeInTheDocument();
-    expect(screen.getByText('60.0%')).toBeInTheDocument();
-    // The money stays with the tooltip, as the pie's did.
+    expect(screen.getByText('$30000 (60.0%)', { selector: 'li > span' })).toBeInTheDocument();
     expect(screen.getByTestId('tooltip-0')).toHaveTextContent('Security 1');
     expect(screen.getByTestId('tooltip-0')).toHaveTextContent('$30000');
     // The card is a flex column so the donut takes the height the row gives it.
@@ -210,6 +209,8 @@ describe('AssetAllocationChart on Pebble', () => {
 
     // 75% of the account's 10000 JPY, not the slice's reporting-currency 75.
     expect(screen.getByTestId('tooltip-0')).toHaveTextContent('$7500 JPY');
+    // The callout shows the same figure, with the share in brackets.
+    expect(screen.getByText('$7500 JPY (75.0%)', { selector: 'li > span' })).toBeInTheDocument();
   });
 
   it('marks a holding in another currency in its callout name', async () => {
@@ -234,7 +235,7 @@ describe('AssetAllocationChart on Pebble', () => {
     expect(screen.getByTestId('donut-callouts')).toHaveAttribute('data-view', 'callouts');
     expect(screen.queryByTestId('pie-chart')).not.toBeInTheDocument();
     expect(screen.getByText('SEC1')).toBeInTheDocument();
-    expect(screen.getByText('60.0%')).toBeInTheDocument();
+    expect(screen.getByText('$30000 (60.0%)', { selector: 'li > span' })).toBeInTheDocument();
     expect(container.firstElementChild).toHaveClass('flex', 'flex-col');
   });
 });

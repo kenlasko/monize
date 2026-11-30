@@ -30,14 +30,14 @@ vi.mock('@/components/dashboard/DonutCalloutChart', () => ({
     formatValue,
   }: {
     slices: { key: string; name: string; value: number; color: string }[];
-    formatValue: (v: number) => string;
+    formatValue: (v: number, slice: any) => string;
   }) => (
     <ul data-testid="donut-callouts">
       {slices.map((s) => (
         <li key={s.key}>
           <span style={{ backgroundColor: s.color }} />
           <span>{s.name}</span>
-          <span>{formatValue(s.value)}</span>
+          <span>{formatValue(s.value, s)}</span>
         </li>
       ))}
     </ul>
@@ -320,6 +320,40 @@ describe('AssetAllocationChart', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the callout figure in the account currency in the single foreign-account view', async () => {
+    const allocation = {
+      totalValue: 100,
+      allocation: [
+        { symbol: 'EUSTX', name: 'Euro Stoxx', type: 'security' as const, value: 100, percentage: 75, color: '#22c55e', currencyCode: 'JPY' },
+      ],
+    };
+
+    await renderChart({
+      allocation,
+      isLoading: false,
+      singleAccountCurrency: 'JPY',
+      holdingsByAccount: [
+        {
+          accountId: 'a1',
+          accountName: 'Tokyo Brokerage',
+          currencyCode: 'JPY',
+          cashAccountId: null,
+          cashBalance: 2000,
+          holdings: [],
+          totalCostBasis: 0,
+          totalMarketValue: 8000,
+          unpricedHoldingsCount: 0,
+          totalGainLoss: 0,
+          totalGainLossPercent: 0,
+          netInvested: 0,
+        },
+      ],
+    });
+
+    // 75% of the account's 10000 JPY, not the slice's reporting-currency 100.
+    expect(screen.getByText('$7500 JPY (75.0%)')).toBeInTheDocument();
+  });
+
   it('keeps the warning when the tag view falls back to the security view (review #1133)', async () => {
     // The no-tags fallback renders the security view while the STORED groupBy
     // still says 'tag'; gating the warning on the stored value dropped it over
@@ -395,7 +429,8 @@ describe('AssetAllocationChart', () => {
     };
 
     await renderChart({ allocation, isLoading: false });
-    expect(screen.getByText('75.0%')).toBeInTheDocument();
+    // Money first, the share in brackets, on one line.
+    expect(screen.getByTestId('donut-callouts')).toHaveTextContent('$7500 (75.0%)');
   });
 
   it('shows titleSuffix in heading', async () => {

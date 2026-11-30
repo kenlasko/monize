@@ -449,7 +449,8 @@ export function AssetAllocationChart({
           !foreignCurrency && item.currencyCode && item.currencyCode !== defaultCurrency
             ? t('assetAllocation.nameWithCurrency', { name: item.name, currency: item.currencyCode })
             : item.name,
-        // The box shows the share; the money stays with the tooltip.
+        // The slice is sized by its share; the box shows the money with the
+        // share in brackets (see `formatValue` below).
         value: item.percentage,
         amount: item.value,
       })),
@@ -627,8 +628,10 @@ export function AssetAllocationChart({
         slices={calloutSlices}
         view="callouts"
         label={t('assetAllocation.title')}
-        formatValue={(share) => formatPercent(share, 1)}
-        legendColumnsClassName="sm:grid-cols-3"
+        formatValue={(share, slice) =>
+          `${fmtVal(foreignCurrency ? (share / 100) * foreignTotal : slice.amount)} (${formatPercent(share, 1)})`
+        }
+        legendColumnsClassName="sm:grid-cols-2"
         renderTooltip={(slice) => (
           <AllocationTooltip
             active

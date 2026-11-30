@@ -32,7 +32,7 @@ interface DonutCalloutChartProps<T extends DonutCalloutSlice> {
   /** Accessible name of the list of callout boxes. */
   label: string;
   /** The figure under each name in a box, and at a legend row's end. */
-  formatValue: (value: number) => string;
+  formatValue: (value: number, slice: T) => string;
   /** Body of the hover tooltip for one slice. */
   renderTooltip: (slice: T) => ReactNode;
   /** The aggregate drawn in the donut's hole. */
@@ -253,13 +253,17 @@ export function DonutCalloutChart<T extends DonutCalloutSlice>({
             <ul aria-label={label}>
               {layout.callouts.map((callout) => {
                 const slice = slices[callout.index];
+                const valueText = formatValue(slice.value, slice);
+                // Both lines truncate in a narrow box, so the title carries
+                // the whole label.
+                const boxTitle = `${slice.name}: ${valueText}`;
                 const content = (
                   <>
                     <span className="block truncate font-medium text-gray-900 dark:text-gray-100">
                       {slice.name}
                     </span>
                     <span className="block truncate tabular-nums text-gray-600 dark:text-gray-400">
-                      {formatValue(slice.value)}
+                      {valueText}
                     </span>
                   </>
                 );
@@ -279,7 +283,7 @@ export function DonutCalloutChart<T extends DonutCalloutSlice>({
                     {slice.onClick ? (
                       <button
                         type="button"
-                        title={slice.name}
+                        title={boxTitle}
                         onClick={slice.onClick}
                         className={`${boxClass} ${HOVER_ROW_ON_CARD} cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500`}
                         style={{ borderLeftColor: slice.color }}
@@ -287,7 +291,7 @@ export function DonutCalloutChart<T extends DonutCalloutSlice>({
                         {content}
                       </button>
                     ) : (
-                      <div title={slice.name} className={boxClass} style={{ borderLeftColor: slice.color }}>
+                      <div title={boxTitle} className={boxClass} style={{ borderLeftColor: slice.color }}>
                         {content}
                       </div>
                     )}
@@ -327,7 +331,7 @@ export function DonutCalloutChart<T extends DonutCalloutSlice>({
             key: slice.key,
             name: slice.name,
             color: slice.color,
-            trailing: legendValues ? formatValue(slice.value) : undefined,
+            trailing: legendValues ? formatValue(slice.value, slice) : undefined,
             onClick: slice.onClick ?? (() => {}),
             disabled: !slice.onClick,
           }))}
