@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Select } from '@/components/ui/Select';
 import { useMobileTabs } from '@/hooks/useMobileTabs';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import {
   BUILT_IN_VIEW_DEFAULTS,
   MOBILE_TAB_LIMIT,
@@ -98,7 +99,7 @@ export function MobileTabsGroup({ initial, commit, className }: MobileTabsGroupP
           />
         ))}
       </div>
-      <div className="mt-4">
+      <div className="mt-4" {...tourAnchor(TOUR_ANCHORS.settingsMobileAddOpens)}>
         <Select
           label={t('mobileTabs.addOpensLabel')}
           options={VIEW_DEFAULT_FIELDS.mobileAddOpens.map((value) => ({

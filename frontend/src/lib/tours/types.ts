@@ -185,6 +185,13 @@ export interface TourDefinition {
    */
   disableTransactionSplit?: boolean;
   /**
+   * Make the tab bar's + on the Transactions page open Quick Add while this
+   * tour runs, whatever the reader chose for it in Preferences. Any other
+   * running tour makes the + open New Transaction (the introduction walks that
+   * form from it), so the Quick Add tour asks for the dialog it is about.
+   */
+  plusOpensQuickAdd?: boolean;
+  /**
    * The guide page this tour walks through, if any. The last step offers
    * "Read the full guide", opening the help panel there (`TourHost`), and
    * `lib/help-tours.ts` maps the guide page back to this tour so the panel

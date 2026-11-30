@@ -18,6 +18,7 @@ import {
   type TransactionSubmitMode,
 } from '@/hooks/useTransactionSubmitMode';
 import { isQuickAddTextTooLong, QUICK_ADD_TEXT_MAX_LENGTH } from '@/lib/quick-add';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import type { Account } from '@/types/account';
 import type { Category } from '@/types/category';
 import type { Payee } from '@/types/payee';
@@ -230,6 +231,7 @@ export function QuickAddDialog({
             onChange={(event) => setText(event.target.value)}
             onKeyDown={handleKeyDown}
             className="ui-qa-input py-3! text-lg!"
+            {...tourAnchor(TOUR_ANCHORS.quickAddInput)}
           />
 
           {/* A failed reading is said to be one, never drawn as an empty
@@ -284,7 +286,7 @@ export function QuickAddDialog({
           {/* Pebble sets the balance and the buttons in one panel. Elsewhere the
               wrapper adds nothing: its children space themselves as they did
               as the form's own. */}
-          <div className="ui-qa-foot space-y-4">
+          <div className="ui-qa-foot space-y-4" {...tourAnchor(TOUR_ANCHORS.quickAddFoot)}>
           {/* One tight group: the status line keeps its height so the card does not jump. */}
           <div className="ui-qa-summary -mt-2 space-y-1">
             <p role="status" className="min-h-4 text-xs text-gray-500 dark:text-gray-400">

@@ -715,5 +715,40 @@
         }
       }
     }
+  },
+  "quickAdd": {
+    "basics": {
+      "title": "[XX-Quick Add-XX]",
+      "steps": {
+        "welcome": {
+          "title": "[XX-Record a transaction in one line-XX]",
+          "body": "[XX-Quick Add turns a line such as **84.37 Loblaws groceries** into a transaction. Type what you spent, received or moved, check what Quick Add read, and save it.-XX]"
+        },
+        "open": {
+          "title": "[XX-Open Quick Add-XX]",
+          "body": "[XX-Select **Quick Add**. On a phone or tablet, tap the **+** button instead.-XX]"
+        },
+        "type": {
+          "title": "[XX-Type a line-XX]",
+          "body": "[XX-Type an amount and as much else as you like, in any order: a payee, a category, an account, or a date such as **yesterday**. Try **12.50 coffee yesterday**, or **500 chequing to savings** for a transfer.-XX]"
+        },
+        "chips": {
+          "title": "[XX-Check what Quick Add read-XX]",
+          "body": "[XX-Each chip is one part of the entry. A solid chip is what you typed, an outlined chip with an amber dot is a guess from your history, and a dashed chip is a default such as today's date. A chip with an amber border needs you to choose. Select any chip to change it.-XX]"
+        },
+        "save": {
+          "title": "[XX-Save it, or finish it in the full form-XX]",
+          "body": "[XX-The card shows the account's balance now and after saving. **Save** (or Enter) records the entry, and **Save & New** (Shift+Enter) clears the line for the next one. **Full Form** opens the New Transaction form with everything filled in, for a split or an amount in another currency. Save the entry, or choose **Cancel** if you were only trying it out, and the tour will move on.-XX]"
+        },
+        "plusButton": {
+          "title": "[XX-Choose what the + button opens-XX]",
+          "body": "[XX-On a phone or tablet, the **+** button on the Transactions page opens Quick Add. To make it open the New Transaction form instead, choose that here. Your choice is saved as soon as you pick it.-XX]"
+        },
+        "done": {
+          "title": "[XX-Quick Add from anywhere-XX]",
+          "body": "[XX-You can also type a line with an amount into the command palette and choose **Quick add**. Monize opens the Transactions page with Quick Add reading your line.-XX]"
+        }
+      }
+    }
   }
 }

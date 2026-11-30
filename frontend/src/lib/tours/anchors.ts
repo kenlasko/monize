@@ -139,6 +139,16 @@ export const TOUR_ANCHORS = {
   deletedTransactionsReplaced: 'deleted-transactions-replaced',
   deletedTransactionsResults: 'deleted-transactions-results',
 
+  // Quick Add: the header button (from `xl` up; below it the tab bar's + carries
+  // the same id while the Quick Add tour runs), the dialog's line, its "Read
+  // as" chips (drawn once a reading arrives), the balance card and buttons
+  // below them, and the Preferences select for what the + opens.
+  quickAddButton: 'quick-add-button',
+  quickAddInput: 'quick-add-input',
+  quickAddChips: 'quick-add-chips',
+  quickAddFoot: 'quick-add-foot',
+  settingsMobileAddOpens: 'settings-mobile-add-opens',
+
   // Warranties (the page's status cards and its toolbar buttons). The two
   // buttons render with the list, in its empty state too, and only for the
   // owner, as the tour that points at them is.
