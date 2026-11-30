@@ -16,6 +16,20 @@ vi.mock('@/hooks/useDateFormat', () => ({
 vi.mock('@/lib/logger', () => ({
   createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
 }));
+// The picker has its own suite; here it only reports a link.
+vi.mock('./TransactionLinkWarrantyDialog', () => ({
+  TransactionLinkWarrantyDialog: (props: { transactionId: string; onLinked: () => void; onClose: () => void }) => (
+    <div data-testid="link-warranty-dialog">
+      <span>{props.transactionId}</span>
+      <button type="button" onClick={() => props.onLinked()}>
+        Link stub
+      </button>
+      <button type="button" onClick={() => props.onClose()}>
+        Close stub
+      </button>
+    </div>
+  ),
+}));
 
 function makeWarranty(overrides: Partial<Warranty> = {}): Warranty {
   return {
@@ -205,6 +219,64 @@ describe('TransactionWarrantiesLine', () => {
       });
       // The documents are in the Attachments section above.
       expect(screen.getByTestId('transaction-warranties')).not.toHaveTextContent('3');
+    });
+  });
+
+  describe('Link Existing', () => {
+    it('is offered only where the host allows it on a saved transaction', () => {
+      const { unmount } = render(<TransactionWarrantiesLine transaction={{ id: 'tx-1', warrantyCount: 0 }} />);
+      expect(screen.queryByRole('button', { name: 'Link Existing' })).not.toBeInTheDocument();
+      unmount();
+      render(<TransactionWarrantiesLine canLink onAddWarranty={vi.fn()} />);
+      expect(screen.queryByRole('button', { name: 'Link Existing' })).not.toBeInTheDocument();
+    });
+
+    it('opens the picker for this transaction and closes it again', () => {
+      render(<TransactionWarrantiesLine transaction={{ id: 'tx-1', warrantyCount: 0 }} canLink />);
+      fireEvent.click(screen.getByRole('button', { name: 'Link Existing' }));
+      expect(screen.getByTestId('link-warranty-dialog')).toHaveTextContent('tx-1');
+      fireEvent.click(screen.getByRole('button', { name: 'Close stub' }));
+      expect(screen.queryByTestId('link-warranty-dialog')).not.toBeInTheDocument();
+      expect(mockList).not.toHaveBeenCalled();
+    });
+
+    it('reads the list after a link, even on a row the register counted none on, and tells the host', async () => {
+      mockList.mockResolvedValue({
+        data: [makeWarranty()],
+        pagination: { page: 1, limit: 50, total: 1, totalPages: 1, hasMore: false },
+      });
+      const onLinked = vi.fn();
+      render(<TransactionWarrantiesLine transaction={{ id: 'tx-1', warrantyCount: 0 }} canLink onLinked={onLinked} />);
+      expect(screen.getByText('No warranties yet')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Link Existing' }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Link stub' }));
+      });
+      expect(mockList).toHaveBeenCalledWith({ transactionId: 'tx-1' });
+      expect(screen.getByText('Dishwasher')).toBeInTheDocument();
+      expect(screen.queryByTestId('link-warranty-dialog')).not.toBeInTheDocument();
+      expect(onLinked).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks again after a link on a row that already listed warranties', async () => {
+      mockList.mockResolvedValue({
+        data: [makeWarranty()],
+        pagination: { page: 1, limit: 50, total: 1, totalPages: 1, hasMore: false },
+      });
+      await act(async () => {
+        render(<TransactionWarrantiesLine transaction={{ id: 'tx-1', warrantyCount: 1 }} canLink />);
+      });
+      expect(mockList).toHaveBeenCalledTimes(1);
+      mockList.mockResolvedValue({
+        data: [makeWarranty(), makeWarranty({ id: 'w-2', name: 'Fridge' })],
+        pagination: { page: 1, limit: 50, total: 2, totalPages: 1, hasMore: false },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Link Existing' }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Link stub' }));
+      });
+      expect(mockList).toHaveBeenCalledTimes(2);
+      expect(screen.getByText('Fridge')).toBeInTheDocument();
     });
   });
 });
