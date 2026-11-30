@@ -440,13 +440,20 @@ export function AssetAllocationChart({
     isCountryView || isAssetClassView ? chartData : chartData.slice(0, 10);
 
   // The callout view needs a box per slice, so past the ten the legend lists
-  // the rest are folded into one slice rather than left unnamed.
+  // the by-security view folds the rest into one slice rather than leaving
+  // them unnamed. The look-through views are already ten plus their own
+  // Other; the by-tag and by-key views count a holding under each of its
+  // tags, so their tail is not summed, and where their boxes do not fit the
+  // chart falls back to its legend.
   const calloutSlices = useMemo(
     () =>
-      foldAllocationSlices(chartData, {
-        label: (count) => t('assetAllocation.otherHoldings', { count }),
-        color: chartColors.axis,
-      }).map((item, index) => ({
+      (effectiveGroupBy === 'security'
+        ? foldAllocationSlices(chartData, {
+            label: (count) => t('assetAllocation.otherHoldings', { count }),
+            color: chartColors.axis,
+          })
+        : chartData
+      ).map((item, index) => ({
         ...item,
         key: String(index),
         name:
@@ -457,7 +464,7 @@ export function AssetAllocationChart({
         value: item.percentage,
         amount: item.value,
       })),
-    [chartData, foreignCurrency, defaultCurrency, t],
+    [chartData, effectiveGroupBy, foreignCurrency, defaultCurrency, t],
   );
 
   const showToggle =

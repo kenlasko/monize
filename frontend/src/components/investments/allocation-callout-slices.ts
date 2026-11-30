@@ -25,13 +25,16 @@ export const ALLOCATION_CALLOUT_NAMED = 10;
 const PERCENT_DECIMALS = 4;
 
 /**
- * The slices the callout view draws: the first `named` as they are, and the
- * rest folded into one `other` slice carrying their summed value and share,
- * so each slice keeps a box beside the donut and the donut still adds up to
- * the whole allocation. The input is ordered largest first (the server sorts
- * it, and the look-through views put their own Other last), so the fold takes
- * the smallest. A tail of one slice is drawn as itself: an "Other" standing
- * for a single holding hides its name for nothing.
+ * The slices the callout view draws: the `named` largest as they are, in the
+ * order given, and the rest folded into one `other` slice carrying their
+ * summed value and share, so each slice keeps a box beside the donut and the
+ * donut still adds up to the whole allocation. A tail of one slice is drawn
+ * as itself: an "Other" standing for a single holding hides its name for
+ * nothing.
+ *
+ * Only for a partition, where each holding's value is in exactly one slice
+ * (the by-security view). The by-tag and by-key views count a holding under
+ * every tag it carries, so a sum of their slices is not money anyone holds.
  */
 export function foldAllocationSlices(
   slices: readonly AllocationChartSlice[],
@@ -39,8 +42,15 @@ export function foldAllocationSlices(
   named: number = ALLOCATION_CALLOUT_NAMED,
 ): AllocationChartSlice[] {
   if (slices.length <= named + 1) return [...slices];
-  const kept = slices.slice(0, named);
-  const rest = slices.slice(named);
+  const keep = new Set(
+    slices
+      .map((slice, index) => ({ value: slice.value, index }))
+      .sort((a, b) => b.value - a.value || a.index - b.index)
+      .slice(0, named)
+      .map(({ index }) => index),
+  );
+  const kept = slices.filter((_, index) => keep.has(index));
+  const rest = slices.filter((_, index) => !keep.has(index));
   const label = other.label(rest.length);
   return [
     ...kept,

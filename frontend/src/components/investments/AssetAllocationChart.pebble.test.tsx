@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ReactNode } from 'react';
-import { render, screen, act } from '@/test/render';
+import { render, screen, act, fireEvent } from '@/test/render';
 import { AssetAllocationChart } from './AssetAllocationChart';
 import { investmentsApi } from '@/lib/investments';
 import type { UiStyle } from '@/lib/ui-styles';
@@ -154,6 +154,62 @@ describe('AssetAllocationChart on Pebble', () => {
     expect(items[10].firstElementChild).toHaveTextContent('Other (5)');
     expect(screen.getByTestId('tooltip-10')).toHaveTextContent('Other (5)');
     expect(screen.getByTestId('tooltip-10')).toHaveTextContent('$500');
+  });
+
+  it('does not sum the by-tag tail, whose slices overlap', async () => {
+    (investmentsApi.getPortfolioTagSummary as any).mockResolvedValue({ keys: [], hasTaggedHoldings: true });
+    (investmentsApi.getAllocationByTag as any).mockResolvedValue({
+      totalValue: 1000,
+      allocation: Array.from({ length: 14 }, (_, i) => ({
+        symbol: null,
+        name: `Tag ${i}`,
+        type: 'tag' as const,
+        value: 100,
+        percentage: 10,
+        color: '#22c55e',
+        currencyCode: 'CAD',
+      })),
+    });
+    await renderChart({ allocation: { totalValue: 1000, allocation: [] }, isLoading: false, accountIds: [] });
+    await act(async () => {
+      fireEvent.click(await screen.findByText('By tag'));
+    });
+
+    // A holding counts under each of its tags, so an "Other" of the tail
+    // would be money nobody holds: every tag keeps its own slice.
+    expect(screen.getByTestId('donut-callouts').querySelectorAll('li')).toHaveLength(14);
+    expect(screen.queryByText(/^Other/)).not.toBeInTheDocument();
+  });
+
+  it('values a slice in the single foreign account\'s currency in its tooltip', async () => {
+    const allocation = {
+      totalValue: 100,
+      allocation: [security(1, 75, 75), security(2, 25, 25)],
+    };
+    await renderChart({
+      allocation,
+      isLoading: false,
+      singleAccountCurrency: 'JPY',
+      holdingsByAccount: [
+        {
+          accountId: 'a1',
+          accountName: 'Tokyo Brokerage',
+          currencyCode: 'JPY',
+          cashAccountId: null,
+          cashBalance: 2000,
+          holdings: [],
+          totalCostBasis: 0,
+          totalMarketValue: 8000,
+          unpricedHoldingsCount: 0,
+          totalGainLoss: 0,
+          totalGainLossPercent: 0,
+          netInvested: 0,
+        },
+      ],
+    });
+
+    // 75% of the account's 10000 JPY, not the slice's reporting-currency 75.
+    expect(screen.getByTestId('tooltip-0')).toHaveTextContent('$7500 JPY');
   });
 
   it('marks a holding in another currency in its callout name', async () => {

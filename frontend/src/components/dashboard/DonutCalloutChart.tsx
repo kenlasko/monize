@@ -190,7 +190,9 @@ export function DonutCalloutChart<T extends DonutCalloutSlice>({
     endAngle: DEFAULT_CALLOUT_OPTIONS.endAngle,
     dataKey: sliceWeight ?? 'value',
     nameKey: 'name',
-    cursor: 'pointer',
+    // A hand only over a donut whose slices do something (the allocation
+    // donut's are inert).
+    cursor: slices.some((slice) => slice.onClick) ? 'pointer' : undefined,
     onClick: (_: unknown, index: number) => slices[index]?.onClick?.(),
   } as const;
 

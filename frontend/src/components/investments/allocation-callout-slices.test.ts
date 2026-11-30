@@ -32,6 +32,13 @@ describe('foldAllocationSlices', () => {
     });
   });
 
+  it('keeps the largest slices whatever their order, in the order given', () => {
+    const slices = [slice(0, 5, 5), slice(1, 10, 10), slice(2, 1, 1), slice(3, 84, 84)];
+    const folded = foldAllocationSlices(slices, other, 2);
+    expect(folded.map((s) => s.name)).toEqual(['S1', 'S3', 'Other (2)']);
+    expect(folded[2].value).toBe(6);
+  });
+
   it('keeps the whole allocation in the donut after folding', () => {
     const slices = Array.from({ length: 25 }, (_, i) => slice(i, 4, 4));
     const folded = foldAllocationSlices(slices, other);
