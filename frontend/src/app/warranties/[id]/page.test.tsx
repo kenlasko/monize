@@ -90,6 +90,7 @@ vi.mock('next/dynamic', () => ({
 }));
 
 const mockGetTransaction = vi.fn();
+const mockGetAllTransactions = vi.fn();
 vi.mock('@/lib/transactions', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/lib/transactions')>();
   return {
@@ -97,6 +98,7 @@ vi.mock('@/lib/transactions', async (importOriginal) => {
     transactionsApi: {
       ...original.transactionsApi,
       getById: (...args: unknown[]) => mockGetTransaction(...args),
+      getAll: (...args: unknown[]) => mockGetAllTransactions(...args),
     },
   };
 });
@@ -491,6 +493,106 @@ describe('WarrantyDetailPage', () => {
       await renderPage();
       expect(screen.queryByRole('link', { name: 'View in register' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Edit the purchase/ })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('linking the purchase (issue #2595)', () => {
+    const UNLINKED = { transactionId: undefined, linkedTransaction: null };
+    const candidate = {
+      id: 'tx-9',
+      userId: 'user-1',
+      transactionDate: '2026-10-02',
+      payeeName: 'Costco',
+      payee: null,
+      amount: '-49.9900',
+      currencyCode: 'USD',
+      description: null,
+      parentTransactionId: null,
+      isTransfer: false,
+      isVoid: false,
+    };
+
+    beforeEach(() => {
+      useAuthStore.setState({ user: { id: 'user-1' } as never });
+      mockGetAllTransactions.mockResolvedValue({
+        data: [candidate],
+        pagination: { page: 1, limit: 50, total: 1, totalPages: 1, hasMore: false },
+      });
+    });
+
+    afterEach(() => {
+      cleanup();
+      useAuthStore.setState({ user: null });
+    });
+
+    it('offers Link Transaction on a warranty without one, and links the chosen purchase', async () => {
+      mockGetById.mockResolvedValue(warranty(UNLINKED));
+      await renderPage();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Link Transaction' }));
+      });
+      const dialog = screen.getByRole('dialog', { name: 'Link a Transaction' });
+      expect(mockGetAllTransactions).toHaveBeenCalledWith(
+        expect.objectContaining({ startDate: '2026-09-28', endDate: '2026-10-15' }),
+      );
+      const reads = mockGetById.mock.calls.length;
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: /Link the purchase of .*Costco/ }));
+      });
+      expect(mockUpdate).toHaveBeenCalledWith(W_ID, { transactionId: 'tx-9' });
+      expect(toast.success).toHaveBeenCalledWith('Transaction linked');
+      expect(screen.queryByRole('dialog', { name: 'Link a Transaction' })).not.toBeInTheDocument();
+      expect(mockGetById.mock.calls.length).toBeGreaterThan(reads);
+    });
+
+    it('changes a linked purchase through the same picker', async () => {
+      await renderPage();
+      expect(screen.queryByRole('button', { name: 'Link Transaction' })).not.toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+      });
+      expect(screen.getByRole('dialog', { name: 'Change the Linked Transaction' })).toBeInTheDocument();
+    });
+
+    it('unlinks the purchase only after confirmation', async () => {
+      await renderPage();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Unlink' }));
+      });
+      const confirm = screen.getByRole('dialog');
+      expect(confirm).toHaveTextContent('Unlink Transaction');
+      expect(confirm).toHaveTextContent('Unlink the purchase from "Laptop"?');
+      expect(mockUpdate).not.toHaveBeenCalled();
+      await act(async () => {
+        fireEvent.click(within(confirm).getByRole('button', { name: 'Unlink' }));
+      });
+      expect(mockUpdate).toHaveBeenCalledWith(W_ID, { transactionId: null });
+      expect(toast.success).toHaveBeenCalledWith('Transaction unlinked');
+    });
+
+    it('says an unlink failed', async () => {
+      mockUpdate.mockRejectedValue(new Error('down'));
+      await renderPage();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Unlink' }));
+      });
+      await act(async () => {
+        fireEvent.click(
+          within(screen.getByRole('dialog')).getByRole('button', { name: 'Unlink' }),
+        );
+      });
+      expect(toast.error).toHaveBeenCalled();
+    });
+
+    it('offers a delegate no way to link, change or unlink', async () => {
+      useAuthStore.setState({ actingAsUserId: 'owner-1' });
+      await renderPage();
+      expect(screen.queryByRole('button', { name: 'Change' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Unlink' })).not.toBeInTheDocument();
+      cleanup();
+      mockGetById.mockResolvedValue(warranty(UNLINKED));
+      await renderPage();
+      expect(screen.queryByRole('button', { name: 'Link Transaction' })).not.toBeInTheDocument();
     });
   });
 

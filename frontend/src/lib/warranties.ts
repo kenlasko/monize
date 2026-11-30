@@ -2,6 +2,7 @@ import apiClient from './api';
 import { API_MAX_PAGE_LIMIT } from './api-page-limits';
 import { dedupe, invalidateCache } from './apiCache';
 import { daysInMonth, isCalendarDate, monthOf, shiftDate, shiftMonth } from './calendar-month';
+import type { Transaction } from '@/types/transaction';
 import type {
   CreateWarrantyClaimData,
   CreateWarrantyData,
@@ -200,6 +201,26 @@ function isWholeNonNegative(value: number): boolean {
  * `Date`: a `Date` built from a calendar date is an instant in the browser's
  * zone and can land a day early.
  */
+/**
+ * Whether a register row can be a warranty's purchase, on both sides of the
+ * link (issue #2595): the reader's own (a joint account's row may be the other
+ * owner's, and the server refuses a purchase that is not the caller's), a
+ * parent row (never a split line, design decision 5), not a transfer and not
+ * void. The server rechecks the ownership and the split line on the write.
+ */
+export function isLinkablePurchase(
+  row: Pick<Transaction, 'userId' | 'parentTransactionId' | 'isTransfer' | 'isVoid'>,
+  userId: string | undefined,
+): boolean {
+  return (
+    userId !== undefined &&
+    row.userId === userId &&
+    row.parentTransactionId === null &&
+    !row.isTransfer &&
+    !row.isVoid
+  );
+}
+
 export function warrantyTermEndDate(purchaseDate: string, term: WarrantyTerm): string | null {
   if (!isCalendarDate(purchaseDate)) return null;
   const years = term.years ?? 0;
