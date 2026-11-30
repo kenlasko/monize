@@ -2306,7 +2306,9 @@ Statement           Every response that sums or lists a provisional amount
                     Expenses reports, the payee and category account panels,
                     budget transfer actuals and the currency usage summary. A
                     row left out for want of a rate, a void row and a
-                    future-dated one count nowhere. Nothing is withheld: the
+                    future-dated one count nowhere, and a closed account's
+                    legs count in no net worth month it holds zero in (issue
+                    #2624). Nothing is withheld: the
                     figure is shown and the count marks it. The client reads
                     the count as a number, so an absent field draws nothing.
 Source of truth     transactions.amount_is_provisional, counted in SQL by one
