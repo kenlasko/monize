@@ -56,7 +56,7 @@ export function StatementAmount({
       explanation={explanation}
       provisionalCount={provisionalCount}
     >
-      <MoneyFigure amount={total.value} className="ui-money-quiet" />
+      <MoneyFigure amount={total.value} />
     </PartialTotal>
   );
 }
