@@ -489,11 +489,21 @@ describe('QuickAddDialog', () => {
     );
   });
 
-  it('keeps Full Form greyed out while the Quick Add tour runs, and live again after it', async () => {
-    // The tour moves to Settings once the dialog closes, which would unmount
+  it('keeps Full Form greyed out on the Quick Add tour\'s dialog steps, and live again after them', async () => {
+    // Those steps move to Settings once the dialog closes, which would unmount
     // the New Transaction form Full Form hands the entry to.
+    const onStep = (id: string) =>
+      act(() =>
+        useTourStore.setState((state) => ({
+          active: state.active && {
+            ...state.active,
+            stepIndex: state.active.steps.findIndex((step) => step.id === id),
+          },
+        })),
+      );
     useTourStore.getState().startTour(QUICK_ADD_TOUR);
     try {
+      onStep('save');
       const { input, onFullForm } = await renderDialog();
       await typeLine(input, 'visa 84.37 loblaws', qaPaymentReading({ blockers: ['missingToAccount'] }));
       expect(fullFormButton()).toBeDisabled();
@@ -501,6 +511,10 @@ describe('QuickAddDialog', () => {
         fireEvent.click(fullFormButton());
       });
       expect(onFullForm).not.toHaveBeenCalled();
+
+      // Past the dialog (the closing card invites another Quick Add), it works again.
+      onStep('done');
+      expect(fullFormButton()).toBeEnabled();
 
       act(() => useTourStore.setState({ active: null }));
       expect(fullFormButton()).toBeEnabled();

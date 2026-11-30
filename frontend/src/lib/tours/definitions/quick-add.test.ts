@@ -77,8 +77,24 @@ describe('quick add tour', () => {
     expect(step('chips')?.allowInteraction).toBe(true);
   });
 
-  it('greys out Full Form, whose New Transaction form the move to Settings would drop', () => {
-    expect(tour.disableQuickAddFullForm).toBe(true);
+  it('greys out Full Form on the dialog steps only, whose New Transaction form the move to Settings would drop', () => {
+    const disabling = tour.steps.filter((s) => s.disableQuickAddFullForm).map((s) => s.id);
+    expect(disabling).toEqual(DIALOG_STEPS);
+  });
+
+  it('lets the reader reach the line and the chips while waiting for Save or Cancel', () => {
+    // A fresh user's account chip reads "Missing" and Save stays disabled until
+    // it is chosen, so the dim above the spotlit buttons must pass clicks through.
+    expect(step('save')?.allowInteraction).toBe(true);
+    // Above the buttons, the card covered the chips; it is too tall for below.
+    expect(step('save')?.placement).toBe('left');
+  });
+
+  it('needs an account for the steps that record a transaction, as the introduction does', () => {
+    const gated = tour.steps.filter((s) => s.requires === 'transactionEntry').map((s) => s.id);
+    expect(gated).toEqual(['open', ...DIALOG_STEPS]);
+    // A reader with no account still learns about the + setting.
+    for (const id of ['welcome', 'plusButton', 'done']) expect(step(id)?.requires).toBeUndefined();
   });
 
   it('leaves the Transactions page only once the dialog has closed', () => {

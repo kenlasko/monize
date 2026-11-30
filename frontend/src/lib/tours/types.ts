@@ -107,6 +107,16 @@ export interface TourStep {
    */
   openNotificationBell?: boolean;
   /**
+   * Disable Quick Add's Full Form button while this step is showing. Full Form
+   * closes Quick Add and opens New Transaction with the entry, and a step that
+   * moves on once Quick Add closes would then navigate away, unmounting the form
+   * and losing the entry it was handed. The button stays visible, greyed out,
+   * so the dialog does not change shape and the step can still name it. Set it
+   * on the steps shown inside the dialog only, so Full Form works again once
+   * the tour has left it.
+   */
+  disableQuickAddFullForm?: boolean;
+  /**
    * Data this step needs to be worth showing. The engine omits the step (with
    * no "steps were skipped" outro -- the omission is deliberate) when the
    * requirement is not met, e.g. skipping the record-a-transaction walkthrough
@@ -191,14 +201,6 @@ export interface TourDefinition {
    * form from it), so the Quick Add tour asks for the dialog it is about.
    */
   plusOpensQuickAdd?: boolean;
-  /**
-   * Disable Quick Add's Full Form button while this tour runs. Full Form closes
-   * Quick Add and opens New Transaction with the entry, and the tour moves on
-   * (to another screen) as soon as Quick Add closes, which would unmount the
-   * form and lose the entry it was handed. The button stays visible, greyed
-   * out, so the dialog does not change shape and the step can still name it.
-   */
-  disableQuickAddFullForm?: boolean;
   /**
    * The guide page this tour walks through, if any. The last step offers
    * "Read the full guide", opening the help panel there (`TourHost`), and

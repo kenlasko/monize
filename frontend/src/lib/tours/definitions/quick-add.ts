@@ -23,13 +23,19 @@ export const QUICK_ADD_MINOR = '1.22';
  * dialog are `skipOnBack`: once it is closed their anchors cannot mount.
  *
  * **Closing it.** The last dialog step waits for the reader to close the
- * dialog with Save or Cancel before the tour goes to Settings. Full Form is
- * disabled for the tour (`disableQuickAddFullForm`): it would hand the entry to
- * a New Transaction form that the move to Settings then unmounts. "Skip this
- * step" there moves on with the dialog open and drops the typed line, as it
- * does for every tour step that waits for a form to close.
+ * dialog with Save or Cancel before the tour goes to Settings. It passes
+ * clicks through the dim (`allowInteraction`): a fresh user's account chip
+ * reads "Missing", Save stays disabled until it is chosen, and the chips sit
+ * above the spotlit buttons. Full Form is disabled on the dialog steps
+ * (`disableQuickAddFullForm`): it would hand the entry to a New Transaction
+ * form that the move to Settings then unmounts. "Skip this step" there moves
+ * on with the dialog open and drops the typed line, as it does for every tour
+ * step that waits for a form to close.
  *
  * **Gated on `ownerView`.** Quick Add is not offered to an acting delegate.
+ * The four dialog steps also need an account to record against
+ * (`requires: 'transactionEntry'`, as the introduction's form steps do): a
+ * reader with none sees the welcome, the + setting and the closing card.
  */
 export const QUICK_ADD_TOUR: TourDefinition = {
   id: 'quick-add/basics',
@@ -38,7 +44,6 @@ export const QUICK_ADD_TOUR: TourDefinition = {
   i18nPrefix: 'quickAdd.basics',
   requiresData: 'ownerView',
   plusOpensQuickAdd: true,
-  disableQuickAddFullForm: true,
   docs: 'quickAdd',
   steps: [
     {
@@ -47,36 +52,53 @@ export const QUICK_ADD_TOUR: TourDefinition = {
     },
     {
       id: 'open',
+      requires: 'transactionEntry',
       route: '/transactions',
       anchorId: TOUR_ANCHORS.quickAddButton,
       placement: 'auto',
       advance: { type: 'appear', anchorId: TOUR_ANCHORS.quickAddInput },
     },
     {
+      // Advances as soon as the first reading draws chips, which can be a
+      // character or two into the line: the reader goes on typing on the next
+      // step, which is why that one must keep `allowInteraction`.
       id: 'type',
+      requires: 'transactionEntry',
       route: '/transactions',
       anchorId: TOUR_ANCHORS.quickAddInput,
       placement: 'bottom',
       advance: { type: 'appear', anchorId: TOUR_ANCHORS.quickAddChips },
       skipOnBack: true,
+      disableQuickAddFullForm: true,
     },
     {
-      // Passive, but the chips stay clickable so the reader can change one
-      // while the step explains them.
+      // Passive, but the dim passes clicks through, so the reader can finish
+      // the line and change a chip (its pickers open outside the cutout) while
+      // the step explains them.
       id: 'chips',
+      requires: 'transactionEntry',
       route: '/transactions',
       anchorId: TOUR_ANCHORS.quickAddChips,
       placement: 'auto',
       allowInteraction: true,
       skipOnBack: true,
+      disableQuickAddFullForm: true,
     },
     {
+      // Waits for Save or Cancel. `allowInteraction` keeps the line and the
+      // chips above the spotlit buttons usable: Save stays disabled until a
+      // missing account is chosen on its chip. The card sits to the left: it is
+      // too tall to fit below the dialog, and above the buttons it covered the
+      // chips. (A phone draws it as an edge sheet whatever the placement.)
       id: 'save',
+      requires: 'transactionEntry',
       route: '/transactions',
       anchorId: TOUR_ANCHORS.quickAddFoot,
-      placement: 'top',
+      placement: 'left',
       advance: { type: 'disappear', anchorId: TOUR_ANCHORS.quickAddInput },
+      allowInteraction: true,
       skipOnBack: true,
+      disableQuickAddFullForm: true,
     },
     {
       id: 'plusButton',

@@ -33,7 +33,18 @@ async function nextTo(page: Page, title: string) {
 }
 
 /** From the open dialog to the end: type, read the chips, close it, then Settings. */
-async function tryItAndFinish(page: Page, close: { save: string } | "cancel") {
+async function tryItAndFinish(
+  page: Page,
+  {
+    accountId,
+    pickAccountOn,
+    close,
+  }: {
+    accountId: string;
+    pickAccountOn: "chips" | "save";
+    close: "save" | "cancel";
+  },
+) {
   await expectStep(page, "Type a line");
   const dialog = page.getByRole("dialog", { name: "Quick Add" });
   await dialog.getByLabel("Entry").fill("12.50 coffee yesterday");
@@ -41,22 +52,29 @@ async function tryItAndFinish(page: Page, close: { save: string } | "cancel") {
   const chips = dialog.getByRole("group", { name: "Read As" });
   await expect(chips).toBeVisible();
 
-  if (close === "cancel") {
-    await nextTo(page, "Save it, or finish it in the full form");
-    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-  } else {
-    // The chips stay usable while the step explains them: a fresh user has no
-    // account history, so the account is picked on its chip.
+  // A fresh user has no account history, so the account chip reads Missing
+  // and Save stays disabled until it is picked. Both steps let the reader
+  // reach the chip, and its list, which opens outside the spotlight.
+  const pickAccount = async () => {
     await chips.getByRole("button", { name: /^Account:/ }).click();
     await chooseIconSelectOption(
       dialog.getByRole("combobox", { name: "Account" }),
-      {
-        value: close.save,
-      },
+      { value: accountId },
     );
-    await nextTo(page, "Save it, or finish it in the full form");
-    await dialog.getByRole("button", { name: "Save", exact: true }).click();
-  }
+  };
+  if (pickAccountOn === "chips") await pickAccount();
+  await nextTo(page, "Save it, or finish it in the full form");
+  // The move to Settings would drop the form Full Form hands the entry to.
+  await expect(
+    dialog.getByRole("button", { name: "Full Form", exact: true }),
+  ).toBeDisabled();
+  if (pickAccountOn === "save") await pickAccount();
+  await dialog
+    .getByRole("button", {
+      name: close === "save" ? "Save" : "Cancel",
+      exact: true,
+    })
+    .click();
   await expect(dialog).toBeHidden();
 
   await expectStep(page, "Choose what the + button opens");
@@ -94,7 +112,11 @@ test.describe("Quick Add tour", () => {
       .getByRole("main")
       .getByRole("button", { name: "Quick Add", exact: true })
       .click();
-    await tryItAndFinish(page, { save: account.id });
+    await tryItAndFinish(page, {
+      accountId: account.id,
+      pickAccountOn: "save",
+      close: "save",
+    });
 
     // The line the reader typed was saved as a transaction.
     await page.goto("/transactions");
@@ -107,7 +129,7 @@ test.describe("Quick Add tour", () => {
     authedPage: page,
     api,
   }) => {
-    await createAccount(api, { name: "Tour Chequing" });
+    const account = await createAccount(api, { name: "Tour Chequing" });
     await api.patch("/users/preferences", {
       viewDefaults: { mobileAddOpens: "fullForm" },
     });
@@ -121,6 +143,10 @@ test.describe("Quick Add tour", () => {
       .getByRole("button", { name: "Quick Add", exact: true })
       .click();
     await expect(page.getByRole("dialog", { name: "Quick Add" })).toBeVisible();
-    await tryItAndFinish(page, "cancel");
+    await tryItAndFinish(page, {
+      accountId: account.id,
+      pickAccountOn: "chips",
+      close: "cancel",
+    });
   });
 });
