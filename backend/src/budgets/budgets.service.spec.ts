@@ -10,6 +10,7 @@ import { getRepositoryToken } from "@nestjs/typeorm";
 import { DataSource, In } from "typeorm";
 import { NotFoundException, BadRequestException } from "@nestjs/common";
 import { BudgetsService } from "./budgets.service";
+import { roundMoney } from "../common/round.util";
 import { ScheduledEffectiveAmountService } from "../scheduled-transactions/scheduled-effective-amount.service";
 import { ScheduledOccurrenceService } from "../scheduled-transactions/scheduled-occurrence.service";
 import { ScheduledAmountEstimateService } from "../scheduled-transactions/scheduled-amount-estimate.service";
@@ -2316,7 +2317,22 @@ describe("BudgetsService", () => {
     // included) only moves money between the user's own accounts. An occurrence
     // out of an account the budget excludes is not tracked at all.
     describe("scheduled transfers and excluded accounts", () => {
-      const tomorrow = () => addDaysYMD(todayYMD(), 1);
+      // A clock pinned mid-month: getVelocity counts only the bills due in the
+      // budget's current period, so on the last day of a month a bill due
+      // "tomorrow" on the real clock fell into the next period and out of the
+      // totals these tests assert. The fixtures below are built when the suite
+      // is collected, before any fake clock, so their dates are constants.
+      const TODAY = "2026-11-15";
+      const tomorrow = () => addDaysYMD(TODAY, 1);
+      beforeEach(() => {
+        jest.useFakeTimers({
+          now: new Date(`${TODAY}T12:00:00Z`),
+          doNotFake: ["nextTick", "setImmediate", "queueMicrotask"],
+        });
+      });
+      afterEach(() => {
+        jest.useRealTimers();
+      });
       const schedule = (over: Record<string, unknown>) => ({
         id: "st-t",
         name: "Transfer",
@@ -2697,9 +2713,10 @@ describe("BudgetsService", () => {
         expect(result.totalUpcomingBills).toBe(15.99);
         // 600 budgeted - 200 spent - 15.99 upcoming.
         expect(result.trulyAvailable).toBe(384.01);
-        expect(result.safeDailySpend).toBeCloseTo(
-          384.01 / result.daysRemaining,
-          6,
+        // Rounded at money precision, as the service returns it: an unrounded
+        // quotient matched only on the days whose division came out short.
+        expect(result.safeDailySpend).toBe(
+          roundMoney(384.01 / result.daysRemaining),
         );
       });
 
