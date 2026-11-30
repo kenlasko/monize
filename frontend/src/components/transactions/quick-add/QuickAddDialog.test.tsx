@@ -12,6 +12,9 @@ import {
 import type { QuickAddInterpretation } from '@/types/quick-add';
 import type { Account } from '@/types/account';
 import { QuickAddDialog, type QuickAddDialogProps } from './QuickAddDialog';
+import { useTourStore } from '@/store/tourStore';
+import { INTRO_TOUR } from '@/lib/tours/registry';
+import { QUICK_ADD_TOUR } from '@/lib/tours/definitions/quick-add';
 
 const interpret = vi.fn();
 vi.mock('@/lib/quick-add', async (importOriginal) => ({
@@ -484,6 +487,36 @@ describe('QuickAddDialog', () => {
     expect(onFullForm).toHaveBeenCalledWith(
       expect.objectContaining({ mode: 'normal', accountId: 'acc-chq', amount: -84.37, payeeId: 'payee-lob' }),
     );
+  });
+
+  it('keeps Full Form greyed out while the Quick Add tour runs, and live again after it', async () => {
+    // The tour moves to Settings once the dialog closes, which would unmount
+    // the New Transaction form Full Form hands the entry to.
+    useTourStore.getState().startTour(QUICK_ADD_TOUR);
+    try {
+      const { input, onFullForm } = await renderDialog();
+      await typeLine(input, 'visa 84.37 loblaws', qaPaymentReading({ blockers: ['missingToAccount'] }));
+      expect(fullFormButton()).toBeDisabled();
+      await act(async () => {
+        fireEvent.click(fullFormButton());
+      });
+      expect(onFullForm).not.toHaveBeenCalled();
+
+      act(() => useTourStore.setState({ active: null }));
+      expect(fullFormButton()).toBeEnabled();
+    } finally {
+      act(() => useTourStore.setState({ active: null }));
+    }
+  });
+
+  it('keeps Full Form live while another tour runs', async () => {
+    useTourStore.getState().startTour(INTRO_TOUR);
+    try {
+      await renderDialog();
+      expect(fullFormButton()).toBeEnabled();
+    } finally {
+      act(() => useTourStore.setState({ active: null }));
+    }
   });
 
   describe('a figure typed in another currency', () => {

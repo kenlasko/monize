@@ -77,6 +77,10 @@ describe('quick add tour', () => {
     expect(step('chips')?.allowInteraction).toBe(true);
   });
 
+  it('greys out Full Form, whose New Transaction form the move to Settings would drop', () => {
+    expect(tour.disableQuickAddFullForm).toBe(true);
+  });
+
   it('leaves the Transactions page only once the dialog has closed', () => {
     expect(step('save')?.anchorId).toBe(TOUR_ANCHORS.quickAddFoot);
     expect(step('save')?.advance).toEqual({ type: 'disappear', anchorId: TOUR_ANCHORS.quickAddInput });

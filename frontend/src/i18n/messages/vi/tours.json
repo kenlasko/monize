@@ -738,11 +738,11 @@
         },
         "save": {
           "title": "Lưu, hoặc hoàn tất trong biểu mẫu đầy đủ",
-          "body": "Thẻ cho thấy số dư tài khoản hiện tại và sau khi lưu. **Lưu** (hoặc Enter) ghi mục nhập, và **Lưu & Mới** (Shift+Enter) xóa dòng cho mục tiếp theo. **Biểu mẫu đầy đủ** mở biểu mẫu Giao dịch mới đã điền sẵn mọi thứ, cho giao dịch chia nhỏ hoặc số tiền bằng loại tiền khác. Hãy lưu mục nhập, hoặc chọn **Hủy** nếu bạn chỉ đang thử, và hướng dẫn sẽ tiếp tục."
+          "body": "Thẻ cho thấy số dư tài khoản hiện tại và sau khi lưu. **Lưu** (hoặc Enter) ghi mục nhập, và **Lưu & Mới** (Shift+Enter) xóa dòng cho mục tiếp theo. Sau khi kết thúc hướng dẫn, **Biểu mẫu đầy đủ** mở biểu mẫu Giao dịch mới đã điền sẵn mọi thứ, cho giao dịch chia nhỏ hoặc số tiền bằng loại tiền khác. Hãy lưu mục nhập, hoặc chọn **Hủy** nếu bạn chỉ đang thử, và hướng dẫn sẽ tiếp tục."
         },
         "plusButton": {
           "title": "Chọn nút + sẽ mở gì",
-          "body": "Trên điện thoại hoặc máy tính bảng, nút **+** trên trang Giao dịch mở Thêm nhanh. Để nút này mở biểu mẫu Giao dịch mới, hãy chọn ở đây. Lựa chọn được lưu ngay khi bạn chọn."
+          "body": "Trên điện thoại hoặc máy tính bảng, nút **+** trên trang Giao dịch mở Thêm nhanh hoặc biểu mẫu Giao dịch mới. Hãy chọn một trong hai ở đây. Mặc định là Thêm nhanh, và lựa chọn được lưu ngay khi bạn chọn."
         },
         "done": {
           "title": "Thêm nhanh từ mọi nơi",

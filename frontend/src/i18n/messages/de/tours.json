@@ -738,11 +738,11 @@
         },
         "save": {
           "title": "Speichern oder im vollständigen Formular abschließen",
-          "body": "Die Karte zeigt den Kontostand jetzt und nach dem Speichern. **Speichern** (oder die Eingabetaste) erfasst die Buchung, **Speichern & Neu** (Umschalt+Eingabe) leert die Zeile für die nächste. **Vollständiges Formular** öffnet das Formular „Neue Buchung“ mit allem bereits ausgefüllt, etwa für eine Aufteilung oder einen Betrag in einer anderen Währung. Speichern Sie die Buchung oder wählen Sie **Abbrechen**, wenn Sie es nur ausprobiert haben, und die Tour geht weiter."
+          "body": "Die Karte zeigt den Kontostand jetzt und nach dem Speichern. **Speichern** (oder die Eingabetaste) erfasst die Buchung, **Speichern & Neu** (Umschalt+Eingabe) leert die Zeile für die nächste. Nach der Tour öffnet **Vollständiges Formular** das Formular „Neue Buchung“ mit allem bereits ausgefüllt, etwa für eine Aufteilung oder einen Betrag in einer anderen Währung. Speichern Sie die Buchung oder wählen Sie **Abbrechen**, wenn Sie es nur ausprobiert haben, und die Tour geht weiter."
         },
         "plusButton": {
           "title": "Festlegen, was die Schaltfläche + öffnet",
-          "body": "Auf einem Smartphone oder Tablet öffnet die Schaltfläche **+** auf der Seite „Buchungen“ die Schnellerfassung. Wählen Sie hier das Formular „Neue Buchung“, wenn sie stattdessen das Formular öffnen soll. Ihre Wahl wird sofort gespeichert."
+          "body": "Auf einem Smartphone oder Tablet öffnet die Schaltfläche **+** auf der Seite „Buchungen“ die Schnellerfassung oder das Formular „Neue Buchung“. Wählen Sie hier, welches. Standard ist die Schnellerfassung, und Ihre Wahl wird sofort gespeichert."
         },
         "done": {
           "title": "Schnellerfassung von überall",

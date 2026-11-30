@@ -882,7 +882,7 @@ function TransactionsContent() {
   // A delegate has no Quick Add, and a running tour walks the New Transaction
   // form from the +, so both keep it; a desktop's pinned + does too. The Quick
   // Add tour is the exception: it walks Quick Add from the +, whatever the
-  // reader chose, and the + carries the header button's anchor for it.
+  // reader chose. The + carries the anchor of the header button it stands in for.
   const hasMobileTabBar = useHasMobileTabBar();
   const runningTour = useTourStore((s) => s.active?.tour ?? null);
   const addOpens = useViewDefault('mobileAddOpens') ?? BUILT_IN_VIEW_DEFAULTS.mobileAddOpens;

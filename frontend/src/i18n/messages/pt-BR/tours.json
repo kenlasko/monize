@@ -738,11 +738,11 @@
         },
         "save": {
           "title": "Salve, ou termine no formulário completo",
-          "body": "O cartão mostra o saldo da conta agora e depois de salvar. **Salvar** (ou Enter) registra a entrada, e **Salvar e novo** (Shift+Enter) limpa a linha para a próxima. **Formulário completo** abre o formulário de nova transação já preenchido, para uma divisão ou um valor em outra moeda. Salve a entrada, ou escolha **Cancelar** se estava só testando, e o tour vai continuar."
+          "body": "O cartão mostra o saldo da conta agora e depois de salvar. **Salvar** (ou Enter) registra a entrada, e **Salvar e novo** (Shift+Enter) limpa a linha para a próxima. Depois do tour, **Formulário completo** abre o formulário de nova transação já preenchido, para uma divisão ou um valor em outra moeda. Salve a entrada, ou escolha **Cancelar** se estava só testando, e o tour vai continuar."
         },
         "plusButton": {
           "title": "Escolha o que o botão + abre",
-          "body": "Em um celular ou tablet, o botão **+** da página Transações abre a adição rápida. Para que ele abra o formulário de nova transação, escolha isso aqui. Sua escolha é salva assim que você seleciona."
+          "body": "Em um celular ou tablet, o botão **+** da página Transações abre a adição rápida ou o formulário de nova transação. Escolha qual aqui. A adição rápida é o padrão, e sua escolha é salva assim que você seleciona."
         },
         "done": {
           "title": "Adição rápida de qualquer lugar",

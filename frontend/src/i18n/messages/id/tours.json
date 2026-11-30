@@ -738,11 +738,11 @@
         },
         "save": {
           "title": "Simpan, atau selesaikan di formulir lengkap",
-          "body": "Kartu menunjukkan saldo akun sekarang dan setelah disimpan. **Simpan** (atau Enter) mencatat entri, dan **Simpan & Baru** (Shift+Enter) mengosongkan baris untuk entri berikutnya. **Formulir Lengkap** membuka formulir Transaksi Baru dengan semua isian terisi, untuk pemisahan atau jumlah dalam mata uang lain. Simpan entri, atau pilih **Batal** jika Anda hanya mencoba, dan tur akan berlanjut."
+          "body": "Kartu menunjukkan saldo akun sekarang dan setelah disimpan. **Simpan** (atau Enter) mencatat entri, dan **Simpan & Baru** (Shift+Enter) mengosongkan baris untuk entri berikutnya. Setelah tur selesai, **Formulir Lengkap** membuka formulir Transaksi Baru dengan semua isian terisi, untuk pemisahan atau jumlah dalam mata uang lain. Simpan entri, atau pilih **Batal** jika Anda hanya mencoba, dan tur akan berlanjut."
         },
         "plusButton": {
           "title": "Pilih apa yang dibuka tombol +",
-          "body": "Di ponsel atau tablet, tombol **+** di halaman Transaksi membuka Tambah Cepat. Agar membuka formulir Transaksi Baru, pilih di sini. Pilihan Anda langsung disimpan saat dipilih."
+          "body": "Di ponsel atau tablet, tombol **+** di halaman Transaksi membuka Tambah Cepat atau formulir Transaksi Baru. Pilih salah satunya di sini. Bawaannya adalah Tambah Cepat, dan pilihan Anda langsung disimpan saat dipilih."
         },
         "done": {
           "title": "Tambah Cepat dari mana saja",

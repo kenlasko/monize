@@ -738,11 +738,11 @@
         },
         "save": {
           "title": "Enregistrez, ou terminez dans le formulaire complet",
-          "body": "La carte indique le solde du compte maintenant et après l'enregistrement. **Enregistrer** (ou Entrée) enregistre la saisie, et **Enregistrer et nouveau** (Maj+Entrée) vide la ligne pour la suivante. **Formulaire complet** ouvre le formulaire de nouvelle transaction déjà rempli, pour une ventilation ou un montant dans une autre devise. Enregistrez la saisie, ou choisissez **Annuler** si vous ne faisiez qu'essayer, et la visite se poursuivra."
+          "body": "La carte indique le solde du compte maintenant et après l'enregistrement. **Enregistrer** (ou Entrée) enregistre la saisie, et **Enregistrer et nouveau** (Maj+Entrée) vide la ligne pour la suivante. Une fois la visite terminée, **Formulaire complet** ouvre le formulaire de nouvelle transaction déjà rempli, pour une ventilation ou un montant dans une autre devise. Enregistrez la saisie, ou choisissez **Annuler** si vous ne faisiez qu'essayer, et la visite se poursuivra."
         },
         "plusButton": {
           "title": "Choisissez ce qu’ouvre le bouton +",
-          "body": "Sur un téléphone ou une tablette, le bouton **+** de la page Transactions ouvre l'ajout rapide. Pour qu'il ouvre plutôt le formulaire de nouvelle transaction, choisissez-le ici. Votre choix est enregistré dès que vous le sélectionnez."
+          "body": "Sur un téléphone ou une tablette, le bouton **+** de la page Transactions ouvre l'ajout rapide ou le formulaire de nouvelle transaction. Choisissez lequel ici. L'ajout rapide est le choix par défaut, et votre choix est enregistré dès que vous le sélectionnez."
         },
         "done": {
           "title": "Ajout rapide depuis partout",

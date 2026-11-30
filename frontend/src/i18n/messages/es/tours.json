@@ -738,11 +738,11 @@
         },
         "save": {
           "title": "Guárdala o termínala en el formulario completo",
-          "body": "La tarjeta muestra el saldo de la cuenta ahora y después de guardar. **Guardar** (o Intro) registra la entrada, y **Guardar y nueva** (Mayús+Intro) vacía la línea para la siguiente. **Formulario completo** abre el formulario de nueva transacción con todo ya rellenado, para una división o un importe en otra moneda. Guarda la entrada, o elige **Cancelar** si solo la estabas probando, y el recorrido continuará."
+          "body": "La tarjeta muestra el saldo de la cuenta ahora y después de guardar. **Guardar** (o Intro) registra la entrada, y **Guardar y nueva** (Mayús+Intro) vacía la línea para la siguiente. Cuando termine el recorrido, **Formulario completo** abre el formulario de nueva transacción con todo ya rellenado, para una división o un importe en otra moneda. Guarda la entrada, o elige **Cancelar** si solo la estabas probando, y el recorrido continuará."
         },
         "plusButton": {
           "title": "Elige qué abre el botón +",
-          "body": "En un teléfono o tableta, el botón **+** de la página Transacciones abre Añadir rápido. Para que abra el formulario de nueva transacción, elígelo aquí. Tu elección se guarda en cuanto la seleccionas."
+          "body": "En un teléfono o tableta, el botón **+** de la página Transacciones abre Añadir rápido o el formulario de nueva transacción. Elige cuál aquí. Añadir rápido es la opción predeterminada, y tu elección se guarda en cuanto la seleccionas."
         },
         "done": {
           "title": "Añadir rápido desde cualquier lugar",

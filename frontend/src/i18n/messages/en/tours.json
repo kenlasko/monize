@@ -738,11 +738,11 @@
         },
         "save": {
           "title": "Save it, or finish it in the full form",
-          "body": "The card shows the account's balance now and after saving. **Save** (or Enter) records the entry, and **Save & New** (Shift+Enter) clears the line for the next one. **Full Form** opens the New Transaction form with everything filled in, for a split or an amount in another currency. Save the entry, or choose **Cancel** if you were only trying it out, and the tour will move on."
+          "body": "The card shows the account's balance now and after saving. **Save** (or Enter) records the entry, and **Save & New** (Shift+Enter) clears the line for the next one. Once the tour is over, **Full Form** opens the New Transaction form with everything filled in, for a split or an amount in another currency. Save the entry, or choose **Cancel** if you were only trying it out, and the tour will move on."
         },
         "plusButton": {
           "title": "Choose what the + button opens",
-          "body": "On a phone or tablet, the **+** button on the Transactions page opens Quick Add. To make it open the New Transaction form instead, choose that here. Your choice is saved as soon as you pick it."
+          "body": "On a phone or tablet, the **+** button on the Transactions page opens Quick Add or the New Transaction form. Choose which one here. Quick Add is the default, and your choice is saved as soon as you pick it."
         },
         "done": {
           "title": "Quick Add from anywhere",

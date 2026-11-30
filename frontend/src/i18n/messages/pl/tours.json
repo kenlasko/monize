@@ -738,11 +738,11 @@
         },
         "save": {
           "title": "Zapisz lub dokończ w pełnym formularzu",
-          "body": "Karta pokazuje saldo konta teraz i po zapisaniu. **Zapisz** (lub Enter) zapisuje wpis, a **Zapisz i dodaj nowy** (Shift+Enter) czyści wiersz dla następnego. **Pełny formularz** otwiera formularz nowej transakcji ze wszystkim wypełnionym, np. dla podziału lub kwoty w innej walucie. Zapisz wpis albo wybierz **Anuluj**, jeśli tylko próbowałeś, a przewodnik przejdzie dalej."
+          "body": "Karta pokazuje saldo konta teraz i po zapisaniu. **Zapisz** (lub Enter) zapisuje wpis, a **Zapisz i dodaj nowy** (Shift+Enter) czyści wiersz dla następnego. Po zakończeniu przewodnika **Pełny formularz** otwiera formularz nowej transakcji ze wszystkim wypełnionym, np. dla podziału lub kwoty w innej walucie. Zapisz wpis albo wybierz **Anuluj**, jeśli tylko próbowałeś, a przewodnik przejdzie dalej."
         },
         "plusButton": {
           "title": "Wybierz, co otwiera przycisk +",
-          "body": "Na telefonie lub tablecie przycisk **+** na stronie Transakcje otwiera szybkie dodawanie. Aby zamiast tego otwierał formularz nowej transakcji, wybierz go tutaj. Wybór jest zapisywany od razu."
+          "body": "Na telefonie lub tablecie przycisk **+** na stronie Transakcje otwiera szybkie dodawanie lub formularz nowej transakcji. Wybierz tutaj, które z nich. Domyślnie jest to szybkie dodawanie, a wybór jest zapisywany od razu."
         },
         "done": {
           "title": "Szybkie dodawanie z dowolnego miejsca",

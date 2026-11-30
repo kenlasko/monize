@@ -192,6 +192,14 @@ export interface TourDefinition {
    */
   plusOpensQuickAdd?: boolean;
   /**
+   * Disable Quick Add's Full Form button while this tour runs. Full Form closes
+   * Quick Add and opens New Transaction with the entry, and the tour moves on
+   * (to another screen) as soon as Quick Add closes, which would unmount the
+   * form and lose the entry it was handed. The button stays visible, greyed
+   * out, so the dialog does not change shape and the step can still name it.
+   */
+  disableQuickAddFullForm?: boolean;
+  /**
    * The guide page this tour walks through, if any. The last step offers
    * "Read the full guide", opening the help panel there (`TourHost`), and
    * `lib/help-tours.ts` maps the guide page back to this tour so the panel

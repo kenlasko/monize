@@ -738,11 +738,11 @@
         },
         "save": {
           "title": "Guarde, ou termine no formulário completo",
-          "body": "O cartão mostra o saldo da conta agora e depois de guardar. **Guardar** (ou Enter) regista a entrada, e **Guardar e novo** (Shift+Enter) limpa a linha para a seguinte. **Formulário completo** abre o formulário de nova transação já preenchido, para uma divisão ou um montante noutra moeda. Guarde a entrada, ou escolha **Cancelar** se estava só a experimentar, e a visita guiada avançará."
+          "body": "O cartão mostra o saldo da conta agora e depois de guardar. **Guardar** (ou Enter) regista a entrada, e **Guardar e novo** (Shift+Enter) limpa a linha para a seguinte. Depois da visita guiada, **Formulário completo** abre o formulário de nova transação já preenchido, para uma divisão ou um montante noutra moeda. Guarde a entrada, ou escolha **Cancelar** se estava só a experimentar, e a visita guiada avançará."
         },
         "plusButton": {
           "title": "Escolha o que o botão + abre",
-          "body": "Num telemóvel ou tablet, o botão **+** da página Transações abre a adição rápida. Para que abra o formulário de nova transação, escolha-o aqui. A sua escolha é guardada assim que a seleciona."
+          "body": "Num telemóvel ou tablet, o botão **+** da página Transações abre a adição rápida ou o formulário de nova transação. Escolha qual aqui. A adição rápida é a predefinição, e a sua escolha é guardada assim que a seleciona."
         },
         "done": {
           "title": "Adição rápida a partir de qualquer lado",

@@ -140,7 +140,7 @@ export const TOUR_ANCHORS = {
   deletedTransactionsResults: 'deleted-transactions-results',
 
   // Quick Add: the header button (from `xl` up; below it the tab bar's + carries
-  // the same id while the Quick Add tour runs), the dialog's line, its "Read
+  // the same id whenever it opens Quick Add), the dialog's line, its "Read
   // as" chips (drawn once a reading arrives), the balance card and buttons
   // below them, and the Preferences select for what the + opens.
   quickAddButton: 'quick-add-button',

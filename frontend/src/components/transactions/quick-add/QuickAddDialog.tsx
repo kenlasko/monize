@@ -11,6 +11,7 @@ import { Modal } from '@/components/ui/Modal';
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useFormDirtyNotify } from '@/hooks/useFormDirtyNotify';
+import { useDisableQuickAddFullForm } from '@/store/tourStore';
 import type { UseFormModalReturn } from '@/hooks/useFormModal';
 import {
   TRANSACTION_SUBMIT_MODE_KEY,
@@ -143,6 +144,10 @@ export function QuickAddDialog({
     }
   };
 
+  // The Quick Add tour moves on once this dialog closes, which would drop the
+  // New Transaction form Full Form hands the entry to.
+  const fullFormDisabled = useDisableQuickAddFullForm();
+
   const reading = useQuickAddInterpretation(
     { text, pins, today, contextAccountId },
     { onSettled: onReadingSettled },
@@ -190,6 +195,7 @@ export function QuickAddDialog({
   // which pins its figure and sends the line to be read again: so Full Form
   // waits for that reading rather than handing over the one it replaces.
   const handleFullForm = () => {
+    if (fullFormDisabled) return;
     if (reading.status === 'pending') {
       waiting.current = { key: reading.key, text, pins, action: { kind: 'fullForm' } };
       return;
@@ -309,7 +315,12 @@ export function QuickAddDialog({
             isSubmitting={saver.isSaving}
             submitDisabled={!canSave}
             secondaryActions={
-              <Button type="button" variant="outline" onClick={handleFullForm} disabled={saver.isSaving}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleFullForm}
+                disabled={saver.isSaving || fullFormDisabled}
+              >
                 {t('quickAdd.fullForm')}
               </Button>
             }

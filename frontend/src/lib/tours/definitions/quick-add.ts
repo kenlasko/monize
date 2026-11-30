@@ -12,17 +12,22 @@ export const QUICK_ADD_MINOR = '1.22';
  * it once is not undone by a later release.
  *
  * **Opening it.** The header's Quick Add button is drawn only from `xl` up;
- * below it the tab bar's + is the way in. Both carry `quickAddButton` while
- * this tour runs (`findTourAnchor` takes the drawn copy), and
- * `plusOpensQuickAdd` makes the + open Quick Add even when the reader chose
- * the New Transaction form for it, so the step works on every width.
+ * below it the tab bar's + is the way in. Both carry `quickAddButton`
+ * whenever the + opens Quick Add (`findTourAnchor` takes the drawn copy), and
+ * `plusOpensQuickAdd` makes the + open Quick Add during this tour even when
+ * the reader chose the New Transaction form for it, so the step works on every
+ * width.
  *
  * **Trying it out.** The line step advances when the chips appear, i.e. once
  * the reader has typed something Quick Add could read. The steps inside the
  * dialog are `skipOnBack`: once it is closed their anchors cannot mount.
  *
- * **Closing it.** The last dialog step waits for the dialog to go, by Save,
- * Cancel or Full Form, so the tour never navigates away from an open entry.
+ * **Closing it.** The last dialog step waits for the reader to close the
+ * dialog with Save or Cancel before the tour goes to Settings. Full Form is
+ * disabled for the tour (`disableQuickAddFullForm`): it would hand the entry to
+ * a New Transaction form that the move to Settings then unmounts. "Skip this
+ * step" there moves on with the dialog open and drops the typed line, as it
+ * does for every tour step that waits for a form to close.
  *
  * **Gated on `ownerView`.** Quick Add is not offered to an acting delegate.
  */
@@ -33,6 +38,7 @@ export const QUICK_ADD_TOUR: TourDefinition = {
   i18nPrefix: 'quickAdd.basics',
   requiresData: 'ownerView',
   plusOpensQuickAdd: true,
+  disableQuickAddFullForm: true,
   docs: 'quickAdd',
   steps: [
     {

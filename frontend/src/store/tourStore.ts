@@ -249,6 +249,14 @@ export function useDisableTransactionSplit(): boolean {
 }
 
 /**
+ * Whether the running tour asks Quick Add to disable its Full Form button (see
+ * `TourDefinition.disableQuickAddFullForm`). False when no tour is running.
+ */
+export function useDisableQuickAddFullForm(): boolean {
+  return useTourStore((s) => !!s.active?.tour.disableQuickAddFullForm);
+}
+
+/**
  * Whether the step showing right now wants the header's Tools dropdown open,
  * so it can describe the menu's contents instead of a closed button.
  */

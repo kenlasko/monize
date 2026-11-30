@@ -738,11 +738,11 @@
         },
         "save": {
           "title": "Salva, o completa nel modulo completo",
-          "body": "La scheda mostra il saldo del conto ora e dopo il salvataggio. **Salva** (o Invio) registra la voce, e **Salva e nuova** (Maiusc+Invio) svuota la riga per la successiva. **Modulo completo** apre il modulo Nuova transazione già compilato, per una suddivisione o un importo in un'altra valuta. Salva la voce, oppure scegli **Annulla** se stavi solo provando, e il tour proseguirà."
+          "body": "La scheda mostra il saldo del conto ora e dopo il salvataggio. **Salva** (o Invio) registra la voce, e **Salva e nuova** (Maiusc+Invio) svuota la riga per la successiva. Finito il tour, **Modulo completo** apre il modulo Nuova transazione già compilato, per una suddivisione o un importo in un'altra valuta. Salva la voce, oppure scegli **Annulla** se stavi solo provando, e il tour proseguirà."
         },
         "plusButton": {
           "title": "Scegli cosa apre il pulsante +",
-          "body": "Su telefono o tablet, il pulsante **+** della pagina Transazioni apre l'aggiunta rapida. Per fargli aprire il modulo Nuova transazione, sceglilo qui. La scelta viene salvata appena la selezioni."
+          "body": "Su telefono o tablet, il pulsante **+** della pagina Transazioni apre l'aggiunta rapida o il modulo Nuova transazione. Scegli quale qui. L'aggiunta rapida è l'impostazione predefinita, e la scelta viene salvata appena la selezioni."
         },
         "done": {
           "title": "Aggiunta rapida da ovunque",

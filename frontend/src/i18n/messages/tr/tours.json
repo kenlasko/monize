@@ -738,11 +738,11 @@
         },
         "save": {
           "title": "Kaydedin veya tam formda tamamlayın",
-          "body": "Kart, hesabın şimdiki bakiyesini ve kaydettikten sonraki bakiyesini gösterir. **Kaydet** (veya Enter) girişi kaydeder, **Kaydet ve Yeni** (Shift+Enter) bir sonraki için satırı temizler. **Tam Form**, bir bölme veya başka bir para birimindeki tutar için Yeni İşlem formunu her şey doldurulmuş olarak açar. Girişi kaydedin ya da yalnızca deniyorsanız **İptal**i seçin; tur devam edecektir."
+          "body": "Kart, hesabın şimdiki bakiyesini ve kaydettikten sonraki bakiyesini gösterir. **Kaydet** (veya Enter) girişi kaydeder, **Kaydet ve Yeni** (Shift+Enter) bir sonraki için satırı temizler. Tur bittikten sonra **Tam Form**, bir bölme veya başka bir para birimindeki tutar için Yeni İşlem formunu her şey doldurulmuş olarak açar. Girişi kaydedin ya da yalnızca deniyorsanız **İptal**i seçin; tur devam edecektir."
         },
         "plusButton": {
           "title": "+ düğmesinin neyi açacağını seçin",
-          "body": "Telefon veya tablette, İşlemler sayfasındaki **+** düğmesi Hızlı Ekle'yi açar. Bunun yerine Yeni İşlem formunu açmasını istiyorsanız burada seçin. Seçiminiz seçtiğiniz anda kaydedilir."
+          "body": "Telefon veya tablette, İşlemler sayfasındaki **+** düğmesi Hızlı Ekle'yi veya Yeni İşlem formunu açar. Hangisi olacağını burada seçin. Varsayılan Hızlı Ekle'dir ve seçiminiz seçtiğiniz anda kaydedilir."
         },
         "done": {
           "title": "Her yerden Hızlı Ekle",

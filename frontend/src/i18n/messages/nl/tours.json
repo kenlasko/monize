@@ -738,11 +738,11 @@
         },
         "save": {
           "title": "Opslaan, of afmaken in het volledige formulier",
-          "body": "De kaart toont het saldo van de rekening nu en na het opslaan. **Opslaan** (of Enter) legt de invoer vast, en **Opslaan & nieuw** (Shift+Enter) maakt de regel leeg voor de volgende. **Volledig formulier** opent het formulier Nieuwe transactie met alles ingevuld, voor een splitsing of een bedrag in een andere valuta. Sla de invoer op, of kies **Annuleren** als u het alleen uitprobeerde, en de rondleiding gaat verder."
+          "body": "De kaart toont het saldo van de rekening nu en na het opslaan. **Opslaan** (of Enter) legt de invoer vast, en **Opslaan & nieuw** (Shift+Enter) maakt de regel leeg voor de volgende. Na de rondleiding opent **Volledig formulier** het formulier Nieuwe transactie met alles ingevuld, voor een splitsing of een bedrag in een andere valuta. Sla de invoer op, of kies **Annuleren** als u het alleen uitprobeerde, en de rondleiding gaat verder."
         },
         "plusButton": {
           "title": "Kies wat de knop + opent",
-          "body": "Op een telefoon of tablet opent de knop **+** op de pagina Transacties Snel toevoegen. Wilt u dat hij het formulier Nieuwe transactie opent, kies dat dan hier. Uw keuze wordt meteen opgeslagen."
+          "body": "Op een telefoon of tablet opent de knop **+** op de pagina Transacties Snel toevoegen of het formulier Nieuwe transactie. Kies hier welke. Snel toevoegen is de standaard, en uw keuze wordt meteen opgeslagen."
         },
         "done": {
           "title": "Snel toevoegen vanaf elke plek",
