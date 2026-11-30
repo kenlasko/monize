@@ -85,7 +85,7 @@ The **Asset Allocation** donut chart has a grouping toggle:
 
 ![The Asset Allocation chart, grouped by security](images/investments-asset-allocation.png)
 
-Each view shows the top 10 slices plus an **Other** band that groups the remaining smaller holdings. Allocation percentages always reconcile against the drawn slices, so the labels and the chart agree exactly.
+Each view shows the top 10 slices plus an **Other** band that groups the remaining smaller holdings. Allocation percentages always reconcile against the drawn slices, so the labels and the chart agree exactly. Each label shows the slice name and, on one line beneath it, its value followed by its share in brackets (for example `$12,300 (24.6%)`).
 
 In every [UI style](settings-and-security.md#theme-and-colour-theme) the donut fills the card and each slice is named in a label beside it, with its share; hover over a slice for its value. Grouped by security, holdings past the ten largest are combined into one **Other** slice so that each slice keeps a label. Where the labels do not fit beside the donut, as on a phone, the chart shows the legend under it instead.
 

@@ -32,7 +32,7 @@ interface DonutCalloutChartProps<T extends DonutCalloutSlice> {
   /** Accessible name of the list of callout boxes. */
   label: string;
   /** The figure under each name in a box, and at a legend row's end. */
-  formatValue: (value: number) => string;
+  formatValue: (value: number, slice: T) => string;
   /** Body of the hover tooltip for one slice. */
   renderTooltip: (slice: T) => ReactNode;
   /** The aggregate drawn in the donut's hole. */
@@ -259,7 +259,7 @@ export function DonutCalloutChart<T extends DonutCalloutSlice>({
                       {slice.name}
                     </span>
                     <span className="block truncate tabular-nums text-gray-600 dark:text-gray-400">
-                      {formatValue(slice.value)}
+                      {formatValue(slice.value, slice)}
                     </span>
                   </>
                 );
@@ -327,7 +327,7 @@ export function DonutCalloutChart<T extends DonutCalloutSlice>({
             key: slice.key,
             name: slice.name,
             color: slice.color,
-            trailing: legendValues ? formatValue(slice.value) : undefined,
+            trailing: legendValues ? formatValue(slice.value, slice) : undefined,
             onClick: slice.onClick ?? (() => {}),
             disabled: !slice.onClick,
           }))}

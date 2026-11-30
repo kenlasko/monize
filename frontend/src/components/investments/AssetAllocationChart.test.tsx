@@ -30,14 +30,14 @@ vi.mock('@/components/dashboard/DonutCalloutChart', () => ({
     formatValue,
   }: {
     slices: { key: string; name: string; value: number; color: string }[];
-    formatValue: (v: number) => string;
+    formatValue: (v: number, slice: any) => string;
   }) => (
     <ul data-testid="donut-callouts">
       {slices.map((s) => (
         <li key={s.key}>
           <span style={{ backgroundColor: s.color }} />
           <span>{s.name}</span>
-          <span>{formatValue(s.value)}</span>
+          <span>{formatValue(s.value, s)}</span>
         </li>
       ))}
     </ul>
@@ -395,7 +395,8 @@ describe('AssetAllocationChart', () => {
     };
 
     await renderChart({ allocation, isLoading: false });
-    expect(screen.getByText('75.0%')).toBeInTheDocument();
+    // Money first, the share in brackets, on one line.
+    expect(screen.getByTestId('donut-callouts')).toHaveTextContent('$7500 (75.0%)');
   });
 
   it('shows titleSuffix in heading', async () => {
