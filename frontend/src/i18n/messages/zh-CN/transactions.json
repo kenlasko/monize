@@ -524,7 +524,25 @@
       "expires": "{date} 到期",
       "loading": "正在加载保修",
       "loadError": "无法加载此交易的保修。",
-      "empty": "还没有保修"
+      "empty": "还没有保修",
+      "linkExisting": "关联已有保修",
+      "link": {
+        "title": "关联保修",
+        "help": "选择一份已有的保修，将其关联到此交易。一份保修只能关联一笔购买，因此已关联到其他交易的保修会移到这里。",
+        "searchPlaceholder": "搜索保修",
+        "loadFailed": "无法加载保修。",
+        "retry": "重试",
+        "empty": "没有其他可关联的保修。请改为添加一份。",
+        "emptySearch": "没有与搜索匹配的保修。",
+        "bought": "购于 {date}",
+        "boughtFrom": "{date} 购于 {vendor}",
+        "linkedElsewhere": "已关联到另一笔购买；关联后会移到这里。",
+        "linkRow": "关联 {name}",
+        "linkButton": "关联",
+        "hasMore": "仅显示前 {count} 条。请搜索以找到所需保修。",
+        "failed": "无法关联保修。",
+        "linked": "已关联保修"
+      }
     },
     "conversionLockedNote": "此转账属于拆分交易或其他所有者的账户，因此在此只能保留为转账。请从拆分中更改，或删除后新建所需的条目。",
     "modeGroupLabel": "交易类型",

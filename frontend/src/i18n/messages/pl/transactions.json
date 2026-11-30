@@ -524,7 +524,25 @@
       "expires": "Wygasa {date}",
       "loading": "Wczytywanie gwarancji",
       "loadError": "Nie udało się wczytać gwarancji tej transakcji.",
-      "empty": "Nie ma jeszcze gwarancji"
+      "empty": "Nie ma jeszcze gwarancji",
+      "linkExisting": "Powiąż istniejącą",
+      "link": {
+        "title": "Powiąż gwarancję",
+        "help": "Wybierz posiadaną gwarancję, aby powiązać ją z tą transakcją. Gwarancja jest powiązana z jednym zakupem, więc gwarancja powiązana gdzie indziej zostanie przeniesiona tutaj.",
+        "searchPlaceholder": "Szukaj gwarancji",
+        "loadFailed": "Nie udało się wczytać gwarancji.",
+        "retry": "Spróbuj ponownie",
+        "empty": "Brak innych gwarancji do powiązania. Dodaj nową.",
+        "emptySearch": "Żadna gwarancja nie pasuje do wyszukiwania.",
+        "bought": "Kupiono {date}",
+        "boughtFrom": "Kupiono {date} w {vendor}",
+        "linkedElsewhere": "Powiązana z innym zakupem; powiązanie przeniesie ją tutaj.",
+        "linkRow": "Powiąż {name}",
+        "linkButton": "Powiąż",
+        "hasMore": "Wyświetlono pierwsze {count}. Wyszukaj, aby znaleźć właściwą.",
+        "failed": "Nie udało się powiązać gwarancji.",
+        "linked": "Gwarancja powiązana"
+      }
     },
     "conversionLockedNote": "Ten przelew należy do transakcji podzielonej lub do konta innego właściciela, więc tutaj może pozostać tylko przelewem. Zmień go w podziale albo usuń i utwórz żądany wpis.",
     "modeGroupLabel": "Rodzaj transakcji",

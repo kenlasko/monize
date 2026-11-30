@@ -524,7 +524,25 @@
       "expires": "Expire le {date}",
       "loading": "Chargement des garanties",
       "loadError": "Les garanties de cette transaction n'ont pas pu être chargées.",
-      "empty": "Aucune garantie pour l'instant"
+      "empty": "Aucune garantie pour l'instant",
+      "linkExisting": "Lier une existante",
+      "link": {
+        "title": "Lier une garantie",
+        "help": "Choisissez une garantie existante pour la lier à cette transaction. Une garantie est liée à un seul achat : une garantie liée ailleurs est déplacée ici.",
+        "searchPlaceholder": "Rechercher des garanties",
+        "loadFailed": "Les garanties n'ont pas pu être chargées.",
+        "retry": "Réessayer",
+        "empty": "Aucune autre garantie à lier. Ajoutez-en une à la place.",
+        "emptySearch": "Aucune garantie ne correspond à la recherche.",
+        "bought": "Acheté le {date}",
+        "boughtFrom": "Acheté le {date} chez {vendor}",
+        "linkedElsewhere": "Liée à un autre achat ; la lier la déplace ici.",
+        "linkRow": "Lier {name}",
+        "linkButton": "Lier",
+        "hasMore": "Affichage des {count} premières. Recherchez pour trouver la bonne.",
+        "failed": "La garantie n'a pas pu être liée.",
+        "linked": "Garantie liée"
+      }
     },
     "conversionLockedNote": "Ce virement appartient à une transaction fractionnée ou au compte d'un autre propriétaire ; il ne peut donc rester ici qu'un virement. Modifiez-le depuis la répartition ou supprimez-le et créez l'écriture souhaitée.",
     "modeGroupLabel": "Type de transaction",
