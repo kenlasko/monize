@@ -51,6 +51,7 @@ import {
   rememberTransactionDate,
 } from '@/lib/lastTransactionDate';
 import { payeesApi } from '@/lib/payees';
+import { isLinkablePurchase } from '@/lib/warranties';
 import { createPayeeFromName } from '@/lib/payee-create';
 import { categoriesApi } from '@/lib/categories';
 import { createCategoryFromInput } from '@/lib/category-create';
@@ -288,6 +289,14 @@ interface TransactionFormProps {
    * line lists the warranties without links.
    */
   onOpenWarranty?: (warrantyId: string) => void;
+  /**
+   * The Warranties line's "Link Existing" linked a warranty to this saved
+   * transaction; the host refreshes what shows its warranty count (the
+   * register's badge). Leave it off and the line offers no Link Existing, so
+   * a host that cannot refresh never shows a stale count. Offered only on a
+   * row a warranty can link to (`isLinkablePurchase`).
+   */
+  onWarrantyLinked?: () => void;
 }
 
 interface TransactionFormFieldsProps extends TransactionFormProps {
@@ -301,7 +310,7 @@ type AfterCreate = 'addWarranty';
 // Transaction mode type
 type TransactionMode = 'normal' | 'split' | 'transfer';
 
-function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, defaultCategoryId, defaultDate, defaultPayee, draft, onSuccess, onCancel, onDirtyChange, submitRef, onCreateAnother, initialStagedFiles, onAddWarranty, onAddWarrantyAfterCreate, onShareAfterCreate, onOpenWarranty }: TransactionFormFieldsProps) {
+function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, defaultCategoryId, defaultDate, defaultPayee, draft, onSuccess, onCancel, onDirtyChange, submitRef, onCreateAnother, initialStagedFiles, onAddWarranty, onAddWarrantyAfterCreate, onShareAfterCreate, onOpenWarranty, onWarrantyLinked }: TransactionFormFieldsProps) {
   const t = useTranslations('transactions');
   const th = useTranslations('help');
   const sharedT = useTranslations('sharedExpenses');
@@ -2273,6 +2282,10 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
                 onAddWarranty={addWarranty}
                 isAdding={isSavingForWarranty}
                 onOpenWarranty={onOpenWarranty}
+                canLink={
+                  transaction !== undefined && onWarrantyLinked !== undefined && isLinkablePurchase(transaction, userId)
+                }
+                onLinked={onWarrantyLinked}
               />
             </div>
           )}

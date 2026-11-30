@@ -201,7 +201,37 @@
       "dateInAccount": "[XX-{date} · {account}-XX]",
       "none": "[XX-No linked transaction-XX]",
       "unreadable": "[XX-The purchase is in an account you cannot read.-XX]",
-      "noPayee": "[XX-No payee-XX]"
+      "noPayee": "[XX-No payee-XX]",
+      "link": "[XX-Link Transaction-XX]",
+      "change": "[XX-Change-XX]",
+      "unlink": "[XX-Unlink-XX]"
+    },
+    "link": {
+      "title": "[XX-Link a Transaction-XX]",
+      "changeTitle": "[XX-Change the Linked Transaction-XX]",
+      "help": "[XX-Choose the purchase this warranty came from. The warranty's documents then appear among that transaction's attachments.-XX]",
+      "fromLabel": "[XX-From-XX]",
+      "toLabel": "[XX-To-XX]",
+      "searchPlaceholder": "[XX-Search payees, descriptions and notes-XX]",
+      "loading": "[XX-Loading transactions-XX]",
+      "loadFailed": "[XX-The transactions could not be loaded.-XX]",
+      "empty": "[XX-No transactions in these dates. Widen the range or search for the payee.-XX]",
+      "emptySearch": "[XX-No transactions in these dates match the search.-XX]",
+      "rangeReversed": "[XX-The From date is after the To date.-XX]",
+      "rangeIncomplete": "[XX-Enter both dates to list the transactions.-XX]",
+      "row": "[XX-{date} · {payee} · {amount}-XX]",
+      "linkRow": "[XX-Link the purchase of {date}: {payee}, {amount}-XX]",
+      "linkButton": "[XX-Link-XX]",
+      "hasMore": "[XX-Showing the first {count}. Narrow the dates or search to find the one you want.-XX]",
+      "failed": "[XX-The transaction could not be linked.-XX]",
+      "linked": "[XX-Transaction linked-XX]"
+    },
+    "unlink": {
+      "title": "[XX-Unlink Transaction-XX]",
+      "message": "[XX-Unlink the purchase from \"{name}\"? The warranty and the transaction both stay; the warranty's documents stop appearing among the transaction's attachments.-XX]",
+      "confirm": "[XX-Unlink-XX]",
+      "done": "[XX-Transaction unlinked-XX]",
+      "failed": "[XX-The transaction could not be unlinked.-XX]"
     }
   },
   "documents": {

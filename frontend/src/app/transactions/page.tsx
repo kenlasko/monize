@@ -1960,6 +1960,7 @@ function TransactionsContent() {
             onAddWarranty={actingAsDelegate ? undefined : handleAddWarrantyFromForm}
             onAddWarrantyAfterCreate={actingAsDelegate ? undefined : handleAddWarrantyAfterCreate}
             onOpenWarranty={handleOpenWarrantyFromForm}
+            onWarrantyLinked={() => void loadData()}
           />
         </Modal>
         <UnsavedChangesDialog

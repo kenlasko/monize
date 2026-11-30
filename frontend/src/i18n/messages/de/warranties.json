@@ -201,7 +201,37 @@
       "dateInAccount": "{date} · {account}",
       "none": "Keine verknüpfte Buchung",
       "unreadable": "Der Kauf liegt in einem Konto, das Sie nicht lesen dürfen.",
-      "noPayee": "Kein Zahlungsempfänger"
+      "noPayee": "Kein Zahlungsempfänger",
+      "link": "Buchung verknüpfen",
+      "change": "Ändern",
+      "unlink": "Verknüpfung lösen"
+    },
+    "link": {
+      "title": "Buchung verknüpfen",
+      "changeTitle": "Verknüpfte Buchung ändern",
+      "help": "Wählen Sie den Kauf, aus dem diese Garantie stammt. Die Dokumente der Garantie erscheinen dann unter den Anhängen dieser Buchung.",
+      "fromLabel": "Von",
+      "toLabel": "Bis",
+      "searchPlaceholder": "Zahlungsempfänger, Beschreibungen und Notizen durchsuchen",
+      "loading": "Buchungen werden geladen",
+      "loadFailed": "Die Buchungen konnten nicht geladen werden.",
+      "empty": "Keine Buchungen in diesem Zeitraum. Erweitern Sie den Zeitraum oder suchen Sie nach dem Zahlungsempfänger.",
+      "emptySearch": "Keine Buchungen in diesem Zeitraum passen zur Suche.",
+      "rangeReversed": "Das Von-Datum liegt nach dem Bis-Datum.",
+      "rangeIncomplete": "Geben Sie beide Daten ein, um die Buchungen anzuzeigen.",
+      "row": "{date} · {payee} · {amount}",
+      "linkRow": "Kauf vom {date} verknüpfen: {payee}, {amount}",
+      "linkButton": "Verknüpfen",
+      "hasMore": "Die ersten {count} werden angezeigt. Grenzen Sie den Zeitraum ein oder suchen Sie, um die gewünschte zu finden.",
+      "failed": "Die Buchung konnte nicht verknüpft werden.",
+      "linked": "Buchung verknüpft"
+    },
+    "unlink": {
+      "title": "Verknüpfung lösen",
+      "message": "Die Verknüpfung des Kaufs mit „{name}“ lösen? Garantie und Buchung bleiben erhalten; die Dokumente der Garantie erscheinen nicht mehr unter den Anhängen der Buchung.",
+      "confirm": "Lösen",
+      "done": "Verknüpfung gelöst",
+      "failed": "Die Verknüpfung konnte nicht gelöst werden."
     }
   },
   "documents": {

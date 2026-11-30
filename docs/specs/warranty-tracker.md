@@ -528,14 +528,24 @@ tick (the smallest mark at or above 20 is 30), then the 7-day one.
   `ScanDocumentControl`, both parent-agnostic today), a Claims section
   (`WarrantyClaimList.tsx`, `WarrantyClaimForm.tsx`), and the linked
   transaction row linking to `/transactions?targetTransactionId=<id>` (the
-  existing flash deep link). A warranties layout wraps the section in
+  existing flash deep link). The owner links, changes or unlinks the
+  purchase there (issue #2595): `WarrantyLinkTransactionDialog.tsx` lists
+  the owner's parent rows around the purchase date and `PATCH`es
+  `transactionId`, and Unlink sends `null` after a `ConfirmDialog`; the
+  server's `assertOwnedTransaction` stays the refusal (WTY-005). A
+  warranties layout wraps the section in
   `DelegateSectionGuard section="warranties"`.
 - Register: `TransactionRow` shows
   `WarrantyBadge` (`ShieldCheckIcon`, count) beside `AttachmentBadge` when
   `warrantyCount > 0`, on the phone card and the table alike;
   `TransactionForm` renders `TransactionWarrantiesLine.tsx` beside
-  `AttachmentsSection` (fetches only when `warrantyCount > 0`; offers Add
-  warranty), hidden on a joint row as attachments are.
+  `AttachmentsSection` (fetches only when `warrantyCount > 0` or after a link
+  made there; offers Add warranty, and Link Existing through
+  `TransactionLinkWarrantyDialog.tsx` on a saved row `isLinkablePurchase`
+  admits, where the host passes `onWarrantyLinked` to refresh its count; a
+  warranty linked elsewhere moves only after a `ConfirmDialog`, as decision 4
+  allows one purchase per warranty), hidden on a joint row as attachments
+  are.
 - `frontend/src/lib/attachments.ts`: `list(parent)` and `upload(parent, file,
   original?, documentKind?)` over `AttachmentParent = { transactionId } |
   { warrantyId }`; `Attachment` gains `warrantyId: string | null` and
