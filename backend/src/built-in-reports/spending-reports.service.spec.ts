@@ -1934,6 +1934,94 @@ describe("SpendingReportsService", () => {
   // ---------------------------------------------------------------------------
   // A missing exchange rate is unknown, never 1:1 (INV-FX-001)
   // ---------------------------------------------------------------------------
+  describe("partial FX coverage within a payee report", () => {
+    const march2 = "2024-03-02";
+    const march22 = "2024-03-22";
+    const rate = (rateDate: string, rate: number) => ({
+      fromCurrency: "EUR",
+      toCurrency: "USD",
+      rateDate,
+      rate,
+    });
+    const posting = (
+      payee_id: string | null,
+      payee_name: string,
+      tx_date: string,
+      total: string,
+      category: string | null = "groceries",
+    ) => ({
+      payee_id,
+      payee_name,
+      tx_date,
+      total,
+      category_id: category,
+      bucket_id: category,
+      classified: category !== null,
+      currency_code: "EUR",
+    });
+    const report = () =>
+      service.getSpendingByPayee(mockUserId, "2024-03-01", "2024-03-31");
+    beforeEach(() => {
+      exchangeRateService.getRateIndex.mockResolvedValue(
+        rateIndexOf([rate(march22, 2)]),
+      );
+    });
+
+    it.each([
+      ["linked", "payee-a", "payee-c"],
+      ["free-text", null, null],
+    ])(
+      "keeps a fully priced %s payee in the known subtotal",
+      async (_, a, c) => {
+        scopedManager.query.mockResolvedValue([
+          posting(a, "A", march2, "100"),
+          posting(c, "C", march22, "10"),
+        ]);
+        expect(await report()).toMatchObject({
+          data: [{ payeeId: c, payeeName: "C", total: 20 }],
+          knownSpending: 20,
+          totalSpending: null,
+          excludedCount: 1,
+          missingCurrencies: ["EUR"],
+        });
+
+        exchangeRateService.getRateIndex.mockResolvedValue(
+          rateIndexOf([rate(march2, 1.5), rate(march22, 2)]),
+        );
+        expect(await report()).toMatchObject({
+          data: [
+            { payeeId: a, total: 150 },
+            { payeeId: c, total: 20 },
+          ],
+          knownSpending: 170,
+          totalSpending: 170,
+          excludedCount: 0,
+          missingCurrencies: [],
+        });
+      },
+    );
+
+    it.each([
+      ["groceries", "payee-a"],
+      [null, "payee-b"],
+    ])(
+      "withholds the incomplete net for category %s and refund payee %s",
+      async (category, refundPayee) => {
+        scopedManager.query.mockResolvedValue([
+          posting("payee-a", "Original", march22, "100", category),
+          posting(refundPayee, "Other name", march2, "-100", category),
+        ]);
+        expect(await report()).toMatchObject({
+          data: [],
+          knownSpending: 0,
+          totalSpending: null,
+          excludedCount: 1,
+          missingCurrencies: ["EUR"],
+        });
+      },
+    );
+  });
+
   describe("a currency that has no rate", () => {
     beforeEach(() => {
       exchangeRateService.getRateIndex.mockResolvedValue(rateIndexOf([]));
