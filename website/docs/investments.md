@@ -87,6 +87,8 @@ The **Asset Allocation** donut chart has a grouping toggle:
 
 Each view shows the top 10 slices plus an **Other** band that groups the remaining smaller holdings. Allocation percentages always reconcile against the drawn slices, so the legend and the chart agree exactly.
 
+In the Pebble [UI style](settings-and-security.md#theme-and-colour-theme) the donut fills the card and each slice is named in a label beside it, with its share; hover over a slice for its value. Past ten slices, the rest are grouped into one **Other** slice so that each keeps a label. Where the labels do not fit beside the donut, as on a phone, the chart shows the legend under it instead.
+
 When a holding has no price, or no exchange rate into your reporting currency, it cannot be valued and is left out of every grouping. The chart then says that the percentages cover the known value only and names what is missing (the securities with no price and the currency pairs with no rate), so a share of 100% is never a share of the whole portfolio. Add the missing price on the security's price history, or the missing rate on the Currencies page.
 
 - **By key** charts your portfolio's value-weighted split across the values of a chosen [tag key](tags.md#portfolio-allocation-by-key) (for example, splitting by a `country` or `strategy` key).
