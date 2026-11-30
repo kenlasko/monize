@@ -31,7 +31,7 @@ export async function findLastUsedCategoryId(
       .where("t.user_id = :userId", { userId })
       .andWhere("t.payee_id = :payeeId", { payeeId })
       .andWhere("t.category_id IS NOT NULL")
-      .andWhere("t.status != 'VOID'")
+      .andWhere("(t.status IS NULL OR t.status <> 'VOID')")
       .andWhere("t.parent_transaction_id IS NULL")
       .andWhere("t.is_split = false")
       .andWhere("t.is_transfer = false"),

@@ -80,7 +80,7 @@ describe("PayeeDetailService.getLastUsedCategory", () => {
       expect.arrayContaining([
         "t.payee_id = :payeeId",
         "t.category_id IS NOT NULL",
-        "t.status != 'VOID'",
+        "(t.status IS NULL OR t.status <> 'VOID')",
         "t.parent_transaction_id IS NULL",
         "t.is_split = false",
         "t.is_transfer = false",
