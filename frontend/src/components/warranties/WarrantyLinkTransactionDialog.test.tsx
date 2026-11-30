@@ -74,12 +74,12 @@ describe('WarrantyLinkTransactionDialog', () => {
     useAuthStore.setState({ user: null });
   });
 
-  it('starts a week before the purchase date and a month after it, one bounded page', async () => {
+  it('starts three days before the purchase date and two weeks after it, one bounded page', async () => {
     await renderDialog();
     expect(screen.getByRole('dialog', { name: 'Link a Transaction' })).toBeInTheDocument();
     expect(txApi.getAll).toHaveBeenCalledWith({
-      startDate: '2026-09-24',
-      endDate: '2026-10-31',
+      startDate: '2026-09-28',
+      endDate: '2026-10-15',
       limit: LINK_PICK_PAGE_SIZE,
     });
     expect(screen.getByRole('button', { name: /Link the purchase of .*Best Buy/ })).toBeInTheDocument();
@@ -111,6 +111,22 @@ describe('WarrantyLinkTransactionDialog', () => {
     const links = screen.getAllByRole('button', { name: /^Link the purchase of/ });
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAccessibleName(/Mine/);
+  });
+
+  it('lists the purchases nearest the purchase date first, the register order breaking a tie', async () => {
+    txApi.getAll.mockResolvedValue(
+      page([
+        tx({ id: 'late', payeeName: 'Late', transactionDate: '2026-10-14' }),
+        tx({ id: 'next-day', payeeName: 'Next day', transactionDate: '2026-10-02' }),
+        tx({ id: 'same-day', payeeName: 'Same day', transactionDate: '2026-10-01' }),
+        tx({ id: 'day-before', payeeName: 'Day before', transactionDate: '2026-09-30' }),
+      ]),
+    );
+    await renderDialog();
+    const names = screen
+      .getAllByRole('button', { name: /^Link the purchase of/ })
+      .map((button) => button.getAttribute('aria-label')?.split(': ')[1]?.split(',')[0]);
+    expect(names).toEqual(['Same day', 'Next day', 'Day before', 'Late']);
   });
 
   it('links the chosen purchase to the warranty and hands back the saved warranty', async () => {
@@ -168,13 +184,13 @@ describe('WarrantyLinkTransactionDialog', () => {
     txApi.getAll.mockResolvedValue(page([tx({ isTransfer: true })], true));
     await renderDialog();
     expect(screen.queryByText(/No transactions in these dates/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Showing the first 50/)).toBeInTheDocument();
+    expect(screen.getByText(/Showing the first 200/)).toBeInTheDocument();
   });
 
   it('says a page was cut short', async () => {
     txApi.getAll.mockResolvedValue(page([tx()], true));
     await renderDialog();
-    expect(screen.getByText(/Showing the first 50/)).toBeInTheDocument();
+    expect(screen.getByText(/Showing the first 200/)).toBeInTheDocument();
   });
 
   it('closes on Cancel', async () => {

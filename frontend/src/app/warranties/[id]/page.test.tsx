@@ -533,7 +533,7 @@ describe('WarrantyDetailPage', () => {
       });
       const dialog = screen.getByRole('dialog', { name: 'Link a Transaction' });
       expect(mockGetAllTransactions).toHaveBeenCalledWith(
-        expect.objectContaining({ startDate: '2026-09-24', endDate: '2026-10-31' }),
+        expect.objectContaining({ startDate: '2026-09-28', endDate: '2026-10-15' }),
       );
       const reads = mockGetById.mock.calls.length;
       await act(async () => {

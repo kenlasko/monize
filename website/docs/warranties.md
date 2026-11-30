@@ -34,7 +34,9 @@ Click the **Purchase** to edit that transaction right there, in the same window 
 
 ### Linking the Purchase
 
-A warranty you added on its own, or imported, can be linked to its purchase afterwards. Where the detail page says **No linked transaction**, choose **Link Transaction**: Monize lists your transactions from a week before the warranty's purchase date to a month after it. Change the **From** and **To** dates if the charge posted outside them, or type in the search box to narrow the list by payee, description or notes, then choose **Link** beside the purchase. Transfers, voided transactions and the rows of a joint account that the other owner entered are not offered.
+A warranty you added on its own, or imported, can be linked to its purchase afterwards. Where the detail page says **No linked transaction**, choose **Link Transaction**: Monize lists your transactions from three days before the warranty's purchase date to two weeks after it, nearest that date first. Change the **From** and **To** dates if the charge posted outside them, or type in the search box to narrow the list by payee, description or notes, then choose **Link** beside the purchase. Transfers, voided transactions and the rows of a joint account that the other owner entered are not offered.
+
+![The Change the Linked Transaction dialog for the headphones warranty: From and To dates around the purchase date, a search box, and the Best Buy purchases in that range, each with a Link button](images/warranties-link-transaction.png)
 
 With a purchase linked, **Change** beside **View in register** opens the same list to pick another one, and **Unlink** removes the link after asking. Unlinking keeps both the warranty and the transaction; the warranty's documents stop appearing among that transaction's attachments.
 

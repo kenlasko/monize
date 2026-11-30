@@ -11,7 +11,8 @@ import { Modal } from '@/components/ui/Modal';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { shiftDate } from '@/lib/calendar-month';
+import { API_MAX_PAGE_LIMIT } from '@/lib/api-page-limits';
+import { calendarDaysBetween, shiftDate } from '@/lib/calendar-month';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { transactionsApi } from '@/lib/transactions';
@@ -22,11 +23,14 @@ import type { Warranty } from '@/types/warranty';
 
 const logger = createLogger('WarrantyLinkTransactionDialog');
 
-/** The default range around the warranty's purchase date: a card charge posts on the day or after it. */
-export const LINK_PICK_DAYS_BEFORE = 7;
-export const LINK_PICK_DAYS_AFTER = 30;
-/** One bounded page; a longer list is narrowed with the search box or the dates, not paged. */
-export const LINK_PICK_PAGE_SIZE = 50;
+/**
+ * The default range around the warranty's purchase date: the receipt
+ * matcher's window, since a card charge posts on the day or a little after it.
+ */
+export const LINK_PICK_DAYS_BEFORE = 3;
+export const LINK_PICK_DAYS_AFTER = 14;
+/** One bounded page at the server's ceiling; a longer list is narrowed with the search box or the dates, not paged. */
+export const LINK_PICK_PAGE_SIZE = API_MAX_PAGE_LIMIT;
 /** How long the typed search rests before it becomes a request. */
 export const LINK_PICK_SEARCH_DEBOUNCE_MS = 300;
 
@@ -46,8 +50,8 @@ interface WarrantyLinkTransactionDialogProps {
 
 /**
  * "Link Transaction" on a warranty's detail page: the reader's transactions in
- * a date range around the warranty's purchase date, narrowed by a search as
- * the reader types, each with a Link button that sets the warranty's
+ * a date range around the warranty's purchase date, nearest that date first,
+ * narrowed by a search as the reader types, each with a Link button that sets the warranty's
  * `transactionId` (issue #2595). The range is the reader's to change, since
  * the charge may have posted well outside it.
  *
@@ -103,10 +107,17 @@ export function WarrantyLinkTransactionDialog({ warranty, onClose, onLinked }: W
 
   const current = rangeReady && answer !== null && answer.key === key ? answer : null;
   const currentLinkId = warranty.linkedTransaction?.id ?? null;
-  const linkable = useMemo(
-    () => (current?.rows ?? []).filter((row) => row.id !== currentLinkId && isLinkablePurchase(row, userId)),
-    [current, currentLinkId, userId],
-  );
+  // Nearest the warranty's purchase date first, the likeliest purchase at the
+  // top; a tie keeps the register's own order.
+  const linkable = useMemo(() => {
+    const distance = (row: Transaction) =>
+      Math.abs(calendarDaysBetween(warranty.purchaseDate, row.transactionDate.slice(0, 10)));
+    return (current?.rows ?? [])
+      .filter((row) => row.id !== currentLinkId && isLinkablePurchase(row, userId))
+      .map((row, index) => ({ row, index, distance: distance(row) }))
+      .sort((a, b) => a.distance - b.distance || a.index - b.index)
+      .map(({ row }) => row);
+  }, [current, currentLinkId, userId, warranty.purchaseDate]);
 
   const link = async (transactionId: string) => {
     if (linkingId !== null) return;
