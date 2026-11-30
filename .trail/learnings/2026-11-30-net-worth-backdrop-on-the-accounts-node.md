@@ -1,17 +1,20 @@
 ---
-title: Net worth backdrop on the Accounts page, and legible words over a backdrop in Pebble (issue 2629)
+title: "Net worth backdrop on the Accounts page, and legible words over a backdrop in Pebble (issue 2629)"
 author: Node
 date: 2026-11-30
 branch: claude/issue-2629
-cost: { minutes: 60, tokens: 250000 }
+cost: { minutes: 27, tokens: 175619 }
 touches:
-  - frontend/src/components/ui/ValueBackdrop.tsx
-  - frontend/src/lib/value-backdrop-path.ts
-  - frontend/src/components/accounts/NetWorthBackdrop.tsx
-  - frontend/src/components/accounts/variants/AccountsSummary.tsx
-  - frontend/src/components/investments/variants/PortfolioHeadline.tsx
-  - frontend/src/app/ui-styles-kit.css
+  - docs/frontend/ui-conventions.md
+  - website/docs/accounts.html
+  - website/docs/accounts.md
+  - website/docs/investments.html
+  - website/docs/investments.md
+  - website/docs/search-index.json
   - frontend/src/app/accounts/page.tsx
+  - frontend/src/app/ui-styles-kit.css
+  - frontend/src/components/accounts/NetWorthBackdrop.test.tsx
+  - frontend/src/components/accounts/NetWorthBackdrop.tsx
 ---
 
 ## Decided
