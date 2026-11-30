@@ -60,6 +60,8 @@
     "title": "Próximas programadas",
     "subtitle": "Facturas y depósitos en esta categoría",
     "empty": "No hay nada programado en esta categoría",
+    "loadFailed": "No se pudieron cargar las facturas programadas.",
+    "categoriesLoadFailed": "No se pudo cargar la lista de categorías, por lo que no se encuentran las facturas programadas de sus subcategorías.",
     "noPayee": "Sin beneficiario"
   },
   "tagPanel": {
@@ -98,6 +100,7 @@
     "openInRegister": "Abrir en el registro"
   },
   "subcategoriesTab": {
+    "loadFailed": "No se pudo cargar la lista de categorías, por lo que no se pueden mostrar las subcategorías.",
     "empty": "Esta categoría no tiene subcategorías",
     "name": "Nombre",
     "total": "Total",

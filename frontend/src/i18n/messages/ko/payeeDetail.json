@@ -78,6 +78,7 @@
     "wasAmount": "이전 {amount}",
     "usualDay": "보통 매월 {day}일 무렵",
     "nextBill": "다음 청구서",
+    "nextBillLoadFailed": "다음 청구서를 불러오지 못했습니다.",
     "viewBills": "청구서 및 입금에서 보기"
   },
   "keyInfo": {

@@ -78,6 +78,7 @@
     "wasAmount": "此前为 {amount}",
     "usualDay": "通常在每月 {day} 日前后",
     "nextBill": "下一笔账单",
+    "nextBillLoadFailed": "无法加载下一笔账单。",
     "viewBills": "在账单与存款中查看"
   },
   "keyInfo": {

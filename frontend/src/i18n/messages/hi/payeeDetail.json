@@ -78,6 +78,7 @@
     "wasAmount": "पहले {amount}",
     "usualDay": "आमतौर पर महीने की {day} तारीख के आसपास",
     "nextBill": "अगला बिल",
+    "nextBillLoadFailed": "अगला बिल लोड नहीं हो सका।",
     "viewBills": "बिल और जमा में देखें"
   },
   "keyInfo": {

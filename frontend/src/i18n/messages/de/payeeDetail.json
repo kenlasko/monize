@@ -78,6 +78,7 @@
     "wasAmount": "vorher {amount}",
     "usualDay": "Meist um den {day}. des Monats",
     "nextBill": "Nächste Rechnung",
+    "nextBillLoadFailed": "Die nächste Rechnung konnte nicht geladen werden.",
     "viewBills": "In Rechnungen & Einzahlungen anzeigen"
   },
   "keyInfo": {

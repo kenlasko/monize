@@ -60,6 +60,8 @@
     "title": "Prossime pianificate",
     "subtitle": "Fatture e versamenti in questa categoria",
     "empty": "Nessuna pianificazione in questa categoria",
+    "loadFailed": "Impossibile caricare le fatture pianificate.",
+    "categoriesLoadFailed": "Impossibile caricare l'elenco delle categorie, quindi le fatture pianificate delle sue sottocategorie non si trovano.",
     "noPayee": "Nessun beneficiario"
   },
   "tagPanel": {
@@ -98,6 +100,7 @@
     "openInRegister": "Apri nel registro"
   },
   "subcategoriesTab": {
+    "loadFailed": "Impossibile caricare l'elenco delle categorie, quindi le sottocategorie non possono essere mostrate.",
     "empty": "Questa categoria non ha sottocategorie",
     "name": "Nome",
     "total": "Totale",

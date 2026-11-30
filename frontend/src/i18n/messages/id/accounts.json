@@ -754,7 +754,9 @@
       "peakBalance": "Saldo Tertinggi",
       "utilization": "Penggunaan",
       "balanceHistory": "Riwayat Saldo",
-      "noHistory": "Tidak ada riwayat saldo."
+      "noHistory": "Tidak ada riwayat saldo.",
+      "historyLoadFailed": "Riwayat saldo tidak dapat dimuat.",
+      "peakUnknownDay": "Saldo tertinggi tidak dapat dihitung: saldo setidaknya satu hari dalam riwayat tidak diketahui."
     },
     "rateHistory": {
       "scheduledUpdateTitle": "Perbarui pembayaran terjadwal?",

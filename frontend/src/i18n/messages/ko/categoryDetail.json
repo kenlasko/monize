@@ -60,6 +60,8 @@
     "title": "다가오는 예약",
     "subtitle": "이 카테고리의 청구서 및 입금",
     "empty": "이 카테고리에 예약된 항목이 없습니다",
+    "loadFailed": "예약된 청구서를 불러오지 못했습니다.",
+    "categoriesLoadFailed": "카테고리 목록을 불러오지 못해 하위 카테고리의 예약된 청구서를 찾을 수 없습니다.",
     "noPayee": "수취인 없음"
   },
   "tagPanel": {
@@ -98,6 +100,7 @@
     "openInRegister": "거래 목록에서 열기"
   },
   "subcategoriesTab": {
+    "loadFailed": "카테고리 목록을 불러오지 못해 하위 카테고리를 표시할 수 없습니다.",
     "empty": "이 카테고리에는 하위 카테고리가 없습니다",
     "name": "이름",
     "total": "합계",

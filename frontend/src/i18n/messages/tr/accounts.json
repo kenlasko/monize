@@ -754,7 +754,9 @@
       "peakBalance": "En Yüksek Bakiye",
       "utilization": "Kullanım",
       "balanceHistory": "Bakiye Geçmişi",
-      "noHistory": "Bakiye geçmişi yok."
+      "noHistory": "Bakiye geçmişi yok.",
+      "historyLoadFailed": "Bakiye geçmişi yüklenemedi.",
+      "peakUnknownDay": "En yüksek bakiye hesaplanamıyor: geçmişteki en az bir günün bakiyesi bilinmiyor."
     },
     "rateHistory": {
       "scheduledUpdateTitle": "Planlanan ödeme güncellensin mi?",

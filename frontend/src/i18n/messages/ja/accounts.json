@@ -754,7 +754,9 @@
       "peakBalance": "最高残高",
       "utilization": "利用率",
       "balanceHistory": "残高の推移",
-      "noHistory": "残高の履歴はありません。"
+      "noHistory": "残高の履歴はありません。",
+      "historyLoadFailed": "残高履歴を読み込めませんでした。",
+      "peakUnknownDay": "最高残高を計算できません。履歴の中に残高が不明な日が少なくとも1日あります。"
     },
     "rateHistory": {
       "scheduledUpdateTitle": "予定支払いを更新しますか？",

@@ -78,6 +78,7 @@
     "wasAmount": "wcześniej {amount}",
     "usualDay": "Zwykle około {day}. dnia miesiąca",
     "nextBill": "Następny rachunek",
+    "nextBillLoadFailed": "Nie udało się wczytać następnego rachunku.",
     "viewBills": "Zobacz w Rachunki i wpłaty"
   },
   "keyInfo": {

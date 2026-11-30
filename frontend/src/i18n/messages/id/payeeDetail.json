@@ -78,6 +78,7 @@
     "wasAmount": "sebelumnya {amount}",
     "usualDay": "Biasanya sekitar tanggal {day} setiap bulan",
     "nextBill": "Tagihan Berikutnya",
+    "nextBillLoadFailed": "Tagihan berikutnya tidak dapat dimuat.",
     "viewBills": "Lihat di Tagihan & Setoran"
   },
   "keyInfo": {

@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent, waitFor, within } from '@/test/render';
 import toast from 'react-hot-toast';
 import PayeeDetailPage from './page';
+import { notifyUndoRedo } from '@/lib/undoRedoSignal';
+import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import type { PayeeDetail } from '@/types/payee';
 import type { TransactionSummary } from '@/types/transaction';
 
@@ -219,6 +221,39 @@ describe('PayeeDetailPage', () => {
     expect(screen.getByText('Paid From Accounts')).toBeInTheDocument();
     expect(screen.getByText('Bills & Recurring')).toBeInTheDocument();
     expect(screen.getByTestId('chart')).toBeInTheDocument();
+  });
+
+  it('says the next bill failed to load instead of leaving it out, and keeps the rest', async () => {
+    vi.mocked(scheduledTransactionsApi.getAll).mockRejectedValueOnce(
+      new Error('500'),
+    );
+    await renderPage();
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /Couldn't load the next bill/,
+    );
+    expect(screen.getByText('Bills & Recurring')).toBeInTheDocument();
+    expect(screen.getByText('Top Categories')).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('re-reads the schedules after an undo or an AI action', async () => {
+    await renderPage();
+    const calls = vi.mocked(scheduledTransactionsApi.getAll).mock.calls.length;
+
+    await act(async () => {
+      notifyUndoRedo();
+    });
+
+    expect(vi.mocked(scheduledTransactionsApi.getAll).mock.calls.length).toBe(
+      calls + 1,
+    );
   });
 
   it('shows the error panel with retry when the detail fails to load', async () => {
