@@ -57,6 +57,12 @@ describe('payeesApi', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/payees/p-1');
   });
 
+  it('getLastUsedCategory fetches /payees/:id/last-used-category', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { categoryId: 'cat-1' } });
+    await expect(payeesApi.getLastUsedCategory('p-1')).resolves.toEqual({ categoryId: 'cat-1' });
+    expect(apiClient.get).toHaveBeenCalledWith('/payees/p-1/last-used-category');
+  });
+
   it('update patches /payees/:id', async () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { id: 'p-1' } });
     await payeesApi.update('p-1', { name: 'Updated' } as any);

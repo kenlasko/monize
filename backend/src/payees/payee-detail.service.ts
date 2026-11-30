@@ -12,6 +12,7 @@ import { Transaction } from "../transactions/entities/transaction.entity";
 import { PayeeAlias } from "./entities/payee-alias.entity";
 import { PayeesService } from "./payees.service";
 import { countUncategorizedTransactionsForPayee } from "./payee-backfill.util";
+import { findLastUsedCategoryId } from "./payee-last-category.util";
 import { restrictToAccountScope } from "../delegation/delegate-account-scope.util";
 import {
   PayeeAccountBreakdownRow,
@@ -109,6 +110,27 @@ export class PayeeDetailService {
         overpaymentForAccounts,
       };
     });
+  }
+
+  /**
+   * The category the payee was last used with, for the transaction form to
+   * offer when the payee has no default category (`findLastUsedCategoryId`).
+   */
+  async getLastUsedCategory(
+    userId: string,
+    payeeId: string,
+    accountScope?: readonly string[],
+  ): Promise<{ categoryId: string | null }> {
+    // Validates ownership and existence (localized 404).
+    await this.payeesService.findOne(userId, payeeId);
+    return withScopedDb(this.dataSource, async (m) => ({
+      categoryId: await findLastUsedCategoryId(
+        m,
+        userId,
+        payeeId,
+        accountScope,
+      ),
+    }));
   }
 
   private async getStats(
