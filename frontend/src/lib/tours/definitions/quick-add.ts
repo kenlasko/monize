@@ -1,8 +1,8 @@
 import { TOUR_ANCHORS } from '../anchors';
 import type { TourDefinition } from '../types';
 
-/** Minor line this tour first ships in (1.22.0 shipped Quick Add without it). */
-export const QUICK_ADD_MINOR = '1.23';
+/** Minor line this tour first ships in: 1.22, alongside Quick Add itself. */
+export const QUICK_ADD_MINOR = '1.22';
 
 /**
  * Quick Add: the reader opens the dialog, types a line of their own, reads the
