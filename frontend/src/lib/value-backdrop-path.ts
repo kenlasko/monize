@@ -1,12 +1,13 @@
 /**
- * The shape of the Total Portfolio Value backdrop, drawn into a 100 x 100
+ * The shape of a value backdrop (`ValueBackdrop`: the Investments page's Total
+ * Portfolio Value, the Accounts page's Net Worth), drawn into a 100 x 100
  * `viewBox` that the SVG stretches over the whole headline block
  * (`preserveAspectRatio="none"`).
  *
  * A `null` value is a point the server could not price or convert. It breaks
- * the line, as it does on the Portfolio Value over Time chart, so a missing
- * price never draws as a dip; each unbroken run is its own segment. A run of a
- * single point has no line to draw and is left out.
+ * the line, as it does on the charts that read the same series, so a missing
+ * price or rate never draws as a dip; each unbroken run is its own segment. A
+ * run of a single point has no line to draw and is left out.
  */
 
 /** The viewBox's side. */
