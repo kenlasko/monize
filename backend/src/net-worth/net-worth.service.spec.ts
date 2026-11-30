@@ -2831,6 +2831,7 @@ describe("NetWorthService", () => {
         market_value: number | null;
         account_sub_type: string | null;
         date_acquired: string | null;
+        is_closed: boolean | null;
       }> = {},
     ) => ({
       month,
@@ -2917,6 +2918,80 @@ describe("NetWorthService", () => {
         ["2024-01-01", 0],
         ["2024-02-01", 1],
       ]);
+    });
+
+    it("counts nothing in a closed account's months at zero, and keeps the months it held money in (issue #2624)", async () => {
+      reportQuery.mockResolvedValueOnce([
+        snapshot("2024-01-01", "old", 250, AccountType.SAVINGS, {
+          is_closed: true,
+        }),
+        snapshot("2024-01-01", "chq", 100),
+        snapshot("2024-02-01", "old", 0, AccountType.SAVINGS, {
+          is_closed: true,
+        }),
+        snapshot("2024-02-01", "chq", 100),
+        snapshot("2024-03-01", "old", 0, AccountType.SAVINGS, {
+          is_closed: true,
+        }),
+        snapshot("2024-03-01", "chq", 100),
+      ]);
+      provisionalLegs = [
+        // Estimated legs of a cross-currency transfer into the account, long
+        // before it was emptied and closed.
+        { account_id: "old", transaction_date: "2024-01-05" },
+        { account_id: "old", transaction_date: "2024-01-20" },
+      ];
+
+      const months = await service.getMonthlyNetWorth(
+        "user-1",
+        "2024-01-01",
+        "2024-03-31",
+      );
+
+      expect(
+        months.map((m) => [m.month, m.netWorth, m.provisionalCount]),
+      ).toEqual([
+        ["2024-01-01", 350, 2],
+        ["2024-02-01", 100, 0],
+        ["2024-03-01", 100, 0],
+      ]);
+    });
+
+    it("still counts an open account at zero, whose legs can yet be confirmed", async () => {
+      reportQuery.mockResolvedValueOnce([
+        snapshot("2024-02-01", "chq", 0, AccountType.CHEQUING, {
+          is_closed: false,
+        }),
+      ]);
+      provisionalLegs = [{ account_id: "chq", transaction_date: "2024-02-05" }];
+
+      const [month] = await service.getMonthlyNetWorth(
+        "user-1",
+        "2024-02-01",
+        "2024-02-29",
+      );
+
+      expect(month.provisionalCount).toBe(1);
+    });
+
+    it("still counts a closed account that holds a balance", async () => {
+      reportQuery.mockResolvedValueOnce([
+        snapshot("2024-02-01", "cc", -40, AccountType.CREDIT_CARD, {
+          is_closed: true,
+        }),
+      ]);
+      provisionalLegs = [{ account_id: "cc", transaction_date: "2024-02-05" }];
+
+      const [month] = await service.getMonthlyNetWorth(
+        "user-1",
+        "2024-02-01",
+        "2024-02-29",
+      );
+
+      expect(month).toMatchObject({
+        provisionalCount: 1,
+        liabilitiesProvisionalCount: 1,
+      });
     });
 
     it("sums each side over its accounts, and the net worth over both", async () => {
