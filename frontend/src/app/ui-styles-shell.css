@@ -11,7 +11,7 @@
  * `ui-dash-greeting`, `ui-hero-statement`, `ui-invert`, `ui-nextup`,
  * `ui-hero-pill` (the dashboard hero); `ui-dash-grid`, `ui-widget-slot`,
  * `ui-widget-head`, `ui-widget-title`, `ui-widget-puck` (widgets);
- * `ui-display-figure`, `ui-money-quiet` (figures); `ui-btn-primary` (Button).
+ * `ui-display-figure` (figures); `ui-btn-primary` (Button).
  */
 
 /* ===================================================================== */
@@ -20,12 +20,6 @@
 
 html:is([data-ui-style='folio'], [data-ui-style='pebble']) .ui-display-figure {
   font-family: var(--ui-font-display);
-}
-
-/* An amount whose cents are set back, as on a statement. */
-/* Opacity, not a grey, so the cents keep a negative amount's red. */
-html:is([data-ui-style='folio'], [data-ui-style='pebble']) .ui-money-quiet .ui-money-fraction {
-  opacity: 0.62;
 }
 
 /* Widgets name themselves in type; the domain icon goes. */

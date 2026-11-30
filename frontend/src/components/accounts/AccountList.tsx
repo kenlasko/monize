@@ -229,7 +229,7 @@ function GroupHeaderTotal({
       }`}
     >
       <PartialTotal total={total} displayCurrency={displayCurrency} provisionalCount={provisionalCount}>
-        <MoneyFigure amount={total.value} currencyCode={displayCurrency} className="ui-money-quiet" />
+        <MoneyFigure amount={total.value} currencyCode={displayCurrency} />
       </PartialTotal>
     </span>
   );
