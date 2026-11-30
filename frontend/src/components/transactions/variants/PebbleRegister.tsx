@@ -13,7 +13,7 @@ import { INTERACTIVE_ROW_FOCUS_CLASS, activateOnKey } from '@/components/ui/inte
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { usePayeeDisplay } from '@/hooks/usePayeeDisplay';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { HIGHLIGHT_FLASH } from '@/hooks/useHighlightTarget';
+import { HIGHLIGHT_FLASH, useScrollIntoViewWhen } from '@/hooks/useHighlightTarget';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { ProvisionalAmountBadge } from '@/components/transactions/ProvisionalAmountBadge';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
@@ -281,8 +281,11 @@ const PebbleRow = React.memo(function PebbleRow({
 }: PebbleRowProps) {
   const isVoid = tx.status === TransactionStatus.VOID;
   const open = () => p.onRowClick(tx);
+  // The deep-link target scrolls itself into view, as the table registers do.
+  const rowRef = useScrollIntoViewWhen<HTMLLIElement>(highlighted);
   return (
     <li
+      ref={rowRef}
       data-testid="pebble-row"
       tabIndex={0}
       aria-current={inspected ? 'true' : undefined}

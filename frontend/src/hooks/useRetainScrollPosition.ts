@@ -2,11 +2,10 @@
 
 import { useEffect, useRef } from 'react';
 import { rememberScroll, retainedScroll } from '@/lib/scroll-retention';
+import { holdScrollWhileSettling } from '@/lib/scroll-settle';
 
 /** How long a restore keeps trying while the page grows to the height it needs. */
 const RESTORE_WINDOW_MS = 1500;
-
-const USER_INPUT_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
 
 /**
  * Brings the reader back to where they were on this page when they return to
@@ -24,13 +23,23 @@ const USER_INPUT_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as c
  * two never fight. A restore that lands before the page is tall enough (a
  * chart still loading below the list) keeps trying as the page grows, for a
  * moment, and gives way the instant the reader scrolls, taps or presses a key.
+ *
+ * `yieldToTarget` is true when the visit names its own place, a deep link to
+ * one row: that row scrolls itself into view, so this visit restores nothing
+ * (neither the old place nor the top) rather than pull the page off it.
  */
-export function useRetainScrollPosition(ready: boolean, contentKey?: string): void {
+export function useRetainScrollPosition(
+  ready: boolean,
+  contentKey?: string,
+  yieldToTarget = false,
+): void {
+  const yieldRef = useRef(yieldToTarget);
   const readyRef = useRef(ready);
   const contentKeyRef = useRef(contentKey);
   useEffect(() => {
     readyRef.current = ready;
     contentKeyRef.current = contentKey;
+    yieldRef.current = yieldToTarget;
   });
 
   // Record the place as the reader scrolls, while this page is the one in the
@@ -59,6 +68,7 @@ export function useRetainScrollPosition(ready: boolean, contentKey?: string): vo
   useEffect(() => {
     if (!ready || restored.current) return;
     restored.current = true;
+    if (yieldRef.current) return;
     const kept = retainedScroll(window.location.pathname);
     if (kept === undefined) return;
     // Kept for other content: this visit starts at the top, which
@@ -66,35 +76,17 @@ export function useRetainScrollPosition(ready: boolean, contentKey?: string): vo
     const target =
       kept.contentKey === (contentKeyRef.current ?? window.location.search) ? kept.top : 0;
 
-    window.scrollTo(0, target);
-    if (window.scrollY >= target - 1) return;
-
-    // The page is not yet tall enough: try again as it grows.
-    let done = false;
-    const stop = () => {
-      if (done) return;
-      done = true;
-      observer?.disconnect();
-      clearTimeout(timeout);
-      for (const type of USER_INPUT_EVENTS) window.removeEventListener(type, stop);
-    };
-    const retry = () => {
-      if (done) return;
+    // A restore that lands before the page is tall enough tries again as it
+    // grows.
+    const hold = holdScrollWhileSettling(() => {
       window.scrollTo(0, target);
-      if (window.scrollY >= target - 1) stop();
-    };
-    const observer =
-      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(retry);
-    observer?.observe(document.body);
-    const timeout = setTimeout(stop, RESTORE_WINDOW_MS);
-    for (const type of USER_INPUT_EVENTS) {
-      window.addEventListener(type, stop, { passive: true, once: true });
-    }
+      return window.scrollY >= target - 1;
+    }, RESTORE_WINDOW_MS);
     return () => {
       // Torn down before it reached the place (React's development re-run of
       // effects, or the list reloading): the next run resumes it.
-      if (!done) restored.current = false;
-      stop();
+      if (!hold.stopped()) restored.current = false;
+      hold.stop();
     };
   }, [ready]);
 }

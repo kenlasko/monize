@@ -494,6 +494,18 @@ describe('Pebble register', () => {
     expect(within(inspector).getByRole('link', { name: /Blender/ }).getAttribute('href')).toBe('/warranties/w-1');
   });
 
+  it('flashes and scrolls to the deep-linked row (issue #2611)', () => {
+    const scrolled: Element[] = [];
+    const spy = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+      scrolled.push(this);
+    });
+    renderList({ highlightTransactionId: 'b' });
+    const target = screen.getAllByTestId('pebble-row')[1];
+    expect(target.className).toContain('animate-highlight-flash');
+    expect(scrolled).toEqual([target]);
+    spy.mockRestore();
+  });
+
   it('draws day blocks of rows instead of a table body', () => {
     const { container } = renderList();
     expect(container.querySelectorAll('[data-testid="pebble-row"]')).toHaveLength(3);
