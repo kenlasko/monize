@@ -78,6 +78,7 @@
     "wasAmount": "[XX-was {amount}-XX]",
     "usualDay": "[XX-Usually around day {day} of the month-XX]",
     "nextBill": "[XX-Next Bill-XX]",
+    "nextBillLoadFailed": "[XX-Couldn't load the next bill.-XX]",
     "viewBills": "[XX-View in Bills & Deposits-XX]"
   },
   "keyInfo": {

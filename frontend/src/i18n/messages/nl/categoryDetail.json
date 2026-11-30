@@ -60,6 +60,8 @@
     "title": "Aankomend gepland",
     "subtitle": "Rekeningen en stortingen in deze categorie",
     "empty": "Niets gepland in deze categorie",
+    "loadFailed": "De geplande rekeningen konden niet worden geladen.",
+    "categoriesLoadFailed": "De categorielijst kon niet worden geladen, dus de geplande rekeningen van de subcategorieën zijn niet te vinden.",
     "noPayee": "Geen begunstigde"
   },
   "tagPanel": {
@@ -98,6 +100,7 @@
     "openInRegister": "Openen in het overzicht"
   },
   "subcategoriesTab": {
+    "loadFailed": "De categorielijst kon niet worden geladen, dus de subcategorieën kunnen niet worden getoond.",
     "empty": "Deze categorie heeft geen subcategorieën",
     "name": "Naam",
     "total": "Totaal",

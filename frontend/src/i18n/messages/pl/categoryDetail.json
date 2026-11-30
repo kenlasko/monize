@@ -60,6 +60,8 @@
     "title": "Nadchodzące zaplanowane",
     "subtitle": "Rachunki i wpłaty w tej kategorii",
     "empty": "Nic nie zaplanowano w tej kategorii",
+    "loadFailed": "Nie udało się wczytać zaplanowanych rachunków.",
+    "categoriesLoadFailed": "Nie udało się wczytać listy kategorii, więc nie można znaleźć zaplanowanych rachunków jej podkategorii.",
     "noPayee": "Brak odbiorcy"
   },
   "tagPanel": {
@@ -98,6 +100,7 @@
     "openInRegister": "Otwórz w rejestrze"
   },
   "subcategoriesTab": {
+    "loadFailed": "Nie udało się wczytać listy kategorii, więc nie można pokazać podkategorii.",
     "empty": "Ta kategoria nie ma podkategorii",
     "name": "Nazwa",
     "total": "Łącznie",

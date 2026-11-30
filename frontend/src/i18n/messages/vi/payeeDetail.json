@@ -78,6 +78,7 @@
     "wasAmount": "trước là {amount}",
     "usualDay": "Thường vào khoảng ngày {day} mỗi tháng",
     "nextBill": "Hóa đơn tiếp theo",
+    "nextBillLoadFailed": "Không thể tải hóa đơn tiếp theo.",
     "viewBills": "Xem trong Hóa đơn & Tiền gửi"
   },
   "keyInfo": {

@@ -60,6 +60,8 @@
     "title": "Yaklaşan Planlananlar",
     "subtitle": "Bu kategorideki faturalar ve mevduatlar",
     "empty": "Bu kategoride planlanmış bir şey yok",
+    "loadFailed": "Planlanan faturalar yüklenemedi.",
+    "categoriesLoadFailed": "Kategori listesi yüklenemedi, bu yüzden alt kategorilerinin planlanan faturaları bulunamıyor.",
     "noPayee": "Alacaklı yok"
   },
   "tagPanel": {
@@ -98,6 +100,7 @@
     "openInRegister": "Kayıt defterinde aç"
   },
   "subcategoriesTab": {
+    "loadFailed": "Kategori listesi yüklenemedi, bu yüzden alt kategoriler gösterilemiyor.",
     "empty": "Bu kategorinin alt kategorisi yok",
     "name": "Ad",
     "total": "Toplam",

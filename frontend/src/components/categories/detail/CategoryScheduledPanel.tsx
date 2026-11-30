@@ -4,12 +4,19 @@ import { useTranslations } from 'next-intl';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { NextScheduledItem } from '@/lib/scheduled-utils';
+import { ReportError } from '@/components/reports/ReportError';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 
 interface CategoryScheduledPanelProps {
   /** Upcoming scheduled bills/deposits in this category's subtree, soonest first. */
   items: NextScheduledItem[];
   isLoading: boolean;
+  /** The schedules request failed; `items` is then unknown, not empty. */
+  schedulesFailed?: boolean;
+  /** The category list failed; the subtree, and so `items`, is unknown. */
+  categoriesFailed?: boolean;
+  onRetrySchedules?: () => void;
+  onRetryCategories?: () => void;
 }
 
 /**
@@ -18,7 +25,14 @@ interface CategoryScheduledPanelProps {
  * Amounts stay in each schedule's own currency -- a projection is not a total,
  * so nothing here is summed.
  */
-export function CategoryScheduledPanel({ items, isLoading }: CategoryScheduledPanelProps) {
+export function CategoryScheduledPanel({
+  items,
+  isLoading,
+  schedulesFailed = false,
+  categoriesFailed = false,
+  onRetrySchedules,
+  onRetryCategories,
+}: CategoryScheduledPanelProps) {
   const t = useTranslations('categoryDetail');
   const { formatDate } = useDateFormat();
   const { formatCurrency } = useNumberFormat();
@@ -34,7 +48,23 @@ export function CategoryScheduledPanel({ items, isLoading }: CategoryScheduledPa
         </p>
       </div>
       <div className="rounded-lg bg-white p-4 shadow dark:bg-gray-800 dark:shadow-gray-700/50">
-        {isLoading ? (
+        {categoriesFailed ? (
+          <div role="alert">
+            <ReportError
+              inline
+              message={t('scheduledPanel.categoriesLoadFailed')}
+              onRetry={onRetryCategories}
+            />
+          </div>
+        ) : schedulesFailed ? (
+          <div role="alert">
+            <ReportError
+              inline
+              message={t('scheduledPanel.loadFailed')}
+              onRetry={onRetrySchedules}
+            />
+          </div>
+        ) : isLoading ? (
           <div className="h-24 animate-pulse skeleton-shimmer rounded bg-gray-100 dark:bg-gray-700" />
         ) : items.length === 0 ? (
           <p className="py-4 text-center text-sm text-gray-500 dark:text-gray-400">

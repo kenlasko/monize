@@ -78,6 +78,7 @@
     "wasAmount": "以前は {amount}",
     "usualDay": "通常は毎月 {day} 日ごろ",
     "nextBill": "次回請求",
+    "nextBillLoadFailed": "次の請求を読み込めませんでした。",
     "viewBills": "請求書と入金で表示"
   },
   "keyInfo": {

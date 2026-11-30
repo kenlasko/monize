@@ -754,7 +754,9 @@
       "peakBalance": "최고 잔액",
       "utilization": "사용률",
       "balanceHistory": "잔액 내역",
-      "noHistory": "잔액 내역이 없습니다."
+      "noHistory": "잔액 내역이 없습니다.",
+      "historyLoadFailed": "잔액 내역을 불러오지 못했습니다.",
+      "peakUnknownDay": "최고 잔액을 계산할 수 없습니다. 내역에 잔액을 알 수 없는 날이 하루 이상 있습니다."
     },
     "rateHistory": {
       "scheduledUpdateTitle": "예약된 결제를 업데이트할까요?",

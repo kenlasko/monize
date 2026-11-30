@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { ReportError } from '@/components/reports/ReportError';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -17,6 +18,12 @@ const CADENCE_KEYS = new Set(['weekly', 'biweekly', 'monthly', 'quarterly', 'yea
 interface PayeeRecurringPanelProps {
   charges: RecurringChargeInfo[];
   nextBill: NextScheduledItem | null;
+  /** The schedules request failed; `nextBill` is then unknown, not absent. */
+  nextBillFailed?: boolean;
+  /** The schedules request has not answered; no next bill is known yet. */
+  nextBillLoading?: boolean;
+  /** Re-runs the failed schedules request. */
+  onRetryNextBill?: () => void;
   isLoading: boolean;
 }
 
@@ -43,6 +50,9 @@ function usualDayOfMonth(dates: string[]): number | null {
 export function PayeeRecurringPanel({
   charges,
   nextBill,
+  nextBillFailed = false,
+  nextBillLoading = false,
+  onRetryNextBill,
   isLoading,
 }: PayeeRecurringPanelProps) {
   const t = useTranslations('payeeDetail');
@@ -67,7 +77,19 @@ export function PayeeRecurringPanel({
         <InfoTooltip text={t('recurringPanel.detectedTooltip')} usePortal />
       </div>
       <div className={`${CARD_CLASS} p-4`}>
-        {nextBill && (
+        {nextBillFailed && (
+          <div role="alert" className="mb-4">
+            <ReportError
+              inline
+              message={t('recurringPanel.nextBillLoadFailed')}
+              onRetry={onRetryNextBill}
+            />
+          </div>
+        )}
+        {nextBillLoading && (
+          <div className="mb-4 h-12 rounded bg-gray-100 dark:bg-gray-700 animate-pulse skeleton-shimmer" />
+        )}
+        {!nextBillFailed && nextBill && (
           <button
             type="button"
             onClick={() => router.push('/bills')}

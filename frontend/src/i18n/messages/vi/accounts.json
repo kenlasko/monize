@@ -754,7 +754,9 @@
       "peakBalance": "Số dư cao nhất",
       "utilization": "Mức sử dụng",
       "balanceHistory": "Lịch sử số dư",
-      "noHistory": "Không có lịch sử số dư."
+      "noHistory": "Không có lịch sử số dư.",
+      "historyLoadFailed": "Không thể tải lịch sử số dư.",
+      "peakUnknownDay": "Không thể tính số dư cao nhất: số dư của ít nhất một ngày trong lịch sử không xác định."
     },
     "rateHistory": {
       "scheduledUpdateTitle": "Cập nhật khoản thanh toán đã lên lịch?",
