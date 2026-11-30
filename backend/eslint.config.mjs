@@ -136,6 +136,11 @@ const WITH_CONTEXT_ALLOWLIST = [
   "src/categories/joint-categories.service.ts",
   "src/currencies/currencies.service.ts",
   "src/currencies/exchange-rate.service.ts",
+  // The one-time FX history pass after an upgrade (issue #2640): a boot hook and
+  // its daily retry with no request behind them, so a system-context lease and
+  // enumeration of the users owning accounts, then each user's fill under
+  // withUserContext.
+  "src/currencies/rate-history-upgrade-sweep.service.ts",
   "src/database/demo-reset.service.ts",
   "src/database/demo-seed.service.ts",
   "src/database/seed.service.ts",

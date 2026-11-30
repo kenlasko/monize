@@ -1,4 +1,10 @@
-import { Inject, Injectable, Logger, forwardRef } from "@nestjs/common";
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Logger,
+  forwardRef,
+} from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
@@ -11,6 +17,33 @@ import { ExchangeRateHistoryService } from "./exchange-rate-history.service";
  * about half a century; whatever is left is the Currencies page's button.
  */
 export const RATE_HISTORY_CATCH_UP_MAX_ROUNDS = 6;
+
+/**
+ * What one catch-up did for one user, for a caller that has to know whether
+ * asking again could still fill something (`RateHistoryUpgradeSweepService`).
+ */
+export interface RateHistoryCatchUpOutcome {
+  /** The reporting currency every pair was filled against. */
+  reporting: string;
+  /** Every foreign currency the accounts use, in code order. */
+  currencies: string[];
+  /**
+   * Currencies whose fill stopped on something a later attempt may get past:
+   * the provider did not answer, or the fill failed unexpectedly. A pair no
+   * configured provider carries is a refusal and is not listed: asking again
+   * gets the same answer.
+   */
+  interrupted: string[];
+  /**
+   * Currencies whose fill ended without a failure but with windows still to
+   * do: the rounds ran out, or the provider answered some windows of the last
+   * round and not others. The next fill resumes where this one stopped
+   * (`exchange_rate_coverage`), so asking again is what finishes them.
+   */
+  incomplete: string[];
+  /** Rates stored across every currency. */
+  stored: number;
+}
 
 /**
  * Catch-ups still running, and the follow-up each one starts when it stored
@@ -98,6 +131,20 @@ export class RateHistoryCatchUpService {
     label: string,
   ): Promise<number> {
     if (accountIds.length === 0) return 0;
+    const outcome = await this.catchUp(userId, accountIds, label);
+    return outcome.stored;
+  }
+
+  /**
+   * {@link fill}, reporting which currencies it reached and which of them
+   * stopped on something a retry may get past. Same per-currency isolation:
+   * one currency's failure is logged and the next is still filled.
+   */
+  async catchUp(
+    userId: string,
+    accountIds: readonly string[],
+    label: string,
+  ): Promise<RateHistoryCatchUpOutcome> {
     const reporting = await resolveUserDefaultCurrency(this.dataSource, userId);
     // Rows as EFFECTS: renders `it.status != 'VOID'`, because a void trade
     // records something that did not happen and puts no currency in use.
@@ -123,21 +170,39 @@ export class RateHistoryCatchUpService {
     );
 
     let stored = 0;
+    const interrupted: string[] = [];
+    const incomplete: string[] = [];
     for (const { code } of rows) {
+      // Windows the last completed round left to do; a failure is counted
+      // in `interrupted` instead.
+      let remaining = 0;
       for (let round = 0; round < RATE_HISTORY_CATCH_UP_MAX_ROUNDS; round++) {
         try {
           const fill = await this.rateHistory.fillRateGaps(userId, code);
           stored += fill.stored;
+          remaining = fill.windowsRemaining;
           const answered = fill.windowsFetched - fill.windowsUnanswered;
           if (fill.windowsRemaining === 0 || answered === 0) break;
         } catch (err) {
           this.logger.warn(
             `${label} rate history fill for ${code}->${reporting} stopped: ${err.message}`,
           );
+          // A 400 is the pair being refused (no provider carries it, or it is
+          // the reporting currency itself); anything else is an outage or a
+          // fault, which a later attempt may get past.
+          if (!(err instanceof BadRequestException)) interrupted.push(code);
+          remaining = 0;
           break;
         }
       }
+      if (remaining > 0) incomplete.push(code);
     }
-    return stored;
+    return {
+      reporting,
+      currencies: rows.map(({ code }) => code),
+      interrupted,
+      incomplete,
+      stored,
+    };
   }
 }

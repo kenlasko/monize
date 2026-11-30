@@ -131,7 +131,13 @@ export function userMaintenanceProvider(
 export type FetchSyncMock = jest.Mocked<
   Pick<
     FetchSyncService,
-    "claim" | "release" | "markSuccess" | "markFailure" | "withLease"
+    | "claim"
+    | "release"
+    | "markSuccess"
+    | "markFailure"
+    | "withLease"
+    | "hasSucceeded"
+    | "extend"
   >
 >;
 
@@ -144,10 +150,18 @@ export function createFetchSyncMock(): FetchSyncMock {
     release: jest.fn().mockResolvedValue(undefined),
     markSuccess: jest.fn().mockResolvedValue(undefined),
     markFailure: jest.fn().mockResolvedValue(undefined),
+    // A run-once job is still owed by default, so its body runs.
+    hasSucceeded: jest.fn().mockResolvedValue(false),
+    // Still the holder by default, so a long run keeps going.
+    extend: jest.fn().mockResolvedValue(true),
     // Runs the body and reports the win, like the real one does for a winner.
     withLease: jest.fn(
-      async (_job: FetchSyncJob, _leaseMs: number, fn: () => Promise<void>) => {
-        await fn();
+      async (
+        _job: FetchSyncJob,
+        _leaseMs: number,
+        fn: (leaseToken: string) => Promise<void>,
+      ) => {
+        await fn(TEST_FETCH_LEASE_TOKEN);
         return true;
       },
     ) as FetchSyncMock["withLease"],
