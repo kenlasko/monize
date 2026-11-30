@@ -143,6 +143,36 @@ export class FetchSyncService {
   }
 
   /**
+   * Push the lease's expiry out to `leaseMs` from now, as the holder. True
+   * while this caller still holds it; false once the lease expired and another
+   * replica retook it, after which the caller should stop: its `markSuccess`
+   * would be refused by the token anyway.
+   *
+   * For a run whose length grows with the data (a pass over every user), which
+   * renews between units of work rather than taking one lease long enough for
+   * the largest deployment. Conditional on the token and on the lease still
+   * being live, so it never resurrects an expired lease another replica may be
+   * about to take.
+   */
+  async extend(
+    job: FetchSyncJob,
+    leaseToken: string,
+    leaseMs: number,
+  ): Promise<boolean> {
+    const rows = await withScopedDb(this.dataSource, (manager) =>
+      manager.query(
+        `UPDATE fetch_sync
+            SET lease_until = CURRENT_TIMESTAMP + ($3::bigint::text || ' milliseconds')::interval
+          WHERE job = $1 AND lease_token = $2::uuid
+            AND lease_until > CURRENT_TIMESTAMP
+         RETURNING job`,
+        [job, leaseToken, Math.round(leaseMs)],
+      ),
+    );
+    return returnedRows(rows).length > 0;
+  }
+
+  /**
    * Hand the lease back early, so a shorter-than-expected run does not hold the
    * job until its expiry.
    *
@@ -263,7 +293,7 @@ export class FetchSyncService {
   async withLease(
     job: FetchSyncJob,
     leaseMs: number,
-    fn: () => Promise<void>,
+    fn: (leaseToken: string) => Promise<void>,
   ): Promise<boolean> {
     const token = await this.claim(job, leaseMs);
     if (!token) {
@@ -273,7 +303,9 @@ export class FetchSyncService {
       return false;
     }
     try {
-      await fn();
+      // The token goes to the body for a run longer than one lease, which
+      // pushes its expiry out as it goes (`extend`).
+      await fn(token);
       await this.markSuccess(job, token);
       return true;
     } catch (error) {

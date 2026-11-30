@@ -37,8 +37,8 @@ remain and the last round got an answer, up to
 (`backend/src/currencies/rate-history-catch-up.service.ts`). Accounts that
 existed before that get the same fill once after the upgrade, for every user,
 from `backend/src/currencies/rate-history-upgrade-sweep.service.ts` (issue
-#2640): at boot, retried daily until no pair is left that a retry could fill,
-and reported only in the log.
+#2640): at boot, retried daily until no pair has windows left to fill
+(including one whose bounded rounds ran out), and reported only in the log.
 
 ## 2. Definitions
 

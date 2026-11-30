@@ -19,7 +19,8 @@ touches:
 
 ## Decided
 - New `RateHistoryUpgradeSweepService` (backend/src/currencies/) runs `RateHistoryCatchUpService.catchUp` for every user's accounts at boot (unawaited) plus a daily retry cron `0 35 4 * * *`; log-only output.
-- Run-once marker is the `fetch_sync` row `rate-history-upgrade-sweep`: `withLease` stamps `last_success_at`, new `FetchSyncService.hasSucceeded` reads it (before the claim and again under the lease). Job stays owed (body throws) when a pair stopped on an outage or a user failed; a 400 (pair no provider carries) does not hold it open.
+- Run-once marker is the `fetch_sync` row `rate-history-upgrade-sweep`: `withLease` stamps `last_success_at`, new `FetchSyncService.hasSucceeded` reads it (before the claim and again under the lease). Job stays owed (body throws) when a user failed or any pair has windows left: `catchUp` reports `interrupted` (non-400 throw) and `incomplete` (rounds ran out, or last round partly unanswered, no throw). A 400 (pair no provider carries) does not hold it open. Review caught that `incomplete` case: without it a long history capped by MAX_ROUNDS retired the one-time job silently.
+- `withLease` now hands the body its token; `FetchSyncService.extend` renews a live lease (token + `lease_until > now`); the sweep renews before each user with a 1 h lease, and each user runs in `resolveStoredTimezone`.
 - `catchUp` returns `{ reporting, currencies, interrupted, stored }`; `fill` delegates to it.
 - Registered in `NetWorthModule`, not `CurrenciesModule`: it recomputes net worth after storing rates and NetWorthModule already imports CurrenciesModule (no new cycle).
 

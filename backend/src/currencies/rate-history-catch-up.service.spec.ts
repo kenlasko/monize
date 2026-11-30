@@ -79,6 +79,7 @@ describe("RateHistoryCatchUpService.catchUp", () => {
       reporting: "CAD",
       currencies: ["EUR", "XYZ", "USD"],
       interrupted: ["USD"],
+      incomplete: [],
       stored: 40,
     });
     // The reporting currency is excluded in SQL, against the user's own default.
@@ -88,7 +89,7 @@ describe("RateHistoryCatchUpService.catchUp", () => {
     );
   });
 
-  it("repeats a currency while windows remain and the provider answers", async () => {
+  it("repeats a currency while windows remain, and reports one the rounds did not finish", async () => {
     manager.query.mockResolvedValue([{ code: "EUR" }]);
     rateHistory.fillRateGaps.mockResolvedValue(fill(10, 3));
 
@@ -99,6 +100,49 @@ describe("RateHistoryCatchUpService.catchUp", () => {
     );
     expect(outcome.stored).toBe(10 * RATE_HISTORY_CATCH_UP_MAX_ROUNDS);
     expect(outcome.interrupted).toEqual([]);
+    // Not a failure, but not done either: the next fill resumes it.
+    expect(outcome.incomplete).toEqual(["EUR"]);
+  });
+
+  it("reports a currency whose last round was only partly answered", async () => {
+    manager.query.mockResolvedValue([{ code: "EUR" }]);
+    // Two windows fetched, one timed out: no 503, but a window is left.
+    rateHistory.fillRateGaps.mockResolvedValue({
+      stored: 4,
+      windowsRemaining: 1,
+      windowsFetched: 2,
+      windowsUnanswered: 2,
+    } as Awaited<ReturnType<ExchangeRateHistoryService["fillRateGaps"]>>);
+
+    const outcome = await service.catchUp(USER, ["acc-1"], "Post-upgrade");
+
+    expect(rateHistory.fillRateGaps).toHaveBeenCalledTimes(1);
+    expect(outcome.interrupted).toEqual([]);
+    expect(outcome.incomplete).toEqual(["EUR"]);
+  });
+
+  it("does not count a currency both interrupted and incomplete", async () => {
+    manager.query.mockResolvedValue([{ code: "EUR" }]);
+    rateHistory.fillRateGaps
+      .mockResolvedValueOnce(fill(10, 3))
+      .mockRejectedValueOnce(new ServiceUnavailableException("no answer"));
+
+    const outcome = await service.catchUp(USER, ["acc-1"], "Post-upgrade");
+
+    expect(outcome.interrupted).toEqual(["EUR"]);
+    expect(outcome.incomplete).toEqual([]);
+  });
+
+  it("reports nothing left for a currency whose fill completed", async () => {
+    manager.query.mockResolvedValue([{ code: "EUR" }]);
+    rateHistory.fillRateGaps
+      .mockResolvedValueOnce(fill(10, 3))
+      .mockResolvedValueOnce(fill(5, 0));
+
+    const outcome = await service.catchUp(USER, ["acc-1"], "Post-upgrade");
+
+    expect(outcome.incomplete).toEqual([]);
+    expect(outcome.stored).toBe(15);
   });
 
   it("fill returns the stored count and asks nothing for no accounts", async () => {

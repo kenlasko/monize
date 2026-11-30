@@ -125,6 +125,9 @@ describe("currencies module RLS context smoke (real withScopedDb)", () => {
       if (/INSERT INTO fetch_sync/.test(sql)) {
         return Promise.resolve([{ lease_token: "tok" }]);
       }
+      if (/lease_until > CURRENT_TIMESTAMP\s+RETURNING job/.test(sql)) {
+        return Promise.resolve([[{ job: "rate-history-upgrade-sweep" }], 1]);
+      }
       if (/SELECT DISTINCT user_id FROM accounts/.test(sql)) {
         return Promise.resolve([{ user_id: USER_ID }]);
       }
@@ -159,6 +162,11 @@ describe("currencies module RLS context smoke (real withScopedDb)", () => {
 
     expect(warnSpy).not.toHaveBeenCalled();
     expect(rateHistory.fillRateGaps).toHaveBeenCalledWith(USER_ID, "EUR");
+    // The lease renewal is database access too, under the system context.
+    expect(manager.query).toHaveBeenCalledWith(
+      expect.stringContaining("SET lease_until"),
+      expect.any(Array),
+    );
     expect(manager.query).toHaveBeenCalledWith(
       expect.stringContaining("SET last_success_at = CURRENT_TIMESTAMP"),
       expect.any(Array),

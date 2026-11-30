@@ -7,6 +7,7 @@ import {
   createFetchSyncMock,
   createLosingFetchSyncMock,
   FetchSyncMock,
+  TEST_FETCH_LEASE_TOKEN,
 } from "../test-helpers/job-claim-testing";
 
 jest.mock("../common/db/scoped-db", () =>
@@ -15,7 +16,9 @@ jest.mock("../common/db/scoped-db", () =>
 
 jest.mock("../common/db/with-context", () => ({
   withSystemContext: jest.fn((fn: () => unknown) => fn()),
-  withUserContext: jest.fn((_userId: string, fn: () => unknown) => fn()),
+  withUserContext: jest.fn(
+    (_userId: string, fn: () => unknown, _timezone?: string) => fn(),
+  ),
 }));
 
 jest.mock("../net-worth/net-worth.service", () => ({
@@ -68,6 +71,7 @@ describe("RateHistoryUpgradeSweepService", () => {
     reporting: "CAD",
     currencies: [],
     interrupted: [],
+    incomplete: [],
     stored: 0,
     ...partial,
   });
@@ -76,7 +80,16 @@ describe("RateHistoryUpgradeSweepService", () => {
   const seedAccounts = (): void => {
     manager.query.mockImplementation((sql: string, params?: unknown[]) => {
       if (/SELECT DISTINCT user_id FROM accounts/.test(sql)) {
-        return Promise.resolve([{ user_id: ALICE }, { user_id: BOB }]);
+        // Alice picked a zone; Bob still has the "browser" sentinel and no
+        // client zone on record, so his context carries none.
+        return Promise.resolve([
+          {
+            user_id: ALICE,
+            timezone: "America/Toronto",
+            last_client_timezone: null,
+          },
+          { user_id: BOB, timezone: "browser", last_client_timezone: null },
+        ]);
       }
       if (/SELECT id FROM accounts WHERE user_id = \$1/.test(sql)) {
         return Promise.resolve(
@@ -130,6 +143,7 @@ describe("RateHistoryUpgradeSweepService", () => {
       pairs: 3,
       stored: 120,
       interrupted: 0,
+      incomplete: 0,
       failedUsers: 0,
     });
     expect(fetchSync.withLease).toHaveBeenCalledWith(
@@ -147,8 +161,23 @@ describe("RateHistoryUpgradeSweepService", () => {
       ["acc-b1"],
       "Post-upgrade",
     );
-    expect(withUserContext).toHaveBeenCalledWith(ALICE, expect.any(Function));
-    expect(withUserContext).toHaveBeenCalledWith(BOB, expect.any(Function));
+    expect(withUserContext).toHaveBeenCalledWith(
+      ALICE,
+      expect.any(Function),
+      "America/Toronto",
+    );
+    expect(withUserContext).toHaveBeenCalledWith(
+      BOB,
+      expect.any(Function),
+      undefined,
+    );
+    // The lease is renewed before each user, as its holder.
+    expect(fetchSync.extend).toHaveBeenCalledTimes(2);
+    expect(fetchSync.extend).toHaveBeenCalledWith(
+      JOB,
+      TEST_FETCH_LEASE_TOKEN,
+      RATE_HISTORY_SWEEP_LEASE_MS,
+    );
     // The marker read, the lease and the enumeration are deployment-wide.
     expect(withSystemContext).toHaveBeenCalled();
     // The only notification is the log.
@@ -217,11 +246,55 @@ describe("RateHistoryUpgradeSweepService", () => {
     );
 
     await expect(service.sweepIfOwed("startup")).rejects.toThrow(
-      /1 currency pair\(s\) and 0 user\(s\) could not be completed/,
+      /1 currency pair\(s\) still have rate history to fill and 0 user\(s\) could not be checked/,
     );
 
     // Bob is still swept after Alice's outage.
     expect(catchUp.catchUp).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the job owed, and says so at warn, when a pair still has windows to fill", async () => {
+    // No failure anywhere: the rounds ran out (or part of a round went
+    // unanswered) with windows left. A one-time job must not retire on that.
+    catchUp.catchUp.mockImplementation(async (userId: string) =>
+      userId === ALICE
+        ? outcome({
+            currencies: ["EUR", "GBP"],
+            incomplete: ["EUR"],
+            stored: 9,
+          })
+        : outcome({ currencies: ["GBP"], stored: 3 }),
+    );
+
+    await expect(service.sweepIfOwed("startup")).rejects.toThrow(
+      /1 currency pair\(s\) still have rate history to fill and 0 user\(s\)/,
+    );
+
+    expect(catchUp.catchUp).toHaveBeenCalledTimes(2);
+    expect(
+      warn.mock.calls.some(
+        ([line]) =>
+          String(line).includes(ALICE) &&
+          String(line).includes("EUR->CAD") &&
+          String(line).includes("stays owed"),
+      ),
+    ).toBe(true);
+  });
+
+  it("stops when the lease was retaken, without counting it against a user", async () => {
+    fetchSync.extend.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+    await expect(service.sweepIfOwed("startup")).rejects.toThrow(
+      /another replica took over/,
+    );
+
+    // Alice was swept under the lease; Bob is left to the replica holding it.
+    expect(catchUp.catchUp).toHaveBeenCalledTimes(1);
+    expect(catchUp.catchUp).toHaveBeenCalledWith(
+      ALICE,
+      ["acc-a1", "acc-a2"],
+      "Post-upgrade",
+    );
   });
 
   it("keeps the job owed when one user's sweep failed, and sweeps the next", async () => {
@@ -231,7 +304,7 @@ describe("RateHistoryUpgradeSweepService", () => {
     });
 
     await expect(service.sweepIfOwed("startup")).rejects.toThrow(
-      /0 currency pair\(s\) and 1 user\(s\)/,
+      /0 currency pair\(s\) still have rate history to fill and 1 user\(s\)/,
     );
 
     expect(catchUp.catchUp).toHaveBeenCalledWith(
@@ -256,6 +329,7 @@ describe("RateHistoryUpgradeSweepService", () => {
       pairs: 0,
       stored: 0,
       interrupted: 0,
+      incomplete: 0,
       failedUsers: 0,
     });
     expect(recalculateAccountsInBackground).not.toHaveBeenCalled();

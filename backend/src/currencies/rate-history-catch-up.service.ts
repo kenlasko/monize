@@ -34,6 +34,13 @@ export interface RateHistoryCatchUpOutcome {
    * gets the same answer.
    */
   interrupted: string[];
+  /**
+   * Currencies whose fill ended without a failure but with windows still to
+   * do: the rounds ran out, or the provider answered some windows of the last
+   * round and not others. The next fill resumes where this one stopped
+   * (`exchange_rate_coverage`), so asking again is what finishes them.
+   */
+  incomplete: string[];
   /** Rates stored across every currency. */
   stored: number;
 }
@@ -164,11 +171,16 @@ export class RateHistoryCatchUpService {
 
     let stored = 0;
     const interrupted: string[] = [];
+    const incomplete: string[] = [];
     for (const { code } of rows) {
+      // Windows the last completed round left to do; a failure is counted
+      // in `interrupted` instead.
+      let remaining = 0;
       for (let round = 0; round < RATE_HISTORY_CATCH_UP_MAX_ROUNDS; round++) {
         try {
           const fill = await this.rateHistory.fillRateGaps(userId, code);
           stored += fill.stored;
+          remaining = fill.windowsRemaining;
           const answered = fill.windowsFetched - fill.windowsUnanswered;
           if (fill.windowsRemaining === 0 || answered === 0) break;
         } catch (err) {
@@ -179,14 +191,17 @@ export class RateHistoryCatchUpService {
           // the reporting currency itself); anything else is an outage or a
           // fault, which a later attempt may get past.
           if (!(err instanceof BadRequestException)) interrupted.push(code);
+          remaining = 0;
           break;
         }
       }
+      if (remaining > 0) incomplete.push(code);
     }
     return {
       reporting,
       currencies: rows.map(({ code }) => code),
       interrupted,
+      incomplete,
       stored,
     };
   }
