@@ -85,6 +85,8 @@
     "keySelectorLabel": "用於彙總的標籤鍵",
     "otherCountries": "其他國家/地區",
     "otherAssetClasses": "其他資產類別",
+    "otherHoldings": "其他（{count}）",
+    "nameWithCurrency": "{name}（{currency}）",
     "groupBy": {
       "security": "按證券",
       "tag": "按標籤",

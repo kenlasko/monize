@@ -24,6 +24,9 @@ import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { useAssetClassLabel, type AssetClassName } from '@/hooks/useAssetClassLabel';
 import { ChartLegend } from '@/components/ui/ChartLegend';
 import { CHART_TOOLTIP_CLASS } from '@/lib/chart-style';
+import { useUiStyle } from '@/hooks/useUiStyle';
+import { DonutCalloutChart } from '@/components/dashboard/DonutCalloutChart';
+import { foldAllocationSlices, type AllocationChartSlice } from './allocation-callout-slices';
 
 type GroupBy = 'security' | 'tag' | 'tagKey' | 'country' | 'assetClass';
 
@@ -159,6 +162,9 @@ export function AssetAllocationChart({
   const format = useFormatter();
   const { formatCurrencyCompact: formatCurrency, formatPercent } = useNumberFormat();
   const { defaultCurrency } = useExchangeRates();
+  // Pebble names each slice in a box beside a donut that fills the card, the
+  // way the dashboard's donuts do, instead of a small pie over a legend.
+  const callouts = useUiStyle() === 'pebble';
 
   const [groupBy, setGroupBy] = useState<GroupBy>('security');
   // By-tag, by-country and by-asset-class data cached per account-filter key so
@@ -408,7 +414,7 @@ export function AssetAllocationChart({
     return formatCurrency(value);
   };
 
-  const chartData = useMemo(() => {
+  const chartData = useMemo((): AllocationChartSlice[] => {
     if (!activeAllocation) return [];
     return activeAllocation.allocation.map((item) => {
       const label =
@@ -432,6 +438,34 @@ export function AssetAllocationChart({
   // already bounded to 10 buckets plus their "Other" slice, so show all.
   const legendData =
     isCountryView || isAssetClassView ? chartData : chartData.slice(0, 10);
+
+  // The callout view needs a box per slice, so past the ten the legend lists
+  // the by-security view folds the rest into one slice rather than leaving
+  // them unnamed. The look-through views are already ten plus their own
+  // Other; the by-tag and by-key views count a holding under each of its
+  // tags, so their tail is not summed, and where their boxes do not fit the
+  // chart falls back to its legend.
+  const calloutSlices = useMemo(
+    () =>
+      (effectiveGroupBy === 'security'
+        ? foldAllocationSlices(chartData, {
+            label: (count) => t('assetAllocation.otherHoldings', { count }),
+            color: chartColors.axis,
+          })
+        : chartData
+      ).map((item, index) => ({
+        ...item,
+        key: String(index),
+        name:
+          !foreignCurrency && item.currencyCode && item.currencyCode !== defaultCurrency
+            ? t('assetAllocation.nameWithCurrency', { name: item.name, currency: item.currencyCode })
+            : item.name,
+        // The box shows the share; the money stays with the tooltip.
+        value: item.percentage,
+        amount: item.value,
+      })),
+    [chartData, effectiveGroupBy, foreignCurrency, defaultCurrency, t],
+  );
 
   const showToggle =
     tagsAvailable || keysAvailable || countryAvailable || assetClassAvailable;
@@ -504,6 +538,10 @@ export function AssetAllocationChart({
       </select>
     ) : null;
 
+  // A flex column on Pebble, so the donut takes whatever height the row gives
+  // the card beside the Portfolio Summary.
+  const cardClass = `${CARD_CLASS} p-3 sm:p-6 lg:min-h-[420px]${callouts ? ' flex flex-col' : ''}`;
+
   const heading = (
     <div className="flex items-center justify-between gap-2 mb-4">
       <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
@@ -519,7 +557,7 @@ export function AssetAllocationChart({
 
   if (activeLoading) {
     return (
-      <div className={`${CARD_CLASS} p-3 sm:p-6 lg:min-h-[420px]`}>
+      <div className={cardClass}>
         {heading}
         <div className="h-64 flex items-center justify-center">
           <div className="animate-pulse skeleton-shimmer w-48 h-48 rounded-full bg-gray-200 dark:bg-gray-700" />
@@ -530,7 +568,7 @@ export function AssetAllocationChart({
 
   if (activeFailed) {
     return (
-      <div className={`${CARD_CLASS} p-3 sm:p-6 lg:min-h-[420px]`}>
+      <div className={cardClass}>
         {heading}
         <p role="alert" className="text-gray-500 dark:text-gray-400">
           {t('assetAllocation.loadFailed')}
@@ -541,7 +579,7 @@ export function AssetAllocationChart({
 
   if (!activeAllocation || activeAllocation.allocation.length === 0) {
     return (
-      <div className={`${CARD_CLASS} p-3 sm:p-6 lg:min-h-[420px]`}>
+      <div className={cardClass}>
         {heading}
         <p className="text-gray-500 dark:text-gray-400">
           {isTagView
@@ -585,7 +623,7 @@ export function AssetAllocationChart({
   ];
 
   return (
-    <div className={`${CARD_CLASS} p-3 sm:p-6 lg:min-h-[420px]`}>
+    <div className={cardClass}>
       {heading}
       {knownValueOnly && (
         <p className="text-xs text-amber-700 dark:text-amber-300 mb-2">
@@ -596,50 +634,71 @@ export function AssetAllocationChart({
             : t('assetAllocation.knownValueOnly')}
         </p>
       )}
-      <div className="h-64">
-        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <PieChart>
-            <Pie
-              data={chartData}
-              cx="50%"
-              cy="50%"
-              innerRadius={50}
-              outerRadius={80}
-              paddingAngle={2}
-              dataKey="value"
-            >
-              {chartData.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.color} />
-              ))}
-            </Pie>
-            <Tooltip content={<AllocationTooltip fmtVal={fmtVal} foreignCurrency={foreignCurrency} foreignTotal={foreignTotal} />} />
-          </PieChart>
-        </ResponsiveContainer>
-      </div>
-      {/* One vertical column on a phone, three from `sm` up -- the desktop
-          density this legend carried before the mobile-first redesign, restored;
-          a three-column legend on a 320px screen wrapped every name onto its own
-          cramped third, which is why the phone stays single-column. */}
-      <ChartLegend
-        className="mt-4"
-        columnsClassName="sm:grid-cols-3"
-        items={legendData.map((item, index) => {
-          const isForeign = !foreignCurrency && item.currencyCode && item.currencyCode !== defaultCurrency;
-          return {
-            key: String(index),
-            color: item.color,
-            name: (
-              <>
-                {item.name}
-                {isForeign && (
-                  <span className="ml-1 text-xs text-amber-600 dark:text-amber-400">({item.currencyCode})</span>
-                )}
-              </>
-            ),
-            trailing: formatPercent(item.percentage, 1),
-          };
-        })}
-      />
+      {callouts ? (
+        <DonutCalloutChart
+          slices={calloutSlices}
+          view="callouts"
+          label={t('assetAllocation.title')}
+          formatValue={(share) => formatPercent(share, 1)}
+          legendColumnsClassName="sm:grid-cols-3"
+          renderTooltip={(slice) => (
+            <AllocationTooltip
+              active
+              payload={[{ payload: { ...slice, value: slice.amount } }]}
+              fmtVal={fmtVal}
+              foreignCurrency={foreignCurrency}
+              foreignTotal={foreignTotal}
+            />
+          )}
+        />
+      ) : (
+        <>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+              <PieChart>
+                <Pie
+                  data={chartData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={50}
+                  outerRadius={80}
+                  paddingAngle={2}
+                  dataKey="value"
+                >
+                  {chartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip content={<AllocationTooltip fmtVal={fmtVal} foreignCurrency={foreignCurrency} foreignTotal={foreignTotal} />} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          {/* One vertical column on a phone, three from `sm` up -- the desktop
+              density this legend carried before the mobile-first redesign, restored;
+              a three-column legend on a 320px screen wrapped every name onto its own
+              cramped third, which is why the phone stays single-column. */}
+          <ChartLegend
+            className="mt-4"
+            columnsClassName="sm:grid-cols-3"
+            items={legendData.map((item, index) => {
+              const isForeign = !foreignCurrency && item.currencyCode && item.currencyCode !== defaultCurrency;
+              return {
+                key: String(index),
+                color: item.color,
+                name: (
+                  <>
+                    {item.name}
+                    {isForeign && (
+                      <span className="ml-1 text-xs text-amber-600 dark:text-amber-400">({item.currencyCode})</span>
+                    )}
+                  </>
+                ),
+                trailing: formatPercent(item.percentage, 1),
+              };
+            })}
+          />
+        </>
+      )}
     </div>
   );
 }

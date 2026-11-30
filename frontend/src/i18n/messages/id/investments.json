@@ -85,6 +85,8 @@
     "keySelectorLabel": "Kunci tag untuk diagregasi",
     "otherCountries": "Negara lainnya",
     "otherAssetClasses": "Kelas aset lainnya",
+    "otherHoldings": "Lainnya ({count})",
+    "nameWithCurrency": "{name} ({currency})",
     "groupBy": {
       "security": "Berdasarkan sekuritas",
       "tag": "Berdasarkan tag",

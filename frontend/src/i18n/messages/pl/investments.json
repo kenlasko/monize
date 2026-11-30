@@ -85,6 +85,8 @@
     "keySelectorLabel": "Klucz tagu do agregacji",
     "otherCountries": "Pozostałe kraje",
     "otherAssetClasses": "Pozostałe klasy aktywów",
+    "otherHoldings": "Pozostałe ({count})",
+    "nameWithCurrency": "{name} ({currency})",
     "groupBy": {
       "security": "Wg papieru",
       "tag": "Wg tagu",

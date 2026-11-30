@@ -85,6 +85,8 @@
     "keySelectorLabel": "Tag-Schlüssel zum Aggregieren",
     "otherCountries": "Andere Länder",
     "otherAssetClasses": "Sonstige Anlageklassen",
+    "otherHoldings": "Andere ({count})",
+    "nameWithCurrency": "{name} ({currency})",
     "groupBy": {
       "security": "Nach Wertpapier",
       "tag": "Nach Tag",

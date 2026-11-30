@@ -85,6 +85,8 @@
     "keySelectorLabel": "집계할 태그 키",
     "otherCountries": "기타 국가",
     "otherAssetClasses": "기타 자산군",
+    "otherHoldings": "기타 ({count})",
+    "nameWithCurrency": "{name} ({currency})",
     "groupBy": {
       "security": "증권별",
       "tag": "태그별",

@@ -85,6 +85,8 @@
     "keySelectorLabel": "Chave de tag para agregar",
     "otherCountries": "Outros países",
     "otherAssetClasses": "Outras classes de ativos",
+    "otherHoldings": "Outros ({count})",
+    "nameWithCurrency": "{name} ({currency})",
     "groupBy": {
       "security": "Por ativo",
       "tag": "Por etiqueta",
