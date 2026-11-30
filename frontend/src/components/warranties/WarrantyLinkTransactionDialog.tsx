@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { DateInput } from '@/components/ui/DateInput';
 import { Input } from '@/components/ui/Input';
+import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Modal } from '@/components/ui/Modal';
 import { useDateFormat } from '@/hooks/useDateFormat';
@@ -178,7 +179,9 @@ export function WarrantyLinkTransactionDialog({ warranty, onClose, onLinked }: W
                     {t('detail.link.row', { date, payee, amount })}
                   </div>
                   {row.description && (
-                    <div className="break-words text-gray-500 dark:text-gray-400">{row.description}</div>
+                    <div className="break-words text-gray-500 dark:text-gray-400">
+                      <LinkifiedText text={row.description} />
+                    </div>
                   )}
                 </div>
                 <Button
