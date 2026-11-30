@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Korte omschrijving van wat dit rapport toont"
   },
   "customReportViewer": {
+    "pieMagnitudeNote": "De grootte van de segmenten is gebaseerd op de absolute bedragen. Het totaal houdt rekening met het teken van elk bedrag.",
     "notFound": "Rapport niet gevonden",
     "labelTimeframe": "Tijdsbestek",
     "useSavedTimeframe": "Opgeslagen tijdsbestek gebruiken",
