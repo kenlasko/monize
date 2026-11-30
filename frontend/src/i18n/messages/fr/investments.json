@@ -85,6 +85,8 @@
     "keySelectorLabel": "Clé d'étiquette à agréger",
     "otherCountries": "Autres pays",
     "otherAssetClasses": "Autres classes d'actifs",
+    "otherHoldings": "Autres ({count})",
+    "nameWithCurrency": "{name} ({currency})",
     "groupBy": {
       "security": "Par titre",
       "tag": "Par étiquette",
