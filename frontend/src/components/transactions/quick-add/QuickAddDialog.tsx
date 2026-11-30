@@ -301,8 +301,12 @@ export function QuickAddDialog({
             )}
           </div>
 
+          {/* On a phone, Cancel and Full Form share a line and Save takes the
+              one below, each the panel's width, so no button and no Save
+              menu runs off the screen (#2630). */}
           <FormActions
             className="ui-qa-actions"
+            fillOnPhone
             onCancel={formModal.close}
             isSubmitting={saver.isSaving}
             submitDisabled={!canSave}
