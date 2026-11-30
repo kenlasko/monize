@@ -759,7 +759,9 @@
       "peakBalance": "Najwyższe saldo",
       "utilization": "Wykorzystanie",
       "balanceHistory": "Historia salda",
-      "noHistory": "Brak historii salda."
+      "noHistory": "Brak historii salda.",
+      "historyLoadFailed": "Nie udało się wczytać historii salda.",
+      "peakUnknownDay": "Nie można obliczyć najwyższego salda: saldo z co najmniej jednego dnia w historii jest nieznane."
     },
     "rateHistory": {
       "scheduledUpdateTitle": "Zaktualizować zaplanowaną płatność?",

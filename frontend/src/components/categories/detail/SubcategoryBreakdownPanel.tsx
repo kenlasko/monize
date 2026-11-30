@@ -3,6 +3,8 @@
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { TopGroupsPanel } from '@/components/accounts/shared/TopGroupsPanel';
+import { ReportError } from '@/components/reports/ReportError';
+import { CARD_CLASS } from '@/components/ui/Card';
 import type { SubcategoryShare } from '@/lib/categoryUtils';
 import type { GroupedTotal } from '@/types/transaction';
 
@@ -11,6 +13,9 @@ interface SubcategoryBreakdownPanelProps {
   shares: SubcategoryShare[];
   currencyCode: string;
   isLoading: boolean;
+  /** The category list failed; `shares` is then unknown, not "no subcategories". */
+  categoriesFailed?: boolean;
+  onRetryCategories?: () => void;
   /** Open a child category's own detail page. */
   onSelectChild: (categoryId: string) => void;
 }
@@ -25,6 +30,8 @@ export function SubcategoryBreakdownPanel({
   shares,
   currencyCode,
   isLoading,
+  categoriesFailed = false,
+  onRetryCategories,
   onSelectChild,
 }: SubcategoryBreakdownPanelProps) {
   const t = useTranslations('categoryDetail');
@@ -43,6 +50,28 @@ export function SubcategoryBreakdownPanel({
       })),
     [shares, currencyCode],
   );
+
+  if (categoriesFailed) {
+    return (
+      <section>
+        <div className="mb-4">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+            {t('subcategoriesPanel.title')}
+          </h2>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {t('subcategoriesPanel.subtitle')}
+          </p>
+        </div>
+        <div className={`${CARD_CLASS} p-4`} role="alert">
+          <ReportError
+            inline
+            message={t('subcategoriesTab.loadFailed')}
+            onRetry={onRetryCategories}
+          />
+        </div>
+      </section>
+    );
+  }
 
   return (
     <TopGroupsPanel

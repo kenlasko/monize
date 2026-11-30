@@ -78,6 +78,7 @@
     "wasAmount": "önceki {amount}",
     "usualDay": "Genellikle ayın {day}. günü civarında",
     "nextBill": "Sonraki Fatura",
+    "nextBillLoadFailed": "Sonraki fatura yüklenemedi.",
     "viewBills": "Faturalar ve Mevduatlarda Görüntüle"
   },
   "keyInfo": {

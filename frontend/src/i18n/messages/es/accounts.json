@@ -754,7 +754,9 @@
       "peakBalance": "Saldo más alto",
       "utilization": "Utilización",
       "balanceHistory": "Historial de saldo",
-      "noHistory": "No hay historial de saldo disponible."
+      "noHistory": "No hay historial de saldo disponible.",
+      "historyLoadFailed": "No se pudo cargar el historial de saldo.",
+      "peakUnknownDay": "No se puede calcular el saldo más alto: se desconoce el saldo de al menos un día del historial."
     },
     "rateHistory": {
       "scheduledUpdateTitle": "¿Actualizar el pago programado?",

@@ -78,6 +78,7 @@
     "wasAmount": "was {amount}",
     "usualDay": "Usually around day {day} of the month",
     "nextBill": "Next Bill",
+    "nextBillLoadFailed": "Couldn't load the next bill.",
     "viewBills": "View in Bills & Deposits"
   },
   "keyInfo": {

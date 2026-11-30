@@ -754,7 +754,9 @@
       "peakBalance": "Höchststand",
       "utilization": "Auslastung",
       "balanceHistory": "Saldoverlauf",
-      "noHistory": "Kein Saldoverlauf verfügbar."
+      "noHistory": "Kein Saldoverlauf verfügbar.",
+      "historyLoadFailed": "Der Kontoverlauf konnte nicht geladen werden.",
+      "peakUnknownDay": "Der höchste Saldo kann nicht berechnet werden: Der Saldo mindestens eines Tages im Verlauf ist unbekannt."
     },
     "rateHistory": {
       "scheduledUpdateTitle": "Geplante Zahlung aktualisieren?",

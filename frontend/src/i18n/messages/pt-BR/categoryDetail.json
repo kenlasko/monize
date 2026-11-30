@@ -60,6 +60,8 @@
     "title": "Próximas agendadas",
     "subtitle": "Faturas e depósitos nesta categoria",
     "empty": "Nada agendado nesta categoria",
+    "loadFailed": "Não foi possível carregar as contas agendadas.",
+    "categoriesLoadFailed": "Não foi possível carregar a lista de categorias, por isso as contas agendadas das suas subcategorias não podem ser encontradas.",
     "noPayee": "Sem beneficiário"
   },
   "tagPanel": {
@@ -98,6 +100,7 @@
     "openInRegister": "Abrir no registro"
   },
   "subcategoriesTab": {
+    "loadFailed": "Não foi possível carregar a lista de categorias, por isso as subcategorias não podem ser mostradas.",
     "empty": "Esta categoria não tem subcategorias",
     "name": "Nome",
     "total": "Total",

@@ -60,6 +60,8 @@
     "title": "Terjadwal Mendatang",
     "subtitle": "Tagihan dan setoran dalam kategori ini",
     "empty": "Tidak ada yang terjadwal dalam kategori ini",
+    "loadFailed": "Tagihan terjadwal tidak dapat dimuat.",
+    "categoriesLoadFailed": "Daftar kategori tidak dapat dimuat, sehingga tagihan terjadwal subkategorinya tidak dapat ditemukan.",
     "noPayee": "Tanpa penerima"
   },
   "tagPanel": {
@@ -98,6 +100,7 @@
     "openInRegister": "Buka di register"
   },
   "subcategoriesTab": {
+    "loadFailed": "Daftar kategori tidak dapat dimuat, sehingga subkategori tidak dapat ditampilkan.",
     "empty": "Kategori ini tidak memiliki subkategori",
     "name": "Nama",
     "total": "Total",

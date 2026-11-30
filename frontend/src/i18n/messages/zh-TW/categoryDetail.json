@@ -60,6 +60,8 @@
     "title": "即將到來的排程交易",
     "subtitle": "該分類中的帳單與存款",
     "empty": "該分類中沒有排程交易",
+    "loadFailed": "無法載入排程帳單。",
+    "categoriesLoadFailed": "無法載入分類清單，因此找不到其子分類的排程帳單。",
     "noPayee": "無收款人"
   },
   "tagPanel": {
@@ -98,6 +100,7 @@
     "openInRegister": "在交易列表中開啟"
   },
   "subcategoriesTab": {
+    "loadFailed": "無法載入分類清單，因此無法顯示子分類。",
     "empty": "該分類沒有子分類",
     "name": "名稱",
     "total": "合計",

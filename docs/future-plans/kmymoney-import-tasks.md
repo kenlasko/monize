@@ -332,8 +332,8 @@ backend/src/import/kmy/map/kmy-map-file.ts              mapKmyFile: orchestratio
 backend/src/import/kmy/__fixtures__/kmy-raw-builders.ts  plain-object KmyRawFile builders with defaults and overrides
 ```
 
-**Consumes.** `kmy-raw`, `kmy-rational`, the shared model; `computeExpectedBalances` and `todayIsoDate`
-from `backend/src/import/mny/mny-parser.service.ts`; `investmentWritesOwnCashRow`; `mapLoans`;
+**Consumes.** `kmy-raw`, `kmy-rational`, the shared model; `computeExpectedBalances`
+from `backend/src/import/mny/mny-parser.service.ts`; `todayYMD` from `backend/src/common/date-utils.ts`; `investmentWritesOwnCashRow`; `mapLoans`;
 `selectedBills`; `pairShareTransfers`; `placeholderSymbol` and `MAX_SECURITY_SYMBOL_LENGTH`;
 `cashSuffix` / `brokerageSuffix`; `derivePriceFromTotal`; `moneyDecimalsFor`; `roundFxRate`;
 `normalizeCustomRecurrence`; `applyActionToQuantity` (replay of mapped rows for `replayQuantity`);
@@ -532,7 +532,7 @@ importer README's Memory section.
    'CRYPTO'` (`code`, `decimalPlaces`) as `coinDecimals`; then, outside that transaction,
    `parseKmyBytes({ bytes: input.buffer, filename: input.filename, maxXmlBytes:
    MNY_IMPORT_LIMIT_BYTES, options: input.options, userDefaultCurrency, coinDecimals, asOf: input.asOf ??
-   todayIsoDate() })`. Any non-`MnyImportError` thrown by the reader or mapper is a defect: let it
+   todayYMD() })`. Any non-`MnyImportError` thrown by the reader or mapper is a defect: let it
    propagate (a test asserts the reader maps every zlib and tokenizer failure).
 2. `KmyImportController`, mirroring `MnyImportController` route by route (spec section 8): parse (no
    extension check; `kmyNoFile`; the size re-assertion; parse first, stage second with `sourceFormat:

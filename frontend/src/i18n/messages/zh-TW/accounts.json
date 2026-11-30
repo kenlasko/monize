@@ -754,7 +754,9 @@
       "peakBalance": "最高餘額",
       "utilization": "使用率",
       "balanceHistory": "餘額歷史",
-      "noHistory": "沒有可用的餘額歷史。"
+      "noHistory": "沒有可用的餘額歷史。",
+      "historyLoadFailed": "無法載入餘額歷史。",
+      "peakUnknownDay": "無法計算最高餘額：歷史中至少有一天的餘額未知。"
     },
     "rateHistory": {
       "scheduledUpdateTitle": "更新排定的付款？",

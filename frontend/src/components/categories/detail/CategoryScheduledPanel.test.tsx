@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { screen } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { screen, fireEvent } from '@testing-library/react';
 import { render } from '@/test/render';
 import { CategoryScheduledPanel } from './CategoryScheduledPanel';
 import type { NextScheduledItem } from '@/lib/scheduled-utils';
@@ -42,6 +42,45 @@ describe('CategoryScheduledPanel', () => {
   it('says when nothing is scheduled', () => {
     renderPanel([]);
     expect(screen.getByText('Nothing scheduled in this category')).toBeInTheDocument();
+  });
+
+  it('says the schedules failed to load, not that nothing is scheduled', () => {
+    const onRetrySchedules = vi.fn();
+    const onRetryCategories = vi.fn();
+    render(
+      <CategoryScheduledPanel
+        items={[]}
+        isLoading={false}
+        schedulesFailed
+        onRetrySchedules={onRetrySchedules}
+        onRetryCategories={onRetryCategories}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /Couldn't load the scheduled bills\./,
+    );
+    expect(screen.queryByText('Nothing scheduled in this category')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(onRetrySchedules).toHaveBeenCalledTimes(1);
+    expect(onRetryCategories).not.toHaveBeenCalled();
+  });
+
+  it('says the category list failed, with its own retry', () => {
+    const onRetrySchedules = vi.fn();
+    const onRetryCategories = vi.fn();
+    render(
+      <CategoryScheduledPanel
+        items={[]}
+        isLoading={false}
+        categoriesFailed
+        onRetrySchedules={onRetrySchedules}
+        onRetryCategories={onRetryCategories}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/category list/);
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(onRetryCategories).toHaveBeenCalledTimes(1);
+    expect(onRetrySchedules).not.toHaveBeenCalled();
   });
 
   it('shows a skeleton while loading, not the empty state', () => {
