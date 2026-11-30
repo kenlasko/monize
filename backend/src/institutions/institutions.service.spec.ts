@@ -245,6 +245,37 @@ describe("InstitutionsService", () => {
       const saved = institutionsRepo.save.mock.calls[0][0];
       expect(saved.country).toBe("US");
     });
+
+    it("records the values before the edit, so its undo has something to put back", async () => {
+      institutionsRepo.findOne.mockResolvedValue(buildInstitution());
+      await service.update(userId, "inst-1", {
+        name: "TD",
+        website: "newbank.com",
+      });
+      expect(actionHistory.record).toHaveBeenCalledWith(
+        userId,
+        expect.objectContaining({
+          entityType: "institution",
+          action: "update",
+          beforeData: {
+            id: "inst-1",
+            name: "TD Canada Trust",
+            website: "https://td.com",
+            country: "CA",
+          },
+          afterData: {
+            id: "inst-1",
+            name: "TD",
+            website: "https://newbank.com",
+            country: "CA",
+          },
+        }),
+      );
+      // The favicon bytes never go into a history snapshot.
+      const [, params] = actionHistory.record.mock.calls[0];
+      expect(params.beforeData).not.toHaveProperty("logoData");
+      expect(params.afterData).not.toHaveProperty("logoData");
+    });
   });
 
   describe("remove()", () => {
@@ -254,6 +285,47 @@ describe("InstitutionsService", () => {
       await service.remove(userId, "inst-1");
       expect(institutionsRepo.remove).toHaveBeenCalledWith(inst);
       expect(actionHistory.record).toHaveBeenCalled();
+    });
+
+    it("locks the row and records the accounts the delete unlinks, in the delete's transaction", async () => {
+      const inst = buildInstitution();
+      institutionsRepo.findOne.mockResolvedValue(inst);
+      accountsRepo.find.mockResolvedValue([{ id: "acct-1" }, { id: "acct-2" }]);
+      // What TypeORM's remove does to the entity it is handed.
+      institutionsRepo.remove.mockImplementation(async (row) => {
+        row.id = undefined;
+        return row;
+      });
+
+      await service.remove(userId, "inst-1");
+
+      expect(institutionsRepo.findOne).toHaveBeenCalledWith({
+        where: { id: "inst-1", userId },
+        lock: { mode: "pessimistic_write" },
+      });
+      expect(accountsRepo.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId, institutionId: "inst-1" },
+        }),
+      );
+      expect(accountsRepo.find.mock.invocationCallOrder[0]).toBeLessThan(
+        institutionsRepo.remove.mock.invocationCallOrder[0],
+      );
+      expect(actionHistory.record).toHaveBeenCalledWith(userId, {
+        entityType: "institution",
+        entityId: "inst-1",
+        action: "delete",
+        beforeData: {
+          id: "inst-1",
+          name: "TD Canada Trust",
+          website: "https://td.com",
+          country: "CA",
+          accountIds: ["acct-1", "acct-2"],
+        },
+        description: 'Deleted institution "TD Canada Trust"',
+        descriptionKey: "deletedInstitution",
+        descriptionParams: { name: "TD Canada Trust" },
+      });
     });
 
     it("throws NotFoundException when missing", async () => {

@@ -201,7 +201,37 @@
       "dateInAccount": "{date} · {account}",
       "none": "Sin transacción vinculada",
       "unreadable": "La compra está en una cuenta que no puedes leer.",
-      "noPayee": "Sin beneficiario"
+      "noPayee": "Sin beneficiario",
+      "link": "Vincular transacción",
+      "change": "Cambiar",
+      "unlink": "Desvincular"
+    },
+    "link": {
+      "title": "Vincular una transacción",
+      "changeTitle": "Cambiar la transacción vinculada",
+      "help": "Elija la compra de la que procede esta garantía. Los documentos de la garantía aparecerán entonces entre los adjuntos de esa transacción.",
+      "fromLabel": "Desde",
+      "toLabel": "Hasta",
+      "searchPlaceholder": "Buscar beneficiarios, descripciones y notas",
+      "loading": "Cargando transacciones",
+      "loadFailed": "No se pudieron cargar las transacciones.",
+      "empty": "No hay transacciones en estas fechas. Amplíe el rango o busque el beneficiario.",
+      "emptySearch": "Ninguna transacción de estas fechas coincide con la búsqueda.",
+      "rangeReversed": "La fecha Desde es posterior a la fecha Hasta.",
+      "rangeIncomplete": "Introduzca ambas fechas para ver las transacciones.",
+      "row": "{date} · {payee} · {amount}",
+      "linkRow": "Vincular la compra del {date}: {payee}, {amount}",
+      "linkButton": "Vincular",
+      "hasMore": "Se muestran las primeras {count}. Acote las fechas o busque para encontrar la que desea.",
+      "failed": "No se pudo vincular la transacción.",
+      "linked": "Transacción vinculada"
+    },
+    "unlink": {
+      "title": "Desvincular transacción",
+      "message": "¿Desvincular la compra de «{name}»? La garantía y la transacción se conservan; los documentos de la garantía dejarán de aparecer entre los adjuntos de la transacción.",
+      "confirm": "Desvincular",
+      "done": "Transacción desvinculada",
+      "failed": "No se pudo desvincular la transacción."
     }
   },
   "documents": {

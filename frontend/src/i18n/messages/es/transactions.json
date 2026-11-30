@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "Transacción seleccionada",
       "balanceAfter": "Saldo después",
+      "splits": "Desglose",
       "yesterday": "Ayer"
     },
     "dayHeading": {
@@ -346,6 +347,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Se aplica a toda la transacción, incluidas las líneas ocultas: {fields}.",
+      "category": "La categoría cambia solo en las líneas coincidentes.",
+      "match": "En este informe",
+      "hidden": "Oculta en este informe",
+      "exclude": "Excluir transacción"
+    },
     "banner": {
       "selected": "{count, plural, one {# transacción seleccionada} other {# transacciones seleccionadas}}",
       "selectAllMatching": "Seleccionar las {count} transacciones coincidentes",
@@ -517,7 +525,28 @@
       "expires": "Vence el {date}",
       "loading": "Cargando garantías",
       "loadError": "No se pudieron cargar las garantías de esta transacción.",
-      "empty": "Aún no hay garantías"
+      "empty": "Aún no hay garantías",
+      "linkExisting": "Vincular existente",
+      "link": {
+        "title": "Vincular una garantía",
+        "help": "Elija una garantía que ya tenga para vincularla a esta transacción. Una garantía se vincula a una sola compra, así que una vinculada a otra se traslada aquí.",
+        "searchPlaceholder": "Buscar garantías",
+        "loadFailed": "No se pudieron cargar las garantías.",
+        "retry": "Reintentar",
+        "empty": "No hay más garantías para vincular. Añada una en su lugar.",
+        "emptySearch": "Ninguna garantía coincide con la búsqueda.",
+        "bought": "Comprado el {date}",
+        "boughtFrom": "Comprado el {date} en {vendor}",
+        "linkedElsewhere": "Vinculada a otra compra; al vincularla se traslada aquí.",
+        "linkRow": "Vincular {name}",
+        "linkButton": "Vincular",
+        "hasMore": "Se muestran las primeras {count}. Busque para encontrar la que desea.",
+        "failed": "No se pudo vincular la garantía.",
+        "linked": "Garantía vinculada",
+        "moveTitle": "Mover garantía",
+        "moveMessage": "«{name}» está vinculada a otra compra. ¿Vincularla a esta transacción en su lugar? La otra compra dejará de mostrarla.",
+        "moveConfirm": "Mover aquí"
+      }
     },
     "conversionLockedNote": "Esta transferencia pertenece a una transacción dividida o a la cuenta de otro propietario, por lo que aquí solo puede seguir siendo una transferencia. Modifíquela desde la división o elimínela y cree la entrada que desee.",
     "modeGroupLabel": "Tipo de transacción",

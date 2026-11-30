@@ -379,7 +379,7 @@ describe('SpendingByCategoryReport (phone wrapped table)', () => {
       fireEvent.click(zebra);
     });
     expect(mockPush).toHaveBeenCalledWith(
-      '/transactions?categoryId=c-zebra&startDate=2025-01-01&endDate=2025-03-31',
+      '/transactions?categoryId=c-zebra&accountStatus=all&startDate=2025-01-01&endDate=2025-03-31',
     );
 
     // A row with no category id is inert and carries no pointer cue.

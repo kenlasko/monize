@@ -201,7 +201,37 @@
       "dateInAccount": "{date} · {account}",
       "none": "Bağlı işlem yok",
       "unreadable": "Satın alma, okuma izniniz olmayan bir hesapta.",
-      "noPayee": "Alacaklı yok"
+      "noPayee": "Alacaklı yok",
+      "link": "İşlem Bağla",
+      "change": "Değiştir",
+      "unlink": "Bağlantıyı Kaldır"
+    },
+    "link": {
+      "title": "İşlem Bağla",
+      "changeTitle": "Bağlı İşlemi Değiştir",
+      "help": "Bu garantinin geldiği satın alımı seçin. Garantinin belgeleri bu işlemin ekleri arasında görünür.",
+      "fromLabel": "Başlangıç",
+      "toLabel": "Bitiş",
+      "searchPlaceholder": "Alıcılarda, açıklamalarda ve notlarda ara",
+      "loading": "İşlemler yükleniyor",
+      "loadFailed": "İşlemler yüklenemedi.",
+      "empty": "Bu tarihlerde işlem yok. Aralığı genişletin veya alıcıyı arayın.",
+      "emptySearch": "Bu tarihlerdeki hiçbir işlem aramayla eşleşmiyor.",
+      "rangeReversed": "Başlangıç tarihi bitiş tarihinden sonra.",
+      "rangeIncomplete": "İşlemleri listelemek için iki tarihi de girin.",
+      "row": "{date} · {payee} · {amount}",
+      "linkRow": "{date} tarihli satın alımı bağla: {payee}, {amount}",
+      "linkButton": "Bağla",
+      "hasMore": "İlk {count} tanesi gösteriliyor. İstediğinizi bulmak için tarihleri daraltın veya arayın.",
+      "failed": "İşlem bağlanamadı.",
+      "linked": "İşlem bağlandı"
+    },
+    "unlink": {
+      "title": "İşlem Bağlantısını Kaldır",
+      "message": "Satın alımın \"{name}\" ile bağlantısı kaldırılsın mı? Garanti ve işlem korunur; garantinin belgeleri artık işlemin ekleri arasında görünmez.",
+      "confirm": "Bağlantıyı Kaldır",
+      "done": "İşlem bağlantısı kaldırıldı",
+      "failed": "İşlem bağlantısı kaldırılamadı."
     }
   },
   "documents": {

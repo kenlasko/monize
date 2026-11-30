@@ -365,7 +365,7 @@ export class Account {
   termMonths: number | null;
 
   @Column({ type: "date", name: "term_end_date", nullable: true })
-  termEndDate: Date | null;
+  termEndDate: string | null;
 
   @Column({ type: "integer", name: "amortization_months", nullable: true })
   amortizationMonths: number | null;

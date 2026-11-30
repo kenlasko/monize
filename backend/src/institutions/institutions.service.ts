@@ -79,6 +79,20 @@ export class InstitutionsService {
     };
   }
 
+  /**
+   * The columns an undo or redo writes back (`INSTITUTION_COLUMNS` in
+   * `action-history/institution-undo.ts`). The favicon is never part of it:
+   * its bytes would push the entry past the history's size cap.
+   */
+  private historySnapshot(institution: Institution) {
+    return {
+      id: institution.id,
+      name: institution.name,
+      website: institution.website,
+      country: institution.country,
+    };
+  }
+
   private applyLogo(institution: Institution, logo: FetchedLogo | null): void {
     Object.assign(institution, brandLogoColumns(logo));
   }
@@ -153,12 +167,7 @@ export class InstitutionsService {
       entityType: "institution",
       entityId: saved.id,
       action: "create",
-      afterData: {
-        id: saved.id,
-        name: saved.name,
-        website: saved.website,
-        country: saved.country,
-      },
+      afterData: this.historySnapshot(saved),
       description: `Created institution "${saved.name}"`,
       descriptionKey: "createdInstitution",
       descriptionParams: { name: saved.name },
@@ -233,6 +242,9 @@ export class InstitutionsService {
     dto: UpdateInstitutionDto,
   ): Promise<InstitutionView> {
     const institution = await this.getOwnedEntity(userId, id);
+    // What the undo puts back. The favicon is not: an edit that changes the
+    // website re-fetches it, and the undo clears it (`action-history/institution-undo.ts`).
+    const beforeData = this.historySnapshot(institution);
 
     if (dto.name !== undefined && dto.name !== institution.name) {
       const existing = await withScopedDb(this.dataSource, (m) =>
@@ -275,12 +287,8 @@ export class InstitutionsService {
       entityType: "institution",
       entityId: saved.id,
       action: "update",
-      afterData: {
-        id: saved.id,
-        name: saved.name,
-        website: saved.website,
-        country: saved.country,
-      },
+      beforeData,
+      afterData: this.historySnapshot(saved),
       description: `Updated institution "${saved.name}"`,
       descriptionKey: "updatedInstitution",
       descriptionParams: { name: saved.name },
@@ -291,21 +299,44 @@ export class InstitutionsService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    const institution = await this.getOwnedEntity(userId, id);
-    await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Institution).remove(institution),
+    // Lock, read the assigned accounts and delete in one transaction: an
+    // assignment waits on the lock (its foreign key needs the row), so the
+    // accounts the delete unlinks (ON DELETE SET NULL) are exactly the ones
+    // recorded, and the undo can link them again.
+    const { institution, accountIds } = await withScopedDb(
+      this.dataSource,
+      async (m) => {
+        const locked = await m.getRepository(Institution).findOne({
+          where: { id, userId },
+          lock: { mode: "pessimistic_write" },
+        });
+        if (!locked) {
+          throw new NotFoundException(
+            tr(
+              "errors.institutions.notFound",
+              `Institution with ID ${id} not found`,
+              { id },
+            ),
+          );
+        }
+        const assigned = await m.getRepository(Account).find({
+          where: { userId, institutionId: id },
+          select: { id: true },
+        });
+        await m.getRepository(Institution).remove(locked);
+        return {
+          institution: locked,
+          accountIds: assigned.map((account) => account.id),
+        };
+      },
     );
 
     this.actionHistoryService.record(userId, {
       entityType: "institution",
       entityId: id,
       action: "delete",
-      beforeData: {
-        id,
-        name: institution.name,
-        website: institution.website,
-        country: institution.country,
-      },
+      // `remove` clears the entity's id, so the id is the argument's.
+      beforeData: { ...this.historySnapshot(institution), id, accountIds },
       description: `Deleted institution "${institution.name}"`,
       descriptionKey: "deletedInstitution",
       descriptionParams: { name: institution.name },

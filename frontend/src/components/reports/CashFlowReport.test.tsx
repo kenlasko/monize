@@ -256,7 +256,7 @@ describe("CashFlowReport", () => {
     });
     fireEvent.click(screen.getByTestId("bar-chart"));
     expect(mockPush).toHaveBeenCalledWith(
-      "/transactions?startDate=2024-07-01&endDate=2024-07-31",
+      "/transactions?accountStatus=all&startDate=2024-07-01&endDate=2024-07-31",
     );
   });
 
@@ -293,11 +293,13 @@ describe("CashFlowReport", () => {
     });
     fireEvent.click(screen.getByText("Salary"));
     expect(mockPush).toHaveBeenCalledWith(
-      "/transactions?categoryId=cat-salary&startDate=2024-07-01&endDate=2025-01-01",
+      "/transactions?categoryId=cat-salary&accountStatus=all&startDate=2024-07-01&endDate=2025-01-01",
     );
   });
 
   it("navigates on outflow category click", async () => {
+    mockGetAllAccounts.mockResolvedValue([{ id: 'acct-a', name: 'Checking', accountType: 'CHEQUING' }]);
+    localStorage.setItem('monize-reports-cash-flow-accounts', JSON.stringify(['acct-a']));
     mockGetCashFlow.mockResolvedValue({
       data: [],
       totals: { income: 0, expenses: 2000, net: -2000, knownIncome: 0, knownExpenses: 2000, knownNet: -2000 },
@@ -318,9 +320,10 @@ describe("CashFlowReport", () => {
     await waitFor(() => {
       expect(screen.getByText("Rent")).toBeInTheDocument();
     });
+    await waitFor(() => expect(mockGetSpendingByCategory.mock.lastCall?.[0].accountIds).toEqual(['acct-a']));
     fireEvent.click(screen.getByText("Rent"));
     expect(mockPush).toHaveBeenCalledWith(
-      "/transactions?categoryId=cat-rent&startDate=2024-07-01&endDate=2025-01-01",
+      "/transactions?categoryId=cat-rent&accountIds=acct-a&accountStatus=all&startDate=2024-07-01&endDate=2025-01-01",
     );
   });
 

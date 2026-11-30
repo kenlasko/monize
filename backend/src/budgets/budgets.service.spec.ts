@@ -2686,10 +2686,31 @@ describe("BudgetsService", () => {
         expect(await spent(["acc-2"])).toEqual([["st-split", 100, true]]);
       });
 
-      it("keeps a plain transfer out of the velocity totals", async () => {
-        stubVelocityBudget([schedule({}), netflix]);
+      /**
+       * Velocity counts bills through the end of the budget period and divides
+       * by the days left in it, so on a month's last day `tomorrow()` is next
+       * period and no day remains. These pin the clock mid-period; the
+       * month-end behaviour has its own cases under "period day count".
+       */
+      const atMidPeriod = async <T>(body: () => Promise<T>): Promise<T> => {
+        jest.useFakeTimers({
+          now: new Date("2026-10-10T12:00:00"),
+          doNotFake: ["nextTick", "setImmediate", "queueMicrotask"],
+        });
+        try {
+          return await body();
+        } finally {
+          jest.useRealTimers();
+        }
+      };
+      // Built under the pinned clock, so it falls due inside the period.
+      const netflixTomorrow = () => ({ ...netflix, nextDueDate: tomorrow() });
 
-        const result = await service.getVelocity("user-1", "budget-1");
+      it("keeps a plain transfer out of the velocity totals", async () => {
+        const result = await atMidPeriod(() => {
+          stubVelocityBudget([schedule({}), netflixTomorrow()]);
+          return service.getVelocity("user-1", "budget-1");
+        });
 
         expect(result.upcomingBills.map((b) => [b.id, b.amount])).toEqual([
           ["st-1", 15.99],
@@ -2697,25 +2718,25 @@ describe("BudgetsService", () => {
         expect(result.totalUpcomingBills).toBe(15.99);
         // 600 budgeted - 200 spent - 15.99 upcoming.
         expect(result.trulyAvailable).toBe(384.01);
-        expect(result.safeDailySpend).toBeCloseTo(
-          384.01 / result.daysRemaining,
-          6,
-        );
+        expect(result.daysRemaining).toBe(21);
+        // 384.01 over the 21 days left, at money precision.
+        expect(result.safeDailySpend).toBe(18.2862);
       });
 
       it("does not withhold the totals for a plain transfer whose amount is unknown", async () => {
-        stubVelocityBudget([
-          { ...staleInvestmentBill(), isTransfer: true },
-          netflix,
-        ]);
-        investmentTransactionsService.resolveSettlementCurrencyPair.mockResolvedValue(
-          { from: "USD", to: "CAD" },
-        );
-        investmentTransactionsService.resolveCashExchangeRateOrNull.mockResolvedValue(
-          null,
-        );
-
-        const result = await service.getVelocity("user-1", "budget-1");
+        const result = await atMidPeriod(() => {
+          stubVelocityBudget([
+            { ...staleInvestmentBill(), isTransfer: true },
+            netflixTomorrow(),
+          ]);
+          investmentTransactionsService.resolveSettlementCurrencyPair.mockResolvedValue(
+            { from: "USD", to: "CAD" },
+          );
+          investmentTransactionsService.resolveCashExchangeRateOrNull.mockResolvedValue(
+            null,
+          );
+          return service.getVelocity("user-1", "budget-1");
+        });
 
         expect(result.upcomingBills.map((b) => b.id)).toEqual(["st-1"]);
         expect(result.upcomingBillsComplete).toBe(true);

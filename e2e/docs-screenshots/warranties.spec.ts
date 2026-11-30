@@ -471,6 +471,21 @@ test("warranties-detail", async () => {
   await docShot(page, "warranties-detail");
 });
 
+test("warranties-link-transaction", async () => {
+  await openHeadphones();
+  await page.getByRole("button", { name: "Change", exact: true }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "Change the Linked Transaction",
+  });
+  await expect(
+    dialog.getByRole("button", { name: /^Link the purchase of/ }).first(),
+  ).toBeVisible({ timeout: 30_000 });
+  await waitForReady(page);
+  await docShot(page, "warranties-link-transaction", dialog);
+  // Nothing is linked: the picture is of the choice, not of a change.
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+});
+
 test("warranties-documents", async () => {
   await openHeadphones();
   const documents = page.getByRole("region", { name: "Documents" });

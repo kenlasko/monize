@@ -81,6 +81,8 @@ Exercise each mapping against a previously saved configuration on reopen, execut
 
 ## Grouped spending in list_transactions
 
+For MCP and assistant `list_transactions`, signed amount bounds apply to each split posting in the account currency. A bounded detail list counts and limits the matching postings. The summary counts each contributing transaction once.
+
 Cash totals count the split's posted amounts once. A legacy transaction row linked to its split parent contributes no additional cash movement or transaction count, including after a backup restore.
 
 Apply the [economic category and movement direction distinction](https://github.com/kenlasko/monize/discussions/2404#discussioncomment-19935046) to the MCP and assistant breakdown. For the same date and account selection, `direction: "expenses"` sums negated signed postings in expense categories, including refunds. `direction: "outgoing"` sums the magnitudes of debit postings across category types, including uncategorized debits. Both follow the existing exclusion of transfers. The independent cash-flow summary includes both directions.

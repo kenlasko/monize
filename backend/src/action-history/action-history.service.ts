@@ -72,6 +72,14 @@ import { Security } from "../securities/entities/security.entity";
 import { ScheduledTransaction } from "../scheduled-transactions/entities/scheduled-transaction.entity";
 import { Budget } from "../budgets/entities/budget.entity";
 import { CustomReport } from "../reports/entities/custom-report.entity";
+import { Institution } from "../institutions/entities/institution.entity";
+import { InvestmentReport } from "../investment-reports/entities/investment-report.entity";
+import { INSTITUTION_COLUMNS, undoInstitution } from "./institution-undo";
+import {
+  ActionHistoryEntityType,
+  isActionHistoryEntityType,
+  undoNotSupportedFor,
+} from "./action-history-entity-type";
 import { acquireAdvisoryLock, LockScope } from "../common/db/locks";
 import { withSystemContext } from "../common/db/with-context";
 import {
@@ -432,7 +440,7 @@ function assertConfirmationUndoable(
 }
 
 export interface RecordActionParams {
-  entityType: string;
+  entityType: ActionHistoryEntityType;
   entityId: string | null;
   action:
     | "create"
@@ -667,6 +675,21 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "timeframe_type",
     "group_by",
     "filters",
+    "config",
+    "is_favourite",
+    "sort_order",
+    "created_at",
+    "updated_at",
+  ]),
+  institutions: INSTITUTION_COLUMNS,
+  investment_reports: new Set([
+    "id",
+    "user_id",
+    "name",
+    "description",
+    "icon",
+    "background_color",
+    "group_by",
     "config",
     "is_favourite",
     "sort_order",
@@ -946,12 +969,17 @@ export class ActionHistoryService {
     manager: EntityManager,
     isRedo = false,
   ): Promise<UndoAfterCommit> {
+    // A stored row is a plain string; one no handler knows is refused by name.
+    const entityType = action.entityType;
+    if (!isActionHistoryEntityType(entityType)) {
+      throw undoNotSupportedFor(entityType);
+    }
     // Undoing a create (or redoing a delete) removes the row; the schema's
     // CASCADE / SET NULL would take or orphan whatever now uses it (#2368).
     if (action.action === "create") {
       await assertNoReferencesBeforeDelete(action, manager, isRedo);
     }
-    switch (action.entityType) {
+    switch (entityType) {
       case "transaction":
         await this.undoTransaction(action, manager);
         break;
@@ -1002,6 +1030,19 @@ export class ActionHistoryService {
           "custom_reports",
         );
         break;
+      case "institution":
+        await undoInstitution(action, manager, (replayed) =>
+          this.undoSimpleEntity(replayed, manager, Institution, "institutions"),
+        );
+        break;
+      case "investment_report":
+        await this.undoSimpleEntity(
+          action,
+          manager,
+          InvestmentReport,
+          "investment_reports",
+        );
+        break;
       case "bulk_transaction":
         await this.undoBulkTransaction(action, manager);
         break;
@@ -1024,14 +1065,13 @@ export class ActionHistoryService {
           bondRecomputeSecurityIds: undone.securityIds,
         };
       }
-      default:
-        throw new ConflictException(
-          tr(
-            "errors.actionHistory.undoNotSupportedForEntityType",
-            `Undo not supported for entity type: ${action.entityType}`,
-            { entityType: action.entityType },
-          ),
-        );
+      default: {
+        // Exhaustive over ActionHistoryEntityType
+        // (`action-history-entity-type.ts`): a type without a case above
+        // fails to compile here.
+        const unhandled: never = entityType;
+        throw undoNotSupportedFor(unhandled);
+      }
     }
     return NOTHING_AFTER_COMMIT;
   }
@@ -1074,7 +1114,9 @@ export class ActionHistoryService {
     if (moved && action.entityId) {
       await redoMovedRows(manager, action.userId, action.entityId, moved);
     }
-    // Redo is the inverse of undo: swap before/after and flip the action
+    // Redo is the inverse of undo: swap before/after and flip the action. It
+    // runs `executeUndo`'s exhaustive switch, so every entity type record()
+    // accepts has a redo too.
     const invertedAction: ActionHistory = {
       ...action,
       beforeData: action.afterData,

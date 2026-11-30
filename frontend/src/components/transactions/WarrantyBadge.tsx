@@ -17,9 +17,10 @@ export function rowHasWarranties(transaction: Pick<Transaction, 'warrantyCount'>
 /**
  * The shield and count a row with warranties shows, beside the paperclip: in
  * the tier table's Attachments cell and on the phone card alike, so the two
- * cannot drift. The caller decides whether the row has any to show.
+ * cannot drift. The caller decides whether the row has any to show. `onInk`
+ * is a Pebble row's inked fill, as `AttachmentBadge` takes it.
  */
-export function WarrantyBadge({ count }: { count: number }) {
+export function WarrantyBadge({ count, onInk = false }: { count: number; onInk?: boolean }) {
   const t = useTranslations('transactions');
   const label = t('list.warrantiesCount', { count });
   return (
@@ -28,7 +29,7 @@ export function WarrantyBadge({ count }: { count: number }) {
       role="img"
       aria-label={label}
       title={label}
-      className="inline-flex items-center gap-1 text-gray-600 dark:text-gray-300"
+      className={`inline-flex items-center gap-1 ${onInk ? 'opacity-80' : 'text-gray-600 dark:text-gray-300'}`}
     >
       <ShieldCheckIcon className="w-3.5 h-3.5" aria-hidden="true" />
       <span aria-hidden="true">{count}</span>

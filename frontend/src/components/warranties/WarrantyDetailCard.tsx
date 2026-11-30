@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { ArrowTopRightOnSquareIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { PayeeLogo } from '@/components/payees/PayeeLogo';
+import { Button } from '@/components/ui/Button';
 import { Card, HOVER_ROW_ON_CARD } from '@/components/ui/Card';
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { useDateFormat } from '@/hooks/useDateFormat';
@@ -19,6 +20,10 @@ const logger = createLogger('WarrantyDetailCard');
 
 const LINK_CLASS =
   'rounded text-blue-600 hover:underline dark:text-blue-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
+
+/** Unlink is the line's one destructive action: red text, as "Cancel split" is. */
+const UNLINK_CLASS =
+  'rounded text-red-600 hover:underline dark:text-red-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
 
 function Field({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
@@ -77,8 +82,23 @@ const PURCHASE_BLOCK_CLASS =
  * With `onEdit` (the owner) the purchase is a button that edits it in place;
  * without it (a delegate) it is a card. Either way "View in register" under it
  * opens the register's highlighted deep link.
+ *
+ * With `onLink` (the owner) a warranty without a purchase offers "Link
+ * Transaction", and one with a purchase offers "Change" beside "View in
+ * register"; with `onUnlink`, "Unlink" too (issue #2595). A delegate gets
+ * neither: every write is the owner's (design decision 9).
  */
-function LinkedPurchase({ warranty, onEdit }: { warranty: Warranty; onEdit?: (transactionId: string) => void }) {
+function LinkedPurchase({
+  warranty,
+  onEdit,
+  onLink,
+  onUnlink,
+}: {
+  warranty: Warranty;
+  onEdit?: (transactionId: string) => void;
+  onLink?: () => void;
+  onUnlink?: () => void;
+}) {
   const t = useTranslations('warranties');
   const { formatDate } = useDateFormat();
   const { formatCurrency, defaultCurrency } = useNumberFormat();
@@ -89,9 +109,14 @@ function LinkedPurchase({ warranty, onEdit }: { warranty: Warranty; onEdit?: (tr
     return (
       <div className={PURCHASE_BLOCK_CLASS} data-testid="warranty-purchase">
         <PayeeLogo payee={null} size={40} className="opacity-60" />
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+        <p className="min-w-0 flex-1 text-sm text-gray-500 dark:text-gray-400">
           {warranty.linkedTransactionHidden ? t('detail.transaction.unreadable') : t('detail.transaction.none')}
         </p>
+        {onLink && !warranty.linkedTransactionHidden && (
+          <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={onLink}>
+            {t('detail.transaction.link')}
+          </Button>
+        )}
       </div>
     );
   }
@@ -140,9 +165,21 @@ function LinkedPurchase({ warranty, onEdit }: { warranty: Warranty; onEdit?: (tr
           {body}
         </div>
       )}
-      <Link href={`/transactions?targetTransactionId=${linked.id}`} className={`inline-block text-sm ${LINK_CLASS}`}>
-        {t('detail.transaction.viewInRegister')}
-      </Link>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <Link href={`/transactions?targetTransactionId=${linked.id}`} className={`inline-block ${LINK_CLASS}`}>
+          {t('detail.transaction.viewInRegister')}
+        </Link>
+        {onLink && (
+          <button type="button" onClick={onLink} className={LINK_CLASS}>
+            {t('detail.transaction.change')}
+          </button>
+        )}
+        {onUnlink && (
+          <button type="button" onClick={onUnlink} className={UNLINK_CLASS}>
+            {t('detail.transaction.unlink')}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -154,6 +191,10 @@ interface WarrantyDetailCardProps {
    * leaves it out for an acting delegate, whose purchase block is a card.
    */
   onEditPurchase?: (transactionId: string) => void;
+  /** Link the warranty to a transaction, or change the one it links to; the owner's only. */
+  onLinkPurchase?: () => void;
+  /** Clear the warranty's link to its purchase; the owner's only. */
+  onUnlinkPurchase?: () => void;
 }
 
 /**
@@ -161,7 +202,7 @@ interface WarrantyDetailCardProps {
  * it, and the identifiers to quote in a claim. When it expires, the purchase
  * date and the price are the figures in `WarrantySummaryCards` above it.
  */
-export function WarrantyDetailCard({ warranty, onEditPurchase }: WarrantyDetailCardProps) {
+export function WarrantyDetailCard({ warranty, onEditPurchase, onLinkPurchase, onUnlinkPurchase }: WarrantyDetailCardProps) {
   const t = useTranslations('warranties');
 
   const none = t('detail.card.none');
@@ -203,7 +244,7 @@ export function WarrantyDetailCard({ warranty, onEditPurchase }: WarrantyDetailC
       <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
         {/* The purchase leads: it is what a claim is made against. */}
         <Field label={t('detail.transaction.title')} wide>
-          <LinkedPurchase warranty={warranty} onEdit={onEditPurchase} />
+          <LinkedPurchase warranty={warranty} onEdit={onEditPurchase} onLink={onLinkPurchase} onUnlink={onUnlinkPurchase} />
         </Field>
         <Field label={t('detail.card.kind')}>{t(`kind.${warranty.warrantyKind}`)}</Field>
         <Field label={t('detail.card.vendor')}>{vendor}</Field>

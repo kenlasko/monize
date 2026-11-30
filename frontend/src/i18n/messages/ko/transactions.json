@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "선택한 거래",
       "balanceAfter": "거래 후 잔액",
+      "splits": "분할 내역",
       "yesterday": "어제"
     },
     "dayHeading": {
@@ -346,6 +347,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "숨겨진 항목을 포함한 거래 전체에 적용됩니다: {fields}.",
+      "category": "분류는 조건에 맞는 항목에서만 변경됩니다.",
+      "match": "보고서에 표시",
+      "hidden": "보고서에서 숨김",
+      "exclude": "거래 제외"
+    },
     "banner": {
       "selected": "{count, plural, one {# 건의 거래 선택됨} other {# 건의 거래 선택됨}}",
       "selectAllMatching": "일치하는 {count}건의 거래 모두 선택",
@@ -517,7 +525,28 @@
       "expires": "{date} 만료",
       "loading": "보증을 불러오는 중",
       "loadError": "이 거래의 보증을 불러올 수 없습니다.",
-      "empty": "아직 보증이 없습니다"
+      "empty": "아직 보증이 없습니다",
+      "linkExisting": "기존 항목 연결",
+      "link": {
+        "title": "보증 연결",
+        "help": "이미 있는 보증을 선택하여 이 거래에 연결하세요. 보증은 하나의 구매에만 연결되므로, 다른 곳에 연결된 보증은 여기로 옮겨집니다.",
+        "searchPlaceholder": "보증 검색",
+        "loadFailed": "보증을 불러올 수 없습니다.",
+        "retry": "다시 시도",
+        "empty": "연결할 다른 보증이 없습니다. 대신 새로 추가하세요.",
+        "emptySearch": "검색과 일치하는 보증이 없습니다.",
+        "bought": "{date} 구매",
+        "boughtFrom": "{date}에 {vendor}에서 구매",
+        "linkedElsewhere": "다른 구매에 연결되어 있습니다. 연결하면 여기로 옮겨집니다.",
+        "linkRow": "{name} 연결",
+        "linkButton": "연결",
+        "hasMore": "처음 {count}개를 표시합니다. 검색하여 원하는 보증을 찾으세요.",
+        "failed": "보증을 연결할 수 없습니다.",
+        "linked": "보증이 연결되었습니다",
+        "moveTitle": "보증 이동",
+        "moveMessage": "\"{name}\"은(는) 다른 구매에 연결되어 있습니다. 대신 이 거래에 연결할까요? 다른 구매에는 더 이상 표시되지 않습니다.",
+        "moveConfirm": "여기로 이동"
+      }
     },
     "conversionLockedNote": "이 이체는 분할 거래 또는 다른 소유자의 계좌에 속하므로 여기서는 이체로만 유지할 수 있습니다. 분할에서 변경하거나 삭제한 뒤 원하는 항목을 새로 만드세요.",
     "modeGroupLabel": "거래 유형",

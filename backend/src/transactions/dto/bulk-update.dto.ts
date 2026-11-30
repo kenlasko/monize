@@ -12,6 +12,7 @@ import {
   IsUUID,
   Max,
   MaxLength,
+  Matches,
   Min,
   ValidateNested,
   ValidateIf,
@@ -126,7 +127,17 @@ export class BulkUpdateFilterDto {
   tagIds?: string[];
 }
 
-export class BulkUpdateDto {
+// The register already accepts at most 10 MiB of JSON. Each UUID in an
+// array needs 36 characters, two quotes and a separator. This bound keeps
+// every selection that fits in a request, including large lists of exclusions.
+const MAX_SELECTION_IDS = Math.floor((10 * 1024 * 1024) / 39);
+
+export class BulkSelectionDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^[a-f0-9]{64}$/)
+  previewDigest?: string;
+
   @ApiPropertyOptional({ type: ReportCategoryScopeDto })
   @IsOptional()
   @IsObject()
@@ -145,9 +156,11 @@ export class BulkUpdateDto {
   @ApiPropertyOptional({
     description: 'Transaction IDs (required when mode is "ids")',
     type: [String],
+    maxItems: MAX_SELECTION_IDS,
   })
   @ValidateIf((o) => o.mode === "ids")
   @IsArray()
+  @ArrayMaxSize(MAX_SELECTION_IDS)
   @IsUUID("4", { each: true })
   transactionIds?: string[];
 
@@ -165,13 +178,17 @@ export class BulkUpdateDto {
     description:
       'Transaction IDs to exclude (used when mode is "filter" to deselect specific items)',
     type: [String],
+    maxItems: MAX_SELECTION_IDS,
   })
   @ValidateIf((o) => o.mode === "filter")
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(MAX_SELECTION_IDS)
   @IsUUID("4", { each: true })
   excludedIds?: string[];
+}
 
+export class BulkUpdateDto extends BulkSelectionDto {
   @ApiPropertyOptional({ description: "Set payee ID (null to clear)" })
   @IsOptional()
   @IsUUID("4")
@@ -230,41 +247,4 @@ export class BulkUpdateDto {
   categoryFilterIds?: string[];
 }
 
-export class BulkDeleteDto {
-  @ApiProperty({
-    description:
-      'Selection mode: "ids" for explicit IDs, "filter" for filter-based',
-    enum: ["ids", "filter"],
-  })
-  @IsEnum(["ids", "filter"])
-  mode: "ids" | "filter";
-
-  @ApiPropertyOptional({
-    description: 'Transaction IDs (required when mode is "ids")',
-    type: [String],
-  })
-  @ValidateIf((o) => o.mode === "ids")
-  @IsArray()
-  @IsUUID("4", { each: true })
-  transactionIds?: string[];
-
-  @ApiPropertyOptional({
-    description: 'Filters (used when mode is "filter")',
-  })
-  @ValidateIf((o) => o.mode === "filter")
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => BulkUpdateFilterDto)
-  filters?: BulkUpdateFilterDto;
-
-  @ApiPropertyOptional({
-    description:
-      'Transaction IDs to exclude (used when mode is "filter" to deselect specific items)',
-    type: [String],
-  })
-  @ValidateIf((o) => o.mode === "filter")
-  @IsOptional()
-  @IsArray()
-  @IsUUID("4", { each: true })
-  excludedIds?: string[];
-}
+export class BulkDeleteDto extends BulkSelectionDto {}

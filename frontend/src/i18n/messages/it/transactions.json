@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "Transazione selezionata",
       "balanceAfter": "Saldo dopo",
+      "splits": "Suddivisioni",
       "yesterday": "Ieri"
     },
     "dayHeading": {
@@ -346,6 +347,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Si applica a tutta la transazione, incluse le righe nascoste: {fields}.",
+      "category": "La categoria cambia solo per le righe corrispondenti.",
+      "match": "Nel report",
+      "hidden": "Nascosta nel report",
+      "exclude": "Escludi transazione"
+    },
     "banner": {
       "selected": "{count, plural, one {# transazione selezionata} other {# transazioni selezionate}}",
       "selectAllMatching": "Seleziona tutte le {count} transazioni corrispondenti",
@@ -517,7 +525,28 @@
       "expires": "Scade il {date}",
       "loading": "Caricamento delle garanzie",
       "loadError": "Impossibile caricare le garanzie di questa transazione.",
-      "empty": "Ancora nessuna garanzia"
+      "empty": "Ancora nessuna garanzia",
+      "linkExisting": "Collega esistente",
+      "link": {
+        "title": "Collega una garanzia",
+        "help": "Scegli una garanzia che hai già per collegarla a questa transazione. Una garanzia è collegata a un solo acquisto, quindi una collegata altrove viene spostata qui.",
+        "searchPlaceholder": "Cerca garanzie",
+        "loadFailed": "Impossibile caricare le garanzie.",
+        "retry": "Riprova",
+        "empty": "Nessun'altra garanzia da collegare. Aggiungine una.",
+        "emptySearch": "Nessuna garanzia corrisponde alla ricerca.",
+        "bought": "Acquistato il {date}",
+        "boughtFrom": "Acquistato il {date} da {vendor}",
+        "linkedElsewhere": "Collegata a un altro acquisto; collegarla la sposta qui.",
+        "linkRow": "Collega {name}",
+        "linkButton": "Collega",
+        "hasMore": "Sono mostrate le prime {count}. Cerca per trovare quella giusta.",
+        "failed": "Impossibile collegare la garanzia.",
+        "linked": "Garanzia collegata",
+        "moveTitle": "Sposta garanzia",
+        "moveMessage": "«{name}» è collegata a un altro acquisto. Collegarla invece a questa transazione? L'altro acquisto non la elencherà più.",
+        "moveConfirm": "Sposta qui"
+      }
     },
     "conversionLockedNote": "Questo trasferimento appartiene a una transazione suddivisa o al conto di un altro proprietario, quindi qui può restare solo un trasferimento. Modificalo dalla suddivisione oppure eliminalo e crea la voce desiderata.",
     "modeGroupLabel": "Tipo di transazione",
