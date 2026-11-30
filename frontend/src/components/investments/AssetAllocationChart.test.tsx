@@ -21,6 +21,29 @@ vi.mock('recharts', () => ({
   Tooltip: () => null,
 }));
 
+// The shared donut measures its area with a ResizeObserver, which jsdom has
+// none of; stand in for it with the boxes it would draw, each slice's colour on
+// a swatch the way its border carries it.
+vi.mock('@/components/dashboard/DonutCalloutChart', () => ({
+  DonutCalloutChart: ({
+    slices,
+    formatValue,
+  }: {
+    slices: { key: string; name: string; value: number; color: string }[];
+    formatValue: (v: number) => string;
+  }) => (
+    <ul data-testid="donut-callouts">
+      {slices.map((s) => (
+        <li key={s.key}>
+          <span style={{ backgroundColor: s.color }} />
+          <span>{s.name}</span>
+          <span>{formatValue(s.value)}</span>
+        </li>
+      ))}
+    </ul>
+  ),
+}));
+
 vi.mock('@/hooks/useNumberFormat', async () => {
   const { numberFormatMockDefaults } = await import('@/test/number-format-mock');
   return {
@@ -95,7 +118,7 @@ describe('AssetAllocationChart', () => {
     };
 
     await renderChart({ allocation, isLoading: false });
-    expect(screen.getByTestId('pie-chart')).toBeInTheDocument();
+    expect(screen.getByTestId('donut-callouts')).toBeInTheDocument();
     expect(screen.getByText('AAPL')).toBeInTheDocument();
     expect(screen.getByText('MSFT')).toBeInTheDocument();
   });
@@ -363,7 +386,7 @@ describe('AssetAllocationChart', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows percentages in legend', async () => {
+  it('shows each slice\'s share in its callout', async () => {
     const allocation = {
       totalValue: 10000,
       allocation: [
@@ -386,7 +409,7 @@ describe('AssetAllocationChart', () => {
     expect(screen.getByText('No allocation data available.')).toBeInTheDocument();
   });
 
-  it('uses name as legend label when symbol is falsy', async () => {
+  it('uses name as the callout label when symbol is falsy', async () => {
     const allocation = {
       totalValue: 10000,
       allocation: [
@@ -416,7 +439,7 @@ describe('AssetAllocationChart', () => {
       ],
     };
     await renderChart({ allocation, isLoading: false });
-    expect(screen.getByText('(USD)')).toBeInTheDocument();
+    expect(screen.getByText('AAPL (USD)')).toBeInTheDocument();
   });
 
   it('does not show currency badge when singleAccountCurrency matches item currency', async () => {
