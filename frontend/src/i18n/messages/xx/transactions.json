@@ -524,7 +524,25 @@
       "expires": "[XX-Expires {date}-XX]",
       "loading": "[XX-Loading warranties-XX]",
       "loadError": "[XX-The warranties for this transaction could not be loaded.-XX]",
-      "empty": "[XX-No warranties yet-XX]"
+      "empty": "[XX-No warranties yet-XX]",
+      "linkExisting": "[XX-Link Existing-XX]",
+      "link": {
+        "title": "[XX-Link a Warranty-XX]",
+        "help": "[XX-Choose a warranty you already have to link it to this transaction. A warranty links to one purchase, so one linked elsewhere moves here.-XX]",
+        "searchPlaceholder": "[XX-Search warranties-XX]",
+        "loadFailed": "[XX-The warranties could not be loaded.-XX]",
+        "retry": "[XX-Try Again-XX]",
+        "empty": "[XX-No other warranties to link. Add one instead.-XX]",
+        "emptySearch": "[XX-No warranties match the search.-XX]",
+        "bought": "[XX-Bought {date}-XX]",
+        "boughtFrom": "[XX-Bought {date} from {vendor}-XX]",
+        "linkedElsewhere": "[XX-Linked to another purchase; linking moves it here.-XX]",
+        "linkRow": "[XX-Link {name}-XX]",
+        "linkButton": "[XX-Link-XX]",
+        "hasMore": "[XX-Showing the first {count}. Search to find the one you want.-XX]",
+        "failed": "[XX-The warranty could not be linked.-XX]",
+        "linked": "[XX-Warranty linked-XX]"
+      }
     },
     "conversionLockedNote": "[XX-This transfer belongs to a split transaction or to another owner's account, so it can only stay a transfer here. Change it from the split or delete it and create the entry you want.-XX]",
     "modeGroupLabel": "[XX-Kind of transaction-XX]",

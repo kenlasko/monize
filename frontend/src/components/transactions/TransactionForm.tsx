@@ -288,6 +288,13 @@ interface TransactionFormProps {
    * line lists the warranties without links.
    */
   onOpenWarranty?: (warrantyId: string) => void;
+  /**
+   * The Warranties line's "Link Existing" linked a warranty to this saved
+   * transaction; the host refreshes what shows its warranty count (the
+   * register's badge). The link is offered on an edit whether or not this is
+   * passed.
+   */
+  onWarrantyLinked?: () => void;
 }
 
 interface TransactionFormFieldsProps extends TransactionFormProps {
@@ -301,7 +308,7 @@ type AfterCreate = 'addWarranty';
 // Transaction mode type
 type TransactionMode = 'normal' | 'split' | 'transfer';
 
-function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, defaultCategoryId, defaultDate, defaultPayee, draft, onSuccess, onCancel, onDirtyChange, submitRef, onCreateAnother, initialStagedFiles, onAddWarranty, onAddWarrantyAfterCreate, onShareAfterCreate, onOpenWarranty }: TransactionFormFieldsProps) {
+function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, defaultCategoryId, defaultDate, defaultPayee, draft, onSuccess, onCancel, onDirtyChange, submitRef, onCreateAnother, initialStagedFiles, onAddWarranty, onAddWarrantyAfterCreate, onShareAfterCreate, onOpenWarranty, onWarrantyLinked }: TransactionFormFieldsProps) {
   const t = useTranslations('transactions');
   const th = useTranslations('help');
   const sharedT = useTranslations('sharedExpenses');
@@ -2273,6 +2280,8 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
                 onAddWarranty={addWarranty}
                 isAdding={isSavingForWarranty}
                 onOpenWarranty={onOpenWarranty}
+                canLink={transaction !== undefined}
+                onLinked={onWarrantyLinked}
               />
             </div>
           )}
