@@ -432,7 +432,9 @@ function TransactionsContent() {
     setMonthlyTotals(snapshot.monthlyTotals);
     setIsLoading(false);
   });
-  useRetainScrollPosition(!isLoading, registerKey ?? undefined);
+  // A deep link names its own place: the linked row scrolls itself into view,
+  // so the kept place (or the top) must not be restored over it.
+  useRetainScrollPosition(!isLoading, registerKey ?? undefined, !!filters.highlightTransactionId);
 
   const handleSortChange = useCallback(
     (field: TransactionSortField) => {

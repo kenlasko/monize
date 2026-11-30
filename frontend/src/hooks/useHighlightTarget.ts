@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { holdScrollWhileSettling } from '@/lib/scroll-settle';
 
 /**
  * Shared deep-link "flash this row" helpers, used by list pages to draw
@@ -62,10 +63,6 @@ export function useHighlightParam(param = 'highlight'): string | null {
 // and pushing it down after the first scroll).
 export const SCROLL_SETTLE_MS = 3000;
 
-// Input that means the reader has started scrolling on their own; the row
-// stops pulling the page back to itself from then on.
-const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
-
 function scrollBehavior(): ScrollBehavior {
   const reduce = typeof window.matchMedia === 'function'
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -75,29 +72,16 @@ function scrollBehavior(): ScrollBehavior {
 /**
  * Center `element` in the viewport, then keep it centered while the page
  * settles: content above it that draws in later (an async chart or summary)
- * grows the document and would otherwise push the row back off screen. Stops
- * after {@link SCROLL_SETTLE_MS}, on the reader's own scroll input, or when the
- * returned cleanup runs.
+ * grows the document and would otherwise push the row back off screen. Returns
+ * the stop.
  */
 function scrollIntoViewAndHold(element: HTMLElement): () => void {
-  let stopped = false;
-  const center = () => {
-    if (!stopped && element.isConnected) element.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
-  };
-  center();
-
-  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(center);
-  observer?.observe(document.body);
-  const stop = () => {
-    if (stopped) return;
-    stopped = true;
-    observer?.disconnect();
-    clearTimeout(timer);
-    for (const type of USER_SCROLL_EVENTS) window.removeEventListener(type, stop);
-  };
-  const timer = setTimeout(stop, SCROLL_SETTLE_MS);
-  for (const type of USER_SCROLL_EVENTS) window.addEventListener(type, stop, { passive: true });
-  return stop;
+  return holdScrollWhileSettling(() => {
+    // A row that has left the page has nothing left to hold.
+    if (!element.isConnected) return true;
+    element.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+    return false;
+  }, SCROLL_SETTLE_MS).stop;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act } from '@/test/render';
 import { SCROLL_SETTLE_MS, useHighlightParam, useScrollIntoViewWhen } from './useHighlightTarget';
 
 let mockSearchParams = new URLSearchParams();
@@ -144,7 +144,7 @@ describe('useScrollIntoViewWhen', () => {
 
   it('jumps instead of gliding when the reader prefers reduced motion', () => {
     const original = window.matchMedia;
-    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce') })) as unknown as typeof window.matchMedia;
+    window.matchMedia = ((query: string) => ({ ...original(query), matches: query.includes('prefers-reduced-motion') })) as typeof window.matchMedia;
     try {
       renderAttached(true);
       expect(scroll).toHaveBeenCalledWith({ behavior: 'auto', block: 'center' });

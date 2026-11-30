@@ -108,6 +108,19 @@ describe('useRetainScrollPosition', () => {
     expect(window.scrollTo).toHaveBeenCalledTimes(1);
   });
 
+  it('restores nothing on a visit that deep-links to a row, which scrolls itself (issue #2611)', () => {
+    rememberScroll('/accounts', 640, 'other content');
+    const { rerender } = renderHook(
+      ({ ready, target }) => useRetainScrollPosition(ready, undefined, target),
+      { initialProps: { ready: true, target: true } },
+    );
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    // The highlight clearing later is still the same visit.
+    rerender({ ready: false, target: false });
+    rerender({ ready: true, target: false });
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
   it('gives way to the reader when the page is not yet tall enough', () => {
     rememberScroll('/accounts', 2000, '');
     maxScroll = 500;

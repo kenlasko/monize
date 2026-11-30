@@ -7,6 +7,7 @@ import { useMobileAddActionStore } from '@/store/mobileAddActionStore';
 import { TRANSACTION_SORT_STORAGE_KEY } from '@/lib/transaction-sort';
 import { useDensityStore } from '@/store/densityStore';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
+import { clearRetainedScroll, rememberScroll } from '@/lib/scroll-retention';
 
 // The global setup mock builds a fresh router per call, so pushes cannot be
 // observed. This one keeps a stable `push` for the navigation assertions.
@@ -4109,6 +4110,44 @@ describe('TransactionsPage register sorting', () => {
       window.matchMedia = originalMatchMedia;
       useDensityStore.setState({ densities: originalDensities });
     }
+  });
+
+  describe('a kept place on a deep-linked visit (issue #2611)', () => {
+    const target = '11111111-1111-4111-8111-111111111111';
+    let scrollTo: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      clearRetainedScroll();
+      window.history.pushState({}, '', '/transactions');
+      // A place kept under another register: a plain return starts at the top.
+      rememberScroll('/transactions', 900, 'another register');
+      scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    });
+    afterEach(() => {
+      scrollTo.mockRestore();
+      clearRetainedScroll();
+      window.history.pushState({}, '', '/');
+    });
+
+    async function settle() {
+      render(<TransactionsPage />);
+      await waitFor(() => expect(mockGetAll).toHaveBeenCalled());
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      });
+    }
+
+    it('scrolls a plain return to the top', async () => {
+      await settle();
+      expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    });
+
+    it('leaves the page to the linked row, which scrolls itself into view', async () => {
+      mockSearchParams.value = `targetTransactionId=${target}`;
+      await settle();
+      expect(mockGetAll.mock.calls.some(([params]: any[]) => params.targetTransactionId === target)).toBe(true);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
   });
 
   it('reads the register once for a deep link that arrives in the URL', async () => {
