@@ -26,6 +26,9 @@ import {
 } from '../register-style-data';
 import type { SortDirection } from '@/hooks/useSortableTable';
 import { DayClosingBalance } from './DayClosingBalance';
+import { InspectorAttachments, InspectorSplits, InspectorWarranties } from './PebbleInspectorDetails';
+import { AttachmentBadge } from '@/components/transactions/AttachmentBadge';
+import { WarrantyBadge, rowHasWarranties } from '@/components/transactions/WarrantyBadge';
 
 /**
  * The transactions register in the Pebble UI style: rows grouped by day in
@@ -36,7 +39,8 @@ import { DayClosingBalance } from './DayClosingBalance';
  * from `walkRunningBalances`, day nets, delete confirmation, status cycling --
  * and this draws them. The inspector offers the actions a row already has
  * (edit, copy, schedule, delete, cycle status) and shows fields the row
- * already carries; it adds none.
+ * already carries; it adds none. Its split lines, attachments and warranties
+ * are `PebbleInspectorDetails`.
  */
 export interface PebbleRegisterProps {
   transactions: Transaction[];
@@ -85,7 +89,10 @@ export interface PebbleRegisterProps {
   categoryLabelMap?: Map<string, string>;
   /** Inherited-aware icon per category id; see buildCategoryIconMap. */
   categoryIconMap?: Map<string, string | null>;
-  /** The reader's hidden columns; a hidden Description drops the memo after the payee. */
+  /**
+   * The reader's hidden columns; a hidden Description drops the memo after
+   * the payee, a hidden Attachments drops the row's paperclip and shield.
+   */
   hidden: ReadonlySet<string>;
   sortStrip: React.ReactNode;
 }
@@ -221,6 +228,7 @@ interface PebbleRowProps {
   /** The formatted running balance; null when the column is off. */
   balanceText: string | null;
   showDescription: boolean;
+  showAttachments: boolean;
   selectionMode: boolean;
   selected: boolean;
   inspected: boolean;
@@ -237,6 +245,22 @@ interface PebbleRowProps {
   onCycleStatus: PebbleRegisterProps['onCycleStatus'];
 }
 
+/**
+ * The paperclip and shield a row with attachments or warranties shows, the
+ * same badges the other registers draw; nothing for a row with neither.
+ */
+function RowFileBadges({ tx, onInk }: { tx: Transaction; onInk: boolean }) {
+  const attachments = tx.attachmentCount ?? 0;
+  const hasWarranties = rowHasWarranties(tx);
+  if (attachments <= 0 && !hasWarranties) return null;
+  return (
+    <span data-testid="pebble-row-files" className="ml-auto flex shrink-0 items-center gap-2 pl-1 text-xs">
+      {attachments > 0 && <AttachmentBadge count={attachments} onInk={onInk} />}
+      {hasWarranties && <WarrantyBadge count={tx.warrantyCount!} onInk={onInk} />}
+    </span>
+  );
+}
+
 const PebbleRow = React.memo(function PebbleRow({
   tx,
   label,
@@ -247,6 +271,7 @@ const PebbleRow = React.memo(function PebbleRow({
   converted,
   balanceText,
   showDescription,
+  showAttachments,
   selectionMode,
   selected,
   inspected,
@@ -312,6 +337,7 @@ const PebbleRow = React.memo(function PebbleRow({
           <span className="shrink-0 -ml-1 [&>button]:text-xs [&>button]:px-2">
             <StatusCellButton status={tx.status} dense={false} onCycle={() => p.onCycleStatus(tx)} />
           </span>
+          {showAttachments && <RowFileBadges tx={tx} onInk={inspected} />}
         </span>
       </span>
       <span className={`hidden sm:flex items-center gap-2 min-w-0 sm:flex-[2_1_0%] text-sm ${inspected ? 'opacity-80' : 'text-gray-500 dark:text-gray-400'}`}>
@@ -325,6 +351,7 @@ const PebbleRow = React.memo(function PebbleRow({
           />
         )}
         <span className="truncate">{categoryLabel}</span>
+        {showAttachments && <RowFileBadges tx={tx} onInk={inspected} />}
       </span>
       <span className="hidden sm:flex shrink-0 w-24 justify-start">
         <StatusCellButton status={tx.status} dense={false} onCycle={() => p.onCycleStatus(tx)} />
@@ -429,10 +456,15 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
         {tx.tags && tx.tags.length > 0 && (
           <InspectorRow label={t('list.header.tags')}>{tx.tags.map((tag) => tag.name).join(', ')}</InspectorRow>
         )}
-        {!!tx.attachmentCount && (
-          <InspectorRow label={t('list.header.attachments')}>{tx.attachmentCount}</InspectorRow>
-        )}
       </dl>
+      <InspectorSplits
+        tx={tx}
+        categoryLabelMap={p.categoryLabelMap}
+        categoryColorMap={p.categoryColorMap}
+        categoryIconMap={p.categoryIconMap}
+      />
+      <InspectorAttachments tx={tx} />
+      <InspectorWarranties tx={tx} />
       {(showEdit || showCopy || showSchedule || showDelete || showConfirm) && (
         <div className="flex flex-wrap gap-2">
           {showConfirm && (
@@ -600,6 +632,7 @@ export function PebbleRegister(p: PebbleRegisterProps) {
             : null
         }
         showDescription={!p.hidden.has('description')}
+        showAttachments={!p.hidden.has('attachments')}
         selectionMode={!!p.selectionMode}
         selected={p.selectionMode ? p.isRowSelected(tx.id) : false}
         inspected={p.inspectorVisible && inspected?.id === tx.id}

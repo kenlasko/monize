@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "Выбранная транзакция",
       "balanceAfter": "Остаток после",
+      "splits": "Части",
       "yesterday": "Вчера"
     },
     "dayHeading": {

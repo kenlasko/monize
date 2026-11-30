@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "Seçili işlem",
       "balanceAfter": "Sonraki bakiye",
+      "splits": "Bölümler",
       "yesterday": "Dün"
     },
     "dayHeading": {

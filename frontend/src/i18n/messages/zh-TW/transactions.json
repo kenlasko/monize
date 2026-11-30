@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "所選交易",
       "balanceAfter": "交易後結餘",
+      "splits": "分割明細",
       "yesterday": "昨天"
     },
     "dayHeading": {
