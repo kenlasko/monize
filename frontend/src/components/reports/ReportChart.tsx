@@ -19,6 +19,7 @@ import {
 import { ReportViewType, AggregatedDataPoint, GroupByType, TableColumn, MetricType } from '@/types/custom-report';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
+import { reportRowValueText } from './custom-report-value';
 import { colourReportRows } from './custom-report-colours';
 import { chartColors } from '@/lib/chart-colors';
 import { exportToCsv } from '@/lib/csv-export';
@@ -69,10 +70,12 @@ interface ReportChartProps {
   /** The Total row's caption when "Total" alone would not say what it sums. */
   totalLabel?: string;
   /**
-   * For a signed net measure, leave shares blank in every view and size pie
-   * slices by magnitude. Labels and tooltips keep the signed amount.
+   * Omit shares when the financial measure does not represent parts of a whole.
    */
   signed?: boolean;
+  /** One-direction transfer lists have signed rows and can still have meaningful shares. */
+  useSignColours?: boolean;
+  pieMagnitudeNote?: string;
 }
 
 /** A row's share in percent, or `null` when none can be given for it. */
@@ -144,7 +147,7 @@ function ReportChartTooltip({ active, payload, shareOf, formatCurrency, formatPe
   return null;
 }
 
-export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableColumns, exportFilename, reportTitle, reportSubtitle, metric, currency, totalRowValue, totalRowCount, partialTotal, totalLabel: caption, signed = false }: ReportChartProps) {
+export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableColumns, exportFilename, reportTitle, reportSubtitle, metric, currency, totalRowValue, totalRowCount, partialTotal, totalLabel: caption, signed = false, useSignColours = signed, pieMagnitudeNote }: ReportChartProps) {
   const t = useTranslations('reports');
   const totalLabel = caption ?? t('spendingByCategory.total');
   const { formatCurrency, formatNumber, formatPercent } = useNumberFormat();
@@ -154,8 +157,8 @@ export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableCo
   const chartContainerRef = useRef<HTMLDivElement>(null);
 
   const chartData = useMemo(
-    () => colourReportRows(data, signed && viewType === ReportViewType.PIE_CHART),
-    [data, signed, viewType],
+    () => colourReportRows(data, useSignColours && viewType === ReportViewType.PIE_CHART),
+    [data, useSignColours, viewType],
   );
   // A listed row with no rate stays in the table and the exports under its own
   // amount (issue #2342), but a chart has nothing to draw for it, and it is in
@@ -220,22 +223,6 @@ export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableCo
     if (col === TableColumn.PERCENTAGE) return t('portfolioValue.csvUnitPercent');
     return t(`customReportLabels.tableColumn.${col}`);
   };
-  // A value an export prints as the table does: a withheld one as unknown with
-  // its known part, a partial one with its mark, so neither leaves the report
-  // reading as a whole figure.
-  const incompleteValueText = (
-    item: AggregatedDataPoint,
-    format: (value: number) => string,
-    blank: string,
-  ): string => {
-    const text =
-      item.value === null
-        ? item.knownValue !== undefined
-          ? t('customReportViewer.unknownKnownPart', { amount: format(item.knownValue) })
-          : blank
-        : format(item.value);
-    return item.incomplete ? `${text} ${t('customReportViewer.partialRow')}`.trim() : text;
-  };
   const handleExportCsv = () => {
     const columnMap = getColumnMap(header, shareOf, signed);
     // An account- or original-currency amount is a raw number in a
@@ -255,7 +242,7 @@ export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableCo
         if (col === ACCOUNT_CURRENCY_CSV_COLUMN) return item.accountCurrency ?? '';
         if (col === ORIGINAL_CURRENCY_CSV_COLUMN) return item.originalCurrency ?? '';
         if (col === TableColumn.VALUE && (item.incomplete || item.value === null)) {
-          return incompleteValueText(item, (v) => String(v), '');
+          return reportRowValueText(t, item, (v) => String(v), '');
         }
         return columnMap[col]?.getValue(item) ?? '';
       }),
@@ -283,7 +270,7 @@ export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableCo
       if (col === TableColumn.ACCOUNT_AMOUNT) return formatAccountAmount(item);
       if (col === TableColumn.ORIGINAL_AMOUNT) return formatOriginalAmount(item);
       if (col === TableColumn.VALUE && (item.incomplete || item.value === null)) {
-        return incompleteValueText(item, formatValue, '-');
+        return reportRowValueText(t, item, formatValue, '-');
       }
       const value = columnMap[col]?.getValue(item) ?? '';
       if (typeof value !== 'number') return value;
@@ -303,6 +290,7 @@ export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableCo
     await exportToPdf({
       title: reportTitle || exportFilename || t('page.tableReport'),
       subtitle: reportSubtitle,
+      description: pieMagnitudeNote,
       chartContainer: viewType !== ReportViewType.TABLE ? chartContainerRef.current : null,
       tableData: { headers, rows, totalRow },
       filename: exportFilename || 'report',
@@ -322,6 +310,9 @@ export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableCo
       return (
         <div>
           {exportBar}
+          {pieMagnitudeNote && (
+            <p className="mb-2 text-sm text-gray-600 dark:text-gray-400">{pieMagnitudeNote}</p>
+          )}
           <div ref={chartContainerRef} className="h-80">
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <PieChart>
@@ -331,8 +322,7 @@ export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableCo
                   cy="50%"
                   innerRadius={60}
                   outerRadius={100}
-                  paddingAngle={2}
-                  dataKey={signed ? 'magnitude' : 'value'}
+                  dataKey="magnitude"
                   cursor={onDataPointClick ? 'pointer' : 'default'}
                   onClick={(entry) => {
                     const { id } = entry as typeof entry & { id?: string };

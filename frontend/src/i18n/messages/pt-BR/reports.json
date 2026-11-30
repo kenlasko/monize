@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Breve descrição do que este relatório mostra"
   },
   "customReportViewer": {
+    "pieMagnitudeNote": "O tamanho de cada fatia corresponde ao valor absoluto. O total considera o sinal de cada valor.",
     "notFound": "Relatório não encontrado",
     "labelTimeframe": "Período",
     "useSavedTimeframe": "Usar período salvo",

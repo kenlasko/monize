@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Brief description of what this report shows"
   },
   "customReportViewer": {
+    "pieMagnitudeNote": "Slice sizes use absolute values. The total keeps the signs of the amounts.",
     "notFound": "Report not found",
     "labelTimeframe": "Timeframe",
     "useSavedTimeframe": "Use saved timeframe",

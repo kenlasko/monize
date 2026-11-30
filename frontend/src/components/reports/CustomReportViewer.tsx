@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { DateInput } from '@/components/ui/DateInput';
 import { Select } from '@/components/ui/Select';
 import { customReportsApi } from '@/lib/custom-reports';
+import { reportRowValueText } from './custom-report-value';
 import { colourReportRows } from './custom-report-colours';
 import {
   ReportViewType,
@@ -100,18 +101,24 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
   // A plain "Total" does not say whether a both-direction figure is a signed
   // net or a sum of unsigned category amounts, so the headline names it.
   const measure = report ? customReportMeasure(report, result?.signedTotal) : null;
-  const signed =
-    measure === 'netAmount' || measure === 'netCashMovement' || measure === 'average' || measure === 'transfersNet';
   const signedTotal = result?.signedTotal && metric !== MetricType.AVERAGE;
-  // A pie encodes only magnitudes, and a zero has no slice to hover or select.
-  const signedPie = signed && result?.viewType === ReportViewType.PIE_CHART;
-  const legendData = useMemo(() => {
+  // Transfer lists and budget variances can carry signs independently of the headline measure.
+  const isPie = result?.viewType === ReportViewType.PIE_CHART;
+  const hasNegativeSlice = isPie && result.data.some(({ value }) => value !== null && value < 0);
+  const mixedPie = hasNegativeSlice && result.data.some(({ value }) => value !== null && value > 0);
+  // With no budget the server returns the original amounts and their shares.
+  // After subtracting a plan those shares still describe the original actuals.
+  const showsBudgetVariances = isPie && metric === MetricType.BUDGET_VARIANCE &&
+    result.data.some(row => row.actual !== undefined || row.budgeted !== undefined);
+  const signed =
+    measure === 'netAmount' || measure === 'netCashMovement' || measure === 'average' || measure === 'transfersNet' ||
+    mixedPie || showsBudgetVariances;
+  const signedPie = isPie && (signed || hasNegativeSlice);
+  const legendRows = useMemo(() => {
     if (!result) return [];
-    return colourReportRows(result.data, signedPie).filter(
-      (item): item is typeof item & { value: number } => item.value !== null,
-    );
-  }, [result, signedPie]);
-  const legendRows = signedPie ? legendData : legendData.slice(0, 15);
+    const rows = colourReportRows(result.data, signedPie);
+    return isPie ? rows : rows.filter(item => item.value !== null).slice(0, 15);
+  }, [result, signedPie, isPie]);
   const measureLabel = measure === 'average'
     ? t('customReportLabels.metric.AVERAGE')
     : measure ? t(`customReportViewer.measure.${measure}`) : null;
@@ -309,6 +316,8 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
               partialTotal={partialTotal}
               totalLabel={measureLabel ?? undefined}
               signed={signed}
+              useSignColours={signedPie}
+              pieMagnitudeNote={mixedPie ? t('customReportViewer.pieMagnitudeNote') : undefined}
               reportTitle={report.name}
               exportFilename={report.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}
             />
@@ -320,7 +329,7 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
 
           {/* Legend for pie/bar charts */}
           {(result.viewType === ReportViewType.PIE_CHART || result.viewType === ReportViewType.BAR_CHART) &&
-            legendData.length > 0 && (
+            legendRows.length > 0 && (
               <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
                   {legendRows.map((item, index) => (
@@ -333,10 +342,14 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
                         className="w-3 h-3 rounded-full flex-shrink-0"
                         style={{ backgroundColor: item.color }}
                       />
-                      <span className="text-gray-600 dark:text-gray-400 truncate">
+                      <span className={`text-gray-600 dark:text-gray-400 ${isPie ? 'min-w-0 break-words' : 'truncate'}`}>
                         {item.label}
                       </span>{' '}
-                      {signedPie && <span className="shrink-0 tabular-nums">{formatValue(item.value)}</span>}
+                      {isPie && (
+                        <span className="tabular-nums">
+                          {reportRowValueText(t, item, formatValue, tc('unknownAmount.srLabel'))}
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>

@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Breve descripción de lo que muestra este informe"
   },
   "customReportViewer": {
+    "pieMagnitudeNote": "El tamaño de cada sector corresponde al valor absoluto. El total conserva el signo de cada importe.",
     "notFound": "Informe no encontrado",
     "labelTimeframe": "Período de tiempo",
     "useSavedTimeframe": "Usar período guardado",

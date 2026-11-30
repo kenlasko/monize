@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Короткий опис того, що показує цей звіт"
   },
   "customReportViewer": {
+    "pieMagnitudeNote": "Розмір секторів визначається модулями сум. Підсумок враховує знак кожної суми.",
     "notFound": "Звіт не знайдено",
     "labelTimeframe": "Часовий проміжок",
     "useSavedTimeframe": "Використати збережений часовий проміжок",

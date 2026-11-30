@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "此報表內容的簡短描述"
   },
   "customReportViewer": {
+    "pieMagnitudeNote": "扇形區塊的大小表示金額的絕對值。合計時保留各筆金額的正負號。",
     "notFound": "找不到報表",
     "labelTimeframe": "時間範圍",
     "useSavedTimeframe": "使用已儲存的時間範圍",
