@@ -101,6 +101,7 @@ export const DOCS_LINKS = {
   transactionTransferCategory: { page: 'transactions', section: 'creating-a-transfer' },
   transactionSplits: { page: 'transactions', section: 'creating-a-split' },
   deletedTransactions: { page: 'transactions', section: 'deleted-transactions' },
+  quickAdd: { page: 'transactions', section: 'quick-add' },
   transactionStatus: { page: 'transactions', section: 'transaction-status' },
   transactionReconcile: { page: 'accounts', section: 'account-reconciliation' },
   warranties: { page: 'warranties' },

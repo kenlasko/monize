@@ -715,5 +715,40 @@
         }
       }
     }
+  },
+  "quickAdd": {
+    "basics": {
+      "title": "Adição rápida",
+      "steps": {
+        "welcome": {
+          "title": "Registre uma transação em uma linha",
+          "body": "A adição rápida transforma uma linha como **84.37 Loblaws mercado** em uma transação. Digite o que você gastou, recebeu ou transferiu, confira o que foi lido e salve."
+        },
+        "open": {
+          "title": "Abra a adição rápida",
+          "body": "Selecione **Adição rápida**. Em um celular ou tablet, toque no botão **+**."
+        },
+        "type": {
+          "title": "Digite uma linha",
+          "body": "Digite um valor e o que mais quiser, em qualquer ordem: um favorecido, uma categoria, uma conta ou uma data como **ontem**. Experimente **12.50 café ontem**, ou **500 corrente para poupança** para uma transferência."
+        },
+        "chips": {
+          "title": "Confira o que foi lido",
+          "body": "Cada chip é uma parte da entrada. Um chip preenchido é o que você digitou, um chip com contorno e um ponto âmbar é uma suposição a partir do seu histórico, e um chip tracejado é um valor padrão, como a data de hoje. Um chip com borda âmbar precisa da sua escolha. Selecione qualquer chip para alterá-lo."
+        },
+        "save": {
+          "title": "Salve, ou termine no formulário completo",
+          "body": "O cartão mostra o saldo da conta agora e depois de salvar. **Salvar** (ou Enter) registra a entrada, e **Salvar e novo** (Shift+Enter) limpa a linha para a próxima. Depois do tour, **Formulário completo** abre o formulário de nova transação já preenchido, para uma divisão ou um valor em outra moeda. Salve a entrada, ou escolha **Cancelar** se estava só testando, e o tour vai continuar."
+        },
+        "plusButton": {
+          "title": "Escolha o que o botão + abre",
+          "body": "Em um celular ou tablet, o botão **+** da página Transações abre a adição rápida ou o formulário de nova transação. Escolha qual aqui. A adição rápida é o padrão, e sua escolha é salva assim que você seleciona."
+        },
+        "done": {
+          "title": "Adição rápida de qualquer lugar",
+          "body": "Você também pode digitar uma linha com um valor na paleta de comandos e escolher **Adição rápida**. O Monize abre a página Transações com a adição rápida lendo a sua linha."
+        }
+      }
+    }
   }
 }

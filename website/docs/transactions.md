@@ -125,6 +125,8 @@ The register has an **Attachments** column with the count, and the **Attachments
 
 Quick Add is a one-line way to record a transaction. You type a sentence such as `84.37 loblaws groceries`, Monize reads it into the fields of a transaction, and you save it as shown or change any part of it first. Nothing leaves your Monize server while it reads the line.
 
+A short guided tour, started from **Settings > Guided Tours**, has you try Quick Add on a line of your own and shows where to choose what the **+** button opens on a phone.
+
 ### Opening Quick Add
 
 - On a wide screen, click **Quick Add** beside **+ New Transaction** on the Transactions page.

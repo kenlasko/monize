@@ -715,5 +715,40 @@
         }
       }
     }
+  },
+  "quickAdd": {
+    "basics": {
+      "title": "Tambah Cepat",
+      "steps": {
+        "welcome": {
+          "title": "Catat transaksi dalam satu baris",
+          "body": "Tambah Cepat mengubah baris seperti **84.37 Loblaws belanja** menjadi transaksi. Ketik apa yang Anda belanjakan, terima, atau pindahkan, periksa apa yang dibaca, lalu simpan."
+        },
+        "open": {
+          "title": "Buka Tambah Cepat",
+          "body": "Pilih **Tambah Cepat**. Di ponsel atau tablet, ketuk tombol **+**."
+        },
+        "type": {
+          "title": "Ketik satu baris",
+          "body": "Ketik jumlah dan sebanyak apa pun yang Anda mau, dalam urutan apa saja: penerima, kategori, akun, atau tanggal seperti **kemarin**. Coba **12.50 kopi kemarin**, atau **500 giro ke tabungan** untuk transfer."
+        },
+        "chips": {
+          "title": "Periksa apa yang dibaca",
+          "body": "Setiap chip adalah satu bagian entri. Chip penuh adalah yang Anda ketik, chip bergaris tepi dengan titik kuning adalah tebakan dari riwayat Anda, dan chip putus-putus adalah nilai bawaan seperti tanggal hari ini. Chip dengan tepi kuning perlu Anda pilih. Pilih chip mana pun untuk mengubahnya."
+        },
+        "save": {
+          "title": "Simpan, atau selesaikan di formulir lengkap",
+          "body": "Kartu menunjukkan saldo akun sekarang dan setelah disimpan. **Simpan** (atau Enter) mencatat entri, dan **Simpan & Baru** (Shift+Enter) mengosongkan baris untuk entri berikutnya. Setelah tur selesai, **Formulir Lengkap** membuka formulir Transaksi Baru dengan semua isian terisi, untuk pemisahan atau jumlah dalam mata uang lain. Simpan entri, atau pilih **Batal** jika Anda hanya mencoba, dan tur akan berlanjut."
+        },
+        "plusButton": {
+          "title": "Pilih apa yang dibuka tombol +",
+          "body": "Di ponsel atau tablet, tombol **+** di halaman Transaksi membuka Tambah Cepat atau formulir Transaksi Baru. Pilih salah satunya di sini. Bawaannya adalah Tambah Cepat, dan pilihan Anda langsung disimpan saat dipilih."
+        },
+        "done": {
+          "title": "Tambah Cepat dari mana saja",
+          "body": "Anda juga bisa mengetik baris berisi jumlah di palet perintah lalu memilih **Tambah Cepat**. Monize membuka halaman Transaksi dengan Tambah Cepat membaca baris Anda."
+        }
+      }
+    }
   }
 }

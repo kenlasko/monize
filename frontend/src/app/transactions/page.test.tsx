@@ -4,6 +4,10 @@ import { render, screen, waitFor, fireEvent, act, within } from '@/test/render';
 import TransactionsPage from './page';
 import { useCommandPaletteStore } from '@/store/commandPaletteStore';
 import { useMobileAddActionStore } from '@/store/mobileAddActionStore';
+import { useTourStore } from '@/store/tourStore';
+import { INTRO_TOUR } from '@/lib/tours/registry';
+import { QUICK_ADD_TOUR } from '@/lib/tours/definitions/quick-add';
+import { TOUR_ANCHORS } from '@/lib/tours/anchors';
 import { TRANSACTION_SORT_STORAGE_KEY } from '@/lib/transaction-sort';
 import { useDensityStore } from '@/store/densityStore';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
@@ -4430,6 +4434,65 @@ describe('TransactionsPage Quick Add', () => {
     expect(screen.getByTestId('dynamic-quick-add')).toHaveAttribute('data-initial-text', '');
     expect(useCommandPaletteStore.getState().quickAddRequest).toBeNull();
     expect(screen.queryByTestId('dynamic-transaction-form')).not.toBeInTheDocument();
+  });
+
+  it('keeps New Transaction on the + while another tour runs', async () => {
+    // The introduction walks the New Transaction form from the +.
+    mockPreferences.value = { ...DEFAULT_MOCK_PREFERENCES, viewDefaults: { mobileAddOpens: 'quickAdd' } };
+    const restore = withTabBar();
+    useTourStore.getState().startTour(INTRO_TOUR);
+    try {
+      await renderPage();
+      const action = useMobileAddActionStore.getState().action;
+      expect(action?.label).toBe('New Transaction');
+      expect(action?.tourAnchor).toBe(TOUR_ANCHORS.transactionsNewButton);
+    } finally {
+      act(() => useTourStore.setState({ active: null }));
+      restore();
+      mockPreferences.value = undefined;
+    }
+  });
+
+  it('runs Quick Add from the + during the Quick Add tour, even when the reader chose the form', async () => {
+    mockPreferences.value = { ...DEFAULT_MOCK_PREFERENCES, viewDefaults: { mobileAddOpens: 'fullForm' } };
+    const restore = withTabBar();
+    useTourStore.getState().startTour(QUICK_ADD_TOUR);
+    try {
+      await renderPage();
+      const action = useMobileAddActionStore.getState().action;
+      expect(action?.label).toBe('Quick Add');
+      // The + stands in for the header button the tour's step points at.
+      expect(action?.tourAnchor).toBe(TOUR_ANCHORS.quickAddButton);
+      await act(async () => {
+        action?.run();
+      });
+      expect(screen.getByTestId('dynamic-quick-add')).toBeInTheDocument();
+    } finally {
+      act(() => useTourStore.setState({ active: null }));
+      restore();
+      mockPreferences.value = undefined;
+    }
+  });
+
+  it('keeps New Transaction on the + for a delegate during the Quick Add tour', async () => {
+    mockActing.actingAsUserId = 'owner-1';
+    const restore = withTabBar();
+    useTourStore.getState().startTour(QUICK_ADD_TOUR);
+    try {
+      await renderPage();
+      expect(useMobileAddActionStore.getState().action?.label).toBe('New Transaction');
+    } finally {
+      act(() => useTourStore.setState({ active: null }));
+      restore();
+    }
+  });
+
+  it('marks the header Quick Add for the tour', async () => {
+    await renderPage();
+    expect(screen.getByRole('button', { name: 'Quick Add' })).toHaveAttribute(
+      'data-tour-id',
+      TOUR_ANCHORS.quickAddButton,
+    );
   });
 
   it('keeps New Transaction on a desktop pinned +', async () => {

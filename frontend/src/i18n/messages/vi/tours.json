@@ -715,5 +715,40 @@
         }
       }
     }
+  },
+  "quickAdd": {
+    "basics": {
+      "title": "Thêm nhanh",
+      "steps": {
+        "welcome": {
+          "title": "Ghi giao dịch trong một dòng",
+          "body": "Thêm nhanh biến một dòng như **84.37 Loblaws tạp hóa** thành giao dịch. Nhập khoản bạn đã chi, nhận hoặc chuyển, kiểm tra nội dung được hiểu, rồi lưu lại."
+        },
+        "open": {
+          "title": "Mở Thêm nhanh",
+          "body": "Chọn **Thêm nhanh**. Trên điện thoại hoặc máy tính bảng, hãy chạm vào nút **+**."
+        },
+        "type": {
+          "title": "Nhập một dòng",
+          "body": "Nhập số tiền và bao nhiêu thông tin khác tùy ý, theo bất kỳ thứ tự nào: người nhận, danh mục, tài khoản hoặc ngày như **hôm qua**. Hãy thử **12.50 cà phê hôm qua**, hoặc **500 thanh toán sang tiết kiệm** cho một khoản chuyển."
+        },
+        "chips": {
+          "title": "Kiểm tra nội dung được hiểu",
+          "body": "Mỗi chip là một phần của mục nhập. Chip tô đầy là nội dung bạn nhập, chip viền có chấm màu hổ phách là phỏng đoán từ lịch sử của bạn, và chip viền nét đứt là giá trị mặc định như ngày hôm nay. Chip viền màu hổ phách cần bạn chọn. Chọn chip bất kỳ để thay đổi."
+        },
+        "save": {
+          "title": "Lưu, hoặc hoàn tất trong biểu mẫu đầy đủ",
+          "body": "Thẻ cho thấy số dư tài khoản hiện tại và sau khi lưu. **Lưu** (hoặc Enter) ghi mục nhập, và **Lưu & Mới** (Shift+Enter) xóa dòng cho mục tiếp theo. Sau khi kết thúc hướng dẫn, **Biểu mẫu đầy đủ** mở biểu mẫu Giao dịch mới đã điền sẵn mọi thứ, cho giao dịch chia nhỏ hoặc số tiền bằng loại tiền khác. Hãy lưu mục nhập, hoặc chọn **Hủy** nếu bạn chỉ đang thử, và hướng dẫn sẽ tiếp tục."
+        },
+        "plusButton": {
+          "title": "Chọn nút + sẽ mở gì",
+          "body": "Trên điện thoại hoặc máy tính bảng, nút **+** trên trang Giao dịch mở Thêm nhanh hoặc biểu mẫu Giao dịch mới. Hãy chọn một trong hai ở đây. Mặc định là Thêm nhanh, và lựa chọn được lưu ngay khi bạn chọn."
+        },
+        "done": {
+          "title": "Thêm nhanh từ mọi nơi",
+          "body": "Bạn cũng có thể nhập một dòng có số tiền vào bảng lệnh và chọn **Thêm nhanh**. Monize sẽ mở trang Giao dịch với Thêm nhanh đọc dòng của bạn."
+        }
+      }
+    }
   }
 }

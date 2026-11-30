@@ -249,6 +249,19 @@ export function useDisableTransactionSplit(): boolean {
 }
 
 /**
+ * Whether the step showing right now asks Quick Add to disable its Full Form
+ * button (see `TourStep.disableQuickAddFullForm`). False when no tour is
+ * running, and on the skipped-steps outro.
+ */
+export function useDisableQuickAddFullForm(): boolean {
+  return useTourStore((s) => {
+    const active = s.active;
+    if (!active || active.showSkippedOutro) return false;
+    return !!active.steps[active.stepIndex]?.disableQuickAddFullForm;
+  });
+}
+
+/**
  * Whether the step showing right now wants the header's Tools dropdown open,
  * so it can describe the menu's contents instead of a closed button.
  */

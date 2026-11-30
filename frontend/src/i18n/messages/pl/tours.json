@@ -715,5 +715,40 @@
         }
       }
     }
+  },
+  "quickAdd": {
+    "basics": {
+      "title": "Szybkie dodawanie",
+      "steps": {
+        "welcome": {
+          "title": "Zapisz transakcję w jednym wierszu",
+          "body": "Szybkie dodawanie zamienia wiersz taki jak **84.37 Loblaws zakupy** w transakcję. Wpisz, co wydałeś, otrzymałeś lub przeniosłeś, sprawdź, co zostało odczytane, i zapisz."
+        },
+        "open": {
+          "title": "Otwórz szybkie dodawanie",
+          "body": "Wybierz **Szybkie dodawanie**. Na telefonie lub tablecie dotknij zamiast tego przycisku **+**."
+        },
+        "type": {
+          "title": "Wpisz wiersz",
+          "body": "Wpisz kwotę i tyle innych informacji, ile chcesz, w dowolnej kolejności: odbiorcę, kategorię, konto lub datę, np. **wczoraj**. Wypróbuj **12.50 kawa wczoraj** albo **500 bieżące na oszczędnościowe** dla przelewu."
+        },
+        "chips": {
+          "title": "Sprawdź, co zostało odczytane",
+          "body": "Każdy chip to jedna część wpisu. Pełny chip to to, co wpisałeś, chip z obramowaniem i bursztynową kropką to przypuszczenie na podstawie historii, a chip z przerywaną ramką to wartość domyślna, np. dzisiejsza data. Chip z bursztynową ramką wymaga Twojego wyboru. Wybierz dowolny chip, aby go zmienić."
+        },
+        "save": {
+          "title": "Zapisz lub dokończ w pełnym formularzu",
+          "body": "Karta pokazuje saldo konta teraz i po zapisaniu. **Zapisz** (lub Enter) zapisuje wpis, a **Zapisz i dodaj nowy** (Shift+Enter) czyści wiersz dla następnego. Po zakończeniu przewodnika **Pełny formularz** otwiera formularz nowej transakcji ze wszystkim wypełnionym, np. dla podziału lub kwoty w innej walucie. Zapisz wpis albo wybierz **Anuluj**, jeśli tylko próbowałeś, a przewodnik przejdzie dalej."
+        },
+        "plusButton": {
+          "title": "Wybierz, co otwiera przycisk +",
+          "body": "Na telefonie lub tablecie przycisk **+** na stronie Transakcje otwiera szybkie dodawanie lub formularz nowej transakcji. Wybierz tutaj, które z nich. Domyślnie jest to szybkie dodawanie, a wybór jest zapisywany od razu."
+        },
+        "done": {
+          "title": "Szybkie dodawanie z dowolnego miejsca",
+          "body": "Możesz też wpisać wiersz z kwotą w palecie poleceń i wybrać **Szybkie dodawanie**. Monize otworzy stronę Transakcje, a szybkie dodawanie odczyta Twój wiersz."
+        }
+      }
+    }
   }
 }
