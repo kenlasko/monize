@@ -3,13 +3,18 @@ title: "Transaction form fills a payee's last-used category when it has no defau
 author: Node
 date: 2026-11-30
 branch: claude/issue-2615
-cost: { minutes: 75, tokens: 600000 }
+cost: { minutes: 26, tokens: 211533 }
 touches:
-  - backend/src/payees/payee-last-category.util.ts
-  - backend/src/payees/payee-detail.service.ts
-  - backend/src/payees/payees.controller.ts
+  - frontend/src/components/transactions/TransactionForm.test.tsx
   - frontend/src/components/transactions/TransactionForm.tsx
+  - frontend/src/components/transactions/useLastUsedPayeeCategory.test.ts
   - frontend/src/components/transactions/useLastUsedPayeeCategory.ts
+  - frontend/src/lib/payees.test.ts
+  - frontend/src/lib/payees.ts
+  - website/docs/categories-and-payees.html
+  - website/docs/categories-and-payees.md
+  - website/docs/search-index.json
+  - website/docs/transactions.html
 ---
 
 ## Decided
