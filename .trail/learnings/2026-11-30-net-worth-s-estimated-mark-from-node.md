@@ -1,17 +1,19 @@
 ---
-title: "Net worth's \"Estimated\" mark from long-closed accounts is the provisional count, not an FX gap (#2624)"
+title: "Net worth's Estimated mark from long-closed accounts is the provisional count, not an FX gap (#2624)"
 author: Node
 date: 2026-11-30
 branch: claude/issue-2624
-cost: { minutes: 45, tokens: 400000 }
+cost: { minutes: 22, tokens: 179269 }
 touches:
-  - backend/src/net-worth/net-worth.service.ts
   - backend/src/net-worth/net-worth-rows.ts
   - backend/src/net-worth/net-worth.service.spec.ts
+  - backend/src/net-worth/net-worth.service.ts
   - backend/test/integration/provisional-count.integration.spec.ts
   - docs/specs/provisional-amounts.md
   - docs/system-invariants.md
+  - website/docs/currency-management.html
   - website/docs/currency-management.md
+  - website/docs/search-index.json
 ---
 
 ## Decided
