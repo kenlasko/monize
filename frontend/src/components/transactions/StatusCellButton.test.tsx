@@ -83,4 +83,33 @@ describe('StatusCellButton', () => {
     expect(onCycle).toHaveBeenCalledTimes(1);
     expect(parentClick).not.toHaveBeenCalled();
   });
+  it('keeps the usual label colours off an inked row', () => {
+    render(
+      <StatusCellButton
+        status={TransactionStatus.RECONCILED}
+        dense={false}
+        onCycle={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Reconciled')).toHaveClass(
+      'text-blue-600',
+      'dark:text-blue-400',
+    );
+  });
+
+  it.each([
+    [TransactionStatus.RECONCILED, 'Reconciled', 'text-blue-300', 'dark:text-blue-700'],
+    [TransactionStatus.CLEARED, 'Cleared', 'text-green-300', 'dark:text-green-700'],
+    [TransactionStatus.VOID, 'VOID', 'text-red-300', 'dark:text-red-700'],
+  ])(
+    'uses a label colour that reads on the inked fill for %s',
+    (status, label, light, dark) => {
+      render(
+        <StatusCellButton status={status} dense={false} onInk onCycle={vi.fn()} />,
+      );
+      const el = screen.getByText(label);
+      expect(el).toHaveClass(light, dark);
+      expect(el).not.toHaveClass('dark:text-blue-400', 'dark:text-green-400');
+    },
+  );
 });
