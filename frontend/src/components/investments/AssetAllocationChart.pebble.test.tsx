@@ -1,0 +1,182 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { ReactNode } from 'react';
+import { render, screen, act } from '@/test/render';
+import { AssetAllocationChart } from './AssetAllocationChart';
+import { investmentsApi } from '@/lib/investments';
+import type { UiStyle } from '@/lib/ui-styles';
+
+vi.mock('@/lib/investments', () => ({
+  investmentsApi: {
+    getAllocationByTag: vi.fn(),
+    getCountryWeightings: vi.fn(),
+    getAssetClassWeightings: vi.fn(),
+    getPortfolioTagSummary: vi.fn(),
+    getAllocationByTagKey: vi.fn(),
+  },
+}));
+
+vi.mock('recharts', () => ({
+  ResponsiveContainer: ({ children }: any) => <div data-testid="responsive-container">{children}</div>,
+  PieChart: ({ children }: any) => <div data-testid="pie-chart">{children}</div>,
+  Pie: () => null,
+  Cell: () => null,
+  Tooltip: () => null,
+}));
+
+vi.mock('@/hooks/useNumberFormat', async () => {
+  const { numberFormatMockDefaults } = await import('@/test/number-format-mock');
+  return {
+    useNumberFormat: () => ({
+      ...numberFormatMockDefaults(),
+      formatCurrencyCompact: (n: number) => `$${n.toFixed(0)}`,
+    }),
+  };
+});
+vi.mock('@/hooks/useExchangeRates', () => ({
+  useExchangeRates: () => ({
+    defaultCurrency: 'CAD',
+    convertToDefault: (amount: number) => amount,
+    getRate: () => null,
+  }),
+}));
+
+const style = vi.hoisted(() => ({ value: 'pebble' as UiStyle }));
+vi.mock('@/hooks/useUiStyle', async (orig) => ({
+  ...(await orig<typeof import('@/hooks/useUiStyle')>()),
+  useUiStyle: () => style.value,
+}));
+
+interface CapturedSlice {
+  key: string;
+  name: string;
+  value: number;
+  color: string;
+  amount: number;
+}
+
+// The shared donut measures its area with a ResizeObserver, which jsdom has
+// none of; stand in for it with a list of what it was handed, each box's
+// figure and the tooltip it would draw for that slice.
+vi.mock('@/components/dashboard/DonutCalloutChart', () => ({
+  DonutCalloutChart: ({
+    slices,
+    view,
+    formatValue,
+    renderTooltip,
+  }: {
+    slices: CapturedSlice[];
+    view: string;
+    formatValue: (v: number) => string;
+    renderTooltip: (s: CapturedSlice) => ReactNode;
+  }) => (
+    <ul data-testid="donut-callouts" data-view={view}>
+      {slices.map((s) => (
+        <li key={s.key} data-color={s.color}>
+          <span>{s.name}</span>
+          <span>{formatValue(s.value)}</span>
+          <div data-testid={`tooltip-${s.key}`}>{renderTooltip(s)}</div>
+        </li>
+      ))}
+    </ul>
+  ),
+}));
+
+const emptyLookThrough = {
+  items: [],
+  totalPortfolioValue: 0,
+  totalDirectValue: 0,
+  totalEtfValue: 0,
+  unclassifiedValue: 0,
+};
+
+async function renderChart(props: Parameters<typeof AssetAllocationChart>[0]) {
+  let result: ReturnType<typeof render>;
+  await act(async () => {
+    result = render(<AssetAllocationChart {...props} />);
+  });
+  await act(async () => {});
+  return result!;
+}
+
+function security(i: number, value: number, percentage: number, currencyCode = 'CAD') {
+  return {
+    symbol: `SEC${i}`,
+    name: `Security ${i}`,
+    type: 'security' as const,
+    value,
+    percentage,
+    color: `#00000${i % 10}`,
+    currencyCode,
+  };
+}
+
+describe('AssetAllocationChart on Pebble', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    style.value = 'pebble';
+    (investmentsApi.getAllocationByTag as any).mockResolvedValue({ allocation: [], totalValue: 0 });
+    (investmentsApi.getCountryWeightings as any).mockResolvedValue(emptyLookThrough);
+    (investmentsApi.getAssetClassWeightings as any).mockResolvedValue(emptyLookThrough);
+    (investmentsApi.getPortfolioTagSummary as any).mockResolvedValue({ keys: [], hasTaggedHoldings: false });
+    (investmentsApi.getAllocationByTagKey as any).mockResolvedValue({ allocation: [], totalValue: 0 });
+  });
+
+  it('names each slice in a callout with its share, in place of the pie and legend', async () => {
+    const allocation = {
+      totalValue: 50000,
+      allocation: [security(1, 30000, 60), security(2, 20000, 40)],
+    };
+    const { container } = await renderChart({ allocation, isLoading: false });
+
+    const callouts = screen.getByTestId('donut-callouts');
+    expect(callouts).toHaveAttribute('data-view', 'callouts');
+    expect(screen.queryByTestId('pie-chart')).not.toBeInTheDocument();
+    expect(screen.getByText('SEC1')).toBeInTheDocument();
+    expect(screen.getByText('60.0%')).toBeInTheDocument();
+    // The money stays with the tooltip, as the pie's did.
+    expect(screen.getByTestId('tooltip-0')).toHaveTextContent('Security 1');
+    expect(screen.getByTestId('tooltip-0')).toHaveTextContent('$30000');
+    // The card is a flex column so the donut takes the height the row gives it.
+    expect(container.firstElementChild).toHaveClass('flex', 'flex-col');
+  });
+
+  it('folds every slice past the tenth into one Other slice', async () => {
+    const allocation = {
+      totalValue: 1500,
+      allocation: Array.from({ length: 15 }, (_, i) => security(i, 100, 100 / 15)),
+    };
+    await renderChart({ allocation, isLoading: false });
+
+    const items = screen.getByTestId('donut-callouts').querySelectorAll('li');
+    expect(items).toHaveLength(11);
+    expect(screen.getByText('SEC9')).toBeInTheDocument();
+    expect(screen.queryByText('SEC10')).not.toBeInTheDocument();
+    expect(items[10].firstElementChild).toHaveTextContent('Other (5)');
+    expect(screen.getByTestId('tooltip-10')).toHaveTextContent('Other (5)');
+    expect(screen.getByTestId('tooltip-10')).toHaveTextContent('$500');
+  });
+
+  it('marks a holding in another currency in its callout name', async () => {
+    const allocation = {
+      totalValue: 50000,
+      allocation: [security(1, 30000, 60, 'USD'), security(2, 20000, 40)],
+    };
+    await renderChart({ allocation, isLoading: false });
+
+    expect(screen.getByText('SEC1 (USD)')).toBeInTheDocument();
+    expect(screen.getByText('SEC2')).toBeInTheDocument();
+  });
+
+  it('keeps the pie and legend on other styles', async () => {
+    style.value = 'folio';
+    const allocation = {
+      totalValue: 50000,
+      allocation: [security(1, 30000, 60), security(2, 20000, 40)],
+    };
+    const { container } = await renderChart({ allocation, isLoading: false });
+
+    expect(screen.queryByTestId('donut-callouts')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pie-chart')).toBeInTheDocument();
+    expect(container.firstElementChild).not.toHaveClass('flex');
+  });
+});
