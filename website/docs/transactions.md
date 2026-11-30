@@ -131,7 +131,7 @@ Quick Add is a one-line way to record a transaction. You type a sentence such as
 - On a phone, tap the **+** button while the Transactions page is showing. See [Mobile Navigation](settings-and-security.md#mobile-navigation) to make the **+** open the New Transaction form instead.
 - From any page, open the command palette and type a line that has an amount in it. A **Quick add** row appears, such as "Quick add: $84.37 Loblaws". Choose it and Monize goes to the Transactions page with Quick Add open on your line.
 
-If you are viewing the Transactions page filtered to one account, Quick Add starts with that account. Otherwise it guesses the account from the payee: if most of your recent transactions with that payee were on one account (say, `43.55 lcbo` when you usually pay the LCBO with your Visa), Quick Add suggests that account, with the payee's other recent accounts listed first when you click the chip.
+Quick Add guesses the account from the payee: if most of your recent transactions with that payee were on one account (say, `43.55 lcbo` when you usually pay the LCBO with your Visa), Quick Add suggests that account even when you are viewing the Transactions page filtered to another one. The filtered account is then listed first when you click the chip, followed by the payee's other recent accounts. A payee you have not used yet, or a line with no payee, starts with the filtered account, or with the account you last entered a transaction in when the page is not filtered to one.
 
 ### What to Type
 

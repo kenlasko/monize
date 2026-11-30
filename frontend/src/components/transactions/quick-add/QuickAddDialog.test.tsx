@@ -151,6 +151,15 @@ describe('QuickAddDialog', () => {
     expect(interpret).not.toHaveBeenCalled();
   });
 
+  it('fills a phone\'s width with its buttons: Cancel and Full Form on one line, Save below (#2630)', async () => {
+    await renderDialog();
+    const row = fullFormButton().parentElement!;
+    expect(row).toHaveClass('ui-qa-actions', 'flex-wrap', 'max-sm:*:flex-1');
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveClass('max-sm:flex-1');
+    // Save's own line, and its menu as wide as it, so the menu stays on screen.
+    expect(screen.getByRole('button', { name: 'Save' }).parentElement).toHaveClass('max-sm:min-w-full');
+  });
+
   it('shows each tier by its border and by a word in its name', async () => {
     const { input } = await renderDialog();
     await typeLine(input, '84.37 loblaws groceries', qaPaymentReading());
