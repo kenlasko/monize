@@ -35,7 +35,27 @@ describe('PortfolioHeadline', () => {
     expect(screen.getByTestId('portfolio-headline')).toHaveClass('ui-invert', 'ui-ink-block');
     expect(screen.getByTestId('portfolio-headline')).toHaveTextContent('$160,433.56');
     expect(screen.getByTestId('portfolio-headline-pill')).toHaveTextContent('+$15,528.02');
-    expect(screen.getByText('Gain/Loss')).toBeInTheDocument();
+  });
+
+  it('Pebble says the gain caption to a screen reader only, inside the pill', () => {
+    render(<PortfolioHeadlinePebble {...props} />);
+    const caption = screen.getByText('Gain/Loss');
+    expect(caption).toHaveClass('sr-only');
+    expect(screen.getByTestId('portfolio-headline-pill')).toContainElement(caption);
+  });
+
+  it('Pebble keeps the words over the backdrop legible', () => {
+    render(<PortfolioHeadlinePebble {...props} approx={'≈ $1.00 USD'} />);
+    const headline = screen.getByTestId('portfolio-headline');
+    expect(headline).toHaveClass('ui-backdrop-host');
+    const words = screen.getByText('Total Portfolio Value').closest('.ui-backdrop-legible');
+    expect(words).not.toBeNull();
+    expect(words).toHaveTextContent('≈ $1.00 USD');
+    expect(words).toContainElement(screen.getByTestId('portfolio-headline-pill'));
+    // The pill's translucent tint is laid on the block's own surface.
+    expect(screen.getByTestId('portfolio-headline-pill').parentElement).toHaveClass(
+      'bg-(--ui-backdrop-surface)',
+    );
   });
 
   it('Folio and Pebble draw the value history behind the headline; Standard leaves it out', () => {

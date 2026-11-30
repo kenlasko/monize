@@ -1,14 +1,12 @@
 'use client';
 
-import { useId, useMemo } from 'react';
+import { useMemo } from 'react';
 import { resolveRangePreset } from '@/lib/date-range';
-import { chartColors } from '@/lib/chart-colors';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useReportData } from '@/hooks/useReportData';
 import { usePortfolioRangeWindow } from '@/hooks/usePortfolioRangeWindow';
-import { ChartAreaGradient } from '@/components/ui/ChartAreaGradient';
+import { ValueBackdrop } from '@/components/ui/ValueBackdrop';
 import { loadPortfolioValueSeries } from './portfolio-value-series';
-import { BACKDROP_VIEWBOX, backdropSegments } from './portfolio-backdrop-path';
 
 /** The whole history: the backdrop always shows every month the accounts have. */
 const BACKDROP_RANGE = 'all';
@@ -33,10 +31,8 @@ interface PortfolioValueBackdropProps {
  * Total Portfolio Value headline of the Folio and Pebble styles. It plots the
  * series the Portfolio Value over Time chart plots with All selected -- the
  * securities alone, sampled at each month's end and closing on today
- * (`loadPortfolioValueSeries`) -- so the two shapes cannot differ. It has no
- * axis and no figure of its own: the chart further down the page is where the
- * values are read, and this is decoration that hides from assistive
- * technology.
+ * (`loadPortfolioValueSeries`) -- so the two shapes cannot differ. It is
+ * drawn by `ValueBackdrop`, as the Accounts page's net worth history is.
  *
  * Nothing is drawn until the series for the current selection has answered, so
  * a change of accounts never leaves the previous selection's shape behind the
@@ -48,7 +44,6 @@ export function PortfolioValueBackdrop({
   displayCurrency = null,
   refreshKey = 0,
 }: PortfolioValueBackdropProps) {
-  const gradientId = `portfolio-backdrop-${useId().replace(/:/g, '')}`;
   const today = useFinancialToday();
   const base = useMemo(
     () => resolveRangePreset(BACKDROP_RANGE, { alignment: 'month', today }),
@@ -73,44 +68,10 @@ export function PortfolioValueBackdrop({
     { requestKey },
   );
 
-  const segments = useMemo(
-    () => (data && dataKey === requestKey ? backdropSegments(data.points.map((p) => p.value)) : []),
+  const values = useMemo(
+    () => (data && dataKey === requestKey ? data.points.map((p) => p.value) : []),
     [data, dataKey, requestKey],
   );
 
-  if (segments.length === 0) return null;
-
-  return (
-    <div
-      aria-hidden="true"
-      data-testid="portfolio-value-backdrop"
-      className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
-    >
-      <svg
-        className="h-full w-full"
-        viewBox={`0 0 ${BACKDROP_VIEWBOX} ${BACKDROP_VIEWBOX}`}
-        preserveAspectRatio="none"
-        focusable="false"
-      >
-        <defs>
-          <ChartAreaGradient id={gradientId} color={chartColors.primary} opacity={0.16} />
-        </defs>
-        {segments.map((segment) => (
-          <g key={segment.line}>
-            <path d={segment.area} fill={`url(#${gradientId})`} stroke="none" />
-            <path
-              d={segment.line}
-              fill="none"
-              stroke={chartColors.primary}
-              strokeOpacity={0.4}
-              strokeWidth={1.5}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          </g>
-        ))}
-      </svg>
-    </div>
-  );
+  return <ValueBackdrop values={values} testId="portfolio-value-backdrop" />;
 }
