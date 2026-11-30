@@ -15,8 +15,8 @@ import {
 import {
   MnyParsedFile,
   computeExpectedBalances,
-  todayIsoDate,
 } from "../../mny/mny-parser.service";
+import { todayYMD } from "../../../common/date-utils";
 import { KmyRawFile } from "../model/kmy-raw";
 import { buildAccountTree } from "./kmy-account-tree";
 import { QUANTITY_PLACES, amountPlaces } from "./kmy-amounts";
@@ -96,7 +96,7 @@ function* mapKmyFileSteps(
   input: KmyMapInput,
 ): Steps<MnyParsedFile> {
   const options = resolveImportOptions(input.options);
-  const asOf = input.asOf ?? todayIsoDate();
+  const asOf = input.asOf ?? todayYMD();
   const baseCurrency = file.baseCurrency?.trim() || input.userDefaultCurrency;
   // Names too long for their column, renamed before anything copies them.
   const named = applyKmyNameFixes(file, options.renames);

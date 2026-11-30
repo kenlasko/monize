@@ -55,7 +55,10 @@ describe("KmyImportController", () => {
       remove: jest.fn().mockResolvedValue(true),
     };
     jobs = { findOne: jest.fn().mockResolvedValue(null) };
-    importService = { start: jest.fn() };
+    importService = {
+      start: jest.fn(),
+      importAsOf: jest.fn().mockResolvedValue("2026-04-01"),
+    };
     parser = { parse: jest.fn() };
     // Delegate to the real mapper, with the database read stubbed out.
     parser.parse.mockImplementation(async (input) => {
@@ -178,12 +181,22 @@ describe("KmyImportController", () => {
       ).rejects.toBeInstanceOf(MnyImportError);
     });
 
-    it("never passes a password: the parse call carries user, bytes and name only", async () => {
+    it("dates the file by the day the job will use", async () => {
+      await controller.parse(
+        USER,
+        uploadedFile("books.kmy", readKmyFixture("syntheticKmy")),
+      );
+      expect(importService.importAsOf).toHaveBeenCalledWith("user-1");
+      expect(parser.parse.mock.calls[0][0].asOf).toBe("2026-04-01");
+    });
+
+    it("never passes a password: the parse call carries user, bytes, name and day only", async () => {
       await controller.parse(
         USER,
         uploadedFile("books.kmy", readKmyFixture("syntheticKmy")),
       );
       expect(Object.keys(parser.parse.mock.calls[0][0]).sort()).toEqual([
+        "asOf",
         "buffer",
         "filename",
         "userId",

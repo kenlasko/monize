@@ -13,7 +13,11 @@ import {
   withRequestSource,
   withUserContext,
 } from "../../common/db/with-context";
-import { isValidIanaTimezone } from "../../common/date-utils";
+import {
+  isValidIanaTimezone,
+  todayInTimezone,
+  todayYMD,
+} from "../../common/date-utils";
 import { getRequestTimezone } from "../../common/request-context";
 import { getStoredTimezoneOfUser } from "../../common/users-by-timezone.util";
 import { Account } from "../../accounts/entities/account.entity";
@@ -156,6 +160,40 @@ export class MnyImportService {
   ) {}
 
   /**
+   * The zone an import is dated in: the request's when valid, else the user's
+   * stored one (preference, else the cached client zone). A failed read only
+   * leaves it unset. `requestTimezone` is passed by a caller already past its
+   * request scope.
+   */
+  async resolveImportTimezone(
+    userId: string,
+    requestTimezone: string | undefined = getRequestTimezone(),
+    jobId?: string,
+  ): Promise<string | undefined> {
+    if (isValidIanaTimezone(requestTimezone)) {
+      return requestTimezone;
+    }
+    try {
+      return await withScopedDb(this.dataSource, (m) =>
+        getStoredTimezoneOfUser(m, userId),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Could not read the timezone of user ${userId}${
+          jobId ? ` for import job ${jobId}` : ""
+        }: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return undefined;
+    }
+  }
+
+  /** The day a preview dates the file by: the job's day, so the two agree. */
+  async importAsOf(userId: string): Promise<string> {
+    const zone = await this.resolveImportTimezone(userId);
+    return (zone ? todayInTimezone(zone) : null) ?? todayYMD();
+  }
+
+  /**
    * In order: validate the staged file, acquire this user's single active-import
    * slot, then optionally re-authenticate and wipe, then start the background
    * worker. Returns the job row the wizard polls.
@@ -260,22 +298,11 @@ export class MnyImportService {
     // import: it only means the zone stays unset.
     const requestTimezone = getRequestTimezone();
     void withUserContext(userId, async () => {
-      let timezone: string | undefined;
-      if (isValidIanaTimezone(requestTimezone)) {
-        timezone = requestTimezone;
-      } else {
-        try {
-          timezone = await withScopedDb(this.dataSource, (m) =>
-            getStoredTimezoneOfUser(m, userId),
-          );
-        } catch (error) {
-          this.logger.warn(
-            `Could not read the timezone of user ${userId} for import job ${job.id}: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
-          );
-        }
-      }
+      const timezone = await this.resolveImportTimezone(
+        userId,
+        requestTimezone,
+        job.id,
+      );
       return withUserContext(
         userId,
         () =>

@@ -117,6 +117,30 @@ describe("MnyMarketRateService", () => {
       expect(parse).toHaveBeenCalledTimes(1);
     });
 
+    it("dates both parses by one day, the caller's or today's", async () => {
+      const gaps = [{ from: "USD", to: "EUR", date: "2012-02-16" }];
+      const first = {
+        investments: { rateGaps: gaps },
+      } as unknown as MnyParsedFile;
+      const parser = { parse: jest.fn().mockReturnValue(first) };
+      rates.resolveStoredRate.mockResolvedValue(resolution(0.75));
+
+      await service(parser as unknown as MnyParserService).parse({
+        buffer: Buffer.from("x"),
+        userDefaultCurrency: "USD",
+        asOf: "2026-04-01",
+      });
+      await service(parser as unknown as MnyParserService).parse({
+        buffer: Buffer.from("x"),
+        userDefaultCurrency: "USD",
+      });
+
+      const days = parser.parse.mock.calls.map((call) => call[0].asOf);
+      expect(days.slice(0, 2)).toEqual(["2026-04-01", "2026-04-01"]);
+      expect(days[2]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(days[3]).toBe(days[2]);
+    });
+
     it("parses again with the rates, on the bytes the first parse decrypted", async () => {
       const gaps = [{ from: "USD", to: "EUR", date: "2012-02-16" }];
       const first = {

@@ -34,7 +34,7 @@ export interface ImportSourceParseInput {
   readonly options?: Partial<MnyImportOptions>;
   /** When absent the parser reads the user's preference itself. */
   readonly userDefaultCurrency?: string;
-  /** YYYY-MM-DD; default today (todayIsoDate). */
+  /** YYYY-MM-DD; default the user's today (todayYMD). */
   readonly asOf?: string;
 }
 

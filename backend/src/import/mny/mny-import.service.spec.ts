@@ -717,6 +717,41 @@ describe("MnyImportService", () => {
         ]);
       });
 
+      describe("importAsOf, the day a preview dates the file by", () => {
+        it("is the request's zone day, without reading the stored zone", async () => {
+          (mockManager.query as jest.Mock).mockClear();
+          const day = await requestContextStorage.run(
+            { userId: "user-1", timezone: "Pacific/Kiritimati" },
+            () => service.importAsOf("user-1"),
+          );
+          expect(day).toBe("2026-10-31");
+          expect(mockManager.query).not.toHaveBeenCalled();
+        });
+
+        it.each([
+          [
+            "timezone",
+            { timezone: "Pacific/Kiritimati", last_client_timezone: null },
+          ],
+          [
+            "last_client_timezone",
+            { timezone: "browser", last_client_timezone: "Pacific/Kiritimati" },
+          ],
+        ])(
+          "falls back to the stored zone (%s) with no request zone",
+          async (_name, row) => {
+            (mockManager.query as jest.Mock).mockResolvedValue([row]);
+            expect(await service.importAsOf("user-1")).toBe("2026-10-31");
+          },
+        );
+
+        it("falls back to todayYMD when the stored zone cannot be read", async () => {
+          jest.spyOn(service["logger"], "warn").mockImplementation();
+          mockedScopedDb.mockRejectedValueOnce(new Error("pool exhausted"));
+          expect(await service.importAsOf("user-1")).toBe(todayYMD());
+        });
+      });
+
       it("stays unset for a user with no timezone, as REST does", async () => {
         (mockManager.query as jest.Mock).mockResolvedValue([]);
 

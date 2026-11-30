@@ -55,7 +55,10 @@ describe("MnyImportController", () => {
       remove: jest.fn().mockResolvedValue(true),
     };
     jobs = { findOne: jest.fn().mockResolvedValue(null) };
-    importService = { start: jest.fn() };
+    importService = {
+      start: jest.fn(),
+      importAsOf: jest.fn().mockResolvedValue("2026-04-01"),
+    };
 
     controller = new MnyImportController(
       staging as unknown as MnyStagingService,
@@ -86,6 +89,23 @@ describe("MnyImportController", () => {
         baseCurrency: "USD",
       });
       expect(preview.accounts.length).toBeGreaterThan(0);
+    });
+
+    it("dates the file by the day the job will use, not the request's", async () => {
+      const parse = jest.spyOn(MnyMarketRateService.prototype, "parse");
+      try {
+        await controller.parse(
+          USER,
+          uploadedFile("money2008.mny", readMnyFixture("money2008")),
+          {},
+        );
+        expect(importService.importAsOf).toHaveBeenCalledWith("user-1");
+        expect(parse).toHaveBeenCalledWith(
+          expect.objectContaining({ asOf: "2026-04-01" }),
+        );
+      } finally {
+        parse.mockRestore();
+      }
     });
 
     it("echoes the server's option defaults, so the wizard need not guess them", () => {
