@@ -320,6 +320,40 @@ describe('AssetAllocationChart', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the callout figure in the account currency in the single foreign-account view', async () => {
+    const allocation = {
+      totalValue: 100,
+      allocation: [
+        { symbol: 'EUSTX', name: 'Euro Stoxx', type: 'security' as const, value: 100, percentage: 75, color: '#22c55e', currencyCode: 'JPY' },
+      ],
+    };
+
+    await renderChart({
+      allocation,
+      isLoading: false,
+      singleAccountCurrency: 'JPY',
+      holdingsByAccount: [
+        {
+          accountId: 'a1',
+          accountName: 'Tokyo Brokerage',
+          currencyCode: 'JPY',
+          cashAccountId: null,
+          cashBalance: 2000,
+          holdings: [],
+          totalCostBasis: 0,
+          totalMarketValue: 8000,
+          unpricedHoldingsCount: 0,
+          totalGainLoss: 0,
+          totalGainLossPercent: 0,
+          netInvested: 0,
+        },
+      ],
+    });
+
+    // 75% of the account's 10000 JPY, not the slice's reporting-currency 100.
+    expect(screen.getByText('$7500 JPY (75.0%)')).toBeInTheDocument();
+  });
+
   it('keeps the warning when the tag view falls back to the security view (review #1133)', async () => {
     // The no-tags fallback renders the security view while the STORED groupBy
     // still says 'tag'; gating the warning on the stored value dropped it over

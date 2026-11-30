@@ -631,7 +631,7 @@ export function AssetAllocationChart({
         formatValue={(share, slice) =>
           `${fmtVal(foreignCurrency ? (share / 100) * foreignTotal : slice.amount)} (${formatPercent(share, 1)})`
         }
-        legendColumnsClassName="sm:grid-cols-3"
+        legendColumnsClassName="sm:grid-cols-2"
         renderTooltip={(slice) => (
           <AllocationTooltip
             active

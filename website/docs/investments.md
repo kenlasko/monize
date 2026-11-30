@@ -87,7 +87,7 @@ The **Asset Allocation** donut chart has a grouping toggle:
 
 Each view shows the top 10 slices plus an **Other** band that groups the remaining smaller holdings. Allocation percentages always reconcile against the drawn slices, so the labels and the chart agree exactly. Each label shows the slice name and, on one line beneath it, its value followed by its share in brackets (for example `$12,300 (24.6%)`).
 
-In every [UI style](settings-and-security.md#theme-and-colour-theme) the donut fills the card and each slice is named in a label beside it, with its share; hover over a slice for its value. Grouped by security, holdings past the ten largest are combined into one **Other** slice so that each slice keeps a label. Where the labels do not fit beside the donut, as on a phone, the chart shows the legend under it instead.
+In every [UI style](settings-and-security.md#theme-and-colour-theme) the donut fills the card and each slice is named in a label beside it, with its value and share; hover over a slice for the full breakdown. Grouped by security, holdings past the ten largest are combined into one **Other** slice so that each slice keeps a label. Where the labels do not fit beside the donut, as on a phone, the chart shows the legend under it instead.
 
 When a holding has no price, or no exchange rate into your reporting currency, it cannot be valued and is left out of every grouping. The chart then says that the percentages cover the known value only and names what is missing (the securities with no price and the currency pairs with no rate), so a share of 100% is never a share of the whole portfolio. Add the missing price on the security's price history, or the missing rate on the Currencies page.
 
