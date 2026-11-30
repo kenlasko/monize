@@ -107,6 +107,12 @@ export interface TourStep {
    */
   openNotificationBell?: boolean;
   /**
+   * Open the header's Action History panel while this step is showing, for
+   * the same reason as `openNotificationBell`: the panel closes on a click
+   * outside itself, so a step pointing inside it must hold it open.
+   */
+  openActionHistory?: boolean;
+  /**
    * Data this step needs to be worth showing. The engine omits the step (with
    * no "steps were skipped" outro -- the omission is deliberate) when the
    * requirement is not met, e.g. skipping the record-a-transaction walkthrough

@@ -261,6 +261,18 @@ export function useTourOpensToolsMenu(): boolean {
 }
 
 /**
+ * Whether the step showing right now wants the header's Action History panel
+ * open, so it can point at something inside the panel.
+ */
+export function useTourOpensActionHistory(): boolean {
+  return useTourStore((s) => {
+    const active = s.active;
+    if (!active || active.showSkippedOutro) return false;
+    return !!active.steps[active.stepIndex]?.openActionHistory;
+  });
+}
+
+/**
  * Whether the step showing right now wants the header's notification panel
  * open, so it can describe the panel's contents instead of a closed bell.
  */

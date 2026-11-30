@@ -104,8 +104,7 @@
     "toasts": {
       "scheduledCreated": "Giao tác đã định đã được tạo",
       "investmentLinked": "Giao tác này được liên kết với một khoản đầu tư. Đang mở trong trang Đầu tư."
-    },
-    "deletedLink": "Giao dịch đã xóa"
+    }
   },
   "list": {
     "empty": {
@@ -906,6 +905,7 @@
     "dateRangeHint": "\"Xóa từ\" không được sau \"Xóa đến\".",
     "accountsFailed": "Không tải được tài khoản.",
     "accountCategoryCaption": "{account} · {category}",
-    "amountWithCode": "{amount} {code}"
+    "amountWithCode": "{amount} {code}",
+    "viewLink": "Xem giao dịch đã xóa"
   }
 }

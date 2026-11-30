@@ -53,10 +53,18 @@ describe('deleted transactions tour', () => {
     }
   });
 
-  it('advances from the header link with a route advance, since the click navigates', () => {
+  it('advances from the Action History link with a route advance, since the click navigates', () => {
     expect(step('link')?.route).toBe('/transactions');
     expect(step('link')?.anchorId).toBe(TOUR_ANCHORS.deletedTransactionsLink);
     expect(step('link')?.advance).toEqual({ type: 'route', route: PAGE });
+  });
+
+  it('holds the Action History panel open on the link step only', () => {
+    // The link sits inside the panel, which closes on a click outside itself.
+    expect(step('link')?.openActionHistory).toBe(true);
+    for (const s of tour.steps.filter((x) => x.id !== 'link')) {
+      expect(s.openActionHistory, s.id).toBeUndefined();
+    }
   });
 
   it('keeps the page steps on the audit page, reachable, with no empty-view fallback', () => {
@@ -73,7 +81,7 @@ describe('deleted transactions tour', () => {
     }
   });
 
-  it('needs no skipOnMobile: the header link stays inline on a phone', () => {
+  it('needs no skipOnMobile: the Action History button is in the header at every width', () => {
     for (const s of tour.steps) expect(s.skipOnMobile).toBeUndefined();
   });
 

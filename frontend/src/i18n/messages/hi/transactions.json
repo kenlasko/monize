@@ -104,8 +104,7 @@
     "toasts": {
       "scheduledCreated": "शेड्यूल किया गया लेन-देन बनाया गया",
       "investmentLinked": "यह लेन-देन एक निवेश से जुड़ा है। निवेश पृष्ठ पर खुल रहा है।"
-    },
-    "deletedLink": "हटाए गए लेनदेन"
+    }
   },
   "list": {
     "empty": {
@@ -906,6 +905,7 @@
     "dateRangeHint": "\"हटाने की शुरुआत\" \"हटाने की अंतिम तारीख\" के बाद की नहीं हो सकती।",
     "accountsFailed": "खाते लोड नहीं हो सके।",
     "accountCategoryCaption": "{account} · {category}",
-    "amountWithCode": "{amount} {code}"
+    "amountWithCode": "{amount} {code}",
+    "viewLink": "हटाए गए लेनदेन देखें"
   }
 }

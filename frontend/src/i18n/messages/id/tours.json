@@ -695,7 +695,7 @@
         },
         "link": {
           "title": "Buka catatan",
-          "body": "Pilih **Transaksi yang Dihapus** untuk membuka catatan."
+          "body": "Catatan ada di bagian bawah panel **Riwayat Tindakan**, yang dibuka dengan tombol jam di header. Pilih **Transaksi yang Dihapus** untuk membukanya."
         },
         "filters": {
           "title": "Temukan transaksi yang dihapus",

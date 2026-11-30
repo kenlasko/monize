@@ -8,6 +8,7 @@ import { REGISTER_PAYEE_CELL_FLOOR } from './register-columns';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { useHiddenColumnsStore } from '@/store/hiddenColumnsStore';
 import toast from 'react-hot-toast';
+import { useAuthStore } from '@/store/authStore';
 
 vi.mock('@/lib/transactions', () => ({
   transactionsApi: {
@@ -1645,6 +1646,46 @@ describe('TransactionList', () => {
       await waitFor(() => {
         expect(screen.queryByText('Delete Transaction')).not.toBeInTheDocument();
       });
+    });
+
+    async function deleteOneRow() {
+      const { transactionsApi } = await import('@/lib/transactions');
+      vi.mocked(transactionsApi.delete).mockResolvedValueOnce(undefined);
+      render(
+        <TransactionList
+          transactions={[createTransaction()]}
+          onEdit={mockOnEdit}
+          onDeleted={mockOnDelete}
+          onRefresh={mockOnRefresh}
+        />
+      );
+      fireEvent.click(screen.getByText('Delete'));
+      const confirmButtons = screen.getAllByText('Delete');
+      await act(async () => {
+        fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+      });
+    }
+
+    it('links the success toast to the Deleted Transactions record', async () => {
+      vi.mocked(toast.success).mockClear();
+      await deleteOneRow();
+
+      await waitFor(() => {
+        expect(toast.success).toHaveBeenCalledWith(expect.any(Function), { duration: 6000 });
+      });
+    });
+
+    it('leaves the link out for an acting delegate, whom the record refuses', async () => {
+      vi.mocked(toast.success).mockClear();
+      act(() => useAuthStore.setState({ actingAsUserId: 'owner-1' }));
+      try {
+        await deleteOneRow();
+        await waitFor(() => {
+          expect(toast.success).toHaveBeenCalledWith('Transaction deleted');
+        });
+      } finally {
+        act(() => useAuthStore.setState({ actingAsUserId: null }));
+      }
     });
 
     it('calls onDeleted and onRefresh after successful deletion', async () => {

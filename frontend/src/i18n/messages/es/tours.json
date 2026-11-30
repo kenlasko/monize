@@ -695,7 +695,7 @@
         },
         "link": {
           "title": "Abrir el registro",
-          "body": "Seleccione **Transacciones eliminadas** para abrir el registro."
+          "body": "El registro está al final del panel **Historial de acciones**, que se abre con el botón del reloj en la cabecera. Seleccione **Transacciones eliminadas** para abrirlo."
         },
         "filters": {
           "title": "Encontrar una transacción eliminada",

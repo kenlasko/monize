@@ -695,7 +695,7 @@
         },
         "link": {
           "title": "Abrir o registro",
-          "body": "Selecione **Transações excluídas** para abrir o registro."
+          "body": "O registro fica no fim do painel **Histórico de ações**, aberto pelo botão de relógio no cabeçalho. Selecione **Transações excluídas** para abri-lo."
         },
         "filters": {
           "title": "Encontrar uma transação excluída",

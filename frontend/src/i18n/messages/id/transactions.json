@@ -104,8 +104,7 @@
     "toasts": {
       "scheduledCreated": "Transaksi terjadwal dibuat",
       "investmentLinked": "Transaksi ini terkait dengan investasi. Membuka di halaman Investasi."
-    },
-    "deletedLink": "Transaksi yang Dihapus"
+    }
   },
   "list": {
     "empty": {
@@ -906,6 +905,7 @@
     "dateRangeHint": "\"Dihapus dari\" tidak boleh lebih akhir daripada \"Dihapus sampai\".",
     "accountsFailed": "Akun tidak dapat dimuat.",
     "accountCategoryCaption": "{account} · {category}",
-    "amountWithCode": "{amount} {code}"
+    "amountWithCode": "{amount} {code}",
+    "viewLink": "Lihat transaksi yang dihapus"
   }
 }
