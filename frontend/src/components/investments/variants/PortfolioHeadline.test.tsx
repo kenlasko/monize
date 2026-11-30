@@ -38,6 +38,22 @@ describe('PortfolioHeadline', () => {
     expect(screen.getByText('Gain/Loss')).toBeInTheDocument();
   });
 
+  it('Folio and Pebble draw the value history behind the headline; Standard leaves it out', () => {
+    const backdrop = <div data-testid="backdrop" />;
+    const { unmount } = render(<PortfolioHeadlineFolio {...props} backdrop={backdrop} />);
+    expect(screen.getByTestId('portfolio-headline')).toHaveClass('relative', 'isolate');
+    expect(screen.getByTestId('portfolio-headline').firstElementChild).toBe(screen.getByTestId('backdrop'));
+    unmount();
+
+    const pebble = render(<PortfolioHeadlinePebble {...props} backdrop={backdrop} />);
+    expect(screen.getByTestId('portfolio-headline')).toHaveClass('relative', 'isolate');
+    expect(screen.getByTestId('portfolio-headline').firstElementChild).toBe(screen.getByTestId('backdrop'));
+    pebble.unmount();
+
+    render(<PortfolioHeadlineStandard {...props} backdrop={backdrop} />);
+    expect(screen.queryByTestId('backdrop')).not.toBeInTheDocument();
+  });
+
   it('names a foreign currency beside the figure and keeps the approximation', () => {
     render(
       <PortfolioHeadlinePebble {...props} foreignCurrency="EUR" approx={'≈ $1.00 USD'} />,
