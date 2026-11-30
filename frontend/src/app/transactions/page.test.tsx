@@ -750,18 +750,7 @@ describe('TransactionsPage', () => {
       });
     });
 
-    it('links to the deleted-transactions audit', async () => {
-      await act(async () => {
-        render(<TransactionsPage />);
-      });
-      expect(screen.getByRole('link', { name: 'Deleted Transactions' })).toHaveAttribute(
-        'href',
-        '/transactions/deleted',
-      );
-    });
-
-    it('hides the audit link from an acting delegate (the route refuses one)', async () => {
-      mockActing.actingAsUserId = 'owner-1';
+    it('keeps the deleted-transactions record out of the header (Action History and the delete toast link to it)', async () => {
       await act(async () => {
         render(<TransactionsPage />);
       });
@@ -3039,6 +3028,11 @@ describe('TransactionsPage', () => {
           reportCategoryScope: expect.objectContaining({ reportSide: 'expense', hasAttachments: true }),
           ...(action === 'status' ? { status: 'CLEARED' } : {}),
         }));
+        if (action === 'delete') {
+          const toast = await import('react-hot-toast');
+          // The bulk delete's toast links to the Deleted Transactions record.
+          expect(toast.default.success).toHaveBeenCalledWith(expect.any(Function), { duration: 6000 });
+        }
       } finally {
         mockSearchParams.value = '';
       }
@@ -4381,10 +4375,7 @@ describe('TransactionsPage Quick Add', () => {
     const desktopOnly = screen.getByTestId('page-header-primary-action');
     expect(within(desktopOnly).getByRole('button', { name: 'Quick Add' })).toBeInTheDocument();
     expect(within(desktopOnly).getByText('+ New Transaction')).toBeInTheDocument();
-    // The actions slot holds only the audit link, never a second Quick Add.
-    expect(
-      within(screen.getByTestId('page-header-actions')).queryByRole('button', { name: 'Quick Add' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('page-header-actions')).not.toBeInTheDocument();
   });
 
   it('runs Quick Add from the + below xl', async () => {

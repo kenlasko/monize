@@ -76,6 +76,7 @@ import { isProvisionalAmount } from '@/lib/provisional-amount';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { FolioRegisterFoot } from './variants/FolioRegisterFoot';
 import { useIsLgUp } from '@/hooks/useIsMobile';
+import { toastTransactionsDeleted } from './deleted-toast';
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -520,15 +521,17 @@ export function TransactionList({
     try {
       // An investment's cash leg cannot be deleted on its own (the server
       // refuses it); deleting it means deleting the investment transaction.
+      // The record is the owner's: the route refuses an acting delegate.
+      const viewDeleted = actingAsDelegate ? null : t('deleted.viewLink');
       if (transaction.linkedInvestmentTransactionId) {
         await investmentsApi.deleteTransaction(transaction.linkedInvestmentTransactionId);
-        toast.success(t('list.delete.success'));
+        toastTransactionsDeleted(t('list.delete.success'), viewDeleted);
       } else if (transaction.isTransfer) {
         await transactionsApi.deleteTransfer(transaction.id);
-        toast.success(t('list.delete.transferSuccess'));
+        toastTransactionsDeleted(t('list.delete.transferSuccess'), viewDeleted);
       } else {
         await transactionsApi.delete(transaction.id);
-        toast.success(t('list.delete.success'));
+        toastTransactionsDeleted(t('list.delete.success'), viewDeleted);
       }
       onDeleted?.(transaction.id);
       onRefresh?.();
@@ -537,7 +540,7 @@ export function TransactionList({
     } finally {
       setDeletingId(null);
     }
-  }, [deleteConfirm.transaction, onDeleted, onRefresh, t]);
+  }, [actingAsDelegate, deleteConfirm.transaction, onDeleted, onRefresh, t]);
 
   const handleDeleteCancel = useCallback(() => {
     setDeleteConfirm({ isOpen: false, transaction: null });
