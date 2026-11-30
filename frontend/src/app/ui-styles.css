@@ -216,21 +216,14 @@ html:is([data-ui-style='folio'], [data-ui-style='pebble']) .ui-money-display {
   font-family: var(--ui-font-display);
   line-height: 1;
 }
-/* The symbol is set back by opacity, never by a grey: the pieces keep the
-   figure's own colour, so a negative balance's red (or a gain's green) runs
-   through its symbol instead of stopping at the digits. The cents are set
-   small and raised but never dimmed: a digit is not less true for being
-   to the right of the decimal point. */
+/* The symbol and cents are set small and raised, never dimmed: the pieces
+   keep the figure's own colour and full strength, so a negative balance's red
+   (or a gain's green) runs through them instead of stopping at the digits. */
 html:is([data-ui-style='folio'], [data-ui-style='pebble'])
   .ui-money-display
   :is(.ui-money-prefix, .ui-money-fraction, .ui-money-suffix) {
   font-size: 0.46em;
   margin-top: 0.1em;
-}
-html:is([data-ui-style='folio'], [data-ui-style='pebble'])
-  .ui-money-display
-  :is(.ui-money-prefix, .ui-money-suffix) {
-  opacity: 0.62;
 }
 html:is([data-ui-style='folio'], [data-ui-style='pebble']) .ui-money-display .ui-money-prefix {
   margin-inline-end: 0.12em;
