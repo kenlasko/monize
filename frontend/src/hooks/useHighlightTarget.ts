@@ -9,12 +9,12 @@ import { useSearchParams } from 'next/navigation';
  * card's "View payees / View securities / ..." links after creating or
  * editing an entity. A list page reads the id from the URL with
  * {@link useHighlightParam} and an item scrolls itself into view with
- * {@link useScrollIntoViewWhen}, painted with {@link HIGHLIGHT_RING}.
+ * {@link useScrollIntoViewWhen}, painted with {@link HIGHLIGHT_FLASH}.
  *
- * The transactions list uses its own `targetTransactionId` mechanism instead,
- * because it is server-paginated and the backend has to resolve which page
- * contains the row; these helpers cover the client-loaded lists (payees,
- * securities, categories, ...).
+ * The transactions list reads its own `targetTransactionId` instead of
+ * {@link useHighlightParam}, because it is server-paginated and the backend
+ * has to resolve which page contains the row; its rows still scroll
+ * themselves into view with {@link useScrollIntoViewWhen}.
  */
 
 // One-shot amber flash for the targeted row: a fading background + inset ring
@@ -57,17 +57,61 @@ export function useHighlightParam(param = 'highlight'): string | null {
   return highlightId;
 }
 
+// How long a highlighted row keeps itself centered while the page around it
+// is still settling (a chart, a summary or a filter panel above it drawing in
+// and pushing it down after the first scroll).
+export const SCROLL_SETTLE_MS = 3000;
+
+// Input that means the reader has started scrolling on their own; the row
+// stops pulling the page back to itself from then on.
+const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
+
+function scrollBehavior(): ScrollBehavior {
+  const reduce = typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return reduce ? 'auto' : 'smooth';
+}
+
+/**
+ * Center `element` in the viewport, then keep it centered while the page
+ * settles: content above it that draws in later (an async chart or summary)
+ * grows the document and would otherwise push the row back off screen. Stops
+ * after {@link SCROLL_SETTLE_MS}, on the reader's own scroll input, or when the
+ * returned cleanup runs.
+ */
+function scrollIntoViewAndHold(element: HTMLElement): () => void {
+  let stopped = false;
+  const center = () => {
+    if (!stopped && element.isConnected) element.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+  };
+  center();
+
+  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(center);
+  observer?.observe(document.body);
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    observer?.disconnect();
+    clearTimeout(timer);
+    for (const type of USER_SCROLL_EVENTS) window.removeEventListener(type, stop);
+  };
+  const timer = setTimeout(stop, SCROLL_SETTLE_MS);
+  for (const type of USER_SCROLL_EVENTS) window.addEventListener(type, stop, { passive: true });
+  return stop;
+}
+
 /**
  * Returns a ref to attach to a row element; when `active` flips to true the
- * row smoothly scrolls itself into view (centered). Pair it with
- * {@link HIGHLIGHT_RING} on the same element for the visual flash.
+ * row scrolls itself into view (centered, smoothly unless the reader prefers
+ * reduced motion) and stays there while the page above it finishes loading.
+ * Pair it with {@link HIGHLIGHT_FLASH} on the same element for the flash.
  */
 export function useScrollIntoViewWhen<T extends HTMLElement>(active: boolean) {
   const ref = useRef<T>(null);
   useEffect(() => {
-    if (active) {
-      ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    const element = ref.current;
+    if (!active || !element) return;
+    return scrollIntoViewAndHold(element);
   }, [active]);
   return ref;
 }
