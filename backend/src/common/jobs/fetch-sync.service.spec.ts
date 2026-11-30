@@ -102,6 +102,25 @@ describe("FetchSyncService", () => {
     });
   });
 
+  describe("hasSucceeded", () => {
+    it("is true only once markSuccess has stamped the job's row", async () => {
+      manager.query.mockResolvedValueOnce([{ "?column?": 1 }]);
+      await expect(
+        service.hasSucceeded(FetchSyncJob.RateHistoryUpgradeSweep),
+      ).resolves.toBe(true);
+
+      const [sql, params] = manager.query.mock.calls[0];
+      expect(sql).toContain("last_success_at IS NOT NULL");
+      expect(params).toEqual([FetchSyncJob.RateHistoryUpgradeSweep]);
+
+      // No row, or a row that only ever failed or is merely leased.
+      manager.query.mockResolvedValueOnce([]);
+      await expect(
+        service.hasSucceeded(FetchSyncJob.RateHistoryUpgradeSweep),
+      ).resolves.toBe(false);
+    });
+  });
+
   describe("progress", () => {
     const progress = {
       startedAt: "2026-10-11T10:00:00.000Z",

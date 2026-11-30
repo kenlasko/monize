@@ -26,6 +26,13 @@ export const FetchSyncJob = {
   BondBenchmarks: "bond-benchmarks",
   BondPrices: "bond-prices",
   BondSeries: "bond-series",
+  /**
+   * The one-time pass that fills the stored FX history of every existing
+   * foreign-currency account after an upgrade (`RateHistoryUpgradeSweepService`).
+   * Unlike the others it is a run-once marker as well as a lease: its
+   * `last_success_at` is what says the pass is no longer owed.
+   */
+  RateHistoryUpgradeSweep: "rate-history-upgrade-sweep",
 } as const;
 
 /**
@@ -158,7 +165,8 @@ export class FetchSyncService {
    * Record that this holder's fetch finished, and release the lease.
    *
    * `last_success_at` and `last_error` are bookkeeping for an operator reading
-   * the table; nothing branches on them. The lease is what matters, and it is
+   * the table; only a run-once job branches on them, through `hasSucceeded`
+   * (`FetchSyncJob.RateHistoryUpgradeSweep`). The lease is what matters, and it is
    * released here too so the row does not sit held for the rest of its window
    * after the work is done.
    */
@@ -215,6 +223,23 @@ export class FetchSyncService {
         [job, leaseToken, JSON.stringify(progress)],
       ),
     );
+  }
+
+  /**
+   * Whether `job` has ever finished, i.e. `markSuccess` stamped its row.
+   *
+   * For a run-once job, whose success is what retires it. A periodic job never
+   * asks: it is owed again on its next tick whatever happened on the last one.
+   */
+  async hasSucceeded(job: FetchSyncJob): Promise<boolean> {
+    const rows = await withScopedDb(this.dataSource, (manager) =>
+      manager.query(
+        `SELECT 1 FROM fetch_sync
+          WHERE job = $1 AND last_success_at IS NOT NULL`,
+        [job],
+      ),
+    );
+    return returnedRows(rows).length > 0;
   }
 
   /** The progress last reported for `job`, or `null` when none was. */
