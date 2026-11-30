@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Input } from '@/components/ui/Input';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Modal } from '@/components/ui/Modal';
@@ -40,8 +41,9 @@ interface TransactionLinkWarrantyDialogProps {
  * warranties by name, narrowed by a search as the reader types, each with a
  * Link button that sets the warranty's `transactionId` to this transaction
  * (issue #2595). A warranty links to one purchase (design decision 4), so one
- * already linked to another purchase says so, and linking it moves it here.
- * A warranty already on this transaction is not offered again.
+ * already linked to another purchase says so, and linking it moves it here
+ * after a confirmation, since the other purchase loses it. A warranty already
+ * on this transaction is not offered again.
  *
  * The list belongs to the request that produced it (`Answer.key`), and a
  * failed read is an error, never "no warranties".
@@ -58,6 +60,8 @@ export function TransactionLinkWarrantyDialog({ transactionId, onClose, onLinked
   const [attempt, setAttempt] = useState(0);
   const [linkingId, setLinkingId] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
+  // A warranty on another purchase, waiting for the reader to confirm the move.
+  const [confirmMove, setConfirmMove] = useState<Warranty | null>(null);
 
   const key = `${search}|${attempt}`;
 
@@ -103,6 +107,14 @@ export function TransactionLinkWarrantyDialog({ transactionId, onClose, onLinked
     }
   };
 
+  const choose = (warranty: Warranty) => {
+    if (warranty.transactionId !== undefined) {
+      setConfirmMove(warranty);
+      return;
+    }
+    void link(warranty.id);
+  };
+
   let list;
   if (current === null) {
     list = <LoadingSpinner text={t('form.warranties.loading')} />;
@@ -116,11 +128,10 @@ export function TransactionLinkWarrantyDialog({ transactionId, onClose, onLinked
       </div>
     );
   } else if (linkable.length === 0) {
-    list = (
-      <p className="text-sm text-gray-500 dark:text-gray-400">
-        {search === '' ? t('form.warranties.link.empty') : t('form.warranties.link.emptySearch')}
-      </p>
-    );
+    // A full page whose rows were all left out is not "none": tell the reader to search.
+    let empty = search === '' ? t('form.warranties.link.empty') : t('form.warranties.link.emptySearch');
+    if (current.hasMore) empty = t('form.warranties.link.hasMore', { count: LINK_WARRANTY_PAGE_SIZE });
+    list = <p className="text-sm text-gray-500 dark:text-gray-400">{empty}</p>;
   } else {
     list = (
       <>
@@ -153,7 +164,7 @@ export function TransactionLinkWarrantyDialog({ transactionId, onClose, onLinked
                 isLoading={linkingId === warranty.id}
                 disabled={linkingId !== null}
                 aria-label={t('form.warranties.link.linkRow', { name: warranty.name })}
-                onClick={() => void link(warranty.id)}
+                onClick={() => choose(warranty)}
               >
                 {t('form.warranties.link.linkButton')}
               </Button>
@@ -202,6 +213,19 @@ export function TransactionLinkWarrantyDialog({ transactionId, onClose, onLinked
           </Button>
         </div>
       </div>
+      <ConfirmDialog
+        isOpen={confirmMove !== null}
+        title={t('form.warranties.link.moveTitle')}
+        message={t('form.warranties.link.moveMessage', { name: confirmMove?.name ?? '' })}
+        confirmLabel={t('form.warranties.link.moveConfirm')}
+        variant="warning"
+        onConfirm={() => {
+          const moving = confirmMove;
+          setConfirmMove(null);
+          if (moving !== null) void link(moving.id);
+        }}
+        onCancel={() => setConfirmMove(null)}
+      />
     </Modal>
   );
 }

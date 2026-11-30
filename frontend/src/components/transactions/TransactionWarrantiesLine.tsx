@@ -83,8 +83,10 @@ export function TransactionWarrantiesLine({
   const t = useTranslations('transactions');
   const { formatDate } = useDateFormat();
   // Bumped by each link made here: the row's `warrantyCount` predates it, so
-  // a link both starts the fetch on a row that had none and asks again.
-  const [linkCount, setLinkCount] = useState(0);
+  // a link both starts the fetch on a row that had none and asks again. Held
+  // with the transaction it was made on, so another row starts from none.
+  const [links, setLinks] = useState<{ transactionId: string; count: number } | null>(null);
+  const linkCount = transaction !== undefined && links?.transactionId === transaction.id ? links.count : 0;
   const [linkOpen, setLinkOpen] = useState(false);
   const fetchId =
     transaction !== undefined && (rowHasWarranties(transaction) || linkCount > 0) ? transaction.id : null;
@@ -139,7 +141,7 @@ export function TransactionWarrantiesLine({
           onClose={() => setLinkOpen(false)}
           onLinked={() => {
             setLinkOpen(false);
-            setLinkCount((n) => n + 1);
+            setLinks({ transactionId: transaction.id, count: linkCount + 1 });
             toast.success(t('form.warranties.link.linked'));
             onLinked?.();
           }}

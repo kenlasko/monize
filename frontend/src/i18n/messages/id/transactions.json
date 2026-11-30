@@ -541,7 +541,10 @@
         "linkButton": "Tautkan",
         "hasMore": "Menampilkan {count} pertama. Cari untuk menemukan yang Anda inginkan.",
         "failed": "Garansi tidak dapat ditautkan.",
-        "linked": "Garansi ditautkan"
+        "linked": "Garansi ditautkan",
+        "moveTitle": "Pindahkan Garansi",
+        "moveMessage": "\"{name}\" tertaut ke pembelian lain. Tautkan ke transaksi ini saja? Pembelian lain tidak lagi mencantumkannya.",
+        "moveConfirm": "Pindahkan ke Sini"
       }
     },
     "conversionLockedNote": "Transfer ini milik transaksi terpisah atau akun pemilik lain, sehingga di sini hanya dapat tetap menjadi transfer. Ubah dari pemisahan atau hapus dan buat entri yang Anda inginkan.",

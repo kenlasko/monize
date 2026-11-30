@@ -51,6 +51,7 @@ import {
   rememberTransactionDate,
 } from '@/lib/lastTransactionDate';
 import { payeesApi } from '@/lib/payees';
+import { isLinkablePurchase } from '@/lib/warranties';
 import { createPayeeFromName } from '@/lib/payee-create';
 import { categoriesApi } from '@/lib/categories';
 import { createCategoryFromInput } from '@/lib/category-create';
@@ -291,8 +292,9 @@ interface TransactionFormProps {
   /**
    * The Warranties line's "Link Existing" linked a warranty to this saved
    * transaction; the host refreshes what shows its warranty count (the
-   * register's badge). The link is offered on an edit whether or not this is
-   * passed.
+   * register's badge). Leave it off and the line offers no Link Existing, so
+   * a host that cannot refresh never shows a stale count. Offered only on a
+   * row a warranty can link to (`isLinkablePurchase`).
    */
   onWarrantyLinked?: () => void;
 }
@@ -2280,7 +2282,9 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
                 onAddWarranty={addWarranty}
                 isAdding={isSavingForWarranty}
                 onOpenWarranty={onOpenWarranty}
-                canLink={transaction !== undefined}
+                canLink={
+                  transaction !== undefined && onWarrantyLinked !== undefined && isLinkablePurchase(transaction, userId)
+                }
                 onLinked={onWarrantyLinked}
               />
             </div>

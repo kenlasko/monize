@@ -7,8 +7,8 @@ import {
   LINK_PICK_PAGE_SIZE,
   LINK_PICK_SEARCH_DEBOUNCE_MS,
   WarrantyLinkTransactionDialog,
-  isLinkablePurchase,
 } from './WarrantyLinkTransactionDialog';
+import { isLinkablePurchase } from '@/lib/warranties';
 
 const txApi = vi.hoisted(() => ({ getAll: vi.fn() }));
 vi.mock('@/lib/transactions', async (importOriginal) => ({
@@ -162,6 +162,13 @@ describe('WarrantyLinkTransactionDialog', () => {
       await new Promise((r) => setTimeout(r, LINK_PICK_SEARCH_DEBOUNCE_MS + 50));
     });
     expect(txApi.getAll).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'laptop' }));
+  });
+
+  it('asks to narrow the range rather than saying none when a full page was all left out', async () => {
+    txApi.getAll.mockResolvedValue(page([tx({ isTransfer: true })], true));
+    await renderDialog();
+    expect(screen.queryByText(/No transactions in these dates/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Showing the first 50/)).toBeInTheDocument();
   });
 
   it('says a page was cut short', async () => {

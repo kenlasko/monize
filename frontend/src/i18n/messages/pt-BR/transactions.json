@@ -541,7 +541,10 @@
         "linkButton": "Vincular",
         "hasMore": "Mostrando as primeiras {count}. Pesquise para encontrar a que deseja.",
         "failed": "Não foi possível vincular a garantia.",
-        "linked": "Garantia vinculada"
+        "linked": "Garantia vinculada",
+        "moveTitle": "Mover garantia",
+        "moveMessage": "\"{name}\" está vinculada a outra compra. Vincular a esta transação em vez disso? A outra compra deixa de exibi-la.",
+        "moveConfirm": "Mover para cá"
       }
     },
     "conversionLockedNote": "Esta transferência pertence a uma transação dividida ou à conta de outro proprietário, por isso aqui só pode continuar sendo uma transferência. Altere-a a partir da divisão ou exclua-a e crie o lançamento desejado.",

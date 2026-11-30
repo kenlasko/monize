@@ -76,7 +76,7 @@ After you save, the Warranties page shows only that transaction's warranties (**
 
 In the register, a row with a warranty shows a **shield** with the number of warranties beside its paperclip, and the search box accepts `has:warranty`. Click a warranty in the edit window's **Warranties** section to open it.
 
-To link a warranty you already have, choose **Link Existing** in the edit window's **Warranties** section, find the warranty by name and choose **Link**. The link is saved straight away, without saving the transaction. A warranty belongs to one purchase, so one already linked to another transaction says so, and linking it here moves it. **Link Existing** is offered on a saved transaction; for a new one, save it first.
+To link a warranty you already have, choose **Link Existing** in the edit window's **Warranties** section, find the warranty by name and choose **Link**. The link is saved straight away, without saving the transaction. A warranty belongs to one purchase, so one already linked to another transaction says so, and linking it here asks first (**Move Here**) because the other transaction loses it. **Link Existing** is offered on a saved transaction of your own that is not a transfer or voided; for a new one, save it first.
 
 Deleting the transaction keeps the warranty and its own documents; the detail page then says **No linked transaction**.
 

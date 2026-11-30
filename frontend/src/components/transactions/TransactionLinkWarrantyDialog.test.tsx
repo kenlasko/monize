@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@/test/render';
+import { render, screen, fireEvent, act, within } from '@/test/render';
 import type { Warranty } from '@/types/warranty';
 import {
   LINK_WARRANTY_PAGE_SIZE,
@@ -97,15 +97,51 @@ describe('TransactionLinkWarrantyDialog', () => {
     expect(screen.getAllByText('Linked to another purchase; linking moves it here.')).toHaveLength(1);
   });
 
-  it('links the chosen warranty to this transaction', async () => {
+  it('links an unlinked warranty to this transaction at once', async () => {
+    const saved = makeWarranty({ id: 'free', transactionId: 'tx-1' });
+    api.update.mockResolvedValue(saved);
+    await renderDialog();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Link Fridge' }));
+    });
+    expect(api.update).toHaveBeenCalledWith('free', { transactionId: 'tx-1' });
+    expect(onLinked).toHaveBeenCalledWith(saved);
+  });
+
+  it('moves a warranty off another purchase only after the reader confirms', async () => {
     const saved = makeWarranty({ id: 'elsewhere', transactionId: 'tx-1' });
     api.update.mockResolvedValue(saved);
     await renderDialog();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Link Laptop' }));
     });
+    expect(api.update).not.toHaveBeenCalled();
+    const confirm = screen.getByText(/"Laptop" is linked to another purchase/).closest('[role="dialog"]') as HTMLElement;
+    await act(async () => {
+      fireEvent.click(within(confirm).getByRole('button', { name: 'Move Here' }));
+    });
     expect(api.update).toHaveBeenCalledWith('elsewhere', { transactionId: 'tx-1' });
     expect(onLinked).toHaveBeenCalledWith(saved);
+  });
+
+  it('leaves a warranty on its other purchase when the move is cancelled', async () => {
+    await renderDialog();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Link Laptop' }));
+    });
+    const confirm = screen.getByText(/"Laptop" is linked to another purchase/).closest('[role="dialog"]') as HTMLElement;
+    await act(async () => {
+      fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }));
+    });
+    expect(api.update).not.toHaveBeenCalled();
+    expect(screen.queryByText(/"Laptop" is linked to another purchase/)).not.toBeInTheDocument();
+  });
+
+  it('asks for a search rather than saying none when a full page was all left out', async () => {
+    api.list.mockResolvedValue(page([makeWarranty({ id: 'here', transactionId: 'tx-1' })], true));
+    await renderDialog();
+    expect(screen.queryByText('No other warranties to link. Add one instead.')).not.toBeInTheDocument();
+    expect(screen.getByText(/Showing the first 50/)).toBeInTheDocument();
   });
 
   it('says why a refused link failed and keeps the choices', async () => {

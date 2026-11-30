@@ -541,7 +541,10 @@
         "linkButton": "Associar",
         "hasMore": "A mostrar as primeiras {count}. Pesquise para encontrar a que pretende.",
         "failed": "Não foi possível associar a garantia.",
-        "linked": "Garantia associada"
+        "linked": "Garantia associada",
+        "moveTitle": "Mover garantia",
+        "moveMessage": "«{name}» está associada a outra compra. Associá-la antes a esta transação? A outra compra deixa de a mostrar.",
+        "moveConfirm": "Mover para aqui"
       }
     },
     "conversionLockedNote": "Esta transferência pertence a uma transação dividida ou à conta de outro proprietário, por isso aqui só pode continuar a ser uma transferência. Altere-a a partir da divisão ou elimine-a e crie a entrada pretendida.",

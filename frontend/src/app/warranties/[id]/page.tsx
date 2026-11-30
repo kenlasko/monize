@@ -368,7 +368,7 @@ function WarrantyDetailContent({ warrantyId }: { warrantyId: string }) {
           <WarrantySummaryCards warranty={warranty} />
           <WarrantyDetailCard
             warranty={warranty}
-            onEditPurchase={readOnly ? undefined : handleEditPurchase}
+            onEditPurchase={readOnly || busy ? undefined : handleEditPurchase}
             onLinkPurchase={readOnly || busy ? undefined : () => setLinkingPurchase(true)}
             onUnlinkPurchase={readOnly || busy ? undefined : () => setConfirmUnlink(true)}
           />
@@ -413,6 +413,7 @@ function WarrantyDetailContent({ warrantyId }: { warrantyId: string }) {
               onDirtyChange={purchaseModal.setFormDirty}
               submitRef={purchaseModal.formSubmitRef}
               onOpenWarranty={readOnly ? undefined : handleOpenWarrantyFromPurchase}
+              onWarrantyLinked={readOnly ? undefined : reload}
             />
           )}
         </Modal>

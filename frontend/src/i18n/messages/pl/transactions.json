@@ -541,7 +541,10 @@
         "linkButton": "Powiąż",
         "hasMore": "Wyświetlono pierwsze {count}. Wyszukaj, aby znaleźć właściwą.",
         "failed": "Nie udało się powiązać gwarancji.",
-        "linked": "Gwarancja powiązana"
+        "linked": "Gwarancja powiązana",
+        "moveTitle": "Przenieś gwarancję",
+        "moveMessage": "„{name}” jest powiązana z innym zakupem. Powiązać ją zamiast tego z tą transakcją? Inny zakup przestanie ją wyświetlać.",
+        "moveConfirm": "Przenieś tutaj"
       }
     },
     "conversionLockedNote": "Ten przelew należy do transakcji podzielonej lub do konta innego właściciela, więc tutaj może pozostać tylko przelewem. Zmień go w podziale albo usuń i utwórz żądany wpis.",

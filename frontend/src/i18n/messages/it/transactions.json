@@ -541,7 +541,10 @@
         "linkButton": "Collega",
         "hasMore": "Sono mostrate le prime {count}. Cerca per trovare quella giusta.",
         "failed": "Impossibile collegare la garanzia.",
-        "linked": "Garanzia collegata"
+        "linked": "Garanzia collegata",
+        "moveTitle": "Sposta garanzia",
+        "moveMessage": "«{name}» è collegata a un altro acquisto. Collegarla invece a questa transazione? L'altro acquisto non la elencherà più.",
+        "moveConfirm": "Sposta qui"
       }
     },
     "conversionLockedNote": "Questo trasferimento appartiene a una transazione suddivisa o al conto di un altro proprietario, quindi qui può restare solo un trasferimento. Modificalo dalla suddivisione oppure eliminalo e crea la voce desiderata.",

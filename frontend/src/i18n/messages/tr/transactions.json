@@ -541,7 +541,10 @@
         "linkButton": "Bağla",
         "hasMore": "İlk {count} tanesi gösteriliyor. İstediğinizi bulmak için arayın.",
         "failed": "Garanti bağlanamadı.",
-        "linked": "Garanti bağlandı"
+        "linked": "Garanti bağlandı",
+        "moveTitle": "Garantiyi Taşı",
+        "moveMessage": "\"{name}\" başka bir satın alıma bağlı. Bunun yerine bu işleme bağlansın mı? Diğer satın alım artık onu listelemez.",
+        "moveConfirm": "Buraya Taşı"
       }
     },
     "conversionLockedNote": "Bu transfer bölünmüş bir işleme veya başka bir sahibin hesabına ait olduğundan burada yalnızca transfer olarak kalabilir. Bölmeden değiştirin veya silip istediğiniz kaydı oluşturun.",

@@ -541,7 +541,10 @@
         "linkButton": "連結",
         "hasMore": "僅顯示前 {count} 筆。請搜尋以找到所需保固。",
         "failed": "無法連結保固。",
-        "linked": "已連結保固"
+        "linked": "已連結保固",
+        "moveTitle": "移動保固",
+        "moveMessage": "「{name}」已連結到另一筆購買。要改為連結到此交易嗎？另一筆購買將不再列出它。",
+        "moveConfirm": "移到這裡"
       }
     },
     "conversionLockedNote": "此轉帳屬於拆分交易或其他擁有者的帳戶，因此在此只能保留為轉帳。請從拆分中變更，或刪除後新建所需的項目。",

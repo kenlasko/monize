@@ -541,7 +541,10 @@
         "linkButton": "Koppelen",
         "hasMore": "De eerste {count} worden getoond. Zoek om de juiste te vinden.",
         "failed": "De garantie kon niet worden gekoppeld.",
-        "linked": "Garantie gekoppeld"
+        "linked": "Garantie gekoppeld",
+        "moveTitle": "Garantie verplaatsen",
+        "moveMessage": "\"{name}\" is gekoppeld aan een andere aankoop. In plaats daarvan aan deze transactie koppelen? De andere aankoop toont hem dan niet meer.",
+        "moveConfirm": "Hierheen verplaatsen"
       }
     },
     "conversionLockedNote": "Deze overboeking hoort bij een gesplitste transactie of bij de rekening van een andere eigenaar en kan hier alleen een overboeking blijven. Wijzig hem via de splitsing of verwijder hem en maak de gewenste boeking aan.",

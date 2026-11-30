@@ -15,7 +15,7 @@ import { shiftDate } from '@/lib/calendar-month';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { transactionsApi } from '@/lib/transactions';
-import { warrantiesApi } from '@/lib/warranties';
+import { isLinkablePurchase, warrantiesApi } from '@/lib/warranties';
 import { useAuthStore } from '@/store/authStore';
 import type { Transaction } from '@/types/transaction';
 import type { Warranty } from '@/types/warranty';
@@ -35,23 +35,6 @@ interface Answer {
   key: string;
   rows: Transaction[] | null;
   hasMore: boolean;
-}
-
-/**
- * Whether a register row can be a warranty's purchase: the reader's own
- * (a joint account's row may be the other owner's, and the server refuses a
- * purchase that is not the caller's), a parent row (never a split line,
- * design decision 5), not a transfer and not void. The server rechecks the
- * ownership and the split line on the write.
- */
-export function isLinkablePurchase(row: Transaction, userId: string | undefined): boolean {
-  return (
-    userId !== undefined &&
-    row.userId === userId &&
-    row.parentTransactionId === null &&
-    !row.isTransfer &&
-    !row.isVoid
-  );
 }
 
 interface WarrantyLinkTransactionDialogProps {
@@ -159,11 +142,11 @@ export function WarrantyLinkTransactionDialog({ warranty, onClose, onLinked }: W
       </div>
     );
   } else if (linkable.length === 0) {
-    list = (
-      <p className="text-sm text-gray-500 dark:text-gray-400">
-        {search === '' ? t('detail.link.empty') : t('detail.link.emptySearch')}
-      </p>
-    );
+    // A full page whose rows were all left out is not an empty range: the
+    // purchase may be past the page, so the reader is told to narrow it.
+    let empty = search === '' ? t('detail.link.empty') : t('detail.link.emptySearch');
+    if (current.hasMore) empty = t('detail.link.hasMore', { count: LINK_PICK_PAGE_SIZE });
+    list = <p className="text-sm text-gray-500 dark:text-gray-400">{empty}</p>;
   } else {
     list = (
       <>

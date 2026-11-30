@@ -541,7 +541,10 @@
         "linkButton": "Verknüpfen",
         "hasMore": "Die ersten {count} werden angezeigt. Suchen Sie, um die gewünschte zu finden.",
         "failed": "Die Garantie konnte nicht verknüpft werden.",
-        "linked": "Garantie verknüpft"
+        "linked": "Garantie verknüpft",
+        "moveTitle": "Garantie verschieben",
+        "moveMessage": "„{name}“ ist mit einem anderen Kauf verknüpft. Stattdessen mit dieser Buchung verknüpfen? Der andere Kauf führt sie dann nicht mehr.",
+        "moveConfirm": "Hierher verschieben"
       }
     },
     "conversionLockedNote": "Diese Überweisung gehört zu einer aufgeteilten Transaktion oder zum Konto eines anderen Eigentümers und kann hier nur eine Überweisung bleiben. Ändern Sie sie über die Aufteilung oder löschen Sie sie und erstellen Sie den gewünschten Eintrag.",

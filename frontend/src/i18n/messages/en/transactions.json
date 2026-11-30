@@ -541,7 +541,10 @@
         "linkButton": "Link",
         "hasMore": "Showing the first {count}. Search to find the one you want.",
         "failed": "The warranty could not be linked.",
-        "linked": "Warranty linked"
+        "linked": "Warranty linked",
+        "moveTitle": "Move Warranty",
+        "moveMessage": "\"{name}\" is linked to another purchase. Link it to this transaction instead? The other purchase stops listing it.",
+        "moveConfirm": "Move Here"
       }
     },
     "conversionLockedNote": "This transfer belongs to a split transaction or to another owner's account, so it can only stay a transfer here. Change it from the split or delete it and create the entry you want.",

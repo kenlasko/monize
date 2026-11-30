@@ -540,10 +540,12 @@ tick (the smallest mark at or above 20 is 30), then the 7-day one.
   `warrantyCount > 0`, on the phone card and the table alike;
   `TransactionForm` renders `TransactionWarrantiesLine.tsx` beside
   `AttachmentsSection` (fetches only when `warrantyCount > 0` or after a link
-  made there; offers Add warranty, and on a saved row Link Existing through
-  `TransactionLinkWarrantyDialog.tsx`, which moves a warranty linked
-  elsewhere, as decision 4 allows one purchase per warranty), hidden on a
-  joint row as attachments are.
+  made there; offers Add warranty, and Link Existing through
+  `TransactionLinkWarrantyDialog.tsx` on a saved row `isLinkablePurchase`
+  admits, where the host passes `onWarrantyLinked` to refresh its count; a
+  warranty linked elsewhere moves only after a `ConfirmDialog`, as decision 4
+  allows one purchase per warranty), hidden on a joint row as attachments
+  are.
 - `frontend/src/lib/attachments.ts`: `list(parent)` and `upload(parent, file,
   original?, documentKind?)` over `AttachmentParent = { transactionId } |
   { warrantyId }`; `Attachment` gains `warrantyId: string | null` and

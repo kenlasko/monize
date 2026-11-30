@@ -541,7 +541,10 @@
         "linkButton": "关联",
         "hasMore": "仅显示前 {count} 条。请搜索以找到所需保修。",
         "failed": "无法关联保修。",
-        "linked": "已关联保修"
+        "linked": "已关联保修",
+        "moveTitle": "移动保修",
+        "moveMessage": "“{name}”已关联到另一笔购买。要改为关联到此交易吗？另一笔购买将不再列出它。",
+        "moveConfirm": "移到这里"
       }
     },
     "conversionLockedNote": "此转账属于拆分交易或其他所有者的账户，因此在此只能保留为转账。请从拆分中更改，或删除后新建所需的条目。",

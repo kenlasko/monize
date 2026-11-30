@@ -541,7 +541,10 @@
         "linkButton": "Lier",
         "hasMore": "Affichage des {count} premières. Recherchez pour trouver la bonne.",
         "failed": "La garantie n'a pas pu être liée.",
-        "linked": "Garantie liée"
+        "linked": "Garantie liée",
+        "moveTitle": "Déplacer la garantie",
+        "moveMessage": "« {name} » est liée à un autre achat. La lier à cette transaction à la place ? L'autre achat ne l'affichera plus.",
+        "moveConfirm": "Déplacer ici"
       }
     },
     "conversionLockedNote": "Ce virement appartient à une transaction fractionnée ou au compte d'un autre propriétaire ; il ne peut donc rester ici qu'un virement. Modifiez-le depuis la répartition ou supprimez-le et créez l'écriture souhaitée.",

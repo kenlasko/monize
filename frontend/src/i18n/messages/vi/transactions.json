@@ -541,7 +541,10 @@
         "linkButton": "Liên kết",
         "hasMore": "Đang hiển thị {count} bảo hành đầu tiên. Tìm kiếm để tìm bảo hành bạn cần.",
         "failed": "Không thể liên kết bảo hành.",
-        "linked": "Đã liên kết bảo hành"
+        "linked": "Đã liên kết bảo hành",
+        "moveTitle": "Chuyển bảo hành",
+        "moveMessage": "\"{name}\" đang liên kết với một giao dịch mua khác. Liên kết với giao dịch này thay thế? Giao dịch mua kia sẽ không còn liệt kê nó.",
+        "moveConfirm": "Chuyển sang đây"
       }
     },
     "conversionLockedNote": "Giao dịch chuyển khoản này thuộc một giao dịch tách hoặc tài khoản của chủ sở hữu khác, nên ở đây chỉ có thể giữ là chuyển khoản. Hãy thay đổi từ phần tách hoặc xóa và tạo mục bạn muốn.",
