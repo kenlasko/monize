@@ -104,8 +104,7 @@
     "toasts": {
       "scheduledCreated": "반복 거래가 생성되었습니다",
       "investmentLinked": "이 거래는 투자에 연결되어 있습니다. 투자 페이지에서 열립니다."
-    },
-    "deletedLink": "삭제된 거래"
+    }
   },
   "list": {
     "empty": {
@@ -906,6 +905,7 @@
     "dateRangeHint": "'삭제 시작일'은 '삭제 종료일'보다 늦을 수 없습니다.",
     "accountsFailed": "계좌를 불러오지 못했습니다.",
     "accountCategoryCaption": "{account} · {category}",
-    "amountWithCode": "{amount} {code}"
+    "amountWithCode": "{amount} {code}",
+    "viewLink": "삭제된 거래 보기"
   }
 }

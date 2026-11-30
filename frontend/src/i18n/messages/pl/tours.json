@@ -695,7 +695,7 @@
         },
         "link": {
           "title": "Otwórz listę",
-          "body": "Wybierz **Usunięte transakcje**, aby otworzyć listę."
+          "body": "Lista znajduje się na dole panelu **Historia akcji**, który otwiera przycisk z zegarem w nagłówku. Wybierz **Usunięte transakcje**, aby ją otworzyć."
         },
         "filters": {
           "title": "Znajdź usuniętą transakcję",

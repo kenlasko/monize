@@ -695,7 +695,7 @@
         },
         "link": {
           "title": "Abrir o registo",
-          "body": "Selecione **Transações eliminadas** para abrir o registo."
+          "body": "O registo está no fundo do painel **Histórico de ações**, que se abre com o botão do relógio no cabeçalho. Selecione **Transações eliminadas** para o abrir."
         },
         "filters": {
           "title": "Encontrar uma transação eliminada",
