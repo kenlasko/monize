@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "Transação selecionada",
       "balanceAfter": "Saldo depois",
+      "splits": "Parcelas",
       "yesterday": "Ontem"
     },
     "dayHeading": {
@@ -346,6 +347,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Aplica-se a toda a transação, incluindo as linhas ocultas: {fields}.",
+      "category": "A categoria muda apenas nas linhas correspondentes.",
+      "match": "Neste relatório",
+      "hidden": "Oculta neste relatório",
+      "exclude": "Excluir da seleção"
+    },
     "banner": {
       "selected": "{count, plural, one {# transação selecionada} other {# transações selecionadas}}",
       "selectAllMatching": "Selecionar todas as {count} transações correspondentes",
@@ -517,7 +525,28 @@
       "expires": "Expira em {date}",
       "loading": "A carregar garantias",
       "loadError": "Não foi possível carregar as garantias desta transação.",
-      "empty": "Ainda não há garantias"
+      "empty": "Ainda não há garantias",
+      "linkExisting": "Associar existente",
+      "link": {
+        "title": "Associar uma garantia",
+        "help": "Escolha uma garantia que já tenha para a associar a esta transação. Uma garantia está associada a uma só compra, por isso uma associada a outra é movida para aqui.",
+        "searchPlaceholder": "Pesquisar garantias",
+        "loadFailed": "Não foi possível carregar as garantias.",
+        "retry": "Tentar novamente",
+        "empty": "Não há outras garantias para associar. Adicione uma.",
+        "emptySearch": "Nenhuma garantia corresponde à pesquisa.",
+        "bought": "Comprado a {date}",
+        "boughtFrom": "Comprado a {date} em {vendor}",
+        "linkedElsewhere": "Associada a outra compra; associá-la move-a para aqui.",
+        "linkRow": "Associar {name}",
+        "linkButton": "Associar",
+        "hasMore": "A mostrar as primeiras {count}. Pesquise para encontrar a que pretende.",
+        "failed": "Não foi possível associar a garantia.",
+        "linked": "Garantia associada",
+        "moveTitle": "Mover garantia",
+        "moveMessage": "«{name}» está associada a outra compra. Associá-la antes a esta transação? A outra compra deixa de a mostrar.",
+        "moveConfirm": "Mover para aqui"
+      }
     },
     "conversionLockedNote": "Esta transferência pertence a uma transação dividida ou à conta de outro proprietário, por isso aqui só pode continuar a ser uma transferência. Altere-a a partir da divisão ou elimine-a e crie a entrada pretendida.",
     "modeGroupLabel": "Tipo de transação",

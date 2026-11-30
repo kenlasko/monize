@@ -2476,6 +2476,212 @@ describe("ScheduledTransactionsService", () => {
       ).rejects.toThrow(BadRequestException);
     });
 
+    describe("a transfer's pair is judged as the row will hold it", () => {
+      const sameAccountMessage =
+        "Source and destination accounts must be different";
+
+      it("refuses moving the source account onto the stored destination", async () => {
+        stubFindOne(
+          makeScheduled({
+            accountId: "acc-1",
+            isTransfer: true,
+            transferAccountId: "acc-2",
+          } as never),
+        );
+
+        await expect(
+          service.update(userId, stId, { accountId: "acc-2" }),
+        ).rejects.toThrow(sameAccountMessage);
+        expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      });
+
+      it("refuses a destination equal to the stored source when isTransfer is omitted", async () => {
+        stubFindOne(
+          makeScheduled({
+            accountId: "acc-1",
+            isTransfer: true,
+            transferAccountId: "acc-2",
+          } as never),
+        );
+
+        await expect(
+          service.update(userId, stId, { transferAccountId: "acc-1" }),
+        ).rejects.toThrow(sameAccountMessage);
+        expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      });
+
+      it("refuses turning a stored pair into one account by switching isTransfer on", async () => {
+        stubFindOne(
+          makeScheduled({
+            accountId: "acc-1",
+            isTransfer: false,
+            transferAccountId: "acc-2",
+          } as never),
+        );
+
+        await expect(
+          service.update(userId, stId, {
+            isTransfer: true,
+            accountId: "acc-2",
+          }),
+        ).rejects.toThrow(sameAccountMessage);
+        expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      });
+
+      it("allows moving the source onto the old destination while turning isTransfer off", async () => {
+        stubFindOne(
+          makeScheduled({
+            accountId: "acc-1",
+            isTransfer: true,
+            transferAccountId: "acc-2",
+          } as never),
+        );
+
+        await service.update(userId, stId, {
+          isTransfer: false,
+          accountId: "acc-2",
+        });
+
+        expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+          ScheduledTransaction,
+          stId,
+          expect.objectContaining({ accountId: "acc-2", isTransfer: false }),
+        );
+      });
+
+      it("allows a plain schedule's account to move onto a stale stored destination", async () => {
+        stubFindOne(
+          makeScheduled({
+            accountId: "acc-1",
+            isTransfer: false,
+            transferAccountId: "acc-2",
+          } as never),
+        );
+
+        await service.update(userId, stId, { accountId: "acc-2" });
+
+        expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+          ScheduledTransaction,
+          stId,
+          expect.objectContaining({ accountId: "acc-2" }),
+        );
+      });
+
+      it("keeps a stored same-account pair editable by a request that leaves the pair alone", async () => {
+        stubFindOne(
+          makeScheduled({
+            accountId: "acc-1",
+            isTransfer: true,
+            transferAccountId: "acc-1",
+          } as never),
+        );
+
+        await service.update(userId, stId, { isActive: false });
+        await service.update(userId, stId, {
+          name: "Renamed",
+          accountId: "acc-1",
+          transferAccountId: "acc-1",
+          isTransfer: true,
+        });
+
+        expect(mockQueryRunner.manager.update).toHaveBeenCalledTimes(2);
+        expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+          ScheduledTransaction,
+          stId,
+          expect.objectContaining({ isActive: false }),
+        );
+      });
+
+      it("re-checks the owner of a destination the request resends unchanged", async () => {
+        stubFindOne(
+          makeScheduled({
+            accountId: "acc-1",
+            isTransfer: true,
+            transferAccountId: "acc-foreign",
+          } as never),
+        );
+        accountsService.findOne.mockImplementation(
+          async (_user: string, id: string) => {
+            if (id === "acc-foreign") throw new NotFoundException("no account");
+            return { id, userId, currencyCode: "USD" };
+          },
+        );
+
+        await expect(
+          service.update(userId, stId, {
+            name: "Renamed",
+            accountId: "acc-1",
+            transferAccountId: "acc-foreign",
+            isTransfer: true,
+          }),
+        ).rejects.toThrow(NotFoundException);
+        expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      });
+
+      it("looks up no destination for a request that names none and moves nothing", async () => {
+        stubFindOne(
+          makeScheduled({
+            accountId: "acc-1",
+            isTransfer: true,
+            transferAccountId: "acc-2",
+          } as never),
+        );
+        accountsService.findOne.mockClear();
+
+        await service.update(userId, stId, { isActive: false });
+
+        expect(accountsService.findOne).not.toHaveBeenCalledWith(
+          userId,
+          "acc-2",
+        );
+      });
+
+      it("checks the owner of a destination stored before the row became a transfer", async () => {
+        stubFindOne(
+          makeScheduled({
+            accountId: "acc-1",
+            isTransfer: false,
+            transferAccountId: "acc-foreign",
+          } as never),
+        );
+        accountsService.findOne.mockImplementation(
+          async (_user: string, id: string) => {
+            if (id === "acc-foreign") throw new NotFoundException("no account");
+            return { id, userId, currencyCode: "USD" };
+          },
+        );
+
+        await expect(
+          service.update(userId, stId, { isTransfer: true }),
+        ).rejects.toThrow(NotFoundException);
+        expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      });
+
+      it("allows moving the source to a third account and re-pointing the destination", async () => {
+        stubFindOne(
+          makeScheduled({
+            accountId: "acc-1",
+            isTransfer: true,
+            transferAccountId: "acc-2",
+          } as never),
+        );
+
+        await service.update(userId, stId, {
+          accountId: "acc-3",
+          transferAccountId: "acc-1",
+        });
+
+        expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+          ScheduledTransaction,
+          stId,
+          expect.objectContaining({
+            accountId: "acc-3",
+            transferAccountId: "acc-1",
+          }),
+        );
+      });
+    });
+
     it("should delete old splits and create new ones", async () => {
       const scheduled = makeScheduled({ amount: -1000 });
       stubFindOne(scheduled);

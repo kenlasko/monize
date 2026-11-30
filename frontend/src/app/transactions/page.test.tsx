@@ -104,10 +104,18 @@ vi.mock('next/dynamic', () => ({
       if (props.payee !== undefined) {
         return <div data-testid="dynamic-payee-form">PayeeForm</div>;
       }
+      if (props.initialData && props.action) {
+        return <button data-testid="confirm-report-review"
+          onClick={() => props.onConfirm({ ...props.initialData, previewDigest: 'reviewed' })}>
+          Confirm report action
+        </button>;
+      }
       if (props.selectionCount !== undefined) {
         return (
           <div data-testid="dynamic-bulk-update-modal">
             BulkUpdateModal
+            {props.isOpen && <button data-testid="bulk-modal-status"
+              onClick={() => props.onSubmit({ status: 'CLEARED' })}>Clear</button>}
             {props.isOpen && (
               <button
                 data-testid="bulk-modal-submit"
@@ -260,6 +268,7 @@ const mockGetAll = vi.fn();
 const mockGetAllForExport = vi.fn();
 const mockGetSummary = vi.fn();
 const mockGetById = vi.fn();
+const mockBulkDelete = vi.fn();
 const mockBulkUpdate = vi.fn();
 const mockGetMonthlyTotals = vi.fn();
 const mockConfirmAmount = vi.fn();
@@ -270,6 +279,7 @@ vi.mock('@/lib/transactions', () => ({
     getAllForExport: (...args: any[]) => mockGetAllForExport(...args),
     getSummary: (...args: any[]) => mockGetSummary(...args),
     getById: (...args: any[]) => mockGetById(...args),
+    bulkDelete: (...args: any[]) => mockBulkDelete(...args),
     bulkUpdate: (...args: any[]) => mockBulkUpdate(...args),
     getMonthlyTotals: (...args: any[]) => mockGetMonthlyTotals(...args),
     confirmAmount: (...args: any[]) => mockConfirmAmount(...args),
@@ -476,6 +486,11 @@ vi.mock('@/components/transactions/TransactionFilterPanel', () => ({
       <button data-testid="set-tag-filter" onClick={() => {
         props.handleArrayFilterChange(props.setFilterTagIds, ['tag-1']);
       }}>Set Tag Filter</button>
+      <button data-testid="set-tag-key-filter" onClick={() => {
+        props.setFilterTagKey('country');
+        props.setFilterTagKeyOp('contains');
+        props.setFilterTagKeyValue('can');
+      }}>Set Tag Key Filter</button>
       <span data-testid="active-filter-count">{props.activeFilterCount}</span>
       <span data-testid="filters-expanded">{props.filtersExpanded ? 'expanded' : 'collapsed'}</span>
       <span data-testid="search-input">{props.searchInput}</span>
@@ -3000,6 +3015,34 @@ describe('TransactionsPage', () => {
       });
     }
 
+    it.each(['delete', 'status'] as const)('reviews the report scope before a whole-transaction %s', async action => {
+      mockSearchParams.value = 'reportSide=expense&hasAttachments=yes';
+      mockBulkUpdate.mockResolvedValue({ updated: 1, skipped: 0, skippedReasons: [] });
+      mockBulkDelete.mockResolvedValue({ deleted: 1 });
+      try {
+        render(<TransactionsPage />);
+        await waitFor(() => expect(mockGetAll).toHaveBeenCalledWith(expect.objectContaining({ reportSide: 'expense' })));
+        fireEvent.click(await screen.findByTestId('select-tx-1'));
+        fireEvent.click(await screen.findByTestId('select-all-matching'));
+        if (action === 'delete') fireEvent.click(await screen.findByTestId('bulk-delete-btn'));
+        else {
+          fireEvent.click(await screen.findByTestId('bulk-update-btn'));
+          fireEvent.click(await screen.findByTestId('bulk-modal-status'));
+        }
+        const confirm = await screen.findByTestId('confirm-report-review');
+        const write = action === 'delete' ? mockBulkDelete : mockBulkUpdate;
+        expect(write).not.toHaveBeenCalled();
+        await act(async () => { fireEvent.click(confirm); });
+        expect(write).toHaveBeenCalledWith(expect.objectContaining({
+          mode: 'filter', previewDigest: 'reviewed',
+          reportCategoryScope: expect.objectContaining({ reportSide: 'expense', hasAttachments: true }),
+          ...(action === 'status' ? { status: 'CLEARED' } : {}),
+        }));
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+
     it.each(['ids', 'filter'] as const)('sends the report side and current filters for a category update in %s mode', async (mode) => {
       mockSearchParams.value = 'reportSide=income&startDate=2025-09-01&endDate=2025-09-30&hasAttachments=yes';
       mockBulkUpdate.mockResolvedValue({ updated: 1, skipped: 0, skippedReasons: [] });
@@ -3338,6 +3381,68 @@ describe('TransactionsPage', () => {
       const [params] = mockGetAllForExport.mock.calls[0];
       expect(params).not.toHaveProperty('page');
       expect(params).not.toHaveProperty('limit');
+    });
+
+    it('sends every filter the register applies, tag-key filter included', async () => {
+      window.localStorage.clear();
+      const exportRows = [
+        { id: 'tx-1', transactionDate: '2026-02-01', amount: -50, status: 'UNRECONCILED', payee: null, payeeName: null, category: null, account: { name: 'Checking' }, description: null, tags: [], currencyCode: 'USD', isTransfer: false, isSplit: false, linkedTransaction: null, splits: [] },
+      ];
+      mockGetAll.mockResolvedValue({
+        data: exportRows,
+        pagination: { page: 1, totalPages: 1, total: 1 },
+        startingBalance: 0,
+      });
+      mockGetAllForExport.mockResolvedValue(exportRows);
+
+      await act(async () => render(<TransactionsPage />));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('set-tag-key-filter')).toBeInTheDocument();
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('set-tag-key-filter'));
+        fireEvent.click(screen.getByTestId('set-date-filter'));
+        fireEvent.click(screen.getByTestId('set-tag-filter'));
+      });
+
+      // The register read the same filters, so the export has to match it.
+      await waitFor(() => {
+        expect(mockGetAll).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            tagKey: 'country',
+            tagKeyOp: 'contains',
+            tagKeyValue: 'can',
+            tagIds: ['tag-1'],
+            startDate: '2026-01-01',
+            endDate: '2026-01-31',
+          }),
+        );
+      }, { timeout: 3000 });
+      const listParams = mockGetAll.mock.calls[mockGetAll.mock.calls.length - 1][0];
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('export-btn'));
+      });
+
+      await waitFor(() => {
+        expect(mockGetAllForExport).toHaveBeenCalledTimes(1);
+      });
+      const [params] = mockGetAllForExport.mock.calls[0];
+      expect(params).toEqual(
+        expect.objectContaining({
+          tagKey: 'country',
+          tagKeyOp: 'contains',
+          tagKeyValue: 'can',
+          tagIds: ['tag-1'],
+          startDate: '2026-01-01',
+          endDate: '2026-01-31',
+        }),
+      );
+      // Every filter the list sent, the export sends too: only paging and
+      // ordering belong to the list alone.
+      const { page: _page, limit: _limit, targetTransactionId: _target, sortBy: _sortBy, sortDirection: _sortDirection, ...listFilters } = listParams;
+      expect(params).toEqual(listFilters);
     });
 
     it('shows error toast when no transactions to export', async () => {

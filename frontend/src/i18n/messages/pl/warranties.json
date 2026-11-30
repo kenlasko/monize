@@ -201,7 +201,37 @@
       "dateInAccount": "{date} · {account}",
       "none": "Brak powiązanej transakcji",
       "unreadable": "Zakup znajduje się na koncie, którego nie możesz odczytać.",
-      "noPayee": "Brak odbiorcy"
+      "noPayee": "Brak odbiorcy",
+      "link": "Powiąż transakcję",
+      "change": "Zmień",
+      "unlink": "Odłącz"
+    },
+    "link": {
+      "title": "Powiąż transakcję",
+      "changeTitle": "Zmień powiązaną transakcję",
+      "help": "Wybierz zakup, z którego pochodzi ta gwarancja. Dokumenty gwarancji pojawią się wtedy wśród załączników tej transakcji.",
+      "fromLabel": "Od",
+      "toLabel": "Do",
+      "searchPlaceholder": "Szukaj odbiorców, opisów i notatek",
+      "loading": "Wczytywanie transakcji",
+      "loadFailed": "Nie udało się wczytać transakcji.",
+      "empty": "Brak transakcji w tym okresie. Poszerz zakres lub wyszukaj odbiorcę.",
+      "emptySearch": "Żadna transakcja z tego okresu nie pasuje do wyszukiwania.",
+      "rangeReversed": "Data Od jest późniejsza niż data Do.",
+      "rangeIncomplete": "Wpisz obie daty, aby wyświetlić transakcje.",
+      "row": "{date} · {payee} · {amount}",
+      "linkRow": "Powiąż zakup z {date}: {payee}, {amount}",
+      "linkButton": "Powiąż",
+      "hasMore": "Wyświetlono pierwsze {count}. Zawęź daty lub wyszukaj, aby znaleźć właściwą.",
+      "failed": "Nie udało się powiązać transakcji.",
+      "linked": "Transakcja powiązana"
+    },
+    "unlink": {
+      "title": "Odłącz transakcję",
+      "message": "Odłączyć zakup od „{name}”? Gwarancja i transakcja pozostaną; dokumenty gwarancji przestaną pojawiać się wśród załączników transakcji.",
+      "confirm": "Odłącz",
+      "done": "Transakcja odłączona",
+      "failed": "Nie udało się odłączyć transakcji."
     }
   },
   "documents": {

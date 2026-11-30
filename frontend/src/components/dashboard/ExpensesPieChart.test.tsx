@@ -341,12 +341,15 @@ describe('ExpensesPieChart', () => {
   // --- drill-down --------------------------------------------------------
 
   it('opens the transactions for a clicked slice, scoped to the window', async () => {
+    widgetConfig.current = { ...widgetConfig.current, accountIds: ['checking', 'savings'] };
     await renderChart(report([category('cat1', 'Food', 50)]));
     fireEvent.click(screen.getByTestId('pie-slice-Food'));
 
     expect(mockPush).toHaveBeenCalledWith(
       expect.stringContaining('categoryIds=cat1'),
     );
+    const params = new URLSearchParams(mockPush.mock.lastCall![0].split('?')[1]);
+    expect(params.get('accountIds')).toBe('checking,savings');
     expect(mockPush).toHaveBeenCalledWith(expect.stringContaining('endDate='));
   });
 

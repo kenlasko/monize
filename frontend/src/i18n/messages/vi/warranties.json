@@ -201,7 +201,37 @@
       "dateInAccount": "{date} · {account}",
       "none": "Không có giao dịch liên kết",
       "unreadable": "Giao dịch mua nằm trong tài khoản mà bạn không thể đọc.",
-      "noPayee": "Không có người nhận thanh toán"
+      "noPayee": "Không có người nhận thanh toán",
+      "link": "Liên kết giao dịch",
+      "change": "Thay đổi",
+      "unlink": "Hủy liên kết"
+    },
+    "link": {
+      "title": "Liên kết giao dịch",
+      "changeTitle": "Thay đổi giao dịch đã liên kết",
+      "help": "Chọn giao dịch mua mà bảo hành này thuộc về. Khi đó, tài liệu của bảo hành sẽ xuất hiện trong tệp đính kèm của giao dịch đó.",
+      "fromLabel": "Từ",
+      "toLabel": "Đến",
+      "searchPlaceholder": "Tìm người nhận, mô tả và ghi chú",
+      "loading": "Đang tải giao dịch",
+      "loadFailed": "Không thể tải giao dịch.",
+      "empty": "Không có giao dịch nào trong khoảng ngày này. Hãy mở rộng khoảng ngày hoặc tìm người nhận.",
+      "emptySearch": "Không có giao dịch nào trong khoảng ngày này khớp với tìm kiếm.",
+      "rangeReversed": "Ngày Từ sau ngày Đến.",
+      "rangeIncomplete": "Nhập cả hai ngày để liệt kê giao dịch.",
+      "row": "{date} · {payee} · {amount}",
+      "linkRow": "Liên kết giao dịch mua ngày {date}: {payee}, {amount}",
+      "linkButton": "Liên kết",
+      "hasMore": "Đang hiển thị {count} giao dịch đầu tiên. Thu hẹp khoảng ngày hoặc tìm kiếm để tìm giao dịch bạn cần.",
+      "failed": "Không thể liên kết giao dịch.",
+      "linked": "Đã liên kết giao dịch"
+    },
+    "unlink": {
+      "title": "Hủy liên kết giao dịch",
+      "message": "Hủy liên kết giao dịch mua khỏi \"{name}\"? Bảo hành và giao dịch đều được giữ lại; tài liệu của bảo hành sẽ không còn xuất hiện trong tệp đính kèm của giao dịch.",
+      "confirm": "Hủy liên kết",
+      "done": "Đã hủy liên kết giao dịch",
+      "failed": "Không thể hủy liên kết giao dịch."
     }
   },
   "documents": {

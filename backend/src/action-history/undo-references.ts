@@ -8,6 +8,7 @@ import { findSecurityReferences } from "../securities/security-references";
 import { findTagReferences } from "../tags/tag-references";
 import {
   RecordInUseEntry,
+  countReferences,
   recordInUseException,
   recordInUseSummary,
 } from "../common/helpers/record-in-use";
@@ -47,7 +48,36 @@ const REFERENCE_CHECKS: Record<
     label: "symbol",
     find: findSecurityReferences,
   },
+  // Deleting an institution unlinks its accounts on purpose (the service's
+  // delete refuses nothing), so its redo is not refused; only the undo of a
+  // create is, while an account assigned since would be unlinked by it.
+  institution: {
+    table: "institutions",
+    find: findInstitutionAccounts,
+    skipOnRedo: true,
+  },
 };
+
+/**
+ * The accounts assigned to an institution (`accounts.institution_id`, ON
+ * DELETE SET NULL), one per logical account: the cash half of a linked
+ * investment pair follows its brokerage and is not counted again, as the
+ * institution list counts them.
+ */
+function findInstitutionAccounts(
+  m: EntityManager,
+  userId: string,
+  id: string,
+): Promise<RecordInUseEntry[]> {
+  return countReferences(m, userId, id, [
+    {
+      kind: "linkedAccounts",
+      ids: true,
+      sql: `SELECT id FROM accounts WHERE user_id = $1 AND institution_id = $2
+              AND NOT (account_sub_type = 'INVESTMENT_CASH' AND linked_account_id IS NOT NULL)`,
+    },
+  ]);
+}
 
 /**
  * Before an undo of a create (or the redo of a delete) removes the row: lock it

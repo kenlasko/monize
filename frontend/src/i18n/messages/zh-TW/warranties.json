@@ -201,7 +201,37 @@
       "dateInAccount": "{date} · {account}",
       "none": "沒有連結的交易",
       "unreadable": "此購買紀錄位於您無權讀取的帳戶中。",
-      "noPayee": "無收款人"
+      "noPayee": "無收款人",
+      "link": "連結交易",
+      "change": "變更",
+      "unlink": "取消連結"
+    },
+    "link": {
+      "title": "連結交易",
+      "changeTitle": "變更已連結的交易",
+      "help": "選擇這份保固所對應的購買。之後保固的文件會顯示在該交易的附件中。",
+      "fromLabel": "從",
+      "toLabel": "至",
+      "searchPlaceholder": "搜尋收款人、說明和備註",
+      "loading": "正在載入交易",
+      "loadFailed": "無法載入交易。",
+      "empty": "這些日期內沒有交易。請擴大範圍或搜尋收款人。",
+      "emptySearch": "這些日期內沒有符合搜尋的交易。",
+      "rangeReversed": "開始日期晚於結束日期。",
+      "rangeIncomplete": "請輸入兩個日期以列出交易。",
+      "row": "{date} · {payee} · {amount}",
+      "linkRow": "連結 {date} 的購買：{payee}，{amount}",
+      "linkButton": "連結",
+      "hasMore": "僅顯示前 {count} 筆。請縮小日期範圍或搜尋以找到所需交易。",
+      "failed": "無法連結交易。",
+      "linked": "已連結交易"
+    },
+    "unlink": {
+      "title": "取消連結交易",
+      "message": "要取消「{name}」與該購買的連結嗎？保固和交易都會保留；保固的文件將不再顯示在該交易的附件中。",
+      "confirm": "取消連結",
+      "done": "已取消連結交易",
+      "failed": "無法取消連結交易。"
     }
   },
   "documents": {

@@ -26,7 +26,7 @@ import { payeeOptionIcon } from '@/components/payees/withPayeeIcons';
 interface BulkUpdateModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: Partial<Pick<BulkUpdateData, 'payeeId' | 'payeeName' | 'categoryId' | 'description' | 'status' | 'tagIds'>>) => Promise<BulkUpdateResult>;
+  onSubmit: (data: Partial<Pick<BulkUpdateData, 'payeeId' | 'payeeName' | 'categoryId' | 'description' | 'status' | 'tagIds'>>) => Promise<BulkUpdateResult | void>;
   selectionCount: number;
 }
 

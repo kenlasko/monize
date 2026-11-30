@@ -201,7 +201,37 @@
       "dateInAccount": "{date} · {account}",
       "none": "Tidak ada transaksi yang ditautkan",
       "unreadable": "Pembelian ini ada di akun yang tidak dapat Anda baca.",
-      "noPayee": "Tanpa penerima"
+      "noPayee": "Tanpa penerima",
+      "link": "Tautkan Transaksi",
+      "change": "Ubah",
+      "unlink": "Lepas Tautan"
+    },
+    "link": {
+      "title": "Tautkan Transaksi",
+      "changeTitle": "Ubah Transaksi yang Ditautkan",
+      "help": "Pilih pembelian asal garansi ini. Dokumen garansi kemudian muncul di antara lampiran transaksi tersebut.",
+      "fromLabel": "Dari",
+      "toLabel": "Sampai",
+      "searchPlaceholder": "Cari penerima, deskripsi, dan catatan",
+      "loading": "Memuat transaksi",
+      "loadFailed": "Transaksi tidak dapat dimuat.",
+      "empty": "Tidak ada transaksi pada tanggal ini. Perluas rentang atau cari penerimanya.",
+      "emptySearch": "Tidak ada transaksi pada tanggal ini yang cocok dengan pencarian.",
+      "rangeReversed": "Tanggal Dari jatuh setelah tanggal Sampai.",
+      "rangeIncomplete": "Masukkan kedua tanggal untuk menampilkan transaksi.",
+      "row": "{date} · {payee} · {amount}",
+      "linkRow": "Tautkan pembelian {date}: {payee}, {amount}",
+      "linkButton": "Tautkan",
+      "hasMore": "Menampilkan {count} pertama. Persempit tanggal atau cari untuk menemukan yang Anda inginkan.",
+      "failed": "Transaksi tidak dapat ditautkan.",
+      "linked": "Transaksi ditautkan"
+    },
+    "unlink": {
+      "title": "Lepas Tautan Transaksi",
+      "message": "Lepas tautan pembelian dari \"{name}\"? Garansi dan transaksi tetap ada; dokumen garansi tidak lagi muncul di antara lampiran transaksi.",
+      "confirm": "Lepas Tautan",
+      "done": "Tautan transaksi dilepas",
+      "failed": "Tautan transaksi tidak dapat dilepas."
     }
   },
   "documents": {

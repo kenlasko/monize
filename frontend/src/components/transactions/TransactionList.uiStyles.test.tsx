@@ -41,6 +41,17 @@ vi.mock('@/lib/transactions', () => ({
 vi.mock('@/lib/investments', () => ({
   investmentsApi: { deleteTransaction: vi.fn() },
 }));
+// The Pebble inspector lists a row's attachments and warranties.
+const mockAttachmentList = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/attachments', async (orig) => ({
+  ...(await orig<typeof import('@/lib/attachments')>()),
+  attachmentsApi: { list: mockAttachmentList },
+}));
+const mockWarrantyList = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/warranties', async (orig) => ({
+  ...(await orig<typeof import('@/lib/warranties')>()),
+  warrantiesApi: { list: mockWarrantyList },
+}));
 vi.mock('@/hooks/useDateFormat', () => ({
   useDateFormat: () => ({
     dateFormat: 'browser',
@@ -425,6 +436,62 @@ describe('Pebble register', () => {
     const rows = Array.from(hidden.container.querySelectorAll('[data-testid="pebble-row"]'));
     expect(rows).toHaveLength(3);
     expect(rows.some((r) => r.textContent?.includes(' · '))).toBe(false);
+  });
+
+  it('marks a row with attachments or warranties with the paperclip and shield, unless Attachments is hidden (issue #2596)', async () => {
+    mockAttachmentList.mockResolvedValue([]);
+    mockWarrantyList.mockResolvedValue({ data: [] });
+    const withFiles = [
+      makeTx({ id: 'a', attachmentCount: 2, warrantyCount: 1 }),
+      makeTx({ id: 'b', attachmentCount: 0, warrantyCount: 0 }),
+    ];
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = renderList({ transactions: withFiles });
+    });
+    const [first, second] = screen.getAllByTestId('pebble-row');
+    // The phone line and the wider category column each carry the badges.
+    expect(within(first).getAllByRole('img', { name: '2 attachments' })).toHaveLength(2);
+    expect(within(first).getAllByRole('img', { name: '1 warranty' })).toHaveLength(2);
+    expect(within(second).queryByTestId('pebble-row-files')).toBeNull();
+    view.unmount();
+
+    useHiddenColumnsStore.getState().setHidden('transactions', ['attachments']);
+    await act(async () => {
+      renderList({ transactions: withFiles });
+    });
+    expect(within(screen.getAllByTestId('pebble-row')[0]).queryByTestId('pebble-row-files')).toBeNull();
+  });
+
+  it('shows the inspected row its split lines, attachments and warranties (issue #2596)', async () => {
+    mockAttachmentList.mockResolvedValue([
+      { id: 'att-1', transactionId: 'a', warrantyId: null, filename: 'receipt.pdf', contentType: 'application/pdf' },
+    ]);
+    mockWarrantyList.mockResolvedValue({
+      data: [{ id: 'w-1', name: 'Blender', status: 'active', isLifetime: false, expiresOn: '2027-01-01', daysLeft: 300 }],
+    });
+    const split = makeTx({
+      id: 'a',
+      isSplit: true,
+      categoryId: null,
+      category: null,
+      attachmentCount: 1,
+      warrantyCount: 1,
+      splits: [
+        { id: 's1', transactionId: 'a', categoryId: 'cat-1', category: { id: 'cat-1', name: 'Groceries' }, transferAccountId: null, transferAccount: null, linkedTransactionId: null, amount: -30, memo: null, createdAt: '' },
+        { id: 's2', transactionId: 'a', categoryId: null, category: null, transferAccountId: null, transferAccount: null, linkedTransactionId: null, amount: -20, memo: null, createdAt: '' },
+      ] as Transaction['splits'],
+    });
+    await act(async () => {
+      renderList({ transactions: [split] });
+    });
+    const inspector = screen.getByRole('complementary');
+    const splits = within(inspector).getByRole('region', { name: 'Splits' });
+    expect(within(splits).getByText('Groceries')).toBeTruthy();
+    expect(within(splits).getByText('Uncategorized')).toBeTruthy();
+    expect(mockAttachmentList).toHaveBeenCalledWith({ transactionId: 'a' });
+    expect(within(inspector).getByRole('button', { name: 'Preview receipt.pdf' })).toBeTruthy();
+    expect(within(inspector).getByRole('link', { name: /Blender/ }).getAttribute('href')).toBe('/warranties/w-1');
   });
 
   it('draws day blocks of rows instead of a table body', () => {

@@ -549,6 +549,7 @@ export interface BulkUpdateFilters {
 }
 
 export interface BulkUpdateData {
+  previewDigest?: string;
   reportCategoryScope?: {
     reportSide: 'income' | 'expense';
     statuses?: TransactionStatus[];
@@ -585,11 +586,21 @@ export interface BulkUpdateResult {
   splitLinesUpdated?: number;
 }
 
-export interface BulkDeleteData {
-  mode: 'ids' | 'filter';
-  transactionIds?: string[];
-  filters?: BulkUpdateFilters;
-  excludedIds?: string[];
+export type BulkDeleteData = Pick<BulkUpdateData,
+  'mode' | 'transactionIds' | 'filters' | 'excludedIds' | 'reportCategoryScope' | 'previewDigest'>;
+
+export interface ReportBulkPreview {
+  count: number;
+  digest: string;
+  partial: {
+    id: string;
+    account: string;
+    payee: string | null;
+    date: string;
+    amount: string;
+    currency: string;
+    lines: { id: string; amount: string; label: string | null; memo: string | null; matches: boolean }[];
+  }[];
 }
 
 export interface BulkDeleteResult {

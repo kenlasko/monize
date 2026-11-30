@@ -55,7 +55,7 @@ and never contributes to a balance, a report or a total.
 |---|---|---|
 | A purchase in the ledger | `Transaction` (`backend/src/transactions/entities/transaction.entity.ts`): `transactionDate`, `payeeId`, `payeeName`, `description`, `amount`, `currencyCode`; `transactionsApi.getById` (`frontend/src/lib/transactions.ts`) | The prefill source when a warranty is created from a row. |
 | Files on a transaction | `transaction_attachments`, `attachment_blobs` (`database/schema.sql`), `AttachmentsService` (`backend/src/attachments/attachments.service.ts`), `attachmentsApi` (`frontend/src/lib/attachments.ts`), `AttachmentsSection.tsx`, `AttachmentPreviewDialog.tsx`, `ScanDocumentControl.tsx` (`frontend/src/components/transactions/`) | Bound to `transaction_id NOT NULL` today; generalised by decision 7. Ownership is `user_id`; the blob policy, the tombstone trigger, `AttachmentOrphanSweeperService` and `AttachmentStorageMigratorService` are keyed by attachment id and do not change. |
-| The register's per-row counts | `attachmentCount` enrichment in `TransactionsService` (`backend/src/transactions/transactions.service.ts`), `AttachmentBadge` in `TransactionRow.tsx` | `warrantyCount` joins it, one more grouped count over the page's ids. |
+| The register's per-row counts | `attachmentCount` enrichment in `TransactionsService` (`backend/src/transactions/transactions.service.ts`), `AttachmentBadge` (`frontend/src/components/transactions/AttachmentBadge.tsx`) | `warrantyCount` joins it, one more grouped count over the page's ids. |
 | `has:attachment` search | `transaction-search.util.ts` (`backend/src/transactions/`) | `has:warranty` is the same shape. |
 | Vendor | `payees` (`backend/src/payees/entities/payee.entity.ts`), `usePayeeDisplay` (`frontend/src/hooks/usePayeeDisplay.ts`) | A warranty carries `payee_id` plus a free-text `vendor_name`, as a transaction does. |
 | The one date input, the one money input | `DateInput.tsx`, `CurrencyInput.tsx`, `CurrencyPickerButton.tsx` (`frontend/src/components/ui/`, `frontend/src/components/transactions/`) | `docs/frontend/forms-and-formatting.md`. |
@@ -528,14 +528,24 @@ tick (the smallest mark at or above 20 is 30), then the 7-day one.
   `ScanDocumentControl`, both parent-agnostic today), a Claims section
   (`WarrantyClaimList.tsx`, `WarrantyClaimForm.tsx`), and the linked
   transaction row linking to `/transactions?targetTransactionId=<id>` (the
-  existing flash deep link). A warranties layout wraps the section in
+  existing flash deep link). The owner links, changes or unlinks the
+  purchase there (issue #2595): `WarrantyLinkTransactionDialog.tsx` lists
+  the owner's parent rows around the purchase date and `PATCH`es
+  `transactionId`, and Unlink sends `null` after a `ConfirmDialog`; the
+  server's `assertOwnedTransaction` stays the refusal (WTY-005). A
+  warranties layout wraps the section in
   `DelegateSectionGuard section="warranties"`.
 - Register: `TransactionRow` shows
   `WarrantyBadge` (`ShieldCheckIcon`, count) beside `AttachmentBadge` when
   `warrantyCount > 0`, on the phone card and the table alike;
   `TransactionForm` renders `TransactionWarrantiesLine.tsx` beside
-  `AttachmentsSection` (fetches only when `warrantyCount > 0`; offers Add
-  warranty), hidden on a joint row as attachments are.
+  `AttachmentsSection` (fetches only when `warrantyCount > 0` or after a link
+  made there; offers Add warranty, and Link Existing through
+  `TransactionLinkWarrantyDialog.tsx` on a saved row `isLinkablePurchase`
+  admits, where the host passes `onWarrantyLinked` to refresh its count; a
+  warranty linked elsewhere moves only after a `ConfirmDialog`, as decision 4
+  allows one purchase per warranty), hidden on a joint row as attachments
+  are.
 - `frontend/src/lib/attachments.ts`: `list(parent)` and `upload(parent, file,
   original?, documentKind?)` over `AttachmentParent = { transactionId } |
   { warrantyId }`; `Attachment` gains `warrantyId: string | null` and

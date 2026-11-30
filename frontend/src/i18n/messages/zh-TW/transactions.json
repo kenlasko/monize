@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "所選交易",
       "balanceAfter": "交易後結餘",
+      "splits": "分割明細",
       "yesterday": "昨天"
     },
     "dayHeading": {
@@ -346,6 +347,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "以下操作適用於整筆交易，包括隱藏的明細：{fields}。",
+      "category": "僅變更符合條件的明細的類別。",
+      "match": "報表中顯示",
+      "hidden": "報表中隱藏",
+      "exclude": "從選取範圍排除此交易"
+    },
     "banner": {
       "selected": "{count, plural, one {已選 # 筆交易} other {已選 # 筆交易}}",
       "selectAllMatching": "選取所有 {count} 筆符合交易",
@@ -517,7 +525,28 @@
       "expires": "{date} 到期",
       "loading": "正在載入保固",
       "loadError": "無法載入此交易的保固。",
-      "empty": "尚無保固"
+      "empty": "尚無保固",
+      "linkExisting": "連結現有保固",
+      "link": {
+        "title": "連結保固",
+        "help": "選擇一份現有的保固，將其連結到此交易。一份保固只能連結一筆購買，因此已連結到其他交易的保固會移到這裡。",
+        "searchPlaceholder": "搜尋保固",
+        "loadFailed": "無法載入保固。",
+        "retry": "重試",
+        "empty": "沒有其他可連結的保固。請改為新增一份。",
+        "emptySearch": "沒有符合搜尋的保固。",
+        "bought": "購於 {date}",
+        "boughtFrom": "{date} 購於 {vendor}",
+        "linkedElsewhere": "已連結到另一筆購買；連結後會移到這裡。",
+        "linkRow": "連結 {name}",
+        "linkButton": "連結",
+        "hasMore": "僅顯示前 {count} 筆。請搜尋以找到所需保固。",
+        "failed": "無法連結保固。",
+        "linked": "已連結保固",
+        "moveTitle": "移動保固",
+        "moveMessage": "「{name}」已連結到另一筆購買。要改為連結到此交易嗎？另一筆購買將不再列出它。",
+        "moveConfirm": "移到這裡"
+      }
     },
     "conversionLockedNote": "此轉帳屬於拆分交易或其他擁有者的帳戶，因此在此只能保留為轉帳。請從拆分中變更，或刪除後新建所需的項目。",
     "modeGroupLabel": "交易類型",

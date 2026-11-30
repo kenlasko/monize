@@ -1550,15 +1550,14 @@ describe("AccountsService", () => {
         accountType: "MORTGAGE",
         paymentStartDate: startDate,
         termMonths: 60,
-        termEndDate: new Date("2030-01-15"),
+        termEndDate: "2030-01-15",
       });
 
       await service.update("user-1", "account-1", { termMonths: 36 });
 
       const saved = mockQueryRunner.manager.save.mock.calls[0][0];
       expect(saved.termMonths).toBe(36);
-      expect(saved.termEndDate).toBeInstanceOf(Date);
-      expect(saved.termEndDate.getTime()).toBeGreaterThan(startDate.getTime());
+      expect(saved.termEndDate).toBe("2028-01-15");
     });
 
     it("sets termEndDate to null when termMonths is set to 0", async () => {
@@ -1567,7 +1566,7 @@ describe("AccountsService", () => {
         accountType: "MORTGAGE",
         paymentStartDate: new Date("2025-01-01"),
         termMonths: 60,
-        termEndDate: new Date("2030-01-01"),
+        termEndDate: "2030-01-01",
       });
 
       await service.update("user-1", "account-1", { termMonths: 0 });
@@ -3225,7 +3224,7 @@ describe("AccountsService", () => {
 
       const createCall = accountsRepository.create.mock.calls[0][0];
       expect(createCall.termEndDate).toBeDefined();
-      expect(createCall.termEndDate).toBeInstanceOf(Date);
+      expect(createCall.termEndDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     });
 
     it("sets termEndDate to null when termMonths not provided", async () => {

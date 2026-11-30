@@ -1,5 +1,6 @@
 'use client';
 
+import { buildReportRegisterHref } from '@/lib/transactions-href';
 import { ReportStatement, useReportStatement } from '@/components/reports/variants/ReportStatement';
 import { useState, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
@@ -327,7 +328,7 @@ export function SpendingByCategoryReport() {
   const handleCategoryClick = (categoryId: string) => {
     if (categoryId) {
       const { start, end } = resolvedRange;
-      router.push(`/transactions?categoryId=${categoryId}&startDate=${start}&endDate=${end}`);
+      router.push(buildReportRegisterHref(selectedAccountIds, { categoryId, startDate: start, endDate: end }));
     }
   };
 

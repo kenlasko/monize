@@ -104,11 +104,7 @@ function arrayProperties(): ArrayProperty[] {
 const PREEXISTING_UNBOUNDED: readonly string[] = [
   "AiQueryDto.conversationHistory",
   "BudgetReportQueryDto.categoryIds",
-  "BulkDeleteDto.excludedIds",
-  "BulkDeleteDto.transactionIds",
-  "BulkUpdateDto.excludedIds",
   "BulkUpdateDto.tagIds",
-  "BulkUpdateDto.transactionIds",
   "BulkUpdateFilterDto.accountIds",
   "BulkUpdateFilterDto.categoryIds",
   "BulkUpdateFilterDto.payeeIds",

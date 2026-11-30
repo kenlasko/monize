@@ -206,12 +206,25 @@ vi.mock('./TransactionWarrantiesLine', () => ({
     transaction,
     onAddWarranty,
     isAdding,
+    canLink,
+    onLinked,
   }: {
     transaction?: { id: string };
     onAddWarranty?: () => void;
     isAdding?: boolean;
+    canLink?: boolean;
+    onLinked?: () => void;
   }) => (
-    <div data-testid="warranties-line" data-adding={String(Boolean(isAdding))}>
+    <div
+      data-testid="warranties-line"
+      data-adding={String(Boolean(isAdding))}
+      data-can-link={String(Boolean(canLink))}
+    >
+      {onLinked && (
+        <button type="button" onClick={onLinked}>
+          Linked stub
+        </button>
+      )}
       {transaction?.id ?? 'new'}
       {onAddWarranty && (
         <button type="button" onClick={onAddWarranty}>
@@ -664,6 +677,46 @@ describe('TransactionForm', () => {
       );
       await waitFor(() => {
         expect(screen.getByTestId('warranties-line')).toHaveTextContent('123e4567-e89b-12d3-a456-426614174000');
+      });
+    });
+
+    describe('Link Existing (issue #2595)', () => {
+      afterEach(() => {
+        cleanup();
+        useAuthStore.setState({ user: null });
+      });
+
+      async function renderLinkable(overrides: Record<string, unknown>, onWarrantyLinked?: () => void) {
+        useAuthStore.setState({ user: { id: 'user-1' } as never, actingAsUserId: null });
+        render(
+          <TransactionForm
+            transaction={createExistingTransaction({ warrantyCount: 1, ...overrides }) as any}
+            onSuccess={mockOnSuccess}
+            onCancel={mockOnCancel}
+            onWarrantyLinked={onWarrantyLinked}
+          />
+        );
+        await waitFor(() => expect(screen.getByTestId('warranties-line')).toBeInTheDocument());
+        return screen.getByTestId('warranties-line');
+      }
+
+      it("is offered on the reader's own purchase where the host can refresh, and reports a link to it", async () => {
+        const onWarrantyLinked = vi.fn();
+        const line = await renderLinkable({}, onWarrantyLinked);
+        expect(line).toHaveAttribute('data-can-link', 'true');
+        fireEvent.click(screen.getByRole('button', { name: 'Linked stub' }));
+        expect(onWarrantyLinked).toHaveBeenCalledTimes(1);
+      });
+
+      it('is not offered where the host cannot refresh the count', async () => {
+        expect(await renderLinkable({})).toHaveAttribute('data-can-link', 'false');
+      });
+
+      it.each([
+        ['a voided row', { isVoid: true, status: 'VOID' }],
+        ["another owner's row", { userId: 'someone-else' }],
+      ])('is not offered on %s', async (_label, overrides) => {
+        expect(await renderLinkable(overrides, vi.fn())).toHaveAttribute('data-can-link', 'false');
       });
     });
 

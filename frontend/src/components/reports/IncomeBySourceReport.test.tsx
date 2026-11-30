@@ -119,8 +119,9 @@ vi.mock("@/lib/logger", () => ({
 
 // The account filter and the tag controls read these on mount; the report is
 // the unchanged one while no key is chosen.
+const mockGetAllAccounts = vi.fn();
 vi.mock("@/lib/accounts", () => ({
-  accountsApi: { getAll: () => Promise.resolve([]) },
+  accountsApi: { getAll: () => mockGetAllAccounts() },
 }));
 vi.mock("@/lib/tags", () => ({
   tagsApi: { getAll: () => Promise.resolve([]) },
@@ -130,6 +131,7 @@ describe("IncomeBySourceReport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPush.mockClear();
+    mockGetAllAccounts.mockResolvedValue([]);
     mockIsValid = true;
     mockRange.end = "2025-01-01";
   });
@@ -273,6 +275,8 @@ describe("IncomeBySourceReport", () => {
   });
 
   it("navigates to transactions page on category legend click", async () => {
+    mockGetAllAccounts.mockResolvedValue([{ id: 'acct-a', name: 'Checking', accountType: 'CHEQUING' }]);
+    localStorage.setItem('monize-reports-income-by-source-accounts', JSON.stringify(['acct-a']));
     mockGetIncomeBySource.mockResolvedValue({
       data: [
         { categoryId: "cat-1", categoryName: "Salary", total: 5000, color: "" },
@@ -283,9 +287,10 @@ describe("IncomeBySourceReport", () => {
     await waitFor(() => {
       expect(screen.getByText("Salary")).toBeInTheDocument();
     });
+    await waitFor(() => expect(mockGetIncomeBySource.mock.lastCall?.[0].accountIds).toEqual(['acct-a']));
     fireEvent.click(screen.getByText("Salary"));
     expect(mockPush).toHaveBeenCalledWith(
-      "/transactions?categoryId=cat-1&startDate=2024-01-01&endDate=2025-01-01",
+      "/transactions?categoryId=cat-1&accountIds=acct-a&accountStatus=all&startDate=2024-01-01&endDate=2025-01-01",
     );
   });
 
@@ -503,7 +508,7 @@ describe("IncomeBySourceReport", () => {
     expect(inert).not.toHaveAttribute('tabindex');
 
     const expected =
-      "/transactions?categoryId=cat-1&startDate=2024-01-01&endDate=2025-01-01";
+      "/transactions?categoryId=cat-1&accountStatus=all&startDate=2024-01-01&endDate=2025-01-01";
     fireEvent.keyDown(clickable, { key: 'Enter' });
     expect(mockPush).toHaveBeenCalledWith(expected);
 

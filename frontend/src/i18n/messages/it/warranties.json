@@ -201,7 +201,37 @@
       "dateInAccount": "{date} · {account}",
       "none": "Nessuna transazione collegata",
       "unreadable": "L'acquisto si trova in un conto che non puoi leggere.",
-      "noPayee": "Nessun beneficiario"
+      "noPayee": "Nessun beneficiario",
+      "link": "Collega transazione",
+      "change": "Cambia",
+      "unlink": "Scollega"
+    },
+    "link": {
+      "title": "Collega una transazione",
+      "changeTitle": "Cambia la transazione collegata",
+      "help": "Scegli l'acquisto da cui proviene questa garanzia. I documenti della garanzia compariranno quindi tra gli allegati di quella transazione.",
+      "fromLabel": "Dal",
+      "toLabel": "Al",
+      "searchPlaceholder": "Cerca beneficiari, descrizioni e note",
+      "loading": "Caricamento delle transazioni",
+      "loadFailed": "Impossibile caricare le transazioni.",
+      "empty": "Nessuna transazione in queste date. Amplia il periodo o cerca il beneficiario.",
+      "emptySearch": "Nessuna transazione in queste date corrisponde alla ricerca.",
+      "rangeReversed": "La data iniziale è successiva a quella finale.",
+      "rangeIncomplete": "Inserisci entrambe le date per vedere le transazioni.",
+      "row": "{date} · {payee} · {amount}",
+      "linkRow": "Collega l'acquisto del {date}: {payee}, {amount}",
+      "linkButton": "Collega",
+      "hasMore": "Sono mostrate le prime {count}. Restringi le date o cerca per trovare quella giusta.",
+      "failed": "Impossibile collegare la transazione.",
+      "linked": "Transazione collegata"
+    },
+    "unlink": {
+      "title": "Scollega transazione",
+      "message": "Scollegare l'acquisto da «{name}»? La garanzia e la transazione restano; i documenti della garanzia non compariranno più tra gli allegati della transazione.",
+      "confirm": "Scollega",
+      "done": "Transazione scollegata",
+      "failed": "Impossibile scollegare la transazione."
     }
   },
   "documents": {

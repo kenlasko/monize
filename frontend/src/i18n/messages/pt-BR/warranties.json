@@ -201,7 +201,37 @@
       "dateInAccount": "{date} · {account}",
       "none": "Nenhuma transação vinculada",
       "unreadable": "A compra está em uma conta que você não pode ler.",
-      "noPayee": "Sem beneficiário"
+      "noPayee": "Sem beneficiário",
+      "link": "Vincular transação",
+      "change": "Alterar",
+      "unlink": "Desvincular"
+    },
+    "link": {
+      "title": "Vincular uma transação",
+      "changeTitle": "Alterar a transação vinculada",
+      "help": "Escolha a compra de onde vem esta garantia. Os documentos da garantia passam a aparecer entre os anexos dessa transação.",
+      "fromLabel": "De",
+      "toLabel": "Até",
+      "searchPlaceholder": "Pesquisar favorecidos, descrições e notas",
+      "loading": "Carregando transações",
+      "loadFailed": "Não foi possível carregar as transações.",
+      "empty": "Nenhuma transação nessas datas. Amplie o período ou pesquise o favorecido.",
+      "emptySearch": "Nenhuma transação nessas datas corresponde à pesquisa.",
+      "rangeReversed": "A data De é posterior à data Até.",
+      "rangeIncomplete": "Informe as duas datas para listar as transações.",
+      "row": "{date} · {payee} · {amount}",
+      "linkRow": "Vincular a compra de {date}: {payee}, {amount}",
+      "linkButton": "Vincular",
+      "hasMore": "Mostrando as primeiras {count}. Restrinja as datas ou pesquise para encontrar a que deseja.",
+      "failed": "Não foi possível vincular a transação.",
+      "linked": "Transação vinculada"
+    },
+    "unlink": {
+      "title": "Desvincular transação",
+      "message": "Desvincular a compra de \"{name}\"? A garantia e a transação continuam existindo; os documentos da garantia deixam de aparecer entre os anexos da transação.",
+      "confirm": "Desvincular",
+      "done": "Transação desvinculada",
+      "failed": "Não foi possível desvincular a transação."
     }
   },
   "documents": {

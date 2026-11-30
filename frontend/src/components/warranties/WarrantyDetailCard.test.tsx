@@ -180,6 +180,44 @@ describe('WarrantyDetailCard', () => {
     expect(screen.queryByText(/cannot read/)).not.toBeInTheDocument();
   });
 
+  describe('link actions', () => {
+    async function renderWithActions(w: Warranty) {
+      const onLinkPurchase = vi.fn();
+      const onUnlinkPurchase = vi.fn();
+      await act(async () => {
+        render(<WarrantyDetailCard warranty={w} onLinkPurchase={onLinkPurchase} onUnlinkPurchase={onUnlinkPurchase} />);
+      });
+      return { onLinkPurchase, onUnlinkPurchase };
+    }
+
+    it('offers Link Transaction where there is no purchase', async () => {
+      const { onLinkPurchase } = await renderWithActions(warranty({ transactionId: undefined, linkedTransaction: null }));
+      fireEvent.click(screen.getByRole('button', { name: 'Link Transaction' }));
+      expect(onLinkPurchase).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('button', { name: 'Unlink' })).not.toBeInTheDocument();
+    });
+
+    it('offers Change and Unlink beside the register link where there is one', async () => {
+      const { onLinkPurchase, onUnlinkPurchase } = await renderWithActions(warranty());
+      expect(screen.queryByRole('button', { name: 'Link Transaction' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Unlink' }));
+      expect(onLinkPurchase).toHaveBeenCalledTimes(1);
+      expect(onUnlinkPurchase).toHaveBeenCalledTimes(1);
+    });
+
+    it('never offers to link over a purchase the reader cannot see', async () => {
+      await renderWithActions(warranty({ transactionId: undefined, linkedTransaction: null, linkedTransactionHidden: true }));
+      expect(screen.queryByRole('button', { name: 'Link Transaction' })).not.toBeInTheDocument();
+    });
+
+    it('offers none of them without the handlers', async () => {
+      await renderCard(warranty());
+      expect(screen.queryByRole('button', { name: 'Change' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Unlink' })).not.toBeInTheDocument();
+    });
+  });
+
   it('shows a delegate the purchase when the server sent it', async () => {
     useAuthStore.setState({ actingAsUserId: 'owner-1' });
     await renderCard(warranty());

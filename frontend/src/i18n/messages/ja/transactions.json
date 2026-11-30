@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "選択中の取引",
       "balanceAfter": "取引後の残高",
+      "splits": "分割明細",
       "yesterday": "昨日"
     },
     "dayHeading": {
@@ -346,6 +347,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "非表示の明細を含む取引全体に適用されます：{fields}。",
+      "category": "カテゴリの変更は条件に一致する明細にのみ適用されます。",
+      "match": "レポートに表示",
+      "hidden": "レポートでは非表示",
+      "exclude": "取引を除外"
+    },
     "banner": {
       "selected": "{count, plural, one {# 件の取引が選択されています} other {# 件の取引が選択されています}}",
       "selectAllMatching": "一致する{count}件の取引をすべて選択",
@@ -517,7 +525,28 @@
       "expires": "{date} に期限切れ",
       "loading": "保証を読み込み中",
       "loadError": "この取引の保証を読み込めませんでした。",
-      "empty": "保証はまだありません"
+      "empty": "保証はまだありません",
+      "linkExisting": "既存の保証をリンク",
+      "link": {
+        "title": "保証をリンク",
+        "help": "既存の保証を選んでこの取引にリンクします。保証は 1 件の購入にのみリンクされるため、別の取引にリンクされている保証はこちらに移動します。",
+        "searchPlaceholder": "保証を検索",
+        "loadFailed": "保証を読み込めませんでした。",
+        "retry": "再試行",
+        "empty": "リンクできる他の保証はありません。代わりに追加してください。",
+        "emptySearch": "検索に一致する保証はありません。",
+        "bought": "{date} に購入",
+        "boughtFrom": "{date} に {vendor} で購入",
+        "linkedElsewhere": "別の購入にリンクされています。リンクするとこちらに移動します。",
+        "linkRow": "{name} をリンク",
+        "linkButton": "リンク",
+        "hasMore": "最初の {count} 件を表示しています。検索して目的の保証を見つけてください。",
+        "failed": "保証をリンクできませんでした。",
+        "linked": "保証をリンクしました",
+        "moveTitle": "保証を移動",
+        "moveMessage": "「{name}」は別の購入にリンクされています。代わりにこの取引にリンクしますか？元の購入には表示されなくなります。",
+        "moveConfirm": "ここに移動"
+      }
     },
     "conversionLockedNote": "この振替は分割取引または他の所有者の口座に属しているため、ここでは振替のままにしかできません。分割から変更するか、削除して必要な項目を作成してください。",
     "modeGroupLabel": "取引の種類",

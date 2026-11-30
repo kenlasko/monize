@@ -201,7 +201,37 @@
       "dateInAccount": "{date} · {account}",
       "none": "Aucune transaction liée",
       "unreadable": "L'achat se trouve dans un compte que vous ne pouvez pas consulter.",
-      "noPayee": "Aucun bénéficiaire"
+      "noPayee": "Aucun bénéficiaire",
+      "link": "Lier une transaction",
+      "change": "Changer",
+      "unlink": "Délier"
+    },
+    "link": {
+      "title": "Lier une transaction",
+      "changeTitle": "Changer la transaction liée",
+      "help": "Choisissez l'achat dont provient cette garantie. Les documents de la garantie apparaîtront alors parmi les pièces jointes de cette transaction.",
+      "fromLabel": "Du",
+      "toLabel": "Au",
+      "searchPlaceholder": "Rechercher bénéficiaires, descriptions et notes",
+      "loading": "Chargement des transactions",
+      "loadFailed": "Les transactions n'ont pas pu être chargées.",
+      "empty": "Aucune transaction à ces dates. Élargissez la période ou recherchez le bénéficiaire.",
+      "emptySearch": "Aucune transaction à ces dates ne correspond à la recherche.",
+      "rangeReversed": "La date de début est postérieure à la date de fin.",
+      "rangeIncomplete": "Saisissez les deux dates pour afficher les transactions.",
+      "row": "{date} · {payee} · {amount}",
+      "linkRow": "Lier l'achat du {date} : {payee}, {amount}",
+      "linkButton": "Lier",
+      "hasMore": "Affichage des {count} premières. Réduisez la période ou recherchez pour trouver la bonne.",
+      "failed": "La transaction n'a pas pu être liée.",
+      "linked": "Transaction liée"
+    },
+    "unlink": {
+      "title": "Délier la transaction",
+      "message": "Délier l'achat de « {name} » ? La garantie et la transaction sont conservées ; les documents de la garantie n'apparaîtront plus parmi les pièces jointes de la transaction.",
+      "confirm": "Délier",
+      "done": "Transaction déliée",
+      "failed": "La transaction n'a pas pu être déliée."
     }
   },
   "documents": {

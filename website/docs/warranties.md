@@ -32,6 +32,14 @@ The detail page shows the warranty's end date and days left, its purchase date, 
 
 Click the **Purchase** to edit that transaction right there, in the same window the register uses. **View in register** opens the Transactions page with the purchase highlighted. **Switch warranty** in the header jumps to another warranty without going back to the list.
 
+### Linking the Purchase
+
+A warranty you added on its own, or imported, can be linked to its purchase afterwards. Where the detail page says **No linked transaction**, choose **Link Transaction**: Monize lists your transactions from three days before the warranty's purchase date to two weeks after it, nearest that date first. Change the **From** and **To** dates if the charge posted outside them, or type in the search box to narrow the list by payee, description or notes, then choose **Link** beside the purchase. Transfers, voided transactions and the rows of a joint account that the other owner entered are not offered.
+
+![The Change the Linked Transaction dialog for the headphones warranty: From and To dates around the purchase date, a search box, and the Best Buy purchases in that range, each with a Link button](images/warranties-link-transaction.png)
+
+With a purchase linked, **Change** beside **View in register** opens the same list to pick another one, and **Unlink** removes the link after asking. Unlinking keeps both the warranty and the transaction; the warranty's documents stop appearing among that transaction's attachments.
+
 **Archive** a warranty you no longer care about: it disappears from the list, the widget, the reminders and the AI assistant, but nothing is deleted and **Unarchive** brings it back. **Delete** removes the warranty together with its claims and documents.
 
 ---
@@ -69,6 +77,8 @@ Most warranties start from a purchase in your register. Open the transaction's e
 After you save, the Warranties page shows only that transaction's warranties (**Warranties for one transaction**); **Show all warranties** clears it.
 
 In the register, a row with a warranty shows a **shield** with the number of warranties beside its paperclip, and the search box accepts `has:warranty`. Click a warranty in the edit window's **Warranties** section to open it.
+
+To link a warranty you already have, choose **Link Existing** in the edit window's **Warranties** section, find the warranty by name and choose **Link**. The link is saved straight away, without saving the transaction. A warranty belongs to one purchase, so one already linked to another transaction says so, and linking it here asks first (**Move Here**) because the other transaction loses it. **Link Existing** is offered on a saved transaction of your own that is not a transfer or voided; for a new one, save it first.
 
 Deleting the transaction keeps the warranty and its own documents; the detail page then says **No linked transaction**.
 

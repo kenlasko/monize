@@ -204,6 +204,21 @@ export function creditsBeforeDebitsDirection(
   return direction === "DESC" ? "ASC" : "DESC";
 }
 
+function registerTieBreaks(
+  alias: string,
+  direction: RegisterSortDirection,
+  field: TransactionSortField,
+): [string, RegisterSortDirection][] {
+  const keys: [string, RegisterSortDirection][] = [];
+  if (field !== "date") keys.push([`${alias}.transactionDate`, direction]);
+  keys.push(
+    [`${alias}.createdAt`, direction],
+    [`${alias}.amount`, creditsBeforeDebitsDirection(direction)],
+    [`${alias}.id`, direction],
+  );
+  return keys;
+}
+
 /**
  * Applies the register's full ordering to a query builder.
  *
@@ -223,13 +238,44 @@ export function applyRegisterOrder<T extends ObjectLiteral>(
 ): SelectQueryBuilder<T> {
   const primary = registerPrimaryOrder(field, alias, aliases);
   queryBuilder.orderBy(primary.expression, direction, primary.nulls);
-  if (field !== "date") {
-    queryBuilder.addOrderBy(`${alias}.transactionDate`, direction);
+  for (const [column, order] of registerTieBreaks(alias, direction, field)) {
+    queryBuilder.addOrderBy(column, order);
   }
-  return queryBuilder
-    .addOrderBy(`${alias}.createdAt`, direction)
-    .addOrderBy(`${alias}.amount`, creditsBeforeDebitsDirection(direction))
-    .addOrderBy(`${alias}.id`, direction);
+  return queryBuilder;
+}
+
+/**
+ * Rank matching postings before limiting their CTE. The primary column can
+ * belong to the split; tied parents follow register order, then split ID.
+ */
+export function applyPostingPage<T extends ObjectLiteral>(
+  page: SelectQueryBuilder<T>,
+  field: TransactionSortField,
+  direction: RegisterSortDirection,
+  limit: number,
+  amount: string,
+): void {
+  const postingColumns: Partial<Record<TransactionSortField, string>> = {
+    amount,
+    category: "COALESCE(splitCategory.name, category.name)",
+    description: "COALESCE(splits.memo, transaction.description)",
+  };
+  const primary =
+    postingColumns[field] ??
+    registerPrimaryOrder(field, "transaction", {
+      account: "account",
+      category: "category",
+    }).expression;
+  const ties = registerTieBreaks("transaction", direction, field);
+  ties.push(["splits.id", direction]);
+  const order = [
+    `${primary} ${direction} NULLS LAST`,
+    ...ties.map(([column, sort]) => `${column} ${sort}`),
+  ].join(", ");
+  page
+    .addSelect(`ROW_NUMBER() OVER (ORDER BY ${order})`, "position")
+    .orderBy("position", "ASC")
+    .limit(limit);
 }
 
 /**
