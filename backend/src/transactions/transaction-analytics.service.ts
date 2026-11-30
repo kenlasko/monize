@@ -68,7 +68,7 @@ import {
   buildRateIndex,
   RateIndex,
 } from "../common/time-series/rate-index.util";
-import { includesSpendingCategory } from "../built-in-reports/spending-reports.service";
+import { isNetSpending } from "../built-in-reports/spending-reports.service";
 import {
   convertDatedRowAggregates,
   convertDatedRows,
@@ -2905,14 +2905,14 @@ export class TransactionAnalyticsService {
         rates,
       );
       if (direction === "expenses") {
-        groups = groups.filter(
-          (g) =>
-            !g.agg.isComplete ||
-            includesSpendingCategory(
-              g.agg.sign,
-              categories?.typeById.get(g.first.categoryId),
-            ),
-        );
+        groups = groups.filter((group) => {
+          const type = categories?.typeById.get(group.first.categoryId);
+          // Only a bucket with no known category type falls back to its net
+          // direction. A reversed income or an unpriced transfer is still
+          // classified, regardless of its sign or valuation.
+          if (type !== undefined) return type === "expense";
+          return !group.agg.isComplete || isNetSpending(group.agg.sign);
+        });
         if (payeeExpenses) {
           // Select the same spending categories before attributing their rows
           // to payees. Several qualifying lines of one split count as one
