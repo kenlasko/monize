@@ -1,5 +1,6 @@
 "use client";
 
+import { buildReportRegisterHref } from '@/lib/transactions-href';
 import { useMemo, useRef, useState } from "react";
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useRouter } from "next/navigation";
@@ -385,7 +386,7 @@ export function CashFlowReport() {
     const item = monthlyData.find((d) => d.name === label);
     if (item?.monthStart && item?.monthEnd) {
       router.push(
-        `/transactions?startDate=${item.monthStart}&endDate=${item.monthEnd}`,
+        buildReportRegisterHref(selectedAccountIds, { startDate: item.monthStart, endDate: item.monthEnd }),
       );
     }
   };
@@ -393,11 +394,7 @@ export function CashFlowReport() {
   const handleCategoryClick = (categoryId: string | null) => {
     if (!categoryId) return;
     const { start, end } = resolvedRange;
-    const params = new URLSearchParams();
-    params.set("categoryId", categoryId);
-    if (start) params.set("startDate", start);
-    if (end) params.set("endDate", end);
-    router.push(`/transactions?${params.toString()}`);
+    router.push(buildReportRegisterHref(selectedAccountIds, { categoryId, startDate: start, endDate: end }));
   };
 
   // Loading and error render inside this tree, never as an early return: a

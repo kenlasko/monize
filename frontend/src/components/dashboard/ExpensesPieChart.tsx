@@ -1,5 +1,6 @@
 'use client';
 
+import { buildReportRegisterHref } from '@/lib/transactions-href';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -187,10 +188,9 @@ export function ExpensesPieChart({ accounts, isLoading }: ExpensesPieChartProps)
 
   const handleCategoryClick = (categoryId: string) => {
     if (categoryId) {
-      const params = new URLSearchParams({ categoryIds: categoryId });
-      if (start) params.set('startDate', start);
-      params.set('endDate', end);
-      router.push(`/transactions?${params.toString()}`);
+      router.push(buildReportRegisterHref(config.accountIds, {
+        categoryIds: [categoryId], startDate: start, endDate: end,
+      }));
     }
   };
 

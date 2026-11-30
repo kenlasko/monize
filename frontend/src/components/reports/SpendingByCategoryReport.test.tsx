@@ -1,13 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent, act, within } from "@/test/render";
+import { render, renderHook, screen, waitFor, fireEvent, act, within } from "@/test/render";
 import { SpendingByCategoryReport } from "./SpendingByCategoryReport";
 import type { SpendingByCategoryResponse } from '@/types/built-in-reports';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { usePreferencesStore } from '@/store/preferencesStore';
 
+import { useTransactionFilters } from '@/hooks/useTransactionFilters';
+import type { Account } from '@/types/account';
+import type { Category } from '@/types/category';
+
 const mockPush = vi.fn();
+const mockRouter = { push: mockPush, replace: vi.fn() };
+let mockSearchParams = new URLSearchParams();
+const mockGetAccounts = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => mockRouter,
+  useSearchParams: () => mockSearchParams,
 }));
 
 vi.mock('@/hooks/useNumberFormat', async () => {
@@ -141,7 +149,7 @@ function completeReport(
 // The account filter and the tag controls read these on mount; the report is
 // the unchanged one while no key is chosen.
 vi.mock("@/lib/accounts", () => ({
-  accountsApi: { getAll: () => Promise.resolve([]) },
+  accountsApi: { getAll: () => mockGetAccounts() },
 }));
 vi.mock("@/lib/tags", () => ({
   tagsApi: { getAll: () => Promise.resolve([]) },
@@ -151,8 +159,64 @@ describe("SpendingByCategoryReport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPush.mockClear();
+    mockGetAccounts.mockResolvedValue([]);
     mockIsValid = true;
     mockRange.end = "2025-03-31";
+  });
+
+  it.each([
+    { selected: ['A'], expectedIds: ['purchase-A', 'refund-A'], expectedSpending: 25 },
+    { selected: ['B'], expectedIds: ['purchase-B'], expectedSpending: 90 },
+    { selected: ['C', 'A'], expectedIds: ['purchase-A', 'refund-A'], expectedSpending: 25 },
+    { selected: ['B', 'A'], expectedIds: ['purchase-A', 'refund-A', 'purchase-B'], expectedSpending: 115 },
+    { selected: [], expectedIds: ['purchase-A', 'refund-A', 'purchase-B'], expectedSpending: 115 },
+  ])('opens the contributing postings for accounts $selected', async ({ selected, expectedIds, expectedSpending }) => {
+    localStorage.clear();
+    const accounts = ['A', 'B', 'C'].map(id => ({
+      id, name: `Account ${id}`, accountType: 'CHEQUING', isClosed: false,
+    })) as Account[];
+    const categories = [
+      { id: 'food', name: 'Food', categoryType: 'expense' },
+      { id: 'rent', name: 'Rent', categoryType: 'expense' },
+    ] as Category[];
+    const postings = [
+      { id: 'purchase-A', account: 'A', amount: -30 },
+      { id: 'refund-A', account: 'A', amount: 5 },
+      { id: 'purchase-B', account: 'B', amount: -90 },
+    ];
+    const contributing = (ids: string[]) => postings.filter(row => !ids.length || ids.includes(row.account));
+    mockRange.end = '2025-01-31';
+    mockGetAccounts.mockResolvedValue(accounts);
+    mockGetSpendingByCategory.mockImplementation(async ({ accountIds = [] }) => {
+      const total = -contributing(accountIds).reduce((sum, row) => sum + row.amount, 0);
+      return completeReport([{ categoryId: 'food', categoryName: 'Food', color: null, total }], total);
+    });
+    const view = await act(async () => render(<SpendingByCategoryReport />));
+    await act(async () => { fireEvent.click(screen.getByTestId('toggle-table')); });
+    if (selected.length) {
+      fireEvent.click(await screen.findByRole('button', { name: 'Filter by account' }));
+      for (const id of selected) {
+        await act(async () => { fireEvent.click(await screen.findByText(`Account ${id}`)); });
+        await waitFor(() => expect(mockGetSpendingByCategory.mock.lastCall?.[0].accountIds).toContain(id));
+      }
+    }
+    const row = await screen.findByRole('row', { name: /Food/ });
+    await waitFor(() => expect(row).toHaveTextContent(`$${expectedSpending}.00`));
+    fireEvent.click(row);
+    mockSearchParams = new URL(mockPush.mock.lastCall![0], 'https://example.test').searchParams;
+    view.unmount();
+
+    // A saved register preference for closed accounts must not hide the report's active accounts.
+    localStorage.setItem('transactions.filter.accountStatus', JSON.stringify('closed'));
+    const { result } = renderHook(() => useTransactionFilters({ accounts, categories, payees: [], tags: [], weekStartsOn: 1 }));
+    await waitFor(() => expect(result.current.filtersInitialized).toBe(true));
+    expect(result.current.filterAccountStatus).toBe('');
+    expect([...result.current.filterAccountIds].sort()).toEqual([...selected].sort());
+    expect(result.current.filterCategoryIds).toEqual(['food']);
+    expect(result.current.filterStartDate).toBe('2025-01-01');
+    expect(result.current.filterEndDate).toBe('2025-01-31');
+    expect(contributing(result.current.filterAccountIds).map(item => item.id)).toEqual(expectedIds);
+    expect(localStorage.getItem('transactions.filter.accountStatus')).toBe(JSON.stringify('closed'));
   });
 
   it("shows loading state initially", async () => {
@@ -451,7 +515,7 @@ describe("SpendingByCategoryReport", () => {
     });
     fireEvent.click(screen.getByText("Groceries"));
     expect(mockPush).toHaveBeenCalledWith(
-      "/transactions?categoryId=cat-1&startDate=2025-01-01&endDate=2025-03-31",
+      "/transactions?categoryId=cat-1&accountStatus=all&startDate=2025-01-01&endDate=2025-03-31",
     );
   });
 
@@ -718,7 +782,7 @@ describe("SpendingByCategoryReport", () => {
     expect(inert).not.toHaveAttribute("tabindex");
 
     const expected =
-      "/transactions?categoryId=cat-1&startDate=2025-01-01&endDate=2025-03-31";
+      "/transactions?categoryId=cat-1&accountStatus=all&startDate=2025-01-01&endDate=2025-03-31";
     fireEvent.keyDown(clickable, { key: "Enter" });
     expect(mockPush).toHaveBeenCalledWith(expected);
 

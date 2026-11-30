@@ -26,8 +26,9 @@ export function formatDateYMD(date: Date): string {
  *
  * This is the OPPOSITE requirement to `formatDateYMD`, which reads UTC
  * components, so the two cannot share a convention: which one applies is decided
- * by where the value is going, not by where it came from. A value bound for a
- * `date` column goes through here; a value bound for a YMD string in a response
+ * by where the value is going, not by where it came from. A `Date` bound for a
+ * `date` column goes through here (plain `YYYY-MM-DD` text, such as
+ * `Account.termEndDate`, is a valid column value as it is); a value bound for a YMD string in a response
  * or a DTO goes through `formatDateYMD`.
  *
  * Accepts either spelling of a calendar day: a `YYYY-MM-DD` string, an ISO
@@ -40,6 +41,14 @@ export function localDateForColumn(value: string | Date): Date {
     .split("-")
     .map(Number);
   return new Date(year, month - 1, day);
+}
+
+/**
+ * Whole calendar days from `from` to `to` (both YYYY-MM-DD), by UTC arithmetic so
+ * a DST change in the server's zone cannot make a day 23 or 25 hours long.
+ */
+export function daysBetweenYMD(from: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 }
 
 /**

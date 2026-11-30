@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "Giao dịch đã chọn",
       "balanceAfter": "Số dư sau đó",
+      "splits": "Các phần chia",
       "yesterday": "Hôm qua"
     },
     "dayHeading": {
@@ -346,6 +347,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Áp dụng cho toàn bộ giao dịch, kể cả các dòng bị ẩn: {fields}.",
+      "category": "Chỉ các dòng phù hợp mới đổi danh mục.",
+      "match": "Trong báo cáo này",
+      "hidden": "Bị ẩn trong báo cáo này",
+      "exclude": "Loại giao dịch khỏi lựa chọn"
+    },
     "banner": {
       "selected": "{count, plural, one {# giao tác đã chọn} other {# giao tác đã chọn}}",
       "selectAllMatching": "Chọn tất cả {count} giao tác phù hợp",
@@ -517,7 +525,28 @@
       "expires": "Hết hạn {date}",
       "loading": "Đang tải bảo hành",
       "loadError": "Không thể tải các bảo hành của giao tác này.",
-      "empty": "Chưa có bảo hành nào"
+      "empty": "Chưa có bảo hành nào",
+      "linkExisting": "Liên kết bảo hành có sẵn",
+      "link": {
+        "title": "Liên kết bảo hành",
+        "help": "Chọn một bảo hành bạn đã có để liên kết với giao dịch này. Mỗi bảo hành chỉ liên kết với một giao dịch mua, nên bảo hành đã liên kết ở nơi khác sẽ được chuyển sang đây.",
+        "searchPlaceholder": "Tìm bảo hành",
+        "loadFailed": "Không thể tải bảo hành.",
+        "retry": "Thử lại",
+        "empty": "Không còn bảo hành nào khác để liên kết. Hãy thêm mới.",
+        "emptySearch": "Không có bảo hành nào khớp với tìm kiếm.",
+        "bought": "Mua ngày {date}",
+        "boughtFrom": "Mua ngày {date} tại {vendor}",
+        "linkedElsewhere": "Đã liên kết với giao dịch mua khác; liên kết sẽ chuyển nó sang đây.",
+        "linkRow": "Liên kết {name}",
+        "linkButton": "Liên kết",
+        "hasMore": "Đang hiển thị {count} bảo hành đầu tiên. Tìm kiếm để tìm bảo hành bạn cần.",
+        "failed": "Không thể liên kết bảo hành.",
+        "linked": "Đã liên kết bảo hành",
+        "moveTitle": "Chuyển bảo hành",
+        "moveMessage": "\"{name}\" đang liên kết với một giao dịch mua khác. Liên kết với giao dịch này thay thế? Giao dịch mua kia sẽ không còn liệt kê nó.",
+        "moveConfirm": "Chuyển sang đây"
+      }
     },
     "conversionLockedNote": "Giao dịch chuyển khoản này thuộc một giao dịch tách hoặc tài khoản của chủ sở hữu khác, nên ở đây chỉ có thể giữ là chuyển khoản. Hãy thay đổi từ phần tách hoặc xóa và tạo mục bạn muốn.",
     "modeGroupLabel": "Loại giao dịch",

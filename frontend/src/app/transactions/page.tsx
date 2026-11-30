@@ -22,6 +22,7 @@ const TransactionForm = dynamic(() => import('@/components/transactions/Transact
 const ScheduledTransactionForm = dynamic(() => import('@/components/scheduled-transactions/ScheduledTransactionForm').then(m => m.ScheduledTransactionForm), { ssr: false });
 const PayeeForm = dynamic(() => import('@/components/payees/PayeeForm').then(m => m.PayeeForm), { ssr: false });
 const CategoryForm = dynamic(() => import('@/components/categories/CategoryForm').then(m => m.CategoryForm), { ssr: false });
+const ReportBulkReview = dynamic(() => import('@/components/transactions/ReportBulkReview').then(m => m.ReportBulkReview), { ssr: false });
 const BulkUpdateModal = dynamic(() => import('@/components/transactions/BulkUpdateModal').then(m => m.BulkUpdateModal), { ssr: false });
 // Loaded the first time Quick Add opens, so the register keeps the bundle it had.
 const QuickAddDialog = dynamic(() => import('@/components/transactions/quick-add/QuickAddDialog').then(m => m.QuickAddDialog), { ssr: false, loading: QuickAddDialogPlaceholder });
@@ -257,13 +258,14 @@ function TransactionsContent() {
     if (isLgUp && chartCollapsed) setChartCollapsed(false);
   }, [accountWidgetCollapsed, setAccountWidgetCollapsed, isLgUp, chartCollapsed, setChartCollapsed]);
   const [showBulkUpdate, setShowBulkUpdate] = useState(false);
+  const [reportReview, setReportReview] = useState<{ action: 'delete' | 'update'; data: BulkUpdateData; selectionKey: string } | null>(null);
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
   const [bulkSelectMode, setBulkSelectMode] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
   // Ref to track whether any modal is open (used by popstate handler to avoid conflicts)
   const modalOpenRef = useRef(false);
-  const anyModalOpen = showForm || showScheduleForm || showPayeeForm || showBulkUpdate || showBulkDeleteConfirm;
+  const anyModalOpen = showForm || showScheduleForm || showPayeeForm || showBulkUpdate || showBulkDeleteConfirm || !!reportReview;
   useLayoutEffect(() => {
     modalOpenRef.current = anyModalOpen;
   });
@@ -602,30 +604,15 @@ function TransactionsContent() {
         const requestedSearch = filters.filterSearch;
         const [transactionsResponse, chartResult] = await Promise.all([
           transactionsApi.getAll({
-            reportSide: filters.reportSide,
-            accountIds: accountIdsForQuery,
+            // The filters the export reads too: one derivation for both.
+            ...calendarFilters,
             startDate: filters.filterStartDate || undefined,
             endDate: filters.filterEndDate || undefined,
-            categoryIds: filters.filterCategoryIds.length > 0 ? filters.filterCategoryIds : undefined,
-            payeeIds: filters.filterPayeeIds.length > 0 ? filters.filterPayeeIds : undefined,
-            tagIds: filters.filterTagIds.length > 0 ? filters.filterTagIds : undefined,
-            search: filters.filterSearch || undefined,
             page: safePage,
             limit: PAGE_SIZE,
             targetTransactionId: targetTransactionId || undefined,
             sortBy: effectiveSort.field,
             sortDirection: effectiveSort.direction,
-            amountFrom: parsedAmountFrom,
-            amountTo: parsedAmountTo,
-            statuses: filters.filterStatuses.length > 0 ? filters.filterStatuses : undefined,
-            originalCurrencyCodes: filters.filterOriginalCurrencyCodes.length > 0 ? filters.filterOriginalCurrencyCodes : undefined,
-            tagKey: filters.filterTagKey || undefined,
-            tagKeyOp: filters.filterTagKeyOp,
-            tagKeyValue: filters.filterTagKeyValue || undefined,
-            hasAttachments:
-              filters.filterHasAttachments === ''
-                ? undefined
-                : filters.filterHasAttachments === 'yes',
           }),
           chartPromise,
         ]);
@@ -1495,21 +1482,12 @@ function TransactionsContent() {
     selectionUserFilterKey,
   );
 
-  const handleBulkUpdate = useCallback(async (updateFields: Partial<Pick<BulkUpdateData, 'payeeId' | 'payeeName' | 'categoryId' | 'description' | 'status' | 'tagIds'>>) => {
-    const payload = selection.buildSelectionPayload();
-    // The active category filter rides along in BOTH selection modes: split
-    // lines are only recategorized when they match it, and a hand-picked
-    // selection (mode "ids") must honor the filter the user was looking
-    // through just like select-all-matching does.
-    const categoryFilterIds =
-      bulkUpdateFilters.categoryIds && bulkUpdateFilters.categoryIds.length > 0
-        ? { categoryFilterIds: bulkUpdateFilters.categoryIds }
-        : {};
-    const scope = reportCategoryScope && 'categoryId' in updateFields
-      ? { reportCategoryScope, filters: bulkUpdateFilters }
-      : categoryFilterIds;
-    const result = await transactionsApi.bulkUpdate({ ...payload, ...scope, ...updateFields });
+  const selectionKey = JSON.stringify([selectionUserFilterKey, selection.buildSelectionPayload()]);
+  // Drop the old confirmation as soon as its register selection changes.
+  if (reportReview && reportReview.selectionKey !== selectionKey) setReportReview(null);
 
+  const executeBulkUpdate = async (data: BulkUpdateData) => {
+    const result = await transactionsApi.bulkUpdate(data);
     const parts = [t('bulk.toasts.updated', { count: result.updated })];
     if (result.skipped > 0) parts.push(t('bulk.toasts.skipped', { count: result.skipped }));
     const splitLinesUpdated = result.splitLinesUpdated ?? 0;
@@ -1531,11 +1509,41 @@ function TransactionsContent() {
     selection.clearSelection();
     loadAllData();
     return result;
-  }, [selection, loadAllData, t, bulkUpdateFilters, reportCategoryScope]);
+  };
 
-  const handleBulkDelete = useCallback(async () => {
+  const handleBulkUpdate = async (updateFields: Partial<Pick<BulkUpdateData, 'payeeId' | 'payeeName' | 'categoryId' | 'description' | 'status' | 'tagIds'>>) => {
     const payload = selection.buildSelectionPayload();
-    const result = await transactionsApi.bulkDelete(payload as BulkDeleteData);
+    // The active category filter rides along in BOTH selection modes: split
+    // lines are only recategorized when they match it, and a hand-picked
+    // selection (mode "ids") must honor the filter the user was looking
+    // through just like select-all-matching does.
+    const categoryFilterIds =
+      bulkUpdateFilters.categoryIds && bulkUpdateFilters.categoryIds.length > 0
+        ? { categoryFilterIds: bulkUpdateFilters.categoryIds }
+        : {};
+    const scope = reportCategoryScope
+      ? { reportCategoryScope, filters: bulkUpdateFilters }
+      : categoryFilterIds;
+    const data = { ...payload, ...scope, ...updateFields };
+    if (reportCategoryScope && Object.keys(updateFields).some(key => key !== 'categoryId')) {
+      setShowBulkUpdate(false);
+      setReportReview({ action: 'update', data, selectionKey });
+      return;
+    }
+    return executeBulkUpdate(data);
+  };
+
+  const openBulkDelete = () => {
+    if (reportCategoryScope) {
+      const data = { ...selection.buildSelectionPayload(), filters: bulkUpdateFilters, reportCategoryScope };
+      setReportReview({ action: 'delete', data, selectionKey });
+    } else {
+      setShowBulkDeleteConfirm(true);
+    }
+  };
+
+  const executeBulkDelete = async (payload: BulkDeleteData) => {
+    const result = await transactionsApi.bulkDelete(payload);
 
     if (result.deleted > 0) {
       toast.success(t('toasts.deleted', { count: result.deleted }));
@@ -1545,31 +1553,18 @@ function TransactionsContent() {
     setBulkSelectMode(false);
     selection.clearSelection();
     loadAllData();
-  }, [selection, loadAllData, t]);
+  };
 
   const handleExport = useCallback(async () => {
     setIsExporting(true);
     try {
-      const parsedAmountFrom = filters.filterAmountFrom ? parseFloat(filters.filterAmountFrom) : undefined;
-      const parsedAmountTo = filters.filterAmountTo ? parseFloat(filters.filterAmountTo) : undefined;
-
+      // The filters the register's own request reads (`calendarFilters`, every
+      // filter but the date range), so the file holds the rows the register
+      // shows and a filter added there cannot be dropped here.
       const queryParams = {
-        reportSide: filters.reportSide,
-        accountIds: accountIdsForQuery,
+        ...calendarFilters,
         startDate: filters.filterStartDate || undefined,
         endDate: filters.filterEndDate || undefined,
-        categoryIds: filters.filterCategoryIds.length > 0 ? filters.filterCategoryIds : undefined,
-        payeeIds: filters.filterPayeeIds.length > 0 ? filters.filterPayeeIds : undefined,
-        tagIds: filters.filterTagIds.length > 0 ? filters.filterTagIds : undefined,
-        search: filters.filterSearch || undefined,
-        amountFrom: parsedAmountFrom,
-        amountTo: parsedAmountTo,
-        statuses: filters.filterStatuses.length > 0 ? filters.filterStatuses : undefined,
-        originalCurrencyCodes: filters.filterOriginalCurrencyCodes.length > 0 ? filters.filterOriginalCurrencyCodes : undefined,
-        hasAttachments:
-          filters.filterHasAttachments === ''
-            ? undefined
-            : filters.filterHasAttachments === 'yes',
       };
 
       // One request for every filtered row: walking the paged list from here
@@ -1650,7 +1645,7 @@ function TransactionsContent() {
     } finally {
       setIsExporting(false);
     }
-  }, [accountIdsForQuery, filters.reportSide, filters.filterCategoryIds, filters.filterPayeeIds, filters.filterTagIds, filters.filterStartDate, filters.filterEndDate, filters.filterSearch, filters.filterAmountFrom, filters.filterAmountTo, filters.filterStatuses, filters.filterOriginalCurrencyCodes, filters.filterHasAttachments, t]);
+  }, [calendarFilters, filters.filterStartDate, filters.filterEndDate, t]);
 
   return (
     <PageLayout>
@@ -1965,6 +1960,7 @@ function TransactionsContent() {
             onAddWarranty={actingAsDelegate ? undefined : handleAddWarrantyFromForm}
             onAddWarrantyAfterCreate={actingAsDelegate ? undefined : handleAddWarrantyAfterCreate}
             onOpenWarranty={handleOpenWarrantyFromForm}
+            onWarrantyLinked={() => void loadData()}
           />
         </Modal>
         <UnsavedChangesDialog
@@ -2123,7 +2119,7 @@ function TransactionsContent() {
             onSelectAllMatching={selection.selectAllMatchingTransactions}
             onClearSelection={() => { selection.clearSelection(); setBulkSelectMode(false); }}
             onBulkUpdate={() => setShowBulkUpdate(true)}
-            onBulkDelete={() => setShowBulkDeleteConfirm(true)}
+            onBulkDelete={openBulkDelete}
           />
         )}
 
@@ -2135,11 +2131,24 @@ function TransactionsContent() {
           selectionCount={selection.selectionCount}
         />
 
+        {reportReview && reportReview.selectionKey === selectionKey && (
+          <ReportBulkReview
+            action={reportReview.action}
+            initialData={reportReview.data}
+            onClose={() => setReportReview(null)}
+            onConfirm={async data => {
+              if (reportReview.action === 'delete') await executeBulkDelete(data);
+              else await executeBulkUpdate(data);
+              setReportReview(null);
+            }}
+          />
+        )}
+
         {/* Bulk Delete Confirmation */}
         <ConfirmDialog
           isOpen={showBulkDeleteConfirm}
           onCancel={() => setShowBulkDeleteConfirm(false)}
-          onConfirm={handleBulkDelete}
+          onConfirm={() => executeBulkDelete(selection.buildSelectionPayload())}
           title={t('page.bulkDelete.title')}
           message={t('page.bulkDelete.message', { count: selection.selectionCount })}
           confirmLabel={tc('delete')}

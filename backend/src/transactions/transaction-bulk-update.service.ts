@@ -59,10 +59,7 @@ import {
   assertReconciledRowsMutable,
 } from "./reconciled-lock.util";
 
-interface ReportPosting {
-  transactionId: string;
-  splitId: string | null;
-}
+import { ReportPosting, reportSelectionChanged } from "./report-bulk-preview";
 
 export interface BulkDeleteResult {
   deleted: number;
@@ -190,16 +187,8 @@ export class TransactionBulkUpdateService {
     const isUpdatingStatus = "status" in dto;
 
     // Step 1: Get eligible transaction IDs
-    if (
-      dto.reportCategoryScope &&
-      (!isUpdatingCategory || !readReportPostings)
-    ) {
-      throw new BadRequestException(
-        tr("errors.params.isRequired", 'A value for "categoryId" is required', {
-          param: "categoryId",
-        }),
-      );
-    }
+    if (dto.reportCategoryScope && !readReportPostings)
+      throw reportSelectionChanged();
     const reportPostings = readReportPostings
       ? await withScopedDb(this.dataSource, readReportPostings)
       : undefined;
@@ -279,15 +268,17 @@ export class TransactionBulkUpdateService {
       // alone, leaving the 100.00 in savings with no outflow (A26-M09). So the
       // superset is discovered structurally (every mirror leg and split-parent
       // leg, whatever its status), locked, and only then is the crossing read.
-      const lockSet = isUpdatingStatus
-        ? await this.discoverStatusLockSet(
-            m,
-            userId,
-            eligibleIds,
-            isUpdatingCategory,
-          )
-        : { parentIds: [], rowIds: [] };
-      if (isUpdatingStatus) {
+      const lockReportRows = Boolean(readReportPostings);
+      const lockSet =
+        isUpdatingStatus || lockReportRows
+          ? await this.discoverStatusLockSet(
+              m,
+              userId,
+              eligibleIds,
+              isUpdatingCategory,
+            )
+          : { parentIds: [], rowIds: [] };
+      if (isUpdatingStatus || lockReportRows) {
         // First lock of the transaction: advisory before row locks
         // (`common/db/locks.ts`). The embedded investment rows a crossing
         // parent carries are rebuilt under the holdings advisory lock, and
@@ -807,8 +798,19 @@ export class TransactionBulkUpdateService {
   async bulkDelete(
     userId: string,
     dto: BulkDeleteDto,
+    readReportPostings?: (m: EntityManager) => Promise<ReportPosting[]>,
   ): Promise<BulkDeleteResult> {
-    const selectedIds = await this.resolveTransactionIds(userId, dto);
+    if (dto.reportCategoryScope && !readReportPostings)
+      throw reportSelectionChanged();
+    const selectedIds = readReportPostings
+      ? [
+          ...new Set(
+            (await withScopedDb(this.dataSource, readReportPostings)).map(
+              (p) => p.transactionId,
+            ),
+          ),
+        ]
+      : await this.resolveTransactionIds(userId, dto);
     if (selectedIds.length === 0) {
       return { deleted: 0 };
     }
@@ -833,6 +835,9 @@ export class TransactionBulkUpdateService {
         .getMany(),
     );
 
+    if (readReportPostings && transactions.length !== selectedIds.length) {
+      throw reportSelectionChanged();
+    }
     if (transactions.length === 0) {
       return { deleted: 0 };
     }
@@ -915,6 +920,10 @@ export class TransactionBulkUpdateService {
     await withScopedDb(this.dataSource, async (m) => {
       // Each removal locks, checks the reconciled lock and re-totals inside this
       // transaction, so a refusal anywhere below rolls every line back too.
+      // An Income vs Expenses posting cannot be a receiving transfer leg.
+      // If one appeared since the register read, refuse before removing a line.
+      if (readReportPostings && lineRemovals.length)
+        throw reportSelectionChanged();
       if (lineRemovals.length > 0) {
         const parents = await m.find(Transaction, {
           where: {
@@ -1002,6 +1011,17 @@ export class TransactionBulkUpdateService {
         userId,
       );
       const locked = new Map([...lockedParents, ...lockedRest]);
+      if (readReportPostings) {
+        const current = new Set(
+          (await readReportPostings(m)).map((p) => p.transactionId),
+        );
+        if (
+          current.size !== selectedIdSet.size ||
+          selectedIds.some((id) => !current.has(id) || !locked.has(id))
+        ) {
+          throw reportSelectionChanged();
+        }
+      }
 
       // Every linked leg and split counterpart this delete removes was locked
       // above and lives in `locked`, so its account joins the net-worth

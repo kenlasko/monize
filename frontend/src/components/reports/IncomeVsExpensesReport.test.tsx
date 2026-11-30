@@ -273,7 +273,7 @@ describe("IncomeVsExpensesReport", () => {
     });
     fireEvent.click(screen.getByTestId("bar-chart"));
     expect(mockPush).toHaveBeenCalledWith(
-      "/transactions?startDate=2024-01-01&endDate=2024-01-31",
+      "/transactions?accountStatus=all&startDate=2024-01-01&endDate=2024-01-31",
     );
   });
 
@@ -284,6 +284,8 @@ describe("IncomeVsExpensesReport", () => {
   ] as const)("keeps both May bars within the report range %s to %s", async (
     start, end, expectedStart, expectedEnd, income, expenses,
   ) => {
+    mockGetAllAccounts.mockResolvedValue([{ id: "acct-a", name: "Checking", accountType: "CHEQUING" }]);
+    localStorage.setItem("monize-reports-income-vs-expenses-accounts", JSON.stringify(["acct-a"]));
     mockRange.start = start;
     mockRange.end = end;
     const net = income - expenses;
@@ -294,15 +296,17 @@ describe("IncomeVsExpensesReport", () => {
 
     render(<IncomeVsExpensesReport />);
     await screen.findByTestId("bar-Income");
-    expect(mockGetIncomeVsExpenses).toHaveBeenCalledWith({ startDate: start, endDate: end });
+    await waitFor(() => expect(mockGetIncomeVsExpenses.mock.lastCall?.[0]).toEqual({
+      startDate: start, endDate: end, accountIds: ["acct-a"],
+    }));
     expect(lastChartData[0]).toMatchObject({ name: "2025-05", Income: income, Expenses: expenses });
 
     fireEvent.click(screen.getByTestId("bar-Income"));
     fireEvent.click(screen.getByTestId("bar-Expenses"));
-    const register = `/transactions?startDate=${expectedStart}&endDate=${expectedEnd}`;
+    const filters = `accountIds=acct-a&accountStatus=all&startDate=${expectedStart}&endDate=${expectedEnd}`;
     expect(mockPush.mock.calls).toEqual([
-      [`${register}&reportSide=income`],
-      [`${register}&reportSide=expense`],
+      [`/transactions?${filters}&reportSide=income`],
+      [`/transactions?${filters}&reportSide=expense`],
     ]);
   });
 
@@ -318,7 +322,7 @@ describe("IncomeVsExpensesReport", () => {
     fireEvent.click(screen.getByTestId("bar-Savings"));
     // Savings bar has no reportSide onClick, so falls through to chart-level click (date only)
     expect(mockPush).toHaveBeenCalledWith(
-      "/transactions?startDate=2024-01-01&endDate=2024-01-31",
+      "/transactions?accountStatus=all&startDate=2024-01-01&endDate=2024-01-31",
     );
   });
 
@@ -381,7 +385,7 @@ describe("IncomeVsExpensesReport", () => {
     const row = container.querySelector('tbody tr') as HTMLElement;
     expect(row).toHaveAttribute('tabindex', '0');
 
-    const expected = "/transactions?startDate=2024-01-01&endDate=2024-01-31";
+    const expected = "/transactions?accountStatus=all&startDate=2024-01-01&endDate=2024-01-31";
     await act(async () => { fireEvent.keyDown(row, { key: 'Enter' }); });
     expect(mockPush).toHaveBeenCalledWith(expected);
 

@@ -17,6 +17,7 @@ import {
   BulkUpdateResult,
   BulkDeleteData,
   BulkDeleteResult,
+  ReportBulkPreview,
   MonthlyTotal,
   FxFeeMonthlyTotal,
   FxFeeTotals,
@@ -671,6 +672,11 @@ export const transactionsApi = {
       { transactionIds, reconciledDate },
     );
     invalidateBalanceCaches();
+    return response.data;
+  },
+
+  previewReportBulk: async (action: 'update' | 'delete', data: BulkUpdateData): Promise<ReportBulkPreview> => {
+    const response = await apiClient.post<ReportBulkPreview>(`/transactions/bulk-${action}/preview`, data);
     return response.data;
   },
 

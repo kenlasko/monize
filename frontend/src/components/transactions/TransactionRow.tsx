@@ -31,7 +31,8 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useLocalizedAmount } from '@/hooks/useLocalizedAmount';
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { WarrantyBadge, rowHasWarranties } from '@/components/transactions/WarrantyBadge';
-import { CalendarIcon, CheckCircleIcon, ChevronDownIcon, DocumentDuplicateIcon, PaperClipIcon } from '@heroicons/react/24/outline';
+import { AttachmentBadge } from '@/components/transactions/AttachmentBadge';
+import { CalendarIcon, CheckCircleIcon, ChevronDownIcon, DocumentDuplicateIcon } from '@heroicons/react/24/outline';
 import { ProvisionalAmountBadge } from '@/components/transactions/ProvisionalAmountBadge';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
 import { Badge } from '@/components/ui/Badge';
@@ -67,27 +68,6 @@ function describeInvestmentSplit(split: TransactionSplit, uncategorizedLabel: st
   const action = INVESTMENT_ACTION_LABELS[inv.action] || inv.action;
   const symbol = inv.security?.symbol;
   return symbol ? `${action}: ${symbol}` : action;
-}
-
-/**
- * The paperclip and count a row with attachments shows. One rendering for
- * the tier table's Attachments column and the phone card, so the two cannot
- * drift; the caller decides whether a row has anything to show (the tier cell
- * prints a dash for none, the card prints nothing at all).
- */
-function AttachmentBadge({ count }: { count: number }) {
-  const t = useTranslations('transactions');
-  return (
-    <span
-      data-testid="attachment-badge"
-      className="inline-flex items-center gap-1 text-gray-600 dark:text-gray-300"
-      role="img"
-      aria-label={t('list.attachmentsCount', { count })}
-    >
-      <PaperClipIcon className="w-3.5 h-3.5" aria-hidden="true" />
-      {count}
-    </span>
-  );
 }
 
 /** Keep the portalled share action from opening the row's editor or action sheet. */

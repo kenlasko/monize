@@ -20,6 +20,7 @@ import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { WarrantyClaimList } from '@/components/warranties/WarrantyClaimList';
 import { WarrantyDetailCard } from '@/components/warranties/WarrantyDetailCard';
 import { WarrantyDocumentsSection } from '@/components/warranties/WarrantyDocumentsSection';
+import { WarrantyLinkTransactionDialog } from '@/components/warranties/WarrantyLinkTransactionDialog';
 import { WarrantyStatusBadge } from '@/components/warranties/WarrantyStatusBadge';
 import { WarrantySummaryCards } from '@/components/warranties/WarrantySummaryCards';
 import { WarrantySwitcher } from '@/components/warranties/WarrantySwitcher';
@@ -146,6 +147,8 @@ function WarrantyDetailContent({ warrantyId }: { warrantyId: string }) {
   } = useFormModal<Warranty>();
   const purchaseModal = useFormModal<Transaction>();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [linkingPurchase, setLinkingPurchase] = useState(false);
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const warranty = loaded !== null && loaded.id === warrantyId ? loaded.warranty : null;
@@ -246,6 +249,30 @@ function WarrantyDetailContent({ warrantyId }: { warrantyId: string }) {
     releasePurchaseNavigation();
   };
 
+  // Linking, changing or clearing the purchase moves the register's warranty
+  // badge and the transaction's attachments (a linked warranty's documents
+  // are the transaction's too), which the register reads again on its own
+  // load; the warranty's cached reads went with the write.
+  const handlePurchaseLinked = () => {
+    setLinkingPurchase(false);
+    toast.success(t('detail.link.linked'));
+    reload();
+  };
+
+  const handleConfirmUnlink = async () => {
+    setConfirmUnlink(false);
+    setBusy(true);
+    try {
+      await warrantiesApi.update(warrantyId, { transactionId: null });
+      toast.success(t('detail.unlink.done'));
+      reload();
+    } catch (error) {
+      toast.error(getErrorMessage(error, t('detail.unlink.failed')));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleToggleArchive = async () => {
     if (!warranty) return;
     const archived = warranty.archivedAt !== null;
@@ -339,7 +366,12 @@ function WarrantyDetailContent({ warrantyId }: { warrantyId: string }) {
 
         <div className="space-y-6">
           <WarrantySummaryCards warranty={warranty} />
-          <WarrantyDetailCard warranty={warranty} onEditPurchase={readOnly ? undefined : handleEditPurchase} />
+          <WarrantyDetailCard
+            warranty={warranty}
+            onEditPurchase={readOnly || busy ? undefined : handleEditPurchase}
+            onLinkPurchase={readOnly || busy ? undefined : () => setLinkingPurchase(true)}
+            onUnlinkPurchase={readOnly || busy ? undefined : () => setConfirmUnlink(true)}
+          />
           <WarrantyDocumentsSection warrantyId={warranty.id} readOnly={readOnly} />
           <WarrantyClaimList warrantyId={warranty.id} today={warranty.today} onChanged={reload} readOnly={readOnly} />
         </div>
@@ -381,6 +413,7 @@ function WarrantyDetailContent({ warrantyId }: { warrantyId: string }) {
               onDirtyChange={purchaseModal.setFormDirty}
               submitRef={purchaseModal.formSubmitRef}
               onOpenWarranty={readOnly ? undefined : handleOpenWarrantyFromPurchase}
+              onWarrantyLinked={readOnly ? undefined : reload}
             />
           )}
         </Modal>
@@ -394,6 +427,23 @@ function WarrantyDetailContent({ warrantyId }: { warrantyId: string }) {
             pendingPurchaseNavigation.current = null;
             purchaseModal.unsavedChangesDialog.onCancel();
           }}
+        />
+
+        {linkingPurchase && (
+          <WarrantyLinkTransactionDialog
+            warranty={warranty}
+            onClose={() => setLinkingPurchase(false)}
+            onLinked={handlePurchaseLinked}
+          />
+        )}
+        <ConfirmDialog
+          isOpen={confirmUnlink}
+          title={t('detail.unlink.title')}
+          message={t('detail.unlink.message', { name: warranty.name })}
+          confirmLabel={t('detail.unlink.confirm')}
+          variant="warning"
+          onConfirm={handleConfirmUnlink}
+          onCancel={() => setConfirmUnlink(false)}
         />
 
         <ConfirmDialog

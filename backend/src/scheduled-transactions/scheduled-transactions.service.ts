@@ -420,6 +420,24 @@ function scheduledSplitKind(
 }
 
 /**
+ * A transfer moves money between two accounts: refused when they are one.
+ * `create`, `update` (on the merged pair) and `previewAmountEstimate` call it.
+ */
+function assertDistinctTransferAccounts(
+  accountId: string,
+  transferAccountId: string,
+): void {
+  if (accountId === transferAccountId) {
+    throw new BadRequestException(
+      tr(
+        "errors.scheduled.sameSourceAndDestination",
+        "Source and destination accounts must be different",
+      ),
+    );
+  }
+}
+
+/**
  * On an update, an omitted key means "leave the stored value"; an explicit null
  * means "clear it". `??` collapses the two, which let a `{ field: null }` PATCH
  * pass validation against the stored value and then persist the null anyway
@@ -1149,14 +1167,10 @@ export class ScheduledTransactionsService {
 
     if (createDto.isTransfer && createDto.transferAccountId) {
       await this.accountsService.findOne(userId, createDto.transferAccountId);
-      if (createDto.transferAccountId === createDto.accountId) {
-        throw new BadRequestException(
-          tr(
-            "errors.scheduled.sameSourceAndDestination",
-            "Source and destination accounts must be different",
-          ),
-        );
-      }
+      assertDistinctTransferAccounts(
+        createDto.accountId,
+        createDto.transferAccountId,
+      );
     }
 
     if (createDto.isInvestment) {
@@ -2364,14 +2378,7 @@ export class ScheduledTransactionsService {
     if (query.transferAccountId) {
       // The pair the save refuses is refused here too: the preview answers
       // only a shape the commit would accept.
-      if (query.transferAccountId === query.accountId) {
-        throw new BadRequestException(
-          tr(
-            "errors.scheduled.sameSourceAndDestination",
-            "Source and destination accounts must be different",
-          ),
-        );
-      }
+      assertDistinctTransferAccounts(query.accountId, query.transferAccountId);
       await this.accountsService.findOne(userId, query.transferAccountId);
     }
     const estimate = await this.amountEstimates.estimateFor(
@@ -2800,16 +2807,33 @@ export class ScheduledTransactionsService {
       )
     ).currencyCode;
 
-    if (updateDto.isTransfer && updateDto.transferAccountId) {
-      await this.accountsService.findOne(userId, updateDto.transferAccountId);
-      const accountId = updateDto.accountId || scheduled.accountId;
-      if (updateDto.transferAccountId === accountId) {
-        throw new BadRequestException(
-          tr(
-            "errors.scheduled.sameSourceAndDestination",
-            "Source and destination accounts must be different",
-          ),
-        );
+    // The pair the row will hold, not the pair the request names: a PATCH of
+    // only the account, or only the destination, completes the other half from
+    // the stored row. Judged only when this request moves the pair by value, so
+    // a row already stored as one account to itself stays editable (paused,
+    // renamed) until the pair is touched; a destination stored while the row was
+    // no transfer is owner-checked when it goes live, and one the request names
+    // is owner-checked even when unchanged.
+    if (effectiveIsTransfer) {
+      const pairAccountId = updateDto.accountId || scheduled.accountId;
+      const mergedTransferAccountId =
+        updateDto.transferAccountId !== undefined
+          ? updateDto.transferAccountId || null
+          : (scheduled.transferAccountId ?? null);
+      const pairMoved =
+        pairAccountId !== scheduled.accountId ||
+        mergedTransferAccountId !== (scheduled.transferAccountId ?? null) ||
+        !!effectiveIsTransfer !== !!scheduled.isTransfer;
+      // Owner-checked whenever the request names a destination (a form's
+      // unchanged resend too) or moves the pair.
+      if (
+        mergedTransferAccountId &&
+        (pairMoved || updateDto.transferAccountId)
+      ) {
+        await this.accountsService.findOne(userId, mergedTransferAccountId);
+      }
+      if (pairMoved && mergedTransferAccountId) {
+        assertDistinctTransferAccounts(pairAccountId, mergedTransferAccountId);
       }
     }
 

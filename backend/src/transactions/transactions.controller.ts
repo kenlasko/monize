@@ -1717,6 +1717,28 @@ export class TransactionsController {
     return this.bulkCreateService.createMany(transferActorFrom(req), dto);
   }
 
+  @Post("bulk-update/preview")
+  @NoPat()
+  @ApiOperation({ summary: "Preview a report-scoped bulk update" })
+  previewBulkUpdate(@Request() req, @Body() dto: BulkUpdateDto) {
+    return this.transactionsService.previewReportBulk(
+      req.user.id,
+      "update",
+      dto,
+    );
+  }
+
+  @Post("bulk-delete/preview")
+  @NoPat()
+  @ApiOperation({ summary: "Preview a report-scoped bulk delete" })
+  previewBulkDelete(@Request() req, @Body() dto: BulkDeleteDto) {
+    return this.transactionsService.previewReportBulk(
+      req.user.id,
+      "delete",
+      dto,
+    );
+  }
+
   @Post("bulk-update")
   @NoPat()
   @ApiOperation({ summary: "Bulk update transactions by IDs or filters" })

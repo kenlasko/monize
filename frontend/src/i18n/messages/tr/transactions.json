@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "Seçili işlem",
       "balanceAfter": "Sonraki bakiye",
+      "splits": "Bölümler",
       "yesterday": "Dün"
     },
     "dayHeading": {
@@ -346,6 +347,13 @@
     }
   },
   "bulk": {
+    "review": {
+      "whole": "Gizli satırlar dahil işlemin tamamına uygulanır: {fields}.",
+      "category": "Kategori yalnızca eşleşen satırlarda değişir.",
+      "match": "Bu raporda",
+      "hidden": "Bu raporda gizli",
+      "exclude": "İşlemi seçimden çıkar"
+    },
     "banner": {
       "selected": "{count, plural, one {# işlem seçildi} other {# işlem seçildi}}",
       "selectAllMatching": "Eşleşen {count} işlemin tümünü seç",
@@ -517,7 +525,28 @@
       "expires": "Bitiş: {date}",
       "loading": "Garantiler yükleniyor",
       "loadError": "Bu işlemin garantileri yüklenemedi.",
-      "empty": "Henüz garanti yok"
+      "empty": "Henüz garanti yok",
+      "linkExisting": "Mevcut Olanı Bağla",
+      "link": {
+        "title": "Garanti Bağla",
+        "help": "Bu işleme bağlamak için mevcut bir garantinizi seçin. Bir garanti tek bir satın alıma bağlanır; başka yere bağlı bir garanti buraya taşınır.",
+        "searchPlaceholder": "Garantilerde ara",
+        "loadFailed": "Garantiler yüklenemedi.",
+        "retry": "Tekrar Dene",
+        "empty": "Bağlanacak başka garanti yok. Bunun yerine yeni bir tane ekleyin.",
+        "emptySearch": "Aramayla eşleşen garanti yok.",
+        "bought": "{date} tarihinde alındı",
+        "boughtFrom": "{date} tarihinde {vendor} üzerinden alındı",
+        "linkedElsewhere": "Başka bir satın alıma bağlı; bağlamak onu buraya taşır.",
+        "linkRow": "{name} bağla",
+        "linkButton": "Bağla",
+        "hasMore": "İlk {count} tanesi gösteriliyor. İstediğinizi bulmak için arayın.",
+        "failed": "Garanti bağlanamadı.",
+        "linked": "Garanti bağlandı",
+        "moveTitle": "Garantiyi Taşı",
+        "moveMessage": "\"{name}\" başka bir satın alıma bağlı. Bunun yerine bu işleme bağlansın mı? Diğer satın alım artık onu listelemez.",
+        "moveConfirm": "Buraya Taşı"
+      }
     },
     "conversionLockedNote": "Bu transfer bölünmüş bir işleme veya başka bir sahibin hesabına ait olduğundan burada yalnızca transfer olarak kalabilir. Bölmeden değiştirin veya silip istediğiniz kaydı oluşturun.",
     "modeGroupLabel": "İşlem türü",

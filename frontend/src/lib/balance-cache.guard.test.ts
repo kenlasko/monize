@@ -64,6 +64,9 @@ const NO_MONEY_ROUTES = [/\/attachments/, /\/quick-add\/interpret/];
 const NO_MONEY_MOVED = ['markCleared', 'reconcile', 'unreconcile'];
 
 const INVALIDATES = /invalidateBalanceCaches\(\)|clearAllCache\(\)/;
+// Reviewing a bulk selection posts its filters without changing a transaction.
+// Remove only that call so a second write in the same method stays covered.
+const REPORT_PREVIEW_POST = /apiClient\.post(?:<[^>]+>)?\(\s*`\/transactions\/bulk-\$\{action\}\/preview`/g;
 const MUTATION = /apiClient\.(post|put|patch|delete)/;
 
 /**
@@ -102,7 +105,7 @@ describe('a write that moves money drops the cached balances', () => {
       if (/\.test\.ts$/.test(path)) continue;
       for (const { name, body } of methodsOf(source)) {
         if (NO_MONEY_MOVED.includes(name)) continue;
-        if (!MUTATION.test(body)) continue;
+        if (!MUTATION.test(body.replace(REPORT_PREVIEW_POST, ''))) continue;
         if (NO_MONEY_ROUTES.some((route) => route.test(body))) continue;
         if (!BALANCE_WRITING_ROUTES.some((route) => route.test(body))) continue;
         if (INVALIDATES.test(body)) continue;
@@ -127,6 +130,8 @@ describe('a write that moves money drops the cached balances', () => {
       .map(({ name }) => name);
 
     expect(covered).toContain('post'); // scheduledTransactionsApi.post
+    expect(covered).toContain('bulkUpdate');
+    expect(covered).toContain('bulkDelete');
     expect(covered).toContain('updateSplits');
     expect(covered).toContain('createTransfer');
     expect(covered).toContain('importCsv');

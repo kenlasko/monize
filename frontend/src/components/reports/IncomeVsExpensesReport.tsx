@@ -1,5 +1,6 @@
 "use client";
 
+import { buildReportRegisterHref } from '@/lib/transactions-href';
 import { useState, useMemo, useRef } from "react";
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useRouter } from "next/navigation";
@@ -356,7 +357,7 @@ export function IncomeVsExpensesReport() {
   // The row's primary action, named once so the pointer and the keyboard cannot
   // come to run two slightly different pushes.
   const openMonth = (row: ChartDataItem) =>
-    router.push(`/transactions?startDate=${row.monthStart}&endDate=${row.monthEnd}`);
+    router.push(buildReportRegisterHref(selectedAccountIds, { startDate: row.monthStart, endDate: row.monthEnd }));
 
   const handleExportPdf = async () => {
     const { exportToPdf } = await import("@/lib/pdf-export");
@@ -434,7 +435,9 @@ export function IncomeVsExpensesReport() {
     const from = rangeStart > monthStart ? rangeStart : monthStart;
     const to = rangeEnd && rangeEnd < monthEnd ? rangeEnd : monthEnd;
     if (from <= to) {
-      router.push(`/transactions?startDate=${from}&endDate=${to}&reportSide=${reportSide}`);
+      router.push(buildReportRegisterHref(selectedAccountIds, {
+        reportSide, startDate: from, endDate: to,
+      }));
     }
   };
 
@@ -447,9 +450,7 @@ export function IncomeVsExpensesReport() {
     if (!label) return;
     const item = chartData.find((d) => d.name === label);
     if (item?.monthStart && item?.monthEnd) {
-      router.push(
-        `/transactions?startDate=${item.monthStart}&endDate=${item.monthEnd}`,
-      );
+      openMonth(item);
     }
   };
 

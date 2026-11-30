@@ -1,5 +1,6 @@
 import {
   addDaysYMD,
+  daysBetweenYMD,
   formatDateYMD,
   formatDateYMDLocal,
   formatMonthKey,
@@ -26,6 +27,18 @@ describe("formatDateYMD", () => {
   it("does not shift dates due to local timezone", () => {
     const d = new Date("2026-12-31T23:59:59Z");
     expect(formatDateYMD(d)).toBe("2026-12-31");
+  });
+});
+
+describe("daysBetweenYMD", () => {
+  it("counts calendar days across a US spring-forward and fall-back", () => {
+    expect(daysBetweenYMD("2026-03-08", "2026-03-09")).toBe(1);
+    expect(daysBetweenYMD("2026-03-01", "2026-04-01")).toBe(31);
+    expect(daysBetweenYMD("2026-10-31", "2026-11-02")).toBe(2);
+  });
+  it("is zero for the same day and negative for the past", () => {
+    expect(daysBetweenYMD("2026-04-01", "2026-04-01")).toBe(0);
+    expect(daysBetweenYMD("2026-04-02", "2026-04-01")).toBe(-1);
   });
 });
 
