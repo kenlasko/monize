@@ -344,7 +344,7 @@ together, per account.
   two roots. Use `isIncomeCategoryType` and fall back to the root ancestor only for the roots.
 - **A `.mny` is a snapshot, so bill activity is measured from the file, not the clock.**
   `billActivityAnchor` anchors the horizon to the newest `BILL` instance the file holds,
-  falling back to `asOf` for a file still in use. Judging against `todayIsoDate()` meant the
+  falling back to `asOf` for a file still in use. Judging against the import day meant the
   same file imported differently depending on the day it was run, and a file a quarter old
   lost *every* bill -- 292 series reduced to one candidate.
 - **A series is judged against its own cadence.** The window is
