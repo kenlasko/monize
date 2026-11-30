@@ -223,16 +223,18 @@ describe('AssetAllocationChart on Pebble', () => {
     expect(screen.getByText('SEC2')).toBeInTheDocument();
   });
 
-  it('keeps the pie and legend on other styles', async () => {
-    style.value = 'folio';
+  it.each(['standard', 'folio'] as const)('names each slice in a callout on %s too', async (name) => {
+    style.value = name;
     const allocation = {
       totalValue: 50000,
       allocation: [security(1, 30000, 60), security(2, 20000, 40)],
     };
     const { container } = await renderChart({ allocation, isLoading: false });
 
-    expect(screen.queryByTestId('donut-callouts')).not.toBeInTheDocument();
-    expect(screen.getByTestId('pie-chart')).toBeInTheDocument();
-    expect(container.firstElementChild).not.toHaveClass('flex');
+    expect(screen.getByTestId('donut-callouts')).toHaveAttribute('data-view', 'callouts');
+    expect(screen.queryByTestId('pie-chart')).not.toBeInTheDocument();
+    expect(screen.getByText('SEC1')).toBeInTheDocument();
+    expect(screen.getByText('60.0%')).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass('flex', 'flex-col');
   });
 });

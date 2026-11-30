@@ -4,7 +4,6 @@ import { CARD_CLASS } from '@/components/ui/Card';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { useMemo, useState, useEffect } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import {
   AssetAllocation,
   AllocationItem,
@@ -22,9 +21,7 @@ import {
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { useAssetClassLabel, type AssetClassName } from '@/hooks/useAssetClassLabel';
-import { ChartLegend } from '@/components/ui/ChartLegend';
 import { CHART_TOOLTIP_CLASS } from '@/lib/chart-style';
-import { useUiStyle } from '@/hooks/useUiStyle';
 import { DonutCalloutChart } from '@/components/dashboard/DonutCalloutChart';
 import { foldAllocationSlices, type AllocationChartSlice } from './allocation-callout-slices';
 
@@ -162,9 +159,6 @@ export function AssetAllocationChart({
   const format = useFormatter();
   const { formatCurrencyCompact: formatCurrency, formatPercent } = useNumberFormat();
   const { defaultCurrency } = useExchangeRates();
-  // Pebble names each slice in a box beside a donut that fills the card, the
-  // way the dashboard's donuts do, instead of a small pie over a legend.
-  const callouts = useUiStyle() === 'pebble';
 
   const [groupBy, setGroupBy] = useState<GroupBy>('security');
   // By-tag, by-country and by-asset-class data cached per account-filter key so
@@ -434,12 +428,7 @@ export function AssetAllocationChart({
     });
   }, [activeAllocation, t]);
 
-  // Security/tag legends cap at the top 10 slices; the look-through views are
-  // already bounded to 10 buckets plus their "Other" slice, so show all.
-  const legendData =
-    isCountryView || isAssetClassView ? chartData : chartData.slice(0, 10);
-
-  // The callout view needs a box per slice, so past the ten the legend lists
+  // The callout view needs a box per slice, so past the ten it names
   // the by-security view folds the rest into one slice rather than leaving
   // them unnamed. The look-through views are already ten plus their own
   // Other; the by-tag and by-key views count a holding under each of its
@@ -538,9 +527,9 @@ export function AssetAllocationChart({
       </select>
     ) : null;
 
-  // A flex column on Pebble, so the donut takes whatever height the row gives
-  // the card beside the Portfolio Summary.
-  const cardClass = `${CARD_CLASS} p-3 sm:p-6 lg:min-h-[420px]${callouts ? ' flex flex-col' : ''}`;
+  // A flex column, so the donut takes whatever height the row gives the card
+  // beside the Portfolio Summary.
+  const cardClass = `${CARD_CLASS} p-3 sm:p-6 lg:min-h-[420px] flex flex-col`;
 
   const heading = (
     <div className="flex items-center justify-between gap-2 mb-4">
@@ -634,71 +623,22 @@ export function AssetAllocationChart({
             : t('assetAllocation.knownValueOnly')}
         </p>
       )}
-      {callouts ? (
-        <DonutCalloutChart
-          slices={calloutSlices}
-          view="callouts"
-          label={t('assetAllocation.title')}
-          formatValue={(share) => formatPercent(share, 1)}
-          legendColumnsClassName="sm:grid-cols-3"
-          renderTooltip={(slice) => (
-            <AllocationTooltip
-              active
-              payload={[{ payload: { ...slice, value: slice.amount } }]}
-              fmtVal={fmtVal}
-              foreignCurrency={foreignCurrency}
-              foreignTotal={foreignTotal}
-            />
-          )}
-        />
-      ) : (
-        <>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-              <PieChart>
-                <Pie
-                  data={chartData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={50}
-                  outerRadius={80}
-                  paddingAngle={2}
-                  dataKey="value"
-                >
-                  {chartData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip content={<AllocationTooltip fmtVal={fmtVal} foreignCurrency={foreignCurrency} foreignTotal={foreignTotal} />} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-          {/* One vertical column on a phone, three from `sm` up -- the desktop
-              density this legend carried before the mobile-first redesign, restored;
-              a three-column legend on a 320px screen wrapped every name onto its own
-              cramped third, which is why the phone stays single-column. */}
-          <ChartLegend
-            className="mt-4"
-            columnsClassName="sm:grid-cols-3"
-            items={legendData.map((item, index) => {
-              const isForeign = !foreignCurrency && item.currencyCode && item.currencyCode !== defaultCurrency;
-              return {
-                key: String(index),
-                color: item.color,
-                name: (
-                  <>
-                    {item.name}
-                    {isForeign && (
-                      <span className="ml-1 text-xs text-amber-600 dark:text-amber-400">({item.currencyCode})</span>
-                    )}
-                  </>
-                ),
-                trailing: formatPercent(item.percentage, 1),
-              };
-            })}
+      <DonutCalloutChart
+        slices={calloutSlices}
+        view="callouts"
+        label={t('assetAllocation.title')}
+        formatValue={(share) => formatPercent(share, 1)}
+        legendColumnsClassName="sm:grid-cols-3"
+        renderTooltip={(slice) => (
+          <AllocationTooltip
+            active
+            payload={[{ payload: { ...slice, value: slice.amount } }]}
+            fmtVal={fmtVal}
+            foreignCurrency={foreignCurrency}
+            foreignTotal={foreignTotal}
           />
-        </>
-      )}
+        )}
+      />
     </div>
   );
 }
