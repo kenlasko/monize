@@ -12,6 +12,7 @@ import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import { PortfolioSummaryCard } from '@/components/investments/PortfolioSummaryCard';
+import { PortfolioValueBackdrop } from '@/components/investments/PortfolioValueBackdrop';
 import { PortfolioPerformanceCard } from '@/components/investments/PortfolioPerformanceCard';
 import { UnlinkedTransfersCard } from '@/components/investments/UnlinkedTransfersCard';
 import { GroupedHoldingsList } from '@/components/investments/GroupedHoldingsList';
@@ -464,6 +465,16 @@ function InvestmentsContent() {
               // The picker in the header above feeds this summary, so a
               // withheld return may offer leaving an account out as a repair.
               hasAccountFilter
+              // The selected accounts' whole history, faintly behind the
+              // headline in the Folio and Pebble styles; it follows the
+              // picker and is asked again after a write or a price refresh.
+              valueBackdrop={
+                <PortfolioValueBackdrop
+                  accountIds={data.selectedAccountIds}
+                  displayCurrency={singleAccountCurrency}
+                  refreshKey={data.writeRefreshKey}
+                />
+              }
             />
             <AssetAllocationChart
               allocation={data.portfolioSummary ? summaryAllocation(data.portfolioSummary) : null}
