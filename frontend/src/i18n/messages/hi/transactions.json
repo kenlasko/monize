@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "चयनित लेनदेन",
       "balanceAfter": "इसके बाद शेष",
+      "splits": "विभाजन",
       "yesterday": "कल"
     },
     "dayHeading": {

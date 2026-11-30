@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "선택한 거래",
       "balanceAfter": "거래 후 잔액",
+      "splits": "분할 내역",
       "yesterday": "어제"
     },
     "dayHeading": {

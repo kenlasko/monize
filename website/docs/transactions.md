@@ -215,6 +215,8 @@ Click a row to open it in the edit form. Click a payee, category, account, date,
 
 In the Folio and Pebble [UI styles](settings-and-security.md#theme-and-colour-theme) the list is grouped by day. On a phone, the figure beside each day is the balance at the end of that day while the running balance is shown, and the day's net amount otherwise. When a day's later transactions are on another page, its heading names that page instead, because the day's end-of-day balance is shown there; on a wider screen Pebble shows the day's net amount beside the day and the balance on each row.
 
+On a wide screen, Pebble shows the selected transaction in a side panel: its date, category, account, status, balance, description and tags, then the lines of a split transaction with each line's category, memo and amount, its attachments (click one to preview it) and its warranties (click one to open it). In the list, a paperclip marks a transaction with attachments and a shield one with warranties, each with how many; hiding the **Attachments** column hides both.
+
 ### Sorting
 
 Click a column header to sort by it, and again to reverse the order. The running balance is only shown while the list is sorted by date. On a phone, sorting is a row of chips.

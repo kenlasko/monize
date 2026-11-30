@@ -212,6 +212,7 @@
     "pebble": {
       "inspectorLabel": "Wybrana transakcja",
       "balanceAfter": "Saldo po",
+      "splits": "Podział",
       "yesterday": "Wczoraj"
     },
     "dayHeading": {
