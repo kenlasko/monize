@@ -715,5 +715,40 @@
         }
       }
     }
+  },
+  "quickAdd": {
+    "basics": {
+      "title": "Aggiunta rapida",
+      "steps": {
+        "welcome": {
+          "title": "Registra una transazione in una riga",
+          "body": "L'aggiunta rapida trasforma una riga come **84.37 Loblaws spesa** in una transazione. Scrivi cosa hai speso, ricevuto o trasferito, controlla cosa è stato interpretato e salva."
+        },
+        "open": {
+          "title": "Apri l'aggiunta rapida",
+          "body": "Seleziona **Aggiunta rapida**. Su telefono o tablet, tocca invece il pulsante **+**."
+        },
+        "type": {
+          "title": "Scrivi una riga",
+          "body": "Scrivi un importo e quanto altro vuoi, in qualsiasi ordine: un beneficiario, una categoria, un conto o una data come **ieri**. Prova **12.50 caffè ieri**, oppure **500 corrente a risparmi** per un trasferimento."
+        },
+        "chips": {
+          "title": "Controlla cosa è stato interpretato",
+          "body": "Ogni chip è una parte della voce. Un chip pieno è ciò che hai scritto, un chip con contorno e un punto ambra è una stima dalla tua cronologia, e un chip tratteggiato è un valore predefinito, come la data di oggi. Un chip con bordo ambra richiede una tua scelta. Seleziona un chip per modificarlo."
+        },
+        "save": {
+          "title": "Salva, o completa nel modulo completo",
+          "body": "La scheda mostra il saldo del conto ora e dopo il salvataggio. **Salva** (o Invio) registra la voce, e **Salva e nuova** (Maiusc+Invio) svuota la riga per la successiva. **Modulo completo** apre il modulo Nuova transazione già compilato, per una suddivisione o un importo in un'altra valuta. Salva la voce, oppure scegli **Annulla** se stavi solo provando, e il tour proseguirà."
+        },
+        "plusButton": {
+          "title": "Scegli cosa apre il pulsante +",
+          "body": "Su telefono o tablet, il pulsante **+** della pagina Transazioni apre l'aggiunta rapida. Per fargli aprire il modulo Nuova transazione, sceglilo qui. La scelta viene salvata appena la selezioni."
+        },
+        "done": {
+          "title": "Aggiunta rapida da ovunque",
+          "body": "Puoi anche scrivere una riga con un importo nella palette dei comandi e scegliere **Aggiunta rapida**. Monize apre la pagina Transazioni con l'aggiunta rapida che legge la tua riga."
+        }
+      }
+    }
   }
 }
