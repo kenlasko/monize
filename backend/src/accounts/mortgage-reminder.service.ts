@@ -8,7 +8,8 @@ import { User } from "../users/entities/user.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { EmailService } from "../notifications/email.service";
 import { mortgageReminderTemplate } from "../notifications/email-templates";
-import { formatDateYMD } from "../common/date-utils";
+import { daysBetweenYMD, formatDateYMDLocal } from "../common/date-utils";
+import { ensureYMD } from "../common/recurrence";
 import { emailTranslator } from "../i18n/email-translator";
 import { DEFAULT_LOCALE } from "../i18n/config";
 import { withSystemContext, withUserContext } from "../common/db/with-context";
@@ -101,7 +102,7 @@ export class MortgageReminderService {
       const daysUntilRenewal = this.getDaysUntilDate(mortgage.termEndDate!);
       this.logger.warn(
         `Mortgage renewal reminder: ${mortgage.name} (User: ${mortgage.userId}) ` +
-          `- Term ends in ${daysUntilRenewal} days on ${formatDateYMD(mortgage.termEndDate!)}`,
+          `- Term ends in ${daysUntilRenewal} days on ${ensureYMD(mortgage.termEndDate!)}`,
       );
     }
 
@@ -229,7 +230,7 @@ export class MortgageReminderService {
 
       const mortgageData = mortgages.map((m) => ({
         name: m.name,
-        termEndDate: formatDateYMD(m.termEndDate!),
+        termEndDate: ensureYMD(m.termEndDate!),
         daysUntilRenewal: this.getDaysUntilDate(m.termEndDate!),
       }));
 
@@ -277,11 +278,7 @@ export class MortgageReminderService {
    * Find all mortgages with term end dates within the specified number of days
    */
   async findUpcomingRenewals(daysAhead: number): Promise<Account[]> {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const futureDate = new Date(today);
-    futureDate.setDate(futureDate.getDate() + daysAhead);
+    const today = formatDateYMDLocal(new Date());
 
     return withScopedDb(this.dataSource, (m) =>
       m.getRepository(Account).find({
@@ -294,9 +291,8 @@ export class MortgageReminderService {
     ).then((accounts) =>
       accounts.filter((account) => {
         if (!account.termEndDate) return false;
-        const termEnd = new Date(account.termEndDate);
-        termEnd.setHours(0, 0, 0, 0);
-        return termEnd >= today && termEnd <= futureDate;
+        const days = daysBetweenYMD(today, ensureYMD(account.termEndDate));
+        return days >= 0 && days <= daysAhead;
       }),
     );
   }
@@ -304,13 +300,8 @@ export class MortgageReminderService {
   /**
    * Calculate days until a given date
    */
-  private getDaysUntilDate(date: Date): number {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const targetDate = new Date(date);
-    targetDate.setHours(0, 0, 0, 0);
-    const diffTime = targetDate.getTime() - today.getTime();
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  private getDaysUntilDate(date: string): number {
+    return daysBetweenYMD(formatDateYMDLocal(new Date()), ensureYMD(date));
   }
 
   /**
@@ -332,7 +323,7 @@ export class MortgageReminderService {
       mortgages: upcomingRenewals.map((m) => ({
         id: m.id,
         name: m.name,
-        termEndDate: formatDateYMD(m.termEndDate!),
+        termEndDate: ensureYMD(m.termEndDate!),
         daysUntilRenewal: this.getDaysUntilDate(m.termEndDate!),
       })),
     };
@@ -350,10 +341,9 @@ export class MortgageReminderService {
 export function buildMortgageReminderClaimKey(
   mortgages: readonly Account[],
 ): string {
-  const today = new Date();
-  const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const date = formatDateYMDLocal(new Date());
   const fingerprint = [...mortgages]
-    .map((m) => `${m.id}:${formatDateYMD(m.termEndDate!)}`)
+    .map((m) => `${m.id}:${ensureYMD(m.termEndDate!)}`)
     .sort()
     .join("|");
   const digest = createHash("sha256")

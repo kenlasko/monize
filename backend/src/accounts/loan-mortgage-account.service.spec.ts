@@ -618,7 +618,7 @@ describe("LoanMortgageAccountService", () => {
       expect(accountsRepository.create).toHaveBeenCalledWith(
         expect.objectContaining({
           termMonths: 60,
-          termEndDate: expect.any(Date),
+          termEndDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         }),
       );
     });
