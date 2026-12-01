@@ -384,7 +384,7 @@ describe('WarrantyDetailPage', () => {
       expect(within(dialog).getByTestId('editing-transaction')).toHaveTextContent('tx-1');
       // One size and padding for the TransactionForm dialog wherever it
       // opens, as on Transactions: the panel's own p-6, not Modal's md body.
-      expect(dialog).toHaveClass('p-6', '!max-w-[69rem]');
+      expect(dialog).toHaveClass('p-6', '!max-w-[80rem]');
       // The form links the purchase's warranties; no Add warranty on a
       // warranty's own page.
       expect(within(dialog).getByTestId('transaction-hosts')).toHaveTextContent('1');
