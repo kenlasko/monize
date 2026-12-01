@@ -641,6 +641,79 @@ and leave out every investment distribution, cash or reinvested
 (INV-REPORT-001). A legacy reinvest with neither a total nor a price is in no
 cost basis (`acquisitionCost` returns `null`) and in no income.
 
+### Charge lines and income categories
+
+**Specified, not yet built.** `docs/specs/investment-charges.md` is canonical
+and INV-CHARGE-001 to INV-CHARGE-006 are `unenforced`; the paragraphs above
+describe what the code does until each phase of
+`docs/future-plans/investment-charges.md` lands. This is what the figures will
+mean.
+
+An investment transaction owns a list of charge lines. Each is a `FEE` or a
+`TAX` with an amount in the security's currency, an optional expense category
+and an optional memo. The kind is a label and never changes the arithmetic.
+`commission` stays and is the sum of the lines, so every basis, proceeds and
+gain formula in this section reads the same figure it reads today:
+
+```text
+Buy:  10 shares at 500.00, fees 4.95 and 0.35, tax 15.00
+      commission 20.30   total and basis 5,020.30
+Sell: 10 shares at 520.00, fee 4.95
+      commission 4.95    proceeds 5,195.05   realized gain 174.75
+```
+
+A cash distribution (DIVIDEND, INTEREST, CAPITAL_GAIN and its refinements,
+RETURN_OF_CAPITAL) changes: its `total_amount` and its cash row are the gross
+less the charges, where the commission is ignored today.
+
+```text
+Dividend: gross 10.00, taxes 1.50, 0.94 and 0.06
+          commission 2.50   total and deposit 7.50
+          reported income 10.00   counted in a return 7.50
+```
+
+- **The gross is `total_amount + commission`**, a sum of two stored money
+  figures, and is stored nowhere. It is never `quantity * price`, which is a
+  quotient of the total (INV-TRADE-001).
+- **Income is the gross; a return is on the net.** A surface that reports
+  income reads the gross. A figure that measures a gain or a return (a gain
+  read as `value + income - cost`, period returns, Net Invested, the portfolio
+  period result) reads the net, because a distribution's charge is in no cost
+  basis and the money never arrived. INV-CHARGE-002.
+- **A return of capital reduces the basis by the net that arrived**, so its
+  charge stays in the basis, as a SELL's reduces the proceeds.
+- **A REINVEST is unchanged.** Its charges are in its basis and in its income:
+  both are `quantity * price + commission`.
+- **When only the charges of a stored row change, the principal is held**:
+  the new total is the stored total with the old charges taken out and the new
+  ones put in, and the price is not touched. The total is not re-derived from
+  the stored price, which is a quotient and on an imported distribution may be
+  a per-share figure or absent.
+- **The server never creates or resizes a line to make a total agree.** A
+  remainder between a supplied total and `quantity * price` with the stated
+  charges goes into the price, as it does today.
+
+An income action (`incomeKind` is non-null) may hold one income category. A
+charge line takes a category of type expense and the income category one of
+type income (INV-CHARGE-004). The linked cash row holds no category and stays
+out of every category figure by linkage (INV-REPORT-001). A categorized charge
+posts as a negative amount and a categorized distribution as its positive
+gross, through one shared query that every category report and budget unions
+with its ledger rows; each posting is converted at its row's own rate
+(INV-FX-002). An uncategorized charge or distribution counts in no category
+figure. INV-CHARGE-005.
+
+A categorized charge on a BUY, a SELL, a REINVEST or a RETURN_OF_CAPITAL is
+therefore seen twice, in two kinds of figure: as an expense of its category,
+and inside the cost basis or the realized gain. No figure adds the two, giving
+a line a category moves no investment figure, and each side discloses the
+other. INV-CHARGE-006.
+
+This replaces two sentences above when it is built: "The built-in income and
+tax reports ... leave out every investment distribution" becomes true only of
+a distribution with no income category, and the cash impact of a distribution
+is no longer independent of its commission.
+
 ### A daily change needs two adjacent closes AND a current one
 
 Every surface that shows a security's day-over-day move reads the two most

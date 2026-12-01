@@ -230,6 +230,12 @@ implied.
 | INV-CATEGORY-002 | A category write on a transfer sets both of its legs, the writer's leg only across two owners | enforced |
 | INV-CATEGORY-003 | A category's type is its parent's, and `category_type` is the only statement of it | partial |
 | INV-CATEGORY-004 | An expense is a category of type expense, never one that is merely not income | enforced |
+| INV-CHARGE-001 | `commission` equals the sum of the row's charge lines, and only an action that takes lines owns any | unenforced |
+| INV-CHARGE-002 | A cash distribution's total and deposit are its gross less its charges; its reported income is the gross and a return counts the net | unenforced |
+| INV-CHARGE-003 | Charge lines and the income category are accepted or refused per action on every entry point, and a legacy `commission` never guesses between lines | unenforced |
+| INV-CHARGE-004 | A charge line holds an expense category and a distribution an income category | unenforced |
+| INV-CHARGE-005 | An investment row's categories reach a category figure through one shared query, and its linked cash row never does | unenforced |
+| INV-CHARGE-006 | A trading charge is in its category and inside the gain; a category changes no investment figure, and both sides say so | unenforced |
 | INV-RULE-001 | A transaction rule never changes the matched row's amount, account, date or status; the only balance it moves is a structural action's counterpart | partial |
 | INV-RULE-002 | A transaction rule applies inside the transaction that inserts the row, on every creation path | partial |
 | INV-RULE-003 | The preview, the draft test and the commit of a transaction rule are one planner, and a run commits only the plan the person previewed | partial |
@@ -9818,6 +9824,246 @@ The violation was latent: while no Transfer category exists, "not income" and
 "expense" pick the same categories. From the first Transfer category on, every
 reader the sweep missed would count it as spending; the sweep and the two scans
 close that.
+
+## Investment charges
+
+Design: `docs/specs/investment-charges.md` (issue #2481, specification issue
+#2655). An investment transaction gains charge lines and a distribution an
+income category. The six entries below are what that must not break. All six
+are `unenforced`: nothing is built, and each entry says what the system does
+today in the place of the claim. The pull request that builds a mechanism
+moves its entry.
+
+### INV-CHARGE-001 -- `commission` is the sum of the row's charge lines
+
+```text
+Statement           For an action that takes charge lines (BUY, SELL,
+                    DIVIDEND, INTEREST, CAPITAL_GAIN, REINVEST,
+                    RETURN_OF_CAPITAL and their refinements),
+                    investment_transactions.commission equals the sum of the
+                    row's investment_transaction_charges amounts at money
+                    precision. A row of any other action owns no line.
+                    Cost basis, proceeds and realized gains read commission
+                    and total_amount exactly as before, so the lines are a
+                    breakdown of one figure and never a second figure.
+Source of truth     investment_transaction_charges; commission is a stored
+                    sum written in the same transaction.
+Enforcement         none today: the table does not exist and commission is a
+                    free scalar. Specified: one service function writes the
+                    lines and commission together; a DEFERRABLE INITIALLY
+                    DEFERRED constraint trigger
+                    (investment_commission_is_charge_sum) checks the equality
+                    at commit, reading the action list from the SQL function
+                    investment_action_takes_charges, which a guard spec
+                    compares with actionTakesChargeLines in both directions.
+Concurrency scope   holding: the write holds lockHoldingScope and the row
+                    lock it already takes.
+Retry semantics     A replace of the same set of lines is idempotent.
+Crash semantics     One withScopedDb transaction: lines, commission, total,
+                    cash row and holdings commit together or not at all.
+Failure response    23514 from the trigger (a 500: it is a defect in a
+                    writer, never a user error); 400 from the service for a
+                    line on an action that takes none.
+Required tests      Unit for the action list; PG integration for the sum
+                    after create, update, replace, undo and restore, and for
+                    the trigger refusing a direct write; the source scan of
+                    the SQL function against the constant.
+Status              unenforced
+```
+
+A legacy non-zero `commission` on SPLIT, ADD_SHARES, REMOVE_SHARES or a
+transfer leg is left as stored by the migration and is outside the equality
+(specification section 11.2); no write can change it to another non-zero
+value.
+
+### INV-CHARGE-002 -- a cash distribution deposits its gross less its charges, and reports the gross
+
+```text
+Statement           For DIVIDEND, INTEREST, CAPITAL_GAIN (and its
+                    refinements) and RETURN_OF_CAPITAL, total_amount and the
+                    linked cash row are the gross less the charges. The
+                    income a DIVIDEND, INTEREST or CAPITAL_GAIN reports is
+                    the gross, total_amount + commission, on every surface
+                    that reports income; a figure that measures a gain or a
+                    return counts the net, total_amount. A return of capital
+                    reduces the basis by the net. A REINVEST is unchanged:
+                    its charges are in its basis and in its income.
+Source of truth     investment_transactions.total_amount and commission. The
+                    gross is derived from the two and stored nowhere.
+Enforcement         none today: deriveInvestmentTotal ignores the commission
+                    of a cash distribution, so a row sent with gross 10.00
+                    and commission 2.50 deposits 10.00, and the writers
+                    disagree with each other (the email reader subtracts it,
+                    the QIF and Money importers add it when the file carries
+                    no amount, the KMyMoney importer stores a gross total
+                    beside a net cash row). Specified:
+                    investment-amount.util.ts and cash-impact.util.ts move
+                    the cash distributions into the disposal branch;
+                    investmentIncomeAmount answers the gross and
+                    investmentIncomeReceived the net, and every reader goes
+                    through one of the two.
+Concurrency scope   -- (arithmetic; the write's own locks)
+Retry semantics     --
+Crash semantics     --
+Failure response    400 when the charges exceed the gross.
+Required tests      Unit for the three amount functions per base action; PG
+                    integration through the real writer for the dividend of
+                    specification 6.3 (deposit 7.50, income 10.00, return on
+                    7.50) and the cross-currency case at the row's own rate
+                    (INV-FX-002).
+Status              unenforced
+```
+
+### INV-CHARGE-003 -- charge lines and the income category are accepted or refused per action on every entry point, and a legacy `commission` never guesses between lines
+
+```text
+Statement           Whether an action takes charge lines and whether it
+                    takes an income category are two predicates, asked by
+                    every path that writes an investment transaction: the
+                    API and the form, an embedded split line, a schedule and
+                    its posting, every importer, the assistant, MCP and an
+                    email receipt. A refusal on one path is the same refusal
+                    on all. A request that states only commission is a no-op
+                    when the value equals the stored one, resizes or creates
+                    the single line when the row has at most one, and is
+                    refused when the value changed and the row has more than
+                    one. Every refusal is raised before the first write.
+Source of truth     actionTakesChargeLines and actionTakesIncomeCategory
+                    (incomeKind is non-null) beside the replay helpers, with
+                    the frontend mirror in investment-actions.ts.
+Enforcement         none today: every entry point accepts a commission on
+                    any action, and no entry point accepts lines or an
+                    income category. Specified: the two predicates and one
+                    resolver of the legacy scalar, called inside each
+                    write's transaction; a source scan listing every writer,
+                    the pattern of inactive-security.guard.spec.ts.
+Concurrency scope   -- (the write's own locks)
+Retry semantics     A refused write wrote nothing; a retry is refused again.
+Crash semantics     -- (the check and the write share one transaction)
+Failure response    400, with the keys of specification section 7.3. The
+                    ambiguous commission names the lines it could not choose
+                    between.
+Required tests      Unit for the predicates over every InvestmentAction
+                    member; a PG integration matrix of every refusal on
+                    every entry point, each asserted to have written
+                    nothing; the source scan.
+Status              unenforced
+```
+
+### INV-CHARGE-004 -- a charge line holds an expense category and a distribution an income category
+
+```text
+Statement           investment_transaction_charges.category_id, when set,
+                    names the owner's own category of type expense.
+                    investment_transactions.income_category_id, when set,
+                    names the owner's own category of type income. The same
+                    holds for a schedule's template lines and income
+                    category. A category held by either cannot change to a
+                    type its holder does not take.
+Source of truth     categories.category_type against the holder.
+Enforcement         none today: the columns do not exist, and the database
+                    checks a category's type only to refuse a Transfer
+                    category on a category row. Specified:
+                    assert_category_has_type, called by BEFORE row triggers
+                    on the four holders under the category owner's shared
+                    advisory lock (constraint name
+                    category_type_fits_investment);
+                    category_held_as_investment_charge and
+                    category_held_as_investment_income consulted by
+                    categories_sync_type on a type change; the fit helper
+                    (categories/category-fit.ts) asked first by the service,
+                    its holder-to-type constant checked against the triggers
+                    in database/schema.sql in both directions.
+Concurrency scope   category owner: a line or income-category write takes
+                    the owner's advisory lock shared, a type change takes it
+                    exclusive.
+Retry semantics     A refused write wrote nothing.
+Crash semantics     -- (the check and the write share one transaction)
+Failure response    400 naming the category from the service; from the
+                    backstop, SQLSTATE 23514 with the constraint name above,
+                    answered as 400; 404 for a category that is not the
+                    caller's.
+Required tests      Unit for the fit helper; PG integration for each trigger
+                    and for a type change refused while held, through a
+                    parent too; a two-connection race of a type change
+                    against a line write; the source scan of the constant.
+Status              unenforced
+```
+
+### INV-CHARGE-005 -- an investment row's categories reach a category figure through one query, and its cash row never does
+
+```text
+Statement           A categorized charge line and a categorized distribution
+                    count in category reports and budgets, each once,
+                    through one shared query of postings. The linked cash
+                    row and the embedded split line of an investment
+                    transaction count in no category figure, whatever
+                    category they store. An uncategorized charge or
+                    distribution counts in none and is not an Uncategorized
+                    bucket. A VOID row emits no posting. A posting is
+                    converted at its row's own rate (INV-FX-002).
+Source of truth     investment_transaction_charges.category_id and
+                    investment_transactions.income_category_id for what
+                    counts; investment_transactions.transaction_id and
+                    transaction_split_id for what does not (INV-REPORT-001).
+Enforcement         none today for the postings: no investment row reaches a
+                    category figure. The exclusion half is partial today:
+                    the built-in reports and the custom engine exclude a
+                    linked cash row by linkage, but the consumers that
+                    select by category id (budgets, the category page,
+                    grouped totals, insights) apply no exclusion, and the
+                    Money and KMyMoney importers store a category on the
+                    cash row they generate, so such a row counts in a
+                    budget and not in Spending by Category. Specified:
+                    investmentCategoryPostingsSql beside
+                    investment-filter.util.ts, unioned by every consumer
+                    the specification's section 9.4 lists; the linkage
+                    exclusion on every one of them; a source scan that
+                    fails a per-category ledger query carrying neither.
+Concurrency scope   -- (read path)
+Retry semantics     -- (read path)
+Crash semantics     -- (read path)
+Failure response    -- a report answers; a posting whose rate is unusable
+                    makes its figure incomplete, with the repair named.
+Required tests      PG integration: one fixture answering the same category
+                    totals from every consumer, a categorized imported cash
+                    row counting in none, the sign, the currency, VOID and
+                    the account filters; the source scan.
+Status              unenforced
+```
+
+### INV-CHARGE-006 -- a trading charge is in its category and inside the gain, a category changes no investment figure, and both sides say so
+
+```text
+Statement           A categorized charge on a BUY, SELL, REINVEST or
+                    RETURN_OF_CAPITAL is reported as an expense of its
+                    category and is also inside the cost basis or the
+                    realized gain. No figure adds the two. Giving a line a
+                    category, a kind or a memo, or taking one away, moves no
+                    basis, no proceeds, no gain and no balance. Every
+                    surface that shows either side discloses the other: the
+                    gain surfaces with a fixed note, the category surfaces
+                    with tradingCharges, the part of the figure that is
+                    also inside a basis or a gain.
+Source of truth     The posting's basis_charge flag, derived from the
+                    owning row's action.
+Enforcement         none today: there are no categorized charges.
+                    Specified: the replays read commission and total_amount
+                    and never a line; tradingCharges is computed by the
+                    shared query and carried to every category surface and
+                    its LLM shape.
+Concurrency scope   -- (read path)
+Retry semantics     -- (read path)
+Crash semantics     -- (read path)
+Failure response    -- tradingCharges is null when its figure is null.
+Required tests      PG integration: the BUY and SELL of specification 6.1
+                    and 6.2 report a realized gain of 174.75 with no line
+                    categorized and with every line categorized, and
+                    category expenses of 25.25 with tradingCharges of
+                    25.25; component tests that each surface renders its
+                    disclosure.
+Status              unenforced
+```
 
 ## Transaction rules
 
