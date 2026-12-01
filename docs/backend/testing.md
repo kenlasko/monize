@@ -123,3 +123,13 @@ Changing what a service computes and seeing every test pass means the change is 
 ## A test that reads the wall clock is a test about today's date
 
 -- `TZ=UTC` pins the offset, not the day (auto-backup promotes artifacts on specific days of the month, so ten assertions failed on `main` with nothing changed). Pin the clock in the spec and derive the pinned value from the constants the behaviour branches on (`WEEKLY_DAYS`, `MONTHLY_DAY` are exported for this). `backend/src/backup/auto-backup.service.spec.ts` is the pattern: fake `Date` only (faking `nextTick`/`queueMicrotask` under real `fs.promises` deadlocks), install fake timers once, move the date through a single `withClockAt` helper, and let a source scan fail a second installation.
+
+A faked `Date` does not reach PostgreSQL: a column defaulting to `now()` is the
+real time, so a fixture row written by the database lands after a faked
+instant once the calendar moves past it (`user-today-bounds.integration.spec.ts`
+failed on 2026-12-01 because its accounts opened in December, after the faked
+November today). The integration factories in `test/helpers/test-factories.ts`
+and `createTestUserDirect` stamp `created_at` from `clockStamps()`, the
+JavaScript clock, so their rows follow a faked one
+(`test/integration/test-factories-clock.integration.spec.ts`). A row inserted
+with raw SQL in such a spec sets `created_at` itself.
