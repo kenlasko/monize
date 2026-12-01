@@ -2062,13 +2062,21 @@ export class InvestmentTransactionsService {
       stored: input.editing?.incomeCategoryId ?? null,
       requested: input.incomeCategoryId,
     });
-    await withScopedDb(this.dataSource, (m) =>
-      fitInvestmentCategories(m, userId, {
-        charges: chargePlan.lines,
-        incomeCategoryId:
-          input.incomeCategoryId === undefined ? null : incomeCategoryId,
-      }),
-    );
+    // Only the categories this request names: a stored one was checked when
+    // it was written, and cannot have changed type since (INV-CHARGE-004).
+    const namedIncomeCategoryId =
+      input.incomeCategoryId === undefined ? null : incomeCategoryId;
+    if (
+      namedIncomeCategoryId !== null ||
+      chargePlan.lines?.some((line) => line.categoryId !== null)
+    ) {
+      await withScopedDb(this.dataSource, (m) =>
+        fitInvestmentCategories(m, userId, {
+          charges: chargePlan.lines,
+          incomeCategoryId: namedIncomeCategoryId,
+        }),
+      );
+    }
     const suppliedInterest = roundToDecimals(
       Number(input.accruedInterest ?? 0),
       4,

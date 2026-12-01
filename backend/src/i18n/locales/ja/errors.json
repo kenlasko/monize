@@ -376,7 +376,9 @@
     "typeChangeHeld": "{{ name }} を振替カテゴリにはできません。収入または支出カテゴリのみを受け付ける取引、スケジュール、設定が使用しています。先にそれらを再割り当てしてください。",
     "undoTypeHeld": "このカテゴリの以前のタイプは復元できません。収入または支出カテゴリのみを受け付ける取引、スケジュール、設定が現在使用しています。",
     "reassignOwnerOnly": "取引を別のカテゴリに移動できるのは所有者のみです",
-    "inUse": "カテゴリ「{{ name }}」は削除できません。まだ {{ summary }} で使われています。先にこれらを再割り当てするか削除してください。"
+    "inUse": "カテゴリ「{{ name }}」は削除できません。まだ {{ summary }} で使われています。先にこれらを再割り当てするか削除してください。",
+    "typeChangeHeldByInvestmentCharge": "{{ name }} は支出カテゴリのままにする必要があります。投資取引の手数料または税金が使用しています。先にそれらの費用を再割り当てしてください。",
+    "typeChangeHeldByInvestmentIncome": "{{ name }} は収入カテゴリのままにする必要があります。投資の分配金がその収入をこのカテゴリで計上しています。先にそれらの分配金を再割り当てしてください。"
   },
   "common": {
     "invalidUuid": "無効なUUID：{{ id }}",
@@ -819,7 +821,17 @@
     "quoteUrlRequired": "Webページの表から価格を取得する銘柄には、ページのアドレスが必要です。",
     "quoteTableAmbiguous": "このページの数値または日付は複数の読み方ができるため（例: 102,345 や 01/02/2026）、使用しませんでした。小数点の区切りと日付の書式が明確なページを選んでください。",
     "quoteTableFailed": "予期しないエラーのためページを読み取れませんでした。しばらくしてからもう一度お試しください。繰り返し発生する場合は管理者に連絡してください。",
-    "quoteTableUnreachable": "ページにアクセスできませんでした。アドレスを確認するか、後でもう一度お試しください。"
+    "quoteTableUnreachable": "ページにアクセスできませんでした。アドレスを確認するか、後でもう一度お試しください。",
+    "chargeKindFee": "手数料",
+    "chargeKindTax": "税金",
+    "chargesNotAllowedForAction": "{{ action }} 取引には手数料や税金を設定できません。費用の行を削除するか、手数料を 0 にしてください。",
+    "commissionDisagreesWithCharges": "手数料 {{ commission }} は費用の行の合計 {{ total }} と一致しません。費用の行のみを送信するか、その合計と等しい手数料を送信してください。",
+    "commissionAmbiguousAcrossCharges": "この取引には合計 {{ total }} の費用の行が {{ count }} 件あります: {{ lines }}。単一の手数料 {{ commission }} では、どの行が変わるのかを示せません。代わりに費用の行を送信してください。",
+    "incomeCategoryNotAllowedForAction": "{{ action }} 取引には収入カテゴリを設定できません。収入カテゴリを削除してください。",
+    "chargesExceedGross": "手数料と税金 {{ charges }} が、この {{ action }} の支払額 {{ gross }} を超えています。費用を減らすか、金額を増やしてください。",
+    "chargeCategoryNotExpense": "{{ name }} は支出カテゴリではありません。手数料や税金には支出カテゴリのみ設定できます",
+    "incomeCategoryNotIncome": "{{ name }} は収入カテゴリではありません。分配金の収入には収入カテゴリのみ設定できます",
+    "investmentCategoryTypeGeneric": "手数料や税金には支出カテゴリのみ、分配金の収入には収入カテゴリのみ設定できます"
   },
   "tags": {
     "notFound": "ID {{ id }} のタグが見つかりません",

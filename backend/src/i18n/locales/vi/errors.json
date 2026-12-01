@@ -376,7 +376,9 @@
     "typeChangeHeld": "{{ name }} không thể trở thành danh mục chuyển khoản: một giao dịch, lịch hoặc cài đặt chỉ nhận danh mục thu nhập hoặc chi phí đang dùng nó. Hãy gán lại chúng trước.",
     "undoTypeHeld": "Không thể khôi phục loại trước đây của danh mục này: hiện có một giao dịch, lịch hoặc cài đặt chỉ nhận danh mục thu nhập hoặc chi phí đang dùng nó.",
     "reassignOwnerOnly": "Chỉ chủ sở hữu mới có thể chuyển giao dịch sang danh mục khác",
-    "inUse": "Không thể xóa danh mục \"{{ name }}\": danh mục vẫn đang được {{ summary }} sử dụng. Hãy gán lại hoặc gỡ các mục này trước."
+    "inUse": "Không thể xóa danh mục \"{{ name }}\": danh mục vẫn đang được {{ summary }} sử dụng. Hãy gán lại hoặc gỡ các mục này trước.",
+    "typeChangeHeldByInvestmentCharge": "{{ name }} phải vẫn là danh mục Chi tiêu: một khoản phí hoặc thuế của giao dịch đầu tư đang dùng nó. Hãy gán lại các khoản chi phí đó trước.",
+    "typeChangeHeldByInvestmentIncome": "{{ name }} phải vẫn là danh mục Thu nhập: một khoản phân phối đầu tư ghi nhận thu nhập của nó trong danh mục này. Hãy gán lại các khoản phân phối đó trước."
   },
   "common": {
     "invalidUuid": "UUID không hợp lệ: {{ id }}",
@@ -819,7 +821,17 @@
     "quoteUrlRequired": "Chứng khoán lấy giá từ bảng trên trang web cần có địa chỉ của trang.",
     "quoteTableAmbiguous": "Số hoặc ngày trên trang có thể đọc theo nhiều cách (ví dụ 102,345 hoặc 01/02/2026) nên trang không được dùng. Hãy chọn trang ghi dấu phân cách thập phân và ngày tháng rõ ràng.",
     "quoteTableFailed": "Không thể đọc trang do một lỗi không mong muốn. Hãy thử lại sau và báo cho quản trị viên nếu lỗi tiếp diễn.",
-    "quoteTableUnreachable": "Không thể truy cập trang. Hãy kiểm tra địa chỉ hoặc thử lại sau."
+    "quoteTableUnreachable": "Không thể truy cập trang. Hãy kiểm tra địa chỉ hoặc thử lại sau.",
+    "chargeKindFee": "Phí",
+    "chargeKindTax": "Thuế",
+    "chargesNotAllowedForAction": "Giao dịch {{ action }} không nhận phí hoặc thuế. Hãy xóa các dòng chi phí hoặc đặt hoa hồng về 0.",
+    "commissionDisagreesWithCharges": "Hoa hồng {{ commission }} không bằng tổng các dòng chi phí, {{ total }}. Chỉ gửi các dòng chi phí, hoặc một khoản hoa hồng bằng tổng của chúng.",
+    "commissionAmbiguousAcrossCharges": "Giao dịch này có {{ count }} dòng chi phí với tổng {{ total }}: {{ lines }}. Một khoản hoa hồng duy nhất {{ commission }} không thể cho biết dòng nào thay đổi. Hãy gửi các dòng chi phí thay vào đó.",
+    "incomeCategoryNotAllowedForAction": "Giao dịch {{ action }} không nhận danh mục thu nhập. Hãy xóa danh mục thu nhập.",
+    "chargesExceedGross": "Phí và thuế {{ charges }} lớn hơn {{ gross }} mà giao dịch {{ action }} này đã trả. Hãy giảm chi phí hoặc tăng số tiền.",
+    "chargeCategoryNotExpense": "{{ name }} không phải là danh mục Chi tiêu; phí hoặc thuế chỉ nhận danh mục Chi tiêu",
+    "incomeCategoryNotIncome": "{{ name }} không phải là danh mục Thu nhập; thu nhập của một khoản phân phối chỉ nhận danh mục Thu nhập",
+    "investmentCategoryTypeGeneric": "Phí hoặc thuế chỉ nhận danh mục Chi tiêu, và thu nhập của một khoản phân phối chỉ nhận danh mục Thu nhập"
   },
   "tags": {
     "notFound": "Không tìm thấy thẻ với ID {{ id }}",

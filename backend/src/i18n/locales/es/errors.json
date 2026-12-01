@@ -376,7 +376,9 @@
     "typeChangeHeld": "{{ name }} no puede convertirse en una categoría de transferencia: la usa una transacción, una programación o un ajuste que solo admite una categoría de ingresos o de gastos. Reasígnelos primero.",
     "undoTypeHeld": "No se puede restaurar el tipo anterior de esta categoría: ahora la usa una transacción, una programación o un ajuste que solo admite una categoría de ingresos o de gastos.",
     "reassignOwnerOnly": "Solo el propietario puede mover transacciones a otra categoría",
-    "inUse": "No se puede eliminar la categoría \"{{ name }}\": todavía la usan {{ summary }}. Reasigne o quite primero estos elementos."
+    "inUse": "No se puede eliminar la categoría \"{{ name }}\": todavía la usan {{ summary }}. Reasigne o quite primero estos elementos.",
+    "typeChangeHeldByInvestmentCharge": "{{ name }} debe seguir siendo una categoría de gastos: la usa una comisión o un impuesto de una transacción de inversión. Reasigne primero esos cargos.",
+    "typeChangeHeldByInvestmentIncome": "{{ name }} debe seguir siendo una categoría de ingresos: una distribución de inversión declara su ingreso en ella. Reasigne primero esas distribuciones."
   },
   "common": {
     "invalidUuid": "UUID no válido: {{ id }}",
@@ -819,7 +821,17 @@
     "quoteUrlRequired": "Un valor cuyas cotizaciones salen de una tabla de una página web necesita la dirección de la página.",
     "quoteTableAmbiguous": "Los números o las fechas de la página se pueden leer de más de una forma (por ejemplo, 102,345 o 01/02/2026), así que no se ha usado. Elige una página que escriba sin ambigüedad el separador decimal y las fechas.",
     "quoteTableFailed": "No se pudo leer la página por un error inesperado. Inténtalo de nuevo más tarde y avisa a un administrador si sigue ocurriendo.",
-    "quoteTableUnreachable": "No se pudo acceder a la página. Comprueba la dirección o inténtalo más tarde."
+    "quoteTableUnreachable": "No se pudo acceder a la página. Comprueba la dirección o inténtalo más tarde.",
+    "chargeKindFee": "Comisión",
+    "chargeKindTax": "Impuesto",
+    "chargesNotAllowedForAction": "Las transacciones {{ action }} no admiten comisiones ni impuestos. Quite las líneas de cargos o ponga la comisión a cero.",
+    "commissionDisagreesWithCharges": "La comisión de {{ commission }} no es la suma de las líneas de cargos, {{ total }}. Envíe solo las líneas de cargos o una comisión igual a su suma.",
+    "commissionAmbiguousAcrossCharges": "Esta transacción tiene {{ count }} líneas de cargos que suman {{ total }}: {{ lines }}. Una sola comisión de {{ commission }} no puede indicar cuál de ellas cambia. Envíe las líneas de cargos en su lugar.",
+    "incomeCategoryNotAllowedForAction": "Las transacciones {{ action }} no admiten categoría de ingresos. Quite la categoría de ingresos.",
+    "chargesExceedGross": "Las comisiones e impuestos de {{ charges }} superan los {{ gross }} que pagó esta transacción {{ action }}. Reduzca los cargos o aumente el importe.",
+    "chargeCategoryNotExpense": "{{ name }} no es una categoría de gastos; una comisión o un impuesto solo admite una categoría de gastos",
+    "incomeCategoryNotIncome": "{{ name }} no es una categoría de ingresos; el ingreso de una distribución solo admite una categoría de ingresos",
+    "investmentCategoryTypeGeneric": "Una comisión o un impuesto solo admite una categoría de gastos, y el ingreso de una distribución solo una categoría de ingresos"
   },
   "tags": {
     "notFound": "Etiqueta con ID {{ id }} no encontrada",

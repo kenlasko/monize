@@ -376,7 +376,9 @@
     "typeChangeHeld": "{{ name }} 不能改为转账类别：有仅接受收入或支出类别的交易、计划或设置正在使用它。请先重新分配。",
     "undoTypeHeld": "无法恢复此类别之前的类型：现在有仅接受收入或支出类别的交易、计划或设置正在使用它。",
     "reassignOwnerOnly": "只有所有者才能将交易移动到其他类别",
-    "inUse": "无法删除类别“{{ name }}”：它仍被 {{ summary }} 使用。请先重新分配或移除这些项目。"
+    "inUse": "无法删除类别“{{ name }}”：它仍被 {{ summary }} 使用。请先重新分配或移除这些项目。",
+    "typeChangeHeldByInvestmentCharge": "{{ name }} 必须保持为支出类别：投资交易的某项费用或税费正在使用它。请先重新分配这些费用。",
+    "typeChangeHeldByInvestmentIncome": "{{ name }} 必须保持为收入类别：某项投资分配将其收入记在该类别下。请先重新分配这些分配。"
   },
   "common": {
     "invalidUuid": "无效的 UUID：{{ id }}",
@@ -819,7 +821,17 @@
     "quoteUrlRequired": "从网页表格获取价格的证券需要填写该网页地址。",
     "quoteTableAmbiguous": "页面中的数字或日期有多种读法（例如 102,345 或 01/02/2026），因此未使用该页面。请选择小数分隔符和日期写法明确的页面。",
     "quoteTableFailed": "由于意外错误，无法读取该页面。请稍后重试；如果问题持续出现，请告知管理员。",
-    "quoteTableUnreachable": "无法访问该页面。请检查地址或稍后重试。"
+    "quoteTableUnreachable": "无法访问该页面。请检查地址或稍后重试。",
+    "chargeKindFee": "费用",
+    "chargeKindTax": "税费",
+    "chargesNotAllowedForAction": "{{ action }} 交易不接受费用或税费。请删除费用明细行，或将佣金设为零。",
+    "commissionDisagreesWithCharges": "佣金 {{ commission }} 不等于费用明细行的合计 {{ total }}。请只发送费用明细行，或发送与其合计相等的佣金。",
+    "commissionAmbiguousAcrossCharges": "此交易有 {{ count }} 条费用明细行，合计 {{ total }}：{{ lines }}。单个佣金 {{ commission }} 无法说明其中哪一条发生变化。请改为发送费用明细行。",
+    "incomeCategoryNotAllowedForAction": "{{ action }} 交易不接受收入类别。请删除收入类别。",
+    "chargesExceedGross": "费用和税费 {{ charges }} 超过了此 {{ action }} 交易支付的 {{ gross }}。请减少费用或提高金额。",
+    "chargeCategoryNotExpense": "{{ name }} 不是支出类别；费用或税费只接受支出类别",
+    "incomeCategoryNotIncome": "{{ name }} 不是收入类别；分配的收入只接受收入类别",
+    "investmentCategoryTypeGeneric": "费用或税费只接受支出类别，分配的收入只接受收入类别"
   },
   "tags": {
     "notFound": "未找到 ID 为 {{ id }} 的标签",

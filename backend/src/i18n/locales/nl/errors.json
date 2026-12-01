@@ -376,7 +376,9 @@
     "typeChangeHeld": "{{ name }} kan geen overboekingscategorie worden: een transactie, een planning of een instelling die alleen een inkomsten- of uitgavencategorie accepteert, gebruikt haar. Wijs die eerst opnieuw toe.",
     "undoTypeHeld": "Het eerdere type van deze categorie kan niet worden hersteld: een transactie, een planning of een instelling die alleen een inkomsten- of uitgavencategorie accepteert, gebruikt haar nu.",
     "reassignOwnerOnly": "Alleen de eigenaar kan transacties naar een andere categorie verplaatsen",
-    "inUse": "Categorie \"{{ name }}\" kan niet worden verwijderd: ze wordt nog gebruikt door {{ summary }}. Wijs deze eerst opnieuw toe of verwijder ze."
+    "inUse": "Categorie \"{{ name }}\" kan niet worden verwijderd: ze wordt nog gebruikt door {{ summary }}. Wijs deze eerst opnieuw toe of verwijder ze.",
+    "typeChangeHeldByInvestmentCharge": "{{ name }} moet een uitgavencategorie blijven: kosten of een belasting van een beleggingstransactie gebruiken deze. Wijs die kosten eerst opnieuw toe.",
+    "typeChangeHeldByInvestmentIncome": "{{ name }} moet een inkomstencategorie blijven: een beleggingsuitkering boekt haar inkomen eronder. Wijs die uitkeringen eerst opnieuw toe."
   },
   "common": {
     "invalidUuid": "Ongeldige UUID: {{ id }}",
@@ -819,7 +821,17 @@
     "quoteUrlRequired": "Een effect waarvan de koersen uit een tabel op een webpagina komen, heeft het adres van de pagina nodig.",
     "quoteTableAmbiguous": "De getallen of datums op de pagina zijn op meer dan één manier te lezen (bijvoorbeeld 102,345 of 01/02/2026), dus de pagina is niet gebruikt. Kies een pagina met een ondubbelzinnig decimaalteken en ondubbelzinnige datums.",
     "quoteTableFailed": "De pagina kon niet worden gelezen door een onverwachte fout. Probeer het later opnieuw en meld het aan een beheerder als het blijft gebeuren.",
-    "quoteTableUnreachable": "De pagina was niet bereikbaar. Controleer het adres of probeer het later opnieuw."
+    "quoteTableUnreachable": "De pagina was niet bereikbaar. Controleer het adres of probeer het later opnieuw.",
+    "chargeKindFee": "Kosten",
+    "chargeKindTax": "Belasting",
+    "chargesNotAllowedForAction": "{{ action }}-transacties hebben geen kosten of belastingen. Verwijder de kostenregels of zet de commissie op nul.",
+    "commissionDisagreesWithCharges": "De commissie van {{ commission }} is niet de som van de kostenregels, {{ total }}. Stuur alleen de kostenregels, of een commissie die gelijk is aan hun som.",
+    "commissionAmbiguousAcrossCharges": "Deze transactie heeft {{ count }} kostenregels met een totaal van {{ total }}: {{ lines }}. Eén commissie van {{ commission }} kan niet aangeven welke daarvan verandert. Stuur in plaats daarvan de kostenregels.",
+    "incomeCategoryNotAllowedForAction": "{{ action }}-transacties hebben geen inkomstencategorie. Verwijder de inkomstencategorie.",
+    "chargesExceedGross": "De kosten en belastingen van {{ charges }} zijn hoger dan de {{ gross }} die deze {{ action }}-transactie heeft uitgekeerd. Verlaag de kosten of verhoog het bedrag.",
+    "chargeCategoryNotExpense": "{{ name }} is geen uitgavencategorie; kosten of een belasting accepteren alleen een uitgavencategorie",
+    "incomeCategoryNotIncome": "{{ name }} is geen inkomstencategorie; het inkomen van een uitkering accepteert alleen een inkomstencategorie",
+    "investmentCategoryTypeGeneric": "Kosten of een belasting accepteren alleen een uitgavencategorie, en het inkomen van een uitkering alleen een inkomstencategorie"
   },
   "tags": {
     "notFound": "Label met ID {{ id }} niet gevonden",

@@ -376,7 +376,9 @@
     "typeChangeHeld": "{{ name }} ne peut pas devenir une catégorie de virement : une transaction, une planification ou un paramètre qui n'accepte qu'une catégorie de revenus ou de dépenses l'utilise. Réaffectez-les d'abord.",
     "undoTypeHeld": "Le type précédent de cette catégorie ne peut pas être restauré : une transaction, une planification ou un paramètre qui n'accepte qu'une catégorie de revenus ou de dépenses l'utilise maintenant.",
     "reassignOwnerOnly": "Seul le propriétaire peut déplacer des opérations vers une autre catégorie",
-    "inUse": "La catégorie \"{{ name }}\" ne peut pas être supprimée : elle est encore utilisée par {{ summary }}. Réaffectez-les ou supprimez-les d'abord."
+    "inUse": "La catégorie \"{{ name }}\" ne peut pas être supprimée : elle est encore utilisée par {{ summary }}. Réaffectez-les ou supprimez-les d'abord.",
+    "typeChangeHeldByInvestmentCharge": "{{ name }} doit rester une catégorie de dépenses : des frais ou un impôt d'une transaction d'investissement l'utilisent. Réaffectez d'abord ces frais.",
+    "typeChangeHeldByInvestmentIncome": "{{ name }} doit rester une catégorie de revenus : une distribution d'investissement y déclare son revenu. Réaffectez d'abord ces distributions."
   },
   "common": {
     "invalidUuid": "UUID invalide : {{ id }}",
@@ -819,7 +821,17 @@
     "quoteUrlRequired": "Un titre dont les cours proviennent d'un tableau sur une page web a besoin de l'adresse de la page.",
     "quoteTableAmbiguous": "Les nombres ou les dates de la page peuvent se lire de plusieurs façons (par exemple 102,345 ou 01/02/2026) ; elle n'a donc pas été utilisée. Choisissez une page dont le séparateur décimal et les dates sont sans ambiguïté.",
     "quoteTableFailed": "La page n'a pas pu être lue à cause d'une erreur inattendue. Réessayez plus tard et prévenez un administrateur si le problème persiste.",
-    "quoteTableUnreachable": "La page est inaccessible. Vérifiez l'adresse ou réessayez plus tard."
+    "quoteTableUnreachable": "La page est inaccessible. Vérifiez l'adresse ou réessayez plus tard.",
+    "chargeKindFee": "Frais",
+    "chargeKindTax": "Impôt",
+    "chargesNotAllowedForAction": "Les transactions {{ action }} n'acceptent ni frais ni impôts. Supprimez les lignes de frais ou mettez la commission à zéro.",
+    "commissionDisagreesWithCharges": "La commission de {{ commission }} n'est pas la somme des lignes de frais, {{ total }}. Envoyez uniquement les lignes de frais, ou une commission égale à leur somme.",
+    "commissionAmbiguousAcrossCharges": "Cette transaction comporte {{ count }} lignes de frais totalisant {{ total }} : {{ lines }}. Une commission unique de {{ commission }} ne permet pas de dire laquelle change. Envoyez plutôt les lignes de frais.",
+    "incomeCategoryNotAllowedForAction": "Les transactions {{ action }} n'acceptent pas de catégorie de revenus. Supprimez la catégorie de revenus.",
+    "chargesExceedGross": "Les frais et impôts de {{ charges }} dépassent les {{ gross }} versés par cette transaction {{ action }}. Réduisez les frais ou augmentez le montant.",
+    "chargeCategoryNotExpense": "{{ name }} n'est pas une catégorie de dépenses ; des frais ou un impôt n'acceptent qu'une catégorie de dépenses",
+    "incomeCategoryNotIncome": "{{ name }} n'est pas une catégorie de revenus ; le revenu d'une distribution n'accepte qu'une catégorie de revenus",
+    "investmentCategoryTypeGeneric": "Des frais ou un impôt n'acceptent qu'une catégorie de dépenses, et le revenu d'une distribution qu'une catégorie de revenus"
   },
   "tags": {
     "notFound": "Étiquette avec l'ID {{ id }} introuvable",

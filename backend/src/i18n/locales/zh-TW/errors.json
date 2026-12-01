@@ -376,7 +376,9 @@
     "typeChangeHeld": "{{ name }} 不能改為轉帳類別：有僅接受收入或支出類別的交易、排程或設定正在使用它。請先重新指派。",
     "undoTypeHeld": "無法還原此類別先前的類型：現在有僅接受收入或支出類別的交易、排程或設定正在使用它。",
     "reassignOwnerOnly": "只有擁有者才能將交易移至其他類別",
-    "inUse": "無法刪除類別「{{ name }}」：它仍被 {{ summary }} 使用。請先重新指派或移除這些項目。"
+    "inUse": "無法刪除類別「{{ name }}」：它仍被 {{ summary }} 使用。請先重新指派或移除這些項目。",
+    "typeChangeHeldByInvestmentCharge": "{{ name }} 必須維持為支出類別：投資交易的某項費用或稅費正在使用它。請先重新指派這些費用。",
+    "typeChangeHeldByInvestmentIncome": "{{ name }} 必須維持為收入類別：某筆投資配息將其收入記在該類別下。請先重新指派這些配息。"
   },
   "common": {
     "invalidUuid": "無效的 UUID：{{ id }}",
@@ -819,7 +821,17 @@
     "quoteUrlRequired": "從網頁表格取得價格的證券需要填寫該網頁位址。",
     "quoteTableAmbiguous": "頁面中的數字或日期有多種讀法（例如 102,345 或 01/02/2026），因此未使用該頁面。請選擇小數分隔符號與日期寫法明確的頁面。",
     "quoteTableFailed": "由於發生非預期的錯誤，無法讀取該頁面。請稍後再試；若問題持續發生，請告知管理員。",
-    "quoteTableUnreachable": "無法存取此頁面。請檢查網址或稍後再試。"
+    "quoteTableUnreachable": "無法存取此頁面。請檢查網址或稍後再試。",
+    "chargeKindFee": "費用",
+    "chargeKindTax": "稅費",
+    "chargesNotAllowedForAction": "{{ action }} 交易不接受費用或稅費。請刪除費用明細列，或將佣金設為零。",
+    "commissionDisagreesWithCharges": "佣金 {{ commission }} 不等於費用明細列的合計 {{ total }}。請只傳送費用明細列，或傳送與其合計相等的佣金。",
+    "commissionAmbiguousAcrossCharges": "此交易有 {{ count }} 筆費用明細列，合計 {{ total }}：{{ lines }}。單一佣金 {{ commission }} 無法說明其中哪一筆發生變動。請改為傳送費用明細列。",
+    "incomeCategoryNotAllowedForAction": "{{ action }} 交易不接受收入類別。請刪除收入類別。",
+    "chargesExceedGross": "費用和稅費 {{ charges }} 超過了此 {{ action }} 交易支付的 {{ gross }}。請減少費用或提高金額。",
+    "chargeCategoryNotExpense": "{{ name }} 不是支出類別；費用或稅費只接受支出類別",
+    "incomeCategoryNotIncome": "{{ name }} 不是收入類別；配息的收入只接受收入類別",
+    "investmentCategoryTypeGeneric": "費用或稅費只接受支出類別，配息的收入只接受收入類別"
   },
   "tags": {
     "notFound": "找不到 ID 為 {{ id }} 的標籤",
