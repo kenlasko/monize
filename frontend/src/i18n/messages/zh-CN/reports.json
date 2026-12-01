@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "简短描述此报告显示的内容"
   },
   "customReportViewer": {
+    "otherSlices": "其他（{count}）",
     "pieMagnitudeNote": "扇区大小表示金额的绝对值。合计时保留各笔金额的正负号。",
     "notFound": "未找到报告",
     "labelTimeframe": "时间范围",

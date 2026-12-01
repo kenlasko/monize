@@ -58,6 +58,15 @@ async function openPie(
   expect(screen.getByText('Pie Chart')).toBeVisible();
 }
 
+function exportedCsv() {
+  const blob = vi.mocked(downloadBlob).mock.calls[0][0];
+  return new Promise<string>(resolve => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.readAsText(blob);
+  });
+}
+
 function sweep(index: number) {
   return Number(screen.getByTestId(`slice-${index}`).getAttribute('data-sweep'));
 }
@@ -181,13 +190,80 @@ describe('saved Custom Report pie', () => {
     expect(await within(shown).findByText(tooltip, { exact: true })).toBeVisible();
   });
 
-  it('keeps all positive count rows and their units, including the sixteenth', async () => {
-    const rows = Array.from({ length: 16 }, (_, index) => ({ label: `Payee ${index + 1}`, value: index + 1 }));
-    await openPie(rows, 136, 'COUNT', 'PAYEE');
-    expect(screen.getAllByTestId(/^slice-/)).toHaveLength(16);
-    for (const row of rows) expect(screen.getByRole('button', { name: `${row.label} ${row.value}` })).toBeVisible();
+  const payees = (count: number, sign = 1) => Array.from({ length: count }, (_, index) => ({
+    label: `Payee ${index + 1}`, value: sign * (index + 1),
+    id: `11111111-1111-4111-8111-${String(index + 1).padStart(12, '0')}`,
+  }));
+
+  it('shows 15 individual sectors beside a zero and a missing amount', async () => {
+    await openPie([...payees(15), { label: 'Zero', value: 0 }, { label: 'Missing', value: null }],
+      null, 'TOTAL_AMOUNT', 'PAYEE', undefined, 120);
+    expect(screen.getAllByTestId(/^slice-/)).toHaveLength(15);
+    expect(screen.queryByRole('button', { name: /Other \(/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Payee 1 $1.00' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Missing Amount not available/ })).toBeVisible();
+    expect(screen.getByText('17 transactions').previousElementSibling).toHaveTextContent('$120.00');
+  });
+
+  it.each([1, -1])('groups the two smallest magnitudes and preserves the signed source rows (sign %i)', async sign => {
+    const rows = payees(16, sign);
+    if (sign < 0) rows.reverse();
+    const prefix = sign < 0 ? '-$' : '$';
+    await openPie(rows, sign * 136, 'TOTAL_AMOUNT', 'PAYEE');
+    expect(screen.getAllByTestId(/^slice-/)).toHaveLength(15);
+    expect(sweep(14) / sweep(0)).toBeCloseTo(3 / 16);
+    const group = screen.getByRole('button', { name: `Other (2) ${prefix}3.00` });
+    expect(group).toHaveAttribute('aria-expanded', 'false');
+    const swatch = group.querySelector<HTMLElement>('.rounded-full');
+    expect(swatch?.style.backgroundColor).toBe(screen.getByTestId('slice-14').getAttribute('fill'));
+    for (let n = 3; n <= 16; n++) expect(screen.getByRole('button', { name: `Payee ${n} ${prefix}${n}.00` })).toBeVisible();
+    expect(screen.getByText('16 transactions').previousElementSibling).toHaveTextContent(`${prefix}136.00`);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId('slice-14'));
+    const list = screen.getByRole('list', { name: 'Other (2)' });
+    expect(within(list).getAllByRole('listitem').map(item => item.textContent)).toEqual([
+      `Payee 2 ${prefix}2.00`, `Payee 1 ${prefix}1.00`,
+    ]);
+    expect(push).not.toHaveBeenCalled();
+    group.focus();
+    await user.keyboard('{Enter}');
+    expect(group).toHaveAttribute('aria-expanded', 'false');
+    expect(list).not.toBeInTheDocument();
+    await user.keyboard(' ');
+    await user.click(screen.getByRole('button', { name: 'Payee 1' }));
+    expect(push).toHaveBeenLastCalledWith(expect.stringContaining(payees(1)[0].id));
+
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+    await user.click(screen.getByRole('button', { name: 'CSV' }));
+    const csv = await exportedCsv();
+    for (const row of rows) expect(csv).toContain(`${row.label},${row.value},`);
+    expect(csv).not.toContain('Other (2)');
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+    await user.click(screen.getByRole('button', { name: 'PDF' }));
+    expect(exportToPdf).toHaveBeenCalledWith(expect.objectContaining({
+      tableData: expect.objectContaining({
+        rows: rows.map(row => expect.arrayContaining([row.label, `${prefix}${Math.abs(row.value)}.00`])),
+        totalRow: expect.arrayContaining([`${prefix}136.00`]),
+      }),
+    }));
+  });
+
+  it('groups only nonzero values and retains incomplete and zero entries in the legend', async () => {
+    await openPie([...payees(17), { label: 'Zero', value: 0 }, { label: 'Missing', value: null, incomplete: true }],
+      null, 'TOTAL_AMOUNT', 'PAYEE', undefined, 153);
+    expect(screen.getAllByTestId(/^slice-/)).toHaveLength(15);
+    expect(screen.getByRole('button', { name: 'Other (3) $6.00' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Zero $0.00' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Missing Amount not available/ })).toBeVisible();
+    expect(screen.getByTestId('partial-total-marker')).toBeVisible();
+  });
+
+  it('keeps count units in the group and its expanded members', async () => {
+    await openPie(payees(16), 136, 'COUNT', 'PAYEE');
+    await userEvent.click(screen.getByRole('button', { name: 'Other (2) 3' }));
+    expect(screen.getByRole('list', { name: 'Other (2)' })).toHaveTextContent('Payee 2 2Payee 1 1');
     expect(screen.getByText('16 transactions').previousElementSibling).toHaveTextContent(/^136$/);
-    expect(screen.queryByText(explanation)).toBeNull();
   });
 
   it('retains each share of an all-outgoing list in tooltips, CSV and PDF', async () => {
@@ -204,12 +280,7 @@ describe('saved Custom Report pie', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Export' }));
     await user.click(screen.getByRole('button', { name: 'CSV' }));
-    const blob = vi.mocked(downloadBlob).mock.calls[0][0];
-    const csv = await new Promise<string>(resolve => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.readAsText(blob);
-    });
+    const csv = await exportedCsv();
     expect(csv).toContain('Savings,-7,35,');
     expect(csv).toContain('Mortgage,-13,65,');
     expect(csv).toContain('Outgoing transfers,-20,100,');
