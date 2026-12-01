@@ -11124,4 +11124,476 @@ describe("InvestmentTransactionsService", () => {
       });
     });
   });
+
+  // docs/specs/investment-charges.md, sections 5 and 7: the lines a write
+  // stores, the commission they come to, and the refusals raised before any
+  // write. The PostgreSQL side of these is
+  // test/integration/investment-charges.integration.spec.ts.
+  describe("charge lines and the income category", () => {
+    const managerFind = () =>
+      (dataSource as unknown as { manager: { find: jest.Mock } }).manager.find;
+
+    const expense = { id: "cat-fee", name: "Fees", categoryType: "expense" };
+    const income = { id: "cat-div", name: "Dividends", categoryType: "income" };
+
+    const dividendRow: InvestmentTransaction = {
+      ...mockBuyTransaction,
+      action: InvestmentAction.DIVIDEND,
+      quantity: null,
+      price: 10,
+      commission: 2.5,
+      totalAmount: 7.5,
+    };
+
+    const storedLine = (over: Record<string, unknown>) => ({
+      id: "line",
+      investmentTransactionId: transactionId,
+      kind: "FEE",
+      amount: 0,
+      categoryId: null,
+      category: null,
+      memo: null,
+      sortOrder: 0,
+      needsReview: false,
+      ...over,
+    });
+
+    beforeEach(() => {
+      accountsService.findOne.mockImplementation(
+        (_uid: string, aid: string) => {
+          if (aid === accountId) return Promise.resolve(mockInvestmentAccount);
+          if (aid === cashAccountId) return Promise.resolve(mockCashAccount);
+          if (aid === fundingAccountId)
+            return Promise.resolve(mockFundingAccount);
+          return Promise.reject(new NotFoundException("Account not found"));
+        },
+      );
+      securitiesService.findOne.mockResolvedValue(mockSecurity);
+      securitiesService.resolveBySymbolOrName.mockResolvedValue({
+        match: mockSecurity,
+        candidates: [],
+      });
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder(mockBuyTransaction),
+      );
+      managerFind().mockResolvedValue([expense, income]);
+    });
+
+    describe("create", () => {
+      it("writes the stated lines in order, with the commission they sum to (INV-CHARGE-001)", async () => {
+        await service.create(userId, {
+          accountId,
+          securityId,
+          action: InvestmentAction.BUY,
+          transactionDate: "2025-01-15",
+          quantity: 10,
+          price: 500,
+          charges: [
+            { kind: "FEE" as never, amount: 4.95, categoryId: "cat-fee" },
+            { kind: "FEE" as never, amount: 0.35 },
+            { kind: "TAX" as never, amount: 15, memo: "Stamp duty" },
+          ],
+        });
+
+        expect(investmentTransactionsRepository.create).toHaveBeenCalledWith(
+          expect.objectContaining({ commission: 20.3, totalAmount: 5020.3 }),
+        );
+        expect(chargeRepository.insert.mock.calls[0][0]).toMatchObject([
+          { kind: "FEE", amount: 4.95, categoryId: "cat-fee", sortOrder: 0 },
+          { kind: "FEE", amount: 0.35, categoryId: null, sortOrder: 1 },
+          { kind: "TAX", amount: 15, memo: "Stamp duty", sortOrder: 2 },
+        ]);
+      });
+
+      it("deposits a dividend's gross less its charges and stores its income category (INV-CHARGE-002)", async () => {
+        await service.create(userId, {
+          accountId,
+          securityId,
+          action: InvestmentAction.DIVIDEND,
+          transactionDate: "2025-02-15",
+          price: 10,
+          charges: [{ kind: "TAX" as never, amount: 2.5 }],
+          incomeCategoryId: "cat-div",
+        });
+
+        expect(investmentTransactionsRepository.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            commission: 2.5,
+            totalAmount: 7.5,
+            price: 10,
+            incomeCategoryId: "cat-div",
+          }),
+        );
+        // The cash row is the net.
+        expect(transactionRepository.create).toHaveBeenCalledWith(
+          expect.objectContaining({ amount: 7.5 }),
+        );
+      });
+
+      it("turns a legacy commission into one FEE line", async () => {
+        await service.create(userId, {
+          accountId,
+          securityId,
+          action: InvestmentAction.BUY,
+          transactionDate: "2025-01-15",
+          quantity: 10,
+          price: 150,
+          commission: 9.99,
+        });
+        expect(chargeRepository.insert.mock.calls[0][0]).toMatchObject([
+          { kind: "FEE", amount: 9.99, categoryId: null, sortOrder: 0 },
+        ]);
+      });
+
+      it.each([
+        [
+          "charges and a commission that disagree",
+          {
+            action: InvestmentAction.BUY,
+            quantity: 1,
+            price: 10,
+            charges: [{ kind: "FEE", amount: 1 }],
+            commission: 2,
+          },
+          "The commission of 2.00 is not the sum of the charge lines, 1.00. Send the charge lines alone, or a commission equal to their sum.",
+        ],
+        [
+          "lines on an action that takes none",
+          {
+            action: InvestmentAction.SPLIT,
+            quantity: 2,
+            charges: [{ kind: "FEE", amount: 1 }],
+          },
+          "SPLIT transactions take no fees or taxes. Remove the charge lines, or set the commission to zero.",
+        ],
+        [
+          "an income category on an action that takes none",
+          {
+            action: InvestmentAction.BUY,
+            quantity: 1,
+            price: 10,
+            incomeCategoryId: "cat-div",
+          },
+          "BUY transactions take no income category. Remove the income category.",
+        ],
+        [
+          "charges above a distribution's gross",
+          {
+            action: InvestmentAction.DIVIDEND,
+            price: 10,
+            charges: [{ kind: "TAX", amount: 12 }],
+          },
+          "The fees and taxes of 12.00 are more than the 10.00 this DIVIDEND paid. Lower the charges or raise the amount.",
+        ],
+      ])(
+        "refuses %s before anything is written",
+        async (_label, dto, message) => {
+          await expect(
+            service.create(userId, {
+              accountId,
+              securityId,
+              transactionDate: "2025-01-15",
+              ...dto,
+            } as never),
+          ).rejects.toMatchObject({
+            constructor: BadRequestException,
+            message,
+          });
+          expect(investmentTransactionsRepository.save).not.toHaveBeenCalled();
+          expect(chargeRepository.insert).not.toHaveBeenCalled();
+          expect(accountsService.updateBalance).not.toHaveBeenCalled();
+        },
+      );
+
+      it("refuses a line's category of the wrong type inside the transaction, before the row is written", async () => {
+        await expect(
+          service.create(userId, {
+            accountId,
+            securityId,
+            action: InvestmentAction.BUY,
+            transactionDate: "2025-01-15",
+            quantity: 1,
+            price: 10,
+            charges: [
+              { kind: "FEE" as never, amount: 1, categoryId: "cat-div" },
+            ],
+          }),
+        ).rejects.toMatchObject({
+          constructor: BadRequestException,
+          message:
+            "Dividends is not an Expense category; a fee or a tax takes only an Expense category",
+        });
+        expect(investmentTransactionsRepository.save).not.toHaveBeenCalled();
+        expect(chargeRepository.insert).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("update", () => {
+      const stageRow = (row: InvestmentTransaction, after = row) => {
+        investmentTransactionsRepository.createQueryBuilder
+          .mockReturnValueOnce(createMockQueryBuilder({ ...row }))
+          .mockReturnValueOnce(createMockQueryBuilder({ ...after }));
+        transactionRepository.findOne.mockResolvedValue({
+          id: cashTransactionId,
+          userId,
+          accountId: cashAccountId,
+          amount: Number(row.totalAmount),
+        });
+      };
+
+      it("refuses a changed legacy commission across several lines, naming them, and writes nothing", async () => {
+        stageRow({
+          ...mockBuyTransaction,
+          commission: 20.3,
+          totalAmount: 1520.3,
+        });
+        chargeRepository.find.mockResolvedValue([
+          storedLine({ kind: "FEE", amount: 4.95 }),
+          storedLine({ kind: "FEE", amount: 0.35, sortOrder: 1 }),
+          storedLine({ kind: "TAX", amount: 15, sortOrder: 2 }),
+        ]);
+
+        await expect(
+          service.update(userId, transactionId, { commission: 25 }),
+        ).rejects.toMatchObject({
+          constructor: BadRequestException,
+          message:
+            "This transaction has 3 charge lines totalling 20.30: Fee 4.95, Fee 0.35, Tax 15.00. A single commission of 25.00 cannot say which of them changes. Send the charge lines instead.",
+        });
+        expect(investmentTransactionsRepository.save).not.toHaveBeenCalled();
+        expect(chargeRepository.delete).not.toHaveBeenCalled();
+        expect(chargeRepository.insert).not.toHaveBeenCalled();
+      });
+
+      it("holds the principal when only a distribution's charges change, and leaves the price alone", async () => {
+        stageRow(dividendRow);
+        chargeRepository.find.mockResolvedValue([
+          storedLine({ kind: "TAX", amount: 2.5 }),
+        ]);
+
+        await service.update(userId, transactionId, {
+          charges: [{ kind: "TAX" as never, amount: 3, categoryId: "cat-fee" }],
+        });
+
+        // 7.50 + 2.50 - 3.00: the gross of 10.00 is held.
+        expect(investmentTransactionsRepository.save).toHaveBeenCalledWith(
+          expect.objectContaining({ totalAmount: 7, commission: 3, price: 10 }),
+        );
+        expect(chargeRepository.insert.mock.calls[0][0]).toMatchObject([
+          { kind: "TAX", amount: 3, categoryId: "cat-fee", sortOrder: 0 },
+        ]);
+      });
+
+      it("leaves the lines alone when the form resends the commission unchanged", async () => {
+        stageRow(dividendRow);
+        chargeRepository.find.mockResolvedValue([
+          storedLine({ kind: "TAX", amount: 2.5 }),
+        ]);
+
+        await service.update(userId, transactionId, {
+          commission: 2.5,
+          description: "note",
+        });
+
+        expect(chargeRepository.delete).not.toHaveBeenCalled();
+        expect(chargeRepository.insert).not.toHaveBeenCalled();
+        expect(investmentTransactionsRepository.save).toHaveBeenCalledWith(
+          expect.objectContaining({ totalAmount: 7.5, commission: 2.5 }),
+        );
+      });
+
+      it("refuses charges above the stored gross, and an action change that strands the income category", async () => {
+        stageRow({ ...dividendRow, incomeCategoryId: "cat-div" });
+        chargeRepository.find.mockResolvedValue([
+          storedLine({ kind: "TAX", amount: 2.5 }),
+        ]);
+        await expect(
+          service.update(userId, transactionId, {
+            charges: [{ kind: "TAX" as never, amount: 11 }],
+          }),
+        ).rejects.toMatchObject({
+          constructor: BadRequestException,
+          message:
+            "The fees and taxes of 11.00 are more than the 10.00 this DIVIDEND paid. Lower the charges or raise the amount.",
+        });
+
+        stageRow({ ...dividendRow, incomeCategoryId: "cat-div" });
+        await expect(
+          service.update(userId, transactionId, {
+            action: InvestmentAction.RETURN_OF_CAPITAL,
+          }),
+        ).rejects.toMatchObject({
+          constructor: BadRequestException,
+          message:
+            "RETURN_OF_CAPITAL transactions take no income category. Remove the income category.",
+        });
+        expect(investmentTransactionsRepository.save).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("previews", () => {
+      it("answers the commission, the lines and the gross the commit will store", async () => {
+        const preview = await service.previewCreateInvestmentTransaction(
+          userId,
+          {
+            accountId,
+            action: InvestmentAction.DIVIDEND,
+            transactionDate: "2026-01-15",
+            securityQuery: "aapl",
+            price: 10,
+            charges: [
+              { kind: "TAX" as never, amount: 2.5, categoryId: "cat-fee" },
+            ],
+            incomeCategoryId: "cat-div",
+          },
+        );
+        expect(preview).toMatchObject({
+          commission: 2.5,
+          totalAmount: 7.5,
+          grossAmount: 10,
+          cashAmount: 7.5,
+          incomeCategoryId: "cat-div",
+          charges: [{ kind: "TAX", amount: 2.5, categoryId: "cat-fee" }],
+        });
+      });
+
+      it("refuses what the commit refuses: a wrong-type category and charges above the gross", async () => {
+        await expect(
+          service.previewCreateInvestmentTransaction(userId, {
+            accountId,
+            action: InvestmentAction.DIVIDEND,
+            transactionDate: "2026-01-15",
+            securityQuery: "aapl",
+            price: 10,
+            incomeCategoryId: "cat-fee",
+          }),
+        ).rejects.toMatchObject({
+          message:
+            "Fees is not an Income category; a distribution's income takes only an Income category",
+        });
+        await expect(
+          service.previewCreateInvestmentTransaction(userId, {
+            accountId,
+            action: InvestmentAction.DIVIDEND,
+            transactionDate: "2026-01-15",
+            securityQuery: "aapl",
+            price: 10,
+            commission: 11,
+          }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+      });
+
+      it("reads no category for a preview that names none, and keeps a trade's gross null", async () => {
+        const preview = await service.previewCreateInvestmentTransaction(
+          userId,
+          {
+            accountId,
+            action: InvestmentAction.BUY,
+            transactionDate: "2026-01-15",
+            securityQuery: "aapl",
+            quantity: 10,
+            price: 150,
+            commission: 9.99,
+          },
+        );
+        expect(managerFind()).not.toHaveBeenCalled();
+        expect(preview).toMatchObject({
+          commission: 9.99,
+          grossAmount: null,
+          incomeCategoryId: null,
+          charges: [{ kind: "FEE", amount: 9.99, categoryId: null }],
+        });
+      });
+
+      it("resolves an edit's commission against the row's stored lines, as update does", async () => {
+        const stored = {
+          ...mockBuyTransaction,
+          commission: 20.3,
+          totalAmount: 1520.3,
+          charges: [
+            storedLine({ kind: "FEE", amount: 4.95 }),
+            storedLine({ kind: "TAX", amount: 15.35, sortOrder: 1 }),
+          ],
+        };
+        investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+          createMockQueryBuilder(stored),
+        );
+        chargeRepository.find.mockResolvedValue(stored.charges);
+
+        // Unstated: the stored lines stand, and the commission is their sum.
+        const kept = await service.previewUpdateInvestmentTransaction(
+          userId,
+          transactionId,
+          { description: "note" },
+        );
+        expect(kept).toMatchObject({ commission: 20.3, charges: null });
+
+        // Changed across two lines: refused, as the commit refuses it.
+        await expect(
+          service.previewUpdateInvestmentTransaction(userId, transactionId, {
+            commission: 25,
+          }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+
+        // Stated lines replace them.
+        const replaced = await service.previewUpdateInvestmentTransaction(
+          userId,
+          transactionId,
+          { charges: [{ kind: "FEE" as never, amount: 1 }] },
+        );
+        expect(replaced).toMatchObject({
+          commission: 1,
+          charges: [{ kind: "FEE", amount: 1 }],
+        });
+      });
+    });
+
+    describe("an embedded split line", () => {
+      const embed = (dto: Record<string, unknown>) =>
+        service.createEmbeddedForSplit(
+          mockQueryRunner.manager as never,
+          userId,
+          "2026-05-09",
+          "split-1",
+          accountId,
+          cashAccountId,
+          { securityId, ...dto } as never,
+        );
+
+      beforeEach(() => {
+        accountsService.findOne.mockResolvedValue({
+          ...mockInvestmentAccount,
+          accountSubType: AccountSubType.INVESTMENT_BROKERAGE,
+        });
+        (mockQueryRunner.manager as unknown as { find: jest.Mock }).find = jest
+          .fn()
+          .mockResolvedValue([expense, income]);
+      });
+
+      it("stores a distribution's net and its lines, by the same resolution as a free-standing row", async () => {
+        await embed({
+          action: InvestmentAction.DIVIDEND,
+          price: 10,
+          commission: 2.5,
+        });
+        expect(investmentTransactionsRepository.create).toHaveBeenCalledWith(
+          expect.objectContaining({ commission: 2.5, totalAmount: 7.5 }),
+        );
+        expect(chargeRepository.insert.mock.calls[0][0]).toMatchObject([
+          { kind: "FEE", amount: 2.5 },
+        ]);
+      });
+
+      it("refuses charges above the distribution's gross before the row is written", async () => {
+        await expect(
+          embed({
+            action: InvestmentAction.DIVIDEND,
+            price: 10,
+            charges: [{ kind: "TAX", amount: 11 }],
+          }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(investmentTransactionsRepository.save).not.toHaveBeenCalled();
+      });
+    });
+  });
 });
