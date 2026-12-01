@@ -429,3 +429,122 @@ describe.each([
     });
   },
 );
+
+/**
+ * An account with no rows starts its snapshots on the day it was created, on
+ * its OWNER's calendar (#2649). At 19:00 on 2026-11-30 in Los Angeles it is
+ * already 2026-12-01 in UTC: dated by the UTC date of `created_at`, the account
+ * started in December, after the user's today, so it dropped out of their
+ * current month's net worth and a chart load found it stale on every read.
+ */
+describe("an account with no rows, created on a western evening across a month change (integration, #2649)", () => {
+  jest.setTimeout(60000);
+  const now = "2026-12-01T03:00:00Z";
+
+  let module: TestingModule;
+  let dataSource: DataSource;
+  let accounts: AccountsService;
+  let netWorth: NetWorthService;
+  let userId: string;
+  let accountId: string;
+
+  beforeAll(async () => {
+    // Only `Date`: the driver's timers and microtasks must keep running.
+    jest.useFakeTimers({
+      now: new Date(now),
+      doNotFake: [
+        "nextTick",
+        "setImmediate",
+        "clearImmediate",
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+        "queueMicrotask",
+        "hrtime",
+        "performance",
+      ],
+    });
+    module = await createIntegrationModule([AccountsModule]);
+    dataSource = module.get(DataSource);
+    accounts = module.get(AccountsService);
+    netWorth = module.get(NetWorthService, { strict: false });
+  });
+
+  afterAll(async () => {
+    jest.useRealTimers();
+    await module.close();
+  });
+
+  beforeEach(async () => {
+    await cleanTables(dataSource, [
+      "transaction_splits",
+      "transactions",
+      "monthly_account_balances",
+      "accounts",
+      "user_preferences",
+      "users",
+    ]);
+    await dataSource.query(
+      `INSERT INTO currencies (code, name, symbol, decimal_places)
+       VALUES ('USD', 'US Dollar', '$', 2) ON CONFLICT DO NOTHING`,
+    );
+    userId = (await createTestUserDirect(dataSource)).id;
+    await dataSource.query(
+      `INSERT INTO user_preferences (user_id, default_currency, timezone)
+       VALUES ($1, 'USD', 'America/Los_Angeles')`,
+      [userId],
+    );
+    accountId = (
+      await createTestAccount(dataSource, userId, {
+        name: "Savings",
+        accountType: "SAVINGS",
+        currencyCode: "USD",
+        openingBalance: 1000000,
+        currentBalance: 1000000,
+      })
+    ).id;
+    // `created_at` is a UTC wall clock (TIMESTAMP): 03:00 on 2026-12-01.
+    await dataSource.query(
+      `UPDATE accounts SET created_at = '2026-12-01 03:00:00' WHERE id = $1`,
+      [accountId],
+    );
+    await withUserContext(userId, () =>
+      netWorth.recalculateAllAccounts(userId),
+    );
+  });
+
+  it("starts the snapshots in the owner's November, not December", async () => {
+    const rows: Array<{ month: string; balance: string }> =
+      await dataSource.query(
+        `SELECT TO_CHAR(month, 'YYYY-MM-DD') AS month, balance
+           FROM monthly_account_balances WHERE account_id = $1 ORDER BY month`,
+        [accountId],
+      );
+    expect(rows.map((r) => r.month)).toEqual(["2026-11-01"]);
+    expect(Number(rows[0].balance)).toBe(1000000);
+  });
+
+  it("counts the account in the summary's net worth", async () => {
+    const summary = await withUserContext(userId, () =>
+      accounts.getSummary(userId),
+    );
+    expect(summary.netWorth).toBe(1000000);
+  });
+
+  it("finds nothing stale on a chart load and counts the account in November", async () => {
+    const recalculate = jest.spyOn(netWorth, "recalculateAccount");
+    try {
+      const months = await withUserContext(userId, () =>
+        netWorth.getMonthlyNetWorth(userId),
+      );
+
+      expect(recalculate).not.toHaveBeenCalled();
+      const last = months[months.length - 1];
+      expect(last.month).toBe("2026-11-01");
+      expect(last.netWorth).toBe(1000000);
+    } finally {
+      recalculate.mockRestore();
+    }
+  });
+});

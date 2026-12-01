@@ -2,8 +2,10 @@ import { requestContextStorage } from "./request-context";
 import { Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import {
+  earliestOwnerDay,
   getUsersByEffectiveTimezone,
   resolveStoredTimezone,
+  userDayTimezone,
   userTodayYMD,
 } from "./users-by-timezone.util";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
@@ -225,5 +227,82 @@ describe("userTodayYMD", () => {
       );
       expect(day).toBe("2026-11-27");
     });
+  });
+});
+
+describe("userDayTimezone", () => {
+  const managerAnswering = (rows: unknown[]) =>
+    ({ query: jest.fn().mockResolvedValue(rows) }) as never;
+  const stored = [
+    { timezone: "America/Los_Angeles", last_client_timezone: null },
+  ];
+
+  it("is the stored zone outside a request, UTC when there is none", async () => {
+    expect(await userDayTimezone(managerAnswering(stored), "u1")).toBe(
+      "America/Los_Angeles",
+    );
+    expect(await userDayTimezone(managerAnswering([]), "u1")).toBe("UTC");
+  });
+
+  it("is the request's zone for the ambient user, without reading the row", async () => {
+    const m = managerAnswering(stored) as unknown as { query: jest.Mock };
+    const zone = await requestContextStorage.run(
+      { userId: "u1", timezone: "Pacific/Kiritimati" },
+      () => userDayTimezone(m as never, "u1"),
+    );
+    expect(zone).toBe("Pacific/Kiritimati");
+    expect(m.query).not.toHaveBeenCalled();
+  });
+
+  it("keeps the stored zone for a delegate's request and for an invalid zone", async () => {
+    expect(
+      await requestContextStorage.run(
+        { userId: "u1", realUserId: "d", timezone: "Pacific/Kiritimati" },
+        () => userDayTimezone(managerAnswering(stored), "u1"),
+      ),
+    ).toBe("America/Los_Angeles");
+    expect(
+      await requestContextStorage.run(
+        { userId: "u1", timezone: "Not/AZone" },
+        () => userDayTimezone(managerAnswering(stored), "u1"),
+      ),
+    ).toBe("America/Los_Angeles");
+  });
+});
+
+describe("earliestOwnerDay", () => {
+  const managerAnswering = (rows: unknown[]) =>
+    ({ query: jest.fn().mockResolvedValue(rows) }) as unknown as {
+      query: jest.Mock;
+    };
+  const la = [{ timezone: "America/Los_Angeles", last_client_timezone: null }];
+
+  it("dates a row with no use on the user's day of its creation, not the UTC date (#2649)", async () => {
+    // 19:00 on 2026-11-30 in Los Angeles is 03:00 UTC on 2026-12-01.
+    const day = await earliestOwnerDay(managerAnswering(la) as never, "u1", [
+      { first_d: null, created_at: "2026-12-01T03:00:00.000Z" },
+      { first_d: "2026-12-01", created_at: "2026-01-01T00:00:00.000Z" },
+    ]);
+    expect(day).toBe("2026-11-30");
+  });
+
+  it("takes a dated use over the creation instant, without reading the zone", async () => {
+    const m = managerAnswering(la);
+    const day = await earliestOwnerDay(m as never, "u1", [
+      { first_d: "2026-12-05", created_at: "2026-01-01T00:00:00.000Z" },
+    ]);
+    expect(day).toBe("2026-12-05");
+    expect(m.query).not.toHaveBeenCalled();
+  });
+
+  it("is null when no row has a use or a creation instant", async () => {
+    expect(
+      await earliestOwnerDay(managerAnswering(la) as never, "u1", []),
+    ).toBeNull();
+    expect(
+      await earliestOwnerDay(managerAnswering(la) as never, "u1", [
+        { first_d: null, created_at: null },
+      ]),
+    ).toBeNull();
   });
 });

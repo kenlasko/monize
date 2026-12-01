@@ -258,6 +258,23 @@ accounts, falling back to when the account was created -- and use the same rule
 the stored series used to decide where it begins, so two views of the same
 scope open on the same point instead of years apart.
 
+The creation fallback is the day the account was created **on its owner's
+calendar**, never the UTC date of `accounts.created_at`: the zone is
+`userDayTimezone` (`backend/src/common/users-by-timezone.util.ts`), the one
+`userTodayYMD` dates the owner's today in, and the day is
+`todayInTimezoneOrUtc(zone, createdAt)`. An account opened at 19:00 on the last
+evening of a month in Los Angeles is already next month in UTC; dated that way
+it started after the owner's today, dropped out of their current month's net
+worth and was recomputed as stale on every chart load (#2649). The two
+recalculators (`resolveStartDate`, `recalculateBrokerageAccount`) in
+`net-worth.service.ts` take it from the entity; a raw query selecting
+`created_at` renders it with `UTC_INSTANT_TEXT_FORMAT` and folds its rows
+through `earliestOwnerDay` (`resolveInvestmentInception`, and
+`firstUseOfCurrency` in `exchange-rate-history.service.ts`, whose rate backfill
+must not start a day after the series it serves).
+`test/integration/user-today-bounds.integration.spec.ts` holds the Los Angeles
+case.
+
 A hardcoded fallback (`startDate || "1990-01-01"`) is safe only where stored
 rows bound the result: an over-wide window selects nothing extra from a table
 that already starts at inception. It is wrong wherever the series **enumerates

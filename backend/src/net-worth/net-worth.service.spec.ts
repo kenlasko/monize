@@ -623,6 +623,29 @@ describe("NetWorthService", () => {
         expect(secondQueryCall[1]).toContain("2024-06-01");
       });
 
+      it("starts an account with no rows on the owner's day of createdAt, not its UTC date (#2649)", async () => {
+        // 19:00 on 2026-11-30 in Los Angeles is 03:00 UTC on 2026-12-01.
+        jest.useFakeTimers({ now: new Date("2026-12-01T03:00:00Z") });
+        try {
+          userTimezone = "America/Los_Angeles";
+          accountRepository.findOne.mockResolvedValue({
+            ...mockRegularAccount,
+            createdAt: new Date("2026-12-01T03:00:00Z"),
+          });
+          reportQuery
+            .mockResolvedValueOnce([{ earliest: null }])
+            .mockResolvedValueOnce([{ month: "2026-11-01", balance: 1000 }]);
+
+          await service.recalculateAccount("user-1", "account-1");
+
+          const [, params] = reportQuery.mock.calls[1];
+          expect(params[2]).toBe("2026-11-30");
+          expect(params[3]).toBe("2026-11-30");
+        } finally {
+          jest.useRealTimers();
+        }
+      });
+
       it("zeroes balance for ASSET months before dateAcquired", async () => {
         const assetAccount = {
           ...mockAssetAccount,
@@ -723,6 +746,30 @@ describe("NetWorthService", () => {
     });
 
     describe("brokerage account recalculation", () => {
+      it("starts a brokerage with no rows on the owner's day of createdAt, not its UTC date (#2649)", async () => {
+        jest.useFakeTimers({ now: new Date("2026-12-01T03:00:00Z") });
+        try {
+          userTimezone = "America/Los_Angeles";
+          accountRepository.findOne.mockResolvedValue({
+            ...mockBrokerageAccount,
+            createdAt: new Date("2026-12-01T03:00:00Z"),
+          });
+          reportQuery
+            .mockResolvedValueOnce([{ earliest: null }])
+            .mockResolvedValueOnce([{ inv_earliest: null }])
+            .mockResolvedValueOnce([{ month: "2026-11-01", balance: 0 }]);
+          invTxRepository.find.mockResolvedValue([]);
+
+          await service.recalculateAccount("user-1", "brokerage-1");
+
+          const [, params] = reportQuery.mock.calls[2];
+          expect(params[2]).toBe("2026-11-30");
+          expect(params[3]).toBe("2026-11-30");
+        } finally {
+          jest.useRealTimers();
+        }
+      });
+
       it("computes market value from holdings and prices", async () => {
         accountRepository.findOne.mockResolvedValue({
           ...mockBrokerageAccount,
@@ -5539,7 +5586,9 @@ describe("NetWorthService", () => {
         },
       ]);
       // inception
-      reportQuery.mockResolvedValueOnce([{ earliest: "2025-03-01" }]);
+      reportQuery.mockResolvedValueOnce([
+        { first_d: "2025-03-01", created_at: "2024-01-01T00:00:00.000Z" },
+      ]);
       // investment transactions
       reportQuery.mockResolvedValueOnce([
         {
@@ -6645,7 +6694,12 @@ describe("NetWorthService", () => {
           },
         ]);
         // inception: earliest transaction across the scope
-        reportQuery.mockResolvedValueOnce([{ earliest: "2025-01-01" }]);
+        reportQuery.mockResolvedValueOnce([
+          {
+            first_d: "2025-01-01",
+            created_at: "2024-01-01T00:00:00.000Z",
+          },
+        ]);
         // investment transactions
         reportQuery.mockResolvedValueOnce([
           {
@@ -6709,9 +6763,44 @@ describe("NetWorthService", () => {
             opening_balance: 250,
           },
         ]);
-        // No transactions anywhere, so the SQL COALESCEs to created_at.
-        reportQuery.mockResolvedValueOnce([{ earliest: "2025-02-01" }]);
+        // No transactions anywhere, so the account starts on its created day.
+        reportQuery.mockResolvedValueOnce([
+          { first_d: null, created_at: "2025-02-01T12:00:00.000Z" },
+        ]);
         // monthly cash balances (no brokerage ids, so no investment tx query)
+        reportQuery.mockResolvedValueOnce([
+          { account_id: "cash-1", month: "2025-02-01", balance: "250" },
+          { account_id: "cash-1", month: "2025-03-01", balance: "250" },
+        ]);
+
+        const result = await service.getInvestmentBreakdown("user-1", {
+          granularity: "monthly",
+          endDate: "2025-03-31",
+        });
+
+        expect(result.points.map((p) => p.date)).toEqual([
+          "2025-02-01",
+          "2025-03-01",
+        ]);
+      });
+
+      it("dates the creation fallback on the owner's calendar, not UTC (#2649)", async () => {
+        userTimezone = "America/Los_Angeles";
+        prefRepository.findOne.mockResolvedValue({ defaultCurrency: "USD" });
+
+        reportQuery.mockResolvedValueOnce([
+          {
+            id: "cash-1",
+            account_type: "INVESTMENT",
+            account_sub_type: "INVESTMENT_CASH",
+            currency_code: "USD",
+            opening_balance: 250,
+          },
+        ]);
+        // 19:00 on 2025-02-28 in Los Angeles; the UTC date is March.
+        reportQuery.mockResolvedValueOnce([
+          { first_d: null, created_at: "2025-03-01T03:00:00.000Z" },
+        ]);
         reportQuery.mockResolvedValueOnce([
           { account_id: "cash-1", month: "2025-02-01", balance: "250" },
           { account_id: "cash-1", month: "2025-03-01", balance: "250" },
@@ -6733,7 +6822,7 @@ describe("NetWorthService", () => {
       // made-up start: fall back to the window end, which yields the single
       // point "today" rather than an invented history.
       it.each([
-        ["a NULL aggregate", [{ earliest: null }]],
+        ["a row with no date at all", [{ first_d: null, created_at: null }]],
         ["no rows at all", []],
       ])(
         "falls back to the window end on %s",
@@ -6774,7 +6863,9 @@ describe("NetWorthService", () => {
           },
         ]);
         // Account created after the requested end date.
-        reportQuery.mockResolvedValueOnce([{ earliest: "2025-06-01" }]);
+        reportQuery.mockResolvedValueOnce([
+          { first_d: null, created_at: "2025-06-01T12:00:00.000Z" },
+        ]);
         reportQuery.mockResolvedValueOnce([]);
 
         const result = await service.getInvestmentBreakdown("user-1", {
