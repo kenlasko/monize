@@ -818,6 +818,49 @@ describe("investment charges (docs/specs/investment-charges.md)", () => {
       ).toEqual({ commission: 20.3, lines: null });
     });
 
+    it("keeps a stored commission of more than four places exactly, so an edit that changes no line cannot unbalance it", () => {
+      // An imported commission, and the line the backfill copied from it.
+      const imported = {
+        action: InvestmentAction.BUY,
+        storedLines: [stored(FEE, 1.234567)],
+        storedCommission: "1.23456700",
+      };
+      // A description-only edit, and the form resending the figure it loaded.
+      expect(resolveChargePlan(imported)).toEqual({
+        commission: 1.234567,
+        lines: null,
+      });
+      expect(resolveChargePlan({ ...imported, commission: 1.234567 })).toEqual({
+        commission: 1.234567,
+        lines: null,
+      });
+      expect(sumChargeLines([{ amount: "0.00000001" }, { amount: 1 }])).toBe(
+        1.00000001,
+      );
+      // Holding the principal is exact at the same scale.
+      expect(
+        totalWithChargesChanged(InvestmentAction.SELL, 100.123456, 1.234567, 0),
+      ).toBe(101.358023);
+      expect(
+        investmentGrossAmount({
+          action: InvestmentAction.DIVIDEND,
+          totalAmount: "7.49999999",
+          commission: "2.50000001",
+        }),
+      ).toBe(10);
+    });
+
+    it("reads an empty category id as no category", () => {
+      expect(
+        resolveChargePlan({
+          action: InvestmentAction.BUY,
+          storedLines: [],
+          storedCommission: 0,
+          charges: [{ kind: FEE, amount: 5, categoryId: "" }],
+        }).lines?.[0].categoryId,
+      ).toBeNull();
+    });
+
     it("names a line by its memo, else its category, and spells amounts by the caller's format", () => {
       const lines = [
         stored(FEE, 4.95, { memo: "Broker" }),

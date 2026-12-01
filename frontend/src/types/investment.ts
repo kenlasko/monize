@@ -918,6 +918,18 @@ export interface CreateInvestmentTransactionData {
    */
   totalAmount?: number;
   commission?: number;
+  /**
+   * The row's fees and taxes. On an update the array replaces the stored
+   * lines and an empty one removes them; omitted, the lines are left alone.
+   */
+  charges?: {
+    kind: 'FEE' | 'TAX';
+    amount: number;
+    categoryId?: string | null;
+    memo?: string | null;
+  }[];
+  /** The Income category of a distribution's gross; null clears it. */
+  incomeCategoryId?: string | null;
   /** REDEEM only. Recorded as a linked INTEREST transaction, not a second cash entry. */
   accruedInterest?: number;
   exchangeRate?: number;

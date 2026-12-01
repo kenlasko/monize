@@ -1,4 +1,4 @@
-import { sumMoney } from "../common/round.util";
+import { MONEY_SCALE, sumMoney } from "../common/round.util";
 import { InvestmentAction } from "./entities/investment-transaction.entity";
 
 /**
@@ -305,7 +305,11 @@ export function investmentIncomeAmount(tx: {
   totalAmount?: number | string | null;
 }): number {
   if (CASH_INCOME_ACTIONS.includes(tx.action as InvestmentAction)) {
-    return sumMoney([Number(tx.totalAmount) || 0, Number(tx.commission) || 0]);
+    // At the columns' own scale: two stored figures added exactly.
+    return sumMoney(
+      [Number(tx.totalAmount) || 0, Number(tx.commission) || 0],
+      MONEY_SCALE,
+    );
   }
   if (INCOME_KIND_BY_REINVEST_ACTION.has(tx.action)) {
     return reinvestedIncomeAmount(tx) ?? 0;

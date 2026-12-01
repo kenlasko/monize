@@ -232,6 +232,36 @@ describe("mapInvestments", () => {
       });
     });
 
+    it("stores a distribution Money gives no amount for at its net, the gross less its commission (INV-CHARGE-002)", () => {
+      const result = mapInvestments(
+        input({
+          transactions: transactionData({
+            transactions: [
+              invRow({ handle: 1, action: MNY_ACTION.DIVIDEND, amount: 0 }),
+            ],
+          }),
+          investments: investmentData({
+            investmentDetails: [
+              mnyInvestmentDetail({
+                transaction: 1,
+                quantity: 2,
+                price: 5,
+                commission: 1,
+              }),
+            ],
+          }),
+        }),
+      );
+
+      // 2 x 5.00 paid, 1.00 taken off it: 9.00 arrived. Never 11.00.
+      expect(result.transactions[0]).toMatchObject({
+        action: InvestmentAction.DIVIDEND,
+        commission: 1,
+        totalAmount: 9,
+        cashAmount: 9,
+      });
+    });
+
     it("gives a reinvestment a value but no cash leg", () => {
       const result = mapInvestments(
         input({

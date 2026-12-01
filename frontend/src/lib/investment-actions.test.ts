@@ -6,6 +6,8 @@ import {
   INCOME_ACTIONS,
   incomeBaseKind,
   incomeKind,
+  actionTakesChargeLines,
+  actionTakesIncomeCategory,
   cashDistributionGross,
   investmentIncomeAmount,
   investmentRowHasEffect,
@@ -101,6 +103,41 @@ describe('incomeKind', () => {
       expect(INCOME_ACTIONS).toContain(action);
     }
     expect(REINVESTED_INCOME_ACTIONS).toHaveLength(4);
+  });
+});
+
+describe('what each action takes (docs/specs/investment-charges.md section 4)', () => {
+  // One row per action: a new action is a failing test here, not a silent default.
+  const table: Record<string, { lines: boolean; income: boolean }> = {
+    BUY: { lines: true, income: false },
+    SELL: { lines: true, income: false },
+    REDEEM: { lines: true, income: false },
+    DIVIDEND: { lines: true, income: true },
+    INTEREST: { lines: true, income: true },
+    CAPITAL_GAIN: { lines: true, income: true },
+    CAPITAL_GAIN_SHORT: { lines: true, income: true },
+    CAPITAL_GAIN_LONG: { lines: true, income: true },
+    RETURN_OF_CAPITAL: { lines: true, income: false },
+    REINVEST: { lines: true, income: true },
+    REINVEST_INTEREST: { lines: true, income: true },
+    REINVEST_CAPITAL_GAIN_SHORT: { lines: true, income: true },
+    REINVEST_CAPITAL_GAIN_LONG: { lines: true, income: true },
+    SPLIT: { lines: false, income: false },
+    ADD_SHARES: { lines: false, income: false },
+    REMOVE_SHARES: { lines: false, income: false },
+    TRANSFER_IN: { lines: false, income: false },
+    TRANSFER_OUT: { lines: false, income: false },
+  };
+
+  it.each(Object.keys(table))('%s', (action) => {
+    expect(actionTakesChargeLines(action as never)).toBe(table[action].lines);
+    expect(actionTakesIncomeCategory(action as never)).toBe(table[action].income);
+  });
+
+  it('covers every income action', () => {
+    for (const action of INCOME_ACTIONS) {
+      expect(table[action]).toEqual({ lines: true, income: true });
+    }
   });
 });
 

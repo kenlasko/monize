@@ -84,6 +84,36 @@ export function incomeBaseKind(action: InvestmentAction): InvestmentAction | nul
 }
 
 /**
+ * Whether a row of `action` may own fees and taxes (charge lines): the trades,
+ * the distributions and the reinvestments, and their refinements. The
+ * share-only actions and the transfer legs take none. Mirrors the backend's
+ * `actionTakesChargeLines`.
+ */
+export function actionTakesChargeLines(action: InvestmentAction): boolean {
+  switch (baseInvestmentAction(action)) {
+    case 'BUY':
+    case 'SELL':
+    case 'DIVIDEND':
+    case 'INTEREST':
+    case 'CAPITAL_GAIN':
+    case 'REINVEST':
+    case 'RETURN_OF_CAPITAL':
+      return true;
+    default:
+      return false;
+  }
+}
+
+/**
+ * Whether a row of `action` may hold an income category: exactly the actions
+ * that record income. A return of capital takes charges and no income
+ * category. Mirrors the backend's `actionTakesIncomeCategory`.
+ */
+export function actionTakesIncomeCategory(action: InvestmentAction): boolean {
+  return incomeKind(action) !== null;
+}
+
+/**
  * What a cash distribution paid before its fees and taxes, in the security's
  * currency, unsigned: its total, which is the net that was deposited, plus its
  * commission, which is the sum of its charge lines. Two stored money figures,

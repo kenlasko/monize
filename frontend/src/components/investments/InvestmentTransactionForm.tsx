@@ -55,6 +55,8 @@ import {
 } from '@/lib/format';
 import { getErrorCode, getErrorMessage } from '@/lib/errors';
 import {
+  actionTakesChargeLines,
+  actionTakesIncomeCategory,
   baseInvestmentAction,
   cashDistributionGross,
   redemptionTotalWithInterest,
@@ -732,6 +734,14 @@ function InvestmentTransactionFormFields({
     onConversionStateChange?.(needsConversion);
   }, [needsConversion, onConversionStateChange]);
 
+  // The fees and taxes a stored distribution carries. No field shows them yet,
+  // so they are the row's own and never the hidden commission field's, which
+  // may still hold what was typed for another action.
+  const storedDistributionCharges =
+    transaction && actionIn(transaction.action, amountOnlyActions)
+      ? Number(transaction.commission) || 0
+      : 0;
+
   // Calculate total amount
   const totalAmount = useMemo(() => {
     if (actionIn(watchedAction, quantityPriceActions)) {
@@ -746,13 +756,17 @@ function InvestmentTransactionFormFields({
         ? redemptionTotalWithInterest(proceeds, watchedAccruedInterest)
         : proceeds;
     }
-    return watchedPrice; // For amount-only actions, price is used as the amount
+    // An amount-only action: the amount typed is what the distribution paid,
+    // and the total is what arrives, that amount less the fees and taxes the
+    // row already carries (none on a new one).
+    return roundToDecimals(watchedPrice - storedDistributionCharges, 4);
   }, [
     watchedAction,
     watchedQuantity,
     watchedPrice,
     watchedCommission,
     watchedAccruedInterest,
+    storedDistributionCharges,
   ]);
 
   // Set when the person types the rate (or the converted total it derives
@@ -1464,7 +1478,20 @@ function InvestmentTransactionFormFields({
             : data.price,
         commission: actionIn(action, quantityOnlyActions) || isSplit
           ? undefined
-          : data.commission,
+          : actionIn(action, amountOnlyActions)
+            // The server takes a distribution's charges off the amount. No
+            // field shows them, so a stored distribution resends its own and
+            // anything else sends none: a commission typed for another action
+            // must not come off this deposit unseen.
+            ? storedDistributionCharges
+            : data.commission,
+        // A row edited into an action that takes no fees or taxes, or no
+        // income category, gives up the ones it held; the server refuses the
+        // change otherwise, and no field here could remove them.
+        ...(transaction && !actionTakesChargeLines(action) ? { charges: [] } : {}),
+        ...(transaction && !actionTakesIncomeCategory(action)
+          ? { incomeCategoryId: null }
+          : {}),
         // What the trade came to, sent as the fact it is: the server stores it
         // as given and derives the price from it, so the figure the user
         // approved on screen is the figure in the ledger. Only the actions

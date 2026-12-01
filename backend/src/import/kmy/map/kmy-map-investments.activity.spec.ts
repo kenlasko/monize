@@ -107,7 +107,8 @@ describe("mapKmyInvestments: the activity table (spec 5.7.2)", () => {
     },
   );
 
-  it("derives a dividend with no income split from the cash and fees", () => {
+  it("stores a dividend with a fee at its net: the total is what arrived, and the price the gross (INV-CHARGE-002)", () => {
+    // No income split: the gross is the cash plus the fee.
     const { investments } = run([
       {
         splits: [
@@ -117,11 +118,32 @@ describe("mapKmyInvestments: the activity table (spec 5.7.2)", () => {
         ],
       },
     ]);
+    // The total agrees with the cash row beside it; total + commission is the
+    // 10 the dividend paid, which is what income reads.
     expect(investments.transactions[0]).toMatchObject({
-      totalAmount: 10,
+      totalAmount: 9,
       commission: 1,
+      price: 10,
       categoryHandle: null,
       cashAmount: 9,
+    });
+
+    // With an income split stating the gross of 10 and a tax of 2.50.
+    const withIncome = run([
+      {
+        splits: [
+          { account: "BRK", value: "15/2" },
+          { account: "STK", value: "0", shares: "0", action: "Dividend" },
+          { account: "DIV", value: "-10" },
+          { account: "FEE", value: "5/2" },
+        ],
+      },
+    ]);
+    expect(withIncome.investments.transactions[0]).toMatchObject({
+      totalAmount: 7.5,
+      commission: 2.5,
+      price: 10,
+      cashAmount: 7.5,
     });
   });
 

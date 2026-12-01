@@ -164,6 +164,18 @@ export function InvestmentSplitFields({
       [field]: fieldValue,
     };
 
+    // The line's cash amount is its gross less its commission, on a
+    // distribution too. An amount-only action shows no commission field, so a
+    // commission typed for the action the line had before must not come off
+    // the new action's amount unseen: switching to one clears it. A line that
+    // was loaded as a distribution keeps the charges it stored.
+    if (
+      field === 'action' &&
+      !ACTIONS_NEEDING_QUANTITY_PRICE.has(baseInvestmentAction(next.action))
+    ) {
+      next.commission = 0;
+    }
+
     // A security change moves the settlement pair, so the rate in force (which may
     // be the same-currency 1, or a rate resolved for the *old* pair) must not
     // carry over onto the new pair (issue #1167 R9-F3): a stale 1 blessed as the

@@ -9914,12 +9914,17 @@ Enforcement         investment-amount.util.ts and cash-impact.util.ts hold the
                     refused before the write. investmentIncomeAmount answers
                     the gross and investmentIncomeReceived the net, and the
                     readers of specification 5.3 go through one of the two.
-                    Not yet: the file importers compute their own totals.
-                    QIF and Money still add the commission when the file
-                    carries no amount, and KMyMoney still stores a gross
-                    total beside a net cash row (phase 7); the client's
-                    split-line cash figure still ignores a distribution's
-                    charges (phase 5).
+                    The file importers compute their own totals and follow
+                    the same rule: QIF and Money derive gross less
+                    commission for a distribution the file gives no amount
+                    for, and KMyMoney stores the net beside its net cash
+                    row. The client's copies (investmentIncomeAmount,
+                    computeInvestmentCashImpact, the form's total) match.
+                    Not yet: a QIF or Money row that states an amount is
+                    stored as given, and whether that amount was the gross
+                    or the net is the file's own statement (phase 7 reads
+                    the tax column); a schedule's template still carries
+                    one commission (phase 6).
 Concurrency scope   -- (arithmetic; the write's own locks)
 Retry semantics     --
 Crash semantics     --

@@ -109,11 +109,17 @@ export function tradeAmounts(
         d.activity === "IntIncome"
           ? InvestmentAction.INTEREST
           : InvestmentAction.DIVIDEND;
-      const total =
+      // What the distribution paid, from its income splits, else from what
+      // arrived plus the fees taken off it.
+      const gross =
         d.income.length > 0
           ? neg(sum(d.income.map((split) => convert(split.value))))
           : add(asset ? convert(asset.value) : ZERO, sumFees);
-      if (sign(total) < 0) {
+      // The total is the net that arrived, the gross less the fees: what the
+      // cash row beside it already holds (INV-CHARGE-002). Stored as the
+      // gross, every income reader would add the fees to it a second time.
+      const total = sub(gross, sumFees);
+      if (sign(gross) < 0 || sign(total) < 0) {
         return null;
       }
       return {

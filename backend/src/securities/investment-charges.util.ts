@@ -1,5 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
-import { roundMoney, sumMoney } from "../common/round.util";
+import { MONEY_SCALE, roundMoney, sumMoney } from "../common/round.util";
 import { tr } from "../i18n/translate";
 import { InvestmentAction } from "./entities/investment-transaction.entity";
 import { InvestmentChargeKind } from "./entities/investment-transaction-charge.entity";
@@ -11,6 +11,20 @@ import { baseInvestmentAction, incomeKind } from "./investment-replay.util";
  * means (`docs/specs/investment-charges.md` sections 4 and 7). Pure functions;
  * `investment-charge-lines.ts` holds the reads and the writes.
  */
+
+/**
+ * The precision every charge figure is added and compared at: the scale of
+ * the `commission` and `amount` columns. A request states a charge at no more
+ * than four places, but a stored one may carry all eight (an imported file's
+ * commission, a line the backfill copied), and the database compares the
+ * commission with the sum of the lines exactly. Rounding either to four would
+ * write a commission its own line no longer adds up to.
+ */
+const CHARGE_DECIMALS = MONEY_SCALE;
+
+function chargeAmount(value: number | string | null | undefined): number {
+  return roundMoney(Number(value) || 0, CHARGE_DECIMALS);
+}
 
 /** At most this many charge lines on one investment transaction (spec 2.1). */
 export const MAX_INVESTMENT_CHARGE_LINES = 20;
@@ -80,7 +94,10 @@ export function investmentGrossAmount(row: {
   commission?: number | string | null;
 }): number | null {
   if (!isCashDistribution(row.action)) return null;
-  return sumMoney([Number(row.totalAmount) || 0, Number(row.commission) || 0]);
+  return sumMoney(
+    [Number(row.totalAmount) || 0, Number(row.commission) || 0],
+    CHARGE_DECIMALS,
+  );
 }
 
 /** A charge line as a request states it. */
@@ -125,7 +142,10 @@ export interface ChargePlan {
 export function sumChargeLines(
   lines: readonly { readonly amount: number | string }[],
 ): number {
-  return sumMoney(lines.map((line) => Number(line.amount) || 0));
+  return sumMoney(
+    lines.map((line) => Number(line.amount) || 0),
+    CHARGE_DECIMALS,
+  );
 }
 
 function trimmedMemo(memo: string | null | undefined): string | null {
@@ -217,17 +237,18 @@ export function resolveChargePlan(
 ): ChargePlan {
   const takesLines = actionTakesChargeLines(input.action);
   const storedLines = input.storedLines;
-  const storedCommission = roundMoney(Number(input.storedCommission) || 0);
+  const storedCommission = chargeAmount(input.storedCommission);
   const statedCommission = isStated(input.commission)
-    ? roundMoney(Number(input.commission) || 0)
+    ? chargeAmount(input.commission)
     : null;
 
   if (isStated(input.charges) && (takesLines || input.charges.length > 0)) {
     if (!takesLines) chargesNotAllowed(input.action);
     const lines: ChargeLineWrite[] = input.charges.map((line) => ({
       kind: line.kind,
-      amount: roundMoney(Number(line.amount) || 0),
-      categoryId: line.categoryId ?? null,
+      amount: chargeAmount(line.amount),
+      // `||`: an empty string is no category, never a value for a uuid column.
+      categoryId: line.categoryId || null,
       memo: trimmedMemo(line.memo),
       // A write that states the lines is the review (spec 11.3).
       needsReview: false,
@@ -369,7 +390,10 @@ export function assertChargesWithinGross(
 ): void {
   if (!isCashDistribution(action)) return;
   if (!(Number(totalAmount) < 0)) return;
-  const gross = sumMoney([Number(totalAmount), Number(commission) || 0]);
+  const gross = sumMoney(
+    [Number(totalAmount), Number(commission) || 0],
+    CHARGE_DECIMALS,
+  );
   throw new BadRequestException(
     tr(
       "errors.securities.chargesExceedGross",
@@ -406,15 +430,17 @@ export function totalWithChargesChanged(
   const total = Number(totalAmount) || 0;
   switch (baseInvestmentAction(action)) {
     case InvestmentAction.BUY:
-      return sumMoney([total, -oldCharges, newCharges]);
+      return sumMoney([total, -oldCharges, newCharges], CHARGE_DECIMALS);
     case InvestmentAction.REINVEST:
-      return total === 0 ? 0 : sumMoney([total, -oldCharges, newCharges]);
+      return total === 0
+        ? 0
+        : sumMoney([total, -oldCharges, newCharges], CHARGE_DECIMALS);
     case InvestmentAction.SELL:
     case InvestmentAction.DIVIDEND:
     case InvestmentAction.INTEREST:
     case InvestmentAction.CAPITAL_GAIN:
     case InvestmentAction.RETURN_OF_CAPITAL:
-      return sumMoney([total, oldCharges, -newCharges]);
+      return sumMoney([total, oldCharges, -newCharges], CHARGE_DECIMALS);
     default:
       return total;
   }

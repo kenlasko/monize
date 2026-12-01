@@ -83,6 +83,7 @@ import { attachInvestmentRowReportingRates } from "./investment-row-reporting-ra
 import { CurrenciesService } from "../currencies/currencies.service";
 import {
   FIAT_MONEY_DECIMALS,
+  MONEY_SCALE,
   moneyUnits,
   roundToDecimals,
   roundMoney,
@@ -2049,12 +2050,23 @@ export class InvestmentTransactionsService {
         : null;
     // The lines and the commission the commit will store, by the commit's own
     // resolution, so a preview refuses what the write refuses (spec 7.2, 7.3).
+    // A stated charge is rounded to the four places the confirm-time DTO
+    // caps it at, so the figure the person approves is the one that validates
+    // and is stored; a stored one keeps the places it has.
+    const statedMoney = (value: number): number =>
+      roundToDecimals(Number(value) || 0, FIAT_MONEY_DECIMALS);
     const chargePlan = await this.planCharges(userId, null, {
       action: input.action,
       storedLines: input.editing?.charges ?? [],
       storedCommission: input.editing?.commission ?? 0,
-      charges: input.charges,
-      commission: input.commission,
+      charges: input.charges?.map((line) => ({
+        ...line,
+        amount: statedMoney(line.amount),
+      })),
+      commission:
+        input.commission === undefined || input.commission === null
+          ? undefined
+          : statedMoney(input.commission),
     });
     const commission = chargePlan.commission;
     const incomeCategoryId = resolveIncomeCategoryId({
@@ -5369,8 +5381,11 @@ export class InvestmentTransactionsService {
       const priceChanged =
         updateDto.price !== undefined &&
         Number(updateDto.price) !== Number(priorPrice ?? 0);
+      // At the column's own scale, as the plan's figure is: a stored
+      // commission may carry more places than a request can state.
       const commissionChanged =
-        chargePlan.commission !== roundMoney(Number(priorCommission ?? 0));
+        chargePlan.commission !==
+        roundMoney(Number(priorCommission ?? 0), MONEY_SCALE);
       const totalChanged =
         updateDto.totalAmount !== undefined &&
         Number(updateDto.totalAmount) !== Number(priorTotalAmount ?? 0);

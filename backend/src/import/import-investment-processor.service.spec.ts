@@ -629,6 +629,40 @@ describe("ImportInvestmentProcessorService", () => {
       expect(firstSaveArg.totalAmount).toBe(25.5);
     });
 
+    it("stores a distribution the file gives no amount for at its net, the gross less its commission (INV-CHARGE-002)", async () => {
+      const ctx = makeContext({
+        securityMap: new Map<string, string | null>([
+          ["Vanguard ETF", "sec-2"],
+        ]),
+      });
+      await service.processTransaction(ctx, {
+        action: "Div",
+        security: "Vanguard ETF",
+        price: 25.5,
+        commission: 1.5,
+        date: "2025-03-01",
+      });
+      const row = managerOf(ctx).save.mock.calls[0][0];
+      // 25.50 paid, 1.50 taken off it: 24.00 arrived. Never 27.00.
+      expect(row.totalAmount).toBe(24);
+      expect(row.commission).toBe(1.5);
+
+      // With an amount, the file's figure is the fact, as before.
+      const stated = makeContext({
+        securityMap: new Map<string, string | null>([
+          ["Vanguard ETF", "sec-2"],
+        ]),
+      });
+      await service.processTransaction(stated, {
+        action: "Div",
+        security: "Vanguard ETF",
+        amount: 24,
+        commission: 1.5,
+        date: "2025-03-01",
+      });
+      expect(managerOf(stated).save.mock.calls[0][0].totalAmount).toBe(24);
+    });
+
     it("should map IntInc action to INTEREST", async () => {
       const ctx = makeContext();
       const qifTx = {

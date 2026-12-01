@@ -1,3 +1,4 @@
+import { isCashDistribution } from "../securities/investment-charges.util";
 import { writeLegacyCommissionLines } from "../securities/investment-charge-lines";
 import {
   categoryIdForCategoryRow,
@@ -262,6 +263,17 @@ export class ImportInvestmentProcessorService {
           commission,
         });
       }
+    } else if (isCashDistribution(action) && sourceTotal === null) {
+      // A distribution the file gives no amount for: its total is the net
+      // that arrived, the gross less its commission (INV-CHARGE-002). The
+      // commission used to be added here, as it is for an acquisition, which
+      // every income reader would now add a second time.
+      totalAmount = deriveInvestmentTotal({
+        action,
+        quantity,
+        price,
+        commission,
+      });
     } else if (
       base === InvestmentAction.SPLIT ||
       base === InvestmentAction.ADD_SHARES ||
