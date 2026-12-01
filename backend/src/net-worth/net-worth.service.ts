@@ -53,8 +53,15 @@ import {
   UNFILTERED_INVESTMENT_SCOPE_SQL,
   resolveInvestmentScopeAccountIds,
 } from "../securities/investment-scope.util";
-import { addDaysYMD, todayYMD } from "../common/date-utils";
-import { userTodayYMD } from "../common/users-by-timezone.util";
+import {
+  addDaysYMD,
+  todayInTimezoneOrUtc,
+  todayYMD,
+} from "../common/date-utils";
+import {
+  userDayTimezone,
+  userTodayYMD,
+} from "../common/users-by-timezone.util";
 import {
   ProvisionalCounts,
   loadProvisionalCounts,
@@ -2274,6 +2281,7 @@ export class NetWorthService {
     const start =
       startDate ||
       (await this.resolveInvestmentInception(
+        userId,
         investAccounts.map((a) => a.id),
         end,
       ));
@@ -2654,7 +2662,7 @@ export class NetWorthService {
       opts.startDate ||
       (granularity === "monthEnd"
         ? await this.sampledInceptionStart(userId, scopeIds, end)
-        : await this.resolveInvestmentInception(scopeIds, end));
+        : await this.resolveInvestmentInception(userId, scopeIds, end));
 
     const brokerageIds = investAccounts
       .filter(
@@ -3040,14 +3048,20 @@ export class NetWorthService {
     );
     return first
       ? addDaysYMD(first, -1)
-      : this.resolveInvestmentInception(scopeIds, end);
+      : this.resolveInvestmentInception(userId, scopeIds, end);
   }
 
+  /**
+   * The scope's accounts are `userId`'s own (both callers filter on
+   * `a.user_id`), so an account with no rows falls back to the day it was
+   * created on `userId`'s calendar, as `resolveStartDate` does (#2649).
+   */
   private async resolveInvestmentInception(
+    userId: string,
     accountIds: string[],
     end: string,
   ): Promise<string> {
-    const rows: Array<{ earliest: string | Date | null }> =
+    const rows: Array<{ first_d: string | null; created_at: Date }> =
       await this.scopedQuery(
         `WITH scoped AS (
             SELECT a.id, a.created_at FROM accounts a WHERE a.id = ANY($1::UUID[])
@@ -3066,18 +3080,25 @@ export class NetWorthService {
                AND it.status != 'VOID'
              GROUP BY it.account_id
           )
-          SELECT MIN(
-                   COALESCE(LEAST(ft.d, fi.d), s.created_at::DATE)
-                 )::TEXT AS earliest
+          SELECT TO_CHAR(LEAST(ft.d, fi.d), 'YYYY-MM-DD') AS first_d,
+                 s.created_at
             FROM scoped s
             LEFT JOIN first_tx ft ON ft.account_id = s.id
             LEFT JOIN first_inv fi ON fi.account_id = s.id`,
         [accountIds],
       );
-
-    const earliest = rows?.[0]?.earliest;
-    if (!earliest) return end;
-    const inception = this.toDateString(earliest);
+    const days = (rows ?? []).flatMap((r) => (r.first_d ? [r.first_d] : []));
+    const undated = (rows ?? []).filter((r) => !r.first_d && r.created_at);
+    if (undated.length > 0) {
+      const zone = await withScopedDb(this.dataSource, (m) =>
+        userDayTimezone(m, userId),
+      );
+      for (const r of undated) {
+        days.push(todayInTimezoneOrUtc(zone, new Date(r.created_at)));
+      }
+    }
+    if (days.length === 0) return end;
+    const inception = days.sort()[0];
     return inception > end ? end : inception;
   }
 
@@ -3329,9 +3350,10 @@ export class NetWorthService {
     account: Account,
   ): Promise<void> {
     const openingBalance = Number(account.openingBalance) || 0;
-    const userToday = await withScopedDb(this.dataSource, (m) =>
-      userTodayYMD(m, userId),
+    const zone = await withScopedDb(this.dataSource, (m) =>
+      userDayTimezone(m, userId),
     );
+    const userToday = todayInTimezoneOrUtc(zone);
 
     const [{ earliest }] = await this.scopedQuery<EarliestRow>(
       `SELECT MIN(transaction_date) as earliest
@@ -3341,7 +3363,7 @@ export class NetWorthService {
       [account.id],
     );
 
-    let startDate = this.resolveStartDate(account, earliest);
+    let startDate = this.resolveStartDate(account, earliest, zone);
 
     // For ASSET with dateAcquired, ensure we start from the earlier of dateAcquired or first tx
     if (account.accountType === AccountType.ASSET && account.dateAcquired) {
@@ -3410,9 +3432,10 @@ export class NetWorthService {
     account: Account,
   ): Promise<void> {
     const openingBalance = Number(account.openingBalance) || 0;
-    const userToday = await withScopedDb(this.dataSource, (m) =>
-      userTodayYMD(m, userId),
+    const zone = await withScopedDb(this.dataSource, (m) =>
+      userDayTimezone(m, userId),
     );
+    const userToday = todayInTimezoneOrUtc(zone);
 
     // Find earliest date from both regular and investment transactions
     const [{ earliest }] = await this.scopedQuery<EarliestRow>(
@@ -3437,7 +3460,7 @@ export class NetWorthService {
     const startDate =
       dates.length > 0
         ? dates.sort()[0]
-        : account.createdAt.toISOString().substring(0, 10);
+        : todayInTimezoneOrUtc(zone, account.createdAt);
 
     // Compute cost-basis via cumulative transaction sums
     const costRows = await this.scopedQuery<MonthlyBalanceRow>(
@@ -3860,9 +3883,17 @@ export class NetWorthService {
     return convertAtDate(amount, from, to, monthEnd, rateIndex, this.logger);
   }
 
+  /**
+   * Where an account's snapshots begin: its first ledger row, an asset's
+   * acquisition date, else the day it was created on the OWNER's calendar
+   * (`zone`, from `userDayTimezone`), never the UTC date of `created_at`: an
+   * account opened on a western evening would otherwise start the next day,
+   * after the owner's today, and drop out of their current month (#2649).
+   */
   private resolveStartDate(
     account: Account,
     earliest: DateColumn | null,
+    zone: string,
   ): string {
     if (earliest) {
       return this.toDateString(earliest);
@@ -3870,7 +3901,7 @@ export class NetWorthService {
     if (account.accountType === AccountType.ASSET && account.dateAcquired) {
       return this.toDateString(account.dateAcquired);
     }
-    return account.createdAt.toISOString().substring(0, 10);
+    return todayInTimezoneOrUtc(zone, account.createdAt);
   }
 
   private toDateString(value: string | Date): string {

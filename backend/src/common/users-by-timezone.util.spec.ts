@@ -4,6 +4,7 @@ import { DataSource } from "typeorm";
 import {
   getUsersByEffectiveTimezone,
   resolveStoredTimezone,
+  userDayTimezone,
   userTodayYMD,
 } from "./users-by-timezone.util";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
@@ -225,5 +226,45 @@ describe("userTodayYMD", () => {
       );
       expect(day).toBe("2026-11-27");
     });
+  });
+});
+
+describe("userDayTimezone", () => {
+  const managerAnswering = (rows: unknown[]) =>
+    ({ query: jest.fn().mockResolvedValue(rows) }) as never;
+  const stored = [
+    { timezone: "America/Los_Angeles", last_client_timezone: null },
+  ];
+
+  it("is the stored zone outside a request, UTC when there is none", async () => {
+    expect(await userDayTimezone(managerAnswering(stored), "u1")).toBe(
+      "America/Los_Angeles",
+    );
+    expect(await userDayTimezone(managerAnswering([]), "u1")).toBe("UTC");
+  });
+
+  it("is the request's zone for the ambient user, without reading the row", async () => {
+    const m = managerAnswering(stored) as unknown as { query: jest.Mock };
+    const zone = await requestContextStorage.run(
+      { userId: "u1", timezone: "Pacific/Kiritimati" },
+      () => userDayTimezone(m as never, "u1"),
+    );
+    expect(zone).toBe("Pacific/Kiritimati");
+    expect(m.query).not.toHaveBeenCalled();
+  });
+
+  it("keeps the stored zone for a delegate's request and for an invalid zone", async () => {
+    expect(
+      await requestContextStorage.run(
+        { userId: "u1", realUserId: "d", timezone: "Pacific/Kiritimati" },
+        () => userDayTimezone(managerAnswering(stored), "u1"),
+      ),
+    ).toBe("America/Los_Angeles");
+    expect(
+      await requestContextStorage.run(
+        { userId: "u1", timezone: "Not/AZone" },
+        () => userDayTimezone(managerAnswering(stored), "u1"),
+      ),
+    ).toBe("America/Los_Angeles");
   });
 });

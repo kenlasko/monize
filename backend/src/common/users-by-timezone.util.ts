@@ -139,9 +139,22 @@ export async function userTodayYMD(
   userId: string,
   now: Date = new Date(),
 ): Promise<string> {
+  return todayInTimezoneOrUtc(await userDayTimezone(m, userId), now);
+}
+
+/**
+ * The zone `userTodayYMD` dates `userId`'s days in: the request's zone for the
+ * ambient user, else their effective stored zone, else UTC. For dating an
+ * instant other than now (an account's `created_at`, #2649) on the same
+ * calendar as their today, with `todayInTimezoneOrUtc(zone, at)`, so a row
+ * created this evening is never a day after the user's today.
+ */
+export async function userDayTimezone(
+  m: EntityManager,
+  userId: string,
+): Promise<string> {
   return (
-    requestDayOf(userId, now) ??
-    todayInTimezoneOrUtc(await getEffectiveTimezoneOfUser(m, userId), now)
+    requestTimezoneOf(userId) ?? (await getEffectiveTimezoneOfUser(m, userId))
   );
 }
 
@@ -154,16 +167,14 @@ export function userTodayFromPreference(
   pref: { timezone?: string | null; lastClientTimezone?: string | null } | null,
   now: Date = new Date(),
 ): string {
-  return (
-    requestDayOf(userId, now) ??
-    todayInTimezoneOrUtc(
+  return todayInTimezoneOrUtc(
+    requestTimezoneOf(userId) ??
       resolveEffectiveTimezone(pref?.timezone, pref?.lastClientTimezone),
-      now,
-    )
+    now,
   );
 }
 
-function requestDayOf(userId: string, now: Date): string | undefined {
+function requestTimezoneOf(userId: string): string | undefined {
   const ctx = getRequestContext();
   // The request's timezone is the authenticated user's: for a delegate acting
   // as `userId` (`realUserId` differs) it is the delegate's header, not the
@@ -171,10 +182,10 @@ function requestDayOf(userId: string, now: Date): string | undefined {
   if (
     ctx?.timezone &&
     ctx.userId === userId &&
-    (!ctx.realUserId || ctx.realUserId === userId)
+    (!ctx.realUserId || ctx.realUserId === userId) &&
+    todayInTimezone(ctx.timezone) !== null
   ) {
-    const day = todayInTimezone(ctx.timezone, now);
-    if (day) return day;
+    return ctx.timezone;
   }
   return undefined;
 }
