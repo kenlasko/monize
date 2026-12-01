@@ -25,6 +25,8 @@ import {
   TransactionStatus,
 } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
+import { InvestmentTransactionCharge } from "./entities/investment-transaction-charge.entity";
+import { Category } from "../categories/entities/category.entity";
 import { SplitKind } from "../transactions/entities/split-kind.enum";
 import { Account, AccountSubType } from "../accounts/entities/account.entity";
 import { isTransactionInFuture, todayYMD } from "../common/date-utils";
@@ -40,6 +42,8 @@ const mockedIsTransactionInFuture =
 describe("InvestmentTransactionsService", () => {
   let service: InvestmentTransactionsService;
   let investmentTransactionsRepository: Record<string, jest.Mock>;
+  let chargeRepository: Record<string, jest.Mock>;
+  let categoryRepository: Record<string, jest.Mock>;
   let transactionRepository: Record<string, jest.Mock>;
   let transactionSplitRepository: Record<string, jest.Mock>;
   let userPreferenceRepository: Record<string, jest.Mock>;
@@ -130,6 +134,7 @@ describe("InvestmentTransactionsService", () => {
     transactionSplitId: null,
     transactionSplit: null,
     bondInstrumentId: null,
+    incomeCategoryId: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -158,6 +163,7 @@ describe("InvestmentTransactionsService", () => {
     transactionSplitId: null,
     transactionSplit: null,
     bondInstrumentId: null,
+    incomeCategoryId: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -186,6 +192,7 @@ describe("InvestmentTransactionsService", () => {
     transactionSplitId: null,
     transactionSplit: null,
     bondInstrumentId: null,
+    incomeCategoryId: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -386,6 +393,15 @@ describe("InvestmentTransactionsService", () => {
       findOne: jest.fn().mockResolvedValue({ defaultCurrency: "CAD" }),
     };
 
+    chargeRepository = {
+      find: jest.fn().mockResolvedValue([]),
+      insert: jest.fn().mockResolvedValue({}),
+      delete: jest.fn().mockResolvedValue({ affected: 0 }),
+    };
+    categoryRepository = {
+      find: jest.fn().mockResolvedValue([]),
+    };
+
     const mocks = createScopedDbMocks([
       [InvestmentTransaction, investmentTransactionsRepository],
       [Transaction, transactionRepository],
@@ -394,6 +410,10 @@ describe("InvestmentTransactionsService", () => {
       // The register's linked cash accounts, read for each row's settlement
       // currency when the page is stamped with its reporting rates.
       [Account, { find: jest.fn().mockResolvedValue([]) }],
+      // The row's charge lines and the categories they and the income
+      // category name (docs/specs/investment-charges.md).
+      [InvestmentTransactionCharge, chargeRepository],
+      [Category, categoryRepository],
     ]);
     dataSource = mocks.dataSource;
     // Reuse the direct-manager behaviours the spec already defines.

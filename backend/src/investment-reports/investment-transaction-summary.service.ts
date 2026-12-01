@@ -7,6 +7,10 @@ import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { InvestmentAction } from "../securities/entities/investment-transaction.entity";
 import { AccountSubType } from "../accounts/entities/account.entity";
 import { investmentRowHasEffect } from "../securities/investment-row-effects.util";
+import {
+  CASH_INCOME_ACTIONS,
+  investmentIncomeAmount,
+} from "../securities/investment-replay.util";
 import { investmentRowRateInto } from "../securities/investment-row-fx.util";
 import {
   InvestmentTransactionActionSummary,
@@ -20,6 +24,7 @@ interface SummaryRow {
   status: string;
   transaction_date: string;
   total_amount: string;
+  commission: string | null;
   currency_code: string | null;
   symbol: string | null;
   /** The row's own rate: amount currency -> settlement (cash) currency. */
@@ -132,7 +137,17 @@ export class InvestmentTransactionSummaryService {
 
       // The report reads volume, so the magnitude: a sale and a purchase of the
       // same size are two thousand of activity, not zero.
-      const amount = Math.abs(Number(row.total_amount));
+      // A cash distribution's total is the net deposited; what the summary
+      // reports for it is the gross it paid (INV-CHARGE-002).
+      const amount = Math.abs(
+        CASH_INCOME_ACTIONS.includes(row.action)
+          ? investmentIncomeAmount({
+              action: row.action,
+              totalAmount: row.total_amount,
+              commission: row.commission,
+            })
+          : Number(row.total_amount),
+      );
       const from = row.currency_code;
 
       if (from === null) {
@@ -305,6 +320,7 @@ export class InvestmentTransactionSummaryService {
                 it.status AS status,
                 TO_CHAR(it.transaction_date, 'YYYY-MM-DD') AS transaction_date,
                 it.total_amount::text AS total_amount,
+                it.commission::text AS commission,
                 COALESCE(s.currency_code, a.currency_code) AS currency_code,
                 it.exchange_rate::text AS exchange_rate,
                 COALESCE(f.currency_code, cash.currency_code, a.currency_code)

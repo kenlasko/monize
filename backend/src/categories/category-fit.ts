@@ -3,7 +3,12 @@ import { EntityManager, In } from "typeorm";
 import { lockCategoryOwnerShared } from "../common/db/locks";
 import { tr } from "../i18n/translate";
 import { Category } from "./entities/category.entity";
-import { CategoryTypeSource, isTransferCategory } from "./category-type.util";
+import {
+  CategoryType,
+  CategoryTypeSource,
+  categoryTypeOf,
+  isTransferCategory,
+} from "./category-type.util";
 
 /**
  * What holds a category (`docs/specs/transfer-categories.md` section 1):
@@ -15,17 +20,52 @@ import { CategoryTypeSource, isTransferCategory } from "./category-type.util";
  *   scheduled ordinary transaction, a scheduled split's category line, and an
  *   override of either.
  */
-export type CategoryHolder = "transfer" | "category";
+export type CategoryHolder = "transfer" | "category" | InvestmentCategoryHolder;
+
+/**
+ * The two holders an investment transaction adds
+ * (`docs/specs/investment-charges.md` section 8, INV-CHARGE-004):
+ *
+ * - `investmentCharge`: a charge line's `category_id`.
+ * - `investmentIncome`: a distribution's `income_category_id`.
+ *
+ * Each takes exactly one category type. This constant is the one statement of
+ * which, beside the triggers in `database/schema.sql` that enforce it
+ * (`assert_category_has_type`); `category-fit.guard.spec.ts` fails when either
+ * names a holder or a type the other does not.
+ */
+export const INVESTMENT_CATEGORY_TYPE_BY_HOLDER = {
+  investmentCharge: "expense",
+  investmentIncome: "income",
+} as const satisfies Record<string, CategoryType>;
+
+export type InvestmentCategoryHolder =
+  keyof typeof INVESTMENT_CATEGORY_TYPE_BY_HOLDER;
+
+function isInvestmentHolder(
+  holder: CategoryHolder,
+): holder is InvestmentCategoryHolder {
+  return Object.prototype.hasOwnProperty.call(
+    INVESTMENT_CATEGORY_TYPE_BY_HOLDER,
+    holder,
+  );
+}
 
 /**
  * Fits (section 3, INV-CATEGORY-001): a category of any type fits a transfer
- * row; only an Income or Expense category fits a category row. No category
- * always fits, so callers never ask about one.
+ * row; only an Income or Expense category fits a category row; a charge line
+ * takes an Expense category and a distribution an Income one (INV-CHARGE-004).
+ * No category always fits, so callers never ask about one.
  */
 export function categoryFits(
   category: CategoryTypeSource,
   holder: CategoryHolder,
 ): boolean {
+  if (isInvestmentHolder(holder)) {
+    return (
+      categoryTypeOf(category) === INVESTMENT_CATEGORY_TYPE_BY_HOLDER[holder]
+    );
+  }
   return holder === "transfer" || !isTransferCategory(category);
 }
 
@@ -53,6 +93,36 @@ export function transferCategoryRefusal(name: string): BadRequestException {
       { name },
     ),
   );
+}
+
+/** The 400 a category of the wrong type on an investment holder answers, by name. */
+export function investmentCategoryRefusal(
+  name: string,
+  holder: InvestmentCategoryHolder,
+): BadRequestException {
+  return new BadRequestException(
+    holder === "investmentCharge"
+      ? tr(
+          "errors.securities.chargeCategoryNotExpense",
+          `${name} is not an Expense category; a fee or a tax takes only an Expense category`,
+          { name },
+        )
+      : tr(
+          "errors.securities.incomeCategoryNotIncome",
+          `${name} is not an Income category; a distribution's income takes only an Income category`,
+          { name },
+        ),
+  );
+}
+
+/** The refusal of `category` on `holder`, which it does not fit. */
+function fitRefusal(
+  category: { readonly name: string },
+  holder: CategoryHolder,
+): BadRequestException {
+  return isInvestmentHolder(holder)
+    ? investmentCategoryRefusal(category.name, holder)
+    : transferCategoryRefusal(category.name);
 }
 
 /** The refusal of a category the person does not own, as most routes answer it. */
@@ -94,7 +164,7 @@ export async function fitCategory(
   options: FitCategoryOptions = {},
 ): Promise<Category | null> {
   if (!categoryId) return null;
-  if (holder === "category") await lockCategoryOwnerShared(m, userId);
+  if (holder !== "transfer") await lockCategoryOwnerShared(m, userId);
   const category = await m
     .getRepository(Category)
     .findOne({ where: { id: categoryId, userId } });
@@ -102,7 +172,7 @@ export async function fitCategory(
     throw (options.notFound ?? categoryNotFound)();
   }
   if (!categoryFits(category, holder)) {
-    throw transferCategoryRefusal(category.name);
+    throw fitRefusal(category, holder);
   }
   return category;
 }
@@ -134,7 +204,7 @@ export async function fitCategories(
   ];
   const byId = new Map<string, Category>();
   if (ids.length === 0) return byId;
-  if (lines.some((line) => line.categoryId && line.holder === "category")) {
+  if (lines.some((line) => line.categoryId && line.holder !== "transfer")) {
     await lockCategoryOwnerShared(m, userId);
   }
   const found = await m.find(Category, { where: { id: In(ids), userId } });
@@ -154,7 +224,7 @@ export async function fitCategories(
   for (const line of lines) {
     const category = line.categoryId ? byId.get(line.categoryId) : undefined;
     if (category && !categoryFits(category, line.holder)) {
-      throw transferCategoryRefusal(category.name);
+      throw fitRefusal(category, line.holder);
     }
   }
   return byId;

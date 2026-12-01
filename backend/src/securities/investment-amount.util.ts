@@ -21,7 +21,8 @@ export interface SuppliedInvestmentAmounts extends InvestmentAmountInput {
   /**
    * The executed total in the security's currency, net of nothing but what
    * `deriveInvestmentTotal` puts in it: commission added on an acquisition,
-   * subtracted on a disposal, accrued interest excluded.
+   * subtracted on a disposal and on a cash distribution, accrued interest
+   * excluded.
    */
   totalAmount?: number | string | null;
 }
@@ -41,8 +42,11 @@ function num(value: number | string | null | undefined): number {
  *
  * `total_amount` is `quantity * price + commission` for an acquisition and
  * `quantity * price - commission` for a disposal, so a sell's commission
- * reduces proceeds. The share-only actions and everything with no cash side
- * carry no total at all.
+ * reduces proceeds. A cash distribution is on the disposal side: its total is
+ * its gross less its charges, the amount that was deposited
+ * (`docs/specs/investment-charges.md` section 5.1). `commission` is the sum of
+ * the row's charge lines. The share-only actions and everything with no cash
+ * side carry no total at all.
  */
 export function deriveInvestmentTotal(input: InvestmentAmountInput): number {
   const quantity = num(input.quantity);
@@ -58,7 +62,9 @@ export function deriveInvestmentTotal(input: InvestmentAmountInput): number {
     case InvestmentAction.INTEREST:
     case InvestmentAction.CAPITAL_GAIN:
     case InvestmentAction.RETURN_OF_CAPITAL:
-      return roundMoney((quantity || 1) * price);
+      // The net: what the distribution paid, less its charges (INV-CHARGE-002).
+      // A distribution may name no quantity, and then the price is the gross.
+      return roundMoney((quantity || 1) * price - commission);
     default:
       // ADD_SHARES / REMOVE_SHARES / SPLIT / REINVEST / the transfer legs move
       // shares without a cash total of their own.
@@ -124,8 +130,9 @@ export function derivePriceFromTotal(input: {
     case InvestmentAction.INTEREST:
     case InvestmentAction.CAPITAL_GAIN:
     case InvestmentAction.RETURN_OF_CAPITAL:
+      // The charges go back in: the price is the gross per share.
       return roundToDecimals(
-        total / (quantity || 1),
+        (total + commission) / (quantity || 1),
         INVESTMENT_PRICE_DECIMALS,
       );
     default:

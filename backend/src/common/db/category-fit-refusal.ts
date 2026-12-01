@@ -13,13 +13,24 @@ import { tr } from "../../i18n/translate";
 export function categoryFitsRefusal(error: unknown): string | null {
   if (
     !(error instanceof QueryFailedError) ||
-    error.driverError?.code !== "23514" ||
-    error.driverError?.constraint !== "category_fits_row"
+    error.driverError?.code !== "23514"
   ) {
     return null;
   }
-  return tr(
-    "errors.categories.transferCategoryOnCategoryRowGeneric",
-    "A Transfer category can go only on a transfer",
-  );
+  if (error.driverError?.constraint === "category_fits_row") {
+    return tr(
+      "errors.categories.transferCategoryOnCategoryRowGeneric",
+      "A Transfer category can go only on a transfer",
+    );
+  }
+  // The type backstop of an investment transaction's categories
+  // (`assert_category_has_type`, INV-CHARGE-004): a charge line takes an
+  // Expense category and a distribution an Income one.
+  if (error.driverError?.constraint === "category_type_fits_investment") {
+    return tr(
+      "errors.securities.investmentCategoryTypeGeneric",
+      "A fee or a tax takes only an Expense category, and a distribution's income only an Income category",
+    );
+  }
+  return null;
 }

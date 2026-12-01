@@ -1622,11 +1622,13 @@ CREATE TABLE investment_transactions (
     description TEXT,
     status VARCHAR(20) NOT NULL DEFAULT 'UNRECONCILED', -- 'UNRECONCILED', 'CLEARED', 'RECONCILED', 'VOID'
     bond_instrument_id UUID, -- the bond series a share-moving row of a program-linked security acts on (FK added with the bond tables below)
+    income_category_id UUID REFERENCES categories(id) ON DELETE SET NULL, -- the Income category a distribution's gross is reported under (docs/specs/investment-charges.md)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX idx_investment_transactions_user ON investment_transactions(user_id);
+CREATE INDEX idx_investment_transactions_income_category ON investment_transactions(income_category_id) WHERE income_category_id IS NOT NULL;
 CREATE INDEX idx_investment_transactions_status ON investment_transactions(status);
 CREATE INDEX idx_investment_transactions_account ON investment_transactions(account_id);
 CREATE INDEX idx_investment_transactions_security ON investment_transactions(security_id);
@@ -1642,6 +1644,34 @@ ALTER TABLE email_receipts ADD CONSTRAINT fk_email_receipts_investment_transacti
 ALTER TABLE investment_transactions
     ADD CONSTRAINT fk_investment_transactions_bond_instrument
     FOREIGN KEY (bond_instrument_id) REFERENCES bond_instruments(id) ON DELETE RESTRICT;
+
+-- Charge lines (docs/specs/investment-charges.md): the fees and taxes of one
+-- investment transaction. investment_transactions.commission is their sum
+-- (INV-CHARGE-001, the deferred trigger below the category type triggers).
+CREATE TABLE investment_transaction_charges (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    investment_transaction_id UUID NOT NULL REFERENCES investment_transactions(id) ON DELETE CASCADE,
+    kind VARCHAR(10) NOT NULL,
+    -- In the security's currency, the unit investment_transactions.commission is in.
+    amount NUMERIC(24,8) NOT NULL,
+    category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
+    memo VARCHAR(255),
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    -- Set only by migration 20261201213205_investment_charges.sql; cleared by the next write that states the row's lines.
+    needs_review BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_investment_transaction_charges_kind CHECK (kind IN ('FEE', 'TAX')),
+    CONSTRAINT chk_investment_transaction_charges_amount CHECK (amount >= 0)
+);
+
+CREATE INDEX idx_investment_transaction_charges_transaction
+    ON investment_transaction_charges(investment_transaction_id);
+CREATE INDEX idx_investment_transaction_charges_user
+    ON investment_transaction_charges(user_id);
+CREATE INDEX idx_investment_transaction_charges_category
+    ON investment_transaction_charges(category_id);
 
 -- User Preferences
 CREATE TABLE user_preferences (
@@ -3903,13 +3933,23 @@ BEGIN
         END IF;
     END IF;
 
-    -- A category that becomes a Transfer one must not be held by a category
-    -- row. Exclusive against every shared holder of the owner's lock.
-    IF NEW.category_type = 'transfer'
-       AND (TG_OP = 'UPDATE' AND OLD.category_type IS DISTINCT FROM 'transfer') THEN
+    -- A type change must not strand a holder that takes only some types.
+    -- Exclusive against every shared holder of the owner's lock.
+    IF TG_OP = 'UPDATE' AND OLD.category_type IS DISTINCT FROM NEW.category_type THEN
         PERFORM pg_advisory_xact_lock(10, hashtext(NEW.user_id::text));
-        IF category_held_by_category_row(NEW.id) THEN
+        -- A category that becomes a Transfer one must not be held by a category row.
+        IF NEW.category_type = 'transfer' AND category_held_by_category_row(NEW.id) THEN
             RAISE EXCEPTION 'category % is held by a row that takes only an Income or Expense category', NEW.id
+                USING ERRCODE = '23514', CONSTRAINT = 'category_type_held', TABLE = 'categories';
+        END IF;
+        -- One a charge line holds stays an Expense category.
+        IF NEW.category_type <> 'expense' AND category_held_as_investment_charge(NEW.id) THEN
+            RAISE EXCEPTION 'category % is held by an investment charge line, which takes only an Expense category', NEW.id
+                USING ERRCODE = '23514', CONSTRAINT = 'category_type_held', TABLE = 'categories';
+        END IF;
+        -- One a distribution holds stays an Income category.
+        IF NEW.category_type <> 'income' AND category_held_as_investment_income(NEW.id) THEN
+            RAISE EXCEPTION 'category % is held by an investment distribution, which takes only an Income category', NEW.id
                 USING ERRCODE = '23514', CONSTRAINT = 'category_type_held', TABLE = 'categories';
         END IF;
     END IF;
@@ -4065,6 +4105,212 @@ CREATE TRIGGER update_loan_fees_updated_at
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- ---------------------------------------------------------------------------
+-- Investment charge lines and income categories
+-- (migration 20261201213205_investment_charges.sql, docs/specs/investment-charges.md).
+-- ---------------------------------------------------------------------------
+CREATE TRIGGER update_investment_transaction_charges_updated_at
+  BEFORE UPDATE ON investment_transaction_charges
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- 3. commission is the sum of the lines ---------------------------------------
+
+-- The actions that take charge lines: every action whose base is BUY, SELL,
+-- DIVIDEND, INTEREST, CAPITAL_GAIN, REINVEST or RETURN_OF_CAPITAL.
+-- actionTakesChargeLines (backend/src/securities/investment-charges.util.ts)
+-- is the same list; a guard spec compares the two in both directions.
+CREATE OR REPLACE FUNCTION investment_action_takes_charges(p_action text)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+AS $$
+  SELECT p_action IN (
+    'BUY',
+    'SELL',
+    'REDEEM',
+    'DIVIDEND',
+    'INTEREST',
+    'CAPITAL_GAIN',
+    'CAPITAL_GAIN_SHORT',
+    'CAPITAL_GAIN_LONG',
+    'REINVEST',
+    'REINVEST_INTEREST',
+    'REINVEST_CAPITAL_GAIN_SHORT',
+    'REINVEST_CAPITAL_GAIN_LONG',
+    'RETURN_OF_CAPITAL'
+  );
+$$;
+
+-- SECURITY DEFINER with a pinned search_path: the check reads the row and its
+-- lines whatever scope the writer holds.
+CREATE OR REPLACE FUNCTION assert_investment_commission_is_charge_sum() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+    v_ids uuid[];
+    v_id uuid;
+    v_action text;
+    v_commission numeric;
+    v_sum numeric;
+    v_count integer;
+BEGIN
+    IF TG_TABLE_NAME = 'investment_transactions' THEN
+        -- Decided here and not in a WHEN clause: a trigger definition that
+        -- names a column refuses any later ALTER COLUMN ... TYPE of it. A row
+        -- inserted with no commission owns no line yet (a line inserted for it
+        -- later is checked by the trigger on the lines), and an update that
+        -- moves neither figure cannot break the equality.
+        IF TG_OP = 'INSERT' THEN
+            IF COALESCE(NEW.commission, 0) = 0 THEN
+                RETURN NULL;
+            END IF;
+        ELSIF OLD.commission IS NOT DISTINCT FROM NEW.commission
+              AND OLD.action IS NOT DISTINCT FROM NEW.action THEN
+            RETURN NULL;
+        END IF;
+        v_ids := ARRAY[NEW.id];
+    ELSIF TG_OP = 'DELETE' THEN
+        v_ids := ARRAY[OLD.investment_transaction_id];
+    ELSIF TG_OP = 'UPDATE' THEN
+        v_ids := ARRAY[OLD.investment_transaction_id, NEW.investment_transaction_id];
+    ELSE
+        v_ids := ARRAY[NEW.investment_transaction_id];
+    END IF;
+
+    FOREACH v_id IN ARRAY v_ids LOOP
+        SELECT t.action::text, COALESCE(t.commission, 0)
+          INTO v_action, v_commission
+          FROM investment_transactions t WHERE t.id = v_id;
+        -- Gone by commit: the row was deleted and its lines went with it.
+        CONTINUE WHEN NOT FOUND;
+
+        SELECT COALESCE(SUM(c.amount), 0), COUNT(*)
+          INTO v_sum, v_count
+          FROM investment_transaction_charges c WHERE c.investment_transaction_id = v_id;
+
+        IF investment_action_takes_charges(v_action) THEN
+            IF v_commission <> v_sum THEN
+                RAISE EXCEPTION 'investment transaction % has a commission of % and charge lines totalling %', v_id, v_commission, v_sum
+                    USING ERRCODE = '23514', CONSTRAINT = 'investment_commission_is_charge_sum', TABLE = 'investment_transactions';
+            END IF;
+        ELSIF v_count > 0 THEN
+            RAISE EXCEPTION 'investment transaction % has action %, which takes no charge lines, and owns %', v_id, v_action, v_count
+                USING ERRCODE = '23514', CONSTRAINT = 'investment_commission_is_charge_sum', TABLE = 'investment_transaction_charges';
+        END IF;
+    END LOOP;
+    RETURN NULL;
+END $$;
+
+REVOKE ALL ON FUNCTION assert_investment_commission_is_charge_sum() FROM PUBLIC;
+
+DROP TRIGGER IF EXISTS trg_investment_transactions_charge_sum ON investment_transactions;
+CREATE CONSTRAINT TRIGGER trg_investment_transactions_charge_sum
+    AFTER INSERT OR UPDATE ON investment_transactions
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW
+    EXECUTE FUNCTION assert_investment_commission_is_charge_sum();
+
+DROP TRIGGER IF EXISTS trg_investment_transaction_charges_charge_sum ON investment_transaction_charges;
+CREATE CONSTRAINT TRIGGER trg_investment_transaction_charges_charge_sum
+    AFTER INSERT OR UPDATE OR DELETE ON investment_transaction_charges
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW
+    EXECUTE FUNCTION assert_investment_commission_is_charge_sum();
+
+-- 4. The category type rule ---------------------------------------------------
+
+-- SECURITY DEFINER with a pinned search_path, and the category owner's lock
+-- taken shared before the type is read, for the reasons
+-- assert_category_fits_category_row gives.
+CREATE OR REPLACE FUNCTION assert_category_has_type(p_category_id uuid, p_required text, p_table text)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE owner_id uuid; category_kind text;
+BEGIN
+    SELECT c.user_id INTO owner_id FROM categories c WHERE c.id = p_category_id;
+    IF owner_id IS NULL THEN
+        RETURN; -- the foreign key reports a missing category
+    END IF;
+    PERFORM pg_advisory_xact_lock_shared(10, hashtext(owner_id::text));
+    -- Read under the lock: a type change that held it has committed by now.
+    SELECT c.category_type INTO category_kind FROM categories c WHERE c.id = p_category_id;
+    IF category_kind IS DISTINCT FROM p_required THEN
+        RAISE EXCEPTION 'a category of type % is required here, and this one is of type %', p_required, category_kind
+            USING ERRCODE = '23514', CONSTRAINT = 'category_type_fits_investment', TABLE = p_table;
+    END IF;
+END $$;
+
+REVOKE ALL ON FUNCTION assert_category_has_type(uuid, text, text) FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION require_expense_category_on_investment_charge() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+    PERFORM assert_category_has_type(NEW.category_id, 'expense', TG_TABLE_NAME::text);
+    RETURN NEW;
+END $$;
+
+CREATE OR REPLACE FUNCTION require_income_category_on_investment_income() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+    PERFORM assert_category_has_type(NEW.income_category_id, 'income', TG_TABLE_NAME::text);
+    RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS trg_investment_charges_category_type_insert ON investment_transaction_charges;
+CREATE TRIGGER trg_investment_charges_category_type_insert
+    BEFORE INSERT ON investment_transaction_charges
+    FOR EACH ROW WHEN (NEW.category_id IS NOT NULL)
+    EXECUTE FUNCTION require_expense_category_on_investment_charge();
+
+DROP TRIGGER IF EXISTS trg_investment_charges_category_type_update ON investment_transaction_charges;
+CREATE TRIGGER trg_investment_charges_category_type_update
+    BEFORE UPDATE OF category_id ON investment_transaction_charges
+    FOR EACH ROW WHEN (NEW.category_id IS NOT NULL
+        AND OLD.category_id IS DISTINCT FROM NEW.category_id)
+    EXECUTE FUNCTION require_expense_category_on_investment_charge();
+
+DROP TRIGGER IF EXISTS trg_investment_income_category_type_insert ON investment_transactions;
+CREATE TRIGGER trg_investment_income_category_type_insert
+    BEFORE INSERT ON investment_transactions
+    FOR EACH ROW WHEN (NEW.income_category_id IS NOT NULL)
+    EXECUTE FUNCTION require_income_category_on_investment_income();
+
+DROP TRIGGER IF EXISTS trg_investment_income_category_type_update ON investment_transactions;
+CREATE TRIGGER trg_investment_income_category_type_update
+    BEFORE UPDATE OF income_category_id ON investment_transactions
+    FOR EACH ROW WHEN (NEW.income_category_id IS NOT NULL
+        AND OLD.income_category_id IS DISTINCT FROM NEW.income_category_id)
+    EXECUTE FUNCTION require_income_category_on_investment_income();
+
+-- Whether a charge line, or a distribution, holds the category: the two
+-- questions a type change asks.
+CREATE OR REPLACE FUNCTION category_held_as_investment_charge(p_category_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM investment_transaction_charges WHERE category_id = p_category_id
+  );
+$$;
+
+REVOKE ALL ON FUNCTION category_held_as_investment_charge(uuid) FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION category_held_as_investment_income(p_category_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM investment_transactions WHERE income_category_id = p_category_id
+  );
+$$;
+
+REVOKE ALL ON FUNCTION category_held_as_investment_income(uuid) FROM PUBLIC;
+
+-- ---------------------------------------------------------------------------
 -- Off-machine backup destinations (docs/specs/backup-off-machine.md section 9).
 --
 -- One row per user: which destinations a completed automatic backup is copied
@@ -4217,6 +4463,7 @@ DECLARE
         'import_staged_files',
         'institutions',
         'investment_reports',
+        'investment_transaction_charges',
         'investment_transactions',
         'job_claims',
         'loan_fees',
