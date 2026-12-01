@@ -70,6 +70,17 @@ service's `logger` still record every call. A spec that loads a fresh module
 registry (`jest.isolateModules`) gets its own `@nestjs/common` and silences that
 copy itself.
 
+**A unit test never reaches the network.**
+`src/test-helpers/no-network.setup.ts` (a `setupFiles` entry) installs a
+`fetch` that rejects at once and records the URL, and
+`src/test-helpers/no-network.after-env.ts` (`setupFilesAfterEnv`) fails the test
+that made the call, even when the service under test caught the rejection.
+Before it, a spec that forgot to mock `fetch` passed on a machine without a
+network and timed out against the live quote provider on CI (the weekend crypto
+lease test in `security-price.service.spec.ts`, 2026-12-01). Mock `fetch` by
+assigning `global.fetch` or `jest.spyOn(global, "fetch")`; a spec that calls the
+refusing `fetch` on purpose clears the record with `takeUnmockedFetchCalls()`.
+
 ## `test/*.e2e-spec.ts` is not a gate, and three of the five suites are broken
 
 CI runs `test:unit` and `test:integration` (filtered to `test/integration/*.spec.ts`). Nothing runs `test:e2e`, and separate rot accumulated behind a since-fixed compile error (`npm run typecheck` now closes the compile half in CI):
