@@ -84,17 +84,34 @@ export function incomeBaseKind(action: InvestmentAction): InvestmentAction | nul
 }
 
 /**
- * The income one row records, in the security's currency, unsigned. A cash
- * distribution is its total. A reinvested one is its stored total when it has
- * one (an imported row keeps the file's amount), else quantity x price +
- * commission, because a reinvest created in the app stores no total. A legacy
- * reinvest with neither a total nor a price is left out, as the cost basis
- * leaves it out. Mirrors the backend's `investmentIncomeAmount`.
+ * What a cash distribution paid before its fees and taxes, in the security's
+ * currency, unsigned: its total, which is the net that was deposited, plus its
+ * commission, which is the sum of its charge lines. Two stored money figures,
+ * never quantity x price. Mirrors the backend's `investmentGrossAmount`.
+ */
+export function cashDistributionGross(
+  tx: Pick<InvestmentTransaction, 'commission' | 'totalAmount'>,
+): number {
+  return roundToDecimals(
+    Math.abs(Number(tx.totalAmount) || 0) + (Number(tx.commission) || 0),
+    4,
+  );
+}
+
+/**
+ * The income one row records, in the security's currency, unsigned: the gross,
+ * what the security paid. A cash distribution is its total plus its charges
+ * (`cashDistributionGross`), because the total is the net that arrived. A
+ * reinvested one is its stored total when it has one (an imported row keeps
+ * the file's amount), else quantity x price + commission, because a reinvest
+ * created in the app stores no total. A legacy reinvest with neither a total
+ * nor a price is left out, as the cost basis leaves it out. Mirrors the
+ * backend's `investmentIncomeAmount`.
  */
 export function investmentIncomeAmount(
   tx: Pick<InvestmentTransaction, 'action' | 'quantity' | 'price' | 'commission' | 'totalAmount'>,
 ): number {
-  if (CASH_INCOME_ACTIONS.includes(tx.action)) return Math.abs(Number(tx.totalAmount) || 0);
+  if (CASH_INCOME_ACTIONS.includes(tx.action)) return cashDistributionGross(tx);
   if (!INCOME_KIND_BY_REINVEST_ACTION[tx.action]) return 0;
   const total = Number(tx.totalAmount);
   if (Number.isFinite(total) && total !== 0) return Math.abs(total);

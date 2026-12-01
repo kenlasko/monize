@@ -433,6 +433,32 @@ describe('InvestmentTransactionForm', () => {
     });
   });
 
+  it('loads a distribution with fees or taxes at its gross, so an unedited save changes nothing', async () => {
+    // A dividend of 10.00 with 2.50 withheld: the stored total is the 7.50
+    // that was deposited. The server takes the charges off the amount it is
+    // sent, so the form sends back the gross it derived the net from.
+    const transaction = {
+      id: 't1', accountId: 'a1', action: 'DIVIDEND' as const, transactionDate: '2024-06-15',
+      quantity: null, price: 10, commission: 2.5, totalAmount: 7.5, grossAmount: 10,
+      description: 'Q2 Dividend', securityId: 'sec-1',
+    } as any;
+
+    render(<InvestmentTransactionForm accounts={accounts} transaction={transaction} />);
+    await waitFor(() => {
+      expect(screen.getByText('Update Transaction')).toBeInTheDocument();
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Update Transaction'));
+    });
+    await waitFor(() => {
+      expect(investmentsApi.updateTransaction).toHaveBeenCalled();
+    });
+    const payload = vi.mocked(investmentsApi.updateTransaction).mock.calls[0][1] as any;
+    expect(payload.price).toBe(10);
+    expect(payload.commission).toBe(2.5);
+    expect(payload.totalAmount).toBeUndefined();
+  });
+
   it('shows funding account select for BUY action', async () => {
     render(<InvestmentTransactionForm accounts={accounts} />);
     await waitFor(() => {

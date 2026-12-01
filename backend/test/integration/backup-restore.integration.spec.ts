@@ -1101,6 +1101,182 @@ describe("Backup export/restore round-trip (integration)", () => {
     ]);
   });
 
+  describe("investment charge lines (docs/specs/investment-charges.md)", () => {
+    /** A dividend of 10.00 gross with three tax lines and an income category. */
+    const seedDividend = async (userId: string): Promise<string> => {
+      const ids = await seedUserData(userId);
+      const [tax] = await dataSource.query(
+        `INSERT INTO categories (user_id, name, category_type)
+         VALUES ($1, 'Withholding tax', 'expense') RETURNING id`,
+        [userId],
+      );
+      const [income] = await dataSource.query(
+        `INSERT INTO categories (user_id, name, category_type)
+         VALUES ($1, 'Dividend income', 'income') RETURNING id`,
+        [userId],
+      );
+      const id = randomUUID();
+      // One transaction: the row's commission is the sum of its lines, checked
+      // at commit (INV-CHARGE-001).
+      await dataSource.transaction(async (m) => {
+        await m.query(
+          `INSERT INTO investment_transactions
+             (id, user_id, account_id, security_id, action, transaction_date,
+              price, commission, total_amount, income_category_id)
+           VALUES ($1, $2, $3, $4, 'DIVIDEND', '2026-02-15', 10, 2.5, 7.5, $5)`,
+          [id, userId, ids.accountId, ids.securityId, income.id],
+        );
+        await m.query(
+          `INSERT INTO investment_transaction_charges
+             (user_id, investment_transaction_id, kind, amount, category_id,
+              memo, sort_order)
+           VALUES ($1, $2, 'TAX', 1.50, $3, 'Federal', 0),
+                  ($1, $2, 'TAX', 0.94, $3, NULL, 1),
+                  ($1, $2, 'TAX', 0.06, NULL, 'Surcharge', 2)`,
+          [userId, id, tax.id],
+        );
+      });
+      return id;
+    };
+
+    const restoredDividend = (userId: string) =>
+      dataSource.query(
+        `SELECT it.commission::text AS commission,
+                it.total_amount::text AS total,
+                ic.name AS income_category,
+                (SELECT json_agg(json_build_object(
+                          'kind', c.kind, 'amount', c.amount::text,
+                          'category', cc.name, 'memo', c.memo,
+                          'needsReview', c.needs_review)
+                        ORDER BY c.sort_order)
+                   FROM investment_transaction_charges c
+                   LEFT JOIN categories cc ON cc.id = c.category_id
+                  WHERE c.investment_transaction_id = it.id
+                    AND c.user_id = it.user_id) AS lines
+           FROM investment_transactions it
+           LEFT JOIN categories ic ON ic.id = it.income_category_id
+          WHERE it.user_id = $1 AND it.action = 'DIVIDEND'`,
+        [userId],
+      );
+
+    it("round-trips a row's lines, their categories and its income category", async () => {
+      const userA = await createTestUserDirect(dataSource, {
+        email: "charges-a@example.com",
+      });
+      const userB = await createTestUserDirect(dataSource, {
+        email: "charges-b@example.com",
+      });
+      await seedDividend(userA.id);
+
+      const { buffer: backup } = await withUserContext(userA.id, () =>
+        service.exportToBuffer(userA.id),
+      );
+      const exported = JSON.parse(gunzipSync(backup).toString("utf-8"));
+      expect(exported.investment_transaction_charges).toHaveLength(3);
+
+      await withUserContext(userB.id, () =>
+        service.restoreData(userB.id, {
+          compressedData: backup,
+          password: PASSWORD,
+        }),
+      );
+
+      // The restored user's own rows, pointing at their own restored
+      // categories: every reference was remapped, none left at user A's.
+      expect(await restoredDividend(userB.id)).toEqual([
+        {
+          commission: "2.50000000",
+          total: "7.50000000",
+          income_category: "Dividend income",
+          lines: [
+            {
+              kind: "TAX",
+              amount: "1.50000000",
+              category: "Withholding tax",
+              memo: "Federal",
+              needsReview: false,
+            },
+            {
+              kind: "TAX",
+              amount: "0.94000000",
+              category: "Withholding tax",
+              memo: null,
+              needsReview: false,
+            },
+            {
+              kind: "TAX",
+              amount: "0.06000000",
+              category: null,
+              memo: "Surcharge",
+              needsReview: false,
+            },
+          ],
+        },
+      ]);
+      expect(
+        await dataSource.query(
+          `SELECT 1 FROM investment_transaction_charges c
+             JOIN categories cat ON cat.id = c.category_id
+            WHERE c.user_id = $1 AND cat.user_id <> $1`,
+          [userB.id],
+        ),
+      ).toEqual([]);
+    });
+
+    it("gives the commission of an artifact older than charge lines its line (spec 11.2, 11.3)", async () => {
+      const userA = await createTestUserDirect(dataSource, {
+        email: "charges-old-a@example.com",
+      });
+      const userB = await createTestUserDirect(dataSource, {
+        email: "charges-old-b@example.com",
+      });
+      await seedDividend(userA.id);
+      const { buffer } = await withUserContext(userA.id, () =>
+        service.exportToBuffer(userA.id),
+      );
+      // As a release before the table wrote it: no lines member, no income
+      // category column, and no marker naming a migration that has them.
+      const {
+        investment_transaction_charges: _lines,
+        producedBy: _producedBy,
+        ...older
+      } = JSON.parse(gunzipSync(buffer).toString("utf-8"));
+      const legacy = {
+        ...older,
+        investment_transactions: older.investment_transactions.map(
+          ({ income_category_id: _income, ...row }: Record<string, unknown>) =>
+            row,
+        ),
+      };
+
+      await withUserContext(userB.id, () =>
+        service.restoreData(userB.id, {
+          compressedData: gzipSync(Buffer.from(JSON.stringify(legacy))),
+          password: PASSWORD,
+        }),
+      );
+
+      // The deposit and the charge are both kept, as one FEE line marked for
+      // review: a distribution with no linked cash row to read its source from.
+      expect(await restoredDividend(userB.id)).toEqual([
+        {
+          commission: "2.50000000",
+          total: "7.50000000",
+          income_category: null,
+          lines: [
+            {
+              kind: "FEE",
+              amount: "2.50000000",
+              category: null,
+              memo: null,
+              needsReview: true,
+            },
+          ],
+        },
+      ]);
+    });
+  });
+
   it("carries the deleted-transactions audit through an export and restore, (#777)", async () => {
     const userA = await createTestUserDirect(dataSource, {
       email: "audit-a@example.com",

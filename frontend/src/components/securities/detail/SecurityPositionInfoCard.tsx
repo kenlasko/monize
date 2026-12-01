@@ -33,7 +33,9 @@ export function SecurityPositionInfoCard({
     totalInvested: activity.totalInvested,
     marketValue: position.marketValue,
     costBasis: position.costBasis,
-    dividends: activity.dividends,
+    // A profit counts distributions as they arrived, net of their fees and
+    // taxes: a distribution's charge is in no cost basis.
+    dividends: activity.dividendsReceived ?? activity.dividends,
     realizedGain: activity.realizedGain,
     realizedGainCurrency: activity.realizedGainCurrency,
     realizedSaleCount: activity.realizedSaleCount,

@@ -56,6 +56,7 @@ import {
 import { getErrorCode, getErrorMessage } from '@/lib/errors';
 import {
   baseInvestmentAction,
+  cashDistributionGross,
   redemptionTotalWithInterest,
   supportsAccruedInterest,
 } from '@/lib/investment-actions';
@@ -293,7 +294,7 @@ function copiedFieldsFrom(source: InvestmentTransaction) {
     fundingAccountId: isTransferLeg ? '' : source.fundingAccountId || '',
     quantity: amountOnly ? undefined : (source.quantity ?? undefined),
     // An amount-only action keeps its amount in the price field, as editing does.
-    price: amountOnly ? (source.totalAmount ?? undefined) : (source.price ?? undefined),
+    price: amountOnly ? cashDistributionGross(source) : (source.price ?? undefined),
     commission: source.commission ?? undefined,
     accruedInterest: supportsAccruedInterest(source.action)
       ? source.accruedInterest
@@ -457,9 +458,12 @@ function InvestmentTransactionFormFields({
           // known to react-hook-form from the first render.
           destinationAccountId: '',
           quantity: transaction.quantity ?? 0,
-          // For amount-only actions, use totalAmount as the price field value
+          // An amount-only action keeps its amount in the price field: the
+          // gross, which is what the server derives the net from by taking the
+          // row's charges off it. Loading the stored total (the net) here would
+          // take the charges off a second time on the next save.
           price: actionIn(transaction.action, amountOnlyActions)
-            ? (transaction.totalAmount ?? 0)
+            ? cashDistributionGross(transaction)
             : (transaction.price ?? 0),
           commission: transaction.commission ?? 0,
           accruedInterest: transaction.accruedInterest ?? 0,

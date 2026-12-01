@@ -6,6 +6,7 @@ import {
   INCOME_ACTIONS,
   incomeBaseKind,
   incomeKind,
+  cashDistributionGross,
   investmentIncomeAmount,
   investmentRowHasEffect,
   redemptionTotalWithInterest,
@@ -115,6 +116,17 @@ describe('investmentIncomeAmount', () => {
 
   it('is a cash distribution\'s total, unsigned', () => {
     expect(investmentIncomeAmount(row({ totalAmount: -12.5 }))).toBe(12.5);
+  });
+
+  it('is the gross of a cash distribution with fees or taxes: the net deposited plus its charges', () => {
+    // A dividend of 10.00 with 2.50 withheld stores a total of 7.50.
+    expect(investmentIncomeAmount(row({ totalAmount: 7.5, commission: 2.5 }))).toBe(10);
+    expect(cashDistributionGross({ totalAmount: 7.5, commission: 2.5 })).toBe(10);
+    // Withheld in full: nothing arrived, and the gross is still what was paid.
+    expect(investmentIncomeAmount(row({ totalAmount: 0, commission: 10 }))).toBe(10);
+    // No float drift across the two stored figures.
+    expect(cashDistributionGross({ totalAmount: 0.1, commission: 0.2 })).toBe(0.3);
+    expect(cashDistributionGross({ totalAmount: 148, commission: null })).toBe(148);
   });
 
   it('values a reinvest the app wrote, with no total, at quantity x price + commission', () => {
