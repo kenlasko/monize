@@ -26,3 +26,14 @@ export function externalUrlLabel(url: string): string {
     return url;
   }
 }
+
+/**
+ * Whether typed text looks like a web address a form can store: no whitespace
+ * and a dot-TLD, so "example.com" passes without a scheme (the server adds
+ * https). A friendlier, earlier error only; the server's http(s) whitelist is
+ * the security control.
+ */
+export function looksLikeWebAddress(value: string): boolean {
+  const trimmed = value.trim();
+  return !/\s/.test(trimmed) && /\.[a-z]{2,}/i.test(trimmed);
+}

@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import { ArrowsRightLeftIcon, ClipboardDocumentIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { toSafeExternalUrl, externalUrlLabel } from '@/lib/external-url';
 import { DateInput } from '@/components/ui/DateInput';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { NumericInput } from '@/components/ui/NumericInput';
@@ -1060,6 +1061,8 @@ export function PostTransactionDialog({
     </div>
   );
 
+  const paymentWebsiteUrl = toSafeExternalUrl(scheduledTransaction.paymentWebsite);
+
   return (
     // Titled through Modal, so the dialog is named by its heading. There is no
     // corner X: Cancel in the button row, Escape and the backdrop close it.
@@ -1086,6 +1089,27 @@ export function PostTransactionDialog({
           </>
         )}
       </div>
+
+      {/* Where the bill is paid (issue #2647), so it can be paid from here
+          before it is posted. Only an http(s) address becomes a link. */}
+      {paymentWebsiteUrl && (
+        <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
+          {t.rich('postDialog.paymentWebsite', {
+            site: externalUrlLabel(paymentWebsiteUrl),
+            link: (chunks) => (
+              <a
+                href={paymentWebsiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={paymentWebsiteUrl}
+                className="text-blue-600 hover:underline dark:text-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-sm"
+              >
+                {chunks}
+              </a>
+            ),
+          })}
+        </p>
+      )}
 
       {/* Account balance info */}
       {projectedBalances && sourceAccount && projectedBalances.sourceBefore != null && (

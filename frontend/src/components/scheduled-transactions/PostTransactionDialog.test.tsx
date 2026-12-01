@@ -775,6 +775,43 @@ describe('PostTransactionDialog', () => {
     });
   });
 
+  // Issue #2647: the schedule's payment website is a link in the dialog.
+  it('links to the payment website stored on the schedule', () => {
+    render(
+      <PostTransactionDialog
+        {...defaultProps}
+        scheduledTransaction={{
+          ...defaultProps.scheduledTransaction,
+          paymentWebsite: 'https://www.hydro.example.com/account/pay',
+        }}
+      />,
+    );
+    const link = screen.getByRole('link', { name: 'hydro.example.com' });
+    expect(link).toHaveAttribute('href', 'https://www.hydro.example.com/account/pay');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link.closest('p')).toHaveTextContent('Pay this bill at hydro.example.com.');
+  });
+
+  it('shows no payment link when the schedule has none', () => {
+    render(<PostTransactionDialog {...defaultProps} />);
+    expect(screen.queryByText(/Pay this bill at/)).not.toBeInTheDocument();
+  });
+
+  it('never links a stored address that is not http(s)', () => {
+    render(
+      <PostTransactionDialog
+        {...defaultProps}
+        scheduledTransaction={{
+          ...defaultProps.scheduledTransaction,
+          paymentWebsite: 'javascript:alert(1)',
+        }}
+      />,
+    );
+    expect(screen.queryByText(/Pay this bill at/)).not.toBeInTheDocument();
+    expect(document.querySelector('a[href^="javascript"]')).toBeNull();
+  });
+
   it('prefills the reference number stored on the schedule (issue #1979)', () => {
     render(
       <PostTransactionDialog
