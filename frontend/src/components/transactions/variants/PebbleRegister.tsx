@@ -13,7 +13,7 @@ import { INTERACTIVE_ROW_FOCUS_CLASS, activateOnKey } from '@/components/ui/inte
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { usePayeeDisplay } from '@/hooks/usePayeeDisplay';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { HIGHLIGHT_FLASH } from '@/hooks/useHighlightTarget';
+import { HIGHLIGHT_FLASH, useScrollIntoViewWhen } from '@/hooks/useHighlightTarget';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { ProvisionalAmountBadge } from '@/components/transactions/ProvisionalAmountBadge';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
@@ -281,8 +281,11 @@ const PebbleRow = React.memo(function PebbleRow({
 }: PebbleRowProps) {
   const isVoid = tx.status === TransactionStatus.VOID;
   const open = () => p.onRowClick(tx);
+  // The deep-link target scrolls itself into view, as the table registers do.
+  const rowRef = useScrollIntoViewWhen<HTMLLIElement>(highlighted);
   return (
     <li
+      ref={rowRef}
       data-testid="pebble-row"
       tabIndex={0}
       aria-current={inspected ? 'true' : undefined}
@@ -335,7 +338,7 @@ const PebbleRow = React.memo(function PebbleRow({
         <span className={`sm:hidden flex items-center gap-1 min-w-0 text-xs ${inspected ? 'opacity-70' : 'text-gray-500 dark:text-gray-400'}`}>
           <span className="truncate">{categoryLabel}</span>
           <span className="shrink-0 -ml-1 [&>button]:text-xs [&>button]:px-2">
-            <StatusCellButton status={tx.status} dense={false} onCycle={() => p.onCycleStatus(tx)} />
+            <StatusCellButton status={tx.status} dense={false} onInk={inspected} onCycle={() => p.onCycleStatus(tx)} />
           </span>
           {showAttachments && <RowFileBadges tx={tx} onInk={inspected} />}
         </span>
@@ -354,7 +357,7 @@ const PebbleRow = React.memo(function PebbleRow({
         {showAttachments && <RowFileBadges tx={tx} onInk={inspected} />}
       </span>
       <span className="hidden sm:flex shrink-0 w-24 justify-start">
-        <StatusCellButton status={tx.status} dense={false} onCycle={() => p.onCycleStatus(tx)} />
+        <StatusCellButton status={tx.status} dense={false} onInk={inspected} onCycle={() => p.onCycleStatus(tx)} />
       </span>
       <span className={`shrink-0 text-right font-semibold text-[15px] sm:w-28 whitespace-nowrap ${isVoid ? 'line-through' : ''} ${amountTone(amount, inspected)}`}>
         <MoneyFigure amount={amount} currencyCode={tx.currencyCode} />

@@ -45,11 +45,13 @@ function fromMention(
 }
 
 /**
- * The default account: the context account; else the account most of the
- * payee's last rows were on, the most recent winning a tie, with the payee's
- * other recent accounts offered next; else the reader's last created
- * transaction's account. `exclude` (the other side of a transfer) is
- * skipped, so a transfer never defaults onto itself.
+ * The default account: the account most of the payee's last rows were on,
+ * the most recent winning a tie, with the context (register) account offered
+ * next and then the payee's other recent accounts; else the context account;
+ * else the reader's last created transaction's account. The payee's habit
+ * outranks the register being viewed: a card bought on almost every time is
+ * the answer even from the chequing register. `exclude` (the other side of a
+ * transfer) is skipped, so a transfer never defaults onto itself.
  */
 function defaultAccount(
   input: QuickAddFillInput,
@@ -60,9 +62,13 @@ function defaultAccount(
     input.history.recent.map((row) => row.accountId),
     (id) => input.accounts.has(id),
   );
+  const [usual, ...otherHistory] = historyAccounts.filter(
+    (id) => id !== exclude,
+  );
   const chain: Array<[string | null, QuickAddSource]> = [
+    ...(usual ? [[usual, "inferred"] as [string, QuickAddSource]] : []),
     [input.contextAccountId, "default"],
-    ...historyAccounts.map((id): [string, QuickAddSource] => [id, "inferred"]),
+    ...otherHistory.map((id): [string, QuickAddSource] => [id, "inferred"]),
     [input.mostRecentAccountId, "default"],
   ];
   const usable = chain.filter(

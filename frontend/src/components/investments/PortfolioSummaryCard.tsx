@@ -1,7 +1,7 @@
 'use client';
 
 import { CARD_CLASS } from '@/components/ui/Card';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { PortfolioSummary } from '@/types/investment';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -37,6 +37,11 @@ interface PortfolioSummaryCardProps {
    * to use a filter above would be a repair they cannot make.
    */
   hasAccountFilter?: boolean;
+  /**
+   * The portfolio's value over time, drawn behind the Total Portfolio Value
+   * headline where the style sets it as a block (`PortfolioValueBackdrop`).
+   */
+  valueBackdrop?: ReactNode;
 }
 
 export function PortfolioSummaryCard({
@@ -45,6 +50,7 @@ export function PortfolioSummaryCard({
   singleAccountCurrency,
   titleSuffix,
   hasAccountFilter = false,
+  valueBackdrop,
 }: PortfolioSummaryCardProps) {
   const t = useTranslations('investments');
   const { formatCurrency, formatSignedPercent } = useNumberFormat();
@@ -400,6 +406,7 @@ export function PortfolioSummaryCard({
           amount={headline.value}
           foreignCurrency={foreignCurrency}
           valueText={fmtVal(headline.value)}
+          backdrop={valueBackdrop}
           approx={
             foreignCurrency && defaultTotal !== null && !headlinePartial
               ? `\u2248 ${formatCurrency(defaultTotal, defaultCurrency)} ${defaultCurrency}`

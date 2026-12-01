@@ -49,6 +49,9 @@
  *   ui-figure-label       a small label over a headline MoneyFigure
  *   ui-block-accent       Pebble: an accent-filled highlight block
  *   ui-invert             Pebble: the ink block (ui-styles-shell.css)
+ *   ui-backdrop-host / ui-backdrop-legible   Pebble: a block with a value
+ *                         backdrop (ValueBackdrop) behind its words, and the
+ *                         words, which keep a halo of the block's surface
  */
 
 /* ===================================================================== */
@@ -97,6 +100,29 @@ html[data-ui-style='pebble'] .ui-figure-label {
 }
 html.dark[data-ui-style='pebble'] .ui-figure-label {
   color: var(--color-gray-400);
+}
+
+/* Pebble: words over a value backdrop (`ValueBackdrop`). The line runs
+   under the headline at any height, so each word keeps a halo of the block's
+   own surface and a tinted pill is laid on that surface
+   (`bg-(--ui-backdrop-surface)`): the line passes behind them, never through
+   them. The surface is the block's background, the ink block's included
+   (`ui-styles-investments.css`): white, which the inverted ramp turns to ink
+   by day, gray-800 by night, and gray-900 on a card by night. */
+html[data-ui-style='pebble'] .ui-backdrop-host {
+  --ui-backdrop-surface: var(--color-white);
+}
+html.dark[data-ui-style='pebble'] .ui-backdrop-host {
+  --ui-backdrop-surface: var(--color-gray-800);
+}
+html.dark[data-ui-style='pebble'] .ui-card .ui-backdrop-host {
+  --ui-backdrop-surface: var(--color-gray-900);
+}
+html[data-ui-style='pebble'] .ui-backdrop-legible {
+  text-shadow:
+    0 0 2px var(--ui-backdrop-surface),
+    0 0 6px var(--ui-backdrop-surface),
+    0 0 12px var(--ui-backdrop-surface);
 }
 
 /* ===================================================================== */

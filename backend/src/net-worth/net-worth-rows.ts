@@ -26,6 +26,12 @@ export interface MonthlySnapshotRow {
    * months before it. Selected by the net worth series only.
    */
   date_acquired?: string | null;
+  /**
+   * Whether the account is closed: a closed account's month at zero holds no
+   * provisional leg the figure depends on (`accountCarriesBalance`). Selected
+   * by the net worth series only.
+   */
+  is_closed?: boolean | null;
 }
 
 /** An account's first snapshot month. */

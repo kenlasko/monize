@@ -4,6 +4,9 @@ import { ActionHistoryPanel } from './ActionHistoryPanel';
 import { useAuthStore } from '@/store/authStore';
 import { actionHistoryApi } from '@/lib/action-history';
 import { notifyUndoRedo, clearUndoRefused } from '@/lib/undoRedoSignal';
+import { useTourStore } from '@/store/tourStore';
+import { TOUR_ANCHORS } from '@/lib/tours/anchors';
+import type { TourDefinition } from '@/lib/tours/types';
 
 vi.mock('@/lib/action-history', () => ({
   actionHistoryApi: {
@@ -592,6 +595,74 @@ describe('ActionHistoryPanel', () => {
     // Panel still renders, just no history items
     await waitFor(() => {
       expect(getByTestId('action-history-panel')).toBeInTheDocument();
+    });
+  });
+
+  describe('held open by a tour step', () => {
+    // The deleted-transactions tour points at the link at the panel's foot.
+    // The panel closes on a click outside itself, so the step declares
+    // `openActionHistory` and the panel honours it, as NotificationBell does
+    // for `openNotificationBell`.
+    const PANEL_TOUR: TourDefinition = {
+      id: 'test/action-history',
+      area: 'transactions',
+      i18nPrefix: 'intro.basics',
+      steps: [
+        {
+          id: 'link',
+          route: '/transactions',
+          anchorId: TOUR_ANCHORS.deletedTransactionsLink,
+          openActionHistory: true,
+        },
+        { id: 'after', route: '/settings', anchorId: null },
+      ],
+    };
+
+    beforeEach(() => {
+      useTourStore.setState({ active: null, progress: {}, progressLoaded: false });
+    });
+
+    it('opens the panel, loads the history and anchors the link without a click', async () => {
+      const { queryByTestId, getByTestId } = render(<ActionHistoryPanel />);
+      expect(queryByTestId('action-history-panel')).not.toBeInTheDocument();
+
+      await act(async () => {
+        useTourStore.getState().startTour(PANEL_TOUR);
+      });
+
+      expect(getByTestId('action-history-panel')).toBeInTheDocument();
+      expect(actionHistoryApi.getHistory).toHaveBeenCalledWith(20);
+      expect(
+        document.querySelector(`[data-tour-id="${TOUR_ANCHORS.deletedTransactionsLink}"]`),
+      ).toHaveAttribute('href', '/transactions/deleted');
+    });
+
+    it('keeps the panel open through a click outside it', async () => {
+      const { getByTestId } = render(<ActionHistoryPanel />);
+      await act(async () => {
+        useTourStore.getState().startTour(PANEL_TOUR);
+      });
+
+      await act(async () => {
+        fireEvent.mouseDown(document.body);
+        fireEvent.click(document.body);
+      });
+
+      expect(getByTestId('action-history-panel')).toBeInTheDocument();
+    });
+
+    it('closes the panel again once the tour moves past that step', async () => {
+      const { getByTestId, queryByTestId } = render(<ActionHistoryPanel />);
+      await act(async () => {
+        useTourStore.getState().startTour(PANEL_TOUR);
+      });
+      expect(getByTestId('action-history-panel')).toBeInTheDocument();
+
+      await act(async () => {
+        useTourStore.getState().next();
+      });
+
+      expect(queryByTestId('action-history-panel')).not.toBeInTheDocument();
     });
   });
 });

@@ -695,7 +695,7 @@
         },
         "link": {
           "title": "Ouvrir l'historique",
-          "body": "Sélectionnez **Transactions supprimées** pour ouvrir l'historique."
+          "body": "L'historique se trouve en bas du panneau **Historique des actions**, qui s'ouvre avec le bouton en forme d'horloge dans l'en-tête. Sélectionnez **Transactions supprimées** pour l'ouvrir."
         },
         "filters": {
           "title": "Retrouver une transaction supprimée",
@@ -712,6 +712,41 @@
         "done": {
           "title": "Ce qui n'est pas enregistré",
           "body": "Deux choses ne sont pas enregistrées : la réinitialisation **Supprimer les données** et la restauration d'une sauvegarde. Vous ne pouvez pas encore restaurer une transaction depuis cette liste. Pour récupérer une suppression récente, utilisez **Annuler**."
+        }
+      }
+    }
+  },
+  "quickAdd": {
+    "basics": {
+      "title": "Ajout rapide",
+      "steps": {
+        "welcome": {
+          "title": "Saisir une transaction en une ligne",
+          "body": "L'ajout rapide transforme une ligne comme **84.37 Loblaws courses** en transaction. Tapez ce que vous avez dépensé, reçu ou transféré, vérifiez ce qui a été compris, puis enregistrez."
+        },
+        "open": {
+          "title": "Ouvrir l'ajout rapide",
+          "body": "Sélectionnez **Ajout rapide**. Sur un téléphone ou une tablette, touchez plutôt le bouton **+**."
+        },
+        "type": {
+          "title": "Tapez une ligne",
+          "body": "Tapez un montant et tout ce que vous voulez en plus, dans n'importe quel ordre : un bénéficiaire, une catégorie, un compte ou une date comme **hier**. Essayez **12.50 café hier**, ou **500 chèques vers épargne** pour un virement."
+        },
+        "chips": {
+          "title": "Vérifiez ce qui a été compris",
+          "body": "Chaque puce est une partie de la saisie. Une puce pleine correspond à ce que vous avez tapé, une puce entourée avec un point ambre est une déduction tirée de votre historique, et une puce en pointillés est une valeur par défaut, comme la date du jour. Une puce à bordure ambre attend votre choix. Sélectionnez une puce pour la modifier."
+        },
+        "save": {
+          "title": "Enregistrez, ou terminez dans le formulaire complet",
+          "body": "La carte indique le solde du compte maintenant et après l'enregistrement. **Enregistrer** (ou Entrée) enregistre la saisie, et **Enregistrer et nouveau** (Maj+Entrée) vide la ligne pour la suivante. Une fois la visite terminée, **Formulaire complet** ouvre le formulaire de nouvelle transaction déjà rempli, pour une ventilation ou un montant dans une autre devise. Enregistrez la saisie, ou choisissez **Annuler** si vous ne faisiez qu'essayer, et la visite se poursuivra."
+        },
+        "plusButton": {
+          "title": "Choisissez ce qu’ouvre le bouton +",
+          "body": "Sur un téléphone ou une tablette, le bouton **+** de la page Transactions ouvre l'ajout rapide ou le formulaire de nouvelle transaction. Choisissez lequel ici. L'ajout rapide est le choix par défaut, et votre choix est enregistré dès que vous le sélectionnez."
+        },
+        "done": {
+          "title": "Ajout rapide depuis partout",
+          "body": "Vous pouvez aussi taper une ligne avec un montant dans la palette de commandes et choisir **Ajout rapide**. Monize ouvre la page Transactions avec l'ajout rapide qui lit votre ligne."
         }
       }
     }

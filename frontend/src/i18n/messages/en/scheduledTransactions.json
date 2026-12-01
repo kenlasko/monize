@@ -87,6 +87,7 @@
     "descriptionInvestment": "Post {action} {security} on {account}. Adjust quantity / price / total below if this occurrence differs.",
     "descriptionTransfer": "Post transfer \"{name}\" from {sourceAccount} to {targetAccount}.",
     "descriptionRegular": "Post \"{name}\" to {account}. Modify values below if needed for this posting only.",
+    "paymentWebsite": "Payment website: <link>{site}</link>",
     "transactionDateLabel": "Transaction Date",
     "todayButton": "Today",
     "quantityLabel": "Quantity (Shares)",
@@ -292,6 +293,8 @@
     "autoPostLabel": "Auto-post on due date",
     "tagsLabel": "Tags",
     "tagsPlaceholder": "Select tags...",
+    "paymentWebsiteLabel": "Payment Website",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "Create new tag...",
     "newTagTitle": "New Tag",
     "noPriceHistory": "No price history yet for this security. Enter the price manually.",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "Name is required",
-    "dueDateRequired": "Due date is required"
+    "dueDateRequired": "Due date is required",
+    "paymentWebsiteInvalid": "Enter a web address, such as example.com"
   },
   "estimate": {
     "thePayee": "this payee",

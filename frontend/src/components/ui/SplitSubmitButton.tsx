@@ -3,7 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from './Button';
 import { useClickOutside } from '@/hooks/useClickOutside';
+import { cn } from '@/lib/utils';
 import { CheckIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
+
+/**
+ * On a phone, the submit's own line: a minimum of the full width makes the
+ * wrapping row break before it, whatever share `flex-1` would give it.
+ */
+export const PHONE_FULL_LINE = 'max-sm:min-w-full';
 
 /** One selectable behaviour for the form's submit button. */
 export interface SubmitOption {
@@ -25,6 +32,12 @@ interface SplitSubmitButtonProps {
   optionsLabel: string;
   isSubmitting?: boolean;
   disabled?: boolean;
+  /**
+   * On a phone, the button takes a full line of a wrapping row (see
+   * `FormActions`' `fillOnPhone`): the submit half grows, and the option
+   * menu spans the button's width, so it cannot run off the screen's edge.
+   */
+  fillOnPhone?: boolean;
 }
 
 /**
@@ -50,6 +63,7 @@ export function SplitSubmitButton({
   optionsLabel,
   isSubmitting = false,
   disabled = false,
+  fillOnPhone = false,
 }: SplitSubmitButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -85,12 +99,12 @@ export function SplitSubmitButton({
   };
 
   return (
-    <div ref={containerRef} className="relative inline-flex">
+    <div ref={containerRef} className={cn('relative inline-flex', fillOnPhone && PHONE_FULL_LINE)}>
       <Button
         type="submit"
         isLoading={isSubmitting}
         disabled={disabled || isSubmitting}
-        className="rounded-r-none"
+        className={cn('rounded-r-none', fillOnPhone && 'max-sm:flex-1')}
       >
         {selected.label}
       </Button>
@@ -113,7 +127,12 @@ export function SplitSubmitButton({
           aria-label={optionsLabel}
           // Opens upward: this button sits at the bottom of a form modal, so a
           // downward menu would fall outside it.
-          className="absolute bottom-full right-0 z-50 mb-1 w-72 rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800"
+          // Filling a phone's line, it is as wide as the button rather than
+          // a fixed width hung off its right edge.
+          className={cn(
+            'absolute bottom-full right-0 z-50 mb-1 w-72 rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800',
+            fillOnPhone && 'max-sm:left-0 max-sm:w-auto',
+          )}
         >
           {options.map((option, index) => (
             <button

@@ -12,6 +12,9 @@ import {
 import type { QuickAddInterpretation } from '@/types/quick-add';
 import type { Account } from '@/types/account';
 import { QuickAddDialog, type QuickAddDialogProps } from './QuickAddDialog';
+import { useTourStore } from '@/store/tourStore';
+import { INTRO_TOUR } from '@/lib/tours/registry';
+import { QUICK_ADD_TOUR } from '@/lib/tours/definitions/quick-add';
 
 const interpret = vi.fn();
 vi.mock('@/lib/quick-add', async (importOriginal) => ({
@@ -149,6 +152,15 @@ describe('QuickAddDialog', () => {
     // The box takes the focus on open, so the phone keyboard (and its dictation) is up at once.
     await waitFor(() => expect(input).toHaveFocus());
     expect(interpret).not.toHaveBeenCalled();
+  });
+
+  it('fills a phone\'s width with its buttons: Cancel and Full Form on one line, Save below (#2630)', async () => {
+    await renderDialog();
+    const row = fullFormButton().parentElement!;
+    expect(row).toHaveClass('ui-qa-actions', 'flex-wrap', 'max-sm:*:flex-1');
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveClass('max-sm:flex-1');
+    // Save's own line, and its menu as wide as it, so the menu stays on screen.
+    expect(screen.getByRole('button', { name: 'Save' }).parentElement).toHaveClass('max-sm:min-w-full');
   });
 
   it('shows each tier by its border and by a word in its name', async () => {
@@ -484,6 +496,50 @@ describe('QuickAddDialog', () => {
     expect(onFullForm).toHaveBeenCalledWith(
       expect.objectContaining({ mode: 'normal', accountId: 'acc-chq', amount: -84.37, payeeId: 'payee-lob' }),
     );
+  });
+
+  it('keeps Full Form greyed out on the Quick Add tour\'s dialog steps, and live again after them', async () => {
+    // Those steps move to Settings once the dialog closes, which would unmount
+    // the New Transaction form Full Form hands the entry to.
+    const onStep = (id: string) =>
+      act(() =>
+        useTourStore.setState((state) => ({
+          active: state.active && {
+            ...state.active,
+            stepIndex: state.active.steps.findIndex((step) => step.id === id),
+          },
+        })),
+      );
+    useTourStore.getState().startTour(QUICK_ADD_TOUR);
+    try {
+      onStep('save');
+      const { input, onFullForm } = await renderDialog();
+      await typeLine(input, 'visa 84.37 loblaws', qaPaymentReading({ blockers: ['missingToAccount'] }));
+      expect(fullFormButton()).toBeDisabled();
+      await act(async () => {
+        fireEvent.click(fullFormButton());
+      });
+      expect(onFullForm).not.toHaveBeenCalled();
+
+      // Past the dialog (the closing card invites another Quick Add), it works again.
+      onStep('done');
+      expect(fullFormButton()).toBeEnabled();
+
+      act(() => useTourStore.setState({ active: null }));
+      expect(fullFormButton()).toBeEnabled();
+    } finally {
+      act(() => useTourStore.setState({ active: null }));
+    }
+  });
+
+  it('keeps Full Form live while another tour runs', async () => {
+    useTourStore.getState().startTour(INTRO_TOUR);
+    try {
+      await renderDialog();
+      expect(fullFormButton()).toBeEnabled();
+    } finally {
+      act(() => useTourStore.setState({ active: null }));
+    }
   });
 
   describe('a figure typed in another currency', () => {

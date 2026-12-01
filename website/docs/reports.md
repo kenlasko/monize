@@ -317,7 +317,7 @@ Click **Create Report** to save it. It then appears on the Reports page under **
 - **Total Amount** shows the signed sum of the selected postings. Money coming in raises the total, and money going out lowers it. A purchase of 100 in September and its full refund in October show as −100 and +100 by month, with a total of 0 for both months. With **Include transfers**, the headline reads **Net cash movement** and each matching leg contributes its signed value. If a transaction appears under several tags, each tag shows its activity and the headline counts each underlying amount once.
 - Grouped **No Aggregation** shows the signed sum for each group. **Average Amount** divides the signed sum by the count for the group. For example, with both sides of a 1,000 transfer and a fee of 20 in one category, the grouped sum is −20 and the average over the three postings is −6.67. When tags overlap, each tag contributes its postings to the weighted average.
 
-A signed pie uses cool colours for incoming amounts and warm colours for outgoing amounts. Its legend shows the signed value of every known row, including a cancellation at zero.
+Pie slices are sized by absolute value. For example, budget variances of +60 CAD and −60 CAD have equal slices and a total of 0 CAD. On a signed pie, positive amounts use cool colours and negative amounts use warm colours. Use the legend to read amounts or open transactions with the keyboard. Rows with a zero amount or a missing exchange rate remain in the legend even when they have no visible slice.
 
 #### Previously saved reports
 

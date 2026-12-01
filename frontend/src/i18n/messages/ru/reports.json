@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Краткое описание содержимого отчёта"
   },
   "customReportViewer": {
+    "pieMagnitudeNote": "Размер секторов определяется суммами по модулю. Итог учитывает знак каждой суммы.",
     "notFound": "Отчёт не найден",
     "labelTimeframe": "Временной интервал",
     "useSavedTimeframe": "Использовать сохранённый интервал",

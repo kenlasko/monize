@@ -153,7 +153,11 @@
     "testRegex": ".*\\.spec\\.ts$",
     "setupFiles": [
       "<rootDir>/src/test-helpers/silence-nest-logger.setup.ts",
-      "<rootDir>/src/test-helpers/fast-password-hashing.setup.ts"
+      "<rootDir>/src/test-helpers/fast-password-hashing.setup.ts",
+      "<rootDir>/src/test-helpers/no-network.setup.ts"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/src/test-helpers/no-network.after-env.ts"
     ],
     "transform": {
       "^.+\\.(t|j|mj)s$": [

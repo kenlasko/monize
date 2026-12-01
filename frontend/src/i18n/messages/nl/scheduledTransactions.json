@@ -87,6 +87,7 @@
     "descriptionInvestment": "Boek {action} {security} op {account}. Pas hoeveelheid / koers / totaal hieronder aan als deze herhaling afwijkt.",
     "descriptionTransfer": "Overboeking \"{name}\" van {sourceAccount} naar {targetAccount} boeken.",
     "descriptionRegular": "Boek \"{name}\" op {account}. Wijzig de waarden hieronder indien nodig voor deze boeking.",
+    "paymentWebsite": "Betaalwebsite: <link>{site}</link>",
     "transactionDateLabel": "Transactiedatum",
     "todayButton": "Vandaag",
     "quantityLabel": "Hoeveelheid (aandelen)",
@@ -292,6 +293,8 @@
     "autoPostLabel": "Automatisch boeken op vervaldatum",
     "tagsLabel": "Labels",
     "tagsPlaceholder": "Selecteer labels...",
+    "paymentWebsiteLabel": "Betaalwebsite",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "Nieuw label aanmaken...",
     "newTagTitle": "Nieuw label",
     "noPriceHistory": "Nog geen koershistorie voor dit waardepapier. Voer de koers handmatig in.",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "Naam is verplicht",
-    "dueDateRequired": "Vervaldatum is verplicht"
+    "dueDateRequired": "Vervaldatum is verplicht",
+    "paymentWebsiteInvalid": "Voer een webadres in, bijv. example.com"
   },
   "estimate": {
     "thePayee": "deze begunstigde",

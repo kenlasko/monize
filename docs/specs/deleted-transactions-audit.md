@@ -98,7 +98,7 @@ owner).
 ## UI
 
 A "Deleted transactions" page (`/transactions/deleted`), linked from the
-Transactions page menu and the Action History panel: a read-only table (date,
+Action History panel and the success toast after a delete (single or bulk): a read-only table (date,
 account, payee, category, amount in its own currency, deleted at, deleted by
 me / a delegate, via, restored). Translated in every locale; the user guide
 (`website/docs/transactions.md`) gets a section.

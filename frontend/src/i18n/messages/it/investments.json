@@ -85,6 +85,8 @@
     "keySelectorLabel": "Chiave tag da aggregare",
     "otherCountries": "Altri paesi",
     "otherAssetClasses": "Altre classi di attivo",
+    "otherHoldings": "Altri ({count})",
+    "nameWithCurrency": "{name} ({currency})",
     "groupBy": {
       "security": "Per titolo",
       "tag": "Per etichetta",

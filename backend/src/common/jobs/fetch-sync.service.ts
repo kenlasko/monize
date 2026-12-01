@@ -26,6 +26,13 @@ export const FetchSyncJob = {
   BondBenchmarks: "bond-benchmarks",
   BondPrices: "bond-prices",
   BondSeries: "bond-series",
+  /**
+   * The one-time pass that fills the stored FX history of every existing
+   * foreign-currency account after an upgrade (`RateHistoryUpgradeSweepService`).
+   * Unlike the others it is a run-once marker as well as a lease: its
+   * `last_success_at` is what says the pass is no longer owed.
+   */
+  RateHistoryUpgradeSweep: "rate-history-upgrade-sweep",
 } as const;
 
 /**
@@ -136,6 +143,36 @@ export class FetchSyncService {
   }
 
   /**
+   * Push the lease's expiry out to `leaseMs` from now, as the holder. True
+   * while this caller still holds it; false once the lease expired and another
+   * replica retook it, after which the caller should stop: its `markSuccess`
+   * would be refused by the token anyway.
+   *
+   * For a run whose length grows with the data (a pass over every user), which
+   * renews between units of work rather than taking one lease long enough for
+   * the largest deployment. Conditional on the token and on the lease still
+   * being live, so it never resurrects an expired lease another replica may be
+   * about to take.
+   */
+  async extend(
+    job: FetchSyncJob,
+    leaseToken: string,
+    leaseMs: number,
+  ): Promise<boolean> {
+    const rows = await withScopedDb(this.dataSource, (manager) =>
+      manager.query(
+        `UPDATE fetch_sync
+            SET lease_until = CURRENT_TIMESTAMP + ($3::bigint::text || ' milliseconds')::interval
+          WHERE job = $1 AND lease_token = $2::uuid
+            AND lease_until > CURRENT_TIMESTAMP
+         RETURNING job`,
+        [job, leaseToken, Math.round(leaseMs)],
+      ),
+    );
+    return returnedRows(rows).length > 0;
+  }
+
+  /**
    * Hand the lease back early, so a shorter-than-expected run does not hold the
    * job until its expiry.
    *
@@ -158,7 +195,8 @@ export class FetchSyncService {
    * Record that this holder's fetch finished, and release the lease.
    *
    * `last_success_at` and `last_error` are bookkeeping for an operator reading
-   * the table; nothing branches on them. The lease is what matters, and it is
+   * the table; only a run-once job branches on them, through `hasSucceeded`
+   * (`FetchSyncJob.RateHistoryUpgradeSweep`). The lease is what matters, and it is
    * released here too so the row does not sit held for the rest of its window
    * after the work is done.
    */
@@ -217,6 +255,23 @@ export class FetchSyncService {
     );
   }
 
+  /**
+   * Whether `job` has ever finished, i.e. `markSuccess` stamped its row.
+   *
+   * For a run-once job, whose success is what retires it. A periodic job never
+   * asks: it is owed again on its next tick whatever happened on the last one.
+   */
+  async hasSucceeded(job: FetchSyncJob): Promise<boolean> {
+    const rows = await withScopedDb(this.dataSource, (manager) =>
+      manager.query(
+        `SELECT 1 FROM fetch_sync
+          WHERE job = $1 AND last_success_at IS NOT NULL`,
+        [job],
+      ),
+    );
+    return returnedRows(rows).length > 0;
+  }
+
   /** The progress last reported for `job`, or `null` when none was. */
   async readProgress(job: FetchSyncJob): Promise<FetchProgress | null> {
     const rows = await withScopedDb(this.dataSource, (manager) =>
@@ -238,7 +293,7 @@ export class FetchSyncService {
   async withLease(
     job: FetchSyncJob,
     leaseMs: number,
-    fn: () => Promise<void>,
+    fn: (leaseToken: string) => Promise<void>,
   ): Promise<boolean> {
     const token = await this.claim(job, leaseMs);
     if (!token) {
@@ -248,7 +303,9 @@ export class FetchSyncService {
       return false;
     }
     try {
-      await fn();
+      // The token goes to the body for a run longer than one lease, which
+      // pushes its expiry out as it goes (`extend`).
+      await fn(token);
       await this.markSuccess(job, token);
       return true;
     } catch (error) {

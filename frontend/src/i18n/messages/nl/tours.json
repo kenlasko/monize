@@ -695,7 +695,7 @@
         },
         "link": {
           "title": "Open het overzicht",
-          "body": "Kies **Verwijderde transacties** om het overzicht te openen."
+          "body": "Het overzicht staat onderaan het paneel **Actiegeschiedenis**, dat u opent met de klokknop in de kopbalk. Kies **Verwijderde transacties** om het te openen."
         },
         "filters": {
           "title": "Een verwijderde transactie vinden",
@@ -712,6 +712,41 @@
         "done": {
           "title": "Wat niet wordt vastgelegd",
           "body": "Twee dingen worden niet vastgelegd: de reset **Gegevens verwijderen** en een back-uphersteloperatie. U kunt een transactie nog niet herstellen vanuit deze lijst. Gebruik **Ongedaan maken** om een recente verwijdering terug te halen."
+        }
+      }
+    }
+  },
+  "quickAdd": {
+    "basics": {
+      "title": "Snel toevoegen",
+      "steps": {
+        "welcome": {
+          "title": "Een transactie in één regel vastleggen",
+          "body": "Snel toevoegen maakt van een regel zoals **84.37 Loblaws boodschappen** een transactie. Typ wat u hebt uitgegeven, ontvangen of overgeboekt, controleer wat er is gelezen en sla het op."
+        },
+        "open": {
+          "title": "Snel toevoegen openen",
+          "body": "Selecteer **Snel toevoegen**. Tik op een telefoon of tablet in plaats daarvan op de knop **+**."
+        },
+        "type": {
+          "title": "Typ een regel",
+          "body": "Typ een bedrag en zoveel meer als u wilt, in elke volgorde: een begunstigde, een categorie, een rekening of een datum zoals **gisteren**. Probeer **12.50 koffie gisteren**, of **500 betaalrekening naar spaarrekening** voor een overboeking."
+        },
+        "chips": {
+          "title": "Controleer wat er is gelezen",
+          "body": "Elke chip is een deel van de invoer. Een gevulde chip is wat u hebt getypt, een omlijnde chip met een oranje stip is een schatting uit uw geschiedenis, en een gestippelde chip is een standaardwaarde zoals de datum van vandaag. Bij een chip met een oranje rand moet u kiezen. Selecteer een chip om die te wijzigen."
+        },
+        "save": {
+          "title": "Opslaan, of afmaken in het volledige formulier",
+          "body": "De kaart toont het saldo van de rekening nu en na het opslaan. **Opslaan** (of Enter) legt de invoer vast, en **Opslaan & nieuw** (Shift+Enter) maakt de regel leeg voor de volgende. Na de rondleiding opent **Volledig formulier** het formulier Nieuwe transactie met alles ingevuld, voor een splitsing of een bedrag in een andere valuta. Sla de invoer op, of kies **Annuleren** als u het alleen uitprobeerde, en de rondleiding gaat verder."
+        },
+        "plusButton": {
+          "title": "Kies wat de knop + opent",
+          "body": "Op een telefoon of tablet opent de knop **+** op de pagina Transacties Snel toevoegen of het formulier Nieuwe transactie. Kies hier welke. Snel toevoegen is de standaard, en uw keuze wordt meteen opgeslagen."
+        },
+        "done": {
+          "title": "Snel toevoegen vanaf elke plek",
+          "body": "U kunt ook een regel met een bedrag in het opdrachtenpalet typen en **Snel toevoegen** kiezen. Monize opent de pagina Transacties en Snel toevoegen leest uw regel."
         }
       }
     }

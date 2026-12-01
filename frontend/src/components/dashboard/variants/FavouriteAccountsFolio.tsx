@@ -26,7 +26,7 @@ export function FavouriteAccountFigure({ row, className = '' }: { row: Favourite
   return (
     <span className={`text-right ${className}`}>
       <span className={`block whitespace-nowrap ${balanceColor(amount)}`}>
-        {foreign ? text : <MoneyFigure amount={amount} currencyCode={currencyCode} className="ui-money-quiet" />}
+        {foreign ? text : <MoneyFigure amount={amount} currencyCode={currencyCode} />}
       </span>
       {breakdown !== null && (
         <span className="block text-xs font-normal tracking-normal text-gray-500 dark:text-gray-400">{breakdown}</span>

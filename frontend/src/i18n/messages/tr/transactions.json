@@ -104,8 +104,7 @@
     "toasts": {
       "scheduledCreated": "Zamanlanmış işlem oluşturuldu",
       "investmentLinked": "Bu işlem bir yatırıma bağlı. Yatırımlar sayfasında açılıyor."
-    },
-    "deletedLink": "Silinen İşlemler"
+    }
   },
   "list": {
     "empty": {
@@ -906,6 +905,7 @@
     "dateRangeHint": "\"Silinme başlangıcı\", \"Silinme bitişi\" tarihinden sonra olamaz.",
     "accountsFailed": "Hesaplar yüklenemedi.",
     "accountCategoryCaption": "{account} · {category}",
-    "amountWithCode": "{amount} {code}"
+    "amountWithCode": "{amount} {code}",
+    "viewLink": "Silinen işlemleri görüntüle"
   }
 }

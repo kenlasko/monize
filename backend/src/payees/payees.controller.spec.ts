@@ -26,6 +26,7 @@ describe("PayeesController", () => {
     };
     mockPayeeDetailService = {
       getDetail: jest.fn(),
+      getLastUsedCategory: jest.fn(),
     };
     mockDelegationService = { readableAccountIds: jest.fn() };
     mockPayeesService = {
@@ -306,6 +307,42 @@ describe("PayeesController", () => {
         "g1",
       );
       expect(mockPayeeDetailService.getDetail).toHaveBeenCalledWith(
+        "owner-1",
+        "payee-1",
+        ["acc-a"],
+      );
+    });
+  });
+
+  describe("getLastUsedCategory()", () => {
+    it("delegates to payeeDetailService with userId and id", async () => {
+      mockPayeeDetailService.getLastUsedCategory.mockResolvedValue({
+        categoryId: "cat-1",
+      });
+
+      const result = await controller.getLastUsedCategory(mockReq, "payee-1");
+
+      expect(result).toEqual({ categoryId: "cat-1" });
+      expect(mockPayeeDetailService.getLastUsedCategory).toHaveBeenCalledWith(
+        "user-1",
+        "payee-1",
+        undefined,
+      );
+      expect(mockDelegationService.readableAccountIds).not.toHaveBeenCalled();
+    });
+
+    it("scopes an acting delegate to their READ-granted accounts", async () => {
+      mockPayeeDetailService.getLastUsedCategory.mockResolvedValue({
+        categoryId: null,
+      });
+      mockDelegationService.readableAccountIds.mockResolvedValue(["acc-a"]);
+
+      await controller.getLastUsedCategory(
+        { user: { id: "owner-1", isActing: true, delegationId: "g1" } },
+        "payee-1",
+      );
+
+      expect(mockPayeeDetailService.getLastUsedCategory).toHaveBeenCalledWith(
         "owner-1",
         "payee-1",
         ["acc-a"],

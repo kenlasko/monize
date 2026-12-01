@@ -7,6 +7,7 @@ import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { entryDecimalPlaces } from '@/lib/format';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import type { Account } from '@/types/account';
 import type { Category } from '@/types/category';
 import type { Payee } from '@/types/payee';
@@ -147,7 +148,7 @@ export function QuickAddChips({
   }, [editing, close]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" {...tourAnchor(TOUR_ANCHORS.quickAddChips)}>
       <div role="group" aria-labelledby={headingId} aria-busy={stale}>
         <p id={headingId} className="ui-qa-readas mb-1 text-xs font-medium text-gray-500 dark:text-gray-400">
           {t('quickAdd.readAs')}

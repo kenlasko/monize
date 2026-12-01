@@ -85,6 +85,8 @@
     "keySelectorLabel": "Khóa thẻ để tổng hợp",
     "otherCountries": "Quốc gia khác",
     "otherAssetClasses": "Loại tài sản khác",
+    "otherHoldings": "Khác ({count})",
+    "nameWithCurrency": "{name} ({currency})",
     "groupBy": {
       "security": "Theo chứng khoán",
       "tag": "Theo thẻ",

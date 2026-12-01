@@ -87,6 +87,7 @@
     "descriptionInvestment": "{account} पर {action} {security} पोस्ट करें। यदि यह घटना भिन्न है तो नीचे मात्रा / मूल्य / कुल समायोजित करें।",
     "descriptionTransfer": "स्थानांतरण \"{name}\" {sourceAccount} से {targetAccount} को पोस्ट करें।",
     "descriptionRegular": "\"{name}\" को {account} में पोस्ट करें। यदि केवल इस पोस्टिंग के लिए आवश्यक हो तो नीचे मान बदलें।",
+    "paymentWebsite": "भुगतान वेबसाइट: <link>{site}</link>",
     "transactionDateLabel": "लेन-देन तिथि",
     "todayButton": "आज",
     "quantityLabel": "मात्रा (शेयर)",
@@ -292,6 +293,8 @@
     "autoPostLabel": "देय तिथि पर स्वतः पोस्ट करें",
     "tagsLabel": "टैग",
     "tagsPlaceholder": "टैग चुनें...",
+    "paymentWebsiteLabel": "भुगतान वेबसाइट",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "नया टैग बनाएँ...",
     "newTagTitle": "नया टैग",
     "noPriceHistory": "इस प्रतिभूति के लिए अभी कोई मूल्य इतिहास नहीं है। मूल्य मैन्युअल रूप से दर्ज करें।",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "नाम आवश्यक है",
-    "dueDateRequired": "देय तिथि आवश्यक है"
+    "dueDateRequired": "देय तिथि आवश्यक है",
+    "paymentWebsiteInvalid": "वेब पता दर्ज करें, जैसे example.com"
   },
   "estimate": {
     "thePayee": "इस प्राप्तकर्ता",

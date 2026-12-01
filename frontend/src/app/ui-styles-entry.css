@@ -480,11 +480,10 @@ html[data-ui-style='pebble'] .ui-qa-actions button:not([aria-haspopup]):not([typ
   html[data-ui-style='pebble'] .ui-qa-foot {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* The buttons fill the panel's width (`FormActions` `fillOnPhone`). */
   html[data-ui-style='pebble'] .ui-qa-actions {
     grid-column: 1;
     grid-row: auto;
-    flex-wrap: wrap;
-    justify-content: flex-start;
     gap: 0.5rem;
   }
   html[data-ui-style='pebble'] .ui-qa-actions > * {

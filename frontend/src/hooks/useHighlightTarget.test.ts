@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
-import { useHighlightParam, useScrollIntoViewWhen } from './useHighlightTarget';
+import { renderHook, act } from '@/test/render';
+import { SCROLL_SETTLE_MS, useHighlightParam, useScrollIntoViewWhen } from './useHighlightTarget';
 
 let mockSearchParams = new URLSearchParams();
 vi.mock('next/navigation', () => ({
@@ -65,17 +65,91 @@ describe('useHighlightParam', () => {
 });
 
 describe('useScrollIntoViewWhen', () => {
-  it('scrolls the element into view only when active', () => {
-    const scroll = vi.fn();
-    const { result, rerender } = renderHook(
-      ({ active }: { active: boolean }) => useScrollIntoViewWhen<HTMLDivElement>(active),
-      { initialProps: { active: false } },
-    );
-    // Attach a fake element to the returned ref.
-    result.current.current = { scrollIntoView: scroll } as unknown as HTMLDivElement;
+  // The callback of the most recent ResizeObserver, so a test can report that
+  // the page grew around the row.
+  let resize: (() => void) | null = null;
+  let disconnected = false;
+  let element: HTMLDivElement;
+  let scroll: ReturnType<typeof vi.fn<(arg?: boolean | ScrollIntoViewOptions) => void>>;
 
+  beforeEach(() => {
+    vi.useFakeTimers();
+    resize = null;
+    disconnected = false;
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) { resize = cb; }
+      observe() {}
+      disconnect() { disconnected = true; }
+    });
+    element = document.createElement('div');
+    document.body.appendChild(element);
+    scroll = vi.fn<(arg?: boolean | ScrollIntoViewOptions) => void>();
+    element.scrollIntoView = scroll;
+  });
+  afterEach(() => {
+    element.remove();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  function renderAttached(initial: boolean) {
+    const hook = renderHook(
+      ({ active }: { active: boolean }) => {
+        const ref = useScrollIntoViewWhen<HTMLDivElement>(active);
+        ref.current = element;
+        return ref;
+      },
+      { initialProps: { active: initial } },
+    );
+    return hook;
+  }
+
+  it('scrolls the element into view only when active', () => {
+    const { rerender } = renderAttached(false);
     expect(scroll).not.toHaveBeenCalled();
     rerender({ active: true });
     expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+  });
+
+  it('re-centers the row when content above it draws in after the first scroll (issue #2611)', () => {
+    renderAttached(true);
+    expect(scroll).toHaveBeenCalledTimes(1);
+    act(() => resize?.());
+    expect(scroll).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops following the layout once the reader scrolls on their own', () => {
+    renderAttached(true);
+    act(() => {
+      window.dispatchEvent(new Event('wheel'));
+    });
+    expect(disconnected).toBe(true);
+    act(() => resize?.());
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops following the layout after the settle window', () => {
+    renderAttached(true);
+    act(() => {
+      vi.advanceTimersByTime(SCROLL_SETTLE_MS);
+    });
+    expect(disconnected).toBe(true);
+  });
+
+  it('stops following the layout when the row is no longer the target', () => {
+    const { rerender } = renderAttached(true);
+    rerender({ active: false });
+    expect(disconnected).toBe(true);
+  });
+
+  it('jumps instead of gliding when the reader prefers reduced motion', () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ ...original(query), matches: query.includes('prefers-reduced-motion') })) as typeof window.matchMedia;
+    try {
+      renderAttached(true);
+      expect(scroll).toHaveBeenCalledWith({ behavior: 'auto', block: 'center' });
+    } finally {
+      window.matchMedia = original;
+    }
   });
 });

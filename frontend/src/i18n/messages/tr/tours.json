@@ -695,7 +695,7 @@
         },
         "link": {
           "title": "Kaydı açın",
-          "body": "Kaydı açmak için **Silinen İşlemler** seçeneğini seçin."
+          "body": "Kayıt, başlıktaki saat düğmesiyle açılan **İşlem Geçmişi** panelinin en altındadır. Açmak için **Silinen İşlemler** seçeneğini seçin."
         },
         "filters": {
           "title": "Silinen bir işlemi bulun",
@@ -712,6 +712,41 @@
         "done": {
           "title": "Nelerin kaydedilmediği",
           "body": "İki şey kaydedilmez: **Verileri Sil** sıfırlaması ve yedekten geri yükleme. Bu listeden henüz bir işlemi geri yükleyemezsiniz. Yakın zamanda silineni geri getirmek için **Geri Al** işlevini kullanın."
+        }
+      }
+    }
+  },
+  "quickAdd": {
+    "basics": {
+      "title": "Hızlı Ekle",
+      "steps": {
+        "welcome": {
+          "title": "Bir işlemi tek satırda kaydedin",
+          "body": "Hızlı Ekle, **84.37 Loblaws market** gibi bir satırı işleme dönüştürür. Harcadığınızı, aldığınızı veya aktardığınızı yazın, nasıl okunduğunu kontrol edin ve kaydedin."
+        },
+        "open": {
+          "title": "Hızlı Ekle'yi açın",
+          "body": "**Hızlı Ekle**'yi seçin. Telefon veya tablette bunun yerine **+** düğmesine dokunun."
+        },
+        "type": {
+          "title": "Bir satır yazın",
+          "body": "Bir tutar ve istediğiniz kadar başka bilgiyi herhangi bir sırayla yazın: bir alacaklı, bir kategori, bir hesap veya **dün** gibi bir tarih. **12.50 kahve dün** yazmayı deneyin ya da bir aktarım için **500 vadesiz birikim hesabına**."
+        },
+        "chips": {
+          "title": "Nasıl okunduğunu kontrol edin",
+          "body": "Her çip girişin bir parçasıdır. Dolu çip sizin yazdığınızdır, kenarlıklı ve kehribar noktalı çip geçmişinizden bir tahmindir, kesikli çip ise bugünün tarihi gibi varsayılan bir değerdir. Kehribar kenarlıklı bir çip sizin seçmenizi bekler. Değiştirmek için herhangi bir çipi seçin."
+        },
+        "save": {
+          "title": "Kaydedin veya tam formda tamamlayın",
+          "body": "Kart, hesabın şimdiki bakiyesini ve kaydettikten sonraki bakiyesini gösterir. **Kaydet** (veya Enter) girişi kaydeder, **Kaydet ve Yeni** (Shift+Enter) bir sonraki için satırı temizler. Tur bittikten sonra **Tam Form**, bir bölme veya başka bir para birimindeki tutar için Yeni İşlem formunu her şey doldurulmuş olarak açar. Girişi kaydedin ya da yalnızca deniyorsanız **İptal**i seçin; tur devam edecektir."
+        },
+        "plusButton": {
+          "title": "+ düğmesinin neyi açacağını seçin",
+          "body": "Telefon veya tablette, İşlemler sayfasındaki **+** düğmesi Hızlı Ekle'yi veya Yeni İşlem formunu açar. Hangisi olacağını burada seçin. Varsayılan Hızlı Ekle'dir ve seçiminiz seçtiğiniz anda kaydedilir."
+        },
+        "done": {
+          "title": "Her yerden Hızlı Ekle",
+          "body": "Komut paletine tutar içeren bir satır yazıp **Hızlı Ekle**'yi de seçebilirsiniz. Monize İşlemler sayfasını açar ve Hızlı Ekle satırınızı okur."
         }
       }
     }

@@ -175,6 +175,7 @@ import {
   seriesRoleOf,
   infersSeriesFromDate,
 } from "../bonds/bond-series-resolver";
+import { normalizeWebsite } from "../common/normalize-website";
 
 /**
  * What one scheduled occurrence is, for a model reading the list.
@@ -1351,6 +1352,9 @@ export class ScheduledTransactionsService {
         ...transactionData,
         amount: scheduleAmount,
         amountIsEstimated: createDto.amountIsEstimated === true,
+        // The DTO accepts "example.com"; the post dialog links to it, and a
+        // schemeless href resolves relative to the current page.
+        paymentWebsite: normalizeWebsite(createDto.paymentWebsite) ?? null,
         userId,
         customRecurrence,
         nextDueDate,
@@ -2995,6 +2999,9 @@ export class ScheduledTransactionsService {
       fieldsToUpdate.description = updateData.description || null;
     if (updateData.referenceNumber !== undefined)
       fieldsToUpdate.referenceNumber = updateData.referenceNumber || null;
+    if (updateData.paymentWebsite !== undefined)
+      fieldsToUpdate.paymentWebsite =
+        normalizeWebsite(updateData.paymentWebsite) ?? null;
     if (updateData.frequency !== undefined)
       fieldsToUpdate.frequency = updateData.frequency;
     if (updateData.nextDueDate !== undefined)

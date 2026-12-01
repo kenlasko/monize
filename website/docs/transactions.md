@@ -41,7 +41,7 @@ The three buttons at the top of the form choose what you are entering: a **Trans
 
 The Payee and Category lists show each payee's logo and each category's icon, and the one you pick keeps its mark in the field. Every account list in Monize, and the account, payee and category filters, are marked the same way.
 
-Picking a payee fills in its default category, if you have not chosen one yet. When the Amount is an expense or income, its sign follows the category you choose, unless that category has automatic sign turned off.
+Picking a payee fills in its default category, if you have not chosen one yet. A payee without a default category fills in the category of its most recent transaction instead (transfers, split and void transactions are passed over); this applies to new transactions only, and you can change the category before saving. When the Amount is an expense or income, its sign follows the category you choose, unless that category has automatic sign turned off.
 
 ### Date Field Keyboard Shortcuts
 
@@ -125,13 +125,15 @@ The register has an **Attachments** column with the count, and the **Attachments
 
 Quick Add is a one-line way to record a transaction. You type a sentence such as `84.37 loblaws groceries`, Monize reads it into the fields of a transaction, and you save it as shown or change any part of it first. Nothing leaves your Monize server while it reads the line.
 
+A short guided tour, started from **Settings > Guided Tours**, has you try Quick Add on a line of your own and shows where to choose what the **+** button opens on a phone.
+
 ### Opening Quick Add
 
 - On a wide screen, click **Quick Add** beside **+ New Transaction** on the Transactions page.
 - On a phone, tap the **+** button while the Transactions page is showing. See [Mobile Navigation](settings-and-security.md#mobile-navigation) to make the **+** open the New Transaction form instead.
 - From any page, open the command palette and type a line that has an amount in it. A **Quick add** row appears, such as "Quick add: $84.37 Loblaws". Choose it and Monize goes to the Transactions page with Quick Add open on your line.
 
-If you are viewing the Transactions page filtered to one account, Quick Add starts with that account. Otherwise it guesses the account from the payee: if most of your recent transactions with that payee were on one account (say, `43.55 lcbo` when you usually pay the LCBO with your Visa), Quick Add suggests that account, with the payee's other recent accounts listed first when you click the chip.
+Quick Add guesses the account from the payee: if most of your recent transactions with that payee were on one account (say, `43.55 lcbo` when you usually pay the LCBO with your Visa), Quick Add suggests that account even when you are viewing the Transactions page filtered to another one. The filtered account is then listed first when you click the chip, followed by the payee's other recent accounts. A payee you have not used yet, or a line with no payee, starts with the filtered account, or with the account you last entered a transaction in when the page is not filtered to one.
 
 ### What to Type
 
@@ -432,6 +434,8 @@ Set a transaction's status to **Void** to cancel it while keeping the record. A 
 
 Click **Delete** on the row to permanently remove a transaction. The account balance is adjusted accordingly. You can undo a deletion right away (see [Undo and Redo](#undo-and-redo)), except for one side of a transfer and a split with a transfer or investment line: undo cannot restore the other account's side, so edit the side that is still there or enter the transaction again. Deleting a whole transfer from either side cannot be undone either.
 
+The message that confirms the delete links to [Deleted Transactions](#deleted-transactions), the record Monize keeps of every transaction you delete.
+
 > [!CAUTION]
 > If the transaction is part of a linked transfer, deleting it also deletes the linked transaction in the other account.
 
@@ -507,6 +511,7 @@ You can delete multiple transactions at once using the same selection mechanism 
 - Linked transfer counterparts are automatically deleted along with the selected transaction
 - Account balances are recalculated after deletion
 - A confirmation dialog shows the count of transactions to be deleted before proceeding
+- The message that confirms the delete links to [Deleted Transactions](#deleted-transactions)
 
 ---
 
@@ -564,7 +569,7 @@ Undo is refused after you edit a transfer, change its status (void, cleared or r
 
 ## Deleted Transactions
 
-Monize keeps a record of every transaction you delete. Open it from **Deleted Transactions** on the Transactions page or at the bottom of the **Action History** panel. The page is read-only: it shows what was deleted, and you cannot restore a transaction from it. A short guided tour of this page can be started from **Settings > Guided Tours**.
+Monize keeps a record of every transaction you delete. Open it from **Deleted Transactions** at the bottom of the **Action History** panel (the clock icon in the header), or from the link in the message that confirms a delete. The page is read-only: it shows what was deleted, and you cannot restore a transaction from it. A short guided tour of this page can be started from **Settings > Guided Tours**.
 
 Each row shows the transaction date, account, payee, category and amount (in the transaction's own currency), when it was deleted, who deleted it and how. A split transaction shows **Split** in the category column. Use the filters to narrow the list by account, by the dates it was deleted, or by payee, category or description. The category search matches the category of the row itself, not the categories of the lines of a split.
 

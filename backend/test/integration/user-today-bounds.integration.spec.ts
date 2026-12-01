@@ -169,6 +169,17 @@ describe.each(CASES)(
           currentBalance: 1000000,
         })
       ).id;
+      // The factories stamp `created_at` at the faked instant, and an account
+      // with no rows starts its snapshots on the UTC day of `created_at`: for
+      // the Los Angeles case that is the day after the user's today
+      // (kenlasko/monize#2649). This suite is about a transaction dated the
+      // user's today, not about the day an account opened, so the accounts are
+      // older than the clock, as they would be in use.
+      await dataSource.query(
+        `UPDATE accounts SET created_at = $2::timestamptz - INTERVAL '30 days'
+          WHERE user_id = $1`,
+        [userId, now],
+      );
 
       const security = await withUserContext(userId, () =>
         module.get(SecuritiesService).create(userId, {

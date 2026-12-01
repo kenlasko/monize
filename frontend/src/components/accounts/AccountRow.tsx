@@ -206,7 +206,7 @@ function FormattedMoney({ text }: { text: string }) {
   const { numberSeparators } = useNumberFormat();
   const parts = splitMoneyFigure(text, numberSeparators?.decimal ?? '.');
   return (
-    <span className="ui-money ui-money-quiet">
+    <span className="ui-money">
       {parts.sign && <span className="ui-money-sign">{parts.sign}</span>}
       {parts.prefix && <span className="ui-money-prefix">{parts.prefix}</span>}
       <span className="ui-money-whole">{parts.whole}</span>

@@ -168,6 +168,10 @@ test.describe('Transactions calendar', () => {
     // day of its own month is always in that month's grid, so the spec steps
     // forward for the bill (see `dayOfCurrentMonth`).
     const billNextMonth = billDay.slice(0, 7) !== today.slice(0, 7);
+    // Three days back crosses into the previous month at a month's start (it
+    // did, on the 1st: the 28th of the month before is off December's grid),
+    // so the spec steps back for the spend the same way.
+    const spendPreviousMonth = spendDay.slice(0, 7) !== today.slice(0, 7);
     const payee = `Cal Payee ${uniqueId()}`;
     const schedule = `Cal Rent ${uniqueId()}`;
 
@@ -196,8 +200,10 @@ test.describe('Transactions calendar', () => {
     await showTodaysMonthFrom(page, payday);
 
     // A row lands on the day it is dated, with its payee and its own amount.
+    if (spendPreviousMonth) await showPreviousMonth(page, midMonthOf(spendDay));
     await expect(dayCell(page, spendDay)).toContainText(payee);
     await expect(dayCell(page, spendDay)).toContainText('-$42.50');
+    if (spendPreviousMonth) await showNextMonth(page, midMonthOf(today));
     // An occurrence lands on its due date and links to where it is edited.
     if (billNextMonth) await showNextMonth(page, midMonthOf(billDay));
     await expect(dayCell(page, billDay)).toContainText(schedule);
@@ -209,9 +215,11 @@ test.describe('Transactions calendar', () => {
     await page.getByRole('button', { name: 'Balances', exact: true }).click();
 
     // Actual through today: 500.00 in, 42.50 out.
+    if (spendPreviousMonth) await showPreviousMonth(page, midMonthOf(spendDay));
     await expect(dayCell(page, spendDay).getByTestId('calendar-balance-actual')).toHaveText(
       '$457.50',
     );
+    if (spendPreviousMonth) await showNextMonth(page, midMonthOf(today));
     // ...and projected after it, from the same balance and the bill due that day.
     if (billNextMonth) await showNextMonth(page, midMonthOf(billDay));
     const projected = dayCell(page, billDay).getByTestId('calendar-balance-projected');
@@ -228,6 +236,7 @@ test.describe('Transactions calendar', () => {
     await page.reload();
     await expect(page.getByRole('grid')).toBeVisible();
     await showTodaysMonthFrom(page, payday);
+    if (spendPreviousMonth) await showPreviousMonth(page, midMonthOf(spendDay));
     await expect(dayCell(page, spendDay).getByTestId('calendar-balance-actual')).toHaveText(
       '$457.50',
     );
@@ -241,7 +250,9 @@ test.describe('Transactions calendar', () => {
     api,
   }) => {
     const account = await createAccount(api, { name: `Cal Edit ${uniqueId()}` });
-    const day = shiftDays(todayYmd(), -2);
+    // A day of the month on screen, never in the future: `today - 2` is in the
+    // previous month on the 1st and 2nd. See `dayOfCurrentMonth`.
+    const day = dayOfCurrentMonth(1);
     const payee = `Cal Edit Me ${uniqueId()}`;
     await createTransaction(api, {
       accountId: account.id,
@@ -437,7 +448,9 @@ test.describe('Calendar day notes', () => {
       name: `Cal Notes Brokerage ${uniqueId()}`,
       openingBalance: 1000,
     });
-    const day = shiftDays(todayYmd(), -2);
+    // A day of the month on screen, never in the future: `today - 2` is in the
+    // previous month on the 1st and 2nd. See `dayOfCurrentMonth`.
+    const day = dayOfCurrentMonth(1);
     const body = `Quarterly review ${uniqueId()}`;
 
     await page.goto('/transactions');

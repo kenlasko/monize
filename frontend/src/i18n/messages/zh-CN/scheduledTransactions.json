@@ -87,6 +87,7 @@
     "descriptionInvestment": "在 {account} 过账 {action} {security}。如本次发生有差异，请在下方调整数量/价格/总额。",
     "descriptionTransfer": "过账从 {sourceAccount} 到 {targetAccount} 的转账\"{name}\"。",
     "descriptionRegular": "将\"{name}\"过账到 {account}。如仅本次过账需要，可在下方修改值。",
+    "paymentWebsite": "付款网站：<link>{site}</link>",
     "transactionDateLabel": "交易日期",
     "todayButton": "今天",
     "quantityLabel": "数量（股数）",
@@ -292,6 +293,8 @@
     "autoPostLabel": "到期自动过账",
     "tagsLabel": "标签",
     "tagsPlaceholder": "选择标签...",
+    "paymentWebsiteLabel": "付款网站",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "创建新标签...",
     "newTagTitle": "新建标签",
     "noPriceHistory": "此证券暂无价格历史。请手动输入价格。",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "名称为必填项",
-    "dueDateRequired": "到期日为必填项"
+    "dueDateRequired": "到期日为必填项",
+    "paymentWebsiteInvalid": "请输入网址，例如 example.com"
   },
   "estimate": {
     "thePayee": "此收款方",

@@ -23,7 +23,10 @@ import { resolveRestoreQueueConfig } from "./backup/restore-queue-config";
 import { createRestoreTicketAuthorizer } from "./backup/restore-upload-ticket";
 import { OAuthProviderService } from "./oauth/oauth-provider.service";
 import { oauthDebugLogger } from "./oauth/oauth-debug-logger.middleware";
-import { createCorsDelegate } from "./common/http/cors-policy";
+import {
+  buildAllowedOrigins,
+  createCorsDelegate,
+} from "./common/http/cors-policy";
 import { isOidcProviderPath } from "./oauth/oidc-provider-paths";
 import { installOidcProviderLogBridge } from "./oauth/oidc-provider-log-bridge";
 import { createOAuthEndpointThrottle } from "./oauth/oauth-endpoint-throttle";
@@ -476,18 +479,7 @@ async function bootstrap() {
   );
 
   // Enable CORS
-  const allowedOrigins = [
-    process.env.PUBLIC_APP_URL,
-    process.env.CORS_ORIGIN,
-    ...(process.env.NODE_ENV !== "production"
-      ? [
-          "http://localhost:3001",
-          "http://localhost:3000",
-          "http://127.0.0.1:3001",
-          "http://127.0.0.1:3000",
-        ]
-      : []),
-  ].filter((origin): origin is string => Boolean(origin));
+  const allowedOrigins = buildAllowedOrigins(process.env);
 
   // Path-aware CORS: OAuth and discovery answer any origin, the MCP
   // endpoint and the rest of the app only the allow-list above.

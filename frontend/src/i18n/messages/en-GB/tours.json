@@ -18,5 +18,14 @@
         }
       }
     }
+  },
+  "quickAdd": {
+    "basics": {
+      "steps": {
+        "type": {
+          "body": "Type an amount and as much else as you like, in any order: a payee, a category, an account, or a date such as **yesterday**. Try **12.50 coffee yesterday**, or **500 current to savings** for a transfer."
+        }
+      }
+    }
   }
 }
