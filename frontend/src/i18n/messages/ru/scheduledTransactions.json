@@ -87,6 +87,7 @@
     "descriptionInvestment": "Провести {action} {security} на {account}. При необходимости скорректируйте количество / цену / сумму ниже.",
     "descriptionTransfer": "Провести перевод \"{name}\" со счёта {sourceAccount} на {targetAccount}.",
     "descriptionRegular": "Провести \"{name}\" на счёт {account}. При необходимости измените значения ниже только для этой проводки.",
+    "paymentWebsite": "Оплатить этот счёт можно на <link>{site}</link>.",
     "transactionDateLabel": "Дата проводки",
     "todayButton": "Сегодня",
     "quantityLabel": "Количество (акции)",
@@ -292,6 +293,8 @@
     "autoPostLabel": "Автоматически проводить при наступлении срока",
     "tagsLabel": "Теги",
     "tagsPlaceholder": "Выберите теги...",
+    "paymentWebsiteLabel": "Сайт для оплаты",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "Создать новый тег...",
     "newTagTitle": "Новый тег",
     "noPriceHistory": "Пока нет истории цен для этой ценной бумаги. Введите цену вручную.",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "Имя обязательно",
-    "dueDateRequired": "Дата обязательна"
+    "dueDateRequired": "Дата обязательна",
+    "paymentWebsiteInvalid": "Введите веб-адрес, например example.com"
   },
   "estimate": {
     "thePayee": "этому получателю",

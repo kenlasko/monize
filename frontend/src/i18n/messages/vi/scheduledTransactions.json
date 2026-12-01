@@ -87,6 +87,7 @@
     "descriptionInvestment": "Đăng {action} {security} trên {account}. Điều chỉnh số lượng / giá / tổng số bên dưới nếu lần xuất hiện này khác.",
     "descriptionTransfer": "Đăng chuyển khoản \"{name}\" từ {sourceAccount} đến {targetAccount}.",
     "descriptionRegular": "Đăng \"{name}\" vào {account}. Sửa đổi các giá trị bên dưới nếu cần cho lần đăng này.",
+    "paymentWebsite": "Thanh toán hóa đơn này tại <link>{site}</link>.",
     "transactionDateLabel": "Ngày giao tác",
     "todayButton": "Hôm nay",
     "quantityLabel": "Số lượng (cổ phiếu)",
@@ -292,6 +293,8 @@
     "autoPostLabel": "Tự động đăng khi đến hạn",
     "tagsLabel": "Thẻ",
     "tagsPlaceholder": "Chọn thẻ...",
+    "paymentWebsiteLabel": "Trang web thanh toán",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "Tạo thẻ mới...",
     "newTagTitle": "Thẻ mới",
     "noPriceHistory": "Chưa có lịch sử giá cho chứng khoán này. Nhập giá thủ công.",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "Tên là bắt buộc",
-    "dueDateRequired": "Ngày đến hạn là bắt buộc"
+    "dueDateRequired": "Ngày đến hạn là bắt buộc",
+    "paymentWebsiteInvalid": "Nhập địa chỉ web, ví dụ example.com"
   },
   "estimate": {
     "thePayee": "người nhận này",

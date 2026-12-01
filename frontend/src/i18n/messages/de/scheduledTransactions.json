@@ -87,6 +87,7 @@
     "descriptionInvestment": "{action} {security} auf {account} buchen. Menge / Kurs / Gesamtbetrag unten anpassen, falls diese Ausführung abweicht.",
     "descriptionTransfer": "Überweisung \"{name}\" von {sourceAccount} nach {targetAccount} buchen.",
     "descriptionRegular": "\"{name}\" auf {account} buchen. Werte unten bei Bedarf nur für diese Buchung anpassen.",
+    "paymentWebsite": "Diese Rechnung bezahlen auf <link>{site}</link>.",
     "transactionDateLabel": "Buchungsdatum",
     "todayButton": "Heute",
     "quantityLabel": "Menge (Anteile)",
@@ -292,6 +293,8 @@
     "autoPostLabel": "Am Fälligkeitsdatum automatisch buchen",
     "tagsLabel": "Tags",
     "tagsPlaceholder": "Tags auswählen...",
+    "paymentWebsiteLabel": "Zahlungswebsite",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "Neuen Tag erstellen...",
     "newTagTitle": "Neuer Tag",
     "noPriceHistory": "Noch kein Kursverlauf für dieses Wertpapier. Bitte den Kurs manuell eingeben.",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "Name ist erforderlich",
-    "dueDateRequired": "Fälligkeitsdatum ist erforderlich"
+    "dueDateRequired": "Fälligkeitsdatum ist erforderlich",
+    "paymentWebsiteInvalid": "Gib eine Webadresse ein, z. B. example.com"
   },
   "estimate": {
     "thePayee": "diesen Zahlungsempfänger",

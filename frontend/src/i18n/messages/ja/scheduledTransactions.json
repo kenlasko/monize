@@ -87,6 +87,7 @@
     "descriptionInvestment": "{account}で{security}の{action}を投稿します。この発生が異なる場合は以下で数量/価格/合計を調整してください。",
     "descriptionTransfer": "振替「{name}」を{sourceAccount}から{targetAccount}へ投稿します。",
     "descriptionRegular": "「{name}」を{account}へ投稿します。この投稿のみ必要に応じて値を変更してください。",
+    "paymentWebsite": "この請求は<link>{site}</link>で支払えます。",
     "transactionDateLabel": "取引日",
     "todayButton": "今日",
     "quantityLabel": "数量（株数）",
@@ -292,6 +293,8 @@
     "autoPostLabel": "期日に自動投稿",
     "tagsLabel": "タグ",
     "tagsPlaceholder": "タグを選択...",
+    "paymentWebsiteLabel": "支払いウェブサイト",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "新しいタグを作成...",
     "newTagTitle": "新しいタグ",
     "noPriceHistory": "この証券の価格履歴がまだありません。価格を手動で入力してください。",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "名前は必須です",
-    "dueDateRequired": "期日は必須です"
+    "dueDateRequired": "期日は必須です",
+    "paymentWebsiteInvalid": "ウェブアドレスを入力してください（例: example.com）"
   },
   "estimate": {
     "thePayee": "この支払先",

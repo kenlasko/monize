@@ -87,6 +87,7 @@
     "descriptionInvestment": "在 {account} 過帳 {action} {security}。如此次付款金額不同，請在下方調整數量 / 價格 / 總額。",
     "descriptionTransfer": "過帳轉帳「{name}」，從 {sourceAccount} 至 {targetAccount}。",
     "descriptionRegular": "將「{name}」過帳至 {account}。如需僅針對此次過帳修改，請在下方修改值。",
+    "paymentWebsite": "在 <link>{site}</link> 支付此帳單。",
     "transactionDateLabel": "交易日期",
     "todayButton": "今天",
     "quantityLabel": "數量（股數）",
@@ -292,6 +293,8 @@
     "autoPostLabel": "到期自動過帳",
     "tagsLabel": "標籤",
     "tagsPlaceholder": "選擇標籤...",
+    "paymentWebsiteLabel": "付款網站",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "建立新標籤...",
     "newTagTitle": "新增標籤",
     "noPriceHistory": "此證券尚無價格歷史。請手動輸入價格。",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "名稱為必填",
-    "dueDateRequired": "到期日為必填"
+    "dueDateRequired": "到期日為必填",
+    "paymentWebsiteInvalid": "請輸入網址，例如 example.com"
   },
   "estimate": {
     "thePayee": "此收款對象",

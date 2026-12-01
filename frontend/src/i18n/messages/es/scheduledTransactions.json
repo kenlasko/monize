@@ -87,6 +87,7 @@
     "descriptionInvestment": "Registrar {action} {security} en {account}. Ajusta la cantidad / precio / total a continuación si esta ocurrencia difiere.",
     "descriptionTransfer": "Registrar transferencia \"{name}\" desde {sourceAccount} hacia {targetAccount}.",
     "descriptionRegular": "Registrar \"{name}\" en {account}. Modifica los valores a continuación si es necesario solo para este registro.",
+    "paymentWebsite": "Paga esta factura en <link>{site}</link>.",
     "transactionDateLabel": "Fecha de transacción",
     "todayButton": "Hoy",
     "quantityLabel": "Cantidad (acciones)",
@@ -292,6 +293,8 @@
     "autoPostLabel": "Registrar automáticamente al vencer",
     "tagsLabel": "Etiquetas",
     "tagsPlaceholder": "Seleccionar etiquetas...",
+    "paymentWebsiteLabel": "Sitio web de pago",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "Crear nueva etiqueta...",
     "newTagTitle": "Nueva etiqueta",
     "noPriceHistory": "No hay historial de precios para este valor. Ingresa el precio manualmente.",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "El nombre es obligatorio",
-    "dueDateRequired": "La fecha de vencimiento es obligatoria"
+    "dueDateRequired": "La fecha de vencimiento es obligatoria",
+    "paymentWebsiteInvalid": "Introduce una dirección web, p. ej., example.com"
   },
   "estimate": {
     "thePayee": "este beneficiario",

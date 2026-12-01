@@ -87,6 +87,7 @@
     "descriptionInvestment": "Registra {action} {security} su {account}. Modifica quantità / prezzo / totale se questa occorrenza differisce.",
     "descriptionTransfer": "Registra il trasferimento \"{name}\" da {sourceAccount} a {targetAccount}.",
     "descriptionRegular": "Registra \"{name}\" nel conto {account}. Modifica i valori se necessario solo per questa registrazione.",
+    "paymentWebsite": "Paga questa bolletta su <link>{site}</link>.",
     "transactionDateLabel": "Data transazione",
     "todayButton": "Oggi",
     "quantityLabel": "Quantità (azioni)",
@@ -292,6 +293,8 @@
     "autoPostLabel": "Registra automaticamente alla scadenza",
     "tagsLabel": "Etichette",
     "tagsPlaceholder": "Seleziona etichette...",
+    "paymentWebsiteLabel": "Sito web di pagamento",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "Crea nuova etichetta...",
     "newTagTitle": "Nuova etichetta",
     "noPriceHistory": "Nessuno storico delle quotazioni per questo titolo. Inserisci il prezzo manualmente.",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "Il nome è obbligatorio",
-    "dueDateRequired": "La data di scadenza è obbligatoria"
+    "dueDateRequired": "La data di scadenza è obbligatoria",
+    "paymentWebsiteInvalid": "Inserisci un indirizzo web, ad es. example.com"
   },
   "estimate": {
     "thePayee": "questo beneficiario",
