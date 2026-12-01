@@ -213,7 +213,7 @@ disposal branch.
 
 The frontend's copies (`frontend/src/lib/investmentCashImpact.ts`,
 `frontend/src/lib/investmentFold.ts`, the form's total) change with it, and
-`C` is always the sum of the lines.
+`C` is the sum of the lines (2.3 names what holds that).
 
 Refusals of the arithmetic, before any write:
 
@@ -296,8 +296,9 @@ nothing is lost.
 | Cash | +5,195.05 |
 | Realized gain | 5,195.05 - 5,020.30 = **174.75** |
 
-With every line categorized, the four categories show expenses of 25.25 in
-total, and the gain is still 174.75: the 25.25 is inside it (section 10).
+With all four lines of the two trades categorized, their categories show
+expenses of 25.25 in total, and the gain is still 174.75: the 25.25 is inside
+it (section 10).
 
 ### 6.3 DIVIDEND gross 10.00, taxes 1.50, 0.94 and 0.06
 
@@ -909,3 +910,17 @@ maintainer decision to confirm.
 13. **Payee and tag figures, Recurring Expenses and the Uncategorized bucket
     do not read postings (9.4).**
 14. **`tradingCharges` is an amount, not a flag (section 10).**
+15. **The importers change what they store for a distribution (7.4).** A QIF
+    or Money row with no amount derives `q * p - c` where it derives
+    `q * p + c` today; CSV stops ignoring the commission on a distribution and
+    gains an optional tax column; KMyMoney stores the net as the total and
+    keeps each expense split's category.
+16. **A posting's drill-down opens the investment transaction, not its cash
+    row (9.4).**
+
+One finding is reported rather than chosen: INV-REPORT-001's entry says the
+consumers that select by category id cannot admit a generated cash row because
+it has no category. The Money and KMyMoney writers give it one (11.4), so
+those rows count in a budget today and not in Spending by Category. This
+specification closes it in phase 3; the entry itself is left as written until
+then.
