@@ -258,7 +258,8 @@ export class ComparisonReportsService {
         COALESCE(ts.category_id, t.category_id) as category_id,
         t.currency_code,
         ${rateBasisColumnsSql("$3")},
-        COUNT(*)::int as tx_count,
+        COUNT(*) FILTER (WHERE ts.id IS NULL)::int as tx_count,
+        ARRAY_AGG(DISTINCT t.id) FILTER (WHERE ts.id IS NOT NULL) as split_ids,
         SUM(${NET_SPEND_AMOUNT}) as total
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
@@ -286,7 +287,8 @@ export class ComparisonReportsService {
     interface RawDayCategory extends RawRateBasis {
       day_of_week: number;
       category_id: string | null;
-      tx_count: number;
+      tx_count: number; // Unsplit transactions belong to just one group.
+      split_ids: string[] | null;
       total: string;
     }
 
@@ -305,7 +307,8 @@ export class ComparisonReportsService {
     // Each figure folds its groups' aggregates and is rounded once (rules 2
     // and 4): a day, a category's weekend or weekday share, and the two totals.
     const dayTotals = Array.from({ length: 7 }, () => new FxAggregate());
-    const dayCounts = [0, 0, 0, 0, 0, 0, 0];
+    const unsplitCounts = [0, 0, 0, 0, 0, 0, 0];
+    const splitIdsByDay = Array.from({ length: 7 }, () => new Set<string>());
 
     const weekendByCategory = new Map<
       string,
@@ -337,7 +340,8 @@ export class ComparisonReportsService {
       {
         day_of_week: number;
         category_id: string | null;
-        tx_count: number;
+        unsplitCount: number;
+        splitIds: string[];
         total: FxAggregate;
         failed: boolean;
       }
@@ -350,7 +354,8 @@ export class ComparisonReportsService {
         group = {
           day_of_week: row.day_of_week,
           category_id: row.category_id,
-          tx_count: 0,
+          unsplitCount: 0,
+          splitIds: [],
           total: new FxAggregate(),
           failed: false,
         };
@@ -361,7 +366,8 @@ export class ComparisonReportsService {
         group.failed = true;
         return;
       }
-      group.tx_count += row.tx_count;
+      group.unsplitCount += row.tx_count;
+      for (const id of row.split_ids ?? []) group.splitIds.push(id);
       group.total.addConverted(converted);
     });
 
@@ -372,11 +378,12 @@ export class ComparisonReportsService {
       // whose credits meet its debits was not spent in (INV-REPORT-004). Judged
       // on the sign before rounding (rule 5).
       if (!isNetSpending(total.sign)) return;
-      const count = row.tx_count;
       const isWeekend = row.day_of_week === 0 || row.day_of_week === 6;
 
       dayTotals[row.day_of_week].merge(total);
-      dayCounts[row.day_of_week] += count;
+      unsplitCounts[row.day_of_week] += row.unsplitCount;
+      // Parts in different qualifying categories can belong to one purchase.
+      for (const id of row.splitIds) splitIdsByDay[row.day_of_week].add(id);
 
       let displayId = "uncategorized";
       let displayName = "Uncategorized";
@@ -417,6 +424,9 @@ export class ComparisonReportsService {
     const whole = FxAggregate.sum([weekendSum, weekdaySum]);
     const sideShare = (part: FxAggregate): number | null =>
       gaps.isComplete ? shareOf(part, whole) : null;
+    const dayCounts = unsplitCounts.map(
+      (count, day) => count + splitIdsByDay[day].size,
+    );
     const weekendCount = dayCounts[0] + dayCounts[6];
     const weekdayCount =
       dayCounts[1] + dayCounts[2] + dayCounts[3] + dayCounts[4] + dayCounts[5];

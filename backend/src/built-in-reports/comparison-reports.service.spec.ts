@@ -669,7 +669,8 @@ describe("ComparisonReportsService", () => {
           currency_code: "EUR",
           tx_date: "2025-06-07",
           own_rate: null,
-          tx_count: 1,
+          tx_count: 0,
+          split_ids: ["split-purchase"],
           total: "100.00",
         },
         {
