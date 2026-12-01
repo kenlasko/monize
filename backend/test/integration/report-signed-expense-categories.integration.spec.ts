@@ -175,6 +175,73 @@ describe("signed expenses in Spending by Category (integration)", () => {
     },
   );
 
+  describe.each([
+    { date: "2026-03-03", day: 2, side: "weekday" },
+    { date: "2026-03-07", day: 6, side: "weekend" },
+  ] as const)(
+    "transactions contributing to $side spending",
+    ({ date, day, side }) => {
+      it.each([
+        { shape: "unsplit", count: 2, average: 35 },
+        { shape: "split within one category", count: 2, average: 35 },
+        { shape: "split across categories", count: 2, average: 35 },
+        { shape: "two separate purchases", count: 3, average: 23.33 },
+      ])("counts a refund and $shape", async ({ shape, count, average }) => {
+        const household = await createTestCategory(db, userId, {
+          name: "Household",
+        });
+        const dated = { transactionDate: date };
+        if (shape === "unsplit") {
+          await post(-100, dated);
+        } else if (shape === "two separate purchases") {
+          await post(-60, dated);
+          await post(-40, { ...dated, categoryId: household.id });
+        } else {
+          const parent = await post(-100, {
+            ...dated,
+            categoryId: null,
+            isSplit: true,
+          });
+          const secondCategory =
+            shape === "split across categories" ? household.id : groceries;
+          await db.manager.save(TransactionSplit, [
+            { transactionId: parent.id, categoryId: groceries, amount: -60 },
+            {
+              transactionId: parent.id,
+              categoryId: secondCategory,
+              amount: -40,
+            },
+          ]);
+        }
+        await post(30, dated);
+
+        const report = await withUserContext(userId, () =>
+          comparison.getWeekendVsWeekday(userId, date, date),
+        );
+        expect(report.byDay[day]).toEqual({ dayOfWeek: day, total: 70, count });
+        expect(report.summary).toMatchObject({
+          [`${side}Total`]: 70,
+          [`${side}Count`]: count,
+          [`${side}Average`]: average,
+        });
+        if (shape === "split across categories") {
+          expect(report.byCategory).toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({
+                categoryId: groceries,
+                [`${side}Total`]: 30,
+              }),
+              expect.objectContaining({
+                categoryId: household.id,
+                [`${side}Total`]: 40,
+              }),
+            ]),
+          );
+        }
+      });
+    },
+  );
+
   async function createAsset() {
     const appraisal = await createTestCategory(db, userId, {
       name: "Appraisal",
