@@ -817,7 +817,7 @@ describe('InvestmentRegisterPanel', () => {
       await act(async () => {
         fireEvent.click(screen.getByText('+ New Brokerage Transaction'));
       });
-      expect(document.querySelector('.max-w-xl')).toBeInTheDocument();
+      expect(document.querySelector('.max-w-4xl')).toBeInTheDocument();
     });
 
     it('duplicates a trade into a new entry, and a later New starts blank', async () => {
