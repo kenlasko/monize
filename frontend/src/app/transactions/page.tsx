@@ -6,8 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useOnAiAction } from '@/hooks/useOnAiAction';
 import toast from 'react-hot-toast';
-import Link from 'next/link';
-import { Button, buttonClassName } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { isSpecialCategoryFilterId } from '@/lib/categoryUtils';
 import { TransactionFilterPanel } from '@/components/transactions/TransactionFilterPanel';
@@ -119,6 +118,7 @@ import { transactionModalProps } from '@/components/transactions/transaction-mod
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { toastTransactionsDeleted } from '@/components/transactions/deleted-toast';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
@@ -432,7 +432,9 @@ function TransactionsContent() {
     setMonthlyTotals(snapshot.monthlyTotals);
     setIsLoading(false);
   });
-  useRetainScrollPosition(!isLoading, registerKey ?? undefined);
+  // A deep link names its own place: the linked row scrolls itself into view,
+  // so the kept place (or the top) must not be restored over it.
+  useRetainScrollPosition(!isLoading, registerKey ?? undefined, !!filters.highlightTransactionId);
 
   const handleSortChange = useCallback(
     (field: TransactionSortField) => {
@@ -878,16 +880,24 @@ function TransactionsContent() {
   // is not drawn there), and the full form is one tap further, behind Full
   // Form; the reader can choose the form for the + instead (`mobileAddOpens`).
   // A delegate has no Quick Add, and a running tour walks the New Transaction
-  // form from the +, so both keep it; a desktop's pinned + does too.
+  // form from the +, so both keep it; a desktop's pinned + does too. The Quick
+  // Add tour is the exception: it walks Quick Add from the +, whatever the
+  // reader chose. The + carries the anchor of the header button it stands in for.
   const hasMobileTabBar = useHasMobileTabBar();
-  const tourRunning = useTourStore((s) => s.active !== null);
+  const runningTour = useTourStore((s) => s.active?.tour ?? null);
   const addOpens = useViewDefault('mobileAddOpens') ?? BUILT_IN_VIEW_DEFAULTS.mobileAddOpens;
   const plusOpensQuickAdd =
-    hasMobileTabBar && !actingAsDelegate && !tourRunning && addOpens === 'quickAdd';
+    hasMobileTabBar &&
+    !actingAsDelegate &&
+    (runningTour ? runningTour.plusOpensQuickAdd === true : addOpens === 'quickAdd');
   useMobileAddAction(
     t(plusOpensQuickAdd ? 'quickAdd.button' : 'page.newButton'),
     plusOpensQuickAdd ? () => openQuickAdd() : handleCreateNew,
-    { tourAnchor: TOUR_ANCHORS.transactionsNewButton },
+    {
+      tourAnchor: plusOpensQuickAdd
+        ? TOUR_ANCHORS.quickAddButton
+        : TOUR_ANCHORS.transactionsNewButton,
+    },
   );
 
   // The command palette's "New transaction", on arrival or while already here.
@@ -1546,7 +1556,11 @@ function TransactionsContent() {
     const result = await transactionsApi.bulkDelete(payload);
 
     if (result.deleted > 0) {
-      toast.success(t('toasts.deleted', { count: result.deleted }));
+      // The record is the owner's: the route refuses an acting delegate.
+      toastTransactionsDeleted(
+        t('toasts.deleted', { count: result.deleted }),
+        actingAsDelegate ? null : t('deleted.viewLink'),
+      );
     }
 
     setShowBulkDeleteConfirm(false);
@@ -1654,19 +1668,6 @@ function TransactionsContent() {
           title={t('page.title')}
           subtitle={t('page.subtitle')}
           help='transactions'
-          compactMobileActions
-          // The audit is the owner's: the route refuses a delegate.
-          actions={
-            !actingAsDelegate && (
-              <Link
-                href="/transactions/deleted"
-                className={buttonClassName('outline', 'md')}
-                {...tourAnchor(TOUR_ANCHORS.deletedTransactionsLink)}
-              >
-                {t('page.deletedLink')}
-              </Link>
-            )
-          }
           // Narrowed to one account, the account's own bar pins instead.
           floatingBar={!accountBandActive}
           collapsedContext={singleFilteredAccount?.name}
@@ -1678,7 +1679,11 @@ function TransactionsContent() {
           primaryAction={
             <>
               {!actingAsDelegate && (
-                <Button variant="outline" onClick={() => openQuickAdd()}>
+                <Button
+                  variant="outline"
+                  {...tourAnchor(TOUR_ANCHORS.quickAddButton)}
+                  onClick={() => openQuickAdd()}
+                >
                   {t('quickAdd.button')}
                 </Button>
               )}

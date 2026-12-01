@@ -87,6 +87,7 @@
     "descriptionInvestment": "[XX-Post {action} {security} on {account}. Adjust quantity / price / total below if this occurrence differs.-XX]",
     "descriptionTransfer": "[XX-Post transfer \"{name}\" from {sourceAccount} to {targetAccount}.-XX]",
     "descriptionRegular": "[XX-Post \"{name}\" to {account}. Modify values below if needed for this posting only.-XX]",
+    "paymentWebsite": "[XX-Payment website: <link>{site}</link>-XX]",
     "transactionDateLabel": "[XX-Transaction Date-XX]",
     "todayButton": "[XX-Today-XX]",
     "quantityLabel": "[XX-Quantity (Shares)-XX]",
@@ -292,6 +293,8 @@
     "autoPostLabel": "[XX-Auto-post on due date-XX]",
     "tagsLabel": "[XX-Tags-XX]",
     "tagsPlaceholder": "[XX-Select tags...-XX]",
+    "paymentWebsiteLabel": "[XX-Payment Website-XX]",
+    "paymentWebsitePlaceholder": "[XX-billpay.example.com-XX]",
     "createTagLabel": "[XX-Create new tag...-XX]",
     "newTagTitle": "[XX-New Tag-XX]",
     "noPriceHistory": "[XX-No price history yet for this security. Enter the price manually.-XX]",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "[XX-Name is required-XX]",
-    "dueDateRequired": "[XX-Due date is required-XX]"
+    "dueDateRequired": "[XX-Due date is required-XX]",
+    "paymentWebsiteInvalid": "[XX-Enter a web address, such as example.com-XX]"
   },
   "estimate": {
     "thePayee": "[XX-this payee-XX]",

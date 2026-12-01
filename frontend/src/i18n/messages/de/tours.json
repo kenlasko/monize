@@ -695,7 +695,7 @@
         },
         "link": {
           "title": "Aufzeichnung öffnen",
-          "body": "Wählen Sie **Gelöschte Transaktionen**, um die Aufzeichnung zu öffnen."
+          "body": "Die Aufzeichnung finden Sie unten im Bereich **Aktionsverlauf**, den die Uhr-Schaltfläche in der Kopfzeile öffnet. Wählen Sie **Gelöschte Transaktionen**, um sie zu öffnen."
         },
         "filters": {
           "title": "Eine gelöschte Transaktion finden",
@@ -712,6 +712,41 @@
         "done": {
           "title": "Was nicht aufgezeichnet wird",
           "body": "Zwei Dinge werden nicht aufgezeichnet: das Zurücksetzen mit **Daten löschen** und eine Backup-Wiederherstellung. Sie können eine Transaktion noch nicht aus dieser Liste wiederherstellen. Um eine neue Löschung zurückzuholen, nutzen Sie **Rückgängig**."
+        }
+      }
+    }
+  },
+  "quickAdd": {
+    "basics": {
+      "title": "Schnellerfassung",
+      "steps": {
+        "welcome": {
+          "title": "Eine Buchung in einer Zeile erfassen",
+          "body": "Die Schnellerfassung macht aus einer Zeile wie **84.37 Loblaws Lebensmittel** eine Buchung. Geben Sie ein, was Sie ausgegeben, erhalten oder umgebucht haben, prüfen Sie, was erkannt wurde, und speichern Sie."
+        },
+        "open": {
+          "title": "Schnellerfassung öffnen",
+          "body": "Wählen Sie **Schnellerfassung**. Tippen Sie auf einem Smartphone oder Tablet stattdessen auf die Schaltfläche **+**."
+        },
+        "type": {
+          "title": "Eine Zeile eingeben",
+          "body": "Geben Sie einen Betrag ein und so viel mehr, wie Sie möchten, in beliebiger Reihenfolge: einen Zahlungsempfänger, eine Kategorie, ein Konto oder ein Datum wie **gestern**. Probieren Sie **12.50 Kaffee gestern** oder für eine Umbuchung **500 Girokonto auf Sparkonto**."
+        },
+        "chips": {
+          "title": "Prüfen, was erkannt wurde",
+          "body": "Jeder Chip ist ein Teil der Buchung. Ein ausgefüllter Chip ist das, was Sie eingegeben haben, ein umrandeter Chip mit einem gelben Punkt ist eine Vermutung aus Ihrem Verlauf, und ein gestrichelter Chip ist ein Standardwert wie das heutige Datum. Bei einem Chip mit gelbem Rahmen müssen Sie wählen. Wählen Sie einen Chip, um ihn zu ändern."
+        },
+        "save": {
+          "title": "Speichern oder im vollständigen Formular abschließen",
+          "body": "Die Karte zeigt den Kontostand jetzt und nach dem Speichern. **Speichern** (oder die Eingabetaste) erfasst die Buchung, **Speichern & Neu** (Umschalt+Eingabe) leert die Zeile für die nächste. Nach der Tour öffnet **Vollständiges Formular** das Formular „Neue Buchung“ mit allem bereits ausgefüllt, etwa für eine Aufteilung oder einen Betrag in einer anderen Währung. Speichern Sie die Buchung oder wählen Sie **Abbrechen**, wenn Sie es nur ausprobiert haben, und die Tour geht weiter."
+        },
+        "plusButton": {
+          "title": "Festlegen, was die Schaltfläche + öffnet",
+          "body": "Auf einem Smartphone oder Tablet öffnet die Schaltfläche **+** auf der Seite „Buchungen“ die Schnellerfassung oder das Formular „Neue Buchung“. Wählen Sie hier, welches. Standard ist die Schnellerfassung, und Ihre Wahl wird sofort gespeichert."
+        },
+        "done": {
+          "title": "Schnellerfassung von überall",
+          "body": "Sie können eine Zeile mit einem Betrag auch in die Befehlspalette eingeben und **Schnellerfassung** wählen. Monize öffnet dann die Seite „Buchungen“, und die Schnellerfassung liest Ihre Zeile."
         }
       }
     }

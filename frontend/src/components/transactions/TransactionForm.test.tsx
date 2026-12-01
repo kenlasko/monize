@@ -255,6 +255,7 @@ const mockFindInactiveByName = vi.fn().mockResolvedValue(null);
 const mockGetAllAliases = vi.fn().mockResolvedValue([]);
 const mockReactivatePayee = vi.fn();
 const mockPayeesGetById = vi.fn();
+const mockGetLastUsedCategory = vi.fn();
 
 const mockLookupContactForPayee = vi.fn().mockResolvedValue({
   reason: 'none',
@@ -270,6 +271,7 @@ vi.mock('@/lib/payees', () => ({
     getAllAliases: (...args: any[]) => mockGetAllAliases(...args),
     reactivatePayee: (...args: any[]) => mockReactivatePayee(...args),
     getById: (...args: any[]) => mockPayeesGetById(...args),
+    getLastUsedCategory: (...args: any[]) => mockGetLastUsedCategory(...args),
     lookupContactForPayee: (...args: any[]) => mockLookupContactForPayee(...args),
     update: (...args: any[]) => mockPayeeUpdate(...args),
   },
@@ -601,6 +603,7 @@ describe('TransactionForm', () => {
       categoriesCanCreate: false,
     });
     mockPayeesGetAll.mockResolvedValue(mockPayees);
+    mockGetLastUsedCategory.mockResolvedValue({ categoryId: null });
     mockCategoriesGetAll.mockResolvedValue(mockCategories);
     mockGetRecent.mockResolvedValue([]);
     mockGetRateForDate.mockResolvedValue(1.5);
@@ -3407,6 +3410,160 @@ describe('TransactionForm', () => {
           expect.objectContaining({ payeeId: null, payeeName: null })
         );
       });
+    });
+  });
+
+  // =========================================================================
+  // A payee without a default category: its last-used category (#2615)
+  // =========================================================================
+
+  describe('the last-used category of a payee without a default', () => {
+    async function pickPayee(name: string) {
+      await waitFor(() => {
+        expect(screen.getByTestId('combobox-Payee').dataset.options?.split('\n')).toContain(name);
+      });
+      await categoryOffered('Groceries');
+      await act(async () => {
+        fireEvent.change(screen.getByTestId('combobox-input-Payee'), {
+          target: { value: name },
+        });
+      });
+    }
+
+    it('fills the empty Category field with it, and saves it', async () => {
+      mockGetLastUsedCategory.mockResolvedValue({ categoryId: 'cat-1' });
+      render(
+        <TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} defaultAccountId="acc-1" />
+      );
+
+      await pickPayee('Employer Inc');
+
+      expect(mockGetLastUsedCategory).toHaveBeenCalledWith('payee-2');
+      await waitFor(() => {
+        expect(screen.getByTestId('combobox-value-Category')).toHaveTextContent('cat-1');
+      });
+      fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '-25' } });
+      fireEvent.click(screen.getByRole('button', { name: /Create Transaction/i }));
+      await waitFor(() => {
+        expect(mockCreate).toHaveBeenCalledWith(
+          expect.objectContaining({ payeeId: 'payee-2', categoryId: 'cat-1' }),
+        );
+      });
+    });
+
+    it('lets the reader change it', async () => {
+      mockGetLastUsedCategory.mockResolvedValue({ categoryId: 'cat-1' });
+      render(
+        <TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} defaultAccountId="acc-1" />
+      );
+      await pickPayee('Employer Inc');
+      await waitFor(() => {
+        expect(screen.getByTestId('combobox-value-Category')).toHaveTextContent('cat-1');
+      });
+
+      await act(async () => {
+        fireEvent.change(screen.getByTestId('combobox-input-Category'), { target: { value: 'Salary' } });
+      });
+
+      expect(screen.getByTestId('combobox-value-Category')).toHaveTextContent('cat-2');
+    });
+
+    it('does not ask for a payee that has a default category', async () => {
+      render(
+        <TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} defaultAccountId="acc-1" />
+      );
+
+      await pickPayee('Grocery Store');
+
+      expect(mockGetLastUsedCategory).not.toHaveBeenCalled();
+      expect(screen.getByTestId('combobox-value-Category')).toHaveTextContent('cat-1');
+    });
+
+    it('leaves the field empty when the payee has never been categorized', async () => {
+      render(
+        <TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} defaultAccountId="acc-1" />
+      );
+
+      await pickPayee('Employer Inc');
+
+      expect(mockGetLastUsedCategory).toHaveBeenCalledWith('payee-2');
+      expect(screen.getByTestId('combobox-value-Category')).toHaveTextContent(/^$/);
+    });
+
+    it('never replaces a category the reader chose before the answer arrived', async () => {
+      let answer: (value: { categoryId: string | null }) => void = () => {};
+      mockGetLastUsedCategory.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      render(
+        <TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} defaultAccountId="acc-1" />
+      );
+      await pickPayee('Employer Inc');
+
+      fireEvent.change(screen.getByTestId('combobox-input-Category'), { target: { value: 'Salary' } });
+      await act(async () => {
+        answer({ categoryId: 'cat-1' });
+      });
+
+      expect(screen.getByTestId('combobox-value-Category')).toHaveTextContent('cat-2');
+    });
+
+    it('drops an answer for a payee the reader has since replaced', async () => {
+      let answer: (value: { categoryId: string | null }) => void = () => {};
+      mockGetLastUsedCategory.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      render(
+        <TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} defaultAccountId="acc-1" />
+      );
+      await pickPayee('Employer Inc');
+
+      await act(async () => {
+        fireEvent.change(screen.getByTestId('combobox-input-Payee'), {
+          target: { value: 'Someone New' },
+        });
+      });
+      await act(async () => {
+        answer({ categoryId: 'cat-1' });
+      });
+
+      expect(screen.getByTestId('combobox-value-Category')).toHaveTextContent(/^$/);
+    });
+
+    it('does not ask when editing an existing transaction', async () => {
+      render(
+        <TransactionForm
+          transaction={createExistingTransaction({ payeeId: null, payeeName: null, categoryId: null }) as any}
+          onSuccess={mockOnSuccess}
+          onCancel={mockOnCancel}
+        />
+      );
+
+      await pickPayee('Employer Inc');
+
+      expect(mockGetLastUsedCategory).not.toHaveBeenCalled();
+    });
+
+    it('fills it for a payee the new entry opened with', async () => {
+      mockGetLastUsedCategory.mockResolvedValue({ categoryId: 'cat-1' });
+      render(
+        <TransactionForm
+          onSuccess={mockOnSuccess}
+          onCancel={mockOnCancel}
+          defaultAccountId="acc-1"
+          defaultPayee={{ id: 'payee-2', name: 'Employer Inc', defaultCategoryId: null }}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('combobox-value-Category')).toHaveTextContent('cat-1');
+      });
+      expect(mockGetLastUsedCategory).toHaveBeenCalledTimes(1);
+      expect(mockGetLastUsedCategory).toHaveBeenCalledWith('payee-2');
     });
   });
 

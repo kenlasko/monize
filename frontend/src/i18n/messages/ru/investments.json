@@ -85,6 +85,8 @@
     "keySelectorLabel": "Ключ тега для агрегирования",
     "otherCountries": "Другие страны",
     "otherAssetClasses": "Прочие классы активов",
+    "otherHoldings": "Другие ({count})",
+    "nameWithCurrency": "{name} ({currency})",
     "groupBy": {
       "security": "По бумагам",
       "tag": "По тегам",

@@ -212,6 +212,8 @@ One of the most powerful features of payees is the **default category**. When yo
 
 For example, if you set "Loblaws" with a default category of "Groceries," every new transaction to Loblaws will automatically be categorized as Groceries.
 
+A payee without a default category is not left blank: a new transaction for it starts with the category of the payee's most recent transaction, which you can change before saving. A default category, once set, always takes precedence.
+
 **Maintenance > Apply Default Categories** catches up on the past in one step: it categorizes every uncategorized transaction with its payee's default category, across all payees, after telling you how many transactions and payees it will change. Manually categorized transactions, transfers and split transactions are left unchanged.
 
 To fill in a category by something other than the payee (an amount, an account, a word in the description), use a rule; see [Tags and Rules](tags.md#tags-and-rules).

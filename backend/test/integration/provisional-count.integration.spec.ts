@@ -214,6 +214,56 @@ describe("Provisional count on balances and net worth (integration)", () => {
     }
   });
 
+  it("counts a closed account's legs only in the months it held money (issue #2624)", async () => {
+    // An account closed at zero: an estimated +80.00 in, then the confirmed
+    // -80.00 that emptied it. Sixty days apart, so the two fall in different
+    // months, and both before the current month.
+    const closedId = (
+      await createTestAccount(db, userId, {
+        name: "Old savings",
+        accountType: "SAVINGS",
+        currencyCode: "USD",
+        openingBalance: 0,
+        currentBalance: 0,
+      })
+    ).id;
+    for (const [days, amount, provisional] of [
+      [-120, 80, true],
+      [-60, -80, false],
+    ] as const) {
+      await db.query(
+        `INSERT INTO transactions (user_id, account_id, transaction_date, amount,
+                                   currency_code, status, amount_is_provisional)
+         VALUES ($1, $2, CURRENT_DATE + $3::int, $4, 'USD', 'UNRECONCILED', $5)`,
+        [userId, closedId, days, amount, provisional],
+      );
+    }
+    await db.query(
+      `UPDATE accounts SET is_closed = true, closed_date = CURRENT_DATE - 60
+        WHERE id = $1`,
+      [closedId],
+    );
+    await asUser(() => netWorth.recalculateAllAccounts(userId));
+
+    const legDate = await dayOffset(-120);
+    const inLeg = legDate.slice(0, 7);
+    const months = await asUser(() =>
+      netWorth.getMonthlyNetWorth(userId, legDate, today),
+    );
+    const held = months.find((m) => m.month.startsWith(inLeg));
+    const latest = months[months.length - 1];
+
+    // The month it held the estimate: the chequing account's snapshots start
+    // at its first row forty days ago, so the closed account's is the only
+    // figure and the only leg in it.
+    expect(held).toMatchObject({ netWorth: 80, provisionalCount: 1 });
+    // Today it holds zero and adds nothing, the estimate included: only the
+    // chequing account's leg marks the current net worth.
+    expect(latest).toMatchObject({ netWorth: 1030, provisionalCount: 1 });
+    const summary = await asUser(() => accounts.getSummary(userId));
+    expect(summary).toMatchObject({ netWorth: 1030, provisionalCount: 1 });
+  });
+
   it("counts nothing once the leg is confirmed", async () => {
     await db.query(
       `UPDATE transactions SET amount_is_provisional = false

@@ -85,6 +85,8 @@
     "keySelectorLabel": "Toplanacak etiket anahtarı",
     "otherCountries": "Diğer ülkeler",
     "otherAssetClasses": "Diğer varlık sınıfları",
+    "otherHoldings": "Diğer ({count})",
+    "nameWithCurrency": "{name} ({currency})",
     "groupBy": {
       "security": "Menkul kıymete göre",
       "tag": "Etikete göre",

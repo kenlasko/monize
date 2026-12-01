@@ -179,12 +179,49 @@ describe("QuickAddInterpretService", () => {
       expect(result.account.alternatives.map((a) => a.id)).toEqual([SAV]);
     });
 
-    it("keeps the register's account ahead of the payee's usual one", async () => {
+    it("puts the payee's usual account ahead of the register's (#2630)", async () => {
+      // Bought on the card almost every time, once from chequing: typed from
+      // the chequing register, the card is still the guess.
+      loaders.loadPayeeHistory.mockResolvedValue({
+        recent: [
+          { accountId: CHQ, amount: -25 },
+          { accountId: SAV, amount: -20 },
+          { accountId: SAV, amount: -30 },
+          { accountId: SAV, amount: -40 },
+        ],
+        categoryIds: [],
+      });
+      const result = await service.interpret(
+        USER,
+        dto("43.55 loblaws", { contextAccountId: CHQ }),
+      );
+      expect(result.account).toMatchObject({
+        value: { id: SAV },
+        source: "inferred",
+      });
+      expect(result.account.alternatives.map((a) => a.id)).toEqual([CHQ]);
+    });
+
+    it("offers the register's account before the payee's other accounts", async () => {
       loaders.loadPayeeHistory.mockResolvedValue({
         recent: [
           { accountId: SAV, amount: -20 },
           { accountId: SAV, amount: -30 },
+          { accountId: YEN, amount: -10 },
         ],
+        categoryIds: [],
+      });
+      const result = await service.interpret(
+        USER,
+        dto("43.55 loblaws", { contextAccountId: CHQ }),
+      );
+      expect(result.account.value?.id).toBe(SAV);
+      expect(result.account.alternatives.map((a) => a.id)).toEqual([CHQ, YEN]);
+    });
+
+    it("is the register's account when the payee has no usable history", async () => {
+      loaders.loadPayeeHistory.mockResolvedValue({
+        recent: [{ accountId: "acc-closed", amount: -10 }],
         categoryIds: [],
       });
       const result = await service.interpret(
@@ -195,7 +232,6 @@ describe("QuickAddInterpretService", () => {
         value: { id: CHQ },
         source: "default",
       });
-      expect(result.account.alternatives.map((a) => a.id)).toEqual([SAV]);
     });
 
     it("is missing, blocking the save, when nothing gives one", async () => {

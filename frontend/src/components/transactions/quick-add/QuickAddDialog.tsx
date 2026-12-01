@@ -11,6 +11,7 @@ import { Modal } from '@/components/ui/Modal';
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useFormDirtyNotify } from '@/hooks/useFormDirtyNotify';
+import { useDisableQuickAddFullForm } from '@/store/tourStore';
 import type { UseFormModalReturn } from '@/hooks/useFormModal';
 import {
   TRANSACTION_SUBMIT_MODE_KEY,
@@ -18,6 +19,7 @@ import {
   type TransactionSubmitMode,
 } from '@/hooks/useTransactionSubmitMode';
 import { isQuickAddTextTooLong, QUICK_ADD_TEXT_MAX_LENGTH } from '@/lib/quick-add';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import type { Account } from '@/types/account';
 import type { Category } from '@/types/category';
 import type { Payee } from '@/types/payee';
@@ -142,6 +144,10 @@ export function QuickAddDialog({
     }
   };
 
+  // The Quick Add tour moves on once this dialog closes, which would drop the
+  // New Transaction form Full Form hands the entry to.
+  const fullFormDisabled = useDisableQuickAddFullForm();
+
   const reading = useQuickAddInterpretation(
     { text, pins, today, contextAccountId },
     { onSettled: onReadingSettled },
@@ -189,6 +195,7 @@ export function QuickAddDialog({
   // which pins its figure and sends the line to be read again: so Full Form
   // waits for that reading rather than handing over the one it replaces.
   const handleFullForm = () => {
+    if (fullFormDisabled) return;
     if (reading.status === 'pending') {
       waiting.current = { key: reading.key, text, pins, action: { kind: 'fullForm' } };
       return;
@@ -230,6 +237,7 @@ export function QuickAddDialog({
             onChange={(event) => setText(event.target.value)}
             onKeyDown={handleKeyDown}
             className="ui-qa-input py-3! text-lg!"
+            {...tourAnchor(TOUR_ANCHORS.quickAddInput)}
           />
 
           {/* A failed reading is said to be one, never drawn as an empty
@@ -284,7 +292,7 @@ export function QuickAddDialog({
           {/* Pebble sets the balance and the buttons in one panel. Elsewhere the
               wrapper adds nothing: its children space themselves as they did
               as the form's own. */}
-          <div className="ui-qa-foot space-y-4">
+          <div className="ui-qa-foot space-y-4" {...tourAnchor(TOUR_ANCHORS.quickAddFoot)}>
           {/* One tight group: the status line keeps its height so the card does not jump. */}
           <div className="ui-qa-summary -mt-2 space-y-1">
             <p role="status" className="min-h-4 text-xs text-gray-500 dark:text-gray-400">
@@ -301,13 +309,22 @@ export function QuickAddDialog({
             )}
           </div>
 
+          {/* On a phone, Cancel and Full Form share a line and Save takes the
+              one below, each the panel's width, so no button and no Save
+              menu runs off the screen (#2630). */}
           <FormActions
             className="ui-qa-actions"
+            fillOnPhone
             onCancel={formModal.close}
             isSubmitting={saver.isSaving}
             submitDisabled={!canSave}
             secondaryActions={
-              <Button type="button" variant="outline" onClick={handleFullForm} disabled={saver.isSaving}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleFullForm}
+                disabled={saver.isSaving || fullFormDisabled}
+              >
                 {t('quickAdd.fullForm')}
               </Button>
             }

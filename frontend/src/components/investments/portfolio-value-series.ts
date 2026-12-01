@@ -58,14 +58,20 @@ export async function loadPortfolioValueSeries(params: {
   end: string;
   /** Comma-joined account ids; absent is every investment account. */
   accountIds?: string;
+  /**
+   * A single foreign account's own currency, so the series is valued in the
+   * currency its headline is printed in; absent is the reporting currency.
+   */
+  displayCurrency?: string;
 }): Promise<PortfolioValueSeries> {
-  const { range, start, end, accountIds } = params;
+  const { range, start, end, accountIds, displayCurrency } = params;
 
   const daily = async (sampled: boolean): Promise<PortfolioValueSeries> => {
     const rows = await netWorthApi.getInvestmentsDaily({
       startDate: start || undefined,
       endDate: end,
       accountIds,
+      ...(displayCurrency ? { displayCurrency } : {}),
       ...(sampled ? { sampling: 'monthEnd' as const } : {}),
     });
     return {
@@ -81,7 +87,11 @@ export async function loadPortfolioValueSeries(params: {
   if (isIntradayRange(range)) {
     let response: Awaited<ReturnType<typeof investmentsApi.getIntradayValue>>;
     try {
-      response = await investmentsApi.getIntradayValue({ range, accountIds });
+      response = await investmentsApi.getIntradayValue({
+        range,
+        accountIds,
+        ...(displayCurrency ? { displayCurrency } : {}),
+      });
     } catch {
       // As on the Investments page: a failed intraday request falls back to
       // the daily closes, so the reader still sees the window.

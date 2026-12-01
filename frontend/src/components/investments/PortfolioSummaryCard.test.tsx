@@ -1,6 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@/test/render';
 import { PortfolioSummaryCard } from './PortfolioSummaryCard';
+import type { UiStyle } from '@/lib/ui-styles';
+
+const style = vi.hoisted(() => ({ value: 'standard' as UiStyle }));
+vi.mock('@/hooks/useUiStyle', async (orig) => ({
+  ...(await orig<typeof import('@/hooks/useUiStyle')>()),
+  useUiStyle: () => style.value,
+}));
 
 // Like the real hook, getRate returns null for an unresolved pair -- the card
 // must treat that as unknown, never as an implicit 1:1 (review #1133).
@@ -33,6 +40,7 @@ beforeEach(() => {
     from === (to || mockDefaultCurrency) ? 1 : 2,
   );
   mockDefaultCurrency = 'CAD';
+  style.value = 'standard';
 });
 
 const makeSummary = (overrides?: Record<string, any>) => ({
@@ -1014,5 +1022,19 @@ describe('PortfolioSummaryCard', () => {
       ).not.toBeInTheDocument();
     });
   });
-});
 
+  describe('value history behind the headline', () => {
+    const backdrop = <div data-testid="value-backdrop" />;
+
+    it.each<UiStyle>(['folio', 'pebble'])('%s draws it inside the Total Portfolio Value block', (ui) => {
+      style.value = ui;
+      render(<PortfolioSummaryCard summary={makeSummary()} isLoading={false} valueBackdrop={backdrop} />);
+      expect(screen.getByTestId('portfolio-headline')).toContainElement(screen.getByTestId('value-backdrop'));
+    });
+
+    it('Standard leaves it out, so its request is never made', () => {
+      render(<PortfolioSummaryCard summary={makeSummary()} isLoading={false} valueBackdrop={backdrop} />);
+      expect(screen.queryByTestId('value-backdrop')).not.toBeInTheDocument();
+    });
+  });
+});

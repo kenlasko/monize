@@ -85,6 +85,8 @@
     "keySelectorLabel": "集計するタグキー",
     "otherCountries": "その他の国",
     "otherAssetClasses": "その他の資産クラス",
+    "otherHoldings": "その他（{count}）",
+    "nameWithCurrency": "{name} ({currency})",
     "groupBy": {
       "security": "銘柄別",
       "tag": "タグ別",

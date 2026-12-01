@@ -85,6 +85,8 @@
     "keySelectorLabel": "用于汇总的标签键",
     "otherCountries": "其他国家/地区",
     "otherAssetClasses": "其他资产类别",
+    "otherHoldings": "其他（{count}）",
+    "nameWithCurrency": "{name}（{currency}）",
     "groupBy": {
       "security": "按证券",
       "tag": "按标签",

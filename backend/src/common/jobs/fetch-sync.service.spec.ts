@@ -102,6 +102,50 @@ describe("FetchSyncService", () => {
     });
   });
 
+  describe("hasSucceeded", () => {
+    it("is true only once markSuccess has stamped the job's row", async () => {
+      manager.query.mockResolvedValueOnce([{ "?column?": 1 }]);
+      await expect(
+        service.hasSucceeded(FetchSyncJob.RateHistoryUpgradeSweep),
+      ).resolves.toBe(true);
+
+      const [sql, params] = manager.query.mock.calls[0];
+      expect(sql).toContain("last_success_at IS NOT NULL");
+      expect(params).toEqual([FetchSyncJob.RateHistoryUpgradeSweep]);
+
+      // No row, or a row that only ever failed or is merely leased.
+      manager.query.mockResolvedValueOnce([]);
+      await expect(
+        service.hasSucceeded(FetchSyncJob.RateHistoryUpgradeSweep),
+      ).resolves.toBe(false);
+    });
+  });
+
+  describe("extend", () => {
+    it("pushes out only a live lease this holder still owns", async () => {
+      manager.query.mockResolvedValueOnce([[{ job: "x" }], 1]);
+      await expect(
+        service.extend(FetchSyncJob.RateHistoryUpgradeSweep, "tok", 60_000),
+      ).resolves.toBe(true);
+
+      const [sql, params] = manager.query.mock.calls[0];
+      expect(sql).toContain("WHERE job = $1 AND lease_token = $2::uuid");
+      // Never resurrects an expired lease another replica may be retaking.
+      expect(sql).toContain("lease_until > CURRENT_TIMESTAMP");
+      expect(params).toEqual([
+        FetchSyncJob.RateHistoryUpgradeSweep,
+        "tok",
+        60_000,
+      ]);
+
+      // Retaken, or lapsed: nothing updated.
+      manager.query.mockResolvedValueOnce([[], 0]);
+      await expect(
+        service.extend(FetchSyncJob.RateHistoryUpgradeSweep, "tok", 60_000),
+      ).resolves.toBe(false);
+    });
+  });
+
   describe("progress", () => {
     const progress = {
       startedAt: "2026-10-11T10:00:00.000Z",
@@ -157,7 +201,8 @@ describe("FetchSyncService", () => {
         service.withLease(FetchSyncJob.ExchangeRates, 60_000, body),
       ).resolves.toBe(true);
 
-      expect(body).toHaveBeenCalled();
+      // The body gets the holder's token, for a run that renews (`extend`).
+      expect(body).toHaveBeenCalledWith("tok");
       const statements = manager.query.mock.calls.map(([sql]) => sql as string);
       expect(statements.some((s) => s.includes("last_success_at"))).toBe(true);
     });

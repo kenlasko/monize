@@ -452,9 +452,84 @@ describe("list_transactions grouped spending through MCP (USD)", () => {
       period1: data.period1,
       period2: data.period2,
       comparison: data.comparison,
+      fxComplete: data.fxComplete,
+      missingRatePairs: data.missingRatePairs,
     });
     return data;
   }
+
+  it.each(["standalone", "split"] as const)(
+    "excludes a %s income reversal from category and payee expense comparisons",
+    async (form) => {
+      const eur = await createTestAccount(db, userId, { currencyCode: "EUR" });
+      await db.manager.update(
+        UserPreference,
+        { userId },
+        { defaultCurrency: "EUR" },
+      );
+      const income = await createTestCategory(db, userId, {
+        name: "Teaching",
+        categoryType: "income",
+      });
+      const equipment = await createTestCategory(db, userId, {
+        name: "Equipment",
+      });
+      const inEur = { accountId: eur.id, currencyCode: "EUR" };
+      await post(-52, inEur);
+      await post(104, inEur);
+      await post(100, { ...inEur, categoryId: income.id });
+      if (form === "standalone") {
+        await post(-150, { ...inEur, categoryId: income.id });
+        await post(-28, { ...inEur, categoryId: equipment.id });
+      } else {
+        const parent = await post(-178, {
+          ...inEur,
+          categoryId: null,
+          isSplit: true,
+        });
+        await db.manager.save(TransactionSplit, [
+          { transactionId: parent.id, categoryId: income.id, amount: -150 },
+          { transactionId: parent.id, categoryId: equipment.id, amount: -28 },
+        ]);
+      }
+      for (const groupBy of ["category", "payee"] as const) {
+        const data = await compare(groupBy);
+        expect(data).toMatchObject({
+          totalsCurrency: "EUR",
+          period1: { total: -24 },
+          period2: { total: 0 },
+          fxComplete: true,
+        });
+        const amounts = data.comparison.map(
+          (row: { period1Amount: number | null }) => row.period1Amount,
+        );
+        expect(amounts).toEqual(groupBy === "category" ? [-52, 28] : [-24]);
+      }
+    },
+  );
+
+  it("keeps an expense comparison priced when only a reversed income lacks a rate", async () => {
+    const income = await createTestCategory(db, userId, {
+      categoryType: "income",
+      name: "Teaching",
+    });
+    const foreign = await createTestAccount(db, userId, {
+      currencyCode: "JPY",
+    });
+    await post(-150, {
+      categoryId: income.id,
+      accountId: foreign.id,
+      currencyCode: "JPY",
+    });
+    await post(-12, { categoryId: null });
+    for (const groupBy of ["category", "payee"] as const) {
+      expect(await compare(groupBy)).toMatchObject({
+        period1: { total: 12 },
+        fxComplete: true,
+        missingRatePairs: [],
+      });
+    }
+  });
 
   it("joins a named payee and the anonymous group separately in both periods", async () => {
     const name = "Other (aggregated)";

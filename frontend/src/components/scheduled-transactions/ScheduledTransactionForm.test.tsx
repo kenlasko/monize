@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@/test/render';
+import { render, screen, fireEvent, waitFor, act, within } from '@/test/render';
 import { ScheduledTransactionForm } from './ScheduledTransactionForm';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '@/store/authStore';
@@ -2254,6 +2254,57 @@ describe('ScheduledTransactionForm', () => {
     await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
     const [, payload] = mockUpdate.mock.calls[0];
     expect(payload.referenceNumber).toBe('ACCT-42');
+  });
+
+  // Issue #2647: the site the bill is paid on, beside Tags.
+  describe('payment website', () => {
+    const existingSt = (paymentWebsite: string | null) => ({
+      id: 's1', accountId: 'acc-1', name: 'Hydro', amount: -120,
+      currencyCode: 'CAD', frequency: 'MONTHLY' as const,
+      nextDueDate: '2024-03-01', isActive: true, autoPost: false,
+      reminderDaysBefore: 3, isTransfer: false, isSplit: false,
+      paymentWebsite,
+    }) as any;
+
+    it('shares the Tags line', async () => {
+      render(<ScheduledTransactionForm />);
+      await waitFor(() => expect(mockAccountsGetAll).toHaveBeenCalled());
+
+      const input = screen.getByLabelText('Payment Website');
+      const row = input.closest('.grid');
+      expect(row).toHaveClass('md:grid-cols-2');
+      expect(within(row as HTMLElement).getByText('Tags')).toBeInTheDocument();
+    });
+
+    it('loads the stored address and sends an edited one, trimmed', async () => {
+      const { container } = render(
+        <ScheduledTransactionForm scheduledTransaction={existingSt('https://hydro.example.com')} />,
+      );
+      await waitFor(() => expect(mockAccountsGetAll).toHaveBeenCalled());
+
+      const input = screen.getByLabelText('Payment Website') as HTMLInputElement;
+      expect(input.value).toBe('https://hydro.example.com');
+      fireEvent.change(input, { target: { value: '  billpay.example.com  ' } });
+
+      await act(async () => { fireEvent.click(container.querySelector('button[type="submit"]')!); });
+
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+      expect(mockUpdate.mock.calls[0][1].paymentWebsite).toBe('billpay.example.com');
+    });
+
+    it('sends null for a cleared address so the clear sticks', async () => {
+      const { container } = render(
+        <ScheduledTransactionForm scheduledTransaction={existingSt('https://hydro.example.com')} />,
+      );
+      await waitFor(() => expect(mockAccountsGetAll).toHaveBeenCalled());
+
+      fireEvent.change(screen.getByLabelText('Payment Website'), { target: { value: '' } });
+
+      await act(async () => { fireEvent.click(container.querySelector('button[type="submit"]')!); });
+
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+      expect(mockUpdate.mock.calls[0][1].paymentWebsite).toBeNull();
+    });
   });
 
   it('shows the optional category field in transfer mode (#743)', async () => {

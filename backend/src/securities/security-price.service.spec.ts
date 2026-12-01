@@ -2822,6 +2822,13 @@ describe("SecurityPriceService", () => {
 
     it("takes the same deployment-wide lease as the weekday run", async () => {
       seedFilteringRepository();
+      // The refresh inside the lease quotes BTC-EUR; an unmocked fetch reaches
+      // the real provider and times the test out.
+      global.fetch = jest
+        .fn()
+        .mockResolvedValue(
+          createMockFetchResponse(makeYahooChartResponse()),
+        ) as jest.Mock;
 
       await service.scheduledWeekendCryptoRefresh();
 

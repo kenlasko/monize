@@ -47,6 +47,21 @@ describe('loadPortfolioValueSeries', () => {
     });
   });
 
+  it('values the series in a single foreign account\'s own currency when asked to', async () => {
+    getInvestmentsDaily.mockResolvedValue([]);
+    await loadPortfolioValueSeries({ range: 'all', start: '', end: '2026-11-06', accountIds: 'a', displayCurrency: 'EUR' });
+    expect(getInvestmentsDaily).toHaveBeenCalledWith({
+      startDate: undefined,
+      endDate: '2026-11-06',
+      accountIds: 'a',
+      displayCurrency: 'EUR',
+      sampling: 'monthEnd',
+    });
+    getIntradayValue.mockResolvedValue({ points: [], fallbackToDaily: false });
+    await loadPortfolioValueSeries({ range: '1d', start: '2026-11-05', end: '2026-11-06', displayCurrency: 'EUR' });
+    expect(getIntradayValue).toHaveBeenCalledWith({ range: '1d', accountIds: undefined, displayCurrency: 'EUR' });
+  });
+
   it('leaves a point it could not price or convert as a gap', async () => {
     getInvestmentsDaily.mockResolvedValue([
       day('2026-11-01', 10, 8, { pricesComplete: false }),

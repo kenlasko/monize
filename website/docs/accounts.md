@@ -231,6 +231,8 @@ At the top of the accounts page, the summary shows:
 
 The three money figures leave out accounts you excluded from net worth.
 
+In the Folio and Pebble [UI styles](settings-and-security.md#theme-and-colour-theme), a faint chart behind the **Net Worth** shows the shape of your net worth over its whole history, month by month up to the current month. It is the monthly net worth the [Net Worth report](reports.md#net-worth-reports) and the Dashboard's [Net Worth chart](dashboard.md#net-worth-chart) draw, and it redraws after you save a change. A month whose balances could not all be converted into your home currency, because an exchange rate is missing, is left as a gap rather than drawn as a dip. The chart has no scale of its own: read the figures in the **Net Worth** report.
+
 Click **Hide summary** above the cards to fold them away, leaving more of the screen for the list; **Show summary** brings them back. The choice is remembered in this browser.
 
 ### Filtering

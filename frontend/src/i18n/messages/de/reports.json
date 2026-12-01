@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Kurze Beschreibung dieses Berichts"
   },
   "customReportViewer": {
+    "pieMagnitudeNote": "Die Größe der Segmente richtet sich nach den absoluten Beträgen. Für die Gesamtsumme gelten die Vorzeichen.",
     "notFound": "Bericht nicht gefunden",
     "labelTimeframe": "Zeitraum",
     "useSavedTimeframe": "Gespeicherten Zeitraum verwenden",

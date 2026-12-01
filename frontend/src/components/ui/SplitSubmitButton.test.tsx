@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@/test/render';
-import { SplitSubmitButton } from './SplitSubmitButton';
+import { PHONE_FULL_LINE, SplitSubmitButton } from './SplitSubmitButton';
 
 const OPTIONS = [
   { id: 'close', label: 'Create Transaction', description: 'Save and close.' },
@@ -134,5 +134,23 @@ describe('SplitSubmitButton', () => {
     const { container } = renderButton();
     const submit = container.querySelector('button[type="submit"]')!;
     expect(submit.querySelector('button')).toBeNull();
+  });
+  describe('fillOnPhone', () => {
+    it('keeps the fixed-width menu hung off the right edge by default', () => {
+      renderButton();
+      fireEvent.click(screen.getByRole('button', { name: 'Choose what happens after creating' }));
+      const menu = screen.getByRole('menu');
+      expect(menu).toHaveClass('right-0', 'w-72');
+      expect(menu).not.toHaveClass('max-sm:left-0');
+    });
+
+    it('takes a full phone line, and its menu spans the button rather than running off the left (#2630)', () => {
+      const { container } = renderButton({ fillOnPhone: true });
+      const wrapper = container.querySelector('form > div')!;
+      expect(wrapper).toHaveClass(PHONE_FULL_LINE);
+      expect(screen.getByRole('button', { name: 'Create Transaction' })).toHaveClass('max-sm:flex-1');
+      fireEvent.click(screen.getByRole('button', { name: 'Choose what happens after creating' }));
+      expect(screen.getByRole('menu')).toHaveClass('max-sm:left-0', 'max-sm:w-auto', 'right-0');
+    });
   });
 });

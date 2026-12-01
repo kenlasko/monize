@@ -51,6 +51,7 @@ import {
   rememberTransactionDate,
 } from '@/lib/lastTransactionDate';
 import { payeesApi } from '@/lib/payees';
+import { useLastUsedPayeeCategory } from './useLastUsedPayeeCategory';
 import { isLinkablePurchase } from '@/lib/warranties';
 import { createPayeeFromName } from '@/lib/payee-create';
 import { categoriesApi } from '@/lib/categories';
@@ -1003,6 +1004,8 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
         if (category) {
           resignActiveAmount(category);
         }
+      } else if (payee && !payee.defaultCategoryId && !selectedCategoryId && offersLastUsedCategory) {
+        fillLastUsedCategory(payeeId);
       }
     } else {
       // Custom payee name (not in database)
@@ -1064,6 +1067,8 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
         setSelectedCategoryId(reactivated.defaultCategoryId);
         setValue('categoryId', reactivated.defaultCategoryId, { shouldDirty: true });
         categoryWasAutoSetRef.current = false;
+      } else if (!reactivated.defaultCategoryId && !selectedCategoryId && offersLastUsedCategory) {
+        fillLastUsedCategory(reactivated.id);
       }
 
       toast.success(t('form.toasts.payeeReactivated', { name: reactivated.name }));
@@ -1253,6 +1258,31 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
       setValue('amount', signed, { shouldDirty: true, shouldValidate: true });
     }
   };
+
+  // A payee without a default category fills an empty Category field with the
+  // category it was last used with (#2615), on a new ordinary entry in the
+  // reader's own account. The reply is adopted only while the form still holds
+  // that payee and no category, so it never replaces one the reader chose; the
+  // reader can change it like any other.
+  const offersLastUsedCategory = !transaction && !selectedIsJoint && mode === 'normal';
+  const fillLastUsedCategory = useLastUsedPayeeCategory((payeeId, categoryId) => {
+    if (!offersLastUsedCategory) return;
+    if (getValues('payeeId') !== payeeId || getValues('categoryId')) return;
+    const category = categories.find((c) => c.id === categoryId);
+    if (!category) return;
+    setSelectedCategoryId(categoryId);
+    setValue('categoryId', categoryId, { shouldDirty: true });
+    categoryWasAutoSetRef.current = false;
+    resignActiveAmount(category);
+  });
+  // A payee the form opened with (a register filtered by payee) asks once the
+  // categories it would be looked up in have loaded.
+  const presetPayeeId =
+    newEntryPayee && !payeeCategoryId && !defaultCategoryId ? newEntryPayee.id : null;
+  const categoriesLoaded = categories.length > 0;
+  useEffect(() => {
+    if (presetPayeeId && categoriesLoaded) fillLastUsedCategory(presetPayeeId);
+  }, [presetPayeeId, categoriesLoaded, fillLastUsedCategory]);
 
   // User edited the converted account-currency total (fee included) directly ->
   // back the fee out to the pre-fee base, derive the rate (10 dp) so it

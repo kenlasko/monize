@@ -5,6 +5,9 @@ import { ExchangeRate } from "./entities/exchange-rate.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { createFetchSyncMock } from "../test-helpers/job-claim-testing";
+import { FetchSyncService } from "../common/jobs/fetch-sync.service";
+import { RateHistoryCatchUpService } from "./rate-history-catch-up.service";
+import { RateHistoryUpgradeSweepService } from "./rate-history-upgrade-sweep.service";
 
 /**
  * RLS smoke for the currencies module's cron and bootstrap entry points (R6).
@@ -105,6 +108,69 @@ describe("currencies module RLS context smoke (real withScopedDb)", () => {
 
     expect(errorSpy).not.toHaveBeenCalled();
     expect(manager.query).toHaveBeenCalled();
+  });
+
+  it("RateHistoryUpgradeSweepService seeds the system context for the lease and each user's own for the fill", async () => {
+    const { manager, dataSource } = createScopedDbMocks([
+      [
+        UserPreference,
+        {
+          findOne: jest
+            .fn()
+            .mockResolvedValue({ userId: USER_ID, defaultCurrency: "CAD" }),
+        },
+      ],
+    ]);
+    manager.query.mockImplementation((sql: string) => {
+      if (/INSERT INTO fetch_sync/.test(sql)) {
+        return Promise.resolve([{ lease_token: "tok" }]);
+      }
+      if (/lease_until > CURRENT_TIMESTAMP\s+RETURNING job/.test(sql)) {
+        return Promise.resolve([[{ job: "rate-history-upgrade-sweep" }], 1]);
+      }
+      if (/SELECT DISTINCT user_id FROM accounts/.test(sql)) {
+        return Promise.resolve([{ user_id: USER_ID }]);
+      }
+      if (/SELECT id FROM accounts/.test(sql)) {
+        return Promise.resolve([{ id: "acc-1" }]);
+      }
+      if (/SELECT DISTINCT code/.test(sql)) {
+        return Promise.resolve([{ code: "EUR" }]);
+      }
+      return Promise.resolve([]);
+    });
+    const rateHistory = {
+      fillRateGaps: jest.fn().mockResolvedValue({
+        stored: 0,
+        windowsRemaining: 0,
+        windowsFetched: 0,
+        windowsUnanswered: 0,
+      }),
+    };
+    const service = new RateHistoryUpgradeSweepService(
+      dataSource as never,
+      new FetchSyncService(dataSource as never),
+      new RateHistoryCatchUpService(dataSource as never, rateHistory as never),
+      { recalculateAccount: jest.fn() } as never,
+    );
+    const warnSpy = jest
+      .spyOn(service["logger"], "warn")
+      .mockImplementation(() => undefined);
+    jest.spyOn(service["logger"], "log").mockImplementation(() => undefined);
+
+    await service.sweepOnSchedule();
+
+    expect(warnSpy).not.toHaveBeenCalled();
+    expect(rateHistory.fillRateGaps).toHaveBeenCalledWith(USER_ID, "EUR");
+    // The lease renewal is database access too, under the system context.
+    expect(manager.query).toHaveBeenCalledWith(
+      expect.stringContaining("SET lease_until"),
+      expect.any(Array),
+    );
+    expect(manager.query).toHaveBeenCalledWith(
+      expect.stringContaining("SET last_success_at = CURRENT_TIMESTAMP"),
+      expect.any(Array),
+    );
   });
 
   it("real withScopedDb still refuses these paths without their context wrappers", async () => {

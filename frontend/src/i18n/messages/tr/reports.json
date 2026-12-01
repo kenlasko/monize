@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Bu raporun ne gösterdiğinin kısa açıklaması"
   },
   "customReportViewer": {
+    "pieMagnitudeNote": "Dilimlerin büyüklüğü tutarların mutlak değerine göre belirlenir. Toplamda tutarların işaretleri dikkate alınır.",
     "notFound": "Rapor bulunamadı",
     "labelTimeframe": "Zaman Çerçevesi",
     "useSavedTimeframe": "Kaydedilen zaman çerçevesini kullan",

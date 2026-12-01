@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@/test/render';
 import { FormActions } from './FormActions';
+import { PHONE_FULL_LINE } from './SplitSubmitButton';
 
 describe('FormActions', () => {
   it('renders Cancel and Save buttons when onCancel is provided', () => {
@@ -149,5 +150,48 @@ describe('FormActions leading content', () => {
     render(<FormActions onCancel={() => {}} leading={<span data-testid="lead">hint</span>} />);
     expect(screen.getByTestId('lead')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument();
+  });
+  describe('fillOnPhone', () => {
+    it('leaves the row as the right-aligned pair by default', () => {
+      const { container } = render(<FormActions onCancel={vi.fn()} />);
+      const row = container.querySelector('.ui-form-actions')!;
+      expect(row).toHaveClass('space-x-3');
+      expect(row).not.toHaveClass('flex-wrap');
+      expect(screen.getByText('Cancel').closest('button')).not.toHaveClass('max-sm:flex-1');
+    });
+
+    it('shares the first phone line among Cancel and the secondary actions, the submit on its own (#2630)', () => {
+      const { container } = render(
+        <FormActions
+          onCancel={vi.fn()}
+          fillOnPhone
+          secondaryActions={<button type="button">Full Form</button>}
+        />,
+      );
+      const row = container.querySelector('.ui-form-actions')!;
+      expect(row).toHaveClass('flex-wrap', 'gap-3', 'max-sm:*:flex-1', 'justify-end');
+      expect(row).not.toHaveClass('space-x-3');
+      expect(screen.getByText('Cancel').closest('button')).toHaveClass('max-sm:flex-1');
+      expect(screen.getByText('Save').closest('button')).toHaveClass(PHONE_FULL_LINE);
+    });
+
+    it('passes the phone fill to the split submit', () => {
+      const { container } = render(
+        <FormActions
+          onCancel={vi.fn()}
+          fillOnPhone
+          submitOptions={[
+            { id: 'close', label: 'Save' },
+            { id: 'new', label: 'Save & New' },
+          ]}
+          selectedSubmitOptionId="close"
+          onSubmitOptionChange={vi.fn()}
+          submitOptionsLabel="After saving"
+        />,
+      );
+      const split = screen.getByRole('button', { name: 'After saving' }).parentElement!;
+      expect(split.parentElement).toBe(container.querySelector('.ui-form-actions'));
+      expect(split).toHaveClass(PHONE_FULL_LINE);
+    });
   });
 });

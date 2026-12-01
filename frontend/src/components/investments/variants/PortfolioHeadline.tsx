@@ -22,10 +22,17 @@ export interface PortfolioHeadlineViewProps {
   approx: string | null;
   /** The gain over the holdings, already a partial's marker where it is one. */
   gain: {
+    /** "Gain/Loss": Pebble says it to a screen reader only, as the pill's caption. */
     label: string;
     direction: 'up' | 'down' | 'flat';
     text: ReactNode;
   };
+  /**
+   * The portfolio's value over time, drawn behind the headline by the styles
+   * that set it as a block of its own (Folio, Pebble). Standard prints a plain
+   * figure and leaves it out, so its request is never made there.
+   */
+  backdrop?: ReactNode;
 }
 
 export function PortfolioHeadlineStandard({ label, valueText, approx }: PortfolioHeadlineViewProps) {
@@ -46,30 +53,38 @@ export function PortfolioHeadlineFolio({
   amount,
   foreignCurrency,
   approx,
+  backdrop,
 }: PortfolioHeadlineViewProps) {
   return (
-    <div className="ui-sum-headline" data-testid="portfolio-headline">
-      <div className="ui-figure-label">{label}</div>
-      <div className="mt-1 text-4xl text-gray-900 dark:text-gray-100">
-        <MoneyFigure amount={amount} currencyCode={foreignCurrency ?? undefined} display />
-        {foreignCurrency && (
-          <span className="ml-2 text-base text-gray-500 dark:text-gray-400">{foreignCurrency}</span>
+    <div className="ui-sum-headline relative isolate" data-testid="portfolio-headline">
+      {backdrop}
+      <div className="relative">
+        <div className="ui-figure-label">{label}</div>
+        <div className="mt-1 text-4xl text-gray-900 dark:text-gray-100">
+          <MoneyFigure amount={amount} currencyCode={foreignCurrency ?? undefined} display />
+          {foreignCurrency && (
+            <span className="ml-2 text-base text-gray-500 dark:text-gray-400">{foreignCurrency}</span>
+          )}
+        </div>
+        {approx !== null && (
+          <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">{approx}</div>
         )}
       </div>
-      {approx !== null && (
-        <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">{approx}</div>
-      )}
     </div>
   );
 }
 
-/** The ink block: the value set huge, the gain over the holdings as a pill. */
+/**
+ * The ink block: the value set huge, the gain over the holdings as a pill
+ * whose caption is said to a screen reader only.
+ */
 export function PortfolioHeadlinePebble({
   label,
   amount,
   foreignCurrency,
   approx,
   gain,
+  backdrop,
 }: PortfolioHeadlineViewProps) {
   const tone =
     gain.direction === 'up'
@@ -79,32 +94,41 @@ export function PortfolioHeadlinePebble({
         : 'bg-gray-400/15 text-gray-400';
   return (
     <div
-      className="ui-invert ui-ink-block ui-sum-headline mb-1"
+      className="ui-invert ui-ink-block ui-backdrop-host ui-sum-headline relative isolate mb-1"
       data-testid="portfolio-headline"
     >
-      <div className="ui-figure-label">{label}</div>
-      <div className="mt-1.5 text-5xl font-bold text-gray-900 dark:text-gray-50 sm:text-6xl">
-        <MoneyFigure amount={amount} currencyCode={foreignCurrency ?? undefined} display />
-        {foreignCurrency && (
-          <span className="ml-2 text-lg font-semibold text-gray-500 dark:text-gray-400">
-            {foreignCurrency}
+      {backdrop}
+      {/* The words keep a halo of the block where the backdrop's line runs through them. */}
+      <div className="ui-backdrop-legible relative">
+        <div className="ui-figure-label">{label}</div>
+        <div className="mt-1.5 text-5xl font-bold text-gray-900 dark:text-gray-50 sm:text-6xl">
+          <MoneyFigure amount={amount} currencyCode={foreignCurrency ?? undefined} display />
+          {foreignCurrency && (
+            <span className="ml-2 text-lg font-semibold text-gray-500 dark:text-gray-400">
+              {foreignCurrency}
+            </span>
+          )}
+        </div>
+        {/* The pill's tint is laid on the block's own surface, so the line
+            behind never shows through it. Its caption is for a screen reader
+            only: the pill says what it is by its sign and colour. */}
+        <div className="mt-3.5">
+          <span className="inline-flex rounded-full bg-(--ui-backdrop-surface)">
+            <span
+              data-testid="portfolio-headline-pill"
+              className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-semibold ${tone}`}
+            >
+              <span className="sr-only">{gain.label} </span>
+              {gain.direction === 'up' && <ArrowUpIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+              {gain.direction === 'down' && <ArrowDownIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+              {gain.text}
+            </span>
           </span>
+        </div>
+        {approx !== null && (
+          <div className="mt-2 text-xs text-gray-500 dark:text-gray-400">{approx}</div>
         )}
       </div>
-      <div className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span
-          data-testid="portfolio-headline-pill"
-          className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-semibold ${tone}`}
-        >
-          {gain.direction === 'up' && <ArrowUpIcon className="h-3.5 w-3.5" aria-hidden="true" />}
-          {gain.direction === 'down' && <ArrowDownIcon className="h-3.5 w-3.5" aria-hidden="true" />}
-          {gain.text}
-        </span>
-        <span className="text-sm text-gray-500 dark:text-gray-400">{gain.label}</span>
-      </div>
-      {approx !== null && (
-        <div className="mt-2 text-xs text-gray-500 dark:text-gray-400">{approx}</div>
-      )}
     </div>
   );
 }

@@ -206,7 +206,7 @@ Cross-currency transfers imported from QIF files require special handling becaus
 3. When the other account's file is imported, Monize matches the transfer, replaces the estimate with the amount that file states, and the badge goes
 4. If you already know the amount that actually arrived, or the estimate is right, choose **Confirm amount** on the row to keep it as it is. The action can be undone from the action history. Editing the transfer and entering a different amount for that side confirms it as well
 
-The estimate counts in your balances, net worth and reports, which mark each figure that includes one ("includes estimated amounts") rather than leaving it out. Editing the memo or any other field never changes whether an amount is an estimate.
+The estimate counts in your balances, net worth and reports, which mark each figure that includes one ("includes estimated amounts") rather than leaving it out. A closed account whose balance is zero adds nothing to your net worth, so its estimates do not mark your current net worth; the months it still held money in are still marked. Editing the memo or any other field never changes whether an amount is an estimate.
 
 Importing a Microsoft Money `.mny` file brings across Money's own exchange rate history as well (shown with the source "Money import"). Importing a KMyMoney file does the same with KMyMoney's own rate history (shown with the source "KMyMoney import").
 

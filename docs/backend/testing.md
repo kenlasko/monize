@@ -70,6 +70,17 @@ service's `logger` still record every call. A spec that loads a fresh module
 registry (`jest.isolateModules`) gets its own `@nestjs/common` and silences that
 copy itself.
 
+**A unit test never reaches the network.**
+`src/test-helpers/no-network.setup.ts` (a `setupFiles` entry) installs a
+`fetch` that rejects at once and records the URL, and
+`src/test-helpers/no-network.after-env.ts` (`setupFilesAfterEnv`) fails the test
+that made the call, even when the service under test caught the rejection.
+Before it, a spec that forgot to mock `fetch` passed on a machine without a
+network and timed out against the live quote provider on CI (the weekend crypto
+lease test in `security-price.service.spec.ts`, 2026-12-01). Mock `fetch` by
+assigning `global.fetch` or `jest.spyOn(global, "fetch")`; a spec that calls the
+refusing `fetch` on purpose clears the record with `takeUnmockedFetchCalls()`.
+
 ## `test/*.e2e-spec.ts` is not a gate, and three of the five suites are broken
 
 CI runs `test:unit` and `test:integration` (filtered to `test/integration/*.spec.ts`). Nothing runs `test:e2e`, and separate rot accumulated behind a since-fixed compile error (`npm run typecheck` now closes the compile half in CI):
@@ -112,3 +123,13 @@ Changing what a service computes and seeing every test pass means the change is 
 ## A test that reads the wall clock is a test about today's date
 
 -- `TZ=UTC` pins the offset, not the day (auto-backup promotes artifacts on specific days of the month, so ten assertions failed on `main` with nothing changed). Pin the clock in the spec and derive the pinned value from the constants the behaviour branches on (`WEEKLY_DAYS`, `MONTHLY_DAY` are exported for this). `backend/src/backup/auto-backup.service.spec.ts` is the pattern: fake `Date` only (faking `nextTick`/`queueMicrotask` under real `fs.promises` deadlocks), install fake timers once, move the date through a single `withClockAt` helper, and let a source scan fail a second installation.
+
+A faked `Date` does not reach PostgreSQL: a column defaulting to `now()` is the
+real time, so a fixture row written by the database lands after a faked
+instant once the calendar moves past it (`user-today-bounds.integration.spec.ts`
+failed on 2026-12-01 because its accounts opened in December, after the faked
+November today). The integration factories in `test/helpers/test-factories.ts`
+and `createTestUserDirect` stamp `created_at` from `clockStamps()`, the
+JavaScript clock, so their rows follow a faked one
+(`test/integration/test-factories-clock.integration.spec.ts`). A row inserted
+with raw SQL in such a spec sets `created_at` itself.

@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Krótki opis tego, co pokazuje ten raport"
   },
   "customReportViewer": {
+    "pieMagnitudeNote": "Wielkość wycinków odpowiada wartościom bezwzględnym. Suma uwzględnia znaki kwot.",
     "notFound": "Nie znaleziono raportu",
     "labelTimeframe": "Zakres czasu",
     "useSavedTimeframe": "Użyj zapisanego zakresu czasu",

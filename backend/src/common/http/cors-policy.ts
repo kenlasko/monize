@@ -37,6 +37,35 @@ function isPublicOAuthPath(path: string): boolean {
   );
 }
 
+const DEV_ORIGINS = [
+  "http://localhost:3001",
+  "http://localhost:3000",
+  "http://127.0.0.1:3001",
+  "http://127.0.0.1:3000",
+];
+
+type CorsEnv = {
+  PUBLIC_APP_URL?: string;
+  CORS_ORIGIN?: string;
+  NODE_ENV?: string;
+};
+
+/**
+ * The first-party origin allow-list: `PUBLIC_APP_URL`, every origin in
+ * `CORS_ORIGIN` (a comma-separated list, each entry trimmed, blanks dropped,
+ * so an install reached at several addresses can list them all;
+ * kenlasko/monize#2645), and the localhost origins outside production.
+ */
+export function buildAllowedOrigins(env: CorsEnv): string[] {
+  const extra = (env.CORS_ORIGIN ?? "").split(",").map((o) => o.trim());
+  const candidates = [
+    env.PUBLIC_APP_URL?.trim(),
+    ...extra,
+    ...(env.NODE_ENV !== "production" ? DEV_ORIGINS : []),
+  ].filter((origin): origin is string => Boolean(origin));
+  return [...new Set(candidates)];
+}
+
 /**
  * Path-aware CORS for `app.enableCors`. The OAuth and discovery surfaces
  * answer any origin. The MCP endpoint answers only the first-party

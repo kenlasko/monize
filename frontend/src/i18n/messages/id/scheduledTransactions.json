@@ -87,6 +87,7 @@
     "descriptionInvestment": "Posting {action} {security} di {account}. Sesuaikan kuantitas / harga / total di bawah jika kemunculan ini berbeda.",
     "descriptionTransfer": "Posting transfer \"{name}\" dari {sourceAccount} ke {targetAccount}.",
     "descriptionRegular": "Posting \"{name}\" ke {account}. Ubah nilai di bawah jika diperlukan untuk posting ini saja.",
+    "paymentWebsite": "Situs pembayaran: <link>{site}</link>",
     "transactionDateLabel": "Tanggal Transaksi",
     "todayButton": "Hari Ini",
     "quantityLabel": "Kuantitas (lembar)",
@@ -292,6 +293,8 @@
     "autoPostLabel": "Posting otomatis saat jatuh tempo",
     "tagsLabel": "Tag",
     "tagsPlaceholder": "Pilih tag...",
+    "paymentWebsiteLabel": "Situs Pembayaran",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "Buat tag baru...",
     "newTagTitle": "Tag Baru",
     "noPriceHistory": "Belum ada riwayat harga untuk sekuritas ini. Masukkan harga secara manual.",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "Nama wajib diisi",
-    "dueDateRequired": "Tanggal jatuh tempo wajib diisi"
+    "dueDateRequired": "Tanggal jatuh tempo wajib diisi",
+    "paymentWebsiteInvalid": "Masukkan alamat web, mis. example.com"
   },
   "estimate": {
     "thePayee": "penerima ini",

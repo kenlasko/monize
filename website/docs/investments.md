@@ -54,6 +54,8 @@ On a desktop, as soon as the account picker scrolls out of view, a bar pins acro
 
 The **Portfolio Summary** card shows the **Total Portfolio Value** (holdings plus cash), then two groups of figures. Hover over any figure for an explanation of how it is worked out.
 
+In the Folio and Pebble [UI styles](settings-and-security.md#theme-and-colour-theme), a faint chart behind the **Total Portfolio Value** shows the shape of your portfolio's value over its whole history, from the first month the accounts in view held anything to today. It is the line the **Portfolio Value Over Time** chart draws with **All** selected, so it plots your securities without the cash beside them, and it follows the account picker and redraws after a price refresh or a new transaction. A month that could not be valued, because a price or an exchange rate is missing, is left as a gap rather than drawn as a dip. The chart has no scale of its own: read the figures on the **Portfolio Value Over Time** chart further down the page. In Pebble, the coloured pill under the **Total Portfolio Value** is the **Gain/Loss** listed below it, in money and as a percentage.
+
 ![The Portfolio Summary card, with its values and returns](images/investments-portfolio-summary.png)
 
 | Group | Figure | Description |
@@ -85,7 +87,9 @@ The **Asset Allocation** donut chart has a grouping toggle:
 
 ![The Asset Allocation chart, grouped by security](images/investments-asset-allocation.png)
 
-Each view shows the top 10 slices plus an **Other** band that groups the remaining smaller holdings. Allocation percentages always reconcile against the drawn slices, so the legend and the chart agree exactly.
+Each view shows the top 10 slices plus an **Other** band that groups the remaining smaller holdings. Allocation percentages always reconcile against the drawn slices, so the labels and the chart agree exactly. Each label shows the slice name and, on one line beneath it, its value followed by its share in brackets (for example `$12,300 (24.6%)`).
+
+In every [UI style](settings-and-security.md#theme-and-colour-theme) the donut fills the card and each slice is named in a label beside it, with its value and share; hover over a slice for the full breakdown. Grouped by security, holdings past the ten largest are combined into one **Other** slice so that each slice keeps a label. Where the labels do not fit beside the donut, as on a phone, the chart shows the legend under it instead.
 
 When a holding has no price, or no exchange rate into your reporting currency, it cannot be valued and is left out of every grouping. The chart then says that the percentages cover the known value only and names what is missing (the securities with no price and the currency pairs with no rate), so a share of 100% is never a share of the whole portfolio. Add the missing price on the security's price history, or the missing rate on the Currencies page.
 

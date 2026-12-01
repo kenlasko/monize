@@ -118,6 +118,8 @@
     "keySelectorLabel": "[XX-Tag key to aggregate by-XX]",
     "otherCountries": "[XX-Other Countries-XX]",
     "otherAssetClasses": "[XX-Other Asset Classes-XX]",
+    "otherHoldings": "[XX-Other ({count})-XX]",
+    "nameWithCurrency": "[XX-{name} ({currency})-XX]",
     "groupBy": {
       "security": "[XX-By security-XX]",
       "tag": "[XX-By tag-XX]",

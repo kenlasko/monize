@@ -85,6 +85,8 @@
     "keySelectorLabel": "Tagsleutel om te aggregeren",
     "otherCountries": "Overige landen",
     "otherAssetClasses": "Overige beleggingscategorieën",
+    "otherHoldings": "Overige ({count})",
+    "nameWithCurrency": "{name} ({currency})",
     "groupBy": {
       "security": "Per effect",
       "tag": "Per label",

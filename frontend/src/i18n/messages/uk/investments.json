@@ -85,6 +85,8 @@
     "keySelectorLabel": "Ключ тегу для агрегування",
     "otherCountries": "Інші країни",
     "otherAssetClasses": "Інші класи активів",
+    "otherHoldings": "Інші ({count})",
+    "nameWithCurrency": "{name} ({currency})",
     "groupBy": {
       "security": "За папером",
       "tag": "За тегом",

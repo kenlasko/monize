@@ -87,6 +87,7 @@
     "descriptionInvestment": "Zaksięguj {action} {security} na koncie {account}. Dostosuj ilość / cenę / sumę poniżej, jeśli to wystąpienie się różni.",
     "descriptionTransfer": "Zaksięguj przelew \"{name}\" z {sourceAccount} do {targetAccount}.",
     "descriptionRegular": "Zaksięguj \"{name}\" na {account}. Zmień wartości poniżej, jeśli to potrzebne tylko dla tego księgowania.",
+    "paymentWebsite": "Strona płatności: <link>{site}</link>",
     "transactionDateLabel": "Data transakcji",
     "todayButton": "Dzisiaj",
     "quantityLabel": "Ilość (jednostek)",
@@ -292,6 +293,8 @@
     "autoPostLabel": "Auto-księgowanie w terminie",
     "tagsLabel": "Tagi",
     "tagsPlaceholder": "Wybierz tagi...",
+    "paymentWebsiteLabel": "Strona płatności",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "Utwórz nowy tag...",
     "newTagTitle": "Nowy tag",
     "noPriceHistory": "Brak historii cen dla tego papieru. Wprowadź cenę ręcznie.",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "Nazwa jest wymagana",
-    "dueDateRequired": "Termin jest wymagany"
+    "dueDateRequired": "Termin jest wymagany",
+    "paymentWebsiteInvalid": "Wpisz adres strony, np. example.com"
   },
   "estimate": {
     "thePayee": "tego odbiorcy",

@@ -1129,7 +1129,8 @@ export class NetWorthService {
     const fetched = await this.scopedQuery<MonthlySnapshotRow>(
       `SELECT mab.month, mab.balance, mab.market_value,
               a.id as account_id, a.account_type, a.account_sub_type, a.currency_code,
-              TO_CHAR(a.date_acquired, 'YYYY-MM-DD') AS date_acquired
+              TO_CHAR(a.date_acquired, 'YYYY-MM-DD') AS date_acquired,
+              a.is_closed
        FROM monthly_account_balances mab
        JOIN accounts a ON a.id = mab.account_id
        WHERE ((mab.user_id = $1 AND a.exclude_from_net_worth = false)
@@ -1258,7 +1259,8 @@ export class NetWorthService {
       `SELECT DISTINCT ON (mab.account_id)
               mab.month, mab.balance, mab.market_value,
               a.id as account_id, a.account_type, a.account_sub_type, a.currency_code,
-              TO_CHAR(a.date_acquired, 'YYYY-MM-DD') AS date_acquired
+              TO_CHAR(a.date_acquired, 'YYYY-MM-DD') AS date_acquired,
+              a.is_closed
          FROM monthly_account_balances mab
          JOIN accounts a ON a.id = mab.account_id
         WHERE mab.account_id = ANY($1::UUID[])
@@ -1389,8 +1391,16 @@ export class NetWorthService {
         s.account_type === AccountType.ASSET &&
         !!s.date_acquired &&
         monthKey.substring(0, 7) < s.date_acquired.substring(0, 7);
+      // A closed account at zero adds nothing to the month, as it adds nothing
+      // to the Accounts page totals (`accountCarriesBalance`): the legs behind
+      // a long-settled zero do not make today's net worth an estimate. The
+      // months it still held money in keep their count (issue #2624).
+      const settledAtZero = s.is_closed === true && rawValue === 0;
       const provisionalCount =
-        holdsLedgerBalance && converted !== null && !acquiredLater
+        holdsLedgerBalance &&
+        converted !== null &&
+        !acquiredLater &&
+        !settledAtZero
           ? provisional.of(s.account_id, this.monthEndDate(monthKey))
           : 0;
       if (LIABILITY_TYPES.includes(accountType)) {

@@ -4,9 +4,14 @@ import { render, screen, waitFor, fireEvent, act, within } from '@/test/render';
 import TransactionsPage from './page';
 import { useCommandPaletteStore } from '@/store/commandPaletteStore';
 import { useMobileAddActionStore } from '@/store/mobileAddActionStore';
+import { useTourStore } from '@/store/tourStore';
+import { INTRO_TOUR } from '@/lib/tours/registry';
+import { QUICK_ADD_TOUR } from '@/lib/tours/definitions/quick-add';
+import { TOUR_ANCHORS } from '@/lib/tours/anchors';
 import { TRANSACTION_SORT_STORAGE_KEY } from '@/lib/transaction-sort';
 import { useDensityStore } from '@/store/densityStore';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
+import { clearRetainedScroll, rememberScroll } from '@/lib/scroll-retention';
 
 // The global setup mock builds a fresh router per call, so pushes cannot be
 // observed. This one keeps a stable `push` for the navigation assertions.
@@ -749,18 +754,7 @@ describe('TransactionsPage', () => {
       });
     });
 
-    it('links to the deleted-transactions audit', async () => {
-      await act(async () => {
-        render(<TransactionsPage />);
-      });
-      expect(screen.getByRole('link', { name: 'Deleted Transactions' })).toHaveAttribute(
-        'href',
-        '/transactions/deleted',
-      );
-    });
-
-    it('hides the audit link from an acting delegate (the route refuses one)', async () => {
-      mockActing.actingAsUserId = 'owner-1';
+    it('keeps the deleted-transactions record out of the header (Action History and the delete toast link to it)', async () => {
       await act(async () => {
         render(<TransactionsPage />);
       });
@@ -3038,6 +3032,11 @@ describe('TransactionsPage', () => {
           reportCategoryScope: expect.objectContaining({ reportSide: 'expense', hasAttachments: true }),
           ...(action === 'status' ? { status: 'CLEARED' } : {}),
         }));
+        if (action === 'delete') {
+          const toast = await import('react-hot-toast');
+          // The bulk delete's toast links to the Deleted Transactions record.
+          expect(toast.default.success).toHaveBeenCalledWith(expect.any(Function), { duration: 6000 });
+        }
       } finally {
         mockSearchParams.value = '';
       }
@@ -4111,6 +4110,44 @@ describe('TransactionsPage register sorting', () => {
     }
   });
 
+  describe('a kept place on a deep-linked visit (issue #2611)', () => {
+    const target = '11111111-1111-4111-8111-111111111111';
+    let scrollTo: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      clearRetainedScroll();
+      window.history.pushState({}, '', '/transactions');
+      // A place kept under another register: a plain return starts at the top.
+      rememberScroll('/transactions', 900, 'another register');
+      scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    });
+    afterEach(() => {
+      scrollTo.mockRestore();
+      clearRetainedScroll();
+      window.history.pushState({}, '', '/');
+    });
+
+    async function settle() {
+      render(<TransactionsPage />);
+      await waitFor(() => expect(mockGetAll).toHaveBeenCalled());
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      });
+    }
+
+    it('scrolls a plain return to the top', async () => {
+      await settle();
+      expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    });
+
+    it('leaves the page to the linked row, which scrolls itself into view', async () => {
+      mockSearchParams.value = `targetTransactionId=${target}`;
+      await settle();
+      expect(mockGetAll.mock.calls.some(([params]: any[]) => params.targetTransactionId === target)).toBe(true);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+  });
+
   it('reads the register once for a deep link that arrives in the URL', async () => {
     // A `targetTransactionId` in the mount URL is not a filter change, so it
     // takes the loader's undebounced branch: nothing coalesces a second read
@@ -4342,10 +4379,7 @@ describe('TransactionsPage Quick Add', () => {
     const desktopOnly = screen.getByTestId('page-header-primary-action');
     expect(within(desktopOnly).getByRole('button', { name: 'Quick Add' })).toBeInTheDocument();
     expect(within(desktopOnly).getByText('+ New Transaction')).toBeInTheDocument();
-    // The actions slot holds only the audit link, never a second Quick Add.
-    expect(
-      within(screen.getByTestId('page-header-actions')).queryByRole('button', { name: 'Quick Add' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('page-header-actions')).not.toBeInTheDocument();
   });
 
   it('runs Quick Add from the + below xl', async () => {
@@ -4400,6 +4434,65 @@ describe('TransactionsPage Quick Add', () => {
     expect(screen.getByTestId('dynamic-quick-add')).toHaveAttribute('data-initial-text', '');
     expect(useCommandPaletteStore.getState().quickAddRequest).toBeNull();
     expect(screen.queryByTestId('dynamic-transaction-form')).not.toBeInTheDocument();
+  });
+
+  it('keeps New Transaction on the + while another tour runs', async () => {
+    // The introduction walks the New Transaction form from the +.
+    mockPreferences.value = { ...DEFAULT_MOCK_PREFERENCES, viewDefaults: { mobileAddOpens: 'quickAdd' } };
+    const restore = withTabBar();
+    useTourStore.getState().startTour(INTRO_TOUR);
+    try {
+      await renderPage();
+      const action = useMobileAddActionStore.getState().action;
+      expect(action?.label).toBe('New Transaction');
+      expect(action?.tourAnchor).toBe(TOUR_ANCHORS.transactionsNewButton);
+    } finally {
+      act(() => useTourStore.setState({ active: null }));
+      restore();
+      mockPreferences.value = undefined;
+    }
+  });
+
+  it('runs Quick Add from the + during the Quick Add tour, even when the reader chose the form', async () => {
+    mockPreferences.value = { ...DEFAULT_MOCK_PREFERENCES, viewDefaults: { mobileAddOpens: 'fullForm' } };
+    const restore = withTabBar();
+    useTourStore.getState().startTour(QUICK_ADD_TOUR);
+    try {
+      await renderPage();
+      const action = useMobileAddActionStore.getState().action;
+      expect(action?.label).toBe('Quick Add');
+      // The + stands in for the header button the tour's step points at.
+      expect(action?.tourAnchor).toBe(TOUR_ANCHORS.quickAddButton);
+      await act(async () => {
+        action?.run();
+      });
+      expect(screen.getByTestId('dynamic-quick-add')).toBeInTheDocument();
+    } finally {
+      act(() => useTourStore.setState({ active: null }));
+      restore();
+      mockPreferences.value = undefined;
+    }
+  });
+
+  it('keeps New Transaction on the + for a delegate during the Quick Add tour', async () => {
+    mockActing.actingAsUserId = 'owner-1';
+    const restore = withTabBar();
+    useTourStore.getState().startTour(QUICK_ADD_TOUR);
+    try {
+      await renderPage();
+      expect(useMobileAddActionStore.getState().action?.label).toBe('New Transaction');
+    } finally {
+      act(() => useTourStore.setState({ active: null }));
+      restore();
+    }
+  });
+
+  it('marks the header Quick Add for the tour', async () => {
+    await renderPage();
+    expect(screen.getByRole('button', { name: 'Quick Add' })).toHaveAttribute(
+      'data-tour-id',
+      TOUR_ANCHORS.quickAddButton,
+    );
   });
 
   it('keeps New Transaction on a desktop pinned +', async () => {

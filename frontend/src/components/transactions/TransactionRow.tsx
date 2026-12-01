@@ -22,7 +22,7 @@ import { Transaction, TransactionSplit, TransactionStatus } from '@/types/transa
 import { StatusCellButton } from '@/components/transactions/StatusCellButton';
 import { CategoryBudgetStatus } from '@/types/budget';
 import { DensityLevel } from '@/hooks/useTableDensity';
-import { HIGHLIGHT_FLASH, HIGHLIGHT_FLASH_CELL } from '@/hooks/useHighlightTarget';
+import { HIGHLIGHT_FLASH, HIGHLIGHT_FLASH_CELL, useScrollIntoViewWhen } from '@/hooks/useHighlightTarget';
 import { getDecimalPlacesForCurrency } from '@/lib/format';
 import { foreignTransactionFee } from '@/lib/fx-fees';
 import { transferDirection } from '@/lib/transfer-label';
@@ -344,13 +344,9 @@ export const TransactionRow = memo(function TransactionRow({
   const hasWarranties = rowHasWarranties(transaction);
 
   // When this row is the deep-link target, scroll it into view once it mounts
-  // so the user lands on it rather than hunting through the page.
-  const rowRef = useRef<HTMLTableRowElement>(null);
-  useEffect(() => {
-    if (isHighlighted) {
-      rowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  }, [isHighlighted]);
+  // and keep it there while the page above it settles, so the user lands on
+  // it rather than hunting through the page.
+  const rowRef = useScrollIntoViewWhen<HTMLTableRowElement>(!!isHighlighted);
   // Prefer the denormalized payeeName, then the linked payee's name (a
   // transaction with only payeeId set still shows its payee), then -- for a
   // transfer leg with no payee at all -- the label resolved from the linked

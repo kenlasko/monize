@@ -136,6 +136,18 @@ export class ScheduledTransaction {
   })
   referenceNumber: string | null;
 
+  /**
+   * The site the bill is paid on, linked from the post dialog. Stored absolute
+   * (`normalizeWebsite`) so it can go straight into an anchor.
+   */
+  @Column({
+    type: "varchar",
+    name: "payment_website",
+    length: 2048,
+    nullable: true,
+  })
+  paymentWebsite: string | null;
+
   @Column({
     type: "varchar",
     length: 20,

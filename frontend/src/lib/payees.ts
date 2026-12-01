@@ -116,6 +116,15 @@ export const payeesApi = {
     return response.data;
   },
 
+  // The category the payee's newest categorized ordinary transaction carries,
+  // or null; the transaction form offers it when the payee has no default.
+  getLastUsedCategory: async (id: string): Promise<{ categoryId: string | null }> => {
+    const response = await apiClient.get<{ categoryId: string | null }>(
+      `/payees/${id}/last-used-category`,
+    );
+    return response.data;
+  },
+
   // Update payee. When the update applies the default category to existing
   // transactions, the response also reports how many were categorized.
   update: async (

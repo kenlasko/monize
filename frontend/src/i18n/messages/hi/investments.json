@@ -85,6 +85,8 @@
     "keySelectorLabel": "एकत्र करने के लिए टैग कुंजी",
     "otherCountries": "अन्य देश",
     "otherAssetClasses": "अन्य एसेट क्लास",
+    "otherHoldings": "अन्य ({count})",
+    "nameWithCurrency": "{name} ({currency})",
     "groupBy": {
       "security": "प्रतिभूति के अनुसार",
       "tag": "टैग के अनुसार",
