@@ -2,6 +2,7 @@ import { requestContextStorage } from "./request-context";
 import { Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import {
+  earliestOwnerDay,
   getUsersByEffectiveTimezone,
   resolveStoredTimezone,
   userDayTimezone,
@@ -266,5 +267,42 @@ describe("userDayTimezone", () => {
         () => userDayTimezone(managerAnswering(stored), "u1"),
       ),
     ).toBe("America/Los_Angeles");
+  });
+});
+
+describe("earliestOwnerDay", () => {
+  const managerAnswering = (rows: unknown[]) =>
+    ({ query: jest.fn().mockResolvedValue(rows) }) as unknown as {
+      query: jest.Mock;
+    };
+  const la = [{ timezone: "America/Los_Angeles", last_client_timezone: null }];
+
+  it("dates a row with no use on the user's day of its creation, not the UTC date (#2649)", async () => {
+    // 19:00 on 2026-11-30 in Los Angeles is 03:00 UTC on 2026-12-01.
+    const day = await earliestOwnerDay(managerAnswering(la) as never, "u1", [
+      { first_d: null, created_at: "2026-12-01T03:00:00.000Z" },
+      { first_d: "2026-12-01", created_at: "2026-01-01T00:00:00.000Z" },
+    ]);
+    expect(day).toBe("2026-11-30");
+  });
+
+  it("takes a dated use over the creation instant, without reading the zone", async () => {
+    const m = managerAnswering(la);
+    const day = await earliestOwnerDay(m as never, "u1", [
+      { first_d: "2026-12-05", created_at: "2026-01-01T00:00:00.000Z" },
+    ]);
+    expect(day).toBe("2026-12-05");
+    expect(m.query).not.toHaveBeenCalled();
+  });
+
+  it("is null when no row has a use or a creation instant", async () => {
+    expect(
+      await earliestOwnerDay(managerAnswering(la) as never, "u1", []),
+    ).toBeNull();
+    expect(
+      await earliestOwnerDay(managerAnswering(la) as never, "u1", [
+        { first_d: null, created_at: null },
+      ]),
+    ).toBeNull();
   });
 });

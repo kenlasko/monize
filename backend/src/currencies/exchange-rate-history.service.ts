@@ -6,6 +6,10 @@ import {
 } from "@nestjs/common";
 import { DataSource, IsNull } from "typeorm";
 import { addDaysYMD, todayYMD } from "../common/date-utils";
+import {
+  earliestOwnerDay,
+  UTC_INSTANT_TEXT_FORMAT,
+} from "../common/users-by-timezone.util";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
 import { withScopedDb } from "../common/db/scoped-db";
 import { roundFxRate } from "../common/fx-entry.util";
@@ -403,7 +407,9 @@ export class ExchangeRateHistoryService {
    * balance and nothing else is still reported by "net worth over time", and
    * answering "nothing of yours uses EUR" for one would leave a reader with no
    * way to fetch the rates their own balances need. The same fallback
-   * `resolveInvestmentInception` uses for an account with neither ledger.
+   * `resolveInvestmentInception` uses for an account with neither ledger, dated
+   * on the user's calendar by `earliestOwnerDay` so the fill never starts a day
+   * after the series it serves (#2649).
    *
    * Rows as EFFECTS: renders `it.status != 'VOID'`, because a void posting
    * records something that did not happen and so dates no use of the currency.
@@ -418,14 +424,13 @@ export class ExchangeRateHistoryService {
     // Rows as EFFECTS: both postings subqueries below render
     // `status != 'VOID'`, because a void row records something that did not
     // happen and so dates no use of the currency.
-    const rows: Array<{ earliest: string | null }> = await withScopedDb(
-      this.dataSource,
-      (manager) =>
-        manager.query(
-          `SELECT TO_CHAR(MIN(earliest), 'YYYY-MM-DD') AS earliest
+    return withScopedDb(this.dataSource, async (manager) => {
+      const rows: Array<{ first_d: string | null; created_at: string | null }> =
+        await manager.query(
+          `SELECT TO_CHAR(first_d, 'YYYY-MM-DD') AS first_d,
+                  TO_CHAR(created_at, ${UTC_INSTANT_TEXT_FORMAT}) AS created_at
              FROM (
-               SELECT COALESCE(
-                        LEAST(
+               SELECT LEAST(
                           (SELECT MIN(t.transaction_date)
                              FROM transactions t
                             WHERE t.account_id = a.id),
@@ -433,29 +438,26 @@ export class ExchangeRateHistoryService {
                              FROM investment_transactions it
                             WHERE it.account_id = a.id
                               AND ${investmentEffectStatusSql("it")})
-                        ),
-                        a.created_at::DATE
-                      ) AS earliest
+                        ) AS first_d,
+                      a.created_at
                  FROM accounts a
                 WHERE a.user_id = $1
                   AND a.currency_code = $2
                UNION ALL
                -- Rows as EFFECTS here too: status != 'VOID'.
-               SELECT COALESCE(
-                        (SELECT MIN(it.transaction_date)
-                           FROM investment_transactions it
-                          WHERE it.security_id = s.id
-                            AND ${investmentEffectStatusSql("it")}),
-                        s.created_at::DATE
-                      ) AS earliest
+               SELECT (SELECT MIN(it.transaction_date)
+                         FROM investment_transactions it
+                        WHERE it.security_id = s.id
+                          AND ${investmentEffectStatusSql("it")}) AS first_d,
+                      s.created_at
                  FROM securities s
                 WHERE s.user_id = $1
                   AND s.currency_code = $2
              ) uses`,
           [userId, code],
-        ),
-    );
-    return rows[0]?.earliest ?? null;
+        );
+      return earliestOwnerDay(manager, userId, rows);
+    });
   }
 
   /**

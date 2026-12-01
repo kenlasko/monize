@@ -59,6 +59,8 @@ import {
   todayYMD,
 } from "../common/date-utils";
 import {
+  earliestOwnerDay,
+  UTC_INSTANT_TEXT_FORMAT,
   userDayTimezone,
   userTodayYMD,
 } from "../common/users-by-timezone.util";
@@ -3061,7 +3063,7 @@ export class NetWorthService {
     accountIds: string[],
     end: string,
   ): Promise<string> {
-    const rows: Array<{ first_d: string | null; created_at: Date }> =
+    const rows: Array<{ first_d: string | null; created_at: string | null }> =
       await this.scopedQuery(
         `WITH scoped AS (
             SELECT a.id, a.created_at FROM accounts a WHERE a.id = ANY($1::UUID[])
@@ -3081,24 +3083,16 @@ export class NetWorthService {
              GROUP BY it.account_id
           )
           SELECT TO_CHAR(LEAST(ft.d, fi.d), 'YYYY-MM-DD') AS first_d,
-                 s.created_at
+                 TO_CHAR(s.created_at, ${UTC_INSTANT_TEXT_FORMAT}) AS created_at
             FROM scoped s
             LEFT JOIN first_tx ft ON ft.account_id = s.id
             LEFT JOIN first_inv fi ON fi.account_id = s.id`,
         [accountIds],
       );
-    const days = (rows ?? []).flatMap((r) => (r.first_d ? [r.first_d] : []));
-    const undated = (rows ?? []).filter((r) => !r.first_d && r.created_at);
-    if (undated.length > 0) {
-      const zone = await withScopedDb(this.dataSource, (m) =>
-        userDayTimezone(m, userId),
-      );
-      for (const r of undated) {
-        days.push(todayInTimezoneOrUtc(zone, new Date(r.created_at)));
-      }
-    }
-    if (days.length === 0) return end;
-    const inception = days.sort()[0];
+    const inception = await withScopedDb(this.dataSource, (m) =>
+      earliestOwnerDay(m, userId, rows ?? []),
+    );
+    if (!inception) return end;
     return inception > end ? end : inception;
   }
 

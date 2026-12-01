@@ -5587,7 +5587,7 @@ describe("NetWorthService", () => {
       ]);
       // inception
       reportQuery.mockResolvedValueOnce([
-        { first_d: "2025-03-01", created_at: new Date("2024-01-01T00:00:00Z") },
+        { first_d: "2025-03-01", created_at: "2024-01-01T00:00:00.000Z" },
       ]);
       // investment transactions
       reportQuery.mockResolvedValueOnce([
@@ -6697,7 +6697,7 @@ describe("NetWorthService", () => {
         reportQuery.mockResolvedValueOnce([
           {
             first_d: "2025-01-01",
-            created_at: new Date("2024-01-01T00:00:00Z"),
+            created_at: "2024-01-01T00:00:00.000Z",
           },
         ]);
         // investment transactions
@@ -6765,7 +6765,7 @@ describe("NetWorthService", () => {
         ]);
         // No transactions anywhere, so the account starts on its created day.
         reportQuery.mockResolvedValueOnce([
-          { first_d: null, created_at: new Date("2025-02-01T12:00:00Z") },
+          { first_d: null, created_at: "2025-02-01T12:00:00.000Z" },
         ]);
         // monthly cash balances (no brokerage ids, so no investment tx query)
         reportQuery.mockResolvedValueOnce([
@@ -6799,7 +6799,7 @@ describe("NetWorthService", () => {
         ]);
         // 19:00 on 2025-02-28 in Los Angeles; the UTC date is March.
         reportQuery.mockResolvedValueOnce([
-          { first_d: null, created_at: new Date("2025-03-01T03:00:00Z") },
+          { first_d: null, created_at: "2025-03-01T03:00:00.000Z" },
         ]);
         reportQuery.mockResolvedValueOnce([
           { account_id: "cash-1", month: "2025-02-01", balance: "250" },
@@ -6864,7 +6864,7 @@ describe("NetWorthService", () => {
         ]);
         // Account created after the requested end date.
         reportQuery.mockResolvedValueOnce([
-          { first_d: null, created_at: new Date("2025-06-01T12:00:00Z") },
+          { first_d: null, created_at: "2025-06-01T12:00:00.000Z" },
         ]);
         reportQuery.mockResolvedValueOnce([]);
 

@@ -159,6 +159,39 @@ export async function userDayTimezone(
 }
 
 /**
+ * `TO_CHAR` format rendering a `TIMESTAMP` column (a UTC wall clock) as an ISO
+ * instant, so the instant does not depend on which pg type parser is
+ * registered. Select it as `TO_CHAR(x.created_at, ${UTC_INSTANT_TEXT_FORMAT})`.
+ */
+export const UTC_INSTANT_TEXT_FORMAT = `'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'`;
+
+/**
+ * The earliest day across rows that each carry their first dated use
+ * (`first_d`, YYYY-MM-DD) or, without one, the instant they were created
+ * (`created_at`, rendered with `UTC_INSTANT_TEXT_FORMAT`). An undated row counts
+ * on the day it was created on `userId`'s calendar (`userDayTimezone`), never
+ * the UTC date: an account opened on a western evening is otherwise a day
+ * after its owner's today (#2649). `null` when no row has either.
+ */
+export async function earliestOwnerDay(
+  m: EntityManager,
+  userId: string,
+  rows: ReadonlyArray<{ first_d: string | null; created_at: string | null }>,
+): Promise<string | null> {
+  const dated = rows.flatMap((r) => (r.first_d ? [r.first_d] : []));
+  const created = rows.flatMap((r) =>
+    !r.first_d && r.created_at ? [new Date(r.created_at)] : [],
+  );
+  const zone =
+    created.length > 0 ? await userDayTimezone(m, userId) : undefined;
+  const days = [
+    ...dated,
+    ...created.map((at) => todayInTimezoneOrUtc(zone as string, at)),
+  ];
+  return days.length > 0 ? [...days].sort()[0] : null;
+}
+
+/**
  * `userTodayYMD` for a caller that already holds the user's preference row:
  * the same rule, without a second read.
  */

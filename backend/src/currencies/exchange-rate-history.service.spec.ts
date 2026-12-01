@@ -72,6 +72,10 @@ describe("ExchangeRateHistoryService", () => {
    */
   const rowsFor = (answers: {
     firstUse?: string | null;
+    /** The first-use rows themselves, where `firstUse` is too coarse. */
+    useRows?: Array<{ first_d: string | null; created_at: string | null }>;
+    /** The user's stored timezone. */
+    timezone?: string;
     coverage?: CoverageRow | CoverageRow[];
     storedDates?: string[];
     listing?: StoredRow[];
@@ -87,7 +91,17 @@ describe("ExchangeRateHistoryService", () => {
     let coverageCall = 0;
     manager.query.mockImplementation((sql: string) => {
       if (sql.includes("FROM accounts a")) {
-        return Promise.resolve([{ earliest: answers.firstUse ?? null }]);
+        return Promise.resolve(
+          answers.useRows ??
+            (answers.firstUse
+              ? [{ first_d: answers.firstUse, created_at: null }]
+              : []),
+        );
+      }
+      if (sql.includes("FROM user_preferences")) {
+        return Promise.resolve([
+          { timezone: answers.timezone ?? null, last_client_timezone: null },
+        ]);
       }
       if (sql.includes("COUNT(DISTINCT rate_date)")) {
         const coverage = answers.coverage ?? {
@@ -412,6 +426,21 @@ describe("ExchangeRateHistoryService", () => {
       expect(params).toEqual(["user-1", "EUR"]);
     });
 
+    it("dates an account with no postings on the user's calendar, not by its UTC created day (#2649)", async () => {
+      // 19:00 on 2026-08-31 in Los Angeles is 2026-09-01 in UTC.
+      rowsFor({
+        timezone: "America/Los_Angeles",
+        useRows: [
+          { first_d: null, created_at: "2026-09-01T02:00:00.000Z" },
+          { first_d: "2026-09-05", created_at: "2026-01-01T00:00:00.000Z" },
+        ],
+      });
+
+      const result = await service.fillRateGaps("user-1", "EUR");
+
+      expect(result.usedFrom).toBe("2026-08-31");
+    });
+
     it("fetches nothing when the span is already densely covered", async () => {
       // One observation before the span to answer its first days, then one
       // every week or so: no stretch of ten days goes unobserved, which is
@@ -676,16 +705,23 @@ describe("ExchangeRateHistoryService", () => {
     });
 
     it("falls back to the account's own date when it holds no postings", async () => {
-      rowsFor({ firstUse: "2026-01-01" });
-
-      await service.fillRateGaps("user-1", "EUR");
-
-      const [sql] = manager.query.mock.calls[0];
       // An account holding an opening balance and nothing else is still
       // reported by net worth over time, so it still dates a use of the
-      // currency.
-      expect(sql).toContain("a.created_at::DATE");
-      expect(sql).toContain("s.created_at::DATE");
+      // currency; so does a security nobody has traded yet.
+      rowsFor({
+        useRows: [
+          { first_d: null, created_at: "2026-03-01T12:00:00.000Z" },
+          { first_d: null, created_at: "2026-02-01T12:00:00.000Z" },
+          { first_d: "2026-04-01", created_at: "2025-01-01T00:00:00.000Z" },
+        ],
+      });
+
+      const result = await service.fillRateGaps("user-1", "EUR");
+
+      const [sql] = manager.query.mock.calls[0];
+      expect(sql).toContain("a.created_at");
+      expect(sql).toContain("s.created_at");
+      expect(result.usedFrom).toBe("2026-02-01");
     });
 
     it("does not count a non-positive stored rate as an observation", async () => {
