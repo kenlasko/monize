@@ -555,6 +555,17 @@ describe("currency global liveness", () => {
       // hide, and takes the per-owner advisory lock; one uuid and one table name
       // in, nothing out, raising only when the category is a Transfer category.
       "assert_category_fits_category_row",
+      // The same backstop for an investment transaction's categories
+      // (INV-CHARGE-004, docs/specs/investment-charges.md section 8): it reads a
+      // category's type and its owner, which the caller's scope would hide, and
+      // takes the per-owner advisory lock shared; one uuid, the required type
+      // and a table name in, nothing out, raising only on another type.
+      "assert_category_has_type",
+      // The deferred check that an investment transaction's commission is the
+      // sum of its charge lines (INV-CHARGE-001): a constraint trigger function
+      // reading one row and its lines as the table owner, so a writer under any
+      // scope is held to it; it writes nothing and raises only on a mismatch.
+      "assert_investment_commission_is_charge_sum",
       // The deleted-transactions audit capture (#777): a BEFORE DELETE trigger
       // writing the removed row's record as the table owner, so a cross-owner
       // transfer delete under the system context is captured for the leg's own
@@ -568,6 +579,12 @@ describe("currency global liveness", () => {
       // caller's scope.
       "categories_cascade_type",
       "categories_sync_type",
+      // Whether an investment charge line, or a distribution as its income
+      // category, holds a category, for the type-change gate (INV-CHARGE-004);
+      // one uuid in, one boolean out, EXECUTE revoked from PUBLIC and granted to
+      // the runtime role, the shape of category_held_by_category_row below.
+      "category_held_as_investment_charge",
+      "category_held_as_investment_income",
       // Whether a category row or a setting that takes only an Income or Expense
       // category holds a category, for the type-change gate; one uuid in, one
       // boolean out, EXECUTE revoked from PUBLIC and granted to the runtime role.
@@ -605,6 +622,11 @@ describe("currency global liveness", () => {
       // row's category (an override's, only when its schedule is not a transfer).
       "refuse_transfer_category_on_category_row",
       "refuse_transfer_category_on_override",
+      // The investment type backstop's trigger functions (INV-CHARGE-004): they
+      // call assert_category_has_type for a line's category and a distribution's
+      // income category, with the one type each takes.
+      "require_expense_category_on_investment_charge",
+      "require_income_category_on_investment_income",
       "shared_document_group",
       "shared_entry_writable",
       "shared_group_role",
