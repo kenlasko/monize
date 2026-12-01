@@ -824,6 +824,7 @@
   "tags": {
     "notFound": "Étiquette avec l'ID {{ id }} introuvable",
     "nameConflict": "Une étiquette nommée « {{ name }} » existe déjà",
+    "inUse": "L'étiquette « {{ name }} » ne peut pas être supprimée : elle est encore citée par {{ summary }}. Retirez-la d'abord de ces éléments.",
     "oneOrMoreNotFound": "Une ou plusieurs étiquettes introuvables",
     "oneOrMoreTransactionsNotFound": "Une ou plusieurs opérations sont introuvables",
     "tooManyTags": "Au plus {{ max }} étiquettes peuvent être modifiées en un seul appel",

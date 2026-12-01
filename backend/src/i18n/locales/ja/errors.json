@@ -824,6 +824,7 @@
   "tags": {
     "notFound": "ID {{ id }} のタグが見つかりません",
     "nameConflict": "「{{ name }}」という名前のタグはすでに存在します",
+    "inUse": "タグ「{{ name }}」は削除できません。まだ {{ summary }} で指定されています。先にそれらから外してください。",
     "oneOrMoreNotFound": "1つ以上のタグが見つかりません",
     "oneOrMoreTransactionsNotFound": "1 件以上の取引が見つかりません",
     "tooManyTags": "1 回の呼び出しで変更できるタグは最大 {{ max }} 件です",

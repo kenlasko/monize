@@ -824,6 +824,7 @@
   "tags": {
     "notFound": "{{ id }} kimliğine sahip etiket bulunamadı",
     "nameConflict": "\"{{ name }}\" adlı etiket zaten mevcut",
+    "inUse": "\"{{ name }}\" etiketi silinemez: hâlâ {{ summary }} tarafından belirtiliyor. Önce etiketi bunlardan kaldırın.",
     "oneOrMoreNotFound": "Bir veya daha fazla etiket bulunamadı",
     "oneOrMoreTransactionsNotFound": "Bir veya daha fazla işlem bulunamadı",
     "tooManyTags": "Tek bir çağrıda en fazla {{ max }} etiket değiştirilebilir",

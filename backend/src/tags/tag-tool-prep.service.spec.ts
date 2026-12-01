@@ -134,6 +134,23 @@ describe("TagToolPrepService", () => {
     });
   });
 
+  describe("delete refusal", () => {
+    it("refuses the card while a rule names the tag", async () => {
+      manager.query.mockResolvedValue([{ count: 1 }]);
+      const error = await service
+        .prepareDelete(userId, { name: "trip" })
+        .catch((e) => e);
+      expect(error).toBeInstanceOf(ConflictException);
+      expect(error.getResponse()).toMatchObject({
+        errorCode: "RECORD_IN_USE",
+        errors: [
+          { kind: "rules", count: 1 },
+          { kind: "customReports", count: 1 },
+        ],
+      });
+    });
+  });
+
   describe("prepareMany", () => {
     it("skips a row naming a tag an earlier row already creates", async () => {
       const result = await service.prepareMany(userId, "create", [

@@ -63,10 +63,26 @@ describe("assertNoReferencesBeforeDelete", () => {
     expect(error.getResponse().message).toContain("Cannot redo deleting");
   });
 
-  it("does not check the redo of a tag delete, which removes the tag everywhere", async () => {
+  it("refuses the redo of a tag delete only for a rule or a saved report", async () => {
     const m = makeManager(3);
-    await expect(run("tag", m, true)).resolves.toBeUndefined();
-    expect(m.query).not.toHaveBeenCalled();
+    const error = await run("tag", m, true).catch((e) => e);
+    expect(error.getResponse()).toMatchObject({
+      errorCode: "RECORD_IN_USE",
+      errors: [
+        { kind: "rules", count: 3 },
+        { kind: "customReports", count: 3 },
+      ],
+    });
+    // The link tables and the schedules' tag_ids are stripped, never counted.
+    const sqls = m.query.mock.calls.map(([sql]) => sql as string);
+    expect(sqls.some((s) => s.includes("transaction_tags"))).toBe(false);
+    expect(sqls.some((s) => s.includes("FROM scheduled_transactions"))).toBe(
+      false,
+    );
+  });
+
+  it("allows the redo of a tag delete when no rule or report names it", async () => {
+    await expect(run("tag", makeManager(0), true)).resolves.toBeUndefined();
   });
 
   it("names a security by its symbol", async () => {

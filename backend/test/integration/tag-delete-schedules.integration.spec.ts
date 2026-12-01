@@ -6,6 +6,8 @@ import { TagsService } from "@/tags/tags.service";
 import { ScheduledTransactionsModule } from "@/scheduled-transactions/scheduled-transactions.module";
 import { ScheduledTransactionsService } from "@/scheduled-transactions/scheduled-transactions.service";
 import { withUserContext } from "@/common/db/with-context";
+import { withScopedDb } from "@/common/db/scoped-db";
+import { stripTagFromSchedules } from "@/tags/tag-references";
 import {
   createIntegrationModule,
   cleanTables,
@@ -102,6 +104,33 @@ describe("tag delete vs scheduled tag_ids (integration)", () => {
       [userId],
     );
     expect(posted.map((r: { tag_id: string }) => r.tag_id)).toEqual([kept]);
+  });
+
+  it("the shared strip, used by the undo and redo path too, takes an upper-case id out of the owner's schedules only", async () => {
+    const gone = await seedTag("Gone");
+    const kept = await seedTag("Kept");
+    const schedule = await seedSchedule([gone, kept]);
+    const other = await createTestUserDirect(db);
+    const [theirs] = await db.query(
+      `INSERT INTO scheduled_transactions (user_id, account_id, name, amount,
+         currency_code, frequency, next_due_date, start_date, tag_ids)
+       VALUES ($1, $2, 'Theirs', -1, 'USD', 'MONTHLY', '2026-12-01',
+               '2026-12-01', $3::jsonb) RETURNING id`,
+      [
+        other.id,
+        (await createTestAccount(db, other.id)).id,
+        JSON.stringify([gone]),
+      ],
+    );
+
+    await withUserContext(userId, () =>
+      withScopedDb(db, (m) =>
+        stripTagFromSchedules(m, userId, gone.toUpperCase()),
+      ),
+    );
+
+    expect(await tagIdsOf(schedule)).toEqual([kept]);
+    expect(await tagIdsOf(theirs.id)).toEqual([gone]);
   });
 
   it("counts every kind of place the tag is used", async () => {

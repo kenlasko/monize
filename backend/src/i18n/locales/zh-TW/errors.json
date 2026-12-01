@@ -824,6 +824,7 @@
   "tags": {
     "notFound": "找不到 ID 為 {{ id }} 的標籤",
     "nameConflict": "已有名為「{{ name }}」的標籤",
+    "inUse": "無法刪除標籤「{{ name }}」：它仍被 {{ summary }} 引用。請先從這些內容中移除。",
     "oneOrMoreNotFound": "找不到一個或多個標籤",
     "oneOrMoreTransactionsNotFound": "找不到一筆或多筆交易",
     "tooManyTags": "每次呼叫最多可變更 {{ max }} 個標籤",

@@ -81,6 +81,7 @@ describe("findAccountReferences", () => {
         "FROM custom_reports": 3,
         "FROM investment_reports": 2,
         "FROM monte_carlo_scenarios": 1,
+        "FROM email_receipt_parsers": 2,
         "FROM budgets": 4,
       },
       ["l1", "l2"],
@@ -101,10 +102,22 @@ describe("findAccountReferences", () => {
         { kind: "customReports", count: 3 },
         { kind: "investmentReports", count: 2 },
         { kind: "monteCarloScenarios", count: 1 },
+        { kind: "emailReceiptParsers", count: 2 },
         { kind: "linkedAccounts", count: 2, ids: ["l1", "l2"] },
       ]),
     );
-    expect(found).toHaveLength(13);
+    expect(found).toHaveLength(14);
+  });
+
+  it("reads a receipt profile's account ids from their paths, not its text", async () => {
+    const m = makeManager();
+    await run(m);
+    const sql = m.query.mock.calls
+      .map(([s]) => s as string)
+      .find((s) => s.includes("FROM email_receipt_parsers"));
+    expect(sql).toContain("$.trade.accountRules.accountId");
+    expect(sql).toContain("$.trade.defaultAccountId");
+    expect(sql).not.toContain("definition::text");
   });
 
   it("counts only a nonzero position as a holding", async () => {

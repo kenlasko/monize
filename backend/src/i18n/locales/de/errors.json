@@ -824,6 +824,7 @@
   "tags": {
     "notFound": "Etikett mit ID {{ id }} nicht gefunden",
     "nameConflict": "Ein Etikett mit dem Namen \"{{ name }}\" existiert bereits",
+    "inUse": "Das Etikett \"{{ name }}\" kann nicht gelöscht werden: Es wird noch von {{ summary }} genannt. Entfernen Sie es zuerst dort.",
     "oneOrMoreNotFound": "Ein oder mehrere Etiketten nicht gefunden",
     "oneOrMoreTransactionsNotFound": "Eine oder mehrere Buchungen nicht gefunden",
     "tooManyTags": "Höchstens {{ max }} Etiketten können in einem Aufruf geändert werden",

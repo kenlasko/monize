@@ -26,7 +26,12 @@ import {
   LlmTagsResult,
 } from "./tag-llm-shape";
 import { searchIncludes } from "../common/helpers/search-match";
-import { countTagUsage } from "./tag-references";
+import {
+  countTagUsage,
+  findTagBlockers,
+  refuseWhileNamed,
+  stripTagFromSchedules,
+} from "./tag-references";
 
 export interface TagDeleteImpact {
   transactions: number;
@@ -34,7 +39,7 @@ export interface TagDeleteImpact {
   scheduledTransactions: number;
   scheduledSplits: number;
   securities: number;
-  /** Rules and saved reports keep the tag id in JSON; a delete leaves it dangling. */
+  /** Rules and saved reports keep the tag id in JSON; while any names it, the delete is refused (409). */
   rules: number;
   customReports: number;
 }
@@ -267,6 +272,8 @@ export class TagsService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
+    // A UUID is valid in either case; the JSON ids below are lowercase.
+    id = id.toLowerCase();
     const tag = await this.findOne(userId, id);
     const beforeData = {
       id: tag.id,
@@ -275,16 +282,23 @@ export class TagsService {
       icon: tag.icon,
     };
     await withScopedDb(this.dataSource, async (m) => {
-      // scheduled_transactions.tag_ids is JSONB with no foreign key, so the
-      // delete would leave a dead id that makes posting the schedule fail
-      // ("One or more tags not found"). Strip it in the same transaction.
-      await m.query(
-        `UPDATE scheduled_transactions
-            SET tag_ids = tag_ids - $1::text
-          WHERE user_id = $2 AND tag_ids @> to_jsonb($1::text)`,
-        [id, tag.userId],
-      );
-      await m.getRepository(Tag).remove(tag);
+      // Lock the tag, then refuse before any write while a rule or a saved
+      // report names it (neither has a foreign key to cascade). Same
+      // guarantee as the category guard: a rule written concurrently takes no
+      // lock on the tag, so one committed after this count is not seen.
+      const locked = await m.getRepository(Tag).findOne({
+        where: { id, userId },
+        lock: { mode: "pessimistic_write" },
+      });
+      if (!locked) {
+        throw new NotFoundException(
+          tr("errors.tags.notFound", `Tag with ID ${id} not found`, { id }),
+        );
+      }
+      const references = await findTagBlockers(m, userId, id);
+      refuseWhileNamed(locked.name, references);
+      await stripTagFromSchedules(m, locked.userId, id);
+      await m.getRepository(Tag).remove(locked);
     });
     this.actionHistoryService.record(userId, {
       entityType: "tag",

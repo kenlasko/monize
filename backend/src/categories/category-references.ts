@@ -2,12 +2,14 @@ import { EntityManager } from "typeorm";
 import {
   CountedReference,
   RecordInUseEntry,
+  receiptParserIdCounts,
   REPORTS_JSON,
   RULES_JSON,
   countReferences,
   countReferencesById,
   jsonIdListSql,
 } from "../common/helpers/record-in-use";
+import { PARSER_CATEGORY_ID_PATHS } from "../email-receipts/parsing/receipt-parser.validation";
 
 /**
  * How deleting a category treats each column with a foreign key to
@@ -147,6 +149,7 @@ export type CategoryReferenceKind =
   | "sharedPostings"
   | "rules"
   | "customReports"
+  | "emailReceiptParsers"
   | "subcategories";
 
 const CHILDREN_SQL =
@@ -179,6 +182,13 @@ const CATEGORY_OTHER_REFERENCES: readonly CountedReference[] = [
     like: true,
     sql: "SELECT count(*)::int AS count FROM custom_reports WHERE user_id = $1 AND lower(filters::text) LIKE $2",
     listSql: jsonIdListSql({ ...REPORTS_JSON, target: "categories" }),
+  },
+  // A receipt profile's `definition` names categories at fixed paths, with no
+  // foreign key; read from those paths, so a sample text holding the id is not
+  // a reference.
+  {
+    kind: "emailReceiptParsers",
+    ...receiptParserIdCounts(PARSER_CATEGORY_ID_PATHS, "categories"),
   },
 ];
 

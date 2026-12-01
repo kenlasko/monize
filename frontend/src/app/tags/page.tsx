@@ -25,24 +25,31 @@ import { CARD_CLASS } from '@/components/ui/Card';
 import { useFormModal } from '@/hooks/useFormModal';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { createLogger } from '@/lib/logger';
-import { getErrorMessage } from '@/lib/errors';
+import { getErrorMessage, getRecordInUseEntries, type RecordInUseEntry } from '@/lib/errors';
+import { tagInUseHref } from '@/lib/record-in-use-hrefs';
+import { RecordInUseDialog } from '@/components/ui/RecordInUseDialog';
 import { searchIncludes } from '@/lib/helpers/search-match';
 
 const logger = createLogger('Tags');
 
-// What the delete removes the tag from, and what only names it: a rule or a
-// saved report keeps its dangling id, so it is told apart from the first.
-const NAMED_IMPACT_KINDS: readonly (keyof TagDeleteImpact)[] = ['rules', 'customReports'];
-
+// What the delete removes the tag from. A rule or a saved report that names it
+// is not one of these: the server refuses the delete (409) while any does, and
+// the page shows them in the in-use dialog instead of the confirmation.
 const DELETE_IMPACT_KEYS = {
   transactions: 'transactions',
   transactionSplits: 'transactionSplits',
   scheduledTransactions: 'scheduledTransactions',
   scheduledSplits: 'scheduledSplits',
   securities: 'securities',
-  rules: 'rules',
-  customReports: 'customReports',
 } as const;
+
+/** The impact's refusing kinds, as the entries a RECORD_IN_USE body carries. */
+function blockingEntries(impact: TagDeleteImpact): RecordInUseEntry[] {
+  const entries: RecordInUseEntry[] = [];
+  if (impact.rules > 0) entries.push({ kind: 'rules', count: impact.rules });
+  if (impact.customReports > 0) entries.push({ kind: 'customReports', count: impact.customReports });
+  return entries;
+}
 
 export default function TagsPage() {
   return (
@@ -66,6 +73,7 @@ function TagsContent() {
   // null while unknown; deleteImpactFailed says the lookup failed (never "unused").
   const [deleteImpact, setDeleteImpact] = useState<TagDeleteImpact | null>(null);
   const [deleteImpactFailed, setDeleteImpactFailed] = useState(false);
+  const [inUse, setInUse] = useState<{ tag: Tag; entries: RecordInUseEntry[] } | null>(null);
   const { showForm, editingItem, openCreate, openEdit, close, isEditing, modalProps, setFormDirty, unsavedChangesDialog, formSubmitRef } = useFormModal<Tag>();
 
   // The mount load: the state already says loading.
@@ -129,7 +137,13 @@ function TagsContent() {
 
   const handleDeleteClick = useCallback(async (tag: Tag) => {
     try {
-      setDeleteImpact(await tagsApi.getDeleteImpact(tag.id));
+      const impact = await tagsApi.getDeleteImpact(tag.id);
+      const blocking = blockingEntries(impact);
+      if (blocking.length > 0) {
+        setInUse({ tag, entries: blocking });
+        return;
+      }
+      setDeleteImpact(impact);
       setDeleteImpactFailed(false);
     } catch {
       setDeleteImpact(null);
@@ -141,18 +155,13 @@ function TagsContent() {
   const deleteMessage = (() => {
     const name = deleteTag?.name ?? '';
     if (deleteImpactFailed || !deleteImpact) return t('page.delete.unknownMessage', { name });
-    const placesOf = (kinds: (keyof TagDeleteImpact)[]) =>
-      kinds
-        .filter(kind => deleteImpact[kind] > 0)
-        .map(kind => t(`page.delete.kinds.${DELETE_IMPACT_KEYS[kind]}`, { count: deleteImpact[kind] }))
-        .join(', ');
-    const allKinds = Object.keys(DELETE_IMPACT_KEYS) as (keyof TagDeleteImpact)[];
-    const removedFrom = placesOf(allKinds.filter(kind => !NAMED_IMPACT_KINDS.includes(kind)));
-    const namedBy = placesOf([...NAMED_IMPACT_KINDS]);
-    if (!removedFrom && !namedBy) return t('page.delete.simpleMessage', { name });
-    if (!removedFrom) return t('page.delete.namedMessage', { name, places: namedBy });
-    const base = t('page.delete.withUsesMessage', { name, places: removedFrom });
-    return namedBy ? `${base} ${t('page.delete.alsoNamed', { places: namedBy })}` : base;
+    const removedFrom = (Object.keys(DELETE_IMPACT_KEYS) as (keyof typeof DELETE_IMPACT_KEYS)[])
+      .filter(kind => deleteImpact[kind] > 0)
+      .map(kind => t(`page.delete.kinds.${DELETE_IMPACT_KEYS[kind]}`, { count: deleteImpact[kind] }))
+      .join(', ');
+    return removedFrom
+      ? t('page.delete.withUsesMessage', { name, places: removedFrom })
+      : t('page.delete.simpleMessage', { name });
   })();
 
   const handleConfirmDelete = async () => {
@@ -163,8 +172,14 @@ function TagsContent() {
       toast.success(t('page.toasts.deleted'));
       setTags(prev => prev.filter(tag => tag.id !== deleteTag.id));
     } catch (error) {
-      toast.error(getErrorMessage(error, t('page.toasts.deleteFailed')));
-      logger.error(error);
+      // A rule or report named the tag after the impact was read.
+      const entries = getRecordInUseEntries(error);
+      if (entries) {
+        setInUse({ tag: deleteTag, entries });
+      } else {
+        toast.error(getErrorMessage(error, t('page.toasts.deleteFailed')));
+        logger.error(error);
+      }
     } finally {
       setDeleteTag(null);
     }
@@ -262,6 +277,12 @@ function TagsContent() {
           variant="danger"
           onConfirm={handleConfirmDelete}
           onCancel={() => setDeleteTag(null)}
+        />
+
+        <RecordInUseDialog
+          inUse={inUse && { name: inUse.tag.name, entries: inUse.entries }}
+          hrefFor={(entry) => (inUse ? tagInUseHref(inUse.tag.id, entry) : undefined)}
+          onClose={() => setInUse(null)}
         />
 
         {/* Tags List */}

@@ -119,11 +119,11 @@ export class McpTagsTools {
         title: "Manage tags",
         annotations: WRITE,
         description:
-          "Create, rename, recolour or delete tags. Each item names a tag by " +
-          "`name` (its current name on update/delete); an update needs a " +
-          "change, and an empty color or icon clears it. Deleting a tag " +
-          "removes it from every transaction and split line, and nothing else " +
-          "on them. To tag transactions use manage_transactions.",
+          "Create, rename, recolour or delete tags. `name` is the tag " +
+          "(current name on update/delete); an update needs a change; empty " +
+          "color or icon clears it. Deleting a tag removes it from " +
+          "transactions and split lines only, and is refused while a rule or " +
+          "report names it. To tag transactions use manage_transactions.",
         inputSchema: z.object({
           operation: manageOperation(),
           items: itemsArray(

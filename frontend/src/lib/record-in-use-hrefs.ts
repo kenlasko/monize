@@ -27,6 +27,8 @@ export function categoryInUseHref(categoryId: string, entry: RecordInUseEntry): 
       return '/rules';
     case 'customReports':
       return '/reports';
+    case 'emailReceiptParsers':
+      return '/settings/email-receipts';
     case 'sharedPostings':
       return '/shared-expenses';
     default:
@@ -57,6 +59,20 @@ export function accountInUseHref(accountId: string, entry: RecordInUseEntry): st
     case 'monteCarloScenarios':
       return '/reports/monte-carlo-simulation';
     case 'investmentReports':
+      return '/reports';
+    case 'emailReceiptParsers':
+      return '/settings/email-receipts';
+    default:
+      return undefined;
+  }
+}
+
+/** A tag's delete is refused only for what names it in JSON: a rule or a saved report. */
+export function tagInUseHref(_tagId: string, entry: RecordInUseEntry): string | undefined {
+  switch (entry.kind) {
+    case 'rules':
+      return '/rules';
+    case 'customReports':
       return '/reports';
     default:
       return undefined;

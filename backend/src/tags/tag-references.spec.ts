@@ -1,6 +1,11 @@
 import { EntityManager } from "typeorm";
 import { foreignKeysTo } from "../common/schema-references.test-helpers";
-import { TAG_REFERENCES, findTagReferences } from "./tag-references";
+import {
+  TAG_REFERENCES,
+  findTagBlockers,
+  findTagReferences,
+  stripTagFromSchedules,
+} from "./tag-references";
 
 describe("TAG_REFERENCES", () => {
   const schemaReferences = foreignKeysTo("tags");
@@ -81,6 +86,45 @@ describe("findTagReferences", () => {
       expect.stringContaining("FROM custom_reports"),
       ["u", "%t-1%"],
     );
+  });
+});
+
+describe("findTagBlockers", () => {
+  const manager = (count: number) => ({
+    query: jest.fn().mockResolvedValue([{ count }]),
+  });
+
+  it("counts only rules and saved reports, by the lowercase id", async () => {
+    const m = manager(2);
+    expect(
+      await findTagBlockers(m as unknown as EntityManager, "u", "ABC"),
+    ).toEqual([
+      { kind: "rules", count: 2 },
+      { kind: "customReports", count: 2 },
+    ]);
+    expect(m.query).toHaveBeenCalledTimes(2);
+    expect(m.query).toHaveBeenCalledWith(
+      expect.stringContaining("FROM custom_reports"),
+      ["u", "%abc%"],
+    );
+  });
+
+  it("returns nothing when no rule or report names the tag", async () => {
+    expect(
+      await findTagBlockers(manager(0) as unknown as EntityManager, "u", "t"),
+    ).toEqual([]);
+  });
+});
+
+describe("stripTagFromSchedules", () => {
+  it("strips the lowercase id from the owner's schedules only", async () => {
+    const m = { query: jest.fn().mockResolvedValue([]) };
+    await stripTagFromSchedules(m as unknown as EntityManager, "u", "ABC-1");
+    expect(m.query).toHaveBeenCalledWith(
+      expect.stringContaining("SET tag_ids = tag_ids - $1::text"),
+      ["abc-1", "u"],
+    );
+    expect(m.query.mock.calls[0][0]).toContain("WHERE user_id = $2");
   });
 });
 

@@ -3,7 +3,9 @@ import {
   RecordInUseEntry,
   ReferenceCount,
   countReferences,
+  receiptParserIdCounts,
 } from "../common/helpers/record-in-use";
+import { PARSER_ACCOUNT_ID_PATHS } from "../email-receipts/parsing/receipt-parser.validation";
 import { countSchedulesReferencingAccounts } from "./account-schedule-references";
 
 /** What blocks deleting an account: one entry per kind of row still using it. */
@@ -20,7 +22,8 @@ export type AccountReferenceKind =
   | "rules"
   | "customReports"
   | "monteCarloScenarios"
-  | "investmentReports";
+  | "investmentReports"
+  | "emailReceiptParsers";
 
 /**
  * How deleting an account treats each column with a foreign key to
@@ -161,6 +164,11 @@ const JSON_SQL: ReferenceCount[] = [
     kind: "investmentReports",
     sql: "SELECT count(*)::int AS count FROM investment_reports WHERE user_id = $1 AND config::text LIKE $2",
     like: true,
+  },
+  // A receipt profile's trade account ids, read from their paths (not text).
+  {
+    kind: "emailReceiptParsers",
+    sql: receiptParserIdCounts(PARSER_ACCOUNT_ID_PATHS, "accounts").sql,
   },
   // A UUID[] column, so a real array match rather than LIKE.
   {

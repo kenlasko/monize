@@ -824,6 +824,7 @@
   "tags": {
     "notFound": "Tag with ID {{ id }} not found",
     "nameConflict": "A tag named \"{{ name }}\" already exists",
+    "inUse": "Tag \"{{ name }}\" cannot be deleted: it is still named by {{ summary }}. Remove it from these first.",
     "oneOrMoreNotFound": "One or more tags not found",
     "oneOrMoreTransactionsNotFound": "One or more transactions not found",
     "tooManyTags": "At most {{ max }} tags can be changed in one call",

@@ -824,6 +824,7 @@
   "tags": {
     "notFound": "Label met ID {{ id }} niet gevonden",
     "nameConflict": "Er bestaat al een label met de naam \"{{ name }}\"",
+    "inUse": "Het label \"{{ name }}\" kan niet worden verwijderd: het wordt nog genoemd door {{ summary }}. Verwijder het eerst daar.",
     "oneOrMoreNotFound": "Een of meer labels niet gevonden",
     "oneOrMoreTransactionsNotFound": "Een of meer transacties niet gevonden",
     "tooManyTags": "Er kunnen maximaal {{ max }} tags in één aanroep worden gewijzigd",

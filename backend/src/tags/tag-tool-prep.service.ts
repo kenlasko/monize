@@ -18,6 +18,7 @@ import type {
 } from "../ai/actions/ai-action.types";
 import { Tag } from "./entities/tag.entity";
 import { TagsService, countTagReferences } from "./tags.service";
+import { findTagBlockers, refuseWhileNamed } from "./tag-references";
 
 /** One `manage_tags` item: the tag by name, and what to set. */
 export interface ManageTagRow {
@@ -188,6 +189,9 @@ export class TagToolPrepService {
     // list_tags' useCount (uses to date) measures.
     return withScopedDb(this.dataSource, async (m) => {
       const tag = await this.resolve(m, userId, row.name);
+      // The delete refuses while a rule or a saved report names the tag; the
+      // card must not offer what confirm would refuse.
+      refuseWhileNamed(tag.name, await findTagBlockers(m, userId, tag.id));
       const n = await countTagReferences(m, userId, tag.id);
       return {
         tagId: tag.id,

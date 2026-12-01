@@ -67,6 +67,19 @@ vi.mock('@/lib/auth', () => ({
 // Mock errors
 vi.mock('@/lib/errors', () => ({
   getErrorMessage: vi.fn((_e: any, fallback: string) => fallback),
+  getRecordInUseEntries: (e: any) => e?.entries ?? null,
+}));
+
+vi.mock('@/components/ui/RecordInUseDialog', () => ({
+  RecordInUseDialog: ({ inUse, hrefFor }: any) =>
+    inUse ? (
+      <div data-testid="in-use-dialog">
+        {inUse.name}
+        {inUse.entries.map((e: any) => (
+          <span key={e.kind} data-testid={`in-use-${e.kind}`}>{`${e.kind}:${e.count}:${hrefFor(e)}`}</span>
+        ))}
+      </div>
+    ) : null,
 }));
 
 // Mock tags API
@@ -514,8 +527,8 @@ describe('TagsPage', () => {
       scheduledTransactions: 2,
       scheduledSplits: 3,
       securities: 1,
-      rules: 2,
-      customReports: 1,
+      rules: 0,
+      customReports: 0,
     });
     await openDelete();
     const text = screen.getByTestId('dialog-message').textContent;
@@ -524,19 +537,40 @@ describe('TagsPage', () => {
     expect(text).toContain('2 scheduled transactions');
     expect(text).toContain('3 scheduled split lines');
     expect(text).toContain('1 security');
-    // Rules and reports are not cleaned by the delete: their own sentence.
     expect(text).toMatch(/removed from: .*1 security\. Nothing else/);
-    expect(text).toMatch(/also still named by 2 rules, 1 saved report\. They are not changed and will point at a deleted tag/);
-    expect(text).not.toMatch(/removed from:[^.]*rules/);
   });
 
-  it('does not call a tag used only in a rule unused', async () => {
-    mockGetDeleteImpact.mockResolvedValue({ ...none, rules: 1 });
-    await openDelete();
-    const text = screen.getByTestId('dialog-message').textContent;
-    expect(text).toContain('It is still named by 1 rule');
-    expect(text).toContain('will point at a deleted tag');
-    expect(text).not.toMatch(/not used anywhere|removed from/);
+  it('refuses a tag named by a rule or a saved report, with links, and offers no confirmation', async () => {
+    mockGetAll.mockResolvedValue(mockTags);
+    mockGetDeleteImpact.mockResolvedValue({ ...none, transactions: 4, rules: 2, customReports: 1 });
+    await renderPage();
+    await waitFor(() => expect(screen.getByTestId('tag-list')).toBeInTheDocument());
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('delete-tag-1'));
+    });
+    const dialog = await screen.findByTestId('in-use-dialog');
+    expect(dialog).toHaveTextContent('Groceries');
+    expect(screen.getByTestId('in-use-rules')).toHaveTextContent('rules:2:/rules');
+    expect(screen.getByTestId('in-use-customReports')).toHaveTextContent('customReports:1:/reports');
+    expect(screen.queryByTestId('confirm-dialog')).not.toBeInTheDocument();
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it('shows the same refusal when the server refuses a confirmed delete', async () => {
+    mockGetAll.mockResolvedValue(mockTags);
+    mockGetDeleteImpact.mockResolvedValue(none);
+    mockDelete.mockRejectedValueOnce({ entries: [{ kind: 'rules', count: 1 }] });
+    await renderPage();
+    await waitFor(() => expect(screen.getByTestId('tag-list')).toBeInTheDocument());
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('delete-tag-1'));
+    });
+    await waitFor(() => expect(screen.getByTestId('confirm-dialog')).toBeInTheDocument());
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('confirm-delete'));
+    });
+    expect(await screen.findByTestId('in-use-rules')).toHaveTextContent('rules:1:/rules');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('lists only the kinds that are in use', async () => {

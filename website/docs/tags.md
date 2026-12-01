@@ -59,7 +59,7 @@ Click **Edit** on a tag's row (or the row itself) to modify its name, colour, or
 
 ### Deleting a Tag
 
-Click **Delete** on a tag's row and confirm. When the tag is in use, the confirmation says on how many transactions; the tag is removed from them, and the transactions themselves are not otherwise affected. Rules and saved reports that still name the tag are listed in a separate sentence: the delete does not change them, and they will point at a deleted tag.
+Click **Delete** on a tag's row and confirm. When the tag is in use, the confirmation says on how many transactions; the tag is removed from them, and the transactions themselves are not otherwise affected. A tag that a [rule](rules.md) or a saved report still names cannot be deleted: Monize does not open the confirmation, and the dialog says **Cannot delete** the tag, with a count for each kind and a link to where you can see them (**Rules** or **Reports**). Remove the tag from those first, then delete it again. The same check applies when the AI assistant is asked to delete the tag.
 
 ---
 

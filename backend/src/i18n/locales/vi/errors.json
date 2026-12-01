@@ -824,6 +824,7 @@
   "tags": {
     "notFound": "Không tìm thấy thẻ với ID {{ id }}",
     "nameConflict": "Thẻ có tên \"{{ name }}\" đã tồn tại",
+    "inUse": "Không thể xóa thẻ \"{{ name }}\": thẻ vẫn được nhắc đến trong {{ summary }}. Hãy gỡ thẻ khỏi các mục đó trước.",
     "oneOrMoreNotFound": "Không tìm thấy một hoặc nhiều thẻ",
     "oneOrMoreTransactionsNotFound": "Không tìm thấy một hoặc nhiều giao dịch",
     "tooManyTags": "Mỗi lần gọi chỉ có thể thay đổi tối đa {{ max }} thẻ",

@@ -57,9 +57,10 @@ describe("findSecurityReferences", () => {
   it("counts every refuse column once, scoped to the user", async () => {
     const m = makeManager();
     await findSecurityReferences(m as unknown as EntityManager, "u", "s");
+    // The refuse columns plus the override JSON entry.
     expect(m.query).toHaveBeenCalledTimes(
       Object.values(SECURITY_REFERENCES).filter((r) => r.policy === "refuse")
-        .length,
+        .length + 1,
     );
     for (const [, params] of m.query.mock.calls) {
       expect(params).toEqual(["u", "s"]);
@@ -78,7 +79,7 @@ describe("findSecurityReferences", () => {
   it("merges schedule and scheduled-split rows into one kind", async () => {
     const m = makeManager({
       "FROM scheduled_transactions WHERE": 1,
-      "FROM scheduled_transaction_splits": 2,
+      "FROM scheduled_transaction_splits s JOIN": 2,
       "FROM holdings": 4,
       "FROM investment_transactions": 5,
       "FROM gem_strategy_assets": 1,
@@ -94,5 +95,26 @@ describe("findSecurityReferences", () => {
       { kind: "gemStrategies", count: 1 },
       { kind: "securityDocuments", count: 3 },
     ]);
+  });
+
+  it("refuses a security named only by an upcoming override's investment line", async () => {
+    const m = makeManager({ "FROM scheduled_transaction_overrides": 1 });
+    expect(
+      await findSecurityReferences(m as unknown as EntityManager, "u", "S"),
+    ).toEqual([{ kind: "scheduledTransactions", count: 1 }]);
+    const sql = m.query.mock.calls
+      .map(([s]) => s as string)
+      .find((s) => s.includes("scheduled_transaction_overrides"));
+    expect(sql).toContain("line->'investment'->>'securityId'");
+    expect(sql).toContain("sto.original_date >= st.next_due_date");
+    // An override that never posts its splits is not a reference.
+    expect(sql).toContain("sto.is_split IS NOT FALSE");
+    // A schedule the foreign-key entries already count is not counted again.
+    expect(sql).toContain(
+      "st.investment_security_id::text IS DISTINCT FROM $2",
+    );
+    expect(sql).toContain("FROM scheduled_transaction_splits sts");
+    // JSON keeps ids lowercase.
+    expect(m.query).toHaveBeenLastCalledWith(expect.any(String), ["u", "s"]);
   });
 });

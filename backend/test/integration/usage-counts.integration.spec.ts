@@ -2,7 +2,9 @@ import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { CategoriesModule } from "@/categories/categories.module";
 import { CategoriesService } from "@/categories/categories.service";
+import { findAccountReferences } from "@/accounts/account-references";
 import { findCategoryReferences } from "@/categories/category-references";
+import { findSecurityReferences } from "@/securities/security-references";
 import { PayeesModule } from "@/payees/payees.module";
 import { PayeesService } from "@/payees/payees.service";
 import { findPayeeReferences } from "@/payees/payee-references";
@@ -51,6 +53,7 @@ describe("usage counts agree with the delete guard (integration)", () => {
 
   beforeEach(async () => {
     await cleanTables(db, [
+      "email_receipt_parsers",
       "transaction_rules",
       "custom_reports",
       "budget_categories",
@@ -60,6 +63,7 @@ describe("usage counts agree with the delete guard (integration)", () => {
       "scheduled_transactions",
       "transactions",
       "tags",
+      "securities",
       "accounts",
       "categories",
       "payees",
@@ -198,6 +202,147 @@ describe("usage counts agree with the delete guard (integration)", () => {
       tags.getDeleteImpact(userId, tag.id),
     );
     expect(impact).toMatchObject({ rules: 1, customReports: 1 });
+  });
+
+  it("counts a receipt profile that names the category at a field, not one whose sample text holds the id", async () => {
+    const named = await createTestCategory(db, userId);
+    const mentioned = await createTestCategory(db, userId);
+    await db.query(
+      `INSERT INTO email_receipt_parsers (user_id, name, from_domains, definition)
+       VALUES ($1, 'named', ARRAY['shop.example.com'], $2::jsonb),
+              ($1, 'text only', ARRAY['shop.example.com'], $3::jsonb)`,
+      [
+        userId,
+        JSON.stringify({
+          version: 2,
+          categoryRules: [{ categoryId: named.id, match: "x" }],
+          defaultCategoryId: named.id.toUpperCase(),
+        }),
+        JSON.stringify({
+          version: 2,
+          total: [`Order ${mentioned.id}: {amount}`],
+          defaultCategoryId: named.id,
+        }),
+      ],
+    );
+
+    // Two profiles name `named` (one counts once despite two fields); the
+    // other's free text holding `mentioned`'s id is not a reference.
+    expect(await guardCount(findCategoryReferences, named.id)).toBe(2);
+    expect((await listedCategory(named.id))?.usageCount).toBe(2);
+    expect(await guardCount(findCategoryReferences, mentioned.id)).toBe(0);
+    expect((await listedCategory(mentioned.id))?.usageCount).toBe(0);
+  });
+
+  describe("a security named by a scheduled override's investment line", () => {
+    const seedSecurity = async (): Promise<string> => {
+      const [row] = await db.query(
+        `INSERT INTO securities (user_id, symbol, name, currency_code)
+         VALUES ($1, 'GUARD', 'Guard Co', 'USD') RETURNING id`,
+        [userId],
+      );
+      return row.id;
+    };
+    const seedOverride = (
+      scheduleId: string,
+      securityId: string,
+      originalDate: string,
+      isSplit: boolean | null,
+    ) =>
+      db.query(
+        `INSERT INTO scheduled_transaction_overrides (scheduled_transaction_id,
+           original_date, override_date, is_split, splits)
+         VALUES ($1, $2, $2, $3, $4::jsonb)`,
+        [
+          scheduleId,
+          originalDate,
+          isSplit,
+          JSON.stringify([
+            {
+              amount: -10,
+              splitKind: "investment",
+              categoryId: null,
+              investment: { action: "BUY", securityId },
+            },
+          ]),
+        ],
+      );
+    const refusals = (id: string) =>
+      withUserContext(userId, () =>
+        withScopedDb(db, (m) => findSecurityReferences(m, userId, id)),
+      );
+
+    it("refuses a pending override line, naming the kind and count", async () => {
+      const securityId = await seedSecurity();
+      const scheduleId = await seedSchedule({});
+      await seedOverride(scheduleId, securityId, "2027-01-01", true);
+      expect(await refusals(securityId)).toEqual([
+        { kind: "scheduledTransactions", count: 1 },
+      ]);
+      // The id is matched in either case.
+      expect(await refusals(securityId.toUpperCase())).toHaveLength(1);
+    });
+
+    it("does not count a past override or one that never posts its splits", async () => {
+      const securityId = await seedSecurity();
+      const scheduleId = await seedSchedule({}); // next due 2026-12-01
+      await seedOverride(scheduleId, securityId, "2026-01-01", true);
+      await seedOverride(scheduleId, securityId, "2027-02-01", false);
+      expect(await refusals(securityId)).toEqual([]);
+    });
+
+    it("counts a schedule that names the security in its own column and in an override once", async () => {
+      const securityId = await seedSecurity();
+      const scheduleId = await seedSchedule({});
+      await db.query(
+        `UPDATE scheduled_transactions SET investment_security_id = $1 WHERE id = $2`,
+        [securityId, scheduleId],
+      );
+      await seedOverride(scheduleId, securityId, "2027-01-01", true);
+      expect(await refusals(securityId)).toEqual([
+        { kind: "scheduledTransactions", count: 1 },
+      ]);
+    });
+  });
+
+  describe("an account named by a receipt profile", () => {
+    const seedParser = (definition: unknown) =>
+      db.query(
+        `INSERT INTO email_receipt_parsers (user_id, name, from_domains, definition)
+         VALUES ($1, 'p', ARRAY['shop.example.com'], $2::jsonb)`,
+        [userId, JSON.stringify(definition)],
+      );
+    const refusals = (id: string) =>
+      withUserContext(userId, () =>
+        withScopedDb(db, (m) => findAccountReferences(m, userId, id)),
+      );
+
+    it("refuses an account at a trade account rule or the trade default", async () => {
+      const ruled = await createTestAccount(db, userId);
+      const defaulted = await createTestAccount(db, userId);
+      await seedParser({
+        version: 2,
+        trade: {
+          accountRules: [{ accountId: ruled.id, match: "x" }],
+          defaultAccountId: defaulted.id,
+        },
+      });
+      expect(await refusals(ruled.id)).toEqual([
+        { kind: "emailReceiptParsers", count: 1 },
+      ]);
+      expect(await refusals(defaulted.id)).toEqual([
+        { kind: "emailReceiptParsers", count: 1 },
+      ]);
+    });
+
+    it("does not refuse an account whose id only appears in free text", async () => {
+      const mentioned = await createTestAccount(db, userId);
+      await seedParser({
+        version: 2,
+        total: [`Account ${mentioned.id}: {amount}`],
+      });
+      expect(await refusals(mentioned.id)).toEqual([]);
+    });
   });
 
   it("counts a schedule override naming the category", async () => {

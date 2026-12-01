@@ -527,9 +527,51 @@ export interface CreatedCustomReport {
 // report so the viewer/open path can be exercised.
 export function createCustomReport(
   api: ApiClient,
-  data: { name?: string } = {},
+  data: { name?: string; filters?: { payeeIds?: string[]; categoryIds?: string[] } } = {},
 ): Promise<CreatedCustomReport> {
   return api.post<CreatedCustomReport>('/reports/custom', {
     name: data.name ?? `E2E Report ${uniqueId()}`,
+    ...(data.filters !== undefined ? { filters: data.filters } : {}),
+  });
+}
+
+export interface CreatedTransactionRule {
+  id: string;
+  name: string;
+}
+
+// A rule that adds the given tags to a created transaction whose description
+// contains `match`; the tag ids sit in the rule's `actions` JSONB.
+export function createTagRule(
+  api: ApiClient,
+  data: { tagIds: string[]; name?: string; match?: string },
+): Promise<CreatedTransactionRule> {
+  return api.post<CreatedTransactionRule>('/transaction-rules', {
+    name: data.name ?? `E2E Rule ${uniqueId()}`,
+    triggers: ['create'],
+    condition: { field: 'description', op: 'contains', value: data.match ?? 'e2e-rule-match' },
+    actions: [{ type: 'add_tags', tagIds: data.tagIds }],
+  });
+}
+
+export interface CreatedReceiptParser {
+  id: string;
+  name: string;
+}
+
+// A receipt profile whose definition names `defaultCategoryId` (JSONB, no
+// foreign key); the minimal valid version 2 definition reads only a total.
+export function createReceiptParser(
+  api: ApiClient,
+  data: { defaultCategoryId: string; name?: string },
+): Promise<CreatedReceiptParser> {
+  return api.post<CreatedReceiptParser>('/email-receipt-parsers', {
+    name: data.name ?? `E2E Receipt Profile ${uniqueId()}`,
+    fromDomains: ['shop.example.com'],
+    definition: {
+      version: 2,
+      total: ['Order total: {amount}'],
+      defaultCategoryId: data.defaultCategoryId,
+    },
   });
 }

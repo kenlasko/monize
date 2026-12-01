@@ -291,9 +291,18 @@ describe("TagsService", () => {
   });
 
   describe("remove()", () => {
+    /** Answers the rules / saved reports count with `count`, everything else with no rows. */
+    const answerBlockers = (count: number) =>
+      mockManager.query.mockImplementation((sql: string) =>
+        Promise.resolve(
+          /^SELECT count/.test(sql.trimStart()) ? [{ count }] : [],
+        ),
+      );
+
     it("removes a tag successfully", async () => {
       tagsRepository.findOne.mockResolvedValue(mockTag);
       tagsRepository.remove.mockResolvedValue(mockTag);
+      answerBlockers(0);
 
       await service.remove(userId, "tag-1");
 
@@ -303,6 +312,7 @@ describe("TagsService", () => {
     it("strips the tag id from the owner's scheduled tag_ids first", async () => {
       tagsRepository.findOne.mockResolvedValue(mockTag);
       tagsRepository.remove.mockResolvedValue(mockTag);
+      answerBlockers(0);
 
       await service.remove(userId, "tag-1");
 
@@ -310,9 +320,51 @@ describe("TagsService", () => {
         expect.stringContaining("UPDATE scheduled_transactions"),
         ["tag-1", userId],
       );
-      expect(mockManager.query.mock.invocationCallOrder[0]).toBeLessThan(
+      const strip = mockManager.query.mock.calls.findIndex(([sql]) =>
+        String(sql).includes("UPDATE scheduled_transactions"),
+      );
+      expect(mockManager.query.mock.invocationCallOrder[strip]).toBeLessThan(
         tagsRepository.remove.mock.invocationCallOrder[0],
       );
+    });
+
+    it("strips and counts by the lowercase id when the route id is uppercase", async () => {
+      tagsRepository.findOne.mockResolvedValue(mockTag);
+      tagsRepository.remove.mockResolvedValue(mockTag);
+      answerBlockers(0);
+
+      await service.remove(userId, "ABC-1");
+
+      expect(mockManager.query).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE scheduled_transactions"),
+        ["abc-1", userId],
+      );
+      expect(mockManager.query).toHaveBeenCalledWith(
+        expect.stringContaining("FROM custom_reports"),
+        [userId, "%abc-1%"],
+      );
+    });
+
+    it("refuses with 409 naming each kind and count while a rule or a saved report names the tag, writing nothing", async () => {
+      tagsRepository.findOne.mockResolvedValue(mockTag);
+      answerBlockers(2);
+
+      const error = await service.remove(userId, "tag-1").catch((e) => e);
+
+      expect(error).toBeInstanceOf(ConflictException);
+      expect(error.getResponse()).toMatchObject({
+        errorCode: "RECORD_IN_USE",
+        errors: [
+          { kind: "rules", count: 2 },
+          { kind: "customReports", count: 2 },
+        ],
+      });
+      expect(tagsRepository.remove).not.toHaveBeenCalled();
+      expect(
+        mockManager.query.mock.calls.some(([sql]) =>
+          String(sql).includes("UPDATE"),
+        ),
+      ).toBe(false);
     });
 
     it("throws NotFoundException when tag does not exist", async () => {
@@ -321,6 +373,22 @@ describe("TagsService", () => {
       await expect(service.remove(userId, "nonexistent")).rejects.toThrow(
         NotFoundException,
       );
+    });
+
+    it("writes and records nothing when the tag is deleted between the read and the lock", async () => {
+      tagsRepository.findOne
+        .mockResolvedValueOnce(mockTag)
+        .mockResolvedValueOnce(null);
+      answerBlockers(0);
+
+      await expect(service.remove(userId, "tag-1")).rejects.toThrow(
+        NotFoundException,
+      );
+
+      expect(tagsRepository.remove).not.toHaveBeenCalled();
+      expect(
+        (service as any).actionHistoryService.record,
+      ).not.toHaveBeenCalled();
     });
   });
 

@@ -824,6 +824,7 @@
   "tags": {
     "notFound": "Nie znaleziono tagu o ID {{ id }}",
     "nameConflict": "Tag o nazwie \"{{ name }}\" już istnieje",
+    "inUse": "Nie można usunąć tagu \"{{ name }}\": nadal wymieniają go: {{ summary }}. Najpierw usuń go z tych elementów.",
     "oneOrMoreNotFound": "Nie znaleziono jednego lub więcej tagów",
     "oneOrMoreTransactionsNotFound": "Nie znaleziono jednej lub więcej transakcji",
     "tooManyTags": "W jednym wywołaniu można zmienić najwyżej {{ max }} tagów",
