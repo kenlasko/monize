@@ -1114,6 +1114,7 @@ CREATE TABLE scheduled_transactions (
     exchange_rate NUMERIC(20, 10) NOT NULL DEFAULT 1,
     description TEXT,
     reference_number VARCHAR(100), -- copied to each posted occurrence unless the post supplies one
+    payment_website VARCHAR(2048), -- where the bill is paid; absolute http(s) URL, linked from the post dialog
     -- 'ONCE', 'DAILY', 'WEEKLY', 'BIWEEKLY', 'EVERY4WEEKS', 'SEMIMONTHLY',
     -- 'MONTHLY', 'EVERY2MONTHS', 'QUARTERLY', 'EVERY4MONTHS', 'SEMIANNUAL',
     -- 'YEARLY', 'EVERY2YEARS', 'CUSTOM'

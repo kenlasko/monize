@@ -13,6 +13,8 @@ import {
   Min,
   Max,
   MaxLength,
+  IsUrl,
+  ValidateIf,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { CreateScheduledTransactionSplitDto } from "./create-scheduled-transaction-split.dto";
@@ -107,6 +109,23 @@ export class CreateScheduledTransactionDto {
   @MaxLength(100)
   @SanitizeHtml()
   referenceNumber?: string | null;
+
+  /**
+   * Where the bill is paid, linked from the post dialog. Same contract as a
+   * payee's website: a bare domain is accepted and stored with https, "" or
+   * null clears it, and only http(s) passes, so a `javascript:` address can
+   * never become a link that runs it.
+   */
+  @IsOptional()
+  @ValidateIf((_o, value) => value !== null && value !== "")
+  @IsString()
+  @MaxLength(2048)
+  @IsUrl({
+    protocols: ["http", "https"],
+    require_protocol: false,
+    require_tld: true,
+  })
+  paymentWebsite?: string | null;
 
   @IsEnum(FrequencyType)
   frequency: FrequencyType;
