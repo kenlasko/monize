@@ -87,7 +87,7 @@
     "descriptionInvestment": "Registrar {action} {security} en {account}. Ajusta la cantidad / precio / total a continuación si esta ocurrencia difiere.",
     "descriptionTransfer": "Registrar transferencia \"{name}\" desde {sourceAccount} hacia {targetAccount}.",
     "descriptionRegular": "Registrar \"{name}\" en {account}. Modifica los valores a continuación si es necesario solo para este registro.",
-    "paymentWebsite": "Paga esta factura en <link>{site}</link>.",
+    "paymentWebsite": "Sitio web de pago: <link>{site}</link>",
     "transactionDateLabel": "Fecha de transacción",
     "todayButton": "Hoy",
     "quantityLabel": "Cantidad (acciones)",

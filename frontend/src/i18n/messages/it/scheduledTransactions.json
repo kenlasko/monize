@@ -87,7 +87,7 @@
     "descriptionInvestment": "Registra {action} {security} su {account}. Modifica quantità / prezzo / totale se questa occorrenza differisce.",
     "descriptionTransfer": "Registra il trasferimento \"{name}\" da {sourceAccount} a {targetAccount}.",
     "descriptionRegular": "Registra \"{name}\" nel conto {account}. Modifica i valori se necessario solo per questa registrazione.",
-    "paymentWebsite": "Paga questa bolletta su <link>{site}</link>.",
+    "paymentWebsite": "Sito web di pagamento: <link>{site}</link>",
     "transactionDateLabel": "Data transazione",
     "todayButton": "Oggi",
     "quantityLabel": "Quantità (azioni)",

@@ -87,7 +87,7 @@
     "descriptionInvestment": "Boek {action} {security} op {account}. Pas hoeveelheid / koers / totaal hieronder aan als deze herhaling afwijkt.",
     "descriptionTransfer": "Overboeking \"{name}\" van {sourceAccount} naar {targetAccount} boeken.",
     "descriptionRegular": "Boek \"{name}\" op {account}. Wijzig de waarden hieronder indien nodig voor deze boeking.",
-    "paymentWebsite": "Betaal deze rekening op <link>{site}</link>.",
+    "paymentWebsite": "Betaalwebsite: <link>{site}</link>",
     "transactionDateLabel": "Transactiedatum",
     "todayButton": "Vandaag",
     "quantityLabel": "Hoeveelheid (aandelen)",

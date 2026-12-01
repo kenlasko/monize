@@ -87,7 +87,7 @@
     "descriptionInvestment": "Провести {action} {security} на {account}. При необходимости скорректируйте количество / цену / сумму ниже.",
     "descriptionTransfer": "Провести перевод \"{name}\" со счёта {sourceAccount} на {targetAccount}.",
     "descriptionRegular": "Провести \"{name}\" на счёт {account}. При необходимости измените значения ниже только для этой проводки.",
-    "paymentWebsite": "Оплатить этот счёт можно на <link>{site}</link>.",
+    "paymentWebsite": "Сайт для оплаты: <link>{site}</link>",
     "transactionDateLabel": "Дата проводки",
     "todayButton": "Сегодня",
     "quantityLabel": "Количество (акции)",

@@ -87,7 +87,7 @@
     "descriptionInvestment": "在 {account} 过账 {action} {security}。如本次发生有差异，请在下方调整数量/价格/总额。",
     "descriptionTransfer": "过账从 {sourceAccount} 到 {targetAccount} 的转账\"{name}\"。",
     "descriptionRegular": "将\"{name}\"过账到 {account}。如仅本次过账需要，可在下方修改值。",
-    "paymentWebsite": "在 <link>{site}</link> 支付此账单。",
+    "paymentWebsite": "付款网站：<link>{site}</link>",
     "transactionDateLabel": "交易日期",
     "todayButton": "今天",
     "quantityLabel": "数量（股数）",

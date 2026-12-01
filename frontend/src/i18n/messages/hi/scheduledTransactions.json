@@ -87,7 +87,7 @@
     "descriptionInvestment": "{account} पर {action} {security} पोस्ट करें। यदि यह घटना भिन्न है तो नीचे मात्रा / मूल्य / कुल समायोजित करें।",
     "descriptionTransfer": "स्थानांतरण \"{name}\" {sourceAccount} से {targetAccount} को पोस्ट करें।",
     "descriptionRegular": "\"{name}\" को {account} में पोस्ट करें। यदि केवल इस पोस्टिंग के लिए आवश्यक हो तो नीचे मान बदलें।",
-    "paymentWebsite": "इस बिल का भुगतान <link>{site}</link> पर करें।",
+    "paymentWebsite": "भुगतान वेबसाइट: <link>{site}</link>",
     "transactionDateLabel": "लेन-देन तिथि",
     "todayButton": "आज",
     "quantityLabel": "मात्रा (शेयर)",

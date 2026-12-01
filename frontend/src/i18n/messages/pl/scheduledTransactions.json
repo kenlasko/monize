@@ -87,7 +87,7 @@
     "descriptionInvestment": "Zaksięguj {action} {security} na koncie {account}. Dostosuj ilość / cenę / sumę poniżej, jeśli to wystąpienie się różni.",
     "descriptionTransfer": "Zaksięguj przelew \"{name}\" z {sourceAccount} do {targetAccount}.",
     "descriptionRegular": "Zaksięguj \"{name}\" na {account}. Zmień wartości poniżej, jeśli to potrzebne tylko dla tego księgowania.",
-    "paymentWebsite": "Opłać ten rachunek na <link>{site}</link>.",
+    "paymentWebsite": "Strona płatności: <link>{site}</link>",
     "transactionDateLabel": "Data transakcji",
     "todayButton": "Dzisiaj",
     "quantityLabel": "Ilość (jednostek)",

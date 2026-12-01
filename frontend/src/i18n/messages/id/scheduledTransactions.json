@@ -87,7 +87,7 @@
     "descriptionInvestment": "Posting {action} {security} di {account}. Sesuaikan kuantitas / harga / total di bawah jika kemunculan ini berbeda.",
     "descriptionTransfer": "Posting transfer \"{name}\" dari {sourceAccount} ke {targetAccount}.",
     "descriptionRegular": "Posting \"{name}\" ke {account}. Ubah nilai di bawah jika diperlukan untuk posting ini saja.",
-    "paymentWebsite": "Bayar tagihan ini di <link>{site}</link>.",
+    "paymentWebsite": "Situs pembayaran: <link>{site}</link>",
     "transactionDateLabel": "Tanggal Transaksi",
     "todayButton": "Hari Ini",
     "quantityLabel": "Kuantitas (lembar)",

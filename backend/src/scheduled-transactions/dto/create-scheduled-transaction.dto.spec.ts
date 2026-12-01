@@ -50,6 +50,20 @@ describe.each([
     expect(await paymentWebsiteErrors(dto, value)).toContain("isUrl");
   });
 
+  it("bounds the stored address, https included, not the typed one", async () => {
+    // 2044 typed characters become 2052 once https:// is added.
+    const value = `${"a".repeat(60)}.com/${"b".repeat(1979)}`;
+    expect(value.length).toBeLessThanOrEqual(2048);
+    expect(await paymentWebsiteErrors(dto, value)).toContain("maxLength");
+  });
+
+  it("hands the handler the normalised address", () => {
+    const instance = plainToInstance(dto as new () => object, {
+      paymentWebsite: "  hydro.example.com ",
+    }) as { paymentWebsite?: string | null };
+    expect(instance.paymentWebsite).toBe("https://hydro.example.com");
+  });
+
   it("refuses an address over 2048 characters", async () => {
     const value = `https://example.com/${"a".repeat(2040)}`;
     expect(await paymentWebsiteErrors(dto, value)).toContain("maxLength");

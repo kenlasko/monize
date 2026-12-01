@@ -87,7 +87,7 @@
     "descriptionInvestment": "{action} {security} auf {account} buchen. Menge / Kurs / Gesamtbetrag unten anpassen, falls diese Ausführung abweicht.",
     "descriptionTransfer": "Überweisung \"{name}\" von {sourceAccount} nach {targetAccount} buchen.",
     "descriptionRegular": "\"{name}\" auf {account} buchen. Werte unten bei Bedarf nur für diese Buchung anpassen.",
-    "paymentWebsite": "Diese Rechnung bezahlen auf <link>{site}</link>.",
+    "paymentWebsite": "Zahlungswebsite: <link>{site}</link>",
     "transactionDateLabel": "Buchungsdatum",
     "todayButton": "Heute",
     "quantityLabel": "Menge (Anteile)",

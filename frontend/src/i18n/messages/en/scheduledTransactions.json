@@ -87,7 +87,7 @@
     "descriptionInvestment": "Post {action} {security} on {account}. Adjust quantity / price / total below if this occurrence differs.",
     "descriptionTransfer": "Post transfer \"{name}\" from {sourceAccount} to {targetAccount}.",
     "descriptionRegular": "Post \"{name}\" to {account}. Modify values below if needed for this posting only.",
-    "paymentWebsite": "Pay this bill at <link>{site}</link>.",
+    "paymentWebsite": "Payment website: <link>{site}</link>",
     "transactionDateLabel": "Transaction Date",
     "todayButton": "Today",
     "quantityLabel": "Quantity (Shares)",

@@ -87,7 +87,7 @@
     "descriptionInvestment": "Lançar {action} {security} em {account}. Ajuste a quantidade / preço / total abaixo se esta ocorrência for diferente.",
     "descriptionTransfer": "Lançar transferência \"{name}\" de {sourceAccount} para {targetAccount}.",
     "descriptionRegular": "Lançar \"{name}\" em {account}. Modifique os valores abaixo se necessário apenas para este lançamento.",
-    "paymentWebsite": "Pague esta conta em <link>{site}</link>.",
+    "paymentWebsite": "Website de pagamento: <link>{site}</link>",
     "transactionDateLabel": "Data da Transação",
     "todayButton": "Hoje",
     "quantityLabel": "Quantidade (ações)",

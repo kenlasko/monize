@@ -87,7 +87,7 @@
     "descriptionInvestment": "{account}에서 {security}의 {action}을(를) 게시합니다. 이번 발생이 다른 경우 아래 수량 / 가격 / 합계를 조정하세요.",
     "descriptionTransfer": "{sourceAccount}에서 {targetAccount}로의 이체 \"{name}\"을(를) 게시합니다.",
     "descriptionRegular": "{account}에 \"{name}\"을(를) 게시합니다. 이번 게시에만 필요한 경우 아래 값을 수정하세요.",
-    "paymentWebsite": "<link>{site}</link>에서 이 청구서를 결제하세요.",
+    "paymentWebsite": "결제 웹사이트: <link>{site}</link>",
     "transactionDateLabel": "거래 날짜",
     "todayButton": "오늘",
     "quantityLabel": "수량 (주식수)",

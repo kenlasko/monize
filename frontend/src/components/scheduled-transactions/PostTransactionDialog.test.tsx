@@ -790,12 +790,12 @@ describe('PostTransactionDialog', () => {
     expect(link).toHaveAttribute('href', 'https://www.hydro.example.com/account/pay');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(link.closest('p')).toHaveTextContent('Pay this bill at hydro.example.com.');
+    expect(link.closest('p')).toHaveTextContent('Payment website: hydro.example.com');
   });
 
   it('shows no payment link when the schedule has none', () => {
     render(<PostTransactionDialog {...defaultProps} />);
-    expect(screen.queryByText(/Pay this bill at/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Payment website:/)).not.toBeInTheDocument();
   });
 
   it('never links a stored address that is not http(s)', () => {
@@ -808,7 +808,7 @@ describe('PostTransactionDialog', () => {
         }}
       />,
     );
-    expect(screen.queryByText(/Pay this bill at/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Payment website:/)).not.toBeInTheDocument();
     expect(document.querySelector('a[href^="javascript"]')).toBeNull();
   });
 

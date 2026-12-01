@@ -87,7 +87,7 @@
     "descriptionInvestment": "{account} hesabında {security} için {action} işlemini kaydet. Bu tekrar farklıysa aşağıdan miktar / fiyat / toplamı ayarlayın.",
     "descriptionTransfer": "\"{name}\" transferini {sourceAccount} hesabından {targetAccount} hesabına kaydet.",
     "descriptionRegular": "\"{name}\" işlemini {account} hesabına kaydet. Yalnızca bu kayıt için gerekirse değerleri değiştirin.",
-    "paymentWebsite": "Bu faturayı <link>{site}</link> adresinden ödeyin.",
+    "paymentWebsite": "Ödeme web sitesi: <link>{site}</link>",
     "transactionDateLabel": "İşlem Tarihi",
     "todayButton": "Bugün",
     "quantityLabel": "Miktar (hisse)",

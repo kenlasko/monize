@@ -171,7 +171,7 @@ The **Table** and **Calendar** buttons switch between the list and a month calen
 
 ## Posting a Transaction
 
-To record an occurrence yourself, click **Post Transaction** on its row. The **Post Transaction** dialog lets you change the **Transaction Date**, the **Amount**, the **Category**, the **Description**, and the **Reference Number** for this posting only, or split it with **Split this transaction**. It shows what the posting does to the account's balance, and warns you when posting on that date would take an account below zero or over its credit limit. When the schedule has a **Payment Website**, the dialog links to it (**Pay this bill at**), opening the site in a new tab so you can pay the bill before you post it.
+To record an occurrence yourself, click **Post Transaction** on its row. The **Post Transaction** dialog lets you change the **Transaction Date**, the **Amount**, the **Category**, the **Description**, and the **Reference Number** for this posting only, or split it with **Split this transaction**. It shows what the posting does to the account's balance, and warns you when posting on that date would take an account below zero or over its credit limit. When the schedule has a **Payment Website**, the dialog shows it as a link (**Payment website**) that opens the site in a new tab, so you can pay the bill before you post it.
 
 ![The Post Transaction dialog](images/bills-post-transaction.png)
 

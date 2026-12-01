@@ -16,9 +16,10 @@ import {
   IsUrl,
   ValidateIf,
 } from "class-validator";
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import { CreateScheduledTransactionSplitDto } from "./create-scheduled-transaction-split.dto";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
+import { normalizeWebsite } from "../../common/normalize-website";
 import { IsCurrencyCode } from "../../common/validators/is-currency-code.validator";
 import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
 import { MAX_REMINDER_DAYS_BEFORE } from "../reminder-window";
@@ -115,7 +116,14 @@ export class CreateScheduledTransactionDto {
    * payee's website: a bare domain is accepted and stored with https, "" or
    * null clears it, and only http(s) passes, so a `javascript:` address can
    * never become a link that runs it.
+   *
+   * Normalised before it is validated, so the length bound and the URL check
+   * see what will be stored: a schemeless address grows by "https://", and a
+   * bound checked on the typed text let it outgrow the column (a 500).
    */
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === "string" ? normalizeWebsite(value) : value,
+  )
   @IsOptional()
   @ValidateIf((_o, value) => value !== null && value !== "")
   @IsString()

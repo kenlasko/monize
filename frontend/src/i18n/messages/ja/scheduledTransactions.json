@@ -87,7 +87,7 @@
     "descriptionInvestment": "{account}で{security}の{action}を投稿します。この発生が異なる場合は以下で数量/価格/合計を調整してください。",
     "descriptionTransfer": "振替「{name}」を{sourceAccount}から{targetAccount}へ投稿します。",
     "descriptionRegular": "「{name}」を{account}へ投稿します。この投稿のみ必要に応じて値を変更してください。",
-    "paymentWebsite": "この請求は<link>{site}</link>で支払えます。",
+    "paymentWebsite": "支払いウェブサイト：<link>{site}</link>",
     "transactionDateLabel": "取引日",
     "todayButton": "今日",
     "quantityLabel": "数量（株数）",

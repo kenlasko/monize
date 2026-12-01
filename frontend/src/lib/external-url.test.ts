@@ -42,14 +42,22 @@ describe('externalUrlLabel', () => {
 });
 
 describe('looksLikeWebAddress', () => {
-  it.each(['example.com', '  billpay.example.com  ', 'https://example.com/pay?x=1', 'http://www.example.co.uk'])(
+  it.each(['example.com', '  billpay.example.com  ', 'https://example.com/pay?x=1', 'http://www.example.co.uk', 'example.com:8080/pay'])(
     'accepts %s',
     (value) => {
       expect(looksLikeWebAddress(value)).toBe(true);
     },
   );
 
-  it.each(['', 'localhost', 'example', 'pay here.com', 'example.c'])('refuses %s', (value) => {
+  it.each([
+    '',
+    'localhost',
+    'example',
+    'pay here.com',
+    'example.c',
+    'ftp://bills.example.com',
+    'javascript:alert(1)//example.com',
+  ])('refuses %s', (value) => {
     expect(looksLikeWebAddress(value)).toBe(false);
   });
 });
