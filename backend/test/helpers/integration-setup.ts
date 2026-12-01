@@ -22,6 +22,7 @@ import { User } from "@/users/entities/user.entity";
 import { NetWorthService } from "@/net-worth/net-worth.service";
 import type { TypeOrmModuleOptions } from "@nestjs/typeorm";
 import * as bcrypt from "bcryptjs";
+import { clockStamps } from "./test-factories";
 import {
   applyRlsPolicies,
   TEST_APP_ROLE,
@@ -409,6 +410,7 @@ export async function createTestUserDirect(
 ): Promise<User> {
   const passwordHash = await bcrypt.hash("TestPassword123!", 4); // low rounds for speed
   const user = dataSource.manager.create(User, {
+    ...clockStamps(),
     email:
       overrides.email ||
       `test-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
