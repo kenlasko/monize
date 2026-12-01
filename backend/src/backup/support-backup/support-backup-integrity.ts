@@ -309,6 +309,18 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
     },
     { column: "security_id", refTable: "securities", onMissing: "null" },
     { column: "funding_account_id", refTable: "accounts", onMissing: "null" },
+    // Nullable, ON DELETE SET NULL: a distribution without its category.
+    { column: "income_category_id", refTable: "categories", onMissing: "null" },
+  ],
+  // A line cannot outlive its row (NOT NULL, CASCADE); it can outlive its
+  // category (nullable, ON DELETE SET NULL).
+  investment_transaction_charges: [
+    {
+      column: "investment_transaction_id",
+      refTable: "investment_transactions",
+      onMissing: "dropRow",
+    },
+    { column: "category_id", refTable: "categories", onMissing: "null" },
   ],
   loan_rate_changes: [
     { column: "account_id", refTable: "accounts", onMissing: "dropRow" },

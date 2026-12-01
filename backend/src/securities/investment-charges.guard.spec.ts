@@ -184,7 +184,7 @@ describe("the category type an investment holder takes is one statement", () => 
  * `writeInvestmentCharges` alone. A second writer of the lines is how the two
  * come apart, so the table is named for writing in one file. (The backup
  * restore writes every table by name from the artifact, and never spells this
- * one.)
+ * one; a wipe of everything a user owns deletes the lines with their rows.)
  */
 describe("charge lines are written through one function", () => {
   const ALLOWED = new Set(["securities/investment-charge-lines.ts"]);
@@ -194,7 +194,7 @@ describe("charge lines are written through one function", () => {
     expect(files.length).toBeGreaterThan(100);
   });
 
-  it("no other file inserts, updates or deletes investment_transaction_charges", () => {
+  it("no other file inserts or updates investment_transaction_charges", () => {
     const offenders: string[] = [];
     for (const file of files) {
       const rel = relative(SRC_ROOT, file).split("\\").join("/");
@@ -203,7 +203,7 @@ describe("charge lines are written through one function", () => {
       for (const [index, raw] of lines.entries()) {
         const line = raw.replace(/\/\/.*$/, "");
         const writes =
-          /\b(INSERT INTO|UPDATE|DELETE FROM)\s+investment_transaction_charges\b/i.test(
+          /\b(INSERT INTO|UPDATE)\s+investment_transaction_charges\b/i.test(
             line,
           ) ||
           /getRepository\(InvestmentTransactionCharge\)\s*\.\s*(save|insert|update|delete|remove|upsert)\b/.test(

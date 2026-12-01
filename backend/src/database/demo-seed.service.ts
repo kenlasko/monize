@@ -1,3 +1,5 @@
+import { writeInvestmentCharges } from "../securities/investment-charge-lines";
+import { InvestmentChargeKind } from "../securities/entities/investment-transaction-charge.entity";
 import { Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -88,6 +90,9 @@ export function counterpartLeg(
     exchangeRate: roundFxRate(Math.abs(received) / Math.abs(amount)),
   };
 }
+
+/** The brokerage fee each seeded BUY carries. */
+const DEMO_BUY_COMMISSION = 9.99;
 
 @Injectable()
 export class DemoSeedService {
@@ -1270,12 +1275,13 @@ export class DemoSeedService {
       for (const buyDate of buyDates) {
         const qty = quantityPerBuy;
         const total = qty * sec.averageCost;
-        await withScopedDb(this.dataSource, (manager) =>
-          manager.query(
+        await withScopedDb(this.dataSource, async (manager) => {
+          const [row]: { id: string }[] = await manager.query(
             `INSERT INTO investment_transactions (
             user_id, account_id, security_id, action, transaction_date,
             quantity, price, commission, total_amount, description
-          ) VALUES ($1, $2, $3, 'BUY', $4, $5, $6, $7, $8, $9)`,
+          ) VALUES ($1, $2, $3, 'BUY', $4, $5, $6, $7, $8, $9)
+          RETURNING id`,
             [
               userId,
               accountId,
@@ -1283,12 +1289,26 @@ export class DemoSeedService {
               buyDate.toISOString().split("T")[0],
               qty,
               sec.averageCost,
-              9.99,
-              total + 9.99,
+              DEMO_BUY_COMMISSION,
+              total + DEMO_BUY_COMMISSION,
               `Buy ${qty} ${sec.symbol}`,
             ],
-          ),
-        );
+          );
+          // The commission is the sum of the row's charge lines
+          // (INV-CHARGE-001): one brokerage fee, in the same transaction.
+          await writeInvestmentCharges(manager, userId, row.id, {
+            commission: DEMO_BUY_COMMISSION,
+            lines: [
+              {
+                kind: InvestmentChargeKind.FEE,
+                amount: DEMO_BUY_COMMISSION,
+                categoryId: null,
+                memo: null,
+                needsReview: false,
+              },
+            ],
+          });
+        });
       }
 
       // Quarterly dividend (for ETFs)

@@ -643,6 +643,14 @@ export class CategoriesService {
     if (newType === "transfer" && (retyped || moved)) {
       await this.assertSubtreeNotHeld(userId, category, m);
     }
+    if (retyped || moved) {
+      await this.assertSubtreeFitsInvestmentHolders(
+        userId,
+        category,
+        newType,
+        m,
+      );
+    }
 
     // Save the category and cascade any type change to all descendant
     // subcategories atomically, so a partial failure cannot leave children
@@ -702,6 +710,73 @@ export class CategoriesService {
           { name: names.get(held[0].id) ?? category.name },
         ),
       );
+    }
+  }
+
+  /**
+   * Refuse a type change, of a category or of a subtree, that would strand an
+   * investment transaction's category (INV-CHARGE-004): one a charge line
+   * holds stays an Expense category, and one a distribution holds as its
+   * income category stays an Income one. The database's own type trigger
+   * refuses the same change (`category_type_held`); this names the category.
+   */
+  private async assertSubtreeFitsInvestmentHolders(
+    userId: string,
+    category: { id: string; name: string },
+    newType: CategoryType,
+    m: EntityManager,
+  ): Promise<void> {
+    const all =
+      (await m.getRepository(Category).find({
+        where: { userId },
+        select: ["id", "parentId", "name", "categoryType"],
+      })) ?? [];
+    const childrenOf = new Map<string, Category[]>();
+    for (const c of all) {
+      if (c.parentId) {
+        childrenOf.set(c.parentId, [...(childrenOf.get(c.parentId) ?? []), c]);
+      }
+    }
+    const subtree: { id: string; name: string }[] = [category];
+    for (let i = 0; i < subtree.length; i++) {
+      for (const child of childrenOf.get(subtree[i].id) ?? []) {
+        subtree.push(child);
+      }
+    }
+    const ids = subtree.map((c) => c.id);
+    const names = new Map(subtree.map((c) => [c.id, c.name]));
+    const heldBy = async (fn: string): Promise<string | null> => {
+      const held = (await m.query(
+        `SELECT id FROM unnest($1::uuid[]) AS id WHERE ${fn}(id)`,
+        [ids],
+      )) as { id: string }[] | undefined;
+      return held && held.length > 0
+        ? (names.get(held[0].id) ?? category.name)
+        : null;
+    };
+    if (newType !== "expense") {
+      const name = await heldBy("category_held_as_investment_charge");
+      if (name !== null) {
+        throw new BadRequestException(
+          tr(
+            "errors.categories.typeChangeHeldByInvestmentCharge",
+            "{{ name }} must stay an Expense category: a fee or a tax on an investment transaction uses it. Reassign those charges first.",
+            { name },
+          ),
+        );
+      }
+    }
+    if (newType !== "income") {
+      const name = await heldBy("category_held_as_investment_income");
+      if (name !== null) {
+        throw new BadRequestException(
+          tr(
+            "errors.categories.typeChangeHeldByInvestmentIncome",
+            "{{ name }} must stay an Income category: an investment distribution reports its income under it. Reassign those distributions first.",
+            { name },
+          ),
+        );
+      }
     }
   }
 

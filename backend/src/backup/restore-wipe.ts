@@ -99,7 +99,12 @@ export async function deleteAllUserData(
   // `google_places_instance_usage` is not exported at all: it has no owner,
   // and every user on the deployment spends it.
 
-  // Investment data
+  // Investment data. The charge lines cascade from their rows; deleted here
+  // first so the order is self-documenting and nothing depends on the cascade.
+  await manager.query(
+    "DELETE FROM investment_transaction_charges WHERE user_id = $1",
+    [userId],
+  );
   await manager.query(
     "DELETE FROM investment_transactions WHERE user_id = $1",
     [userId],

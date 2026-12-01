@@ -12,6 +12,7 @@ import { demoScheduledTransactions } from "./demo-seed-data/scheduled";
 import { demoSecurities } from "./demo-seed-data/securities";
 import { demoReports } from "./demo-seed-data/reports";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
+import { InvestmentTransactionCharge } from "../securities/entities/investment-transaction-charge.entity";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 
 jest.mock("../common/db/scoped-db", () =>
@@ -31,9 +32,17 @@ describe("DemoSeedService", () => {
   let seedService: Record<string, jest.Mock>;
   let logoService: Record<string, jest.Mock>;
   let exchangeRates: { storeRateSeries: jest.Mock };
+  let chargeRepository: Record<string, jest.Mock>;
 
   beforeEach(async () => {
-    const scoped = createScopedDbMocks([]);
+    chargeRepository = {
+      delete: jest.fn().mockResolvedValue({ affected: 0 }),
+      insert: jest.fn().mockResolvedValue({}),
+    };
+    const scoped = createScopedDbMocks([
+      // The fee line each seeded BUY is written with (INV-CHARGE-001).
+      [InvestmentTransactionCharge, chargeRepository],
+    ]);
     scoped.dataSource.query = scoped.manager.query;
     dataSource = scoped.dataSource as unknown as Record<string, jest.Mock>;
 
@@ -497,6 +506,34 @@ describe("DemoSeedService", () => {
 
       // 3 BUY transactions per security
       expect(buyCalls.length).toBe(demoSecurities.length * 3);
+    });
+
+    it("writes each BUY's commission as one FEE line of the same amount (INV-CHARGE-001)", async () => {
+      await service.seedDemoData("user-123");
+
+      const lines = chargeRepository.insert.mock.calls.flatMap(
+        ([rows]: [Record<string, unknown>[]]) => rows,
+      );
+      expect(lines).toHaveLength(demoSecurities.length * 3);
+      for (const line of lines) {
+        expect(line).toMatchObject({
+          userId: "user-123",
+          kind: "FEE",
+          amount: 9.99,
+          categoryId: null,
+          sortOrder: 0,
+          needsReview: false,
+        });
+      }
+      const buyCalls = dataSource.query.mock.calls.filter(
+        (call: [string, unknown[]]) =>
+          call[0].includes("INSERT INTO investment_transactions") &&
+          call[0].includes("'BUY'"),
+      );
+      // The commission column of each row is the line's amount.
+      for (const [, params] of buyCalls) {
+        expect((params as unknown[])[6]).toBe(9.99);
+      }
     });
 
     it("seeds DIVIDEND transactions for ETFs", async () => {

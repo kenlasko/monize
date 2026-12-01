@@ -1,3 +1,4 @@
+import { writeLegacyCommissionLines } from "../securities/investment-charge-lines";
 import {
   categoryIdForCategoryRow,
   categoryRowFit,
@@ -306,6 +307,9 @@ export class ImportInvestmentProcessorService {
     investmentTx.status = status;
 
     await ctx.manager.save(investmentTx);
+    // The file's one commission becomes the row's one FEE line, so the
+    // commission is the sum of the row's lines (INV-CHARGE-001).
+    await writeLegacyCommissionLines(ctx.manager, ctx.userId, [investmentTx]);
 
     // Handle cash transaction
     await this.processCashTransaction(

@@ -99,6 +99,17 @@ const IMPORTED_TRANSFER_LEG_SQL = `is_transfer = true
                 AND a.shared_expense_group_id IS NOT NULL
             )`;
 
+/**
+ * Evidence that a marker-less artifact predates charge lines
+ * (`20261201213205_investment_charges.sql`): the export writes the
+ * `investment_transaction_charges` table from that release on, so an artifact
+ * without the key was written before the table existed. With the key present,
+ * empty or not, the file is not known to be old.
+ */
+function lacksInvestmentCharges(data: BackupData): boolean {
+  return !Array.isArray(backupTables(data).investment_transaction_charges);
+}
+
 export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
   {
     // `skip_price_updates` became the user's own "disable price updates" switch:
@@ -156,6 +167,20 @@ export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
             AND ${IMPORTED_TRANSFER_LEG_SQL}`,
         [userId, LEGACY_PENDING_IMPORT_NOTE],
       );
+    },
+  },
+  {
+    // Charge lines (`docs/specs/investment-charges.md` sections 11.2 to 11.4):
+    // an artifact older than the table carries each row's `commission` and no
+    // line, and the commit of the restore refuses a row whose commission is not
+    // the sum of its lines (INV-CHARGE-001). The migration's own backfill, one
+    // SQL function, run for the rows this restore inserted.
+    migration: "20261201213205_investment_charges.sql",
+    markerlessArtifactIsOlder: lacksInvestmentCharges,
+    apply: async (manager, userId) => {
+      await manager.query("SELECT backfill_investment_charge_lines($1::uuid)", [
+        userId,
+      ]);
     },
   },
 ];

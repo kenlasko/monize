@@ -1,3 +1,4 @@
+import { InvestmentTransactionCharge } from "../securities/entities/investment-transaction-charge.entity";
 import { Currency } from "../currencies/entities/currency.entity";
 import { Test, TestingModule } from "@nestjs/testing";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
@@ -316,6 +317,11 @@ describe("ImportService", () => {
       [TransactionSplit, splitsRepository],
       [Security, securitiesRepository],
       [InvestmentTransaction, investmentTransactionsRepository],
+      // A row's commission is written as one FEE line (INV-CHARGE-001).
+      [
+        InvestmentTransactionCharge,
+        { insert: jest.fn().mockResolvedValue({}) },
+      ],
       [Holding, holdingsRepository],
       [ImportColumnMapping, columnMappingRepository],
     ]);

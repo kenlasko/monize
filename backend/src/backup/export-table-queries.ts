@@ -586,6 +586,12 @@ export function buildExportTableQueries(
       key: "investment_transactions",
       sql: "SELECT * FROM investment_transactions WHERE user_id = $1",
     },
+    // The row's charge lines: its commission is their sum (INV-CHARGE-001),
+    // so a backup that kept the row and not its lines could not be restored.
+    {
+      key: "investment_transaction_charges",
+      sql: "SELECT * FROM investment_transaction_charges WHERE user_id = $1",
+    },
     {
       // Join tags between securities and tags. Owned transitively via the
       // securities/tags rows, so scope by the security's owner.

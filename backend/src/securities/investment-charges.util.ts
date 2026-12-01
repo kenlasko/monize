@@ -20,8 +20,8 @@ export const INVESTMENT_CHARGE_MEMO_MAX_LENGTH = 255;
 
 /**
  * The base actions that take charge lines. A refinement takes what its base
- * takes. `investment_action_takes_charges` in `database/schema.sql` is the
- * same list for the database's check of INV-CHARGE-001, and
+ * takes. `database/schema.sql` holds the same list as a SQL function, for the
+ * database's own check of INV-CHARGE-001, and
  * `investment-charges.guard.spec.ts` compares the two in both directions.
  */
 const CHARGE_LINE_BASE_ACTIONS: ReadonlySet<InvestmentAction | string> =

@@ -6,12 +6,19 @@ import { UserPreference } from "../users/entities/user-preference.entity";
 import { InvestmentTransaction } from "./entities/investment-transaction.entity";
 import { InvestmentTransactionCharge } from "./entities/investment-transaction-charge.entity";
 import {
+  actionTakesChargeLines,
+  actionTakesIncomeCategory,
   ChargeLineInput,
+  ChargeLineWrite,
   ChargePlan,
   ChargeRefusalFormat,
   investmentGrossAmount,
+  resolveChargePlan,
   StoredChargeLine,
+  sumChargeLines,
 } from "./investment-charges.util";
+import { InvestmentChargeKind } from "./entities/investment-transaction-charge.entity";
+import { INVESTMENT_CATEGORY_TYPE_BY_HOLDER } from "../categories/category-fit";
 
 /**
  * The reads and the writes of an investment transaction's charge lines and
@@ -229,4 +236,148 @@ export async function chargeRefusalFormatFor(
     formatAmount: (amount) =>
       n.formatNumber(amount, chargeAmountDecimals(amount)),
   };
+}
+
+/** The ids among `categoryIds` that are still the person's own and of `type`. */
+async function categoriesStillOfType(
+  manager: EntityManager,
+  userId: string,
+  categoryIds: readonly (string | null | undefined)[],
+  type: string,
+): Promise<Set<string>> {
+  const ids = [
+    ...new Set(categoryIds.filter((id): id is string => Boolean(id))),
+  ];
+  if (ids.length === 0) return new Set();
+  const found = await manager.getRepository(Category).find({
+    where: { id: In(ids), userId },
+    select: ["id", "categoryType"],
+  });
+  return new Set(
+    found
+      .filter((category) => category.categoryType === type)
+      .map((category) => category.id),
+  );
+}
+
+/**
+ * The income category a snapshot's row goes back with: the one it held, when
+ * its action still takes one and the category is still the person's Income
+ * category; otherwise none. An undo restores what the row was, and never
+ * fails for a category deleted or re-typed since (spec 7.4, "restored
+ * verbatim", as far as the references still stand).
+ */
+export async function restorableIncomeCategoryId(
+  manager: EntityManager,
+  userId: string,
+  snapshot: { action: string; incomeCategoryId?: string | null },
+): Promise<string | null> {
+  const id = snapshot.incomeCategoryId ?? null;
+  if (!id || !actionTakesIncomeCategory(snapshot.action)) return null;
+  const kept = await categoriesStillOfType(
+    manager,
+    userId,
+    [id],
+    INVESTMENT_CATEGORY_TYPE_BY_HOLDER.investmentIncome,
+  );
+  return kept.has(id) ? id : null;
+}
+
+/**
+ * Write a re-inserted row's lines back from its snapshot (an undo of a delete,
+ * a redo of a create), with the `commission` they sum to (INV-CHARGE-001).
+ *
+ * A snapshot taken since charge lines exist carries them and they go back as
+ * they were, review marker included; a line whose category has been deleted or
+ * is no longer an Expense category goes back uncategorized. A snapshot older
+ * than that carries only `commission`, which becomes one FEE line by the rule
+ * every legacy writer follows (spec 7.2). A row of an action that takes no
+ * lines keeps the commission its snapshot states and owns none.
+ */
+export async function restoreInvestmentCharges(
+  manager: EntityManager,
+  userId: string,
+  snapshot: {
+    id: string;
+    action: string;
+    commission?: number | string | null;
+    charges?: readonly {
+      kind?: string;
+      amount?: number | string | null;
+      categoryId?: string | null;
+      memo?: string | null;
+      needsReview?: boolean;
+    }[];
+  },
+): Promise<void> {
+  if (!actionTakesChargeLines(snapshot.action)) return;
+  if (!Array.isArray(snapshot.charges)) {
+    const plan = resolveChargePlan({
+      action: snapshot.action,
+      storedLines: [],
+      storedCommission: 0,
+      commission: snapshot.commission,
+    });
+    await writeInvestmentCharges(manager, userId, snapshot.id, {
+      commission: plan.commission,
+      lines: plan.lines ?? [],
+    });
+    return;
+  }
+  const kept = await categoriesStillOfType(
+    manager,
+    userId,
+    snapshot.charges.map((line) => line.categoryId),
+    INVESTMENT_CATEGORY_TYPE_BY_HOLDER.investmentCharge,
+  );
+  const lines: ChargeLineWrite[] = snapshot.charges.map((line) => ({
+    kind:
+      line.kind === InvestmentChargeKind.TAX
+        ? InvestmentChargeKind.TAX
+        : InvestmentChargeKind.FEE,
+    amount: Number(line.amount) || 0,
+    categoryId:
+      line.categoryId && kept.has(line.categoryId) ? line.categoryId : null,
+    memo: line.memo ?? null,
+    needsReview: line.needsReview === true,
+  }));
+  await writeInvestmentCharges(manager, userId, snapshot.id, {
+    commission: sumChargeLines(lines),
+    lines,
+  });
+}
+
+/**
+ * Give each row a writer has just inserted with a `commission` and no lines
+ * its one FEE line: the legacy rule of spec 7.2 ("commission only, no line"),
+ * for the writers that state a single figure and insert their rows in bulk
+ * (the file importers). Rows of an action that takes no lines, and rows with
+ * no commission, get none. The row's `commission` is already the line's
+ * amount, so the two agree at commit (INV-CHARGE-001).
+ */
+export async function writeLegacyCommissionLines(
+  manager: EntityManager,
+  userId: string,
+  rows: readonly {
+    readonly id: string;
+    readonly action: string;
+    readonly commission?: number | string | null;
+  }[],
+): Promise<void> {
+  const lines = rows
+    .filter(
+      (row) => actionTakesChargeLines(row.action) && Number(row.commission) > 0,
+    )
+    .map((row) => ({
+      userId,
+      investmentTransactionId: row.id,
+      kind: InvestmentChargeKind.FEE,
+      amount: Number(row.commission),
+      categoryId: null,
+      memo: null,
+      sortOrder: 0,
+      needsReview: false,
+    }));
+  if (lines.length === 0) return;
+  await manager.getRepository(InvestmentTransactionCharge).insert(lines);
 }

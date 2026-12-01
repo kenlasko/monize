@@ -414,6 +414,9 @@ describe("AiActionBuilderService", () => {
       description: null,
       bondInstrumentId: null,
       bondSeriesCode: null,
+      charges: null,
+      incomeCategoryId: null,
+      grossAmount: null,
       redemptionSplit: null,
     };
 
@@ -522,6 +525,9 @@ describe("AiActionBuilderService", () => {
       description: null,
       bondInstrumentId: "11111111-1111-5111-8111-111111111111",
       bondSeriesCode: "EDO1036",
+      charges: null,
+      incomeCategoryId: null,
+      grossAmount: null,
       redemptionSplit: null,
     };
     const single = builder.buildCreateInvestmentTransaction("u1", preview);
@@ -569,6 +575,9 @@ describe("AiActionBuilderService", () => {
       description: null,
       bondInstrumentId: "11111111-1111-5111-8111-111111111111",
       bondSeriesCode: "EDO0423",
+      charges: null,
+      incomeCategoryId: null,
+      grossAmount: null,
       redemptionSplit: {
         principal: 1000,
         interest: 470.5,
@@ -627,6 +636,9 @@ describe("AiActionBuilderService", () => {
       description: null,
       bondInstrumentId: null,
       bondSeriesCode: null,
+      charges: null,
+      incomeCategoryId: null,
+      grossAmount: null,
       redemptionSplit: null,
     };
 
@@ -1028,6 +1040,9 @@ describe("AiActionBuilderService", () => {
       description: null,
       bondInstrumentId: null,
       bondSeriesCode: null,
+      charges: null,
+      incomeCategoryId: null,
+      grossAmount: null,
       redemptionSplit: null,
     };
 

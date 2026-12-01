@@ -24,8 +24,8 @@ export function categoryFitsRefusal(error: unknown): string | null {
     );
   }
   // The type backstop of an investment transaction's categories
-  // (`assert_category_has_type`, INV-CHARGE-004): a charge line takes an
-  // Expense category and a distribution an Income one.
+  // (INV-CHARGE-004): a charge line takes an Expense category and a
+  // distribution an Income one.
   if (error.driverError?.constraint === "category_type_fits_investment") {
     return tr(
       "errors.securities.investmentCategoryTypeGeneric",

@@ -326,92 +326,108 @@ END $$;
 
 -- 5. Rows written before this -------------------------------------------------
 
--- 5a. A category on the linked cash row of an income action (spec 11.4): the
--- Money and KMyMoney writers put one there. An Income category moves to the
--- investment row, which is where the model holds it; any other is left stored
--- and stays excluded from category figures by linkage.
-WITH moved AS (
-    UPDATE investment_transactions it
-       SET income_category_id = t.category_id
-      FROM transactions t
-      JOIN categories c ON c.id = t.category_id
-     WHERE t.id = it.transaction_id
-       AND t.user_id = it.user_id
-       AND c.user_id = it.user_id
-       AND c.category_type = 'income'
-       AND it.income_category_id IS NULL
-       -- A shared-expense ledger row refuses the change
-       -- (shared_protect_ledger_transaction); it keeps its category, inert.
-       AND t.shared_expense_posting_id IS NULL
-       AND NOT EXISTS (
-           SELECT 1 FROM accounts a
-            WHERE a.id = t.account_id AND a.shared_expense_group_id IS NOT NULL)
-       AND it.action::text IN (
-           'DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'CAPITAL_GAIN_SHORT', 'CAPITAL_GAIN_LONG',
-           'REINVEST', 'REINVEST_INTEREST', 'REINVEST_CAPITAL_GAIN_SHORT', 'REINVEST_CAPITAL_GAIN_LONG')
-       -- Not the accrued-interest companion of a redemption, which holds none.
-       AND NOT (it.action::text = 'INTEREST' AND EXISTS (
-               SELECT 1 FROM investment_transactions parent
-                WHERE parent.id = it.linked_transaction_id
-                  AND parent.action::text = 'REDEEM'))
-    RETURNING it.transaction_id
-)
-UPDATE transactions t
-   SET category_id = NULL
-  FROM moved
- WHERE t.id = moved.transaction_id;
+-- The backfill is a function because two callers need the one rule: this
+-- migration, for every row the database holds (p_user_id NULL), and a restore
+-- of a backup written before charge lines existed, for the rows it has just
+-- inserted for one user (backend/src/backup/restore-legacy-normalizations.ts).
+-- SECURITY INVOKER: a restore reaches only the rows its own scope owns.
+CREATE OR REPLACE FUNCTION backfill_investment_charge_lines(p_user_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $fn$
+BEGIN
+    -- 5a. A category on the linked cash row of an income action (spec 11.4): the
+    -- Money and KMyMoney writers put one there. An Income category moves to the
+    -- investment row, which is where the model holds it; any other is left stored
+    -- and stays excluded from category figures by linkage.
+    WITH moved AS (
+        UPDATE investment_transactions it
+           SET income_category_id = t.category_id
+          FROM transactions t
+          JOIN categories c ON c.id = t.category_id
+         WHERE t.id = it.transaction_id
+           AND t.user_id = it.user_id
+           AND c.user_id = it.user_id
+           AND c.category_type = 'income'
+           AND it.income_category_id IS NULL
+           AND (p_user_id IS NULL OR it.user_id = p_user_id)
+           -- A shared-expense ledger row refuses the change
+           -- (shared_protect_ledger_transaction); it keeps its category, inert.
+           AND t.shared_expense_posting_id IS NULL
+           AND NOT EXISTS (
+               SELECT 1 FROM accounts a
+                WHERE a.id = t.account_id AND a.shared_expense_group_id IS NOT NULL)
+           AND it.action::text IN (
+               'DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'CAPITAL_GAIN_SHORT', 'CAPITAL_GAIN_LONG',
+               'REINVEST', 'REINVEST_INTEREST', 'REINVEST_CAPITAL_GAIN_SHORT', 'REINVEST_CAPITAL_GAIN_LONG')
+           -- Not the accrued-interest companion of a redemption, which holds none.
+           AND NOT (it.action::text = 'INTEREST' AND EXISTS (
+                   SELECT 1 FROM investment_transactions parent
+                    WHERE parent.id = it.linked_transaction_id
+                      AND parent.action::text = 'REDEEM'))
+        RETURNING it.transaction_id
+    )
+    UPDATE transactions t
+       SET category_id = NULL
+      FROM moved
+     WHERE t.id = moved.transaction_id;
 
--- 5b. One FEE line per commission (spec 11.2 and 11.3). Each rule reads a
--- column; none guesses a row's source. Rows that already own a line are
--- skipped, so a second run writes nothing.
-WITH legacy AS (
-    SELECT it.id,
-           it.user_id,
-           it.commission,
-           it.total_amount,
-           it.action::text IN ('DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'CAPITAL_GAIN_SHORT',
-                               'CAPITAL_GAIN_LONG', 'RETURN_OF_CAPITAL') AS is_cash_distribution,
-           EXISTS (
-               SELECT 1
-                 FROM email_receipts r
-                 JOIN ai_review_requests q ON q.email_receipt_id = r.id
-                WHERE r.investment_transaction_id = it.id
-                  AND r.user_id = it.user_id
-                  AND q.kind = 'email_trade'
-                  AND q.status = 'applied'
-           ) AS email_booked,
-           -- The KMyMoney shape: the cash row is the net and the total the gross.
-           (t.id IS NOT NULL
-            AND t.amount = ROUND((it.total_amount - it.commission) * it.exchange_rate,
-                                 GREATEST(4, LEAST(8, COALESCE(cur.decimal_places, 2))))
-            AND t.amount <> ROUND(it.total_amount * it.exchange_rate,
-                                  GREATEST(4, LEAST(8, COALESCE(cur.decimal_places, 2))))
-           ) AS cash_is_net
-      FROM investment_transactions it
-      LEFT JOIN transactions t ON t.id = it.transaction_id
-      LEFT JOIN currencies cur ON cur.code = t.currency_code
-     WHERE COALESCE(it.commission, 0) > 0
-       AND investment_action_takes_charges(it.action::text)
-       AND NOT EXISTS (
-           SELECT 1 FROM investment_transaction_charges c
-            WHERE c.investment_transaction_id = it.id)
-), netted AS (
-    UPDATE investment_transactions it
-       SET total_amount = it.total_amount - it.commission
+    -- 5b. One FEE line per commission (spec 11.2 and 11.3). Each rule reads a
+    -- column; none guesses a row's source. Rows that already own a line are
+    -- skipped, so a second run writes nothing.
+    WITH legacy AS (
+        SELECT it.id,
+               it.user_id,
+               it.commission,
+               it.total_amount,
+               it.action::text IN ('DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'CAPITAL_GAIN_SHORT',
+                                   'CAPITAL_GAIN_LONG', 'RETURN_OF_CAPITAL') AS is_cash_distribution,
+               EXISTS (
+                   SELECT 1
+                     FROM email_receipts r
+                     JOIN ai_review_requests q ON q.email_receipt_id = r.id
+                    WHERE r.investment_transaction_id = it.id
+                      AND r.user_id = it.user_id
+                      AND q.kind = 'email_trade'
+                      AND q.status = 'applied'
+               ) AS email_booked,
+               -- The KMyMoney shape: the cash row is the net and the total the gross.
+               (t.id IS NOT NULL
+                AND t.amount = ROUND((it.total_amount - it.commission) * it.exchange_rate,
+                                     GREATEST(4, LEAST(8, COALESCE(cur.decimal_places, 2))))
+                AND t.amount <> ROUND(it.total_amount * it.exchange_rate,
+                                      GREATEST(4, LEAST(8, COALESCE(cur.decimal_places, 2))))
+               ) AS cash_is_net
+          FROM investment_transactions it
+          LEFT JOIN transactions t ON t.id = it.transaction_id
+          LEFT JOIN currencies cur ON cur.code = t.currency_code
+         WHERE COALESCE(it.commission, 0) > 0
+           AND (p_user_id IS NULL OR it.user_id = p_user_id)
+           AND investment_action_takes_charges(it.action::text)
+           AND NOT EXISTS (
+               SELECT 1 FROM investment_transaction_charges c
+                WHERE c.investment_transaction_id = it.id)
+    ), netted AS (
+        UPDATE investment_transactions it
+           SET total_amount = it.total_amount - it.commission
+          FROM legacy
+         WHERE it.id = legacy.id
+           AND legacy.is_cash_distribution
+           AND NOT legacy.email_booked
+           AND legacy.cash_is_net
+        RETURNING it.id
+    )
+    INSERT INTO investment_transaction_charges
+        (user_id, investment_transaction_id, kind, amount, sort_order, needs_review)
+    SELECT legacy.user_id,
+           legacy.id,
+           'FEE',
+           legacy.commission,
+           0,
+           legacy.is_cash_distribution AND NOT legacy.email_booked AND NOT legacy.cash_is_net
       FROM legacy
-     WHERE it.id = legacy.id
-       AND legacy.is_cash_distribution
-       AND NOT legacy.email_booked
-       AND legacy.cash_is_net
-    RETURNING it.id
-)
-INSERT INTO investment_transaction_charges
-    (user_id, investment_transaction_id, kind, amount, sort_order, needs_review)
-SELECT legacy.user_id,
-       legacy.id,
-       'FEE',
-       legacy.commission,
-       0,
-       legacy.is_cash_distribution AND NOT legacy.email_booked AND NOT legacy.cash_is_net
-  FROM legacy
-ON CONFLICT DO NOTHING;
+    ON CONFLICT DO NOTHING;
+END $fn$;
+
+SELECT backfill_investment_charge_lines(NULL);

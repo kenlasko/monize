@@ -30,9 +30,9 @@ export type CategoryHolder = "transfer" | "category" | InvestmentCategoryHolder;
  * - `investmentIncome`: a distribution's `income_category_id`.
  *
  * Each takes exactly one category type. This constant is the one statement of
- * which, beside the triggers in `database/schema.sql` that enforce it
- * (`assert_category_has_type`); `category-fit.guard.spec.ts` fails when either
- * names a holder or a type the other does not.
+ * which, beside the BEFORE triggers in `database/schema.sql` that enforce it;
+ * `securities/investment-charges.guard.spec.ts` fails when either names a
+ * holder or a type the other does not.
  */
 export const INVESTMENT_CATEGORY_TYPE_BY_HOLDER = {
   investmentCharge: "expense",

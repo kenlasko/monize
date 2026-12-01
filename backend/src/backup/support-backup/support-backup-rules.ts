@@ -552,6 +552,24 @@ export const RULES: Record<string, TableRules> = {
     // Derived from the series code, so keeping it would name the bond the masked
     // symbol hides (the same reason securities.bond_program_id is dropped).
     bond_instrument_id: drop,
+    // A foreign key to the user's own (masked) category.
+    income_category_id: keep,
+    created_at: keep,
+    updated_at: keep,
+  },
+  // A row's fees and taxes. The amounts scale like the commission they sum
+  // to, which `reconcile` then recomputes from the scaled lines so the two
+  // still agree to the last place (INV-CHARGE-001).
+  investment_transaction_charges: {
+    id: keep,
+    user_id: keep,
+    investment_transaction_id: keep,
+    kind: keep,
+    amount: scale,
+    category_id: keep,
+    memo: drop,
+    sort_order: keep,
+    needs_review: keep,
     created_at: keep,
     updated_at: keep,
   },

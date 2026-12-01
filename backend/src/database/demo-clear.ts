@@ -16,6 +16,9 @@ import { detachSharedLedgerForErasure } from "../shared-expenses/shared-erasure"
 export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   // The shared-expense bridge references the ledger rows it created.
   ["shared_ledger_links", "user_id"],
+  // Cascades from `investment_transactions`; listed because it has an owner
+  // column of its own, and so nothing depends on the cascade.
+  ["investment_transaction_charges", "user_id"],
   ["investment_transactions", "user_id"],
   ["security_documents", "user_id"],
   ["transactions", "user_id"],

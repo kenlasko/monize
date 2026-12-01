@@ -233,6 +233,14 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     scopeToUser: true,
   },
   {
+    // After `investment_transactions` (NOT NULL, ON DELETE CASCADE) and
+    // `categories`. The commission of the row it belongs to is the sum of its
+    // lines, checked at the restore's commit (INV-CHARGE-001).
+    table: "investment_transaction_charges",
+    countKey: "investmentTransactionCharges",
+    scopeToUser: true,
+  },
+  {
     table: "loan_rate_changes",
     countKey: "loanRateChanges",
     scopeToUser: true,
