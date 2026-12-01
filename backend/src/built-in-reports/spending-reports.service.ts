@@ -409,12 +409,22 @@ export class SpendingReportsService {
           )
         : [];
     const payeeMap = new Map(payees.map((p) => [p.id, p]));
-    const categoryCurrency = (row: (typeof rawResults)[number]) =>
-      `${row.category_id ?? ""}|${row.currency_code}`;
+    const payeeIdentity = (row: RawPayeeAggregate) => [
+      row.payee_id,
+      row.payee_id ? null : row.payee_name,
+    ];
+    // A classified expense is eligible regardless of its sign. For an
+    // unclassified bucket the category net still decides eligibility.
+    const gapKey = (row: (typeof rawResults)[number]) =>
+      JSON.stringify([
+        row.category_id,
+        row.currency_code,
+        row.classified ? payeeIdentity(row) : null,
+      ]);
     const convert = wholeGroups(
       rawResults,
       await this.currencyService.buildConverter(rawResults, defaultCurrency),
-      categoryCurrency,
+      gapKey,
       (row) => [toMoneyNumber(row.total, MONEY_SCALE)],
     );
     const gaps = new ConversionGaps();
@@ -422,7 +432,7 @@ export class SpendingReportsService {
     const convertedRows = rawResults.flatMap((row) => {
       const total = convert(toMoneyNumber(row.total, MONEY_SCALE), row);
       if (total === null) {
-        gaps.record(row.currency_code, categoryCurrency(row));
+        gaps.record(row.currency_code, gapKey(row));
         return [];
       }
       const category = categories.get(row.bucket_id) ?? new FxAggregate();
@@ -439,10 +449,7 @@ export class SpendingReportsService {
     // to its payee. A refund can come from a different payee than the purchase.
     for (const { row, total, category } of convertedRows) {
       if (!row.classified && !isNetSpending(category.sign)) continue;
-      const key = JSON.stringify([
-        row.payee_id,
-        row.payee_id ? null : row.payee_name,
-      ]);
+      const key = JSON.stringify(payeeIdentity(row));
       const payee = row.payee_id ? payeeMap.get(row.payee_id) : null;
       const existing = payeeTotals.get(key);
       if (existing) {
