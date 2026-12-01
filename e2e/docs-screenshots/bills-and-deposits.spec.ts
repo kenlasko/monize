@@ -102,8 +102,10 @@ async function estimateTheHydroBill(): Promise<void> {
       description: "Monthly electricity",
     });
   }
+  // A payment website too (issue #2647), so the post dialog shows its link.
   await api.patch(`/scheduled-transactions/${hydro.id}`, {
     amountIsEstimated: true,
+    paymentWebsite: "hydroone.com",
   });
 }
 

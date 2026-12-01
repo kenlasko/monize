@@ -87,6 +87,7 @@
     "descriptionInvestment": "Lançar {action} {security} em {account}. Ajuste a quantidade / preço / total abaixo se esta ocorrência for diferente.",
     "descriptionTransfer": "Lançar transferência \"{name}\" de {sourceAccount} para {targetAccount}.",
     "descriptionRegular": "Lançar \"{name}\" em {account}. Modifique os valores abaixo se necessário apenas para este lançamento.",
+    "paymentWebsite": "Website de pagamento: <link>{site}</link>",
     "transactionDateLabel": "Data da Transação",
     "todayButton": "Hoje",
     "quantityLabel": "Quantidade (ações)",
@@ -292,6 +293,8 @@
     "autoPostLabel": "Lançar automaticamente na data de vencimento",
     "tagsLabel": "Etiquetas",
     "tagsPlaceholder": "Selecionar etiquetas...",
+    "paymentWebsiteLabel": "Website de pagamento",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "Criar nova etiqueta...",
     "newTagTitle": "Nova Etiqueta",
     "noPriceHistory": "Ainda não existe histórico de cotações para este título. Introduza o preço manualmente.",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "O nome é obrigatório",
-    "dueDateRequired": "A data de vencimento é obrigatória"
+    "dueDateRequired": "A data de vencimento é obrigatória",
+    "paymentWebsiteInvalid": "Insira um endereço web, ex.: example.com"
   },
   "estimate": {
     "thePayee": "este beneficiário",

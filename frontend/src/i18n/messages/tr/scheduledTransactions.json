@@ -87,6 +87,7 @@
     "descriptionInvestment": "{account} hesabında {security} için {action} işlemini kaydet. Bu tekrar farklıysa aşağıdan miktar / fiyat / toplamı ayarlayın.",
     "descriptionTransfer": "\"{name}\" transferini {sourceAccount} hesabından {targetAccount} hesabına kaydet.",
     "descriptionRegular": "\"{name}\" işlemini {account} hesabına kaydet. Yalnızca bu kayıt için gerekirse değerleri değiştirin.",
+    "paymentWebsite": "Ödeme web sitesi: <link>{site}</link>",
     "transactionDateLabel": "İşlem Tarihi",
     "todayButton": "Bugün",
     "quantityLabel": "Miktar (hisse)",
@@ -292,6 +293,8 @@
     "autoPostLabel": "Vade tarihinde otomatik kaydet",
     "tagsLabel": "Etiketler",
     "tagsPlaceholder": "Etiket seçin...",
+    "paymentWebsiteLabel": "Ödeme Web Sitesi",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "Yeni etiket oluştur...",
     "newTagTitle": "Yeni Etiket",
     "noPriceHistory": "Bu menkul kıymet için henüz fiyat geçmişi yok. Fiyatı manuel olarak girin.",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "Ad zorunludur",
-    "dueDateRequired": "Vade tarihi zorunludur"
+    "dueDateRequired": "Vade tarihi zorunludur",
+    "paymentWebsiteInvalid": "Bir web adresi girin, ör. example.com"
   },
   "estimate": {
     "thePayee": "bu alıcı",

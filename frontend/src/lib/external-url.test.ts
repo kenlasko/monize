@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toSafeExternalUrl, externalUrlLabel } from './external-url';
+import { toSafeExternalUrl, externalUrlLabel, looksLikeWebAddress } from './external-url';
 
 describe('toSafeExternalUrl', () => {
   it('passes through http and https addresses', () => {
@@ -38,5 +38,26 @@ describe('externalUrlLabel', () => {
 
   it('keeps the raw value when it will not parse', () => {
     expect(externalUrlLabel('https://')).toBe('https://');
+  });
+});
+
+describe('looksLikeWebAddress', () => {
+  it.each(['example.com', '  billpay.example.com  ', 'https://example.com/pay?x=1', 'http://www.example.co.uk', 'example.com:8080/pay'])(
+    'accepts %s',
+    (value) => {
+      expect(looksLikeWebAddress(value)).toBe(true);
+    },
+  );
+
+  it.each([
+    '',
+    'localhost',
+    'example',
+    'pay here.com',
+    'example.c',
+    'ftp://bills.example.com',
+    'javascript:alert(1)//example.com',
+  ])('refuses %s', (value) => {
+    expect(looksLikeWebAddress(value)).toBe(false);
   });
 });
