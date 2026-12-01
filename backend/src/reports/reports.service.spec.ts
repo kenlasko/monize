@@ -5080,7 +5080,7 @@ describe("ReportsService", () => {
         expect(luxury!.count).toBe(1);
       });
 
-      it("preserves the signed numerator and existing group counts for overlapping tags", async () => {
+      it("averages each transaction once across overlapping tag groups", async () => {
         const transactions = [
           createMockTransaction({
             id: "tx-1",
@@ -5112,7 +5112,7 @@ describe("ReportsService", () => {
         expect(tagB).toMatchObject({ value: -50, count: 2 });
         expect(tagA!.percentage).toBeUndefined();
         expect(tagB!.percentage).toBeUndefined();
-        expect(result.summary).toMatchObject({ total: -58.33, count: 3 });
+        expect(result.summary).toMatchObject({ total: -50, count: 2 });
       });
 
       it("handles transactions with no tags array (undefined)", async () => {

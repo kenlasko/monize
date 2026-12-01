@@ -25,7 +25,9 @@ import {
   isSignedMoney,
   netLinesOf,
   shareDenominator,
+  type NetCells,
   type NetGroup,
+  type NetLine,
 } from "./report-net-cells";
 import {
   convertAtTransferAmounts,
@@ -135,12 +137,10 @@ interface RowConverter {
     row: Transaction,
     split?: TransactionSplit,
   ): number | null;
-}
-
-interface ReportGroups {
-  rows: ReportRow[];
-  /** When tag groups overlap, the signed headline counts the population once. */
-  uniquePopulation?: NetGroup;
+  /** Called once per posting, before any tag fan-out. */
+  convertLine(line: NetLine, row: Transaction): number | null;
+  population?: NetCells;
+  onGroupExclusion?: (currency: string, unit: string) => void;
 }
 
 /**
@@ -186,6 +186,8 @@ export class ReportsService {
   private async createConverter(
     userId: string,
     transactions: readonly Transaction[],
+    config: ReportConfig,
+    groupBy: GroupByType,
   ): Promise<RowConverter> {
     const currency = await this.currencyService.getDefaultCurrency(userId);
     const places = await this.currencyService.getReportPlaces(currency);
@@ -219,20 +221,47 @@ export class ReportsService {
       currency,
     );
     const gaps = new ConversionGaps();
+    const convert: RowConverter["convert"] = (amount, row, split) => {
+      if (amount === 0) return 0;
+      const converted =
+        atTransferAmounts(amount, row, split) ??
+        convertRow(amount, transactionRateBasis(row, currency));
+      if (converted === null) gaps.record(row.currencyCode);
+      return converted;
+    };
+    const onExclusion = (currency: string, unit: string) =>
+      gaps.record(currency, `left-out:${unit}`);
+    const provisionalRows = new Set<string>();
+    const transactionAverage =
+      config.metric === MetricType.AVERAGE && !config.transferMeasure;
+    const overlappingTotal =
+      groupBy === GroupByType.TAG &&
+      config.metric !== MetricType.AVERAGE &&
+      isSignedMoney(config.direction, config.metric);
+    // The numerator and its FX exclusions use the same category/currency
+    // parts as an ungrouped total. Each eligible parent contributes one unit.
+    const population =
+      transactionAverage || overlappingTotal
+        ? createNetCells(
+            config.direction,
+            MetricType.TOTAL_AMOUNT,
+            onExclusion,
+            (row) => provisionalRows.add(row),
+          )
+        : undefined;
     return {
       currency,
       places,
       gaps,
       budgetIncomeMissingRatePairs: new Set<string>(),
-      provisionalRows: new Set<string>(),
-      convert: (amount, row, split) => {
-        // Zero converts to zero at any rate, so an empty row records no gap.
-        if (amount === 0) return 0;
-        const converted =
-          atTransferAmounts(amount, row, split) ??
-          convertRow(amount, transactionRateBasis(row, currency));
-        if (converted === null) gaps.record(row.currencyCode);
-        return converted;
+      provisionalRows,
+      population,
+      onGroupExclusion: population ? undefined : onExclusion,
+      convert,
+      convertLine(line, row) {
+        const value = convert(line.amount, row, line.split);
+        population?.add("total", { ...line, unit: row.id }, value);
+        return value;
       },
     };
   }
@@ -244,17 +273,6 @@ export class ReportsService {
    */
   private keepsUnconverted(metric: MetricType): boolean {
     return metric === MetricType.COUNT;
-  }
-
-  /**
-   * Counts a row (or split line) that converted but was left out with a part
-   * that holds one with no rate (issue #2130), once however many groups it
-   * sits in, so `excludedCount` is every row the figures leave out.
-   */
-  private leftOutWithItsPart(
-    conv: RowConverter,
-  ): (currency: string, unit: string) => void {
-    return (currency, unit) => conv.gaps.record(currency, `left-out:${unit}`);
   }
 
   /** Records a provisional row whose amount a kept group summed. */
@@ -476,22 +494,20 @@ export class ReportsService {
       for (const p of payees) payeeMap.set(p.id, p);
     }
 
-    const converter = await this.createConverter(userId, transactions);
-
-    const groups: ReportGroups =
-      report.groupBy === GroupByType.TAG
-        ? this.aggregateByTag(transactions, report.config, converter)
-        : {
-            rows: this.aggregateDisjointGroups(
-              transactions,
-              report.groupBy,
-              report.config,
-              categoryMap,
-              payeeMap,
-              converter,
-            ),
-          };
-    let rows = groups.rows;
+    const converter = await this.createConverter(
+      userId,
+      transactions,
+      report.config,
+      report.groupBy,
+    );
+    let rows = this.aggregateGroups(
+      transactions,
+      report.groupBy,
+      report.config,
+      categoryMap,
+      payeeMap,
+      converter,
+    );
     // For BUDGET_VARIANCE metric with CATEGORY grouping, enrich with budget data
     if (
       report.config.metric === MetricType.BUDGET_VARIANCE &&
@@ -535,7 +551,6 @@ export class ReportsService {
       converter,
       report.config.metric,
       truncated,
-      groups.uniquePopulation,
     );
     const data = rows.map((row) => row.point);
 
@@ -1131,9 +1146,9 @@ export class ReportsService {
     }
   }
 
-  private aggregateDisjointGroups(
+  private aggregateGroups(
     transactions: Transaction[],
-    groupBy: Exclude<GroupByType, GroupByType.TAG>,
+    groupBy: GroupByType,
     config: ReportConfig,
     categoryMap: Map<string, Category>,
     payeeMap: Map<string, Payee>,
@@ -1151,6 +1166,8 @@ export class ReportsService {
           categoryMap,
           conv,
         );
+      case GroupByType.TAG:
+        return this.aggregateByTag(transactions, config, conv);
       case GroupByType.PAYEE:
         return this.aggregateByPayee(
           transactions,
@@ -1356,13 +1373,13 @@ export class ReportsService {
     const cells = createNetCells(
       config.direction,
       metric,
-      this.leftOutWithItsPart(conv),
+      conv.onGroupExclusion,
       this.inAFigure(conv),
       !!config.transferMeasure,
     );
     for (const tx of transactions) {
       for (const line of netLinesOf(tx, false, !!config.transferMeasure)) {
-        cells.add("total", line, conv.convert(line.amount, tx, line.split));
+        cells.add("total", line, conv.convertLine(line, tx));
       }
     }
 
@@ -1396,7 +1413,7 @@ export class ReportsService {
     const cells = createNetCells(
       config.direction,
       metric,
-      this.leftOutWithItsPart(conv),
+      conv.onGroupExclusion,
       this.inAFigure(conv),
       !!config.transferMeasure || budgetVariance,
     );
@@ -1405,11 +1422,7 @@ export class ReportsService {
     // under "Uncategorized" spending (re-audit F-CUSTOM-001).
     for (const tx of transactions) {
       for (const line of netLinesOf(tx, true, !!config.transferMeasure)) {
-        cells.add(
-          line.category,
-          line,
-          conv.convert(line.amount, tx, line.split),
-        );
+        cells.add(line.category, line, conv.convertLine(line, tx));
       }
     }
     const dataMap = cells.settle(
@@ -1470,7 +1483,7 @@ export class ReportsService {
     const cells = createNetCells(
       config.direction,
       metric,
-      this.leftOutWithItsPart(conv),
+      conv.onGroupExclusion,
       this.inAFigure(conv),
       !!config.transferMeasure,
     );
@@ -1484,7 +1497,7 @@ export class ReportsService {
       const groupKey =
         tx.payeeId ?? (tx.payeeName ? `name:${tx.payeeName}` : "unknown");
       for (const line of lines) {
-        cells.add(groupKey, line, conv.convert(line.amount, tx, line.split));
+        cells.add(groupKey, line, conv.convertLine(line, tx));
       }
       if (!payeeNames.has(groupKey) && tx.payeeName) {
         payeeNames.set(groupKey, tx.payeeName);
@@ -1518,22 +1531,12 @@ export class ReportsService {
     transactions: Transaction[],
     config: ReportConfig,
     conv: RowConverter,
-  ): ReportGroups {
+  ): ReportRow[] {
     const metric = config.metric;
-    // A tagged line is one financial component even if several tag rows show it.
-    // Settle the same population as the ungrouped total, with its FX-gap policy.
-    const uniqueCells =
-      metric !== MetricType.AVERAGE && isSignedMoney(config.direction, metric)
-        ? createNetCells(
-            config.direction,
-            metric,
-            this.leftOutWithItsPart(conv),
-          )
-        : undefined;
     const cells = createNetCells(
       config.direction,
       metric,
-      uniqueCells ? undefined : this.leftOutWithItsPart(conv),
+      conv.onGroupExclusion,
       this.inAFigure(conv),
       !!config.transferMeasure,
     );
@@ -1545,7 +1548,7 @@ export class ReportsService {
       // Converted once per line, so a row under several tags records one gap.
       const converted = lines.map((line) => ({
         line,
-        value: conv.convert(line.amount, tx, line.split),
+        value: conv.convertLine(line, tx),
       }));
       // A line sits under its own tags plus the parent's, never under a tag
       // that only a sibling line carries. `netLinesOf` maps `ordinarySplitLines`
@@ -1569,7 +1572,6 @@ export class ReportsService {
                 }
                 return tag.id;
               });
-        uniqueCells?.add("total", line, value);
         for (const group of groups) cells.add(group, line, value);
       }
     }
@@ -1595,15 +1597,7 @@ export class ReportsService {
       });
     }
 
-    return {
-      rows: byValueDescending(result),
-      uniquePopulation: uniqueCells
-        ? (uniqueCells.settle().get("total") ?? {
-            agg: new FxAggregate(),
-            count: 0,
-          })
-        : undefined,
-    };
+    return byValueDescending(result);
   }
 
   private aggregateByTime(
@@ -1616,7 +1610,7 @@ export class ReportsService {
     const cells = createNetCells(
       config.direction,
       metric,
-      this.leftOutWithItsPart(conv),
+      conv.onGroupExclusion,
       this.inAFigure(conv),
       !!config.transferMeasure,
     );
@@ -1650,7 +1644,7 @@ export class ReportsService {
 
       labels.set(key, label);
       for (const line of lines) {
-        cells.add(key, line, conv.convert(line.amount, tx, line.split));
+        cells.add(key, line, conv.convertLine(line, tx));
       }
     }
     const dataMap = cells.settle();
@@ -1881,8 +1875,13 @@ export class ReportsService {
     conv: RowConverter,
     metric: MetricType,
     truncated: boolean,
-    uniquePopulation?: NetGroup,
   ): ReportSummary {
+    const uniquePopulation = conv.population
+      ? (conv.population.settle().get("total") ?? {
+          agg: new FxAggregate(),
+          count: 0,
+        })
+      : undefined;
     // A listed row with no rate counts as listed but adds to no sum; its gap
     // is already in `gaps`, so the total is withheld.
     const complete =

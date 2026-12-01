@@ -104,7 +104,8 @@ export interface ReportSummary {
   knownTotal: number;
   /**
    * Rows counted in the report population (once across overlapping tags for
-   * signed totals); rows left out for want of a rate are not in it,
+   * signed totals). An ordinary overall average counts distinct qualifying
+   * parent transactions. Rows left out for want of a rate are not in it,
    * except on a transaction list, which lists them with a `null` value.
    */
   count: number;
@@ -142,7 +143,8 @@ export interface ReportResult {
   /**
    * Rows (or split lines) excluded because a rate was missing. Signed TOTAL_AMOUNT
    * excludes the incomplete category/currency across every display group and
-   * counts each affected component once. Other metrics retain their group-level
+   * counts each affected component once. The ordinary overall average uses
+   * the same exclusions in its numerator. Other metrics retain their group-level
    * conversion policy.
    */
   excludedCount: number;
