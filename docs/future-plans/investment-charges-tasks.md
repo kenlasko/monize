@@ -12,15 +12,15 @@ Phase 1, specification and plan (#2655)
 
 Phase 2, schema and core write paths (#2656)
 
-- [ ] Migration and `database/schema.sql`: the lines table, `income_category_id`, RLS, the `commission` sum trigger, the category type triggers and the type-change refusals.
-- [ ] Data migration of spec 11.2 to 11.4, with the per-rule counts reported in the pull request.
-- [ ] Entity, DTOs and response fields (`charges`, `incomeCategoryId`, `grossAmount`).
-- [ ] `actionTakesChargeLines`, `actionTakesIncomeCategory`, the legacy `commission` rule and the refusals.
-- [ ] Cash distributions net of charges in the amount and cash-impact functions; the update table of spec 5.2.
-- [ ] Income readers split into gross and net (spec 5.3), every consumer moved in the same pull request.
-- [ ] The fit helper's two holders and the constant checked against the schema.
-- [ ] Undo, backup, restore, support backup, references, demo reset.
-- [ ] PG integration cases for the examples of spec section 6 and the refusal matrix.
+- [x] Migration and `database/schema.sql`: the lines table, `income_category_id`, RLS, the `commission` sum trigger, the category type triggers and the type-change refusals.
+- [x] Data migration of spec 11.2 to 11.4. The per-rule counts from a database with real history are still to be reported: the phase was built without access to one.
+- [x] Entity, DTOs and response fields (`charges`, `incomeCategoryId`, `grossAmount`).
+- [x] `actionTakesChargeLines`, `actionTakesIncomeCategory`, the legacy `commission` rule and the refusals.
+- [x] Cash distributions net of charges in the amount and cash-impact functions; the update table of spec 5.2.
+- [x] Income readers split into gross and net (spec 5.3), every consumer moved in the same pull request.
+- [x] The fit helper's two holders and the constant checked against the schema.
+- [x] Undo, backup, restore, support backup, references, demo reset.
+- [x] PG integration cases for the examples of spec section 6 and the refusal matrix.
 
 Phase 3, category reports and budgets (#2657)
 

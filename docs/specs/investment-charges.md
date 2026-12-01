@@ -1,11 +1,12 @@
 # Spec: charge lines and income categories on investment transactions
 
-Status: **draft for review** (issue #2655, the first of ten sub-issues of
-#2481). Nothing here is built. The plan that executes it is
+Status: **being built** (issue #2655 specified it, the first of ten
+sub-issues of #2481). Phase 2, the schema and the core write paths, is built
+(issue #2656); `docs/system-invariants.md` records per invariant what is
+enforced so far. The plan that executes it is
 [`docs/future-plans/investment-charges.md`](../future-plans/investment-charges.md),
 one phase per sub-issue. Section 17 lists the choices this document makes
-beyond the design agreed on #2481, for the maintainer to confirm or change
-before sub-issue 2 starts.
+beyond the design agreed on #2481; phase 2 was built on them as written.
 
 An investment transaction carries one `commission` today. A statement carries
 more than that: a brokerage fee beside an exchange fee, a transaction tax on a
