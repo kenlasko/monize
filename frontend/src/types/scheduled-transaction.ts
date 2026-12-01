@@ -160,6 +160,8 @@ export interface ScheduledTransaction {
   exchangeRate: number;
   description: string | null;
   referenceNumber: string | null;
+  /** Where the bill is paid: an absolute http(s) address, or null. */
+  paymentWebsite?: string | null;
   frequency: FrequencyType;
   /** The rule when `frequency` is `CUSTOM`, else null (docs/specs/custom-recurrence.md). */
   customRecurrence?: CustomRecurrence | null;
@@ -293,6 +295,8 @@ export interface CreateScheduledTransactionData {
   exchangeRate?: number;
   description?: string | null;
   referenceNumber?: string | null;
+  /** A bare domain is stored with https; "" or null clears it. */
+  paymentWebsite?: string | null;
   frequency: FrequencyType;
   /** Required when `frequency` is `CUSTOM`; null clears it. */
   customRecurrence?: CustomRecurrence | null;

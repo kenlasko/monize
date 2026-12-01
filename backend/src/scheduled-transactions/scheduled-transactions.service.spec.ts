@@ -416,6 +416,24 @@ describe("ScheduledTransactionsService", () => {
       expect(result).toEqual(saved);
     });
 
+    // Issue #2647: a bare domain is stored absolute, like a payee's website,
+    // so the post dialog's link does not resolve relative to the app.
+    it.each([
+      ["hydro.example.com", "https://hydro.example.com"],
+      ["http://hydro.example.com/pay", "http://hydro.example.com/pay"],
+      ["  https://hydro.example.com  ", "https://hydro.example.com"],
+      ["", null],
+      [undefined, null],
+    ])("stores paymentWebsite %p as %p", async (input, stored) => {
+      const saved = makeScheduled();
+      scheduledRepo.save.mockResolvedValue(saved);
+      stubFindOne(saved);
+
+      await service.create(userId, { ...baseDto, paymentWebsite: input });
+
+      expect(scheduledRepo.create.mock.calls[0][0].paymentWebsite).toBe(stored);
+    });
+
     it("refuses a currencyCode other than the schedule account's before writing (A26-S15-10)", async () => {
       accountsService.findOne.mockResolvedValue({
         id: "acc-1",
@@ -2745,6 +2763,45 @@ describe("ScheduledTransactionsService", () => {
       const updateArg = mockQueryRunner.manager.update.mock.calls[0][2];
       expect(updateArg.description).toBeNull();
       expect(updateArg.referenceNumber).toBeNull();
+    });
+
+    it("stores a bare-domain paymentWebsite with https on update (#2647)", async () => {
+      const scheduled = makeScheduled();
+      stubFindOne(scheduled);
+
+      await service.update(userId, stId, {
+        paymentWebsite: "hydro.example.com",
+      });
+
+      const updateArg = mockQueryRunner.manager.update.mock.calls[0][2];
+      expect(updateArg.paymentWebsite).toBe("https://hydro.example.com");
+    });
+
+    it.each([[""], [null]])(
+      "clears paymentWebsite sent as %p on update (#2647)",
+      async (value) => {
+        const scheduled = makeScheduled({
+          paymentWebsite: "https://hydro.example.com",
+        });
+        stubFindOne(scheduled);
+
+        await service.update(userId, stId, { paymentWebsite: value });
+
+        const updateArg = mockQueryRunner.manager.update.mock.calls[0][2];
+        expect(updateArg.paymentWebsite).toBeNull();
+      },
+    );
+
+    it("leaves paymentWebsite alone when the update omits it (#2647)", async () => {
+      const scheduled = makeScheduled({
+        paymentWebsite: "https://hydro.example.com",
+      });
+      stubFindOne(scheduled);
+
+      await service.update(userId, stId, { name: "Hydro" });
+
+      const updateArg = mockQueryRunner.manager.update.mock.calls[0][2];
+      expect(updateArg).not.toHaveProperty("paymentWebsite");
     });
 
     it("stores a referenceNumber sent on update", async () => {

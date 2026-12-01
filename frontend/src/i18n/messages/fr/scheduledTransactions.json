@@ -87,6 +87,7 @@
     "descriptionInvestment": "Enregistrer {action} {security} sur {account}. Ajustez la quantité / le prix / le total ci-dessous si cette occurrence diffère.",
     "descriptionTransfer": "Enregistrer le virement « {name} » de {sourceAccount} vers {targetAccount}.",
     "descriptionRegular": "Enregistrer « {name} » sur {account}. Modifiez les valeurs ci-dessous si nécessaire pour cet enregistrement uniquement.",
+    "paymentWebsite": "Site web de paiement : <link>{site}</link>",
     "transactionDateLabel": "Date de transaction",
     "todayButton": "Aujourd'hui",
     "quantityLabel": "Quantité (actions)",
@@ -292,6 +293,8 @@
     "autoPostLabel": "Enregistrement automatique à l'échéance",
     "tagsLabel": "Étiquettes",
     "tagsPlaceholder": "Sélectionner des étiquettes…",
+    "paymentWebsiteLabel": "Site web de paiement",
+    "paymentWebsitePlaceholder": "billpay.example.com",
     "createTagLabel": "Créer une nouvelle étiquette…",
     "newTagTitle": "Nouvelle étiquette",
     "noPriceHistory": "Aucun historique des cours disponible pour ce titre. Saisissez le prix manuellement.",
@@ -401,7 +404,8 @@
   },
   "validation": {
     "nameRequired": "Le nom est requis",
-    "dueDateRequired": "La date d'échéance est requise"
+    "dueDateRequired": "La date d'échéance est requise",
+    "paymentWebsiteInvalid": "Saisissez une adresse web, par ex. example.com"
   },
   "estimate": {
     "thePayee": "ce bénéficiaire",

@@ -11,6 +11,7 @@ import { Institution } from '@/types/institution';
 import { useFormSubmitRef } from '@/hooks/useFormSubmitRef';
 import { useFormDirtyNotify } from '@/hooks/useFormDirtyNotify';
 import { FormActions } from '@/components/ui/FormActions';
+import { looksLikeWebAddress } from '@/lib/external-url';
 
 const buildInstitutionSchema = (t: (key: string) => string) =>
   z.object({
@@ -19,10 +20,7 @@ const buildInstitutionSchema = (t: (key: string) => string) =>
       .string()
       .min(1, t('validation.websiteRequired'))
       .max(2048)
-      .refine((value) => {
-        const trimmed = value.trim();
-        return !/\s/.test(trimmed) && /\.[a-z]{2,}/i.test(trimmed);
-      }, t('validation.websiteInvalid')),
+      .refine(looksLikeWebAddress, t('validation.websiteInvalid')),
     country: z
       .union([
         z.literal(''),

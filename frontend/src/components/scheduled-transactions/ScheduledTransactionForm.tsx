@@ -36,6 +36,7 @@ import { categoriesApi } from '@/lib/categories';
 import { createCategoryFromInput } from '@/lib/category-create';
 import { accountsApi } from '@/lib/accounts';
 import { tagsApi } from '@/lib/tags';
+import { looksLikeWebAddress } from '@/lib/external-url';
 import {
   ScheduledTransaction,
   ScheduleAmountEstimate,
@@ -117,6 +118,18 @@ const buildScheduledTransactionSchema = (t: (key: string) => string) => z.object
   currencyCode: z.string().default(FALLBACK_DEFAULT_CURRENCY),
   description: optionalString,
   referenceNumber: optionalString,
+  // Where the bill is paid (issue #2647). The same check as an institution's
+  // website: a bare domain is fine (the server adds https), whitespace or a
+  // missing dot-TLD is not. The server's http(s)-only whitelist is the
+  // security control, since the post dialog renders this as a link.
+  paymentWebsite: z
+    .string()
+    .max(2048)
+    .refine(
+      (value) => value.trim() === '' || looksLikeWebAddress(value),
+      t('validation.paymentWebsiteInvalid'),
+    )
+    .optional(),
   frequency: z.enum(FREQUENCY_VALUES),
   // The Custom rule (docs/specs/custom-recurrence.md); checked below, and sent
   // only while the frequency is Custom.
@@ -375,6 +388,7 @@ export function ScheduledTransactionForm({
           currencyCode: scheduledTransaction.currencyCode,
           description: scheduledTransaction.description || '',
           referenceNumber: scheduledTransaction.referenceNumber || '',
+          paymentWebsite: scheduledTransaction.paymentWebsite || '',
           frequency: scheduledTransaction.frequency,
           customRecurrence: scheduledTransaction.customRecurrence ?? null,
           nextDueDate: scheduledTransaction.nextDueDate.split('T')[0],
@@ -398,6 +412,7 @@ export function ScheduledTransactionForm({
             currencyCode: templateTransaction.currencyCode,
             description: templateTransaction.description || '',
             referenceNumber: '',
+            paymentWebsite: '',
             frequency: 'MONTHLY' as FrequencyType,
             // The schedule's first occurrence is one month after the transaction
             // it was created from, not today -- the user is scheduling its
@@ -1401,6 +1416,7 @@ export function ScheduledTransactionForm({
         // update; send an explicit null so clearing it sticks.
         description: data.description || null,
         referenceNumber: data.referenceNumber || null,
+        paymentWebsite: data.paymentWebsite?.trim() || null,
         endDate: useEndDate ? data.endDate : undefined,
         occurrencesRemaining: useOccurrences ? data.occurrencesRemaining : undefined,
         tagIds: selectedTagIds.length > 0 ? selectedTagIds : [],
@@ -1785,18 +1801,29 @@ export function ScheduledTransactionForm({
     </div>
   );
 
-  // Shared Tags section
+  // Shared Tags section, sharing its line with the payment website (issue
+  // #2647): the address the post dialog links to.
   const renderTags = () => (
     <>
-      <MultiSelect
-        label={t('form.tagsLabel')}
-        options={tagOptions}
-        value={selectedTagIds}
-        onChange={setSelectedTagIds}
-        placeholder={t('form.tagsPlaceholder')}
-        onCreateNew={() => setShowTagForm(true)}
-        createNewLabel={t('form.createTagLabel')}
-      />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <MultiSelect
+          label={t('form.tagsLabel')}
+          options={tagOptions}
+          value={selectedTagIds}
+          onChange={setSelectedTagIds}
+          placeholder={t('form.tagsPlaceholder')}
+          onCreateNew={() => setShowTagForm(true)}
+          createNewLabel={t('form.createTagLabel')}
+        />
+        <Input
+          label={t('form.paymentWebsiteLabel')}
+          placeholder={t('form.paymentWebsitePlaceholder')}
+          inputMode="url"
+          autoComplete="url"
+          error={errors.paymentWebsite?.message}
+          {...register('paymentWebsite')}
+        />
+      </div>
       <Modal isOpen={showTagForm} onClose={() => setShowTagForm(false)} maxWidth="lg" allowOverflow pushHistory className="p-6">
         <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">
           {t('form.newTagTitle')}

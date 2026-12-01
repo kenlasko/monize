@@ -26,3 +26,17 @@ export function externalUrlLabel(url: string): string {
     return url;
   }
 }
+
+/**
+ * Whether typed text looks like a web address a form can store: no whitespace,
+ * a dot-TLD, and either no scheme ("example.com"; the server adds https) or
+ * http(s). A friendlier, earlier error only; the server's http(s) whitelist is
+ * the security control.
+ */
+export function looksLikeWebAddress(value: string): boolean {
+  const trimmed = value.trim();
+  if (/\s/.test(trimmed) || !/\.[a-z]{2,}/i.test(trimmed)) return false;
+  // A colon before a port ("example.com:8080") is not a scheme.
+  const scheme = /^[a-z][a-z\d+.-]*:(?!\d)/i.test(trimmed);
+  return !scheme || /^https?:\/\//i.test(trimmed);
+}

@@ -337,6 +337,7 @@ export const RULES: Record<string, TableRules> = {
     exchange_rate: keep, // public FX rate
     description: drop,
     reference_number: drop,
+    payment_website: drop, // a public URL names the biller the masked payee hides
     frequency: keep,
     next_due_date: keep,
     start_date: keep,
