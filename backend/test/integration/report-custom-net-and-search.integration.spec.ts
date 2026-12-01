@@ -341,6 +341,32 @@ describe("custom report: signed category sums and escaped search (integration)",
     },
   );
 
+  it("averages only the selected split line and the separate refund", async () => {
+    const parent = await insertTransaction({ amount: -100, isSplit: true });
+    await dataSource.getRepository(TransactionSplit).save([
+      { transactionId: parent.id, categoryId: groceriesId, amount: -60 },
+      { transactionId: parent.id, categoryId: salaryId, amount: -40 },
+    ]);
+    await insertTransaction({ categoryId: groceriesId, amount: 30 });
+    for (const groupBy of [
+      GroupByType.MONTH,
+      GroupByType.CATEGORY,
+      GroupByType.TAG,
+    ]) {
+      const result = await run({
+        groupBy,
+        direction: DirectionFilter.BOTH,
+        metric: MetricType.AVERAGE,
+        filters: { categoryIds: [groceriesId] },
+      });
+      expect(result.summary).toMatchObject({
+        total: -15,
+        average: -15,
+        count: 2,
+      });
+    }
+  });
+
   async function insertGroceriesWithRefund(): Promise<void> {
     await insertTransaction({ categoryId: groceriesId, amount: -100 });
     await insertTransaction({
