@@ -650,7 +650,7 @@ npm run dev
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `INTERNAL_API_URL` | Backend URL for server-side calls | `http://localhost:3000` |
-| `CORS_ORIGIN` | Additional CORS origin | - |
+| `CORS_ORIGIN` | Additional allowed origins beside `PUBLIC_APP_URL`, comma-separated (e.g. `http://umbrel.local:3663,http://192.168.1.20:3663`) for an install reached at more than one address | - |
 | `LOCAL_AUTH_ENABLED` | Enable local auth | `true` |
 | `REGISTRATION_ENABLED` | Allow new user registration | `true` |
 | `FORCE_2FA` | Require 2FA for all local users | `false` |
