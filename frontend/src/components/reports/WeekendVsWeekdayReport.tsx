@@ -16,6 +16,7 @@ import {
   Pie,
   Cell,
 } from 'recharts';
+import { canShowWeekendWeekdayPie, WeekendWeekdayAmountBars } from '@/components/reports/WeekendWeekdayAmountBars';
 import { builtInReportsApi } from '@/lib/built-in-reports';
 import { CHART_SERIES } from '@/lib/chart-colors';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -136,13 +137,7 @@ export function WeekendVsWeekdayReport() {
     }
 
     return reportData.byCategory
-      .map((cat) => ({
-        categoryId: cat.categoryId,
-        name: cat.categoryName,
-        weekendTotal: cat.weekendTotal,
-        weekdayTotal: cat.weekdayTotal,
-        difference: cat.weekendTotal - cat.weekdayTotal,
-      }))
+      .map((cat) => ({ ...cat, name: cat.categoryName }))
       .sort((a, b) => (b.weekendTotal + b.weekdayTotal) - (a.weekendTotal + a.weekdayTotal))
       .slice(0, 10);
   }, [reportData]);
@@ -172,6 +167,7 @@ export function WeekendVsWeekdayReport() {
         ? null
         : legacyWeekendAvg - legacyWeekdayAvg;
   const totalSpending = weekendTotal + weekdayTotal;
+  const showPie = canShowWeekendWeekdayPie(weekendTotal, weekdayTotal, summary);
   // Each side's share is the server's, divided from the unrounded sums; a
   // share over the two rounded totals read 0.0049 against 0.0051 as 0% and
   // 100% (docs/specs/report-rounding-and-aggregation.md rule 8). A backend
@@ -192,7 +188,7 @@ export function WeekendVsWeekdayReport() {
   const partialText = (label: string, total: ConvertedTotal) =>
     isComplete(total) ? label : `${label} ${tc('partialTotal.srSuffix')}`;
   const moneyText = (value: number | null) => (value === null ? unknownText : formatCurrency(value));
-  const percentText = (value: number | null) => (value === null ? unknownText : formatPercent(value, 1));
+  const percentSuffix = (value: number | null) => showPie ? ` (${value === null ? unknownText : formatPercent(value, 1)})` : '';
 
   const pieData = [
     { name: t('weekendVsWeekday.weekendLabel'), value: weekendTotal, color: WEEKEND_COLOR },
@@ -211,8 +207,8 @@ export function WeekendVsWeekdayReport() {
       ],
       chartContainer: chartRef.current,
       chartLegend: [
-        { color: resolvePdfColor(WEEKEND_COLOR), label: `${partialText(t('weekendVsWeekday.weekendLabel'), weekendKnown)} - ${formatCurrency(weekendTotal)} (${percentText(weekendPercent)})` },
-        { color: resolvePdfColor(WEEKDAY_COLOR), label: `${partialText(t('weekendVsWeekday.weekdayLabel'), weekdayKnown)} - ${formatCurrency(weekdayTotal)} (${percentText(weekdayPercent)})` },
+        { color: resolvePdfColor(WEEKEND_COLOR), label: `${partialText(t('weekendVsWeekday.weekendLabel'), weekendKnown)} - ${formatCurrency(weekendTotal)}${percentSuffix(weekendPercent)}` },
+        { color: resolvePdfColor(WEEKDAY_COLOR), label: `${partialText(t('weekendVsWeekday.weekdayLabel'), weekdayKnown)} - ${formatCurrency(weekdayTotal)}${percentSuffix(weekdayPercent)}` },
       ],
       filename: 'weekend-vs-weekday',
     });
@@ -223,7 +219,7 @@ export function WeekendVsWeekdayReport() {
   const dataUnavailable = isLoading || !!error;
 
   // Known parts of zero with rows left out is not an empty period.
-  const hasData = totalSpending > 0 || weekendCount + weekdayCount > 0;
+  const hasData = weekendTotal !== 0 || weekdayTotal !== 0 || weekendCount + weekdayCount > 0 || Boolean(reportData?.excludedCount);
 
   return (
     <div ref={chartRef} className="space-y-6">
@@ -331,24 +327,28 @@ export function WeekendVsWeekdayReport() {
           </h3>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="h-96">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={70}
-                    outerRadius={140}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {pieData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(value) => formatCurrency(Number(value) || 0)} />
-                </PieChart>
-              </ResponsiveContainer>
+              {showPie ? (
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <PieChart>
+                    <Pie
+                      data={pieData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={70}
+                      outerRadius={140}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {pieData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(value) => formatCurrency(Number(value) || 0)} />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <WeekendWeekdayAmountBars data={pieData} formatCurrency={formatCurrency} formatCurrencyAxis={formatCurrencyAxis} />
+              )}
             </div>
             <div className="flex flex-col justify-center space-y-4">
               <div className="flex items-center gap-4">
@@ -359,7 +359,7 @@ export function WeekendVsWeekdayReport() {
                     <PartialTotal total={weekendKnown} displayCurrency={reportingCurrency}>
                       {formatCurrency(weekendTotal)}
                     </PartialTotal>{' '}
-                    {weekendPercent === null ? <UnknownAmount reason="displayFx" /> : `(${formatPercent(weekendPercent, 1)})`}
+                    {showPie && (weekendPercent === null ? <UnknownAmount reason="displayFx" /> : `(${formatPercent(weekendPercent, 1)})`)}
                   </div>
                 </div>
               </div>
@@ -371,7 +371,7 @@ export function WeekendVsWeekdayReport() {
                     <PartialTotal total={weekdayKnown} displayCurrency={reportingCurrency}>
                       {formatCurrency(weekdayTotal)}
                     </PartialTotal>{' '}
-                    {weekdayPercent === null ? <UnknownAmount reason="displayFx" /> : `(${formatPercent(weekdayPercent, 1)})`}
+                    {showPie && (weekdayPercent === null ? <UnknownAmount reason="displayFx" /> : `(${formatPercent(weekdayPercent, 1)})`)}
                   </div>
                 </div>
               </div>
@@ -449,6 +449,30 @@ export function WeekendVsWeekdayReport() {
               </BarChart>
             </ResponsiveContainer>
           </div>
+          {categoryComparison.filter((cat) => cat.breakdown?.length).map((cat) => (
+            <details key={cat.categoryId} className="mt-3">
+              <summary className="cursor-pointer font-medium">{cat.name}</summary>
+              <table className="mt-2 w-full text-sm">
+                <caption className="sr-only">{cat.name}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="text-start">{t('weekendVsWeekday.viewByCategory')}</th>
+                    <th scope="col" className="text-end">{t('weekendVsWeekday.barWeekend')}</th>
+                    <th scope="col" className="text-end">{t('weekendVsWeekday.barWeekday')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cat.breakdown?.map((row) => (
+                    <tr key={row.categoryId}>
+                      <th scope="row" className="text-start font-normal">{row.categoryName}</th>
+                      <td className="text-end">{formatCurrency(row.weekendTotal)}</td>
+                      <td className="text-end">{formatCurrency(row.weekdayTotal)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          ))}
         </div>
       )}
     </div>

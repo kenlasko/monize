@@ -90,3 +90,18 @@ Cash totals count the split's posted amounts once. A legacy transaction row link
 Apply the [economic category and movement direction distinction](https://github.com/kenlasko/monize/discussions/2404#discussioncomment-19935046) to the MCP and assistant breakdown. For the same date and account selection, `direction: "expenses"` sums negated signed postings in expense categories, including refunds. `direction: "outgoing"` sums the magnitudes of debit postings across category types, including uncategorized debits. Both follow the existing exclusion of transfers. The independent cash-flow summary includes both directions.
 
 For purchases totaling 100 USD and a refund of 30 USD with one payee and expense category, the category, payee and month each show 70 USD in expenses or 100 USD outgoing. A refund of 150 USD produces −50 USD expenses and 100 USD outgoing, with +50 USD net cash flow. When the purchase is in November and the 30 USD refund is in December, monthly expenses are 100 USD and −30 USD. Linked payees are grouped by their ID and shown with their current name. Free-text payees with a matching name retain a separate group. A grouped breakdown excludes the cash leg of a security purchase whether the purchase stands alone or occupies a split line. Ordinary payment lines in the same transaction still contribute. Payees below the existing disclosure threshold remain in the anonymous bucket.
+
+### Weekend vs Weekday Spending
+
+For [#2578](https://github.com/kenlasko/monize/issues/2578), classify each posting
+before converting or grouping it by posting date. An expense purchase of 100 on
+a Friday and a refund of 30 on the following Friday contribute 100 and −30 in
+the separate windows and 70 together. Moving the refund to Monday preserves 70.
+A Saturday refund of 150 and a Sunday income reversal of 45 contribute −150
+and zero to weekend spending. The same classification applies to split lines.
+
+Retain classified expense activity at a zero or negative net. A Friday purchase
+of 100 and Saturday refund of 100 show both sides in the report and widget.
+On the same day those two transactions have a count of two and a net of zero.
+Keep the existing positive-net selection for uncategorized groups. Apply the
+existing conversion and missing-rate rules to eligible spending only.

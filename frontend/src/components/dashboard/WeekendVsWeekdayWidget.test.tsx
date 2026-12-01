@@ -61,6 +61,37 @@ describe('WeekendVsWeekdayWidget', () => {
     expect(screen.getByTestId('responsive-container')).toBeInTheDocument();
   });
 
+  it.each([-100, -150])('shows both signed amounts for a weekend refund of %i', async (weekendTotal) => {
+    getWeekendVsWeekday.mockResolvedValue({
+      ...RESPONSE,
+      summary: { weekendTotal, weekdayTotal: 100, weekendCount: 1, weekdayCount: 1 },
+    });
+    await renderWidget();
+    expect(screen.getByText(`$${weekendTotal}`)).toBeInTheDocument();
+    expect(screen.getByText('$100')).toBeInTheDocument();
+    expect(screen.queryByText('No spending in this period.')).not.toBeInTheDocument();
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+  });
+
+  it('omits the pie percentage when a refund rounds to zero but has a negative share', async () => {
+    getWeekendVsWeekday.mockResolvedValue({
+      ...RESPONSE,
+      summary: { weekendTotal: 0, weekdayTotal: 0.02, weekendShare: -25, weekdayShare: 125, weekendCount: 1, weekdayCount: 1 },
+    });
+    await renderWidget();
+    expect(screen.getByText('$0.02')).toBeInTheDocument();
+    expect(screen.queryByText('-25%')).not.toBeInTheDocument();
+  });
+
+  it('keeps the selected period visible when two postings net to zero on one day', async () => {
+    getWeekendVsWeekday.mockResolvedValue({
+      ...RESPONSE,
+      summary: { weekendTotal: 0, weekdayTotal: 0, weekendCount: 2, weekdayCount: 0 },
+    });
+    await renderWidget();
+    expect(screen.getAllByText('$0')).toHaveLength(2);
+  });
+
   it('shows the empty state when there is no spending', async () => {
     getWeekendVsWeekday.mockResolvedValue({
       summary: { weekendTotal: 0, weekdayTotal: 0, weekendCount: 0, weekdayCount: 0 },

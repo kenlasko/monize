@@ -7,7 +7,9 @@ vi.mock('@/hooks/useNumberFormat', async () => {
   return {
     useNumberFormat: () => ({
       ...numberFormatMockDefaults(),
-      formatCurrencyCompact: (n: number) => `$${n.toFixed(2)}`,
+      formatCurrencyCompact: (n: number, currency?: string) => currency === undefined
+        ? `$${n.toFixed(2)}`
+        : new Intl.NumberFormat('en-CA', { style: 'currency', currency }).format(n),
       formatCurrency: (n: number) => `$${n.toFixed(2)}`,
       formatCurrencyAxis: (n: number) => `$${n}`,
       defaultCurrency: 'CAD',
@@ -172,7 +174,10 @@ describe('WeekendVsWeekdayReport', () => {
       summary: { weekendTotal: 500, weekdayTotal: 1500, weekendCount: 10, weekdayCount: 30 },
       byDay: [],
       byCategory: [
-        { categoryId: 'cat-1', categoryName: 'Food', weekendTotal: 200, weekdayTotal: 500 },
+        { categoryId: 'cat-1', categoryName: 'Food', weekendTotal: 70, weekdayTotal: 0, breakdown: [
+          { categoryId: 'groceries', categoryName: 'Groceries', weekendTotal: 100, weekdayTotal: 0 },
+          { categoryId: 'dining', categoryName: 'Dining', weekendTotal: -30, weekdayTotal: 0 },
+        ] },
         { categoryId: 'cat-2', categoryName: 'Transport', weekendTotal: 100, weekdayTotal: 300 },
       ],
     });
@@ -184,6 +189,9 @@ describe('WeekendVsWeekdayReport', () => {
     await waitFor(() => {
       expect(screen.getByText('Category Comparison')).toBeInTheDocument();
     });
+    fireEvent.click(screen.getByText('Food', { selector: 'summary' }));
+    expect(screen.getByRole('row', { name: /Groceries/ })).toHaveTextContent('$100.00');
+    expect(screen.getByRole('row', { name: /Dining/ })).toHaveTextContent('$-30.00');
   });
 
   it('renders comparison view with pie chart and spending details', async () => {
@@ -245,6 +253,32 @@ describe('WeekendVsWeekdayReport', () => {
     const tooltip = screen.getByTestId('tooltip');
     expect(within(tooltip).getByText('Mon')).toBeInTheDocument();
     expect(within(tooltip).getByText(/Total Spent: \$300\.00/)).toBeInTheDocument();
+  });
+
+  it('uses amounts when a converted refund rounds to zero but has a negative share', async () => {
+    mockGetWeekendVsWeekday.mockResolvedValue({
+      summary: { weekendTotal: 0, weekdayTotal: 0.02, weekendShare: -25, weekdayShare: 125, weekendCount: 1, weekdayCount: 1 },
+      byDay: [], byCategory: [],
+    });
+    render(<WeekendVsWeekdayReport />);
+    await screen.findByText('Weekend vs Weekday Split');
+    expect(screen.queryByTestId('pie-chart')).not.toBeInTheDocument();
+  });
+
+  it.each([-100, -150])('shows and exports signed comparison amounts for a weekend refund of %i', async (weekendTotal) => {
+    mockGetWeekendVsWeekday.mockResolvedValue({
+      summary: { weekendTotal, weekdayTotal: 100, weekendCount: 1, weekdayCount: 1 },
+      byDay: [], byCategory: [],
+    });
+    await act(async () => { render(<WeekendVsWeekdayReport />); });
+    expect(screen.queryByTestId('pie-chart')).not.toBeInTheDocument();
+    expect(screen.getAllByText(`$${weekendTotal.toFixed(2)}`).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('$100.00').length).toBeGreaterThan(0);
+    await act(async () => { fireEvent.click(screen.getByTestId('export-pdf')); });
+    const legend = mockExportToPdf.mock.calls[0][0].chartLegend;
+    expect(legend[0].label).toContain(`$${weekendTotal.toFixed(2)}`);
+    expect(legend[1].label).toContain('$100.00');
+    expect(legend[0].label).not.toContain('%');
   });
 
   it('exports a PDF when the export button is clicked', async () => {
