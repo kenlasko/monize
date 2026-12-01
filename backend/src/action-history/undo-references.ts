@@ -30,7 +30,13 @@ type Finder = (
  */
 const REFERENCE_CHECKS: Record<
   string,
-  { table: string; label?: string; find: Finder; redoFind?: Finder }
+  {
+    table: string;
+    label?: string;
+    find: Finder;
+    redoFind?: Finder;
+    skipOnRedo?: boolean;
+  }
 > = {
   category: { table: "categories", find: findCategoryReferences },
   payee: { table: "payees", find: findPayeeReferences },
@@ -100,7 +106,7 @@ export async function assertNoReferencesBeforeDelete(
     return;
   }
   const check = REFERENCE_CHECKS[action.entityType];
-  if (!check || !action.entityId) return;
+  if (!check || !action.entityId || (isRedo && check.skipOnRedo)) return;
   // `table` and `label` come from the map above, never from the request.
   const rows: { name?: string }[] = await manager.query(
     `SELECT ${check.label ?? "name"} AS name FROM ${check.table} WHERE id = $1 AND user_id = $2 FOR UPDATE`,
