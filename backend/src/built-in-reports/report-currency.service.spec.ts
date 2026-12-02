@@ -224,6 +224,11 @@ describe("ReportCurrencyService", () => {
 
     describe("a missing rate is fetched before it is withheld", () => {
       const jan = { currency_code: "EUR", tx_date: "2025-01-15" };
+      // A person's request; a job that seeded its own identity has no source.
+      const appRequest = <T>(fn: () => T): T =>
+        withUserContext("00000000-0000-4000-8000-000000000001", () =>
+          withRequestSource("app", fn),
+        );
 
       it("fetches the pair and day, re-reads the index and converts", async () => {
         exchangeRateService.getRateIndex
@@ -231,7 +236,9 @@ describe("ReportCurrencyService", () => {
           .mockResolvedValueOnce(rateIndexOf(EUR_HISTORY));
         exchangeRateService.ensureRatesForDate.mockResolvedValue(31);
 
-        const convert = await service.buildConverter([jan], "USD");
+        const convert = await appRequest(() =>
+          service.buildConverter([jan], "USD"),
+        );
 
         expect(exchangeRateService.ensureRatesForDate).toHaveBeenCalledWith(
           [{ from: "EUR", to: "USD" }],
@@ -252,11 +259,15 @@ describe("ReportCurrencyService", () => {
         exchangeRateService.ensureRatesForDate.mockRejectedValueOnce(
           new Error("provider down"),
         );
-        const convert = await service.buildConverter([jan], "USD");
+        const convert = await appRequest(() =>
+          service.buildConverter([jan], "USD"),
+        );
         expect(convert(100, jan)).toBeNull();
 
         exchangeRateService.ensureRatesForDate.mockResolvedValue(0);
-        const again = await service.buildConverter([jan], "USD");
+        const again = await appRequest(() =>
+          service.buildConverter([jan], "USD"),
+        );
         expect(again(100, jan)).toBeNull();
         // Nothing stored: the history is not read a second time.
         expect(exchangeRateService.getRateIndex).toHaveBeenCalledTimes(2);
@@ -268,6 +279,10 @@ describe("ReportCurrencyService", () => {
         await service.buildConverter([jan], "USD");
         expect(exchangeRateService.ensureRatesForDate).not.toHaveBeenCalled();
 
+        // A job seeding its own identity names no source.
+        await withUserContext("00000000-0000-4000-8000-000000000001", () =>
+          service.buildConverter([jan], "USD"),
+        );
         for (const source of ["mcp", "assistant", "system", "import"]) {
           await withUserContext("00000000-0000-4000-8000-000000000001", () =>
             withRequestSource(source as never, () =>

@@ -1,3 +1,4 @@
+import { withRequestSource, withUserContext } from "../common/db/with-context";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { DataSource } from "typeorm";
 import { FxAggregate } from "../common/fx-aggregate";
@@ -1066,6 +1067,11 @@ describe("BudgetHealthReportsService", () => {
     });
 
     describe("a missing foreign rate is fetched before the month is withheld", () => {
+      // A person's request: a job or an LLM tool reads stored rates only.
+      const appRequest = <T>(fn: () => T): T =>
+        withUserContext("00000000-0000-4000-8000-000000000001", () =>
+          withRequestSource("app", fn),
+        );
       const month = () => {
         const d = new Date();
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -1101,7 +1107,9 @@ describe("BudgetHealthReportsService", () => {
           .mockResolvedValueOnce(jpyRate(m));
         exchangeRates.ensureRatesForDate.mockResolvedValue(30);
 
-        const result = await service.getSavingsRate("user-1", "budget-1", 1);
+        const result = await appRequest(() =>
+          service.getSavingsRate("user-1", "budget-1", 1),
+        );
 
         expect(exchangeRates.ensureRatesForDate).toHaveBeenCalledWith(
           [{ from: "JPY", to: "USD" }],
@@ -1121,7 +1129,9 @@ describe("BudgetHealthReportsService", () => {
           new Error("provider down"),
         );
 
-        const result = await service.getSavingsRate("user-1", "budget-1", 1);
+        const result = await appRequest(() =>
+          service.getSavingsRate("user-1", "budget-1", 1),
+        );
 
         expect(exchangeRates.ensureRatesForDate).toHaveBeenCalledTimes(1);
         expect(result[0].income).toBe(3000);

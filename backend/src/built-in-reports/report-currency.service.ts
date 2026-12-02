@@ -252,7 +252,7 @@ export function marketRateGaps(
   return gaps;
 }
 
-/** The request sources a person is not waiting on: an LLM tool, a job, an import. */
+/** The request sources a person is not waiting on: an LLM tool, an import, a sync. */
 const NON_INTERACTIVE_SOURCES: ReadonlySet<RequestSource> = new Set([
   "mcp",
   "assistant",
@@ -270,8 +270,10 @@ const NON_INTERACTIVE_SOURCES: ReadonlySet<RequestSource> = new Set([
  */
 export function readMayReachProvider(): boolean {
   if (getActiveScopedManager() !== undefined) return false;
+  // The interceptor names a source for every HTTP request, so none is a job
+  // (cron, trivia, bootstrap) that seeded its own identity.
   const source = getRequestContext()?.source;
-  return source === undefined || !NON_INTERACTIVE_SOURCES.has(source);
+  return source !== undefined && !NON_INTERACTIVE_SOURCES.has(source);
 }
 
 /**

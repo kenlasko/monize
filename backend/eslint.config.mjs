@@ -25,6 +25,9 @@ const WITH_CONTEXT_ALLOWLIST = [
   "src/ai/actions/ai-actions.service.ts",
   "src/ai/ai-usage.service.ts",
   "src/ai/insights/ai-insights.service.ts",
+  // Only `withRequestSource("assistant", ...)` around a tool call, so a report a
+  // tool reads takes stored exchange rates only; no identity or bypass is seeded.
+  "src/ai/query/tool-executor.service.ts",
   // The daily dashboard trivia: a system-context fan-out over the active users,
   // then a per-user body, from a cron with no request behind it.
   "src/ai/trivia/dashboard-trivia.service.ts",
