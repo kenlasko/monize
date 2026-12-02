@@ -1459,6 +1459,7 @@
     "pdfSubtitle": "{count} beneficiários recorrentes identificados"
   },
   "savingsRate": {
+    "rateWithheld": "Taxa de poupança indisponível: falta a taxa de câmbio de uma moeda neste mês. Adicione uma na página Moedas.",
     "noBudgets": "Nenhum orçamento encontrado. Crie um orçamento para ver a sua taxa de poupança.",
     "noData": "Ainda não há dados de taxa de poupança disponíveis.",
     "targetLabel": "Objetivo:",

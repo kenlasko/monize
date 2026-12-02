@@ -1459,6 +1459,7 @@
     "pdfSubtitle": "{count} terugkerende begunstigden geïdentificeerd"
   },
   "savingsRate": {
+    "rateWithheld": "Spaarquote niet beschikbaar: voor één valuta ontbreekt een wisselkoers in deze maand. Voeg er een toe op de pagina Valuta.",
     "noBudgets": "Geen budgetten gevonden. Maak een budget aan om jouw spaarquote te zien.",
     "noData": "Nog geen spaarquotegegevens beschikbaar.",
     "targetLabel": "Doel:",

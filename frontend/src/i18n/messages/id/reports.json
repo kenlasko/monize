@@ -1459,6 +1459,7 @@
     "pdfSubtitle": "{count} penerima berulang teridentifikasi"
   },
   "savingsRate": {
+    "rateWithheld": "Tingkat tabungan tidak tersedia: satu mata uang tidak memiliki kurs untuk bulan ini. Tambahkan kurs di halaman Mata Uang.",
     "noBudgets": "Tidak ada anggaran ditemukan. Buat anggaran untuk melihat tingkat tabungan Anda.",
     "noData": "Belum ada data tingkat tabungan yang tersedia.",
     "targetLabel": "Target:",

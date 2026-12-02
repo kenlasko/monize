@@ -1459,6 +1459,7 @@
     "pdfSubtitle": "{count} tekrarlayan alacaklı tanımlandı"
   },
   "savingsRate": {
+    "rateWithheld": "Tasarruf oranı kullanılamıyor: bir para biriminin bu ay için döviz kuru yok. Para Birimleri sayfasından ekleyin.",
     "noBudgets": "Bütçe bulunamadı. Tasarruf oranınızı görmek için bütçe oluşturun.",
     "noData": "Henüz tasarruf oranı verisi mevcut değil.",
     "targetLabel": "Hedef:",

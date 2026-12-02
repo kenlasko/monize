@@ -1459,6 +1459,7 @@
     "pdfSubtitle": "{count} beneficiari ricorrenti identificati"
   },
   "savingsRate": {
+    "rateWithheld": "Tasso di risparmio non disponibile: manca il tasso di cambio di una valuta per questo mese. Aggiungine uno nella pagina Valute.",
     "noBudgets": "Nessun budget trovato. Crea un budget per vedere il tasso di risparmio.",
     "noData": "Nessun dato sul tasso di risparmio disponibile.",
     "targetLabel": "Obiettivo:",
