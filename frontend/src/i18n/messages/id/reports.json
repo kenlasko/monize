@@ -1666,7 +1666,8 @@
     "csvColCategory": "Kategori",
     "csvColAmount": "Jumlah",
     "csvColPercentage": "Persentase",
-    "pdfTitle": "Pengeluaran per Kategori"
+    "pdfTitle": "Pengeluaran per Kategori",
+    "tradingChargesNote": "Dari jumlah ini, {amount} adalah biaya dan pajak transaksi investasi, yang juga termasuk dalam basis biaya dan keuntungan terealisasi investasi Anda."
   },
   "spendingByPayee": {
     "noData": "Tidak ada data pengeluaran untuk periode ini.",

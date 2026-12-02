@@ -122,7 +122,7 @@
     "totalInvested": "Toplam yatırılan",
     "totalSold": "Toplam satılan",
     "dividends": "Temettüler",
-    "fees": "Ücretler",
+    "fees": "Ücretler ve vergiler",
     "realizedPl": "Gerçekleşmiş K/Z",
     "realizedMixed": "{currencies} para birimlerinde gerçekleşti, bu yüzden toplanmadı",
     "realizedUnknownReason": "Bu kazanç hesaplanamıyor: pozisyonda maliyetsiz eklenmiş hisseler var, bu yüzden satılan hisselerin maliyeti bilinmiyor. Onları ekleyen işlemi açın ve fiyatlarını girin.",

@@ -22,6 +22,13 @@ import {
 } from "./dto";
 import { investmentExclusionSql } from "../common/investment-filter.util";
 import {
+  investmentCategoryPostingsSql,
+  NO_TRADING_CHARGES_SQL,
+  PostingFilter,
+  postingFilterSql,
+  TRADING_CHARGES_SQL,
+} from "../common/investment-category-postings";
+import {
   breakdownRowFigures,
   breakdownTotals,
   BreakdownTransferFlows,
@@ -54,6 +61,8 @@ interface RawBreakdownAggregate extends RawRateBasis {
   category_id: string | null;
   deposits: string;
   withdrawals: string;
+  /** The postings' charges also inside an investment gain (spec 10). */
+  trading_charges?: string | null;
 }
 
 /**
@@ -212,6 +221,8 @@ interface CategoryAccumulator {
   withdrawalByMonth: Map<string, FxAggregate>;
   depositTotal: FxAggregate;
   withdrawalTotal: FxAggregate;
+  /** Of the withdrawals, the charges also inside an investment gain. */
+  tradingCharges: FxAggregate;
 }
 
 @Injectable()
@@ -254,7 +265,8 @@ export class MonthlyCategoryBreakdownService {
         SUM(CASE WHEN COALESCE(ts.amount, t.amount) > 0
               THEN COALESCE(ts.amount, t.amount) ELSE 0 END) as deposits,
         SUM(CASE WHEN COALESCE(ts.amount, t.amount) < 0
-              THEN ABS(COALESCE(ts.amount, t.amount)) ELSE 0 END) as withdrawals
+              THEN ABS(COALESCE(ts.amount, t.amount)) ELSE 0 END) as withdrawals,
+        ${NO_TRADING_CHARGES_SQL}
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
@@ -277,21 +289,42 @@ export class MonthlyCategoryBreakdownService {
       defaultCurrency,
     ];
 
+    const postingFilter: {
+      -readonly [K in keyof PostingFilter]: PostingFilter[K];
+    } = { user: "$1", to: "$2" };
     if (startDate) {
       query += ` AND t.transaction_date >= $4`;
+      postingFilter.from = "$4";
       params.push(startDate);
     }
 
     // An empty selection is "every account", like every other report filter.
     if (accountIds && accountIds.length > 0) {
       query += ` AND t.account_id = ANY($${params.length + 1}::uuid[])`;
+      postingFilter.accountIds = `$${params.length + 1}`;
       params.push(accountIds);
     }
 
+    // The categorized charges and distributions of investment transactions,
+    // whose cash rows the ledger half excludes by linkage
+    // (`docs/specs/investment-charges.md` section 9.3, INV-CHARGE-005).
     query += `
       GROUP BY TO_CHAR(t.transaction_date, 'YYYY-MM'),
                COALESCE(ts.category_id, t.category_id), t.currency_code,
                ${RATE_BASIS_GROUP_BY}
+      UNION ALL
+      SELECT
+        TO_CHAR(p.transaction_date, 'YYYY-MM') as month,
+        p.category_id,
+        p.currency_code,
+        ${rateBasisColumnsSql("$3", "p")},
+        SUM(CASE WHEN p.amount > 0 THEN p.amount ELSE 0 END) as deposits,
+        SUM(CASE WHEN p.amount < 0 THEN ABS(p.amount) ELSE 0 END) as withdrawals,
+        ${TRADING_CHARGES_SQL}
+      FROM ${investmentCategoryPostingsSql()} p
+      WHERE ${postingFilterSql("p", postingFilter)}
+      GROUP BY TO_CHAR(p.transaction_date, 'YYYY-MM'), p.category_id,
+               p.currency_code, ${RATE_BASIS_GROUP_BY}
       ORDER BY month
     `;
 
@@ -364,8 +397,19 @@ export class MonthlyCategoryBreakdownService {
           withdrawalByMonth: new Map(),
           depositTotal: new FxAggregate(),
           withdrawalTotal: new FxAggregate(),
+          tradingCharges: new FxAggregate(),
         };
         accumulators.set(key, acc);
+      }
+      // The group converted, so its trading part converts at the same basis.
+      if (row.trading_charges != null) {
+        const trading = convert(
+          toMoneyNumber(row.trading_charges, MONEY_SCALE),
+          row,
+        );
+        if (trading !== null && trading !== 0) {
+          acc.tradingCharges.addConverted(trading);
+        }
       }
 
       // Accumulated, never added in floats, and rounded once when the row is
@@ -426,6 +470,13 @@ export class MonthlyCategoryBreakdownService {
       transfers,
       sections: totals.sections,
       summary: totals.summary,
+      // Of the expenses, what is also inside an investment cost basis or
+      // realized gain (spec section 10); unknown while the report is.
+      tradingCharges: gaps.isComplete
+        ? FxAggregate.sum(
+            Array.from(accumulators.values()).map((acc) => acc.tradingCharges),
+          ).knownSubtotalAt(places)
+        : null,
       currency: defaultCurrency,
       missingCurrencies: gaps.missingCurrencies,
       excludedCount: gaps.excludedCount,
@@ -686,6 +737,9 @@ export class MonthlyCategoryBreakdownService {
       valuesByMonth,
       depositTotal: acc.depositTotal.knownSubtotalAt(places),
       withdrawalTotal: acc.withdrawalTotal.knownSubtotalAt(places),
+      ...(acc.tradingCharges.sign === 0
+        ? {}
+        : { tradingCharges: acc.tradingCharges.knownSubtotalAt(places) }),
     };
     return { row, netByColumn };
   }

@@ -31,6 +31,11 @@ import {
   MonthlyCategorySpending,
 } from "./dto";
 import { investmentExclusionSql } from "../common/investment-filter.util";
+import {
+  investmentCategoryPostingsSql,
+  PostingFilter,
+  postingFilterSql,
+} from "../common/investment-category-postings";
 import { tagValuesArrayExpr } from "./tag-values-sql";
 
 /**
@@ -78,6 +83,40 @@ export function spendingComponentsSql(parentJoin = ""): string {
         AND ${INVESTMENT_EXCLUSION}
         AND (ts.transfer_account_id IS NULL OR ts.id IS NULL)
         AND ${assetValueChangeExclusionSql("t", "ts")}`;
+}
+
+/**
+ * The other half of the spending row set: the categorized charges of
+ * investment transactions (`docs/specs/investment-charges.md` section 9.3,
+ * INV-CHARGE-005). The ledger half drops every linked cash row by linkage, so
+ * the two halves never hold the same money. Its columns are the ledger half's
+ * (`category_id`, `currency_code`, the rate basis, `total` as net spending)
+ * plus `trading_charges`, the part of `total` that is also inside a cost basis
+ * or a realized gain (spec section 10); the ledger half selects NULL there.
+ *
+ * A posting has no payee and no tag, so a payee or tag view leaves this half
+ * out rather than filing it under a blank one.
+ */
+export function spendingPostingsSql(
+  filter: PostingFilter,
+  currencyParam: string,
+  { byMonth = false }: { byMonth?: boolean } = {},
+): string {
+  const month = "TO_CHAR(p.transaction_date, 'YYYY-MM')";
+  return `
+      SELECT
+        ${byMonth ? `${month} AS month,` : ""}
+        p.category_id,
+        p.currency_code,
+        ${rateBasisColumnsSql(currencyParam, "p")},
+        SUM(-p.amount) AS total,
+        SUM(-p.amount) FILTER (WHERE p.basis_charge) AS trading_charges
+      FROM ${investmentCategoryPostingsSql()} p
+      JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+      WHERE ${postingFilterSql("p", filter)}
+        AND ${categoryTypeIs("c", "expense")}
+        AND p.amount <> 0
+      GROUP BY ${byMonth ? `${month}, ` : ""}p.category_id, p.currency_code, ${RATE_BASIS_GROUP_BY}`;
 }
 
 /** Positive-net inclusion for reports and fallback buckets defined by direction. */
@@ -196,7 +235,8 @@ export class SpendingReportsService {
         COALESCE(ts.category_id, t.category_id) as category_id,
         t.currency_code,
         ${rateBasisColumnsSql("$3")},
-        SUM(${NET_SPEND_AMOUNT}) as total
+        SUM(${NET_SPEND_AMOUNT}) as total,
+        NULL::numeric AS trading_charges
       ${spendingComponentsSql()}
     `;
 
@@ -205,9 +245,16 @@ export class SpendingReportsService {
       endDate,
       defaultCurrency,
     ];
+    const postingFilter: {
+      -readonly [K in keyof PostingFilter]: PostingFilter[K];
+    } = {
+      user: "$1",
+      to: "$2",
+    };
 
     if (startDate) {
       query += ` AND t.transaction_date >= $${params.length + 1}`;
+      postingFilter.from = `$${params.length + 1}`;
       params.push(startDate);
     }
 
@@ -216,6 +263,7 @@ export class SpendingReportsService {
     // filter is.
     if (accountIds && accountIds.length > 0) {
       query += ` AND t.account_id = ANY($${params.length + 1}::uuid[])`;
+      postingFilter.accountIds = `$${params.length + 1}`;
       params.push(accountIds);
     }
 
@@ -236,11 +284,15 @@ export class SpendingReportsService {
     }
 
     query += ` GROUP BY COALESCE(ts.category_id, t.category_id), t.currency_code, ${RATE_BASIS_GROUP_BY}`;
+    // A posting carries no tag, so the household view of one tag value has
+    // none to add.
+    if (!(tagKey && tagValue)) {
+      query += ` UNION ALL ${spendingPostingsSql(postingFilter, "$3")}`;
+    }
 
-    const rawResults: RawCategoryAggregate[] = await withScopedDb(
-      this.dataSource,
-      (m) => m.query(query, params),
-    );
+    const rawResults: (RawCategoryAggregate & {
+      trading_charges: string | null;
+    })[] = await withScopedDb(this.dataSource, (m) => m.query(query, params));
 
     const categories = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Category).find({
@@ -257,7 +309,7 @@ export class SpendingReportsService {
 
     const parentTotals = new Map<
       string,
-      { agg: FxAggregate; category: Category | null }
+      { agg: FxAggregate; trading: FxAggregate; category: Category | null }
     >();
     // A missing currency group may contain purchases or refunds. Keep the
     // converted subtotal, and withhold the complete total and its shares.
@@ -266,7 +318,11 @@ export class SpendingReportsService {
     const bucketFor = (key: string, category: Category | null) => {
       const existing = parentTotals.get(key);
       if (existing) return existing;
-      const created = { agg: new FxAggregate(), category };
+      const created = {
+        agg: new FxAggregate(),
+        trading: new FxAggregate(),
+        category,
+      };
       parentTotals.set(key, created);
       return created;
     };
@@ -290,12 +346,24 @@ export class SpendingReportsService {
         continue;
       }
 
+      // The part also inside an investment gain converts with its group: the
+      // group converted, so its rate is known (spec section 10).
+      const trading =
+        row.trading_charges === null
+          ? 0
+          : (convert(toMoneyNumber(row.trading_charges, MONEY_SCALE), row) ??
+            0);
+      const add = (bucket: { agg: FxAggregate; trading: FxAggregate }) => {
+        bucket.agg.addConverted(converted);
+        if (trading !== 0) bucket.trading.addConverted(trading);
+      };
+
       const categoryId = row.category_id;
       const category = categoryId ? categoryMap.get(categoryId) : undefined;
 
       // No category, or one this user cannot see: uncategorized either way.
       if (!category) {
-        bucketFor("uncategorized", null).agg.addConverted(converted);
+        add(bucketFor("uncategorized", null));
         continue;
       }
 
@@ -305,9 +373,7 @@ export class SpendingReportsService {
 
       if (rollupToParent) {
         const displayCategory = parentCategory || category;
-        bucketFor(displayCategory.id, displayCategory).agg.addConverted(
-          converted,
-        );
+        add(bucketFor(displayCategory.id, displayCategory));
         continue;
       }
 
@@ -315,10 +381,12 @@ export class SpendingReportsService {
       const displayName = parentCategory
         ? `${parentCategory.name}: ${category.name}`
         : category.name;
-      bucketFor(category.id, {
-        ...category,
-        name: displayName,
-      } as Category).agg.addConverted(converted);
+      add(
+        bucketFor(category.id, {
+          ...category,
+          name: displayName,
+        } as Category),
+      );
     }
 
     // An expense category identifies spending even when its refunds equal or
@@ -336,14 +404,24 @@ export class SpendingReportsService {
       spending.sign > 0 &&
       spent.every(([, { agg }]) => agg.sign >= 0);
     const data: CategorySpendingItem[] = spent
-      .map(([id, { agg, category }]) => ({
+      .map(([id, { agg, trading, category }]) => ({
         categoryId: id === "uncategorized" ? null : id,
         categoryName: category?.name || "Uncategorized",
         color: category?.color || null,
         total: agg.knownSubtotalAt(places),
         ...(canShowShares && { percentage: shareOf(agg, spending) }),
+        ...(trading.sign === 0
+          ? {}
+          : {
+              tradingCharges: gaps.isComplete
+                ? trading.knownSubtotalAt(places)
+                : null,
+            }),
       }))
       .sort((a, b) => b.total - a.total);
+    const tradingCharges = FxAggregate.sum(
+      spent.map(([, { trading }]) => trading),
+    );
 
     return {
       response: {
@@ -351,6 +429,11 @@ export class SpendingReportsService {
         data,
         totalSpending: gaps.headline(knownSpending),
         knownSpending,
+        // Of the spending, what is also inside an investment cost basis or
+        // realized gain (spec section 10); unknown while the total is.
+        tradingCharges: gaps.isComplete
+          ? tradingCharges.knownSubtotalAt(places)
+          : null,
         currency: defaultCurrency,
         missingCurrencies: gaps.missingCurrencies,
         excludedCount: gaps.excludedCount,
@@ -504,7 +587,8 @@ export class SpendingReportsService {
         COALESCE(ts.category_id, t.category_id) as category_id,
         t.currency_code,
         ${rateBasisColumnsSql("$3")},
-        SUM(${NET_SPEND_AMOUNT}) as total
+        SUM(${NET_SPEND_AMOUNT}) as total,
+        NULL::numeric AS trading_charges
       ${spendingComponentsSql()}
     `;
 
@@ -517,6 +601,11 @@ export class SpendingReportsService {
 
     query += `
       GROUP BY TO_CHAR(t.transaction_date, 'YYYY-MM'), COALESCE(ts.category_id, t.category_id), t.currency_code, ${RATE_BASIS_GROUP_BY}
+      UNION ALL ${spendingPostingsSql(
+        { user: "$1", to: "$2", ...(startDate ? { from: "$4" } : {}) },
+        "$3",
+        { byMonth: true },
+      )}
       ORDER BY month
     `;
 

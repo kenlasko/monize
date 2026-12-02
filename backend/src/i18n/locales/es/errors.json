@@ -363,6 +363,8 @@
     "billCustomFrequency": "Una regla de deducción de nómina necesita una factura con frecuencia fija; esta factura se repite según un calendario personalizado."
   },
   "categories": {
+    "reassignChargesNeedExpense": "No se puede mover a {{ name }}: una comisión o un impuesto de una transacción de inversión usa esta categoría, y solo admite una categoría de gastos.",
+    "reassignIncomeNeedsIncome": "No se puede mover a {{ name }}: una distribución de inversión registra sus ingresos en esta categoría, y solo admite una categoría de ingresos.",
     "notFound": "Categoría con ID {{ id }} no encontrada",
     "cannotModifySystem": "No se pueden modificar las categorías del sistema",
     "selfParent": "Una categoría no puede ser su propio padre",

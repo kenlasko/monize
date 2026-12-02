@@ -24,13 +24,14 @@ Phase 2, schema and core write paths (#2656)
 
 Phase 3, category reports and budgets (#2657)
 
-- [ ] `investmentCategoryPostingsSql`.
-- [ ] The migration of spec 11.4 (an Income category moves from an income action's cash row to `income_category_id`), with its `LEGACY_NORMALIZATIONS` entry, in the pull request that ships the query.
-- [ ] Decide what deleting a category does to a charge line or a distribution that holds it, before those categories feed reports: today the reference is cleared (spec sections 8 and 12), a delete with a reassign target does not move it, and the delete dialog does not count it.
-- [ ] Every consumer of spec 9.4 unions it; the category-keyed consumers gain the linkage exclusion.
-- [ ] `tradingCharges` on category figures and their LLM shapes.
-- [ ] A posting's drill-down opens its investment transaction.
-- [ ] The source scan and the nothing-twice integration fixture.
+- [x] `investmentCategoryPostingsSql`.
+- [x] The migration of spec 11.4 (an Income category moves from an income action's cash row to `income_category_id`), with its `LEGACY_NORMALIZATIONS` entry, in the pull request that ships the query. The Money and KMyMoney writer calls the same function after it writes, until phase 7 writes the column itself.
+- [x] Decide what deleting a category does to a charge line or a distribution that holds it, before those categories feed reports. Decided on #2657 (spec section 8): a plain delete clears the reference; a delete or reassign with a target moves the lines to an Expense target and the distributions to an Income one, refuses a target of the other type before anything moves, records them for undo and redo, and the delete dialog counts them.
+- [x] Every consumer of spec 9.4 unions it; the category-keyed consumers gain the linkage exclusion.
+- [x] `tradingCharges` on category figures and their LLM shapes: Spending by Category, the Monthly Category Breakdown, Income vs Expenses, Cash Flow, the category page's summary and each budget line, named by generate_report and get_budget_status. The MCP generate_report description says it too, its tools/list budget raised by 40 bytes as agreed on #2657.
+- [x] A posting's drill-down opens its investment transaction: moved to phase 4 (#2658), agreed on #2657, because the client has no route that opens an investment transaction until that phase's editor. The category page's largest row and the custom report's rows already name the investment transaction (`investmentTransactionId`).
+- [x] The source scan and the nothing-twice integration fixture.
+- [x] The investment report's Commissions column and the security detail's Fees row read Fees and taxes (spec section 13). Reported on #2657: the issue asks for fees and taxes as separate figures and for charges and income by category in the investment reports; the spec asks only for the relabel, and the spec was followed (confirmed by the maintainer). The register's category filters, its Uncategorized view and exports, which the issue lists, are not consumers by spec 9.4, also confirmed.
 
 Phase 4, transaction form and register (#2658)
 
@@ -38,6 +39,7 @@ Phase 4, transaction form and register (#2658)
 - [x] Form: the remainder line, gross and net for a distribution, the review note.
 - [x] Register: charges, income category, the review marker, filter and notice.
 - [ ] Disclosures of spec section 10 on the report components. Moved to phase 3: their note says a categorized charge also appears in category reports, which is true only once phase 3's postings query ships.
+- [ ] A posting's drill-down opens its investment transaction (spec 9.4), moved from phase 3: the category page's largest row and the custom report's rows carry `investmentTransactionId`; a deep link into the investment editor opens it.
 
 Phase 5, investment lines inside split transactions (#2659)
 

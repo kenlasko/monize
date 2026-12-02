@@ -15,6 +15,8 @@ const BACKFILL_MIGRATION =
 const STRIP_MIGRATION =
   "20261126115405_transactions_strip_pending_import_note.sql";
 const CHARGES_MIGRATION = "20261201213205_investment_charges.sql";
+const CASH_ROW_MIGRATION =
+  "20261202054350_investment_income_category_from_cash_row.sql";
 const entry = LEGACY_NORMALIZATIONS.find(
   (e) => e.migration === SKIP_PRICE_MIGRATION,
 )!;
@@ -168,7 +170,7 @@ describe("restore legacy normalizations", () => {
       await applyLegacyNormalizations(
         manager,
         "user-1",
-        artifact({ producedBy: { schemaMigration: CHARGES_MIGRATION } }),
+        artifact({ producedBy: { schemaMigration: CASH_ROW_MIGRATION } }),
       );
       expect(query).not.toHaveBeenCalled();
     });
@@ -217,23 +219,38 @@ describe("restore legacy normalizations", () => {
       [
         "before the column",
         "20261125132235_x.sql",
-        [BACKFILL_MIGRATION, STRIP_MIGRATION, CHARGES_MIGRATION],
+        [
+          BACKFILL_MIGRATION,
+          STRIP_MIGRATION,
+          CHARGES_MIGRATION,
+          CASH_ROW_MIGRATION,
+        ],
       ],
       [
         "with the column, before the importer wrote it",
         "20261125132236_transactions_amount_is_provisional.sql",
-        [BACKFILL_MIGRATION, STRIP_MIGRATION, CHARGES_MIGRATION],
+        [
+          BACKFILL_MIGRATION,
+          STRIP_MIGRATION,
+          CHARGES_MIGRATION,
+          CASH_ROW_MIGRATION,
+        ],
       ],
       // A reader could confirm a leg from here on, which clears the flag and
       // keeps the note: flagging by the text would undo the confirmation.
       [
         "after the importer wrote it",
         BACKFILL_MIGRATION,
-        [STRIP_MIGRATION, CHARGES_MIGRATION],
+        [STRIP_MIGRATION, CHARGES_MIGRATION, CASH_ROW_MIGRATION],
       ],
       // Still older than charge lines, which every such artifact is.
-      ["after the strip", STRIP_MIGRATION, [CHARGES_MIGRATION]],
-      ["with charge lines", CHARGES_MIGRATION, []],
+      [
+        "after the strip",
+        STRIP_MIGRATION,
+        [CHARGES_MIGRATION, CASH_ROW_MIGRATION],
+      ],
+      ["with charge lines", CHARGES_MIGRATION, [CASH_ROW_MIGRATION]],
+      ["after the cash row move", CASH_ROW_MIGRATION, []],
     ])(
       "an artifact produced %s runs %j",
       (_label, schemaMigration, expected) => {
@@ -273,8 +290,9 @@ describe("restore legacy normalizations", () => {
         artifact({ producedBy: { schemaMigration: "20261125132235_x.sql" } }),
       );
       // Newer than the skip_price_updates migration, so only these two run,
-      // and the charge-line backfill every artifact this old also needs.
-      expect(query.mock.calls).toHaveLength(3);
+      // and the charge-line backfill and the cash row move every artifact
+      // this old also needs.
+      expect(query.mock.calls).toHaveLength(4);
       const calls = query.mock.calls.slice(0, 2);
       const [backfill, strip] = calls;
 
@@ -305,8 +323,8 @@ describe("restore legacy normalizations", () => {
       (e) => e.migration === CHARGES_MIGRATION,
     )!;
 
-    it("is registered last: it reads the rows the earlier entries leave", () => {
-      expect(LEGACY_NORMALIZATIONS[LEGACY_NORMALIZATIONS.length - 1]).toBe(
+    it("is registered after the entries whose rows it reads", () => {
+      expect(LEGACY_NORMALIZATIONS[LEGACY_NORMALIZATIONS.length - 2]).toBe(
         charges,
       );
     });
@@ -373,6 +391,49 @@ describe("restore legacy normalizations", () => {
       await charges.apply({ query } as unknown as EntityManager, "user-1");
       expect(query.mock.calls).toEqual([
         ["SELECT backfill_investment_charge_lines($1::uuid)", ["user-1"]],
+      ]);
+    });
+  });
+
+  describe("an income category on a distribution's cash row (docs/specs/investment-charges.md 11.4)", () => {
+    const move = LEGACY_NORMALIZATIONS.find(
+      (e) => e.migration === CASH_ROW_MIGRATION,
+    )!;
+
+    it("is registered last, after the charge lines backfill", () => {
+      expect(LEGACY_NORMALIZATIONS[LEGACY_NORMALIZATIONS.length - 1]).toBe(
+        move,
+      );
+    });
+
+    it("goes by the marker, and by the missing charge lines table", () => {
+      expect(
+        artifactPredates(
+          move,
+          artifact({ producedBy: { schemaMigration: CHARGES_MIGRATION } }),
+        ),
+      ).toBe(true);
+      expect(
+        artifactPredates(
+          move,
+          artifact({ producedBy: { schemaMigration: CASH_ROW_MIGRATION } }),
+        ),
+      ).toBe(false);
+      expect(artifactPredates(move, artifact({}))).toBe(false);
+      const { investment_transaction_charges: _lines, ...older } = artifact(
+        {},
+      ) as unknown as Record<string, unknown>;
+      expect(artifactPredates(move, older as never)).toBe(true);
+    });
+
+    it("runs the migration's own move for the restoring user alone", async () => {
+      const query = jest.fn().mockResolvedValue([]);
+      await move.apply({ query } as unknown as EntityManager, "user-1");
+      expect(query.mock.calls).toEqual([
+        [
+          "SELECT move_investment_cash_row_income_categories($1::uuid)",
+          ["user-1"],
+        ],
       ]);
     });
   });

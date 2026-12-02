@@ -363,6 +363,8 @@
     "billCustomFrequency": "Eine Lohnabzugsregel erfordert eine Rechnung mit fester Häufigkeit; diese Rechnung wiederholt sich nach einem benutzerdefinierten Zeitplan."
   },
   "categories": {
+    "reassignChargesNeedExpense": "Verschieben nach {{ name }} nicht möglich: Eine Gebühr oder Steuer einer Wertpapiertransaktion verwendet diese Kategorie, und sie nimmt nur eine Ausgabenkategorie an.",
+    "reassignIncomeNeedsIncome": "Verschieben nach {{ name }} nicht möglich: Eine Ausschüttung meldet ihre Erträge unter dieser Kategorie, und sie nimmt nur eine Einnahmenkategorie an.",
     "notFound": "Kategorie mit ID {{ id }} nicht gefunden",
     "cannotModifySystem": "Systemkategorien können nicht geändert werden",
     "selfParent": "Kategorie kann nicht ihre eigene übergeordnete Kategorie sein",

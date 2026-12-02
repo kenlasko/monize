@@ -1666,7 +1666,8 @@
     "csvColCategory": "Danh mục",
     "csvColAmount": "Số tiền",
     "csvColPercentage": "Phần trăm",
-    "pdfTitle": "Chi tiêu theo danh mục"
+    "pdfTitle": "Chi tiêu theo danh mục",
+    "tradingChargesNote": "Trong đó, {amount} là phí và thuế giao dịch đầu tư, cũng đã nằm trong giá vốn và lợi nhuận đã thực hiện của khoản đầu tư."
   },
   "spendingByPayee": {
     "noData": "Không có dữ liệu chi phí trong kỳ này.",

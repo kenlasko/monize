@@ -122,7 +122,7 @@
     "totalInvested": "Totale investito",
     "totalSold": "Totale venduto",
     "dividends": "Dividendi",
-    "fees": "Commissioni",
+    "fees": "Commissioni e imposte",
     "realizedPl": "U/P realizzato",
     "realizedMixed": "Realizzato in {currencies}, quindi non sommato",
     "realizedUnknownReason": "Questo utile non può essere calcolato: la posizione contiene azioni aggiunte senza costo, quindi il costo delle azioni vendute è sconosciuto. Apri la transazione che le ha aggiunte e inserisci il loro prezzo.",

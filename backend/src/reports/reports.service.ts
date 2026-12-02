@@ -5,13 +5,17 @@ import {
 } from "@nestjs/common";
 import { categoryTypeOfOrUndefined } from "../categories/category-type.util";
 import { tr } from "../i18n/translate";
-import { Brackets, DataSource, Repository } from "typeorm";
+import { Brackets, DataSource, EntityManager, Repository } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
   brokerageExclusionForEntity,
   investmentLinkedTransactionExclusion,
   ordinarySplitLines,
 } from "../common/investment-filter.util";
+import {
+  investmentCategoryPostingsSql,
+  postingFilterSql,
+} from "../common/investment-category-postings";
 import {
   applyParsedSearch,
   applyTransactionSearch,
@@ -997,11 +1001,191 @@ export class ReportsService {
       const rows = await applyRegisterOrder(queryBuilder, "transaction", "ASC")
         .take(REPORT_ROW_LIMIT + 1)
         .getMany();
+      const postings = await this.readPostingRows(
+        m,
+        userId,
+        startDate,
+        endDate,
+        filters,
+        config,
+      );
+      // One row set, in date order, under one limit: each read holds its
+      // earliest REPORT_ROW_LIMIT + 1 rows, so the earliest REPORT_ROW_LIMIT
+      // of the two together are among them, and one past the limit proves
+      // rows were dropped. The sort is stable, so same-day ledger rows keep
+      // the register's order.
+      const merged =
+        postings.length === 0
+          ? rows
+          : [...rows, ...postings].sort((a, b) =>
+              String(a.transactionDate).localeCompare(
+                String(b.transactionDate),
+              ),
+            );
       return {
-        transactions: rows.slice(0, REPORT_ROW_LIMIT),
-        truncated: rows.length > REPORT_ROW_LIMIT,
+        transactions: merged.slice(0, REPORT_ROW_LIMIT),
+        truncated: merged.length > REPORT_ROW_LIMIT,
       };
     });
+  }
+
+  /**
+   * The categorized charges and distributions of investment transactions
+   * (`docs/specs/investment-charges.md` section 9.4), as rows of the report's
+   * own, one per investment transaction, category and rate basis. Their cash
+   * rows are excluded above by linkage, so each is counted once. The report's
+   * filters apply as they apply to a ledger row: an account or a category
+   * condition is matched; a payee, tag or text condition matches no posting,
+   * which has none of them; a transfer measure reads legs only. A row's
+   * `investmentTransactionId` is the investment transaction a drill-down
+   * opens.
+   */
+  private async readPostingRows(
+    m: EntityManager,
+    userId: string,
+    startDate: string,
+    endDate: string,
+    filters: CustomReport["filters"],
+    config: ReportConfig,
+  ): Promise<Transaction[]> {
+    if (config.transferMeasure) return [];
+    if (config.categoryType === ReportCategoryType.UNCATEGORIZED) return [];
+    const params: unknown[] = [userId, startDate, endDate];
+    const bind = (value: unknown) => {
+      params.push(value);
+      return `$${params.length}`;
+    };
+    const listOf = (value: string | string[] | undefined) =>
+      (Array.isArray(value) ? value : value ? [value] : []).filter(Boolean);
+    const clauses: string[] = [];
+    if (filters.filterGroups && filters.filterGroups.length > 0) {
+      for (const group of filters.filterGroups) {
+        const ors: string[] = [];
+        for (const condition of group.conditions ?? []) {
+          const values = listOf(condition.value);
+          if (values.length === 0) continue;
+          if (condition.field === "account") {
+            ors.push(`p.account_id = ANY(${bind(values)}::uuid[])`);
+          } else if (condition.field === "category") {
+            ors.push(`p.category_id = ANY(${bind(values)}::uuid[])`);
+          } else if (
+            condition.field !== "text" ||
+            values.some((value) => value.trim() !== "")
+          ) {
+            // A payee, a tag or a search: a posting has none.
+            ors.push("false");
+          }
+        }
+        if (ors.length > 0) clauses.push(`(${ors.join(" OR ")})`);
+      }
+    } else {
+      if ((filters.payeeIds?.length ?? 0) > 0) return [];
+      if (filters.searchText && filters.searchText.trim() !== "") return [];
+      if (filters.accountIds && filters.accountIds.length > 0) {
+        clauses.push(`p.account_id = ANY(${bind(filters.accountIds)}::uuid[])`);
+      }
+      if (filters.categoryIds && filters.categoryIds.length > 0) {
+        clauses.push(
+          `p.category_id = ANY(${bind(filters.categoryIds)}::uuid[])`,
+        );
+      }
+    }
+    if (config.direction === DirectionFilter.INCOMING) {
+      clauses.push("p.amount > 0");
+    } else if (config.direction === DirectionFilter.OUTGOING) {
+      clauses.push("p.amount < 0");
+    }
+    if (
+      config.categoryType === ReportCategoryType.INCOME ||
+      config.categoryType === ReportCategoryType.EXPENSE
+    ) {
+      clauses.push(
+        `c.category_type = ${bind(
+          config.categoryType === ReportCategoryType.INCOME
+            ? "income"
+            : "expense",
+        )}`,
+      );
+    }
+    const rows: Array<{
+      investment_transaction_id: string;
+      account_id: string;
+      account_name: string;
+      category_id: string;
+      category_name: string;
+      category_color: string | null;
+      category_type: string | null;
+      parent_id: string | null;
+      parent_name: string | null;
+      transaction_date: string;
+      currency_code: string;
+      original_currency_code: string | null;
+      exchange_rate: string;
+      memo: string | null;
+      amount: string;
+    }> = await m.query(
+      `SELECT p.investment_transaction_id, p.account_id, a.name AS account_name,
+              c.id AS category_id, c.name AS category_name,
+              c.color AS category_color, c.category_type,
+              parent.id AS parent_id, parent.name AS parent_name,
+              TO_CHAR(p.transaction_date, 'YYYY-MM-DD') AS transaction_date,
+              p.currency_code, p.original_currency_code, p.exchange_rate,
+              MIN(p.memo) AS memo, SUM(p.amount) AS amount
+         FROM ${investmentCategoryPostingsSql()} p
+         JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+         LEFT JOIN categories parent ON parent.id = c.parent_id
+         JOIN accounts a ON a.id = p.account_id
+        WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
+          AND p.amount IS NOT NULL
+          ${clauses.map((clause) => `AND ${clause}`).join("\n          ")}
+        GROUP BY p.investment_transaction_id, p.account_id, a.name, c.id,
+                 c.name, c.color, c.category_type, parent.id, parent.name,
+                 p.transaction_date, p.currency_code,
+                 p.original_currency_code, p.exchange_rate
+        HAVING SUM(p.amount) <> 0
+        ORDER BY p.transaction_date, p.investment_transaction_id, c.id
+        LIMIT ${REPORT_ROW_LIMIT + 1}`,
+      params,
+    );
+    return rows.map(
+      (row) =>
+        ({
+          // One row per investment transaction and category: unique, so a
+          // list keys it; `investmentTransactionId` is what a drill-down opens.
+          id: `${row.investment_transaction_id}:${row.category_id}`,
+          investmentTransactionId: row.investment_transaction_id,
+          userId,
+          accountId: row.account_id,
+          account: { id: row.account_id, name: row.account_name },
+          categoryId: row.category_id,
+          category: {
+            id: row.category_id,
+            name: row.category_name,
+            color: row.category_color,
+            categoryType: row.category_type,
+            parentId: row.parent_id,
+            parent: row.parent_id
+              ? { id: row.parent_id, name: row.parent_name }
+              : null,
+          },
+          payeeId: null,
+          payee: null,
+          payeeName: null,
+          description: row.memo,
+          tags: [],
+          splits: [],
+          isSplit: false,
+          isTransfer: false,
+          linkedTransaction: null,
+          amountIsProvisional: false,
+          amount: Number(row.amount),
+          currencyCode: row.currency_code,
+          originalCurrencyCode: row.original_currency_code,
+          originalAmount: null,
+          exchangeRate: Number(row.exchange_rate),
+          transactionDate: row.transaction_date,
+        }) as unknown as Transaction,
+    );
   }
 
   private applyFilterGroups(

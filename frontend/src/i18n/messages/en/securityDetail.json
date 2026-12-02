@@ -122,7 +122,7 @@
     "totalInvested": "Total invested",
     "totalSold": "Total sold",
     "dividends": "Dividends",
-    "fees": "Fees",
+    "fees": "Fees and taxes",
     "realizedPl": "Realized P/L",
     "realizedMixed": "Realized in {currencies}, so not added up",
     "realizedUnknownReason": "This gain cannot be worked out: the position holds shares that were added with no cost, so what the sold shares cost is unknown. Open the transaction that added them and enter their price.",

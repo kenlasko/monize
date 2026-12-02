@@ -275,6 +275,40 @@ describe("SpendingByCategoryReport", () => {
     expect(screen.getByText("$700.00")).toBeInTheDocument();
   });
 
+  it("discloses the trading charges that are also inside the investment gains (INV-CHARGE-006)", async () => {
+    mockGetSpendingByCategory.mockResolvedValue({
+      data: [
+        { categoryId: "cat-1", categoryName: "Brokerage fees", total: 110.25, color: "#ff0000", tradingCharges: 10.25 },
+      ],
+      totalSpending: 110.25,
+      knownSpending: 110.25,
+      tradingCharges: 10.25,
+      currency: 'CAD',
+      missingCurrencies: [],
+      excludedCount: 0,
+    });
+    render(<SpendingByCategoryReport />);
+    const note = await screen.findByTestId("trading-charges-note");
+    expect(note).toHaveTextContent(
+      "Of this, $10.25 is investment trading fees and taxes, which are also inside your investment cost basis and realized gains.",
+    );
+  });
+
+  it("shows no trading-charges note when there are none", async () => {
+    mockGetSpendingByCategory.mockResolvedValue({
+      data: [{ categoryId: "cat-1", categoryName: "Groceries", total: 50, color: "#ff0000" }],
+      totalSpending: 50,
+      knownSpending: 50,
+      tradingCharges: 0,
+      currency: 'CAD',
+      missingCurrencies: [],
+      excludedCount: 0,
+    });
+    render(<SpendingByCategoryReport />);
+    await screen.findByText("Groceries");
+    expect(screen.queryByTestId("trading-charges-note")).not.toBeInTheDocument();
+  });
+
   it("renders date range selector and chart view toggle", async () => {
     mockGetSpendingByCategory.mockResolvedValue({
       data: [

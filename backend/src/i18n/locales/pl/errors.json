@@ -363,6 +363,8 @@
     "billCustomFrequency": "Reguła potrącenia z wynagrodzenia wymaga rachunku o stałej częstotliwości; ten rachunek powtarza się według niestandardowego harmonogramu."
   },
   "categories": {
+    "reassignChargesNeedExpense": "Nie można przenieść do {{ name }}: opłata lub podatek transakcji inwestycyjnej używa tej kategorii, a przyjmuje ona tylko kategorię wydatków.",
+    "reassignIncomeNeedsIncome": "Nie można przenieść do {{ name }}: wypłata z inwestycji wykazuje dochód w tej kategorii, a przyjmuje ona tylko kategorię przychodów.",
     "notFound": "Nie znaleziono kategorii o ID {{ id }}",
     "cannotModifySystem": "Nie można modyfikować kategorii systemowych",
     "selfParent": "Kategoria nie może być swoim własnym rodzicem",

@@ -37,6 +37,7 @@ jest.mock("../common/db/scoped-db", () =>
 );
 
 describe("ReportsService", () => {
+  let scopedManager: Record<string, jest.Mock>;
   let scopedDataSource: DataSourceMock;
   let service: ReportsService;
   let reportsRepository: Record<string, jest.Mock>;
@@ -269,13 +270,16 @@ describe("ReportsService", () => {
         ),
     };
 
-    ({ dataSource: scopedDataSource } = createScopedDbMocks([
-      [CustomReport, reportsRepository as never],
-      [Transaction, transactionsRepository as never],
-      [Category, categoriesRepository as never],
-      [Payee, payeesRepository as never],
-      [UserPreference, userPreferencesRepository as never],
-    ]));
+    ({ dataSource: scopedDataSource, manager: scopedManager } =
+      createScopedDbMocks([
+        [CustomReport, reportsRepository as never],
+        [Transaction, transactionsRepository as never],
+        [Category, categoriesRepository as never],
+        [Payee, payeesRepository as never],
+        [UserPreference, userPreferencesRepository as never],
+      ]));
+    // The investment category postings read (spec 9.4): none by default.
+    scopedManager.query.mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -1314,6 +1318,113 @@ describe("ReportsService", () => {
         expect(result.data[0].label).toBe("Dining");
         expect(result.data[0].value).toBe(-20);
         expect(result.data[0].count).toBe(1);
+      });
+
+      it("adds the investment category postings as rows of their own (spec 9.4)", async () => {
+        setupExecuteMocks(
+          {
+            groupBy: GroupByType.CATEGORY,
+            config: { ...defaultConfig, metric: MetricType.TOTAL_AMOUNT },
+          },
+          [
+            createMockTransaction({
+              id: "tx-1",
+              categoryId: "cat-1",
+              amount: -50,
+            }),
+          ],
+        );
+        categoriesRepository.find.mockResolvedValue([mockCategory]);
+        scopedManager.query.mockResolvedValue([
+          {
+            investment_transaction_id: "inv-1",
+            account_id: "acc-1",
+            account_name: "Brokerage Cash",
+            category_id: "cat-1",
+            category_name: "Groceries",
+            category_color: null,
+            category_type: "expense",
+            parent_id: null,
+            parent_name: null,
+            transaction_date: "2025-01-15",
+            currency_code: "USD",
+            original_currency_code: null,
+            exchange_rate: "1",
+            memo: null,
+            amount: "-20.30",
+          },
+        ]);
+
+        const result = await service.execute("user-1", "report-1");
+
+        expect(result.data).toEqual([
+          expect.objectContaining({
+            label: "Groceries",
+            value: -70.3,
+            count: 2,
+          }),
+        ]);
+        const [sql, params] = scopedManager.query.mock.calls[0];
+        expect(String(sql)).toContain("investment_transaction_charges");
+        expect(params.slice(0, 1)).toEqual(["user-1"]);
+      });
+
+      it("keys a posting row by its investment transaction and category, in date order with the ledger", async () => {
+        setupExecuteMocks(
+          {
+            groupBy: GroupByType.NONE,
+            config: { ...defaultConfig, metric: MetricType.NONE },
+          },
+          [
+            createMockTransaction({
+              id: "tx-late",
+              categoryId: "cat-1",
+              amount: -50,
+              transactionDate: "2025-01-20",
+            }),
+          ],
+        );
+        categoriesRepository.find.mockResolvedValue([mockCategory]);
+        const posting = (categoryId: string) => ({
+          investment_transaction_id: "inv-1",
+          account_id: "acc-1",
+          account_name: "Brokerage Cash",
+          category_id: categoryId,
+          category_name: "Fees",
+          category_color: null,
+          category_type: "expense",
+          parent_id: null,
+          parent_name: null,
+          transaction_date: "2025-01-15",
+          currency_code: "USD",
+          original_currency_code: null,
+          exchange_rate: "1",
+          memo: null,
+          amount: "-5",
+        });
+        scopedManager.query.mockResolvedValue([
+          posting("cat-1"),
+          posting("cat-2"),
+        ]);
+
+        const result = await service.execute("user-1", "report-1");
+
+        const ids = (result.data as { id?: string }[]).map((row) => row.id);
+        expect(new Set(ids).size).toBe(ids.length);
+        expect(ids[0]).toBe("inv-1:cat-1");
+      });
+
+      it("reads no posting for a payee filter or a transfer measure", async () => {
+        setupExecuteMocks(
+          {
+            groupBy: GroupByType.CATEGORY,
+            filters: { payeeIds: ["payee-1"] },
+            config: { ...defaultConfig, metric: MetricType.TOTAL_AMOUNT },
+          },
+          [],
+        );
+        await service.execute("user-1", "report-1");
+        expect(scopedManager.query).not.toHaveBeenCalled();
       });
 
       it("labels uncategorized transactions", async () => {

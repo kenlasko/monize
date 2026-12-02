@@ -1666,7 +1666,8 @@
     "csvColCategory": "Categoria",
     "csvColAmount": "Importo",
     "csvColPercentage": "Percentuale",
-    "pdfTitle": "Uscite per categoria"
+    "pdfTitle": "Uscite per categoria",
+    "tradingChargesNote": "Di cui {amount} sono commissioni e imposte su operazioni di investimento, comprese anche nel costo di carico e nelle plusvalenze realizzate."
   },
   "spendingByPayee": {
     "noData": "Nessun dato sulle uscite per questo periodo.",

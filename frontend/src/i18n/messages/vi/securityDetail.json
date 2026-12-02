@@ -122,7 +122,7 @@
     "totalInvested": "Tổng đã đầu tư",
     "totalSold": "Tổng đã bán",
     "dividends": "Cổ tức",
-    "fees": "Phí",
+    "fees": "Phí và thuế",
     "realizedPl": "Lãi/lỗ đã thực hiện",
     "realizedMixed": "Thực hiện bằng {currencies}, nên không cộng gộp",
     "realizedUnknownReason": "Không thể tính khoản lãi/lỗ này: vị thế có cổ phiếu được thêm vào mà không có chi phí, nên không biết chi phí của số cổ phiếu đã bán. Hãy mở giao dịch đã thêm chúng và nhập giá.",

@@ -122,7 +122,7 @@
     "totalInvested": "Total invertido",
     "totalSold": "Total vendido",
     "dividends": "Dividendos",
-    "fees": "Comisiones",
+    "fees": "Comisiones e impuestos",
     "realizedPl": "P/G realizada",
     "realizedMixed": "Realizada en {currencies}, por lo que no se suma",
     "realizedUnknownReason": "Esta ganancia no se puede calcular: la posición contiene acciones que se añadieron sin costo, por lo que se desconoce el costo de las acciones vendidas. Abre la transacción que las añadió e introduce su precio.",

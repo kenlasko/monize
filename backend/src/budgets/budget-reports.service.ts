@@ -223,6 +223,15 @@ export interface LlmBudgetStatusResult {
     missingRatePairs: string[];
   }>;
   categoryCount: number;
+  /**
+   * Lines whose spent holds investment trading fees and taxes that are also
+   * inside an investment's cost basis or realized gain
+   * (`docs/specs/investment-charges.md` section 10); absent when none does.
+   */
+  tradingChargeCategories?: Array<{
+    category: string;
+    tradingCharges: number | null;
+  }>;
   velocity?: {
     dailyBurnRate: number | null;
     /**
@@ -559,7 +568,20 @@ export class BudgetReportsService {
         percentUsed: c.percentUsed,
       }));
 
+    // The double view of spec section 10: a line's spent that holds
+    // investment trading fees and taxes also inside an investment gain says
+    // how much, so the model never adds the two.
+    const tradingChargeCategories = summary.categoryBreakdown
+      .filter((c) => c.tradingCharges !== undefined)
+      .map((c) => ({
+        category: c.categoryName,
+        tradingCharges: c.tradingCharges as number | null,
+      }));
+
     const result: LlmBudgetStatusResult = {
+      ...(tradingChargeCategories.length > 0
+        ? { tradingChargeCategories }
+        : {}),
       budgetName: budget.name,
       strategy: budget.strategy,
       period: { start: periodStart, end: periodEnd },

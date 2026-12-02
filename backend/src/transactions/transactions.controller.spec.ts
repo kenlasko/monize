@@ -676,8 +676,9 @@ describe("TransactionsController", () => {
         side,
       );
       expect(mockJointAccounts.jointAccountIdSetFor).not.toHaveBeenCalled();
-      expect(mockService.getMonthlyTotals.mock.calls[0].slice(-1)).toEqual([
+      expect(mockService.getMonthlyTotals.mock.calls[0].slice(-2)).toEqual([
         side,
+        false,
       ]);
     });
 
@@ -1584,6 +1585,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined,
         [],
+        false,
       );
     });
 
@@ -1610,6 +1612,7 @@ describe("TransactionsController", () => {
         undefined,
         undefined,
         [],
+        false,
       );
     });
 
@@ -1644,6 +1647,7 @@ describe("TransactionsController", () => {
         undefined,
         [uuid1, uuid2],
         [],
+        false,
       );
     });
 
@@ -1689,6 +1693,7 @@ describe("TransactionsController", () => {
         99.99,
         undefined,
         [],
+        false,
       );
     });
 
@@ -2457,6 +2462,7 @@ describe("TransactionsController", () => {
         undefined,
         [],
         undefined, // reportSide
+        false,
       );
     });
 

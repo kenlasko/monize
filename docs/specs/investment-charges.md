@@ -2,8 +2,9 @@
 
 Status: **being built** (issue #2655 specified it, the first of ten
 sub-issues of #2481). Phase 2, the schema and the core write paths, is built
-(issue #2656); `docs/system-invariants.md` records per invariant what is
-enforced so far. The plan that executes it is
+(issue #2656), and phase 3, category reports and budgets, is built (issue
+#2657); `docs/system-invariants.md` records per invariant what is enforced so
+far. The plan that executes it is
 [`docs/future-plans/investment-charges.md`](../future-plans/investment-charges.md),
 one phase per sub-issue. Section 17 lists the choices this document makes
 beyond the design agreed on #2481; phase 2 was built on them as written.
@@ -558,8 +559,12 @@ Where it is enforced:
 
 The category must also be the caller's own, the check `loan_fees` makes for a
 fee's category. A deleted category clears the line's or the row's reference
-(`ON DELETE SET NULL`); the line and its amount stay. The reassign-on-delete
-path lists both columns (`CATEGORY_REFERENCES`).
+(`ON DELETE SET NULL`); the line and its amount stay. A delete or a reassign
+with a target moves both columns (`moveInvestmentCategories`): a line only to
+an Expense category and a distribution only to an Income one, a target of the
+other type refused before anything moves; the undo and redo of the delete move
+them back and again, and the delete dialog counts them as what a reassign
+moves.
 
 ## 9. Reporting: one shared query
 
@@ -855,7 +860,7 @@ The rule is that a migration does not change what a schedule posts.
 | Situation | Answer |
 | --- | --- |
 | A line with no category; a distribution with no income category | no posting. It is not unknown: the figure simply has no category part. Never an "Uncategorized" bucket |
-| A row whose stored `exchange_rate` is zero or negative | its postings' `amount` is `NULL`. A category figure that would include one is incomplete: `valuationComplete === false` by the consumer's existing completeness flag, the partial sum in its own field, and the message names the investment transaction and where its rate is edited (`docs/financial-calculation-contract.md` section 1.3) |
+| A row whose stored `exchange_rate` is zero or negative | a row that moved cash in the security's own currency needs no rate and posts as any other. A cross-currency one posts its amount in the security's currency with no own rate, and the consumer converts it as it converts any row of that currency on that date (INV-FX-002's fallback): at the market rate, or not at all, in which case its figure is incomplete through the consumer's existing gap report (the total `null`, the partial sum in its own field, the missing pair named). Never dropped and never counted as zero. Built in phase 3 (#2657) in place of a `NULL` amount, which every consumer would have had to carry to a message of its own |
 | A reinvestment in a currency other than its account's with no rate on or before its date within `FX_MAX_RATE_AGE_DAYS` | unknown through `FxAggregate`, naming the pair and the date; never converted at 1 |
 | A reinvestment with neither a total nor a price | no income, as today, and so no income posting; its charge postings still post |
 | A category deleted from under a line or a distribution | the reference is cleared; the amount stays in `commission` and in no category |

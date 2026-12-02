@@ -1,4 +1,4 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 /**
  * One category's row in the monthly breakdown matrix. The frontend builds the
@@ -75,6 +75,14 @@ export class MonthlyBreakdownCategoryRow {
       "The total over the columns listed, divided before it is read.",
   })
   average: number;
+
+  /**
+   * Of this category's withdrawals, the investment trading charges also
+   * inside a cost basis or a realized gain (spec section 10). Absent when
+   * there are none.
+   */
+  @ApiPropertyOptional({ example: 10.25 })
+  tradingCharges?: number;
 }
 
 /** A line of figures: one per column, the window's total and its average. */
@@ -220,6 +228,15 @@ export class MonthlyCategoryBreakdownResponse {
 
   @ApiProperty({ type: MonthlyBreakdownSummary })
   summary: MonthlyBreakdownSummary;
+
+  /**
+   * Of the expenses, the categorized investment trading fees and taxes that
+   * are also inside an investment's cost basis or realized gain
+   * (`docs/specs/investment-charges.md` section 10, INV-CHARGE-006). `null`
+   * while the report is incomplete.
+   */
+  @ApiPropertyOptional({ example: 25.25, nullable: true })
+  tradingCharges?: number | null;
 
   /** Reporting currency every figure above is expressed in. */
   @ApiProperty({ example: "USD" })

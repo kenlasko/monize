@@ -107,6 +107,16 @@ describe("CategoryDetailService", () => {
     payeeRepository.find.mockResolvedValue(options.defaultPayees ?? []);
   }
 
+  /** No investment postings (spec 9.4); `rates` answers every other read. */
+  let postingRows: Record<string, unknown>[][] = [];
+  function answerRates(rates: unknown[]) {
+    txManager.query.mockImplementation(async (sql: string) =>
+      String(sql).includes("investment_transaction_charges")
+        ? (postingRows.shift() ?? [])
+        : rates,
+    );
+  }
+
   beforeEach(async () => {
     categoriesService = {
       findOne: jest.fn().mockResolvedValue(category),
@@ -126,6 +136,8 @@ describe("CategoryDetailService", () => {
     ]);
     txManager = manager;
     mockDataSource = dataSource;
+    postingRows = [];
+    answerRates([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -178,6 +190,86 @@ describe("CategoryDetailService", () => {
       payeeCount: 7,
       subcategoryCount: 1,
     });
+  });
+
+  it("counts the investment postings of the subtree and opens the largest one's investment transaction (spec 9.4)", async () => {
+    given({
+      stats: {
+        count: "3",
+        first: "2020-01-01",
+        last: "2026-01-01",
+        payeeCount: "2",
+      },
+      accountRows: [
+        {
+          accountId: "acct-1",
+          accountName: "Chequing",
+          accountType: "CHEQUING",
+          currencyCode: "CAD",
+          transactionCount: "3",
+          total: "-30",
+          lastTransactionDate: "2026-01-01",
+        },
+      ],
+      largestRow: {
+        id: "tx-1",
+        transactionDate: "2026-01-01",
+        amount: "-20",
+        currencyCode: "CAD",
+        accountId: "acct-1",
+        accountName: "Chequing",
+      },
+    });
+    postingRows = [
+      [{ count: "2", first: "2019-06-01", last: "2026-03-01" }],
+      [
+        {
+          accountId: "acct-1",
+          accountName: "Chequing",
+          accountType: "CHEQUING",
+          currencyCode: "CAD",
+          transactionCount: "2",
+          total: "-25.25",
+          provisionalCount: 0,
+          lastTransactionDate: "2026-03-01",
+          fx_day: null,
+          fx_original_currency: null,
+          fx_exchange_rate: null,
+          fx_transfer_rate: null,
+        },
+      ],
+      [
+        {
+          id: "inv-1",
+          transactionDate: "2026-03-01",
+          amount: "-25.25",
+          currencyCode: "CAD",
+          description: "Exchange fee",
+          accountId: "acct-1",
+          accountName: "Chequing",
+        },
+      ],
+    ];
+
+    const detail = await service.getDetail(USER_ID, CATEGORY_ID);
+
+    expect(detail.stats).toMatchObject({
+      transactionCount: 5,
+      firstTransactionDate: "2019-06-01",
+      lastTransactionDate: "2026-03-01",
+      payeeCount: 2,
+    });
+    expect(detail.accounts).toMatchObject([
+      { accountId: "acct-1", transactionCount: 5, total: -55.25 },
+    ]);
+    expect(detail.largestTransaction).toMatchObject({
+      id: "inv-1",
+      investmentTransactionId: "inv-1",
+      amount: -25.25,
+      payeeName: null,
+      description: "Exchange fee",
+    });
+    expect(postingRows).toEqual([]);
   });
 
   it("reports a never-used category as zeros and nulls", async () => {
@@ -254,7 +346,7 @@ describe("CategoryDetailService", () => {
   });
 
   it("keeps a BTC account's total and largest row at its eight places (INV-MONEY-001)", async () => {
-    txManager.query.mockResolvedValue([
+    answerRates([
       {
         from_currency: "BTC",
         to_currency: "CAD",
@@ -311,7 +403,7 @@ describe("CategoryDetailService", () => {
   });
 
   it("folds a foreign account's day parts back into one row from the one read (issue #2130)", async () => {
-    txManager.query.mockResolvedValue([
+    answerRates([
       {
         from_currency: "CAD",
         to_currency: "USD",

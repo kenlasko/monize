@@ -184,21 +184,28 @@ describe("kmy import: section 18 rows in the database (integration)", () => {
       cash_amount: string;
       cash_account: string;
       category: string | null;
+      cash_category: string | null;
     }>(
       `SELECT i.total_amount, i.price,
               TO_CHAR(i.transaction_date, 'YYYY-MM-DD') AS date,
-              t.amount AS cash_amount, ta.name AS cash_account, c.name AS category
+              t.amount AS cash_amount, ta.name AS cash_account,
+              c.name AS category, cc.name AS cash_category
          FROM investment_transactions i
          JOIN transactions t ON t.id = i.transaction_id
          JOIN accounts ta ON ta.id = t.account_id
-         LEFT JOIN categories c ON c.id = t.category_id
+         LEFT JOIN categories c ON c.id = i.income_category_id
+         LEFT JOIN categories cc ON cc.id = t.category_id
         WHERE i.user_id = $1 AND i.action = 'DIVIDEND'`,
     );
     expect(dividends).toHaveLength(1);
+    // The Income category is the dividend's own (income_category_id), where
+    // the category postings read it; its cash row holds none, so no category
+    // counts it twice (docs/specs/investment-charges.md section 11.4).
     expect(dividends[0]).toMatchObject({
       date: "2024-03-15",
       cash_account: "Brokerage Account - Cash",
       category: "Dividends",
+      cash_category: null,
     });
     expect(Number(dividends[0].total_amount)).toBe(7.5);
     expect(Number(dividends[0].cash_amount)).toBe(7.5);
