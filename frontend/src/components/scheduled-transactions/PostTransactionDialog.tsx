@@ -65,6 +65,7 @@ import { computeInvestmentCashImpact } from '@/lib/investmentCashImpact';
 import { InvestmentAction } from '@/types/investment';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
+import { ScheduledChargeLinesSummary } from './ScheduledChargeLinesSummary';
 
 const logger = createLogger('PostTransactionDialog');
 
@@ -124,6 +125,7 @@ export function PostTransactionDialog({
   onCreateCategory,
 }: PostTransactionDialogProps) {
   const t = useTranslations('scheduledTransactions');
+  const tInv = useTranslations('investments');
   const tc = useTranslations('common');
   const { formatCurrency, formatNumber, formatPrice } = useNumberFormat();
   const [isLoading, setIsLoading] = useState(false);
@@ -1260,13 +1262,20 @@ export function PostTransactionDialog({
             )}
             {isInvestmentAmountOnly && (
               <CurrencyInput
-                label={t('postDialog.totalAmountLabel')}
+                label={
+                  // With template fees or taxes the amount is what arrives
+                  // (docs/specs/investment-charges.md 2.4).
+                  Number(scheduledTransaction.investmentCommission ?? 0) > 0
+                    ? tInv('transactionForm.netDeposited')
+                    : t('postDialog.totalAmountLabel')
+                }
                 prefix={getCurrencySymbol(scheduledTransaction.currencyCode)}
                 value={typeof investmentTotalAmount === 'number' ? investmentTotalAmount : undefined}
                 onChange={(value) => setInvestmentTotalAmount(value ?? '')}
                 allowNegative={false}
               />
             )}
+            <ScheduledChargeLinesSummary schedule={scheduledTransaction} />
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 {t('postDialog.descriptionLabel')}

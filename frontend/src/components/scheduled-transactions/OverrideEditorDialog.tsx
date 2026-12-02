@@ -51,6 +51,7 @@ import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
+import { ScheduledChargeLinesSummary } from './ScheduledChargeLinesSummary';
 
 const logger = createLogger('OverrideEditorDialog');
 interface OverrideEditorDialogProps {
@@ -110,6 +111,7 @@ export function OverrideEditorDialog({
   onCreateCategory,
 }: OverrideEditorDialogProps) {
   const t = useTranslations('scheduledTransactions');
+  const tInv = useTranslations('investments');
   const tc = useTranslations('common');
   const th = useTranslations('help');
   const { formatPrice } = useNumberFormat();
@@ -873,7 +875,13 @@ export function OverrideEditorDialog({
             )}
             {isInvestmentAmountOnly && (
               <CurrencyInput
-                label={t('overrideEditor.totalAmountLabel')}
+                label={
+                  // With template fees or taxes the amount is what arrives
+                  // (docs/specs/investment-charges.md 2.4).
+                  Number(scheduledTransaction.investmentCommission ?? 0) > 0
+                    ? tInv('transactionForm.netDeposited')
+                    : t('overrideEditor.totalAmountLabel')
+                }
                 prefix={getCurrencySymbol(scheduledTransaction.currencyCode)}
                 value={
                   typeof investmentTotalAmount === 'number'
@@ -883,6 +891,7 @@ export function OverrideEditorDialog({
                 onChange={(value) => setInvestmentTotalAmount(value ?? '')}
               />
             )}
+            <ScheduledChargeLinesSummary schedule={scheduledTransaction} />
           </>
         )}
 

@@ -2,10 +2,21 @@ import { Account } from './account';
 import { Payee } from './payee';
 import { Category } from './category';
 import { Tag } from './tag';
-import { InvestmentAction, Security } from './investment';
+import {
+  CreateInvestmentTransactionData,
+  InvestmentAction,
+  InvestmentTransactionCharge,
+  Security,
+} from './investment';
 import { SplitKind, InvestmentSplitDetails } from './transaction';
 import type { ScheduledPayrollDeduction } from './payroll-deduction';
 import type { CustomRecurrence } from '@/lib/custom-recurrence';
+
+/**
+ * One template fee or tax of a scheduled trade: a posted line's fields
+ * without the review marker, which only the migration of posted rows sets.
+ */
+export type ScheduledInvestmentCharge = Omit<InvestmentTransactionCharge, 'needsReview'>;
 
 /**
  * Every frequency a scheduled transaction can have, ordered shortest period
@@ -192,7 +203,16 @@ export interface ScheduledTransaction {
   investmentFundingAccount: Account | null;
   investmentQuantity: number | null;
   investmentPrice: number | null;
+  /** The sum of `investmentCharges` (docs/specs/investment-charges.md 2.4). */
   investmentCommission: number | null;
+  /**
+   * The trade's template fees and taxes, posted as each occurrence's charge
+   * lines. Absent from a backend that predates them.
+   */
+  investmentCharges?: ScheduledInvestmentCharge[];
+  /** The Income category a scheduled distribution's gross is reported under. */
+  investmentIncomeCategoryId?: string | null;
+  investmentIncomeCategory?: { id: string; name: string } | null;
   investmentTotalAmount: number | null;
   investmentExchangeRate: number | null;
   // Currency pair the stored rate was resolved for (issue #1167), server-derived.
@@ -321,7 +341,12 @@ export interface CreateScheduledTransactionData {
   investmentFundingAccountId?: string | null;
   investmentQuantity?: number;
   investmentPrice?: number;
+  /** The legacy single figure; the form sends `investmentCharges` instead. */
   investmentCommission?: number;
+  /** Replaces the template lines, in order; omitted, they are left alone. */
+  investmentCharges?: NonNullable<CreateInvestmentTransactionData['charges']>;
+  /** An Income category for a distribution; null clears it. */
+  investmentIncomeCategoryId?: string | null;
   investmentTotalAmount?: number;
   investmentExchangeRate?: number;
   splits?: CreateScheduledTransactionSplitData[];

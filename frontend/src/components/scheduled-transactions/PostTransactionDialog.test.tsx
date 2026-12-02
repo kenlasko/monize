@@ -1809,6 +1809,34 @@ describe('PostTransactionDialog', () => {
       expect(row.textContent).not.toContain('NaN');
     });
 
+    it('shows the template fees and taxes read-only and labels the amount as the deposit (docs/specs/investment-charges.md 2.4)', () => {
+      const dividendTx = {
+        ...investmentTransaction,
+        investmentAction: 'DIVIDEND',
+        investmentQuantity: null,
+        investmentPrice: null,
+        investmentTotalAmount: 7.5,
+        investmentCommission: 2.5,
+        investmentCharges: [
+          { id: 'l1', kind: 'TAX', amount: 2.5, categoryId: null, category: null, memo: 'US withholding', sortOrder: 0 },
+        ],
+        investmentIncomeCategoryId: 'cat-div',
+        investmentIncomeCategory: { id: 'cat-div', name: 'Dividends' },
+      };
+      render(
+        <PostTransactionDialog
+          {...defaultProps}
+          scheduledTransaction={dividendTx}
+        />,
+      );
+      expect(screen.getByLabelText('Net deposited')).toBeInTheDocument();
+      const summary = screen.getByTestId('scheduled-charges-summary');
+      expect(summary.textContent).toContain('US withholding');
+      expect(summary.textContent).toContain('Dividends');
+      // Read-only: no editor, no amount box for a line.
+      expect(screen.queryByTestId('charges-table')).not.toBeInTheDocument();
+    });
+
     it('prefills investmentTotalAmount from nextOverride for DIVIDEND', () => {
       const dividendTx = {
         ...investmentTransaction,
