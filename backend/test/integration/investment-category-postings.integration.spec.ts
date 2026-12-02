@@ -685,6 +685,11 @@ describe("investment category postings (integration)", () => {
         [taxCategoryId]: -17.44,
         [incomeCategoryId]: 10,
       });
+      // Of it, the trading charges also inside the gains (spec 10).
+      expect(Object.fromEntries(spending.tradingChargesMap ?? [])).toEqual({
+        [feeCategoryId]: 10.25,
+        [taxCategoryId]: 15,
+      });
 
       // An excluded account leaves its postings out as it leaves its rows.
       await dataSource.manager.update(Budget, budget.id, {

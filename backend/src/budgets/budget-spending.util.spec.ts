@@ -373,6 +373,7 @@ describe("queryCategorySpending", () => {
           txDate: "2026-01-12",
           total: "-25.25",
           purchases: "25.25",
+          trading: "20.3",
           fx_original_currency: null,
           fx_exchange_rate: null,
         },
@@ -396,6 +397,8 @@ describe("queryCategorySpending", () => {
     );
 
     expect(result.spendingMap.get("cat-1")).toBe(-65.25);
+    // Of it, the trading charges also inside an investment gain (spec 10).
+    expect(result.tradingChargesMap?.get("cat-1")).toBe(20.3);
     expect(directQb.andWhere).toHaveBeenCalledWith(
       expect.stringContaining(
         "NOT EXISTS (SELECT 1 FROM investment_transactions it WHERE it.transaction_id = t.id)",

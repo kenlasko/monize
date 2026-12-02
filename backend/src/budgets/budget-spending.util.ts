@@ -359,10 +359,19 @@ export interface CategorySpending {
   provisionalCount: number;
   /** The same converted legs, for reports that also count them in another figure. */
   provisionalRowIds?: ReadonlySet<string>;
+  /**
+   * categoryId -> of its `spendingMap` figure, the investment trading fees
+   * and taxes also inside a cost basis or a realized gain, positive
+   * (`docs/specs/investment-charges.md` section 10); `null` while the
+   * category is incomplete. Absent for a category with none.
+   */
+  tradingChargesMap?: Map<string, number | null>;
 }
 
 interface SpendingRow {
   purchases?: string;
+  /** An investment posting group's charges also inside a gain (spec 10). */
+  trading?: string | null;
   key: string;
   currencyCode: string;
   txDate: string;
@@ -675,6 +684,7 @@ export async function queryCategorySpendingBuckets(
               TO_CHAR(p.transaction_date, 'YYYY-MM-DD') AS "txDate",
               COALESCE(SUM(p.amount), 0) AS total,
               SUM(-LEAST(p.amount, 0)) AS purchases,
+              SUM(-p.amount) FILTER (WHERE p.basis_charge) AS trading,
               CASE WHEN p.currency_code <> $5 THEN p.original_currency_code END AS fx_original_currency,
               CASE WHEN p.currency_code <> $5 THEN p.exchange_rate END AS fx_exchange_rate
          FROM ${investmentCategoryPostingsSql()} p
@@ -919,6 +929,22 @@ export async function queryCategorySpendingBuckets(
         spending.incompleteCategoryIds.add(key);
         spending.categoryMissingPairs.set(key, agg.missingPairs);
       }
+    }
+    // The trading part of each category's figure, converted as its rows were.
+    const trading = fold(
+      (categoryByBucket.get(bucket) ?? [])
+        .filter((row) => row.trading != null)
+        .map((row) => ({ ...row, total: row.trading as string })),
+    );
+    for (const [key, agg] of trading.totals) {
+      if (agg.isComplete && agg.sign === 0) continue;
+      spending.tradingChargesMap ??= new Map();
+      spending.tradingChargesMap.set(
+        key,
+        agg.isComplete && !spending.incompleteCategoryIds.has(key)
+          ? agg.knownSubtotal
+          : null,
+      );
     }
     const transfers = fold(transferByBucket.get(bucket) ?? []);
     for (const [key, agg] of transfers.totals) {
