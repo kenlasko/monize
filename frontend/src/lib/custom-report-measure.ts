@@ -6,7 +6,7 @@ import { DirectionFilter, GroupByType, MetricType, TransferMeasure, type CustomR
  *
  * Signed totals and individual posting lists keep the sign of each movement.
  * With transfers included, their net measures cash movement (INV-REPORT-003).
- * A signed average divides the net by the unit count of the grouping.
+ * The ordinary overall average divides the qualifying net by its distinct transaction count.
  */
 export type CustomReportMeasure =
   | 'netAmount'

@@ -72,8 +72,7 @@ export function metricValue(
  * left out for want of a rate or by the row limit, and `knownTotal` carries
  * the part that did convert. The count metric sums counts, which need no
  * rate, but a truncated read counts only what it read. The average metric's
- * headline is the mean over every row (the groups' sums over their counts),
- * never the sum of the groups' means. Every money figure here is the single
+ * headline uses the unrounded numerator and count of its population. Every money figure here is the single
  * rounding of the rows' folded sums at `places`, the reporting currency's; the
  * count metric's mean is a ratio of counts, not money, and keeps four places.
  * The provisional count is the report's own (`ReportsService`), read off the
