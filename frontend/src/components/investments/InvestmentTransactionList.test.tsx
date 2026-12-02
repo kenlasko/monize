@@ -66,6 +66,31 @@ describe('InvestmentTransactionList', () => {
     vi.clearAllMocks();
   });
 
+  it('shows a row\'s fees, taxes and income category under its security at Normal density', () => {
+    const transactions = [
+      makeTx({
+        action: 'DIVIDEND',
+        quantity: null,
+        commission: 2.5,
+        totalAmount: 7.5,
+        grossAmount: 10,
+        commissionCurrencyCode: 'CAD',
+        incomeCategoryId: 'cat-div',
+        incomeCategory: { id: 'cat-div', name: 'Dividends' },
+        charges: [
+          { id: 'l1', kind: 'TAX', amount: 2, categoryId: null, category: null, memo: null, sortOrder: 0, needsReview: false },
+          { id: 'l2', kind: 'FEE', amount: 0.5, categoryId: null, category: null, memo: null, sortOrder: 1, needsReview: false },
+        ],
+      }),
+    ];
+    render(<InvestmentTransactionList transactions={transactions as any} isLoading={false} />);
+    const pills = screen.getByTestId('investment-charge-pills');
+    expect(pills).toHaveTextContent('Dividends');
+    expect(pills).toHaveTextContent('Gross $10.00');
+    expect(pills).toHaveTextContent('Fee $0.50');
+    expect(pills).toHaveTextContent('Tax $2.00');
+  });
+
   it('renders loading state', () => {
     render(<InvestmentTransactionList transactions={[]} isLoading={true} />);
     expect(screen.getByText('Recent Transactions')).toBeInTheDocument();

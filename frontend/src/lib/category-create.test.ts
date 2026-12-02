@@ -159,6 +159,47 @@ describe('createCategoryFromInput', () => {
     });
   });
 
+  it('puts an Expense child typed into a charge line under an Expense parent, never an Income one of that name (INV-CHARGE-004)', async () => {
+    vi.mocked(apiClient.post).mockResolvedValueOnce({
+      data: cat({ id: 'c', name: 'Withholding', parentId: 'p2', categoryType: 'expense' }),
+    });
+
+    await createCategoryFromInput(
+      'Taxes: Withholding',
+      [
+        cat({ id: 'p1', name: 'Taxes', categoryType: 'income' }),
+        cat({ id: 'p2', name: 'Taxes', categoryType: 'expense' }),
+      ],
+      { type: 'expense' },
+    );
+
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    expect(apiClient.post).toHaveBeenCalledWith('/categories', {
+      name: 'Withholding',
+      parentId: 'p2',
+      type: 'expense',
+    });
+  });
+
+  it('creates an Income parent for an Income child when only an Expense parent of that name exists', async () => {
+    vi.mocked(apiClient.post)
+      .mockResolvedValueOnce({ data: cat({ id: 'p2', name: 'Investments', categoryType: 'income' }) })
+      .mockResolvedValueOnce({ data: cat({ id: 'c', name: 'Dividends', parentId: 'p2', categoryType: 'income' }) });
+
+    await createCategoryFromInput(
+      'Investments: Dividends',
+      [cat({ id: 'p1', name: 'Investments', categoryType: 'expense' })],
+      { type: 'income' },
+    );
+
+    expect(apiClient.post).toHaveBeenNthCalledWith(1, '/categories', { name: 'Investments', type: 'income' });
+    expect(apiClient.post).toHaveBeenNthCalledWith(2, '/categories', {
+      name: 'Dividends',
+      parentId: 'p2',
+      type: 'income',
+    });
+  });
+
   it('propagates an API failure so the caller can report it', async () => {
     vi.mocked(apiClient.post).mockRejectedValue(new Error('boom'));
     await expect(createCategoryFromInput('Boat', [])).rejects.toThrow('boom');

@@ -2406,11 +2406,11 @@ function InvestmentTransactionFormFields({
               </div>
               <div className="flex justify-between items-center text-sm text-gray-700 dark:text-gray-300">
                 <span>{t('transactionForm.summaryTaxes')}</span>
-                <span>{formatCurrency(-charges.totals.taxes, transactionCurrency)}</span>
+                <span>{formatCurrency(charges.totals.taxes, transactionCurrency)}</span>
               </div>
               <div className="flex justify-between items-center text-sm text-gray-700 dark:text-gray-300">
                 <span>{t('transactionForm.summaryFees')}</span>
-                <span>{formatCurrency(-charges.totals.fees, transactionCurrency)}</span>
+                <span>{formatCurrency(charges.totals.fees, transactionCurrency)}</span>
               </div>
               <div className="flex items-center justify-between gap-4 border-t border-gray-200 pt-1 dark:border-gray-600">
                 <label
