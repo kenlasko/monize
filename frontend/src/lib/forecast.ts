@@ -522,15 +522,15 @@ function generateAllOccurrences(
 /**
  * Every occurrence of one schedule in the window, as the day it falls on (an
  * override's date when it moved it) and the recurrence slot it came from (the
- * key of its override). Overdue ones up to `OVERDUE_CARRY_DAYS` back land on
- * `startDate`. For a surface that prices each occurrence itself.
+ * key of its override). Occurrences before `startDate` are left out, not
+ * carried. For a surface that prices each occurrence itself.
  */
 export function scheduleOccurrenceSlots(
   transaction: ScheduledTransaction,
   startDate: Date,
   endDate: Date,
 ): { date: string; slotDate: string }[] {
-  return generateOccurrences(transaction, startDate, endDate, { carryOverdue: true }).map((o) => ({
+  return generateOccurrences(transaction, startDate, endDate).map((o) => ({
     date: o.date,
     slotDate: o.slotDate as string,
   }));

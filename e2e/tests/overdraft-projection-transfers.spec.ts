@@ -155,7 +155,7 @@ test.describe('Dashboard overdraft projection with transfers', () => {
     const card = widget(page, rent.name);
     await expect(card.getByText(weekly.name)).toBeVisible();
     // 100 - 60 (day 2) - 60 (day 9) is below zero before the bill on day 12.
-    await expect(card.getByRole('img', { name: WARNING })).toHaveCount(2);
+    await expect(card.getByRole('img', { name: WARNING })).toHaveCount(1);
     await page.screenshot({ path: testInfo.outputPath('weekly-bill-overdraws.png'), fullPage: true });
   });
 });

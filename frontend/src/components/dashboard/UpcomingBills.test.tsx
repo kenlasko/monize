@@ -973,11 +973,12 @@ describe('UpcomingBills', () => {
       const lastBill = schedule('last', 'acc-chq', -10, 10, { reminderDaysBefore: 14 });
 
       it('debits a weekly bill at every occurrence before a listed bill', () => {
-        // 100 - 60 (day 1) - 60 (day 8) is below zero before the bill on day 10;
-        // counting only the next occurrence read 40 - 10 and flagged nothing.
+        // 100 - 60 (day 1) - 60 (day 8) is below zero before the bill on day 10,
+        // which is the row flagged; the weekly row's own next payment is safe.
+        // Counting only the next occurrence read 40 - 10 and flagged nothing.
         const wk = schedule('wk', 'acc-chq', -60, 1, weekly);
         renderWidget([wk, lastBill], [acct('acc-chq', 100)]);
-        expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(2);
+        expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
       });
 
       it('credits a weekly transfer at every occurrence that covers a listed bill', () => {
@@ -1005,7 +1006,15 @@ describe('UpcomingBills', () => {
           ],
         });
         renderWidget([wk, lastBill], [acct('acc-chq', 100)]);
-        expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(2);
+        expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+      });
+
+      it('flags the listed row of a weekly bill only for its own next occurrence', () => {
+        // 250 covers the day-1 payment of 200; the day-8 repeat overdraws, which
+        // is not the payment this row shows.
+        const wk = schedule('wk', 'acc-chq', -200, 1, weekly);
+        renderWidget([wk], [acct('acc-chq', 250)]);
+        expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
       });
 
       it('keeps an override on the second occurrence from changing the first', () => {

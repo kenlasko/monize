@@ -68,9 +68,10 @@ function occurrencePriced(
   st: ScheduledTransaction,
   override: ScheduledTransactionOverride | null | undefined,
   date: string,
+  isNext: boolean,
 ) {
   const priced = occurrenceEffectiveAmount(st, override);
-  if (date === nextOccurrenceDueDate(st) || !occurrenceFollowsEstimate(st, override)) return priced;
+  if (isNext || !occurrenceFollowsEstimate(st, override)) return priced;
   const estimate = estimatedOccurrenceAmount(st, date);
   return estimate === undefined ? priced : { ...priced, amount: estimate };
 }
@@ -141,6 +142,8 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
       item: ScheduledTransaction;
       date: string;
       override: ScheduledTransactionOverride | null | undefined;
+      /** The occurrence the list shows for this schedule; only it carries the row's warning. */
+      isNext: boolean;
     }
     const projected: Projected[] = [];
     if (lastListed) {
@@ -151,27 +154,28 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
         // A row without a frequency cannot be stepped; it keeps its one next occurrence.
         const slots = item.frequency ? scheduleOccurrenceSlots(item, start, end) : [];
         for (const { date, slotDate } of slots) {
-          const override =
-            slotDate === cursorSlot
-              ? (item.nextOverride ?? undefined)
-              : undefined;
+          const isNext = slotDate === cursorSlot;
           projected.push({
             item,
             date,
+            isNext,
             override:
-              override ??
+              (isNext ? item.nextOverride : undefined) ??
               item.futureOverrides?.find((o) => o.originalDate.split('T')[0] === slotDate),
           });
         }
-        // An occurrence overdue beyond the forecast's carry window is dropped by
-        // the expander; the list still shows it, so the projection keeps it.
+        // The next occurrence the list shows, when the expander left it out
+        // because it is overdue: one debit, as the list shows one.
         const nextDate = nextOccurrenceDueDate(item);
         if (nextDate <= lastListed && !slots.some((o) => o.slotDate === cursorSlot)) {
-          projected.push({ item, date: nextDate, override: item.nextOverride });
+          projected.push({ item, date: nextDate, isNext: true, override: item.nextOverride });
         }
       }
-      projected.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
     }
+    // Grouped by day, in date order; within a day the list order is kept.
+    const byDate = new Map<string, Projected[]>();
+    for (const p of projected) byDate.set(p.date, [...(byDate.get(p.date) ?? []), p]);
+    const dates = [...byDate.keys()].sort();
     const result = new Set<string>();
     // Running balance per settlement account: currentBalance + futureTransactionsSum
     const runningBalances = new Map<string, number>();
@@ -185,13 +189,15 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
     // date): their money really leaves, so they debit even when unlisted.
     interface Move {
       item: ScheduledTransaction;
+      /** See `Projected.isNext`. */
+      isNext: boolean;
       account: Account;
       /** The signed change, `null` when it cannot be stated (the account is then unknown). */
       delta: number | null;
       /** A credit flags only when it lowers the balance; a settlement flags whenever it ends below zero. */
       isCredit: boolean;
     }
-    const movesOf = ({ item, date, override }: Projected): Move[] => {
+    const movesOf = ({ item, date, override, isNext }: Projected): Move[] => {
       const moves: Move[] = [];
       // A transfer credits its destination, which the server posts on the named
       // account itself (no redirect to a brokerage's linked cash account). A
@@ -203,7 +209,7 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
         const destination = accountMap.get(credit.destinationId);
         if (!destination || LIABILITY_TYPES.has(destination.accountType)) continue;
         if (credit.amount === null || credit.currencyCode !== destination.currencyCode) continue;
-        moves.push({ item, account: destination, delta: credit.amount, isCredit: true });
+        moves.push({ item, isNext, account: destination, delta: credit.amount, isCredit: true });
       }
       // The account the cash actually moves through, which for an investment
       // schedule is the settlement account and not `accountId` (the brokerage).
@@ -214,19 +220,20 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
       const account = settlementAccountId ? accountMap.get(settlementAccountId) : undefined;
       // Skip liability accounts - they normally carry negative balances
       if (!account || LIABILITY_TYPES.has(account.accountType)) return moves;
-      const { amount, currencyCode } = occurrencePriced(item, override, date);
+      const { amount, currencyCode } = occurrencePriced(item, override, date, isNext);
       // An amount and its currency are one value. Converting here would invent a
       // rate this widget holds no table for, and adding the bare number would
       // compare foreign units against this balance, so a mismatch is unknown.
       moves.push({
         item,
+        isNext,
         account,
         delta: amount === null || currencyCode !== account.currencyCode ? null : amount,
         isCredit: false,
       });
       return moves;
     };
-    const apply = ({ item, account, delta, isCredit }: Move) => {
+    const apply = ({ item, isNext, account, delta, isCredit }: Move) => {
       // The account currency's money precision: four for fiat, a coin's eight.
       const decimals = moneyDecimalsForCurrency(account.currencyCode);
       if (!runningBalances.has(account.id)) {
@@ -253,11 +260,10 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
       // unit below zero and warns about an account that ends at exactly zero.
       const newBalance = roundMoney(runningBalances.get(account.id)! + delta, decimals);
       runningBalances.set(account.id, newBalance);
-      if (newBalance < 0 && (!isCredit || delta < 0)) result.add(item.id);
+      if (newBalance < 0 && (!isCredit || delta < 0) && isNext) result.add(item.id);
     };
-    const dates = [...new Set(projected.map((p) => p.date))];
     for (const date of dates) {
-      const moves = projected.filter((p) => p.date === date).flatMap(movesOf);
+      const moves = (byDate.get(date) ?? []).flatMap(movesOf);
       const isInflow = (m: Move) => m.delta !== null && m.delta > 0;
       moves.filter(isInflow).forEach(apply);
       moves.filter((m) => !isInflow(m)).forEach(apply);
