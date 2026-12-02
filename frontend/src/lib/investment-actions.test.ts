@@ -9,6 +9,8 @@ import {
   actionTakesChargeLines,
   actionTakesIncomeCategory,
   cashDistributionGross,
+  embeddedLineEntryPrice,
+  isCashDistribution,
   investmentIncomeAmount,
   investmentRowHasEffect,
   redemptionTotalWithInterest,
@@ -198,6 +200,46 @@ describe('investmentIncomeAmount', () => {
     expect(
       investmentIncomeAmount(row({ action: 'BUY', quantity: 1, price: 10, totalAmount: 10 })),
     ).toBe(0);
+  });
+});
+
+describe('embeddedLineEntryPrice', () => {
+  it('names the cash distributions, return of capital included', () => {
+    expect(isCashDistribution('DIVIDEND')).toBe(true);
+    expect(isCashDistribution('CAPITAL_GAIN_LONG')).toBe(true);
+    expect(isCashDistribution('RETURN_OF_CAPITAL')).toBe(true);
+    expect(isCashDistribution('REINVEST')).toBe(false);
+    expect(isCashDistribution('BUY')).toBe(false);
+  });
+
+  it('loads a line at its stored price when that price reproduces its total', () => {
+    // A dividend of 10.00 with 2.50 off: total 7.50, price 10.
+    expect(
+      embeddedLineEntryPrice({ action: 'DIVIDEND', quantity: null, price: 10, commission: 2.5, totalAmount: 7.5 }),
+    ).toBe(10);
+    // A trade is never re-derived, whatever its figures.
+    expect(
+      embeddedLineEntryPrice({ action: 'BUY', quantity: 10, price: 5, commission: 1, totalAmount: 999 }),
+    ).toBe(5);
+    // No commission, or no total on the payload: the stored price.
+    expect(
+      embeddedLineEntryPrice({ action: 'DIVIDEND', quantity: null, price: 10, commission: 0, totalAmount: 10 }),
+    ).toBe(10);
+    expect(embeddedLineEntryPrice({ action: 'DIVIDEND', quantity: null, price: 10, commission: 2.5 })).toBe(10);
+    expect(embeddedLineEntryPrice({ action: 'DIVIDEND', quantity: null, price: null, commission: 0 })).toBe(0);
+  });
+
+  it('loads a distribution written before charges reduced its amount at the gross that reproduces it', () => {
+    // Stored before the change: 100 deposited, a commission of 5 beside it
+    // that was never taken off. Recomputed from the stored price the line
+    // would come to 95; loaded at 105 it comes to the 100 it stored.
+    expect(
+      embeddedLineEntryPrice({ action: 'DIVIDEND', quantity: null, price: 100, commission: 5, totalAmount: 100 }),
+    ).toBe(105);
+    // Per share: 4 shares at 25 with 5 beside them, total 100.
+    expect(
+      embeddedLineEntryPrice({ action: 'INTEREST', quantity: 4, price: 25, commission: 5, totalAmount: 100 }),
+    ).toBe(26.25);
   });
 });
 

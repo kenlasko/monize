@@ -295,9 +295,12 @@ function copiedFieldsFrom(source: InvestmentTransaction) {
     securityId: source.securityId || source.security?.id || '',
     fundingAccountId: isTransferLeg ? '' : source.fundingAccountId || '',
     quantity: amountOnly ? undefined : (source.quantity ?? undefined),
-    // An amount-only action keeps its amount in the price field, as editing does.
-    price: amountOnly ? cashDistributionGross(source) : (source.price ?? undefined),
-    commission: source.commission ?? undefined,
+    // An amount-only action keeps its amount in the price field. A copy takes
+    // what its source deposited, the net: the source's fees and taxes are its
+    // own lines, which a new entry does not inherit and no field here shows,
+    // so copying the gross would deposit more than the source did.
+    price: amountOnly ? (source.totalAmount ?? undefined) : (source.price ?? undefined),
+    commission: amountOnly ? undefined : (source.commission ?? undefined),
     accruedInterest: supportsAccruedInterest(source.action)
       ? source.accruedInterest
       : undefined,

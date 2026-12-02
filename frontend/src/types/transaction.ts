@@ -60,6 +60,8 @@ export interface TransactionSplit {
     quantity: number | null;
     price: number | null;
     commission: number;
+    /** What the line's cash came to, in the security's currency, unsigned. */
+    totalAmount?: number | null;
     exchangeRate: number;
   } | null;
   createdAt: string;

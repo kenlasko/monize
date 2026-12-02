@@ -129,6 +129,48 @@ export function cashDistributionGross(
 }
 
 /**
+ * The cash distributions: one cash row, no shares, and a total that is the
+ * gross less the fees and taxes. Mirrors the backend's `isCashDistribution`.
+ */
+export function isCashDistribution(action: InvestmentAction): boolean {
+  return CASH_INCOME_ACTIONS.includes(action) || action === 'RETURN_OF_CAPITAL';
+}
+
+/**
+ * The price an embedded investment line is loaded at for editing. A line's
+ * cash amount is recomputed from its quantity, price and commission on every
+ * save, and for a cash distribution that is the gross less the commission. A
+ * row written before a distribution's charges reduced its amount stores a
+ * commission its total never had taken off, so its stored price no longer
+ * reproduces its total: such a line loads at the gross its total and
+ * commission come to, and an unedited save sends back the amount it stored.
+ * Every other line, and a distribution whose price already implies its total,
+ * loads its stored price.
+ */
+export function embeddedLineEntryPrice(
+  tx: Pick<InvestmentTransaction, 'action' | 'quantity' | 'price' | 'commission'> & {
+    totalAmount?: number | null;
+  },
+): number {
+  const price = Number(tx.price ?? 0);
+  const commission = Number(tx.commission) || 0;
+  if (
+    commission === 0 ||
+    tx.totalAmount === null ||
+    tx.totalAmount === undefined ||
+    !isCashDistribution(tx.action)
+  ) {
+    return price;
+  }
+  const quantity = Number(tx.quantity) || 1;
+  const total = Math.abs(Number(tx.totalAmount) || 0);
+  if (roundToDecimals(quantity * price - commission, 4) === roundToDecimals(total, 4)) {
+    return price;
+  }
+  return roundToDecimals(cashDistributionGross(tx) / quantity, 10);
+}
+
+/**
  * The income one row records, in the security's currency, unsigned: the gross,
  * what the security paid. A cash distribution is its total plus its charges
  * (`cashDistributionGross`), because the total is the net that arrived. A

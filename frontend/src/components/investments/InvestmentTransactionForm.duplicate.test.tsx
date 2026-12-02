@@ -175,6 +175,23 @@ describe('duplicating an investment transaction', () => {
     });
   });
 
+  it('copies what a distribution with fees or taxes deposited, not its gross', async () => {
+    // A dividend of 100 with 5 withheld deposited 95. The copy inherits no
+    // charge lines, so loading the gross would deposit 100.
+    const source = row({ commission: 5, totalAmount: 95, grossAmount: 100 } as any);
+    await act(async () => {
+      render(<InvestmentTransactionForm accounts={accounts} duplicateFrom={source} />);
+    });
+    await waitFor(() => expect(screen.getByLabelText('Security')).toHaveValue('XEQT - iShares Equity (CAD)'));
+
+    await submit();
+
+    await waitFor(() => expect(api.createTransaction).toHaveBeenCalledTimes(1));
+    const payload = api.createTransaction.mock.calls[0][0] as any;
+    expect(payload.price).toBe(95);
+    expect(payload.commission).toBe(0);
+  });
+
   it('copies a trade but looks up the rate for the new date rather than the source row', async () => {
     // The source settled at 1.30 on its own day; the copy is dated today, and
     // today's rate is what its cash leg moves at (INV-FX-001).
