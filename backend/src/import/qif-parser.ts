@@ -34,6 +34,7 @@ import {
 import { QifRecordTracker } from "./qif-record-tracker";
 import { isQifCashTransfer } from "./qif-cash-transfer-action";
 import { isCalendarDate } from "../common/validators/is-calendar-date.validator";
+import type { InvestmentChargeKind } from "../securities/entities/investment-transaction-charge.entity";
 import type {
   CsvUnreadableAmountRow,
   CsvUnreadableDateRow,
@@ -79,6 +80,12 @@ export interface QifTransaction {
   price: number;
   quantity: number;
   commission: number;
+  /**
+   * The charge lines `commission` is the sum of, when the source states more
+   * than one figure (a CSV tax column beside its commission column). Absent:
+   * the commission is the row's one FEE line (spec 7.2).
+   */
+  charges?: { kind: InvestmentChargeKind; amount: number }[];
 }
 
 export interface QifSplit {

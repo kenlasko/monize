@@ -113,6 +113,18 @@ and import the resulting `.mny`.
   funded from elsewhere, and no row at all for a trade that was one line of a
   larger transaction -- there the purchase appears as an investment line inside
   that transaction's splits.
+- **Fees and categories on investment transactions**
+  (`docs/specs/investment-charges.md` section 7.4). A trade's commission becomes
+  its one uncategorized fee line. A dividend's, interest payment's or capital
+  gain's category becomes the income category of the investment transaction,
+  when it is an Income category; the cash row the trade writes carries no
+  category. A category Money gave a buy, a sale or a redemption, which sat on
+  its cash row before, has nowhere to go: the row imports without it, with every
+  amount unchanged, and the review and the report list it
+  (`investmentCategoryNotHeld`). So does an income category that turns out to
+  be an Expense category in Monize after the import merges it into one you
+  already had. A distribution Money records without an amount stores the gross
+  less its commission, the net that arrived.
 - **Price history and exchange rates**, both additive -- importing twice, or
   importing on top of prices a quote provider already fetched, converges rather
   than duplicating. Exchange rates are shared by everyone on your Monize server,

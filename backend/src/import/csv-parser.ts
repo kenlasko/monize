@@ -10,7 +10,13 @@
 
 import type { QifTransaction, QifParseResult } from "./qif-parser";
 import { escapeRegExp } from "../common/escape-regexp.util";
-import { roundToDecimals } from "../common/round.util";
+import {
+  FIAT_MONEY_DECIMALS,
+  roundMoney,
+  roundToDecimals,
+  sumMoney,
+} from "../common/round.util";
+import { InvestmentChargeKind } from "../securities/entities/investment-transaction-charge.entity";
 import { isBlankCsvAmount, parseCsvAmount } from "./csv-amount.util";
 import { isCalendarDate } from "../common/validators/is-calendar-date.validator";
 import { monthFromName } from "./csv-month-names";
@@ -79,6 +85,8 @@ export interface CsvColumnMappingConfig {
   quantityColumn?: number;
   priceColumn?: number;
   commissionColumn?: number;
+  /** A tax column: one TAX charge line beside the commission's FEE line. */
+  taxColumn?: number;
   actionKeywords?: CsvActionKeywords;
 }
 
@@ -116,7 +124,7 @@ export interface CsvUnreadableAmountRow {
   /** The line of the file the row starts on, 1-based, the header included. */
   rowNumber: number;
   /** Set by the CSV parser only (QIF and OFX leave it out): the column the text is in. */
-  field?: "amount" | "quantity" | "price" | "commission";
+  field?: "amount" | "quantity" | "price" | "commission" | "tax";
   /** The field as the file gave it. */
   rawAmount: string;
   /** The row's date, YYYY-MM-DD. */
@@ -1075,14 +1083,40 @@ function buildInvestmentRow(params: {
   const quantityCell = cell(config.quantityColumn);
   const priceCell = cell(config.priceColumn);
   const commissionCell = cell(config.commissionColumn);
+  const taxCell = cell(config.taxColumn);
   const quantityRaw = quantityCell.value;
   const quantity = quantityRaw !== null ? Math.abs(quantityRaw) : 0;
   const quantityKnown = quantity > 0;
   const priceRaw = priceCell.value;
   const priceFromColumn =
     priceRaw !== null && Math.abs(priceRaw) > 0 ? Math.abs(priceRaw) : null;
-  const commissionRaw = commissionCell.value;
-  const commission = commissionRaw !== null ? Math.abs(commissionRaw) : 0;
+  // The row's charges (docs/specs/investment-charges.md section 7.4): the
+  // commission column is one FEE line and the tax column one TAX line, and
+  // `commission` is their sum (INV-CHARGE-001). A distribution's amount is the
+  // net that arrived, so its gross is the amount plus both.
+  // Each at money precision, so the lines sum exactly to the commission.
+  const fee =
+    commissionCell.value !== null
+      ? roundMoney(Math.abs(commissionCell.value), FIAT_MONEY_DECIMALS)
+      : 0;
+  const tax =
+    taxCell.value !== null
+      ? roundMoney(Math.abs(taxCell.value), FIAT_MONEY_DECIMALS)
+      : 0;
+  const commission = sumMoney([fee, tax], FIAT_MONEY_DECIMALS);
+  // Stated only when there is a tax: a commission alone is the row's one FEE
+  // line by the legacy rule every importer shares.
+  const chargeFields: Pick<QifTransaction, "charges"> =
+    tax > 0
+      ? {
+          charges: [
+            ...(fee > 0
+              ? [{ kind: InvestmentChargeKind.FEE, amount: fee }]
+              : []),
+            { kind: InvestmentChargeKind.TAX, amount: tax },
+          ],
+        }
+      : {};
   const security = truncate(
     getField(row, config.securityColumn),
     FIELD_LIMITS.SECURITY,
@@ -1094,17 +1128,19 @@ function buildInvestmentRow(params: {
 
   // Truth table: text that does not read is reported where the action needs the
   // cell. Q: every action but cash and the income actions, whose Q and P are
-  // optional detail (unreadable reads as unknown). C: buy, sell, reinvest. P:
+  // optional detail (unreadable reads as unknown). C and the tax: buy, sell
+  // and reinvest; on the income actions they are optional detail too, so a
+  // file that writes "N/A" there keeps importing its dividends. P:
   // the inflows (a basis); for buy, sell and reinvest only once the amount
   // could not derive it (in the cases below). A blank cell is unknown.
   const tradeAction =
     canonical === "buy" || canonical === "sell" || canonical === "reinvest";
-  const optionalDetail =
+  const incomeAction =
     canonical === "dividend" ||
     canonical === "interest" ||
-    canonical === "capitalGain" ||
-    canonical === "cashIn" ||
-    canonical === "cashOut";
+    canonical === "capitalGain";
+  const optionalDetail =
+    incomeAction || canonical === "cashIn" || canonical === "cashOut";
   const unreadableCell = (
     field: NonNullable<InvestmentRowOutcome["unreadable"]>["field"],
     c: { unreadable?: string },
@@ -1118,7 +1154,10 @@ function buildInvestmentRow(params: {
     (canonical === "transferIn" || canonical === "addShares"
       ? unreadablePrice()
       : null) ??
-    (tradeAction ? unreadableCell("commission", commissionCell) : null);
+    (tradeAction
+      ? (unreadableCell("commission", commissionCell) ??
+        unreadableCell("tax", taxCell))
+      : null);
   if (earlyUnreadable) {
     return earlyUnreadable;
   }
@@ -1178,7 +1217,14 @@ function buildInvestmentRow(params: {
         });
       }
       return emit(
-        { amount: absAmount, security, quantity, price, commission },
+        {
+          amount: absAmount,
+          security,
+          quantity,
+          price,
+          commission,
+          ...chargeFields,
+        },
         canonical,
       );
     }
@@ -1197,7 +1243,14 @@ function buildInvestmentRow(params: {
         return { rejectReason: "missingProceeds" };
       }
       return emit(
-        { amount: absAmount, security, quantity, price, commission },
+        {
+          amount: absAmount,
+          security,
+          quantity,
+          price,
+          commission,
+          ...chargeFields,
+        },
         canonical,
       );
     }
@@ -1213,6 +1266,8 @@ function buildInvestmentRow(params: {
           security,
           quantity: quantityKnown ? quantity : 0,
           price: priceFromColumn ?? 0,
+          commission,
+          ...chargeFields,
         },
         canonical,
       );

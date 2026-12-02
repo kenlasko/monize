@@ -1194,6 +1194,7 @@ export class ImportService {
       quantityColumn: dto.columnMapping.quantityColumn,
       priceColumn: dto.columnMapping.priceColumn,
       commissionColumn: dto.columnMapping.commissionColumn,
+      taxColumn: dto.columnMapping.taxColumn,
       actionKeywords: dto.columnMapping.actionKeywords,
     };
 

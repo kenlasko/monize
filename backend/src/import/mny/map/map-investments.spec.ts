@@ -202,6 +202,111 @@ describe("mapInvestments", () => {
       ).toHaveLength(0);
     });
 
+    describe("the row's category (docs/specs/investment-charges.md 7.4 and 11.4)", () => {
+      it("makes a distribution's category its income category, written on the investment row", () => {
+        const result = mapInvestments(
+          input({
+            transactions: transactionData({
+              transactions: [
+                invRow({
+                  handle: 1,
+                  action: MNY_ACTION.DIVIDEND,
+                  amount: 42.5,
+                  category: 61,
+                }),
+              ],
+            }),
+          }),
+        );
+        expect(result.transactions[0]).toMatchObject({
+          action: InvestmentAction.DIVIDEND,
+          incomeCategoryHandle: 61,
+        });
+        expect([...result.referencedCategories]).toEqual([61]);
+        expect(
+          result.warnings.filter((w) => w.code === "investmentCategoryNotHeld"),
+        ).toEqual([]);
+      });
+
+      it("reports a trade's category, which its cash row used to hold and its row cannot", () => {
+        const result = mapInvestments(
+          input({
+            transactions: transactionData({
+              transactions: [
+                invRow({
+                  handle: 1,
+                  action: MNY_ACTION.BUY,
+                  amount: -1009.99,
+                  category: 62,
+                }),
+              ],
+            }),
+            investments: investmentData({
+              investmentDetails: [
+                mnyInvestmentDetail({
+                  transaction: 1,
+                  quantity: 10,
+                  price: 100,
+                  commission: 9.99,
+                }),
+              ],
+            }),
+          }),
+        );
+        // Every amount as before; the commission is still the one FEE line.
+        expect(result.transactions[0]).toMatchObject({
+          action: InvestmentAction.BUY,
+          incomeCategoryHandle: null,
+          commission: 9.99,
+          totalAmount: 1009.99,
+          cashAmount: -1009.99,
+        });
+        expect(result.transactions[0].charges).toBeUndefined();
+        expect([...result.referencedCategories]).toEqual([]);
+        expect(
+          result.warnings
+            .filter((w) => w.code === "investmentCategoryNotHeld")
+            .map((w) => [w.subject, w.detail]),
+        ).toEqual([["htrn=1", InvestmentAction.BUY]]);
+      });
+
+      it("gives a redemption's accrued-interest companion no income category (section 16)", () => {
+        const result = mapInvestments(
+          input({
+            transactions: transactionData({
+              transactions: [
+                invRow({
+                  handle: 1,
+                  action: MNY_ACTION.REDEEM_CD_BOND,
+                  amount: 10087.5,
+                  category: 63,
+                }),
+              ],
+            }),
+            investments: investmentData({
+              investmentDetails: [
+                mnyInvestmentDetail({
+                  transaction: 1,
+                  quantity: 10000,
+                  price: 1,
+                  interest: 87.5,
+                }),
+              ],
+            }),
+          }),
+        );
+        const [redemption, companion] = result.transactions;
+        expect(redemption.incomeCategoryHandle).toBeNull();
+        expect(companion).toMatchObject({
+          action: InvestmentAction.INTEREST,
+          incomeCategoryHandle: null,
+        });
+        expect(
+          result.warnings.filter((w) => w.code === "investmentCategoryNotHeld"),
+        ).toHaveLength(1);
+      });
+    });
+
     // The PoC mapped act=16 to SELL, inventing proceeds and wrecking cost basis.
     it("maps act=16 to REMOVE_SHARES, never SELL", () => {
       const result = mapInvestments(

@@ -119,7 +119,7 @@ describe("unclassifiable investment transactions (spec 5.7.7, M4)", () => {
       totalAmount: 500,
       commission: 0,
       price: 50,
-      categoryHandle: null,
+      incomeCategoryHandle: null,
       cashAccountKey: row.accountKey,
       fundingAccountKey: null,
       transactionSplitId: row.splits[2].id,

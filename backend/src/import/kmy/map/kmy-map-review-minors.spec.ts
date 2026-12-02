@@ -192,7 +192,7 @@ describe("a reinvestment that also pays cash out (m6)", () => {
       r.totalAmount,
       r.cashAmount,
       r.cashAccountKey === null,
-      r.categoryHandle,
+      r.incomeCategoryHandle,
     ]);
     // Dividends is ordinal 8.
     expect(rows).toEqual([

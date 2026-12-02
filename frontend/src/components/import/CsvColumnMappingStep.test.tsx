@@ -862,6 +862,22 @@ describe('CsvColumnMappingStep', () => {
       expect(screen.queryByText('Transfer Detection Rules')).not.toBeInTheDocument();
     });
 
+    it('maps an optional tax column, one TAX charge line on each row', () => {
+      const props = renderStep({
+        headers: investmentHeaders,
+        sampleRows: investmentRows,
+        columnMapping: { ...defaultMapping(), amount: 5, investmentMode: true },
+      });
+
+      const taxSelect = screen.getByText('Taxes').parentElement!.querySelector('select')!;
+      expect(taxSelect.value).toBe('');
+      fireEvent.change(taxSelect, { target: { value: '5' } });
+
+      expect(props.onColumnMappingChange).toHaveBeenCalledWith(
+        expect.objectContaining({ taxColumn: 5 }),
+      );
+    });
+
     it('shows the Sign, Category, and transfer rules sections in banking mode', () => {
       // Neutral header names so the preview table does not collide with the
       // mapping form labels asserted below.

@@ -855,7 +855,7 @@ describe('useImportWizard - CSV investment mode', () => {
     mockParseCsvHeaders.mockResolvedValue({ headers: investmentHeaders, sampleRows: [], rowCount: 0, columnDateFormats: investmentHeaders.map(() => null) });
     mockLooksLikeInvestmentCsv.mockReturnValue(true);
     mockAutoMatchInvestmentColumns.mockReturnValue({
-      actionColumn: 1, securityColumn: 2, quantityColumn: 3, priceColumn: 4, commissionColumn: 5,
+      actionColumn: 1, securityColumn: 2, quantityColumn: 3, priceColumn: 4, commissionColumn: 5, taxColumn: 6,
     });
 
     const { result } = renderHook(() => useImportWizard());
@@ -881,6 +881,7 @@ describe('useImportWizard - CSV investment mode', () => {
     expect(mapping.quantityColumn).toBeUndefined();
     expect(mapping.priceColumn).toBeUndefined();
     expect(mapping.commissionColumn).toBeUndefined();
+    expect(mapping.taxColumn).toBeUndefined();
     expect(mapping.actionKeywords).toBeUndefined();
   });
 

@@ -699,6 +699,7 @@ export function useImportWizard() {
         quantityColumn: undefined,
         priceColumn: undefined,
         commissionColumn: undefined,
+        taxColumn: undefined,
         actionKeywords: undefined,
       };
     });

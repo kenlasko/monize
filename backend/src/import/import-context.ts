@@ -251,7 +251,7 @@ export function recordSkippedRow(
     rowNumber?: number;
     rawDate?: string;
     rawAmount?: string;
-    field?: "amount" | "quantity" | "price" | "commission";
+    field?: "amount" | "quantity" | "price" | "commission" | "tax";
   },
   reason: ImportSkipReason,
   currencyCode: string,
