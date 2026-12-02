@@ -817,6 +817,29 @@ describe("MnyImportService", () => {
       );
     });
 
+    it("dates the file by the stored zone when the job has no request zone", async () => {
+      staging.findInfo.mockResolvedValue({
+        id: "staged-1",
+        createdAt: new Date("2026-10-30T23:50:00Z"),
+      });
+      (mockManager.query as jest.Mock).mockResolvedValue([
+        { timezone: "Pacific/Kiritimati", last_client_timezone: null },
+      ]);
+
+      await run();
+
+      expect(parser.parse).toHaveBeenCalledWith(
+        expect.objectContaining({ asOf: "2026-10-31" }),
+      );
+    });
+
+    it("fails cleanly when the staged row is gone, rather than dating by today", async () => {
+      staging.findInfo.mockResolvedValue(null);
+
+      await expect(run()).rejects.toBeInstanceOf(MnyStagedFileMissingError);
+      expect(parser.parse).not.toHaveBeenCalled();
+    });
+
     it("fails cleanly when the staged bytes are gone", async () => {
       staging.loadBytes.mockResolvedValue(null);
 
@@ -854,6 +877,23 @@ describe("MnyImportService", () => {
           options: DEFAULT_MNY_IMPORT_OPTIONS,
           userDefaultCurrency: "CAD",
         }),
+      );
+    });
+
+    it("dates the file by the staged day, not the day the job runs", async () => {
+      // Previewed at 23:50 UTC on the 30th; this job runs on a later day.
+      staging.findInfo.mockResolvedValue({
+        id: "staged-1",
+        createdAt: new Date("2026-10-30T23:50:00Z"),
+      });
+
+      await requestContextStorage.run(
+        { userId: "user-1", timezone: "UTC" },
+        () => run(),
+      );
+
+      expect(parser.parse).toHaveBeenCalledWith(
+        expect.objectContaining({ asOf: "2026-10-30" }),
       );
     });
 
@@ -1766,8 +1806,25 @@ describe("MnyImportService", () => {
         filename: "Home.kmy",
         options: DEFAULT_MNY_IMPORT_OPTIONS,
         userDefaultCurrency: "CAD",
+        asOf: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       });
       expect(parser.parse).not.toHaveBeenCalled();
+    });
+
+    it("dates the KMyMoney file by the staged day, not the day the job runs", async () => {
+      staging.findInfo.mockResolvedValue({
+        id: "staged-1",
+        createdAt: new Date("2026-10-30T23:50:00Z"),
+      });
+
+      await requestContextStorage.run(
+        { userId: "user-1", timezone: "UTC" },
+        () => kmyRun(),
+      );
+
+      expect(kmyParser.parse).toHaveBeenCalledWith(
+        expect.objectContaining({ asOf: "2026-10-30" }),
+      );
     });
 
     it("fails with a plain Error when no KMyMoney parser is registered", async () => {
@@ -2008,32 +2065,36 @@ describe("MnyImportService", () => {
           writtenTransactionIds: new Set(["tx-1"]),
           writtenSplitIds: new Set<string>(),
         });
-        await kmyRun({
-          ...base,
-          payees: payeesWithExtras,
-          transactions: {
-            ...base.transactions,
-            transactions: [
-              {
-                id: "tx-1",
-                handle: 1,
-                accountKey: "acct-1",
-                transactionDate: "2025-01-15",
-                amount: -10,
-                currencyCode: "CAD",
-                status: "UNRECONCILED",
-                payeeHandle: 5,
-                categoryHandle: null,
-                description: null,
-                referenceNumber: null,
-                isTransfer: false,
-                linkedTransactionId: null,
-                splits: [],
-                collapsedTradeHandle: null,
+        await requestContextStorage.run(
+          { userId: "user-1", timezone: "UTC" },
+          () =>
+            kmyRun({
+              ...base,
+              payees: payeesWithExtras,
+              transactions: {
+                ...base.transactions,
+                transactions: [
+                  {
+                    id: "tx-1",
+                    handle: 1,
+                    accountKey: "acct-1",
+                    transactionDate: "2025-01-15",
+                    amount: -10,
+                    currencyCode: "CAD",
+                    status: "UNRECONCILED",
+                    payeeHandle: 5,
+                    categoryHandle: null,
+                    description: null,
+                    referenceNumber: null,
+                    isTransfer: false,
+                    linkedTransactionId: null,
+                    splits: [],
+                    collapsedTradeHandle: null,
+                  },
+                ] as never,
               },
-            ] as never,
-          },
-        });
+            }),
+        );
 
         expect(rulesApplier.applyToNew).toHaveBeenCalledTimes(1);
         expect(query).toHaveBeenCalled();
@@ -2064,11 +2125,16 @@ describe("MnyImportService", () => {
 
       it("leaves the counts off a Money result and issues no payee query", async () => {
         query.mockClear();
-        const result = await service.runImport(
-          "user-1",
-          "staged-1",
-          DEFAULT_MNY_IMPORT_OPTIONS,
-          context,
+        // A request zone keeps the job's day resolution off the stored-zone read.
+        const result = await requestContextStorage.run(
+          { userId: "user-1", timezone: "UTC" },
+          () =>
+            service.runImport(
+              "user-1",
+              "staged-1",
+              DEFAULT_MNY_IMPORT_OPTIONS,
+              context,
+            ),
         );
         expect(result).not.toHaveProperty("payeeAliasesCreated");
         expect(result).not.toHaveProperty("payeeDefaultCategoriesSet");

@@ -754,6 +754,9 @@
     "totalSavings": "総貯蓄",
     "savingsRate": "貯蓄率",
     "savingsRateTooltip": "貯蓄率：{rate}%",
+    "savingsRateWithheld": "貯蓄率は利用できません：{currencies} の為替レートがありません。通貨ページで追加してください。",
+    "savingsRateWithheldExcluded": "貯蓄率は利用できません：{count, plural, other {# 件の金額を算出できず、除外されています}}。",
+    "colNote": "備考",
     "seriesIncome": "収入",
     "seriesExpenses": "支出",
     "seriesSavings": "貯蓄"

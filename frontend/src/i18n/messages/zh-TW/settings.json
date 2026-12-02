@@ -159,6 +159,8 @@
     "showWhatsNewTooltip": "在 Monize 更新到新版本後，您首次登入時顯示版本說明摘要。您隨時可以透過點按本頁面底部或登入畫面上的版本號碼重新開啟它。",
     "lockReconciledLabel": "鎖定已對帳交易",
     "lockReconciledTooltip": "關閉時，如果某項修改會變更已對帳交易的日期或金額，Monize 會先提醒您，然後仍允許修改。開啟時，已對帳交易完全無法編輯、刪除或取消對帳。要更正請再次關閉。",
+    "investmentDescriptionAsCashPayeeLabel": "將投資說明顯示為現金紀錄的收款方",
+    "investmentDescriptionAsCashPayeeTooltip": "開啟後，投資交易連結的現金紀錄會將交易說明（例如證券名稱）顯示為收款方，而「Dividend: ABC 10.00」之類的自動產生文字會移到現金紀錄的說明中。沒有說明的交易仍使用自動產生的收款方。僅適用於開啟後儲存的交易；既有的現金紀錄不會變更。",
     "timeFormatLabel": "時間格式",
     "timeFormatOptions": {
       "h24": "24 小時制 (14:30)",

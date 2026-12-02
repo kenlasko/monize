@@ -3,6 +3,7 @@
 import { ReportStatement, useReportStatement } from '@/components/reports/variants/ReportStatement';
 import { useTranslations } from 'next-intl';
 import { PartialTotal } from '@/components/ui/PartialTotal';
+import { SavingsRateFigure } from '@/components/reports/SavingsRateFigure';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { IncomeExpenseTagBucket } from '@/types/built-in-reports';
 import type { TaggedBalanceWindow } from '@/lib/tagged-balance';
@@ -11,7 +12,7 @@ export interface IncomeVsExpensesTotals {
   totalIncome: number;
   totalExpenses: number;
   totalSavings: number;
-  savingsRate: number;
+  savingsRate: number | null;
 }
 
 interface IncomeVsExpensesSummaryCardsProps {
@@ -133,6 +134,14 @@ export function IncomeVsExpensesSummaryCards({
     );
   }
 
+  const rate = (
+    <SavingsRateFigure
+      rate={totals.savingsRate}
+      completeness={completeness}
+      format={(r) => formatPercent(r, 1)}
+    />
+  );
+
   if (asStatement) {
     const partial = (value: number) => (
       <PartialTotal total={{ value, ...completeness }} displayCurrency={reportingCurrency}>
@@ -156,8 +165,8 @@ export function IncomeVsExpensesSummaryCards({
             {
               key: 'rate',
               label: t('incomeVsExpenses.savingsRate'),
-              value: formatPercent(totals.savingsRate, 1),
-              tone: totals.savingsRate >= 0 ? 'plain' : 'loss',
+              value: rate,
+              tone: (totals.savingsRate ?? 0) >= 0 ? 'plain' : 'loss',
             },
           ]}
         />
@@ -166,7 +175,7 @@ export function IncomeVsExpensesSummaryCards({
   }
 
   const savingsTone = totals.totalSavings >= 0 ? POSITIVE_BLUE : NEGATIVE;
-  const rateTone = totals.savingsRate >= 0 ? POSITIVE_PURPLE : NEGATIVE;
+  const rateTone = (totals.savingsRate ?? 0) >= 0 ? POSITIVE_PURPLE : NEGATIVE;
   return (
     <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700 grid grid-cols-2 md:grid-cols-4 gap-4">
       {income}
@@ -177,7 +186,7 @@ export function IncomeVsExpensesSummaryCards({
         </PartialTotal>
       </SummaryCard>
       <SummaryCard tone={rateTone} label={t('incomeVsExpenses.savingsRate')}>
-        {formatPercent(totals.savingsRate, 1)}
+        {rate}
       </SummaryCard>
     </div>
   );

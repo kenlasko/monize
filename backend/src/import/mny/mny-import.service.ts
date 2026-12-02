@@ -18,8 +18,7 @@ import {
 } from "../../common/db/with-context";
 import {
   isValidIanaTimezone,
-  todayInTimezone,
-  todayYMD,
+  todayInTimezoneOrUtc,
 } from "../../common/date-utils";
 import { getRequestTimezone } from "../../common/request-context";
 import { getStoredTimezoneOfUser } from "../../common/users-by-timezone.util";
@@ -190,10 +189,15 @@ export class MnyImportService {
     }
   }
 
-  /** The day a preview dates the file by: the job's day, so the two agree. */
-  async importAsOf(userId: string): Promise<string> {
+  /**
+   * The day a preview dates the file by. `at` is the instant it stages the
+   * file, so the job can derive the same day later (`runImport`).
+   * shortcut: the zone is read again at job time, so a timezone change between
+   * preview and import moves the day; store the day in a column if that matters.
+   */
+  async importAsOf(userId: string, at: Date = new Date()): Promise<string> {
     const zone = await this.resolveImportTimezone(userId);
-    return (zone ? todayInTimezone(zone) : null) ?? todayYMD();
+    return todayInTimezoneOrUtc(zone ?? "UTC", at);
   }
 
   /**
@@ -366,6 +370,15 @@ export class MnyImportService {
       peakRss = Math.max(peakRss, process.memoryUsage().rss);
     };
 
+    // The day the preview showed, not the day this job runs.
+    const stagedInfo = await this.staging.findInfo(userId, stagedFileId);
+    if (!stagedInfo) {
+      // Without the row there is no preview day; dating by today is the defect.
+      throw new MnyStagedFileMissingError(stagedFileId);
+    }
+    // Same zone as the preview: this job runs in the start request's zone.
+    const asOf = await this.importAsOf(userId, stagedInfo.createdAt);
+
     const bytes = await this.staging.loadBytes(userId, stagedFileId);
     if (!bytes) {
       throw new MnyStagedFileMissingError(stagedFileId);
@@ -386,6 +399,7 @@ export class MnyImportService {
         filename: source.filename,
         options,
         userDefaultCurrency,
+        asOf,
       });
     } else {
       parsed = await this.parser.parse({
@@ -396,6 +410,7 @@ export class MnyImportService {
         // re-encrypt them -- see `openDecryptedMnyFile`.
         alreadyDecrypted: true,
         userDefaultCurrency,
+        asOf,
       });
     }
     const parsedAt = Date.now();

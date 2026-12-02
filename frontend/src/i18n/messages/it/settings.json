@@ -159,6 +159,8 @@
     "showWhatsNewTooltip": "Mostra un riepilogo delle note di rilascio al primo accesso dopo l'aggiornamento di Monize a una nuova versione. Puoi sempre riaprirlo facendo clic sul numero di versione in fondo a questa pagina o nella schermata di accesso.",
     "lockReconciledLabel": "Blocca le transazioni riconciliate",
     "lockReconciledTooltip": "Quando è disattivato, Monize avvisa prima di una modifica che sposterebbe la data o l'importo di una transazione riconciliata e poi la consente. Quando è attivo, le transazioni riconciliate non possono essere modificate, eliminate né riaperte. Disattivalo di nuovo per fare una correzione.",
+    "investmentDescriptionAsCashPayeeLabel": "Mostra la descrizione dell'investimento come beneficiario della riga di liquidità",
+    "investmentDescriptionAsCashPayeeTooltip": "Se attivo, la riga di liquidità collegata a una transazione di investimento mostra la descrizione della transazione come beneficiario (ad esempio il nome del titolo) e il testo generato, come «Dividend: ABC 10.00», passa nella descrizione della riga di liquidità. Le transazioni senza descrizione mantengono il beneficiario generato. Vale per le transazioni salvate dopo l'attivazione; le righe di liquidità esistenti non vengono modificate.",
     "timeFormatLabel": "Formato ora",
     "timeFormatOptions": {
       "h24": "24 ore (14:30)",

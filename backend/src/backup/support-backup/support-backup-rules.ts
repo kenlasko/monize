@@ -104,6 +104,7 @@ export const RULES: Record<string, TableRules> = {
     ai_trivia_enabled: keep,
     lock_reconciled_transactions: keep,
     payee_contact_lookup_enabled: keep,
+    investment_description_as_cash_payee: keep,
     language: keep,
     last_client_timezone: drop, // location hint
     default_map_provider: keep,

@@ -159,6 +159,8 @@
     "showWhatsNewTooltip": "Mostra um resumo das notas de versão na primeira vez que inicia sessão após o Monize ser atualizado para uma nova versão. Pode reabri-lo a qualquer momento clicando no número da versão na parte inferior desta página ou no ecrã de início de sessão.",
     "lockReconciledLabel": "Bloquear transações reconciliadas",
     "lockReconciledTooltip": "Enquanto esta opção estiver desativada, o Monize avisa antes de uma edição que alteraria a data ou o valor de uma transação reconciliada e depois permite-a. Enquanto estiver ativada, as transações reconciliadas não podem ser editadas, eliminadas nem ter a reconciliação anulada. Desative-a novamente para fazer uma correção.",
+    "investmentDescriptionAsCashPayeeLabel": "Mostrar a descrição do investimento como beneficiário do movimento de numerário",
+    "investmentDescriptionAsCashPayeeTooltip": "Quando ativado, a linha de numerário associada a uma transação de investimento mostra a descrição da transação como beneficiário (por exemplo, o nome do título) e o texto gerado, como «Dividend: ABC 10.00», passa para a descrição da linha de numerário. As transações sem descrição mantêm o beneficiário gerado. Aplica-se às transações guardadas depois de ativar a opção; as linhas de numerário existentes não são alteradas.",
     "timeFormatLabel": "Formato de Hora",
     "timeFormatOptions": {
       "h24": "24 horas (14:30)",

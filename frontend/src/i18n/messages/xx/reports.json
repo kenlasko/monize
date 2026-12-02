@@ -754,6 +754,9 @@
     "totalSavings": "[XX-Total Savings-XX]",
     "savingsRate": "[XX-Savings Rate-XX]",
     "savingsRateTooltip": "[XX-Savings Rate: {rate}%-XX]",
+    "savingsRateWithheld": "[XX-Savings Rate unavailable: no exchange rate for {currencies}. Add one on the Currencies page.-XX]",
+    "savingsRateWithheldExcluded": "[XX-Savings Rate unavailable: {count, plural, one {# amount} other {# amounts}} could not be worked out and left out.-XX]",
+    "colNote": "[XX-Note-XX]",
     "seriesIncome": "[XX-Income-XX]",
     "seriesExpenses": "[XX-Expenses-XX]",
     "seriesSavings": "[XX-Savings-XX]"

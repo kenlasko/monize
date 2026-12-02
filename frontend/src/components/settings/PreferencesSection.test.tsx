@@ -73,6 +73,7 @@ const mockPreferences: UserPreferences = {
   aiTriviaEnabled: true,
   showWhatsNew: true,
   lockReconciledTransactions: false,
+  investmentDescriptionAsCashPayee: false,
   payeeContactLookupEnabled: false,
   language: 'en',
   defaultMapProvider: 'device',
@@ -200,6 +201,22 @@ describe('PreferencesSection', () => {
       expect(
         screen.getByRole('switch', { name: 'Lock reconciled transactions' }),
       ).toHaveAttribute('aria-checked', 'false');
+    });
+
+    it('sends the description-as-cash-payee flag when turned on', async () => {
+      (userSettingsApi.updatePreferences as ReturnType<typeof vi.fn>).mockResolvedValue(mockPreferences);
+
+      render(<PreferencesSection preferences={mockPreferences} onPreferencesUpdated={mockOnPreferencesUpdated} />);
+
+      fireEvent.click(
+        screen.getByRole('switch', { name: 'Show investment description as cash payee' }),
+      );
+
+      await waitFor(() => {
+        expect(userSettingsApi.updatePreferences).toHaveBeenCalledWith(
+          expect.objectContaining({ investmentDescriptionAsCashPayee: true }),
+        );
+      });
     });
 
     it('sends the flag when it is turned on and saved', async () => {

@@ -754,6 +754,9 @@
     "totalSavings": "總儲蓄",
     "savingsRate": "儲蓄率",
     "savingsRateTooltip": "儲蓄率：{rate}%",
+    "savingsRateWithheld": "儲蓄率無法使用：{currencies} 沒有匯率。請在「貨幣」頁面新增。",
+    "savingsRateWithheldExcluded": "儲蓄率無法使用：{count, plural, other {有 # 筆金額無法計算，已被排除}}。",
+    "colNote": "備註",
     "seriesIncome": "收入",
     "seriesExpenses": "支出",
     "seriesSavings": "儲蓄"
