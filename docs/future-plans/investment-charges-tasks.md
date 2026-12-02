@@ -13,7 +13,7 @@ Phase 1, specification and plan (#2655)
 Phase 2, schema and core write paths (#2656)
 
 - [x] Migration and `database/schema.sql`: the lines table, `income_category_id`, RLS, the `commission` sum trigger, the category type triggers and the type-change refusals.
-- [x] Data migration of spec 11.2 to 11.4. The per-rule counts from a database with real history are still to be reported: the phase was built without access to one.
+- [x] Data migration of spec 11.2 to 11.4, with the split-line half of 11.5. The per-rule counts from a database with real history are still to be reported: the phase was built without access to one, and its pull request carries the query that counts them.
 - [x] Entity, DTOs and response fields (`charges`, `incomeCategoryId`, `grossAmount`).
 - [x] `actionTakesChargeLines`, `actionTakesIncomeCategory`, the legacy `commission` rule and the refusals.
 - [x] Cash distributions net of charges in the amount and cash-impact functions; the update table of spec 5.2.

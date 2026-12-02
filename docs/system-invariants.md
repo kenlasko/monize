@@ -9843,7 +9843,10 @@ Statement           For an action that takes charge lines (BUY, SELL,
                     RETURN_OF_CAPITAL and their refinements),
                     investment_transactions.commission equals the sum of the
                     row's investment_transaction_charges amounts at money
-                    precision. A row of any other action owns no line.
+                    precision. A row of any other action owns no line. One
+                    figure is outside the equality: a negative commission,
+                    a rebate a file import recorded, which no line can state
+                    (a line's amount is never negative) and which owns none.
                     Cost basis, proceeds and realized gains read commission
                     and total_amount exactly as before, so the lines are a
                     breakdown of one figure and never a second figure.
@@ -9854,7 +9857,8 @@ Enforcement         A DEFERRABLE INITIALLY DEFERRED constraint trigger on
                     investment_commission_is_charge_sum, migration
                     20261201213205_investment_charges.sql) checks the
                     equality at commit and refuses a line on an action that
-                    takes none. It reads the action list from the SQL
+                    takes none; a negative commission passes it only with no
+                    line. It reads the action list from the SQL
                     function investment_action_takes_charges, which
                     investment-charges.guard.spec.ts compares with
                     actionTakesChargeLines in both directions. In the
@@ -9876,9 +9880,11 @@ Failure response    23514 from the trigger (a 500: it is a defect in a
                     line on an action that takes none.
 Required tests      Unit for the action list; PG integration for the sum
                     after create, update, replace, undo and restore, and for
-                    the trigger refusing a direct write; the source scan of
-                    the SQL function against the constant.
+                    the trigger refusing a direct write and admitting a
+                    negative commission only with no line; the source scan
+                    of the SQL function against the constant.
                     (investment-charges.util.spec.ts,
+                    investment-charge-plan.spec.ts,
                     investment-charges.guard.spec.ts,
                     investment-charges.integration.spec.ts,
                     backup-restore.integration.spec.ts)
@@ -9911,8 +9917,14 @@ Enforcement         investment-amount.util.ts and cash-impact.util.ts hold the
                     a scheduled posting, the assistant, MCP, an email
                     receipt) stores the net; an update that changes only
                     the charges holds the principal
-                    (totalWithChargesChanged); charges above the gross are
-                    refused before the write. investmentIncomeAmount answers
+                    (totalWithChargesChanged), decided by
+                    resolveEditedInvestmentAmounts, which update() and the
+                    edit preview both call, so the card a person confirms
+                    shows the total the commit writes; charges above the
+                    gross are refused before the write. The backfill clears
+                    a commission left on a scheduled split line that is a
+                    cash distribution, so no schedule posts a smaller
+                    deposit than it did. investmentIncomeAmount answers
                     the gross and investmentIncomeReceived the net, and the
                     readers of specification 5.3 go through one of the two.
                     The file importers compute their own totals and follow
@@ -9949,7 +9961,9 @@ Statement           Whether an action takes charge lines and whether it
                     its posting, every importer, the assistant, MCP and an
                     email receipt. A refusal on one path is the same refusal
                     on all. A request that states only commission is a no-op
-                    when the value equals the stored one, resizes or creates
+                    when the value equals the stored one (at the four places
+                    a request can state: a stored figure of more places
+                    resent rounded is the stored one), resizes or creates
                     the single line when the row has at most one, and is
                     refused when the value changed and the row has more than
                     one. Every refusal is raised before the first write.
@@ -9981,6 +9995,7 @@ Required tests      Unit for the predicates over every InvestmentAction
                     every entry point, each asserted to have written
                     nothing; the source scan. (met for the API:
                     investment-charges.util.spec.ts,
+                    investment-charge-plan.spec.ts,
                     investment-charges.integration.spec.ts)
 Status              partial
 ```

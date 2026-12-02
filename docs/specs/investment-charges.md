@@ -88,11 +88,18 @@ through one function, and no other code assigns either. Behind it, a
 `DEFERRABLE INITIALLY DEFERRED` constraint trigger on both tables checks at
 commit that a row of a line action has `commission` equal to the sum of its
 lines, and that a row of any other action owns none; it raises SQLSTATE 23514
-with constraint name `investment_commission_is_charge_sum`. The trigger reads
+with constraint name `investment_commission_is_charge_sum`. One figure is
+outside the equality: a negative `commission`, a rebate a file import
+recorded. A line's amount is never negative, so no line can state it; such a
+row keeps the figure, read as it always was, and owns no line (section 11.2). The trigger reads
 the action list from one SQL function, `investment_action_takes_charges(text)`,
 which a guard spec compares with `actionTakesChargeLines` in both directions.
 The phase that builds it measures its cost on a large import before relying on
-it and reports the figure.
+it and reports the figure. Measured for phase 2 on PostgreSQL 18: 50,000 rows
+with one line each, inserted in one transaction, spend about 6.3 seconds in
+the check at commit beside 7.8 seconds in the inserts themselves, roughly 0.13
+milliseconds a row, so an import of a few thousand trades pays well under a
+second.
 
 ### 2.4 Schedules
 
@@ -242,6 +249,11 @@ stored price, which loses the remainder a quotient carries and, on an imported
 distribution whose price is a per-share figure or absent, replaces the total
 with something else entirely. Holding the principal is exact money arithmetic
 on the stored fact.
+
+One function answers the table, `resolveEditedInvestmentAmounts` in
+`backend/src/securities/investment-amount.util.ts`, for `update()` and for the
+edit preview the assistant and MCP confirm from, so the card shows the total
+the commit writes.
 
 On the client, the form keeps the rule issue #2267 gave it, with a line in the
 place of the commission field. With a typed price and a typed total:
@@ -417,7 +429,12 @@ import column and an email receipt.
 | `commission` only, changed and not 0 | an action that takes no lines | refused: `errors.securities.chargesNotAllowedForAction` |
 
 "Equal" and "changed" are comparisons by value at money precision against the
-stored row, because the forms resend every field.
+stored row, because the forms resend every field. A request states at most
+four places and a stored figure may carry eight (an imported commission, and
+the line the migration copied from it), so a commission that equals the stored
+one rounded to four places is the stored one: the row keeps every place it
+has. Sums and the database's own check are exact, at the columns' eight
+places.
 
 The exact refusal for the ambiguous case is HTTP 400, raised inside the
 write's transaction before the first write, with the message (English
@@ -719,6 +736,7 @@ row's source from a guess: each rule below reads a column.
 | A cash distribution with `commission > 0` whose linked cash row equals `(total - c) * rate` and not `total * rate`, at the cash currency's money precision (the KMyMoney shape) | one FEE line, and `total_amount` becomes `total - c`, so the total agrees with the cash row that is already there. Reported income stays what it was, the gross. The price is untouched |
 | Every other cash distribution with `commission > 0`: the API, the form, the assistant, MCP, an embedded split line, QIF, Money, a row with no cash row, and anything the two rules above did not match | 11.3 |
 | SPLIT, ADD_SHARES, REMOVE_SHARES and transfer legs with `commission > 0` | untouched: no line, and the stored `commission` is left as it is. It is read exactly as it is read today, and a later write may resend it unchanged but not change it (7.2) |
+| Any action with `commission < 0` (a rebate the QIF or KMyMoney importer read from a file) | untouched: no line, because a line's amount is never negative. The figure is read exactly as it is read today, including by the gross of a distribution, which is lower by it. A write that states no commission keeps it; one that states a commission replaces it by the rule of 7.2. The importers keep writing such a row with no line |
 
 ### 11.3 A distribution whose source cannot be determined
 
@@ -748,8 +766,17 @@ How the reader is told:
   a `needsChargeReview` filter, and a notice above the register gives the
   count and opens the filtered list while the count is above zero.
 - Saving the row through any path that states its `charges` clears
-  `needs_review` on its lines. Nothing else clears it and nothing sets it
-  again.
+  `needs_review` on its lines. Nothing else clears it. Beside the migration,
+  two paths that bring back a row written before charge lines set it, by this
+  same rule: a restore of a backup older than the table, which runs the
+  migration's backfill on the restored rows, and an undo of a delete whose
+  snapshot predates the table and holds a cash distribution with a
+  commission.
+- An embedded split line of this shape is recomputed from its price and
+  commission whenever its parent is saved. The split editor therefore loads it
+  at the gross its stored total and commission come to
+  (`embeddedLineEntryPrice`, `frontend/src/lib/investment-actions.ts`), so an
+  unedited save sends back the amount the line stored.
 - The pull request that ships the migration reports the count of rows under
   each rule of 11.2 from a database with real history, and the release note
   says where the review list is.
@@ -787,6 +814,14 @@ The rule is that a migration does not change what a schedule posts.
   written. Posting never applied it to the posted row's amounts, so keeping it
   as a line would lower every future deposit. Override JSON is treated the
   same way. The migration's pull request reports the count.
+- The split-line half of that rule ships with phase 2, in
+  `backfill_investment_charge_lines`, and not with the schedule tables of
+  phase 6: a scheduled split line's cash is computed by
+  `computeInvestmentCashImpact`, which takes a distribution's commission off
+  from phase 2 on, so a commission left on such a line (on the schedule or in
+  an override's lines) would have changed what the schedule posts in the
+  releases between the two. A single distribution schedule never passes its
+  commission to the posted row and waits for phase 6.
 
 ## 12. Missing-data policy
 
@@ -918,6 +953,11 @@ maintainer decision to confirm.
     keeps each expense split's category.
 16. **A posting's drill-down opens the investment transaction, not its cash
     row (9.4).**
+
+Phase 2 added three points while it was built, each reported in its pull
+request: a negative `commission` is outside the equality of 2.3 and owns no
+line (11.2); a commission resent at four places is the stored one (7.2); and
+the split-line half of 11.5 ships with phase 2.
 
 One finding is reported rather than chosen: INV-REPORT-001's entry says the
 consumers that select by category id cannot admit a generated cash row because
