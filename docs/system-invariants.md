@@ -10139,15 +10139,18 @@ Source of truth     The posting's basis_charge flag, derived from the
                     owning row's action.
 Enforcement         The replays read commission and total_amount and never
                     a line. The posting query carries basis_charge, and
-                    Spending by Category answers tradingCharges per category
-                    and overall, which its report component discloses and
-                    the assistant's generate_report summary names. Partial:
-                    the other category surfaces of specification section 10
-                    (Monthly Category Breakdown, Income vs Expenses, Cash
-                    Flow, the category page, budgets) carry no
-                    tradingCharges yet, the gain surfaces carry no note yet
-                    (phase 4 of the plan), and the MCP tool description has
-                    no room in its byte budget for the sentence.
+                    every category surface of specification section 10
+                    answers tradingCharges: Spending by Category (per
+                    category and overall), the Monthly Category Breakdown
+                    (per row and overall), Income vs Expenses, Cash Flow,
+                    the category page's summary and each budget line, with
+                    the assistant's and MCP's generate_report summary and
+                    get_budget_status naming it. Spending by Category's
+                    report component discloses it. Partial: the other
+                    report components and the gain surfaces carry no
+                    disclosure yet (phase 4 of the plan), and the MCP tool
+                    description has no room in its byte budget for the
+                    sentence.
 Concurrency scope   -- (read path)
 Retry semantics     -- (read path)
 Crash semantics     -- (read path)
