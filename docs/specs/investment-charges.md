@@ -787,10 +787,14 @@ How the reader is told:
   snapshot predates the table and holds a cash distribution with a
   commission.
 - A parent edit tears its embedded investment rows down and recreates them.
-  A split line states its `charges` only when they differ from what the row
-  stored, or when the line is new or moved to another action or security
-  (`investmentSplitPayload`, `frontend/src/components/transactions/split-rows.ts`);
-  otherwise it resends the stored `commission`. The recreated row resolves
+  A split line states its `charges` (an empty list included) and its income
+  category only when they differ from what the row stored, when the line is
+  new or moved to another action or security, or when the split holds, or
+  opened with, another line of the same security and action, which the carry
+  below cannot tell apart (`investmentSplitPayload`,
+  `frontend/src/components/transactions/split-rows.ts`); otherwise it resends
+  the stored `commission` at four places. Stating the lines clears their
+  review marker, so a split with two such lines loses it on its next save. The recreated row resolves
   that against the lines of the row it replaces (`readEmbeddedSeriesCarry`),
   by the rule of 7.2, so a commission resent unchanged puts the lines back as
   they were, categories, income category and review marker included. The row
