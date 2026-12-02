@@ -4563,8 +4563,8 @@ describe("InvestmentTransactionsService", () => {
       });
 
       expect(result.totalCommission).toBe(22.8);
-      expect(result.totalFees).toBe(5.3);
-      expect(result.totalTaxes).toBe(17.5);
+      expect(result.feesByCurrency).toEqual({ USD: 5.3 });
+      expect(result.taxesByCurrency).toEqual({ USD: 17.5 });
       expect(result.transactions[0]).toMatchObject({
         action: "DIVIDEND",
         commission: 2.5,
@@ -4586,14 +4586,14 @@ describe("InvestmentTransactionsService", () => {
           expect.objectContaining({
             key: "BUY",
             totalCommission: 20.3,
-            totalFees: 5.3,
-            totalTaxes: 15,
+            feesByCurrency: { USD: 5.3 },
+            taxesByCurrency: { USD: 15 },
           }),
           expect.objectContaining({
             key: "DIVIDEND",
             totalCommission: 2.5,
-            totalFees: 0,
-            totalTaxes: 2.5,
+            feesByCurrency: {},
+            taxesByCurrency: { USD: 2.5 },
           }),
         ]),
       );
@@ -4625,8 +4625,40 @@ describe("InvestmentTransactionsService", () => {
       const result = await service.getLlmInvestmentTransactions(userId, {});
 
       expect(result.totalCommission).toBe(0);
-      expect(result.totalFees).toBe(0);
+      expect(result.feesByCurrency).toEqual({});
       expect(result.transactions[0].charges).toHaveLength(1);
+    });
+
+    it("never adds a fee in one currency to a fee in another", async () => {
+      const usd = { ...buy, id: "inv-usd" };
+      const cad = {
+        ...buy,
+        id: "inv-cad",
+        security: { ...mockSecurity, currencyCode: "CAD" },
+      };
+      const fee = (investmentTransactionId: string, amount: number) => ({
+        id: `${investmentTransactionId}-fee`,
+        investmentTransactionId,
+        kind: "FEE",
+        amount,
+        categoryId: null,
+        category: null,
+        memo: null,
+        sortOrder: 0,
+        needsReview: false,
+      });
+      chargeRepository.find.mockResolvedValue([
+        fee("inv-usd", 4.95),
+        fee("inv-cad", 9.95),
+      ]);
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder([usd, cad], 2),
+      );
+
+      const result = await service.getLlmInvestmentTransactions(userId, {});
+
+      expect(result.feesByCurrency).toEqual({ CAD: 9.95, USD: 4.95 });
+      expect(result.taxesByCurrency).toEqual({});
     });
 
     it("counts a reinvested distribution as income, though it stores no total", async () => {

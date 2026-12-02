@@ -156,7 +156,7 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   manage_payees: 2860,
   generate_report: 2800,
   get_portfolio_summary: 2880,
-  list_investment_transactions: 2550,
+  list_investment_transactions: 2720,
   list_capital_gains: 2050,
   lookup_securities: 1550,
   manage_securities: 4080,
@@ -188,11 +188,12 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // sentence of prose. manage_investment_transactions takes `charges` (kind,
 // amount, category, memo, each bounded) and `incomeCategory`: 4,361 -> 4,909
 // bytes measured; cap 4,500 -> 4,917. list_investment_transactions declares
-// `totalFees` and `totalTaxes` beside `totalCommission` in its output schema,
-// as docs/backend/mcp.md asks of a total a model reasons about: 2,437 ->
-// 2,541 bytes; cap 2,450 -> 2,550. Total 69,409 -> 70,061 (70,045 measured,
-// the margin kept).
-const TOTAL_BYTE_BUDGET = 70_061;
+// `feesByCurrency` and `taxesByCurrency` beside `totalCommission` in its
+// output schema, as docs/backend/mcp.md asks of a total a model reasons
+// about, keyed by currency as `incomeByCurrency` is (a sum across currencies
+// would be in no currency): 2,437 -> 2,711 bytes; cap 2,450 -> 2,720. Total
+// 69,409 -> 70,231 (70,215 measured, the margin kept).
+const TOTAL_BYTE_BUDGET = 70_231;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

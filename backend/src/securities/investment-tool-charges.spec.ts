@@ -147,6 +147,28 @@ describe("resolveToolInvestmentCharges", () => {
     },
   );
 
+  it("strips markup from a memo a model wrote, on both surfaces", async () => {
+    const { manager } = managerWith(categories);
+    await expect(
+      resolveToolInvestmentCharges(manager, "u1", {
+        charges: [
+          { kind: FEE, amount: 1, memo: "<img src=x onerror=alert(1)>" },
+          { kind: FEE, amount: 1, memo: "<>" },
+        ],
+      }),
+    ).resolves.toEqual({
+      charges: [
+        {
+          kind: FEE,
+          amount: 1,
+          categoryId: null,
+          memo: "img src=x onerror=alert(1)",
+        },
+        { kind: FEE, amount: 1, categoryId: null, memo: null },
+      ],
+    });
+  });
+
   it("keeps an empty list: the edit removes the lines", async () => {
     const { manager } = managerWith(categories);
     await expect(

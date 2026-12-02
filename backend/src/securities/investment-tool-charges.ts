@@ -7,6 +7,7 @@ import {
   InvestmentCategoryHolder,
 } from "../categories/category-fit";
 import { resolveCategoryNamePaths } from "../categories/category-name.util";
+import { stripHtml } from "../common/sanitization.util";
 import { tr } from "../i18n/translate";
 import { InvestmentChargeKind } from "./entities/investment-transaction-charge.entity";
 import { ChargeLineInput } from "./investment-charges.util";
@@ -116,7 +117,9 @@ export async function resolveToolInvestmentCharges(
       categoryId: stated(line.category)
         ? resolveToolCategoryRef(categories, line.category, "investmentCharge")
         : null,
-      memo: line.memo ?? null,
+      // A model's text, stored and shown again: markup stripped as a
+      // description's is, on both surfaces (one of which skips the DTO).
+      memo: line.memo ? stripHtml(line.memo) || null : null,
     }));
   }
   if (input.incomeCategory !== undefined) {

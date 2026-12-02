@@ -238,20 +238,43 @@ function incomeByCurrencyOf(
   );
 }
 
-/** `LlmChargeSubtotals` of these lines, each kind summed at money precision. */
-function chargeSubtotalsOf(
-  lines: readonly InvestmentChargeView[],
-): LlmChargeSubtotals {
-  const of = (kind: InvestmentChargeKind): number =>
-    sumMoney(
-      lines
-        .filter((line) => line.kind === kind)
-        .map((line) => Number(line.amount)),
-      FIAT_MONEY_DECIMALS,
+/** A row's charge lines, under the currency they are in (the row's commission's). */
+interface LlmChargeRow {
+  currency: string;
+  lines: readonly InvestmentChargeView[];
+}
+
+function llmChargeRow(row: InvestmentTransaction): LlmChargeRow {
+  return { currency: llmIncomeCurrency(row) ?? "", lines: row.charges ?? [] };
+}
+
+/**
+ * `LlmChargeSubtotals` of these rows: each kind summed per currency at money
+ * precision, never across currencies, as `incomeByCurrency` is.
+ */
+function chargeSubtotalsOf(rows: readonly LlmChargeRow[]): LlmChargeSubtotals {
+  const of = (kind: InvestmentChargeKind): Record<string, number> => {
+    const byCurrency = new Map<string, number[]>();
+    for (const row of rows) {
+      for (const line of row.lines) {
+        if (line.kind !== kind) continue;
+        const amounts = byCurrency.get(row.currency) ?? [];
+        amounts.push(Number(line.amount));
+        byCurrency.set(row.currency, amounts);
+      }
+    }
+    return Object.fromEntries(
+      [...byCurrency.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([currency, amounts]) => [
+          currency,
+          sumMoney(amounts, FIAT_MONEY_DECIMALS),
+        ]),
     );
+  };
   return {
-    totalFees: of(InvestmentChargeKind.FEE),
-    totalTaxes: of(InvestmentChargeKind.TAX),
+    feesByCurrency: of(InvestmentChargeKind.FEE),
+    taxesByCurrency: of(InvestmentChargeKind.TAX),
   };
 }
 
@@ -296,13 +319,14 @@ export interface LlmInvestmentChargeLine {
 }
 
 /**
- * The FEE and the TAX lines of some rows, summed apart. A commission held in
- * no line (a file's rebate, or a legacy figure on an action that takes none)
- * is in `totalCommission` and in neither of these.
+ * The FEE and the TAX lines of some rows, summed apart and per the currency
+ * they are in (the security's, else the account's), never across currencies.
+ * A commission held in no line (a file's rebate, or a legacy figure on an
+ * action that takes none) is in `totalCommission` and in neither of these.
  */
 export interface LlmChargeSubtotals {
-  totalFees: number;
-  totalTaxes: number;
+  feesByCurrency: Record<string, number>;
+  taxesByCurrency: Record<string, number>;
 }
 
 export interface LlmInvestmentTxGroup extends LlmChargeSubtotals {
@@ -6281,7 +6305,7 @@ export class InvestmentTransactionsService {
 
     const amounts: number[] = [];
     const commissions: number[] = [];
-    const chargeLines: InvestmentChargeView[] = [];
+    const chargeRows: LlmChargeRow[] = [];
     const quantities: number[] = [];
     const incomeScaledByCurrency = new Map<string, number>();
     const actionCounts: Record<string, number> = {};
@@ -6293,7 +6317,7 @@ export class InvestmentTransactionsService {
       amounts.push(Number(r.totalAmount));
       addIncomeScaled(incomeScaledByCurrency, r);
       commissions.push(Number(r.commission || 0));
-      chargeLines.push(...(r.charges ?? []));
+      chargeRows.push(llmChargeRow(r));
       if (r.quantity !== null && r.quantity !== undefined) {
         quantities.push(Number(r.quantity));
       }
@@ -6344,7 +6368,7 @@ export class InvestmentTransactionsService {
         {
           amounts: number[];
           commissions: number[];
-          chargeLines: InvestmentChargeView[];
+          chargeRows: LlmChargeRow[];
           quantities: number[];
           incomeScaled: Map<string, number>;
           count: number;
@@ -6356,7 +6380,7 @@ export class InvestmentTransactionsService {
         const b = buckets.get(key) ?? {
           amounts: [],
           commissions: [],
-          chargeLines: [],
+          chargeRows: [],
           quantities: [],
           incomeScaled: new Map<string, number>(),
           count: 0,
@@ -6364,7 +6388,7 @@ export class InvestmentTransactionsService {
         b.amounts.push(Number(r.totalAmount));
         addIncomeScaled(b.incomeScaled, r);
         b.commissions.push(Number(r.commission || 0));
-        b.chargeLines.push(...(r.charges ?? []));
+        b.chargeRows.push(llmChargeRow(r));
         if (r.quantity !== null && r.quantity !== undefined) {
           b.quantities.push(Number(r.quantity));
         }
@@ -6378,7 +6402,7 @@ export class InvestmentTransactionsService {
           totalQuantity: sumMoney(b.quantities, 8),
           totalAmount: sumMoney(b.amounts, FIAT_MONEY_DECIMALS),
           totalCommission: sumMoney(b.commissions, FIAT_MONEY_DECIMALS),
-          ...chargeSubtotalsOf(b.chargeLines),
+          ...chargeSubtotalsOf(b.chargeRows),
           incomeByCurrency: incomeByCurrencyOf(b.incomeScaled),
         }))
         .sort((a, b) =>
@@ -6392,7 +6416,7 @@ export class InvestmentTransactionsService {
       transactionCount: rows.length,
       totalAmount: sumMoney(amounts, FIAT_MONEY_DECIMALS),
       totalCommission: sumMoney(commissions, FIAT_MONEY_DECIMALS),
-      ...chargeSubtotalsOf(chargeLines),
+      ...chargeSubtotalsOf(chargeRows),
       incomeByCurrency: incomeByCurrencyOf(incomeScaledByCurrency),
       totalQuantity: sumMoney(quantities, 8),
       actionCounts,

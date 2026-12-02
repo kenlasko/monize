@@ -549,11 +549,8 @@ const nonNegativeAmountSchema = numberArg(
 const investmentChargeLineSchema = z.object({
   kind: z.nativeEnum(InvestmentChargeKind),
   amount: nonNegativeAmountSchema,
-  category: z
-    .string()
-    .min(1)
-    .max(INVESTMENT_TOOL_CATEGORY_MAX_LENGTH)
-    .optional(),
+  // "" is no category, as on the MCP surface (the same shape there).
+  category: z.string().max(INVESTMENT_TOOL_CATEGORY_MAX_LENGTH).optional(),
   memo: z.string().max(INVESTMENT_CHARGE_MEMO_MAX_LENGTH).optional(),
 });
 

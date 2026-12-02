@@ -2885,8 +2885,19 @@ export class ToolExecutorService {
     const summaryParts = [
       `${data.transactionCount} investment transaction${data.transactionCount === 1 ? "" : "s"}${filterDesc}`,
       `total amount ${data.totalAmount.toFixed(2)}`,
-      `commissions ${data.totalCommission.toFixed(2)} (fees ${data.totalFees.toFixed(2)}, taxes ${data.totalTaxes.toFixed(2)})`,
+      `commissions ${data.totalCommission.toFixed(2)}`,
     ];
+    // Fees and taxes per the currency they are in, never added across them.
+    const perCurrency = (byCurrency: Record<string, number>): string =>
+      Object.entries(byCurrency)
+        .map(([currency, amount]) => `${amount.toFixed(2)} ${currency}`)
+        .join(" and ");
+    if (Object.keys(data.feesByCurrency).length > 0) {
+      summaryParts.push(`fees ${perCurrency(data.feesByCurrency)}`);
+    }
+    if (Object.keys(data.taxesByCurrency).length > 0) {
+      summaryParts.push(`taxes ${perCurrency(data.taxesByCurrency)}`);
+    }
     const income = Object.entries(data.incomeByCurrency);
     if (income.length > 0) {
       summaryParts.push(

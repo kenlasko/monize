@@ -674,8 +674,8 @@ const cases: Array<{ name: string; schema: OutputSchema; raw: unknown }> = [
       transactionCount: 1,
       totalAmount: 100,
       totalCommission: 5.3,
-      totalFees: 4.95,
-      totalTaxes: 0.35,
+      feesByCurrency: { USD: 4.95 },
+      taxesByCurrency: { USD: 0.35 },
       incomeByCurrency: {},
       totalQuantity: 1,
       actionCounts: { BUY: 1 },
@@ -1169,8 +1169,8 @@ describe("listInvestmentTransactionsOutput: charge lines (docs/specs/investment-
     transactionCount: 1,
     totalAmount: 7.5,
     totalCommission: 2.5,
-    totalFees: 0,
-    totalTaxes: 2.5,
+    feesByCurrency: {},
+    taxesByCurrency: { USD: 2.5 },
     incomeByCurrency: { USD: 10 },
     totalQuantity: 0,
     actionCounts: { DIVIDEND: 1 },
@@ -1193,12 +1193,16 @@ describe("listInvestmentTransactionsOutput: charge lines (docs/specs/investment-
     ],
   };
 
-  it("declares the fee and the tax subtotals beside the commission sum", () => {
+  it("declares the fee and the tax subtotals, per currency, beside the commission sum", () => {
     const parsed = schemas.listInvestmentTransactionsOutput.safeParse(
       toolResult(base).structuredContent,
     );
     expect(parsed.success).toBe(true);
-    for (const missing of ["totalFees", "totalTaxes", "totalCommission"]) {
+    for (const missing of [
+      "feesByCurrency",
+      "taxesByCurrency",
+      "totalCommission",
+    ]) {
       const without: Record<string, unknown> = { ...base };
       delete without[missing];
       expect(
