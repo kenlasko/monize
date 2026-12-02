@@ -47,6 +47,8 @@ export interface StagedFileInfo {
   readonly sourceFormat: string;
   readonly sizeBytes: number;
   readonly sha256: string;
+  /** The moment the preview dated the file by (see `StageFileInput.stagedAt`). */
+  readonly createdAt: Date;
   readonly expiresAt: Date;
 }
 
@@ -54,6 +56,12 @@ export interface StageFileInput {
   readonly filename: string;
   readonly data: Buffer;
   readonly sourceFormat?: string;
+  /**
+   * The instant the preview computed its `asOf` from. Stored as `created_at`,
+   * so the job re-derives the same day from the row instead of from its own
+   * clock. Default: the database's now.
+   */
+  readonly stagedAt?: Date;
 }
 
 function toInfo(row: ImportStagedFile): StagedFileInfo {
@@ -63,6 +71,7 @@ function toInfo(row: ImportStagedFile): StagedFileInfo {
     sourceFormat: row.sourceFormat,
     sizeBytes: Number(row.sizeBytes),
     sha256: row.sha256,
+    createdAt: row.createdAt,
     expiresAt: row.expiresAt,
   };
 }
@@ -84,7 +93,8 @@ export class MnyStagingService {
   async stage(userId: string, input: StageFileInput): Promise<StagedFileInfo> {
     const sourceFormat = input.sourceFormat ?? "mny";
     const expiresAt = new Date(
-      Date.now() + STAGED_FILE_TTL_HOURS * 60 * 60 * 1000,
+      (input.stagedAt?.getTime() ?? Date.now()) +
+        STAGED_FILE_TTL_HOURS * 60 * 60 * 1000,
     );
 
     return withScopedDb(this.dataSource, async (manager) => {
@@ -99,6 +109,7 @@ export class MnyStagingService {
           sizeBytes: input.data.length,
           sha256: createHash("sha256").update(input.data).digest("hex"),
           data: input.data,
+          ...(input.stagedAt ? { createdAt: input.stagedAt } : {}),
           expiresAt,
         }),
       );

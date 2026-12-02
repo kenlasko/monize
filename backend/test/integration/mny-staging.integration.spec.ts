@@ -72,6 +72,21 @@ describe("MnyStagingService (integration)", () => {
     expect(info.sizeBytes).toBe(data.length);
   });
 
+  it("keeps the instant the preview dated the file by, read back unchanged", async () => {
+    const stagedAt = new Date("2026-10-30T23:50:00.123Z");
+
+    const info = await asUser(userA, () =>
+      service.stage(userA, {
+        filename: "money.mny",
+        data: Buffer.from("x"),
+        stagedAt,
+      }),
+    );
+    const found = await asUser(userA, () => service.findInfo(userA, info.id));
+
+    expect(found?.createdAt.getTime()).toBe(stagedAt.getTime());
+  });
+
   it("stores a sha256 that matches the bytes", async () => {
     const data = Buffer.from("money file contents");
 

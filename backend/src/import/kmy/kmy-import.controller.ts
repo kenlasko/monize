@@ -120,15 +120,17 @@ export class KmyImportController {
     }
 
     // Parse first, stage second: an unreadable file must not leave bytes behind.
+    const stagedAt = new Date();
     const parsed = await this.parseOrTranslate(
       req.user.id,
       bytes,
       file.originalname,
-      await this.importService.importAsOf(req.user.id),
+      await this.importService.importAsOf(req.user.id, stagedAt),
     );
     const staged = await this.staging.stage(req.user.id, {
       filename: file.originalname,
       data: bytes,
+      stagedAt,
       sourceFormat: "kmy",
     });
 
