@@ -234,6 +234,18 @@ describe('fees, taxes and the income category in the investment form', () => {
       fireEvent.change(screen.getByLabelText('Gross Amount'), { target: { value: '2' } });
     });
     expect(screen.getByRole('alert')).toHaveTextContent('more than the gross amount');
+
+    // Clicking into the negative net and out again is not an edit: the gross
+    // stays and the warning with it.
+    const net = screen.getByLabelText('Net deposited');
+    await act(async () => {
+      fireEvent.focus(net);
+    });
+    await act(async () => {
+      fireEvent.blur(net);
+    });
+    expect(grossValue()).toBe(2);
+    expect(screen.getByRole('alert')).toHaveTextContent('more than the gross amount');
   });
 
   it('offers only Income categories as the income category, and sends a change', async () => {
@@ -355,6 +367,30 @@ describe('fees, taxes and the income category in the investment form', () => {
       const payload = await save();
       expect(payload.totalAmount).toBeCloseTo(998, 4);
       expect(payload.price).toBe(100);
+      expect(payload.charges).toBeUndefined();
+    });
+
+    it('stores a typed trade total as typed, the rebate still in the price', async () => {
+      await openEdit(
+        dividend({
+          action: 'BUY',
+          quantity: 10,
+          price: 100,
+          commission: -5,
+          totalAmount: 995,
+          grossAmount: null,
+          incomeCategoryId: null,
+          incomeCategory: null,
+          charges: [],
+        } as any),
+      );
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText(/Total Amount/), { target: { value: '1000' } });
+      });
+      expect(Number((screen.getByLabelText(/Total Amount/) as HTMLInputElement).value)).toBeCloseTo(1000, 4);
+      const payload = await save();
+      expect(payload.totalAmount).toBeCloseTo(1000, 4);
+      expect(payload.price).toBeCloseTo(100.5, 10);
       expect(payload.charges).toBeUndefined();
     });
 

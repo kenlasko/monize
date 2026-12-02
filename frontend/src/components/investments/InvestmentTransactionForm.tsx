@@ -929,6 +929,10 @@ function InvestmentTransactionFormFields({
       basis?.kind === 'price' && basis.value > 0 && !supportsAccruedInterest(watchedAction)
         ? basis.value
         : null;
+    // The person's own lines. A stored rebate (a negative commission an import
+    // recorded, which no line states) stays in the arithmetic only while the
+    // lines are as loaded: writing a remainder line restates them and drops
+    // it, as the server does (spec 11.2).
     const stated = statedChargesTotal(charges.lines);
     if (typedPrice !== null) {
       const subtotal = roundToDecimals(watchedQuantity * typedPrice, 4);
@@ -936,7 +940,7 @@ function InvestmentTransactionFormFields({
         (buySide ? value - subtotal : subtotal - value) - stated,
         4,
       );
-      if (remainder >= 0) {
+      if (remainder > 0 || (remainder === 0 && charges.rebate === 0)) {
         if (watchedPrice !== typedPrice) {
           setValue('price', typedPrice, { shouldDirty: true, shouldValidate: true });
         }
@@ -947,7 +951,10 @@ function InvestmentTransactionFormFields({
     const proceeds = supportsAccruedInterest(watchedAction)
       ? value - watchedAccruedInterest
       : value;
-    const gross = buySide ? proceeds - stated : proceeds + stated;
+    // With no remainder line left, the charges are the person's lines plus a
+    // rebate the untouched lines still carry.
+    const charged = roundToDecimals(stated + charges.rebate, 4);
+    const gross = buySide ? proceeds - charged : proceeds + charged;
     if (!(gross > 0)) return;
     charges.setLines(withoutRemainderLine(charges.lines));
     priceEditedByPerson.current = true;
@@ -978,9 +985,13 @@ function InvestmentTransactionFormFields({
     charges.setLines(next);
   };
 
-  /** The person typed the net a distribution deposited: the gross follows. */
+  /**
+   * The person typed the net a distribution deposited: the gross follows. A
+   * negative net is not a deposit; the field shows one only while the charges
+   * exceed the gross, and leaving it must not rewrite the gross.
+   */
   const handleNetAmountChange = (value: number | undefined) => {
-    if (value === undefined || value === null) return;
+    if (value === undefined || value === null || value < 0) return;
     distributionAnchor.current = 'net';
     setValue('price', roundToDecimals(value + chargesTotal, 4), {
       shouldDirty: true,
@@ -989,7 +1000,9 @@ function InvestmentTransactionFormFields({
   };
 
   const handleConvertedAmountChange = (value: number | undefined) => {
-    if (!needsConversion || totalAmount === 0) return;
+    // Nothing to derive a rate from without a positive total; a negative one
+    // (charges above a distribution's gross) clamps to zero on blur.
+    if (!needsConversion || totalAmount <= 0) return;
     if (value === undefined || value === null) return;
     const newRate = roundToDecimals(value / totalAmount, 10);
     rateEditedRef.current = true;
@@ -2429,13 +2442,14 @@ function InvestmentTransactionFormFields({
                   {t('transactionForm.netDeposited')}
                 </label>
                 <div className="w-40">
+                  {/* No `min`: a field that clamps a negative net to zero on
+                      blur would report that as an edit. */}
                   <NumericInput
                     id="investment-net-amount"
                     prefix={currencySymbol}
                     value={totalAmount}
                     onChange={handleNetAmountChange}
                     decimalPlaces={4}
-                    min={0}
                   />
                 </div>
               </div>

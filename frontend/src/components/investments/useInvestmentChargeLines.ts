@@ -34,6 +34,12 @@ export interface InvestmentChargeLinesState {
    * on screen reads this, so an unedited save sends back the total it loaded.
    */
   commission: number;
+  /**
+   * The part of `commission` no line states: the stored rebate while the
+   * lines are as loaded, else 0. Restating the lines drops it, as the server
+   * does.
+   */
+  rebate: number;
   incomeCategoryId: string | null;
   setIncomeCategoryId: (id: string | null) => void;
   /** Whether the lines or the income category differ from what the form opened with. */
@@ -100,9 +106,8 @@ export function useInvestmentChargeLines({
       ? storedCommission
       : 0;
   const totals = chargeTotals(lines);
-  const commission = linesChanged
-    ? totals.total
-    : roundToDecimals(totals.total + rebate, CHARGE_ENTRY_DECIMALS);
+  const activeRebate = linesChanged ? 0 : rebate;
+  const commission = roundToDecimals(totals.total + activeRebate, CHARGE_ENTRY_DECIMALS);
 
   // Against what the form opened with: whether there is anything to lose.
   const dirty =
@@ -136,6 +141,7 @@ export function useInvestmentChargeLines({
     setLines,
     totals,
     commission,
+    rebate: activeRebate,
     incomeCategoryId,
     setIncomeCategoryId,
     changed: dirty,
