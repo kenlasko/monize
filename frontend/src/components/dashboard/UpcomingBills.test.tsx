@@ -1017,6 +1017,14 @@ describe('UpcomingBills', () => {
         expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
       });
 
+      it('counts an overdue weekly bill once, as the list shows it once', () => {
+        // Three weeks overdue: one payment of 60 from 100 leaves 40. Carrying
+        // each missed week would read 100 - 180 and flag the row.
+        const wk = schedule('wk', 'acc-chq', -60, -21, weekly);
+        renderWidget([wk], [acct('acc-chq', 100)]);
+        expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+      });
+
       it('keeps an override on the second occurrence from changing the first', () => {
         // The day-8 occurrence is overridden to 10; day 1 still costs 60:
         // 100 - 60 - 10 - 10 stays above zero, 100 - 60 - 60 - 10 does not.

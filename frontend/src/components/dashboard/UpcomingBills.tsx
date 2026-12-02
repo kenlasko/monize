@@ -172,9 +172,12 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
         }
       }
     }
-    // Grouped by day, in date order; within a day the list order is kept.
+    // Grouped by day, in date order; within a day the occurrences the list
+    // shows come first, in list order, then the repeats of other schedules.
     const byDate = new Map<string, Projected[]>();
-    for (const p of projected) byDate.set(p.date, [...(byDate.get(p.date) ?? []), p]);
+    for (const p of [...projected.filter((q) => q.isNext), ...projected.filter((q) => !q.isNext)]) {
+      byDate.set(p.date, [...(byDate.get(p.date) ?? []), p]);
+    }
     const dates = [...byDate.keys()].sort();
     const result = new Set<string>();
     // Running balance per settlement account: currentBalance + futureTransactionsSum
@@ -205,7 +208,8 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
       // is unknown or in another currency is an inflow this widget cannot state:
       // it is skipped, never marks the destination unknown, so the projection
       // stays the lower bound it was before transfers were credited.
-      for (const credit of occurrenceTransferCredits(item, override)) {
+      const priced = occurrencePriced(item, override, date, isNext);
+      for (const credit of occurrenceTransferCredits(item, override, priced)) {
         const destination = accountMap.get(credit.destinationId);
         if (!destination || LIABILITY_TYPES.has(destination.accountType)) continue;
         if (credit.amount === null || credit.currencyCode !== destination.currencyCode) continue;
@@ -220,7 +224,7 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
       const account = settlementAccountId ? accountMap.get(settlementAccountId) : undefined;
       // Skip liability accounts - they normally carry negative balances
       if (!account || LIABILITY_TYPES.has(account.accountType)) return moves;
-      const { amount, currencyCode } = occurrencePriced(item, override, date, isNext);
+      const { amount, currencyCode } = priced;
       // An amount and its currency are one value. Converting here would invent a
       // rate this widget holds no table for, and adding the bare number would
       // compare foreign units against this balance, so a mismatch is unknown.

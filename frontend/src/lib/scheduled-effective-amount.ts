@@ -160,11 +160,15 @@ export function nextOccurrenceTransferCredits(
  * `nextOccurrenceTransferCredits` for the occurrence governed by `override`
  * (`null`/`undefined`: none, so the template). An override belongs to one
  * occurrence only (INV-OCCURRENCE-003), so a later occurrence of a recurring
- * schedule is asked with its own override, never the next one's.
+ * schedule is asked with its own override, never the next one's. `source`
+ * is the amount the occurrence's source leg posts when a caller has priced it
+ * itself (a later occurrence of an estimated schedule), so both legs of one
+ * occurrence use one price.
  */
 export function occurrenceTransferCredits(
   st: ScheduledTransaction,
   override: ScheduledTransactionOverride | null | undefined,
+  source?: EffectiveScheduledAmount,
 ): { destinationId: string; amount: number | null; currencyCode: string }[] {
   const lines = effectiveTransferLines(st, override);
   // An override that turns a plain transfer into a split replaces its single
@@ -175,7 +179,7 @@ export function occurrenceTransferCredits(
   // plain transfer, as `effectiveTransferLines` reads it.
   const overriddenToSplit = override?.isSplit === true && !!override.splits?.length;
   if (st.isTransfer && st.transferAccountId && !overriddenToSplit) {
-    const { amount, currencyCode } = occurrenceEffectiveAmount(st, override);
+    const { amount, currencyCode } = source ?? occurrenceEffectiveAmount(st, override);
     return [{ destinationId: st.transferAccountId, amount: amount === null ? null : -amount, currencyCode }];
   }
   // An override that restates only the amount of a split leaves its template
