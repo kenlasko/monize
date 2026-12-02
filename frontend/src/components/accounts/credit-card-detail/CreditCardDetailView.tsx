@@ -68,6 +68,7 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
   const isLoading = loadedForId !== account.id;
   const retry = useCallback(() => {
     setLoadedForId(null);
+    setFailed(NO_FAILURES);
     setReloadTick((n) => n + 1);
   }, []);
 

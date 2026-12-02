@@ -133,8 +133,8 @@ export function InvestmentRegisterPanel({
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   // A failed read with nothing on screen has nothing to keep and is the whole
   // panel's answer; with rows on screen they stay, under the error, because the
-  // reader still needs the figures they were reading and the error says they
-  // may not answer the current filter or page.
+  // reader still needs the figures they were reading, and the error beside them
+  // says they may not answer the current filter or page.
   const brokerageBlocked = brokerageRead === 'failed' && brokerageTx.length === 0;
   const cashBlocked = cashRead === 'failed' && cashTx.length === 0;
 
