@@ -234,8 +234,8 @@ implied.
 | INV-CHARGE-002 | A cash distribution's total and deposit are its gross less its charges; its reported income is the gross and a return counts the net | partial |
 | INV-CHARGE-003 | Charge lines and the income category are accepted or refused per action on every entry point, and a legacy `commission` never guesses between lines | partial |
 | INV-CHARGE-004 | A charge line holds an expense category and a distribution an income category | partial |
-| INV-CHARGE-005 | An investment row's categories reach a category figure through one shared query, and its linked cash row never does | unenforced |
-| INV-CHARGE-006 | A trading charge is in its category and inside the gain; a category changes no investment figure, and both sides say so | unenforced |
+| INV-CHARGE-005 | An investment row's categories reach a category figure through one shared query, and its linked cash row never does | partial |
+| INV-CHARGE-006 | A trading charge is in its category and inside the gain; a category changes no investment figure, and both sides say so | partial |
 | INV-RULE-001 | A transaction rule never changes the matched row's amount, account, date or status; the only balance it moves is a structural action's counterpart | partial |
 | INV-RULE-002 | A transaction rule applies inside the transaction that inserts the row, on every creation path | partial |
 | INV-RULE-003 | The preview, the draft test and the commit of a transaction rule are one planner, and a run commits only the plan the person previewed | partial |
@@ -3232,13 +3232,17 @@ Also covered        backend/src/reports/ -- the USER-DEFINED custom report
                     per payment with no split join, so it derives the reportable
                     amount too: it had been training on a -560 parent as 560 of
                     household spending.
-                    The category-keyed aggregates (ai/insights,
-                    budgets/budget-generator, the payee totals) are structurally
-                    unable to admit either row and are deliberately not listed as
-                    mechanism: each INNER JOINs a category, and a generated cash
-                    leg has none while a split parent's own category_id is NULL.
-                    If one of those joins is ever loosened to a LEFT JOIN it
-                    needs this predicate in the same change.
+                    The category-keyed aggregates (ai/insights, budgets'
+                    actuals and generator, the category page, grouped totals
+                    by category) once relied on an INNER JOIN to a category to
+                    keep a generated cash leg out. The Money and KMyMoney
+                    importers give that leg a category, so such a row counted
+                    in a budget and not in Spending by Category. Since issue
+                    #2657 each of them applies the linkage exclusion as well
+                    (docs/specs/investment-charges.md section 9.3), and
+                    backend/src/common/investment-category-postings.guard
+                    .spec.ts fails a per-category ledger read that carries no
+                    exclusion (INV-CHARGE-005).
 Status              enforced
 ```
 
@@ -10077,30 +10081,43 @@ Source of truth     investment_transaction_charges.category_id and
                     investment_transactions.income_category_id for what
                     counts; investment_transactions.transaction_id and
                     transaction_split_id for what does not (INV-REPORT-001).
-Enforcement         none today for the postings: no investment row reaches a
-                    category figure. The exclusion half is partial today:
-                    the built-in reports and the custom engine exclude a
-                    linked cash row by linkage, but the consumers that
-                    select by category id (budgets, the category page,
-                    grouped totals, insights) apply no exclusion, and the
-                    Money and KMyMoney importers store a category on the
-                    cash row they generate, so such a row counts in a
-                    budget and not in Spending by Category. Specified:
-                    investmentCategoryPostingsSql beside
-                    investment-filter.util.ts, unioned by every consumer
-                    the specification's section 9.4 lists; the linkage
-                    exclusion on every one of them; a source scan that
-                    fails a per-category ledger query carrying neither.
+Enforcement         investmentCategoryPostingsSql
+                    (backend/src/common/investment-category-postings.ts),
+                    one derived table of postings, unioned beside the
+                    linkage-excluded ledger by every consumer of the
+                    specification's section 9.4: the built-in category
+                    reports, budget actuals and the budget generator, the
+                    category page, the custom report engine, grouped totals
+                    and the assistant's breakdown and period comparison, and
+                    insights. The consumers that selected by category id
+                    gained the linkage exclusion. The migration
+                    20261202054350_investment_income_category_from_cash_row
+                    .sql moves an Income category an import left on a
+                    distribution's cash row to income_category_id, through a
+                    function the Money and KMyMoney writer and the restore
+                    of an older backup also call. The source scan
+                    backend/src/common/investment-category-postings.guard
+                    .spec.ts fails a per-category ledger read that carries
+                    the exclusion or the postings without the other.
+                    Partial: a posting whose row stores no positive rate
+                    has a NULL amount, which the consumers drop instead of
+                    marking their figure incomplete (specification section
+                    12); and a reinvestment's posting in a security currency
+                    other than its account's is left out of the category
+                    page's per-account breakdown.
 Concurrency scope   -- (read path)
 Retry semantics     -- (read path)
 Crash semantics     -- (read path)
 Failure response    -- a report answers; a posting whose rate is unusable
                     makes its figure incomplete, with the repair named.
-Required tests      PG integration: one fixture answering the same category
-                    totals from every consumer, a categorized imported cash
-                    row counting in none, the sign, the currency, VOID and
-                    the account filters; the source scan.
-Status              unenforced
+Required tests      Present: backend/test/integration/investment-category
+                    -postings.integration.spec.ts (the sign, the row's own
+                    rate, VOID, a reinvestment's currency, the 11.4 move, and
+                    one fixture answering the same category totals from ten
+                    consumers with a categorized imported cash row counting
+                    in none and a budget's excluded account honoured); the
+                    source scan.
+Status              partial
 ```
 
 ### INV-CHARGE-006 -- a trading charge is in its category and inside the gain, a category changes no investment figure, and both sides say so
@@ -10118,11 +10135,17 @@ Statement           A categorized charge on a BUY, SELL, REINVEST or
                     also inside a basis or a gain.
 Source of truth     The posting's basis_charge flag, derived from the
                     owning row's action.
-Enforcement         none today: there are no categorized charges.
-                    Specified: the replays read commission and total_amount
-                    and never a line; tradingCharges is computed by the
-                    shared query and carried to every category surface and
-                    its LLM shape.
+Enforcement         The replays read commission and total_amount and never
+                    a line. The posting query carries basis_charge, and
+                    Spending by Category answers tradingCharges per category
+                    and overall, which its report component discloses and
+                    the assistant's generate_report summary names. Partial:
+                    the other category surfaces of specification section 10
+                    (Monthly Category Breakdown, Income vs Expenses, Cash
+                    Flow, the category page, budgets) carry no
+                    tradingCharges yet, the gain surfaces carry no note yet
+                    (phase 4 of the plan), and the MCP tool description has
+                    no room in its byte budget for the sentence.
 Concurrency scope   -- (read path)
 Retry semantics     -- (read path)
 Crash semantics     -- (read path)
@@ -10132,8 +10155,10 @@ Required tests      PG integration: the BUY and SELL of specification 6.1
                     categorized and with every line categorized, and
                     category expenses of 25.25 with tradingCharges of
                     25.25; component tests that each surface renders its
-                    disclosure.
-Status              unenforced
+                    disclosure. Present: the 25.25 of tradingCharges in the
+                    integration fixture of INV-CHARGE-005, and the Spending
+                    by Category component test.
+Status              partial
 ```
 
 ## Transaction rules
