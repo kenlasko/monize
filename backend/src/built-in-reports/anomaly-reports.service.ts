@@ -63,7 +63,7 @@ export class AnomalyReportsService {
   ) {}
 
   /**
-   * @param threshold the z-score a transaction must exceed for its category.
+   * @param threshold the z-score a payment must exceed among the qualifying payments.
    * @param months the window of history read, ending today. Two numbers of
    *   different meaning in adjacent positions: the AI and MCP adapters once
    *   passed the months as the threshold (audit A26-M34).
@@ -169,44 +169,13 @@ export class AnomalyReportsService {
     );
     const categoryMap = new Map(categories.map((c) => [c.id, c]));
 
-    const amounts = converted.map((r) => r.converted);
-    // The mean divides the exact sum of the converted rows, never a sum of
-    // their four-place readings (rule 8).
-    const sum = new FxAggregate();
-    for (const amount of amounts) sum.addConverted(amount);
-    const mean = sum.unroundedSubtotal / amounts.length;
-    const variance =
-      amounts.reduce((sum, a) => sum + Math.pow(a - mean, 2), 0) /
-      amounts.length;
-    const stdDev = Math.sqrt(variance);
-
     const anomalies: SpendingAnomaly[] = [];
-
-    // 1. Large single transactions
-    converted.forEach((row) => {
-      const amount = row.converted;
-      const zScore = (amount - mean) / stdDev;
-
-      if (zScore > threshold) {
-        const severity: AnomalySeverity =
-          zScore > threshold * 2
-            ? "high"
-            : zScore > threshold * 1.5
-              ? "medium"
-              : "low";
-        const txDate = new Date(row.transaction_date);
-        anomalies.push({
-          type: "large_transaction",
-          severity,
-          title: "Unusually large transaction",
-          description: `${row.payee_name || "Unknown payee"} - ${txDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`,
-          amount: reportFigure(amount, places),
-          transactionId: row.id,
-          transactionDate: row.transaction_date.toString().split("T")[0],
-          payeeName: row.payee_name || undefined,
-        });
-      }
-    });
+    const statistics = this.detectLargeTransactions(
+      converted,
+      threshold,
+      places,
+      anomalies,
+    );
 
     // 2. Category spending spikes (current month vs previous month)
     this.detectCategorySpikes(
@@ -235,10 +204,7 @@ export class AnomalyReportsService {
     });
 
     return {
-      statistics: {
-        mean: reportFigure(mean, places),
-        stdDev: reportFigure(stdDev, places),
-      },
+      statistics,
       anomalies,
       counts: {
         high: anomalies.filter((a) => a.severity === "high").length,
@@ -246,6 +212,70 @@ export class AnomalyReportsService {
         low: anomalies.filter((a) => a.severity === "low").length,
       },
       ...gapFields,
+    };
+  }
+
+  private detectLargeTransactions(
+    rows: ConvertedExpense[],
+    threshold: number,
+    places: number,
+    anomalies: SpendingAnomaly[],
+  ): SpendingAnomaliesResponse["statistics"] {
+    const payments = new Map<string, { row: RawExpense; total: FxAggregate }>();
+    for (const row of rows) {
+      let payment = payments.get(row.id);
+      if (!payment) {
+        payment = { row, total: new FxAggregate() };
+        payments.set(row.id, payment);
+      }
+      payment.total.addConverted(row.converted);
+    }
+    if (payments.size < 10) return { mean: 0, stdDev: 0 };
+
+    const sum = new FxAggregate();
+    const observations: {
+      row: RawExpense;
+      total: FxAggregate;
+      amount: number;
+    }[] = [];
+    for (const { row, total } of payments.values()) {
+      sum.merge(total);
+      observations.push({ row, total, amount: total.unroundedSubtotal });
+    }
+    const mean = sum.unroundedSubtotal / observations.length;
+    const squaredDeviations = observations.reduce(
+      (sumOfSquares, { amount }) => sumOfSquares + (amount - mean) ** 2,
+      0,
+    );
+    const stdDev = Math.sqrt(squaredDeviations / observations.length);
+
+    observations.forEach(({ row, total, amount }) => {
+      const zScore = (amount - mean) / stdDev;
+
+      if (zScore > threshold) {
+        const severity: AnomalySeverity =
+          zScore > threshold * 2
+            ? "high"
+            : zScore > threshold * 1.5
+              ? "medium"
+              : "low";
+        const txDate = new Date(row.transaction_date);
+        anomalies.push({
+          type: "large_transaction",
+          severity,
+          title: "Unusually large transaction",
+          description: `${row.payee_name || "Unknown payee"} - ${txDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`,
+          amount: total.knownSubtotalAt(places),
+          transactionId: row.id,
+          transactionDate: row.transaction_date.toString().split("T")[0],
+          payeeName: row.payee_name || undefined,
+        });
+      }
+    });
+
+    return {
+      mean: reportFigure(mean, places),
+      stdDev: reportFigure(stdDev, places),
     };
   }
 

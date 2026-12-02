@@ -201,6 +201,88 @@ describe("AnomalyReportsService", () => {
       jest.useRealTimers();
     });
 
+    it("requires ten distinct payments, even when a purchase has two expense lines", async () => {
+      const first = { id: "split", amount: 60 };
+      const second = { id: "split", amount: 40 };
+      scopedManager.query.mockResolvedValue(
+        buildRawExpenses(8, 10, [first, second]),
+      );
+      const nine = await service.getSpendingAnomalies(mockUserId);
+      expect(nine.statistics).toEqual({ mean: 0, stdDev: 0 });
+      expect(
+        nine.anomalies.filter((a) => a.type === "large_transaction"),
+      ).toEqual([]);
+
+      scopedManager.query.mockResolvedValue(
+        buildRawExpenses(8, 10, [
+          first,
+          { ...second, id: "different-purchase" },
+        ]),
+      );
+      const ten = await service.getSpendingAnomalies(mockUserId);
+      expect(ten.statistics).toEqual({ mean: 18, stdDev: 16.61 });
+      expect(
+        ten.anomalies.filter((a) => a.type === "large_transaction"),
+      ).toEqual([
+        expect.objectContaining({ transactionId: first.id, amount: 60 }),
+      ]);
+    });
+
+    it.each([{ parts: [200] }, { parts: [100, 100] }])(
+      "scores a purchase once, using all qualifying lines ($parts)",
+      async ({ parts }) => {
+        const lines = parts.map((amount, i) => ({
+          id: "purchase",
+          amount,
+          category_id: `category-${i}`,
+        }));
+        scopedManager.query.mockResolvedValue(buildRawExpenses(12, 10, lines));
+        const result = await service.getSpendingAnomalies(mockUserId);
+        expect(result.statistics).toEqual({ mean: 24.62, stdDev: 50.63 });
+        expect(
+          result.anomalies.filter((a) => a.type === "large_transaction"),
+        ).toEqual([
+          expect.objectContaining({
+            transactionId: "purchase",
+            amount: 200,
+            severity: "medium",
+          }),
+        ]);
+      },
+    );
+
+    it("keeps category and new-payee alerts below the large-payment sample size", async () => {
+      const now = new Date();
+      const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 15);
+      const earlier = buildRawExpenses(8, 10).map((row) => ({
+        ...row,
+        transaction_date: lastMonth,
+      }));
+      const part = {
+        id: "split",
+        amount: 100,
+        payee_name: "New Store",
+        transaction_date: now,
+      };
+      scopedManager.query.mockResolvedValue([
+        ...earlier,
+        ...buildRawExpenses(0, 0, [part, part]),
+      ]);
+      const result = await service.getSpendingAnomalies(mockUserId);
+      expect(result.statistics).toEqual({ mean: 0, stdDev: 0 });
+      expect(result.anomalies.map((a) => a.type).sort()).toEqual([
+        "category_spike",
+        "unusual_payee",
+      ]);
+      expect(result.anomalies).toContainEqual(
+        expect.objectContaining({
+          type: "unusual_payee",
+          transactionId: part.id,
+          amount: 200,
+        }),
+      );
+    });
+
     it("detects a large single transaction anomaly", async () => {
       // 20 normal transactions at $50, one anomaly at $500
       const raw = buildRawExpenses(20, 50, [
