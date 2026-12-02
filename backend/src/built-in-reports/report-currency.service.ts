@@ -290,10 +290,12 @@ export async function loadRateIndexFillingGaps(
 ): Promise<RateIndex> {
   const index = await load();
   if (!fill) return index;
+  const fetchMissing = fill.options?.fetchMissing ?? readMayReachProvider();
+  if (!fetchMissing) return index;
   const stored = await fillSeriesRates(
     fill.filler,
     marketRateGaps(rows, reportingCurrency, index),
-    { fetchMissing: fill.options?.fetchMissing ?? readMayReachProvider() },
+    { fetchMissing },
     fill.logger,
   );
   return stored > 0 ? load() : index;
@@ -514,7 +516,10 @@ export async function convertDatedRowAggregates(
       ? new Map()
       : await loadRateIndexFillingGaps(
           () => buildRateIndex(query, foreign, reportingCurrency, first, last),
-          bases,
+          // Zero needs no rate, so a row of zeros is no gap.
+          bases.filter((_, i) =>
+            Object.values(rows[i].amounts).some((amount) => amount !== 0),
+          ),
           reportingCurrency,
           fill,
         );
