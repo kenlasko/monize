@@ -63,8 +63,9 @@ export function occurrenceKind(
     nextOverride?: KindOverride;
   },
 ): ScheduledKind {
-  // The server's `classifyScheduledKind` calls every `isTransfer` schedule a
-  // transfer, an override's lines included, so this does too.
+  // Like the server's `classifyScheduledKind`, every `isTransfer` schedule is a
+  // transfer, an override's lines included. The split rule below is stricter
+  // than the server's (every line is a transfer line, not a zero non-transfer amount).
   if (schedule.isTransfer) return 'transfer';
   // A split made only of transfer lines moves money between the user's own
   // accounts: a transfer, never a reminder of 0. The lines are the occurrence's
