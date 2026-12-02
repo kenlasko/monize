@@ -832,6 +832,8 @@
     "incomeCategoryNotAllowedForAction": "{{ action }}-transacties hebben geen inkomstencategorie. Verwijder de inkomstencategorie.",
     "chargesExceedGross": "De kosten en belastingen van {{ charges }} zijn hoger dan de {{ gross }} die deze {{ action }}-transactie heeft uitgekeerd. Verlaag de kosten of verhoog het bedrag.",
     "chargeCategoryNotExpense": "{{ name }} is geen uitgavencategorie; kosten of een belasting accepteren alleen een uitgavencategorie",
+    "toolCategoryAmbiguous": "\"{{ name }}\" komt overeen met meerdere van uw categorieën: {{ list }}. Gebruik de volledige naam, zoals \"Hoofd: Sub\".",
+    "toolCategoryUnknown": "U hebt geen categorie met de naam \"{{ name }}\". Roep list_categories aan voor de namen.",
     "incomeCategoryNotIncome": "{{ name }} is geen inkomstencategorie; het inkomen van een uitkering accepteert alleen een inkomstencategorie",
     "investmentCategoryTypeGeneric": "Kosten of een belasting accepteren alleen een uitgavencategorie, en het inkomen van een uitkering alleen een inkomstencategorie"
   },

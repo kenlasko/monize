@@ -248,6 +248,8 @@ How the charges count:
 - A distribution deposits its gross less its fees and taxes. The summary under the form shows the **Gross**, the **Taxes**, the **Fees** and the **Net deposited**. You can type either the gross or the net: whichever you typed last stays put when the fees and taxes change, and the other follows. A dividend of $10.00 with $2.50 withheld deposits $7.50 and reports $10.00 of dividend income.
 - The **Income Category** of a dividend, interest, capital gain or reinvestment takes an Income category; it is optional.
 
+![A dividend of $100.00 with three taxes withheld, which deposits $75.00 and reports $100.00 under Investment Income](images/investment-dividend-charges.png)
+
 An investment transaction recorded before fees and taxes had lines opens with its commission as one uncategorized fee.
 
 A dividend or other distribution that had a commission before fees and taxes came off a distribution's amount is marked **Review charge** in the register, and a notice above the register counts them; **Show them** lists only those. Open one to choose what happened: keep it (the deposit was the net), lower the deposit by the charge (the amount you entered was the gross), or remove the charge (none was paid). Saving clears the mark.

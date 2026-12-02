@@ -832,6 +832,8 @@
     "incomeCategoryNotAllowedForAction": "{{ action }} 交易不接受收入類別。請刪除收入類別。",
     "chargesExceedGross": "費用和稅費 {{ charges }} 超過了此 {{ action }} 交易支付的 {{ gross }}。請減少費用或提高金額。",
     "chargeCategoryNotExpense": "{{ name }} 不是支出類別；費用或稅費只接受支出類別",
+    "toolCategoryAmbiguous": "「{{ name }}」符合您的多個類別：{{ list }}。請使用完整名稱，例如「上層: 下層」。",
+    "toolCategoryUnknown": "您沒有名為「{{ name }}」的類別。請呼叫 list_categories 查看名稱。",
     "incomeCategoryNotIncome": "{{ name }} 不是收入類別；配息的收入只接受收入類別",
     "investmentCategoryTypeGeneric": "費用或稅費只接受支出類別，配息的收入只接受收入類別"
   },

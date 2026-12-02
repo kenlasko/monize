@@ -832,6 +832,8 @@
     "incomeCategoryNotAllowedForAction": "{{ action }} işlemleri gelir kategorisi almaz. Gelir kategorisini kaldırın.",
     "chargesExceedGross": "{{ charges }} tutarındaki ücret ve vergiler, bu {{ action }} işleminin ödediği {{ gross }} tutarından fazla. Masrafları azaltın veya tutarı artırın.",
     "chargeCategoryNotExpense": "{{ name }} bir gider kategorisi değil; bir ücret veya vergi yalnızca gider kategorisi alır",
+    "toolCategoryAmbiguous": "\"{{ name }}\" birden çok kategorinizle eşleşiyor: {{ list }}. \"Üst: Alt\" gibi tam adı kullanın.",
+    "toolCategoryUnknown": "\"{{ name }}\" adlı bir kategoriniz yok. Adlar için list_categories çağırın.",
     "incomeCategoryNotIncome": "{{ name }} bir gelir kategorisi değil; bir dağıtımın geliri yalnızca gelir kategorisi alır",
     "investmentCategoryTypeGeneric": "Bir ücret veya vergi yalnızca gider kategorisi, bir dağıtımın geliri ise yalnızca gelir kategorisi alır"
   },

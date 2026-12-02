@@ -832,6 +832,8 @@
     "incomeCategoryNotAllowedForAction": "Transakcje {{ action }} nie przyjmują kategorii przychodów. Usuń kategorię przychodów.",
     "chargesExceedGross": "Opłaty i podatki w kwocie {{ charges }} przekraczają {{ gross }} wypłacone przez tę transakcję {{ action }}. Zmniejsz koszty albo zwiększ kwotę.",
     "chargeCategoryNotExpense": "{{ name }} nie jest kategorią wydatków; opłata lub podatek przyjmuje tylko kategorię wydatków",
+    "toolCategoryAmbiguous": "\"{{ name }}\" pasuje do kilku Twoich kategorii: {{ list }}. Użyj pełnej nazwy, np. \"Nadrzędna: Podrzędna\".",
+    "toolCategoryUnknown": "Nie masz kategorii o nazwie \"{{ name }}\". Wywołaj list_categories, aby poznać nazwy.",
     "incomeCategoryNotIncome": "{{ name }} nie jest kategorią przychodów; dochód z wypłaty przyjmuje tylko kategorię przychodów",
     "investmentCategoryTypeGeneric": "Opłata lub podatek przyjmuje tylko kategorię wydatków, a dochód z wypłaty tylko kategorię przychodów"
   },

@@ -266,10 +266,42 @@ export function TransactionConfirmationCard({
         label: t('confirmAction.price'),
         value: formatCurrencyPrecise(preview.price, preview.securityCurrency ?? undefined),
       });
-    if (preview.commission)
+    // A cash distribution's gross comes first; its fees and taxes come off it
+    // and the total below is what is deposited (docs/specs/investment-charges.md
+    // section 13).
+    const securityCurrency = preview.securityCurrency ?? undefined;
+    const isDistribution = preview.grossAmount !== undefined && preview.grossAmount !== null;
+    if (isDistribution)
+      rows.push({
+        label: t('confirmAction.grossAmount'),
+        value: formatCurrency(preview.grossAmount as number, securityCurrency),
+      });
+    const chargeLines = preview.chargeLines;
+    if (chargeLines && chargeLines.length > 0) {
+      for (const line of chargeLines) {
+        const amount = formatCurrency(line.amount, securityCurrency);
+        const detail = [line.categoryName, line.memo].filter(Boolean).join(', ');
+        rows.push({
+          label: t(line.kind === 'TAX' ? 'confirmAction.chargeTax' : 'confirmAction.chargeFee'),
+          value: detail ? t('confirmAction.chargeLineDetail', { amount, detail }) : amount,
+        });
+      }
+      if (chargeLines.length > 1 && preview.commission !== undefined)
+        rows.push({
+          label: t('confirmAction.chargesTotal'),
+          value: formatCurrency(preview.commission, securityCurrency),
+        });
+    } else if (preview.commission)
+      // A card without lines (built by an earlier server), or a rebate no line
+      // can state: the one figure, as before.
       rows.push({
         label: t('confirmAction.commission'),
-        value: formatCurrency(preview.commission, preview.securityCurrency ?? undefined),
+        value: formatCurrency(preview.commission, securityCurrency),
+      });
+    if (preview.incomeCategoryName)
+      rows.push({
+        label: t('confirmAction.incomeCategory'),
+        value: preview.incomeCategoryName,
       });
     if (preview.accruedInterest)
       rows.push({
@@ -281,10 +313,11 @@ export function TransactionConfirmationCard({
       });
     // Share-only actions (transfers, splits, share adjustments) carry no cash
     // total, so only surface it when there is one.
-    if (preview.totalAmount)
+    // A distribution withheld in full deposits zero, which is still its net.
+    if (preview.totalAmount !== undefined && (preview.totalAmount !== 0 || isDistribution))
       rows.push({
-        label: t('confirmAction.total'),
-        value: formatCurrency(preview.totalAmount, preview.securityCurrency ?? undefined),
+        label: t(isDistribution ? 'confirmAction.netAmount' : 'confirmAction.total'),
+        value: formatCurrency(preview.totalAmount, securityCurrency),
       });
     if (
       preview.cashAccountName &&

@@ -84,6 +84,7 @@ import { attachInvestmentRowReportingRates } from "./investment-row-reporting-ra
 import { CurrenciesService } from "../currencies/currencies.service";
 import {
   FIAT_MONEY_DECIMALS,
+  MONEY_SCALE,
   moneyUnits,
   roundToDecimals,
   roundMoney,
@@ -131,12 +132,22 @@ import {
   StoredChargeLine,
 } from "./investment-charges.util";
 import {
+  investmentChargePreviewFields,
+  investmentChargeWriteFields,
+  InvestmentChargePreviewLine,
+  nameInvestmentChargePreview,
+  resolveToolInvestmentCharges,
+  ToolChargeLineInput,
+} from "./investment-tool-charges";
+import {
   attachInvestmentCharges,
   chargeRefusalFormatFor,
   fitInvestmentCategories,
+  InvestmentChargeView,
   loadStoredChargeLines,
   writeInvestmentCharges,
 } from "./investment-charge-lines";
+import { InvestmentChargeKind } from "./entities/investment-transaction-charge.entity";
 import {
   AiActionPreviewRow,
   BatchUpdateInvestmentTransactionRow,
@@ -229,6 +240,51 @@ function incomeByCurrencyOf(
   );
 }
 
+/** Rows whose charge lines one statement reads for the LLM list. */
+const LLM_CHARGE_LOOKUP_CHUNK = 1000;
+
+/** A row's charge lines, under the currency they are in (the row's commission's). */
+interface LlmChargeRow {
+  currency: string;
+  lines: readonly InvestmentChargeView[];
+}
+
+function llmChargeRow(row: InvestmentTransaction): LlmChargeRow {
+  return { currency: llmIncomeCurrency(row) ?? "", lines: row.charges ?? [] };
+}
+
+/**
+ * `LlmChargeSubtotals` of these rows: each kind summed per currency, exactly,
+ * never across currencies, as `incomeByCurrency` is.
+ */
+function chargeSubtotalsOf(rows: readonly LlmChargeRow[]): LlmChargeSubtotals {
+  const of = (kind: InvestmentChargeKind): Record<string, number> => {
+    const byCurrency = new Map<string, number[]>();
+    for (const row of rows) {
+      for (const line of row.lines) {
+        if (line.kind !== kind) continue;
+        const amounts = byCurrency.get(row.currency) ?? [];
+        amounts.push(Number(line.amount));
+        byCurrency.set(row.currency, amounts);
+      }
+    }
+    return Object.fromEntries(
+      [...byCurrency.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        // At the lines' own scale: a coin's fee carries up to eight places,
+        // which four would round away.
+        .map(([currency, amounts]) => [
+          currency,
+          sumMoney(amounts, MONEY_SCALE),
+        ]),
+    );
+  };
+  return {
+    feesByCurrency: of(InvestmentChargeKind.FEE),
+    taxesByCurrency: of(InvestmentChargeKind.TAX),
+  };
+}
+
 export interface LlmInvestmentTxRow {
   transactionDate: string;
   action: string;
@@ -254,9 +310,38 @@ export interface LlmInvestmentTxRow {
    * no money or shares and is excluded from every total and group sum.
    */
   status: string;
+  /** The row's fees and taxes; `commission` is their sum (INV-CHARGE-001). */
+  charges: LlmInvestmentChargeLine[];
+  /**
+   * The currency `charges`, `commission` and `grossAmount` are in: the
+   * security's, else the account's (`currency` is the account's).
+   */
+  chargeCurrency: string | null;
+  /** A distribution's Income category, by name; null for none. */
+  incomeCategoryName: string | null;
+  /** A cash distribution's gross, `totalAmount + commission`; null for any other action. */
+  grossAmount: number | null;
 }
 
-export interface LlmInvestmentTxGroup {
+export interface LlmInvestmentChargeLine {
+  kind: string;
+  amount: number;
+  categoryName: string | null;
+  memo: string | null;
+}
+
+/**
+ * The FEE and the TAX lines of some rows, summed apart and per the currency
+ * they are in (the security's, else the account's), never across currencies.
+ * A commission held in no line (a file's rebate, or a legacy figure on an
+ * action that takes none) is in `totalCommission` and in neither of these.
+ */
+export interface LlmChargeSubtotals {
+  feesByCurrency: Record<string, number>;
+  taxesByCurrency: Record<string, number>;
+}
+
+export interface LlmInvestmentTxGroup extends LlmChargeSubtotals {
   key: string;
   transactionCount: number;
   totalQuantity: number;
@@ -266,7 +351,7 @@ export interface LlmInvestmentTxGroup {
   incomeByCurrency: Record<string, number>;
 }
 
-export interface LlmInvestmentTransactionsResult {
+export interface LlmInvestmentTransactionsResult extends LlmChargeSubtotals {
   transactionCount: number;
   totalAmount: number;
   totalCommission: number;
@@ -391,6 +476,24 @@ export interface CreateInvestmentTransactionPreview {
    * commission`; `null` for every other action (INV-CHARGE-002).
    */
   grossAmount: number | null;
+  /**
+   * The lines the row will hold once the commit is written, the stored ones
+   * when it leaves them alone, each with its category's name: what the
+   * confirmation card shows (spec section 13).
+   */
+  chargeLines: InvestmentChargePreviewLine[];
+  /** The name of `incomeCategoryId`; null for none. */
+  incomeCategoryName: string | null;
+  /**
+   * The `charges` the commit states, present only when this request stated
+   * lines: the lines as resolved above. Absent, the commit states only
+   * `commission` and resolves it against the row's lines exactly as this
+   * preview did (spec 7.2), so a line the request did not mention keeps its
+   * review marker.
+   */
+  statedCharges?: ChargeLineInput[];
+  /** The income category the commit states, present only when this request named one or cleared it. */
+  statedIncomeCategoryId?: string | null;
 }
 
 /**
@@ -424,6 +527,10 @@ export interface InvestmentCreateRowInput {
   description?: string;
   /** The bond series of a program-linked security: its code (`EDO1036`) or id. */
   bondSeriesCode?: string;
+  /** The row's fees and taxes, each category by name or id; see `resolveToolInvestmentCharges`. */
+  charges?: ToolChargeLineInput[];
+  /** A distribution's Income category, by name or id. */
+  incomeCategory?: string | null;
 }
 
 /** One edit row for `manage_investment_transactions` (id + optional fields). */
@@ -442,6 +549,10 @@ export interface InvestmentUpdateRowInput {
   description?: string;
   /** The bond series of a program-linked security: its code (`EDO1036`) or id. */
   bondSeriesCode?: string;
+  /** Replaces the row's fees and taxes; `[]` removes them. Each category by name or id. */
+  charges?: ToolChargeLineInput[];
+  /** A distribution's Income category, by name or id; `null` clears it. */
+  incomeCategory?: string | null;
 }
 
 /**
@@ -2111,6 +2222,15 @@ export class InvestmentTransactionsService {
         }),
       );
     }
+    // What the card shows: the lines the commit leaves on the row, named.
+    const { chargeLines, incomeCategoryName } = await withScopedDb(
+      this.dataSource,
+      (m) =>
+        nameInvestmentChargePreview(m, userId, {
+          lines: chargePlan.lines ?? input.editing?.charges ?? [],
+          incomeCategoryId,
+        }),
+    );
     const suppliedInterest = roundToDecimals(
       Number(input.accruedInterest ?? 0),
       4,
@@ -2315,6 +2435,21 @@ export class InvestmentTransactionsService {
         totalAmount,
         commission,
       }),
+      chargeLines,
+      incomeCategoryName,
+      ...(input.charges !== undefined && input.charges !== null
+        ? {
+            statedCharges: (chargePlan.lines ?? []).map((line) => ({
+              kind: line.kind,
+              amount: line.amount,
+              categoryId: line.categoryId,
+              memo: line.memo,
+            })),
+          }
+        : {}),
+      ...(input.incomeCategoryId !== undefined
+        ? { statedIncomeCategoryId: incomeCategoryId }
+        : {}),
     };
   }
 
@@ -2505,6 +2640,7 @@ export class InvestmentTransactionsService {
       accruedInterest: preview.accruedInterest,
       bondSeriesCode: preview.bondSeriesCode,
       bondRedemptionSplit: preview.redemptionSplit,
+      ...investmentChargePreviewFields(preview),
     };
   }
 
@@ -2578,8 +2714,48 @@ export class InvestmentTransactionsService {
       quantity: row.quantity,
       price: row.price,
       commission: row.commission,
+      ...(await this.resolveToolCharges(userId, row)),
       accruedInterest: row.accruedInterest,
       fundingAccountId,
+      exchangeRate: row.exchangeRate,
+      description: row.description,
+      bondSeriesCode: row.bondSeriesCode,
+    });
+  }
+
+  /**
+   * The categories a tool row names, as ids of the caller's own categories
+   * (`resolveToolInvestmentCharges`); the preview then refuses one of the
+   * wrong type by id, as the commit does (INV-CHARGE-004).
+   */
+  private resolveToolCharges(
+    userId: string,
+    row: Pick<InvestmentCreateRowInput, "charges" | "incomeCategory">,
+  ) {
+    return withScopedDb(this.dataSource, (m) =>
+      resolveToolInvestmentCharges(m, userId, row),
+    );
+  }
+
+  /**
+   * Resolve + preview a single investment edit row, throwing on failure: the
+   * one mapping from a tool's edit row to the edit preview, shared by the
+   * single card, the individual cards and the bulk card of both tool
+   * surfaces, so neither drops a field the other passes.
+   */
+  async prepareUpdateInvestmentSingle(
+    userId: string,
+    row: InvestmentUpdateRowInput,
+  ): Promise<UpdateInvestmentTransactionPreview> {
+    return this.previewUpdateInvestmentTransaction(userId, row.transactionId, {
+      action: row.action,
+      transactionDate: row.date,
+      securityQuery: row.securityQuery,
+      quantity: row.quantity,
+      price: row.price,
+      commission: row.commission,
+      ...(await this.resolveToolCharges(userId, row)),
+      accruedInterest: row.accruedInterest,
       exchangeRate: row.exchangeRate,
       description: row.description,
       bondSeriesCode: row.bondSeriesCode,
@@ -2611,7 +2787,13 @@ export class InvestmentTransactionsService {
         symbol: row.securityQuery ?? null,
         quantity: row.quantity ?? null,
         price: row.price ?? null,
-        commission: row.commission ?? 0,
+        // The fees the row stated, as lines or as the one figure.
+        commission:
+          row.commission ??
+          sumMoney(
+            (row.charges ?? []).map((line) => line.amount),
+            FIAT_MONEY_DECIMALS,
+          ),
         description: row.description ?? null,
       };
 
@@ -2656,6 +2838,7 @@ export class InvestmentTransactionsService {
           quantity: row.quantity,
           price: row.price,
           commission: row.commission,
+          ...(await this.resolveToolCharges(userId, row)),
           accruedInterest: row.accruedInterest,
           fundingAccountId,
           exchangeRate: row.exchangeRate,
@@ -2692,22 +2875,7 @@ export class InvestmentTransactionsService {
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
       try {
-        const preview = await this.previewUpdateInvestmentTransaction(
-          userId,
-          row.transactionId,
-          {
-            action: row.action,
-            transactionDate: row.date,
-            securityQuery: row.securityQuery,
-            quantity: row.quantity,
-            price: row.price,
-            commission: row.commission,
-            accruedInterest: row.accruedInterest,
-            exchangeRate: row.exchangeRate,
-            description: row.description,
-            bondSeriesCode: row.bondSeriesCode,
-          },
-        );
+        const preview = await this.prepareUpdateInvestmentSingle(userId, row);
         okRows.push({
           transactionId: preview.transactionId,
           accountId: preview.accountId,
@@ -2722,6 +2890,7 @@ export class InvestmentTransactionsService {
           exchangeRate: preview.exchangeRate,
           description: preview.description,
           bondInstrumentId: preview.bondInstrumentId,
+          ...investmentChargeWriteFields(preview),
         });
         okIndex.push(i);
         previewRows.push(this.toInvestmentPreviewRow(preview));
@@ -6147,10 +6316,25 @@ export class InvestmentTransactionsService {
         });
       }
 
-      return query
+      const found = await query
         .orderBy("it.transactionDate", "DESC")
         .addOrderBy("it.createdAt", "DESC")
         .getMany();
+      // Every matching row's lines feed the fee and tax subtotals. Read in
+      // chunks: one bind parameter per row id, and a long ledger with no
+      // date filter would pass PostgreSQL's limit in one statement.
+      for (
+        let start = 0;
+        start < found.length;
+        start += LLM_CHARGE_LOOKUP_CHUNK
+      ) {
+        await attachInvestmentCharges(
+          m,
+          userId,
+          found.slice(start, start + LLM_CHARGE_LOOKUP_CHUNK),
+        );
+      }
+      return found;
     });
 
     // round4 here is reserved for per-share prices (4dp price precision);
@@ -6163,6 +6347,7 @@ export class InvestmentTransactionsService {
 
     const amounts: number[] = [];
     const commissions: number[] = [];
+    const chargeRows: LlmChargeRow[] = [];
     const quantities: number[] = [];
     const incomeScaledByCurrency = new Map<string, number>();
     const actionCounts: Record<string, number> = {};
@@ -6174,6 +6359,7 @@ export class InvestmentTransactionsService {
       amounts.push(Number(r.totalAmount));
       addIncomeScaled(incomeScaledByCurrency, r);
       commissions.push(Number(r.commission || 0));
+      chargeRows.push(llmChargeRow(r));
       if (r.quantity !== null && r.quantity !== undefined) {
         quantities.push(Number(r.quantity));
       }
@@ -6204,6 +6390,18 @@ export class InvestmentTransactionsService {
         currency: r.account?.currencyCode ?? null,
         description: r.description ?? null,
         status: r.status,
+        charges: (r.charges ?? []).map((line) => ({
+          kind: line.kind,
+          amount: roundMoney(Number(line.amount)),
+          categoryName: line.category?.name ?? null,
+          memo: line.memo,
+        })),
+        chargeCurrency: llmIncomeCurrency(r),
+        incomeCategoryName: r.incomeCategory?.name ?? null,
+        grossAmount:
+          r.grossAmount === null || r.grossAmount === undefined
+            ? null
+            : roundMoney(r.grossAmount),
       }));
 
     let groups: LlmInvestmentTxGroup[] | null = null;
@@ -6213,6 +6411,7 @@ export class InvestmentTransactionsService {
         {
           amounts: number[];
           commissions: number[];
+          chargeRows: LlmChargeRow[];
           quantities: number[];
           incomeScaled: Map<string, number>;
           count: number;
@@ -6224,6 +6423,7 @@ export class InvestmentTransactionsService {
         const b = buckets.get(key) ?? {
           amounts: [],
           commissions: [],
+          chargeRows: [],
           quantities: [],
           incomeScaled: new Map<string, number>(),
           count: 0,
@@ -6231,6 +6431,7 @@ export class InvestmentTransactionsService {
         b.amounts.push(Number(r.totalAmount));
         addIncomeScaled(b.incomeScaled, r);
         b.commissions.push(Number(r.commission || 0));
+        b.chargeRows.push(llmChargeRow(r));
         if (r.quantity !== null && r.quantity !== undefined) {
           b.quantities.push(Number(r.quantity));
         }
@@ -6244,6 +6445,7 @@ export class InvestmentTransactionsService {
           totalQuantity: sumMoney(b.quantities, 8),
           totalAmount: sumMoney(b.amounts, FIAT_MONEY_DECIMALS),
           totalCommission: sumMoney(b.commissions, FIAT_MONEY_DECIMALS),
+          ...chargeSubtotalsOf(b.chargeRows),
           incomeByCurrency: incomeByCurrencyOf(b.incomeScaled),
         }))
         .sort((a, b) =>
@@ -6257,6 +6459,7 @@ export class InvestmentTransactionsService {
       transactionCount: rows.length,
       totalAmount: sumMoney(amounts, FIAT_MONEY_DECIMALS),
       totalCommission: sumMoney(commissions, FIAT_MONEY_DECIMALS),
+      ...chargeSubtotalsOf(chargeRows),
       incomeByCurrency: incomeByCurrencyOf(incomeScaledByCurrency),
       totalQuantity: sumMoney(quantities, 8),
       actionCounts,

@@ -63,9 +63,9 @@ Phase 7, imports (#2661)
 
 Phase 8, assistant, MCP and email receipts (#2662)
 
-- [ ] Shared tool logic with `charges` and `incomeCategoryId`; both adapters.
-- [ ] Confirmation card and email trade card show each line.
-- [ ] Email profile commission as one FEE line.
+- [x] Shared tool logic with `charges` and `incomeCategory` (a name or the id of one of the caller's own categories); both adapters. `list_investment_transactions` carries each row's lines and `feesByCurrency` / `taxesByCurrency` beside `totalCommission`.
+- [x] Confirmation card and email trade card show each line.
+- [x] Email profile commission as one FEE line. The issue asked for a TAX line on a dividend; the spec (7.4, 16) keeps a FEE line, reported on #2662.
 
 Phase 9, description as cash payee preference (#2663)
 
@@ -73,10 +73,10 @@ Phase 9, description as cash payee preference (#2663)
 
 Phase 10, end-to-end tests, user documentation and translations (#2664)
 
-- [ ] Playwright spec and retaken screenshots.
-- [ ] User documentation pages.
-- [ ] Every locale translated.
-- [ ] Invariant statuses and verification-matrix cells updated; the plan retired into the spec.
+- [x] Playwright spec (`e2e/tests/investment-charges.spec.ts`): a BUY with two fees and a tax, a dividend with three taxes and an income category checked in the cash register, a category report and a budget, a legacy single-commission row, the refusal of a changed commission across several lines, and an investment line with charges inside a split; and the retaken screenshot `investment-dividend-charges`. Still to add by the phases that build them: the description-as-payee preference (phase 9, #2663) and a scheduled trade's lines (phase 6, #2660).
+- [x] User documentation pages: investments (phase 4's section, plus the picture), reports, budgets, categories and the QIF, Money and KMyMoney import pages. The reports page says a trading charge is both a category expense and inside the realized gain; the fixed note on the gain reports themselves is the phase 4 disclosure task above and is not built, so the page names only the Spending by Category note. Each of phases 6, 8 and 9 adds its own page text with its change.
+- [x] Every locale translated for the keys that have landed (phases 2 to 5 and 7); the keys of phases 6, 8 and 9 are translated by those phases' own last commit.
+- [ ] Invariant statuses and verification-matrix cells updated; the plan retired into the spec. INV-CHARGE-001 to 006 stay `partial`: phases 6, 8 and 9 are open, the report components carry no disclosure beyond Spending by Category, and the commit-check triggers wait for the later release below. The notes of INV-CHARGE-002 and 003 now say what phase 7 settled.
 
 A release after the one that ships phase 2
 

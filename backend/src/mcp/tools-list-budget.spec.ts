@@ -156,11 +156,11 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   manage_payees: 2860,
   generate_report: 2800,
   get_portfolio_summary: 2880,
-  list_investment_transactions: 2450,
+  list_investment_transactions: 2720,
   list_capital_gains: 2050,
   lookup_securities: 1550,
   manage_securities: 4080,
-  manage_investment_transactions: 4500,
+  manage_investment_transactions: 4917,
   list_upcoming_bills: 2510,
   calculate: 2000,
   get_budget_status: 2550,
@@ -182,7 +182,18 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // `tradingCharges` is also inside the gains, so a model never adds a category
 // expense to a realized gain (docs/specs/investment-charges.md section 10).
 // +37 bytes; total 69,369 -> 69,409 (69,393 measured, the margin kept).
-const TOTAL_BYTE_BUDGET = 69_409;
+//
+// Investment charges (issue #2662, phase 8): raised by the measured bytes, as
+// for #2132, because the issue adds tool inputs and declared totals and no
+// sentence of prose. manage_investment_transactions takes `charges` (kind,
+// amount, category, memo, each bounded) and `incomeCategory`: 4,361 -> 4,909
+// bytes measured; cap 4,500 -> 4,917. list_investment_transactions declares
+// `feesByCurrency` and `taxesByCurrency` beside `totalCommission` in its
+// output schema, as docs/backend/mcp.md asks of a total a model reasons
+// about, keyed by currency as `incomeByCurrency` is (a sum across currencies
+// would be in no currency): 2,437 -> 2,711 bytes; cap 2,450 -> 2,720. Total
+// 69,409 -> 70,231 (70,215 measured, the margin kept).
+const TOTAL_BYTE_BUDGET = 70_231;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

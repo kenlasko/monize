@@ -77,6 +77,21 @@ The commission is added for `BUY` and `REINVEST` and taken off for `SELL` and
 `consistent` is computed only when the email states the shares, the price and
 the total. Otherwise it is `null`.
 
+What the card proposes from these figures (`docs/specs/investment-charges.md`
+section 7.4, issue #2662): the executed total stays the fact, so a dividend's
+total is the net the email says was paid, and the profile's one commission is
+the row's one FEE line, with no category. The ledger row stores that net as
+`total_amount` and the line as its `commission`, and reports the gross,
+`total + commission`, as income. The review card and the receipt's proposal
+show the gross, the line and the net; the person adds a category to the line,
+or the income category, on the card's row afterwards. A profile reads no tax
+field (`docs/specs/investment-charges.md` section 16), so a withheld amount is
+a fee line until the person changes its kind.
+
+Example: "Amount: $12.34" and "Withholding: $2.18" read as total `123400` and
+commission `21800`. The card proposes a DIVIDEND with a total of 12.34 and one
+FEE line of 2.18; the row reports income of 14.52 and deposits 12.34.
+
 Worked examples, from the fixture
 `backend/src/email-receipts/parsing/fixtures/wealthsimple-dividend.ts`:
 

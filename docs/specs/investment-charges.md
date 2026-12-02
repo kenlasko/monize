@@ -3,9 +3,11 @@
 Status: **being built** (issue #2655 specified it, the first of ten
 sub-issues of #2481). Phase 2, the schema and the core write paths, is built
 (issue #2656), phase 3, category reports and budgets, is built (issue
-#2657), and so are the form (#2658), the investment line of a split (#2659)
-and scheduled trades, single and split (#2660); `docs/system-invariants.md`
-records per invariant what is enforced so far. The plan that executes it is
+#2657), and so are the form (#2658), the investment line of a split
+(#2659), scheduled trades, single and split (#2660), the importers (#2661)
+and the assistant, MCP and email receipts (#2662);
+`docs/system-invariants.md` records per invariant what is enforced so far.
+The plan that executes it is
 [`docs/future-plans/investment-charges.md`](../future-plans/investment-charges.md),
 one phase per sub-issue. Section 17 lists the choices this document makes
 beyond the design agreed on #2481; phase 2 was built on them as written.
@@ -1020,6 +1022,18 @@ add to it to give the gross; the cash row an importer writes holds no category
 from this phase on, so until phase 3 ships an imported distribution's income
 counts in no category figure, as a distribution entered in the form already
 does.
+
+Phase 8 (the assistant, MCP and email receipts, issue #2662) added these
+points, each reported in its pull request: a tool names a category by name
+(or `Parent: Child`) or by the id of one of the caller's own categories,
+resolved among the caller's own only, so another person's id is unknown, and
+the type is refused by id by the preview and the commit (7.4, INV-CHARGE-004);
+a signed card carries `charges` and `incomeCategoryId` only when the request
+stated them, so a request that states only `commission` is resolved against
+the row's lines at the commit exactly as the preview resolved it (7.2), and a
+line it did not mention keeps its review marker (11.3); an email profile's one
+commission is one FEE line on a dividend too, as 7.4 says, though the issue
+asked for a TAX line there (a profile reads no tax field, section 16).
 
 One finding is reported rather than chosen: INV-REPORT-001's entry says the
 consumers that select by category id cannot admit a generated cash row because
