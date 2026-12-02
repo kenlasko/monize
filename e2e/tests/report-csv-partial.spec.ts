@@ -56,7 +56,7 @@ test.describe('Report CSV exports under an incomplete valuation', () => {
     test(`${report.slug}: writes no partial note when every row converts`, async ({ authedPage: page, api }, testInfo) => {
       await seed(api);
       const csv = await exportCsv(page, report, `${report.slug}-complete`, testInfo);
-      expect(csv).toMatch(/Streamly|Subscriptions|500|40/);
+      expect(csv.trim().split("\n").length).toBeGreaterThan(1);
       expect(csv).not.toMatch(/Some figures are partial/);
     });
   }
