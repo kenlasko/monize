@@ -144,7 +144,7 @@ A lookup that fails is a fact about *that* lookup. A stale scenario id says noth
 
 ## The import job dates the file by the preview's day
 
-A preview dates a `.mny` or `.kmy` file (expected balances, bill candidates) by `MnyImportService.importAsOf(userId, stagedAt)`. The controller takes one `stagedAt`, computes `asOf` from it and stores it as the staged row's `created_at`; `runImport` derives the same day from that row and passes it to both parsers, so an import started after midnight reads the figures the preview showed. The zone is read again at job time, so a timezone change between the two moves the day.
+A preview dates a `.mny` or `.kmy` file (expected balances, bill candidates) by `MnyImportService.importAsOf(userId, stagedAt)`. The controller takes one `stagedAt`, computes `asOf` from it and stores it as the staged row's `created_at`; `runImport` derives the same day from that row and passes it to both parsers, so an import started after midnight reads the figures the preview showed. The zone is read again at job time (the job runs in the start request's zone), so a timezone change between the two moves the day. A retry reuses the staged row, so it keeps the preview's day. A retry reuses the staged row, so it keeps the preview's day.
 
 ## Money investment mapping is finalized after both mappers run
 

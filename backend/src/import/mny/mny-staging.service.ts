@@ -93,8 +93,7 @@ export class MnyStagingService {
   async stage(userId: string, input: StageFileInput): Promise<StagedFileInfo> {
     const sourceFormat = input.sourceFormat ?? "mny";
     const expiresAt = new Date(
-      (input.stagedAt?.getTime() ?? Date.now()) +
-        STAGED_FILE_TTL_HOURS * 60 * 60 * 1000,
+      Date.now() + STAGED_FILE_TTL_HOURS * 60 * 60 * 1000,
     );
 
     return withScopedDb(this.dataSource, async (manager) => {
