@@ -2466,6 +2466,12 @@ export class TransactionAnalyticsService {
     select: string,
     where: string,
     groupExpr: string,
+    /**
+     * Whether a category filter reaches its descendants, as the caller's own
+     * ledger filter does: the register's filter surface expands a subtree,
+     * the assistant's breakdown matches the ids it was given.
+     */
+    { expandSubtree = true }: { expandSubtree?: boolean } = {},
   ): Promise<RawGroupRow[]> {
     if (
       (filters.payeeIds?.length ?? 0) > 0 ||
@@ -2488,11 +2494,13 @@ export class TransactionAnalyticsService {
         (id) => id !== "uncategorized" && id !== "transfer",
       );
       if (regular.length === 0) return [];
-      const subtree = await getAllCategoryIdsWithChildren(
-        m.getRepository(Category),
-        userId,
-        regular,
-      );
+      const subtree = expandSubtree
+        ? await getAllCategoryIdsWithChildren(
+            m.getRepository(Category),
+            userId,
+            regular,
+          )
+        : regular;
       categoryClause = `AND p.category_id = ANY(${bind(subtree)}::uuid[])`;
     }
     const filterSql = postingFilterSql("p", {
@@ -2675,6 +2683,8 @@ export class TransactionAnalyticsService {
            COUNT(DISTINCT p.investment_transaction_id) AS count`,
           where,
           groupExpr,
+          // The ledger rows above match the ids exactly.
+          { expandSubtree: false },
         );
       };
 

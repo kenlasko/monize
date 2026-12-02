@@ -1009,9 +1009,22 @@ export class ReportsService {
         filters,
         config,
       );
+      // One row set, in date order, under one limit: each read holds its
+      // earliest REPORT_ROW_LIMIT + 1 rows, so the earliest REPORT_ROW_LIMIT
+      // of the two together are among them, and one past the limit proves
+      // rows were dropped. The sort is stable, so same-day ledger rows keep
+      // the register's order.
+      const merged =
+        postings.length === 0
+          ? rows
+          : [...rows, ...postings].sort((a, b) =>
+              String(a.transactionDate).localeCompare(
+                String(b.transactionDate),
+              ),
+            );
       return {
-        transactions: [...rows.slice(0, REPORT_ROW_LIMIT), ...postings],
-        truncated: rows.length > REPORT_ROW_LIMIT,
+        transactions: merged.slice(0, REPORT_ROW_LIMIT),
+        truncated: merged.length > REPORT_ROW_LIMIT,
       };
     });
   }
@@ -1023,8 +1036,9 @@ export class ReportsService {
    * rows are excluded above by linkage, so each is counted once. The report's
    * filters apply as they apply to a ledger row: an account or a category
    * condition is matched; a payee, tag or text condition matches no posting,
-   * which has none of them; a transfer measure reads legs only. The row's
-   * `id` is its investment transaction, which a drill-down opens.
+   * which has none of them; a transfer measure reads legs only. A row's
+   * `investmentTransactionId` is the investment transaction a drill-down
+   * opens.
    */
   private async readPostingRows(
     m: EntityManager,
@@ -1129,13 +1143,16 @@ export class ReportsService {
                  p.transaction_date, p.currency_code,
                  p.original_currency_code, p.exchange_rate
         HAVING SUM(p.amount) <> 0
-        ORDER BY p.transaction_date, p.investment_transaction_id, c.id`,
+        ORDER BY p.transaction_date, p.investment_transaction_id, c.id
+        LIMIT ${REPORT_ROW_LIMIT + 1}`,
       params,
     );
     return rows.map(
       (row) =>
         ({
-          id: row.investment_transaction_id,
+          // One row per investment transaction and category: unique, so a
+          // list keys it; `investmentTransactionId` is what a drill-down opens.
+          id: `${row.investment_transaction_id}:${row.category_id}`,
           investmentTransactionId: row.investment_transaction_id,
           userId,
           accountId: row.account_id,

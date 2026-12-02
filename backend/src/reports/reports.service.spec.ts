@@ -1369,6 +1369,51 @@ describe("ReportsService", () => {
         expect(params.slice(0, 1)).toEqual(["user-1"]);
       });
 
+      it("keys a posting row by its investment transaction and category, in date order with the ledger", async () => {
+        setupExecuteMocks(
+          {
+            groupBy: GroupByType.NONE,
+            config: { ...defaultConfig, metric: MetricType.NONE },
+          },
+          [
+            createMockTransaction({
+              id: "tx-late",
+              categoryId: "cat-1",
+              amount: -50,
+              transactionDate: "2025-01-20",
+            }),
+          ],
+        );
+        categoriesRepository.find.mockResolvedValue([mockCategory]);
+        const posting = (categoryId: string) => ({
+          investment_transaction_id: "inv-1",
+          account_id: "acc-1",
+          account_name: "Brokerage Cash",
+          category_id: categoryId,
+          category_name: "Fees",
+          category_color: null,
+          category_type: "expense",
+          parent_id: null,
+          parent_name: null,
+          transaction_date: "2025-01-15",
+          currency_code: "USD",
+          original_currency_code: null,
+          exchange_rate: "1",
+          memo: null,
+          amount: "-5",
+        });
+        scopedManager.query.mockResolvedValue([
+          posting("cat-1"),
+          posting("cat-2"),
+        ]);
+
+        const result = await service.execute("user-1", "report-1");
+
+        const ids = (result.data as { id?: string }[]).map((row) => row.id);
+        expect(new Set(ids).size).toBe(ids.length);
+        expect(ids[0]).toBe("inv-1:cat-1");
+      });
+
       it("reads no posting for a payee filter or a transfer measure", async () => {
         setupExecuteMocks(
           {

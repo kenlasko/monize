@@ -4542,6 +4542,38 @@ describe("TransactionAnalyticsService", () => {
         expect(managerMock.query).not.toHaveBeenCalled();
       });
 
+      it("filters the postings by the exact category ids the ledger rows match (spec 9.4)", async () => {
+        mockQueryBuilder.getRawMany.mockResolvedValue([]);
+        postingReads = [
+          [
+            {
+              categoryId: "cat-fees",
+              total: "4.95",
+              count: "1",
+              currencyCode: "USD",
+              txDate: "2025-12-05",
+            },
+          ],
+        ];
+
+        const result = await service.getLlmQueryTransactions(userId, {
+          startDate: "2025-12-01",
+          endDate: "2025-12-31",
+          groupBy: "category",
+          direction: "expenses",
+          categoryIds: ["cat-fees"],
+        });
+
+        const [, params] = postingQuery.mock.calls.find(([text]) =>
+          String(text).includes("investment_transaction_charges"),
+        )!;
+        // No subtree expansion: the breakdown's ledger filter is exact.
+        expect(params).toContainEqual(["cat-fees"]);
+        expect(result.breakdown).toEqual([
+          expect.objectContaining({ categoryId: "cat-fees" }),
+        ]);
+      });
+
       it("converts a breakdown row at its own rate", async () => {
         mockQueryBuilder.getRawMany.mockResolvedValue([
           { ...ownRateRow, categoryId: "cat-travel", total: "125", count: "1" },

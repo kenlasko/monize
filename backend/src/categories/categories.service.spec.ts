@@ -2120,6 +2120,8 @@ describe("CategoriesService", () => {
         transactionsUpdated: 5,
         splitsUpdated: 2,
         scheduledUpdated: 1,
+        investmentChargesUpdated: 0,
+        investmentIncomeUpdated: 0,
       });
       // No id list is loaded and bound: that fails above 65535 parameters.
       expect(mockManager.createQueryBuilder).not.toHaveBeenCalled();
@@ -2165,6 +2167,8 @@ describe("CategoriesService", () => {
         transactionsUpdated: 3,
         splitsUpdated: 0,
         scheduledUpdated: 0,
+        investmentChargesUpdated: 0,
+        investmentIncomeUpdated: 0,
       });
     });
 

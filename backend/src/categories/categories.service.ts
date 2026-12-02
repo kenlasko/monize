@@ -1001,6 +1001,9 @@ export class CategoriesService {
     transactionsUpdated: number;
     splitsUpdated: number;
     scheduledUpdated: number;
+    /** Investment charge lines and distributions moved (spec section 8). */
+    investmentChargesUpdated: number;
+    investmentIncomeUpdated: number;
   }> {
     await this.findOne(userId, fromCategoryId);
 
@@ -1026,6 +1029,8 @@ export class CategoriesService {
         transactionsUpdated: r.transactionsUpdated,
         splitsUpdated: r.splitsUpdated,
         scheduledUpdated: r.scheduledUpdated,
+        investmentChargesUpdated: r.moved.investmentCharges?.length ?? 0,
+        investmentIncomeUpdated: r.moved.investmentIncome?.length ?? 0,
       };
     });
   }

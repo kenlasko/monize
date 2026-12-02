@@ -376,19 +376,27 @@ export class CategoryDetailService {
       accountScope,
       `p.investment_transaction_id AS id,
        ${dateText("p.transaction_date")} AS "transactionDate",
-       p.amount, p.currency_code AS "currencyCode",
-       p.memo AS description,
+       SUM(p.amount) AS amount, p.currency_code AS "currencyCode",
+       MIN(p.memo) AS description,
        a.id AS "accountId", a.name AS "accountName"`,
+      // An investment transaction's contribution is the sum of its postings
+      // in the subtree, as a split's is the sum of its matching lines.
       `AND p.amount IS NOT NULL
-       ORDER BY ABS(p.amount) DESC, p.transaction_date DESC
+       GROUP BY p.investment_transaction_id, p.transaction_date,
+                p.currency_code, a.id, a.name
+       ORDER BY ABS(SUM(p.amount)) DESC, p.transaction_date DESC
        LIMIT 1`,
     );
+    // Amounts in two currencies do not compare: a posting outranks the
+    // ledger row only in the ledger row's own currency, or when there is none.
     const postingWins =
       posting !== undefined &&
       (!row ||
-        Math.abs(Number(posting.amount)) > Math.abs(Number(row.amount)) ||
-        (Math.abs(Number(posting.amount)) === Math.abs(Number(row.amount)) &&
-          posting.transactionDate > row.transactionDate));
+        (posting.currencyCode === row.currencyCode &&
+          (Math.abs(Number(posting.amount)) > Math.abs(Number(row.amount)) ||
+            (Math.abs(Number(posting.amount)) ===
+              Math.abs(Number(row.amount)) &&
+              posting.transactionDate > row.transactionDate))));
     if (postingWins) {
       const places = await loadCurrencyPlacesForRead(m, [posting.currencyCode]);
       return {
