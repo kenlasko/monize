@@ -10,7 +10,7 @@ import { randomCurrencyCode, type ApiClient } from '../helpers/api';
 const REPORTS = [
   { slug: 'monthly-spending-trend', heading: 'Monthly Spending Trend' },
   { slug: 'year-over-year', heading: 'Year over Year' },
-  { slug: 'recurring-expenses', heading: 'Recurring Expenses' },
+  { slug: 'recurring-expenses', heading: 'Recurring Expenses Tracker' },
   { slug: 'income-vs-expenses', heading: 'Income vs Expenses' },
 ];
 
@@ -35,7 +35,7 @@ const exportCsv = async (page: Page, report: (typeof REPORTS)[number], name: str
   const loaded = page.waitForResponse((r) => r.url().includes('/built-in-reports/') && r.ok());
   await page.goto(`/reports/${report.slug}`);
   await loaded;
-  await expect(page.getByRole('heading', { name: report.heading })).toBeVisible();
+  await expect(page.getByRole('heading', { name: report.heading})).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath(`${name}.png`), fullPage: true });
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: /Export/i }).click();
