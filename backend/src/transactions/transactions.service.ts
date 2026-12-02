@@ -114,6 +114,7 @@ import {
   applyVoidTransitionToMirrorLeg,
   assertMirrorLegVoidTransitionMutable,
 } from "./void-status-transition.util";
+import { assertStatusChangeAccountsOpen } from "./closed-account-status.util";
 import {
   PreparedTransfer,
   TransactionTransferService,
@@ -4093,6 +4094,17 @@ export class TransactionsService {
       }
       if (options?.beforeWrite) await options.beforeWrite(m);
       if (changesAccount) this.assertAccountOpen(effectiveAccount);
+      // A status change on a row in a closed account is refused on every path
+      // (issue #2681); value compare, because forms resend the status.
+      if (
+        updateData.status !== undefined &&
+        updateData.status !== locked.status
+      ) {
+        await assertStatusChangeAccountsOpen(m, [
+          locked.accountId,
+          effectiveAccount.id,
+        ]);
+      }
       // A VOID crossing writes the mirror transfer leg too, so that leg is
       // asked the strict reconciled lock before the first write (issue #2072).
       if (

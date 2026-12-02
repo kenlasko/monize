@@ -54,6 +54,7 @@ import {
 import { deletionBalanceEffect } from "../common/deletion-balance.util";
 import { MONEY_SCALE, sumMoney } from "../common/round.util";
 import { investmentCashLegLockedError } from "./void-status-transition.util";
+import { assertStatusChangeAccountsOpen } from "./closed-account-status.util";
 import {
   assertReconciledIdsMutable,
   assertReconciledRowsMutable,
@@ -338,6 +339,20 @@ export class TransactionBulkUpdateService {
               dto.status!,
             )
           : { crossingParentIds: [], counterpartIds: [] };
+
+      // A closed account's rows keep their status (issue #2681): asked of the
+      // rows this batch would actually move, read under the lock above.
+      if (isUpdatingStatus) {
+        const moving: { accountId: string }[] = await m.query(
+          `SELECT DISTINCT account_id AS "accountId" FROM transactions
+            WHERE id = ANY($1::uuid[]) AND user_id = $2 AND status <> $3`,
+          [[...statusIds, ...propagationTargetIds], userId, dto.status],
+        );
+        await assertStatusChangeAccountsOpen(
+          m,
+          moving.map((row) => row.accountId),
+        );
+      }
 
       // Every row this batch writes must be one the lock above froze. A row the
       // locked expansion names that the structural discovery did not -- a leg

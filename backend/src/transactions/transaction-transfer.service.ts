@@ -12,6 +12,7 @@ import {
   investmentCashLegLockedError,
   isInvestmentCashLeg,
 } from "./void-status-transition.util";
+import { assertStatusChangeAccountsOpen } from "./closed-account-status.util";
 import { Transaction, TransactionStatus } from "./entities/transaction.entity";
 import { TransactionSplit } from "./entities/transaction-split.entity";
 import { fitCategory } from "../categories/category-fit";
@@ -2470,6 +2471,20 @@ export class TransactionTransferService {
           ? updateDto.status === TransactionStatus.VOID
           : wasVoid;
       const voidChanged = wasVoid !== isVoid;
+      // A closed account's rows keep their status (issue #2681): the edited
+      // leg's own status, and both legs' when the change crosses VOID.
+      const editedLeg = isFromTransaction ? lockedFrom : lockedTo;
+      if (
+        updateDto.status !== undefined &&
+        updateDto.status !== editedLeg.status
+      ) {
+        await assertStatusChangeAccountsOpen(
+          m,
+          voidChanged
+            ? [lockedFrom.accountId, lockedTo.accountId]
+            : [editedLeg.accountId],
+        );
+      }
 
       // Reverse the old pair only if it was actually included in the balances.
       // A transfer that was already VOID contributed nothing to reverse, and
@@ -2763,6 +2778,12 @@ export class TransactionTransferService {
         // Strict reconciled lock on the one row this path writes (A26-M11).
         await assertReconciledRowsMutable(m, effectiveUserId, [lockedLeg]);
         await fitTransferCategory(m, effectiveUserId, updateDto.categoryId);
+        if (
+          updateDto.status !== undefined &&
+          updateDto.status !== lockedLeg.status
+        ) {
+          await assertStatusChangeAccountsOpen(m, [lockedLeg.accountId]);
+        }
         const wasVoid = lockedLeg.status === TransactionStatus.VOID;
         const isVoid =
           updateDto.status !== undefined
@@ -3046,6 +3067,12 @@ export class TransactionTransferService {
         // pre-transaction snapshots both saw ACTIVE and each moved the
         // balance, an idempotent status write beside a doubled move.
         const lockedOwn = lockedById.get(ownLeg.id)!;
+        if (
+          updateDto.status !== undefined &&
+          updateDto.status !== lockedOwn.status
+        ) {
+          await assertStatusChangeAccountsOpen(m, [lockedOwn.accountId]);
+        }
         const lockedOwnLegVoidState =
           updateDto.status !== undefined
             ? {
@@ -3518,6 +3545,12 @@ export class TransactionTransferService {
         userId,
         writesParent ? [lockedParent, lockedLeg] : [lockedLeg],
       );
+      if (
+        updateDto.status !== undefined &&
+        updateDto.status !== lockedLeg.status
+      ) {
+        await assertStatusChangeAccountsOpen(m, [lockedLeg.accountId]);
+      }
       const unchanged =
         roundMoney(lockedLeg.amount, legDecimals) ===
           roundMoney(oldCounterpartAmount, legDecimals) &&

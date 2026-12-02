@@ -1438,6 +1438,52 @@ describe("TransactionBulkUpdateService", () => {
       expect(result.updated).toBe(1);
     });
 
+    it("refuses a status change on a row in a closed account and writes nothing (issue #2681)", async () => {
+      const tx1 = makeTransaction({
+        id: "tx-1",
+        status: TransactionStatus.UNRECONCILED,
+      });
+      const resolveQb = createMockQueryBuilder({
+        getMany: jest.fn().mockResolvedValue([{ id: "tx-1" }]),
+      });
+      const exclusionsQb = createMockQueryBuilder({
+        getMany: jest.fn().mockResolvedValue([tx1]),
+      });
+      const expandQb = createMockQueryBuilder({
+        getMany: jest.fn().mockResolvedValue([]),
+      });
+      transactionsRepository.createQueryBuilder
+        .mockReturnValueOnce(resolveQb)
+        .mockReturnValueOnce(exclusionsQb)
+        .mockReturnValueOnce(exclusionsQb)
+        .mockReturnValue(expandQb);
+      mockManagerQuery.mockImplementation((sql: string) => {
+        if (sql.includes('SELECT DISTINCT account_id AS "accountId"')) {
+          return Promise.resolve([{ accountId: "closed-acc" }]);
+        }
+        if (sql.includes("is_closed = true")) {
+          return Promise.resolve([{ "?column?": 1 }]);
+        }
+        return Promise.resolve([]);
+      });
+      const execute = jest.fn().mockResolvedValue({ affected: 1 });
+      mockManagerCreateQueryBuilder.mockReturnValue(
+        createMockQueryBuilder({ execute }),
+      );
+
+      await expect(
+        service.bulkUpdate(userId, {
+          mode: "ids",
+          transactionIds: ["tx-1"],
+          status: TransactionStatus.CLEARED,
+        } as BulkUpdateDto),
+      ).rejects.toThrow(
+        "Cannot change the status of a transaction in a closed account",
+      );
+      expect(execute).not.toHaveBeenCalled();
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
+    });
+
     it("includes transfers when updating category (does not skip)", async () => {
       const tx1 = makeTransaction({ id: "tx-1" });
       const tx2 = makeTransaction({

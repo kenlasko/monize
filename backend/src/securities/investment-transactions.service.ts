@@ -38,6 +38,7 @@ import {
   applyVoidTransitionToMirrorLeg,
   assertMirrorLegVoidTransitionMutable,
 } from "../transactions/void-status-transition.util";
+import { assertStatusChangeAccountsOpen } from "../transactions/closed-account-status.util";
 import { assertReconciledRowsMutable } from "../transactions/reconciled-lock.util";
 import { investmentRowHasEffect } from "./investment-row-effects.util";
 import { resolveInvestmentCashLegText } from "./investment-cash-payee.util";
@@ -5095,6 +5096,11 @@ export class InvestmentTransactionsService {
           securityIds: [] as string[],
         };
       }
+
+      // A closed account's rows keep their status (issue #2681). A VOID
+      // crossing that reaches a closed funding account is refused by its
+      // balance write.
+      await assertStatusChangeAccountsOpen(manager, [locked.accountId]);
 
       // The parent split transaction owns an embedded row's status; see
       // update() for the same refusal on the generic edit path.

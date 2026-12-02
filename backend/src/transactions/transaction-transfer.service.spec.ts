@@ -1367,6 +1367,35 @@ describe("TransactionTransferService", () => {
       expect(toUpdate.categoryId).toBeNull();
     });
 
+    it("refuses a status change on a leg in a closed account (#2681)", async () => {
+      mockFindOne
+        .mockResolvedValueOnce(fromTx)
+        .mockResolvedValueOnce(toTx)
+        .mockResolvedValueOnce(fromTx)
+        .mockResolvedValueOnce(toTx);
+      const staged = mockQueryRunner.manager.query.getMockImplementation();
+      mockQueryRunner.manager.query.mockImplementation(
+        (sql: string, params?: unknown[]) =>
+          String(sql).includes("is_closed = true")
+            ? Promise.resolve([{ "?column?": 1 }])
+            : staged
+              ? staged(sql, params)
+              : Promise.resolve([]),
+      );
+      const status =
+        fromTx.status === TransactionStatus.CLEARED
+          ? TransactionStatus.UNRECONCILED
+          : TransactionStatus.CLEARED;
+
+      await expect(
+        service.updateTransfer("user-1", "from-tx", { status }, mockFindOne),
+      ).rejects.toThrow(
+        "Cannot change the status of a transaction in a closed account",
+      );
+      expect(transactionsRepository.update).not.toHaveBeenCalled();
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
+    });
+
     it("does not reject when no category is provided on update", async () => {
       mockFindOne
         .mockResolvedValueOnce(fromTx)

@@ -3881,6 +3881,32 @@ describe("InvestmentTransactionsService", () => {
       ).not.toHaveBeenCalled();
     });
 
+    it("refuses a status change on a row in a closed account and writes nothing (#2681)", async () => {
+      stageLocks([invLockRow()], [cashLockRow()]);
+      const staged = mockQueryRunner.manager.query.getMockImplementation()!;
+      mockQueryRunner.manager.query.mockImplementation(
+        async (sql: string, params?: unknown[]) =>
+          String(sql).includes("is_closed = true")
+            ? [{ "?column?": 1 }]
+            : staged(sql, params),
+      );
+
+      await expect(
+        service.updateStatus(
+          userId,
+          transactionId,
+          TransactionStatus.RECONCILED,
+        ),
+      ).rejects.toThrow(
+        "Cannot change the status of a transaction in a closed account",
+      );
+      expect(mockQueryRunner.manager.query).toHaveBeenCalledWith(
+        expect.stringContaining("is_closed = true"),
+        [[accountId]],
+      );
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+    });
+
     it("still reconciles a deactivated security's row: no shares move (#2323)", async () => {
       stageLocks([invLockRow()], [cashLockRow()]);
       stageDeactivatedSecurity();
