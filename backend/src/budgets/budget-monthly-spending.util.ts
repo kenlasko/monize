@@ -2,7 +2,11 @@ import { EntityManager } from "typeorm";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { BudgetCategory } from "./entities/budget-category.entity";
-import { getMonthEndYMD } from "../common/date-utils";
+import {
+  getMonthEndYMD,
+  localDateForColumn,
+  todayYMD,
+} from "../common/date-utils";
 import {
   queryCategorySpendingBuckets,
   resolveCategorySpent,
@@ -30,7 +34,8 @@ export async function queryMonthlyCategorySpent(
   m: EntityManager,
   userId: string,
   budgetCategories: BudgetCategory[],
-  today: Date = new Date(),
+  // The user's day (request or cron-context zone), never the server's.
+  today: Date = localDateForColumn(todayYMD()),
 ): Promise<MonthlyCategorySpent> {
   const byCategory = new Map<string, Map<number, number>>();
   const incompleteCategoryIds = new Set<string>();

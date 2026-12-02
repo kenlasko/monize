@@ -8,6 +8,7 @@ import {
 } from "@nestjs/swagger";
 import { BuiltInReportsService } from "./built-in-reports.service";
 import { resolveYearOverYearWindow } from "./year-over-year-window";
+import { todayYMD } from "../common/date-utils";
 import type { WeekStartsOn } from "./income-expense-buckets";
 import {
   IncomeVsExpensesQueryDto,
@@ -183,7 +184,7 @@ export class BuiltInReportsController {
   ): Promise<YearOverYearResponse> {
     return this.reportsService.getYearOverYear(
       req.user.id,
-      resolveYearOverYearWindow(query, new Date().getFullYear()),
+      resolveYearOverYearWindow(query, Number(todayYMD().slice(0, 4))),
     );
   }
 
@@ -223,7 +224,7 @@ export class BuiltInReportsController {
     @Query("year") year: string,
   ): Promise<TaxSummaryResponse> {
     const safeYear = Math.min(
-      Math.max(parseInt(year, 10) || new Date().getFullYear(), 1900),
+      Math.max(parseInt(year, 10) || Number(todayYMD().slice(0, 4)), 1900),
       2100,
     );
     return this.reportsService.getTaxSummary(req.user.id, safeYear);
