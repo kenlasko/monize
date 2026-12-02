@@ -4502,10 +4502,131 @@ describe("InvestmentTransactionsService", () => {
         incomeCurrency: mockSecurity.currencyCode,
         currency: "USD",
         description: "Sell AAPL",
+        charges: [],
+        incomeCategoryName: null,
+        grossAmount: null,
       });
       expect(result.incomeByCurrency).toEqual({
         [mockSecurity.currencyCode]: 25,
       });
+    });
+
+    it("lists each row's lines and income category, and sums the fees and the taxes apart beside the commission", async () => {
+      // A BUY with two fees and a tax (spec 6.1) and a dividend withheld by
+      // two taxes into an income category (spec 6.3).
+      const trade = {
+        ...buy,
+        id: "inv-buy",
+        commission: 20.3,
+        totalAmount: 5020.3,
+      };
+      const distribution = {
+        ...dividend,
+        id: "inv-div",
+        commission: 2.5,
+        totalAmount: 7.5,
+        incomeCategoryId: "cat-div",
+      };
+      const line = (
+        investmentTransactionId: string,
+        kind: string,
+        amount: number,
+        category: { id: string; name: string } | null = null,
+      ) => ({
+        id: `${investmentTransactionId}-${kind}-${amount}`,
+        investmentTransactionId,
+        kind,
+        amount,
+        categoryId: category?.id ?? null,
+        category,
+        memo: null,
+        sortOrder: 0,
+        needsReview: false,
+      });
+      chargeRepository.find.mockResolvedValue([
+        line("inv-buy", "FEE", 4.95, { id: "cat-fees", name: "Brokerage" }),
+        line("inv-buy", "FEE", 0.35),
+        line("inv-buy", "TAX", 15),
+        line("inv-div", "TAX", 1.5, { id: "cat-wht", name: "Withholding" }),
+        line("inv-div", "TAX", 1),
+      ]);
+      categoryRepository.find.mockResolvedValue([
+        { id: "cat-div", name: "Dividends" },
+      ]);
+      const rows = [distribution, trade];
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder(rows, rows.length),
+      );
+
+      const result = await service.getLlmInvestmentTransactions(userId, {
+        groupBy: "action",
+      });
+
+      expect(result.totalCommission).toBe(22.8);
+      expect(result.totalFees).toBe(5.3);
+      expect(result.totalTaxes).toBe(17.5);
+      expect(result.transactions[0]).toMatchObject({
+        action: "DIVIDEND",
+        commission: 2.5,
+        totalAmount: 7.5,
+        grossAmount: 10,
+        incomeCategoryName: "Dividends",
+        charges: [
+          { kind: "TAX", amount: 1.5, categoryName: "Withholding", memo: null },
+          { kind: "TAX", amount: 1, categoryName: null, memo: null },
+        ],
+      });
+      expect(result.transactions[1].charges).toEqual([
+        { kind: "FEE", amount: 4.95, categoryName: "Brokerage", memo: null },
+        { kind: "FEE", amount: 0.35, categoryName: null, memo: null },
+        { kind: "TAX", amount: 15, categoryName: null, memo: null },
+      ]);
+      expect(result.groups).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            key: "BUY",
+            totalCommission: 20.3,
+            totalFees: 5.3,
+            totalTaxes: 15,
+          }),
+          expect.objectContaining({
+            key: "DIVIDEND",
+            totalCommission: 2.5,
+            totalFees: 0,
+            totalTaxes: 2.5,
+          }),
+        ]),
+      );
+    });
+
+    it("leaves a VOID row's lines out of the subtotals, as its commission", async () => {
+      const voided = {
+        ...buy,
+        id: "inv-void",
+        status: TransactionStatus.VOID,
+      };
+      chargeRepository.find.mockResolvedValue([
+        {
+          id: "l1",
+          investmentTransactionId: "inv-void",
+          kind: "FEE",
+          amount: 9.99,
+          categoryId: null,
+          category: null,
+          memo: null,
+          sortOrder: 0,
+          needsReview: false,
+        },
+      ]);
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder([voided], 1),
+      );
+
+      const result = await service.getLlmInvestmentTransactions(userId, {});
+
+      expect(result.totalCommission).toBe(0);
+      expect(result.totalFees).toBe(0);
+      expect(result.transactions[0].charges).toHaveLength(1);
     });
 
     it("counts a reinvested distribution as income, though it stores no total", async () => {

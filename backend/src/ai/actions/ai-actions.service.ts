@@ -28,6 +28,10 @@ import { CreatePayeeDto } from "../../payees/dto/create-payee.dto";
 import { UpdatePayeeDto } from "../../payees/dto/update-payee.dto";
 import { CreateInvestmentTransactionDto } from "../../securities/dto/create-investment-transaction.dto";
 import { UpdateInvestmentTransactionDto } from "../../securities/dto/update-investment-transaction.dto";
+import {
+  createInvestmentCommitArgs,
+  updateInvestmentCommitArgs,
+} from "./investment-commit-args";
 import { CreateSecurityDto } from "../../securities/dto/create-security.dto";
 import { CreateTransactionRuleDto } from "../../transaction-rules/dto/create-transaction-rule.dto";
 import { UpdateTransactionRuleDto } from "../../transaction-rules/dto/update-transaction-rule.dto";
@@ -729,17 +733,7 @@ export class AiActionsService {
         // (matching the singular executor), so update() never takes the move
         // path.
         const dto = await this.toValidatedDto(UpdateInvestmentTransactionDto, {
-          action: r.action,
-          transactionDate: r.transactionDate,
-          securityId: r.securityId ?? undefined,
-          fundingAccountId: r.fundingAccountId ?? undefined,
-          quantity: r.quantity ?? undefined,
-          price: r.price ?? undefined,
-          commission: r.commission,
-          accruedInterest: r.accruedInterest,
-          exchangeRate: r.exchangeRate,
-          description: r.description ?? undefined,
-          bondInstrumentId: r.bondInstrumentId ?? undefined,
+          ...updateInvestmentCommitArgs(r),
         });
         const transaction = await this.investmentTransactionsService.update(
           userId,
@@ -894,17 +888,7 @@ export class AiActionsService {
     // accountId is omitted: the edit keeps the transaction on its account, and
     // passing it could trigger the account-move path in update().
     const dto = await this.toValidatedDto(UpdateInvestmentTransactionDto, {
-      action: descriptor.action,
-      transactionDate: descriptor.transactionDate,
-      securityId: descriptor.securityId ?? undefined,
-      fundingAccountId: descriptor.fundingAccountId ?? undefined,
-      quantity: descriptor.quantity ?? undefined,
-      price: descriptor.price ?? undefined,
-      commission: descriptor.commission,
-      accruedInterest: descriptor.accruedInterest,
-      exchangeRate: descriptor.exchangeRate,
-      description: descriptor.description ?? undefined,
-      bondInstrumentId: descriptor.bondInstrumentId ?? undefined,
+      ...updateInvestmentCommitArgs(descriptor),
     });
     const transaction = await this.investmentTransactionsService.update(
       userId,
@@ -1135,22 +1119,10 @@ export class AiActionsService {
     userId: string,
     descriptor: CreateInvestmentTransactionDescriptor,
   ): Promise<ConfirmActionResult> {
+    // A trade email's card signs the executed total, so it is stored as the
+    // email gave it, not re-derived from the price (INV-TRADE-001).
     const dto = await this.toValidatedDto(CreateInvestmentTransactionDto, {
-      accountId: descriptor.accountId,
-      action: descriptor.action,
-      transactionDate: descriptor.transactionDate,
-      securityId: descriptor.securityId ?? undefined,
-      fundingAccountId: descriptor.fundingAccountId ?? undefined,
-      quantity: descriptor.quantity ?? undefined,
-      price: descriptor.price ?? undefined,
-      // A trade email's card signs the executed total, so it is stored as the
-      // email gave it, not re-derived from the price (INV-TRADE-001).
-      totalAmount: descriptor.totalAmount ?? undefined,
-      commission: descriptor.commission,
-      accruedInterest: descriptor.accruedInterest,
-      exchangeRate: descriptor.exchangeRate,
-      description: descriptor.description ?? undefined,
-      bondInstrumentId: descriptor.bondInstrumentId ?? undefined,
+      ...createInvestmentCommitArgs(descriptor),
     });
     const reviewRequestId = descriptor.aiReviewRequestId;
     if (typeof reviewRequestId !== "string") {
@@ -1329,20 +1301,7 @@ export class AiActionsService {
       const row = descriptor.rows[i];
       const validated = await this.tryValidatedDto(
         CreateInvestmentTransactionDto,
-        {
-          accountId: row.accountId,
-          action: row.action,
-          transactionDate: row.transactionDate,
-          securityId: row.securityId ?? undefined,
-          fundingAccountId: row.fundingAccountId ?? undefined,
-          quantity: row.quantity ?? undefined,
-          price: row.price ?? undefined,
-          commission: row.commission,
-          accruedInterest: row.accruedInterest,
-          exchangeRate: row.exchangeRate,
-          description: row.description ?? undefined,
-          bondInstrumentId: row.bondInstrumentId ?? undefined,
-        },
+        { ...createInvestmentCommitArgs(row) },
       );
       if (validated) {
         toCreate.push(validated);

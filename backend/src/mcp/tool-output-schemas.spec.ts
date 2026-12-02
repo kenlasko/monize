@@ -673,7 +673,9 @@ const cases: Array<{ name: string; schema: OutputSchema; raw: unknown }> = [
     raw: {
       transactionCount: 1,
       totalAmount: 100,
-      totalCommission: 0,
+      totalCommission: 5.3,
+      totalFees: 4.95,
+      totalTaxes: 0.35,
       incomeByCurrency: {},
       totalQuantity: 1,
       actionCounts: { BUY: 1 },
@@ -688,13 +690,19 @@ const cases: Array<{ name: string; schema: OutputSchema; raw: unknown }> = [
           securityName: null,
           quantity: 1,
           price: 100,
-          commission: 0,
-          totalAmount: 100,
+          commission: 5.3,
+          totalAmount: 105.3,
           incomeAmount: 0,
           incomeCurrency: "USD",
           currency: "USD",
           description: null,
           status: "CLEARED",
+          charges: [
+            { kind: "FEE", amount: 4.95, categoryName: "Fees", memo: null },
+            { kind: "TAX", amount: 0.35, categoryName: null, memo: null },
+          ],
+          incomeCategoryName: null,
+          grossAmount: null,
         },
       ],
       truncatedTransactionList: false,
@@ -1153,5 +1161,58 @@ describe("tool-output-schemas", () => {
         await server.close();
       }
     });
+  });
+});
+
+describe("listInvestmentTransactionsOutput: charge lines (docs/specs/investment-charges.md section 13)", () => {
+  const base = {
+    transactionCount: 1,
+    totalAmount: 7.5,
+    totalCommission: 2.5,
+    totalFees: 0,
+    totalTaxes: 2.5,
+    incomeByCurrency: { USD: 10 },
+    totalQuantity: 0,
+    actionCounts: { DIVIDEND: 1 },
+    groupedBy: null,
+    groups: null,
+    truncatedTransactionList: false,
+    transactions: [
+      {
+        transactionDate: "2026-01-01",
+        action: "DIVIDEND",
+        commission: 2.5,
+        totalAmount: 7.5,
+        grossAmount: 10,
+        incomeCategoryName: "Dividends",
+        charges: [
+          { kind: "TAX", amount: 1.5, categoryName: "Withholding", memo: null },
+          { kind: "TAX", amount: 1, categoryName: null, memo: null },
+        ],
+      },
+    ],
+  };
+
+  it("declares the fee and the tax subtotals beside the commission sum", () => {
+    const parsed = schemas.listInvestmentTransactionsOutput.safeParse(
+      toolResult(base).structuredContent,
+    );
+    expect(parsed.success).toBe(true);
+    for (const missing of ["totalFees", "totalTaxes", "totalCommission"]) {
+      const without: Record<string, unknown> = { ...base };
+      delete without[missing];
+      expect(
+        schemas.listInvestmentTransactionsOutput.safeParse(
+          toolResult(without).structuredContent,
+        ).success,
+      ).toBe(false);
+    }
+  });
+
+  it("carries each row's lines, its income category and its gross to the client", () => {
+    const structured = toolResult(base).structuredContent as typeof base;
+    expect(structured.transactions[0].charges).toHaveLength(2);
+    expect(structured.transactions[0].grossAmount).toBe(10);
+    expect(structured.transactions[0].incomeCategoryName).toBe("Dividends");
   });
 });

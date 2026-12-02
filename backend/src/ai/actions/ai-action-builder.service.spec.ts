@@ -17,6 +17,7 @@ import {
   UpdateInvestmentTransactionPreview,
   DeleteInvestmentTransactionPreview,
 } from "../../securities/investment-transactions.service";
+import { InvestmentChargeKind } from "../../securities/entities/investment-transaction-charge.entity";
 import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
 
 describe("AiActionBuilderService", () => {
@@ -417,6 +418,8 @@ describe("AiActionBuilderService", () => {
       charges: null,
       incomeCategoryId: null,
       grossAmount: null,
+      chargeLines: [],
+      incomeCategoryName: null,
       redemptionSplit: null,
     };
 
@@ -451,6 +454,85 @@ describe("AiActionBuilderService", () => {
       scheduledName: "Monthly VTI",
       scheduledDueDate: "2025-03-04",
     });
+  });
+
+  it("signs a dividend's stated lines and income category, and shows each line, the gross and the category on the card", () => {
+    const taxLine = {
+      kind: InvestmentChargeKind.TAX,
+      amount: 1.5,
+      categoryId: "cat-wht",
+      memo: null,
+    };
+    const preview: CreateInvestmentTransactionPreview = {
+      accountId: "acc1",
+      accountName: "Brokerage",
+      accountCurrency: "USD",
+      action: InvestmentAction.DIVIDEND,
+      transactionDate: "2025-03-03",
+      securityId: "s1",
+      symbol: "VTI",
+      securityName: "Vanguard Total",
+      securityCurrency: "USD",
+      fundingAccountId: null,
+      quantity: null,
+      price: 10,
+      commission: 1.5,
+      accruedInterest: 0,
+      exchangeRate: 1,
+      totalAmount: 8.5,
+      cashAccountName: "Brokerage Cash",
+      cashCurrency: "USD",
+      cashAmount: 8.5,
+      description: null,
+      bondInstrumentId: null,
+      bondSeriesCode: null,
+      charges: [{ ...taxLine, needsReview: false }],
+      incomeCategoryId: "cat-div",
+      grossAmount: 10,
+      chargeLines: [{ ...taxLine, categoryName: "Withholding" }],
+      incomeCategoryName: "Dividends",
+      statedCharges: [taxLine],
+      statedIncomeCategoryId: "cat-div",
+      redemptionSplit: null,
+    };
+
+    const single = builder.buildCreateInvestmentTransaction("u1", preview);
+    expect(single.descriptor).toMatchObject({
+      commission: 1.5,
+      charges: [taxLine],
+      incomeCategoryId: "cat-div",
+    });
+    expect(single.preview).toMatchObject({
+      grossAmount: 10,
+      totalAmount: 8.5,
+      incomeCategoryName: "Dividends",
+      chargeLines: [{ kind: "TAX", amount: 1.5, categoryName: "Withholding" }],
+    });
+
+    const edit = builder.buildUpdateInvestmentTransaction("u1", {
+      ...preview,
+      transactionId: "t1",
+    });
+    expect(edit.descriptor).toMatchObject({
+      charges: [taxLine],
+      incomeCategoryId: "cat-div",
+    });
+    expect(edit.preview.chargeLines).toHaveLength(1);
+
+    const bulk = builder.buildCreateInvestmentTransactions("u1", [preview], []);
+    expect(bulk.descriptor).toMatchObject({
+      rows: [{ charges: [taxLine], incomeCategoryId: "cat-div" }],
+    });
+
+    // A card whose request stated neither signs neither: the commit resolves
+    // the commission against the row's lines as the preview did.
+    const legacy = builder.buildCreateInvestmentTransaction("u1", {
+      ...preview,
+      statedCharges: undefined,
+      statedIncomeCategoryId: undefined,
+    });
+    expect(legacy.descriptor).not.toHaveProperty("charges");
+    expect(legacy.descriptor).not.toHaveProperty("incomeCategoryId");
   });
 
   it("builds a bulk create_transactions action: signed rows are the valid ones, preview rows include flagged", () => {
@@ -528,6 +610,8 @@ describe("AiActionBuilderService", () => {
       charges: null,
       incomeCategoryId: null,
       grossAmount: null,
+      chargeLines: [],
+      incomeCategoryName: null,
       redemptionSplit: null,
     };
     const single = builder.buildCreateInvestmentTransaction("u1", preview);
@@ -578,6 +662,8 @@ describe("AiActionBuilderService", () => {
       charges: null,
       incomeCategoryId: null,
       grossAmount: null,
+      chargeLines: [],
+      incomeCategoryName: null,
       redemptionSplit: {
         principal: 1000,
         interest: 470.5,
@@ -639,6 +725,8 @@ describe("AiActionBuilderService", () => {
       charges: null,
       incomeCategoryId: null,
       grossAmount: null,
+      chargeLines: [],
+      incomeCategoryName: null,
       redemptionSplit: null,
     };
 
@@ -1043,6 +1131,8 @@ describe("AiActionBuilderService", () => {
       charges: null,
       incomeCategoryId: null,
       grossAmount: null,
+      chargeLines: [],
+      incomeCategoryName: null,
       redemptionSplit: null,
     };
 

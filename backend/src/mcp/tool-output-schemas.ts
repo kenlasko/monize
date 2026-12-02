@@ -336,6 +336,10 @@ export const listInvestmentTransactionsOutput = toolOutput({
   transactionCount: num,
   totalAmount: num,
   totalCommission: num,
+  // The FEE and the TAX lines summed apart; a commission held in no line (a
+  // rebate) is in totalCommission only.
+  totalFees: num,
+  totalTaxes: num,
   // Distributions, cash and reinvested, keyed by the currency they are in.
   incomeByCurrency: z.record(z.string(), num),
   totalQuantity: num,

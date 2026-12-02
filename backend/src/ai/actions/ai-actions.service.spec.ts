@@ -25,6 +25,7 @@ import {
   InvestmentTransactionRowDescriptor,
   AiActionDescriptor,
 } from "./ai-action.types";
+import { InvestmentChargeKind } from "../../securities/entities/investment-transaction-charge.entity";
 import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
 import { ConfirmAiActionDto } from "./dto/confirm-ai-action.dto";
 import {
@@ -1097,6 +1098,193 @@ describe("AiActionsService", () => {
     expect(result).toEqual({
       type: "create_investment_transaction",
       id: "inv-tx-new",
+    });
+  });
+
+  describe("charge lines and the income category (docs/specs/investment-charges.md section 7.4)", () => {
+    const FEE_CAT = "c0000000-0000-4000-8000-0000000000fe";
+    const TAX_CAT = "c0000000-0000-4000-8000-0000000000ae";
+    const INCOME_CAT = "c0000000-0000-4000-8000-0000000000d1";
+    const twoLines = [
+      {
+        kind: InvestmentChargeKind.FEE,
+        amount: 4.95,
+        categoryId: FEE_CAT,
+        memo: null,
+      },
+      {
+        kind: InvestmentChargeKind.TAX,
+        amount: 15,
+        categoryId: null,
+        memo: "FTT",
+      },
+    ];
+
+    it("commits a trade with two lines exactly as the card signed them", async () => {
+      await service.confirm(
+        USER,
+        dtoFor(
+          createInvestmentDescriptor({ commission: 19.95, charges: twoLines }),
+        ),
+      );
+      const dto = investments.create.mock.calls[0][1];
+      expect(dto.commission).toBe(19.95);
+      expect(dto.charges).toEqual(
+        twoLines.map((line) => expect.objectContaining(line)),
+      );
+      expect(dto).not.toHaveProperty("incomeCategoryId");
+    });
+
+    it("commits a dividend with a tax line and its income category", async () => {
+      await service.confirm(
+        USER,
+        dtoFor(
+          createInvestmentDescriptor({
+            action: InvestmentAction.DIVIDEND,
+            quantity: null,
+            price: 10,
+            commission: 1.5,
+            charges: [
+              {
+                kind: InvestmentChargeKind.TAX,
+                amount: 1.5,
+                categoryId: TAX_CAT,
+                memo: null,
+              },
+            ],
+            incomeCategoryId: INCOME_CAT,
+          }),
+        ),
+      );
+      const dto = investments.create.mock.calls[0][1];
+      expect(dto.charges).toEqual([
+        expect.objectContaining({
+          kind: "TAX",
+          amount: 1.5,
+          categoryId: TAX_CAT,
+        }),
+      ]);
+      expect(dto.incomeCategoryId).toBe(INCOME_CAT);
+    });
+
+    it("states no lines when the card stated none, so the commit resolves the commission as the preview did", async () => {
+      await service.confirm(USER, dtoFor(createInvestmentDescriptor()));
+      const dto = investments.create.mock.calls[0][1];
+      expect(dto.commission).toBe(4.99);
+      expect(dto).not.toHaveProperty("charges");
+    });
+
+    it("refuses a descriptor whose line is malformed before any write", async () => {
+      await expect(
+        service.confirm(
+          USER,
+          dtoFor(
+            createInvestmentDescriptor({
+              charges: [
+                {
+                  kind: "LEVY" as InvestmentChargeKind,
+                  amount: 1,
+                  categoryId: null,
+                  memo: null,
+                },
+              ],
+            }),
+          ),
+        ),
+      ).rejects.toThrow();
+      expect(investments.create).not.toHaveBeenCalled();
+    });
+
+    it("an edit replaces the lines and clears the income category", async () => {
+      const descriptor: UpdateInvestmentTransactionDescriptor = {
+        type: "update_investment_transaction",
+        userId: USER,
+        actionId: "act-update-inv-charges",
+        expiresAt: Date.now() + 60_000,
+        transactionId: TX,
+        accountId: ACC,
+        action: InvestmentAction.DIVIDEND,
+        transactionDate: "2026-02-01",
+        securityId: SEC,
+        fundingAccountId: null,
+        quantity: null,
+        price: 10,
+        commission: 19.95,
+        accruedInterest: 0,
+        exchangeRate: 1,
+        description: null,
+        bondInstrumentId: null,
+        charges: twoLines,
+        incomeCategoryId: null,
+      };
+      await service.confirm(USER, dtoFor(descriptor));
+      const dto = investments.update.mock.calls[0][2];
+      expect(dto.charges).toHaveLength(2);
+      expect(dto.incomeCategoryId).toBeNull();
+      expect(dto.accountId).toBeUndefined();
+    });
+
+    it("a batch edit row carries its lines to update()", async () => {
+      const descriptor: import("./ai-action.types").BatchActionsDescriptor = {
+        type: "batch_actions",
+        userId: USER,
+        actionId: "act-batch-inv-charges",
+        expiresAt: Date.now() + 60_000,
+        operation: "update_investment",
+        rows: [
+          {
+            transactionId: TX,
+            accountId: ACC,
+            action: InvestmentAction.BUY,
+            transactionDate: "2026-02-01",
+            securityId: SEC,
+            fundingAccountId: null,
+            quantity: 10,
+            price: 500,
+            commission: 19.95,
+            accruedInterest: 0,
+            exchangeRate: 1,
+            description: null,
+            bondInstrumentId: null,
+            charges: twoLines,
+          },
+        ],
+      };
+      await service.confirm(USER, dtoFor(descriptor));
+      expect(investments.update.mock.calls[0][2].charges).toHaveLength(2);
+    });
+
+    it("a bulk create row carries its lines to createBulk()", async () => {
+      investments.createBulk.mockResolvedValue({ created: [], skipped: [] });
+      await service.confirm(
+        USER,
+        dtoFor({
+          type: "create_investment_transactions",
+          userId: USER,
+          actionId: "act-bulk-inv-charges",
+          expiresAt: Date.now() + 60_000,
+          rows: [
+            {
+              accountId: ACC,
+              action: InvestmentAction.BUY,
+              transactionDate: "2026-01-15",
+              securityId: SEC,
+              fundingAccountId: null,
+              quantity: 10,
+              price: 500,
+              commission: 19.95,
+              accruedInterest: 0,
+              exchangeRate: 1,
+              description: null,
+              bondInstrumentId: null,
+              charges: twoLines,
+            },
+          ],
+        }),
+      );
+      expect(investments.createBulk.mock.calls[0][1][0].charges).toHaveLength(
+        2,
+      );
     });
   });
 

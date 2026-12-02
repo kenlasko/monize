@@ -89,6 +89,7 @@ import {
   LlmInvestmentTxGroupBy,
 } from "../../securities/investment-transactions.service";
 import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
+import type { ToolChargeLineInput } from "../../securities/investment-tool-charges";
 import {
   ScheduledTransactionsService,
   LlmScheduledKind,
@@ -2194,6 +2195,8 @@ export class ToolExecutorService {
       exchangeRate: item.exchangeRate as number | undefined,
       description: item.description as string | undefined,
       bondSeriesCode: item.bondSeriesCode as string | undefined,
+      charges: item.charges as ToolChargeLineInput[] | undefined,
+      incomeCategory: item.incomeCategory as string | null | undefined,
     };
   }
 
@@ -2212,6 +2215,8 @@ export class ToolExecutorService {
       exchangeRate: item.exchangeRate as number | undefined,
       description: item.description as string | undefined,
       bondSeriesCode: item.bondSeriesCode as string | undefined,
+      charges: item.charges as ToolChargeLineInput[] | undefined,
+      incomeCategory: item.incomeCategory as string | null | undefined,
     };
   }
 
@@ -2329,19 +2334,9 @@ export class ToolExecutorService {
       const row = this.toInvestmentUpdateRow(items[0]);
       try {
         const preview =
-          await this.investmentTransactionsService.previewUpdateInvestmentTransaction(
+          await this.investmentTransactionsService.prepareUpdateInvestmentSingle(
             userId,
-            row.transactionId,
-            {
-              action: row.action,
-              transactionDate: row.date,
-              securityQuery: row.securityQuery,
-              quantity: row.quantity,
-              price: row.price,
-              commission: row.commission,
-              description: row.description,
-              bondSeriesCode: row.bondSeriesCode,
-            },
+            row,
           );
         const pendingAction =
           this.actionBuilder.buildUpdateInvestmentTransaction(userId, preview);
@@ -2366,19 +2361,9 @@ export class ToolExecutorService {
         const row = this.toInvestmentUpdateRow(item);
         try {
           const preview =
-            await this.investmentTransactionsService.previewUpdateInvestmentTransaction(
+            await this.investmentTransactionsService.prepareUpdateInvestmentSingle(
               userId,
-              row.transactionId,
-              {
-                action: row.action,
-                transactionDate: row.date,
-                securityQuery: row.securityQuery,
-                quantity: row.quantity,
-                price: row.price,
-                commission: row.commission,
-                description: row.description,
-                bondSeriesCode: row.bondSeriesCode,
-              },
+              row,
             );
           pendingActions.push(
             this.actionBuilder.buildUpdateInvestmentTransaction(
@@ -2900,7 +2885,7 @@ export class ToolExecutorService {
     const summaryParts = [
       `${data.transactionCount} investment transaction${data.transactionCount === 1 ? "" : "s"}${filterDesc}`,
       `total amount ${data.totalAmount.toFixed(2)}`,
-      `commissions ${data.totalCommission.toFixed(2)}`,
+      `commissions ${data.totalCommission.toFixed(2)} (fees ${data.totalFees.toFixed(2)}, taxes ${data.totalTaxes.toFixed(2)})`,
     ];
     const income = Object.entries(data.incomeByCurrency);
     if (income.length > 0) {

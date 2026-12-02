@@ -832,6 +832,8 @@
     "incomeCategoryNotAllowedForAction": "Giao dịch {{ action }} không nhận danh mục thu nhập. Hãy xóa danh mục thu nhập.",
     "chargesExceedGross": "Phí và thuế {{ charges }} lớn hơn {{ gross }} mà giao dịch {{ action }} này đã trả. Hãy giảm chi phí hoặc tăng số tiền.",
     "chargeCategoryNotExpense": "{{ name }} không phải là danh mục Chi tiêu; phí hoặc thuế chỉ nhận danh mục Chi tiêu",
+    "toolCategoryAmbiguous": "\"{{ name }}\" khớp với nhiều danh mục của bạn: {{ list }}. Hãy dùng tên đầy đủ, như \"Cha: Con\".",
+    "toolCategoryUnknown": "Bạn không có danh mục nào tên \"{{ name }}\". Hãy gọi list_categories để xem tên.",
     "incomeCategoryNotIncome": "{{ name }} không phải là danh mục Thu nhập; thu nhập của một khoản phân phối chỉ nhận danh mục Thu nhập",
     "investmentCategoryTypeGeneric": "Phí hoặc thuế chỉ nhận danh mục Chi tiêu, và thu nhập của một khoản phân phối chỉ nhận danh mục Thu nhập"
   },
