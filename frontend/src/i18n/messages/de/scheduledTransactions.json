@@ -430,5 +430,6 @@
     "missingRate": "Kein Wechselkurs von {from} zu {to}, um eine frühere Zahlung umzurechnen, daher ist der Betrag unbekannt. Fügen Sie den Kurs auf der Seite Währungen hinzu.",
     "noBasis": "Wählen Sie einen Zahlungsempfänger und eine Kategorie, um den Betrag aus deren Zahlungsverlauf zu schätzen.",
     "pending": "Der Betrag wird aus dem Zahlungsverlauf des Zahlungsempfängers und der Kategorie berechnet."
-  }
+  },
+  "chargesFromSchedule": "Jedes Vorkommen bucht die Gebühren, Steuern und die Einnahmenkategorie der Planung. Bearbeiten Sie die Planung, um sie zu ändern."
 }

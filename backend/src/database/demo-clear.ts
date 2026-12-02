@@ -26,6 +26,8 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["deleted_transactions", "user_id"],
   ["shared_postings", "user_id"],
   ["shared_integrations", "user_id"],
+  // Cascades from `scheduled_transactions`; listed for its owner column.
+  ["scheduled_investment_charges", "user_id"],
   ["scheduled_transactions", "user_id"],
   ["securities", "user_id"],
   ["monthly_account_balances", "user_id"],

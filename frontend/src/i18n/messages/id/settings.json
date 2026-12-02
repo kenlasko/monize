@@ -938,6 +938,7 @@
         "budgetBuckets": "Kantong anggaran",
         "budgetPeriodBuckets": "Kantong periode anggaran",
         "investmentTransactionCharges": "Biaya dan pajak investasi",
+        "scheduledInvestmentCharges": "Biaya dan pajak investasi terjadwal",
         "deletedTransactions": "Transaksi yang dihapus"
       },
       "delegationRowsLost": "Entri akses bersama yang tidak dapat dipulihkan: {count}. Entri ini adalah izin, atau favorit atau pengecualian kekayaan bersih yang diatur pengguna lain pada salah satu akun Anda. Akun tidak ada di cadangan, atau berbagi telah dihapus. Bagikan lagi akun itu kepada pengguna tersebut.",

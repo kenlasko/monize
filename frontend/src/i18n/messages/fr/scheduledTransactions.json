@@ -430,5 +430,6 @@
     "missingRate": "Aucun taux de change de {from} vers {to} pour convertir un paiement passé, le montant est donc inconnu. Ajoutez le taux sur la page Devises.",
     "noBasis": "Choisissez un bénéficiaire et une catégorie pour estimer le montant à partir de leur historique de paiements.",
     "pending": "Le montant est calculé à partir de l'historique des paiements du bénéficiaire et de la catégorie."
-  }
+  },
+  "chargesFromSchedule": "Chaque occurrence enregistre les frais, les taxes et la catégorie de revenus de la planification. Modifiez la planification pour les changer."
 }

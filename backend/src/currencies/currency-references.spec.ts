@@ -627,6 +627,10 @@ describe("currency global liveness", () => {
       // income category, with the one type each takes.
       "require_expense_category_on_investment_charge",
       "require_income_category_on_investment_income",
+      // The same for a scheduled distribution's income category, whose column
+      // is investment_income_category_id on both schedule tables
+      // (docs/specs/investment-charges.md 2.4).
+      "require_income_category_on_scheduled_investment",
       "shared_document_group",
       "shared_entry_writable",
       "shared_group_role",

@@ -51,6 +51,10 @@ import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
+import {
+  ScheduledChargeLinesSummary,
+  ScheduledSplitChargeLinesSummary,
+} from './ScheduledChargeLinesSummary';
 
 const logger = createLogger('OverrideEditorDialog');
 interface OverrideEditorDialogProps {
@@ -110,6 +114,7 @@ export function OverrideEditorDialog({
   onCreateCategory,
 }: OverrideEditorDialogProps) {
   const t = useTranslations('scheduledTransactions');
+  const tInv = useTranslations('investments');
   const tc = useTranslations('common');
   const th = useTranslations('help');
   const { formatPrice } = useNumberFormat();
@@ -873,7 +878,13 @@ export function OverrideEditorDialog({
             )}
             {isInvestmentAmountOnly && (
               <CurrencyInput
-                label={t('overrideEditor.totalAmountLabel')}
+                label={
+                  // With template fees or taxes the amount is what arrives
+                  // (docs/specs/investment-charges.md 2.4).
+                  Number(scheduledTransaction.investmentCommission ?? 0) > 0
+                    ? tInv('transactionForm.netDeposited')
+                    : t('overrideEditor.totalAmountLabel')
+                }
                 prefix={getCurrencySymbol(scheduledTransaction.currencyCode)}
                 value={
                   typeof investmentTotalAmount === 'number'
@@ -883,6 +894,7 @@ export function OverrideEditorDialog({
                 onChange={(value) => setInvestmentTotalAmount(value ?? '')}
               />
             )}
+            <ScheduledChargeLinesSummary schedule={scheduledTransaction} />
           </>
         )}
 
@@ -971,22 +983,26 @@ export function OverrideEditorDialog({
 
             {/* Category or Splits */}
             {isSplit ? (
-              <SplitEditor
-                splits={splits}
-                onChange={setSplits}
-                categories={categories}
-                accounts={accounts}
-                sourceAccountId={scheduledTransaction.accountId}
-                parentAccountSubType={
-                  accounts.find((a) => a.id === scheduledTransaction.accountId)
-                    ?.accountSubType ?? null
-                }
-                transactionAmount={amount}
-                onTransactionAmountChange={handleAmountChange}
-                currencyCode={scheduledTransaction.currencyCode}
-                onCreateCategory={onCreateCategory}
-                transactionDate={selectedDate}
-              />
+              <>
+                <SplitEditor
+                  splits={splits}
+                  onChange={setSplits}
+                  categories={categories}
+                  accounts={accounts}
+                  sourceAccountId={scheduledTransaction.accountId}
+                  parentAccountSubType={
+                    accounts.find((a) => a.id === scheduledTransaction.accountId)
+                      ?.accountSubType ?? null
+                  }
+                  transactionAmount={amount}
+                  onTransactionAmountChange={handleAmountChange}
+                  currencyCode={scheduledTransaction.currencyCode}
+                  onCreateCategory={onCreateCategory}
+                  transactionDate={selectedDate}
+                />
+                {/* Each investment line posts its template's lines (spec 2.4). */}
+                <ScheduledSplitChargeLinesSummary schedule={scheduledTransaction} />
+              </>
             ) : (
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">

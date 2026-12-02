@@ -363,6 +363,8 @@ export const RULES: Record<string, TableRules> = {
     investment_exchange_rate: keep,
     investment_exchange_rate_from_currency: keep, // currency code, structure
     investment_exchange_rate_to_currency: keep,
+    // A foreign key to the user's own (masked) category.
+    investment_income_category_id: keep,
     tag_ids: keep, // UUID array, covered by id remap
     created_at: keep,
     updated_at: keep,
@@ -385,6 +387,8 @@ export const RULES: Record<string, TableRules> = {
     investment_exchange_rate: keep,
     investment_exchange_rate_from_currency: keep, // currency code, structure
     investment_exchange_rate_to_currency: keep,
+    // A foreign key to the user's own (masked) category.
+    investment_income_category_id: keep,
     created_at: keep,
   },
   scheduled_transaction_overrides: {
@@ -571,6 +575,22 @@ export const RULES: Record<string, TableRules> = {
     memo: drop,
     sort_order: keep,
     needs_review: keep,
+    created_at: keep,
+    updated_at: keep,
+  },
+  // A scheduled trade's template fees and taxes. Scaled like the
+  // investment_commission they sum to, which `reconcile` recomputes from the
+  // scaled lines.
+  scheduled_investment_charges: {
+    id: keep,
+    user_id: keep,
+    scheduled_transaction_id: keep,
+    scheduled_transaction_split_id: keep,
+    kind: keep,
+    amount: scale,
+    category_id: keep,
+    memo: drop,
+    sort_order: keep,
     created_at: keep,
     updated_at: keep,
   },

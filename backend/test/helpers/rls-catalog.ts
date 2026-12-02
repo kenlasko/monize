@@ -254,6 +254,8 @@ const PRODUCTION_SHAPED_VALUES: Record<string, Record<string, unknown>> = {
   // seeded pair is a BUY with a commission of 1 and one line of 1.
   investment_transactions: { action: "BUY", commission: 1 },
   investment_transaction_charges: { kind: "FEE", amount: 1 },
+  // A scheduled trade's template line is a FEE or a TAX (its CHECK).
+  scheduled_investment_charges: { kind: "FEE", amount: 1 },
   backup_offsite_uploads: {
     destination: "s3",
     tier: "daily",

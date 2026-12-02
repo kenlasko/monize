@@ -430,5 +430,6 @@
     "missingRate": "Geçmiş bir ödemeyi çevirmek için {from} - {to} döviz kuru yok, bu yüzden tutar bilinmiyor. Kuru Para Birimleri sayfasından ekleyin.",
     "noBasis": "Tutarı ödeme geçmişinden tahmin etmek için bir alıcı ve kategori seçin.",
     "pending": "Tutar, alıcının ve kategorinin ödeme geçmişinden hesaplanır."
-  }
+  },
+  "chargesFromSchedule": "Her tekrar, planın ücretlerini, vergilerini ve gelir kategorisini kaydeder. Bunları değiştirmek için planı düzenleyin."
 }

@@ -340,6 +340,63 @@ describe("ScheduledEffectiveAmountService", () => {
       expect(occurrence.effective.amount).not.toBe(-1350);
     });
 
+    describe("charge lines (docs/specs/investment-charges.md 2.4)", () => {
+      /** A quarterly dividend: 10.00 gross, a 2.50 tax line, so 7.50 lands. */
+      const dividendWithTax = (extra: Partial<ScheduledTransaction> = {}) =>
+        investmentSchedule({
+          amount: 7.5,
+          investmentAction: InvestmentAction.DIVIDEND,
+          investmentFundingAccountId: null,
+          investmentQuantity: null,
+          investmentPrice: null,
+          investmentTotalAmount: 7.5,
+          // The sum of the template lines: TAX 1.50, TAX 1.00.
+          investmentCommission: 2.5,
+          ...extra,
+        } as Partial<ScheduledTransaction>);
+
+      it("projects a dividend's deposit net of its tax, at the current rate", async () => {
+        currencyPairChangedToUsd();
+
+        const resolved = await service.resolveOne(userId, dividendWithTax());
+
+        // 7.50 x 1.35: the deposit, never the 10.00 gross.
+        expect(resolved.base.amount).toBe(10.125);
+        expect(resolved.base.complete).toBe(true);
+      });
+
+      it("projects an override's own deposit net of the template's tax", async () => {
+        currencyPairChangedToUsd();
+
+        const resolved = await service.resolveOne(
+          userId,
+          dividendWithTax({
+            nextOverride: override({ investmentTotalAmount: 8.5 }),
+          } as Partial<ScheduledTransaction>),
+        );
+
+        // The override states the deposit; the tax is not taken off twice.
+        expect(resolved.overrides.get("ovr-1")!.effective.amount).toBe(11.475);
+      });
+
+      it("adds a BUY's template charges to an override's quantity x price", async () => {
+        currencyPairChangedToUsd();
+
+        const resolved = await service.resolveOne(
+          userId,
+          investmentSchedule({
+            investmentCommission: 20.3,
+            nextOverride: override({ investmentQuantity: 5 }),
+          } as Partial<ScheduledTransaction>),
+        );
+
+        // (5 x 100 + 20.30) x 1.35, what the posting's BUY settles.
+        expect(resolved.overrides.get("ovr-1")!.effective.amount).toBe(
+          -702.405,
+        );
+      });
+    });
+
     it("marks an investment override unavailable when the current rate is unknown", async () => {
       investmentTransactionsService.resolveSettlementCurrencyPair.mockResolvedValue(
         { from: "USD", to: "CAD" },

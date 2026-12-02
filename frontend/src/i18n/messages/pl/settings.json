@@ -938,6 +938,7 @@
         "budgetBuckets": "Koperty budżetu",
         "budgetPeriodBuckets": "Koperty okresów budżetu",
         "investmentTransactionCharges": "Opłaty i podatki inwestycyjne",
+        "scheduledInvestmentCharges": "Zaplanowane opłaty i podatki inwestycyjne",
         "deletedTransactions": "Usunięte transakcje"
       },
       "delegationRowsLost": "Wpisy udostępnionego dostępu, których nie udało się przywrócić: {count}. Są to uprawnienia albo ulubione lub wyłączenia z wartości netto, które inny użytkownik ustawił na jednym z Twoich kont. Konta nie ma w kopii zapasowej albo udostępnienie usunięto. Udostępnij konto temu użytkownikowi ponownie.",

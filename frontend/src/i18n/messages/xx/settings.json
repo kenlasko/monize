@@ -947,6 +947,7 @@
         "budgetBuckets": "[XX-Budget buckets-XX]",
         "budgetPeriodBuckets": "[XX-Budget period buckets-XX]",
         "investmentTransactionCharges": "[XX-Investment fees and taxes-XX]",
+        "scheduledInvestmentCharges": "[XX-Scheduled investment fees and taxes-XX]",
         "deletedTransactions": "[XX-Deleted transactions-XX]"
       }
     },

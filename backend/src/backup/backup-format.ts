@@ -425,6 +425,8 @@ export interface BackupData {
   loan_fees?: Record<string, unknown>[];
   /** Absent from an artifact written before charge lines existed. */
   investment_transaction_charges?: Record<string, unknown>[];
+  /** Absent from an artifact written before scheduled trades held charge lines. */
+  scheduled_investment_charges?: Record<string, unknown>[];
   monte_carlo_scenarios: Record<string, unknown>[];
   monte_carlo_cash_flows: Record<string, unknown>[];
   ai_provider_configs: Record<string, unknown>[];

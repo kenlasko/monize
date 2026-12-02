@@ -519,12 +519,34 @@ export class SupportBackupService {
       },
     );
 
+    // A scheduled trade's investment_commission is the sum of its template
+    // lines in the same way (docs/specs/investment-charges.md 2.4).
+    const templateAmounts = new Map<string, number[]>();
+    for (const line of tables.scheduled_investment_charges ?? []) {
+      if (line.scheduled_transaction_split_id) continue;
+      const scheduleId = String(line.scheduled_transaction_id);
+      const amounts = templateAmounts.get(scheduleId) ?? [];
+      amounts.push(toNumber(line.amount));
+      templateAmounts.set(scheduleId, amounts);
+    }
+    const scheduledTransactions = (tables.scheduled_transactions ?? []).map(
+      (row) => {
+        const lines = templateAmounts.get(String(row.id));
+        return lines
+          ? { ...row, investment_commission: sumMoney(lines, MONEY_SCALE) }
+          : row;
+      },
+    );
+
     return {
       ...tables,
       ...(tables.transactions ? { transactions } : {}),
       ...(tables.accounts ? { accounts } : {}),
       ...(tables.investment_transactions
         ? { investment_transactions: investmentTransactions }
+        : {}),
+      ...(tables.scheduled_transactions
+        ? { scheduled_transactions: scheduledTransactions }
         : {}),
     };
   }

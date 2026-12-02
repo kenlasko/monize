@@ -938,6 +938,7 @@
         "budgetBuckets": "Cofres do orçamento",
         "budgetPeriodBuckets": "Cofres do período do orçamento",
         "investmentTransactionCharges": "Comissões e impostos de investimento",
+        "scheduledInvestmentCharges": "Comissões e impostos de investimento agendados",
         "deletedTransactions": "Transações eliminadas"
       },
       "delegationRowsLost": "Entradas de acesso partilhado que não foi possível restaurar: {count}. São permissões, ou favoritos ou exclusões do património líquido definidos por outro utilizador numa das suas contas. A conta não está na cópia de segurança, ou a partilha foi removida. Partilhe de novo a conta com esse utilizador.",

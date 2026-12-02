@@ -23,6 +23,13 @@ import {
 
 type ChargeFields = Pick<CreateInvestmentTransactionData, 'charges' | 'incomeCategoryId'>;
 
+/**
+ * What the hook reads of a stored row: a posted investment transaction, or a
+ * scheduled trade's template in the same shape (its lines, their sum and its
+ * income category).
+ */
+export type ChargeSource = Pick<InvestmentTransaction, 'charges' | 'commission' | 'incomeCategoryId'>;
+
 export interface InvestmentChargeLinesState {
   lines: ChargeLineDraft[];
   setLines: (lines: ChargeLineDraft[]) => void;
@@ -59,7 +66,7 @@ export interface InvestmentChargeLinesState {
   /** "Keep it": the lines are restated as they are, which clears the marker on save. */
   markReviewed: () => void;
   /** Replace the lines and the income category with a copy of `source`'s (the history quick-fill). */
-  copyFrom: (source: InvestmentTransaction) => void;
+  copyFrom: (source: ChargeSource) => void;
   /** The request's `charges` and `incomeCategoryId` for a row saved as `action`. */
   payloadFor: (action: InvestmentAction) => ChargeFields;
 }
@@ -81,8 +88,8 @@ export function useInvestmentChargeLines({
   transaction,
   duplicateFrom,
 }: {
-  transaction?: InvestmentTransaction;
-  duplicateFrom?: InvestmentTransaction;
+  transaction?: ChargeSource;
+  duplicateFrom?: ChargeSource;
 }): InvestmentChargeLinesState {
   const [loaded] = useState<ChargeLineDraft[]>(() =>
     transaction ? chargeLinesFromTransaction(transaction) : [],

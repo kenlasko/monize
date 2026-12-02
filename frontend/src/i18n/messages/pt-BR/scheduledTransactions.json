@@ -430,5 +430,6 @@
     "missingRate": "Não há taxa de câmbio de {from} para {to} para converter um pagamento anterior, então o valor é desconhecido. Adicione a taxa na página Moedas.",
     "noBasis": "Escolha um favorecido e uma categoria para estimar o valor a partir do histórico de pagamentos deles.",
     "pending": "O valor é calculado a partir do histórico de pagamentos do favorecido e da categoria."
-  }
+  },
+  "chargesFromSchedule": "Cada ocorrência lança as taxas, os impostos e a categoria de receita do agendamento. Edite o agendamento para alterá-los."
 }

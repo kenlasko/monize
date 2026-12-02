@@ -14,7 +14,7 @@ import {
 import { Type } from "class-transformer";
 import { ApiPropertyOptional } from "@nestjs/swagger";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
-import { InvestmentSplitDto } from "../../transactions/dto/create-transaction-split.dto";
+import { TransactionInvestmentSplitDto } from "../../transactions/dto/create-transaction-split.dto";
 import { SplitKind } from "../../transactions/entities/split-kind.enum";
 import { TRANSACTION_NOTE_MAX_LENGTH } from "../../common/transaction-note";
 import { IsMoneyAmount } from "../../common/validators/is-money-amount.validator";
@@ -75,13 +75,13 @@ export class CreateScheduledTransactionSplitDto {
 
   @ApiPropertyOptional({
     description:
-      "Embedded investment payload (mutually exclusive with categoryId / transferAccountId). When set, the split is persisted with kind='investment' and posted as an embedded BUY/SELL/etc.",
-    type: InvestmentSplitDto,
+      "Embedded investment payload (mutually exclusive with categoryId / transferAccountId). When set, the split is persisted with kind='investment' and posted as an embedded BUY/SELL/etc. Its `charges` and `incomeCategoryId` are the line's template (docs/specs/investment-charges.md 2.4); omitted, the line keeps the ones of the split it continues (`sourceSplitId`).",
+    type: TransactionInvestmentSplitDto,
   })
   @IsOptional()
   @ValidateNested()
-  @Type(() => InvestmentSplitDto)
-  investment?: InvestmentSplitDto;
+  @Type(() => TransactionInvestmentSplitDto)
+  investment?: TransactionInvestmentSplitDto;
 
   @IsMoneyAmount()
   @Min(-999999999999)

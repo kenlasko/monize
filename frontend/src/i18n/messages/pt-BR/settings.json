@@ -938,6 +938,7 @@
         "budgetBuckets": "Caixinhas do orçamento",
         "budgetPeriodBuckets": "Caixinhas do período do orçamento",
         "investmentTransactionCharges": "Taxas e impostos de investimento",
+        "scheduledInvestmentCharges": "Taxas e impostos de investimento agendados",
         "deletedTransactions": "Transações excluídas"
       },
       "delegationRowsLost": "Entradas de acesso compartilhado que não puderam ser restauradas: {count}. São permissões, ou favoritos ou exclusões do patrimônio líquido definidos por outro usuário em uma das suas contas. A conta não está no backup, ou o compartilhamento foi removido. Compartilhe a conta novamente com esse usuário.",
