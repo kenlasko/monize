@@ -458,6 +458,8 @@ export interface CategoryWeekendWeekday {
   categoryName: string;
   weekendTotal: number;
   weekdayTotal: number;
+  /** Posting categories within this parent, including postings directly to it. */
+  breakdown?: CategoryWeekendWeekday[];
 }
 
 export interface WeekendVsWeekdayResponse {
