@@ -1,26 +1,27 @@
-'use client';
+"use client";
 
-import { CARD_CLASS } from '@/components/ui/Card';
-import { useCallback, useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import toast from 'react-hot-toast';
-import { accountsApi } from '@/lib/accounts';
-import { investmentsApi } from '@/lib/investments';
-import { transactionsApi } from '@/lib/transactions';
-import { invalidateBalanceCaches } from '@/lib/apiCache';
-import { getErrorMessage } from '@/lib/errors';
-import { editCashRow } from '@/lib/cash-row-edit';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { useFormModal } from '@/hooks/useFormModal';
-import { useBrokerageFilterOptions } from '@/hooks/useBrokerageFilterOptions';
-import { Modal } from '@/components/ui/Modal';
-import { transactionModalProps } from '@/components/transactions/transaction-modal';
-import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
+import { CARD_CLASS } from "@/components/ui/Card";
+import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import toast from "react-hot-toast";
+import { accountsApi } from "@/lib/accounts";
+import { investmentsApi } from "@/lib/investments";
+import { transactionsApi } from "@/lib/transactions";
+import { invalidateBalanceCaches } from "@/lib/apiCache";
+import { getErrorMessage } from "@/lib/errors";
+import { editCashRow } from "@/lib/cash-row-edit";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useFormModal } from "@/hooks/useFormModal";
+import { useBrokerageFilterOptions } from "@/hooks/useBrokerageFilterOptions";
+import { Modal } from "@/components/ui/Modal";
+import { ReportError } from "@/components/reports/ReportError";
+import { transactionModalProps } from "@/components/transactions/transaction-modal";
+import { UnsavedChangesDialog } from "@/components/ui/UnsavedChangesDialog";
 import {
   InvestmentTransactionList,
   type TransactionFilters,
-} from '@/components/investments/InvestmentTransactionList';
-import { ListBottomPager } from '@/components/ui/ListBottomPager';
+} from "@/components/investments/InvestmentTransactionList";
+import { ListBottomPager } from "@/components/ui/ListBottomPager";
 import {
   CashFilterBar,
   CashFilterToggleButton,
@@ -28,18 +29,18 @@ import {
   EMPTY_CASH_FILTERS,
   useCashFilterOptions,
   type CashFilterValues,
-} from '@/components/investments/CashRegisterFilters';
-import { InvestmentTransactionForm } from '@/components/investments/InvestmentTransactionForm';
-import { investmentTransactionModalProps } from '@/components/investments/investment-transaction-modal';
-import { TransactionList } from '@/components/transactions/TransactionList';
-import { TransactionForm } from '@/components/transactions/TransactionForm';
+} from "@/components/investments/CashRegisterFilters";
+import { InvestmentTransactionForm } from "@/components/investments/InvestmentTransactionForm";
+import { investmentTransactionModalProps } from "@/components/investments/investment-transaction-modal";
+import { TransactionList } from "@/components/transactions/TransactionList";
+import { TransactionForm } from "@/components/transactions/TransactionForm";
 import {
   InvestmentViewToggle,
   type InvestmentTransactionView,
-} from '@/components/investments/InvestmentViewToggle';
-import type { Account } from '@/types/account';
-import type { InvestmentTransaction } from '@/types/investment';
-import type { Transaction } from '@/types/transaction';
+} from "@/components/investments/InvestmentViewToggle";
+import type { Account } from "@/types/account";
+import type { InvestmentTransaction } from "@/types/investment";
+import type { Transaction } from "@/types/transaction";
 
 const PAGE_SIZE = 25;
 
@@ -77,17 +78,17 @@ export function InvestmentRegisterPanel({
   cashAccount,
   onDataChanged,
 }: InvestmentRegisterPanelProps) {
-  const t = useTranslations('accountDetail-investment');
+  const t = useTranslations("accountDetail-investment");
   // The cash register's own chrome is the Investments page's, word for word:
   // one heading, one button label, translated once.
-  const tInv = useTranslations('investments');
+  const tInv = useTranslations("investments");
   // The cash register is the shared transactions list, so its pager counts
   // "transactions" out of that list's own catalog rather than a second copy of
   // the noun under `investments`.
-  const tTx = useTranslations('transactions');
+  const tTx = useTranslations("transactions");
   const [view, setView] = useLocalStorage<InvestmentTransactionView>(
-    'monize-account-detail-register-view',
-    'brokerage',
+    "monize-account-detail-register-view",
+    "brokerage",
   );
 
   const [brokerageTx, setBrokerageTx] = useState<InvestmentTransaction[]>([]);
@@ -107,8 +108,11 @@ export function InvestmentRegisterPanel({
   // Each register is narrowed by its own kind of question -- a trade by symbol
   // and action, a cash row by payee and category -- so the two filters are
   // separate state, and each one's page returns to 1 when it changes.
-  const [brokerageFilters, setBrokerageFilters] = useState<TransactionFilters>({});
-  const [cashFilters, setCashFilters] = useState<CashFilterValues>(EMPTY_CASH_FILTERS);
+  const [brokerageFilters, setBrokerageFilters] = useState<TransactionFilters>(
+    {},
+  );
+  const [cashFilters, setCashFilters] =
+    useState<CashFilterValues>(EMPTY_CASH_FILTERS);
   const [showCashFilters, setShowCashFilters] = useState(false);
   // Whether the brokerage form is currently showing its currency-conversion
   // section, which the modal widens to fit. The Investments page's copy of this
@@ -120,12 +124,21 @@ export function InvestmentRegisterPanel({
   // failure, because the form reads undefined as "not supplied" and falls back
   // to the pair -- an empty array would be a claim that the user has no other
   // accounts. See the effect below.
-  const [allAccounts, setAllAccounts] = useState<Account[] | undefined>(undefined);
+  const [allAccounts, setAllAccounts] = useState<Account[] | undefined>(
+    undefined,
+  );
   // The key of the request the data on screen answered. Deriving the loading
   // flag from it, rather than setting one at the top of the effect, keeps the
   // payload and the request that produced it together -- and setState in an
   // effect body is banned for the cascading render it causes.
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  // Per register: has a read ever answered? A later failed read keeps the rows
+  // on screen, but a register whose first read failed has nothing to keep and
+  // must say so rather than report no transactions.
+  const [brokerageRead, setBrokerageRead] = useState<"ok" | "failed" | null>(
+    null,
+  );
+  const [cashRead, setCashRead] = useState<"ok" | "failed" | null>(null);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
@@ -139,13 +152,13 @@ export function InvestmentRegisterPanel({
   // next page change.
   const requestKey = [
     holdingsAccountId,
-    cashAccountId ?? '',
+    cashAccountId ?? "",
     brokeragePage,
     cashPage,
     reloadKey,
     JSON.stringify(brokerageFilters),
     JSON.stringify(cashFilters),
-  ].join('|');
+  ].join("|");
   // Skeletons only before there is anything to show. Once the register has
   // rows, a filter or a page change keeps them on screen while the next
   // request runs: swapping a table for three skeleton lines shortens the page
@@ -175,8 +188,12 @@ export function InvestmentRegisterPanel({
                 accountIds: [cashAccountId],
                 page: cashPage,
                 limit: PAGE_SIZE,
-                payeeIds: cashFilters.payeeIds.length ? cashFilters.payeeIds : undefined,
-                categoryIds: cashFilters.categoryIds.length ? cashFilters.categoryIds : undefined,
+                payeeIds: cashFilters.payeeIds.length
+                  ? cashFilters.payeeIds
+                  : undefined,
+                categoryIds: cashFilters.categoryIds.length
+                  ? cashFilters.categoryIds
+                  : undefined,
                 startDate: cashFilters.startDate || undefined,
                 endDate: cashFilters.endDate || undefined,
               })
@@ -190,11 +207,17 @@ export function InvestmentRegisterPanel({
         setBrokerageTx(brokerage.data);
         setBrokerageTotal(brokerage.pagination?.total ?? brokerage.data.length);
       }
+      setBrokerageRead((prev) =>
+        brokerage || prev === "ok" ? "ok" : "failed",
+      );
       if (cash) {
         setCashTx(cash.data);
         setCashTotal(cash.pagination?.total ?? cash.data.length);
         setCashStartingBalance(cash.startingBalance);
       }
+      // No cash ledger means no read, not a failed one.
+      if (cashAccountId)
+        setCashRead((prev) => (cash || prev === "ok" ? "ok" : "failed"));
       setLoadedKey(requestKey);
     })();
     return () => {
@@ -239,10 +262,13 @@ export function InvestmentRegisterPanel({
 
   // Narrowing a register changes which rows page 1 holds, so both filters take
   // their list back to it.
-  const handleBrokerageFiltersChange = useCallback((next: TransactionFilters) => {
-    setBrokerageFilters(next);
-    setBrokeragePage(1);
-  }, []);
+  const handleBrokerageFiltersChange = useCallback(
+    (next: TransactionFilters) => {
+      setBrokerageFilters(next);
+      setBrokeragePage(1);
+    },
+    [],
+  );
 
   const handleCashFiltersChange = useCallback((next: CashFilterValues) => {
     setCashFilters(next);
@@ -253,10 +279,11 @@ export function InvestmentRegisterPanel({
   const cashForm = useFormModal<Transaction>();
   // The row a new brokerage entry is copied from (Duplicate); every other way
   // of opening the form clears it.
-  const [duplicatingFrom, setDuplicatingFrom] = useState<InvestmentTransaction | undefined>(
-    undefined,
-  );
-  const { openCreate: openBrokerageCreate, openEdit: openBrokerageEditRaw } = brokerageForm;
+  const [duplicatingFrom, setDuplicatingFrom] = useState<
+    InvestmentTransaction | undefined
+  >(undefined);
+  const { openCreate: openBrokerageCreate, openEdit: openBrokerageEditRaw } =
+    brokerageForm;
   const openBrokerageNew = useCallback(() => {
     setDuplicatingFrom(undefined);
     openBrokerageCreate();
@@ -293,7 +320,7 @@ export function InvestmentRegisterPanel({
         openInvestment: openBrokerageEdit,
         openCash: cashForm.openEdit,
         onLookupFailed: (error) =>
-          toast.error(getErrorMessage(error, t('register.loadFailed'))),
+          toast.error(getErrorMessage(error, t("register.loadFailed"))),
       }),
     [openBrokerageEdit, cashForm.openEdit, t],
   );
@@ -304,7 +331,7 @@ export function InvestmentRegisterPanel({
         await investmentsApi.deleteTransaction(id);
         afterWrite();
       } catch (error) {
-        toast.error(getErrorMessage(error, t('register.deleteFailed')));
+        toast.error(getErrorMessage(error, t("register.deleteFailed")));
       }
     },
     [afterWrite, t],
@@ -325,7 +352,9 @@ export function InvestmentRegisterPanel({
   ) : undefined;
   // With no cash ledger there is nothing to switch to, so the brokerage
   // register is simply the register.
-  const activeView: InvestmentTransactionView = cashAccount ? view : 'brokerage';
+  const activeView: InvestmentTransactionView = cashAccount
+    ? view
+    : "brokerage";
 
   // What the brokerage filter offers: what this account has actually traded.
   // Asked for whichever ledger is showing, because the register query resolves
@@ -335,112 +364,131 @@ export function InvestmentRegisterPanel({
   // What the cash filter's pickers offer: this ledger's own payees and
   // categories, fetched while its register is the one on screen.
   const cashFilterOptions = useCashFilterOptions(
-    activeView === 'cash',
+    activeView === "cash",
     cashAccountId ? [cashAccountId] : [],
   );
 
   return (
     <div className="space-y-4">
-      {activeView === 'brokerage' ? (
+      {activeView === "brokerage" ? (
         <>
           {/* Paging goes to the list, which draws it in the strip above the
               table -- where the cash register beside it draws its own. */}
-          <InvestmentTransactionList
-            densityView="accountRegister"
-            transactions={brokerageTx}
-            accounts={accountsForForm}
-            isLoading={isFirstLoad}
-            onDelete={handleDeleteBrokerage}
-            onEdit={openBrokerageEdit}
-            onDuplicate={openBrokerageDuplicate}
-            onNewTransaction={openBrokerageNew}
-            onStatusChanged={reload}
-            viewToggle={toggle}
-            filters={brokerageFilters}
-            onFiltersChange={handleBrokerageFiltersChange}
-            chargeReviewScope={{ accountIds: holdingsAccountId }}
-            availableSymbols={brokerageOptions.symbols}
-            availableActions={brokerageOptions.actions}
-            currentPage={brokeragePage}
-            totalPages={Math.ceil(brokerageTotal / PAGE_SIZE) || 1}
-            totalItems={brokerageTotal}
-            pageSize={PAGE_SIZE}
-            onPageChange={setBrokeragePage}
-          />
-          <ListBottomPager
-            currentPage={brokeragePage}
-            totalPages={Math.ceil(brokerageTotal / PAGE_SIZE) || 1}
-            totalItems={brokerageTotal}
-            pageSize={PAGE_SIZE}
-            onPageChange={setBrokeragePage}
-            itemName={tInv('transactionList.itemNamePlural')}
-            totalLabel={tInv('transactionList.totalCount', {
-              count: brokerageTotal,
-            })}
-          />
+          {brokerageRead === "failed" ? (
+            <div className="space-y-4">
+              {toggle}
+              <ReportError onRetry={reload} />
+            </div>
+          ) : (
+            <>
+              <InvestmentTransactionList
+                densityView="accountRegister"
+                transactions={brokerageTx}
+                accounts={accountsForForm}
+                isLoading={isFirstLoad}
+                onDelete={handleDeleteBrokerage}
+                onEdit={openBrokerageEdit}
+                onDuplicate={openBrokerageDuplicate}
+                onNewTransaction={openBrokerageNew}
+                onStatusChanged={reload}
+                viewToggle={toggle}
+                filters={brokerageFilters}
+                onFiltersChange={handleBrokerageFiltersChange}
+                chargeReviewScope={{ accountIds: holdingsAccountId }}
+                availableSymbols={brokerageOptions.symbols}
+                availableActions={brokerageOptions.actions}
+                currentPage={brokeragePage}
+                totalPages={Math.ceil(brokerageTotal / PAGE_SIZE) || 1}
+                totalItems={brokerageTotal}
+                pageSize={PAGE_SIZE}
+                onPageChange={setBrokeragePage}
+              />
+              <ListBottomPager
+                currentPage={brokeragePage}
+                totalPages={Math.ceil(brokerageTotal / PAGE_SIZE) || 1}
+                totalItems={brokerageTotal}
+                pageSize={PAGE_SIZE}
+                onPageChange={setBrokeragePage}
+                itemName={tInv("transactionList.itemNamePlural")}
+                totalLabel={tInv("transactionList.totalCount", {
+                  count: brokerageTotal,
+                })}
+              />
+            </>
+          )}
         </>
       ) : (
         <>
-        <div className={`${CARD_CLASS} overflow-hidden`}>
-          <div className="px-3 pt-3 sm:px-4 sm:pt-4 flex flex-wrap justify-between items-center gap-2">
-            <div className="flex items-center gap-3">
-              {/* Both registers are "Recent Transactions": the toggle beside it
+          <div className={`${CARD_CLASS} overflow-hidden`}>
+            <div className="px-3 pt-3 sm:px-4 sm:pt-4 flex flex-wrap justify-between items-center gap-2">
+              <div className="flex items-center gap-3">
+                {/* Both registers are "Recent Transactions": the toggle beside it
                   says which ledger is on screen, so a second heading naming the
                   ledger only made the title jump on the way. */}
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                {tInv('transactionList.title')}
-              </h3>
-              {toggle}
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                  {tInv("transactionList.title")}
+                </h3>
+                {toggle}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={cashForm.openCreate}
+                  className="inline-flex items-center justify-center px-3 py-1.5 text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
+                >
+                  <span className="sm:hidden">
+                    {tInv("page.newCashTransactionShort")}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {tInv("page.newCashTransaction")}
+                  </span>
+                </button>
+                <CashFilterToggleButton
+                  activeCount={countActiveCashFilters(cashFilters)}
+                  onClick={() => setShowCashFilters((open) => !open)}
+                />
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={cashForm.openCreate}
-                className="inline-flex items-center justify-center px-3 py-1.5 text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
-              >
-                <span className="sm:hidden">{tInv('page.newCashTransactionShort')}</span>
-                <span className="hidden sm:inline">{tInv('page.newCashTransaction')}</span>
-              </button>
-              <CashFilterToggleButton
-                activeCount={countActiveCashFilters(cashFilters)}
-                onClick={() => setShowCashFilters((open) => !open)}
+            {showCashFilters && (
+              <CashFilterBar
+                options={cashFilterOptions}
+                value={cashFilters}
+                onChange={handleCashFiltersChange}
               />
-            </div>
+            )}
+            {/* The same gap the brokerage list keeps between its header and the
+              strip below, so switching ledgers moves nothing. */}
+            <div className="mt-3 sm:mt-4" />
+            {cashRead === "failed" ? (
+              <ReportError inline onRetry={reload} />
+            ) : (
+              <TransactionList
+                densityView="accountRegister"
+                transactions={cashTx}
+                onEdit={handleEditCashRow}
+                onRefresh={afterWrite}
+                isSingleAccountView
+                currentPage={cashPage}
+                totalPages={Math.ceil(cashTotal / PAGE_SIZE) || 1}
+                totalItems={cashTotal}
+                pageSize={PAGE_SIZE}
+                onPageChange={setCashPage}
+                startingBalance={cashStartingBalance}
+              />
+            )}
           </div>
-          {showCashFilters && (
-            <CashFilterBar
-              options={cashFilterOptions}
-              value={cashFilters}
-              onChange={handleCashFiltersChange}
+          {/* Outside the card the rows sit in, because the pager carries its own
+            background -- the same place the Transactions page draws it. */}
+          {cashRead !== "failed" && (
+            <ListBottomPager
+              currentPage={cashPage}
+              totalPages={Math.ceil(cashTotal / PAGE_SIZE) || 1}
+              totalItems={cashTotal}
+              pageSize={PAGE_SIZE}
+              onPageChange={setCashPage}
+              itemName={tTx("list.itemNamePlural")}
+              totalLabel={tTx("page.totalCount", { count: cashTotal })}
             />
           )}
-          {/* The same gap the brokerage list keeps between its header and the
-              strip below, so switching ledgers moves nothing. */}
-          <div className="mt-3 sm:mt-4" />
-          <TransactionList
-            densityView="accountRegister"
-            transactions={cashTx}
-            onEdit={handleEditCashRow}
-            onRefresh={afterWrite}
-            isSingleAccountView
-            currentPage={cashPage}
-            totalPages={Math.ceil(cashTotal / PAGE_SIZE) || 1}
-            totalItems={cashTotal}
-            pageSize={PAGE_SIZE}
-            onPageChange={setCashPage}
-            startingBalance={cashStartingBalance}
-          />
-        </div>
-        {/* Outside the card the rows sit in, because the pager carries its own
-            background -- the same place the Transactions page draws it. */}
-        <ListBottomPager
-          currentPage={cashPage}
-          totalPages={Math.ceil(cashTotal / PAGE_SIZE) || 1}
-          totalItems={cashTotal}
-          pageSize={PAGE_SIZE}
-          onPageChange={setCashPage}
-          itemName={tTx('list.itemNamePlural')}
-          totalLabel={tTx('page.totalCount', { count: cashTotal })}
-        />
         </>
       )}
 
@@ -454,10 +502,10 @@ export function InvestmentRegisterPanel({
         // announce itself differently on each.
         title={
           brokerageForm.editingItem
-            ? tInv('page.editTransaction')
+            ? tInv("page.editTransaction")
             : duplicatingFrom
-              ? tInv('page.duplicateInvestmentTransaction')
-              : tInv('page.newInvestmentTransaction')
+              ? tInv("page.duplicateInvestmentTransaction")
+              : tInv("page.newInvestmentTransaction")
         }
       >
         <InvestmentTransactionForm
@@ -485,7 +533,11 @@ export function InvestmentRegisterPanel({
             onClose={cashForm.close}
             {...cashForm.modalProps}
             {...transactionModalProps}
-            title={cashForm.editingItem ? tInv('page.editTransaction') : tInv('page.newTransaction')}
+            title={
+              cashForm.editingItem
+                ? tInv("page.editTransaction")
+                : tInv("page.newTransaction")
+            }
           >
             <TransactionForm
               transaction={cashForm.editingItem}
