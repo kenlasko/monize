@@ -22,6 +22,11 @@ import { Budget, BudgetType } from "@/budgets/entities/budget.entity";
 import { BudgetCategory } from "@/budgets/entities/budget-category.entity";
 import { queryCategorySpending } from "@/budgets/budget-spending.util";
 import { IncomeReportsService } from "@/built-in-reports/income-reports.service";
+import { AnomalyReportsService } from "@/built-in-reports/anomaly-reports.service";
+import { CashFlowSankeyService } from "@/built-in-reports/cash-flow-sankey.service";
+import { ComparisonReportsService } from "@/built-in-reports/comparison-reports.service";
+import { BudgetGeneratorService } from "@/budgets/budget-generator.service";
+import { InsightsAggregatorService } from "@/ai/insights/insights-aggregator.service";
 import { MonthlyCategoryBreakdownService } from "@/built-in-reports/monthly-category-breakdown.service";
 import { ReportCurrencyService } from "@/built-in-reports/report-currency.service";
 import { SpendingReportsService } from "@/built-in-reports/spending-reports.service";
@@ -724,6 +729,97 @@ describe("investment category postings (integration)", () => {
         [taxCategoryId]: -17.44,
         [incomeCategoryId]: 10,
       });
+    });
+
+    it("the other unioned readers run against the database and count the postings", async () => {
+      const comparison = new ComparisonReportsService(dataSource, currency());
+      const years = await asUser(() =>
+        comparison.getYearOverYear(userId, { startYear: 2026, endYear: 2026 }),
+      );
+      expect(years.data[0].totals).toMatchObject({
+        income: 10,
+        expenses: 127.69,
+      });
+      const days = await asUser(() =>
+        comparison.getWeekendVsWeekday(userId, START, END),
+      );
+      expect(
+        (days.summary.weekendTotal ?? 0) + (days.summary.weekdayTotal ?? 0),
+      ).toBeCloseTo(127.69, 4);
+
+      await asUser(() =>
+        new AnomalyReportsService(dataSource, currency()).getSpendingAnomalies(
+          userId,
+          2,
+          24,
+        ),
+      );
+      const sankey = await asUser(() =>
+        new CashFlowSankeyService(dataSource, currency()).getCashFlowSankey(
+          userId,
+          START,
+          END,
+          // The default scope holds no investment sleeve, for its own ledger
+          // rows as for the postings on it.
+          { accountIds: [cashId, chequingId] },
+        ),
+      );
+      expect(sankey.totals.income).toBe(10);
+      const tagged = await asUser(() =>
+        new IncomeReportsService(dataSource, currency()).getIncomeVsExpenses(
+          userId,
+          START,
+          END,
+          { tagKey: "who" },
+        ),
+      );
+      expect(tagged.totals).toMatchObject({ income: 10, expenses: 127.69 });
+
+      const generator = new BudgetGeneratorService(dataSource) as unknown as {
+        getSpendingByCategory(
+          userId: string,
+          start: string,
+          end: string,
+          months: number,
+          isIncome: boolean,
+        ): Promise<{ categoryId: string; monthlyTotals?: unknown }[]>;
+      };
+      const expenses = await asUser(() =>
+        generator.getSpendingByCategory(userId, START, END, 3, false),
+      );
+      expect(expenses.map((row) => row.categoryId).sort()).toEqual(
+        [feeCategoryId, taxCategoryId].sort(),
+      );
+
+      const insights = new InsightsAggregatorService(
+        dataSource,
+        new TransactionAnalyticsService(dataSource),
+      ) as unknown as {
+        getSpending(
+          userId: string,
+          start: string,
+          end: string,
+          currency: string,
+          currentMonth: string,
+          previousMonth: string,
+        ): Promise<{
+          categorySpending: {
+            categoryId: string | null;
+            transactionCount: number;
+          }[];
+        }>;
+      };
+      const spending = await asUser(() =>
+        insights.getSpending(userId, START, END, "USD", "2026-03", "2026-02"),
+      );
+      expect(
+        Object.fromEntries(
+          spending.categorySpending.map((row) => [
+            row.categoryId,
+            row.transactionCount,
+          ]),
+        ),
+      ).toEqual({ [feeCategoryId]: 3, [taxCategoryId]: 2 });
     });
   });
 });
