@@ -817,6 +817,13 @@ describe("MnyImportService", () => {
       );
     });
 
+    it("fails cleanly when the staged row is gone, rather than dating by today", async () => {
+      staging.findInfo.mockResolvedValue(null);
+
+      await expect(run()).rejects.toBeInstanceOf(MnyStagedFileMissingError);
+      expect(parser.parse).not.toHaveBeenCalled();
+    });
+
     it("fails cleanly when the staged bytes are gone", async () => {
       staging.loadBytes.mockResolvedValue(null);
 

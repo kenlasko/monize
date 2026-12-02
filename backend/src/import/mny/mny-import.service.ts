@@ -381,9 +381,12 @@ export class MnyImportService {
     const userDefaultCurrency = await this.defaultCurrency(userId);
     // The day the preview showed, not the day this job runs.
     const stagedInfo = await this.staging.findInfo(userId, stagedFileId);
-    const asOf = stagedInfo
-      ? await this.importAsOf(userId, stagedInfo.createdAt)
-      : undefined;
+    if (!stagedInfo) {
+      // Without the row there is no preview day; dating by today is the defect.
+      throw new MnyStagedFileMissingError(stagedFileId);
+    }
+    // Same zone as the preview: this job runs in the start request's zone.
+    const asOf = await this.importAsOf(userId, stagedInfo.createdAt);
     let parsed: MnyParsedFile;
     if (source.format === "kmy") {
       if (!this.kmyParser) {
