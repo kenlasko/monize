@@ -187,6 +187,7 @@ describe("NotificationService", () => {
     });
 
     it("defaults the period to today and leaves the optional columns null", async () => {
+      jest.useFakeTimers().setSystemTime(new Date("2026-02-15T12:00:00Z"));
       notifications.findOne.mockResolvedValue(row({ id: "n-new" }));
 
       await service.create("user-1", {
@@ -197,7 +198,8 @@ describe("NotificationService", () => {
       });
 
       const written = inserted();
-      expect(written.period_start).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(written.period_start).toBe("2026-02-15");
+      jest.useRealTimers();
       expect(written.budget_id).toBeNull();
       expect(written.budget_category_id).toBeNull();
       expect(written.target).toBeNull();
