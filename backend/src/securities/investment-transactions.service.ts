@@ -5114,11 +5114,6 @@ export class InvestmentTransactionsService {
         };
       }
 
-      // A closed account's rows keep their status (issue #2681). A VOID
-      // crossing that reaches a closed funding account is refused by its
-      // balance write.
-      await assertStatusChangeAccountsOpen(manager, [locked.accountId]);
-
       // The parent split transaction owns an embedded row's status; see
       // update() for the same refusal on the generic edit path.
       if (locked.transactionSplitId) {
@@ -5129,6 +5124,12 @@ export class InvestmentTransactionsService {
           ),
         );
       }
+
+      // A closed account's rows keep their status (issue #2681). After the
+      // split refusal, so an embedded row is told where its status lives. A
+      // VOID crossing that reaches a closed funding account is also refused
+      // by its balance write.
+      await assertStatusChangeAccountsOpen(manager, [locked.accountId]);
 
       const wasVoid = locked.status === TransactionStatus.VOID;
       const isVoid = newStatus === TransactionStatus.VOID;
