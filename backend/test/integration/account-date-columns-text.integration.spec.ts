@@ -92,4 +92,12 @@ describe("Account DATE columns round-trip as text (integration)", () => {
     expect(await stored("payment_start_date")).toBe("2026-01-31");
     expect(await stored("term_end_date")).toBe("2026-02-28");
   });
+
+  it("stores the closing day as the server's local calendar day", async () => {
+    await withUserContext(userId, () => accounts.close(userId, accountId));
+
+    const local = new Date();
+    const ymd = `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, "0")}-${String(local.getDate()).padStart(2, "0")}`;
+    expect(await stored("closed_date")).toBe(ymd);
+  });
 });
