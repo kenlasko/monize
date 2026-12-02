@@ -34,6 +34,10 @@ import { formatDateYMD } from "../common/date-utils";
 import { MONEY_SCALE, sumMoney, toMoneyNumber } from "../common/round.util";
 import { reportFigure } from "../common/report-figure";
 import {
+  investmentCategoryPostingsSql,
+  postingFilterSql,
+} from "../common/investment-category-postings";
+import {
   investmentExclusionSql,
   investmentLinkedSplitExclusion,
   reportableTransactionAmountSql,
@@ -184,6 +188,17 @@ export class TaxRecurringReportsService {
         AND ${INVESTMENT_EXCLUSION}
         AND ${assetValueChangeExclusionSql("t", "ts")}
         AND (ts.transfer_account_id IS NULL OR ts.id IS NULL)
+      UNION ALL
+      -- The categorized charges and distributions of investment transactions,
+      -- whose cash rows are excluded above by linkage
+      -- (docs/specs/investment-charges.md section 9.3, INV-CHARGE-005).
+      SELECT
+        p.category_id,
+        p.currency_code,
+        ${rateBasisColumnsSql("$4", "p")},
+        p.amount
+      FROM ${investmentCategoryPostingsSql()} p
+      WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
     `;
 
     interface RawTaxRow extends RawRateBasis {

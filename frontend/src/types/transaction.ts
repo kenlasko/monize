@@ -2,7 +2,12 @@ import { Payee } from './payee';
 import { Category } from './category';
 import { Account } from './account';
 import { Tag } from './tag';
-import { InvestmentAction, Security } from './investment';
+import {
+  CreateInvestmentTransactionData,
+  InvestmentAction,
+  InvestmentTransactionCharge,
+  Security,
+} from './investment';
 
 export enum TransactionStatus {
   UNRECONCILED = 'UNRECONCILED',
@@ -19,6 +24,14 @@ export interface InvestmentSplitDetails {
   quantity?: number;
   price?: number;
   commission?: number;
+  /**
+   * The line's fees and taxes (`docs/specs/investment-charges.md` section
+   * 7.4). Sent only by the transaction form, and only when they say something
+   * the stored row does not; the scheduled surfaces never send them.
+   */
+  charges?: CreateInvestmentTransactionData['charges'];
+  /** The Income category of a distribution's gross; null clears it. */
+  incomeCategoryId?: string | null;
   exchangeRate?: number;
   // Currency pair a stored exchangeRate was resolved for (issue #1167),
   // populated by the server on scheduled-transaction split/override responses.
@@ -63,6 +76,10 @@ export interface TransactionSplit {
     /** What the line's cash came to, in the security's currency, unsigned. */
     totalAmount?: number | null;
     exchangeRate: number;
+    /** The line's fees and taxes; absent on a backend that predates them. */
+    charges?: InvestmentTransactionCharge[];
+    incomeCategoryId?: string | null;
+    incomeCategory?: { id: string; name: string } | null;
   } | null;
   createdAt: string;
 }

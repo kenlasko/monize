@@ -122,7 +122,7 @@
     "totalInvested": "Total ditanamkan",
     "totalSold": "Total dijual",
     "dividends": "Dividen",
-    "fees": "Biaya",
+    "fees": "Biaya dan pajak",
     "realizedPl": "L/R terealisasi",
     "realizedMixed": "Terealisasi dalam {currencies}, jadi tidak dijumlahkan",
     "realizedUnknownReason": "Keuntungan ini tidak dapat dihitung: posisi memiliki saham yang ditambahkan tanpa biaya, sehingga biaya saham yang dijual tidak diketahui. Buka transaksi yang menambahkannya dan masukkan harganya.",

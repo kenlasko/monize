@@ -1,6 +1,7 @@
 import { EntityManager } from "typeorm";
 import { tr } from "../i18n/translate";
 import { NotFoundException } from "@nestjs/common";
+import { moveInvestmentCategories } from "../securities/investment-charge-lines";
 
 /**
  * The rows a delete with `reassignTo` moved, kept in the delete's history entry
@@ -18,6 +19,13 @@ export interface MovedCategoryRows {
   scheduledSplits: string[];
   overrides: string[];
   overrideSplits: { id: string; before: unknown; after: unknown }[];
+  /**
+   * Investment charge lines and distributions whose category moved
+   * (`docs/specs/investment-charges.md` section 8). Absent from an entry
+   * recorded before a delete moved them.
+   */
+  investmentCharges?: string[];
+  investmentIncome?: string[];
 }
 
 export function hasMovedRows(moved: MovedCategoryRows): boolean {
@@ -27,7 +35,9 @@ export function hasMovedRows(moved: MovedCategoryRows): boolean {
       moved.scheduled.length +
       moved.scheduledSplits.length +
       moved.overrides.length +
-      moved.overrideSplits.length >
+      moved.overrideSplits.length +
+      (moved.investmentCharges?.length ?? 0) +
+      (moved.investmentIncome?.length ?? 0) >
     0
   );
 }
@@ -88,6 +98,10 @@ export async function moveListedRows(
     moved.overrides,
     "EXISTS (SELECT 1 FROM scheduled_transactions t WHERE t.id = x.scheduled_transaction_id AND t.user_id = $2)",
   );
+  await moveInvestmentCategories(m, userId, from, to, {
+    charges: moved.investmentCharges ?? [],
+    income: moved.investmentIncome ?? [],
+  });
   if (moved.overrideSplits.length > 0) {
     const rows = moved.overrideSplits.map((r) =>
       reverse

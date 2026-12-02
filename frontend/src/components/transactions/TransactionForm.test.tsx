@@ -412,8 +412,12 @@ vi.mock('@hookform/resolvers/zod', () => ({
 const mockToCreateSplitDataOptions = vi.fn();
 const mockToSplitRowsOptions = vi.fn();
 vi.mock('./SplitEditor', () => ({
-  SplitEditor: ({ categories, onCreateCategory, crossCurrencyTransfers }: any) => (
-    <div data-testid="split-editor" data-cross-currency-transfers={String(!!crossCurrencyTransfers)}>
+  SplitEditor: ({ categories, onCreateCategory, crossCurrencyTransfers, investmentCharges }: any) => (
+    <div
+      data-testid="split-editor"
+      data-cross-currency-transfers={String(!!crossCurrencyTransfers)}
+      data-investment-charges={String(!!investmentCharges)}
+    >
       Split Editor
       <span data-testid="split-editor-categories">
         {(categories || []).map((c: any) => c.name).join(',')}
@@ -1783,12 +1787,19 @@ describe('TransactionForm', () => {
           'true',
         );
       });
+      // Its investment lines edit their fees, taxes and income category.
+      expect(screen.getByTestId('split-editor')).toHaveAttribute('data-investment-charges', 'true');
       fireEvent.click(screen.getByRole('button', { name: /Update Transaction/i }));
       await waitFor(() => {
         expect(mockUpdate).toHaveBeenCalled();
       });
 
-      const { transferTargetAmountOf } = mockToCreateSplitDataOptions.mock.calls.at(-1)?.[0];
+      const { transferTargetAmountOf, investmentCharges } =
+        mockToCreateSplitDataOptions.mock.calls.at(-1)?.[0];
+      // An investment line states its fees, taxes and income category here,
+      // against the stored rows of the transaction being edited.
+      expect(investmentCharges).toBe(true);
+      expect(mockToCreateSplitDataOptions.mock.calls.at(-1)?.[0].editing).toBe(true);
       const transferTo = (transferAccountId: string) => ({
         id: 'x',
         splitType: 'transfer',
@@ -1801,7 +1812,7 @@ describe('TransactionForm', () => {
       expect(transferTargetAmountOf(transferTo('acc-2'))).toBeUndefined();
     });
 
-    it('loads received amounts for the split being edited, not for a duplicate of it', async () => {
+    it('loads received amounts and stored investment lines for the split being edited, not for a duplicate of it', async () => {
       const splitTransaction = createSplitTransaction();
       const { unmount } = render(
         <TransactionForm transaction={splitTransaction} onSuccess={mockOnSuccess} onCancel={mockOnCancel} />
@@ -1811,6 +1822,7 @@ describe('TransactionForm', () => {
       });
       expect(mockToSplitRowsOptions).toHaveBeenCalledWith({
         receivedAmountsIn: splitTransaction.currencyCode,
+        editing: true,
       });
       unmount();
 
@@ -1824,6 +1836,8 @@ describe('TransactionForm', () => {
       expect(mockToSplitRowsOptions).toHaveBeenCalled();
       for (const [options] of mockToSplitRowsOptions.mock.calls) {
         expect(options?.receivedAmountsIn).toBeUndefined();
+        // A duplicate's investment lines are copies, never the stored row's.
+        expect(options?.editing).toBeUndefined();
       }
     });
 

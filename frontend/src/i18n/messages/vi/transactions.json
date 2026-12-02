@@ -617,9 +617,11 @@
     "pricePlaceholder": "Giá",
     "commissionPlaceholder": "Hoa hồng",
     "amountOnlyPlaceholder": "Số tiền",
+    "grossPlaceholder": "Số tiền gộp",
     "ratePlaceholder": "{to} cho 1 {from}",
     "ariaRate": "Tỷ giá ({to} cho 1 {from})",
     "rateHint": "Số lượng, giá và hoa hồng tính bằng {from}; tỷ giá này quy đổi tác động tiền mặt sang {to}.",
+    "rateHintCharges": "Số lượng, giá, phí và thuế tính bằng {from}; tỷ giá này quy đổi tác động tiền mặt sang {to}.",
     "rateUnresolved": "Không có tỷ giá {from} sang {to}. Hãy nhập — thiếu nó thì không tính được tác động tiền mặt, và hai loại tiền tệ không bằng nhau."
   },
   "charts": {

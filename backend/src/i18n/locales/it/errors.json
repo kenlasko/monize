@@ -363,6 +363,8 @@
     "billCustomFrequency": "Una regola di trattenuta sullo stipendio richiede una fattura con frequenza fissa; questa fattura si ripete secondo una pianificazione personalizzata."
   },
   "categories": {
+    "reassignChargesNeedExpense": "Impossibile spostare in {{ name }}: una commissione o un'imposta di un'operazione di investimento usa questa categoria, che accetta solo una categoria di spesa.",
+    "reassignIncomeNeedsIncome": "Impossibile spostare in {{ name }}: una distribuzione di investimento registra il suo reddito in questa categoria, che accetta solo una categoria di entrate.",
     "notFound": "Categoria con ID {{ id }} non trovata",
     "cannotModifySystem": "Impossibile modificare le categorie di sistema",
     "selfParent": "Una categoria non può essere genitore di se stessa",

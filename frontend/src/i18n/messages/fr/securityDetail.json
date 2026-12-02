@@ -122,7 +122,7 @@
     "totalInvested": "Total investi",
     "totalSold": "Total vendu",
     "dividends": "Dividendes",
-    "fees": "Frais",
+    "fees": "Frais et taxes",
     "realizedPl": "P/P réalisé",
     "realizedMixed": "Réalisé en {currencies}, donc non additionné",
     "realizedUnknownReason": "Ce gain ne peut pas être calculé : la position contient des titres ajoutés sans coût, le coût de revient des titres vendus est donc inconnu. Ouvrez la transaction qui les a ajoutés et saisissez leur prix.",

@@ -206,6 +206,23 @@ export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
     },
   },
   {
+    // The Income category an import stored on a distribution's linked cash
+    // row (`docs/specs/investment-charges.md` section 11.4): every category
+    // report excludes that row by linkage, and the category postings read the
+    // investment row's `income_category_id`. The migration's own move, one SQL
+    // function, run for the rows this restore inserted. A file without the
+    // charge lines table predates both migrations whatever its marker says.
+    migration: "20261202054350_investment_income_category_from_cash_row.sql",
+    markerlessArtifactIsOlder: lacksInvestmentCharges,
+    olderDespiteMarker: lacksInvestmentCharges,
+    apply: async (manager, userId) => {
+      await manager.query(
+        "SELECT move_investment_cash_row_income_categories($1::uuid)",
+        [userId],
+      );
+    },
+  },
+  {
     // A scheduled trade's template charge lines (spec sections 2.4 and
     // 11.5): an artifact older than the table carries each schedule's
     // `investment_commission` and no line. The migration's own backfill, run

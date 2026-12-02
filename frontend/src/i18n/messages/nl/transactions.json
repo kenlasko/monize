@@ -617,9 +617,11 @@
     "pricePlaceholder": "Koers",
     "commissionPlaceholder": "Commissie",
     "amountOnlyPlaceholder": "Bedrag",
+    "grossPlaceholder": "Brutobedrag",
     "ratePlaceholder": "{to} per 1 {from}",
     "ariaRate": "Wisselkoers ({to} per 1 {from})",
     "rateHint": "Aantal, prijs en commissie zijn in {from}; deze koers rekent het kaseffect om naar {to}.",
+    "rateHintCharges": "Aantal, prijs, kosten en belastingen zijn in {from}; deze koers rekent het kaseffect om naar {to}.",
     "rateUnresolved": "Geen koers van {from} naar {to} beschikbaar. Voer er een in — zonder is het kaseffect niet te bepalen, en de twee valuta's zijn niet gelijk."
   },
   "charts": {

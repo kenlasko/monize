@@ -178,7 +178,11 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   report_progress: 1140,
 };
 
-const TOTAL_BYTE_BUDGET = 69_369;
+// Investment charges (issue #2657, agreed on the issue): generate_report says
+// `tradingCharges` is also inside the gains, so a model never adds a category
+// expense to a realized gain (docs/specs/investment-charges.md section 10).
+// +37 bytes; total 69,369 -> 69,409 (69,393 measured, the margin kept).
+const TOTAL_BYTE_BUDGET = 69_409;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

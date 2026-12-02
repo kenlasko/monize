@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Breve descrição do que este relatório mostra"
   },
   "customReportViewer": {
+    "otherSlices": "Outras ({count})",
     "pieMagnitudeNote": "O tamanho de cada fatia corresponde ao valor absoluto. O total considera o sinal de cada valor.",
     "notFound": "Relatório não encontrado",
     "labelTimeframe": "Período",
@@ -1665,7 +1666,8 @@
     "csvColCategory": "Categoria",
     "csvColAmount": "Valor",
     "csvColPercentage": "Percentagem",
-    "pdfTitle": "Despesas por Categoria"
+    "pdfTitle": "Despesas por Categoria",
+    "tradingChargesNote": "Deste valor, {amount} são taxas e impostos de operações de investimento, que também estão incluídos no seu custo de aquisição e nos ganhos realizados."
   },
   "spendingByPayee": {
     "noData": "Sem dados de despesas para este período.",

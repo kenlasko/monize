@@ -56,7 +56,8 @@ export const INVESTMENT_REPORT_COLUMNS: InvestmentColumnDef[] = [
   { key: 'volume', label: 'Volume', type: 'integer', description: 'The total units of an investment traded on the most recent trading day.' },
   { key: 'lastTransactionDate', label: 'Last Transaction Date', type: 'date', description: 'The last date the investment was traded.' },
   { key: 'income', label: 'Income', type: 'currency', description: 'Interest, dividends and capital gains distributions you have received for an investment, whether paid in cash or reinvested.' },
-  { key: 'commissions', label: 'Commissions', type: 'currency', description: 'The total brokerage fees you paid to buy or sell an investment.' },
+  // Relabelled, value unchanged (docs/specs/investment-charges.md section 13).
+  { key: 'commissions', label: 'Fees and Taxes', type: 'currency', description: "The fees and taxes of every trade and distribution of an investment. A trade's are inside its cost basis or its proceeds, so they are also inside the gain." },
   { key: 'purchases', label: 'Purchases', type: 'currency', description: 'The cost of your total purchases (excluding reinvested income) of this investment.' },
   { key: 'sales', label: 'Sales', type: 'currency', description: 'The total sales you have made for this investment.' },
   { key: 'reinvestments', label: 'Reinvestments', type: 'currency', description: 'The total reinvested income for this investment: the cost of the shares each reinvestment added. Also counted in Income.' },

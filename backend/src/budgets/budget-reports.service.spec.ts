@@ -2462,6 +2462,29 @@ describe("BudgetReportsService", () => {
       expect(budgetsService.getVelocity).not.toHaveBeenCalled();
     });
 
+    it("names the lines whose spent holds investment trading charges (spec 10)", async () => {
+      budgetsService.getSummary.mockResolvedValue({
+        ...summary,
+        categoryBreakdown: [
+          { ...summary.categoryBreakdown[0], tradingCharges: 20.3 },
+          ...summary.categoryBreakdown.slice(1),
+        ],
+      });
+
+      const result = await service.getLlmBudgetStatus("user-1");
+
+      expect(result).toMatchObject({
+        tradingChargeCategories: [
+          { category: "Groceries", tradingCharges: 20.3 },
+        ],
+      });
+    });
+
+    it("leaves tradingChargeCategories out when no line holds one", async () => {
+      const result = await service.getLlmBudgetStatus("user-1");
+      expect(result).not.toHaveProperty("tradingChargeCategories");
+    });
+
     it("returns a full status payload for the first active budget when no name given", async () => {
       const result = await service.getLlmBudgetStatus("user-1");
 

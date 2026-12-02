@@ -3549,7 +3549,7 @@ export class ToolExecutorService {
 
     return {
       data,
-      summary: `Report "${type}" from ${startDate} to ${endDate}.${this.missingRateNote(data)}`,
+      summary: `Report "${type}" from ${startDate} to ${endDate}.${this.missingRateNote(data)}${tradingChargesNote(data)}`,
       sources: [
         {
           type: "report",
@@ -3654,4 +3654,21 @@ export class ToolExecutorService {
       sources: [],
     };
   }
+}
+
+/**
+ * The double view of a trading charge (`docs/specs/investment-charges.md`
+ * section 10, INV-CHARGE-006): a categorized fee or tax on a trade is a
+ * category expense AND inside the investment's cost basis or realized gain.
+ * A report that carries `tradingCharges` says so, so the model never adds the
+ * two figures.
+ */
+export function tradingChargesNote(data: unknown): string {
+  const { tradingCharges, currency } = (data ?? {}) as {
+    tradingCharges?: unknown;
+    currency?: unknown;
+  };
+  if (typeof tradingCharges !== "number" || tradingCharges === 0) return "";
+  const unit = typeof currency === "string" ? ` ${currency}` : "";
+  return ` Of the spending, ${tradingCharges}${unit} is investment trading fees and taxes that are also inside investment cost basis and realized gains (tradingCharges); never add it to a gain.`;
 }

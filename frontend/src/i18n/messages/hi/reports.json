@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "इस रिपोर्ट में क्या दिखाया गया है इसका संक्षिप्त विवरण"
   },
   "customReportViewer": {
+    "otherSlices": "अन्य ({count})",
     "pieMagnitudeNote": "हर खंड का आकार राशि के निरपेक्ष मान से तय होता है। कुल की गणना में राशियों के धन या ऋण चिह्न शामिल होते हैं।",
     "notFound": "रिपोर्ट नहीं मिली",
     "labelTimeframe": "समय-सीमा",
@@ -1665,7 +1666,8 @@
     "csvColCategory": "श्रेणी",
     "csvColAmount": "राशि",
     "csvColPercentage": "प्रतिशत",
-    "pdfTitle": "श्रेणी के अनुसार व्यय"
+    "pdfTitle": "श्रेणी के अनुसार व्यय",
+    "tradingChargesNote": "इसमें से {amount} निवेश ट्रेडिंग शुल्क और कर हैं, जो आपकी निवेश लागत आधार और प्राप्त लाभ में भी शामिल हैं।"
   },
   "spendingByPayee": {
     "noData": "इस अवधि के लिए कोई व्यय डेटा नहीं।",

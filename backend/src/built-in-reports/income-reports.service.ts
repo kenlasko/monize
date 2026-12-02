@@ -47,6 +47,13 @@ import {
 } from "./income-expense-buckets";
 import { investmentExclusionSql } from "../common/investment-filter.util";
 import {
+  investmentCategoryPostingsSql,
+  NO_TRADING_CHARGES_SQL,
+  PostingFilter,
+  postingFilterSql,
+  TRADING_CHARGES_SQL,
+} from "../common/investment-category-postings";
+import {
   tagValuesArrayExpr,
   transactionTagValuesArrayExpr,
 } from "./tag-values-sql";
@@ -148,18 +155,36 @@ export class IncomeReportsService {
       defaultCurrency,
     ];
 
+    const postingFilter: {
+      -readonly [K in keyof PostingFilter]: PostingFilter[K];
+    } = { user: "$1", to: "$2" };
     if (startDate) {
       query += ` AND t.transaction_date >= $4`;
+      postingFilter.from = "$4";
       params.push(startDate);
     }
 
     // An empty array would match nothing, which is not what "no filter" means.
     if (accountIds && accountIds.length > 0) {
       query += ` AND t.account_id = ANY($${params.length + 1}::uuid[])`;
+      postingFilter.accountIds = `$${params.length + 1}`;
       params.push(accountIds);
     }
 
     query += ` GROUP BY COALESCE(ts.category_id, t.category_id), t.currency_code, ${RATE_BASIS_GROUP_BY}`;
+    // A categorized distribution's gross, under its income category
+    // (`docs/specs/investment-charges.md` section 9, INV-CHARGE-005): its cash
+    // row is excluded above by linkage, so it is counted here once.
+    query += `
+      UNION ALL
+      SELECT p.category_id, p.currency_code,
+        ${rateBasisColumnsSql("$3", "p")},
+        SUM(p.amount) AS total
+      FROM ${investmentCategoryPostingsSql()} p
+      INNER JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+      WHERE ${postingFilterSql("p", postingFilter)}
+        AND ${categoryTypeIs("c", "income")}
+      GROUP BY p.category_id, p.currency_code, ${RATE_BASIS_GROUP_BY}`;
 
     const rawResults: RawCategoryAggregate[] = await withScopedDb(
       this.dataSource,
@@ -388,13 +413,17 @@ export class IncomeReportsService {
       endDate,
     ];
     if (bucket === "week") params.push(weekTruncOffsetDays(weekStartsOn));
+    const offsetParam = `$${params.length}`;
     const bucketStart = bucketStartSql(
       bucket,
       "t.transaction_date",
-      `$${params.length}`,
+      offsetParam,
     );
     params.push(defaultCurrency);
     const currencyParam = `$${params.length}`;
+    const postingFilter: {
+      -readonly [K in keyof PostingFilter]: PostingFilter[K];
+    } = { user: "$1", to: "$2" };
 
     let query = `
       SELECT
@@ -402,7 +431,8 @@ export class IncomeReportsService {
         t.currency_code,
         ${rateBasisColumnsSql(currencyParam)},
         SUM(CASE WHEN ${matchesIncomeExpenseSide("c", "COALESCE(ts.amount, t.amount)", IncomeExpenseSide.Income)} THEN COALESCE(ts.amount, t.amount) ELSE 0 END) as income,
-        SUM(CASE WHEN ${matchesIncomeExpenseSide("c", "COALESCE(ts.amount, t.amount)", IncomeExpenseSide.Expense)} THEN -COALESCE(ts.amount, t.amount) ELSE 0 END) as expenses
+        SUM(CASE WHEN ${matchesIncomeExpenseSide("c", "COALESCE(ts.amount, t.amount)", IncomeExpenseSide.Expense)} THEN -COALESCE(ts.amount, t.amount) ELSE 0 END) as expenses,
+        ${NO_TRADING_CHARGES_SQL}
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN categories c ON c.id = COALESCE(ts.category_id, t.category_id)
@@ -415,17 +445,39 @@ export class IncomeReportsService {
 
     if (startDate) {
       query += ` AND t.transaction_date >= $${params.length + 1}`;
+      postingFilter.from = `$${params.length + 1}`;
       params.push(startDate);
     }
 
     // An empty array would match nothing, which is not what "no filter" means.
     if (accountIds && accountIds.length > 0) {
       query += ` AND t.account_id = ANY($${params.length + 1}::uuid[])`;
+      postingFilter.accountIds = `$${params.length + 1}`;
       params.push(accountIds);
     }
 
+    // The categorized charges and distributions of investment transactions,
+    // whose cash rows the ledger half excludes by linkage
+    // (`docs/specs/investment-charges.md` section 9.3, INV-CHARGE-005).
+    const postingBucket = bucketStartSql(
+      bucket,
+      "p.transaction_date",
+      offsetParam,
+    );
     query += `
       GROUP BY ${bucketStart}, t.currency_code, ${RATE_BASIS_GROUP_BY}
+      UNION ALL
+      SELECT
+        ${postingBucket} as period_start,
+        p.currency_code,
+        ${rateBasisColumnsSql(currencyParam, "p")},
+        SUM(CASE WHEN ${matchesIncomeExpenseSide("c", "p.amount", IncomeExpenseSide.Income)} THEN p.amount ELSE 0 END) as income,
+        SUM(CASE WHEN ${matchesIncomeExpenseSide("c", "p.amount", IncomeExpenseSide.Expense)} THEN -p.amount ELSE 0 END) as expenses,
+        ${TRADING_CHARGES_SQL}
+      FROM ${investmentCategoryPostingsSql()} p
+      JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+      WHERE ${postingFilterSql("p", postingFilter)}
+      GROUP BY ${postingBucket}, p.currency_code, ${RATE_BASIS_GROUP_BY}
       ORDER BY period_start
     `;
 
@@ -454,9 +506,25 @@ export class IncomeReportsService {
         places,
       );
 
+    // Of the expenses, the investment trading charges also inside a cost
+    // basis or a realized gain (spec section 10), converted as their period
+    // converted; unknown while the totals are.
+    const trading = new FxAggregate();
+    for (const row of rawResults as (RawPeriodAggregate & {
+      trading_charges?: string | null;
+    })[]) {
+      if (row.trading_charges == null) continue;
+      const part = convert(
+        toMoneyNumber(row.trading_charges, MONEY_SCALE),
+        row,
+      );
+      if (part !== null) trading.addConverted(part);
+    }
     const response: IncomeVsExpensesResponse = {
       data,
       totals,
+      tradingCharges:
+        totals.expenses === null ? null : trading.knownSubtotalAt(places),
       currency: defaultCurrency,
       missingCurrencies,
       excludedCount,
@@ -664,11 +732,15 @@ export class IncomeReportsService {
     // ---- The categorized population, value-partitioned (B1-B4) ----
     const valueParams: (string | string[] | number)[] = [userId, endDate];
     if (bucket === "week") valueParams.push(weekTruncOffsetDays(weekStartsOn));
+    const valueOffsetParam = `$${valueParams.length}`;
     const valueBucketStart = bucketStartSql(
       bucket,
       "t.transaction_date",
-      `$${valueParams.length}`,
+      valueOffsetParam,
     );
+    const valuePostingFilter: {
+      -readonly [K in keyof PostingFilter]: PostingFilter[K];
+    } = { user: "$1", to: "$2" };
     valueParams.push(tagKey);
     const valueKeyParam = `$${valueParams.length}`;
     valueParams.push(defaultCurrency);
@@ -695,14 +767,35 @@ export class IncomeReportsService {
 
     if (startDate) {
       valueQuery += ` AND t.transaction_date >= $${valueParams.length + 1}`;
+      valuePostingFilter.from = `$${valueParams.length + 1}`;
       valueParams.push(startDate);
     }
     if (accountIds && accountIds.length > 0) {
       valueQuery += ` AND t.account_id = ANY($${valueParams.length + 1}::uuid[])`;
+      valuePostingFilter.accountIds = `$${valueParams.length + 1}`;
       valueParams.push(accountIds);
     }
 
+    // The All bucket holds the investment postings (spec 9.3); a posting has
+    // no tag, so it falls into the untagged bucket here and the buckets still
+    // add up to the All bucket.
+    const postingBucketStart = bucketStartSql(
+      bucket,
+      "p.transaction_date",
+      valueOffsetParam,
+    );
     valueQuery += `
+        UNION ALL
+        SELECT
+          ${postingBucketStart} as period_start,
+          p.currency_code,
+          ${rateBasisColumnsSql(valueCurrencyParam, "p")},
+          CASE WHEN ${matchesIncomeExpenseSide("c", "p.amount", IncomeExpenseSide.Income)} THEN p.amount ELSE 0 END as income,
+          CASE WHEN ${matchesIncomeExpenseSide("c", "p.amount", IncomeExpenseSide.Expense)} THEN -p.amount ELSE 0 END as expenses,
+          NULL::text[] as tag_values
+        FROM ${investmentCategoryPostingsSql()} p
+        JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+        WHERE ${postingFilterSql("p", valuePostingFilter)}
       )
       SELECT
         tb.period_start,

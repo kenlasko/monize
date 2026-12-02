@@ -14,6 +14,7 @@ import { Category } from '@/types/category';
 import { Account } from '@/types/account';
 import { Tag, TagUsageMap } from '@/types/tag';
 import { InvestmentSplitDetails } from '@/types/transaction';
+import type { ChargeLineDraft } from '@/lib/investment-charges';
 import type { SplitRow } from './split-rows';
 import { buildCategoryPickerOptions } from '@/lib/categoryUtils';
 import { categoryFitsHolder, type CategoryHolder } from '@/lib/category-type';
@@ -114,6 +115,14 @@ interface SplitEditorProps {
    * line's `transferTargetAmount`, which the scheduled surfaces do not store.
    */
   crossCurrencyTransfers?: boolean;
+  /**
+   * An investment line edits its fees and taxes as charge lines and a
+   * distribution its income category (`docs/specs/investment-charges.md`
+   * section 7.4), saved with `toCreateSplitData`'s `investmentCharges`. Only
+   * the transaction form sets it: the scheduled surfaces store one commission
+   * until their phase.
+   */
+  investmentCharges?: boolean;
 }
 
 // A stable default, so an absent prop does not rebuild the tag options every render.
@@ -138,6 +147,7 @@ export function SplitEditor({
   onCreateCategory,
   transactionDate,
   crossCurrencyTransfers = false,
+  investmentCharges = false,
 }: SplitEditorProps) {
   const t = useTranslations('transactions');
   // Read-only amounts, grouped in the user's number locale (en-US unchanged).
@@ -360,7 +370,11 @@ export function SplitEditor({
       const { investment, amount, meta } = value as {
         investment: InvestmentSplitDetails;
         amount: number;
-        meta?: { rateEdited?: boolean; securityChanged?: boolean };
+        meta?: {
+          rateEdited?: boolean;
+          securityChanged?: boolean;
+          chargeLines?: ChargeLineDraft[];
+        };
       };
       const prevEdited = newSplits[index].exchangeRateEdited ?? false;
       const exchangeRateEdited = meta?.securityChanged
@@ -371,6 +385,7 @@ export function SplitEditor({
         investment,
         amount,
         exchangeRateEdited,
+        ...(meta?.chargeLines ? { chargeLines: meta.chargeLines } : {}),
       };
       commitSplits(newSplits);
       return;
@@ -480,6 +495,18 @@ export function SplitEditor({
     if (index === -1) return;
     applyChange(index, 'categoryId', category.id);
   };
+
+  // An investment line's fees, taxes and income category, where the host
+  // edits them; nothing, so the line keeps its one commission, elsewhere.
+  const investmentChargeProps = (split: SplitRow) =>
+    investmentCharges
+      ? {
+          chargeLines: split.chargeLines ?? [],
+          categories,
+          onCreateCategory,
+          loadedInvestment: split.loadedInvestment,
+        }
+      : {};
 
   // A transfer line's optional category, of any type, which the row it links
   // in the other account holds too (INV-CATEGORY-002).
@@ -761,6 +788,7 @@ export function SplitEditor({
                     currencyCode={currencyCode}
                     transactionDate={transactionDate}
                     rateEdited={split.exchangeRateEdited}
+                    {...investmentChargeProps(split)}
                   />
                 ) : split.splitType === 'category' || !supportsTransfers ? (
                   // Same picker as the non-split form's Category field: an id-backed
@@ -925,6 +953,7 @@ export function SplitEditor({
                       currencyCode={currencyCode}
                       transactionDate={transactionDate}
                       rateEdited={split.exchangeRateEdited}
+                      {...investmentChargeProps(split)}
                     />
                   ) : split.splitType === 'category' || !supportsTransfers ? (
                     // Same picker as the non-split form's Category field: an id-backed

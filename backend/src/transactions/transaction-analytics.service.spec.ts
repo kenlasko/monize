@@ -46,6 +46,8 @@ describe("TransactionAnalyticsService", () => {
   let categoriesRepository: Record<string, jest.Mock>;
   let userPreferenceRepository: Record<string, jest.Mock>;
   let accountsRepository: Record<string, jest.Mock>;
+  let postingReads: Record<string, unknown>[][] = [];
+  let postingQuery: jest.Mock;
   let managerMock: Record<string, jest.Mock>;
 
   const userId = "user-1";
@@ -171,7 +173,18 @@ describe("TransactionAnalyticsService", () => {
     );
     // The exchange-rate history `buildRateIndex` loads: none unless a case
     // supplies rows.
-    managerMock = manager;
+    // The investment category postings (spec 9.4) are read on the same
+    // manager; a case states them in `postingReads`, one answer per read, and
+    // `managerMock.query` answers every other statement as before.
+    const otherReads = manager.query;
+    manager.query = jest.fn((sql: string, params?: unknown[]) =>
+      String(sql).includes("investment_transaction_charges")
+        ? Promise.resolve(postingReads.shift() ?? [])
+        : otherReads(sql, params),
+    );
+    postingQuery = manager.query;
+    managerMock = { ...manager, query: otherReads };
+    postingReads = [];
     managerMock.query.mockResolvedValue([]);
   });
 
@@ -292,6 +305,109 @@ describe("TransactionAnalyticsService", () => {
         byCurrency: {},
         provisionalCount: 0,
       });
+    });
+
+    it("reports a category figure's trading charges in the reporting currency (spec 10)", async () => {
+      mockQueryBuilder.getRawMany.mockResolvedValue([]);
+      postingReads = [
+        [
+          {
+            currencyCode: "USD",
+            totalIncome: "0",
+            totalExpenses: "25.25",
+            transactionCount: 0,
+            splitIds: ["inv-1", "inv-2"],
+            tradingCharges: "20.3",
+            firstDate: "2026-01-15",
+            lastDate: "2026-01-20",
+          },
+        ],
+      ];
+
+      const result = await service.getSummary(
+        userId,
+        undefined,
+        undefined,
+        undefined,
+        ["cat-fees"],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { inReportingCurrency: true, withInvestmentPostings: true },
+      );
+
+      expect(result.converted).toMatchObject({
+        totalExpenses: 25.25,
+        tradingCharges: 20.3,
+      });
+    });
+
+    it("adds the investment postings for a category figure, and only when asked (spec 9.4)", async () => {
+      mockQueryBuilder.getRawMany.mockResolvedValue([
+        {
+          currencyCode: "USD",
+          totalIncome: "0",
+          totalExpenses: "100",
+          transactionCount: "1",
+          firstDate: "2026-03-01",
+          lastDate: "2026-03-01",
+        },
+      ]);
+      postingReads = [
+        [
+          {
+            currencyCode: "USD",
+            totalIncome: "0",
+            totalExpenses: "25.25",
+            transactionCount: 0,
+            splitIds: ["inv-1", "inv-2"],
+            firstDate: "2026-01-15",
+            lastDate: "2026-01-20",
+          },
+        ],
+      ];
+
+      const result = await service.getSummary(
+        userId,
+        undefined,
+        undefined,
+        undefined,
+        ["cat-fees"],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { withInvestmentPostings: true },
+      );
+
+      expect(result).toMatchObject({
+        totalExpenses: 125.25,
+        transactionCount: 3,
+        firstTransactionDate: "2026-01-15",
+      });
+      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+        "NOT EXISTS (SELECT 1 FROM investment_transactions it WHERE it.transaction_id = transaction.id)",
+      );
+
+      // The register's own summary reads the ledger alone.
+      postingQuery.mockClear();
+      await service.getSummary(userId, undefined, undefined, undefined, [
+        "cat-fees",
+      ]);
+      expect(
+        postingQuery.mock.calls.filter(([text]) =>
+          String(text).includes("investment_transaction_charges"),
+        ),
+      ).toEqual([]);
     });
 
     it("converts each foreign bucket at its rows' own dates into the reporting currency (issue #2106)", async () => {
@@ -2179,6 +2295,49 @@ describe("TransactionAnalyticsService", () => {
       const result = await service.getMonthlyTotals(userId);
 
       expect(result).toEqual([]);
+    });
+
+    it("adds a category's investment postings to their months when asked (spec 9.4)", async () => {
+      mockQueryBuilder.getRawMany.mockResolvedValue([
+        { ...usdDay("2025-01", "2025-01-10"), total: "-100", count: "1" },
+      ]);
+      postingReads = [
+        [
+          {
+            ...usdDay("2025-01", "2025-01-15"),
+            total: "-20.3",
+            count: 0,
+            splitIds: ["inv-1"],
+          },
+          {
+            ...usdDay("2025-02", "2025-02-15"),
+            total: "-4.95",
+            count: 0,
+            splitIds: ["inv-2"],
+          },
+        ],
+      ];
+
+      const result = await service.getMonthlyTotals(
+        userId,
+        undefined,
+        undefined,
+        undefined,
+        ["cat-fees"],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { withInvestmentPostings: true },
+      );
+
+      expect(result).toEqual([
+        expect.objectContaining({ month: "2025-01", total: -120.3, count: 2 }),
+        expect.objectContaining({ month: "2025-02", total: -4.95, count: 1 }),
+      ]);
     });
 
     it("returns monthly totals sorted by month", async () => {
@@ -4529,6 +4688,38 @@ describe("TransactionAnalyticsService", () => {
         expect(managerMock.query).not.toHaveBeenCalled();
       });
 
+      it("filters the postings by the exact category ids the ledger rows match (spec 9.4)", async () => {
+        mockQueryBuilder.getRawMany.mockResolvedValue([]);
+        postingReads = [
+          [
+            {
+              categoryId: "cat-fees",
+              total: "4.95",
+              count: "1",
+              currencyCode: "USD",
+              txDate: "2025-12-05",
+            },
+          ],
+        ];
+
+        const result = await service.getLlmQueryTransactions(userId, {
+          startDate: "2025-12-01",
+          endDate: "2025-12-31",
+          groupBy: "category",
+          direction: "expenses",
+          categoryIds: ["cat-fees"],
+        });
+
+        const [, params] = postingQuery.mock.calls.find(([text]) =>
+          String(text).includes("investment_transaction_charges"),
+        )!;
+        // No subtree expansion: the breakdown's ledger filter is exact.
+        expect(params).toContainEqual(["cat-fees"]);
+        expect(result.breakdown).toEqual([
+          expect.objectContaining({ categoryId: "cat-fees" }),
+        ]);
+      });
+
       it("converts a breakdown row at its own rate", async () => {
         mockQueryBuilder.getRawMany.mockResolvedValue([
           { ...ownRateRow, categoryId: "cat-travel", total: "125", count: "1" },
@@ -4971,6 +5162,100 @@ describe("TransactionAnalyticsService", () => {
     };
 
     beforeEach(routeGroupedRead);
+
+    it("adds the investment category postings to their categories, whole, and leaves linked cash rows out (spec 9.4)", async () => {
+      userPreferenceRepository.findOne.mockResolvedValue({
+        defaultCurrency: "CAD",
+      });
+      const ledger = (id: string, name: string, total: string) => ({
+        id,
+        name,
+        currencyCode: "CAD",
+        total,
+        magnitude: total.replace("-", ""),
+        count: "1",
+        group_key: `${id}#${name}|CAD`,
+      });
+      mockQueryBuilder.getRawMany
+        // The top read: Taxes is outside the top one.
+        .mockResolvedValueOnce([
+          ledger("cat-1", "Groceries", "-100"),
+          ledger("cat-2", "Taxes", "-5"),
+        ])
+        // The ledger parts of the categories the postings reach.
+        .mockResolvedValueOnce([
+          ledger("cat-1", "Groceries", "-100"),
+          ledger("cat-2", "Taxes", "-5"),
+        ]);
+      const posting = (
+        id: string,
+        name: string,
+        total: string,
+        inv: string,
+      ) => ({
+        id,
+        name,
+        categoryType: "expense",
+        currencyCode: "CAD",
+        total,
+        magnitude: total.replace("-", ""),
+        count: 0,
+        splitIds: [inv],
+        provisionalCount: 0,
+        group_key: `${id}#${name}|CAD`,
+      });
+      postingReads = [
+        [
+          posting("cat-1", "Groceries", "-20.3", "inv-1"),
+          posting("cat-2", "Taxes", "-100", "inv-2"),
+        ],
+      ];
+
+      const result = await service.getGroupedTotals(userId, {
+        groupBy: "category",
+        limit: 1,
+      });
+
+      // Taxes comes to 105 with its posting and Groceries to 120.3, so
+      // Groceries keeps the one place, counted with its posting's transaction.
+      expect(result).toEqual([
+        expect.objectContaining({ id: "cat-1", total: -120.3, count: 2 }),
+      ]);
+      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+        "NOT EXISTS (SELECT 1 FROM investment_transactions it WHERE it.transaction_id = transaction.id)",
+      );
+      const [sql, params] = postingQuery.mock.calls.find(([text]) =>
+        String(text).includes("investment_transaction_charges"),
+      )!;
+      expect(String(sql)).toContain("p.user_id = $1");
+      expect(params).toEqual([userId, "CAD"]);
+    });
+
+    it("takes an unreconciled posting from before a cycle's start, as the ledger half does", async () => {
+      await service.getGroupedTotals(userId, {
+        groupBy: "category",
+        startDate: "2026-06-01",
+        includeUnreconciledBeforeStart: true,
+      });
+      const [sql, params] = postingQuery.mock.calls.find(([text]) =>
+        String(text).includes("investment_transaction_charges"),
+      )!;
+      expect(String(sql)).toContain("p.status IS DISTINCT FROM 'RECONCILED'");
+      expect(String(sql)).not.toContain("p.transaction_date >= $3\n");
+      expect(params).toContain("2026-06-01");
+    });
+
+    it("reads no posting for a filter a posting has no field for", async () => {
+      await service.getGroupedTotals(userId, {
+        groupBy: "category",
+        payeeIds: ["payee-1"],
+      });
+      expect(
+        postingQuery.mock.calls.filter(([text]) =>
+          String(text).includes("investment_transaction_charges"),
+        ),
+      ).toEqual([]);
+    });
 
     it("widens the ownership predicate by the authorized joint ids", async () => {
       await service.getGroupedTotals(userId, {

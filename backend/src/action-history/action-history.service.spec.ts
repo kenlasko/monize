@@ -1673,6 +1673,76 @@ describe("ActionHistoryService", () => {
         expect(mockQueryRunner.manager.delete).not.toHaveBeenCalled();
       });
 
+      describe("an investment line's own figures (investment charges phase 5)", () => {
+        const investmentLines = (
+          incomeCategoryId: string | null,
+          recorded = true,
+        ) => [
+          { id: "s1", categoryId: "cat-1", amount: -10 },
+          {
+            id: "s2",
+            kind: "investment",
+            amount: 8.5,
+            ...(recorded
+              ? {
+                  investment: {
+                    action: "DIVIDEND",
+                    securityId: "sec-1",
+                    quantity: 0,
+                    commission: 1.5,
+                    incomeCategoryId,
+                    charges: [
+                      {
+                        kind: "TAX",
+                        amount: 1.5,
+                        categoryId: null,
+                        memo: null,
+                      },
+                    ],
+                  },
+                }
+              : {}),
+          },
+        ];
+
+        it("refuses, before any write, when the edit changed only a line's income category or charges", async () => {
+          // The line's amount is the same; its embedded row was rebuilt.
+          arrange(
+            splitAction(investmentLines("cat-div"), investmentLines("cat-int")),
+          );
+
+          await expect(service.undo(userId)).rejects.toMatchObject({
+            response: { errorCode: "UNDO_SPLIT_LEGS_CHANGED" },
+          });
+          expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+          expect(mockQueryRunner.manager.delete).not.toHaveBeenCalled();
+        });
+
+        it("leaves the lines alone when the investment line is unchanged", async () => {
+          arrange(
+            splitAction(investmentLines("cat-div"), investmentLines("cat-div")),
+          );
+
+          await service.undo(userId);
+
+          expect(mockQueryRunner.manager.delete).not.toHaveBeenCalled();
+        });
+
+        it("does not read an investment line only one snapshot recorded as a change", async () => {
+          // An entry written before snapshots carried the line's figures.
+          arrange(
+            splitAction(
+              investmentLines(null, false),
+              investmentLines("cat-div"),
+            ),
+          );
+
+          await service.undo(userId);
+
+          expect(mockQueryRunner.manager.delete).not.toHaveBeenCalled();
+        });
+      });
+
       it("refuses the redo of an edit that added a transfer line", async () => {
         arrange(
           splitAction([transferSplits("x")[0]], transferSplits("leg-new")),

@@ -286,6 +286,29 @@ describe("writeInvestments", () => {
     });
   });
 
+  it("moves a distribution's Income category off the cash rows it wrote, for this user (spec 11.4)", async () => {
+    const { manager, query, transactions } = doubles();
+
+    await writeInvestments(manager, "user-1", {
+      ...baseInput,
+      transactions: [investment()],
+    });
+
+    const moves = query.mock.calls.filter(([sql]) =>
+      String(sql).includes("move_investment_cash_row_income_categories"),
+    );
+    expect(moves).toEqual([
+      [
+        "SELECT move_investment_cash_row_income_categories($1::uuid)",
+        ["user-1"],
+      ],
+    ]);
+    // After the rows it reads exist.
+    expect(
+      query.mock.invocationCallOrder[query.mock.invocationCallOrder.length - 1],
+    ).toBeGreaterThan(transactions.insert.mock.invocationCallOrder[0]);
+  });
+
   it("writes the cash leg at its currency's own places when the source names them", async () => {
     const coin = doubles();
     await writeInvestments(coin.manager, "user-1", {

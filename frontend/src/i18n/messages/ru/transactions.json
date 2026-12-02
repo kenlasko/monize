@@ -617,9 +617,11 @@
     "pricePlaceholder": "Цена",
     "commissionPlaceholder": "Комиссия",
     "amountOnlyPlaceholder": "Сумма",
+    "grossPlaceholder": "Валовая сумма",
     "ratePlaceholder": "{to} за 1 {from}",
     "ariaRate": "Курс обмена ({to} за 1 {from})",
     "rateHint": "Количество, цена и комиссия указаны в {from}; этот курс переводит денежный результат в {to}.",
+    "rateHintCharges": "Количество, цена, комиссии и налоги указаны в {from}; этот курс переводит денежный результат в {to}.",
     "rateUnresolved": "Нет курса {from} к {to}. Введите его — без него денежный результат не вычислить, а две валюты не равны."
   },
   "charts": {

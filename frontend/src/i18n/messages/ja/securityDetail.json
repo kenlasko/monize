@@ -122,7 +122,7 @@
     "totalInvested": "投資額合計",
     "totalSold": "売却額合計",
     "dividends": "配当",
-    "fees": "手数料",
+    "fees": "手数料と税金",
     "realizedPl": "実現損益",
     "realizedMixed": "{currencies} で実現したため合算していません",
     "realizedUnknownReason": "この損益は算出できません。このポジションには取得原価なしで追加された株式があるため、売却した株式の原価が不明です。それらを追加した取引を開いて、価格を入力してください。",

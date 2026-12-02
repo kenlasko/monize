@@ -122,7 +122,7 @@
     "totalInvested": "累计投入",
     "totalSold": "累计卖出",
     "dividends": "分红",
-    "fees": "费用",
+    "fees": "费用和税费",
     "realizedPl": "已实现盈亏",
     "realizedMixed": "以 {currencies} 实现，因此不做合计",
     "realizedUnknownReason": "无法计算此收益：该持仓包含未记录成本而添加的股份，因此已卖出股份的成本未知。请打开添加这些股份的交易并输入其价格。",

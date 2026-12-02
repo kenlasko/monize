@@ -40,6 +40,7 @@ import {
 } from "../categories/category-fit";
 import { repriceSettledLoanTemplates } from "../loan-installments/reprice-template";
 import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
+import { attachInvestmentCharges } from "../securities/investment-charge-lines";
 import { TransactionAttachment } from "../attachments/entities/transaction-attachment.entity";
 import { primaryAttachmentSql } from "../attachments/primary-attachment.util";
 import {
@@ -51,6 +52,10 @@ import { Warranty } from "../warranties/entities/warranty.entity";
 import { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { UpdateTransactionDto } from "./dto/update-transaction.dto";
 import { CreateTransactionSplitDto } from "./dto/create-transaction-split.dto";
+import {
+  investmentLineSnapshot,
+  splitLineReadsCategory,
+} from "./investment-split-line.util";
 import { CreateTransferDto } from "./dto/create-transfer.dto";
 import { UpdateTransferDto } from "./dto/update-transfer.dto";
 import {
@@ -2026,8 +2031,8 @@ export class TransactionsService {
       where.payeeName = filter.payeeName;
     }
 
-    const rows = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Transaction).find({
+    const rows = await withScopedDb(this.dataSource, async (m) => {
+      const found = await m.getRepository(Transaction).find({
         where,
         order: { transactionDate: "DESC", createdAt: "DESC" },
         take: window,
@@ -2043,8 +2048,11 @@ export class TransactionsService {
           "splits.investmentTransaction",
           "splits.investmentTransaction.security",
         ],
-      }),
-    );
+      });
+      // A quick-filled split copies its investment lines' fees and taxes too.
+      await this.attachSplitInvestmentCharges(m, userId, found);
+      return found;
+    });
 
     if (isPayeeFiltered) {
       return rows.slice(0, safeLimit);
@@ -2294,6 +2302,9 @@ export class TransactionsService {
         userId,
         await this.enrichWithInvestmentLinks(m, data),
       );
+      // A split opened from a listed row (the payee and category pages, the
+      // reconcile list) edits its investment lines' fees and taxes too.
+      await this.attachSplitInvestmentCharges(m, userId, enrichedData);
       // A page holding several currencies is totalled at each row's own
       // rate into the reporting currency, never at the client's latest one.
       await attachRegisterReportingRates(m, userId, enrichedData);
@@ -2571,6 +2582,7 @@ export class TransactionsService {
         .map((id) => byId.get(id))
         .filter((row): row is Transaction => row !== undefined);
       const enriched = await this.enrichWithInvestmentLinks(m, ordered);
+      await this.attachSplitInvestmentCharges(m, userId, enriched);
       await attachRegisterReportingRates(m, userId, enriched);
       return enriched;
     });
@@ -3607,7 +3619,10 @@ export class TransactionsService {
           "linkedTransaction.account",
         ],
       });
-      if (row) await this.attachSplitCounterpartAmounts(m, userId, row);
+      if (row) {
+        await this.attachSplitCounterpartAmounts(m, userId, row);
+        await this.attachSplitInvestmentCharges(m, userId, [row]);
+      }
       return row;
     });
 
@@ -3651,6 +3666,27 @@ export class TransactionsService {
         ? (byId.get(split.linkedTransactionId) ?? null)
         : null;
     }
+  }
+
+  /**
+   * Gives each embedded investment row of the reader's own splits its charge
+   * lines, income category and gross (`attachInvestmentCharges`), so the split
+   * editor opens a line on the fees and taxes it holds and an unedited save
+   * resends them unchanged (`docs/specs/investment-charges.md` sections 7.1
+   * and 7.4). Another owner's rows get none: a joint reader cannot edit
+   * splits.
+   */
+  private async attachSplitInvestmentCharges(
+    m: EntityManager,
+    userId: string,
+    transactions: readonly Transaction[],
+  ): Promise<void> {
+    const rows = transactions
+      .filter((transaction) => transaction.userId === userId)
+      .flatMap((transaction) => transaction.splits ?? [])
+      .map((split) => split.investmentTransaction)
+      .filter((row): row is InvestmentTransaction => !!row);
+    await attachInvestmentCharges(m, userId, rows);
   }
 
   /** Whether a row locked by this transaction is a transfer leg. */
@@ -3859,12 +3895,12 @@ export class TransactionsService {
       // waits for this commit. Re-entrant: the fit takes it again.
       if (
         (writesCategory && updateData.categoryId) ||
-        splits?.some((split) => split.categoryId && !split.transferAccountId)
+        splits?.some(splitLineReadsCategory)
       ) {
         await lockCategoryOwnerShared(m, userId);
       }
-      // First lock of the transaction: advisory before row locks
-      // (`common/db/locks.ts`). If this row is a split parent carrying embedded
+      // Advisory before row locks (`common/db/locks.ts`): the first lock of
+      // the transaction but the category-owner one above. If this row is a split parent carrying embedded
       // investment rows, this edit reaches the holdings advisory lock later --
       // through `deleteSplitSideEffects`, through `createEmbeddedForSplit`, and
       // through `applyParentStatusToTransferCounterparts` ->
@@ -4091,6 +4127,7 @@ export class TransactionsService {
             splits,
             updateData.amount ?? locked.amount,
             accountCurrency,
+            { replacesStoredLines: true },
           );
 
           // Read before the embedded rows are torn down: the recreated rows keep
@@ -5034,6 +5071,7 @@ export class TransactionsService {
     amountTo?: number,
     tagIds?: string[],
     jointAccountIds?: string[],
+    withInvestmentPostings = false,
   ) {
     return this.analyticsService.getSummary(
       userId,
@@ -5049,7 +5087,7 @@ export class TransactionsService {
       undefined,
       tagIds,
       jointAccountIds,
-      { inReportingCurrency: true },
+      { inReportingCurrency: true, withInvestmentPostings },
     );
   }
 
@@ -5137,6 +5175,7 @@ export class TransactionsService {
     tagIds?: string[],
     jointAccountIds?: string[],
     reportSide?: IncomeExpenseSide,
+    withInvestmentPostings = false,
   ) {
     return this.analyticsService.getMonthlyTotals(
       userId,
@@ -5151,6 +5190,7 @@ export class TransactionsService {
       tagIds,
       jointAccountIds,
       reportSide,
+      { withInvestmentPostings },
     );
   }
 
@@ -5800,6 +5840,13 @@ export class TransactionsService {
         // The line's own tags, so undo and redo can put back a change made
         // to them; absent when the read did not load them.
         ...(s.tags ? { tagIds: s.tags.map((t) => t.id) } : {}),
+        // An investment line's own figures, fees and taxes and income
+        // category, so an edit of them that leaves the line's amount alone
+        // is a change history can see (and refuses to replay: the embedded
+        // row is rebuilt by the edit).
+        ...(s.investmentTransaction
+          ? { investment: investmentLineSnapshot(s.investmentTransaction) }
+          : {}),
       })),
       tagIds: tx.tags?.map((t) => t.id),
     };

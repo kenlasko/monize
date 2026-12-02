@@ -69,6 +69,7 @@ interface CategorizedFixture {
   own_rate?: string | null;
   positive?: string;
   negative?: string;
+  trading_charges?: string | null;
 }
 
 interface TransferFixture {
@@ -331,6 +332,46 @@ describe("CashFlowSankeyService", () => {
       expect(result.excludedCount).toBe(0);
       expect(result.scopeAccountIds).toEqual([CHEQUING, US_CHEQUING]);
       expect(result.currency).toBe("CAD");
+    });
+
+    it("reports the trading charges inside the expenses, and none while they are unknown (spec 10)", async () => {
+      const withCharges: Ledger = {
+        ...EXAMPLE,
+        categorized: [
+          ...(EXAMPLE.categorized ?? []),
+          {
+            category_id: GROCERIES.id,
+            negative: "-20.3000",
+            trading_charges: "20.3000",
+          },
+        ],
+      };
+      useLedger({
+        ...withCharges,
+        rates: [
+          {
+            from_currency: "USD",
+            to_currency: "CAD",
+            rate: "1.3500000000",
+            rate_date: "2026-09-01",
+          },
+        ],
+      });
+      const result = await service.getCashFlowSankey(
+        USER,
+        "2026-09-01",
+        "2026-09-30",
+      );
+      expect(result.tradingCharges).toBe(20.3);
+
+      useLedger({ ...withCharges, rates: [] });
+      const unknown = await service.getCashFlowSankey(
+        USER,
+        "2026-09-01",
+        "2026-09-30",
+      );
+      expect(unknown.totals.expenses).toBeNull();
+      expect(unknown.tradingCharges).toBeNull();
     });
 
     it("nulls the Dining link, the expenses total and the residual without the USD rate (SANKEY-004)", async () => {

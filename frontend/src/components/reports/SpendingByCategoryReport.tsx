@@ -647,6 +647,17 @@ export function SpendingByCategoryReport() {
                 </div>
               </div>
             )}
+
+            {/* The double view of a trading charge (docs/specs/investment-charges.md
+                section 10): a categorized fee or tax on a trade is in this figure
+                and also inside the investment's cost basis or realized gain. */}
+            {typeof response?.tradingCharges === 'number' && response.tradingCharges !== 0 && (
+              <p className="mt-4 text-sm text-gray-500 dark:text-gray-400" data-testid="trading-charges-note">
+                {t('spendingByCategory.tradingChargesNote', {
+                  amount: formatAmount(response.tradingCharges),
+                })}
+              </p>
+            )}
           </>
         )}
       </div>

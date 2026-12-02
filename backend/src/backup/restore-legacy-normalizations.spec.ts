@@ -15,6 +15,8 @@ const BACKFILL_MIGRATION =
 const STRIP_MIGRATION =
   "20261126115405_transactions_strip_pending_import_note.sql";
 const CHARGES_MIGRATION = "20261201213205_investment_charges.sql";
+const CASH_ROW_MIGRATION =
+  "20261202054350_investment_income_category_from_cash_row.sql";
 const SCHEDULED_CHARGES_MIGRATION =
   "20261202105349_scheduled_investment_charges.sql";
 const entry = LEGACY_NORMALIZATIONS.find(
@@ -226,6 +228,7 @@ describe("restore legacy normalizations", () => {
           BACKFILL_MIGRATION,
           STRIP_MIGRATION,
           CHARGES_MIGRATION,
+          CASH_ROW_MIGRATION,
           SCHEDULED_CHARGES_MIGRATION,
         ],
       ],
@@ -236,6 +239,7 @@ describe("restore legacy normalizations", () => {
           BACKFILL_MIGRATION,
           STRIP_MIGRATION,
           CHARGES_MIGRATION,
+          CASH_ROW_MIGRATION,
           SCHEDULED_CHARGES_MIGRATION,
         ],
       ],
@@ -244,15 +248,29 @@ describe("restore legacy normalizations", () => {
       [
         "after the importer wrote it",
         BACKFILL_MIGRATION,
-        [STRIP_MIGRATION, CHARGES_MIGRATION, SCHEDULED_CHARGES_MIGRATION],
+        [
+          STRIP_MIGRATION,
+          CHARGES_MIGRATION,
+          CASH_ROW_MIGRATION,
+          SCHEDULED_CHARGES_MIGRATION,
+        ],
       ],
       // Still older than charge lines, which every such artifact is.
       [
         "after the strip",
         STRIP_MIGRATION,
-        [CHARGES_MIGRATION, SCHEDULED_CHARGES_MIGRATION],
+        [CHARGES_MIGRATION, CASH_ROW_MIGRATION, SCHEDULED_CHARGES_MIGRATION],
       ],
-      ["with charge lines", CHARGES_MIGRATION, [SCHEDULED_CHARGES_MIGRATION]],
+      [
+        "with charge lines",
+        CHARGES_MIGRATION,
+        [CASH_ROW_MIGRATION, SCHEDULED_CHARGES_MIGRATION],
+      ],
+      [
+        "after the cash row move",
+        CASH_ROW_MIGRATION,
+        [SCHEDULED_CHARGES_MIGRATION],
+      ],
       ["with template charge lines", SCHEDULED_CHARGES_MIGRATION, []],
     ])(
       "an artifact produced %s runs %j",
@@ -293,8 +311,9 @@ describe("restore legacy normalizations", () => {
         artifact({ producedBy: { schemaMigration: "20261125132235_x.sql" } }),
       );
       // Newer than the skip_price_updates migration, so only these two run,
-      // and the two charge-line backfills every artifact this old also needs.
-      expect(query.mock.calls).toHaveLength(4);
+      // and the charge-line backfill, the cash row move and the template
+      // charge-line backfill every artifact this old also needs.
+      expect(query.mock.calls).toHaveLength(5);
       const calls = query.mock.calls.slice(0, 2);
       const [backfill, strip] = calls;
 
@@ -326,10 +345,10 @@ describe("restore legacy normalizations", () => {
     )!;
 
     it("is registered after the entries whose rows it reads", () => {
-      // Only the schedules' template backfill follows it, which reads no
-      // investment transaction.
-      expect(LEGACY_NORMALIZATIONS.slice(-2)).toEqual([
+      // The cash row move and the schedules' template backfill follow it.
+      expect(LEGACY_NORMALIZATIONS.slice(-3)).toEqual([
         charges,
+        LEGACY_NORMALIZATIONS.find((e) => e.migration === CASH_ROW_MIGRATION),
         LEGACY_NORMALIZATIONS.find(
           (e) => e.migration === SCHEDULED_CHARGES_MIGRATION,
         ),
@@ -402,10 +421,60 @@ describe("restore legacy normalizations", () => {
     });
   });
 
+  describe("an income category on a distribution's cash row (docs/specs/investment-charges.md 11.4)", () => {
+    const move = LEGACY_NORMALIZATIONS.find(
+      (e) => e.migration === CASH_ROW_MIGRATION,
+    )!;
+
+    it("is registered after the charge lines backfill", () => {
+      const order = LEGACY_NORMALIZATIONS.map((e) => e.migration);
+      expect(order.indexOf(CASH_ROW_MIGRATION)).toBeGreaterThan(
+        order.indexOf(CHARGES_MIGRATION),
+      );
+    });
+
+    it("goes by the marker, and by the missing charge lines table", () => {
+      expect(
+        artifactPredates(
+          move,
+          artifact({ producedBy: { schemaMigration: CHARGES_MIGRATION } }),
+        ),
+      ).toBe(true);
+      expect(
+        artifactPredates(
+          move,
+          artifact({ producedBy: { schemaMigration: CASH_ROW_MIGRATION } }),
+        ),
+      ).toBe(false);
+      expect(artifactPredates(move, artifact({}))).toBe(false);
+      const { investment_transaction_charges: _lines, ...older } = artifact(
+        {},
+      ) as unknown as Record<string, unknown>;
+      expect(artifactPredates(move, older as never)).toBe(true);
+    });
+
+    it("runs the migration's own move for the restoring user alone", async () => {
+      const query = jest.fn().mockResolvedValue([]);
+      await move.apply({ query } as unknown as EntityManager, "user-1");
+      expect(query.mock.calls).toEqual([
+        [
+          "SELECT move_investment_cash_row_income_categories($1::uuid)",
+          ["user-1"],
+        ],
+      ]);
+    });
+  });
+
   describe("template charge lines (docs/specs/investment-charges.md 2.4 and 11.5)", () => {
     const scheduled = LEGACY_NORMALIZATIONS.find(
       (e) => e.migration === SCHEDULED_CHARGES_MIGRATION,
     )!;
+
+    it("is registered last, after the cash row move", () => {
+      expect(LEGACY_NORMALIZATIONS[LEGACY_NORMALIZATIONS.length - 1]).toBe(
+        scheduled,
+      );
+    });
 
     it("treats an artifact as older only when it has no template lines table", () => {
       const { scheduled_investment_charges: _lines, ...older } = artifact({
@@ -418,7 +487,7 @@ describe("restore legacy normalizations", () => {
       expect(
         artifactPredates(
           scheduled,
-          artifact({ producedBy: { schemaMigration: CHARGES_MIGRATION } }),
+          artifact({ producedBy: { schemaMigration: CASH_ROW_MIGRATION } }),
         ),
       ).toBe(true);
     });

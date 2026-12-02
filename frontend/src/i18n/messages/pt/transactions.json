@@ -617,9 +617,11 @@
     "pricePlaceholder": "Preço",
     "commissionPlaceholder": "Comissão",
     "amountOnlyPlaceholder": "Montante",
+    "grossPlaceholder": "Montante bruto",
     "ratePlaceholder": "{to} por 1 {from}",
     "ariaRate": "Taxa de câmbio ({to} por 1 {from})",
     "rateHint": "A quantidade, o preço e a comissão estão em {from}; esta taxa converte o impacto de caixa para {to}.",
+    "rateHintCharges": "A quantidade, o preço, as comissões e os impostos estão em {from}; esta taxa converte o impacto de caixa para {to}.",
     "rateUnresolved": "Não há taxa de {from} para {to} disponível. Introduza uma — sem ela o impacto de caixa não pode ser calculado, e as duas moedas não são iguais."
   },
   "charts": {

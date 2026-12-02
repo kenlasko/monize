@@ -363,6 +363,8 @@
     "billCustomFrequency": "Bordro kesinti kuralı için sabit sıklıkta bir fatura gerekir; bu fatura özel bir takvime göre tekrarlanıyor."
   },
   "categories": {
+    "reassignChargesNeedExpense": "{{ name }} kategorisine taşınamaz: bir yatırım işleminin ücreti veya vergisi bu kategoriyi kullanıyor ve yalnızca bir Gider kategorisi alır.",
+    "reassignIncomeNeedsIncome": "{{ name }} kategorisine taşınamaz: bir yatırım dağıtımı gelirini bu kategoride raporluyor ve yalnızca bir Gelir kategorisi alır.",
     "notFound": "{{ id }} kimliğine sahip kategori bulunamadı",
     "cannotModifySystem": "Sistem kategorileri değiştirilemez",
     "selfParent": "Kategori kendi üst kategorisi olamaz",

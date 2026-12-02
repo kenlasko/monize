@@ -122,7 +122,7 @@
     "totalInvested": "Total investido",
     "totalSold": "Total vendido",
     "dividends": "Dividendos",
-    "fees": "Taxas",
+    "fees": "Taxas e impostos",
     "realizedPl": "G/P realizado",
     "realizedMixed": "Realizado em {currencies}, pelo que não é somado",
     "realizedUnknownReason": "Este ganho não pode ser calculado: a posição contém ações adicionadas sem custo, então o custo das ações vendidas é desconhecido. Abra a transação que as adicionou e informe o preço delas.",

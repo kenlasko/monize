@@ -198,4 +198,27 @@ describe('InvestmentChargesEditor', () => {
     expect(cards.getByLabelText('Memo of fee or tax 1')).toBeInTheDocument();
     expect(cards.getByRole('button', { name: 'Add Fee or Tax' })).toBeInTheDocument();
   });
+
+  it('stacked, as a split line draws it: cards at every width, no table, and no remainder to take', () => {
+    render(
+      <InvestmentChargesEditor
+        lines={[newChargeLine('TAX', 1.5)]}
+        onChange={vi.fn()}
+        categories={categories}
+        currencyCode="USD"
+        stacked
+        offersRemainder={false}
+      />,
+    );
+    expect(screen.queryByTestId('charges-table')).not.toBeInTheDocument();
+    const cards = screen.getByTestId('charges-cards');
+    expect(cards.className).not.toContain('md:hidden');
+    expect(within(cards).getByLabelText('Type of fee or tax 1')).toHaveValue('TAX');
+    expect(
+      within(cards).queryByRole('button', {
+        name: /remainder of the total to this line|No part of the total/,
+      }),
+    ).not.toBeInTheDocument();
+    expect(within(cards).getByRole('button', { name: 'Remove fee or tax 1' })).toBeInTheDocument();
+  });
 });
