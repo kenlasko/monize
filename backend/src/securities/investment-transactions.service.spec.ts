@@ -1872,6 +1872,52 @@ describe("InvestmentTransactionsService", () => {
       });
     });
 
+    it("keeps only the rows with a charge line left for review when asked (spec 11.3)", async () => {
+      const mockQB = createMockQueryBuilder(mockTransactions, 2);
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        mockQB,
+      );
+
+      await service.findAll(
+        userId,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        true,
+      );
+
+      const reviewFilter = mockQB.andWhere.mock.calls.find(
+        ([sql]: [string]) =>
+          typeof sql === "string" &&
+          sql.includes("investment_transaction_charges"),
+      );
+      expect(reviewFilter?.[0]).toContain("needs_review");
+      // The count and the page share the filter: it is applied before either.
+      expect(mockQB.getCount).toHaveBeenCalled();
+    });
+
+    it("adds no review filter unless asked", async () => {
+      const mockQB = createMockQueryBuilder(mockTransactions, 2);
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        mockQB,
+      );
+
+      await service.findAll(userId);
+
+      expect(
+        mockQB.andWhere.mock.calls.some(
+          ([sql]: [string]) =>
+            typeof sql === "string" &&
+            sql.includes("investment_transaction_charges"),
+        ),
+      ).toBe(false);
+    });
+
     it("applies accountIds filter including linked accounts", async () => {
       const mockQB = createMockQueryBuilder(mockTransactions, 2);
       investmentTransactionsRepository.createQueryBuilder.mockReturnValue(

@@ -4,6 +4,7 @@ import {
   categoryFitsHolder,
   categoryTypeOf,
   categoryTypeOrUndefined,
+  createdCategoryTypeFor,
   isExpenseCategory,
   isIncomeCategory,
   isTransferCategory,
@@ -57,6 +58,33 @@ describe('category type', () => {
     it('offers a transfer every type, Transfer categories first, and a category row no Transfer category', () => {
       expect(categoriesForHolder([food, savings, salary], 'transfer').map((c) => c.id)).toEqual(['t', 'f', 's']);
       expect(categoriesForHolder([food, savings, salary], 'category').map((c) => c.id)).toEqual(['f', 's']);
+    });
+  });
+
+  describe('what an investment transaction may hold (INV-CHARGE-004)', () => {
+    const fees = { id: 'f', categoryType: 'expense' } as const;
+    const dividends = { id: 'd', categoryType: 'income' } as const;
+    const savings = { id: 't', categoryType: 'transfer' } as const;
+
+    it('fits only an Expense category on a charge line and only an Income one on a distribution', () => {
+      expect(categoryFitsHolder(fees, 'investmentCharge')).toBe(true);
+      expect(categoryFitsHolder(dividends, 'investmentCharge')).toBe(false);
+      expect(categoryFitsHolder(savings, 'investmentCharge')).toBe(false);
+      expect(categoryFitsHolder(dividends, 'investmentIncome')).toBe(true);
+      expect(categoryFitsHolder(fees, 'investmentIncome')).toBe(false);
+      expect(categoryFitsHolder(savings, 'investmentIncome')).toBe(false);
+    });
+
+    it('offers each picker only the type it takes, in the input order', () => {
+      expect(categoriesForHolder([dividends, fees, savings], 'investmentCharge').map((c) => c.id)).toEqual(['f']);
+      expect(categoriesForHolder([dividends, fees, savings], 'investmentIncome').map((c) => c.id)).toEqual(['d']);
+    });
+
+    it('creates a category of the type the picker it was typed into takes', () => {
+      expect(createdCategoryTypeFor('investmentCharge')).toBe('expense');
+      expect(createdCategoryTypeFor('investmentIncome')).toBe('income');
+      expect(createdCategoryTypeFor('transfer')).toBe('transfer');
+      expect(createdCategoryTypeFor('category')).toBeUndefined();
     });
   });
 });

@@ -60,24 +60,57 @@ export function signByCategoryType(category: CategoryTypeSource, value: number):
  * What holds a category (INV-CATEGORY-001, `docs/specs/transfer-categories.md`
  * section 1): a transfer row (a transfer, a split's transfer line, their
  * scheduled forms) or a category row (an ordinary row, a split's category
- * line, their scheduled forms).
+ * line, their scheduled forms). An investment transaction holds two more
+ * (INV-CHARGE-004, `docs/specs/investment-charges.md` section 8): a charge
+ * line takes an Expense category, a distribution's income category an Income
+ * one.
  */
-export type CategoryHolder = 'transfer' | 'category';
+export type CategoryHolder = 'transfer' | 'category' | 'investmentCharge' | 'investmentIncome';
 
-/** A transfer takes a category of any type; a category row only Income or Expense. */
+/**
+ * A transfer takes a category of any type; a category row only Income or
+ * Expense; a charge line only Expense; a distribution only Income.
+ */
 export function categoryFitsHolder(category: CategoryTypeSource, holder: CategoryHolder): boolean {
-  return holder === 'transfer' || !isTransferCategory(category);
+  switch (holder) {
+    case 'transfer':
+      return true;
+    case 'investmentCharge':
+      return isExpenseCategory(category);
+    case 'investmentIncome':
+      return isIncomeCategory(category);
+    default:
+      return !isTransferCategory(category);
+  }
 }
 
 /**
  * The categories a picker for `holder` offers: on a transfer every type,
- * Transfer categories first; elsewhere Income and Expense only. The order
+ * Transfer categories first; elsewhere the types the holder takes. The order
  * within each group is the input's.
  */
 export function categoriesForHolder<T extends CategoryTypeSource>(
   categories: readonly T[],
   holder: CategoryHolder,
 ): T[] {
-  if (holder === 'category') return categories.filter((c) => !isTransferCategory(c));
+  if (holder !== 'transfer') return categories.filter((c) => categoryFitsHolder(c, holder));
   return [...categories.filter(isTransferCategory), ...categories.filter((c) => !isTransferCategory(c))];
+}
+
+/**
+ * The type a category created from text typed into a `holder`'s picker takes:
+ * Transfer on a transfer, Expense on a charge line, Income on a distribution,
+ * and the server's Income or Expense default (`undefined`) on a category row.
+ */
+export function createdCategoryTypeFor(holder: CategoryHolder): CategoryType | undefined {
+  switch (holder) {
+    case 'transfer':
+      return 'transfer';
+    case 'investmentCharge':
+      return 'expense';
+    case 'investmentIncome':
+      return 'income';
+    default:
+      return undefined;
+  }
 }

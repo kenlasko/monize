@@ -44,6 +44,12 @@ vi.mock('@/hooks/useExchangeRates', () => ({
     defaultCurrency: 'CAD',
   }),
 }));
+// The fees and taxes editor and the income category picker read the
+// categories; none of these cases is about them.
+vi.mock('@/lib/categories', () => ({
+  categoriesApi: { getAll: vi.fn().mockResolvedValue([]), create: vi.fn() },
+}));
+
 vi.mock('@/lib/investments', () => ({
   investmentsApi: {
     getSecurities: vi.fn(),
@@ -175,10 +181,28 @@ describe('duplicating an investment transaction', () => {
     });
   });
 
-  it('copies what a distribution with fees or taxes deposited, not its gross', async () => {
-    // A dividend of 100 with 5 withheld deposited 95. The copy inherits no
-    // charge lines, so loading the gross would deposit 100.
-    const source = row({ commission: 5, totalAmount: 95, grossAmount: 100 } as any);
+  it('copies a distribution with its gross, its fees and taxes and its income category', async () => {
+    // A dividend of 100 with 5 withheld deposited 95. The copy takes the
+    // source's lines as its own, so it carries the gross and deposits 95 too.
+    const source = row({
+      commission: 5,
+      totalAmount: 95,
+      grossAmount: 100,
+      incomeCategoryId: 'cat-div',
+      incomeCategory: { id: 'cat-div', name: 'Dividends' },
+      charges: [
+        {
+          id: 'line-1',
+          kind: 'TAX',
+          amount: 5,
+          categoryId: 'cat-wht',
+          category: { id: 'cat-wht', name: 'Withholding' },
+          memo: 'US withholding',
+          sortOrder: 0,
+          needsReview: false,
+        },
+      ],
+    } as any);
     await act(async () => {
       render(<InvestmentTransactionForm accounts={accounts} duplicateFrom={source} />);
     });
@@ -188,8 +212,45 @@ describe('duplicating an investment transaction', () => {
 
     await waitFor(() => expect(api.createTransaction).toHaveBeenCalledTimes(1));
     const payload = api.createTransaction.mock.calls[0][0] as any;
-    expect(payload.price).toBe(95);
-    expect(payload.commission).toBe(0);
+    expect(payload.price).toBe(100);
+    expect(payload.totalAmount).toBe(95);
+    expect(payload.commission).toBeUndefined();
+    expect(payload.charges).toEqual([
+      { kind: 'TAX', amount: 5, categoryId: 'cat-wht', memo: 'US withholding' },
+    ]);
+    expect(payload.incomeCategoryId).toBe('cat-div');
+  });
+
+  it('copies a legacy row\'s commission as one uncategorized fee line', async () => {
+    const source = row({ commission: 5, totalAmount: 95 } as any);
+    await act(async () => {
+      render(<InvestmentTransactionForm accounts={accounts} duplicateFrom={source} />);
+    });
+    await waitFor(() => expect(screen.getByLabelText('Security')).toHaveValue('XEQT - iShares Equity (CAD)'));
+
+    await submit();
+
+    await waitFor(() => expect(api.createTransaction).toHaveBeenCalledTimes(1));
+    const payload = api.createTransaction.mock.calls[0][0] as any;
+    expect(payload.price).toBe(100);
+    expect(payload.totalAmount).toBe(95);
+    expect(payload.charges).toEqual([{ kind: 'FEE', amount: 5, categoryId: null, memo: null }]);
+  });
+
+  it('copies a distribution that stored a rebate at its deposit: a new row cannot state one', async () => {
+    const source = row({ commission: -2, totalAmount: 100, grossAmount: 98 } as any);
+    await act(async () => {
+      render(<InvestmentTransactionForm accounts={accounts} duplicateFrom={source} />);
+    });
+    await waitFor(() => expect(screen.getByLabelText('Security')).toHaveValue('XEQT - iShares Equity (CAD)'));
+
+    await submit();
+
+    await waitFor(() => expect(api.createTransaction).toHaveBeenCalledTimes(1));
+    const payload = api.createTransaction.mock.calls[0][0] as any;
+    expect(payload.price).toBe(100);
+    expect(payload.totalAmount).toBe(100);
+    expect(payload.charges).toBeUndefined();
   });
 
   it('copies a trade but looks up the rate for the new date rather than the source row', async () => {
@@ -222,10 +283,11 @@ describe('duplicating an investment transaction', () => {
       securityId: 'sec-usd',
       quantity: 10,
       price: 100,
-      commission: 5,
+      charges: [{ kind: 'FEE', amount: 5, categoryId: null, memo: null }],
       totalAmount: 1005,
       exchangeRate: 1.4,
     });
+    expect(payload.commission).toBeUndefined();
   });
 
   it('turns a transfer leg into a new Transfer between the same two accounts', async () => {

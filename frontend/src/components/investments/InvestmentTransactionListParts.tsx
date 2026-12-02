@@ -13,6 +13,7 @@ import { rowAmountCurrency, rowPriceCurrency } from '@/lib/investment-row-curren
 import { priceDecimals, TRADE_PRICE_DISPLAY_DECIMALS } from '@/lib/security-detail';
 import type { RowAction } from '@/components/ui/row-actions/rowAction';
 import type { HideableColumn } from '@/lib/hidden-columns';
+import { InvestmentChargePills } from '@/components/investments/InvestmentChargePills';
 
 /**
  * The fingerprint-free pieces of `InvestmentTransactionList`: the action
@@ -389,6 +390,7 @@ export function InvestmentTransactionCardBody({
             {tx.security.name}
           </div>
         )}
+        <InvestmentChargePills tx={tx} formatCurrency={formatCurrency} className="mt-1" />
       </div>
       {/* Line 1, right: the key figure. A bare number with no column header to
           name it, so it carries the header's own label, in its own node above

@@ -10,6 +10,7 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  ParseBoolPipe,
   BadRequestException,
 } from "@nestjs/common";
 import { tr } from "../i18n/translate";
@@ -229,6 +230,12 @@ export class InvestmentTransactionsController {
     description:
       "Filter by security ID: one security, where a symbol can name two (the new-transaction form's history of a security)",
   })
+  @ApiQuery({
+    name: "needsChargeReview",
+    required: false,
+    description:
+      "true: only the rows whose fees and taxes the charge lines migration left for review",
+  })
   @ApiResponse({
     status: 200,
     description: "List of investment transactions with pagination",
@@ -246,6 +253,8 @@ export class InvestmentTransactionsController {
     @Query("action") action?: string,
     @Query("securityId", new ParseUUIDPipe({ optional: true }))
     securityId?: string,
+    @Query("needsChargeReview", new ParseBoolPipe({ optional: true }))
+    needsChargeReview?: boolean,
   ) {
     const uuidRegex =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -337,6 +346,7 @@ export class InvestmentTransactionsController {
       symbol,
       action,
       securityId,
+      needsChargeReview,
     );
   }
 

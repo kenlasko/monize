@@ -220,20 +220,45 @@ For the biggest daily moves across your holdings at a glance, add the [Top Mover
 | **Security** | The security involved. Type to filter the list; when what you type matches no security, **Create** opens the new-security form with it filled in, without leaving the transaction |
 | **Quantity (Shares)** | Number of shares or units |
 | **Price per Share** | Price per share or unit |
-| **Commission / Fees** | Any trading commission or fee. Quantity, price and commission share one line |
+| **Fees and Taxes** | Each fee or tax on its own line (see [Fees and Taxes](#fees-and-taxes)). A transaction may have none |
 | **Description (optional)** | Optional notes |
 | **Status** | Unreconciled, Cleared, Reconciled, or Void. A void transaction stays in the register but moves no shares and no cash |
-| **Total Amount** | The total, calculated from quantity, price and commission; you can also type the total and Monize works out the price |
+| **Total Amount** | The total, calculated from quantity, price and the fees and taxes; you can also type the total and Monize works out the price |
 
-Some types ask for different fields: a dividend, interest or distribution asks for an **Amount**; a stock split asks for **New shares** and **Old shares**; a transfer asks for the **Cost per Share**; a bond redemption asks for **Accrued Interest**. When the security trades in a different currency from the account, the form adds an **Exchange rate** and a **Converted Total**.
+Some types ask for different fields: a dividend, interest or distribution asks for a **Gross Amount** (what it paid before fees and taxes) and, except for a return of capital, an optional **Income Category**; a stock split asks for **New shares** and **Old shares**; a transfer asks for the **Cost per Share**; a bond redemption asks for **Accrued Interest**. When the security trades in a different currency from the account, the form adds an **Exchange rate** and a **Converted Total**.
 
 A bond linked to a government bond programme also asks for its **Bond series**. A Polish savings bond's series follows from the date. A US Treasury security is sold at auction, so a buy names its auction: **Find the auction** lists the auctions issued within a month of the transaction's date, read from TreasuryDirect, each with its term, CUSIP, auction, issue and maturity dates, rate and price, and the buttons above the list narrow it to one term. Choosing one fetches the series if Monize does not hold it yet, sets the date to the issue date (when an auction purchase settles) and, when the price is empty, sets it to the auction price; a TIPS price is left to you, because it includes the inflation adjustment the auction price does not. An auction that has been announced but not held is listed and can be chosen once its results are published.
+
+### Fees and Taxes
+
+A buy, a sell, a reinvestment and every distribution can carry fees and taxes, one per line: a brokerage fee beside an exchange fee, a transaction tax on a purchase, or several withholding taxes on one dividend. Click **Add Fee or Tax** to add a line, then choose:
+
+| Column | Description |
+|--------|-------------|
+| **Type** | **Fee** or **Tax**. Only a label: both are handled the same way |
+| **Category** | An optional Expense category. Type a name that does not exist yet to create it |
+| **Amount** | In the security's currency |
+| **Memo** | Optional, such as "US withholding" |
+
+The trash button removes a line. Under the lines, the totals row shows the **Fees**, the **Taxes** and the **Total charges**. On a phone, each line is a card of its own.
+
+How the charges count:
+
+- A buy's fees and taxes are part of what the shares cost; a sale's come off what it fetched. Your cost basis and realized gains include them, exactly as a single commission always did.
+- A distribution deposits its gross less its fees and taxes. The summary under the form shows the **Gross**, the **Taxes**, the **Fees** and the **Net deposited**. You can type either the gross or the net: whichever you typed last stays put when the fees and taxes change, and the other follows. A dividend of $10.00 with $2.50 withheld deposits $7.50 and reports $10.00 of dividend income.
+- The **Income Category** of a dividend, interest, capital gain or reinvestment takes an Income category; it is optional.
+
+An investment transaction recorded before fees and taxes had lines opens with its commission as one uncategorized fee.
+
+A dividend or other distribution that had a commission before fees and taxes came off a distribution's amount is marked **Review charge** in the register, and a notice above the register counts them; **Show them** lists only those. Open one to choose what happened: keep it (the deposit was the net), lower the deposit by the charge (the amount you entered was the gross), or remove the charge (none was paid). Saving clears the mark.
+
+In the register at **Normal** density, and on a phone, each row shows a **Fee** and a **Tax** pill with their count and amount, a distribution's gross, and its income category. At **Compact** and **Dense** density there is no room for them, but a row left for review still shows **Review charge** beside its symbol.
 
 Use the arrow beside **Create Transaction** to choose **Create Transaction & New**, which saves and clears the form for the next entry, keeping the account, the date and the transaction type. To change a transaction, click **Edit** on its row (the form then has **Update Transaction**).
 
 ### Duplicating a Transaction
 
-Click **Duplicate** on a row in the brokerage register to start a new transaction from it, such as next quarter's dividend from the same fund. The **Duplicate Investment Transaction** form opens with the row's account, transaction type, security, funding or deposit account, shares, price, commission and description filled in. Change whatever differs, usually the date and the amount, then click **Create Transaction**.
+Click **Duplicate** on a row in the brokerage register to start a new transaction from it, such as next quarter's dividend from the same fund. The **Duplicate Investment Transaction** form opens with the row's account, transaction type, security, funding or deposit account, shares, price, fees and taxes, income category and description filled in. Change whatever differs, usually the date and the amount, then click **Create Transaction**.
 
 ![The Duplicate Investment Transaction form, copied from a dividend and dated today](images/investment-duplicate-form.png)
 
@@ -256,9 +281,9 @@ The list holds as many entries as the cash form's quick fill: set it under **Set
 
 **Quantity**, **Price per Share** and **Total Amount** describe the same trade, so changing one recalculates another -- but only one direction at a time, decided by whichever you last typed:
 
-- Edit **Quantity**, **Price per Share** or **Commission / Fees** and the **Total Amount** recalculates from them.
+- Edit **Quantity**, **Price per Share** or a fee or tax and the **Total Amount** recalculates from them.
 - Edit **Total Amount** directly and Monize works out the **Price per Share** that produces it, keeping every cent of what you typed. A brokerage statement that says a sale of 141 shares came to $820.91 is stored as exactly $820.91, rather than rounded to a price of $5.82 and multiplied back out to $820.62.
-- Type **Quantity** and **Price per Share** yourself, then a **Total Amount** that is more than the shares cost (or, for a sale, less than they fetched), and the difference goes into **Commission / Fees** instead, the way Microsoft Money reads a broker's confirmation: 10 shares at $100.00 for a total of $1,005.00 is a $5.00 fee, not a price of $100.50. A total that leaves no such difference works out the price as above.
+- Type **Quantity** and **Price per Share** yourself, then a **Total Amount** that is more than the shares cost (or, for a sale, less than they fetched), and the difference your own fees and taxes do not account for becomes a fee line of its own instead, the way Microsoft Money reads a broker's confirmation: 10 shares at $100.00 for a total of $1,005.00 is a $5.00 fee, not a price of $100.50. Monize resizes that line as you change the total and removes it when nothing is left over; the plus button on another line moves the amount onto that line instead. A total that leaves no such difference works out the price as above.
 
 Whichever of the two you edited last is what gets saved; reopening the transaction later and editing only the description does not re-trigger either recalculation.
 

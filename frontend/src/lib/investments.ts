@@ -400,6 +400,11 @@ export const investmentsApi = {
     action?: string;
     /** One security's rows, where a symbol can name two. */
     securityId?: string;
+    /**
+     * Only the rows whose fees and taxes the charge lines migration left for
+     * review (`docs/specs/investment-charges.md` section 11.3).
+     */
+    needsChargeReview?: boolean;
   }): Promise<PaginatedInvestmentTransactions> => {
     const response = await apiClient.get<PaginatedInvestmentTransactions>(
       '/investment-transactions',

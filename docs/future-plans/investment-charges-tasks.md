@@ -34,10 +34,10 @@ Phase 3, category reports and budgets (#2657)
 
 Phase 4, transaction form and register (#2658)
 
-- [ ] Charge-line editor and income category picker.
-- [ ] Form: the remainder line, gross and net for a distribution, the review note.
-- [ ] Register: charges, income category, the review marker, filter and notice.
-- [ ] Disclosures of spec section 10 on the report components.
+- [x] Charge-line editor and income category picker.
+- [x] Form: the remainder line, gross and net for a distribution, the review note.
+- [x] Register: charges, income category, the review marker, filter and notice.
+- [ ] Disclosures of spec section 10 on the report components. Moved to phase 3: their note says a categorized charge also appears in category reports, which is true only once phase 3's postings query ships.
 
 Phase 5, investment lines inside split transactions (#2659)
 

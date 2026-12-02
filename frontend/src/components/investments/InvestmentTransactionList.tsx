@@ -31,6 +31,8 @@ import { useLongPress, type LongPressRowHandlers } from '@/hooks/useLongPress';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useUiStyle } from '@/hooks/useUiStyle';
 import { InvestmentDayHeading } from '@/components/investments/variants/InvestmentDayHeading';
+import { InvestmentChargePills } from '@/components/investments/InvestmentChargePills';
+import { InvestmentChargeReviewNotice } from '@/components/investments/InvestmentChargeReviewNotice';
 import { InvestmentPebbleRegister } from '@/components/investments/variants/InvestmentPebbleRegister';
 import { RowActions } from '@/components/ui/row-actions/RowActions';
 import { RowActionSheet } from '@/components/ui/row-actions/RowActionSheet';
@@ -50,6 +52,12 @@ export interface TransactionFilters {
   action?: string;
   startDate?: string;
   endDate?: string;
+  /**
+   * Only the rows whose fees and taxes the charge lines migration left for
+   * review (`docs/specs/investment-charges.md` section 11.3), set from the
+   * notice above the register.
+   */
+  needsChargeReview?: boolean;
 }
 
 interface InvestmentTransactionListProps {
@@ -69,6 +77,11 @@ interface InvestmentTransactionListProps {
   onStatusChanged?: () => void;
   filters?: TransactionFilters;
   onFiltersChange?: (filters: TransactionFilters) => void;
+  /**
+   * The accounts the register lists, for the notice that counts the rows left
+   * for a charge review and narrows the list to them. Absent, no notice.
+   */
+  chargeReviewScope?: { accountIds?: string };
   availableSymbols?: string[];
   /**
    * The actions the rows on this register actually use. The Action picker
@@ -303,11 +316,22 @@ const InvestmentTransactionRow = memo(function InvestmentTransactionRow({
       <td className={`${cellPadding}`}>
         <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
           {tx.security?.symbol || '-'}
+          {density !== 'normal' && (
+            <InvestmentChargePills
+              tx={tx}
+              formatCurrency={formatCurrency}
+              reviewOnly
+              className="ml-2 align-middle"
+            />
+          )}
         </div>
         {density === 'normal' && (
           <div className="text-xs text-gray-500 dark:text-gray-400">
             {tx.security?.name || ''}
           </div>
+        )}
+        {density === 'normal' && (
+          <InvestmentChargePills tx={tx} formatCurrency={formatCurrency} className="mt-1" />
         )}
       </td>
       {isVisible('shares') && (
@@ -360,6 +384,7 @@ export function InvestmentTransactionList({
   onStatusChanged,
   filters,
   onFiltersChange,
+  chargeReviewScope,
   availableSymbols = [],
   availableActions,
   densityView = 'investments',
@@ -492,7 +517,9 @@ export function InvestmentTransactionList({
   }, [onStatusChanged, tStatus]);
 
   // Check if any filters are active
-  const hasActiveFilters = filters && (filters.symbol || filters.action || filters.startDate || filters.endDate);
+  const hasActiveFilters =
+    filters &&
+    (filters.symbol || filters.action || filters.startDate || filters.endDate || filters.needsChargeReview);
 
   // Wide scale: this register carries more columns than any other table.
   const { cellPadding, headerPadding } = useTableDensity(density, 'wide');
@@ -664,7 +691,13 @@ export function InvestmentTransactionList({
             {t('transactionList.filter')}
             {hasActiveFilters && (
               <span className="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-blue-600 rounded-full">
-                {[filters?.symbol, filters?.action, filters?.startDate, filters?.endDate].filter(Boolean).length}
+                {[
+                  filters?.symbol,
+                  filters?.action,
+                  filters?.startDate,
+                  filters?.endDate,
+                  filters?.needsChargeReview,
+                ].filter(Boolean).length}
               </span>
             )}
           </button>
@@ -688,6 +721,17 @@ export function InvestmentTransactionList({
         )}
         </div>
       </div>
+
+      {/* The rows the charge lines migration left for review */}
+      {chargeReviewScope && onFiltersChange && (
+        <InvestmentChargeReviewNotice
+          accountIds={chargeReviewScope.accountIds}
+          refreshKey={transactions}
+          active={!!filters?.needsChargeReview}
+          onShow={() => onFiltersChange({ ...filters, needsChargeReview: true })}
+          onShowAll={() => onFiltersChange({ ...filters, needsChargeReview: undefined })}
+        />
+      )}
 
       {/* Filter Bar */}
       {showFilters && onFiltersChange && (

@@ -581,6 +581,12 @@ function InvestmentsContent() {
                   onStatusChanged={data.handleFormCreateAndNew}
                   filters={data.transactionFilters}
                   onFiltersChange={data.handleFiltersChange}
+                  chargeReviewScope={{
+                    accountIds:
+                      data.selectedAccountIds.length > 0
+                        ? data.selectedAccountIds.join(',')
+                        : undefined,
+                  }}
                   availableSymbols={brokerageOptions.symbols}
                   availableActions={brokerageOptions.actions}
                   viewToggle={
