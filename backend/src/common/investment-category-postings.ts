@@ -40,6 +40,7 @@ import {
  * | `basis_charge` | `true` for a charge on a BUY, SELL, REINVEST or RETURN_OF_CAPITAL: also inside a basis or a gain (spec section 10) |
  * | `posting_kind` | `FEE`, `TAX` or `INCOME` |
  * | `action`, `security_id`, `memo` | what a drill-down shows; `memo` is the line's memo, or the row's description for income |
+ * | `status` | the investment row's status, never VOID here |
  *
  * Currency (spec 9.2): a row with a cash effect converts each posting at its
  * own `exchange_rate`, the rate that converted its cash row, rounded at the
@@ -147,7 +148,8 @@ function sharedColumns(): string {
       ${ORIGINAL_CURRENCY} AS original_currency_code,
       ${EXCHANGE_RATE} AS exchange_rate,
       it.action::text AS action,
-      it.security_id`;
+      it.security_id,
+      it.status::text AS status`;
 }
 
 function chargePostingsSelect(): string {

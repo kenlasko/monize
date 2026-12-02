@@ -2462,6 +2462,7 @@ export class TransactionAnalyticsService {
       amountFrom?: number;
       amountTo?: number;
       jointAccountIds?: string[];
+      includeUnreconciledBeforeStart?: boolean;
     },
     select: string,
     where: string,
@@ -2503,9 +2504,15 @@ export class TransactionAnalyticsService {
         : regular;
       categoryClause = `AND p.category_id = ANY(${bind(subtree)}::uuid[])`;
     }
+    // A window that also takes what was not reconciled before its start (a
+    // card's statement cycle) takes a posting the same way.
+    const unreconciledBefore =
+      filters.includeUnreconciledBeforeStart === true && filters.startDate;
     const filterSql = postingFilterSql("p", {
       user: "$1",
-      ...(filters.startDate ? { from: bind(filters.startDate) } : {}),
+      ...(filters.startDate && !unreconciledBefore
+        ? { from: bind(filters.startDate) }
+        : {}),
       ...(filters.endDate ? { to: bind(filters.endDate) } : {}),
       ...(filters.accountIds && filters.accountIds.length > 0
         ? { accountIds: bind(filters.accountIds) }
@@ -2526,6 +2533,11 @@ export class TransactionAnalyticsService {
           AND p.amount IS NOT NULL
           AND ${where}
           ${categoryClause}
+          ${
+            unreconciledBefore
+              ? `AND (p.transaction_date >= ${bind(filters.startDate)} OR p.status <> 'RECONCILED')`
+              : ""
+          }
         GROUP BY ${groupExpr}, p.currency_code, p.transaction_date,
                  fx_original_currency, fx_exchange_rate`,
       params,

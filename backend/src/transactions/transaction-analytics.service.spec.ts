@@ -5085,6 +5085,20 @@ describe("TransactionAnalyticsService", () => {
       expect(params).toEqual([userId, "CAD"]);
     });
 
+    it("takes an unreconciled posting from before a cycle's start, as the ledger half does", async () => {
+      await service.getGroupedTotals(userId, {
+        groupBy: "category",
+        startDate: "2026-06-01",
+        includeUnreconciledBeforeStart: true,
+      });
+      const [sql, params] = postingQuery.mock.calls.find(([text]) =>
+        String(text).includes("investment_transaction_charges"),
+      )!;
+      expect(String(sql)).toContain("p.status <> 'RECONCILED'");
+      expect(String(sql)).not.toContain("p.transaction_date >= $3\n");
+      expect(params).toContain("2026-06-01");
+    });
+
     it("reads no posting for a filter a posting has no field for", async () => {
       await service.getGroupedTotals(userId, {
         groupBy: "category",

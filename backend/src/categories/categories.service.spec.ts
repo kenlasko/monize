@@ -1910,6 +1910,33 @@ describe("CategoriesService", () => {
           });
         });
 
+        it("records the investment rows a plain delete clears, so the undo restores them (spec 8)", async () => {
+          txManager.query.mockImplementation((sql: string) => {
+            if (sql.startsWith("SELECT id FROM accounts"))
+              return Promise.resolve([]);
+            if (sql.includes("count(*)"))
+              return Promise.resolve([{ count: 0 }]);
+            if (sql.includes("UPDATE investment_transaction_charges"))
+              return Promise.resolve([[{ id: "line-1" }], 1]);
+            return Promise.resolve([[], 0]);
+          });
+
+          await service.remove("user-1", "cat-1");
+
+          expect(txManager.query).toHaveBeenCalledWith(
+            expect.stringContaining(
+              "UPDATE investment_transaction_charges SET category_id = $1",
+            ),
+            [null, "user-1", "cat-1"],
+          );
+          expect(recorded().beforeData.movedRows).toMatchObject({
+            to: null,
+            transactions: [],
+            investmentCharges: ["line-1"],
+            investmentIncome: [],
+          });
+        });
+
         it("records null as the target for uncategorized", async () => {
           answer(true);
 

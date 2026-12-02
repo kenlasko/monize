@@ -223,6 +223,8 @@ export async function investmentCategoryHolders(
   userId: string,
   categoryId: string,
 ): Promise<{ charges: number; income: number }> {
+  // includes VOID rows: a category reference a delete moves or clears,
+  // whatever the row's status.
   const [row] = await manager.query(
     `SELECT
        (SELECT count(*)::int FROM investment_transaction_charges

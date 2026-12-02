@@ -921,6 +921,24 @@ export class CategoriesService {
         await this.assertReassignTargetFits(m, userId, id, target);
         const result = await this.reassignCategoryRows(m, userId, id, target);
         if (hasMovedRows(result.moved)) movedRows = result.moved;
+      } else {
+        // A plain delete clears the investment charge lines and distributions
+        // that hold the category (spec section 8). Cleared here rather than
+        // by the foreign key's ON DELETE SET NULL, so the ids are recorded and
+        // the undo puts them back with the category.
+        const cleared = await moveInvestmentCategories(m, userId, id, null);
+        const investmentOnly: MovedCategoryRows = {
+          to: null,
+          transactions: [],
+          transactionSplits: [],
+          scheduled: [],
+          scheduledSplits: [],
+          overrides: [],
+          overrideSplits: [],
+          investmentCharges: cleared.charges,
+          investmentIncome: cleared.income,
+        };
+        if (hasMovedRows(investmentOnly)) movedRows = investmentOnly;
       }
       const references = await findCategoryReferences(m, userId, id);
       if (references.length > 0) {

@@ -1407,6 +1407,19 @@ describe("Investment charge lines and income categories (integration)", () => {
       ).toEqual([taxCategoryId, taxCategoryId, null]);
     });
 
+    it("clears them on a plain delete, and the undo puts them back", async () => {
+      const row = await dividend();
+      await asUser(() => categories.remove(userId, taxCategoryId));
+      expect(
+        (await storedLines(row.id)).map((line) => line.category_id),
+      ).toEqual([null, null, null]);
+      await settlePendingHistoryWrites();
+      await asUser(() => history.undo(userId));
+      expect(
+        (await storedLines(row.id)).map((line) => line.category_id),
+      ).toEqual([taxCategoryId, taxCategoryId, null]);
+    });
+
     it("clears them when the target is Uncategorized", async () => {
       const row = await dividend();
       await asUser(() =>
