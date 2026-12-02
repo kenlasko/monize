@@ -347,6 +347,11 @@ export class CategoryDetailService {
       .addSelect("account.name", "accountName")
       .orderBy("ABS(COALESCE(split.amount, t.amount))", "DESC")
       .addOrderBy("t.transaction_date", "DESC")
+      // Equal size on one day (a transfer's two legs holding the category):
+      // the money out first, then the id, so the answer never rests on the
+      // plan the predicates above happen to get.
+      .addOrderBy("COALESCE(split.amount, t.amount)", "ASC")
+      .addOrderBy("t.id", "ASC")
       .limit(1)
       .getRawOne<{
         id: string;
