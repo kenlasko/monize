@@ -1,8 +1,22 @@
 import { CreateSplitData, InvestmentSplitDetails } from '@/types/transaction';
-import { moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
+import { moneyDecimalsForCurrency, roundMoney, roundToDecimals } from '@/lib/format';
 import { isUuid } from '@/lib/uuid';
-import { embeddedLineEntryPrice } from '@/lib/investment-actions';
-import type { InvestmentAction } from '@/types/investment';
+import {
+  actionTakesChargeLines,
+  actionTakesIncomeCategory,
+  embeddedLineEntryPrice,
+} from '@/lib/investment-actions';
+import {
+  CHARGE_ENTRY_DECIMALS,
+  chargeLinesChanged,
+  chargeLinesFromTransaction,
+  chargeTotals,
+  chargesPayload,
+  copiedChargeLines,
+  statedChargeLines,
+  type ChargeLineDraft,
+} from '@/lib/investment-charges';
+import type { InvestmentAction, InvestmentTransactionCharge } from '@/types/investment';
 
 // A split editor's rows and their conversion to and from the API: the
 // serializers every split surface (transactions, scheduled transactions,
@@ -23,6 +37,37 @@ export interface SplitRow extends CreateSplitData {
   // figure for another parent currency is stale, so it is neither shown nor
   // sent (`receivedAmountToSend`).
   transferTargetFromCurrency?: string;
+  /**
+   * An investment line's fees and taxes as the editor shows them
+   * (`docs/specs/investment-charges.md` section 7.4). UI-only: the serializer
+   * turns them into the line's `charges` (`investmentSplitPayload`). Undefined
+   * on a surface that edits no charge lines (the scheduled ones, phase 6).
+   */
+  chargeLines?: ChargeLineDraft[];
+  /**
+   * What a stored investment line opened with, so a save states its lines and
+   * income category only when they say something the row does not. UI-only;
+   * undefined for a line the person added and for a copied one.
+   */
+  loadedInvestment?: LoadedInvestmentLine;
+}
+
+/** A stored investment line as the split editor opened it. */
+export interface LoadedInvestmentLine {
+  action: InvestmentAction;
+  securityId: string | undefined;
+  commission: number;
+  lines: ChargeLineDraft[];
+  incomeCategoryId: string | null;
+  /** The stored income category's name, for the picker before the list answers. */
+  incomeCategoryName: string | null;
+  /**
+   * The split opened with another investment line of the same action and
+   * security. The server's carry cannot tell the two rows apart, so the line
+   * states its lines and income category on every save, even once the other
+   * line is gone.
+   */
+  sharesCarryKey: boolean;
 }
 
 /**
@@ -101,6 +146,9 @@ export function toSplitRows(splits: {
     commission: number;
     totalAmount?: number | null;
     exchangeRate: number;
+    charges?: InvestmentTransactionCharge[];
+    incomeCategoryId?: string | null;
+    incomeCategory?: { id: string; name: string } | null;
   } | null;
   // Scheduled-transaction-split shape
   investmentAction?: string | null;
@@ -123,7 +171,16 @@ export function toSplitRows(splits: {
     exchangeRateFromCurrency?: string;
     exchangeRateToCurrency?: string;
   };
-}[], options: { receivedAmountsIn?: string } = {}): SplitRow[] {
+}[], options: { receivedAmountsIn?: string; editing?: boolean } = {}): SplitRow[] {
+  const carryKey = (stored: { action: string; securityId: string | null }) =>
+    `${stored.action}|${stored.securityId ?? ''}`;
+  const storedCarryKeys = splits
+    .map((split) => split.investmentTransaction)
+    .filter((stored): stored is NonNullable<typeof stored> => !!stored)
+    .reduce(
+      (counts, stored) => counts.set(carryKey(stored), (counts.get(carryKey(stored)) ?? 0) + 1),
+      new Map<string, number>(),
+    );
   return splits.map((split, index) => {
     const kind: SplitType =
       split.kind === 'investment' ||
@@ -136,7 +193,36 @@ export function toSplitRows(splits: {
           ? 'transfer'
           : 'category';
     let investment: InvestmentSplitDetails | undefined;
+    let chargeLines: ChargeLineDraft[] | undefined;
+    let loadedInvestment: LoadedInvestmentLine | undefined;
     if (split.investmentTransaction) {
+      const stored = split.investmentTransaction;
+      const action = stored.action as InvestmentAction;
+      const storedIncomeCategoryId = actionTakesIncomeCategory(action)
+        ? (stored.incomeCategoryId ?? null)
+        : null;
+      // The row's own lines when it is being edited; a copy of them, none
+      // marked for review, for a new entry (a duplicate, a quick fill).
+      const lineSource = { charges: stored.charges, commission: Number(stored.commission ?? 0) };
+      chargeLines = actionTakesChargeLines(action)
+        ? options.editing
+          ? chargeLinesFromTransaction(lineSource)
+          : copiedChargeLines(lineSource)
+        : [];
+      if (options.editing) {
+        loadedInvestment = {
+          action,
+          securityId: stored.securityId ?? undefined,
+          commission: Number(stored.commission ?? 0),
+          lines: chargeLines,
+          incomeCategoryId: storedIncomeCategoryId,
+          incomeCategoryName:
+            storedIncomeCategoryId && stored.incomeCategory?.id === storedIncomeCategoryId
+              ? stored.incomeCategory.name
+              : null,
+          sharesCarryKey: (storedCarryKeys.get(carryKey(stored)) ?? 0) > 1,
+        };
+      }
       investment = {
         action: split.investmentTransaction.action as InvestmentSplitDetails['action'],
         securityId: split.investmentTransaction.securityId ?? undefined,
@@ -146,6 +232,7 @@ export function toSplitRows(splits: {
           action: split.investmentTransaction.action as InvestmentAction,
         }),
         commission: Number(split.investmentTransaction.commission ?? 0),
+        ...(storedIncomeCategoryId ? { incomeCategoryId: storedIncomeCategoryId } : {}),
         // A persisted rate of null is unknown FX, not 1 (issue #1167 R10-F1):
         // coercing it to 1 lets the server bless a synthetic 1 as the current
         // pair. Preserve undefined so the split carries no rate.
@@ -216,8 +303,128 @@ export function toSplitRows(splits: {
         : {}),
       memo: split.memo || '',
       tagIds: split.tags?.map(t => t.id) || [],
+      ...(chargeLines ? { chargeLines } : {}),
+      ...(loadedInvestment ? { loadedInvestment } : {}),
     };
   });
+}
+
+/**
+ * Whether an investment line still is the stored row it opened as, with its
+ * fees and taxes as they were: the same action and security, and lines equal
+ * by value to the ones loaded. Such a line resends the stored commission and
+ * no lines, and the server keeps them as they are, categories and review
+ * marker included (`docs/specs/investment-charges.md` section 7.2); the
+ * line's amount is worked out from that same commission, so the two agree.
+ */
+export function keepsStoredCharges(
+  loaded: LoadedInvestmentLine | undefined,
+  investment: Pick<InvestmentSplitDetails, 'action' | 'securityId'>,
+  lines: readonly ChargeLineDraft[],
+): loaded is LoadedInvestmentLine {
+  return (
+    !!loaded &&
+    loaded.action === investment.action &&
+    (loaded.securityId ?? undefined) === (investment.securityId ?? undefined) &&
+    !chargeLinesChanged(loaded.lines, statedChargeLines(lines))
+  );
+}
+
+/**
+ * The commission an investment line's amount is worked out from: the stored
+ * one while the line keeps its stored charges (`keepsStoredCharges`), else
+ * the sum of the lines on screen.
+ */
+export function investmentLineCommission(
+  loaded: LoadedInvestmentLine | undefined,
+  investment: Pick<InvestmentSplitDetails, 'action' | 'securityId'>,
+  lines: readonly ChargeLineDraft[],
+): number {
+  return keepsStoredCharges(loaded, investment, lines)
+    ? loaded.commission
+    : chargeTotals(lines).total;
+}
+
+/**
+ * An investment line's payload as a save sends it. The UI-only fields never
+ * travel. On a surface that edits charge lines (`withCharges`), the line
+ * states its fees and taxes and its income category only where they say
+ * something the stored row does not, because the server resolves what is
+ * omitted against the row the line replaces (`docs/specs/investment-charges.md`
+ * section 7.2):
+ *
+ * - The lines are sent unless the line keeps its stored charges
+ *   (`keepsStoredCharges`): when they differ by value from what the line
+ *   opened with, or when the line is new, copied, or moved to another action
+ *   or security, an empty list included (the server carries a removed row's
+ *   lines to a successor of the same security and action, which such a line
+ *   must not inherit). The legacy `commission` is left out beside them.
+ *   Otherwise the stored commission is resent unchanged.
+ * - The income category is sent on an income action unless the line is the
+ *   stored row and leaves it as it was, null included, for the same reason.
+ * - `restate` sends both whatever they are: for a line that shares its
+ *   security and action with another line of the split, or opened sharing
+ *   them (`sharesCarryKey`), which the server's carry cannot tell apart.
+ *   Lines it cannot restate exactly (a stored commission with more places
+ *   than a request carries, or a rebate no line holds) are still resent as
+ *   the stored commission, which the line's amount was worked out from.
+ *
+ * Elsewhere the line states only its `commission`, as it always did.
+ */
+export function investmentSplitPayload(
+  split: Pick<SplitRow, 'investment' | 'chargeLines' | 'loadedInvestment'>,
+  withCharges: boolean,
+  restate = false,
+  // False for a new transaction: no stored row can be carried onto a line,
+  // so empty lines and an unset income category are left unsaid (a server
+  // of the previous release refuses fields it does not know).
+  rowsMayCarry = true,
+): InvestmentSplitDetails | undefined {
+  if (!split.investment) return undefined;
+  const { charges: _charges, incomeCategoryId, ...base } = split.investment;
+  if (!withCharges || split.chargeLines === undefined) return base;
+
+  const loaded = split.loadedInvestment;
+  const restates = restate || loaded?.sharesCarryKey === true;
+  const sameRow =
+    !restates &&
+    !!loaded &&
+    loaded.action === base.action &&
+    (loaded.securityId ?? undefined) === (base.securityId ?? undefined);
+  const { commission: _commission, ...withoutCommission } = base;
+
+  const chargeFields = ((): Pick<InvestmentSplitDetails, 'charges' | 'commission'> => {
+    if (!actionTakesChargeLines(base.action)) return { commission: 0 };
+    const stated = statedChargeLines(split.chargeLines);
+    // Restated, lines that keep the stored ones must sum to the stored
+    // commission the line's amount was worked out from; one they cannot
+    // state (more places than a request carries, or a rebate no line holds)
+    // is resent instead. At the four places a request states: the server
+    // reads that as the stored figure, every place of it (spec 7.2).
+    if (
+      keepsStoredCharges(loaded, base, stated) &&
+      (!restates || chargeTotals(stated).total !== loaded.commission)
+    ) {
+      return { commission: roundToDecimals(loaded.commission, CHARGE_ENTRY_DECIMALS) };
+    }
+    // Every other line states its lines, an empty list included: the server
+    // carries a removed row's lines to a successor of its security and
+    // action, which a new line, or one moved onto another row's, must not
+    // inherit.
+    if (stated.length === 0 && !rowsMayCarry) return { commission: 0 };
+    return { charges: chargesPayload(stated) };
+  })();
+
+  // The same for the income category: stated unless the line is the stored
+  // row and leaves it as it was.
+  const next = incomeCategoryId ?? null;
+  const incomeChanged = sameRow
+    ? next !== loaded.incomeCategoryId
+    : next !== null || rowsMayCarry;
+  const incomeFields =
+    actionTakesIncomeCategory(base.action) && incomeChanged ? { incomeCategoryId: next } : {};
+
+  return { ...withoutCommission, ...chargeFields, ...incomeFields };
 }
 
 // Convert SplitRow to API format (removes temporary id and splitType)
@@ -233,20 +440,49 @@ export function toSplitRows(splits: {
 // transaction form passes `receivedAmountToSend`; every other surface omits
 // it, so no line carries one and the server converts at the market rate (or
 // keeps the recorded figure of a line that continues unchanged).
+//
+// `investmentCharges` is the transaction form's: an investment line then
+// states its fees, taxes and income category (`investmentSplitPayload`). The
+// scheduled surfaces leave it off and send the commission alone.
 export function toCreateSplitData(
   splits: SplitRow[],
   options: {
     includeSourceIdentity?: boolean;
     transferTargetAmountOf?: (split: SplitRow) => number | undefined;
+    investmentCharges?: boolean;
+    /**
+     * Whether the transaction already exists, so the server may carry a
+     * stored investment row onto a line (`investmentSplitPayload`).
+     * Defaults to true, the safe answer; a new transaction passes false.
+     */
+    editing?: boolean;
   } = {},
 ): CreateSplitData[] {
+  // Investment lines the server's carry cannot tell apart: the same security
+  // and action twice in one split. Each states its lines and income category.
+  const investmentKey = (split: SplitRow) =>
+    `${split.investment?.action}|${split.investment?.securityId ?? ''}`;
+  const investmentKeyCounts = splits
+    .filter((split) => split.splitType === 'investment' && split.investment)
+    .reduce(
+      (counts, split) => counts.set(investmentKey(split), (counts.get(investmentKey(split)) ?? 0) + 1),
+      new Map<string, number>(),
+    );
   return splits.map((split) => ({
     splitKind: split.splitType,
     // A category line's category, and a transfer line's of any type, which
     // the row it links holds too (INV-CATEGORY-002); an investment line none.
     categoryId: split.splitType === 'investment' ? undefined : split.categoryId,
     transferAccountId: split.splitType === 'transfer' ? split.transferAccountId : undefined,
-    investment: split.splitType === 'investment' ? split.investment : undefined,
+    investment:
+      split.splitType === 'investment'
+        ? investmentSplitPayload(
+            split,
+            options.investmentCharges === true,
+            (investmentKeyCounts.get(investmentKey(split)) ?? 0) > 1,
+            options.editing !== false,
+          )
+        : undefined,
     amount: split.amount,
     transferTargetAmount:
       split.splitType === 'transfer' ? options.transferTargetAmountOf?.(split) : undefined,

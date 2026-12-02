@@ -617,9 +617,11 @@
     "pricePlaceholder": "Fiyat",
     "commissionPlaceholder": "Komisyon",
     "amountOnlyPlaceholder": "Tutar",
+    "grossPlaceholder": "Brüt tutar",
     "ratePlaceholder": "1 {from} için {to}",
     "ariaRate": "Döviz kuru (1 {from} için {to})",
     "rateHint": "Adet, fiyat ve komisyon {from} cinsindendir; bu kur nakit etkisini {to} para birimine çevirir.",
+    "rateHintCharges": "Adet, fiyat, ücretler ve vergiler {from} cinsindendir; bu kur nakit etkisini {to} para birimine çevirir.",
     "rateUnresolved": "{from} → {to} kuru yok. Bir kur girin — onsuz nakit etkisi hesaplanamaz ve iki para birimi eşit değildir."
   },
   "charts": {

@@ -617,9 +617,11 @@
     "pricePlaceholder": "Prezzo",
     "commissionPlaceholder": "Commissione",
     "amountOnlyPlaceholder": "Importo",
+    "grossPlaceholder": "Importo lordo",
     "ratePlaceholder": "{to} per 1 {from}",
     "ariaRate": "Tasso di cambio ({to} per 1 {from})",
     "rateHint": "Quantità, prezzo e commissione sono in {from}; questo tasso converte l'impatto di cassa in {to}.",
+    "rateHintCharges": "Quantità, prezzo, commissioni e imposte sono in {from}; questo tasso converte l'impatto di cassa in {to}.",
     "rateUnresolved": "Nessun tasso da {from} a {to} disponibile. Inseriscine uno — senza non si può calcolare l'impatto di cassa, e le due valute non sono uguali."
   },
   "charts": {

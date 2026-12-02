@@ -30,6 +30,10 @@ import {
   holderOfSplitLine,
 } from "../categories/category-fit";
 import { CreateTransactionSplitDto } from "./dto/create-transaction-split.dto";
+import {
+  investmentSplitLineCharges,
+  splitLineReadsCategory,
+} from "./investment-split-line.util";
 import { AccountsService } from "../accounts/accounts.service";
 import { AccountSubType } from "../accounts/entities/account.entity";
 import { isTransactionInFuture } from "../common/date-utils";
@@ -350,11 +354,19 @@ export class TransactionSplitService {
    * in it, so every line is held to its money precision and the sum is
    * compared at it (INV-MONEY-001). Without it the fiat four is assumed and no
    * line is refused for its places; every caller that writes the set passes it.
+   *
+   * `replacesStoredLines` is set by an edit that rebuilds a parent's existing
+   * lines: an investment line there that states neither its charges nor a
+   * commission keeps the row it replaces (spec 7.2), which only
+   * `createEmbeddedForSplit` knows, so its amount is left to that check. A
+   * new set (a create, a rule, a preview of a create) has no such row, and
+   * the line's charges are zero.
    */
   validateSplits(
     splits: CreateTransactionSplitDto[],
     transactionAmount: number,
     currency?: AmountPrecisionCurrency,
+    options: { readonly replacesStoredLines?: boolean } = {},
   ): void {
     const decimals = moneyDecimalsFor(currency?.decimalPlaces);
     if (currency) {
@@ -407,11 +419,14 @@ export class TransactionSplitService {
         );
       }
 
+      // A line that states its fees and taxes is charged their sum; the
+      // legacy `commission` otherwise (spec 7.2). A cash distribution's
+      // amount is its gross less them (INV-CHARGE-002).
       const cashImpactInSecurity = computeInvestmentCashImpact(
         inv.action,
         Number(inv.quantity ?? 0),
         Number(inv.price ?? 0),
-        Number(inv.commission ?? 0),
+        investmentSplitLineCharges(inv),
       );
       // Only an internal-consistency check on the payload, and only when the
       // payload states a rate. It used to default to 1 and demand that the
@@ -423,6 +438,15 @@ export class TransactionSplitService {
       // rate is resolved (`createEmbeddedForSplit`), against the rate actually
       // stored.
       if (inv.exchangeRate === undefined || inv.exchangeRate === null) continue;
+      // Nor, on an edit, when the line states neither its charges nor a
+      // commission: it keeps the replaced row's (`replacesStoredLines`).
+      if (
+        options.replacesStoredLines === true &&
+        (inv.charges === undefined || inv.charges === null) &&
+        (inv.commission === undefined || inv.commission === null)
+      ) {
+        continue;
+      }
       const exchangeRate = Number(inv.exchangeRate);
       const expectedAmount = cashImpactInSecurity * exchangeRate;
 
@@ -1193,15 +1217,20 @@ export class TransactionSplitService {
     // the bond engine after the commit (INV-BOND-005, INV-CACHE-001).
     const touchedSecurityIds = new Set<string>();
     const newSplits = await withScopedDb(this.dataSource, async (m) => {
-      // A category line's category is read under the shared category-owner
-      // lock, before any row lock (`common/db/locks.ts`).
-      if (
-        splits.some((split) => split.categoryId && !split.transferAccountId)
-      ) {
+      // A category line's category, and an investment line's charge and
+      // income categories, are read under the shared category-owner lock,
+      // before any row lock (`common/db/locks.ts`). It precedes the holdings
+      // lock below, where a standalone investment write takes it after
+      // (spec 7.5). The two writes take it shared, so they do not wait on
+      // each other for it; a category type change queued for it exclusive
+      // between them can make a soft wait cycle, which PostgreSQL's deadlock
+      // detector resolves by reordering that lock's wait queue after
+      // `deadlock_timeout`: a stall of about a second rather than an error.
+      if (splits.some(splitLineReadsCategory)) {
         await lockCategoryOwnerShared(m, userId);
       }
-      // First statement of the transaction: advisory before row locks
-      // (`common/db/locks.ts`). A replacement tears the parent's existing
+      // Advisory before row locks (`common/db/locks.ts`): the first lock of
+      // the transaction but the category-owner one. A replacement tears the parent's existing
       // embedded investment rows down (`deleteSplitSideEffects` ->
       // `reverseAndRemoveEmbedded` -> the rebuild) and builds the new ones
       // (`createEmbeddedForSplit`), both under the holdings advisory lock, while
@@ -1238,7 +1267,9 @@ export class TransactionSplitService {
       // Every line is in the parent account's currency, held to its places.
       const places = await loadCurrencyPlaces(m, [transaction.currencyCode]);
       const currency = precisionCurrencyFor(places, transaction.currencyCode);
-      this.validateSplits(splits, parent.amount, currency);
+      this.validateSplits(splits, parent.amount, currency, {
+        replacesStoredLines: true,
+      });
 
       // Read before the embedded rows are torn down: the recreated rows keep
       // the bond series of the rows they replace.

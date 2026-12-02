@@ -2,9 +2,10 @@
 
 Status: **being built** (issue #2655 specified it, the first of ten
 sub-issues of #2481). Phase 2, the schema and the core write paths, is built
-(issue #2656), and phase 3, category reports and budgets, is built (issue
-#2657); `docs/system-invariants.md` records per invariant what is enforced so
-far. The plan that executes it is
+(issue #2656), phase 3, category reports and budgets, is built (issue
+#2657), and so are the form (#2658) and the investment line of a split
+(#2659); `docs/system-invariants.md` records per invariant what is enforced
+so far. The plan that executes it is
 [`docs/future-plans/investment-charges.md`](../future-plans/investment-charges.md),
 one phase per sub-issue. Section 17 lists the choices this document makes
 beyond the design agreed on #2481; phase 2 was built on them as written.
@@ -790,11 +791,18 @@ How the reader is told:
   migration's backfill on the restored rows, and an undo of a delete whose
   snapshot predates the table and holds a cash distribution with a
   commission.
-- A parent edit tears its embedded investment rows down and recreates them,
-  and a split line states only one `commission` until phase 5. The recreated
-  row resolves it against the lines of the row it replaces
-  (`readEmbeddedSeriesCarry`), by the rule of 7.2, so a commission resent
-  unchanged puts the lines back as they were, review marker included. The row
+- A parent edit tears its embedded investment rows down and recreates them.
+  A split line states its `charges` (an empty list included) and its income
+  category only when they differ from what the row stored, when the line is
+  new or moved to another action or security, or when the split holds, or
+  opened with, another line of the same security and action, which the carry
+  below cannot tell apart (`investmentSplitPayload`,
+  `frontend/src/components/transactions/split-rows.ts`); otherwise it resends
+  the stored `commission` at four places. Stating the lines clears their
+  review marker, so a split with two such lines loses it on its next save. The recreated row resolves
+  that against the lines of the row it replaces (`readEmbeddedSeriesCarry`),
+  by the rule of 7.2, so a commission resent unchanged puts the lines back as
+  they were, categories, income category and review marker included. The row
   it replaces is the same security, action, quantity and date, or failing
   that the first remaining row of the same security and action
   (`takeCarriedCharges`), so an edit of the parent's date or of the line's

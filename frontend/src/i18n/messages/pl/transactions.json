@@ -617,9 +617,11 @@
     "pricePlaceholder": "Cena",
     "commissionPlaceholder": "Prowizja",
     "amountOnlyPlaceholder": "Kwota",
+    "grossPlaceholder": "Kwota brutto",
     "ratePlaceholder": "{to} za 1 {from}",
     "ariaRate": "Kurs wymiany ({to} za 1 {from})",
     "rateHint": "Ilość, cena i prowizja są w {from}; ten kurs przelicza wpływ gotówkowy na {to}.",
+    "rateHintCharges": "Ilość, cena, opłaty i podatki są w {from}; ten kurs przelicza wpływ gotówkowy na {to}.",
     "rateUnresolved": "Brak kursu z {from} na {to}. Wprowadź go — bez niego nie da się wyliczyć wpływu gotówkowego, a obie waluty nie są równe."
   },
   "charts": {
