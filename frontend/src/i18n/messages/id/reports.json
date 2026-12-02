@@ -754,6 +754,9 @@
     "totalSavings": "Total Tabungan",
     "savingsRate": "Tingkat Tabungan",
     "savingsRateTooltip": "Tingkat Tabungan: {rate}%",
+    "savingsRateWithheld": "Tingkat Tabungan tidak tersedia: tidak ada kurs untuk {currencies}. Tambahkan satu di halaman Mata Uang.",
+    "savingsRateWithheldExcluded": "Tingkat Tabungan tidak tersedia: {count, plural, other {# jumlah tidak dapat dihitung dan dilewati}}.",
+    "colNote": "Catatan",
     "seriesIncome": "Pendapatan",
     "seriesExpenses": "Pengeluaran",
     "seriesSavings": "Tabungan"

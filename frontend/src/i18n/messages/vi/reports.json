@@ -754,6 +754,9 @@
     "totalSavings": "Tổng tiết kiệm",
     "savingsRate": "Tỷ lệ tiết kiệm",
     "savingsRateTooltip": "Tỷ lệ tiết kiệm: {rate}%",
+    "savingsRateWithheld": "Tỷ lệ tiết kiệm không khả dụng: không có tỷ giá cho {currencies}. Hãy thêm một tỷ giá ở trang Tiền tệ.",
+    "savingsRateWithheldExcluded": "Tỷ lệ tiết kiệm không khả dụng: {count, plural, other {# khoản không thể tính và đã bị loại bỏ}}.",
+    "colNote": "Ghi chú",
     "seriesIncome": "Thu nhập",
     "seriesExpenses": "Chi phí",
     "seriesSavings": "Tiết kiệm"

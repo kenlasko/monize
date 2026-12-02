@@ -754,6 +754,9 @@
     "totalSavings": "Total de ahorros",
     "savingsRate": "Tasa de ahorro",
     "savingsRateTooltip": "Tasa de ahorro: {rate}%",
+    "savingsRateWithheld": "Tasa de ahorro no disponible: no hay tipo de cambio para {currencies}. Añada uno en la página Divisas.",
+    "savingsRateWithheldExcluded": "Tasa de ahorro no disponible: {count, plural, one {# importe no se pudo calcular y se omitió} other {# importes no se pudieron calcular y se omitieron}}.",
+    "colNote": "Nota",
     "seriesIncome": "Ingresos",
     "seriesExpenses": "Gastos",
     "seriesSavings": "Ahorros"

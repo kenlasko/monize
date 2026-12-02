@@ -754,6 +754,9 @@
     "totalSavings": "Gesamtersparnis",
     "savingsRate": "Sparquote",
     "savingsRateTooltip": "Sparquote: {rate}%",
+    "savingsRateWithheld": "Sparquote nicht verfügbar: kein Wechselkurs für {currencies}. Fügen Sie einen auf der Seite Währungen hinzu.",
+    "savingsRateWithheldExcluded": "Sparquote nicht verfügbar: {count, plural, one {# Betrag konnte} other {# Beträge konnten}} nicht berechnet werden und {count, plural, one {fehlt} other {fehlen}}.",
+    "colNote": "Hinweis",
     "seriesIncome": "Einnahmen",
     "seriesExpenses": "Ausgaben",
     "seriesSavings": "Ersparnisse"
