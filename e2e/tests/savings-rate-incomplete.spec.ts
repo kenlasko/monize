@@ -40,6 +40,8 @@ test('withholds the Savings Rate of a month with an unrated currency and says wh
   // 80% is the rate over the known parts: shown nowhere, replaced by the reason marker.
   await expect(page.getByText(/80(\.0)?%/)).toHaveCount(0);
   await expect(page.getByTestId('unknown-amount').first()).toBeVisible();
+  // Total Saved adds up that month's subtotal, so it is marked as one.
+  await expect(page.getByTestId('partial-total').first()).toBeVisible();
   await expect(page.getByRole('table')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('savings-rate-table.png'), fullPage: true });
 });

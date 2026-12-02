@@ -19,6 +19,8 @@ import { budgetsApi } from '@/lib/budgets';
 import { chartColors } from '@/lib/chart-colors';
 import type { Budget, SavingsRatePoint } from '@/types/budget';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
+import { PartialTotal } from '@/components/ui/PartialTotal';
+import { usePartialTotalNote } from '@/hooks/usePartialTotalNote';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useChartMonthFormat } from '@/hooks/useChartMonthFormat';
@@ -136,6 +138,7 @@ const MONEY_CELL = 'p-0 text-right text-xs whitespace-nowrap sm:table-cell sm:te
 export function SavingsRateReport() {
   const t = useTranslations('reports');
   const { formatCurrencyCompact: formatCurrency, formatPercent, formatPercentTrimmed } = useNumberFormat();
+  const { noteFor } = usePartialTotalNote();
   // Two month formatters, because a month column and a month axis are not the
   // same surface: the column follows the user's date-format preference like
   // every other date in the table, the axis localizes the month name like every
@@ -262,6 +265,12 @@ export function SavingsRateReport() {
     data.map((p) => p.savings),
     moneyDecimalsForCurrency(budgetCurrency),
   );
+  // The months whose figures are subtotals make Total Saved a subtotal too.
+  const totalSavedParts = {
+    value: totalSaved,
+    missingCurrencies: [],
+    excludedCount: data.filter((p) => p.valuationComplete === false).length,
+  };
   const meetsTarget = currentRate !== null && currentRate >= targetRate;
 
   const handleExportPdf = async () => {
@@ -272,7 +281,7 @@ export function SavingsRateReport() {
         { label: endsThisMonth ? t('savingsRate.pdfCurrentRate') : t('savingsRate.latestRate'), value: rateText(currentRate), note: currentRate === null ? withheldText : undefined, color: meetsTarget ? '#16a34a' : '#dc2626' },
         { label: t('savingsRate.pdfAverageRate'), value: rateText(avgRate), note: avgRate === null ? withheldText : undefined, color: '#111827' },
         { label: t('savingsRate.pdfTargetRate'), value: `${formatPercentTrimmed(targetRate)}`, color: '#2563eb' },
-        { label: t('savingsRate.pdfTotalSaved'), value: formatCurrency(totalSaved), color: totalSaved >= 0 ? '#16a34a' : '#dc2626' },
+        { label: t('savingsRate.pdfTotalSaved'), value: formatCurrency(totalSaved), note: noteFor(totalSavedParts), color: totalSaved >= 0 ? '#16a34a' : '#dc2626' },
       ],
       chartContainer: chartRef.current,
       additionalTables: data.length > 0 ? [{
@@ -399,7 +408,9 @@ export function SavingsRateReport() {
             <div className={`${CARD_CLASS} ui-rep-tile p-4 text-center`}>
               <p className="text-xs text-gray-500 dark:text-gray-400">{t('savingsRate.totalSaved')}</p>
               <p className={`text-2xl font-bold ${gainLossColor(totalSaved)}`}>
-                {formatCurrency(totalSaved)}
+                <PartialTotal total={totalSavedParts} displayCurrency={budgetCurrency ?? ''}>
+                  {formatCurrency(totalSaved)}
+                </PartialTotal>
               </p>
             </div>
           </div>
