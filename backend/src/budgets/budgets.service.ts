@@ -1226,7 +1226,10 @@ export class BudgetsService {
             : formatDateYMD(bill.lastPostedDate as Date);
         // If lastPostedDate is within reminderDaysBefore of the due date,
         // the bill was already paid ahead of time
-        const daysSincePosted = daysBetweenYMD(lastPosted.slice(0, 10), todayStr);
+        const daysSincePosted = daysBetweenYMD(
+          lastPosted.slice(0, 10),
+          todayStr,
+        );
         if (daysSincePosted <= bill.reminderDaysBefore) return false;
       }
 
