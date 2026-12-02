@@ -230,10 +230,10 @@ implied.
 | INV-CATEGORY-002 | A category write on a transfer sets both of its legs, the writer's leg only across two owners | enforced |
 | INV-CATEGORY-003 | A category's type is its parent's, and `category_type` is the only statement of it | partial |
 | INV-CATEGORY-004 | An expense is a category of type expense, never one that is merely not income | enforced |
-| INV-CHARGE-001 | `commission` equals the sum of the row's charge lines, and only an action that takes lines owns any | unenforced |
-| INV-CHARGE-002 | A cash distribution's total and deposit are its gross less its charges; its reported income is the gross and a return counts the net | unenforced |
-| INV-CHARGE-003 | Charge lines and the income category are accepted or refused per action on every entry point, and a legacy `commission` never guesses between lines | unenforced |
-| INV-CHARGE-004 | A charge line holds an expense category and a distribution an income category | unenforced |
+| INV-CHARGE-001 | `commission` equals the sum of the row's charge lines, and only an action that takes lines owns any | partial |
+| INV-CHARGE-002 | A cash distribution's total and deposit are its gross less its charges; its reported income is the gross and a return counts the net | partial |
+| INV-CHARGE-003 | Charge lines and the income category are accepted or refused per action on every entry point, and a legacy `commission` never guesses between lines | partial |
+| INV-CHARGE-004 | A charge line holds an expense category and a distribution an income category | partial |
 | INV-CHARGE-005 | An investment row's categories reach a category figure through one shared query, and its linked cash row never does | unenforced |
 | INV-CHARGE-006 | A trading charge is in its category and inside the gain; a category changes no investment figure, and both sides say so | unenforced |
 | INV-RULE-001 | A transaction rule never changes the matched row's amount, account, date or status; the only balance it moves is a structural action's counterpart | partial |
@@ -9843,33 +9843,69 @@ Statement           For an action that takes charge lines (BUY, SELL,
                     RETURN_OF_CAPITAL and their refinements),
                     investment_transactions.commission equals the sum of the
                     row's investment_transaction_charges amounts at money
-                    precision. A row of any other action owns no line.
+                    precision. A row of any other action owns no line. One
+                    figure is outside the equality: a negative commission,
+                    a rebate a file import recorded, which no line can state
+                    (a line's amount is never negative) and which owns none.
                     Cost basis, proceeds and realized gains read commission
                     and total_amount exactly as before, so the lines are a
                     breakdown of one figure and never a second figure.
 Source of truth     investment_transaction_charges; commission is a stored
                     sum written in the same transaction.
-Enforcement         none today: the table does not exist and commission is a
-                    free scalar. Specified: one service function writes the
-                    lines and commission together; a DEFERRABLE INITIALLY
-                    DEFERRED constraint trigger
-                    (investment_commission_is_charge_sum) checks the equality
-                    at commit, reading the action list from the SQL function
-                    investment_action_takes_charges, which a guard spec
+Enforcement         In the service, writeInvestmentCharges
+                    (securities/investment-charge-lines.ts) writes the lines
+                    and commission together, from one plan
+                    (resolveChargePlan), and investment-charges.guard.spec.ts
+                    fails any other file that inserts or updates the lines
+                    table. The backfill gives every commission written before
+                    the table its line, and a restore of an artifact without
+                    the table runs the same SQL function
+                    (backfill_investment_charge_lines). The database check is
+                    written and not yet installed in production: migration
+                    20261201213205_investment_charges.sql defines the function
+                    of a DEFERRABLE INITIALLY DEFERRED constraint check
+                    (constraint name investment_commission_is_charge_sum),
+                    which refuses at commit a commission that is not the sum
+                    of the lines, admits a negative commission only with no
+                    line, and refuses a line on an action that takes none. It
+                    reads the action list from the SQL function
+                    investment_action_takes_charges, which the guard spec
                     compares with actionTakesChargeLines in both directions.
+                    No trigger calls it in this release, because a pod of the
+                    previous release writes a commission without a line and
+                    the check would fail that pod's writes for the length of
+                    a rollout (docs/database-migrations.md). The integration
+                    harness installs the two triggers
+                    (test/helpers/investment-commission-check.ts), so every
+                    integration suite holds this release's writers to the
+                    check. Not yet: the migration of a later release that
+                    reconciles what a previous-release pod wrote during the
+                    rollout and installs the triggers. Until then a row that
+                    pod wrote can hold a commission its lines do not come
+                    to; resolveChargePlan takes such a row as it finds it
+                    and settles it on the next write.
 Concurrency scope   holding: the write holds lockHoldingScope and the row
                     lock it already takes.
 Retry semantics     A replace of the same set of lines is idempotent.
 Crash semantics     One withScopedDb transaction: lines, commission, total,
                     cash row and holdings commit together or not at all.
-Failure response    23514 from the trigger (a 500: it is a defect in a
-                    writer, never a user error); 400 from the service for a
-                    line on an action that takes none.
-Required tests      Unit for the action list; PG integration for the sum
-                    after create, update, replace, undo and restore, and for
-                    the trigger refusing a direct write; the source scan of
-                    the SQL function against the constant.
-Status              unenforced
+Failure response    400 from the service for a line on an action that takes
+                    none. Once installed, 23514 from the check (a 500: it is
+                    a defect in a writer, never a user error).
+Required tests      Unit for the action list and for the plan over a row a
+                    previous-release pod wrote; PG integration for the sum
+                    after create, update, replace, undo and restore, for the
+                    check refusing a direct write and admitting a negative
+                    commission only with no line, and for a previous-release
+                    write settled on the next write; the source scan of the
+                    SQL function against the constant.
+                    (investment-charges.util.spec.ts,
+                    investment-charge-plan.spec.ts,
+                    investment-charges.guard.spec.ts,
+                    investment-charges.integration.spec.ts,
+                    migration-path.integration.spec.ts,
+                    backup-restore.integration.spec.ts)
+Status              partial
 ```
 
 A legacy non-zero `commission` on SPLIT, ADD_SHARES, REMOVE_SHARES or a
@@ -9891,18 +9927,34 @@ Statement           For DIVIDEND, INTEREST, CAPITAL_GAIN (and its
                     its charges are in its basis and in its income.
 Source of truth     investment_transactions.total_amount and commission. The
                     gross is derived from the two and stored nowhere.
-Enforcement         none today: deriveInvestmentTotal ignores the commission
-                    of a cash distribution, so a row sent with gross 10.00
-                    and commission 2.50 deposits 10.00, and the writers
-                    disagree with each other (the email reader subtracts it,
-                    the QIF and Money importers add it when the file carries
-                    no amount, the KMyMoney importer stores a gross total
-                    beside a net cash row). Specified:
-                    investment-amount.util.ts and cash-impact.util.ts move
-                    the cash distributions into the disposal branch;
-                    investmentIncomeAmount answers the gross and
-                    investmentIncomeReceived the net, and every reader goes
-                    through one of the two.
+Enforcement         investment-amount.util.ts and cash-impact.util.ts hold the
+                    cash distributions in the disposal branch, so every path
+                    that derives a total or a cash amount through them (the
+                    API and the form, bulk create, an embedded split line,
+                    a scheduled posting, the assistant, MCP, an email
+                    receipt) stores the net; an update that changes only
+                    the charges holds the principal
+                    (totalWithChargesChanged), decided by
+                    resolveEditedInvestmentAmounts, which update() and the
+                    edit preview both call, so the card a person confirms
+                    shows the total the commit writes; charges above the
+                    gross are refused before the write. The backfill clears
+                    a commission left on a scheduled split line that is a
+                    cash distribution, so no schedule posts a smaller
+                    deposit than it did. investmentIncomeAmount answers
+                    the gross and investmentIncomeReceived the net, and the
+                    readers of specification 5.3 go through one of the two.
+                    The file importers compute their own totals and follow
+                    the same rule: QIF and Money derive gross less
+                    commission for a distribution the file gives no amount
+                    for, and KMyMoney stores the net beside its net cash
+                    row. The client's copies (investmentIncomeAmount,
+                    computeInvestmentCashImpact, the form's total) match.
+                    Not yet: a QIF or Money row that states an amount is
+                    stored as given, and whether that amount was the gross
+                    or the net is the file's own statement (phase 7 reads
+                    the tax column); a schedule's template still carries
+                    one commission (phase 6).
 Concurrency scope   -- (arithmetic; the write's own locks)
 Retry semantics     --
 Crash semantics     --
@@ -9911,8 +9963,9 @@ Required tests      Unit for the three amount functions per base action; PG
                     integration through the real writer for the dividend of
                     specification 6.3 (deposit 7.50, income 10.00, return on
                     7.50) and the cross-currency case at the row's own rate
-                    (INV-FX-002).
-Status              unenforced
+                    (INV-FX-002). (investment-charges.util.spec.ts,
+                    investment-charges.integration.spec.ts)
+Status              partial
 ```
 
 ### INV-CHARGE-003 -- charge lines and the income category are accepted or refused per action on every entry point, and a legacy `commission` never guesses between lines
@@ -9925,19 +9978,29 @@ Statement           Whether an action takes charge lines and whether it
                     its posting, every importer, the assistant, MCP and an
                     email receipt. A refusal on one path is the same refusal
                     on all. A request that states only commission is a no-op
-                    when the value equals the stored one, resizes or creates
+                    when the value equals the stored one (at the four places
+                    a request can state: a stored figure of more places
+                    resent rounded is the stored one), resizes or creates
                     the single line when the row has at most one, and is
                     refused when the value changed and the row has more than
                     one. Every refusal is raised before the first write.
 Source of truth     actionTakesChargeLines and actionTakesIncomeCategory
                     (incomeKind is non-null) beside the replay helpers, with
                     the frontend mirror in investment-actions.ts.
-Enforcement         none today: every entry point accepts a commission on
-                    any action, and no entry point accepts lines or an
-                    income category. Specified: the two predicates and one
-                    resolver of the legacy scalar, called inside each
-                    write's transaction; a source scan listing every writer,
-                    the pattern of inactive-security.guard.spec.ts.
+Enforcement         The two predicates and one resolver of the legacy scalar
+                    (resolveChargePlan, resolveIncomeCategoryId in
+                    securities/investment-charges.util.ts), called by
+                    InvestmentTransactionsService.create, update, the
+                    transfer edit, createEmbeddedForSplit and both previews,
+                    before the first write. Every path that writes through
+                    those methods (bulk create, a scheduled posting, the
+                    assistant, MCP, an email receipt) gets the same
+                    refusals. Not yet: the file importers insert their rows
+                    directly and write a file's one commission as one FEE
+                    line without asking the resolver; a schedule's template
+                    (phase 6), the split line's DTO (phase 5) and the tool
+                    inputs (phase 8) carry only the scalar; the source scan
+                    listing every writer is not written.
 Concurrency scope   -- (the write's own locks)
 Retry semantics     A refused write wrote nothing; a retry is refused again.
 Crash semantics     -- (the check and the write share one transaction)
@@ -9947,8 +10010,11 @@ Failure response    400, with the keys of specification section 7.3. The
 Required tests      Unit for the predicates over every InvestmentAction
                     member; a PG integration matrix of every refusal on
                     every entry point, each asserted to have written
-                    nothing; the source scan.
-Status              unenforced
+                    nothing; the source scan. (met for the API:
+                    investment-charges.util.spec.ts,
+                    investment-charge-plan.spec.ts,
+                    investment-charges.integration.spec.ts)
+Status              partial
 ```
 
 ### INV-CHARGE-004 -- a charge line holds an expense category and a distribution an income category
@@ -9962,19 +10028,20 @@ Statement           investment_transaction_charges.category_id, when set,
                     category. A category held by either cannot change to a
                     type its holder does not take.
 Source of truth     categories.category_type against the holder.
-Enforcement         none today: the columns do not exist, and the database
-                    checks a category's type only to refuse a Transfer
-                    category on a category row. Specified:
-                    assert_category_has_type, called by BEFORE row triggers
-                    on the four holders under the category owner's shared
-                    advisory lock (constraint name
+Enforcement         assert_category_has_type, called by BEFORE row triggers
+                    on investment_transaction_charges.category_id and
+                    investment_transactions.income_category_id under the
+                    category owner's shared advisory lock (constraint name
                     category_type_fits_investment);
                     category_held_as_investment_charge and
                     category_held_as_investment_income consulted by
-                    categories_sync_type on a type change; the fit helper
+                    categories_sync_type on a type change, under the
+                    owner's exclusive lock; the fit helper
                     (categories/category-fit.ts) asked first by the service,
                     its holder-to-type constant checked against the triggers
-                    in database/schema.sql in both directions.
+                    in database/schema.sql in both directions
+                    (investment-charges.guard.spec.ts). Not yet: the two
+                    schedule holders do not exist (phase 6).
 Concurrency scope   category owner: a line or income-category write takes
                     the owner's advisory lock shared, a type change takes it
                     exclusive.
@@ -9988,7 +10055,10 @@ Required tests      Unit for the fit helper; PG integration for each trigger
                     and for a type change refused while held, through a
                     parent too; a two-connection race of a type change
                     against a line write; the source scan of the constant.
-Status              unenforced
+                    (investment-charges.integration.spec.ts, the races
+                    included, for a line and for a distribution, in both
+                    orders)
+Status              partial
 ```
 
 ### INV-CHARGE-005 -- an investment row's categories reach a category figure through one query, and its cash row never does

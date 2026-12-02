@@ -6,6 +6,7 @@ import {
   acquisitionCost,
   baseInvestmentAction,
   investmentIncomeAmount,
+  investmentIncomeReceived,
 } from "./investment-replay.util";
 import { investmentRowHasEffect } from "./investment-row-effects.util";
 import { SecuritiesService } from "./securities.service";
@@ -83,6 +84,11 @@ export interface SecurityDetailActivity {
   totalSold: number;
   /** Dividends, interest and distributed capital gains received. */
   dividends: number;
+  /**
+   * `dividends` as they arrived: a cash distribution at its net of fees and
+   * taxes. What a profit or a return counts.
+   */
+  dividendsReceived: number;
   /** Commission across every leg. */
   fees: number;
   /**
@@ -431,7 +437,14 @@ export class SecurityDetailService {
       // Every distribution, paid in cash or reinvested: a reinvestment's shares
       // are in the cost basis this figure is set against, so leaving its
       // income out would read the distribution as no return at all.
+      // At its gross: what the security paid (INV-CHARGE-002).
       dividends: sumMoney(effects.map((tx) => investmentIncomeAmount(tx))),
+      // The same distributions as they arrived, a cash one at its net: the
+      // figure a profit reads, because a distribution's fee or tax is in no
+      // cost basis and the gross would report money that never came.
+      dividendsReceived: sumMoney(
+        effects.map((tx) => investmentIncomeReceived(tx)),
+      ),
       fees: sumMoney(effects.map((tx) => Number(tx.commission) || 0)),
       // One currency, or nothing: gains realized in a PLN account and in a EUR
       // account are not addable, and their sum would be in no currency at all.

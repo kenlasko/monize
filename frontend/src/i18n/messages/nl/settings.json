@@ -935,6 +935,7 @@
         "sharedLedgerLinks": "Gekoppelde persoonlijke transacties",
         "budgetBuckets": "Budgetpotjes",
         "budgetPeriodBuckets": "Budgetperiodepotjes",
+        "investmentTransactionCharges": "Beleggingskosten en -belastingen",
         "deletedTransactions": "Verwijderde transacties"
       },
       "delegationRowsLost": "Items voor gedeelde toegang die niet konden worden hersteld: {count}. Dit zijn machtigingen, of favorieten of uitsluitingen van het nettovermogen die een andere gebruiker op een van uw rekeningen heeft ingesteld. De rekening staat niet in de back-up, of het delen is verwijderd. Deel de rekening opnieuw met die gebruiker.",

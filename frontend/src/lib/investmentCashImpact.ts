@@ -45,7 +45,8 @@ export function computeInvestmentCashImpact(
     case 'INTEREST':
     case 'CAPITAL_GAIN':
     case 'RETURN_OF_CAPITAL':
-      return (q || 1) * p;
+      // The deposit is the gross less its fees and taxes, as on the server.
+      return (q || 1) * p - c;
     case 'REINVEST':
       return 0;
     default:

@@ -376,7 +376,9 @@
     "typeChangeHeld": "{{ name }} bir transfer kategorisi olamaz: yalnızca gelir veya gider kategorisi kabul eden bir işlem, zamanlama veya ayar onu kullanıyor. Önce bunları yeniden atayın.",
     "undoTypeHeld": "Bu kategorinin önceki türü geri yüklenemez: yalnızca gelir veya gider kategorisi kabul eden bir işlem, zamanlama veya ayar artık onu kullanıyor.",
     "reassignOwnerOnly": "İşlemleri başka bir kategoriye yalnızca sahibi taşıyabilir",
-    "inUse": "\"{{ name }}\" kategorisi silinemez: hâlâ {{ summary }} tarafından kullanılıyor. Önce bunları yeniden atayın veya kaldırın."
+    "inUse": "\"{{ name }}\" kategorisi silinemez: hâlâ {{ summary }} tarafından kullanılıyor. Önce bunları yeniden atayın veya kaldırın.",
+    "typeChangeHeldByInvestmentCharge": "{{ name }} bir gider kategorisi olarak kalmalıdır: bir yatırım işleminin ücreti veya vergisi onu kullanıyor. Önce bu masrafları yeniden atayın.",
+    "typeChangeHeldByInvestmentIncome": "{{ name }} bir gelir kategorisi olarak kalmalıdır: bir yatırım dağıtımı gelirini bu kategori altında bildiriyor. Önce bu dağıtımları yeniden atayın."
   },
   "common": {
     "invalidUuid": "Geçersiz UUID: {{ id }}",
@@ -819,7 +821,17 @@
     "quoteUrlRequired": "Fiyatları bir web sayfasındaki tablodan alınan bir menkul kıymet için sayfa adresi gereklidir.",
     "quoteTableAmbiguous": "Sayfadaki sayılar veya tarihler birden fazla şekilde okunabiliyor (örneğin 102,345 veya 01/02/2026), bu yüzden sayfa kullanılmadı. Ondalık ayırıcıyı ve tarihleri belirsizliğe yer bırakmadan yazan bir sayfa seçin.",
     "quoteTableFailed": "Beklenmeyen bir hata nedeniyle sayfa okunamadı. Daha sonra tekrar deneyin ve sorun devam ederse bir yöneticiye bildirin.",
-    "quoteTableUnreachable": "Sayfaya ulaşılamadı. Adresi kontrol edin veya daha sonra yeniden deneyin."
+    "quoteTableUnreachable": "Sayfaya ulaşılamadı. Adresi kontrol edin veya daha sonra yeniden deneyin.",
+    "chargeKindFee": "Ücret",
+    "chargeKindTax": "Vergi",
+    "chargesNotAllowedForAction": "{{ action }} işlemleri ücret veya vergi almaz. Masraf satırlarını kaldırın veya komisyonu sıfır yapın.",
+    "commissionDisagreesWithCharges": "{{ commission }} tutarındaki komisyon, masraf satırlarının toplamı olan {{ total }} değerine eşit değil. Yalnızca masraf satırlarını veya toplamlarına eşit bir komisyon gönderin.",
+    "commissionAmbiguousAcrossCharges": "Bu işlemde toplamı {{ total }} olan {{ count }} masraf satırı var: {{ lines }}. {{ commission }} tutarındaki tek bir komisyon bunlardan hangisinin değiştiğini belirtemez. Bunun yerine masraf satırlarını gönderin.",
+    "incomeCategoryNotAllowedForAction": "{{ action }} işlemleri gelir kategorisi almaz. Gelir kategorisini kaldırın.",
+    "chargesExceedGross": "{{ charges }} tutarındaki ücret ve vergiler, bu {{ action }} işleminin ödediği {{ gross }} tutarından fazla. Masrafları azaltın veya tutarı artırın.",
+    "chargeCategoryNotExpense": "{{ name }} bir gider kategorisi değil; bir ücret veya vergi yalnızca gider kategorisi alır",
+    "incomeCategoryNotIncome": "{{ name }} bir gelir kategorisi değil; bir dağıtımın geliri yalnızca gelir kategorisi alır",
+    "investmentCategoryTypeGeneric": "Bir ücret veya vergi yalnızca gider kategorisi, bir dağıtımın geliri ise yalnızca gelir kategorisi alır"
   },
   "tags": {
     "notFound": "{{ id }} kimliğine sahip etiket bulunamadı",

@@ -398,6 +398,57 @@ describe("CategoriesService", () => {
       expect(txManager.save).not.toHaveBeenCalled();
     });
 
+    it("refuses a type change that would strand an investment charge line's category, or a descendant's (INV-CHARGE-004)", async () => {
+      // mockCategory is an Expense category; a charge line holds its child.
+      categoriesRepository.findOne.mockResolvedValue({ ...mockCategory });
+      categoriesRepository.find.mockResolvedValue([
+        { id: "cat-1", parentId: null, name: "Groceries" },
+        { id: "cat-2", parentId: "cat-1", name: "Organic" },
+      ]);
+      txManager.query.mockImplementation(async (sql: string) =>
+        sql.includes("category_held_as_investment_charge")
+          ? [{ id: "cat-2" }]
+          : [],
+      );
+
+      await expect(
+        service.update("user-1", "cat-1", { type: "income" }),
+      ).rejects.toMatchObject({
+        constructor: BadRequestException,
+        message: expect.stringContaining("must stay an Expense category"),
+      });
+      expect(txManager.save).not.toHaveBeenCalled();
+    });
+
+    it("refuses a type change that would strand a distribution's income category", async () => {
+      categoriesRepository.findOne.mockResolvedValue({
+        ...mockCategory,
+        categoryType: "income",
+      });
+      categoriesRepository.find.mockResolvedValue([
+        { id: "cat-1", parentId: null, name: "Dividends" },
+      ]);
+      txManager.query.mockImplementation(async (sql: string) =>
+        sql.includes("category_held_as_investment_income")
+          ? [{ id: "cat-1" }]
+          : [],
+      );
+
+      await expect(
+        service.update("user-1", "cat-1", { type: "expense" }),
+      ).rejects.toMatchObject({
+        constructor: BadRequestException,
+        message: expect.stringContaining("must stay an Income category"),
+      });
+      // An Expense category is never asked whether a charge line holds it.
+      expect(
+        txManager.query.mock.calls.some(([sql]) =>
+          String(sql).includes("category_held_as_investment_charge"),
+        ),
+      ).toBe(false);
+      expect(txManager.save).not.toHaveBeenCalled();
+    });
+
     it("allows a Transfer category to become Income or Expense without asking for holders", async () => {
       categoriesRepository.findOne.mockResolvedValue({
         ...mockCategory,

@@ -1,3 +1,4 @@
+import { isCashDistribution } from "../../../securities/investment-charges.util";
 import { AccountSubType } from "../../../accounts/entities/account.entity";
 import { InvestmentAction } from "../../../securities/entities/investment-transaction.entity";
 import { baseInvestmentAction } from "../../../securities/investment-replay.util";
@@ -229,8 +230,14 @@ function totalAmountOf(
     return 0;
   }
   const gross = quantity * price;
+  // A cash distribution is on the disposal side: its total is the net that
+  // arrived, the gross less its commission (INV-CHARGE-002). Adding it, as an
+  // acquisition does, stored a total every income reader would then add the
+  // commission to a second time.
   return roundMoney(
-    base === InvestmentAction.SELL ? gross - commission : gross + commission,
+    base === InvestmentAction.SELL || isCashDistribution(action)
+      ? gross - commission
+      : gross + commission,
   );
 }
 

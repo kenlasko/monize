@@ -1,3 +1,5 @@
+import { InvestmentTransactionCharge } from "../securities/entities/investment-transaction-charge.entity";
+import { Category } from "../categories/entities/category.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { Test, TestingModule } from "@nestjs/testing";
 import { Currency } from "../currencies/entities/currency.entity";
@@ -123,6 +125,7 @@ const lockedInv = (
 describe("ActionHistoryService", () => {
   let service: ActionHistoryService;
   let mockRepository: Record<string, jest.Mock>;
+  let chargeRepository: Record<string, jest.Mock>;
   let mockQueryRunner: Record<string, any>;
   let mockDataSource: Record<string, any>;
   let holdings: { rebuildAccountsFromTransactions: jest.Mock };
@@ -200,10 +203,18 @@ describe("ActionHistoryService", () => {
     // QueryRunner is the transaction's EntityManager: `queryRunner.query` and
     // `queryRunner.manager.*` are the same jest.fn()s the manager exposes, which
     // keeps the assertions below pointed at the same calls they always were.
+    chargeRepository = {
+      delete: jest.fn().mockResolvedValue({ affected: 0 }),
+      insert: jest.fn().mockResolvedValue({}),
+    };
     const scoped = createScopedDbMocks([
       [ActionHistory, mockRepository],
       // `decimal_places` per currency, for the replay's precision refusal.
       [Currency, currencyPlacesRepoMock({ BTC: 8 })],
+      // A re-inserted investment row's charge lines and the categories they
+      // name (`restoreInvestmentCharges`, INV-CHARGE-001).
+      [InvestmentTransactionCharge, chargeRepository],
+      [Category, { find: jest.fn().mockResolvedValue([]) }],
     ]);
     mockQueryRunner = {
       query: scoped.manager.query,

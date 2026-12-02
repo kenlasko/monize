@@ -483,6 +483,8 @@ export interface LockedInvestmentTransactionRow {
   totalAmount: number;
   exchangeRate: number;
   status: string;
+  /** The Income category of a distribution's gross; NULL for none. */
+  incomeCategoryId: string | null;
 }
 
 export async function lockInvestmentTransactionRow(
@@ -506,6 +508,7 @@ export async function lockInvestmentTransactionRow(
     total_amount: string;
     exchange_rate: string;
     status: string;
+    income_category_id: string | null;
   }[] = await manager.query(
     // includes VOID rows: records read -- a lock loads the row whatever its
     // status; the caller decides what the status means.
@@ -523,7 +526,8 @@ export async function lockInvestmentTransactionRow(
             commission,
             total_amount,
             exchange_rate,
-            status
+            status,
+            income_category_id
        FROM investment_transactions
       WHERE id = $1 AND user_id = $2
         FOR UPDATE`,
@@ -547,5 +551,6 @@ export async function lockInvestmentTransactionRow(
     totalAmount: Number(row.total_amount),
     exchangeRate: Number(row.exchange_rate),
     status: row.status,
+    incomeCategoryId: row.income_category_id ?? null,
   };
 }

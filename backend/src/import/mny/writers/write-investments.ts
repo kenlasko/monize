@@ -1,3 +1,4 @@
+import { writeLegacyCommissionLines } from "../../../securities/investment-charge-lines";
 import { fitMnyCategory, type MnyCategoryInput } from "./fit-mny-category";
 import { randomUUID } from "node:crypto";
 import { BondProgramCache } from "../../../bonds/bond-series-resolver";
@@ -397,6 +398,17 @@ export async function writeInvestments(
       tagLinksApplied += await writeTransactionTagLinks(manager, cashTagLinks);
     }
     await investmentRepo.insert(investmentRows);
+    // A file states one commission per row: it becomes the row's one FEE line,
+    // so the commission is the sum of the row's lines (INV-CHARGE-001).
+    await writeLegacyCommissionLines(
+      manager,
+      userId,
+      investmentRows.map((row) => ({
+        id: row.id as string,
+        action: row.action as string,
+        commission: row.commission as number | null,
+      })),
+    );
 
     processed += investmentRows.length;
     await input.onProgress?.(processed, writable.length);

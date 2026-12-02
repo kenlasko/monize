@@ -54,6 +54,8 @@ describe("ImportInvestmentProcessorService", () => {
   const managerOf = (ctx: ImportContext): Record<string, jest.Mock> =>
     ctx.manager as unknown as Record<string, jest.Mock>;
 
+  const chargeInsert = jest.fn().mockResolvedValue({});
+
   const makeMockManager = () => ({
     save: jest.fn().mockImplementation((entity: any) => {
       if (!entity.id) {
@@ -74,9 +76,12 @@ describe("ImportInvestmentProcessorService", () => {
     createQueryBuilder: jest.fn().mockReturnValue(makeMockQueryBuilder()),
     // `currencyMoneyDecimals` reads a transfer target's decimal places; no
     // row reads as the fiat default.
+    // Also the charge-line repository: a row's commission is written as one
+    // FEE line (`writeLegacyCommissionLines`, INV-CHARGE-001).
     getRepository: jest.fn().mockReturnValue({
       find: jest.fn().mockResolvedValue([]),
       query: jest.fn().mockResolvedValue([]),
+      insert: chargeInsert,
     }),
   });
 
@@ -111,6 +116,7 @@ describe("ImportInvestmentProcessorService", () => {
   };
 
   beforeEach(() => {
+    chargeInsert.mockClear();
     // The importer resolves a rate when a security's currency differs from the
     // cash account's rather than posting the security-currency number at par
     // (audit P5-003/P5-009 in the import path). Same-currency trades never reach
@@ -125,6 +131,56 @@ describe("ImportInvestmentProcessorService", () => {
   });
 
   describe("processTransaction", () => {
+    it("writes a trade's commission as one uncategorized FEE line of the same amount (INV-CHARGE-001)", async () => {
+      const ctx = makeContext({
+        securityMap: new Map<string, string | null>([["Apple Inc", "sec-1"]]),
+      });
+      await service.processTransaction(ctx, {
+        action: "Buy",
+        security: "Apple Inc",
+        quantity: 10,
+        price: 150,
+        commission: 9.99,
+        date: "2025-01-15",
+      });
+      const row = managerOf(ctx).save.mock.calls[0][0] as InvestmentTransaction;
+      expect(Number(row.commission)).toBe(9.99);
+      expect(chargeInsert).toHaveBeenCalledTimes(1);
+      expect(chargeInsert.mock.calls[0][0]).toEqual([
+        {
+          userId,
+          investmentTransactionId: row.id,
+          kind: "FEE",
+          amount: 9.99,
+          categoryId: null,
+          memo: null,
+          sortOrder: 0,
+          needsReview: false,
+        },
+      ]);
+    });
+
+    it("writes no line for a row with no commission, or for an action that takes none", async () => {
+      const ctx = makeContext({
+        securityMap: new Map<string, string | null>([["Apple Inc", "sec-1"]]),
+      });
+      await service.processTransaction(ctx, {
+        action: "Buy",
+        security: "Apple Inc",
+        quantity: 10,
+        price: 150,
+        date: "2025-01-15",
+      });
+      await service.processTransaction(ctx, {
+        action: "StkSplit",
+        security: "Apple Inc",
+        quantity: 2,
+        commission: 5,
+        date: "2025-01-16",
+      });
+      expect(chargeInsert).not.toHaveBeenCalled();
+    });
+
     it("should map BUY action and create investment transaction", async () => {
       const securityMap = new Map<string, string | null>();
       securityMap.set("Apple Inc", "sec-1");
@@ -571,6 +627,40 @@ describe("ImportInvestmentProcessorService", () => {
       const firstSaveArg = managerOf(ctx).save.mock.calls[0][0];
       expect(firstSaveArg.action).toBe(InvestmentAction.DIVIDEND);
       expect(firstSaveArg.totalAmount).toBe(25.5);
+    });
+
+    it("stores a distribution the file gives no amount for at its net, the gross less its commission (INV-CHARGE-002)", async () => {
+      const ctx = makeContext({
+        securityMap: new Map<string, string | null>([
+          ["Vanguard ETF", "sec-2"],
+        ]),
+      });
+      await service.processTransaction(ctx, {
+        action: "Div",
+        security: "Vanguard ETF",
+        price: 25.5,
+        commission: 1.5,
+        date: "2025-03-01",
+      });
+      const row = managerOf(ctx).save.mock.calls[0][0];
+      // 25.50 paid, 1.50 taken off it: 24.00 arrived. Never 27.00.
+      expect(row.totalAmount).toBe(24);
+      expect(row.commission).toBe(1.5);
+
+      // With an amount, the file's figure is the fact, as before.
+      const stated = makeContext({
+        securityMap: new Map<string, string | null>([
+          ["Vanguard ETF", "sec-2"],
+        ]),
+      });
+      await service.processTransaction(stated, {
+        action: "Div",
+        security: "Vanguard ETF",
+        amount: 24,
+        commission: 1.5,
+        date: "2025-03-01",
+      });
+      expect(managerOf(stated).save.mock.calls[0][0].totalAmount).toBe(24);
     });
 
     it("should map IntInc action to INTEREST", async () => {

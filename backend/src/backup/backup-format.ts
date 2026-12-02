@@ -423,6 +423,8 @@ export interface BackupData {
   payroll_deduction_rules?: Record<string, unknown>[];
   payroll_deduction_rule_periods?: Record<string, unknown>[];
   loan_fees?: Record<string, unknown>[];
+  /** Absent from an artifact written before charge lines existed. */
+  investment_transaction_charges?: Record<string, unknown>[];
   monte_carlo_scenarios: Record<string, unknown>[];
   monte_carlo_cash_flows: Record<string, unknown>[];
   ai_provider_configs: Record<string, unknown>[];

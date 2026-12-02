@@ -76,7 +76,8 @@ export function computeInvestmentCashImpact(
     case InvestmentAction.INTEREST:
     case InvestmentAction.CAPITAL_GAIN:
     case InvestmentAction.RETURN_OF_CAPITAL:
-      return stated === null ? (q || 1) * p : stated;
+      // Gross less charges, the deposit (INV-CHARGE-002).
+      return stated === null ? (q || 1) * p - c : stated;
     case InvestmentAction.REINVEST:
       return 0;
     default:

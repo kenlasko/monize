@@ -1,6 +1,8 @@
 import { CreateSplitData, InvestmentSplitDetails } from '@/types/transaction';
 import { moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
 import { isUuid } from '@/lib/uuid';
+import { embeddedLineEntryPrice } from '@/lib/investment-actions';
+import type { InvestmentAction } from '@/types/investment';
 
 // A split editor's rows and their conversion to and from the API: the
 // serializers every split surface (transactions, scheduled transactions,
@@ -97,6 +99,7 @@ export function toSplitRows(splits: {
     quantity: number | null;
     price: number | null;
     commission: number;
+    totalAmount?: number | null;
     exchangeRate: number;
   } | null;
   // Scheduled-transaction-split shape
@@ -138,7 +141,10 @@ export function toSplitRows(splits: {
         action: split.investmentTransaction.action as InvestmentSplitDetails['action'],
         securityId: split.investmentTransaction.securityId ?? undefined,
         quantity: Number(split.investmentTransaction.quantity ?? 0),
-        price: Number(split.investmentTransaction.price ?? 0),
+        price: embeddedLineEntryPrice({
+          ...split.investmentTransaction,
+          action: split.investmentTransaction.action as InvestmentAction,
+        }),
         commission: Number(split.investmentTransaction.commission ?? 0),
         // A persisted rate of null is unknown FX, not 1 (issue #1167 R10-F1):
         // coercing it to 1 lets the server bless a synthetic 1 as the current

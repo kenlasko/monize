@@ -18,6 +18,11 @@ import { TransactionSplit } from "../../transactions/entities/transaction-split.
 import { Security } from "./security.entity";
 import { User } from "../../users/entities/user.entity";
 import { BondInstrument } from "../../bonds/entities/bond-instrument.entity";
+import { Category } from "../../categories/entities/category.entity";
+import type {
+  InvestmentCategoryRef,
+  InvestmentChargeView,
+} from "../investment-charge-lines";
 
 const numericTransformer = {
   to: (value: number | null): number | null => value,
@@ -242,6 +247,23 @@ export class InvestmentTransaction {
   })
   bondInstrument?: BondInstrument | null;
 
+  /**
+   * The Income category a distribution's gross is reported under
+   * (`docs/specs/investment-charges.md` section 2.2). Only an action that
+   * records income holds one (`actionTakesIncomeCategory`).
+   */
+  @ApiProperty({ required: false, nullable: true, format: "uuid" })
+  @Column({ type: "uuid", nullable: true, name: "income_category_id" })
+  incomeCategoryId: string | null;
+
+  // Declared so the integration schema, built from the entities, carries the
+  // foreign key and its ON DELETE SET NULL. Never loaded: `save()` re-derives
+  // a foreign key from a loaded relation, so the name the response carries is
+  // the plain `incomeCategory` below, stamped by `attachInvestmentCharges`.
+  @ManyToOne(() => Category, { onDelete: "SET NULL", nullable: true })
+  @JoinColumn({ name: "income_category_id" })
+  incomeCategoryRelation?: Category | null;
+
   @ManyToOne(() => Account)
   @JoinColumn({ name: "account_id" })
   account: Account;
@@ -279,6 +301,27 @@ export class InvestmentTransaction {
    */
   @ApiProperty({ required: false, example: 87.5 })
   accruedInterest?: number;
+
+  /**
+   * The row's charge lines, in line order, each with its category's name. Not
+   * a relation: the lines are written through `writeInvestmentCharges` alone,
+   * and `attachInvestmentCharges` stamps them on every row a path returns.
+   * `commission` is their sum (INV-CHARGE-001).
+   */
+  @ApiProperty({ required: false, isArray: true })
+  charges?: InvestmentChargeView[];
+
+  /** The income category's name beside `incomeCategoryId`; null when it has none. */
+  @ApiProperty({ required: false, nullable: true })
+  incomeCategory?: InvestmentCategoryRef | null;
+
+  /**
+   * What a cash distribution paid before its charges, `totalAmount +
+   * commission`, so no client re-derives it. `null` for every other action:
+   * not applicable (INV-CHARGE-002).
+   */
+  @ApiProperty({ required: false, nullable: true, example: 10 })
+  grossAmount?: number | null;
 
   /**
    * The unit each money field above is in, stamped on the row by

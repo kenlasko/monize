@@ -376,7 +376,9 @@
     "typeChangeHeld": "{{ name }} non può diventare una categoria di trasferimento: la usano una transazione, una pianificazione o un'impostazione che accetta solo una categoria di entrate o di spese. Riassegnale prima.",
     "undoTypeHeld": "Il tipo precedente di questa categoria non può essere ripristinato: ora la usano una transazione, una pianificazione o un'impostazione che accetta solo una categoria di entrate o di spese.",
     "reassignOwnerOnly": "Solo il proprietario può spostare le transazioni in un'altra categoria",
-    "inUse": "Impossibile eliminare la categoria \"{{ name }}\": è ancora usata da {{ summary }}. Riassegna o rimuovi prima questi elementi."
+    "inUse": "Impossibile eliminare la categoria \"{{ name }}\": è ancora usata da {{ summary }}. Riassegna o rimuovi prima questi elementi.",
+    "typeChangeHeldByInvestmentCharge": "{{ name }} deve rimanere una categoria di spesa: la utilizza una commissione o un'imposta di una transazione di investimento. Riassegna prima quegli addebiti.",
+    "typeChangeHeldByInvestmentIncome": "{{ name }} deve rimanere una categoria di entrata: una distribuzione di investimento vi registra il proprio reddito. Riassegna prima quelle distribuzioni."
   },
   "common": {
     "invalidUuid": "UUID non valido: {{ id }}",
@@ -819,7 +821,17 @@
     "quoteUrlRequired": "Un titolo con quotazioni prese da una tabella su una pagina web richiede l'indirizzo della pagina.",
     "quoteTableAmbiguous": "I numeri o le date della pagina si possono leggere in più modi (ad esempio 102,345 o 01/02/2026), quindi non è stata usata. Scegli una pagina che scriva senza ambiguità il separatore decimale e le date.",
     "quoteTableFailed": "Non è stato possibile leggere la pagina a causa di un errore imprevisto. Riprova più tardi e avvisa un amministratore se il problema persiste.",
-    "quoteTableUnreachable": "Impossibile raggiungere la pagina. Controlla l'indirizzo o riprova più tardi."
+    "quoteTableUnreachable": "Impossibile raggiungere la pagina. Controlla l'indirizzo o riprova più tardi.",
+    "chargeKindFee": "Commissione",
+    "chargeKindTax": "Imposta",
+    "chargesNotAllowedForAction": "Le transazioni {{ action }} non prevedono commissioni né imposte. Rimuovi le righe di addebito o imposta la commissione a zero.",
+    "commissionDisagreesWithCharges": "La commissione di {{ commission }} non è la somma delle righe di addebito, {{ total }}. Invia solo le righe di addebito, oppure una commissione pari alla loro somma.",
+    "commissionAmbiguousAcrossCharges": "Questa transazione ha {{ count }} righe di addebito per un totale di {{ total }}: {{ lines }}. Una singola commissione di {{ commission }} non può indicare quale di esse cambia. Invia invece le righe di addebito.",
+    "incomeCategoryNotAllowedForAction": "Le transazioni {{ action }} non prevedono una categoria di entrata. Rimuovi la categoria di entrata.",
+    "chargesExceedGross": "Le commissioni e le imposte di {{ charges }} superano i {{ gross }} pagati da questa transazione {{ action }}. Riduci gli addebiti o aumenta l'importo.",
+    "chargeCategoryNotExpense": "{{ name }} non è una categoria di spesa; una commissione o un'imposta accetta solo una categoria di spesa",
+    "incomeCategoryNotIncome": "{{ name }} non è una categoria di entrata; il reddito di una distribuzione accetta solo una categoria di entrata",
+    "investmentCategoryTypeGeneric": "Una commissione o un'imposta accetta solo una categoria di spesa, e il reddito di una distribuzione solo una categoria di entrata"
   },
   "tags": {
     "notFound": "Etichetta con ID {{ id }} non trovata",

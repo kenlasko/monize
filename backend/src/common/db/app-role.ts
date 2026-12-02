@@ -222,6 +222,15 @@ BEGIN
     IF to_regprocedure('public.category_held_by_category_row(uuid)') IS NOT NULL THEN
       EXECUTE format('GRANT EXECUTE ON FUNCTION public.category_held_by_category_row(uuid) TO %I', role_name);
     END IF;
+    -- category_held_as_investment_charge / _income (the type-change gates of
+    -- an investment transaction's categories) have the same shape and need
+    -- the same grant under the same guard.
+    IF to_regprocedure('public.category_held_as_investment_charge(uuid)') IS NOT NULL THEN
+      EXECUTE format('GRANT EXECUTE ON FUNCTION public.category_held_as_investment_charge(uuid) TO %I', role_name);
+    END IF;
+    IF to_regprocedure('public.category_held_as_investment_income(uuid)') IS NOT NULL THEN
+      EXECUTE format('GRANT EXECUTE ON FUNCTION public.category_held_as_investment_income(uuid) TO %I', role_name);
+    END IF;
   END IF;
 EXCEPTION WHEN insufficient_privilege THEN
   RAISE WARNING 'Insufficient privilege to grant DML to role %; grant it manually or via the DB owner.', role_name;

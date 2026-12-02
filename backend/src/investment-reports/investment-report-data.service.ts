@@ -17,6 +17,8 @@ import {
   applyReturnOfCapital,
   returnOfCapitalAmount,
   INVESTMENT_REPLAY_ORDER,
+  investmentIncomeAmount,
+  investmentIncomeReceived,
   reinvestedIncomeAmount,
   isQuantityOnlyAction,
 } from "../securities/investment-replay.util";
@@ -87,7 +89,13 @@ interface PriceRow {
 interface ReplayState {
   quantity: number;
   costBasis: number;
+  /** Income at its gross, what the Income column reports (spec 5.3). */
   income: number;
+  /**
+   * Income as it arrived, a cash distribution at its net: what the gain and
+   * the returns count, because a distribution's charge is in no cost basis.
+   */
+  incomeReceived: number;
   commissions: number;
   purchases: number;
   sales: number;
@@ -389,9 +397,12 @@ export class InvestmentReportDataService {
       const marketValue =
         lastPrice !== null ? roundToDecimals(quantity * lastPrice, 4) : null;
       const income = roundToDecimals(group.state.income, 4);
+      // The gain counts income as it arrived: a distribution's fee or tax is
+      // in no cost basis, so the gross would report money that never came.
+      const incomeReceived = roundToDecimals(group.state.incomeReceived, 4);
       const gain =
         marketValue !== null && knownBasis !== null
-          ? roundToDecimals(marketValue + income - knownBasis, 4)
+          ? roundToDecimals(marketValue + incomeReceived - knownBasis, 4)
           : null;
       const priceAppreciation =
         marketValue !== null && knownBasis !== null
@@ -672,6 +683,7 @@ export class InvestmentReportDataService {
       quantity: 0,
       costBasis: 0,
       income: 0,
+      incomeReceived: 0,
       commissions: 0,
       purchases: 0,
       sales: 0,
@@ -717,6 +729,7 @@ export class InvestmentReportDataService {
           if (distribution !== null) {
             state.reinvestments += distribution;
             state.income += distribution;
+            state.incomeReceived += distribution;
           }
         }
         break;
@@ -747,7 +760,10 @@ export class InvestmentReportDataService {
       case InvestmentAction.DIVIDEND:
       case InvestmentAction.INTEREST:
       case InvestmentAction.CAPITAL_GAIN:
-        state.income += totalAmount;
+        // The total is the net deposited; the income reported is the gross,
+        // and a return is measured on what arrived (INV-CHARGE-002).
+        state.income += investmentIncomeAmount(tx);
+        state.incomeReceived += investmentIncomeReceived(tx);
         break;
       case InvestmentAction.RETURN_OF_CAPITAL: {
         // Not income: it pays back cost, so it comes off the basis, and only
@@ -884,6 +900,8 @@ export class InvestmentReportDataService {
         CASH_INCOME_ACTIONS.includes(tx.action) ||
         tx.action === InvestmentAction.RETURN_OF_CAPITAL
       ) {
+        // A return is measured on the net that arrived, which is what the
+        // total of a distribution and of a return of capital is.
         income += Number(tx.totalAmount) || 0;
       }
     }
@@ -1005,7 +1023,7 @@ export class InvestmentReportDataService {
 
     // All-dates total return is measured against invested cost.
     if (marketValue !== null && costBasis !== null && costBasis > 0) {
-      const allIncome = group.state.income;
+      const allIncome = group.state.incomeReceived;
       const allDates =
         ((marketValue + allIncome - costBasis) / costBasis) * 100;
       result.totalReturnAllDates = roundToDecimals(allDates, 4);

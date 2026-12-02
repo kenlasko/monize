@@ -1,3 +1,4 @@
+import { MONEY_SCALE, sumMoney } from "../common/round.util";
 import { InvestmentAction } from "./entities/investment-transaction.entity";
 
 /**
@@ -274,9 +275,22 @@ export function reinvestedIncomeAmount(tx: {
 }
 
 /**
- * The income one row records, in the security's currency: a cash distribution's
- * `totalAmount`, a reinvested one's {@link reinvestedIncomeAmount}, and 0 for a
- * row that records no income.
+ * The income one row records, in the security's currency: the GROSS, what the
+ * security paid before any fee or tax came off it
+ * (`docs/specs/investment-charges.md` section 5.3, INV-CHARGE-002).
+ *
+ * A cash distribution's `totalAmount` is the net that was deposited, so its
+ * gross is `totalAmount + commission`, a sum of two stored money figures and
+ * never `quantity x price`. A reinvested distribution's is
+ * {@link reinvestedIncomeAmount}, which already holds its charges. 0 for a row
+ * that records no income.
+ *
+ * This is the figure for a surface that reports income: the Dividend Income
+ * and Security Performance reports, the investment report's Income, security
+ * detail dividends, the assistant's `incomeByCurrency`. A figure that measures
+ * a gain or a return reads {@link investmentIncomeReceived} instead: the
+ * charge of a cash distribution is in no cost basis, so a result that counted
+ * the gross would report money that never arrived.
  *
  * A legacy reinvest with neither a total nor a price counts 0: the cost basis
  * leaves the same row out (`acquisitionCost` returns `null`), and a gain read
@@ -284,6 +298,37 @@ export function reinvestedIncomeAmount(tx: {
  * A VOID row is the caller's to drop, as every total over these rows does.
  */
 export function investmentIncomeAmount(tx: {
+  action: InvestmentAction | string;
+  quantity?: number | string | null;
+  price?: number | string | null;
+  commission?: number | string | null;
+  totalAmount?: number | string | null;
+}): number {
+  if (CASH_INCOME_ACTIONS.includes(tx.action as InvestmentAction)) {
+    // At the columns' own scale: two stored figures added exactly.
+    return sumMoney(
+      [Number(tx.totalAmount) || 0, Number(tx.commission) || 0],
+      MONEY_SCALE,
+    );
+  }
+  if (INCOME_KIND_BY_REINVEST_ACTION.has(tx.action)) {
+    return reinvestedIncomeAmount(tx) ?? 0;
+  }
+  return 0;
+}
+
+/**
+ * The income one row actually delivered, in the security's currency: the NET.
+ * A cash distribution's `totalAmount`, the deposit; a reinvested one's
+ * {@link reinvestedIncomeAmount}, unchanged, because its charges are in its
+ * cost and `value + income - cost` already nets them; 0 for a row that records
+ * no income.
+ *
+ * The figure for anything that measures a gain or a return: a gain read as
+ * `value + income - cost`, a period return, Net Invested, a time- or
+ * money-weighted return (spec 5.3).
+ */
+export function investmentIncomeReceived(tx: {
   action: InvestmentAction | string;
   quantity?: number | string | null;
   price?: number | string | null;

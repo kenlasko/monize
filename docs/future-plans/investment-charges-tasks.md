@@ -12,19 +12,21 @@ Phase 1, specification and plan (#2655)
 
 Phase 2, schema and core write paths (#2656)
 
-- [ ] Migration and `database/schema.sql`: the lines table, `income_category_id`, RLS, the `commission` sum trigger, the category type triggers and the type-change refusals.
-- [ ] Data migration of spec 11.2 to 11.4, with the per-rule counts reported in the pull request.
-- [ ] Entity, DTOs and response fields (`charges`, `incomeCategoryId`, `grossAmount`).
-- [ ] `actionTakesChargeLines`, `actionTakesIncomeCategory`, the legacy `commission` rule and the refusals.
-- [ ] Cash distributions net of charges in the amount and cash-impact functions; the update table of spec 5.2.
-- [ ] Income readers split into gross and net (spec 5.3), every consumer moved in the same pull request.
-- [ ] The fit helper's two holders and the constant checked against the schema.
-- [ ] Undo, backup, restore, support backup, references, demo reset.
-- [ ] PG integration cases for the examples of spec section 6 and the refusal matrix.
+- [x] Migration and `database/schema.sql`: the lines table, `income_category_id`, RLS, the function of the `commission` sum check (its triggers wait for a later release, below), the category type triggers and the type-change refusals.
+- [x] Data migration of spec 11.2 and 11.3, with the split-line half of 11.5. The cash-row category move of 11.4 is phase 3's. The per-rule counts from a database with real history are still to be reported: the phase was built without access to one, and its pull request carries the query that counts them.
+- [x] Entity, DTOs and response fields (`charges`, `incomeCategoryId`, `grossAmount`).
+- [x] `actionTakesChargeLines`, `actionTakesIncomeCategory`, the legacy `commission` rule and the refusals.
+- [x] Cash distributions net of charges in the amount and cash-impact functions; the update table of spec 5.2.
+- [x] Income readers split into gross and net (spec 5.3), every consumer moved in the same pull request.
+- [x] The fit helper's two holders and the constant checked against the schema.
+- [x] Undo, backup, restore, support backup, references, demo reset.
+- [x] PG integration cases for the examples of spec section 6 and the refusal matrix.
 
 Phase 3, category reports and budgets (#2657)
 
 - [ ] `investmentCategoryPostingsSql`.
+- [ ] The migration of spec 11.4 (an Income category moves from an income action's cash row to `income_category_id`), with its `LEGACY_NORMALIZATIONS` entry, in the pull request that ships the query.
+- [ ] Decide what deleting a category does to a charge line or a distribution that holds it, before those categories feed reports: today the reference is cleared (spec sections 8 and 12), a delete with a reassign target does not move it, and the delete dialog does not count it.
 - [ ] Every consumer of spec 9.4 unions it; the category-keyed consumers gain the linkage exclusion.
 - [ ] `tradingCharges` on category figures and their LLM shapes.
 - [ ] A posting's drill-down opens its investment transaction.
@@ -72,3 +74,7 @@ Phase 10, end-to-end tests, user documentation and translations (#2664)
 - [ ] User documentation pages.
 - [ ] Every locale translated.
 - [ ] Invariant statuses and verification-matrix cells updated; the plan retired into the spec.
+
+A release after the one that ships phase 2
+
+- [ ] A migration marked `-- contract-after:` that reconciles the rows a previous-release pod wrote during the rollout (a commission with no line gets its line through `backfill_investment_charge_lines`; a commission its lines do not come to is settled by a stated rule) and installs the two constraint triggers of `investment_commission_is_charge_sum`, with the statements of `backend/test/helpers/investment-commission-check.ts`. INV-CHARGE-001 moves to `enforced` then.

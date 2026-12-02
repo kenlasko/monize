@@ -376,7 +376,9 @@
     "typeChangeHeld": "{{ name }} tidak dapat menjadi kategori transfer: digunakan oleh transaksi, jadwal, atau pengaturan yang hanya menerima kategori pemasukan atau pengeluaran. Tetapkan ulang terlebih dahulu.",
     "undoTypeHeld": "Tipe sebelumnya dari kategori ini tidak dapat dipulihkan: kini digunakan oleh transaksi, jadwal, atau pengaturan yang hanya menerima kategori pemasukan atau pengeluaran.",
     "reassignOwnerOnly": "Hanya pemilik yang dapat memindahkan transaksi ke kategori lain",
-    "inUse": "Kategori \"{{ name }}\" tidak dapat dihapus: masih digunakan oleh {{ summary }}. Tetapkan ulang atau hapus semuanya terlebih dahulu."
+    "inUse": "Kategori \"{{ name }}\" tidak dapat dihapus: masih digunakan oleh {{ summary }}. Tetapkan ulang atau hapus semuanya terlebih dahulu.",
+    "typeChangeHeldByInvestmentCharge": "{{ name }} harus tetap menjadi kategori Pengeluaran: biaya atau pajak pada transaksi investasi menggunakannya. Tetapkan ulang biaya tersebut terlebih dahulu.",
+    "typeChangeHeldByInvestmentIncome": "{{ name }} harus tetap menjadi kategori Pendapatan: sebuah distribusi investasi melaporkan pendapatannya di bawah kategori ini. Tetapkan ulang distribusi tersebut terlebih dahulu."
   },
   "common": {
     "invalidUuid": "UUID tidak valid: {{ id }}",
@@ -819,7 +821,17 @@
     "quoteUrlRequired": "Efek yang harganya diambil dari tabel di halaman web memerlukan alamat halaman tersebut.",
     "quoteTableAmbiguous": "Angka atau tanggal di halaman ini dapat dibaca dengan lebih dari satu cara (misalnya 102,345 atau 01/02/2026), sehingga halaman tidak digunakan. Pilih halaman yang menulis pemisah desimal dan tanggal dengan jelas.",
     "quoteTableFailed": "Halaman tidak dapat dibaca karena kesalahan tak terduga. Coba lagi nanti, dan beri tahu administrator jika terus terjadi.",
-    "quoteTableUnreachable": "Halaman tidak dapat dijangkau. Periksa alamat atau coba lagi nanti."
+    "quoteTableUnreachable": "Halaman tidak dapat dijangkau. Periksa alamat atau coba lagi nanti.",
+    "chargeKindFee": "Biaya",
+    "chargeKindTax": "Pajak",
+    "chargesNotAllowedForAction": "Transaksi {{ action }} tidak menerima biaya atau pajak. Hapus baris biaya, atau atur komisi menjadi nol.",
+    "commissionDisagreesWithCharges": "Komisi sebesar {{ commission }} bukan jumlah baris biaya, {{ total }}. Kirim baris biaya saja, atau komisi yang sama dengan jumlahnya.",
+    "commissionAmbiguousAcrossCharges": "Transaksi ini memiliki {{ count }} baris biaya dengan total {{ total }}: {{ lines }}. Satu komisi sebesar {{ commission }} tidak dapat menunjukkan baris mana yang berubah. Kirim baris biaya sebagai gantinya.",
+    "incomeCategoryNotAllowedForAction": "Transaksi {{ action }} tidak menerima kategori pendapatan. Hapus kategori pendapatan.",
+    "chargesExceedGross": "Biaya dan pajak sebesar {{ charges }} melebihi {{ gross }} yang dibayarkan {{ action }} ini. Kurangi biayanya atau naikkan jumlahnya.",
+    "chargeCategoryNotExpense": "{{ name }} bukan kategori Pengeluaran; biaya atau pajak hanya menerima kategori Pengeluaran",
+    "incomeCategoryNotIncome": "{{ name }} bukan kategori Pendapatan; pendapatan suatu distribusi hanya menerima kategori Pendapatan",
+    "investmentCategoryTypeGeneric": "Biaya atau pajak hanya menerima kategori Pengeluaran, dan pendapatan suatu distribusi hanya kategori Pendapatan"
   },
   "tags": {
     "notFound": "Tag dengan ID {{ id }} tidak ditemukan",

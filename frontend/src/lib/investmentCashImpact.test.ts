@@ -18,6 +18,16 @@ describe('computeInvestmentCashImpact', () => {
     expect(computeInvestmentCashImpact('SELL', 100, 50, 9.99)).toBe(4990.01);
   });
 
+  it('takes a cash distribution\'s fees and taxes off its deposit, as the server does', () => {
+    // A dividend of 10.00 with 2.50 withheld deposits 7.50.
+    expect(computeInvestmentCashImpact('DIVIDEND', 0, 10, 2.5)).toBe(7.5);
+    expect(computeInvestmentCashImpact('INTEREST', 0, 10, 2.5)).toBe(7.5);
+    expect(computeInvestmentCashImpact('CAPITAL_GAIN_LONG', 4, 2.5, 1.5)).toBe(8.5);
+    expect(computeInvestmentCashImpact('RETURN_OF_CAPITAL', 0, 150, 2)).toBe(148);
+    // A reinvestment still moves no cash.
+    expect(computeInvestmentCashImpact('REINVEST', 1, 50, 7.5)).toBe(0);
+  });
+
   it('treats DIVIDEND with default qty=1', () => {
     expect(computeInvestmentCashImpact('DIVIDEND', 0, 25.5, 0)).toBe(25.5);
     expect(computeInvestmentCashImpact('DIVIDEND', 1, 25.5, 0)).toBe(25.5);

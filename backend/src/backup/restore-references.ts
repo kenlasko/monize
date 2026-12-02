@@ -169,6 +169,11 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
     linked_transaction_id: "investment_transactions",
     security_id: "securities",
     funding_account_id: "accounts",
+    income_category_id: "categories",
+  },
+  investment_transaction_charges: {
+    investment_transaction_id: "investment_transactions",
+    category_id: "categories",
   },
   loan_rate_changes: { account_id: "accounts" },
   loan_fees: { account_id: "accounts", category_id: "categories" },

@@ -23,7 +23,11 @@ import {
   scopeToAccounts,
   TableMap,
 } from "./support-backup-scope";
-import { FIAT_MONEY_DECIMALS, sumMoney } from "../../common/round.util";
+import {
+  FIAT_MONEY_DECIMALS,
+  MONEY_SCALE,
+  sumMoney,
+} from "../../common/round.util";
 import { maskText, scaleMoney, scaleQuantity } from "./support-backup.util";
 import { CURRENCY_METADATA } from "../../currencies/currency-metadata";
 import { CURRENCY_REFERENCE_COLUMNS } from "../../currencies/currency-reference-columns";
@@ -495,10 +499,33 @@ export class SupportBackupService {
       };
     });
 
+    // An investment transaction's commission is the sum of its charge lines
+    // (INV-CHARGE-001). Each was scaled and rounded on its own, so the
+    // commission is recomputed from the scaled lines; a row with no lines
+    // keeps the figure it has (a legacy commission on a share-only action).
+    const chargeAmounts = new Map<string, number[]>();
+    for (const line of tables.investment_transaction_charges ?? []) {
+      const rowId = String(line.investment_transaction_id);
+      const amounts = chargeAmounts.get(rowId) ?? [];
+      amounts.push(toNumber(line.amount));
+      chargeAmounts.set(rowId, amounts);
+    }
+    const investmentTransactions = (tables.investment_transactions ?? []).map(
+      (row) => {
+        const lines = chargeAmounts.get(String(row.id));
+        return lines
+          ? { ...row, commission: sumMoney(lines, MONEY_SCALE) }
+          : row;
+      },
+    );
+
     return {
       ...tables,
       ...(tables.transactions ? { transactions } : {}),
       ...(tables.accounts ? { accounts } : {}),
+      ...(tables.investment_transactions
+        ? { investment_transactions: investmentTransactions }
+        : {}),
     };
   }
 

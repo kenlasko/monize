@@ -643,10 +643,12 @@ cost basis (`acquisitionCost` returns `null`) and in no income.
 
 ### Charge lines and income categories
 
-**Specified, not yet built.** `docs/specs/investment-charges.md` is canonical
-and INV-CHARGE-001 to INV-CHARGE-006 are `unenforced`; the paragraphs above
-describe what the code does until each phase of
-`docs/future-plans/investment-charges.md` lands. This is what the figures will
+**Built in phases.** `docs/specs/investment-charges.md` is canonical. The
+schema, the amount rules and the native write paths are built (phase 2 of
+`docs/future-plans/investment-charges.md`): INV-CHARGE-001 is `enforced` and
+INV-CHARGE-002 to INV-CHARGE-004 are `partial`, each entry naming the paths
+still to come. The category postings and their disclosures (INV-CHARGE-005,
+INV-CHARGE-006) are `unenforced` until phase 3. This is what the figures
 mean.
 
 An investment transaction owns a list of charge lines. Each is a `FEE` or a
@@ -663,8 +665,9 @@ Sell: 10 shares at 520.00, fee 4.95
 ```
 
 A cash distribution (DIVIDEND, INTEREST, CAPITAL_GAIN and its refinements,
-RETURN_OF_CAPITAL) changes: its `total_amount` and its cash row are the gross
-less the charges, where the commission is ignored today.
+RETURN_OF_CAPITAL) is the one arithmetic that changed: its `total_amount` and
+its cash row are the gross less the charges, where the commission used to be
+ignored.
 
 ```text
 Dividend: gross 10.00, taxes 1.50, 0.94 and 0.06
@@ -709,10 +712,10 @@ and inside the cost basis or the realized gain. No figure adds the two, giving
 a line a category moves no investment figure, and each side discloses the
 other. INV-CHARGE-006.
 
-This replaces two sentences above when it is built: "The built-in income and
-tax reports ... leave out every investment distribution" becomes true only of
-a distribution with no income category, and the cash impact of a distribution
-is no longer independent of its commission.
+The cash impact of a distribution is therefore no longer independent of its
+commission. One sentence above changes when phase 3 is built: "The built-in
+income and tax reports ... leave out every investment distribution" becomes
+true only of a distribution with no income category.
 
 ### A daily change needs two adjacent closes AND a current one
 

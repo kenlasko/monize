@@ -376,7 +376,9 @@
     "typeChangeHeld": "{{ name }} kann keine Überweisungskategorie werden: Eine Transaktion, ein Zeitplan oder eine Einstellung, die nur eine Einnahmen- oder Ausgabenkategorie akzeptiert, verwendet sie. Weisen Sie diese zuerst neu zu.",
     "undoTypeHeld": "Der frühere Typ dieser Kategorie kann nicht wiederhergestellt werden: Eine Transaktion, ein Zeitplan oder eine Einstellung, die nur eine Einnahmen- oder Ausgabenkategorie akzeptiert, verwendet sie jetzt.",
     "reassignOwnerOnly": "Nur der Eigentümer kann Buchungen in eine andere Kategorie verschieben",
-    "inUse": "Die Kategorie \"{{ name }}\" kann nicht gelöscht werden: Sie wird noch von {{ summary }} verwendet. Weisen Sie diese zuerst neu zu oder entfernen Sie sie."
+    "inUse": "Die Kategorie \"{{ name }}\" kann nicht gelöscht werden: Sie wird noch von {{ summary }} verwendet. Weisen Sie diese zuerst neu zu oder entfernen Sie sie.",
+    "typeChangeHeldByInvestmentCharge": "{{ name }} muss eine Ausgabenkategorie bleiben: Eine Gebühr oder Steuer einer Anlagetransaktion verwendet sie. Weisen Sie diese Kosten zuerst neu zu.",
+    "typeChangeHeldByInvestmentIncome": "{{ name }} muss eine Einnahmenkategorie bleiben: Eine Ausschüttung weist ihren Ertrag darunter aus. Weisen Sie diese Ausschüttungen zuerst neu zu."
   },
   "common": {
     "invalidUuid": "Ungültige UUID: {{ id }}",
@@ -819,7 +821,17 @@
     "quoteUrlRequired": "Ein Wertpapier, dessen Kurse aus einer Tabelle auf einer Webseite stammen, braucht die Adresse der Seite.",
     "quoteTableAmbiguous": "Die Zahlen oder Datumsangaben der Seite lassen sich auf mehr als eine Weise lesen (z. B. 102,345 oder 01/02/2026), daher wurde sie nicht verwendet. Wählen Sie eine Seite mit eindeutigem Dezimaltrennzeichen und Datumsformat.",
     "quoteTableFailed": "Die Seite konnte wegen eines unerwarteten Fehlers nicht gelesen werden. Versuchen Sie es später erneut und informieren Sie einen Administrator, falls es weiterhin auftritt.",
-    "quoteTableUnreachable": "Die Seite war nicht erreichbar. Prüfe die Adresse oder versuche es später erneut."
+    "quoteTableUnreachable": "Die Seite war nicht erreichbar. Prüfe die Adresse oder versuche es später erneut.",
+    "chargeKindFee": "Gebühr",
+    "chargeKindTax": "Steuer",
+    "chargesNotAllowedForAction": "{{ action }}-Transaktionen haben keine Gebühren oder Steuern. Entfernen Sie die Kostenzeilen oder setzen Sie die Provision auf null.",
+    "commissionDisagreesWithCharges": "Die Provision von {{ commission }} ist nicht die Summe der Kostenzeilen, {{ total }}. Senden Sie nur die Kostenzeilen oder eine Provision, die ihrer Summe entspricht.",
+    "commissionAmbiguousAcrossCharges": "Diese Transaktion hat {{ count }} Kostenzeilen mit einer Summe von {{ total }}: {{ lines }}. Eine einzelne Provision von {{ commission }} kann nicht angeben, welche davon sich ändert. Senden Sie stattdessen die Kostenzeilen.",
+    "incomeCategoryNotAllowedForAction": "{{ action }}-Transaktionen haben keine Einnahmenkategorie. Entfernen Sie die Einnahmenkategorie.",
+    "chargesExceedGross": "Die Gebühren und Steuern von {{ charges }} sind höher als die {{ gross }}, die diese {{ action }}-Transaktion gezahlt hat. Verringern Sie die Kosten oder erhöhen Sie den Betrag.",
+    "chargeCategoryNotExpense": "{{ name }} ist keine Ausgabenkategorie; eine Gebühr oder Steuer akzeptiert nur eine Ausgabenkategorie",
+    "incomeCategoryNotIncome": "{{ name }} ist keine Einnahmenkategorie; der Ertrag einer Ausschüttung akzeptiert nur eine Einnahmenkategorie",
+    "investmentCategoryTypeGeneric": "Eine Gebühr oder Steuer akzeptiert nur eine Ausgabenkategorie und der Ertrag einer Ausschüttung nur eine Einnahmenkategorie"
   },
   "tags": {
     "notFound": "Etikett mit ID {{ id }} nicht gefunden",

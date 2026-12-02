@@ -1,3 +1,5 @@
+import { isCashDistribution } from "../securities/investment-charges.util";
+import { writeLegacyCommissionLines } from "../securities/investment-charge-lines";
 import {
   categoryIdForCategoryRow,
   categoryRowFit,
@@ -261,6 +263,17 @@ export class ImportInvestmentProcessorService {
           commission,
         });
       }
+    } else if (isCashDistribution(action) && sourceTotal === null) {
+      // A distribution the file gives no amount for: its total is the net
+      // that arrived, the gross less its commission (INV-CHARGE-002). The
+      // commission used to be added here, as it is for an acquisition, which
+      // every income reader would now add a second time.
+      totalAmount = deriveInvestmentTotal({
+        action,
+        quantity,
+        price,
+        commission,
+      });
     } else if (
       base === InvestmentAction.SPLIT ||
       base === InvestmentAction.ADD_SHARES ||
@@ -306,6 +319,9 @@ export class ImportInvestmentProcessorService {
     investmentTx.status = status;
 
     await ctx.manager.save(investmentTx);
+    // The file's one commission becomes the row's one FEE line, so the
+    // commission is the sum of the row's lines (INV-CHARGE-001).
+    await writeLegacyCommissionLines(ctx.manager, ctx.userId, [investmentTx]);
 
     // Handle cash transaction
     await this.processCashTransaction(

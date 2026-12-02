@@ -643,8 +643,26 @@ describe('InvestmentSplitFields', () => {
     });
     const [next, amount] = onChange.mock.calls[onChange.mock.calls.length - 1];
     expect(next.price).toBe(25);
-    // DIVIDEND cash impact with no quantity equals price: (0 || 1) * 25 = 25
-    expect(amount).toBe(25);
+    // A stored distribution keeps its charges, which come off the amount as
+    // the server takes them off: (0 || 1) * 25 - 1 = 24.
+    expect(next.commission).toBe(1);
+    expect(amount).toBe(24);
+  });
+
+  it('clears a commission typed for a trade when the line becomes an amount-only action', async () => {
+    const onChange = vi.fn();
+    await renderFieldsAsync({ value: buyValue(), onChange });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Investment action'), {
+        target: { value: 'DIVIDEND' },
+      });
+    });
+    const [next, amount] = onChange.mock.calls[onChange.mock.calls.length - 1];
+    expect(next.action).toBe('DIVIDEND');
+    // No field shows a commission on a dividend, so none is deducted unseen.
+    expect(next.commission).toBe(0);
+    // The carried price of 5 with no quantity counted: (10 || 1) * 5 - 0.
+    expect(amount).toBe(50);
   });
 
   it('hides the security dropdown for actions that do not need one (INTEREST)', async () => {

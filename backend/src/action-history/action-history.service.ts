@@ -68,6 +68,11 @@ import { Payee } from "../payees/entities/payee.entity";
 import { Tag } from "../tags/entities/tag.entity";
 import { stripTagFromSchedules } from "../tags/tag-references";
 import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
+import {
+  restorableIncomeCategoryId,
+  restoreInvestmentCharges,
+} from "../securities/investment-charge-lines";
+import { returnedRows } from "../common/db/query-result";
 import { Security } from "../securities/entities/security.entity";
 import { ScheduledTransaction } from "../scheduled-transactions/entities/scheduled-transaction.entity";
 import { Budget } from "../budgets/entities/budget.entity";
@@ -641,6 +646,7 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "commission",
     "total_amount",
     "bond_instrument_id",
+    "income_category_id",
     "description",
     "created_at",
     "updated_at",
@@ -2246,31 +2252,52 @@ export class ActionHistoryService {
     // duplicate-key error. price preserves NULL (a leg with no price differs
     // from a 0-cost leg in cost-basis replays) and exchange_rate is restored so
     // undeleting a foreign-currency transaction doesn't reset its rate to 1.
-    await manager.query(
-      `INSERT INTO investment_transactions (id, user_id, account_id, transaction_id, security_id,
+    // The income category goes back when it still stands (the person's own
+    // Income category, on an action that takes one), else the row has none.
+    const incomeCategoryId = await restorableIncomeCategoryId(manager, userId, {
+      action: data.action,
+      incomeCategoryId: data.incomeCategoryId,
+    });
+    const inserted = returnedRows<{ id: string }>(
+      await manager.query(
+        `INSERT INTO investment_transactions (id, user_id, account_id, transaction_id, security_id,
         funding_account_id, action, transaction_date, quantity, price, commission, total_amount, exchange_rate, description, created_at,
-        bond_instrument_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-       ON CONFLICT (id) DO NOTHING`,
-      [
-        data.id,
-        userId,
-        data.accountId,
-        transactionId,
-        data.securityId ?? null,
-        data.fundingAccountId ?? null,
-        data.action,
-        data.transactionDate,
-        data.quantity ?? 0,
-        data.price ?? null,
-        data.commission ?? 0,
-        data.totalAmount ?? 0,
-        data.exchangeRate ?? 1,
-        data.description ?? null,
-        data.createdAt ?? new Date(),
-        bondInstrumentId,
-      ],
+        bond_instrument_id, income_category_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+       ON CONFLICT (id) DO NOTHING
+       RETURNING id`,
+        [
+          data.id,
+          userId,
+          data.accountId,
+          transactionId,
+          data.securityId ?? null,
+          data.fundingAccountId ?? null,
+          data.action,
+          data.transactionDate,
+          data.quantity ?? 0,
+          data.price ?? null,
+          data.commission ?? 0,
+          data.totalAmount ?? 0,
+          data.exchangeRate ?? 1,
+          data.description ?? null,
+          data.createdAt ?? new Date(),
+          bondInstrumentId,
+          incomeCategoryId,
+        ],
+      ),
     );
+    // The row's charge lines travel with it, and `commission` is their sum
+    // (INV-CHARGE-001). Only for a row this call wrote: one already there
+    // (a retry) keeps the lines it has.
+    if (inserted.length > 0) {
+      await restoreInvestmentCharges(manager, userId, {
+        id: data.id,
+        action: data.action,
+        commission: data.commission,
+        charges: data.charges,
+      });
+    }
   }
 
   // --- Bulk transaction undo ---

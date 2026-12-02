@@ -376,7 +376,9 @@
     "typeChangeHeld": "{{ name }} nie może stać się kategorią przelewu: używa jej transakcja, harmonogram lub ustawienie, które przyjmuje tylko kategorię przychodów lub wydatków. Najpierw przypisz je ponownie.",
     "undoTypeHeld": "Nie można przywrócić wcześniejszego typu tej kategorii: używa jej teraz transakcja, harmonogram lub ustawienie, które przyjmuje tylko kategorię przychodów lub wydatków.",
     "reassignOwnerOnly": "Tylko właściciel może przenosić transakcje do innej kategorii",
-    "inUse": "Nie można usunąć kategorii „{{ name }}”: nadal używają jej {{ summary }}. Najpierw przypisz te elementy ponownie albo je usuń."
+    "inUse": "Nie można usunąć kategorii „{{ name }}”: nadal używają jej {{ summary }}. Najpierw przypisz te elementy ponownie albo je usuń.",
+    "typeChangeHeldByInvestmentCharge": "{{ name }} musi pozostać kategorią wydatków: używa jej opłata lub podatek transakcji inwestycyjnej. Najpierw przypisz te koszty ponownie.",
+    "typeChangeHeldByInvestmentIncome": "{{ name }} musi pozostać kategorią przychodów: wypłata z inwestycji wykazuje w niej swój dochód. Najpierw przypisz te wypłaty ponownie."
   },
   "common": {
     "invalidUuid": "Nieprawidłowy UUID: {{ id }}",
@@ -819,7 +821,17 @@
     "quoteUrlRequired": "Papier wartościowy wyceniany z tabeli na stronie internetowej wymaga adresu tej strony.",
     "quoteTableAmbiguous": "Liczby lub daty na stronie można odczytać na więcej niż jeden sposób (na przykład 102,345 lub 01/02/2026), więc nie została użyta. Wybierz stronę, która jednoznacznie zapisuje separator dziesiętny i daty.",
     "quoteTableFailed": "Nie udało się odczytać strony z powodu nieoczekiwanego błędu. Spróbuj ponownie później i powiadom administratora, jeśli problem się powtarza.",
-    "quoteTableUnreachable": "Nie udało się połączyć ze stroną. Sprawdź adres lub spróbuj później."
+    "quoteTableUnreachable": "Nie udało się połączyć ze stroną. Sprawdź adres lub spróbuj później.",
+    "chargeKindFee": "Opłata",
+    "chargeKindTax": "Podatek",
+    "chargesNotAllowedForAction": "Transakcje {{ action }} nie przyjmują opłat ani podatków. Usuń pozycje kosztów albo ustaw prowizję na zero.",
+    "commissionDisagreesWithCharges": "Prowizja {{ commission }} nie jest sumą pozycji kosztów, {{ total }}. Wyślij same pozycje kosztów albo prowizję równą ich sumie.",
+    "commissionAmbiguousAcrossCharges": "Ta transakcja ma {{ count }} pozycji kosztów na łączną kwotę {{ total }}: {{ lines }}. Pojedyncza prowizja {{ commission }} nie wskazuje, która z nich się zmienia. Wyślij zamiast niej pozycje kosztów.",
+    "incomeCategoryNotAllowedForAction": "Transakcje {{ action }} nie przyjmują kategorii przychodów. Usuń kategorię przychodów.",
+    "chargesExceedGross": "Opłaty i podatki w kwocie {{ charges }} przekraczają {{ gross }} wypłacone przez tę transakcję {{ action }}. Zmniejsz koszty albo zwiększ kwotę.",
+    "chargeCategoryNotExpense": "{{ name }} nie jest kategorią wydatków; opłata lub podatek przyjmuje tylko kategorię wydatków",
+    "incomeCategoryNotIncome": "{{ name }} nie jest kategorią przychodów; dochód z wypłaty przyjmuje tylko kategorię przychodów",
+    "investmentCategoryTypeGeneric": "Opłata lub podatek przyjmuje tylko kategorię wydatków, a dochód z wypłaty tylko kategorię przychodów"
   },
   "tags": {
     "notFound": "Nie znaleziono tagu o ID {{ id }}",

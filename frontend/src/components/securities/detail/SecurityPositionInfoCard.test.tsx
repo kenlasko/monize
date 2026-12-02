@@ -289,6 +289,18 @@ describe('SecurityPositionInfoCard', () => {
       expect(screen.getByText(/\+€3,200\.00/)).toBeInTheDocument();
     });
 
+    it('counts income as it arrived, net of a distribution\'s fees and taxes, and still shows the gross as Dividends', () => {
+      render(
+        <SecurityPositionInfoCard
+          detail={detail({ activity: activity({ dividends: 200, dividendsReceived: 150 }) })}
+        />,
+      );
+      // 3000 unrealized + 150 that arrived: the 50 withheld is in no cost basis.
+      expect(screen.getByText(/\+€3,150\.00/)).toBeInTheDocument();
+      // The Dividends row is what the security paid.
+      expect(screen.getByText('€200.00')).toBeInTheDocument();
+    });
+
     it('is withheld when the realized gain sits in another currency', () => {
       render(
         <SecurityPositionInfoCard

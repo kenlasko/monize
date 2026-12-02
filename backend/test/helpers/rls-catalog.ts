@@ -248,6 +248,12 @@ const PRODUCTION_SHAPED_VALUES: Record<string, Record<string, unknown>> = {
   shared_invitations: { role: "VIEWER" },
   shared_ledger_links: { kind: "BANK" },
   ai_review_requests: { kind: "email_trade" },
+  // A charge line is a FEE or a TAX of an action that takes lines, and its
+  // row's commission is the sum of its lines (the deferred
+  // `investment_commission_is_charge_sum` check, INV-CHARGE-001), so the
+  // seeded pair is a BUY with a commission of 1 and one line of 1.
+  investment_transactions: { action: "BUY", commission: 1 },
+  investment_transaction_charges: { kind: "FEE", amount: 1 },
   backup_offsite_uploads: {
     destination: "s3",
     tier: "daily",

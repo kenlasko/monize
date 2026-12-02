@@ -10,6 +10,10 @@ import {
   INTEGRATION_TYPEORM_OPTIONS,
   createTestUserDirect,
 } from "../helpers/integration-setup";
+import {
+  installInvestmentCommissionCheck,
+  removeInvestmentCommissionCheck,
+} from "../helpers/investment-commission-check";
 
 /**
  * The production upgrade path, executed rather than assumed (review STACK-003).
@@ -454,5 +458,89 @@ describe("production migration path (baseline schema + migrations)", () => {
       [[postClaim.id, ruleClaim.id]],
     );
     expect(remaining).toEqual([]);
+  });
+
+  it("adds charge lines with their policy, the commission check and the category type triggers (#2656)", async () => {
+    await expect(
+      columnExists("investment_transaction_charges", "needs_review"),
+    ).resolves.toBe(true);
+    await expect(
+      columnExists("investment_transactions", "income_category_id"),
+    ).resolves.toBe(true);
+    // Expand only: the migration installs no commit check, which a pod of the
+    // previous release would fail for the length of a rollout.
+    for (const trigger of [
+      "trg_investment_transactions_charge_sum",
+      "trg_investment_transaction_charges_charge_sum",
+    ]) {
+      await expect(triggerExists(trigger)).resolves.toBe(false);
+    }
+    for (const trigger of [
+      "trg_investment_charges_category_type_insert",
+      "trg_investment_charges_category_type_update",
+      "trg_investment_income_category_type_insert",
+      "trg_investment_income_category_type_update",
+    ]) {
+      await expect(triggerExists(trigger)).resolves.toBe(true);
+    }
+    // The table's own policy and its own ENABLE, shipped in the same file.
+    const [policy]: { enabled: boolean; policies: string }[] = await db.query(
+      `SELECT c.relrowsecurity AS enabled,
+              (SELECT COUNT(*) FROM pg_policies p
+                WHERE p.tablename = c.relname) AS policies
+         FROM pg_class c
+        WHERE c.relname = 'investment_transaction_charges'`,
+    );
+    expect(policy.enabled).toBe(true);
+    expect(Number(policy.policies)).toBe(1);
+
+    // What a pod of the previous release writes during the rollout: a
+    // commission and no line. The upgraded schema takes it, and the backfill
+    // gives the row its line.
+    const [account]: { id: string }[] = await db.query(
+      `INSERT INTO accounts (user_id, name, account_type, currency_code)
+       VALUES ($1, 'Charges brokerage', 'INVESTMENT', 'USD') RETURNING id`,
+      [owner],
+    );
+    const insertBuy = (m: { query: DataSource["query"] }) =>
+      m.query(
+        `INSERT INTO investment_transactions
+           (user_id, account_id, action, transaction_date, quantity, price,
+            commission, total_amount)
+         VALUES ($1, $2, 'BUY', '2025-01-15', 10, 500, 20.30, 5020.30)
+         RETURNING id`,
+        [owner, account.id],
+      ) as Promise<{ id: string }[]>;
+    const [{ id }] = await insertBuy(db);
+    await db.query(`SELECT backfill_investment_charge_lines($1::uuid)`, [
+      owner,
+    ]);
+
+    // The check a later release installs, with the statements it will use, on
+    // this schema, where `action` is the enum and not the entity's varchar: the
+    // backfilled row passes it, and a commission without its line is refused
+    // at commit.
+    await installInvestmentCommissionCheck(db);
+    try {
+      await db.query(
+        `UPDATE investment_transactions SET description = 'kept' WHERE id = $1`,
+        [id],
+      );
+      await expect(insertBuy(db)).rejects.toMatchObject({
+        driverError: { constraint: "investment_commission_is_charge_sum" },
+      });
+    } finally {
+      await removeInvestmentCommissionCheck(db);
+    }
+    await expect(
+      db.query(
+        `SELECT kind, amount::text AS amount, needs_review
+           FROM investment_transaction_charges
+          WHERE investment_transaction_id = $1`,
+        [id],
+      ),
+    ).resolves.toEqual([
+      { kind: "FEE", amount: "20.30000000", needs_review: false },
+    ]);
   });
 });

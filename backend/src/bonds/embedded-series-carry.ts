@@ -1,4 +1,6 @@
 import { EntityManager } from "typeorm";
+import { InvestmentChargeKind } from "../securities/entities/investment-transaction-charge.entity";
+import type { StoredChargeLine } from "../securities/investment-charges.util";
 
 /**
  * The bond series of the investment rows embedded in a split parent, read
@@ -18,6 +20,20 @@ import { EntityManager } from "typeorm";
  * split, or one whose security, action, quantity or date changed) is a new
  * decision and is resolved like any write. A series the incoming split names
  * wins; the carried one is only the default.
+ *
+ * The same predecessor hands on its charge lines, its commission and its income
+ * category (`docs/specs/investment-charges.md` section 7.2). A split line
+ * states only one `commission`, so the recreated row resolves it against the
+ * lines its predecessor held, as an edit of a free-standing row does: resent
+ * unchanged, the lines go back as they were, kind, category, memo and review
+ * marker included, instead of collapsing into one new fee line.
+ *
+ * The lines follow a looser rule than the series (`takeCarriedCharges`). A new
+ * date or a new quantity makes the series a new decision, because a series is
+ * a fact about that purchase; it does not make the row's fees and taxes
+ * somebody else's. A recreated row with no strict predecessor therefore takes
+ * the lines of the first remaining row of the same security and action. Only a
+ * change of the security or the action leaves them behind.
  */
 export interface EmbeddedSeriesCarry {
   readonly securityId: string | null;
@@ -26,6 +42,11 @@ export interface EmbeddedSeriesCarry {
   /** YYYY-MM-DD. */
   readonly transactionDate: string;
   readonly bondInstrumentId: string | null;
+  /** The row's stored commission: the sum of `charges` (INV-CHARGE-001). */
+  readonly commission: number;
+  readonly incomeCategoryId: string | null;
+  /** The row's charge lines, in line order. */
+  readonly charges: readonly StoredChargeLine[];
 }
 
 /**
@@ -40,29 +61,78 @@ export async function readEmbeddedSeriesCarry(
   // includes VOID: a record read -- a VOID parent's embedded rows are rebuilt
   // VOID with the parent, and keep their series too.
   const rows: Array<{
+    id: string;
     security_id: string | null;
     action: string;
     quantity: string | null;
     tx_date: string;
     bond_instrument_id: string | null;
+    commission: string | null;
+    income_category_id: string | null;
   }> = await m.query(
-    `SELECT it.security_id,
+    `SELECT it.id,
+            it.security_id,
             it.action::text AS action,
             it.quantity::text AS quantity,
             TO_CHAR(it.transaction_date, 'YYYY-MM-DD') AS tx_date,
-            it.bond_instrument_id
+            it.bond_instrument_id,
+            it.commission::text AS commission,
+            it.income_category_id
        FROM investment_transactions it
        JOIN transaction_splits ts ON ts.id = it.transaction_split_id
       WHERE ts.transaction_id = $1 AND it.user_id = $2
       ORDER BY it.id`,
     [parentTransactionId, userId],
   );
+  const chargesByRow = new Map<string, StoredChargeLine[]>();
+  if (rows.length > 0) {
+    const lines: Array<{
+      investment_transaction_id: string;
+      kind: string;
+      amount: string;
+      category_id: string | null;
+      memo: string | null;
+      needs_review: boolean;
+      category_name: string | null;
+    }> = await m.query(
+      `SELECT c.investment_transaction_id,
+              c.kind,
+              c.amount::text AS amount,
+              c.category_id,
+              c.memo,
+              c.needs_review,
+              cat.name AS category_name
+         FROM investment_transaction_charges c
+         LEFT JOIN categories cat ON cat.id = c.category_id
+        WHERE c.investment_transaction_id = ANY($1::uuid[]) AND c.user_id = $2
+        ORDER BY c.sort_order, c.created_at, c.id`,
+      [rows.map((r) => r.id), userId],
+    );
+    for (const line of lines) {
+      const list = chargesByRow.get(line.investment_transaction_id) ?? [];
+      list.push({
+        kind:
+          line.kind === InvestmentChargeKind.TAX
+            ? InvestmentChargeKind.TAX
+            : InvestmentChargeKind.FEE,
+        amount: Number(line.amount),
+        categoryId: line.category_id,
+        memo: line.memo,
+        needsReview: line.needs_review,
+        categoryName: line.category_name,
+      });
+      chargesByRow.set(line.investment_transaction_id, list);
+    }
+  }
   return rows.map((r) => ({
     securityId: r.security_id,
     action: r.action,
     quantity: Number(r.quantity ?? 0),
     transactionDate: r.tx_date,
     bondInstrumentId: r.bond_instrument_id,
+    commission: Number(r.commission ?? 0),
+    incomeCategoryId: r.income_category_id ?? null,
+    charges: chargesByRow.get(r.id) ?? [],
   }));
 }
 
@@ -86,6 +156,29 @@ export function takeCarriedSeries(
       c.action === incoming.action &&
       c.quantity === Number(incoming.quantity ?? 0) &&
       c.transactionDate === incoming.transactionDate.slice(0, 10),
+  );
+  return index < 0 ? null : pool.splice(index, 1)[0];
+}
+
+/**
+ * Removes and returns the predecessor an incoming embedded row takes its
+ * charge lines and income category from, when `takeCarriedSeries` found none:
+ * the first remaining row of the same security and action. Call it only after
+ * every incoming row has had its strict match, so a row whose date or quantity
+ * changed never takes the predecessor of one that did not change. Mutates
+ * `pool`.
+ */
+export function takeCarriedCharges(
+  pool: EmbeddedSeriesCarry[],
+  incoming: {
+    readonly securityId?: string | null;
+    readonly action: string;
+  },
+): EmbeddedSeriesCarry | null {
+  const index = pool.findIndex(
+    (c) =>
+      (c.securityId ?? null) === (incoming.securityId ?? null) &&
+      c.action === incoming.action,
   );
   return index < 0 ? null : pool.splice(index, 1)[0];
 }

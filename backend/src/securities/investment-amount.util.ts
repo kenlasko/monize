@@ -1,5 +1,6 @@
-import { roundMoney, roundToDecimals } from "../common/round.util";
+import { MONEY_SCALE, roundMoney, roundToDecimals } from "../common/round.util";
 import { InvestmentAction } from "./entities/investment-transaction.entity";
+import { totalWithChargesChanged } from "./investment-charges.util";
 import { baseInvestmentAction } from "./investment-replay.util";
 
 /**
@@ -21,7 +22,8 @@ export interface SuppliedInvestmentAmounts extends InvestmentAmountInput {
   /**
    * The executed total in the security's currency, net of nothing but what
    * `deriveInvestmentTotal` puts in it: commission added on an acquisition,
-   * subtracted on a disposal, accrued interest excluded.
+   * subtracted on a disposal and on a cash distribution, accrued interest
+   * excluded.
    */
   totalAmount?: number | string | null;
 }
@@ -41,8 +43,11 @@ function num(value: number | string | null | undefined): number {
  *
  * `total_amount` is `quantity * price + commission` for an acquisition and
  * `quantity * price - commission` for a disposal, so a sell's commission
- * reduces proceeds. The share-only actions and everything with no cash side
- * carry no total at all.
+ * reduces proceeds. A cash distribution is on the disposal side: its total is
+ * its gross less its charges, the amount that was deposited
+ * (`docs/specs/investment-charges.md` section 5.1). `commission` is the sum of
+ * the row's charge lines. The share-only actions and everything with no cash
+ * side carry no total at all.
  */
 export function deriveInvestmentTotal(input: InvestmentAmountInput): number {
   const quantity = num(input.quantity);
@@ -58,7 +63,9 @@ export function deriveInvestmentTotal(input: InvestmentAmountInput): number {
     case InvestmentAction.INTEREST:
     case InvestmentAction.CAPITAL_GAIN:
     case InvestmentAction.RETURN_OF_CAPITAL:
-      return roundMoney((quantity || 1) * price);
+      // The net: what the distribution paid, less its charges (INV-CHARGE-002).
+      // A distribution may name no quantity, and then the price is the gross.
+      return roundMoney((quantity || 1) * price - commission);
     default:
       // ADD_SHARES / REMOVE_SHARES / SPLIT / REINVEST / the transfer legs move
       // shares without a cash total of their own.
@@ -124,8 +131,9 @@ export function derivePriceFromTotal(input: {
     case InvestmentAction.INTEREST:
     case InvestmentAction.CAPITAL_GAIN:
     case InvestmentAction.RETURN_OF_CAPITAL:
+      // The charges go back in: the price is the gross per share.
       return roundToDecimals(
-        total / (quantity || 1),
+        (total + commission) / (quantity || 1),
         INVESTMENT_PRICE_DECIMALS,
       );
     default:
@@ -182,4 +190,135 @@ export function resolveInvestmentAmounts(
     commission: input.commission,
   });
   return { totalAmount, price: derived ?? price };
+}
+
+/** What an edit stores, and which of the row's figures it moved. */
+export interface EditedInvestmentAmounts {
+  /** The total the row holds after the edit; the stored one when untouched. */
+  totalAmount: number;
+  /** The price the row holds after the edit; the stored one when untouched. */
+  price: number | null;
+  quantityChanged: boolean;
+  priceChanged: boolean;
+  commissionChanged: boolean;
+  totalChanged: boolean;
+  /**
+   * False when the edit moved none of the figures a total is made of: the
+   * stored total and price stand exactly as they are, and a caller writes
+   * neither.
+   */
+  rederived: boolean;
+}
+
+/**
+ * The total and the price an EDIT stores (`docs/specs/investment-charges.md`
+ * section 5.2), for `update()` and for the edit preview alike, so the card a
+ * person confirms shows what the commit writes.
+ *
+ * Every question is a comparison by VALUE against the row as it was stored,
+ * because the forms resend every field:
+ *
+ * - the total changed: it is the fact, stored as given; the price is kept when
+ *   the same edit changed it and the two agree, and derived otherwise;
+ * - the quantity, the price or the action changed, and not the total: the
+ *   total is derived from them;
+ * - only the charges changed: the principal is held, so the total moves by
+ *   exactly the change in the charges and the price is left alone;
+ * - nothing changed: neither figure is touched. A price is a rounded
+ *   quotient, and an imported row may hold none at all, so re-deriving here
+ *   would replace a stored fact with something else.
+ *
+ * `next` is the row once the request's fields are applied; `stated` is what
+ * the request itself sent (`undefined` for a field it did not mention).
+ */
+export function resolveEditedInvestmentAmounts(input: {
+  prior: {
+    action: InvestmentAction | string;
+    quantity?: number | string | null;
+    price?: number | string | null;
+    commission?: number | string | null;
+    totalAmount?: number | string | null;
+  };
+  next: InvestmentAmountInput;
+  stated: {
+    quantity?: number | string | null;
+    price?: number | string | null;
+    totalAmount?: number | string | null;
+  };
+}): EditedInvestmentAmounts {
+  const { prior, next, stated } = input;
+  const nextPrice =
+    next.price === null || next.price === undefined ? null : Number(next.price);
+  const nextCommission = roundMoney(num(next.commission), MONEY_SCALE);
+  const priorCommission = roundMoney(num(prior.commission), MONEY_SCALE);
+
+  const quantityChanged =
+    stated.quantity !== undefined &&
+    num(stated.quantity) !== num(prior.quantity);
+  const priceChanged =
+    stated.price !== undefined && num(stated.price) !== num(prior.price);
+  // At the column's own scale: a stored commission may carry more places than
+  // a request can state.
+  const commissionChanged = nextCommission !== priorCommission;
+  const totalChanged =
+    stated.totalAmount !== undefined &&
+    num(stated.totalAmount) !== num(prior.totalAmount);
+  const flags = {
+    quantityChanged,
+    priceChanged,
+    commissionChanged,
+    totalChanged,
+  };
+
+  if (totalChanged) {
+    const amounts = resolveInvestmentAmounts({
+      action: next.action,
+      quantity: next.quantity,
+      price: priceChanged ? nextPrice : null,
+      commission: nextCommission,
+      totalAmount: stated.totalAmount,
+    });
+    return {
+      ...flags,
+      totalAmount: amounts.totalAmount,
+      price: amounts.price ?? nextPrice,
+      rederived: true,
+    };
+  }
+  if (
+    quantityChanged ||
+    priceChanged ||
+    // A different action puts the commission on the other side of the total,
+    // so the row's figure is no longer the one it was stored with.
+    next.action !== prior.action
+  ) {
+    return {
+      ...flags,
+      totalAmount: deriveInvestmentTotal({
+        ...next,
+        commission: nextCommission,
+      }),
+      price: nextPrice,
+      rederived: true,
+    };
+  }
+  if (commissionChanged) {
+    return {
+      ...flags,
+      totalAmount: totalWithChargesChanged(
+        next.action,
+        num(prior.totalAmount),
+        priorCommission,
+        nextCommission,
+      ),
+      price: nextPrice,
+      rederived: true,
+    };
+  }
+  return {
+    ...flags,
+    totalAmount: num(prior.totalAmount),
+    price: nextPrice,
+    rederived: false,
+  };
 }

@@ -567,11 +567,13 @@ export class McpInvestmentsTools {
               price: numberArg(z.number().min(0).max(999999999999))
                 .optional()
                 .describe(
-                  "Price per share, or the total cash for an income row with no quantity.",
+                  "Price per share; with no quantity, a distribution's gross before fees and taxes.",
                 ),
               commission: numberArg(z.number().min(0).max(999999999999))
                 .optional()
-                .describe("Commission or fee. Defaults to 0."),
+                .describe(
+                  "Commission or fee, default 0. Taken off a distribution's deposit.",
+                ),
               accruedInterest: numberArg(z.number().min(0).max(999999999999))
                 .optional()
                 .describe(

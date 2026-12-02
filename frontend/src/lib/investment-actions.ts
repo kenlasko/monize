@@ -84,17 +84,106 @@ export function incomeBaseKind(action: InvestmentAction): InvestmentAction | nul
 }
 
 /**
- * The income one row records, in the security's currency, unsigned. A cash
- * distribution is its total. A reinvested one is its stored total when it has
- * one (an imported row keeps the file's amount), else quantity x price +
- * commission, because a reinvest created in the app stores no total. A legacy
- * reinvest with neither a total nor a price is left out, as the cost basis
- * leaves it out. Mirrors the backend's `investmentIncomeAmount`.
+ * Whether a row of `action` may own fees and taxes (charge lines): the trades,
+ * the distributions and the reinvestments, and their refinements. The
+ * share-only actions and the transfer legs take none. Mirrors the backend's
+ * `actionTakesChargeLines`.
+ */
+export function actionTakesChargeLines(action: InvestmentAction): boolean {
+  switch (baseInvestmentAction(action)) {
+    case 'BUY':
+    case 'SELL':
+    case 'DIVIDEND':
+    case 'INTEREST':
+    case 'CAPITAL_GAIN':
+    case 'REINVEST':
+    case 'RETURN_OF_CAPITAL':
+      return true;
+    default:
+      return false;
+  }
+}
+
+/**
+ * Whether a row of `action` may hold an income category: exactly the actions
+ * that record income. A return of capital takes charges and no income
+ * category. Mirrors the backend's `actionTakesIncomeCategory`.
+ */
+export function actionTakesIncomeCategory(action: InvestmentAction): boolean {
+  return incomeKind(action) !== null;
+}
+
+/**
+ * What a cash distribution paid before its fees and taxes, in the security's
+ * currency, unsigned: its total, which is the net that was deposited, plus its
+ * commission, which is the sum of its charge lines. Two stored money figures,
+ * never quantity x price. Mirrors the backend's `investmentGrossAmount`.
+ */
+export function cashDistributionGross(
+  tx: Pick<InvestmentTransaction, 'commission' | 'totalAmount'>,
+): number {
+  return roundToDecimals(
+    Math.abs(Number(tx.totalAmount) || 0) + (Number(tx.commission) || 0),
+    4,
+  );
+}
+
+/**
+ * The cash distributions: one cash row, no shares, and a total that is the
+ * gross less the fees and taxes. Mirrors the backend's `isCashDistribution`.
+ */
+export function isCashDistribution(action: InvestmentAction): boolean {
+  return CASH_INCOME_ACTIONS.includes(action) || action === 'RETURN_OF_CAPITAL';
+}
+
+/**
+ * The price an embedded investment line is loaded at for editing. A line's
+ * cash amount is recomputed from its quantity, price and commission on every
+ * save, and for a cash distribution that is the gross less the commission. A
+ * row written before a distribution's charges reduced its amount stores a
+ * commission its total never had taken off, so its stored price no longer
+ * reproduces its total: such a line loads at the gross its total and
+ * commission come to, and an unedited save sends back the amount it stored.
+ * Every other line, and a distribution whose price already implies its total,
+ * loads its stored price.
+ */
+export function embeddedLineEntryPrice(
+  tx: Pick<InvestmentTransaction, 'action' | 'quantity' | 'price' | 'commission'> & {
+    totalAmount?: number | null;
+  },
+): number {
+  const price = Number(tx.price ?? 0);
+  const commission = Number(tx.commission) || 0;
+  if (
+    commission === 0 ||
+    tx.totalAmount === null ||
+    tx.totalAmount === undefined ||
+    !isCashDistribution(tx.action)
+  ) {
+    return price;
+  }
+  const quantity = Number(tx.quantity) || 1;
+  const total = Math.abs(Number(tx.totalAmount) || 0);
+  if (roundToDecimals(quantity * price - commission, 4) === roundToDecimals(total, 4)) {
+    return price;
+  }
+  return roundToDecimals(roundToDecimals(total + commission, 4) / quantity, 10);
+}
+
+/**
+ * The income one row records, in the security's currency, unsigned: the gross,
+ * what the security paid. A cash distribution is its total plus its charges
+ * (`cashDistributionGross`), because the total is the net that arrived. A
+ * reinvested one is its stored total when it has one (an imported row keeps
+ * the file's amount), else quantity x price + commission, because a reinvest
+ * created in the app stores no total. A legacy reinvest with neither a total
+ * nor a price is left out, as the cost basis leaves it out. Mirrors the
+ * backend's `investmentIncomeAmount`.
  */
 export function investmentIncomeAmount(
   tx: Pick<InvestmentTransaction, 'action' | 'quantity' | 'price' | 'commission' | 'totalAmount'>,
 ): number {
-  if (CASH_INCOME_ACTIONS.includes(tx.action)) return Math.abs(Number(tx.totalAmount) || 0);
+  if (CASH_INCOME_ACTIONS.includes(tx.action)) return cashDistributionGross(tx);
   if (!INCOME_KIND_BY_REINVEST_ACTION[tx.action]) return 0;
   const total = Number(tx.totalAmount);
   if (Number.isFinite(total) && total !== 0) return Math.abs(total);

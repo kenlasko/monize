@@ -6,6 +6,11 @@ import {
   INCOME_ACTIONS,
   incomeBaseKind,
   incomeKind,
+  actionTakesChargeLines,
+  actionTakesIncomeCategory,
+  cashDistributionGross,
+  embeddedLineEntryPrice,
+  isCashDistribution,
   investmentIncomeAmount,
   investmentRowHasEffect,
   redemptionTotalWithInterest,
@@ -103,6 +108,41 @@ describe('incomeKind', () => {
   });
 });
 
+describe('what each action takes (docs/specs/investment-charges.md section 4)', () => {
+  // One row per action: a new action is a failing test here, not a silent default.
+  const table: Record<string, { lines: boolean; income: boolean }> = {
+    BUY: { lines: true, income: false },
+    SELL: { lines: true, income: false },
+    REDEEM: { lines: true, income: false },
+    DIVIDEND: { lines: true, income: true },
+    INTEREST: { lines: true, income: true },
+    CAPITAL_GAIN: { lines: true, income: true },
+    CAPITAL_GAIN_SHORT: { lines: true, income: true },
+    CAPITAL_GAIN_LONG: { lines: true, income: true },
+    RETURN_OF_CAPITAL: { lines: true, income: false },
+    REINVEST: { lines: true, income: true },
+    REINVEST_INTEREST: { lines: true, income: true },
+    REINVEST_CAPITAL_GAIN_SHORT: { lines: true, income: true },
+    REINVEST_CAPITAL_GAIN_LONG: { lines: true, income: true },
+    SPLIT: { lines: false, income: false },
+    ADD_SHARES: { lines: false, income: false },
+    REMOVE_SHARES: { lines: false, income: false },
+    TRANSFER_IN: { lines: false, income: false },
+    TRANSFER_OUT: { lines: false, income: false },
+  };
+
+  it.each(Object.keys(table))('%s', (action) => {
+    expect(actionTakesChargeLines(action as never)).toBe(table[action].lines);
+    expect(actionTakesIncomeCategory(action as never)).toBe(table[action].income);
+  });
+
+  it('covers every income action', () => {
+    for (const action of INCOME_ACTIONS) {
+      expect(table[action]).toEqual({ lines: true, income: true });
+    }
+  });
+});
+
 describe('investmentIncomeAmount', () => {
   const row = (over: Partial<Parameters<typeof investmentIncomeAmount>[0]>) => ({
     action: 'DIVIDEND' as const,
@@ -115,6 +155,17 @@ describe('investmentIncomeAmount', () => {
 
   it('is a cash distribution\'s total, unsigned', () => {
     expect(investmentIncomeAmount(row({ totalAmount: -12.5 }))).toBe(12.5);
+  });
+
+  it('is the gross of a cash distribution with fees or taxes: the net deposited plus its charges', () => {
+    // A dividend of 10.00 with 2.50 withheld stores a total of 7.50.
+    expect(investmentIncomeAmount(row({ totalAmount: 7.5, commission: 2.5 }))).toBe(10);
+    expect(cashDistributionGross({ totalAmount: 7.5, commission: 2.5 })).toBe(10);
+    // Withheld in full: nothing arrived, and the gross is still what was paid.
+    expect(investmentIncomeAmount(row({ totalAmount: 0, commission: 10 }))).toBe(10);
+    // No float drift across the two stored figures.
+    expect(cashDistributionGross({ totalAmount: 0.1, commission: 0.2 })).toBe(0.3);
+    expect(cashDistributionGross({ totalAmount: 148, commission: null })).toBe(148);
   });
 
   it('values a reinvest the app wrote, with no total, at quantity x price + commission', () => {
@@ -149,6 +200,46 @@ describe('investmentIncomeAmount', () => {
     expect(
       investmentIncomeAmount(row({ action: 'BUY', quantity: 1, price: 10, totalAmount: 10 })),
     ).toBe(0);
+  });
+});
+
+describe('embeddedLineEntryPrice', () => {
+  it('names the cash distributions, return of capital included', () => {
+    expect(isCashDistribution('DIVIDEND')).toBe(true);
+    expect(isCashDistribution('CAPITAL_GAIN_LONG')).toBe(true);
+    expect(isCashDistribution('RETURN_OF_CAPITAL')).toBe(true);
+    expect(isCashDistribution('REINVEST')).toBe(false);
+    expect(isCashDistribution('BUY')).toBe(false);
+  });
+
+  it('loads a line at its stored price when that price reproduces its total', () => {
+    // A dividend of 10.00 with 2.50 off: total 7.50, price 10.
+    expect(
+      embeddedLineEntryPrice({ action: 'DIVIDEND', quantity: null, price: 10, commission: 2.5, totalAmount: 7.5 }),
+    ).toBe(10);
+    // A trade is never re-derived, whatever its figures.
+    expect(
+      embeddedLineEntryPrice({ action: 'BUY', quantity: 10, price: 5, commission: 1, totalAmount: 999 }),
+    ).toBe(5);
+    // No commission, or no total on the payload: the stored price.
+    expect(
+      embeddedLineEntryPrice({ action: 'DIVIDEND', quantity: null, price: 10, commission: 0, totalAmount: 10 }),
+    ).toBe(10);
+    expect(embeddedLineEntryPrice({ action: 'DIVIDEND', quantity: null, price: 10, commission: 2.5 })).toBe(10);
+    expect(embeddedLineEntryPrice({ action: 'DIVIDEND', quantity: null, price: null, commission: 0 })).toBe(0);
+  });
+
+  it('loads a distribution written before charges reduced its amount at the gross that reproduces it', () => {
+    // Stored before the change: 100 deposited, a commission of 5 beside it
+    // that was never taken off. Recomputed from the stored price the line
+    // would come to 95; loaded at 105 it comes to the 100 it stored.
+    expect(
+      embeddedLineEntryPrice({ action: 'DIVIDEND', quantity: null, price: 100, commission: 5, totalAmount: 100 }),
+    ).toBe(105);
+    // Per share: 4 shares at 25 with 5 beside them, total 100.
+    expect(
+      embeddedLineEntryPrice({ action: 'INTEREST', quantity: 4, price: 25, commission: 5, totalAmount: 100 }),
+    ).toBe(26.25);
   });
 });
 

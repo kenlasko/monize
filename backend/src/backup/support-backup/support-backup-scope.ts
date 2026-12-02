@@ -199,6 +199,10 @@ export function applyDateRange(
   out.investment_transactions = (tables.investment_transactions ?? []).filter(
     (t) => within(t.transaction_date),
   );
+  out.investment_transaction_charges = chargesOfKeptRows(
+    tables,
+    out.investment_transactions,
+  );
   out.monthly_account_balances = (tables.monthly_account_balances ?? []).filter(
     (m) => within(m.month),
   );
@@ -330,6 +334,10 @@ export function scopeToAccounts(
   out.investment_transactions = (tables.investment_transactions ?? []).filter(
     (t) => inScope(t.account_id),
   );
+  out.investment_transaction_charges = chargesOfKeptRows(
+    tables,
+    out.investment_transactions,
+  );
   out.scheduled_transactions = scheduled;
   out.scheduled_transaction_splits = scheduledSplits;
   out.scheduled_transaction_overrides = (
@@ -361,4 +369,19 @@ export function scopeToAccounts(
   );
 
   return out;
+}
+
+/**
+ * The charge lines of the investment transactions a scope kept: a line goes
+ * where its row goes, because the row's commission is the sum of its lines
+ * (INV-CHARGE-001) and a kept row without them could not be restored.
+ */
+function chargesOfKeptRows(
+  tables: TableMap,
+  keptInvestmentTransactions: readonly Record<string, unknown>[],
+): Record<string, unknown>[] {
+  const kept = new Set(keptInvestmentTransactions.map((row) => String(row.id)));
+  return (tables.investment_transaction_charges ?? []).filter((line) =>
+    kept.has(String(line.investment_transaction_id)),
+  );
 }

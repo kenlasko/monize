@@ -536,6 +536,19 @@ export interface PortfolioTagSummary {
   hasTaggedHoldings: boolean;
 }
 
+/** One fee or tax of an investment transaction, in the security's currency. */
+export interface InvestmentTransactionCharge {
+  id: string;
+  kind: 'FEE' | 'TAX';
+  amount: number;
+  categoryId: string | null;
+  category: { id: string; name: string } | null;
+  memo: string | null;
+  sortOrder: number;
+  /** Recorded before a distribution's charges reduced its amount; not yet reviewed. */
+  needsReview: boolean;
+}
+
 export interface InvestmentTransaction {
   id: string;
   accountId: string;
@@ -547,6 +560,20 @@ export interface InvestmentTransaction {
   price: number | null;
   commission: number | null;
   totalAmount: number;
+  /**
+   * The row's fees and taxes, in line order; `commission` is their sum. Absent
+   * on a backend that predates charge lines, which means no information.
+   */
+  charges?: InvestmentTransactionCharge[];
+  /** The Income category a distribution's gross is reported under. */
+  incomeCategoryId?: string | null;
+  incomeCategory?: { id: string; name: string } | null;
+  /**
+   * What a cash distribution paid before its fees and taxes: `totalAmount`
+   * (the net that was deposited) plus `commission`. Null for every other
+   * action, where it does not apply.
+   */
+  grossAmount?: number | null;
   // Accrued interest paid out with a REDEEM, read from its linked INTEREST
   // transaction. `totalAmount` stays proceeds; the cash movement is the two
   // added (`redemptionTotalWithInterest`). Absent on a backend that predates
@@ -754,7 +781,13 @@ export interface SecurityDetailActivity {
   /** Null when an acquiring row has no price to state its cost. */
   totalInvested: number | null;
   totalSold: number;
+  /** Distributions at their gross: what the security paid. */
   dividends: number;
+  /**
+   * The same distributions as they arrived, a cash one net of its fees and
+   * taxes: what a profit counts. Absent on a backend that predates it.
+   */
+  dividendsReceived?: number;
   fees: number;
   /**
    * Realized gain in `realizedGainCurrency` -- the holding account's currency,
@@ -885,6 +918,18 @@ export interface CreateInvestmentTransactionData {
    */
   totalAmount?: number;
   commission?: number;
+  /**
+   * The row's fees and taxes. On an update the array replaces the stored
+   * lines and an empty one removes them; omitted, the lines are left alone.
+   */
+  charges?: {
+    kind: 'FEE' | 'TAX';
+    amount: number;
+    categoryId?: string | null;
+    memo?: string | null;
+  }[];
+  /** The Income category of a distribution's gross; null clears it. */
+  incomeCategoryId?: string | null;
   /** REDEEM only. Recorded as a linked INTEREST transaction, not a second cash entry. */
   accruedInterest?: number;
   exchangeRate?: number;

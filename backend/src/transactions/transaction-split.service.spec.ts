@@ -3869,6 +3869,10 @@ describe("TransactionSplitService", () => {
             quantity: 30,
             transactionDate: "2026-03-20",
             bondInstrumentId: null,
+            // The row's charge lines travel with its series (spec 7.2).
+            commission: 0,
+            incomeCategoryId: null,
+            charges: [],
           },
         ],
         touchedSecurityIds: expect.any(Set),
@@ -3888,6 +3892,8 @@ describe("TransactionSplitService", () => {
         accountSubType: "INVESTMENT_CASH",
         linkedAccountId: "brokerage-1",
       });
+      // No charge lines on any of them: this case is about the series.
+      const noCharges = { commission: 0, incomeCategoryId: null, charges: [] };
       const carriedSeries = [
         {
           securityId: "sec-1",
@@ -3895,6 +3901,7 @@ describe("TransactionSplitService", () => {
           quantity: 30,
           transactionDate: "2026-05-09",
           bondInstrumentId: "series-A",
+          ...noCharges,
         },
         {
           securityId: "sec-1",
@@ -3902,6 +3909,7 @@ describe("TransactionSplitService", () => {
           quantity: 30,
           transactionDate: "2026-05-09",
           bondInstrumentId: null,
+          ...noCharges,
         },
         {
           // Another date: not the same split.
@@ -3910,6 +3918,7 @@ describe("TransactionSplitService", () => {
           quantity: 20,
           transactionDate: "2026-01-01",
           bondInstrumentId: "series-B",
+          ...noCharges,
         },
       ];
 
@@ -3937,6 +3946,19 @@ describe("TransactionSplitService", () => {
         expect.objectContaining({ bondInstrumentId: "series-A" }),
         expect.objectContaining({ bondInstrumentId: null }),
         null,
+        null,
+      ]);
+      // The charge lines follow a looser rule: the sec-2 line, whose date
+      // changed, has no series to keep and still takes the lines of the sec-2
+      // row it replaces. The fourth sec-1 line has no predecessor left.
+      const chargeCarry =
+        investmentService.createEmbeddedForSplit.mock.calls.map(
+          (call: unknown[]) => call[10],
+        );
+      expect(chargeCarry).toEqual([
+        null,
+        null,
+        expect.objectContaining({ securityId: "sec-2" }),
         null,
       ]);
     });

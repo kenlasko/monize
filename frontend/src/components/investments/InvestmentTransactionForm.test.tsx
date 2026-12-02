@@ -433,6 +433,138 @@ describe('InvestmentTransactionForm', () => {
     });
   });
 
+  it('loads a distribution with fees or taxes at its gross, so an unedited save changes nothing', async () => {
+    // A dividend of 10.00 with 2.50 withheld: the stored total is the 7.50
+    // that was deposited. The server takes the charges off the amount it is
+    // sent, so the form sends back the gross it derived the net from.
+    const transaction = {
+      id: 't1', accountId: 'a1', action: 'DIVIDEND' as const, transactionDate: '2024-06-15',
+      quantity: null, price: 10, commission: 2.5, totalAmount: 7.5, grossAmount: 10,
+      description: 'Q2 Dividend', securityId: 'sec-1',
+    } as any;
+
+    render(<InvestmentTransactionForm accounts={accounts} transaction={transaction} />);
+    await waitFor(() => {
+      expect(screen.getByText('Update Transaction')).toBeInTheDocument();
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Update Transaction'));
+    });
+    await waitFor(() => {
+      expect(investmentsApi.updateTransaction).toHaveBeenCalled();
+    });
+    const payload = vi.mocked(investmentsApi.updateTransaction).mock.calls[0][1] as any;
+    expect(payload.price).toBe(10);
+    expect(payload.commission).toBe(2.5);
+    expect(payload.totalAmount).toBeUndefined();
+  });
+
+  it('shows a stored distribution\'s deposit as its total: the amount less the charges it carries', async () => {
+    const transaction = {
+      id: 't1', accountId: 'a1', action: 'DIVIDEND' as const, transactionDate: '2024-06-15',
+      quantity: null, price: 10, commission: 2.5, totalAmount: 7.5, grossAmount: 10,
+      description: 'Q2 Dividend', securityId: 'sec-1',
+    } as any;
+    render(<InvestmentTransactionForm accounts={accounts} transaction={transaction} />);
+    await waitFor(() => {
+      expect(screen.getByText('Update Transaction')).toBeInTheDocument();
+    });
+    // The amount field holds the gross of 10.00; the total is the 7.50 that arrives.
+    expect(screen.getByLabelText(/Amount/)).toHaveValue('10.00');
+    expect(screen.getAllByText(/7\.50/).length).toBeGreaterThan(0);
+  });
+
+  it('sends no commission for a new distribution, whatever was typed for another action', async () => {
+    render(<InvestmentTransactionForm accounts={accounts} />);
+    await waitFor(() => {
+      expect(screen.getByText('Funds From')).toBeInTheDocument();
+    });
+    // A commission typed while the form was a BUY...
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/Commission/), { target: { value: '9.99' } });
+    });
+    // ...and then the form becomes a dividend, which shows no commission field.
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Transaction Type'), { target: { value: 'DIVIDEND' } });
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Brokerage Account'), { target: { value: 'a1' } });
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Security'), { target: { value: 'sec-1' } });
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/Amount/), { target: { value: '100' } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Create Transaction'));
+    });
+    await waitFor(() => {
+      expect(investmentsApi.createTransaction).toHaveBeenCalled();
+    });
+    const payload = vi.mocked(investmentsApi.createTransaction).mock.calls[0][0] as any;
+    expect(payload.action).toBe('DIVIDEND');
+    expect(payload.price).toBe(100);
+    // The server takes a distribution's commission off its deposit.
+    expect(payload.commission).toBe(0);
+    expect(payload.charges).toBeUndefined();
+  });
+
+  it('gives up the fees and the income category a row held when it is edited into an action that takes none', async () => {
+    const transaction = {
+      id: 't1', accountId: 'a1', action: 'REINVEST' as const, transactionDate: '2024-06-15',
+      quantity: 10, price: 150, commission: 9.99, totalAmount: 0,
+      description: 'Reinvested', securityId: 'sec-1',
+      charges: [{ id: 'c1', kind: 'TAX', amount: 9.99, categoryId: null, category: null, memo: null, sortOrder: 0, needsReview: false }],
+      incomeCategoryId: 'cat-income',
+    } as any;
+    render(<InvestmentTransactionForm accounts={accounts} transaction={transaction} />);
+    await waitFor(() => {
+      expect(screen.getByText('Update Transaction')).toBeInTheDocument();
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Transaction Type'), { target: { value: 'ADD_SHARES' } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Update Transaction'));
+    });
+    await waitFor(() => {
+      expect(investmentsApi.updateTransaction).toHaveBeenCalled();
+    });
+    const payload = vi.mocked(investmentsApi.updateTransaction).mock.calls[0][1] as any;
+    expect(payload.action).toBe('ADD_SHARES');
+    // Stated as removed, so the server does not refuse the change.
+    expect(payload.charges).toEqual([]);
+    expect(payload.incomeCategoryId).toBeNull();
+  });
+
+  it('states nothing as removed for a row that holds neither, so a server of the previous release takes the edit', async () => {
+    // As that server returns a row: no `charges`, no `incomeCategoryId`. It
+    // refuses a field it does not know, so neither may be sent.
+    const transaction = {
+      id: 't1', accountId: 'a1', action: 'BUY' as const, transactionDate: '2024-06-15',
+      quantity: 10, price: 150, commission: 9.99, totalAmount: 1509.99,
+      description: 'Buy', securityId: 'sec-1',
+    } as any;
+    render(<InvestmentTransactionForm accounts={accounts} transaction={transaction} />);
+    await waitFor(() => {
+      expect(screen.getByText('Update Transaction')).toBeInTheDocument();
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Transaction Type'), { target: { value: 'ADD_SHARES' } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Update Transaction'));
+    });
+    await waitFor(() => {
+      expect(investmentsApi.updateTransaction).toHaveBeenCalled();
+    });
+    const payload = vi.mocked(investmentsApi.updateTransaction).mock.calls[0][1] as any;
+    expect(payload.action).toBe('ADD_SHARES');
+    expect('charges' in payload).toBe(false);
+    expect('incomeCategoryId' in payload).toBe(false);
+  });
+
   it('shows funding account select for BUY action', async () => {
     render(<InvestmentTransactionForm accounts={accounts} />);
     await waitFor(() => {

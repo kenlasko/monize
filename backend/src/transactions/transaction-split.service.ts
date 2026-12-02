@@ -1,6 +1,7 @@
 import {
   EmbeddedSeriesCarry,
   readEmbeddedSeriesCarry,
+  takeCarriedCharges,
   takeCarriedSeries,
 } from "../bonds/embedded-series-carry";
 import {
@@ -762,8 +763,28 @@ export class TransactionSplitService {
       savedSplits[index] = savedSplit;
     }
 
+    // Each recreated row's predecessor, decided for every line before any is
+    // written: the strict match first (the same security, action, quantity and
+    // date, which carries the bond series too), then, for a line left without
+    // one, the looser match its charge lines follow (`takeCarriedCharges`).
     const carriedPool = [...(options?.carriedSeries ?? [])];
-    for (const { split, index } of investmentSplits) {
+    const strictCarry = investmentSplits.map(({ split }) =>
+      takeCarriedSeries(carriedPool, {
+        securityId: split.investment!.securityId,
+        action: split.investment!.action,
+        quantity: split.investment!.quantity,
+        transactionDate: parentDateStr,
+      }),
+    );
+    const chargeCarry = investmentSplits.map(({ split }, position) =>
+      strictCarry[position]
+        ? null
+        : takeCarriedCharges(carriedPool, {
+            securityId: split.investment!.securityId,
+            action: split.investment!.action,
+          }),
+    );
+    for (const [position, { split, index }] of investmentSplits.entries()) {
       const splitEntity = m.create(TransactionSplit, {
         transactionId,
         kind: SplitKind.INVESTMENT,
@@ -789,12 +810,8 @@ export class TransactionSplitService {
           // A VOID parent's embedded investment row is created VOID (no
           // holdings), for the same reason its transfer counterparts are.
           options?.parentStatus,
-          takeCarriedSeries(carriedPool, {
-            securityId: split.investment!.securityId,
-            action: split.investment!.action,
-            quantity: split.investment!.quantity,
-            transactionDate: parentDateStr,
-          }),
+          strictCarry[position],
+          chargeCarry[position],
         );
       if (embedded?.securityId) {
         options?.touchedSecurityIds?.add(embedded.securityId);
