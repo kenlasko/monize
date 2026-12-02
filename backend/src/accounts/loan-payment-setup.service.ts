@@ -584,7 +584,7 @@ export class LoanPaymentSetupService {
       if (dto.termMonths) {
         updateData.termMonths = dto.termMonths;
         updateData.termEndDate = mortgageTermEndDate(
-          new Date(dto.nextDueDate),
+          dto.nextDueDate,
           dto.termMonths,
         );
       }
