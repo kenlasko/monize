@@ -1456,6 +1456,7 @@
     "pdfSubtitle": "{count} beneficiarios recurrentes identificados"
   },
   "savingsRate": {
+    "rateWithheld": "Tasa de ahorro no disponible: falta el tipo de cambio de una moneda en este mes. Añada uno en la página Monedas.",
     "noBudgets": "No se encontraron presupuestos. Crea un presupuesto para ver tu tasa de ahorro.",
     "noData": "Aún no hay datos de tasa de ahorro disponibles.",
     "targetLabel": "Objetivo:",

@@ -1456,6 +1456,7 @@
     "pdfSubtitle": "Đã xác định {count} người nhận định kỳ"
   },
   "savingsRate": {
+    "rateWithheld": "Không có tỷ lệ tiết kiệm: một loại tiền tệ chưa có tỷ giá cho tháng này. Hãy thêm tỷ giá ở trang Tiền tệ.",
     "noBudgets": "Không tìm thấy ngân sách. Tạo ngân sách để xem tỷ lệ tiết kiệm của bạn.",
     "noData": "Chưa có dữ liệu tỷ lệ tiết kiệm.",
     "targetLabel": "Mục tiêu:",

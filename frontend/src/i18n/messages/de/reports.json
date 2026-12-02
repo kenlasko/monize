@@ -1456,6 +1456,7 @@
     "pdfSubtitle": "{count} wiederkehrende Zahlungsempfänger erkannt"
   },
   "savingsRate": {
+    "rateWithheld": "Sparquote nicht verfügbar: Für eine Währung fehlt in diesem Monat ein Wechselkurs. Fügen Sie einen auf der Seite Währungen hinzu.",
     "noBudgets": "Kein Budget gefunden. Erstellen Sie ein Budget, um Ihre Sparquote zu sehen.",
     "noData": "Noch keine Sparquotendaten verfügbar.",
     "targetLabel": "Ziel:",

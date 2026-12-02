@@ -1456,6 +1456,7 @@
     "pdfSubtitle": "Zidentyfikowano {count} cyklicznych odbiorców"
   },
   "savingsRate": {
+    "rateWithheld": "Stopa oszczędności niedostępna: dla jednej waluty brakuje kursu wymiany w tym miesiącu. Dodaj kurs na stronie Waluty.",
     "noBudgets": "Nie znaleziono budżetów. Utwórz budżet, aby zobaczyć stopę oszczędności.",
     "noData": "Brak danych o stopie oszczędności.",
     "targetLabel": "Cel:",

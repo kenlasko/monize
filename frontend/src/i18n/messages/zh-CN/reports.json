@@ -1456,6 +1456,7 @@
     "pdfSubtitle": "已识别 {count} 个定期收款人"
   },
   "savingsRate": {
+    "rateWithheld": "无法显示储蓄率：本月有一种货币没有汇率。请在“货币”页面添加。",
     "noBudgets": "未找到预算。创建预算以查看储蓄率。",
     "noData": "暂无储蓄率数据。",
     "targetLabel": "目标：",

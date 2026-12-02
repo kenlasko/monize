@@ -1456,6 +1456,7 @@
     "pdfSubtitle": "已識別 {count} 個固定收款人"
   },
   "savingsRate": {
+    "rateWithheld": "無法顯示儲蓄率：本月有一種貨幣沒有匯率。請在「貨幣」頁面新增。",
     "noBudgets": "找不到預算。請建立預算以查看您的儲蓄率。",
     "noData": "尚無可用的儲蓄率資料。",
     "targetLabel": "目標：",
