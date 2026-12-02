@@ -30,7 +30,7 @@ import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions'
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { ChartTooltip } from "@/components/reports/ChartTooltip";
 import { ReportError } from "@/components/reports/ReportError";
-import { PartialDataNotice } from '@/components/reports/PartialDataNotice';
+import { PartialDataNotice, partialDataNoticeText } from '@/components/reports/PartialDataNotice';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { usePartialTotalNote } from '@/hooks/usePartialTotalNote';
 import { exportToCsv } from "@/lib/csv-export";
@@ -216,7 +216,9 @@ export function MonthlySpendingTrendReport() {
   const handleExportCsv = () => {
     const headers = [t('monthlySpendingTrend.colMonth'), t('monthlySpendingTrend.colIncome'), t('monthlySpendingTrend.colExpenses'), t('monthlySpendingTrend.colNet')];
     const rows = sortedTableData.map((d) => [d.fullName, d.Income, d.Expenses, d.Net]);
-    exportToCsv('monthly-spending-trend', headers, rows);
+    // Every total above is a subtotal when a row was left out; the file says so, as the screen does.
+    const note = partialDataNoticeText(t, { ...completeness, displayCurrency: reportingCurrency });
+    exportToCsv('monthly-spending-trend', headers, note ? [...rows, [], [note]] : rows);
   };
 
   const handleChartClick = (state: any) => {

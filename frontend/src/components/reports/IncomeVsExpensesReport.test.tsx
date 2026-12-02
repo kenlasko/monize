@@ -486,6 +486,11 @@ describe("IncomeVsExpensesReport", () => {
       const card = cards.find((c) => c.label === label);
       expect(card?.note, label).toEqual(expect.stringContaining("JPY"));
     }
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("export-csv"));
+    });
+    const rows = mockExportToCsv.mock.calls.at(-1)![2] as unknown[][];
+    expect(rows.at(-1)![0]).toEqual(expect.stringContaining("JPY"));
   });
 
   describe("Savings Rate while the valuation is incomplete (#2365)", () => {

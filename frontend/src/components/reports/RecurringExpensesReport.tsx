@@ -36,7 +36,7 @@ import type {
 import { useSortableTable, compareValues } from '@/hooks/useSortableTable';
 import { useReportData } from '@/hooks/useReportData';
 import { ReportError } from '@/components/reports/ReportError';
-import { PartialDataNotice } from '@/components/reports/PartialDataNotice';
+import { PartialDataNotice, partialDataNoticeText } from '@/components/reports/PartialDataNotice';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { isComplete, reportTotal, type ConvertedTotal } from '@/lib/currency-total';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -409,7 +409,8 @@ export function RecurringExpensesReport() {
   const handleExportCsv = () => {
     const data = getExportData('csv');
     if (!data) return;
-    exportToCsv('recurring-expenses', data.headers, data.rows);
+    const note = partialDataNoticeText(t, { missingCurrencies: recurringData?.missingCurrencies ?? [], excludedCount: recurringData?.excludedCount ?? 0, displayCurrency: reportingCurrency });
+    exportToCsv('recurring-expenses', data.headers, note ? [...data.rows, [], [note]] : data.rows);
   };
 
   const handleExportPdf = async () => {

@@ -670,5 +670,8 @@ describe("RecurringExpensesReport", () => {
     screen.getAllByTestId("partial-total").forEach((marker) => expect(marker).toHaveTextContent("$50.00"));
     expect(screen.queryByText("$0.00")).not.toBeInTheDocument();
     expect(screen.getByTestId("partial-data-notice")).toHaveTextContent("JPY");
+    fireEvent.click(screen.getByTestId("export-csv"));
+    const rows = mockExportToCsv.mock.calls.at(-1)![2] as unknown[][];
+    expect(rows.at(-1)![0]).toEqual(expect.stringContaining("JPY"));
   });
 });

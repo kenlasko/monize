@@ -33,12 +33,13 @@ import { ChartViewToggle } from "@/components/ui/ChartViewToggle";
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
 import { ChartTooltip } from "@/components/reports/ChartTooltip";
 import { ReportError } from "@/components/reports/ReportError";
-import { exportToCsv } from "@/lib/csv-export";
+import { exportToCsv, type CsvValue } from "@/lib/csv-export";
 import { chartColors } from "@/lib/chart-colors";
 import { useChartDateFormat } from "@/hooks/useChartDateFormat";
 import { useTranslations } from 'next-intl';
 import { useExchangeRates } from "@/hooks/useExchangeRates";
 import { usePartialTotalNote } from "@/hooks/usePartialTotalNote";
+import { partialDataNoticeText } from "@/components/reports/PartialDataNotice";
 import { isComplete } from "@/lib/currency-total";
 import { savingsRateOf, useSavingsRateWithheldText } from "@/components/reports/SavingsRateFigure";
 import { useTagKeys } from "@/hooks/useTagKeys";
@@ -379,9 +380,9 @@ export function IncomeVsExpensesReport() {
       title: t('page.names.income-vs-expenses' as Parameters<typeof t>[0]),
       summaryCards: balanceWindow && flowBucket
         ? [
-            { label: t('incomeVsExpenses.totalIncome'), value: formatCurrency(totals.totalIncome), color: "#16a34a" },
+            { label: t('incomeVsExpenses.totalIncome'), value: formatCurrency(totals.totalIncome), color: "#16a34a", note: partialNote },
             { label: t('tagBreakdown.inflows'), value: formatCurrency(flowBucket.taggedInflows), color: "#4f46e5" },
-            { label: t('incomeVsExpenses.totalExpenses'), value: formatCurrency(totals.totalExpenses), color: "#dc2626" },
+            { label: t('incomeVsExpenses.totalExpenses'), value: formatCurrency(totals.totalExpenses), color: "#dc2626", note: partialNote },
             ...(flowBucket.taggedOutflows !== 0
               ? [{ label: t('tagBreakdown.outflows'), value: formatCurrency(flowBucket.taggedOutflows), color: "#4f46e5" }]
               : []),
@@ -402,6 +403,9 @@ export function IncomeVsExpensesReport() {
   };
 
   const handleExportCsv = () => {
+    // The totals are subtotals when a row was left out; the file says so, as the screen does.
+    const note = partialDataNoticeText(t, { ...completeness, displayCurrency: reportingCurrency });
+    const withNote = (rows: CsvValue[][]) => (note ? [...rows, [], [note]] : rows);
     if (balanceView) {
       // Same columns, same order as the table: Income, Tagged inflows,
       // Expenses, Tagged outflows (only when there are some), Balance, Balance %.
@@ -424,7 +428,7 @@ export function IncomeVsExpensesReport() {
         d.Balance ?? null,
         d.BalancePercent == null ? null : formatPercentTrimmed(d.BalancePercent),
       ]);
-      exportToCsv('income-vs-expenses', headers, rows);
+      exportToCsv('income-vs-expenses', headers, withNote(rows));
       return;
     }
     const headers = [t('incomeVsExpenses.colMonth'), t('incomeVsExpenses.colIncome'), t('incomeVsExpenses.colExpenses'), t('incomeVsExpenses.colSavings'), t('incomeVsExpenses.colSavingsRate'), ...(showFlows ? [t('tagBreakdown.inflows'), t('tagBreakdown.outflows')] : []), ...(ratesWithheld ? [t('incomeVsExpenses.colNote')] : [])];
@@ -438,7 +442,7 @@ export function IncomeVsExpensesReport() {
       ...(showFlows ? [d.TaggedInflows ?? null, d.TaggedOutflows ?? null] : []),
       ...(ratesWithheld ? [i === 0 ? withheldText(completeness) : null] : []),
     ]);
-    exportToCsv('income-vs-expenses', headers, rows);
+    exportToCsv('income-vs-expenses', headers, withNote(rows));
   };
 
   const barClickedRef = useRef(false);

@@ -29,7 +29,7 @@ import { TH_CLASS, Th } from "@/components/ui/Table";
 import { exportToCsv } from "@/lib/csv-export";
 import { useReportData } from "@/hooks/useReportData";
 import { ReportError } from "@/components/reports/ReportError";
-import { PartialDataNotice } from "@/components/reports/PartialDataNotice";
+import { PartialDataNotice, partialDataNoticeText } from "@/components/reports/PartialDataNotice";
 import { PartialTotal } from "@/components/ui/PartialTotal";
 import { UnknownAmount } from "@/components/ui/UnknownAmount";
 import { reportTotal, type ConvertedTotal } from "@/lib/currency-total";
@@ -266,6 +266,7 @@ export function YearOverYearReport() {
     await exportToPdf({
       title: t('yearOverYear.pdfTitle'),
       subtitle: `${t(`yearOverYear.${metric}`)} | ${years[0]} - ${years[years.length - 1]}`,
+      description: partialDataNoticeText(t, { missingCurrencies: response?.missingCurrencies ?? [], excludedCount: response?.excludedCount ?? 0, displayCurrency: reportingCurrency }) ?? undefined,
       summaryCards: cards,
       chartContainer: chartRef.current,
       tableData: years.length >= 2 ? { headers: tableHeaders, rows: tableRows } : undefined,
@@ -290,7 +291,8 @@ export function YearOverYearReport() {
       row.name,
       ...years.map((year) => monthCell(row, year)),
     ]);
-    exportToCsv(`year-over-year-${metric}`, headers, rows);
+    const note = partialDataNoticeText(t, { missingCurrencies: response?.missingCurrencies ?? [], excludedCount: response?.excludedCount ?? 0, displayCurrency: reportingCurrency });
+    exportToCsv(`year-over-year-${metric}`, headers, note ? [...rows, [], [note]] : rows);
   };
 
   return (
