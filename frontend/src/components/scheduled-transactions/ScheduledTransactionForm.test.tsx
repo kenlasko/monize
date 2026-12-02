@@ -1597,7 +1597,9 @@ describe('ScheduledTransactionForm', () => {
       { id: 'sp1', splitType: 'category', categoryId: 'cat-1', amount: -60, memo: '' },
       { id: 'sp2', splitType: 'category', categoryId: 'cat-2', amount: -40, memo: '' },
     ]);
-    onTestFinished(() => mockToSplitRows.mockImplementation(() => []));
+    onTestFinished(() => {
+      mockToSplitRows.mockImplementation(() => []);
+    });
 
     const { container } = render(<ScheduledTransactionForm scheduledTransaction={splitSt} />);
     await waitFor(() => {
@@ -1845,6 +1847,23 @@ describe('ScheduledTransactionForm', () => {
         fireEvent.change(screen.getByLabelText('Gross Amount'), { target: { value: '12' } });
       });
       expect(Number((screen.getByLabelText('Net deposited') as HTMLInputElement).value)).toBe(9.5);
+    });
+
+    it('says when the charges exceed a typed gross, and saves nothing, rather than raising the gross', async () => {
+      const { container } = render(<ScheduledTransactionForm scheduledTransaction={dividendSchedule()} />);
+      await waitFor(() => {
+        expect(screen.getByLabelText('Gross Amount')).toBeInTheDocument();
+      });
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Gross Amount'), { target: { value: '1' } });
+      });
+      const message =
+        'The fees and taxes are more than the gross amount. A distribution cannot deposit less than nothing.';
+      expect(screen.getByRole('alert')).toHaveTextContent(message);
+
+      await submit(container);
+      expect(toast.error).toHaveBeenCalledWith(message);
+      expect(mockUpdate).not.toHaveBeenCalled();
     });
 
     it('gives up the lines and the income category when the action takes neither', async () => {

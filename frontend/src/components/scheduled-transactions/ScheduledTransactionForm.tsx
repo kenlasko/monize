@@ -1417,6 +1417,12 @@ export function ScheduledTransactionForm({
           return;
         }
       } else if (AMOUNT_ONLY_ACTIONS.includes(baseInvestmentAction(investmentAction))) {
+        // Charges above the gross would deposit less than nothing; the server
+        // refuses it (spec 5.1), as the transaction form says before saving.
+        if (typeof investmentTotalAmount === 'number' && investmentTotalAmount < 0) {
+          toast.error(tInv('charges.exceedGross'));
+          return;
+        }
         if (
           investmentTotalAmount === '' ||
           investmentTotalAmount === undefined ||
@@ -2546,9 +2552,7 @@ export function ScheduledTransactionForm({
                   }
                   onChange={(value) =>
                     setInvestmentTotalAmount(
-                      value === undefined
-                        ? ''
-                        : Math.max(0, sumMoney([value, -investmentCommission], 4)),
+                      value === undefined ? '' : sumMoney([value, -investmentCommission], 4),
                     )
                   }
                   allowNegative={false}
@@ -2565,6 +2569,11 @@ export function ScheduledTransactionForm({
                 onChange={(value) => setInvestmentTotalAmount(value ?? '')}
                 allowNegative={false}
               />
+              {typeof investmentTotalAmount === 'number' && investmentTotalAmount < 0 && (
+                <p role="alert" className="text-xs text-red-600 dark:text-red-400 md:col-span-2">
+                  {tInv('charges.exceedGross')}
+                </p>
+              )}
             </div>
           )}
 
