@@ -241,34 +241,44 @@ describe("confirming a receipt proposal whose category is gone (integration)", (
     await createMailbox();
   });
 
-  it("a proposal naming a category that no longer exists is refused at confirm, writing nothing and staying open", async () => {
-    await createParser();
-    jest.spyOn(imap, "fetchSince").mockResolvedValueOnce(serverReturns("41"));
-    await pollAlice();
-    const [request] = await requestRows();
-    expect(request.status).toBe("proposed");
-    const card = request.proposal.action;
+  it.each(["books", "shipping"])(
+    "a proposal whose %s category no longer exists is refused at confirm, writing nothing and staying open",
+    async (gone) => {
+      await createParser();
+      jest.spyOn(imap, "fetchSince").mockResolvedValueOnce(serverReturns("41"));
+      await pollAlice();
+      const [request] = await requestRows();
+      expect(request.status).toBe("proposed");
+      const card = request.proposal.action;
 
-    // The category is gone (the profile no longer names it, so the delete
-    // guard on profiles does not stop it). Splits and transactions fall to NULL.
-    await db.query(`DELETE FROM categories WHERE id = $1`, [booksId]);
+      // Raw SQL, so no service guard stands in the way: this is the case where
+      // nothing refused the delete and only the apply path is left.
+      await db.query(`DELETE FROM categories WHERE id = $1`, [
+        gone === "books" ? booksId : shippingId,
+      ]);
 
-    await expect(
-      asAlice(() =>
-        actions.confirm(aliceId, {
-          actionId: card.actionId,
-          signature: card.signature,
-          descriptor: card.descriptor,
-        }),
-      ),
-    ).rejects.toMatchObject({ status: 404 });
+      await expect(
+        asAlice(() =>
+          actions.confirm(aliceId, {
+            actionId: card.actionId,
+            signature: card.signature,
+            descriptor: card.descriptor,
+          }),
+        ),
+      ).rejects.toMatchObject({
+        status: 404,
+        message: expect.stringMatching(/categor.* not found/i),
+      });
 
-    expect(await splitCount()).toBe(0);
-    expect((await requestRows())[0].status).toBe("proposed");
-    const [account] = await db.query(
-      `SELECT current_balance FROM accounts WHERE id = $1`,
-      [accountId],
-    );
-    expect(Number(account.current_balance)).toBe(985);
-  });
+      expect(await splitCount()).toBe(0);
+      const [after] = await requestRows();
+      expect(after.status).toBe("proposed");
+      expect(after.proposal).toEqual(request.proposal);
+      const [account] = await db.query(
+        `SELECT current_balance FROM accounts WHERE id = $1`,
+        [accountId],
+      );
+      expect(Number(account.current_balance)).toBe(985);
+    },
+  );
 });
