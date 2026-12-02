@@ -3646,6 +3646,92 @@ describe("TransactionSplitService", () => {
       const investmentService = (service as any).investmentTransactionsService;
       expect(investmentService.createEmbeddedForSplit).toHaveBeenCalledTimes(2);
     });
+
+    describe("charge lines and the income category (investment charges phase 5)", () => {
+      // docs/specs/investment-charges.md section 7.4: the line states its fees
+      // and taxes as charge lines, and its amount is the cash effect of
+      // section 4 net of them.
+      const buyWithTwoLines = (amount: number) => ({
+        amount,
+        investment: {
+          action: "BUY" as any,
+          securityId: "sec-1",
+          quantity: 10,
+          price: 500,
+          charges: [
+            { kind: "FEE" as any, amount: 4.95, categoryId: "fee-cat" },
+            { kind: "TAX" as any, amount: 15 },
+          ],
+          exchangeRate: 1,
+        },
+      });
+
+      it("checks a BUY's amount against its price and the sum of its lines", () => {
+        expect(() =>
+          service.validateSplits([buyWithTwoLines(-5019.95)], -5019.95),
+        ).not.toThrow();
+        // The principal alone leaves the charges out.
+        expect(() =>
+          service.validateSplits([buyWithTwoLines(-5000)], -5000),
+        ).toThrow(/does not match the cash impact/);
+      });
+
+      it("checks a dividend's amount against its gross less its tax", () => {
+        const dividend = (amount: number) => ({
+          amount,
+          investment: {
+            action: "DIVIDEND" as any,
+            securityId: "sec-1",
+            price: 10,
+            charges: [{ kind: "TAX" as any, amount: 1.5 }],
+            incomeCategoryId: "income-cat",
+            exchangeRate: 1,
+          },
+        });
+        expect(() =>
+          service.validateSplits([dividend(8.5)], 8.5),
+        ).not.toThrow();
+        // The gross is not what arrived.
+        expect(() => service.validateSplits([dividend(10)], 10)).toThrow(
+          /does not match the cash impact/,
+        );
+      });
+
+      it("hands the lines and the income category to the embedded row's writer", async () => {
+        accountsService.findOne.mockResolvedValueOnce({
+          id: "account-1",
+          accountSubType: "INVESTMENT_CASH",
+          linkedAccountId: "brokerage-1",
+        });
+        const line = buyWithTwoLines(-5019.95);
+
+        await service.createSplits(
+          "tx-1",
+          [line],
+          "user-1",
+          "account-1",
+          new Date("2026-05-09"),
+        );
+
+        const investmentService = (service as any)
+          .investmentTransactionsService;
+        expect(investmentService.createEmbeddedForSplit).toHaveBeenCalledWith(
+          expect.anything(),
+          "user-1",
+          "2026-05-09",
+          expect.anything(),
+          "brokerage-1",
+          "account-1",
+          expect.objectContaining({
+            charges: line.investment.charges,
+          }),
+          -5019.95,
+          undefined,
+          null,
+          null,
+        );
+      });
+    });
   });
 
   describe("the bond price recompute after a split write (INV-BOND-005, INV-CACHE-001)", () => {

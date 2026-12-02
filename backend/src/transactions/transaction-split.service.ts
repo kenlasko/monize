@@ -30,6 +30,10 @@ import {
   holderOfSplitLine,
 } from "../categories/category-fit";
 import { CreateTransactionSplitDto } from "./dto/create-transaction-split.dto";
+import {
+  investmentSplitLineCharges,
+  splitLineReadsCategory,
+} from "./investment-split-line.util";
 import { AccountsService } from "../accounts/accounts.service";
 import { AccountSubType } from "../accounts/entities/account.entity";
 import { isTransactionInFuture } from "../common/date-utils";
@@ -407,11 +411,14 @@ export class TransactionSplitService {
         );
       }
 
+      // A line that states its fees and taxes is charged their sum; the
+      // legacy `commission` otherwise (spec 7.2). A cash distribution's
+      // amount is its gross less them (INV-CHARGE-002).
       const cashImpactInSecurity = computeInvestmentCashImpact(
         inv.action,
         Number(inv.quantity ?? 0),
         Number(inv.price ?? 0),
-        Number(inv.commission ?? 0),
+        investmentSplitLineCharges(inv),
       );
       // Only an internal-consistency check on the payload, and only when the
       // payload states a rate. It used to default to 1 and demand that the
@@ -1193,11 +1200,10 @@ export class TransactionSplitService {
     // the bond engine after the commit (INV-BOND-005, INV-CACHE-001).
     const touchedSecurityIds = new Set<string>();
     const newSplits = await withScopedDb(this.dataSource, async (m) => {
-      // A category line's category is read under the shared category-owner
-      // lock, before any row lock (`common/db/locks.ts`).
-      if (
-        splits.some((split) => split.categoryId && !split.transferAccountId)
-      ) {
+      // A category line's category, and an investment line's charge and
+      // income categories, are read under the shared category-owner lock,
+      // before any row lock (`common/db/locks.ts`).
+      if (splits.some(splitLineReadsCategory)) {
         await lockCategoryOwnerShared(m, userId);
       }
       // First statement of the transaction: advisory before row locks

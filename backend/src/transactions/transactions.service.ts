@@ -40,6 +40,7 @@ import {
 } from "../categories/category-fit";
 import { repriceSettledLoanTemplates } from "../loan-installments/reprice-template";
 import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
+import { attachInvestmentCharges } from "../securities/investment-charge-lines";
 import { TransactionAttachment } from "../attachments/entities/transaction-attachment.entity";
 import { primaryAttachmentSql } from "../attachments/primary-attachment.util";
 import {
@@ -51,6 +52,7 @@ import { Warranty } from "../warranties/entities/warranty.entity";
 import { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { UpdateTransactionDto } from "./dto/update-transaction.dto";
 import { CreateTransactionSplitDto } from "./dto/create-transaction-split.dto";
+import { splitLineReadsCategory } from "./investment-split-line.util";
 import { CreateTransferDto } from "./dto/create-transfer.dto";
 import { UpdateTransferDto } from "./dto/update-transfer.dto";
 import {
@@ -2026,8 +2028,8 @@ export class TransactionsService {
       where.payeeName = filter.payeeName;
     }
 
-    const rows = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Transaction).find({
+    const rows = await withScopedDb(this.dataSource, async (m) => {
+      const found = await m.getRepository(Transaction).find({
         where,
         order: { transactionDate: "DESC", createdAt: "DESC" },
         take: window,
@@ -2043,8 +2045,11 @@ export class TransactionsService {
           "splits.investmentTransaction",
           "splits.investmentTransaction.security",
         ],
-      }),
-    );
+      });
+      // A quick-filled split copies its investment lines' fees and taxes too.
+      await this.attachSplitInvestmentCharges(m, userId, found);
+      return found;
+    });
 
     if (isPayeeFiltered) {
       return rows.slice(0, safeLimit);
@@ -3607,7 +3612,10 @@ export class TransactionsService {
           "linkedTransaction.account",
         ],
       });
-      if (row) await this.attachSplitCounterpartAmounts(m, userId, row);
+      if (row) {
+        await this.attachSplitCounterpartAmounts(m, userId, row);
+        await this.attachSplitInvestmentCharges(m, userId, [row]);
+      }
       return row;
     });
 
@@ -3651,6 +3659,27 @@ export class TransactionsService {
         ? (byId.get(split.linkedTransactionId) ?? null)
         : null;
     }
+  }
+
+  /**
+   * Gives each embedded investment row of the reader's own splits its charge
+   * lines, income category and gross (`attachInvestmentCharges`), so the split
+   * editor opens a line on the fees and taxes it holds and an unedited save
+   * resends them unchanged (`docs/specs/investment-charges.md` sections 7.1
+   * and 7.4). Another owner's rows get none: a joint reader cannot edit
+   * splits.
+   */
+  private async attachSplitInvestmentCharges(
+    m: EntityManager,
+    userId: string,
+    transactions: readonly Transaction[],
+  ): Promise<void> {
+    const rows = transactions
+      .filter((transaction) => transaction.userId === userId)
+      .flatMap((transaction) => transaction.splits ?? [])
+      .map((split) => split.investmentTransaction)
+      .filter((row): row is InvestmentTransaction => !!row);
+    await attachInvestmentCharges(m, userId, rows);
   }
 
   /** Whether a row locked by this transaction is a transfer leg. */
@@ -3859,7 +3888,7 @@ export class TransactionsService {
       // waits for this commit. Re-entrant: the fit takes it again.
       if (
         (writesCategory && updateData.categoryId) ||
-        splits?.some((split) => split.categoryId && !split.transferAccountId)
+        splits?.some(splitLineReadsCategory)
       ) {
         await lockCategoryOwnerShared(m, userId);
       }

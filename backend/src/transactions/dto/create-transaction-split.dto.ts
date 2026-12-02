@@ -1,4 +1,5 @@
 import {
+  ArrayMaxSize,
   IsString,
   IsOptional,
   IsUUID,
@@ -19,6 +20,8 @@ import { TRANSACTION_NOTE_MAX_LENGTH } from "../../common/transaction-note";
 import { IsFxRate } from "../../common/validators/is-fx-rate.validator";
 import { IsMoneyAmount } from "../../common/validators/is-money-amount.validator";
 import { IsShareQuantity } from "../../common/validators/is-share-quantity.validator";
+import { InvestmentChargeLineDto } from "../../securities/dto/investment-charge-line.dto";
+import { MAX_INVESTMENT_CHARGE_LINES } from "../../securities/investment-charges.util";
 
 export class InvestmentSplitDto {
   @ApiProperty({ enum: InvestmentAction, description: "Investment action" })
@@ -100,6 +103,39 @@ export class InvestmentSplitDto {
   bondInstrumentId?: string | null;
 }
 
+/**
+ * The investment line of a split transaction: the shared payload plus its fees
+ * and taxes and its income category (`docs/specs/investment-charges.md`
+ * section 7.4). A separate class because the scheduled surfaces share
+ * `InvestmentSplitDto` and store neither yet: a schedule's template lines are
+ * their own phase, and a field they accepted and dropped would lose what the
+ * person typed.
+ */
+export class TransactionInvestmentSplitDto extends InvestmentSplitDto {
+  @ApiPropertyOptional({
+    type: [InvestmentChargeLineDto],
+    description:
+      "The line's fees and taxes. Stated, they replace the lines the row held, in order, and `commission` is their sum (sent beside them it must equal it). Omitted, `commission` alone is resolved against the lines the row held: unchanged keeps them, changed resizes a single line or is refused across several. A cash distribution's split amount is its gross less these charges.",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_INVESTMENT_CHARGE_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => InvestmentChargeLineDto)
+  charges?: InvestmentChargeLineDto[];
+
+  @ApiPropertyOptional({
+    nullable: true,
+    format: "uuid",
+    description:
+      "One of your own Income categories, for a distribution (DIVIDEND, INTEREST, CAPITAL_GAIN, REINVEST and their refinements). Null clears it; omitted keeps the one the line held. Refused on any other action. The split line itself still holds no category.",
+  })
+  @IsOptional()
+  @ValidateIf((_o, value) => value !== null && value !== "")
+  @IsUUID()
+  incomeCategoryId?: string | null;
+}
+
 export class CreateTransactionSplitDto {
   @ApiPropertyOptional({
     enum: SplitKind,
@@ -129,12 +165,12 @@ export class CreateTransactionSplitDto {
   @ApiPropertyOptional({
     description:
       "Embedded investment action (mutually exclusive with categoryId/transferAccountId). The split's amount must equal the cash impact of this action.",
-    type: InvestmentSplitDto,
+    type: TransactionInvestmentSplitDto,
   })
   @IsOptional()
   @ValidateNested()
-  @Type(() => InvestmentSplitDto)
-  investment?: InvestmentSplitDto;
+  @Type(() => TransactionInvestmentSplitDto)
+  investment?: TransactionInvestmentSplitDto;
 
   @ApiProperty({
     description:
