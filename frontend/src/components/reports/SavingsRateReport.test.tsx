@@ -98,6 +98,7 @@ const makePoint = (
   expenses,
   savings: income - expenses,
   savingsRate: income > 0 ? ((income - expenses) / income) * 100 : 0,
+  valuationComplete: true,
 });
 
 async function renderReport() {
@@ -167,6 +168,34 @@ describe('SavingsRateReport', () => {
     await renderReport();
     const card = (await screen.findByText('Total Saved')).parentElement!;
     expect(card).toHaveTextContent('$3');
+  });
+
+  it('withholds the rate of an incomplete month on the cards, table and PDF (#2365)', async () => {
+    mockGetAll.mockResolvedValue([makeBudget()]);
+    mockGetSavingsRate.mockResolvedValue([
+      makePoint('2025-01', 1000, 400),
+      { ...makePoint('2025-02', 1000, 200), savingsRate: null, valuationComplete: false },
+    ]);
+    await renderReport();
+    await screen.findByText('Total Saved');
+    // 80% is the rate over the known parts; it must not be shown, nor averaged in.
+    expect(screen.queryByText(/80(\.0)?%/)).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('unknown-amount').length).toBeGreaterThanOrEqual(3);
+    await act(async () => {
+      fireEvent.click(screen.getByText(/export/i));
+    });
+    await act(async () => {
+      fireEvent.click(await screen.findByText(/pdf/i));
+    });
+    const args = mockExportToPdf.mock.calls[0][0];
+    expect(args.additionalTables[0].rows[1][4]).toContain('\u2014');
+    expect(args.additionalTables[0].rows[1][4]).not.toMatch(/80/);
+    expect(args.summaryCards[0].note).toEqual(expect.stringContaining('exchange rate'));
+    // Total Saved adds up the incomplete month's subtotal: marked, not a bare total.
+    expect(args.summaryCards[3].note).toBeTruthy();
+    // Total Saved and the incomplete month's three money cells.
+    expect(screen.getAllByTestId('partial-total').length).toBeGreaterThanOrEqual(4);
+    expect(args.additionalTables[0].rows[1][1]).not.toBe(args.additionalTables[0].rows[0][1]);
   });
 
   it('renders summary, chart, and breakdown table covering positive/negative savings', async () => {

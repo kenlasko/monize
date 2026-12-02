@@ -146,14 +146,16 @@ export class MnyImportController {
     // Parse first, stage second: an unreadable file, or one whose password is
     // wrong, must not leave bytes behind. The buffer is decrypted in place, so
     // what gets staged is already plaintext and the password is spent here.
+    const stagedAt = new Date();
     const parsed = await this.parseOrTranslate(
       bytes,
-      await this.importService.importAsOf(req.user.id),
+      await this.importService.importAsOf(req.user.id, stagedAt),
       dto.password,
     );
     const staged = await this.staging.stage(req.user.id, {
       filename: file.originalname,
       data: bytes,
+      stagedAt,
     });
 
     return buildPreview({

@@ -159,6 +159,8 @@
     "showWhatsNewTooltip": "Affiche un résumé des notes de version lors de votre première connexion après la mise à jour de Monize vers une nouvelle version. Vous pouvez toujours le rouvrir en cliquant sur le numéro de version en bas de cette page ou sur l'écran de connexion.",
     "lockReconciledLabel": "Verrouiller les transactions rapprochées",
     "lockReconciledTooltip": "Lorsque cette option est désactivée, Monize vous avertit avant une modification qui changerait la date ou le montant d'une transaction rapprochée, puis l'autorise. Lorsqu'elle est activée, les transactions rapprochées ne peuvent plus être modifiées, supprimées, ni voir leur rapprochement annulé. Désactivez-la à nouveau pour effectuer une correction.",
+    "investmentDescriptionAsCashPayeeLabel": "Afficher la description de l'investissement comme bénéficiaire du mouvement de trésorerie",
+    "investmentDescriptionAsCashPayeeTooltip": "Si cette option est activée, la ligne de trésorerie liée à une transaction d'investissement affiche la description de la transaction comme bénéficiaire (par exemple le nom du titre), et le texte généré, comme « Dividend: ABC 10.00 », passe dans la description de la ligne de trésorerie. Les transactions sans description conservent le bénéficiaire généré. Cela s'applique aux transactions enregistrées après l'activation ; les lignes de trésorerie existantes ne sont pas modifiées.",
     "timeFormatLabel": "Format d'heure",
     "timeFormatOptions": {
       "h24": "24 heures (14:30)",
@@ -936,6 +938,7 @@
         "budgetBuckets": "Enveloppes budgétaires",
         "budgetPeriodBuckets": "Enveloppes de périodes budgétaires",
         "investmentTransactionCharges": "Frais et taxes d'investissement",
+        "scheduledInvestmentCharges": "Frais et taxes d'investissement planifiés",
         "deletedTransactions": "Transactions supprimées"
       },
       "delegationRowsLost": "Entrées d'accès partagé qui n'ont pas pu être restaurées : {count}. Ce sont des autorisations, ou des favoris ou exclusions du patrimoine net définis par un autre utilisateur sur l'un de vos comptes. Le compte n'est pas dans la sauvegarde, ou le partage a été supprimé. Partagez de nouveau le compte avec cet utilisateur.",

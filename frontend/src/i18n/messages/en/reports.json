@@ -754,6 +754,9 @@
     "totalSavings": "Total Savings",
     "savingsRate": "Savings Rate",
     "savingsRateTooltip": "Savings Rate: {rate}%",
+    "savingsRateWithheld": "Savings Rate unavailable: no exchange rate for {currencies}. Add one on the Currencies page.",
+    "savingsRateWithheldExcluded": "Savings Rate unavailable: {count, plural, one {# amount} other {# amounts}} could not be worked out and left out.",
+    "colNote": "Note",
     "seriesIncome": "Income",
     "seriesExpenses": "Expenses",
     "seriesSavings": "Savings"
@@ -1456,6 +1459,7 @@
     "pdfSubtitle": "{count} recurring payees identified"
   },
   "savingsRate": {
+    "rateWithheld": "Savings rate not available: a currency has no exchange rate for this month. Add one on the Currencies page.",
     "noBudgets": "No budgets found. Create a budget to see your savings rate.",
     "noData": "No savings rate data available yet.",
     "targetLabel": "Target:",

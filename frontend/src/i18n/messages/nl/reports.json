@@ -754,6 +754,9 @@
     "totalSavings": "Totaal gespaard",
     "savingsRate": "Spaarquote",
     "savingsRateTooltip": "Spaarquote: {rate}%",
+    "savingsRateWithheld": "Spaarquote niet beschikbaar: geen wisselkoers voor {currencies}. Voeg er een toe op de pagina Valuta's.",
+    "savingsRateWithheldExcluded": "Spaarquote niet beschikbaar: {count, plural, one {# bedrag kon niet worden berekend en is weggelaten} other {# bedragen konden niet worden berekend en zijn weggelaten}}.",
+    "colNote": "Opmerking",
     "seriesIncome": "Inkomsten",
     "seriesExpenses": "Uitgaven",
     "seriesSavings": "Spaargeld"
@@ -1456,6 +1459,7 @@
     "pdfSubtitle": "{count} terugkerende begunstigden geïdentificeerd"
   },
   "savingsRate": {
+    "rateWithheld": "Spaarquote niet beschikbaar: voor één valuta ontbreekt een wisselkoers in deze maand. Voeg er een toe op de pagina Valuta.",
     "noBudgets": "Geen budgetten gevonden. Maak een budget aan om jouw spaarquote te zien.",
     "noData": "Nog geen spaarquotegegevens beschikbaar.",
     "targetLabel": "Doel:",

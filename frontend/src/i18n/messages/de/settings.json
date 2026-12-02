@@ -159,6 +159,8 @@
     "showWhatsNewTooltip": "Zeigt eine Zusammenfassung der Versionshinweise an, wenn Sie sich zum ersten Mal anmelden, nachdem Monize auf eine neue Version aktualisiert wurde. Sie können sie jederzeit erneut öffnen, indem Sie auf die Versionsnummer unten auf dieser Seite oder auf dem Anmeldebildschirm klicken.",
     "lockReconciledLabel": "Abgeglichene Buchungen sperren",
     "lockReconciledTooltip": "Solange dies deaktiviert ist, warnt Monize vor einer Änderung, die das Datum oder den Betrag einer abgeglichenen Buchung verschieben würde, und lässt sie dann zu. Solange es aktiviert ist, können abgeglichene Buchungen überhaupt nicht bearbeitet, gelöscht oder wieder geöffnet werden. Deaktivieren Sie es erneut, um eine Korrektur vorzunehmen.",
+    "investmentDescriptionAsCashPayeeLabel": "Anlagebeschreibung als Zahlungsempfänger des Verrechnungskontos anzeigen",
+    "investmentDescriptionAsCashPayeeTooltip": "Wenn aktiviert, zeigt die verknüpfte Geldbuchung einer Anlagetransaktion die Beschreibung der Transaktion als Zahlungsempfänger an (zum Beispiel den Namen des Wertpapiers); der erzeugte Text wie „Dividend: ABC 10.00“ wechselt in die Beschreibung der Geldbuchung. Transaktionen ohne Beschreibung behalten den erzeugten Zahlungsempfänger. Dies gilt für Transaktionen, die Sie nach dem Aktivieren speichern; bestehende Geldbuchungen werden nicht geändert.",
     "timeFormatLabel": "Zeitformat",
     "timeFormatOptions": {
       "h24": "24-Stunden (14:30)",
@@ -936,6 +938,7 @@
         "budgetBuckets": "Budget-Töpfe",
         "budgetPeriodBuckets": "Budget-Periodentöpfe",
         "investmentTransactionCharges": "Anlagegebühren und -steuern",
+        "scheduledInvestmentCharges": "Geplante Anlagegebühren und -steuern",
         "deletedTransactions": "Gelöschte Transaktionen"
       },
       "delegationRowsLost": "Einträge für geteilten Zugriff, die nicht wiederhergestellt werden konnten: {count}. Es sind Freigaben oder Favoriten bzw. Nettovermögen-Ausschlüsse, die ein anderer Nutzer für eines Ihrer Konten gesetzt hat. Das Konto ist nicht in der Sicherung, oder die Freigabe wurde entfernt. Geben Sie das Konto für diesen Nutzer erneut frei.",

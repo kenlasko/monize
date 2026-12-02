@@ -168,6 +168,7 @@ describe('ProtectedRoute', () => {
     aiTriviaEnabled: true,
     showWhatsNew: true,
     lockReconciledTransactions: false,
+    investmentDescriptionAsCashPayee: false,
     payeeContactLookupEnabled: false,
     language: 'en',
     defaultMapProvider: 'device',

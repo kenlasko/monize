@@ -159,6 +159,8 @@
     "showWhatsNewTooltip": "Monize yeni bir sürüme güncellendikten sonra ilk oturum açtığınızda sürüm notlarının bir özetini gösterir. Bu sayfanın altındaki veya oturum açma ekranındaki sürüm numarasına tıklayarak istediğiniz zaman yeniden açabilirsiniz.",
     "lockReconciledLabel": "Mutabık kılınan işlemleri kilitle",
     "lockReconciledTooltip": "Bu kapalıyken Monize, mutabık kılınmış bir işlemin tarihini veya tutarını değiştirecek bir düzenlemeden önce sizi uyarır ve ardından izin verir. Açıkken mutabık kılınmış işlemler hiç düzenlenemez, silinemez ve mutabakatları geri alınamaz. Bir düzeltme yapmak için tekrar kapatın.",
+    "investmentDescriptionAsCashPayeeLabel": "Yatırım açıklamasını nakit satırının alıcısı olarak göster",
+    "investmentDescriptionAsCashPayeeTooltip": "Açıkken, bir yatırım işleminin bağlı nakit satırı işlemin açıklamasını alıcı olarak gösterir (örneğin menkul kıymetin adı) ve \"Dividend: ABC 10.00\" gibi oluşturulan metin nakit satırının açıklamasına taşınır. Açıklaması olmayan işlemler oluşturulan alıcıyı korur. Bu, seçeneği açtıktan sonra kaydettiğiniz işlemler için geçerlidir; mevcut nakit satırları değiştirilmez.",
     "timeFormatLabel": "Saat Biçimi",
     "timeFormatOptions": {
       "h24": "24 saat (14:30)",
@@ -936,6 +938,7 @@
         "budgetBuckets": "Bütçe zarfları",
         "budgetPeriodBuckets": "Bütçe dönemi zarfları",
         "investmentTransactionCharges": "Yatırım ücretleri ve vergileri",
+        "scheduledInvestmentCharges": "Planlanmış yatırım ücretleri ve vergileri",
         "deletedTransactions": "Silinen işlemler"
       },
       "delegationRowsLost": "Geri yüklenemeyen paylaşılan erişim kayıtları: {count}. Bunlar izinler veya başka bir kullanıcının hesaplarınızdan biri için belirlediği favoriler ya da net değer dışı bırakmalardır. Hesap yedekte yok ya da paylaşım kaldırılmış. Hesabı bu kullanıcıyla yeniden paylaşın.",

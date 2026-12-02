@@ -1,7 +1,8 @@
 /**
  * How deleting a schedule treats each column with a foreign key to
  * `scheduled_transactions(id)`:
- *  - `part`: the schedule's own splits, overrides and postings, and the
+ *  - `part`: the schedule's own splits, overrides and postings, a trade's
+ *    template charge lines (`docs/specs/investment-charges.md` 2.4), and the
  *    payroll deduction rules that belong to a bill (INV-PAYROLL-001); they
  *    cascade with it.
  *  - `clear`: a loan account's link to its own payment schedule;
@@ -22,4 +23,5 @@ export const SCHEDULED_TRANSACTION_REFERENCES = {
   "scheduled_transaction_postings.scheduled_transaction_id": {
     policy: "part",
   },
+  "scheduled_investment_charges.scheduled_transaction_id": { policy: "part" },
 } as const satisfies Record<string, { policy: "part" | "clear" }>;

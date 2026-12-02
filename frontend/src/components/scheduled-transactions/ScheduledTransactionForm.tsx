@@ -1,6 +1,11 @@
 'use client';
 
-import { categoryFitsHolder, signByCategoryType, type CategoryHolder } from '@/lib/category-type';
+import {
+  categoryFitsHolder,
+  createdCategoryTypeFor,
+  signByCategoryType,
+  type CategoryHolder,
+} from '@/lib/category-type';
 import { FALLBACK_DEFAULT_CURRENCY } from '@/lib/default-currency';
 import { useState, useEffect, useMemo, useRef, MutableRefObject } from 'react';
 import { useForm, useWatch, Controller, Resolver } from 'react-hook-form';
@@ -45,6 +50,10 @@ import {
 } from '@/types/scheduled-transaction';
 import { InvestmentAction, Security } from '@/types/investment';
 import { baseInvestmentAction } from '@/lib/investment-actions';
+import { chargeTotals, type ChargeLineDraft } from '@/lib/investment-charges';
+import { scheduleChargeSource, scheduleChargesPayload } from '@/lib/scheduled-investment-charges';
+import { useInvestmentChargeLines } from '@/components/investments/useInvestmentChargeLines';
+import { ScheduledInvestmentChargeFields } from './ScheduledInvestmentChargeFields';
 import { Transaction } from '@/types/transaction';
 import { Payee } from '@/types/payee';
 import { Category } from '@/types/category';
@@ -256,6 +265,7 @@ export function ScheduledTransactionForm({
   submitRef,
 }: ScheduledTransactionFormProps) {
   const t = useTranslations('scheduledTransactions');
+  const tInv = useTranslations('investments');
   const accountOptionLabel = useAccountOptionLabel();
   const { defaultCurrency, formatCurrency, formatNumber, formatPrice } = useNumberFormat();
   const [isLoading, setIsLoading] = useState(false);
@@ -300,9 +310,13 @@ export function ScheduledTransactionForm({
   const [investmentPrice, setInvestmentPrice] = useState<number | ''>(
     scheduledTransaction?.investmentPrice != null ? Number(scheduledTransaction.investmentPrice) : '',
   );
-  const [investmentCommission, setInvestmentCommission] = useState<number | ''>(
-    scheduledTransaction?.investmentCommission != null ? Number(scheduledTransaction.investmentCommission) : '',
-  );
+  // The trade's template fees and taxes and its income category, held by the
+  // investment form's own state so a schedule is edited by the rules a posted
+  // row is (docs/specs/investment-charges.md 2.4). `investmentCommission` is
+  // their sum, which every total on this form reads.
+  const [chargeSource] = useState(() => scheduleChargeSource(scheduledTransaction));
+  const charges = useInvestmentChargeLines({ transaction: chargeSource });
+  const investmentCommission = charges.commission;
   const [investmentTotalAmount, setInvestmentTotalAmount] = useState<number | ''>(
     scheduledTransaction?.investmentTotalAmount != null ? Number(scheduledTransaction.investmentTotalAmount) : '',
   );
@@ -349,7 +363,7 @@ export function ScheduledTransactionForm({
   const [bookedTemplate] = useState(() =>
     scheduledTransaction?.splits && scheduledTransaction.splits.length > 0 && !isScheduledTransfer(scheduledTransaction)
       ? bookSplitRowsAtMinorUnit(
-          toSplitRows(scheduledTransaction.splits),
+          toSplitRows(scheduledTransaction.splits, { editing: true }),
           Number(scheduledTransaction.amount),
           scheduledTransaction.currencyCode,
           scheduledTransaction.splits,
@@ -360,7 +374,7 @@ export function ScheduledTransactionForm({
     bookedTemplate
       ? bookedTemplate.rows
       : scheduledTransaction?.splits && scheduledTransaction.splits.length > 0 && !isScheduledTransfer(scheduledTransaction)
-        ? toSplitRows(scheduledTransaction.splits)
+        ? toSplitRows(scheduledTransaction.splits, { editing: true })
         : templateTransaction?.splits && templateTransaction.splits.length > 0 && !templateTransaction.isTransfer
           ? toSplitRows(templateTransaction.splits)
           : []
@@ -875,7 +889,7 @@ export function ScheduledTransactionForm({
       (investmentPrice === '' || investmentPrice === 0)
     ) {
       setInvestmentPrice(roundedMarketPrice);
-      const commission = investmentCommission === '' ? 0 : Number(investmentCommission);
+      const commission = investmentCommission;
       if (investmentTotalValue !== '') {
         setInvestmentQuantity(
           quantityFromTotal(Number(investmentTotalValue), roundedMarketPrice, investmentSign, commission),
@@ -896,7 +910,7 @@ export function ScheduledTransactionForm({
     setInvestmentTotalValue(raw);
     if (effectiveInvestmentPrice > 0) {
       const commission =
-        investmentCommission === '' ? 0 : Number(investmentCommission);
+        investmentCommission;
       setInvestmentQuantity(
         quantityFromTotal(raw, effectiveInvestmentPrice, investmentSign, commission),
       );
@@ -908,7 +922,7 @@ export function ScheduledTransactionForm({
     setInvestmentQuantity(qty);
     if (qty !== '' && effectiveInvestmentPrice > 0) {
       const commission =
-        investmentCommission === '' ? 0 : Number(investmentCommission);
+        investmentCommission;
       setInvestmentTotalValue(
         totalFromQuantity(Number(qty), effectiveInvestmentPrice, investmentSign, commission),
       );
@@ -920,7 +934,7 @@ export function ScheduledTransactionForm({
     setInvestmentPrice(price);
     if (price !== '' && Number(price) > 0) {
       const commission =
-        investmentCommission === '' ? 0 : Number(investmentCommission);
+        investmentCommission;
       // If the user has a total in mind, keep it and re-derive quantity. Otherwise
       // re-derive total from quantity * price.
       if (investmentTotalValue !== '') {
@@ -935,19 +949,24 @@ export function ScheduledTransactionForm({
     }
   };
 
-  // The commission folds into the displayed Total Value and submit persists from
-  // the same formula, so a fee change has to move the shown total too -- otherwise
-  // the user confirms one cash figure while the saved schedule uses another.
-  const handleCommissionChange = (raw: number | undefined) => {
-    const commission = raw ?? '';
-    setInvestmentCommission(commission);
-    if (investmentQuantity !== '' && effectiveInvestmentPrice > 0) {
+  // The charges fold into the displayed Total Value and submit persists from
+  // the same formula, so a change to the fees and taxes has to move the shown
+  // total too -- otherwise the user confirms one cash figure while the saved
+  // schedule uses another. A distribution's deposit is held: the schedule's
+  // amount is what arrives (docs/specs/investment-charges.md 2.4).
+  const handleChargeLinesChange = (next: ChargeLineDraft[]) => {
+    charges.setLines(next);
+    if (
+      QUANTITY_PRICE_ACTIONS.includes(baseInvestmentAction(investmentAction)) &&
+      investmentQuantity !== '' &&
+      effectiveInvestmentPrice > 0
+    ) {
       setInvestmentTotalValue(
         totalFromQuantity(
           Number(investmentQuantity),
           effectiveInvestmentPrice,
           investmentSign,
-          commission === '' ? 0 : Number(commission),
+          chargeTotals(next).total,
         ),
       );
     }
@@ -976,7 +995,7 @@ export function ScheduledTransactionForm({
     ) {
       const nextSign = baseInvestmentAction(nextAction) === 'SELL' ? -1 : 1;
       const commission =
-        investmentCommission === '' ? 0 : Number(investmentCommission);
+        investmentCommission;
       setInvestmentTotalValue(
         totalFromQuantity(Number(investmentQuantity), effectiveInvestmentPrice, nextSign, commission),
       );
@@ -1272,10 +1291,13 @@ export function ScheduledTransactionForm({
     try {
       // Typed on a transfer (the schedule's or a split's transfer line), the
       // new category is a Transfer one (INV-CATEGORY-001).
+      // A charge line's picker creates an Expense category and a
+      // distribution's an Income one (INV-CHARGE-004).
+      const createdType = createdCategoryTypeFor(holder);
       const result = await createCategoryFromInput(
         name,
         categories,
-        holder === 'transfer' ? { type: 'transfer' } : {},
+        createdType ? { type: createdType } : {},
       );
       if (!result) return null;
       setCategories((prev) => [...prev, ...result.created]);
@@ -1395,6 +1417,12 @@ export function ScheduledTransactionForm({
           return;
         }
       } else if (AMOUNT_ONLY_ACTIONS.includes(baseInvestmentAction(investmentAction))) {
+        // Charges above the gross would deposit less than nothing; the server
+        // refuses it (spec 5.1), as the transaction form says before saving.
+        if (typeof investmentTotalAmount === 'number' && investmentTotalAmount < 0) {
+          toast.error(tInv('charges.exceedGross'));
+          return;
+        }
         if (
           investmentTotalAmount === '' ||
           investmentTotalAmount === undefined ||
@@ -1456,14 +1484,20 @@ export function ScheduledTransactionForm({
           transferAccountId: undefined,
           isInvestment: false,
           categoryId: undefined,
-          splits: toCreateSplitData(splits, { includeSourceIdentity: true }),
+          // An investment line states its template's fees, taxes and income
+          // category (docs/specs/investment-charges.md 2.4).
+          splits: toCreateSplitData(splits, {
+            includeSourceIdentity: true,
+            investmentCharges: true,
+            editing: !!scheduledTransaction,
+          }),
         };
       } else if (mode === 'investment') {
         // Estimate display amount from quantity*price (or totalAmount).
         const estQty = investmentQuantity === '' ? 0 : Number(investmentQuantity);
         const estPrice = investmentPrice === '' ? 0 : Number(investmentPrice);
         const estTotal = investmentTotalAmount === '' ? 0 : Number(investmentTotalAmount);
-        const estCommission = investmentCommission === '' ? 0 : Number(investmentCommission);
+        const estCommission = investmentCommission;
         let displayAmount = data.amount;
         if (QUANTITY_PRICE_ACTIONS.includes(baseInvestmentAction(investmentAction))) {
           const sign = baseInvestmentAction(investmentAction) === 'SELL' ? 1 : -1;
@@ -1501,7 +1535,10 @@ export function ScheduledTransactionForm({
             : null,
           investmentQuantity: investmentQuantity === '' ? undefined : Number(investmentQuantity),
           investmentPrice: investmentPrice === '' ? undefined : Number(investmentPrice),
-          investmentCommission: investmentCommission === '' ? undefined : Number(investmentCommission),
+          // The fees and taxes as template lines and the income category,
+          // stated only when they say something the schedule does not hold;
+          // the server writes `investmentCommission` as their sum.
+          ...scheduleChargesPayload(charges.payloadFor(investmentAction)),
           investmentTotalAmount: investmentTotalAmount === '' ? undefined : Number(investmentTotalAmount),
           categoryId: undefined,
           payeeId: undefined,
@@ -2159,6 +2196,7 @@ export function ScheduledTransactionForm({
               onConvertToRegular={handleConvertToRegular}
               onCreateCategory={createCategoryFromTypedName}
               transactionDate={watchedNextDueDate}
+              investmentCharges
             />
           </div>
 
@@ -2412,10 +2450,11 @@ export function ScheduledTransactionForm({
             )}
           </div>
 
-          {/* Row 4: Quantity / Price / Commission (action-conditional) */}
+          {/* Row 4: Quantity / Price (action-conditional); the fees and taxes
+              are the lines of the editor below */}
           {QUANTITY_PRICE_ACTIONS.includes(baseInvestmentAction(investmentAction)) && (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <NumericInput
                   label={t('form.quantityLabel')}
                   decimalPlaces={8}
@@ -2434,13 +2473,6 @@ export function ScheduledTransactionForm({
                   }
                   value={investmentPrice === '' ? undefined : investmentPrice}
                   onChange={handlePriceChange}
-                />
-                <NumericInput
-                  label={t('form.commissionLabel')}
-                  decimalPlaces={4}
-                  min={0}
-                  value={investmentCommission === '' ? undefined : investmentCommission}
-                  onChange={handleCommissionChange}
                 />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2505,15 +2537,55 @@ export function ScheduledTransactionForm({
 
           {AMOUNT_ONLY_ACTIONS.includes(baseInvestmentAction(investmentAction)) && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* With fees or taxes, what the distribution paid beside what
+                  arrives. The schedule stores the deposit (its amount), and
+                  the gross follows it and the charges either way it is typed
+                  (docs/specs/investment-charges.md 2.4 and 5.2). */}
+              {investmentCommission > 0 && (
+                <CurrencyInput
+                  label={tInv('transactionForm.grossAmount')}
+                  prefix={currencySymbol}
+                  value={
+                    typeof investmentTotalAmount === 'number'
+                      ? sumMoney([investmentTotalAmount, investmentCommission], 4)
+                      : undefined
+                  }
+                  onChange={(value) =>
+                    setInvestmentTotalAmount(
+                      value === undefined ? '' : sumMoney([value, -investmentCommission], 4),
+                    )
+                  }
+                  allowNegative={false}
+                />
+              )}
               <CurrencyInput
-                label={t('form.totalAmountLabel')}
+                label={
+                  investmentCommission > 0
+                    ? tInv('transactionForm.netDeposited')
+                    : t('form.totalAmountLabel')
+                }
                 prefix={currencySymbol}
                 value={typeof investmentTotalAmount === 'number' ? investmentTotalAmount : undefined}
                 onChange={(value) => setInvestmentTotalAmount(value ?? '')}
                 allowNegative={false}
               />
+              {typeof investmentTotalAmount === 'number' && investmentTotalAmount < 0 && (
+                <p role="alert" className="text-xs text-red-600 dark:text-red-400 md:col-span-2">
+                  {tInv('charges.exceedGross')}
+                </p>
+              )}
             </div>
           )}
+
+          <ScheduledInvestmentChargeFields
+            action={investmentAction}
+            charges={charges}
+            onLinesChange={handleChargeLinesChange}
+            categories={categories}
+            onCreateCategory={createCategoryFromTypedName}
+            currencyCode={watchedCurrencyCode || defaultCurrency}
+            storedIncomeCategory={scheduledTransaction?.investmentIncomeCategory ?? null}
+          />
 
           {/* Row 4: Frequency, Remind Days Before */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

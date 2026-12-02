@@ -159,6 +159,8 @@
     "showWhatsNewTooltip": "Monizeが新しいバージョンに更新された後、初めてログインしたときにリリースノートの概要を表示します。このページ下部またはログイン画面のバージョン番号をクリックすると、いつでも再度開くことができます。",
     "lockReconciledLabel": "照合済み取引をロックする",
     "lockReconciledTooltip": "オフの間は、照合済み取引の日付や金額が変わる編集の前に Monize が警告し、そのうえで変更を許可します。オンの間は、照合済み取引を編集も削除も照合解除もできません。修正するには再びオフにしてください。",
+    "investmentDescriptionAsCashPayeeLabel": "投資の説明を現金明細の支払先として表示する",
+    "investmentDescriptionAsCashPayeeTooltip": "オンにすると、投資取引に紐づく現金明細は、取引の説明（たとえば銘柄名）を支払先として表示し、「Dividend: ABC 10.00」のような自動生成テキストは現金明細の説明に移ります。説明のない取引では自動生成の支払先がそのまま使われます。オンにした後に保存した取引に適用され、既存の現金明細は変更されません。",
     "timeFormatLabel": "時刻形式",
     "timeFormatOptions": {
       "h24": "24時間表示 (14:30)",
@@ -936,6 +938,7 @@
         "budgetBuckets": "予算のバケット",
         "budgetPeriodBuckets": "予算期間のバケット",
         "investmentTransactionCharges": "投資の手数料と税金",
+        "scheduledInvestmentCharges": "予定された投資の手数料と税金",
         "deletedTransactions": "削除済みの取引"
       },
       "delegationRowsLost": "復元できなかった共有アクセスのエントリ: {count} 件。別のユーザーがあなたの口座に設定した権限、お気に入り、純資産からの除外です。口座がバックアップにないか、共有が削除されています。そのユーザーと口座をもう一度共有してください。",

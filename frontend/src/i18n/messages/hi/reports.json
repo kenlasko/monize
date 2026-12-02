@@ -754,6 +754,9 @@
     "totalSavings": "कुल बचत",
     "savingsRate": "बचत दर",
     "savingsRateTooltip": "बचत दर: {rate}%",
+    "savingsRateWithheld": "बचत दर उपलब्ध नहीं है: {currencies} के लिए कोई विनिमय दर नहीं है। मुद्राएँ पृष्ठ पर एक जोड़ें।",
+    "savingsRateWithheldExcluded": "बचत दर उपलब्ध नहीं है: {count, plural, one {# राशि की गणना नहीं हो सकी और उसे छोड़ दिया गया} other {# राशियों की गणना नहीं हो सकी और उन्हें छोड़ दिया गया}}।",
+    "colNote": "टिप्पणी",
     "seriesIncome": "आय",
     "seriesExpenses": "व्यय",
     "seriesSavings": "बचत"
@@ -1456,6 +1459,7 @@
     "pdfSubtitle": "{count} आवर्ती भुगतानकर्ता पहचाने गए"
   },
   "savingsRate": {
+    "rateWithheld": "बचत दर उपलब्ध नहीं है: इस महीने के लिए एक मुद्रा की विनिमय दर नहीं है। मुद्राएँ पेज पर एक जोड़ें।",
     "noBudgets": "कोई बजट नहीं मिला। अपनी बचत दर देखने के लिए एक बजट बनाएँ।",
     "noData": "अभी तक कोई बचत दर डेटा उपलब्ध नहीं है।",
     "targetLabel": "लक्ष्य:",

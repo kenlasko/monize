@@ -173,7 +173,8 @@ readers of it in the same pull request.
   template's lines so the projection is what the posting writes.
 - `ScheduledTransactionForm.tsx`, `PostTransactionDialog.tsx`,
   `OverrideEditorDialog.tsx`: the editor on the template, read-only lines in
-  the two dialogs.
+  the two dialogs. A scheduled split's investment line takes phase 5's split
+  line editor in the schedule form.
 - Run: as phase 2.
 
 ## Phase 7: imports (#2661)

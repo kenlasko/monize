@@ -91,20 +91,38 @@ describe("the actions that take charge lines are one list", () => {
  * holder. Held to each other in both directions.
  */
 describe("the category type an investment holder takes is one statement", () => {
-  /** The column each holder is, and the table that owns it. */
+  /**
+   * The columns each holder is, and the tables that own them: a posted row's
+   * and a schedule's template (docs/specs/investment-charges.md 2.4).
+   */
   const HOLDER_COLUMNS: Record<
     keyof typeof INVESTMENT_CATEGORY_TYPE_BY_HOLDER,
-    { table: string; column: string }
+    readonly { table: string; column: string }[]
   > = {
-    investmentCharge: {
-      table: "investment_transaction_charges",
-      column: "category_id",
-    },
-    investmentIncome: {
-      table: "investment_transactions",
-      column: "income_category_id",
-    },
+    investmentCharge: [
+      { table: "investment_transaction_charges", column: "category_id" },
+      { table: "scheduled_investment_charges", column: "category_id" },
+    ],
+    investmentIncome: [
+      { table: "investment_transactions", column: "income_category_id" },
+      {
+        table: "scheduled_transactions",
+        column: "investment_income_category_id",
+      },
+      {
+        table: "scheduled_transaction_splits",
+        column: "investment_income_category_id",
+      },
+    ],
   };
+  const HOLDER_CASES = Object.entries(HOLDER_COLUMNS).flatMap(
+    ([holder, columns]) =>
+      columns.map(({ table, column }) => ({
+        holder: holder as keyof typeof HOLDER_COLUMNS,
+        table,
+        column,
+      })),
+  );
 
   const sql = stripSqlComments(SCHEMA_SQL);
 
@@ -134,10 +152,9 @@ describe("the category type an investment holder takes is one statement", () => 
     expect(callers.size).toBeGreaterThan(0);
   });
 
-  it.each(Object.keys(HOLDER_COLUMNS) as (keyof typeof HOLDER_COLUMNS)[])(
-    "%s: the triggers require the type the constant names",
-    (holder) => {
-      const { table, column } = HOLDER_COLUMNS[holder];
+  it.each(HOLDER_CASES)(
+    "$holder ($table.$column): the triggers require the type the constant names",
+    ({ holder, table, column }) => {
       expect([...(required.get(`${table}.${column}`) ?? [])]).toEqual([
         INVESTMENT_CATEGORY_TYPE_BY_HOLDER[holder],
       ]);
@@ -159,9 +176,7 @@ describe("the category type an investment holder takes is one statement", () => 
 
   it("the database holds no typed holder the constant does not name", () => {
     const known = new Set(
-      Object.values(HOLDER_COLUMNS).map(
-        ({ table, column }) => `${table}.${column}`,
-      ),
+      HOLDER_CASES.map(({ table, column }) => `${table}.${column}`),
     );
     expect([...required.keys()].filter((key) => !known.has(key))).toEqual([]);
   });
@@ -210,6 +225,42 @@ describe("charge lines are written through one function", () => {
             line,
           ) ||
           /\b(save|insert|update|delete|remove|upsert)\(\s*InvestmentTransactionCharge\b/.test(
+            line,
+          );
+        if (writes) offenders.push(`${rel}:${index + 1}: ${raw.trim()}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * The same for a scheduled trade's template lines (spec 2.4): the schedule's
+ * `investment_commission` is their sum, and `writeScheduledInvestmentCharges`
+ * is the one function that writes either.
+ */
+describe("template charge lines are written through one function", () => {
+  const ALLOWED = new Set([
+    "scheduled-transactions/scheduled-investment-charges.ts",
+  ]);
+  const files = sourceFiles(SRC_ROOT);
+
+  it("no other file inserts or updates scheduled_investment_charges", () => {
+    const offenders: string[] = [];
+    for (const file of files) {
+      const rel = relative(SRC_ROOT, file).split("\\").join("/");
+      if (ALLOWED.has(rel)) continue;
+      const lines = readFileSync(file, "utf8").split("\n");
+      for (const [index, raw] of lines.entries()) {
+        const line = raw.replace(/\/\/.*$/, "");
+        const writes =
+          /\b(INSERT INTO|UPDATE)\s+scheduled_investment_charges\b/i.test(
+            line,
+          ) ||
+          /getRepository\(ScheduledInvestmentCharge\)\s*\.\s*(save|insert|update|delete|remove|upsert)\b/.test(
+            line,
+          ) ||
+          /\b(save|insert|update|delete|remove|upsert)\(\s*ScheduledInvestmentCharge\b/.test(
             line,
           );
         if (writes) offenders.push(`${rel}:${index + 1}: ${raw.trim()}`);

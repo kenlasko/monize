@@ -69,6 +69,8 @@ interface Doubles {
   transactions: Record<string, jest.Mock>;
   /** The charge lines: one FEE line per row that states a commission. */
   charges: Record<string, jest.Mock>;
+  /** The user_preferences repository: no row reads as every preference off. */
+  preferences: Record<string, jest.Mock>;
   query: jest.Mock;
 }
 
@@ -101,6 +103,9 @@ function doubles(
   } as unknown as Record<string, jest.Mock>;
   const charges = {
     insert: jest.fn().mockResolvedValue(undefined),
+  } as unknown as Record<string, jest.Mock>;
+  const preferences = {
+    findOne: jest.fn().mockResolvedValue(null),
   } as unknown as Record<string, jest.Mock>;
   const query = jest.fn(async (sql: string, params: unknown[] = []) => {
     // The `currencies` kind read (INV-CRYPTO-001) answers BTC as a coin.
@@ -139,6 +144,7 @@ function doubles(
       if (entity?.name === "Security") return securities;
       if (entity?.name === "InvestmentTransaction") return investments;
       if (entity?.name === "InvestmentTransactionCharge") return charges;
+      if (entity?.name === "UserPreference") return preferences;
       return transactions;
     }),
     query,
@@ -150,6 +156,7 @@ function doubles(
     investments,
     transactions,
     charges,
+    preferences,
     query,
   } as Doubles;
 }
@@ -285,6 +292,35 @@ describe("writeInvestments", () => {
       totalAmount: 1009.99,
       linkedTransactionId: null,
     });
+  });
+
+  it("labels the cash leg with the description as payee when the preference is on (#2663)", async () => {
+    const { manager, transactions, preferences } = doubles();
+    preferences.findOne.mockResolvedValue({
+      investmentDescriptionAsCashPayee: true,
+    });
+
+    await writeInvestments(manager, "user-1", {
+      ...baseInput,
+      transactions: [investment({ description: "Vanguard S&P 500" })],
+    });
+
+    const cashRow = transactions.insert.mock.calls[0][0][0];
+    expect(cashRow.payeeName).toBe("Vanguard S&P 500");
+    expect(cashRow.description).toMatch(/^Buy: VOO /);
+  });
+
+  it("keeps the generated payee when the preference is off (#2663)", async () => {
+    const { manager, transactions } = doubles();
+
+    await writeInvestments(manager, "user-1", {
+      ...baseInput,
+      transactions: [investment({ description: "Vanguard S&P 500" })],
+    });
+
+    const cashRow = transactions.insert.mock.calls[0][0][0];
+    expect(cashRow.payeeName).toMatch(/^Buy: VOO /);
+    expect(cashRow.description).toBe("Vanguard S&P 500");
   });
 
   it("moves a distribution's Income category off the cash rows it wrote, for this user (spec 11.4)", async () => {

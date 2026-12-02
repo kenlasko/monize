@@ -4,9 +4,10 @@ Status: **being built** (issue #2655 specified it, the first of ten
 sub-issues of #2481). Phase 2, the schema and the core write paths, is built
 (issue #2656), phase 3, category reports and budgets, is built (issue
 #2657), and so are the form (#2658), the investment line of a split
-(#2659), the importers (#2661) and the assistant, MCP and email receipts
-(#2662); `docs/system-invariants.md` records per invariant what is enforced
-so far. The plan that executes it is
+(#2659), scheduled trades, single and split (#2660), the importers (#2661)
+and the assistant, MCP and email receipts (#2662);
+`docs/system-invariants.md` records per invariant what is enforced so far.
+The plan that executes it is
 [`docs/future-plans/investment-charges.md`](../future-plans/investment-charges.md),
 one phase per sub-issue. Section 17 lists the choices this document makes
 beyond the design agreed on #2481; phase 2 was built on them as written.

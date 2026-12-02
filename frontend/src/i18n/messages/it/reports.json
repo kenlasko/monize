@@ -754,6 +754,9 @@
     "totalSavings": "Totale risparmi",
     "savingsRate": "Tasso di risparmio",
     "savingsRateTooltip": "Tasso di risparmio: {rate}%",
+    "savingsRateWithheld": "Tasso di risparmio non disponibile: nessun tasso di cambio per {currencies}. Aggiungine uno nella pagina Valute.",
+    "savingsRateWithheldExcluded": "Tasso di risparmio non disponibile: {count, plural, one {# importo non è stato calcolato ed è escluso} other {# importi non sono stati calcolati e sono esclusi}}.",
+    "colNote": "Nota",
     "seriesIncome": "Entrate",
     "seriesExpenses": "Uscite",
     "seriesSavings": "Risparmi"
@@ -1456,6 +1459,7 @@
     "pdfSubtitle": "{count} beneficiari ricorrenti identificati"
   },
   "savingsRate": {
+    "rateWithheld": "Tasso di risparmio non disponibile: manca il tasso di cambio di una valuta per questo mese. Aggiungine uno nella pagina Valute.",
     "noBudgets": "Nessun budget trovato. Crea un budget per vedere il tasso di risparmio.",
     "noData": "Nessun dato sul tasso di risparmio disponibile.",
     "targetLabel": "Obiettivo:",

@@ -104,12 +104,14 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
     transfer_account_id: "accounts",
     investment_security_id: "securities",
     investment_funding_account_id: "accounts",
+    investment_income_category_id: "categories",
   },
   scheduled_transaction_splits: {
     scheduled_transaction_id: "scheduled_transactions",
     category_id: "categories",
     transfer_account_id: "accounts",
     investment_security_id: "securities",
+    investment_income_category_id: "categories",
   },
   scheduled_transaction_overrides: {
     scheduled_transaction_id: "scheduled_transactions",
@@ -123,6 +125,11 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
   scheduled_transaction_split_tags: {
     scheduled_transaction_split_id: "scheduled_transaction_splits",
     tag_id: "tags",
+  },
+  scheduled_investment_charges: {
+    scheduled_transaction_id: "scheduled_transactions",
+    scheduled_transaction_split_id: "scheduled_transaction_splits",
+    category_id: "categories",
   },
   payroll_deduction_rules: {
     scheduled_transaction_id: "scheduled_transactions",

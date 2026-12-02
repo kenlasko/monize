@@ -65,6 +65,10 @@ import { computeInvestmentCashImpact } from '@/lib/investmentCashImpact';
 import { InvestmentAction } from '@/types/investment';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
+import {
+  ScheduledChargeLinesSummary,
+  ScheduledSplitChargeLinesSummary,
+} from './ScheduledChargeLinesSummary';
 
 const logger = createLogger('PostTransactionDialog');
 
@@ -124,6 +128,7 @@ export function PostTransactionDialog({
   onCreateCategory,
 }: PostTransactionDialogProps) {
   const t = useTranslations('scheduledTransactions');
+  const tInv = useTranslations('investments');
   const tc = useTranslations('common');
   const { formatCurrency, formatNumber, formatPrice } = useNumberFormat();
   const [isLoading, setIsLoading] = useState(false);
@@ -1260,13 +1265,20 @@ export function PostTransactionDialog({
             )}
             {isInvestmentAmountOnly && (
               <CurrencyInput
-                label={t('postDialog.totalAmountLabel')}
+                label={
+                  // With template fees or taxes the amount is what arrives
+                  // (docs/specs/investment-charges.md 2.4).
+                  Number(scheduledTransaction.investmentCommission ?? 0) > 0
+                    ? tInv('transactionForm.netDeposited')
+                    : t('postDialog.totalAmountLabel')
+                }
                 prefix={getCurrencySymbol(scheduledTransaction.currencyCode)}
                 value={typeof investmentTotalAmount === 'number' ? investmentTotalAmount : undefined}
                 onChange={(value) => setInvestmentTotalAmount(value ?? '')}
                 allowNegative={false}
               />
             )}
+            <ScheduledChargeLinesSummary schedule={scheduledTransaction} />
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 {t('postDialog.descriptionLabel')}
@@ -1447,22 +1459,26 @@ export function PostTransactionDialog({
 
             {/* Category or Splits */}
             {isSplit ? (
-              <SplitEditor
-                splits={splits}
-                onChange={setSplits}
-                categories={categories}
-                accounts={accounts}
-                sourceAccountId={scheduledTransaction.accountId}
-                parentAccountSubType={
-                  accounts.find((a) => a.id === scheduledTransaction.accountId)
-                    ?.accountSubType ?? null
-                }
-                transactionAmount={amount}
-                onTransactionAmountChange={handleAmountChange}
-                currencyCode={scheduledTransaction.currencyCode}
-                onCreateCategory={onCreateCategory}
-                transactionDate={transactionDate}
-              />
+              <>
+                <SplitEditor
+                  splits={splits}
+                  onChange={setSplits}
+                  categories={categories}
+                  accounts={accounts}
+                  sourceAccountId={scheduledTransaction.accountId}
+                  parentAccountSubType={
+                    accounts.find((a) => a.id === scheduledTransaction.accountId)
+                      ?.accountSubType ?? null
+                  }
+                  transactionAmount={amount}
+                  onTransactionAmountChange={handleAmountChange}
+                  currencyCode={scheduledTransaction.currencyCode}
+                  onCreateCategory={onCreateCategory}
+                  transactionDate={transactionDate}
+                />
+                {/* Each investment line posts its template's lines (spec 2.4). */}
+                <ScheduledSplitChargeLinesSummary schedule={scheduledTransaction} />
+              </>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>

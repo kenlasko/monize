@@ -9954,11 +9954,17 @@ Enforcement         investment-amount.util.ts and cash-impact.util.ts hold the
                     for, and KMyMoney stores the net beside its net cash
                     row. The client's copies (investmentIncomeAmount,
                     computeInvestmentCashImpact, the form's total) match.
+                    A scheduled trade's total is the deposit: its posting
+                    states the template's lines and that total, so the
+                    posted price is the gross, and the projection
+                    (ScheduledEffectiveAmountService) reads the same
+                    deposit (scheduled-investment-charges.integration.spec.ts).
                     Not yet: a QIF or Money row that states an amount is
                     stored as given, and whether that amount was the gross
                     or the net is the file's own statement (phase 7 reads
-                    the tax column); a schedule's template still carries
-                    one commission (phase 6).
+                    the tax column). A scheduled split's investment line
+                    posts its template's lines through
+                    createEmbeddedForSplit, its cash the gross less them.
 Concurrency scope   -- (arithmetic; the write's own locks)
 Retry semantics     --
 Crash semantics     --
@@ -9999,19 +10005,28 @@ Enforcement         The two predicates and one resolver of the legacy scalar
                     before the first write. Every path that writes through
                     those methods (bulk create, a scheduled posting, the
                     assistant, MCP, an email receipt) gets the same
-                    refusals. Not yet: the file importers insert their rows
-                    directly and write a file's one commission as one FEE
-                    line without asking the resolver; a schedule's template
-                    (phase 6) carries only the scalar; the source scan
-                    listing every writer is not written. The split line's
-                    DTO (TransactionInvestmentSplitDto) carries the lines
-                    and the income category since phase 5; the assistant's
-                    and MCP's manage_investment_transactions since phase 8
-                    (#2662), resolving each category among the caller's own
+                    refusals. A schedule's template lines and income
+                    category are resolved by the same two functions inside
+                    the schedule write's transaction
+                    (resolveScheduledInvestmentCharges), and its posting
+                    hands them to create. The split line's DTO
+                    (TransactionInvestmentSplitDto) carries the lines and
+                    the income category since phase 5, on a scheduled
+                    split's line too (resolveScheduledSplitCharges); an
+                    occurrence's split line states a commission that
+                    occurrenceChargesToPost judges against its template,
+                    at the override's write and at the posting. The
+                    assistant's and MCP's manage_investment_transactions
+                    carry them since phase 8 (#2662), resolving each
+                    category among the caller's own
                     (resolveToolInvestmentCharges) and committing what the
                     card signed (investment-commit-args.ts); an email trade
                     card states the profile's one commission, which the
-                    resolver makes one FEE line.
+                    resolver makes one FEE line. Not yet: the file
+                    importers insert their rows directly and write a file's
+                    one commission as one FEE line without asking the
+                    resolver; the source scan listing every writer is not
+                    written.
 Concurrency scope   -- (the write's own locks)
 Retry semantics     A refused write wrote nothing; a retry is refused again.
 Crash semantics     -- (the check and the write share one transaction)
@@ -10054,8 +10069,16 @@ Enforcement         assert_category_has_type, called by BEFORE row triggers
                     (categories/category-fit.ts) asked first by the service,
                     its holder-to-type constant checked against the triggers
                     in database/schema.sql in both directions
-                    (investment-charges.guard.spec.ts). Not yet: the two
-                    schedule holders do not exist (phase 6).
+                    (investment-charges.guard.spec.ts). The schedule
+                    holders take the same assertion from their own triggers:
+                    scheduled_investment_charges.category_id (expense), and
+                    investment_income_category_id on scheduled_transactions
+                    and scheduled_transaction_splits (income), and both
+                    held_as functions read them
+                    (scheduled-investment-charges.integration.spec.ts,
+                    with the two-connection races of a template line's
+                    category in both orders and of a schedule's and a split
+                    line's income category).
 Concurrency scope   category owner: a line or income-category write takes
                     the owner's advisory lock shared, a type change takes it
                     exclusive.

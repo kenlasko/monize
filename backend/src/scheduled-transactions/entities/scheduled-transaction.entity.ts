@@ -16,6 +16,7 @@ import { ScheduledTransactionOverride } from "./scheduled-transaction-override.e
 import { User } from "../../users/entities/user.entity";
 import { Security } from "../../securities/entities/security.entity";
 import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
+import type { ScheduledInvestmentChargeView } from "../scheduled-investment-charges";
 
 /**
  * Re-exported rather than restated. This union used to be a second copy of the
@@ -326,6 +327,35 @@ export class ScheduledTransaction {
     nullable: true,
   })
   investmentExchangeRateToCurrency: string | null;
+
+  /**
+   * The Income category a scheduled distribution's gross is reported under
+   * once posted (`docs/specs/investment-charges.md` section 2.4). Only an
+   * action that records income holds one (`actionTakesIncomeCategory`).
+   */
+  @Column({
+    type: "uuid",
+    name: "investment_income_category_id",
+    nullable: true,
+  })
+  investmentIncomeCategoryId: string | null;
+
+  // Declared so the integration schema, built from the entities, carries the
+  // foreign key and its ON DELETE SET NULL. Never loaded: the name a response
+  // carries is the plain `investmentIncomeCategory` below.
+  @ManyToOne(() => Category, { onDelete: "SET NULL", nullable: true })
+  @JoinColumn({ name: "investment_income_category_id" })
+  investmentIncomeCategoryRelation?: Category | null;
+
+  /**
+   * The template charge lines the trade posts, stamped by
+   * `attachScheduledInvestmentCharges`; not a relation. `investmentCommission`
+   * is their sum.
+   */
+  investmentCharges?: ScheduledInvestmentChargeView[];
+
+  /** The income category's name beside its id; null when it has none. */
+  investmentIncomeCategory?: { id: string; name: string } | null;
 
   @Column({ type: "jsonb", name: "tag_ids", default: [] })
   tagIds: string[];

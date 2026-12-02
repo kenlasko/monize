@@ -40,7 +40,8 @@ import {
 } from "../transactions/void-status-transition.util";
 import { assertReconciledRowsMutable } from "../transactions/reconciled-lock.util";
 import { investmentRowHasEffect } from "./investment-row-effects.util";
-import { formatInvestmentCashPayeeName } from "./investment-cash-payee.util";
+import { resolveInvestmentCashLegText } from "./investment-cash-payee.util";
+import { isDescriptionCashPayeeEnabled } from "./investment-cash-payee-preference";
 import { attachInvestmentRowCurrencies } from "./investment-transaction-currencies.util";
 import {
   InvestmentTransaction,
@@ -981,11 +982,17 @@ export class InvestmentTransactionsService {
 
   // One computation for create and in-place update, so both write identical fields.
   private async computeCashLeg(
+    manager: EntityManager,
     userId: string,
     cashAccount: Account,
     investmentTransaction: InvestmentTransaction,
     sourceAmount: number,
-  ): Promise<{ payeeName: string; exchangeRate: number; cashAmount: number }> {
+  ): Promise<{
+    payeeName: string;
+    description: string | null;
+    exchangeRate: number;
+    cashAmount: number;
+  }> {
     let symbol: string | null = null;
     let sourceCurrency = cashAccount.currencyCode;
     if (investmentTransaction.securityId) {
@@ -999,14 +1006,18 @@ export class InvestmentTransactionsService {
 
     // Payee name is rendered in the security's currency because the values
     // being displayed (price per share, totalAmount) are denominated there.
-    const payeeName = formatInvestmentCashPayeeName({
-      action: investmentTransaction.action,
-      symbol,
-      quantity: investmentTransaction.quantity,
-      price: investmentTransaction.price,
-      totalAmount: investmentTransaction.totalAmount,
-      currencyCode: sourceCurrency,
-    });
+    const { payeeName, description } = resolveInvestmentCashLegText(
+      {
+        action: investmentTransaction.action,
+        symbol,
+        quantity: investmentTransaction.quantity,
+        price: investmentTransaction.price,
+        totalAmount: investmentTransaction.totalAmount,
+        currencyCode: sourceCurrency,
+      },
+      investmentTransaction.description,
+      await isDescriptionCashPayeeEnabled(manager, userId),
+    );
 
     // A stored rate is validated positive on the way in, and is absent only for
     // a same-currency posting -- so `??` rather than `||`, which would also have
@@ -1028,7 +1039,7 @@ export class InvestmentTransactionsService {
       cashCurrency.decimalPlaces,
     );
 
-    return { payeeName, exchangeRate, cashAmount };
+    return { payeeName, description, exchangeRate, cashAmount };
   }
 
   private async createCashTransactionInTransaction(
@@ -1038,12 +1049,14 @@ export class InvestmentTransactionsService {
     investmentTransaction: InvestmentTransaction,
     sourceAmount: number,
   ): Promise<string> {
-    const { payeeName, exchangeRate, cashAmount } = await this.computeCashLeg(
-      userId,
-      cashAccount,
-      investmentTransaction,
-      sourceAmount,
-    );
+    const { payeeName, description, exchangeRate, cashAmount } =
+      await this.computeCashLeg(
+        manager,
+        userId,
+        cashAccount,
+        investmentTransaction,
+        sourceAmount,
+      );
 
     // The cash leg is created with the investment row's status -- the two rows
     // describe one event, and a VOID trade's cash leg saying CLEARED would be
@@ -1061,7 +1074,7 @@ export class InvestmentTransactionsService {
       exchangeRate,
       payeeName,
       payeeId: null,
-      description: investmentTransaction.description,
+      description,
       status,
     });
 
@@ -1102,12 +1115,14 @@ export class InvestmentTransactionsService {
     });
     if (!current) return null;
 
-    const { payeeName, exchangeRate, cashAmount } = await this.computeCashLeg(
-      userId,
-      cashAccount,
-      investmentTransaction,
-      sourceAmount,
-    );
+    const { payeeName, description, exchangeRate, cashAmount } =
+      await this.computeCashLeg(
+        manager,
+        userId,
+        cashAccount,
+        investmentTransaction,
+        sourceAmount,
+      );
     const transactionDate = investmentTransaction.transactionDate;
     const isVoid = investmentTransaction.status === TransactionStatus.VOID;
 
@@ -1136,11 +1151,8 @@ export class InvestmentTransactionsService {
       changes.exchangeRate = exchangeRate;
     }
     if (current.payeeName !== payeeName) changes.payeeName = payeeName;
-    if (
-      (current.description ?? null) !==
-      (investmentTransaction.description ?? null)
-    ) {
-      changes.description = investmentTransaction.description;
+    if ((current.description ?? null) !== description) {
+      changes.description = description;
     }
     if (status !== row.status) changes.status = status as TransactionStatus;
 
