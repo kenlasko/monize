@@ -1494,13 +1494,14 @@ describe("BudgetsService", () => {
         ...mockBudget,
         categories: [category],
       });
-      transactionsRepository.manager.query.mockImplementation(
-        async (sql: string) =>
-          sql.includes("FROM budgets")
-            ? [{ currency_code: TEST_BUDGET_CURRENCY }]
-            : sql.includes("investment_transaction_charges")
-              ? [{ ...spendingRow("cat-1", "-25.25"), trading: "20.3" }]
-              : [],
+      (
+        transactionsRepository.manager as unknown as { query: jest.Mock }
+      ).query.mockImplementation(async (sql: string) =>
+        sql.includes("FROM budgets")
+          ? [{ currency_code: TEST_BUDGET_CURRENCY }]
+          : sql.includes("investment_transaction_charges")
+            ? [{ ...spendingRow("cat-1", "-25.25"), trading: "20.3" }]
+            : [],
       );
 
       const result = await service.getSummary("user-1", "budget-1");
