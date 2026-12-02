@@ -4,9 +4,8 @@ Status: **being built** (issue #2655 specified it, the first of ten
 sub-issues of #2481). Phase 2, the schema and the core write paths, is built
 (issue #2656), phase 3, category reports and budgets, is built (issue
 #2657), and so are the form (#2658), the investment line of a split (#2659)
-and scheduled trades (#2660), whose scheduled split lines still carry only
-the scalar; `docs/system-invariants.md` records per invariant what is
-enforced so far. The plan that executes it is
+and scheduled trades, single and split (#2660); `docs/system-invariants.md`
+records per invariant what is enforced so far. The plan that executes it is
 [`docs/future-plans/investment-charges.md`](../future-plans/investment-charges.md),
 one phase per sub-issue. Section 17 lists the choices this document makes
 beyond the design agreed on #2481; phase 2 was built on them as written.
@@ -132,9 +131,14 @@ what is posted (INV-OCCURRENCE-003):
   `scheduled_transaction_splits.investment_commission` stay and equal the sum
   of their template lines, by the rule of 2.3.
 - An override that carries its own split lines states an investment line's
-  charges in the split JSON (`investment.charges`, with
-  `investment.incomeCategoryId`); `investment.commission` there follows the
-  legacy rule of section 7.2.
+  `investment.commission` alone, which follows the legacy rule of section 7.2
+  against the template of the split line it continues: unchanged posts that
+  template's lines and income category, changed resizes a single line, and
+  changed across several is refused when the override is written and when it
+  posts. As built in phase 6 the JSON holds no `investment.charges`: the
+  occurrence's dialogs do not edit lines (7.4), and a category id inside the
+  JSON is held by no foreign key, so a delete or a type change could not
+  clear or refuse it. A maintainer decision to confirm (section 17).
 
 ### 2.5 What is not stored
 
@@ -1001,6 +1005,11 @@ line (11.2); a commission resent at four places is the stored one (7.2); the
 split-line half of 11.5 ships with phase 2; the commit check's triggers ship a
 release after the writers (2.3); and the cash-row category move of 11.4 ships
 with its reader in phase 3.
+
+Phase 6 added one, reported in its pull request: an override's split JSON
+states an investment line's commission alone, judged against the template of
+the split line it continues, instead of its own `investment.charges` (2.4),
+because no foreign key holds a category id inside the JSON.
 
 One finding is reported rather than chosen: INV-REPORT-001's entry says the
 consumers that select by category id cannot admit a generated cash row because

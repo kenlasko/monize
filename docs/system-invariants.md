@@ -9962,9 +9962,9 @@ Enforcement         investment-amount.util.ts and cash-impact.util.ts hold the
                     Not yet: a QIF or Money row that states an amount is
                     stored as given, and whether that amount was the gross
                     or the net is the file's own statement (phase 7 reads
-                    the tax column); a scheduled split's investment line
-                    still carries one commission, posted as one FEE line,
-                    until the embedded split line states lines (phase 5).
+                    the tax column). A scheduled split's investment line
+                    posts its template's lines through
+                    createEmbeddedForSplit, its cash the gross less them.
 Concurrency scope   -- (arithmetic; the write's own locks)
 Retry semantics     --
 Crash semantics     --
@@ -10011,12 +10011,16 @@ Enforcement         The two predicates and one resolver of the legacy scalar
                     (resolveScheduledInvestmentCharges), and its posting
                     hands them to create. The split line's DTO
                     (TransactionInvestmentSplitDto) carries the lines and
-                    the income category since phase 5. Not yet: the file
+                    the income category since phase 5, on a scheduled
+                    split's line too (resolveScheduledSplitCharges); an
+                    occurrence's split line states a commission that
+                    occurrenceChargesToPost judges against its template,
+                    at the override's write and at the posting. Not yet: the file
                     importers insert their rows directly and write a file's
                     one commission as one FEE line without asking the
-                    resolver; a scheduled split's investment line and the
-                    tool inputs (phase 8) carry only the scalar; the source
-                    scan listing every writer is not written.
+                    resolver; the tool inputs (phase 8) carry only the
+                    scalar; the source scan listing every writer is not
+                    written.
 Concurrency scope   -- (the write's own locks)
 Retry semantics     A refused write wrote nothing; a retry is refused again.
 Crash semantics     -- (the check and the write share one transaction)
