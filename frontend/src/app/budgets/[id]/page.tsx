@@ -353,7 +353,7 @@ function BudgetDetailContent() {
             trendData={trendData}
             dailyFailed={supportingFailed.daily}
             trendFailed={supportingFailed.trend}
-            onRetry={loadData}
+            onRetry={fetchData}
             healthScore={healthScore}
             bucketStatus={bucketStatus}
             displayCurrency={currencyCode}

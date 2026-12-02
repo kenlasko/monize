@@ -1,28 +1,24 @@
-"use client";
+'use client';
 
-import { useEffect, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
-import { accountsApi } from "@/lib/accounts";
-import { categoriesApi } from "@/lib/categories";
-import { DailyBalancePoint } from "@/lib/balance-history";
-import { buildEquitySeries } from "@/lib/asset-equity";
-import { createLogger } from "@/lib/logger";
-import { Button } from "@/components/ui/Button";
-import { BalanceHistoryChart } from "@/components/transactions/BalanceHistoryChart";
-import { AssetSummaryCards } from "./AssetSummaryCards";
-import { EquityPanel } from "./EquityPanel";
-import { UpdateValueDialog } from "./UpdateValueDialog";
-import type { Account, AccountType } from "@/types/account";
-import { ReportError } from "@/components/reports/ReportError";
-import { CARD_CLASS } from "@/components/ui/Card";
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { accountsApi } from '@/lib/accounts';
+import { categoriesApi } from '@/lib/categories';
+import { DailyBalancePoint } from '@/lib/balance-history';
+import { buildEquitySeries } from '@/lib/asset-equity';
+import { createLogger } from '@/lib/logger';
+import { Button } from '@/components/ui/Button';
+import { BalanceHistoryChart } from '@/components/transactions/BalanceHistoryChart';
+import { AssetSummaryCards } from './AssetSummaryCards';
+import { EquityPanel } from './EquityPanel';
+import { UpdateValueDialog } from './UpdateValueDialog';
+import type { Account, AccountType } from '@/types/account';
+import { ReportError } from '@/components/reports/ReportError';
+import { CARD_CLASS } from '@/components/ui/Card';
 
-const logger = createLogger("AssetDetailView");
+const logger = createLogger('AssetDetailView');
 
-const LOAN_ACCOUNT_TYPES: AccountType[] = [
-  "LOAN",
-  "MORTGAGE",
-  "LINE_OF_CREDIT",
-];
+const LOAN_ACCOUNT_TYPES: AccountType[] = ['LOAN', 'MORTGAGE', 'LINE_OF_CREDIT'];
 
 interface AssetDetailViewProps {
   account: Account;
@@ -35,11 +31,8 @@ interface AssetDetailViewProps {
  * panel when a financing loan is linked. Offers an "update value" action that
  * records a balance-adjustment transaction, and loan link/unlink.
  */
-export function AssetDetailView({
-  account,
-  onAccountChanged,
-}: AssetDetailViewProps) {
-  const t = useTranslations("accountDetail-asset");
+export function AssetDetailView({ account, onAccountChanged }: AssetDetailViewProps) {
+  const t = useTranslations('accountDetail-asset');
   const currency = account.currencyCode;
 
   const [loanOptions, setLoanOptions] = useState<Account[]>([]);
@@ -49,7 +42,8 @@ export function AssetDetailView({
   const [loanBalances, setLoanBalances] = useState<DailyBalancePoint[]>([]);
   const [loadedForId, setLoadedForId] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  // A failed accounts or balance read is not an asset with no history or no loan.
+  // A failed read is not an asset with no history or no loan. The chart and the
+  // equity panel fail independently.
   const [failed, setFailed] = useState({ chart: false, equity: false });
   const [isUpdateOpen, setIsUpdateOpen] = useState(false);
   const isLoading = loadedForId !== account.id;
@@ -64,13 +58,11 @@ export function AssetDetailView({
           return [] as Account[];
         }),
         categoriesApi.getAll().catch(() => []),
-        accountsApi
-          .getDailyBalances({ accountIds: account.id })
-          .catch((error) => {
-            logger.error("Failed to load value history:", error);
-            fail.asset = true;
-            return [] as { date: string; balance: number }[];
-          }),
+        accountsApi.getDailyBalances({ accountIds: account.id }).catch((error) => {
+          logger.error('Failed to load value history:', error);
+          fail.asset = true;
+          return [] as { date: string; balance: number }[];
+        }),
       ]);
 
       const loan = account.linkedLoanAccountId
@@ -90,32 +82,21 @@ export function AssetDetailView({
         chart: fail.asset,
         // The equity panel needs the accounts (to link a loan, to find the
         // linked one) and both balance histories (when a loan is linked).
-        equity:
-          fail.accounts ||
-          fail.loan ||
-          (fail.asset && !!account.linkedLoanAccountId),
+        equity: fail.accounts || fail.loan || (fail.asset && !!account.linkedLoanAccountId),
       });
       setLoanOptions(
         accounts.filter(
-          (a) =>
-            a.id !== account.id &&
-            !a.isClosed &&
-            LOAN_ACCOUNT_TYPES.includes(a.accountType),
+          (a) => a.id !== account.id && !a.isClosed && LOAN_ACCOUNT_TYPES.includes(a.accountType),
         ),
       );
       setLinkedLoan(loan);
       setCategoryName(
         account.assetCategoryId
-          ? (categories.find((c) => c.id === account.assetCategoryId)?.name ??
-              null)
+          ? (categories.find((c) => c.id === account.assetCategoryId)?.name ?? null)
           : null,
       );
-      setAssetBalances(
-        assetDaily.map((r) => ({ date: r.date, balance: r.balance })),
-      );
-      setLoanBalances(
-        loanDaily.map((r) => ({ date: r.date, balance: r.balance })),
-      );
+      setAssetBalances(assetDaily.map((r) => ({ date: r.date, balance: r.balance })));
+      setLoanBalances(loanDaily.map((r) => ({ date: r.date, balance: r.balance })));
       setLoadedForId(account.id);
     })();
     return () => {
@@ -138,24 +119,20 @@ export function AssetDetailView({
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <Button onClick={() => setIsUpdateOpen(true)}>
-          {t("updateValue.open")}
-        </Button>
+        <Button onClick={() => setIsUpdateOpen(true)}>{t('updateValue.open')}</Button>
       </div>
 
       <AssetSummaryCards account={account} categoryName={categoryName} />
 
       <section>
         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-          {t("chart.title")}
+          {t('chart.title')}
         </h2>
         <div className={`${CARD_CLASS} px-2 py-4 sm:p-6`}>
           {!isLoading && failed.chart ? (
             <ReportError inline onRetry={retry} />
           ) : !isLoading && assetBalances.length === 0 ? (
-            <p className="text-gray-500 dark:text-gray-400 text-center py-8">
-              {t("chart.empty")}
-            </p>
+            <p className="text-gray-500 dark:text-gray-400 text-center py-8">{t('chart.empty')}</p>
           ) : (
             <BalanceHistoryChart
               data={assetBalances}
