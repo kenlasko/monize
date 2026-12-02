@@ -33,7 +33,7 @@ import {
   mortgageTermEndDate,
   periodsPerYearForStoredFrequency,
 } from "./payment-frequency.util";
-import { localDateForColumn } from "../common/date-utils";
+import { ensureYMD } from "../common/recurrence";
 import { allocateLoanPayment } from "./loan-payment-waterfall.util";
 import { assertLoanSourceCurrency } from "./loan-source-currency.util";
 import { FrequencyType as FrequencyTypeDto } from "../scheduled-transactions/dto/create-scheduled-transaction.dto";
@@ -557,11 +557,10 @@ export class LoanPaymentSetupService {
       // once a transient clamp (an interest spike) has passed.
       extraPaymentAmount: extraPrincipal,
       paymentFrequency: dto.paymentFrequency,
-      // Through `localDateForColumn`, not `new Date(...)`: this is a TypeORM
-      // `date` column, serialized with local getters, so a UTC-midnight value
-      // is stored a day early west of Greenwich -- and this date anchors every
-      // amortization the account later computes.
-      paymentStartDate: localDateForColumn(dto.nextDueDate),
+      // YMD text, as the runtime DATE parser returns it: a `Date` here is
+      // written with local getters, a day early west of Greenwich, and this
+      // date anchors every amortization the account later computes.
+      paymentStartDate: ensureYMD(dto.nextDueDate),
       sourceAccountId: dto.sourceAccountId,
       interestCategoryId,
       scheduledTransactionId: scheduledTransaction.id,

@@ -128,7 +128,7 @@ describe("Dated loan payment: the advancement across a stated change (integratio
       interestRate: 5,
       paymentFrequency: "MONTHLY",
       paymentAmount: 584.59,
-      paymentStartDate: "2023-02-03" as unknown as Date,
+      paymentStartDate: "2023-02-03",
       amortizationMonths: 300,
       originalPrincipal: 100000,
       interestCategoryId: interestCategory.id,
