@@ -669,7 +669,8 @@ describe("ComparisonReportsService", () => {
           currency_code: "EUR",
           tx_date: "2025-06-07",
           own_rate: null,
-          tx_count: 1,
+          tx_count: 0,
+          split_ids: ["split-purchase"],
           total: "100.00",
         },
         {
@@ -701,21 +702,24 @@ describe("ComparisonReportsService", () => {
         // Dining on Saturday: 100 spent, 30 refunded -> 70 net.
         {
           day_of_week: 6,
-          category_id: null,
+          category_id: "cat-expense",
           currency_code: "USD",
           tx_count: 2,
           total: "70.00",
         },
-        // A day whose credits exceed its debits was not spent in.
+        // A refund to the same expense category on Tuesday stays on Tuesday.
         {
           day_of_week: 2,
-          category_id: null,
+          category_id: "cat-expense",
           currency_code: "USD",
           tx_count: 1,
           total: "-25.00",
         },
       ]);
 
+      categoriesRepository.find.mockResolvedValue([
+        { id: "cat-expense", name: "Dining", categoryType: "expense" },
+      ]);
       const result = await service.getWeekendVsWeekday(
         mockUserId,
         "2025-01-01",
@@ -727,8 +731,8 @@ describe("ComparisonReportsService", () => {
       expect(sql).not.toContain("COALESCE(ts.amount, t.amount) < 0");
       expect(sql).not.toContain("ABS(");
       expect(result.summary.weekendTotal).toBe(70);
-      expect(result.summary.weekdayTotal).toBe(0);
-      expect(result.summary.weekdayCount).toBe(0);
+      expect(result.summary.weekdayTotal).toBe(-25);
+      expect(result.summary.weekdayCount).toBe(1);
     });
 
     it("separates weekend and weekday spending correctly", async () => {

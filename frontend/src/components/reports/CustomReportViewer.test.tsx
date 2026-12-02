@@ -865,6 +865,21 @@ describe("CustomReportViewer", () => {
       expect(screen.getByText(`$${value.toFixed(2)}`)).toBeInTheDocument();
     });
 
+    it("passes the transaction count for the overall average across overlapping tags", async () => {
+      mockGetById.mockResolvedValue({ ...report({ metric: "AVERAGE" }), groupBy: "TAG" });
+      mockExecute.mockResolvedValue({
+        ...executed, groupBy: "TAG", signedTotal: true,
+        data: [
+          { label: "Travel", value: -100, count: 1 },
+          { label: "Summer", value: -100, count: 1 },
+          { label: "Untagged", value: 30, count: 1 },
+        ],
+        summary: { total: -35, knownTotal: -35, count: 2, average: -35 },
+      });
+      await act(async () => { render(<CustomReportViewer reportId="rpt-1" />); });
+      expect(screen.getByTestId("report-chart")).toHaveAttribute("data-total-count", "2");
+    });
+
     it("labels grouped No Aggregation from an older server as unsigned", async () => {
       mockGetById.mockResolvedValue({ ...report({}), groupBy: "CATEGORY" });
       mockExecute.mockResolvedValue({ ...executed, groupBy: "CATEGORY" });

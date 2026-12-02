@@ -14,6 +14,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
+import { canShowWeekendWeekdayPie, WeekendWeekdayAmountBars } from '@/components/reports/WeekendWeekdayAmountBars';
 import { builtInReportsApi } from '@/lib/built-in-reports';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useReportData } from '@/hooks/useReportData';
@@ -88,11 +89,15 @@ export function WeekendVsWeekdayWidget({ isLoading }: WeekendVsWeekdayWidgetProp
   const reportingCurrency = reportData?.currency ?? defaultCurrency;
   const shareKnown = summary?.weekendTotal != null && summary?.weekdayTotal != null;
   const totalSpending = weekendTotal + weekdayTotal;
-  const weekendPercent = totalSpending > 0 ? (weekendTotal / totalSpending) * 100 : 0;
+  const showPie = canShowWeekendWeekdayPie(weekendTotal, weekdayTotal, summary);
+  const weekendPercent = summary?.weekendShare ?? (totalSpending > 0 ? (weekendTotal / totalSpending) * 100 : 0);
+  const weekdayPercent = summary?.weekdayShare ?? (100 - weekendPercent);
+  const hasActivity = (summary?.weekendCount ?? 0) + (summary?.weekdayCount ?? 0) > 0;
+  const empty = !hasActivity && weekendTotal === 0 && weekdayTotal === 0 && !reportData?.excludedCount;
 
   const pieData = [
-    { name: t('weekendVsWeekday.weekendLabel'), value: weekendTotal, total: weekendKnown, color: WEEKEND_COLOR },
-    { name: t('weekendVsWeekday.weekdayLabel'), value: weekdayTotal, total: weekdayKnown, color: WEEKDAY_COLOR },
+    { name: t('weekendVsWeekday.weekendLabel'), value: weekendTotal, percent: weekendPercent, total: weekendKnown, color: WEEKEND_COLOR },
+    { name: t('weekendVsWeekday.weekdayLabel'), value: weekdayTotal, percent: weekdayPercent, total: weekdayKnown, color: WEEKDAY_COLOR },
   ];
 
   const configControls = (
@@ -134,7 +139,7 @@ export function WeekendVsWeekdayWidget({ isLoading }: WeekendVsWeekdayWidgetProp
     >
       {loading ? (
         <div className="flex-1 min-h-[260px] animate-pulse skeleton-shimmer rounded-md bg-gray-100 dark:bg-gray-700/50" />
-      ) : totalSpending === 0 ? (
+      ) : empty ? (
         <WidgetMessage>{t('weekendVsWeekday.empty')}</WidgetMessage>
       ) : config.view === 'byDay' ? (
         <div className="flex-1 min-h-[260px]">
@@ -165,48 +170,53 @@ export function WeekendVsWeekdayWidget({ isLoading }: WeekendVsWeekdayWidgetProp
         </div>
       ) : (
         <>
-          <div className="flex-1 min-h-[220px] relative">
-            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius="60%"
-                  outerRadius="88%"
-                  paddingAngle={2}
-                  dataKey="value"
-                >
-                  {pieData.map((entry) => (
-                    <Cell key={entry.name} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (!active || !payload?.length) return null;
-                    const d = payload[0].payload as { name: string; value: number };
-                    const pct = totalSpending > 0 ? (d.value / totalSpending) * 100 : 0;
-                    return (
-                      <ChartTooltipPanel>
-                        <p className="font-medium text-gray-900 dark:text-gray-100">{d.name}</p>
-                        <p className="text-gray-600 dark:text-gray-400">
-                          {shareKnown ? `${formatCurrency(d.value)} (${formatPercent(pct, 1)})` : formatCurrency(d.value)}
-                        </p>
-                      </ChartTooltipPanel>
-                    );
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                {shareKnown ? formatPercent(weekendPercent, 0) : <UnknownAmount reason="displayFx" />}
-              </span>
-              <span className="text-xs text-gray-500 dark:text-gray-400">
-                {t('weekendVsWeekday.weekendLabel')}
-              </span>
+          {showPie ? (
+            <div className="flex-1 min-h-[220px] relative">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius="60%"
+                    outerRadius="88%"
+                    paddingAngle={2}
+                    dataKey="value"
+                  >
+                    {pieData.map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+                      const d = payload[0].payload as (typeof pieData)[number];
+                      return (
+                        <ChartTooltipPanel>
+                          <p className="font-medium text-gray-900 dark:text-gray-100">{d.name}</p>
+                          <p className="text-gray-600 dark:text-gray-400">
+                            {shareKnown ? `${formatCurrency(d.value)} (${formatPercent(d.percent, 1)})` : formatCurrency(d.value)}
+                          </p>
+                        </ChartTooltipPanel>
+                      );
+                    }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                <span className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                  {shareKnown ? formatPercent(weekendPercent, 0) : <UnknownAmount reason="displayFx" />}
+                </span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">
+                  {t('weekendVsWeekday.weekendLabel')}
+                </span>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="flex-1 min-h-[220px]">
+              <WeekendWeekdayAmountBars data={pieData} formatCurrency={formatCurrency} formatCurrencyAxis={formatCurrencyAxis} />
+            </div>
+          )}
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm flex-shrink-0">
             {pieData.map((slice) => (
               <div key={slice.name} className="flex items-center gap-2">

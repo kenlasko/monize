@@ -101,7 +101,7 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
   // A plain "Total" does not say whether a both-direction figure is a signed
   // net or a sum of unsigned category amounts, so the headline names it.
   const measure = report ? customReportMeasure(report, result?.signedTotal) : null;
-  const signedTotal = result?.signedTotal && metric !== MetricType.AVERAGE;
+  const useSummaryCount = result?.signedTotal || metric === MetricType.AVERAGE;
   // Transfer lists and budget variances can carry signs independently of the headline measure.
   const isPie = result?.viewType === ReportViewType.PIE_CHART;
   const hasNegativeSlice = isPie && result.data.some(({ value }) => value !== null && value < 0);
@@ -312,7 +312,7 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
               currency={result.currency}
               metric={metric}
               totalRowValue={summaryTotal?.value}
-              totalRowCount={signedTotal ? result.summary.count : undefined}
+              totalRowCount={useSummaryCount ? result.summary.count : undefined}
               partialTotal={partialTotal}
               totalLabel={measureLabel ?? undefined}
               signed={signed}

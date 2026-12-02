@@ -1,6 +1,9 @@
 import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
 import { Injectable } from "@nestjs/common";
-import { categoryTypeIs } from "../categories/category-type.util";
+import {
+  categoryTypeIs,
+  categoryTypeOfOrUndefined,
+} from "../categories/category-type.util";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { Category } from "../categories/entities/category.entity";
@@ -25,7 +28,11 @@ import {
 import { investmentExclusionSql } from "../common/investment-filter.util";
 import { YEAR_OVER_YEAR_MIN_YEAR } from "./dto/year-over-year-query.dto";
 import type { YearOverYearWindow } from "./year-over-year-window";
-import { isNetSpending, NET_SPEND_AMOUNT } from "./spending-reports.service";
+import {
+  includesClassifiedBucket,
+  NET_SPEND_AMOUNT,
+  spendingComponentsSql,
+} from "./spending-reports.service";
 
 /**
  * Investment scope is LINKAGE, never account type (INV-REPORT-001, issue #1257):
@@ -258,20 +265,10 @@ export class ComparisonReportsService {
         COALESCE(ts.category_id, t.category_id) as category_id,
         t.currency_code,
         ${rateBasisColumnsSql("$3")},
-        COUNT(*)::int as tx_count,
+        COUNT(*) FILTER (WHERE ts.id IS NULL)::int as tx_count,
+        ARRAY_AGG(DISTINCT t.id) FILTER (WHERE ts.id IS NOT NULL) as split_ids,
         SUM(${NET_SPEND_AMOUNT}) as total
-      FROM transactions t
-      LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
-      LEFT JOIN accounts a ON a.id = t.account_id
-      WHERE t.user_id = $1
-        AND t.transaction_date <= $2
-        AND COALESCE(ts.amount, t.amount) <> 0
-        AND t.is_transfer = false
-        AND (t.status IS NULL OR t.status != 'VOID')
-        AND t.parent_transaction_id IS NULL
-        AND ${INVESTMENT_EXCLUSION}
-        AND ${assetValueChangeExclusionSql("t", "ts")}
-        AND (ts.transfer_account_id IS NULL OR ts.id IS NULL)
+      ${spendingComponentsSql()}
     `;
 
     const params: (string | undefined)[] = [userId, endDate, defaultCurrency];
@@ -286,7 +283,8 @@ export class ComparisonReportsService {
     interface RawDayCategory extends RawRateBasis {
       day_of_week: number;
       category_id: string | null;
-      tx_count: number;
+      tx_count: number; // Unsplit transactions belong to just one group.
+      split_ids: string[] | null;
       total: string;
     }
 
@@ -305,16 +303,16 @@ export class ComparisonReportsService {
     // Each figure folds its groups' aggregates and is rounded once (rules 2
     // and 4): a day, a category's weekend or weekday share, and the two totals.
     const dayTotals = Array.from({ length: 7 }, () => new FxAggregate());
-    const dayCounts = [0, 0, 0, 0, 0, 0, 0];
+    const unsplitCounts = [0, 0, 0, 0, 0, 0, 0];
+    const splitIdsByDay = Array.from({ length: 7 }, () => new Set<string>());
 
-    const weekendByCategory = new Map<
-      string,
-      { name: string; total: FxAggregate }
-    >();
-    const weekdayByCategory = new Map<
-      string,
-      { name: string; total: FxAggregate }
-    >();
+    interface CategoryAmounts {
+      categoryId: string | null;
+      categoryName: string;
+      weekend: FxAggregate;
+      weekday: FxAggregate;
+    }
+    const categoryAmounts = new Map<string | null, CategoryAmounts>();
 
     // A row with no rate into the reporting currency is unknown, never its
     // unconverted figure (INV-FX-001): it is in no day, no category, no count and
@@ -337,7 +335,8 @@ export class ComparisonReportsService {
       {
         day_of_week: number;
         category_id: string | null;
-        tx_count: number;
+        unsplitCount: number;
+        splitIds: string[];
         total: FxAggregate;
         failed: boolean;
       }
@@ -350,7 +349,8 @@ export class ComparisonReportsService {
         group = {
           day_of_week: row.day_of_week,
           category_id: row.category_id,
-          tx_count: 0,
+          unsplitCount: 0,
+          splitIds: [],
           total: new FxAggregate(),
           failed: false,
         };
@@ -361,44 +361,43 @@ export class ComparisonReportsService {
         group.failed = true;
         return;
       }
-      group.tx_count += row.tx_count;
+      group.unsplitCount += row.tx_count;
+      for (const id of row.split_ids ?? []) group.splitIds.push(id);
       group.total.addConverted(converted);
     });
 
     groups.forEach((row) => {
       if (row.failed) return;
       const total = row.total;
-      // A refund nets against the debits of its own (day, category); a group
-      // whose credits meet its debits was not spent in (INV-REPORT-004). Judged
-      // on the sign before rounding (rule 5).
-      if (!isNetSpending(total.sign)) return;
-      const count = row.tx_count;
+      const category = row.category_id
+        ? categoryMap.get(row.category_id)
+        : undefined;
+      if (
+        !includesClassifiedBucket(
+          total.sign,
+          categoryTypeOfOrUndefined(category),
+        )
+      )
+        return;
       const isWeekend = row.day_of_week === 0 || row.day_of_week === 6;
 
       dayTotals[row.day_of_week].merge(total);
-      dayCounts[row.day_of_week] += count;
+      unsplitCounts[row.day_of_week] += row.unsplitCount;
+      // Parts in different qualifying categories can belong to one purchase.
+      for (const id of row.splitIds) splitIdsByDay[row.day_of_week].add(id);
 
-      let displayId = "uncategorized";
-      let displayName = "Uncategorized";
-      if (row.category_id) {
-        const category = categoryMap.get(row.category_id);
-        if (category) {
-          const parentCategory = category.parentId
-            ? categoryMap.get(category.parentId)
-            : null;
-          const displayCategory = parentCategory || category;
-          displayId = displayCategory.id;
-          displayName = displayCategory.name;
-        }
+      const id = category?.id ?? null;
+      let amounts = categoryAmounts.get(id);
+      if (!amounts) {
+        amounts = {
+          categoryId: id,
+          categoryName: category?.name ?? "Uncategorized",
+          weekend: new FxAggregate(),
+          weekday: new FxAggregate(),
+        };
+        categoryAmounts.set(id, amounts);
       }
-
-      const targetMap = isWeekend ? weekendByCategory : weekdayByCategory;
-      const existing = targetMap.get(displayId) ?? {
-        name: displayName,
-        total: new FxAggregate(),
-      };
-      existing.total.merge(total);
-      targetMap.set(displayId, existing);
+      (isWeekend ? amounts.weekend : amounts.weekday).merge(total);
     });
 
     const sumOfDays = (days: number[]): FxAggregate => {
@@ -417,6 +416,9 @@ export class ComparisonReportsService {
     const whole = FxAggregate.sum([weekendSum, weekdaySum]);
     const sideShare = (part: FxAggregate): number | null =>
       gaps.isComplete ? shareOf(part, whole) : null;
+    const dayCounts = unsplitCounts.map(
+      (count, day) => count + splitIdsByDay[day].size,
+    );
     const weekendCount = dayCounts[0] + dayCounts[6];
     const weekdayCount =
       dayCounts[1] + dayCounts[2] + dayCounts[3] + dayCounts[4] + dayCounts[5];
@@ -437,21 +439,41 @@ export class ComparisonReportsService {
       count: dayCounts[index],
     }));
 
-    const allCategories = new Set([
-      ...weekendByCategory.keys(),
-      ...weekdayByCategory.keys(),
-    ]);
-    const byCategory: CategoryWeekendWeekday[] = Array.from(allCategories)
-      .map((catId) => {
-        const weekend = weekendByCategory.get(catId);
-        const weekday = weekdayByCategory.get(catId);
+    const readAmounts = (amounts: CategoryAmounts): CategoryWeekendWeekday => ({
+      categoryId: amounts.categoryId,
+      categoryName: amounts.categoryName,
+      weekendTotal: amounts.weekend.knownSubtotalAt(places),
+      weekdayTotal: amounts.weekday.knownSubtotalAt(places),
+    });
+    const breakdowns = new Map<string | null, CategoryAmounts[]>();
+    for (const amounts of categoryAmounts.values()) {
+      const parentId =
+        amounts.categoryId && categoryMap.get(amounts.categoryId)?.parentId;
+      const id =
+        parentId && categoryMap.has(parentId) ? parentId : amounts.categoryId;
+      const parts = breakdowns.get(id);
+      if (parts) parts.push(amounts);
+      else breakdowns.set(id, [amounts]);
+    }
+    const byCategory: CategoryWeekendWeekday[] = Array.from(
+      breakdowns,
+      ([id, parts]) => {
+        const parent = id ? categoryMap.get(id) : undefined;
+        if (!parent || (parts.length === 1 && parts[0].categoryId === id))
+          return readAmounts(parts[0]);
         return {
-          categoryId: catId === "uncategorized" ? null : catId,
-          categoryName: weekend?.name || weekday?.name || "Unknown",
-          weekendTotal: weekend?.total.knownSubtotalAt(places) ?? 0,
-          weekdayTotal: weekday?.total.knownSubtotalAt(places) ?? 0,
+          ...readAmounts({
+            categoryId: parent.id,
+            categoryName: parent.name,
+            weekend: FxAggregate.sum(parts.map((part) => part.weekend)),
+            weekday: FxAggregate.sum(parts.map((part) => part.weekday)),
+          }),
+          breakdown: parts
+            .map(readAmounts)
+            .sort((a, b) => a.categoryName.localeCompare(b.categoryName)),
         };
-      })
+      },
+    )
       .sort(
         (a, b) =>
           b.weekendTotal + b.weekdayTotal - (a.weekendTotal + a.weekdayTotal),

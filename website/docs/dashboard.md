@@ -382,7 +382,7 @@ The Top Recurring Expenses widget (opt-in) finds the expenses that repeat and ch
 
 ## Weekend vs Weekday Spending
 
-The Weekend vs Weekday Spending widget (opt-in) splits your spending between weekends and weekdays over 1M, 3M (the default), 6M, or 1Y. The **By day** view breaks it down by day of the week.
+The Weekend vs Weekday Spending widget (opt-in) splits your spending between weekends and weekdays over 1M, 3M (the default), 6M, or 1Y. The **By day** view breaks it down by day of the week. A refund reduces spending on the day it posts. When refunds exceed purchases, the overview shows signed amounts in a bar chart. Purchases and refunds remain visible when they cancel out.
 
 ![The Weekend vs Weekday Spending widget](images/dashboard-weekend-weekday.png)
 

@@ -15,7 +15,16 @@ Custom Reports with `Direction = Both` and `Metric = Total Amount` expose net mo
 
 For other metric and direction combinations, the first change retains the existing definitions, including grouped `No Aggregation`, `Average`, `Count` and budget variance. Under `Both / Total Amount`, a tag may show a component that also appears under another tag. The headline includes each eligible component once. On this tag headline the count includes a parent transaction once across its eligible splits. Category grouping retains its existing split-line counts. A missing rate withholds the full headline. For this signed total, the same category/currency components are excluded from the known subtotal across all groupings. Other categories and currencies still contribute.
 
-The §4.2 follow-up applies the same signed amounts to grouped No Aggregation and to the numerator of Average Amount. Direction and Category Type select postings before the calculation. Grouped No Aggregation adds those postings. Ungrouped No Aggregation still lists them individually. Average divides their signed sum by the existing unit count for the grouping and rounds the quotient at reporting precision. Tags can overlap: the additive headline includes each posting once, while the weighted average retains its existing group counts.
+The §4.2 follow-up applies the same signed amounts to grouped No Aggregation and to the numerator of Average Amount. Direction and Category Type select postings before the calculation. Grouped No Aggregation adds those postings. Ungrouped No Aggregation still lists them individually. Each group divides its signed sum by its own unit count. The ordinary report-wide Average Amount divides the unrounded sum of qualifying postings, each included once, by the number of distinct bank transactions contributing those postings. The headline, table footer and export use this same average and count. The separate transfer measure uses the leg population defined in [its specification](transfer-categories.md#82-the-transfer-measure).
+
+| Qualifying postings | Transactions | Overall average |
+| --- | ---: | ---: |
+| One purchase split into −60 and −40, plus a +30 refund | 2 | −35.00 |
+| Two purchases of −60 and −40, plus a +30 refund | 3 | −23.33 |
+| Only the −60 split line and the +30 refund pass the filters | 2 | −15.00 |
+| One −100 purchase carrying two tags, plus an untagged +30 refund | 2 | −35.00 |
+
+These figures hold for month, category and tag grouping. An empty population has count and average zero. A missing rate withholds the full average. Its known part uses the eligible category/currency parts of the ungrouped population and their distinct parents.
 
 With both accounts and transfers included in the [March CAD fixture](transfer-categories.md#5-what-stays-exactly-as-it-is), the expected Investments row and headline are:
 
@@ -90,3 +99,18 @@ Cash totals count the split's posted amounts once. A legacy transaction row link
 Apply the [economic category and movement direction distinction](https://github.com/kenlasko/monize/discussions/2404#discussioncomment-19935046) to the MCP and assistant breakdown. For the same date and account selection, `direction: "expenses"` sums negated signed postings in expense categories, including refunds. `direction: "outgoing"` sums the magnitudes of debit postings across category types, including uncategorized debits. Both follow the existing exclusion of transfers. The independent cash-flow summary includes both directions.
 
 For purchases totaling 100 USD and a refund of 30 USD with one payee and expense category, the category, payee and month each show 70 USD in expenses or 100 USD outgoing. A refund of 150 USD produces −50 USD expenses and 100 USD outgoing, with +50 USD net cash flow. When the purchase is in November and the 30 USD refund is in December, monthly expenses are 100 USD and −30 USD. Linked payees are grouped by their ID and shown with their current name. Free-text payees with a matching name retain a separate group. A grouped breakdown excludes the cash leg of a security purchase whether the purchase stands alone or occupies a split line. Ordinary payment lines in the same transaction still contribute. Payees below the existing disclosure threshold remain in the anonymous bucket.
+
+### Weekend vs Weekday Spending
+
+For [#2578](https://github.com/kenlasko/monize/issues/2578), classify each posting
+before converting or grouping it by posting date. An expense purchase of 100 on
+a Friday and a refund of 30 on the following Friday contribute 100 and −30 in
+the separate windows and 70 together. Moving the refund to Monday preserves 70.
+A Saturday refund of 150 and a Sunday income reversal of 45 contribute −150
+and zero to weekend spending. The same classification applies to split lines.
+
+Retain classified expense activity at a zero or negative net. A Friday purchase
+of 100 and Saturday refund of 100 show both sides in the report and widget.
+On the same day those two transactions have a count of two and a net of zero.
+Keep the existing positive-net selection for uncategorized groups. Apply the
+existing conversion and missing-rate rules to eligible spending only.

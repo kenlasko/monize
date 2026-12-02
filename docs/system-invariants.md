@@ -3602,7 +3602,8 @@ Enforcement         Spending by Category sums NET_SPEND_AMOUNT within each
                     Tag rows can overlap: their headline
                     uses each component once, and counts a parent transaction
                     once even if distinct splits contribute. AVERAGE divides the signed numerator by the existing count for each group.
-                    Its headline weights groups by these counts, including overlapping tags.
+                    Without a transfer measure, its headline includes each qualifying component once
+                    and divides by the number of distinct contributing transactions across groups.
                     The ungrouped BOTH / NONE list preserves each row's sign.
                     The signed measures use "Net amount" or "Net cash movement"
                     with transfers. See customReportMeasure in

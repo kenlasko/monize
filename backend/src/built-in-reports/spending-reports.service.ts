@@ -61,7 +61,7 @@ const NONZERO_AMOUNT = "COALESCE(ts.amount, t.amount) <> 0";
 
 // The ledger population is shared by category, payee and month. The optional
 // category joins for the payee view identify the same reporting parent.
-function spendingComponentsSql(parentJoin = ""): string {
+export function spendingComponentsSql(parentJoin = ""): string {
   return `
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id

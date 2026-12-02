@@ -8,5 +8,5 @@
  */
 export const transactionModalProps = {
   maxWidth: '6xl',
-  className: 'p-6 !max-w-[69rem]',
+  className: 'p-6 !max-w-[80rem]',
 } as const;

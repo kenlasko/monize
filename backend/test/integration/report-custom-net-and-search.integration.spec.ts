@@ -300,6 +300,73 @@ describe("custom report: signed category sums and escaped search (integration)",
     },
   );
 
+  it.each([true, false])(
+    "counts distinct transactions in the overall average (split purchase: %s)",
+    async (splitPurchase) => {
+      if (splitPurchase) {
+        const parent = await insertTransaction({ amount: -100, isSplit: true });
+        await dataSource.getRepository(TransactionSplit).save([
+          { transactionId: parent.id, categoryId: groceriesId, amount: -60 },
+          { transactionId: parent.id, categoryId: groceriesId, amount: -40 },
+        ]);
+      } else {
+        for (const amount of [-60, -40]) {
+          await insertTransaction({ categoryId: groceriesId, amount });
+        }
+      }
+      await insertTransaction({ categoryId: groceriesId, amount: 30 });
+      for (const groupBy of [
+        GroupByType.MONTH,
+        GroupByType.CATEGORY,
+        GroupByType.TAG,
+      ]) {
+        const result = await run({
+          groupBy,
+          direction: DirectionFilter.BOTH,
+          metric: MetricType.AVERAGE,
+        });
+        const average = splitPurchase ? -35 : -23.33;
+        expect(result.summary).toMatchObject({
+          total: average,
+          knownTotal: average,
+          average,
+          count: splitPurchase ? 2 : 3,
+        });
+        if (groupBy === GroupByType.CATEGORY) {
+          expect(result.data).toEqual([
+            expect.objectContaining({ value: -23.33, count: 3 }),
+          ]);
+        }
+      }
+    },
+  );
+
+  it("averages only the selected split line and the separate refund", async () => {
+    const parent = await insertTransaction({ amount: -100, isSplit: true });
+    await dataSource.getRepository(TransactionSplit).save([
+      { transactionId: parent.id, categoryId: groceriesId, amount: -60 },
+      { transactionId: parent.id, categoryId: salaryId, amount: -40 },
+    ]);
+    await insertTransaction({ categoryId: groceriesId, amount: 30 });
+    for (const groupBy of [
+      GroupByType.MONTH,
+      GroupByType.CATEGORY,
+      GroupByType.TAG,
+    ]) {
+      const result = await run({
+        groupBy,
+        direction: DirectionFilter.BOTH,
+        metric: MetricType.AVERAGE,
+        filters: { categoryIds: [groceriesId] },
+      });
+      expect(result.summary).toMatchObject({
+        total: -15,
+        average: -15,
+        count: 2,
+      });
+    }
+  });
+
   async function insertGroceriesWithRefund(): Promise<void> {
     await insertTransaction({ categoryId: groceriesId, amount: -100 });
     await insertTransaction({
@@ -373,6 +440,21 @@ describe("custom report: signed category sums and escaped search (integration)",
         ).toBeCloseTo(expected, 10);
         expect(result.missingCurrencies).toEqual(["EUR"]);
         expect(result.excludedCount).toBe(2);
+
+        const average = await run({
+          groupBy,
+          direction: DirectionFilter.BOTH,
+          metric: MetricType.AVERAGE,
+          startDate: "2026-01-01",
+          endDate: "2026-12-31",
+        });
+        expect(average.summary).toMatchObject({
+          total: null,
+          average: null,
+          knownTotal: splitPurchase ? -16.1 : -25,
+          count: splitPurchase ? 2 : 1,
+        });
+        expect(average.excludedCount).toBe(2);
       }
     },
   );

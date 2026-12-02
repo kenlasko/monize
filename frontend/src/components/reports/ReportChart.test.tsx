@@ -746,7 +746,7 @@ describe('ReportChart', () => {
     it.each([
       { metric: MetricType.TOTAL_AMOUNT, travel: -20, headline: -20, count: 2, label: 'Net amount' },
       { metric: MetricType.NONE, travel: -20, headline: -20, count: 2, label: 'Net amount' },
-      { metric: MetricType.AVERAGE, travel: -10, headline: -23.33, count: 3, label: 'Average Amount' },
+      { metric: MetricType.AVERAGE, travel: -10, headline: -10, count: 2, label: 'Average Amount' },
     ])('keeps the signed $metric value and count for overlapping tags in the table, CSV and PDF', async ({ metric, travel, headline, count, label }) => {
       const { exportToCsv } = await import('@/lib/csv-export');
       const { exportToPdf } = await import('@/lib/pdf-export');
@@ -763,7 +763,7 @@ describe('ReportChart', () => {
           metric={metric}
           tableColumns={columns}
           totalRowValue={headline}
-          totalRowCount={metric === MetricType.AVERAGE ? undefined : count}
+          totalRowCount={count}
           totalLabel={label}
           signed
         />
