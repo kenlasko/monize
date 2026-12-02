@@ -24,8 +24,8 @@ const numericTransformer = {
  * One fee or tax a scheduled investment trade posts
  * (`docs/specs/investment-charges.md` section 2.4): the template of a charge
  * line. The schedule's `investmentCommission` is the sum of its template lines;
- * `writeScheduledInvestmentCharges` (`../scheduled-investment-charges.ts`) is
- * the one function that writes either.
+ * `writeScheduledInvestmentCharges` (`scheduled-investment-charges.ts`) is the
+ * one function that writes either.
  */
 @Entity("scheduled_investment_charges")
 export class ScheduledInvestmentCharge {

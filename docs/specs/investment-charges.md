@@ -2,7 +2,9 @@
 
 Status: **being built** (issue #2655 specified it, the first of ten
 sub-issues of #2481). Phase 2, the schema and the core write paths, is built
-(issue #2656); `docs/system-invariants.md` records per invariant what is
+(issue #2656), and so are phase 4, the form and the register (issue #2658),
+and phase 6, scheduled trades (issue #2660), whose scheduled split lines wait
+for phase 5; `docs/system-invariants.md` records per invariant what is
 enforced so far. The plan that executes it is
 [`docs/future-plans/investment-charges.md`](../future-plans/investment-charges.md),
 one phase per sub-issue. Section 17 lists the choices this document makes

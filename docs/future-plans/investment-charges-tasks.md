@@ -46,9 +46,10 @@ Phase 5, investment lines inside split transactions (#2659)
 
 Phase 6, scheduled trades (#2660)
 
-- [ ] Migration and schema for the template lines and income categories; the data migration of spec 11.5.
-- [ ] Create, update, posting and projection read the template's lines.
-- [ ] Schedule form, Post dialog and override dialog.
+- [x] Migration and schema for the template lines and income categories; the data migration of spec 11.5 for a single schedule (the split-line half shipped with phase 2).
+- [x] Create, update, posting and projection read the template's lines.
+- [x] Schedule form, Post dialog and override dialog.
+- [ ] A scheduled split's investment line states its lines and income category: the columns exist (`scheduled_investment_charges.scheduled_transaction_split_id`, `scheduled_transaction_splits.investment_income_category_id`); the writer, the posting through `createEmbeddedForSplit` and the override JSON's `investment.charges` follow phase 5's split line DTO.
 
 Phase 7, imports (#2661)
 
