@@ -118,9 +118,9 @@ interface SplitEditorProps {
   /**
    * An investment line edits its fees and taxes as charge lines and a
    * distribution its income category (`docs/specs/investment-charges.md`
-   * section 7.4), saved with `toCreateSplitData`'s `investmentCharges`. Only
-   * the transaction form sets it: the scheduled surfaces store one commission
-   * until their phase.
+   * sections 2.4 and 7.4), saved with `toCreateSplitData`'s
+   * `investmentCharges`. The transaction and schedule forms set it; the Post
+   * and override dialogs, which do not edit an occurrence's lines, do not.
    */
   investmentCharges?: boolean;
 }

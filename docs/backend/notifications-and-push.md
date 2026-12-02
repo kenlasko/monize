@@ -77,6 +77,12 @@ to email about, and that is the normal case rather than an error. And **reads
 are deliberately not centralized**: a producer's own de-duplication query is
 about its candidates, not about the reader's list.
 
+A row's `period_start`, when the producer passes none, is the recipient's own
+day (`userTodayYMD`), never the UTC day. The read of the recipient's preference
+row runs under the ambient context: the owner's `withUserContext` or a
+`withSystemContext` bypass sees it. A producer that groups or de-duplicates by
+day passes its own `periodStart` from the same user day.
+
 `category` is derived (`notificationCategoryOf`), never stored -- see migration
 179's header for why, and `notification-category.spec.ts` asserts the column's
 absence against `schema.sql`.

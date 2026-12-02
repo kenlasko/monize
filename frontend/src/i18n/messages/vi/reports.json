@@ -754,6 +754,9 @@
     "totalSavings": "Tổng tiết kiệm",
     "savingsRate": "Tỷ lệ tiết kiệm",
     "savingsRateTooltip": "Tỷ lệ tiết kiệm: {rate}%",
+    "savingsRateWithheld": "Tỷ lệ tiết kiệm không khả dụng: không có tỷ giá cho {currencies}. Hãy thêm một tỷ giá ở trang Tiền tệ.",
+    "savingsRateWithheldExcluded": "Tỷ lệ tiết kiệm không khả dụng: {count, plural, other {# khoản không thể tính và đã bị loại bỏ}}.",
+    "colNote": "Ghi chú",
     "seriesIncome": "Thu nhập",
     "seriesExpenses": "Chi phí",
     "seriesSavings": "Tiết kiệm"
@@ -1456,6 +1459,7 @@
     "pdfSubtitle": "Đã xác định {count} người nhận định kỳ"
   },
   "savingsRate": {
+    "rateWithheld": "Không có tỷ lệ tiết kiệm: một loại tiền tệ chưa có tỷ giá cho tháng này. Hãy thêm tỷ giá ở trang Tiền tệ.",
     "noBudgets": "Không tìm thấy ngân sách. Tạo ngân sách để xem tỷ lệ tiết kiệm của bạn.",
     "noData": "Chưa có dữ liệu tỷ lệ tiết kiệm.",
     "targetLabel": "Mục tiêu:",

@@ -754,6 +754,9 @@
     "totalSavings": "총 저축",
     "savingsRate": "저축률",
     "savingsRateTooltip": "저축률: {rate}%",
+    "savingsRateWithheld": "저축률을 사용할 수 없음: {currencies}의 환율이 없습니다. 통화 페이지에서 추가하세요.",
+    "savingsRateWithheldExcluded": "저축률을 사용할 수 없음: {count, plural, other {금액 #건을 계산할 수 없어 제외되었습니다}}.",
+    "colNote": "비고",
     "seriesIncome": "수익",
     "seriesExpenses": "지출",
     "seriesSavings": "저축"
@@ -1456,6 +1459,7 @@
     "pdfSubtitle": "{count}명의 반복 수취인 파악됨"
   },
   "savingsRate": {
+    "rateWithheld": "저축률을 표시할 수 없습니다: 이번 달 한 통화의 환율이 없습니다. 통화 페이지에서 추가하세요.",
     "noBudgets": "예산을 찾을 수 없습니다. 저축률을 보려면 예산을 만드세요.",
     "noData": "아직 이용 가능한 저축률 데이터가 없습니다.",
     "targetLabel": "목표:",

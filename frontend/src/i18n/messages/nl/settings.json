@@ -159,6 +159,8 @@
     "showWhatsNewTooltip": "Toont een samenvatting van de release-opmerkingen de eerste keer dat je je aanmeldt nadat Monize is bijgewerkt naar een nieuwe versie. Je kunt het altijd opnieuw openen door op het versienummer onder aan deze pagina of op het aanmeldscherm te klikken.",
     "lockReconciledLabel": "Afgestemde transacties vergrendelen",
     "lockReconciledTooltip": "Zolang dit uit staat, waarschuwt Monize vóór een bewerking die de datum of het bedrag van een afgestemde transactie zou verschuiven, en staat die daarna toe. Zolang het aan staat, kunnen afgestemde transacties helemaal niet worden bewerkt, verwijderd of ongedaan gemaakt. Zet het weer uit om een correctie te maken.",
+    "investmentDescriptionAsCashPayeeLabel": "Beschrijving van de belegging tonen als begunstigde van de kasboeking",
+    "investmentDescriptionAsCashPayeeTooltip": "Indien ingeschakeld toont de gekoppelde kasboeking van een beleggingstransactie de beschrijving van de transactie als begunstigde (bijvoorbeeld de naam van het effect), en verhuist de gegenereerde tekst, zoals \"Dividend: ABC 10.00\", naar de beschrijving van de kasboeking. Transacties zonder beschrijving behouden de gegenereerde begunstigde. Dit geldt voor transacties die u opslaat nadat u dit hebt ingeschakeld; bestaande kasboekingen worden niet gewijzigd.",
     "timeFormatLabel": "Tijdnotatie",
     "timeFormatOptions": {
       "h24": "24-uurs (14:30)",
@@ -936,6 +938,7 @@
         "budgetBuckets": "Budgetpotjes",
         "budgetPeriodBuckets": "Budgetperiodepotjes",
         "investmentTransactionCharges": "Beleggingskosten en -belastingen",
+        "scheduledInvestmentCharges": "Geplande beleggingskosten en -belastingen",
         "deletedTransactions": "Verwijderde transacties"
       },
       "delegationRowsLost": "Items voor gedeelde toegang die niet konden worden hersteld: {count}. Dit zijn machtigingen, of favorieten of uitsluitingen van het nettovermogen die een andere gebruiker op een van uw rekeningen heeft ingesteld. De rekening staat niet in de back-up, of het delen is verwijderd. Deel de rekening opnieuw met die gebruiker.",

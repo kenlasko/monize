@@ -488,6 +488,59 @@ describe("IncomeVsExpensesReport", () => {
     }
   });
 
+  describe("Savings Rate while the valuation is incomplete (#2365)", () => {
+    // 100 income, 20 expenses, plus an amount in a currency with no rate: the
+    // known parts give 80%, the real figure is lower. A ratio has no subtotal.
+    const incomplete = {
+      data: [{ period: "2024-01", periodStart: "2024-01-01", periodEnd: "2024-01-31", income: 100, expenses: 20, net: 80 }],
+      totals: { income: null, expenses: null, net: null, knownIncome: 100, knownExpenses: 20, knownNet: 80 },
+      currency: "EUR",
+      missingCurrencies: ["XYZ"],
+      excludedCount: 1,
+    };
+
+    it("withholds the rate card and names the reason", async () => {
+      mockGetIncomeVsExpenses.mockResolvedValue(incomplete);
+      await act(async () => {
+        render(<IncomeVsExpensesReport />);
+      });
+      await waitFor(() => expect(screen.getByText("Savings Rate")).toBeInTheDocument());
+      expect(screen.queryByText(/80(\.0)?%/)).not.toBeInTheDocument();
+      expect(screen.getAllByTestId("unknown-amount").length).toBeGreaterThan(0);
+    });
+
+    it("prints no rate on the PDF and notes why", async () => {
+      mockExportToPdf.mockResolvedValue(undefined);
+      mockGetIncomeVsExpenses.mockResolvedValue(incomplete);
+      await act(async () => {
+        render(<IncomeVsExpensesReport />);
+      });
+      await waitFor(() => expect(screen.getByTestId("bar-chart")).toBeInTheDocument());
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("export-pdf"));
+      });
+      const cards = mockExportToPdf.mock.calls[0][0].summaryCards as Array<{ label: string; value: string; note?: string }>;
+      const rate = cards.find((c) => c.label === "Savings Rate");
+      expect(rate?.value).not.toMatch(/80/);
+      expect(rate?.note).toEqual(expect.stringContaining("XYZ"));
+    });
+
+    it("leaves the CSV rate cell empty and adds a note column", async () => {
+      mockGetIncomeVsExpenses.mockResolvedValue(incomplete);
+      await act(async () => {
+        render(<IncomeVsExpensesReport />);
+      });
+      await waitFor(() => expect(screen.getByTestId("toggle-table")).toBeInTheDocument());
+      await act(async () => { fireEvent.click(screen.getByTestId("toggle-table")); });
+      await act(async () => { fireEvent.click(screen.getByTestId("export-csv")); });
+      const [, headers, rows] = mockExportToCsv.mock.calls[0];
+      expect(headers[headers.length - 1]).toBe("Note");
+      expect(rows[0][3]).toBe(80);
+      expect(rows[0][4]).toBeNull();
+      expect(rows[0][rows[0].length - 1]).toEqual(expect.stringContaining("XYZ"));
+    });
+  });
+
   it("writes no note on the PDF cards of a complete report", async () => {
     mockExportToPdf.mockResolvedValue(undefined);
     mockGetIncomeVsExpenses.mockResolvedValue({

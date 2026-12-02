@@ -104,12 +104,12 @@ export class InvestmentSplitDto {
 }
 
 /**
- * The investment line of a split transaction: the shared payload plus its fees
- * and taxes and its income category (`docs/specs/investment-charges.md`
- * section 7.4). A separate class because the scheduled surfaces share
- * `InvestmentSplitDto` and store neither yet: a schedule's template lines are
- * their own phase, and a field they accepted and dropped would lose what the
- * person typed.
+ * The investment line of a split transaction, and of a scheduled split's
+ * template: the shared payload plus its fees and taxes and its income category
+ * (`docs/specs/investment-charges.md` sections 2.4 and 7.4). A separate class
+ * because the Post and override dialogs share `InvestmentSplitDto` and do not
+ * edit an occurrence's lines (section 7.4): a field they accepted and dropped
+ * would lose what the person typed.
  */
 export class TransactionInvestmentSplitDto extends InvestmentSplitDto {
   @ApiPropertyOptional({

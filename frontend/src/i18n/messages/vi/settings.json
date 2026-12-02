@@ -159,6 +159,8 @@
     "showWhatsNewTooltip": "Hiển thị bản tóm tắt ghi chú phát hành trong lần đầu tiên bạn đăng nhập sau khi Monize cập nhật lên phiên bản mới. Bạn luôn có thể mở lại bằng cách nhấp vào số phiên bản ở cuối trang này hoặc trên màn hình đăng nhập.",
     "lockReconciledLabel": "Khóa giao dịch đã đối soát",
     "lockReconciledTooltip": "Khi tùy chọn này tắt, Monize cảnh báo trước khi có chỉnh sửa làm thay đổi ngày hoặc số tiền của một giao dịch đã đối soát, rồi vẫn cho phép. Khi bật, giao dịch đã đối soát hoàn toàn không thể chỉnh sửa, xóa hay hủy đối soát. Hãy tắt lại để thực hiện chỉnh sửa.",
+    "investmentDescriptionAsCashPayeeLabel": "Hiển thị mô tả khoản đầu tư làm người nhận của dòng tiền mặt",
+    "investmentDescriptionAsCashPayeeTooltip": "Khi bật, dòng tiền mặt liên kết với giao dịch đầu tư hiển thị mô tả của giao dịch làm người nhận (ví dụ tên chứng khoán), còn văn bản được tạo tự động như \"Dividend: ABC 10.00\" chuyển sang phần mô tả của dòng tiền mặt. Giao dịch không có mô tả giữ nguyên người nhận được tạo tự động. Áp dụng cho các giao dịch bạn lưu sau khi bật; các dòng tiền mặt hiện có không thay đổi.",
     "timeFormatLabel": "Định dạng giờ",
     "timeFormatOptions": {
       "h24": "24 giờ (14:30)",
@@ -936,6 +938,7 @@
         "budgetBuckets": "Hũ ngân sách",
         "budgetPeriodBuckets": "Hũ kỳ ngân sách",
         "investmentTransactionCharges": "Phí và thuế đầu tư",
+        "scheduledInvestmentCharges": "Phí và thuế đầu tư theo lịch",
         "deletedTransactions": "Giao dịch đã xóa"
       },
       "delegationRowsLost": "Số mục truy cập chia sẻ không thể khôi phục: {count}. Đó là quyền được cấp, hoặc mục yêu thích hay mục loại trừ khỏi giá trị ròng mà người dùng khác đặt cho một trong các tài khoản của bạn. Tài khoản không có trong bản sao lưu, hoặc việc chia sẻ đã bị gỡ. Hãy chia sẻ lại tài khoản với người dùng đó.",

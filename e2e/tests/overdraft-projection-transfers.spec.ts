@@ -21,10 +21,11 @@ interface SeedOptions {
   transferReminder?: number;
   rentDays?: number;
   rentReminder?: number;
+  transferFrequency?: string;
 }
 
 async function seed(api: ApiClient, opts: SeedOptions) {
-  const { transferAmount, transferDays = 1, transferReminder, rentDays = 2, rentReminder } = opts;
+  const { transferAmount, transferDays = 1, transferReminder, rentDays = 2, rentReminder, transferFrequency } = opts;
   const chequing = await createAccount(api, {
     name: `Chequing ${uniqueId()}`,
     accountType: 'CHEQUING',
@@ -44,6 +45,7 @@ async function seed(api: ApiClient, opts: SeedOptions) {
     reminderDaysBefore: transferReminder,
     isTransfer: true,
     transferAccountId: chequing.id,
+    ...(transferFrequency && { frequency: transferFrequency }),
   });
   const rent = await createScheduledTransaction(api, {
     accountId: chequing.id,
@@ -106,5 +108,54 @@ test.describe('Dashboard overdraft projection with transfers', () => {
     await expect(card.getByText(transferName)).toHaveCount(0);
     await expect(card.getByRole('img', { name: WARNING })).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('transfer-outside-window.png'), fullPage: true });
+  });
+
+  // The projection expands every occurrence up to the last listed date: a
+  // weekly transfer lands twice before a bill 12 days ahead.
+  test('a weekly transfer credits every occurrence before the listed bill', async ({ authedPage: page, api }, testInfo) => {
+    const { rentName } = await seed(api, {
+      transferAmount: 300,
+      transferDays: 2,
+      transferReminder: 3,
+      transferFrequency: 'WEEKLY',
+      rentDays: 12,
+      rentReminder: 14,
+    });
+
+    await page.goto('/dashboard');
+    const card = widget(page, rentName);
+    await expect(card.getByText(rentName)).toBeVisible();
+    // 100 + 300 (day 2) + 300 (day 9) covers 500; the first credit alone does not.
+    await expect(card.getByRole('img', { name: WARNING })).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('weekly-transfer-covers-rent.png'), fullPage: true });
+  });
+
+  test('a weekly bill debits every occurrence before the listed bill', async ({ authedPage: page, api }, testInfo) => {
+    const chequing = await createAccount(api, {
+      name: `Chequing ${uniqueId()}`,
+      accountType: 'CHEQUING',
+      openingBalance: 100,
+    });
+    const weekly = await createScheduledTransaction(api, {
+      accountId: chequing.id,
+      name: `Gym ${uniqueId()}`,
+      amount: -60,
+      nextDueDate: ymd(2),
+      frequency: 'WEEKLY',
+    });
+    const rent = await createScheduledTransaction(api, {
+      accountId: chequing.id,
+      name: `Rent ${uniqueId()}`,
+      amount: -10,
+      nextDueDate: ymd(12),
+      reminderDaysBefore: 14,
+    });
+
+    await page.goto('/dashboard');
+    const card = widget(page, rent.name);
+    await expect(card.getByText(weekly.name)).toBeVisible();
+    // 100 - 60 (day 2) - 60 (day 9) is below zero before the bill on day 12.
+    await expect(card.getByRole('img', { name: WARNING })).toHaveCount(1);
+    await page.screenshot({ path: testInfo.outputPath('weekly-bill-overdraws.png'), fullPage: true });
   });
 });

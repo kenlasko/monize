@@ -754,6 +754,9 @@
     "totalSavings": "Toplam Tasarruf",
     "savingsRate": "Tasarruf Oranı",
     "savingsRateTooltip": "Tasarruf Oranı: %{rate}",
+    "savingsRateWithheld": "Tasarruf Oranı kullanılamıyor: {currencies} için döviz kuru yok. Para Birimleri sayfasından ekleyin.",
+    "savingsRateWithheldExcluded": "Tasarruf Oranı kullanılamıyor: {count, plural, one {# tutar hesaplanamadı ve hariç tutuldu} other {# tutar hesaplanamadı ve hariç tutuldu}}.",
+    "colNote": "Not",
     "seriesIncome": "Gelir",
     "seriesExpenses": "Giderler",
     "seriesSavings": "Tasarruf"
@@ -1456,6 +1459,7 @@
     "pdfSubtitle": "{count} tekrarlayan alacaklı tanımlandı"
   },
   "savingsRate": {
+    "rateWithheld": "Tasarruf oranı kullanılamıyor: bir para biriminin bu ay için döviz kuru yok. Para Birimleri sayfasından ekleyin.",
     "noBudgets": "Bütçe bulunamadı. Tasarruf oranınızı görmek için bütçe oluşturun.",
     "noData": "Henüz tasarruf oranı verisi mevcut değil.",
     "targetLabel": "Hedef:",

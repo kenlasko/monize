@@ -548,6 +548,12 @@ export function buildExportTableQueries(
             WHERE st.user_id = $1`,
     },
     {
+      // A scheduled trade's template charge lines: its investment_commission
+      // is their sum, and posting reads them, not the figure.
+      key: "scheduled_investment_charges",
+      sql: "SELECT * FROM scheduled_investment_charges WHERE user_id = $1",
+    },
+    {
       key: "scheduled_transaction_split_tags",
       sql: `SELECT stst.* FROM scheduled_transaction_split_tags stst
             JOIN scheduled_transaction_splits sts ON stst.scheduled_transaction_split_id = sts.id

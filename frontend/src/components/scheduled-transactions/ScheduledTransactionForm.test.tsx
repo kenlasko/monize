@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, within } from '@/test/render';
 import { ScheduledTransactionForm } from './ScheduledTransactionForm';
 import toast from 'react-hot-toast';
@@ -164,6 +164,8 @@ vi.mock('@/lib/categoryUtils', () => ({
 }));
 
 const mockSplitEditorProps = vi.fn();
+const mockToSplitRows = vi.fn((..._args: unknown[]) => [] as unknown[]);
+const mockToCreateSplitData = vi.fn((..._args: unknown[]) => [] as unknown[]);
 
 vi.mock('@/components/transactions/SplitEditor', () => ({
   SplitEditor: (props: Record<string, unknown>) => {
@@ -174,8 +176,8 @@ vi.mock('@/components/transactions/SplitEditor', () => ({
     { id: '1', categoryId: '', amount: amount / 2, memo: '', splitType: 'category' },
     { id: '2', categoryId: '', amount: amount / 2, memo: '', splitType: 'category' },
   ],
-  toSplitRows: () => [],
-  toCreateSplitData: () => [],
+  toSplitRows: (...args: unknown[]) => mockToSplitRows(...args),
+  toCreateSplitData: (...args: unknown[]) => mockToCreateSplitData(...args),
 }));
 
 vi.mock('@/components/ui/Combobox', () => ({
@@ -1575,6 +1577,50 @@ describe('ScheduledTransactionForm', () => {
     expect(screen.getByText('Cancel Split')).toBeInTheDocument();
   });
 
+  // docs/specs/investment-charges.md 2.4: a split's investment line edits its
+  // template's fees, taxes and income category, opened as the stored row.
+  it("edits a split investment line's template charges and states them on save", async () => {
+    const splitSt = {
+      id: 's1', accountId: 'acc-1', name: 'Split Bill',
+      amount: -100, currencyCode: 'CAD', frequency: 'MONTHLY' as const,
+      nextDueDate: '2024-02-01', isActive: true, autoPost: false,
+      reminderDaysBefore: 3, isTransfer: false, isSplit: true,
+      transferAccountId: null,
+      splits: [
+        { id: 'sp1', categoryId: 'cat-1', amount: -60, memo: null, transferAccountId: null },
+        { id: 'sp2', categoryId: 'cat-2', amount: -40, memo: null, transferAccountId: null },
+      ],
+    } as any;
+    mockToSplitRows.mockClear();
+    mockToCreateSplitData.mockClear();
+    mockToSplitRows.mockImplementation(() => [
+      { id: 'sp1', splitType: 'category', categoryId: 'cat-1', amount: -60, memo: '' },
+      { id: 'sp2', splitType: 'category', categoryId: 'cat-2', amount: -40, memo: '' },
+    ]);
+    onTestFinished(() => {
+      mockToSplitRows.mockImplementation(() => []);
+    });
+
+    const { container } = render(<ScheduledTransactionForm scheduledTransaction={splitSt} />);
+    await waitFor(() => {
+      expect(screen.getByTestId('split-editor')).toBeInTheDocument();
+    });
+    expect(mockSplitEditorProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ investmentCharges: true }),
+    );
+    expect(mockToSplitRows).toHaveBeenCalledWith(splitSt.splits, { editing: true });
+
+    await act(async () => {
+      fireEvent.click(container.querySelector('button[type="submit"]') as HTMLButtonElement);
+    });
+    await act(async () => {});
+    expect(mockToCreateSplitData).toHaveBeenCalledWith(expect.anything(), {
+      includeSourceIdentity: true,
+      investmentCharges: true,
+      editing: true,
+    });
+  });
+
   // ============================================================
   // NEW TESTS: submitRef
   // ============================================================
@@ -1696,6 +1742,200 @@ describe('ScheduledTransactionForm', () => {
     const [, payload] = mockUpdate.mock.calls[0];
     expect(payload.investmentAction).toBe('BUY');
     expect(payload.investmentFundingAccountId).toBe('acc-1');
+  });
+
+  // ============================================================
+  // Template fees, taxes and income category (docs/specs/investment-charges.md 2.4)
+  // ============================================================
+
+  describe('template charge lines', () => {
+    const dividendSchedule = (extra: Record<string, unknown> = {}) =>
+      ({
+        id: 's-div',
+        accountId: 'acc-4',
+        name: 'VOO dividend',
+        amount: 7.5,
+        currencyCode: 'CAD',
+        frequency: 'QUARTERLY' as const,
+        nextDueDate: '2026-06-15',
+        isActive: true,
+        autoPost: false,
+        reminderDaysBefore: 3,
+        isTransfer: false,
+        isSplit: false,
+        isInvestment: true,
+        investmentAction: 'DIVIDEND' as const,
+        investmentSecurityId: 'sec-voo',
+        investmentFundingAccountId: null,
+        investmentQuantity: null,
+        investmentPrice: null,
+        investmentTotalAmount: 7.5,
+        investmentCommission: 2.5,
+        investmentCharges: [
+          {
+            id: 'line-1',
+            kind: 'TAX',
+            amount: 2.5,
+            categoryId: 'cat-wht',
+            category: { id: 'cat-wht', name: 'Withholding' },
+            memo: null,
+            sortOrder: 0,
+          },
+        ],
+        investmentIncomeCategoryId: 'cat-div',
+        investmentIncomeCategory: { id: 'cat-div', name: 'Dividends' },
+        ...extra,
+      }) as any;
+
+    const submit = async (container: HTMLElement) => {
+      const submitButton = container.querySelector('button[type="submit"]') as HTMLButtonElement;
+      await act(async () => {
+        fireEvent.click(submitButton);
+      });
+      await act(async () => {});
+    };
+
+    it('opens a dividend on its lines, its gross and its deposit, and an unedited save states neither', async () => {
+      const { container } = render(<ScheduledTransactionForm scheduledTransaction={dividendSchedule()} />);
+      await waitFor(() => {
+        expect(screen.getByTestId('charges-table')).toBeInTheDocument();
+      });
+      const table = within(screen.getByTestId('charges-table'));
+      expect(Number((table.getByLabelText('Amount of fee or tax 1') as HTMLInputElement).value)).toBe(2.5);
+      // The deposit is the schedule's amount; the gross is it plus the tax.
+      expect(Number((screen.getByLabelText('Gross Amount') as HTMLInputElement).value)).toBe(10);
+      expect(Number((screen.getByLabelText('Net deposited') as HTMLInputElement).value)).toBe(7.5);
+      expect(screen.getByTestId('combobox-Income Category')).toBeInTheDocument();
+
+      await submit(container);
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+      const [, payload] = mockUpdate.mock.calls[0];
+      expect(payload.amount).toBe(7.5);
+      expect(payload.investmentTotalAmount).toBe(7.5);
+      expect(payload).not.toHaveProperty('investmentCharges');
+      expect(payload).not.toHaveProperty('investmentIncomeCategoryId');
+      expect(payload).not.toHaveProperty('investmentCommission');
+    });
+
+    it('holds the deposit when a tax changes, and states every line', async () => {
+      const { container } = render(<ScheduledTransactionForm scheduledTransaction={dividendSchedule()} />);
+      await waitFor(() => {
+        expect(screen.getByTestId('charges-table')).toBeInTheDocument();
+      });
+      const table = within(screen.getByTestId('charges-table'));
+      await act(async () => {
+        fireEvent.change(table.getByLabelText('Amount of fee or tax 1'), { target: { value: '3' } });
+      });
+      expect(Number((screen.getByLabelText('Gross Amount') as HTMLInputElement).value)).toBe(10.5);
+
+      await submit(container);
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+      const [, payload] = mockUpdate.mock.calls[0];
+      expect(payload.amount).toBe(7.5);
+      expect(payload.investmentCharges).toEqual([
+        { kind: 'TAX', amount: 3, categoryId: 'cat-wht', memo: null },
+      ]);
+      expect(payload).not.toHaveProperty('investmentCommission');
+    });
+
+    it('sets the deposit from a typed gross less the charges', async () => {
+      render(<ScheduledTransactionForm scheduledTransaction={dividendSchedule()} />);
+      await waitFor(() => {
+        expect(screen.getByLabelText('Gross Amount')).toBeInTheDocument();
+      });
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Gross Amount'), { target: { value: '12' } });
+      });
+      expect(Number((screen.getByLabelText('Net deposited') as HTMLInputElement).value)).toBe(9.5);
+    });
+
+    it('says when the charges exceed a typed gross, and saves nothing, rather than raising the gross', async () => {
+      const { container } = render(<ScheduledTransactionForm scheduledTransaction={dividendSchedule()} />);
+      await waitFor(() => {
+        expect(screen.getByLabelText('Gross Amount')).toBeInTheDocument();
+      });
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Gross Amount'), { target: { value: '1' } });
+      });
+      const message =
+        'The fees and taxes are more than the gross amount. A distribution cannot deposit less than nothing.';
+      expect(screen.getByRole('alert')).toHaveTextContent(message);
+
+      await submit(container);
+      expect(toast.error).toHaveBeenCalledWith(message);
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
+    it('gives up the lines and the income category when the action takes neither', async () => {
+      const { container } = render(
+        <ScheduledTransactionForm
+          scheduledTransaction={dividendSchedule({
+            investmentAction: 'BUY',
+            amount: -505,
+            investmentQuantity: 1,
+            investmentPrice: 500,
+            investmentTotalAmount: null,
+            investmentCommission: 5,
+            investmentCharges: [
+              { id: 'l', kind: 'FEE', amount: 5, categoryId: null, category: null, memo: null, sortOrder: 0 },
+            ],
+            investmentIncomeCategoryId: null,
+            investmentIncomeCategory: null,
+          })}
+        />,
+      );
+      await waitFor(() => {
+        expect(screen.getByLabelText('Action')).toBeInTheDocument();
+      });
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Action'), { target: { value: 'ADD_SHARES' } });
+      });
+      expect(screen.queryByTestId('charges-table')).not.toBeInTheDocument();
+
+      await submit(container);
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+      const [, payload] = mockUpdate.mock.calls[0];
+      expect(payload.investmentCharges).toEqual([]);
+      expect(payload).not.toHaveProperty('investmentIncomeCategoryId');
+    });
+
+    it('folds a BUY schedule\'s lines into its amount', async () => {
+      const { container } = render(
+        <ScheduledTransactionForm
+          scheduledTransaction={dividendSchedule({
+            investmentAction: 'BUY',
+            amount: -500,
+            investmentQuantity: 1,
+            investmentPrice: 500,
+            investmentTotalAmount: null,
+            investmentCommission: 0,
+            investmentCharges: [],
+            investmentIncomeCategoryId: null,
+            investmentIncomeCategory: null,
+          })}
+        />,
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId('charges-table')).toBeInTheDocument();
+      });
+      expect(screen.queryByTestId('combobox-Income Category')).not.toBeInTheDocument();
+      const table = within(screen.getByTestId('charges-table'));
+      await act(async () => {
+        fireEvent.click(table.getByRole('button', { name: 'Add Fee or Tax' }));
+      });
+      await act(async () => {
+        fireEvent.change(table.getByLabelText('Amount of fee or tax 1'), { target: { value: '4.95' } });
+      });
+
+      await submit(container);
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+      const [, payload] = mockUpdate.mock.calls[0];
+      // 1 x 500 + 4.95, out of the account.
+      expect(payload.amount).toBe(-504.95);
+      expect(payload.investmentCharges).toEqual([
+        { kind: 'FEE', amount: 4.95, categoryId: null, memo: null },
+      ]);
+    });
   });
 
   it('clears the hidden security (and funding) when editing BUY to INTEREST', async () => {
@@ -2712,6 +2952,19 @@ describe('ScheduledTransactionForm', () => {
       });
     }
 
+    /** Adds one fee line in the schedule's Fees and Taxes editor and types its amount. */
+    async function typeFeeLine(amount: string) {
+      const table = within(screen.getByTestId('charges-table'));
+      await act(async () => {
+        fireEvent.click(table.getByRole('button', { name: 'Add Fee or Tax' }));
+      });
+      await act(async () => {
+        fireEvent.change(table.getByLabelText('Amount of fee or tax 1'), {
+          target: { value: amount },
+        });
+      });
+    }
+
     it('does not offer a crypto wallet as the funding account', async () => {
       mockAccountsGetAll.mockResolvedValue([
         ...mockAccounts,
@@ -2737,11 +2990,14 @@ describe('ScheduledTransactionForm', () => {
       expect(getSelectByLabel('Investment Account')).toBeInTheDocument();
     });
 
-    it('shows Quantity / Price / Commission inputs for BUY', async () => {
+    it('shows Quantity / Price inputs and the Fees and Taxes editor for BUY', async () => {
       await openInvestmentTab();
       expect(screen.getByLabelText('Quantity (Shares)')).toBeInTheDocument();
       expect(screen.getByLabelText('Price per Share')).toBeInTheDocument();
-      expect(screen.getByLabelText('Commission')).toBeInTheDocument();
+      // The single Commission figure is the editor's lines now
+      // (docs/specs/investment-charges.md 2.4).
+      expect(screen.queryByLabelText('Commission')).not.toBeInTheDocument();
+      expect(screen.getByTestId('charges-table')).toBeInTheDocument();
       expect(screen.getByLabelText('Total Value')).toBeInTheDocument();
     });
 
@@ -2885,7 +3141,7 @@ describe('ScheduledTransactionForm', () => {
       expect(Number(qtyInput.value)).toBeCloseTo(950 / 123.45, 6);
     });
 
-    it('recomputes Total Value when the commission changes', async () => {
+    it('recomputes Total Value when a fee line changes', async () => {
       await openInvestmentTab();
       fireEvent.change(getSelectByLabel('Investment Account'), {
         target: { value: 'acc-4' },
@@ -2910,9 +3166,7 @@ describe('ScheduledTransactionForm', () => {
       });
       // A BUY folds the commission in: 10 * 500 + 25 = 5025. Before the fix the
       // shown total stayed 5000 while submit persisted 5025.
-      fireEvent.change(screen.getByLabelText('Commission'), {
-        target: { value: '25' },
-      });
+      await typeFeeLine('25');
       await waitFor(() => {
         expect(
           Number(
@@ -2938,9 +3192,7 @@ describe('ScheduledTransactionForm', () => {
       fireEvent.change(screen.getByLabelText('Quantity (Shares)'), {
         target: { value: '10' },
       });
-      fireEvent.change(screen.getByLabelText('Commission'), {
-        target: { value: '25' },
-      });
+      await typeFeeLine('25');
       // BUY: 10 * 500 + 25 = 5025.
       await waitFor(() => {
         expect(

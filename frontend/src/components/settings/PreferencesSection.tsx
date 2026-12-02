@@ -191,6 +191,11 @@ export function PreferencesSection({ preferences, onPreferencesUpdated }: Prefer
     preferences.lockReconciledTransactions ?? false,
     commitPreference,
   );
+  const investmentDescriptionAsCashPayee = useSavedPreference(
+    'investmentDescriptionAsCashPayee',
+    preferences.investmentDescriptionAsCashPayee ?? false,
+    commitPreference,
+  );
   const timeFormat = useSavedPreference<'timeFormat', '24h' | '12h'>(
     'timeFormat',
     preferences.timeFormat ?? '24h',
@@ -480,6 +485,23 @@ export function PreferencesSection({ preferences, onPreferencesUpdated }: Prefer
                 </span>
               </label>
               <InfoTooltip text={t('lockReconciledTooltip')} />
+            </div>
+
+            <div className="flex items-center">
+              <label
+                htmlFor="investmentDescriptionAsCashPayee"
+                className="flex items-center gap-2 cursor-pointer"
+              >
+                <ToggleSwitch
+                  checked={investmentDescriptionAsCashPayee.value}
+                  onChange={investmentDescriptionAsCashPayee.set}
+                  label={t('investmentDescriptionAsCashPayeeLabel')}
+                />
+                <span className="text-sm text-gray-900 dark:text-gray-100">
+                  {t('investmentDescriptionAsCashPayeeLabel')}
+                </span>
+              </label>
+              <InfoTooltip text={t('investmentDescriptionAsCashPayeeTooltip')} />
             </div>
           </div>
         </div>

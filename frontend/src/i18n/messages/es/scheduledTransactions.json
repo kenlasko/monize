@@ -430,5 +430,6 @@
     "missingRate": "No hay tipo de cambio de {from} a {to} para convertir un pago anterior, así que se desconoce el importe. Añada el tipo en la página Monedas.",
     "noBasis": "Elija un beneficiario y una categoría para estimar el importe a partir de su historial de pagos.",
     "pending": "El importe se calcula a partir del historial de pagos del beneficiario y la categoría."
-  }
+  },
+  "chargesFromSchedule": "Cada ocurrencia registra las comisiones, los impuestos y la categoría de ingresos de la programación. Edita la programación para cambiarlos."
 }

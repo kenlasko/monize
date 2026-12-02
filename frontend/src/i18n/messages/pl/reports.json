@@ -754,6 +754,9 @@
     "totalSavings": "Łączne oszczędności",
     "savingsRate": "Stopa oszczędności",
     "savingsRateTooltip": "Stopa oszczędności: {rate}%",
+    "savingsRateWithheld": "Stopa oszczędności niedostępna: brak kursu wymiany dla {currencies}. Dodaj go na stronie Waluty.",
+    "savingsRateWithheldExcluded": "Stopa oszczędności niedostępna: {count, plural, one {# kwoty nie można obliczyć i pominięto ją} few {# kwot nie można obliczyć i pominięto je} many {# kwot nie można obliczyć i pominięto je} other {# kwoty nie można obliczyć i pominięto ją}}.",
+    "colNote": "Uwaga",
     "seriesIncome": "Przychody",
     "seriesExpenses": "Wydatki",
     "seriesSavings": "Oszczędności"
@@ -1456,6 +1459,7 @@
     "pdfSubtitle": "Zidentyfikowano {count} cyklicznych odbiorców"
   },
   "savingsRate": {
+    "rateWithheld": "Stopa oszczędności niedostępna: dla jednej waluty brakuje kursu wymiany w tym miesiącu. Dodaj kurs na stronie Waluty.",
     "noBudgets": "Nie znaleziono budżetów. Utwórz budżet, aby zobaczyć stopę oszczędności.",
     "noData": "Brak danych o stopie oszczędności.",
     "targetLabel": "Cel:",

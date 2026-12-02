@@ -88,6 +88,15 @@ describe("MnyStagingService", () => {
       expect(info.sizeBytes).toBe(data.length);
     });
 
+    it("stamps the row with the instant the preview dated the file by", async () => {
+      const stagedAt = new Date("2026-10-30T23:50:00Z");
+      await service.stage("user-1", { filename: "f.mny", data, stagedAt });
+
+      expect(repo.create).toHaveBeenCalledWith(
+        expect.objectContaining({ createdAt: stagedAt }),
+      );
+    });
+
     it("never returns the bytes in the metadata", async () => {
       const info = await service.stage("user-1", {
         filename: "finances.mny",

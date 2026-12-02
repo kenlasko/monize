@@ -430,5 +430,6 @@
     "missingRate": "Nessun tasso di cambio da {from} a {to} per convertire un pagamento passato, quindi l'importo è sconosciuto. Aggiungi il tasso nella pagina Valute.",
     "noBasis": "Scegli un beneficiario e una categoria per stimare l'importo dal loro storico dei pagamenti.",
     "pending": "L'importo viene calcolato dallo storico dei pagamenti del beneficiario e della categoria."
-  }
+  },
+  "chargesFromSchedule": "Ogni occorrenza registra le commissioni, le imposte e la categoria di entrata della pianificazione. Modifica la pianificazione per cambiarle."
 }

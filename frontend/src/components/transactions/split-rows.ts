@@ -17,6 +17,7 @@ import {
   type ChargeLineDraft,
 } from '@/lib/investment-charges';
 import type { InvestmentAction, InvestmentTransactionCharge } from '@/types/investment';
+import type { ScheduledInvestmentCharge } from '@/types/scheduled-transaction';
 
 // A split editor's rows and their conversion to and from the API: the
 // serializers every split surface (transactions, scheduled transactions,
@@ -40,8 +41,8 @@ export interface SplitRow extends CreateSplitData {
   /**
    * An investment line's fees and taxes as the editor shows them
    * (`docs/specs/investment-charges.md` section 7.4). UI-only: the serializer
-   * turns them into the line's `charges` (`investmentSplitPayload`). Undefined
-   * on a surface that edits no charge lines (the scheduled ones, phase 6).
+   * turns them into the line's `charges` (`investmentSplitPayload`). Read only
+   * where the host edits charge lines (the transaction and schedule forms).
    */
   chargeLines?: ChargeLineDraft[];
   /**
@@ -159,6 +160,10 @@ export function toSplitRows(splits: {
   investmentExchangeRate?: number | null;
   investmentExchangeRateFromCurrency?: string | null;
   investmentExchangeRateToCurrency?: string | null;
+  // A scheduled investment line's template (docs/specs/investment-charges.md 2.4).
+  investmentCharges?: ScheduledInvestmentCharge[];
+  investmentIncomeCategoryId?: string | null;
+  investmentIncomeCategory?: { id: string; name: string } | null;
   // Override JSON shape
   splitKind?: 'category' | 'transfer' | 'investment';
   investment?: {
@@ -242,7 +247,39 @@ export function toSplitRows(splits: {
             : undefined,
       };
     } else if (split.investmentAction) {
+      // A scheduled line's template lines and income category, edited by the
+      // rules a stored row is (`investmentSplitPayload`). The server carries a
+      // line's template by the split it continues (`sourceSplitId`), so no
+      // two lines are ambiguous to it.
+      const action = split.investmentAction as InvestmentAction;
+      const storedIncomeCategoryId = actionTakesIncomeCategory(action)
+        ? (split.investmentIncomeCategoryId ?? null)
+        : null;
+      const lineSource = {
+        charges: split.investmentCharges?.map((line) => ({ ...line, needsReview: false })),
+        commission: Number(split.investmentCommission ?? 0),
+      };
+      chargeLines = actionTakesChargeLines(action)
+        ? options.editing
+          ? chargeLinesFromTransaction(lineSource)
+          : copiedChargeLines(lineSource)
+        : [];
+      if (options.editing) {
+        loadedInvestment = {
+          action,
+          securityId: split.investmentSecurityId ?? undefined,
+          commission: lineSource.commission,
+          lines: chargeLines,
+          incomeCategoryId: storedIncomeCategoryId,
+          incomeCategoryName:
+            storedIncomeCategoryId && split.investmentIncomeCategory?.id === storedIncomeCategoryId
+              ? split.investmentIncomeCategory.name
+              : null,
+          sharesCarryKey: false,
+        };
+      }
       investment = {
+        ...(storedIncomeCategoryId ? { incomeCategoryId: storedIncomeCategoryId } : {}),
         action: split.investmentAction as InvestmentSplitDetails['action'],
         securityId: split.investmentSecurityId ?? undefined,
         quantity: Number(split.investmentQuantity ?? 0),
@@ -441,9 +478,10 @@ export function investmentSplitPayload(
 // it, so no line carries one and the server converts at the market rate (or
 // keeps the recorded figure of a line that continues unchanged).
 //
-// `investmentCharges` is the transaction form's: an investment line then
-// states its fees, taxes and income category (`investmentSplitPayload`). The
-// scheduled surfaces leave it off and send the commission alone.
+// `investmentCharges` is the transaction and schedule forms': an investment
+// line then states its fees, taxes and income category
+// (`investmentSplitPayload`). The Post and override dialogs leave it off and
+// send the commission alone (`toOverrideSplits`).
 export function toCreateSplitData(
   splits: SplitRow[],
   options: {

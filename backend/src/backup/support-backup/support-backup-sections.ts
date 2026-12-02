@@ -33,6 +33,7 @@ export const SECTION_TABLES: Record<SupportBackupSection, string[]> = {
     "scheduled_transaction_overrides",
     "scheduled_transaction_postings",
     "scheduled_transaction_split_tags",
+    "scheduled_investment_charges",
   ],
   budgets: [
     "budgets",

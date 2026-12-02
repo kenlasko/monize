@@ -48,9 +48,10 @@ Phase 5, investment lines inside split transactions (#2659)
 
 Phase 6, scheduled trades (#2660)
 
-- [ ] Migration and schema for the template lines and income categories; the data migration of spec 11.5.
-- [ ] Create, update, posting and projection read the template's lines.
-- [ ] Schedule form, Post dialog and override dialog.
+- [x] Migration and schema for the template lines and income categories; the data migration of spec 11.5 for a single schedule (the split-line half shipped with phase 2).
+- [x] Create, update, posting and projection read the template's lines.
+- [x] Schedule form, Post dialog and override dialog.
+- [x] A scheduled split's investment line states its lines and income category through `TransactionInvestmentSplitDto`, carried across a save by the split it continues; posting states them through `createEmbeddedForSplit`. The Post dialog's and an override's lines state a commission alone, judged against the template (`scheduled-split-investment-charges.ts`); override JSON stores no `investment.charges`, departing from spec 2.4 until the maintainer confirms it; a save renames the override lines naming the split rows it rewrote.
 
 Phase 7, imports (#2661)
 

@@ -159,6 +159,8 @@
     "showWhatsNewTooltip": "Wyświetla podsumowanie informacji o wydaniu przy pierwszym logowaniu po zaktualizowaniu Monize do nowej wersji. Zawsze możesz otworzyć je ponownie, klikając numer wersji na dole tej strony lub na ekranie logowania.",
     "lockReconciledLabel": "Zablokuj uzgodnione transakcje",
     "lockReconciledTooltip": "Gdy ta opcja jest wyłączona, Monize ostrzega przed edycją, która zmieniłaby datę lub kwotę uzgodnionej transakcji, a potem ją dopuszcza. Gdy jest włączona, uzgodnionych transakcji nie można w ogóle edytować, usuwać ani cofać ich uzgodnienia. Wyłącz ją ponownie, aby wprowadzić poprawkę.",
+    "investmentDescriptionAsCashPayeeLabel": "Pokazuj opis inwestycji jako odbiorcę wpisu gotówkowego",
+    "investmentDescriptionAsCashPayeeTooltip": "Gdy opcja jest włączona, powiązany wpis gotówkowy transakcji inwestycyjnej pokazuje opis transakcji jako odbiorcę (na przykład nazwę papieru wartościowego), a wygenerowany tekst, taki jak „Dividend: ABC 10.00”, trafia do opisu wpisu gotówkowego. Transakcje bez opisu zachowują wygenerowanego odbiorcę. Dotyczy to transakcji zapisanych po włączeniu opcji; istniejące wpisy gotówkowe nie są zmieniane.",
     "timeFormatLabel": "Format czasu",
     "timeFormatOptions": {
       "h24": "24-godzinny (14:30)",
@@ -936,6 +938,7 @@
         "budgetBuckets": "Koperty budżetu",
         "budgetPeriodBuckets": "Koperty okresów budżetu",
         "investmentTransactionCharges": "Opłaty i podatki inwestycyjne",
+        "scheduledInvestmentCharges": "Zaplanowane opłaty i podatki inwestycyjne",
         "deletedTransactions": "Usunięte transakcje"
       },
       "delegationRowsLost": "Wpisy udostępnionego dostępu, których nie udało się przywrócić: {count}. Są to uprawnienia albo ulubione lub wyłączenia z wartości netto, które inny użytkownik ustawił na jednym z Twoich kont. Konta nie ma w kopii zapasowej albo udostępnienie usunięto. Udostępnij konto temu użytkownikowi ponownie.",

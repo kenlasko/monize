@@ -430,5 +430,6 @@
     "missingRate": "Tidak ada kurs dari {from} ke {to} untuk mengonversi pembayaran sebelumnya, jadi jumlahnya tidak diketahui. Tambahkan kurs di halaman Mata Uang.",
     "noBasis": "Pilih penerima dan kategori untuk memperkirakan jumlah dari riwayat pembayarannya.",
     "pending": "Jumlahnya dihitung dari riwayat pembayaran penerima dan kategori."
-  }
+  },
+  "chargesFromSchedule": "Setiap kejadian mencatat biaya, pajak, dan kategori pendapatan dari jadwal. Edit jadwal untuk mengubahnya."
 }

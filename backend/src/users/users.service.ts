@@ -301,6 +301,10 @@ export class UsersService {
     if (dto.lockReconciledTransactions !== undefined) {
       patch.lockReconciledTransactions = dto.lockReconciledTransactions;
     }
+    if (dto.investmentDescriptionAsCashPayee !== undefined) {
+      patch.investmentDescriptionAsCashPayee =
+        dto.investmentDescriptionAsCashPayee;
+    }
     if (dto.payeeContactLookupEnabled !== undefined) {
       patch.payeeContactLookupEnabled = dto.payeeContactLookupEnabled;
     }

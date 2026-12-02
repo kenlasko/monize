@@ -29,6 +29,8 @@ import { IsFxRate } from "../../common/validators/is-fx-rate.validator";
 import { IsShareQuantity } from "../../common/validators/is-share-quantity.validator";
 import { IsCustomRecurrence } from "../../common/validators/is-custom-recurrence.validator";
 import type { CustomRecurrence } from "../../common/custom-recurrence";
+import { InvestmentChargeLineDto } from "../../securities/dto/investment-charge-line.dto";
+import { MAX_INVESTMENT_CHARGE_LINES } from "../../securities/investment-charges.util";
 
 export enum FrequencyType {
   ONCE = "ONCE",
@@ -234,10 +236,34 @@ export class CreateScheduledTransactionDto {
   @Min(0)
   investmentPrice?: number;
 
+  /**
+   * The legacy single figure for the trade's fees and taxes. Sent beside
+   * `investmentCharges` it must equal their sum; sent alone and changed it
+   * becomes one fee line, resizes the only line, or is refused across several
+   * (`docs/specs/investment-charges.md` section 7.2).
+   */
   @IsOptional()
   @IsMoneyAmount(4)
   @Min(0)
   investmentCommission?: number;
+
+  /**
+   * The trade's template fees and taxes, posted as the occurrence's charge
+   * lines. On an update the array replaces the stored lines, in order; omitted,
+   * they are left alone; empty, they are removed.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_INVESTMENT_CHARGE_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => InvestmentChargeLineDto)
+  investmentCharges?: InvestmentChargeLineDto[];
+
+  /** One of your own Income categories, for a distribution; null clears it. */
+  @IsOptional()
+  @ValidateIf((_o, value) => value !== null && value !== "")
+  @IsUUID()
+  investmentIncomeCategoryId?: string | null;
 
   @IsOptional()
   @IsMoneyAmount(4)

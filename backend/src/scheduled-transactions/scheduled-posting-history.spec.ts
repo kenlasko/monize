@@ -127,6 +127,7 @@ describe("scheduled posting history (issue #2165)", () => {
         "payroll_deduction_rules",
         "payroll_deduction_rule_periods",
         "accounts",
+        "scheduled_investment_charges",
       ]) {
         expect(sql).toContain(`FROM ${table}`);
       }
@@ -163,6 +164,7 @@ describe("scheduled posting history (issue #2165)", () => {
       "scheduled_transaction_overrides",
       "payroll_deduction_rules",
       "payroll_deduction_rule_periods",
+      "scheduled_investment_charges",
     ];
     const catalogued = (answer: (sql: string) => unknown) =>
       jest.fn(async (sql: string) =>
@@ -231,6 +233,31 @@ describe("scheduled posting history (issue #2165)", () => {
         false,
       );
       expect(writes(query)).toHaveLength(1);
+    });
+
+    it("puts a trade's template charge lines back under the schedule, clearing a category that no longer fits", async () => {
+      const query = catalogued((sql) =>
+        sql.startsWith("INSERT INTO scheduled_transactions ")
+          ? [{ id: SCHEDULE }]
+          : [],
+      );
+      const m = { query } as unknown as EntityManager;
+      const lines = [
+        { id: "line-1", scheduled_transaction_id: SCHEDULE, user_id: USER },
+      ];
+
+      await restoreRemovedSchedule(m, USER, {
+        ...empty,
+        investmentCharges: lines,
+      });
+
+      const calls = writes(query);
+      expect(calls).toHaveLength(2);
+      // The schedule's own income category is cleared when it no longer fits.
+      expect(calls[0][0]).toContain("'investment_income_category_id'");
+      expect(calls[1][0]).toContain("INSERT INTO scheduled_investment_charges");
+      expect(calls[1][0]).toContain("c.category_type = 'expense'");
+      expect(calls[1][1]).toEqual([JSON.stringify(lines), SCHEDULE, USER]);
     });
 
     it("skips the child writes a schedule without children needs", async () => {
