@@ -408,7 +408,9 @@ describe("usage counts agree with the delete guard (integration)", () => {
       trade: { accountId },
     });
 
-    it.each(["pending", "claimed", "proposed"])(
+    // The ids are stored together with the `proposed` status (`submitProposal`);
+    // a released request keeps only its agent note, which names no record.
+    it.each(["proposed"])(
       "refuses a category named by a %s request, in the list count too",
       async (status) => {
         const category = await createTestCategory(db, userId);
@@ -433,6 +435,15 @@ describe("usage counts agree with the delete guard (integration)", () => {
         await seedRequest(status, update(category.id));
         expect(await categoryRefs(category.id)).toEqual([]);
         expect((await listedCategory(category.id))?.usageCount).toBe(0);
+      },
+    );
+
+    it.each(["pending", "claimed"])(
+      "does not refuse for a %s request holding only an agent note",
+      async (status) => {
+        const category = await createTestCategory(db, userId);
+        await seedRequest(status, { agentNote: { note: category.id } });
+        expect(await categoryRefs(category.id)).toEqual([]);
       },
     );
 
