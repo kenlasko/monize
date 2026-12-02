@@ -167,7 +167,7 @@ export function embeddedLineEntryPrice(
   if (roundToDecimals(quantity * price - commission, 4) === roundToDecimals(total, 4)) {
     return price;
   }
-  return roundToDecimals(cashDistributionGross(tx) / quantity, 10);
+  return roundToDecimals(roundToDecimals(total + commission, 4) / quantity, 10);
 }
 
 /**
