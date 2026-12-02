@@ -165,7 +165,7 @@ function chargePostingsSelect(): string {
       JOIN investment_transactions it ON it.id = icp_line.investment_transaction_id
       ${SETTLEMENT_JOINS}
     WHERE icp_line.category_id IS NOT NULL
-      AND it.status <> 'VOID'`;
+      AND it.status != 'VOID'`;
 }
 
 /**
@@ -201,7 +201,7 @@ function incomePostingsSelect(): string {
       CROSS JOIN LATERAL (SELECT ${INCOME_GROSS} AS gross) icp_gross
       ${SETTLEMENT_JOINS}
     WHERE it.income_category_id IS NOT NULL
-      AND it.status <> 'VOID'
+      AND it.status != 'VOID'
       AND icp_gross.gross IS NOT NULL`;
 }
 

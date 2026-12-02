@@ -18,7 +18,7 @@ describe("investmentCategoryPostingsSql", () => {
   });
 
   it("posts nothing for a VOID row or an uncategorized line or distribution", () => {
-    expect(sql.match(/it\.status <> 'VOID'/g)).toHaveLength(2);
+    expect(sql.match(/it\.status != 'VOID'/g)).toHaveLength(2);
     expect(sql).toContain("icp_line.category_id IS NOT NULL");
     expect(sql).toContain("it.income_category_id IS NOT NULL");
     // A reinvest with neither a total nor a price records no income.
