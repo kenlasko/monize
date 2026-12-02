@@ -120,6 +120,15 @@ function lacksInvestmentCharges(data: BackupData): boolean {
   return !Array.isArray(backupTables(data).investment_transaction_charges);
 }
 
+/**
+ * The same evidence for a scheduled trade's template lines
+ * (`20261202105349_scheduled_investment_charges.sql`): the export writes the
+ * `scheduled_investment_charges` table from that release on.
+ */
+function lacksScheduledInvestmentCharges(data: BackupData): boolean {
+  return !Array.isArray(backupTables(data).scheduled_investment_charges);
+}
+
 export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
   {
     // `skip_price_updates` became the user's own "disable price updates" switch:
@@ -194,6 +203,22 @@ export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
       await manager.query("SELECT backfill_investment_charge_lines($1::uuid)", [
         userId,
       ]);
+    },
+  },
+  {
+    // A scheduled trade's template charge lines (spec sections 2.4 and
+    // 11.5): an artifact older than the table carries each schedule's
+    // `investment_commission` and no line. The migration's own backfill, run
+    // for the schedules this restore inserted; the file's shape decides, as
+    // for the entry above.
+    migration: "20261202105349_scheduled_investment_charges.sql",
+    markerlessArtifactIsOlder: lacksScheduledInvestmentCharges,
+    olderDespiteMarker: lacksScheduledInvestmentCharges,
+    apply: async (manager, userId) => {
+      await manager.query(
+        "SELECT backfill_scheduled_investment_charge_lines($1::uuid)",
+        [userId],
+      );
     },
   },
 ];

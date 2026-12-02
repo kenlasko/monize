@@ -22,6 +22,7 @@ import { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
 import { ScheduledTransactionSplit } from "./entities/scheduled-transaction-split.entity";
 import { ScheduledTransactionOverride } from "./entities/scheduled-transaction-override.entity";
 import { PayrollDeductionRule } from "../payroll-deductions/entities/payroll-deduction-rule.entity";
+import { ScheduledInvestmentCharge } from "./entities/scheduled-investment-charge.entity";
 import { Account } from "../accounts/entities/account.entity";
 import { LoanRateChange } from "../loan-rate-changes/entities/loan-rate-change.entity";
 import { Tag } from "../tags/entities/tag.entity";
@@ -70,6 +71,7 @@ describe("ScheduledTransactionsService", () => {
   let tagRepo: Record<string, jest.Mock>;
   let preferencesRepo: Record<string, jest.Mock>;
   let payrollRulesRepo: Record<string, jest.Mock>;
+  let chargesRepo: Record<string, jest.Mock>;
   let accountsService: Record<string, jest.Mock>;
   let transactionsService: Record<string, jest.Mock>;
   // The FX trio the effective-amount resolver reads, plus the `create` the
@@ -252,6 +254,12 @@ describe("ScheduledTransactionsService", () => {
       findOne: jest.fn().mockResolvedValue({ defaultCurrency: "USD" }),
     };
     payrollRulesRepo = { find: jest.fn().mockResolvedValue([]) };
+    // No schedule holds a template charge line unless a test gives it one.
+    chargesRepo = {
+      find: jest.fn().mockResolvedValue([]),
+      delete: jest.fn().mockResolvedValue({ affected: 0 }),
+      insert: jest.fn().mockResolvedValue({ identifiers: [] }),
+    };
 
     // Every category a schedule names is the owner's Expense category unless
     // a test says otherwise (the fit helper's reads).
@@ -272,6 +280,7 @@ describe("ScheduledTransactionsService", () => {
       // No payroll deduction rule on any fixture: the posting cap and the
       // read model's figures find nothing to apply.
       [PayrollDeductionRule, payrollRulesRepo],
+      [ScheduledInvestmentCharge, chargesRepo],
     ]);
     mockDataSource = tenantMocks.dataSource;
     // The timezone fan-out now runs through withScopedDb too, so its raw SQL
@@ -391,6 +400,14 @@ describe("ScheduledTransactionsService", () => {
     // splits the schedule carries so the guard passes unless a test overrides it.
     splitsRepo.find.mockResolvedValue(scheduled.splits ?? []);
   };
+
+  /** The `investment_commission` values `writeScheduledInvestmentCharges` wrote. */
+  const commissionWrites = (): number[] =>
+    mockQueryRunner.manager.query.mock.calls
+      .filter((call: unknown[]) =>
+        /SET investment_commission = \$3/.test(String(call[0])),
+      )
+      .map((call: unknown[]) => (call[1] as unknown[])[2] as number);
 
   // ==================== create ====================
   describe("create", () => {
@@ -5709,6 +5726,379 @@ describe("ScheduledTransactionsService", () => {
       );
     });
 
+    describe("template charge lines (docs/specs/investment-charges.md 2.4)", () => {
+      const brokerage = () =>
+        accountsService.findOne.mockResolvedValue({
+          currencyCode: "USD",
+          id: "acc-1",
+          userId,
+          accountSubType: "INVESTMENT_BROKERAGE",
+        });
+      const storedLine = (over: Record<string, unknown>) => ({
+        id: `line-${String(over.amount)}`,
+        userId,
+        scheduledTransactionId: stId,
+        scheduledTransactionSplitId: null,
+        kind: "FEE",
+        categoryId: null,
+        category: null,
+        memo: null,
+        sortOrder: 0,
+        ...over,
+      });
+      const noOverride = () => {
+        const overrideQb = mockQueryBuilder();
+        overrideQb.getOne.mockResolvedValue(null);
+        overridesRepo.createQueryBuilder.mockReturnValue(overrideQb);
+      };
+
+      it("create() writes the lines in order with their sum as the commission, and the income category", async () => {
+        brokerage();
+        categoriesRepo.find.mockResolvedValue([
+          { id: "cat-tax", userId, categoryType: "expense", name: "Tax" },
+          { id: "cat-div", userId, categoryType: "income", name: "Dividends" },
+        ]);
+        const saved = makeScheduled({
+          isInvestment: true,
+          investmentAction: "DIVIDEND" as any,
+        });
+        scheduledRepo.save.mockResolvedValue(saved);
+        stubFindOne(saved);
+
+        await service.create(userId, {
+          accountId: "acc-1",
+          name: "VOO dividend",
+          amount: 7.5,
+          currencyCode: "USD",
+          frequency: "QUARTERLY" as any,
+          nextDueDate: "2026-03-15",
+          isInvestment: true,
+          investmentAction: "DIVIDEND" as any,
+          investmentSecurityId: "sec-voo",
+          investmentTotalAmount: 7.5,
+          investmentCharges: [
+            { kind: "TAX" as any, amount: 1.5, categoryId: "cat-tax" },
+            { kind: "TAX" as any, amount: 1, memo: "Surcharge" },
+          ],
+          investmentIncomeCategoryId: "cat-div",
+        } as any);
+
+        expect(scheduledRepo.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            investmentCommission: 2.5,
+            investmentIncomeCategoryId: "cat-div",
+          }),
+        );
+        expect(scheduledRepo.create.mock.calls[0][0]).not.toHaveProperty(
+          "investmentCharges",
+        );
+        expect(chargesRepo.insert).toHaveBeenCalledWith([
+          expect.objectContaining({
+            kind: "TAX",
+            amount: 1.5,
+            categoryId: "cat-tax",
+            sortOrder: 0,
+          }),
+          expect.objectContaining({
+            kind: "TAX",
+            amount: 1,
+            memo: "Surcharge",
+            sortOrder: 1,
+          }),
+        ]);
+      });
+
+      it("create() refuses an income category on a BUY before writing", async () => {
+        brokerage();
+        await expect(
+          service.create(userId, {
+            accountId: "acc-1",
+            name: "Buy VOO",
+            amount: -500,
+            currencyCode: "USD",
+            frequency: "MONTHLY" as any,
+            nextDueDate: "2026-03-15",
+            isInvestment: true,
+            investmentAction: "BUY" as any,
+            investmentSecurityId: "sec-voo",
+            investmentQuantity: 1,
+            investmentPrice: 500,
+            investmentIncomeCategoryId: "cat-div",
+          } as any),
+        ).rejects.toThrow(/take no income category/);
+        expect(scheduledRepo.save).not.toHaveBeenCalled();
+        expect(chargesRepo.insert).not.toHaveBeenCalled();
+      });
+
+      it("update() refuses a changed commission across several lines, naming them, and writes nothing", async () => {
+        brokerage();
+        stubFindOne(
+          makeScheduled({
+            isInvestment: true,
+            investmentAction: "BUY" as any,
+            investmentSecurityId: "sec-voo",
+            investmentQuantity: 10,
+            investmentPrice: 500,
+            investmentCommission: 20.3,
+          }),
+        );
+        chargesRepo.find.mockResolvedValue([
+          storedLine({ amount: 4.95 }),
+          storedLine({ amount: 0.35, sortOrder: 1 }),
+          storedLine({ kind: "TAX", amount: 15, sortOrder: 2 }),
+        ]);
+
+        await expect(
+          service.update(userId, stId, { investmentCommission: 25 } as any),
+        ).rejects.toThrow(/3 charge lines totalling 20\.30/);
+        expect(chargesRepo.delete).not.toHaveBeenCalled();
+        expect(chargesRepo.insert).not.toHaveBeenCalled();
+        expect(commissionWrites()).toEqual([]);
+        expect(
+          mockQueryRunner.manager.update.mock.calls.filter(
+            (c: unknown[]) => c[1] === stId,
+          ),
+        ).toEqual([]);
+      });
+
+      it("update() keeps the lines on an unchanged commission and replaces them when stated", async () => {
+        brokerage();
+        stubFindOne(
+          makeScheduled({
+            isInvestment: true,
+            investmentAction: "BUY" as any,
+            investmentSecurityId: "sec-voo",
+            investmentQuantity: 10,
+            investmentPrice: 500,
+            investmentCommission: 5.3,
+          }),
+        );
+        chargesRepo.find.mockResolvedValue([
+          storedLine({ amount: 4.95 }),
+          storedLine({ amount: 0.35, sortOrder: 1 }),
+        ]);
+
+        await service.update(userId, stId, {
+          investmentCommission: 5.3,
+        } as any);
+        expect(chargesRepo.delete).not.toHaveBeenCalled();
+        expect(chargesRepo.insert).not.toHaveBeenCalled();
+
+        await service.update(userId, stId, {
+          investmentCharges: [{ kind: "FEE" as any, amount: 6.95 }],
+        } as any);
+        expect(chargesRepo.delete).toHaveBeenCalledTimes(1);
+        expect(chargesRepo.insert).toHaveBeenCalledWith([
+          expect.objectContaining({ kind: "FEE", amount: 6.95 }),
+        ]);
+        expect(commissionWrites()).toEqual([5.3, 6.95]);
+      });
+
+      it("update() refuses an action without lines while the schedule still holds some, unless the request removes them", async () => {
+        brokerage();
+        stubFindOne(
+          makeScheduled({
+            isInvestment: true,
+            investmentAction: "BUY" as any,
+            investmentSecurityId: "sec-voo",
+            investmentQuantity: 3,
+            investmentPrice: 500,
+            investmentCommission: 5,
+          }),
+        );
+        chargesRepo.find.mockResolvedValue([storedLine({ amount: 5 })]);
+
+        await expect(
+          service.update(userId, stId, {
+            investmentAction: "ADD_SHARES" as any,
+            investmentQuantity: 4,
+          } as any),
+        ).rejects.toThrow(/take no fees or taxes/);
+        expect(chargesRepo.delete).not.toHaveBeenCalled();
+
+        await service.update(userId, stId, {
+          investmentAction: "ADD_SHARES" as any,
+          investmentQuantity: 4,
+          investmentCharges: [],
+        } as any);
+        expect(chargesRepo.delete).toHaveBeenCalledTimes(1);
+        expect(chargesRepo.insert).not.toHaveBeenCalled();
+        expect(commissionWrites()).toEqual([0]);
+      });
+
+      it("update() switching to an ordinary schedule removes the template lines and the income category", async () => {
+        brokerage();
+        stubFindOne(
+          makeScheduled({
+            isInvestment: true,
+            investmentAction: "DIVIDEND" as any,
+            investmentSecurityId: "sec-voo",
+            investmentTotalAmount: 7.5,
+            investmentCommission: 2.5,
+            investmentIncomeCategoryId: "cat-div",
+          } as any),
+        );
+        chargesRepo.find.mockResolvedValue([
+          storedLine({ kind: "TAX", amount: 2.5 }),
+        ]);
+
+        await service.update(userId, stId, {
+          isInvestment: false,
+          amount: -10,
+        } as any);
+
+        expect(chargesRepo.delete).toHaveBeenCalledWith(
+          expect.objectContaining({ scheduledTransactionId: stId, userId }),
+        );
+        const fields = mockQueryRunner.manager.update.mock.calls.find(
+          (c: any[]) => c[1] === stId && c[2].isInvestment === false,
+        )?.[2];
+        expect(fields.investmentIncomeCategoryId).toBeNull();
+      });
+
+      it("post() of a BUY hands the template lines to the create a manual entry goes through, with no scalar commission", async () => {
+        stubFindOne(
+          makeScheduled({
+            isInvestment: true,
+            investmentAction: "BUY" as any,
+            investmentSecurityId: "sec-voo",
+            investmentQuantity: 10,
+            investmentPrice: 500,
+            investmentCommission: 20.3,
+          }),
+        );
+        chargesRepo.find.mockResolvedValue([
+          storedLine({ amount: 4.95, categoryId: "cat-fees" }),
+          storedLine({ amount: 0.35, sortOrder: 1, memo: "Exchange fee" }),
+          storedLine({ kind: "TAX", amount: 15, sortOrder: 2 }),
+        ]);
+        noOverride();
+
+        await service.post(userId, stId);
+
+        const dto = investmentTransactionsService.create.mock.calls[0][1];
+        expect(dto).toEqual(
+          expect.objectContaining({ action: "BUY", quantity: 10, price: 500 }),
+        );
+        expect(dto).not.toHaveProperty("commission");
+        expect(dto).not.toHaveProperty("incomeCategoryId");
+        expect(dto.charges).toEqual([
+          { kind: "FEE", amount: 4.95, categoryId: "cat-fees", memo: null },
+          { kind: "FEE", amount: 0.35, categoryId: null, memo: "Exchange fee" },
+          { kind: "TAX", amount: 15, categoryId: null, memo: null },
+        ]);
+      });
+
+      it("post() of a schedule a previous release wrote posts its commission as one FEE line", async () => {
+        stubFindOne(
+          makeScheduled({
+            isInvestment: true,
+            investmentAction: "SELL" as any,
+            investmentSecurityId: "sec-voo",
+            investmentQuantity: 10,
+            investmentPrice: 520,
+            investmentCommission: 4.95,
+          }),
+        );
+        noOverride();
+
+        await service.post(userId, stId);
+
+        const dto = investmentTransactionsService.create.mock.calls[0][1];
+        expect(dto.charges).toEqual([
+          { kind: "FEE", amount: 4.95, categoryId: null, memo: null },
+        ]);
+      });
+
+      it("post() of an override that changes the quantity keeps the template lines", async () => {
+        stubFindOne(
+          makeScheduled({
+            isInvestment: true,
+            investmentAction: "BUY" as any,
+            investmentSecurityId: "sec-voo",
+            investmentQuantity: 10,
+            investmentPrice: 500,
+            investmentCommission: 4.95,
+          }),
+        );
+        chargesRepo.find.mockResolvedValue([storedLine({ amount: 4.95 })]);
+        const override = {
+          id: "ovr-1",
+          updatedAt: new Date("2026-06-01T00:00:00Z"),
+          investmentQuantity: 12,
+          investmentPrice: null,
+          investmentTotalAmount: null,
+        };
+        const overrideQb = mockQueryBuilder();
+        overrideQb.getOne.mockResolvedValue(override);
+        overridesRepo.createQueryBuilder.mockReturnValue(overrideQb);
+        overridesRepo.findOne.mockResolvedValue(override);
+
+        await service.post(userId, stId);
+
+        const dto = investmentTransactionsService.create.mock.calls[0][1];
+        expect(dto.quantity).toBe(12);
+        expect(dto.price).toBe(500);
+        expect(dto.charges).toEqual([
+          { kind: "FEE", amount: 4.95, categoryId: null, memo: null },
+        ]);
+      });
+
+      it("post() of a DIVIDEND with a tax states the deposit as its total, the tax and the income category", async () => {
+        stubFindOne(
+          makeScheduled({
+            isInvestment: true,
+            investmentAction: "DIVIDEND" as any,
+            investmentSecurityId: "sec-voo",
+            investmentTotalAmount: 7.5,
+            investmentCommission: 2.5,
+            investmentIncomeCategoryId: "cat-div",
+          } as any),
+        );
+        chargesRepo.find.mockResolvedValue([
+          storedLine({ kind: "TAX", amount: 2.5, categoryId: "cat-tax" }),
+        ]);
+        noOverride();
+
+        await service.post(userId, stId);
+
+        const dto = investmentTransactionsService.create.mock.calls[0][1];
+        // The schedule's total is the deposit; the create derives the gross
+        // price, 7.50 + 2.50 (resolveInvestmentAmounts).
+        expect(dto).toEqual(
+          expect.objectContaining({
+            action: "DIVIDEND",
+            quantity: 1,
+            price: 7.5,
+            totalAmount: 7.5,
+            incomeCategoryId: "cat-div",
+            charges: [
+              { kind: "TAX", amount: 2.5, categoryId: "cat-tax", memo: null },
+            ],
+          }),
+        );
+      });
+
+      it("post() of a DIVIDEND states no charge for a commission a previous release left with no line", async () => {
+        stubFindOne(
+          makeScheduled({
+            isInvestment: true,
+            investmentAction: "DIVIDEND" as any,
+            investmentSecurityId: "sec-voo",
+            investmentTotalAmount: 75,
+            investmentCommission: 5,
+          }),
+        );
+        noOverride();
+
+        await service.post(userId, stId);
+
+        const dto = investmentTransactionsService.create.mock.calls[0][1];
+        expect(dto.charges).toEqual([]);
+        expect(dto.totalAmount).toBe(75);
+      });
+    });
+
     it("post() routes a DIVIDEND with stored qty+price as quantity*price", async () => {
       const scheduled = makeScheduled({
         isInvestment: true,
@@ -6008,7 +6398,19 @@ describe("ScheduledTransactionsService", () => {
       expect(fields).toBeDefined();
       expect(fields.investmentQuantity).toBe(2);
       expect(fields.investmentPrice).toBe(480);
-      expect(fields.investmentCommission).toBe(5);
+      // The commission is the sum of the template lines and is written with
+      // them: a legacy figure alone becomes one FEE line (spec 7.2).
+      expect(fields.investmentCommission).toBeUndefined();
+      expect(chargesRepo.insert).toHaveBeenCalledWith([
+        expect.objectContaining({
+          scheduledTransactionId: stId,
+          scheduledTransactionSplitId: null,
+          kind: "FEE",
+          amount: 5,
+          categoryId: null,
+        }),
+      ]);
+      expect(commissionWrites()).toEqual([5]);
     });
 
     it("update() changing the action to DIVIDEND nulls the funding account (issue #1154)", async () => {
@@ -6145,7 +6547,11 @@ describe("ScheduledTransactionsService", () => {
       expect(fields).toBeDefined();
       expect(fields.investmentQuantity).toBeNull();
       expect(fields.investmentPrice).toBeNull();
-      expect(fields.investmentCommission).toBeNull();
+      // A DIVIDEND takes charge lines too (docs/specs/investment-charges.md
+      // section 4): the schedule's charges are its template lines, which an
+      // action change that still takes lines leaves as they are, as it does on
+      // a posted row. The form sends the lines it shows.
+      expect(fields.investmentCommission).toBeUndefined();
       // The DIVIDEND's own required field is written, not cleared.
       expect(fields.investmentTotalAmount).toBe(75);
     });
@@ -6211,8 +6617,9 @@ describe("ScheduledTransactionsService", () => {
       expect(fields).toBeDefined();
       expect(fields.investmentQuantity).toBe(4);
       expect(fields.investmentPrice).toBeNull();
-      expect(fields.investmentCommission).toBeNull();
       expect(fields.investmentTotalAmount).toBeNull();
+      // An action that takes no lines keeps no commission.
+      expect(commissionWrites()).toEqual([0]);
     });
 
     it("update() rejects an explicit null total instead of validating the stored one (issue #1154 review)", async () => {

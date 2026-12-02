@@ -1151,6 +1151,10 @@ CREATE TABLE scheduled_transactions (
     -- when this pair still matches the current (security, settlement) currencies.
     investment_exchange_rate_from_currency VARCHAR(3),
     investment_exchange_rate_to_currency VARCHAR(3),
+    -- The Income category a scheduled distribution's gross is reported under once
+    -- posted (docs/specs/investment-charges.md 2.4); its fees and taxes are the
+    -- rows of scheduled_investment_charges, and investment_commission their sum.
+    investment_income_category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
     tag_ids JSONB DEFAULT '[]'::jsonb, -- array of tag UUIDs to apply when posting
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -1198,6 +1202,8 @@ CREATE TABLE scheduled_transaction_splits (
     -- matching columns on scheduled_transactions.
     investment_exchange_rate_from_currency VARCHAR(3),
     investment_exchange_rate_to_currency VARCHAR(3),
+    -- See the matching column on scheduled_transactions.
+    investment_income_category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_scheduled_split_kind_exclusive CHECK (
         (kind = 'category'   AND transfer_account_id IS NULL AND investment_action IS NULL) OR
@@ -1210,6 +1216,45 @@ CREATE INDEX idx_scheduled_transaction_splits_scheduled ON scheduled_transaction
 CREATE INDEX idx_scheduled_transaction_splits_category ON scheduled_transaction_splits(category_id);
 CREATE INDEX idx_scheduled_transaction_splits_transfer_account ON scheduled_transaction_splits(transfer_account_id);
 CREATE INDEX idx_scheduled_transaction_splits_inv_security ON scheduled_transaction_splits(investment_security_id);
+CREATE INDEX idx_scheduled_transactions_inv_income_category
+    ON scheduled_transactions(investment_income_category_id)
+    WHERE investment_income_category_id IS NOT NULL;
+CREATE INDEX idx_scheduled_transaction_splits_inv_income_category
+    ON scheduled_transaction_splits(investment_income_category_id)
+    WHERE investment_income_category_id IS NOT NULL;
+
+-- Template charge lines of a scheduled investment trade
+-- (docs/specs/investment-charges.md 2.4): what the trade posts as its charge
+-- lines. investment_commission on the schedule, or on its split line, is their
+-- sum. Owned by the schedule and, for an investment line of a scheduled split,
+-- also by that line.
+CREATE TABLE scheduled_investment_charges (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    scheduled_transaction_id UUID NOT NULL REFERENCES scheduled_transactions(id) ON DELETE CASCADE,
+    -- Set for an investment line of a scheduled split; NULL for the schedule's own trade.
+    scheduled_transaction_split_id UUID REFERENCES scheduled_transaction_splits(id) ON DELETE CASCADE,
+    kind VARCHAR(10) NOT NULL,
+    -- In the security's currency, the unit investment_commission is in.
+    amount NUMERIC(24,8) NOT NULL,
+    category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
+    memo VARCHAR(255),
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_scheduled_investment_charges_kind CHECK (kind IN ('FEE', 'TAX')),
+    CONSTRAINT chk_scheduled_investment_charges_amount CHECK (amount >= 0)
+);
+
+CREATE INDEX idx_scheduled_investment_charges_scheduled
+    ON scheduled_investment_charges(scheduled_transaction_id);
+CREATE INDEX idx_scheduled_investment_charges_split
+    ON scheduled_investment_charges(scheduled_transaction_split_id)
+    WHERE scheduled_transaction_split_id IS NOT NULL;
+CREATE INDEX idx_scheduled_investment_charges_user
+    ON scheduled_investment_charges(user_id);
+CREATE INDEX idx_scheduled_investment_charges_category
+    ON scheduled_investment_charges(category_id);
 
 -- Scheduled Transaction Split Tags (many-to-many)
 CREATE TABLE scheduled_transaction_split_tags (
@@ -4291,6 +4336,8 @@ SET search_path = public, pg_temp
 AS $$
   SELECT EXISTS (
     SELECT 1 FROM investment_transaction_charges WHERE category_id = p_category_id
+  ) OR EXISTS (
+    SELECT 1 FROM scheduled_investment_charges WHERE category_id = p_category_id
   );
 $$;
 
@@ -4305,10 +4352,118 @@ SET search_path = public, pg_temp
 AS $$
   SELECT EXISTS (
     SELECT 1 FROM investment_transactions WHERE income_category_id = p_category_id
+  ) OR EXISTS (
+    SELECT 1 FROM scheduled_transactions WHERE investment_income_category_id = p_category_id
+  ) OR EXISTS (
+    SELECT 1 FROM scheduled_transaction_splits WHERE investment_income_category_id = p_category_id
   );
 $$;
 
 REVOKE ALL ON FUNCTION category_held_as_investment_income(uuid) FROM PUBLIC;
+
+-- Scheduled investment trades (migration
+-- 20261202105349_scheduled_investment_charges.sql, docs/specs/investment-charges.md 2.4).
+CREATE TRIGGER update_scheduled_investment_charges_updated_at
+  BEFORE UPDATE ON scheduled_investment_charges
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- A template line takes an Expense category: the function the posted line's
+-- trigger calls, which reads NEW.category_id.
+DROP TRIGGER IF EXISTS trg_scheduled_investment_charges_category_type_insert ON scheduled_investment_charges;
+CREATE TRIGGER trg_scheduled_investment_charges_category_type_insert
+    BEFORE INSERT ON scheduled_investment_charges
+    FOR EACH ROW WHEN (NEW.category_id IS NOT NULL)
+    EXECUTE FUNCTION require_expense_category_on_investment_charge();
+
+DROP TRIGGER IF EXISTS trg_scheduled_investment_charges_category_type_update ON scheduled_investment_charges;
+CREATE TRIGGER trg_scheduled_investment_charges_category_type_update
+    BEFORE UPDATE OF category_id ON scheduled_investment_charges
+    FOR EACH ROW WHEN (NEW.category_id IS NOT NULL
+        AND OLD.category_id IS DISTINCT FROM NEW.category_id)
+    EXECUTE FUNCTION require_expense_category_on_investment_charge();
+
+-- A scheduled distribution takes an Income category; the column is named
+-- investment_income_category_id on both schedule tables.
+CREATE OR REPLACE FUNCTION require_income_category_on_scheduled_investment() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+    PERFORM assert_category_has_type(NEW.investment_income_category_id, 'income', TG_TABLE_NAME::text);
+    RETURN NEW;
+END $$;
+
+REVOKE ALL ON FUNCTION require_income_category_on_scheduled_investment() FROM PUBLIC;
+
+DROP TRIGGER IF EXISTS trg_scheduled_investment_income_category_type_insert ON scheduled_transactions;
+CREATE TRIGGER trg_scheduled_investment_income_category_type_insert
+    BEFORE INSERT ON scheduled_transactions
+    FOR EACH ROW WHEN (NEW.investment_income_category_id IS NOT NULL)
+    EXECUTE FUNCTION require_income_category_on_scheduled_investment();
+
+DROP TRIGGER IF EXISTS trg_scheduled_investment_income_category_type_update ON scheduled_transactions;
+CREATE TRIGGER trg_scheduled_investment_income_category_type_update
+    BEFORE UPDATE OF investment_income_category_id ON scheduled_transactions
+    FOR EACH ROW WHEN (NEW.investment_income_category_id IS NOT NULL
+        AND OLD.investment_income_category_id IS DISTINCT FROM NEW.investment_income_category_id)
+    EXECUTE FUNCTION require_income_category_on_scheduled_investment();
+
+DROP TRIGGER IF EXISTS trg_scheduled_split_investment_income_category_type_insert ON scheduled_transaction_splits;
+CREATE TRIGGER trg_scheduled_split_investment_income_category_type_insert
+    BEFORE INSERT ON scheduled_transaction_splits
+    FOR EACH ROW WHEN (NEW.investment_income_category_id IS NOT NULL)
+    EXECUTE FUNCTION require_income_category_on_scheduled_investment();
+
+DROP TRIGGER IF EXISTS trg_scheduled_split_investment_income_category_type_update ON scheduled_transaction_splits;
+CREATE TRIGGER trg_scheduled_split_investment_income_category_type_update
+    BEFORE UPDATE OF investment_income_category_id ON scheduled_transaction_splits
+    FOR EACH ROW WHEN (NEW.investment_income_category_id IS NOT NULL
+        AND OLD.investment_income_category_id IS DISTINCT FROM NEW.investment_income_category_id)
+    EXECUTE FUNCTION require_income_category_on_scheduled_investment();
+
+-- The backfill of the schedules written before template lines existed (spec
+-- 11.5). Migration 20261202105349_scheduled_investment_charges.sql ran it over
+-- every schedule once; a restore of an older backup runs it for the schedules
+-- it inserted (backend/src/backup/restore-legacy-normalizations.ts).
+CREATE OR REPLACE FUNCTION backfill_scheduled_investment_charge_lines(p_user_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $fn$
+BEGIN
+    -- 4a. A trade's commission becomes its one FEE template line, so the
+    -- schedule posts the commission it posted before. A schedule that already
+    -- owns a line is skipped, so a second run writes nothing.
+    INSERT INTO scheduled_investment_charges
+        (user_id, scheduled_transaction_id, kind, amount, sort_order)
+    SELECT st.user_id, st.id, 'FEE', st.investment_commission, 0
+      FROM scheduled_transactions st
+     WHERE st.is_investment = true
+       AND (p_user_id IS NULL OR st.user_id = p_user_id)
+       AND COALESCE(st.investment_commission, 0) > 0
+       AND st.investment_action IN ('BUY', 'SELL', 'REDEEM', 'REINVEST', 'REINVEST_INTEREST',
+                                    'REINVEST_CAPITAL_GAIN_SHORT', 'REINVEST_CAPITAL_GAIN_LONG')
+       AND NOT EXISTS (
+           SELECT 1 FROM scheduled_investment_charges c
+            WHERE c.scheduled_transaction_id = st.id
+              AND c.scheduled_transaction_split_id IS NULL)
+    -- Idempotent by the NOT EXISTS above; the clause is the one the migration
+    -- lint asks every INSERT for.
+    ON CONFLICT DO NOTHING;
+
+    -- 4b. A cash distribution's commission was never passed to the posted row:
+    -- the schedule's total was the deposit. Kept, it would now be a charge
+    -- taken off every future deposit, so it is cleared and gets no line.
+    UPDATE scheduled_transactions st
+       SET investment_commission = 0
+     WHERE st.is_investment = true
+       AND (p_user_id IS NULL OR st.user_id = p_user_id)
+       AND COALESCE(st.investment_commission, 0) <> 0
+       AND st.investment_action IN ('DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'CAPITAL_GAIN_SHORT',
+                                    'CAPITAL_GAIN_LONG', 'RETURN_OF_CAPITAL')
+       AND NOT EXISTS (
+           SELECT 1 FROM scheduled_investment_charges c
+            WHERE c.scheduled_transaction_id = st.id
+              AND c.scheduled_transaction_split_id IS NULL);
+END $fn$;
 
 -- The backfill of the rows written before charge lines existed (spec sections
 -- 11.2 to 11.4). Migration 20261201213205_investment_charges.sql ran it over
@@ -4594,6 +4749,7 @@ DECLARE
         'payroll_deduction_rule_periods',
         'payroll_deduction_rules',
         'push_subscriptions',
+        'scheduled_investment_charges',
         'scheduled_transactions',
         'securities',
         'transaction_attachments',

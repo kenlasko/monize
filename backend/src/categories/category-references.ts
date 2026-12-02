@@ -104,6 +104,11 @@ export const CATEGORY_REFERENCES = {
   // NULL. The line and its amount stay, in `commission` and in no category.
   "investment_transaction_charges.category_id": { policy: "clear" },
   "investment_transactions.income_category_id": { policy: "clear" },
+  "scheduled_investment_charges.category_id": { policy: "clear" },
+  "scheduled_transactions.investment_income_category_id": { policy: "clear" },
+  "scheduled_transaction_splits.investment_income_category_id": {
+    policy: "clear",
+  },
   "shared_postings.category_id": {
     policy: "refuse",
     kind: "sharedPostings",

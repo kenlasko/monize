@@ -124,6 +124,20 @@ export class ScheduledTransactionSplit {
   })
   investmentExchangeRateToCurrency: string | null;
 
+  // The Income category an investment line's gross is reported under once
+  // posted (`docs/specs/investment-charges.md` section 2.4). Stored for the
+  // split line's own writer; see the matching field on ScheduledTransaction.
+  @Column({
+    type: "uuid",
+    name: "investment_income_category_id",
+    nullable: true,
+  })
+  investmentIncomeCategoryId: string | null;
+
+  @ManyToOne(() => Category, { onDelete: "SET NULL", nullable: true })
+  @JoinColumn({ name: "investment_income_category_id" })
+  investmentIncomeCategoryRelation?: Category | null;
+
   @ManyToMany(() => Tag)
   @JoinTable({
     name: "scheduled_transaction_split_tags",

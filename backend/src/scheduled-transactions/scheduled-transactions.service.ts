@@ -30,6 +30,17 @@ import {
 } from "../categories/category-fit";
 import { clearTransferCategoriesFromOverrides } from "./scheduled-category-fit";
 import {
+  chargesToPost,
+  clearScheduledInvestmentCharges,
+  loadScheduledChargeLines,
+  namesInvestmentCategory,
+  resolveScheduledInvestmentCharges,
+  ScheduledChargeResolution,
+  writeScheduledInvestmentCharges,
+  attachScheduledInvestmentCharges,
+} from "./scheduled-investment-charges";
+import { actionTakesIncomeCategory } from "../securities/investment-charges.util";
+import {
   CreateScheduledTransactionOverrideDto,
   UpdateScheduledTransactionOverrideDto,
   OverrideSplitDto,
@@ -1205,6 +1216,10 @@ export class ScheduledTransactionsService {
       isTransfer,
       transferAccountId,
       isInvestment,
+      // Written by `writeScheduledInvestmentCharges` and resolved below, never
+      // spread onto the row.
+      investmentCharges: _investmentCharges,
+      investmentIncomeCategoryId: _investmentIncomeCategoryId,
       ...transactionData
     } = createDto;
     const hasSplits = !isInvestment && splits && splits.length > 0;
@@ -1306,7 +1321,8 @@ export class ScheduledTransactionsService {
       // taken first, before any row lock (`common/db/locks.ts`).
       if (
         transactionData.categoryId ||
-        (hasSplits && splits.some((split) => split.categoryId))
+        (hasSplits && splits.some((split) => split.categoryId)) ||
+        (isInvestment && namesInvestmentCategory(createDto))
       ) {
         await lockCategoryOwnerShared(m, userId);
       }
@@ -1347,6 +1363,21 @@ export class ScheduledTransactionsService {
           isTransfer ? "transfer" : "category",
         );
       }
+      // The trade's template lines, the commission they come to and its income
+      // category, or the refusal a manual entry of the same request would get
+      // (docs/specs/investment-charges.md 2.4 and 7.2).
+      const investmentCharges: ScheduledChargeResolution | null =
+        isInvestment && transactionData.investmentAction
+          ? await resolveScheduledInvestmentCharges(m, userId, {
+              action: transactionData.investmentAction as InvestmentAction,
+              scheduledTransactionId: null,
+              storedCommission: 0,
+              storedIncomeCategoryId: null,
+              charges: createDto.investmentCharges,
+              commission: createDto.investmentCommission,
+              incomeCategoryId: createDto.investmentIncomeCategoryId,
+            })
+          : null;
       const repo = m.getRepository(ScheduledTransaction);
       const scheduledTransaction = repo.create({
         ...transactionData,
@@ -1396,10 +1427,10 @@ export class ScheduledTransactionsService {
           isInvestment && transactionData.investmentPrice !== undefined
             ? transactionData.investmentPrice
             : null,
-        investmentCommission:
-          isInvestment && transactionData.investmentCommission !== undefined
-            ? transactionData.investmentCommission
-            : null,
+        investmentCommission: investmentCharges
+          ? investmentCharges.plan.commission
+          : null,
+        investmentIncomeCategoryId: investmentCharges?.incomeCategoryId ?? null,
         investmentTotalAmount:
           isInvestment && transactionData.investmentTotalAmount !== undefined
             ? transactionData.investmentTotalAmount
@@ -1413,6 +1444,15 @@ export class ScheduledTransactionsService {
       });
 
       const savedRow = await repo.save(scheduledTransaction);
+
+      if (investmentCharges) {
+        await writeScheduledInvestmentCharges(
+          m,
+          userId,
+          savedRow.id,
+          investmentCharges.plan,
+        );
+      }
 
       if (hasSplits && !isTransfer) {
         // Create: the split rates are freshly supplied, so stamp their pair.
@@ -2153,6 +2193,7 @@ export class ScheduledTransactionsService {
       if (transactions.length === 0) {
         return [];
       }
+      await attachScheduledInvestmentCharges(m, userId, transactions);
 
       const txDueDates = new Map<string, string>();
       const txIds = transactions.map((t) => {
@@ -2405,12 +2446,15 @@ export class ScheduledTransactionsService {
   }
 
   async findOne(userId: string, id: string): Promise<ScheduledTransaction> {
-    const scheduled = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(ScheduledTransaction).findOne({
+    const scheduled = await withScopedDb(this.dataSource, async (m) => {
+      const row = await m.getRepository(ScheduledTransaction).findOne({
         where: { id, userId },
         relations: INVESTMENT_RELATIONS,
-      }),
-    );
+      });
+      // The trade's template lines and income category travel with it.
+      if (row) await attachScheduledInvestmentCharges(m, userId, [row]);
+      return row;
+    });
 
     if (!scheduled) {
       throw new NotFoundException(
@@ -3196,6 +3240,7 @@ export class ScheduledTransactionsService {
         fieldsToUpdate.investmentQuantity = null;
         fieldsToUpdate.investmentPrice = null;
         fieldsToUpdate.investmentCommission = null;
+        fieldsToUpdate.investmentIncomeCategoryId = null;
         fieldsToUpdate.investmentTotalAmount = null;
         fieldsToUpdate.investmentExchangeRate = null;
         // The rate's currency pair travels with the rate (issue #1167).
@@ -3223,6 +3268,7 @@ export class ScheduledTransactionsService {
         fieldsToUpdate.investmentQuantity = null;
         fieldsToUpdate.investmentPrice = null;
         fieldsToUpdate.investmentCommission = null;
+        fieldsToUpdate.investmentIncomeCategoryId = null;
         fieldsToUpdate.investmentTotalAmount = null;
         fieldsToUpdate.investmentExchangeRate = null;
         // The rate's currency pair travels with the rate (issue #1167).
@@ -3244,9 +3290,9 @@ export class ScheduledTransactionsService {
           updateData.investmentQuantity ?? null;
       if (updateData.investmentPrice !== undefined)
         fieldsToUpdate.investmentPrice = updateData.investmentPrice ?? null;
-      if (updateData.investmentCommission !== undefined)
-        fieldsToUpdate.investmentCommission =
-          updateData.investmentCommission ?? null;
+      // `investmentCommission` is the sum of the template lines and is written
+      // with them (`writeScheduledInvestmentCharges`), inside the transaction
+      // below.
       if (updateData.investmentTotalAmount !== undefined)
         fieldsToUpdate.investmentTotalAmount =
           updateData.investmentTotalAmount ?? null;
@@ -3289,10 +3335,10 @@ export class ScheduledTransactionsService {
         !!effectiveInvestmentAction &&
         AMOUNT_ONLY_ACTIONS.has(effectiveInvestmentAction);
       if (!usesQuantity) fieldsToUpdate.investmentQuantity = null;
-      if (!usesPrice) {
-        fieldsToUpdate.investmentPrice = null;
-        fieldsToUpdate.investmentCommission = null;
-      }
+      // The commission is not cleared with the price: a distribution's charges
+      // are its template lines too, and an action that takes none refuses to
+      // keep them (spec 7.3) where the lines are resolved below.
+      if (!usesPrice) fieldsToUpdate.investmentPrice = null;
       if (!usesTotalAmount) fieldsToUpdate.investmentTotalAmount = null;
 
       const actionChanged =
@@ -3416,7 +3462,8 @@ export class ScheduledTransactionsService {
       if (
         updateData.categoryId ||
         isTransfer === false ||
-        (Array.isArray(splits) && splits.some((split) => split.categoryId))
+        (Array.isArray(splits) && splits.some((split) => split.categoryId)) ||
+        (effectiveIsInvestment && namesInvestmentCategory(updateData))
       ) {
         await lockCategoryOwnerShared(m, userId);
       }
@@ -3588,6 +3635,39 @@ export class ScheduledTransactionsService {
       if (Array.isArray(splits) && splits.length > 0) {
         await fitScheduledSplitCategories(m, userId, splits);
       }
+      // The trade's template lines and income category, resolved against the
+      // locked row and the action it will have, before the first write: a
+      // request a manual entry would refuse is refused here too
+      // (docs/specs/investment-charges.md 2.4, 7.2 and 7.3).
+      const willBeInvestment =
+        (fieldsToUpdate.isInvestment as boolean | undefined) ??
+        current.isInvestment === true;
+      const willHoldAction = willBeInvestment
+        ? ((fieldsToUpdate.investmentAction as InvestmentAction | undefined) ??
+          (current.investmentAction as InvestmentAction | null))
+        : null;
+      const heldTrade = current.isInvestment === true;
+      const investmentCharges = willHoldAction
+        ? await resolveScheduledInvestmentCharges(m, userId, {
+            action: willHoldAction,
+            scheduledTransactionId: heldTrade ? id : null,
+            storedCommission: heldTrade ? current.investmentCommission : 0,
+            storedIncomeCategoryId: heldTrade
+              ? current.investmentIncomeCategoryId
+              : null,
+            charges: updateData.investmentCharges,
+            commission: updateData.investmentCommission,
+            incomeCategoryId: updateData.investmentIncomeCategoryId,
+          })
+        : null;
+      if (
+        investmentCharges &&
+        investmentCharges.incomeCategoryId !==
+          (current.investmentIncomeCategoryId ?? null)
+      ) {
+        fieldsToUpdate.investmentIncomeCategoryId =
+          investmentCharges.incomeCategoryId;
+      }
       if (switchesToOrdinary) {
         await clearTransferCategoriesFromOverrides(m, userId, id);
       }
@@ -3634,6 +3714,18 @@ export class ScheduledTransactionsService {
         await m.delete(ScheduledTransactionSplit, {
           scheduledTransactionId: id,
         });
+      }
+
+      if (investmentCharges) {
+        await writeScheduledInvestmentCharges(
+          m,
+          userId,
+          id,
+          investmentCharges.plan,
+        );
+      } else if (heldTrade && !willBeInvestment) {
+        // No longer a trade: its template lines go with the investment fields.
+        await clearScheduledInvestmentCharges(m, userId, id);
       }
 
       if (Object.keys(fieldsToUpdate).length > 0) {
@@ -5503,10 +5595,22 @@ export class ScheduledTransactionsService {
       scheduled.investmentTotalAmount,
     );
 
-    const commission =
-      scheduled.investmentCommission !== null &&
-      scheduled.investmentCommission !== undefined
-        ? Number(scheduled.investmentCommission)
+    // The template's charge lines, read under the schedule's row lock the
+    // posting holds, posted through the same `create` a manual entry goes
+    // through (docs/specs/investment-charges.md 2.4): what the projection
+    // reads as `investmentCommission` is their sum. An occurrence's dialogs
+    // and overrides do not edit them (spec 7.4).
+    const templateLines = await withScopedDb(this.dataSource, (m) =>
+      loadScheduledChargeLines(m, userId, scheduled.id),
+    );
+    const charges = chargesToPost(
+      action,
+      templateLines,
+      scheduled.investmentCommission,
+    );
+    const incomeCategoryId =
+      actionTakesIncomeCategory(action) && scheduled.investmentIncomeCategoryId
+        ? scheduled.investmentIncomeCategoryId
         : undefined;
 
     let exchangeRate =
@@ -5581,11 +5685,12 @@ export class ScheduledTransactionsService {
         : undefined,
       description,
     };
+    if (charges !== undefined) dto.charges = charges;
+    if (incomeCategoryId !== undefined) dto.incomeCategoryId = incomeCategoryId;
 
     if (QUANTITY_PRICE_ACTIONS.has(action)) {
       dto.quantity = quantity;
       dto.price = price;
-      if (commission !== undefined) dto.commission = commission;
       if (figures) dto.totalAmount = figures.totalAmount;
     } else if (QUANTITY_ONLY_ACTIONS.has(action)) {
       dto.quantity = quantity;
@@ -5601,8 +5706,13 @@ export class ScheduledTransactionsService {
         dto.quantity = quantity;
         dto.price = price;
       } else if (totalAmount !== undefined) {
+        // The schedule's total is the deposit (spec 2.4): stated as the
+        // executed total, so a distribution with charges posts that deposit
+        // and its price becomes the gross, the total plus the charges
+        // (`resolveInvestmentAmounts`). With no charges the two are the same.
         dto.quantity = 1;
         dto.price = totalAmount;
+        dto.totalAmount = totalAmount;
       }
     }
 

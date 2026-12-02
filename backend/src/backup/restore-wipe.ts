@@ -257,7 +257,12 @@ export async function deleteAllUserData(
   // Tags
   await manager.query("DELETE FROM tags WHERE user_id = $1", [userId]);
 
-  // Scheduled transactions
+  // Scheduled transactions. The template charge lines cascade from their
+  // schedule; deleted here first so nothing depends on the cascade.
+  await manager.query(
+    "DELETE FROM scheduled_investment_charges WHERE user_id = $1",
+    [userId],
+  );
   await manager.query(
     `DELETE FROM scheduled_transaction_overrides WHERE scheduled_transaction_id IN
      (SELECT id FROM scheduled_transactions WHERE user_id = $1)`,
