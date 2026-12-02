@@ -309,8 +309,14 @@ function copiedFieldsFrom(source: InvestmentTransaction) {
     // An amount-only action keeps its gross in the price field. A copy takes
     // its source's fees and taxes as lines of its own
     // (`useInvestmentChargeLines`), so it copies the gross too and deposits
-    // what the source did.
-    price: amountOnly ? cashDistributionGross(source) : (source.price ?? undefined),
+    // what the source did. A negative commission (an imported rebate) is no
+    // line and cannot be stated on a new row, so such a copy starts from the
+    // deposit.
+    price: amountOnly
+      ? Number(source.commission) < 0
+        ? Math.abs(Number(source.totalAmount) || 0)
+        : cashDistributionGross(source)
+      : (source.price ?? undefined),
     accruedInterest: supportsAccruedInterest(source.action)
       ? source.accruedInterest
       : undefined,
@@ -539,7 +545,7 @@ function InvestmentTransactionFormFields({
   // against the row (`useInvestmentChargeLines`).
   const charges = useInvestmentChargeLines({ transaction, duplicateFrom });
   const { categories: categoryList, createCategory } = useInvestmentCategories();
-  const chargesTotal = charges.totals.total;
+  const chargesTotal = charges.commission;
 
   useFormDirtyNotify(isDirty || charges.changed, onDirtyChange);
 
@@ -2133,7 +2139,8 @@ function InvestmentTransactionFormFields({
           <p>
             {t('charges.reviewNote', {
               charge: formatCurrency(chargesTotal, transactionCurrency),
-              net: formatCurrency(totalAmount, transactionCurrency),
+              // The deposit the row stored, whatever has been typed since.
+              net: formatCurrency(Math.abs(Number(transaction?.totalAmount) || 0), transactionCurrency),
             })}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -2161,13 +2168,15 @@ function InvestmentTransactionFormFields({
               variant="outline"
               size="sm"
               onClick={() => {
-                // No charge was paid: the gross falls to the deposit.
+                // No charge was paid: the deposit stays, and the gross is it
+                // plus whatever other lines the row still holds.
+                const remaining = charges.lines.filter((line) => !line.needsReview);
                 distributionAnchor.current = 'net';
-                setValue('price', roundToDecimals(totalAmount, 4), {
+                setValue('price', roundToDecimals(totalAmount + chargeTotals(remaining).total, 4), {
                   shouldDirty: true,
                   shouldValidate: true,
                 });
-                charges.setLines(charges.lines.filter((line) => !line.needsReview));
+                charges.setLines(remaining);
               }}
             >
               {t('charges.reviewRemove')}

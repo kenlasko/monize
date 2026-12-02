@@ -7,7 +7,9 @@ import type {
   InvestmentTransaction,
 } from '@/types/investment';
 import { actionTakesChargeLines, actionTakesIncomeCategory } from '@/lib/investment-actions';
+import { roundToDecimals } from '@/lib/format';
 import {
+  CHARGE_ENTRY_DECIMALS,
   chargeLinesChanged,
   chargeLinesFromTransaction,
   chargeLinesNeedReview,
@@ -23,7 +25,15 @@ type ChargeFields = Pick<CreateInvestmentTransactionData, 'charges' | 'incomeCat
 export interface InvestmentChargeLinesState {
   lines: ChargeLineDraft[];
   setLines: (lines: ChargeLineDraft[]) => void;
+  /** The lines' fees, taxes and sum, as the editor shows them. */
   totals: ChargeTotals;
+  /**
+   * What the row's arithmetic takes off or adds on: the lines' sum, plus a
+   * stored commission no line can state while the lines are as loaded (a
+   * negative rebate an import recorded, spec 11.2). Every total, gross and net
+   * on screen reads this, so an unedited save sends back the total it loaded.
+   */
+  commission: number;
   incomeCategoryId: string | null;
   setIncomeCategoryId: (id: string | null) => void;
   /** Whether the lines or the income category differ from what the form opened with. */
@@ -82,6 +92,18 @@ export function useInvestmentChargeLines({
   const incomeChanged = incomeCategoryId !== loadedIncomeCategoryId;
   const awaitingReview =
     !!transaction && chargeLinesNeedReview(loaded) && !linesChanged;
+  // A negative commission (a rebate an import recorded) owns no line, and the
+  // row keeps it while its lines are not restated (spec 11.2).
+  const storedCommission = Number(transaction?.commission);
+  const rebate =
+    loaded.length === 0 && Number.isFinite(storedCommission) && storedCommission < 0
+      ? storedCommission
+      : 0;
+  const totals = chargeTotals(lines);
+  const commission = linesChanged
+    ? totals.total
+    : roundToDecimals(totals.total + rebate, CHARGE_ENTRY_DECIMALS);
+
   // Against what the form opened with: whether there is anything to lose.
   const dirty =
     reviewed ||
@@ -112,7 +134,8 @@ export function useInvestmentChargeLines({
   return {
     lines,
     setLines,
-    totals: chargeTotals(lines),
+    totals,
+    commission,
     incomeCategoryId,
     setIncomeCategoryId,
     changed: dirty,

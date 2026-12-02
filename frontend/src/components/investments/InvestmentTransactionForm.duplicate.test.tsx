@@ -237,6 +237,22 @@ describe('duplicating an investment transaction', () => {
     expect(payload.charges).toEqual([{ kind: 'FEE', amount: 5, categoryId: null, memo: null }]);
   });
 
+  it('copies a distribution that stored a rebate at its deposit: a new row cannot state one', async () => {
+    const source = row({ commission: -2, totalAmount: 100, grossAmount: 98 } as any);
+    await act(async () => {
+      render(<InvestmentTransactionForm accounts={accounts} duplicateFrom={source} />);
+    });
+    await waitFor(() => expect(screen.getByLabelText('Security')).toHaveValue('XEQT - iShares Equity (CAD)'));
+
+    await submit();
+
+    await waitFor(() => expect(api.createTransaction).toHaveBeenCalledTimes(1));
+    const payload = api.createTransaction.mock.calls[0][0] as any;
+    expect(payload.price).toBe(100);
+    expect(payload.totalAmount).toBe(100);
+    expect(payload.charges).toBeUndefined();
+  });
+
   it('copies a trade but looks up the rate for the new date rather than the source row', async () => {
     // The source settled at 1.30 on its own day; the copy is dated today, and
     // today's rate is what its cash leg moves at (INV-FX-001).

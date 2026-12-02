@@ -325,6 +325,56 @@ describe('fees, taxes and the income category in the investment form', () => {
     expect(screen.getByLabelText('Income Category')).toHaveValue('Dividends');
   });
 
+  describe('a negative commission, a rebate an import recorded (spec 11.2)', () => {
+    it('saves an untouched distribution with the total it stored', async () => {
+      await openEdit(
+        dividend({ price: 98, commission: -2, totalAmount: 100, grossAmount: 98, charges: [] } as any),
+      );
+      expect(netValue()).toBe(100);
+      const payload = await save();
+      expect(payload.totalAmount).toBe(100);
+      expect(payload.price).toBe(98);
+      expect(payload.charges).toBeUndefined();
+      expect(payload.commission).toBeUndefined();
+    });
+
+    it('saves an untouched buy with the total it stored', async () => {
+      await openEdit(
+        dividend({
+          action: 'BUY',
+          quantity: 10,
+          price: 100,
+          commission: -2,
+          totalAmount: 998,
+          grossAmount: null,
+          incomeCategoryId: null,
+          incomeCategory: null,
+          charges: [],
+        } as any),
+      );
+      const payload = await save();
+      expect(payload.totalAmount).toBeCloseTo(998, 4);
+      expect(payload.price).toBe(100);
+      expect(payload.charges).toBeUndefined();
+    });
+
+    it('drops the rebate once the lines are restated, as the server does', async () => {
+      await openEdit(
+        dividend({ price: 98, commission: -2, totalAmount: 100, grossAmount: 98, charges: [] } as any),
+      );
+      await act(async () => {
+        fireEvent.click(table().getByRole('button', { name: 'Add Fee or Tax' }));
+      });
+      await act(async () => {
+        fireEvent.change(table().getByLabelText('Amount of fee or tax 1'), { target: { value: '1' } });
+      });
+      expect(netValue()).toBe(97);
+      const payload = await save();
+      expect(payload.charges).toEqual([{ kind: 'FEE', amount: 1, categoryId: null, memo: null }]);
+      expect(payload.totalAmount).toBe(97);
+    });
+  });
+
   describe('a distribution the migration marked for review (spec 11.3)', () => {
     const migrated = () =>
       dividend({
@@ -372,6 +422,39 @@ describe('fees, taxes and the income category in the investment form', () => {
       expect(payload.charges).toEqual([{ kind: 'FEE', amount: 2.5, categoryId: null, memo: null }]);
       expect(payload.price).toBe(100);
       expect(payload.totalAmount).toBe(97.5);
+    });
+
+    it('quotes the stored deposit in the note, whatever has been typed since', async () => {
+      await openEdit(migrated());
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Gross Amount'), { target: { value: '150' } });
+      });
+      expect(screen.getByTestId('charge-review-note')).toHaveTextContent('The deposit of $100.00 was kept');
+    });
+
+    it('removes only the marked charge and keeps the deposit, other lines included', async () => {
+      await openEdit(
+        dividend({
+          price: 103.5,
+          commission: 3.5,
+          totalAmount: 100,
+          grossAmount: 103.5,
+          incomeCategoryId: null,
+          incomeCategory: null,
+          charges: [
+            charge({ id: 'a', kind: 'FEE', amount: 2.5, sortOrder: 0, needsReview: true }),
+            charge({ id: 'b', kind: 'TAX', amount: 1, sortOrder: 1 }),
+          ],
+        }),
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Remove the charge/ }));
+      });
+      expect(netValue()).toBe(100);
+      expect(grossValue()).toBe(101);
+      const payload = await save();
+      expect(payload.charges).toEqual([{ kind: 'TAX', amount: 1, categoryId: null, memo: null }]);
+      expect(payload.totalAmount).toBe(100);
     });
 
     it('removes the charge: none was paid, and the deposit stays', async () => {
