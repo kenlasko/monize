@@ -699,7 +699,7 @@ export interface SavingsRatePoint {
   /** `null` while `valuationComplete` is `false`: a rate over subtotals is not the rate. */
   savingsRate: number | null;
   /** `false` when a row of the month had no rate: the figures are subtotals. */
-  valuationComplete?: boolean;
+  valuationComplete: boolean;
 }
 
 // Health Score History report types

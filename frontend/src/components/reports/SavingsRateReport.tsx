@@ -201,6 +201,8 @@ export function SavingsRateReport() {
           comparison = compareValues(a.savingsRate, b.savingsRate);
           break;
       }
+      // An unknown value sorts last in either direction, as `compareValues` says.
+      if (sortField === 'rate' && (a.savingsRate === null || b.savingsRate === null)) return comparison;
       return sortDirection === 'asc' ? comparison : -comparison;
     });
     return sorted;
@@ -278,7 +280,7 @@ export function SavingsRateReport() {
     await exportToPdf({
       title: t('savingsRate.pdfTitle'),
       summaryCards: [
-        { label: endsThisMonth ? t('savingsRate.pdfCurrentRate') : t('savingsRate.latestRate'), value: rateText(currentRate), note: currentRate === null ? withheldText : undefined, color: meetsTarget ? '#16a34a' : '#dc2626' },
+        { label: endsThisMonth ? t('savingsRate.pdfCurrentRate') : t('savingsRate.latestRate'), value: rateText(currentRate), note: currentRate === null ? withheldText : undefined, color: currentRate === null ? '#6b7280' : meetsTarget ? '#16a34a' : '#dc2626' },
         { label: t('savingsRate.pdfAverageRate'), value: rateText(avgRate), note: avgRate === null ? withheldText : undefined, color: '#111827' },
         { label: t('savingsRate.pdfTargetRate'), value: `${formatPercentTrimmed(targetRate)}`, color: '#2563eb' },
         { label: t('savingsRate.pdfTotalSaved'), value: formatCurrency(totalSaved), note: noteFor(totalSavedParts), color: totalSaved >= 0 ? '#16a34a' : '#dc2626' },
@@ -389,7 +391,7 @@ export function SavingsRateReport() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className={`${CARD_CLASS} ui-rep-tile p-4 text-center`}>
               <p className="text-xs text-gray-500 dark:text-gray-400">{lastRateLabel}</p>
-              <p className={`text-2xl font-bold ${meetsTarget ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+              <p className={`text-2xl font-bold ${currentRate === null ? 'text-gray-500 dark:text-gray-400' : meetsTarget ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                 {rateFigure(currentRate)}
               </p>
             </div>

@@ -98,6 +98,7 @@ const makePoint = (
   expenses,
   savings: income - expenses,
   savingsRate: income > 0 ? ((income - expenses) / income) * 100 : 0,
+  valuationComplete: true,
 });
 
 async function renderReport() {

@@ -34,7 +34,7 @@ test('withholds the Savings Rate of a month with an unrated currency and says wh
   });
 
   await page.goto('/reports/savings-rate');
-  await expect(page.getByText('Total Saved')).toBeVisible();
+  await expect(page.getByText('Total Saved', { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('savings-rate-cards.png'), fullPage: true });
 
   // 80% is the rate over the known parts: shown nowhere, replaced by the reason marker.
