@@ -1,3 +1,4 @@
+import { BadRequestException } from "@nestjs/common";
 import { EntityManager, In } from "typeorm";
 import { Category } from "../categories/entities/category.entity";
 import { InvestmentAction } from "../securities/entities/investment-transaction.entity";
@@ -9,9 +10,14 @@ import {
   StoredChargeLine,
 } from "../securities/investment-charges.util";
 import { chargeRefusalFormatFor } from "../securities/investment-charge-lines";
+import { roundMoney } from "../common/round.util";
 import { SplitKind } from "../transactions/entities/split-kind.enum";
 import { ScheduledInvestmentCharge } from "./entities/scheduled-investment-charge.entity";
 import { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
+import {
+  OverrideSplit,
+  ScheduledTransactionOverride,
+} from "./entities/scheduled-transaction-override.entity";
 import { ScheduledTransactionSplit } from "./entities/scheduled-transaction-split.entity";
 import {
   chargesToPost,
@@ -434,6 +440,93 @@ export async function assertOverrideSplitChargesPost(
   for (const [index, line] of lines.entries()) {
     if (line.investment) {
       occurrenceChargesToPost(line.investment, matched[index], format);
+    }
+  }
+}
+
+/**
+ * Follow a schedule save's rewrite of its split rows in the overrides that
+ * name them: every save deletes the rows and writes new ones, so an
+ * override's split ids (`OverrideSplit.id`, the schedule split it was opened
+ * from) would name rows that no longer exist, and its investment lines would
+ * post without their template (spec 2.4). Inside the save's transaction,
+ * after the new rows are written; `renames` maps each continued row's old id
+ * to its new one.
+ *
+ * An investment line whose commission was the template's sum states no
+ * charge of its own, so it follows the new template's sum. One that changed
+ * it keeps its figure when the new template can take it (spec 7.2); one the
+ * new template would refuse (a changed figure across several lines) keeps
+ * its old id and posts its commission as a new line would, rather than an
+ * occurrence that can no longer post.
+ */
+export async function rekeyOverrideSplits(
+  manager: EntityManager,
+  userId: string,
+  scheduledTransactionId: string,
+  renames: ReadonlyMap<string, string>,
+  oldTemplates: readonly ScheduledSplitTemplate[],
+  newTemplates: readonly ScheduledSplitTemplate[],
+): Promise<void> {
+  if (renames.size === 0) return;
+  const overrides = await manager
+    .getRepository(ScheduledTransactionOverride)
+    .find({ where: { scheduledTransactionId } });
+  const oldById = new Map(oldTemplates.map((t) => [t.id, t]));
+  const newById = new Map(newTemplates.map((t) => [t.id, t]));
+  let format: ChargeRefusalFormat | null = null;
+  for (const override of overrides) {
+    if (!Array.isArray(override.splits)) continue;
+    let changed = false;
+    const splits: OverrideSplit[] = [];
+    for (const split of override.splits) {
+      const newId = split.id ? renames.get(split.id) : undefined;
+      if (!newId) {
+        splits.push(split);
+        continue;
+      }
+      const investment = split.investment;
+      const oldTemplate = oldById.get(split.id!);
+      const newTemplate = newById.get(newId);
+      if (!investment || !newTemplate) {
+        splits.push({ ...split, id: newId });
+        changed = true;
+        continue;
+      }
+      // At the money precision a request states (four places) or the
+      // stored eight, as `resolveChargePlan` compares a resent commission.
+      const commission = roundMoney(Number(investment.commission ?? 0), 8);
+      const held = oldTemplate ? roundMoney(oldTemplate.commission, 8) : null;
+      if (
+        held !== null &&
+        (commission === held || commission === roundMoney(held))
+      ) {
+        splits.push({
+          ...split,
+          id: newId,
+          investment: { ...investment, commission: newTemplate.commission },
+        });
+        changed = true;
+        continue;
+      }
+      format ??= await chargeRefusalFormatFor(manager, userId);
+      try {
+        occurrenceChargesToPost(investment, newTemplate, format);
+      } catch (error) {
+        if (!(error instanceof BadRequestException)) throw error;
+        splits.push(split);
+        continue;
+      }
+      splits.push({ ...split, id: newId });
+      changed = true;
+    }
+    if (changed) {
+      await manager.update(
+        ScheduledTransactionOverride,
+        { id: override.id, scheduledTransactionId },
+        // category-fit-ok: the override's own lines, their ids renamed
+        { splits },
+      );
     }
   }
 }

@@ -7,6 +7,7 @@ import { SplitKind } from "../transactions/entities/split-kind.enum";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { ScheduledInvestmentCharge } from "./entities/scheduled-investment-charge.entity";
 import { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
+import { ScheduledTransactionOverride } from "./entities/scheduled-transaction-override.entity";
 import { ScheduledTransactionSplit } from "./entities/scheduled-transaction-split.entity";
 import {
   assertOverrideSplitChargesPost,
@@ -15,6 +16,7 @@ import {
   matchSplitTemplates,
   occurrenceChargesToPost,
   occurrenceSplitCharges,
+  rekeyOverrideSplits,
   resolveScheduledSplitCharges,
   ScheduledSplitTemplate,
   splitsNameInvestmentCategory,
@@ -87,6 +89,7 @@ function managerDouble(
     categories?: Partial<Category>[];
     splits?: Partial<ScheduledTransactionSplit>[];
     schedule?: Partial<ScheduledTransaction> | null;
+    overrides?: Partial<ScheduledTransactionOverride>[];
   } = {},
 ) {
   const charges = {
@@ -109,6 +112,9 @@ function managerDouble(
     find: jest.fn().mockResolvedValue(options.splits ?? []),
   };
   const preferences = { findOne: jest.fn().mockResolvedValue(null) };
+  const overrides = {
+    find: jest.fn().mockResolvedValue(options.overrides ?? []),
+  };
   const manager = {
     getRepository: jest.fn((entity: unknown) => {
       if (entity === ScheduledInvestmentCharge) return charges;
@@ -116,8 +122,10 @@ function managerDouble(
       if (entity === ScheduledTransaction) return schedules;
       if (entity === ScheduledTransactionSplit) return splits;
       if (entity === UserPreference) return preferences;
+      if (entity === ScheduledTransactionOverride) return overrides;
       throw new Error(`unexpected repository ${String(entity)}`);
     }),
+    update: jest.fn().mockResolvedValue({ affected: 1 }),
     find: jest.fn((entity: unknown) =>
       entity === Category
         ? Promise.resolve(options.categories ?? [])
@@ -125,7 +133,7 @@ function managerDouble(
     ),
     query: jest.fn().mockResolvedValue([]),
   } as unknown as EntityManager;
-  return { manager, charges, splits };
+  return { manager, charges, splits, overrides };
 }
 
 describe("scheduled split investment charges (docs/specs/investment-charges.md 2.4)", () => {
@@ -577,6 +585,111 @@ describe("scheduled split investment charges (docs/specs/investment-charges.md 2
           { investment: { incomeCategoryId: "i" } },
         ]),
       ).toBe(true);
+    });
+  });
+
+  describe("rekeyOverrideSplits", () => {
+    const investmentLine = (id: string, commission: number) => ({
+      id,
+      splitKind: "investment" as const,
+      categoryId: null,
+      amount: -750 - commission,
+      investment: {
+        action: "BUY",
+        securityId: SEC,
+        quantity: 75,
+        price: 10,
+        commission,
+      },
+    });
+    const categoryLine = {
+      id: "old-cat",
+      splitKind: "category" as const,
+      categoryId: "cat-1",
+      amount: 100,
+    };
+    const oldTemplate = template({
+      id: "old-inv",
+      commission: 7,
+      lines: [fee(5), tax(2)],
+    });
+    const renames = new Map([
+      ["old-inv", "new-inv"],
+      ["old-cat", "new-cat"],
+    ]);
+    const writtenSplits = (manager: EntityManager) =>
+      (manager.update as jest.Mock).mock.calls[0]?.[2]?.splits;
+
+    it("renames the lines a save rewrote, and an echoed commission follows the new template", async () => {
+      const { manager } = managerDouble({
+        overrides: [
+          {
+            id: "o1",
+            splits: [categoryLine, investmentLine("old-inv", 7)] as never,
+          },
+        ],
+      });
+      await rekeyOverrideSplits(
+        manager,
+        userId,
+        scheduleId,
+        renames,
+        [oldTemplate],
+        [template({ id: "new-inv", commission: 9, lines: [fee(5), tax(4)] })],
+      );
+      const splits = writtenSplits(manager);
+      expect(splits.map((split: { id: string }) => split.id)).toEqual([
+        "new-cat",
+        "new-inv",
+      ]);
+      expect(splits[1].investment.commission).toBe(9);
+    });
+
+    it("keeps a changed commission the new template can take, under the new id", async () => {
+      const { manager } = managerDouble({
+        overrides: [
+          { id: "o1", splits: [investmentLine("old-inv", 6)] as never },
+        ],
+      });
+      await rekeyOverrideSplits(
+        manager,
+        userId,
+        scheduleId,
+        renames,
+        [oldTemplate],
+        [template({ id: "new-inv", commission: 5, lines: [fee(5)] })],
+      );
+      expect(writtenSplits(manager)).toEqual([
+        expect.objectContaining({
+          id: "new-inv",
+          investment: expect.objectContaining({ commission: 6 }),
+        }),
+      ]);
+    });
+
+    it("leaves a line the new template would refuse under its old id, and writes nothing unchanged", async () => {
+      const { manager } = managerDouble({
+        overrides: [
+          { id: "o1", splits: [investmentLine("old-inv", 6)] as never },
+          { id: "o2", splits: [investmentLine("elsewhere", 6)] as never },
+          { id: "o3", splits: null },
+        ],
+      });
+      await rekeyOverrideSplits(
+        manager,
+        userId,
+        scheduleId,
+        renames,
+        [oldTemplate],
+        [template({ id: "new-inv", commission: 7, lines: [fee(5), tax(2)] })],
+      );
+      expect(manager.update).not.toHaveBeenCalled();
+    });
+
+    it("reads nothing when the save continued no row", async () => {
+      const { manager, overrides } = managerDouble();
+      await rekeyOverrideSplits(manager, userId, scheduleId, new Map(), [], []);
+      expect(overrides.find).not.toHaveBeenCalled();
     });
   });
 });

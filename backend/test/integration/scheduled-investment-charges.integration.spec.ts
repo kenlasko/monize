@@ -706,5 +706,146 @@ describe("Scheduled investment charge lines (integration)", () => {
       expect(posted.income_category_id).toBe(incomeCategoryId);
       expect(posted.lines).toHaveLength(2);
     });
+
+    /** An override of the next occurrence whose split lines are the schedule's, as the dialog opens them. */
+    const overrideOf = async (scheduleId: string, commission: number) => {
+      const split = await investmentSplitOf(scheduleId);
+      const category = (
+        await db.query(
+          `SELECT id FROM scheduled_transaction_splits
+            WHERE scheduled_transaction_id = $1 AND kind = 'category'`,
+          [scheduleId],
+        )
+      )[0].id;
+      const {
+        charges: _charges,
+        incomeCategoryId: _income,
+        ...bare
+      } = DIVIDEND_LINE();
+      const amount = 10 - commission;
+      return asUser(() =>
+        scheduled.createOverride(userId, scheduleId, {
+          originalDate: DUE,
+          overrideDate: DUE,
+          amount: 100 + amount,
+          isSplit: true,
+          splits: [
+            { ...splitLines()[0], sourceSplitId: category },
+            {
+              sourceSplitId: split.id,
+              splitKind: "investment",
+              amount,
+              investment: { ...bare, commission },
+            },
+          ],
+        } as never),
+      );
+    };
+
+    it("keeps an override posting its line's template after the schedule is edited", async () => {
+      const schedule = await scheduleSplit();
+      await overrideOf(schedule.id, 2);
+      const before = await investmentSplitOf(schedule.id);
+
+      // The form resends every split line, naming the row each opened as.
+      const reopened = await asUser(() =>
+        scheduled.findOne(userId, schedule.id),
+      );
+      await asUser(() =>
+        scheduled.update(userId, schedule.id, {
+          description: "Renamed",
+          splits: reopened.splits.map((line) => ({
+            sourceSplitId: line.id,
+            splitKind: line.kind,
+            categoryId: line.categoryId ?? undefined,
+            amount: Number(line.amount),
+            ...(line.investmentAction
+              ? {
+                  investment: {
+                    action: line.investmentAction,
+                    securityId: line.investmentSecurityId,
+                    quantity: Number(line.investmentQuantity),
+                    price: Number(line.investmentPrice),
+                    commission: Number(line.investmentCommission),
+                  },
+                }
+              : {}),
+          })),
+        } as never),
+      );
+      const after = await investmentSplitOf(schedule.id);
+      expect(after.id).not.toBe(before.id);
+      const [{ splits: stored }] = await db.query(
+        `SELECT splits FROM scheduled_transaction_overrides
+          WHERE scheduled_transaction_id = $1`,
+        [schedule.id],
+      );
+      expect(stored.map((line: { id: string }) => line.id)).toContain(after.id);
+
+      await asUser(() => scheduled.post(userId, schedule.id));
+      const posted = await postedRow(await lastPostedId());
+      expect(posted.income_category_id).toBe(incomeCategoryId);
+      expect(
+        posted.lines.map(
+          (line: {
+            kind: string;
+            amount: string;
+            category_id: string | null;
+          }) => [line.kind, line.amount, line.category_id],
+        ),
+      ).toEqual([
+        ["TAX", "1.50000000", taxCategoryId],
+        ["TAX", "0.50000000", null],
+      ]);
+    });
+
+    it("posts an override that changes a single template line's amount with its kind, category, memo and income category", async () => {
+      const schedule = await asUser(() =>
+        scheduled.create(userId, {
+          accountId: cashId,
+          name: "Pay and dividend",
+          amount: 108.5,
+          currencyCode: "USD",
+          frequency: "MONTHLY" as never,
+          nextDueDate: DUE,
+          splits: [
+            splitLines()[0],
+            {
+              splitKind: "investment",
+              amount: 8.5,
+              investment: {
+                ...DIVIDEND_LINE(),
+                charges: [
+                  {
+                    kind: TAX,
+                    amount: 1.5,
+                    categoryId: taxCategoryId,
+                    memo: "Withholding",
+                  },
+                ],
+              },
+            },
+          ],
+        } as never),
+      );
+      await overrideOf(schedule.id, 2.25);
+
+      await asUser(() => scheduled.post(userId, schedule.id));
+      const posted = await postedRow(await lastPostedId());
+
+      // The gross 10.00 less the override's 2.25.
+      expect(posted.total).toBe("7.75000000");
+      expect(posted.commission).toBe("2.25000000");
+      expect(posted.income_category_id).toBe(incomeCategoryId);
+      expect(posted.lines).toEqual([
+        {
+          kind: "TAX",
+          amount: "2.25000000",
+          category_id: taxCategoryId,
+          memo: "Withholding",
+          sort_order: 0,
+        },
+      ]);
+    });
   });
 });

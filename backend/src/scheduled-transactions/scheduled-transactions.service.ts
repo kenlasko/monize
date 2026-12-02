@@ -46,6 +46,7 @@ import {
   matchSplitTemplates,
   OccurrenceSplitLine,
   occurrenceSplitCharges,
+  rekeyOverrideSplits,
   resolveScheduledSplitCharges,
   ScheduledSplitTemplate,
   splitsNameInvestmentCategory,
@@ -3774,7 +3775,7 @@ export class ScheduledTransactionsService {
           await m.delete(ScheduledTransactionSplit, {
             scheduledTransactionId: id,
           });
-          await this.createSplits(
+          const newSplits = await this.createSplits(
             id,
             splits,
             m,
@@ -3782,6 +3783,23 @@ export class ScheduledTransactionsService {
             updateData.accountId ?? current.accountId,
             oldProvenanceBySecurityId,
             oldTemplates,
+          );
+          // The overrides that name the rewritten rows follow them, so an
+          // occurrence keeps posting its line's template.
+          const oldIds = new Set(oldSplits.map((split) => split.id));
+          const renames = new Map<string, string>();
+          for (const [index, split] of splits.entries()) {
+            if (split.sourceSplitId && oldIds.has(split.sourceSplitId)) {
+              renames.set(split.sourceSplitId, newSplits[index].id);
+            }
+          }
+          await rekeyOverrideSplits(
+            m,
+            userId,
+            id,
+            renames,
+            oldTemplates,
+            await loadScheduledSplitTemplates(m, userId, newSplits),
           );
           await m.update(ScheduledTransaction, id, {
             isSplit: true,
