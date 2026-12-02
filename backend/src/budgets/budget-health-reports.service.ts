@@ -1,3 +1,4 @@
+import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
 import { categoryTypeOfOrUndefined } from "../categories/category-type.util";
 import { Injectable, Logger } from "@nestjs/common";
@@ -148,6 +149,7 @@ export class BudgetHealthReportsService {
     private dataSource: DataSource,
     private budgetsService: BudgetsService,
     private trendReports: BudgetTrendReportsService,
+    private exchangeRates: ExchangeRateService,
   ) {}
 
   /**
@@ -536,7 +538,7 @@ export class BudgetHealthReportsService {
     const incomeByMonth = new Map<string, FxAggregate>();
     const foreignIncomeMonths = new Set<string>();
     if (incomeLines.length === 0) {
-      const { rows, converted } = await withScopedDb(
+      const rows: RatePartRow[] = await withScopedDb(
         this.dataSource,
         async (m) => {
           // Line grain: a split reads its lines, not its net, and its
@@ -564,19 +566,20 @@ export class BudgetHealthReportsService {
             .groupBy(MONTH_SQL)
             .addGroupBy("t.currency_code");
           splitByRateBasis(qb, INCOME_RATE_BASIS, budget.currencyCode);
-          const parts: RatePartRow[] = await qb.getRawMany();
-          return {
-            rows: parts,
-            converted: await convertRatePartAggregates(
-              (sql, params) => m.query(sql, params),
-              parts,
-              budget.currencyCode,
-              (row) => row.month,
-              { sums: ["total"], currency: "currencyCode" },
-              this.logger,
-            ),
-          };
+          return qb.getRawMany();
         },
+      );
+      // Outside the read's transaction: a missing day's rate is fetched from
+      // the provider first, and no provider call runs with one held open.
+      const converted = await convertRatePartAggregates(
+        (sql, params) =>
+          withScopedDb(this.dataSource, (m) => m.query(sql, params)),
+        rows,
+        budget.currencyCode,
+        (row) => row.month,
+        { sums: ["total"], currency: "currencyCode" },
+        this.logger,
+        { filler: this.exchangeRates, logger: this.logger },
       );
       const monthIncome = (month: string): FxAggregate => {
         let agg = incomeByMonth.get(month);

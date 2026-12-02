@@ -14,6 +14,13 @@ import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { preferredCurrency } from "../common/default-currency.util";
 import { reportPlacesOf } from "../common/report-figure";
 import { TransferLegs, transferRateSql } from "./transfer-rate-sql";
+import {
+  fillSeriesRates,
+  SeriesFetchOptions,
+  SeriesRateFiller,
+  SeriesRateFillLogger,
+  SeriesRateGap,
+} from "../net-worth/series-rate-fill";
 
 export interface RawCategoryAggregate extends RawRateBasis {
   category_id: string | null;
@@ -204,6 +211,69 @@ export const toOwnRate = (value: unknown): number | null => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
+/** What a report read needs to fetch a missing market rate before it withholds. */
+export interface ReportRateFill {
+  filler: SeriesRateFiller;
+  logger: SeriesRateFillLogger;
+  options?: SeriesFetchOptions;
+}
+
+/**
+ * The days and pairs `rateIndex` cannot convert, for the rows the market rate
+ * has to convert: the input of `fillSeriesRates`, so a report asks the
+ * provider for exactly what it found missing (financial-calculation-contract
+ * section 1.3 point 3).
+ */
+export function marketRateGaps(
+  rows: readonly RawRateBasis[],
+  reportingCurrency: string,
+  rateIndex: RateIndex,
+): SeriesRateGap[] {
+  const gaps: SeriesRateGap[] = [];
+  for (const row of rows) {
+    if (!row.currency_code || row.currency_code === reportingCurrency) continue;
+    if (toOwnRate(row.own_rate) !== null || !row.tx_date) continue;
+    if (
+      convertAtDate(
+        1,
+        row.currency_code,
+        reportingCurrency,
+        row.tx_date,
+        rateIndex,
+      ) === null
+    ) {
+      gaps.push({
+        date: row.tx_date,
+        missingRatePairs: [`${row.currency_code}->${reportingCurrency}`],
+      });
+    }
+  }
+  return gaps;
+}
+
+/**
+ * `load`, and when the rows it serves have a day with no rate, load again after
+ * asking the provider for those days (bounded by `MAX_FILL_MONTHS`, best-effort,
+ * re-read from the database, never invented). A pair the provider does not
+ * carry stays missing and the caller withholds it as before.
+ */
+export async function loadRateIndexFillingGaps(
+  load: () => Promise<RateIndex>,
+  rows: readonly RawRateBasis[],
+  reportingCurrency: string,
+  fill?: ReportRateFill,
+): Promise<RateIndex> {
+  const index = await load();
+  if (!fill) return index;
+  const stored = await fillSeriesRates(
+    fill.filler,
+    marketRateGaps(rows, reportingCurrency, index),
+    fill.options,
+    fill.logger,
+  );
+  return stored > 0 ? load() : index;
+}
+
 @Injectable()
 export class ReportCurrencyService {
   private readonly logger = new Logger(ReportCurrencyService.name);
@@ -252,6 +322,7 @@ export class ReportCurrencyService {
   async buildConverter(
     rows: readonly RawRateBasis[],
     defaultCurrency: string,
+    options?: SeriesFetchOptions,
   ): Promise<ReportConverter> {
     // Only rows the market rate has to convert need the history.
     const foreign = new Set<string>();
@@ -267,11 +338,21 @@ export class ReportCurrencyService {
     const rateIndex =
       start === null || end === null
         ? new Map()
-        : await this.exchangeRateService.getRateIndex(
-            foreign,
+        : await loadRateIndexFillingGaps(
+            () =>
+              this.exchangeRateService.getRateIndex(
+                foreign,
+                defaultCurrency,
+                start as string,
+                end as string,
+              ),
+            rows,
             defaultCurrency,
-            start,
-            end,
+            {
+              filler: this.exchangeRateService,
+              logger: this.logger,
+              options,
+            },
           );
 
     return (amount, row) =>
@@ -378,6 +459,7 @@ export async function convertDatedRowAggregates(
   rows: readonly DatedAmountRow[],
   reportingCurrency: string,
   logger?: RateIndexLogger,
+  fill?: ReportRateFill,
 ): Promise<Map<string, Record<string, FxAggregate | null>>> {
   const totals = new Map<string, Record<string, FxAggregate | null>>();
   if (rows.length === 0) return totals;
@@ -405,7 +487,12 @@ export async function convertDatedRowAggregates(
   const rateIndex: RateIndex =
     first === null || last === null
       ? new Map()
-      : await buildRateIndex(query, foreign, reportingCurrency, first, last);
+      : await loadRateIndexFillingGaps(
+          () => buildRateIndex(query, foreign, reportingCurrency, first, last),
+          bases,
+          reportingCurrency,
+          fill,
+        );
 
   // The parts of each figure, accumulated unrounded; `null` once a part has
   // no rate.

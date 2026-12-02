@@ -6,6 +6,7 @@ import {
 } from "../common/time-series/rate-index.util";
 import {
   convertDatedRowAggregates,
+  ReportRateFill,
   RawRateBasis,
   readAggregates,
   transactionRateBasis,
@@ -295,6 +296,7 @@ export function convertRatePartAggregates(
   keyOf: (row: RatePartRow) => string,
   names: { sums: readonly string[]; currency: string },
   logger?: RateIndexLogger,
+  fill?: ReportRateFill,
 ): Promise<Map<string, Record<string, FxAggregate | null>>> {
   return convertDatedRowAggregates(
     query,
@@ -313,5 +315,6 @@ export function convertRatePartAggregates(
       })),
     reporting,
     logger,
+    fill,
   );
 }

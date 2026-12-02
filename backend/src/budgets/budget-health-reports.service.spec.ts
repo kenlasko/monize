@@ -1,3 +1,4 @@
+import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { DataSource } from "typeorm";
 import { FxAggregate } from "../common/fx-aggregate";
 import { investmentLinkedSplitExclusion } from "../common/investment-filter.util";
@@ -100,6 +101,7 @@ function outsideIncome(
 describe("BudgetHealthReportsService", () => {
   let scopedDataSource: DataSourceMock;
   let scopedManager: ManagerMock;
+  let exchangeRates: { ensureRatesForDate: jest.Mock };
   let service: BudgetHealthReportsService;
   let trendReports: BudgetTrendReportsService;
   let periodsRepository: Record<string, jest.Mock>;
@@ -209,6 +211,7 @@ describe("BudgetHealthReportsService", () => {
       ]));
     // No exchange-rate history unless a case supplies it.
     scopedManager.query.mockResolvedValue([]);
+    exchangeRates = { ensureRatesForDate: jest.fn().mockResolvedValue(0) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -227,6 +230,8 @@ describe("BudgetHealthReportsService", () => {
           useValue: splitsRepository,
         },
         { provide: BudgetsService, useValue: budgetsService },
+        { provide: ExchangeRateService, useValue: exchangeRates },
+        { provide: ExchangeRateService, useValue: exchangeRates },
         { provide: DataSource, useValue: scopedDataSource },
       ],
     }).compile();
@@ -1058,6 +1063,71 @@ describe("BudgetHealthReportsService", () => {
 
       expect(result[0].income).toBe(3000);
       expect(result[0].valuationComplete).toBe(false);
+    });
+
+    describe("a missing foreign rate is fetched before the month is withheld", () => {
+      const month = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      };
+      const incomeParts = (m: string) =>
+        createMockQueryBuilder({
+          getRawMany: jest.fn().mockResolvedValue([
+            { month: m, currencyCode: "USD", total: "3000" },
+            {
+              month: m,
+              currencyCode: "JPY",
+              total: "100000",
+              fx_day: `${m}-05`,
+            },
+          ]),
+        });
+      const jpyRate = (m: string) => [
+        {
+          from_currency: "JPY",
+          to_currency: "USD",
+          rate: "0.01",
+          rate_date: `${m}-01`,
+        },
+      ];
+
+      it("fetches the pair and day, re-reads the history and reports the month complete", async () => {
+        const m = month();
+        transactionsRepository.createQueryBuilder.mockReturnValueOnce(
+          incomeParts(m),
+        );
+        scopedManager.query
+          .mockResolvedValueOnce([])
+          .mockResolvedValueOnce(jpyRate(m));
+        exchangeRates.ensureRatesForDate.mockResolvedValue(30);
+
+        const result = await service.getSavingsRate("user-1", "budget-1", 1);
+
+        expect(exchangeRates.ensureRatesForDate).toHaveBeenCalledWith(
+          [{ from: "JPY", to: "USD" }],
+          `${m}-05`,
+        );
+        // 3000 USD + 100000 JPY at 0.01.
+        expect(result[0].income).toBe(4000);
+        expect(result[0].valuationComplete).toBe(true);
+      });
+
+      it("withholds the month when the provider failed or has no rate", async () => {
+        const m = month();
+        transactionsRepository.createQueryBuilder.mockReturnValueOnce(
+          incomeParts(m),
+        );
+        exchangeRates.ensureRatesForDate.mockRejectedValue(
+          new Error("provider down"),
+        );
+
+        const result = await service.getSavingsRate("user-1", "budget-1", 1);
+
+        expect(exchangeRates.ensureRatesForDate).toHaveBeenCalledTimes(1);
+        expect(result[0].income).toBe(3000);
+        expect(result[0].valuationComplete).toBe(false);
+        expect(result[0].savingsRate).toBeNull();
+      });
     });
 
     /**

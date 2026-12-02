@@ -1,3 +1,4 @@
+import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { BudgetPeriodService } from "./budget-period.service";
 import { DataSource } from "typeorm";
 import { FxAggregate } from "../common/fx-aggregate";
@@ -359,6 +360,10 @@ describe("BudgetReportsService", () => {
         {
           provide: BudgetsService,
           useValue: budgetsService,
+        },
+        {
+          provide: ExchangeRateService,
+          useValue: { ensureRatesForDate: jest.fn().mockResolvedValue(0) },
         },
         { provide: DataSource, useValue: scopedDataSource },
       ],
