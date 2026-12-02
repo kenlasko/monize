@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Mô tả ngắn về nội dung báo cáo này"
   },
   "customReportViewer": {
+    "otherSlices": "Khác ({count})",
     "pieMagnitudeNote": "Kích thước mỗi lát biểu thị giá trị tuyệt đối. Tổng có tính đến dấu của từng số tiền.",
     "notFound": "Không tìm thấy báo cáo",
     "labelTimeframe": "Khung thời gian",

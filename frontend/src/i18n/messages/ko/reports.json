@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "이 보고서가 보여주는 내용의 간략한 설명"
   },
   "customReportViewer": {
+    "otherSlices": "기타 ({count})",
     "pieMagnitudeNote": "각 조각의 크기는 금액의 절댓값을 나타냅니다. 합계에는 각 금액의 부호가 반영됩니다.",
     "notFound": "보고서를 찾을 수 없음",
     "labelTimeframe": "기간",

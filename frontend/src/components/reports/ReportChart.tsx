@@ -20,6 +20,7 @@ import { ReportViewType, AggregatedDataPoint, GroupByType, TableColumn, MetricTy
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { reportRowValueText } from './custom-report-value';
+import type { PieRow } from './custom-report-pie';
 import { colourReportRows } from './custom-report-colours';
 import { chartColors } from '@/lib/chart-colors';
 import { exportToCsv } from '@/lib/csv-export';
@@ -75,6 +76,8 @@ interface ReportChartProps {
   signed?: boolean;
   /** One-direction transfer lists have signed rows and can still have meaningful shares. */
   useSignColours?: boolean;
+  pieRows?: PieRow[];
+  onOtherClick?: () => void;
   pieMagnitudeNote?: string;
 }
 
@@ -147,7 +150,7 @@ function ReportChartTooltip({ active, payload, shareOf, formatCurrency, formatPe
   return null;
 }
 
-export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableColumns, exportFilename, reportTitle, reportSubtitle, metric, currency, totalRowValue, totalRowCount, partialTotal, totalLabel: caption, signed = false, useSignColours = signed, pieMagnitudeNote }: ReportChartProps) {
+export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableColumns, exportFilename, reportTitle, reportSubtitle, metric, currency, totalRowValue, totalRowCount, partialTotal, totalLabel: caption, signed = false, useSignColours = signed, pieMagnitudeNote, pieRows, onOtherClick }: ReportChartProps) {
   const t = useTranslations('reports');
   const totalLabel = caption ?? t('spendingByCategory.total');
   const { formatCurrency, formatNumber, formatPercent } = useNumberFormat();
@@ -165,10 +168,10 @@ export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableCo
   // no total or share.
   const plottedData = useMemo(
     () =>
-      chartData
+      (pieRows ?? chartData)
         .filter((item): item is PlottedDataPoint => item.value !== null)
         .map((item) => ({ ...item, magnitude: Math.abs(item.value) })),
-    [chartData],
+    [chartData, pieRows],
   );
 
   // A row's share is the server's (`percentage`, divided from the unrounded
@@ -325,8 +328,9 @@ export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableCo
                   dataKey="magnitude"
                   cursor={onDataPointClick ? 'pointer' : 'default'}
                   onClick={(entry) => {
-                    const { id } = entry as typeof entry & { id?: string };
-                    if (id) onDataPointClick?.(id);
+                    const row = entry as typeof entry & Pick<PieRow, 'members' | 'id'>;
+                    if (row.members) onOtherClick?.();
+                    else if (row.id) onDataPointClick?.(row.id);
                   }}
                 >
                   {plottedData.map((entry, index) => (

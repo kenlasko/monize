@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Keterangan singkat tentang apa yang ditampilkan laporan ini"
   },
   "customReportViewer": {
+    "otherSlices": "Lainnya ({count})",
     "pieMagnitudeNote": "Ukuran irisan mengikuti nilai absolut. Total memperhitungkan tanda positif dan negatif setiap nilai.",
     "notFound": "Laporan tidak ditemukan",
     "labelTimeframe": "Kerangka Waktu",

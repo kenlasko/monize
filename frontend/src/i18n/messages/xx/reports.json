@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "[XX-Brief description of what this report shows-XX]"
   },
   "customReportViewer": {
+    "otherSlices": "[XX-Other ({count})-XX]",
     "pieMagnitudeNote": "[XX-Slice sizes use absolute values. The total keeps the signs of the amounts.-XX]",
     "notFound": "[XX-Report not found-XX]",
     "labelTimeframe": "[XX-Timeframe-XX]",
