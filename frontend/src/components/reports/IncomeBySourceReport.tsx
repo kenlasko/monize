@@ -46,7 +46,7 @@ import { INTERACTIVE_ROW_FOCUS_CLASS, activateOnKey } from '@/components/ui/inte
 import { ChartTooltipPanel } from '@/components/reports/ChartTooltip';
 import { ReportError } from '@/components/reports/ReportError';
 import { PartialTotal } from '@/components/ui/PartialTotal';
-import { isComplete, reportTotal } from '@/lib/currency-total';
+import { combineTotals, isComplete, reportTotal } from '@/lib/currency-total';
 import { CHART_COLOURS_INCOME } from '@/lib/chart-colours';
 import { chartColors } from '@/lib/chart-colors';
 import { exportToCsv } from '@/lib/csv-export';
@@ -357,7 +357,11 @@ export function IncomeBySourceReport() {
         ]
       : [];
     // Shares are over the known subtotal; the file says so, as the screen does.
-    const note = partialDataNoticeText(t, { ...incomeTotal, displayCurrency: reportingCurrency });
+    const note = partialDataNoticeText(t, {
+      // The funding rows carry their own completeness; the note covers all of them.
+      ...combineTotals(fundsEntry ? [incomeTotal, fundsEntry.entryTotal, fundsEntry.availableTotal] : [incomeTotal], fundsEntry ? [1, 1, 1] : [1]),
+      displayCurrency: reportingCurrency,
+    });
     exportToCsv('income-by-source', headers, [...rows, ...fundsRows, ...(note ? [[], [note]] : [])]);
   };
 
