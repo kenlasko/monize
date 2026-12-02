@@ -394,7 +394,7 @@ export class TaxRecurringReportsService {
     let startDate: string | null = null;
     if (range !== "all") {
       const windowStart = localDateForColumn(
-        addMonthsClamped(todayYMD(), -RECURRING_RANGE_MONTHS[range]),
+        addMonthsClamped(endDate, -RECURRING_RANGE_MONTHS[range]),
       );
       startDate = formatDateYMDLocal(windowStart);
     }

@@ -126,7 +126,7 @@ export class BudgetGeneratorService {
 
     const endDate = localDateForColumn(todayYMD());
     const startDate = localDateForColumn(
-      addMonthsClamped(todayYMD(), -analysisMonths),
+      addMonthsClamped(this.formatDate(endDate), -analysisMonths),
     );
 
     const startDateStr = this.formatDate(startDate);

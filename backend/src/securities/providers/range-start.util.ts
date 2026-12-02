@@ -1,3 +1,5 @@
+import { addMonthsClamped } from "../../common/recurrence";
+
 /**
  * The first day a named history range ("5d", "6mo", "1y", "max") reaches back
  * to from `to`. One definition for every provider that turns a range into a
@@ -18,7 +20,11 @@ export function rangeToStartDate(range: string, to: Date): Date {
   }
   const n = Number(m[1]);
   if (m[2] === "d") start.setUTCDate(start.getUTCDate() - n);
-  else if (m[2] === "mo") start.setUTCMonth(start.getUTCMonth() - n);
-  else start.setUTCFullYear(start.getUTCFullYear() - n);
+  else if (m[2] === "mo") {
+    // setUTCMonth overflows at month end (31 August minus 6 months is 3 March).
+    const ymd = start.toISOString().slice(0, 10);
+    const [y, mo, d] = addMonthsClamped(ymd, -n).split("-").map(Number);
+    start.setUTCFullYear(y, mo - 1, d);
+  } else start.setUTCFullYear(start.getUTCFullYear() - n);
   return start;
 }

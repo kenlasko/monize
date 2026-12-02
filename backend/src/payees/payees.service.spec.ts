@@ -515,6 +515,32 @@ describe("PayeesService", () => {
 
   // ─── lookupContactForPayee ───────────────────────────────────────────
 
+  describe("previewDeactivation cutoff (#2365)", () => {
+    it.each([
+      ["2026-08-31T12:00:00Z", 6, "2026-02-28"],
+      ["2026-03-31T12:00:00Z", 1, "2026-02-28"],
+      ["2028-03-31T12:00:00Z", 1, "2028-02-29"],
+      ["2026-06-15T12:00:00Z", 3, "2026-03-15"],
+    ])(
+      "on %s, %i months unused means before %s",
+      async (now, months, cutoff) => {
+        const andHaving = jest.fn().mockReturnThis();
+        const qb: any = { ...queryBuilderMock, andHaving };
+        payeesRepository.createQueryBuilder.mockReturnValue(qb);
+        payeesRepository.manager.createQueryBuilder.mockReturnValue(qb);
+        jest.useFakeTimers({ now: new Date(now) });
+        try {
+          await service.previewDeactivation("user-1", 0, months);
+        } finally {
+          jest.useRealTimers();
+        }
+        expect(andHaving).toHaveBeenCalledWith(expect.any(String), {
+          cutoffDate: cutoff,
+        });
+      },
+    );
+  });
+
   describe("lookupContactForPayee", () => {
     it("looks the stored payee up with its own details as context, and writes nothing", async () => {
       payeesRepository.findOne.mockResolvedValue({

@@ -15,6 +15,18 @@ describe("rangeToStartDate", () => {
     expect(ymd(rangeToStartDate(range, to))).toBe(expected);
   });
 
+  it.each([
+    ["2026-08-31", "6mo", "2026-02-28"],
+    ["2026-03-31", "1mo", "2026-02-28"],
+    ["2028-03-31", "1mo", "2028-02-29"],
+    ["2026-05-31", "3mo", "2026-02-28"],
+    ["2026-06-15", "3mo", "2026-03-15"],
+  ])("clamps a month range from %s: %s starts %s", (from, range, expected) => {
+    expect(ymd(rangeToStartDate(range, new Date(`${from}T00:00:00Z`)))).toBe(
+      expected,
+    );
+  });
+
   it.each(["", "nonsense", "1wk", "ytd"])(
     "reads %j, which it does not know, as one year",
     (range) => {

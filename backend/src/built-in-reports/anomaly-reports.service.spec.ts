@@ -552,6 +552,32 @@ describe("AnomalyReportsService", () => {
       expect(newPayee!.amount).toBe(150);
     });
 
+    it("counts a payee first seen on 1 March as new on 31 March (one month back is 28 February)", async () => {
+      jest.useFakeTimers({ now: new Date("2026-03-31T12:00:00Z") });
+      try {
+        const raw = buildRawExpenses(15, 20);
+        raw.push({
+          id: "tx-new-payee-1",
+          transaction_date: new Date("2026-03-01T00:00:00Z"),
+          payee_id: null,
+          payee_name: "New Shop",
+          currency_code: "USD",
+          category_id: null,
+          amount: "150.00",
+        });
+        scopedManager.query.mockResolvedValue(raw);
+        categoriesRepository.find.mockResolvedValue([]);
+
+        const result = await service.getSpendingAnomalies(mockUserId);
+
+        expect(
+          result.anomalies.find((a) => a.payeeName === "New Shop"),
+        ).toBeDefined();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it("skips new payees with spending under 100", async () => {
       const now = new Date();
       const recentDate = new Date(now);

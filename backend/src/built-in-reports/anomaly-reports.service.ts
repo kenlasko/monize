@@ -99,7 +99,7 @@ export class AnomalyReportsService {
 
     const now = localDateForColumn(todayYMD());
     const windowStart = localDateForColumn(
-      addMonthsClamped(todayYMD(), -months),
+      addMonthsClamped(formatDateYMDLocal(now), -months),
     );
     const startDate = formatDateYMDLocal(windowStart);
     const endDate = formatDateYMDLocal(now);
