@@ -420,6 +420,7 @@ export function RecurringExpensesReport() {
     await exportToPdf({
       title: t('recurringExpenses.pdfTitle'),
       subtitle: t('recurringExpenses.pdfSubtitle', { count: recurringData.summary.uniquePayees }),
+      description: partialDataNoticeText(t, { missingCurrencies: recurringData.missingCurrencies ?? [], excludedCount: recurringData.excludedCount ?? 0, displayCurrency: reportingCurrency }) ?? undefined,
       summaryCards: [
         { label: t('recurringExpenses.recurringExpenses'), value: String(recurringData.summary.uniquePayees), color: '#111827' },
         { label: exportLabel(t('recurringExpenses.sixMonthTotal'), recurringTotal), value: formatCurrency(recurringTotal.value), color: '#dc2626' },
