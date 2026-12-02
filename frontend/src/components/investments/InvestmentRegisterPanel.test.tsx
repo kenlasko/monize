@@ -422,7 +422,7 @@ describe('InvestmentRegisterPanel', () => {
       expect(screen.queryByText(LOAD_FAILED)).not.toBeInTheDocument();
     });
 
-    it('keeps the rows, and shows no error, when a later read fails', async () => {
+    it('shows the error above the rows it keeps when a later read fails', async () => {
       await renderPanel(brokerage, cash);
       await switchToCash();
       (transactionsApi.getAll as ReturnType<typeof vi.fn>).mockRejectedValue(
@@ -431,8 +431,8 @@ describe('InvestmentRegisterPanel', () => {
       await deleteFirstCashRow();
       await act(async () => {});
 
+      expect(screen.getByText(LOAD_FAILED)).toBeInTheDocument();
       expect(screen.getByText('Contribution')).toBeInTheDocument();
-      expect(screen.queryByText(LOAD_FAILED)).not.toBeInTheDocument();
     });
   });
 

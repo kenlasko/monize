@@ -90,7 +90,9 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
       const spendEnd = cycleData ? cycleData.cycleEnd : today;
       const yearStart = `${now.getFullYear()}-01-01`;
 
-      const legFailed = { cycle: cycleFailed, spending: false, interest: false, balances: false };
+      // Without the cycle the spending read falls back to the calendar month, which
+      // is not the period the panel is titled for: it is unknown too.
+      const legFailed = { cycle: cycleFailed, spending: cycleFailed, interest: false, balances: false };
       const [totalsData, interestData, balancesData, forecastData] = await Promise.all([
         transactionsApi
           .getGroupedTotals({

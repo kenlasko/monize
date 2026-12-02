@@ -253,7 +253,8 @@ describe('CreditCardDetailView', () => {
     ])('%s shows the retry error instead of the empty text', async (_leg, fail, emptyText) => {
       fail();
       await renderView();
-      expect(retryButtons()).toHaveLength(1);
+      // A failed cycle also withholds the spending, which fell back to a month.
+      expect(retryButtons()).toHaveLength(_leg === 'statement cycle' ? 2 : 1);
       expect(screen.queryByText(emptyText)).not.toBeInTheDocument();
     });
 

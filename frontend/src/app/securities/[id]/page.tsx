@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { CARD_CLASS } from "@/components/ui/Card";
+import { CARD_CLASS } from '@/components/ui/Card';
 import {
   useState,
   useEffect,
@@ -8,58 +8,58 @@ import {
   useCallback,
   useMemo,
   useRef,
-} from "react";
-import dynamic from "next/dynamic";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
-import toast from "react-hot-toast";
-import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
-import { securityFormModalProps } from "@/components/securities/security-form-modal";
-import { PageLayout } from "@/components/layout/PageLayout";
-import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-import { Tabs, TabPanel } from "@/components/ui/Tabs";
-import { SecurityDetailHeader } from "@/components/securities/detail/SecurityDetailHeader";
-import { SecuritySummaryCards } from "@/components/securities/detail/SecuritySummaryCards";
-import { SecurityPositionState } from "@/components/securities/detail/SecurityPositionState";
-import { SecurityChartSection } from "@/components/securities/detail/SecurityChartSection";
-import { SecurityKeyInformation } from "@/components/securities/detail/SecurityKeyInformation";
-import { SecurityAboutCard } from "@/components/securities/detail/SecurityAboutCard";
-import { SecurityPerformanceCard } from "@/components/securities/detail/SecurityPerformanceCard";
-import { SecurityPositionInfoCard } from "@/components/securities/detail/SecurityPositionInfoCard";
-import { SecurityAccountsTable } from "@/components/securities/detail/SecurityAccountsTable";
-import { SecurityBondBreakdownCard } from "@/components/securities/detail/SecurityBondBreakdownCard";
-import { SecurityBreakdownCard } from "@/components/securities/detail/SecurityBreakdownCard";
-import { SecurityBondCard } from "@/components/securities/detail/SecurityBondCard";
-import { ReportError } from "@/components/reports/ReportError";
-import { useFinancialToday } from "@/hooks/useFinancialToday";
-import { useOnUndoRedo } from "@/hooks/useOnUndoRedo";
-import { useOnAiAction } from "@/hooks/useOnAiAction";
-import { usePriceRefresh } from "@/hooks/usePriceRefresh";
-import { useOnAutoPriceRefresh } from "@/hooks/useOnAutoPriceRefresh";
-import { BondRefreshProgress } from "@/components/securities/BondRefreshProgress";
-import { investmentsApi } from "@/lib/investments";
-import { getErrorMessage } from "@/lib/errors";
-import { SECURITY_PRICE_HISTORY_LIMIT } from "@/lib/constants";
-import { TOUR_ANCHORS, tourAnchor } from "@/lib/tours/anchors";
-import { roundToDecimals } from "@/lib/format";
+} from 'react';
+import dynamic from 'next/dynamic';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import toast from 'react-hot-toast';
+import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
+import { securityFormModalProps } from '@/components/securities/security-form-modal';
+import { PageLayout } from '@/components/layout/PageLayout';
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { Tabs, TabPanel } from '@/components/ui/Tabs';
+import { SecurityDetailHeader } from '@/components/securities/detail/SecurityDetailHeader';
+import { SecuritySummaryCards } from '@/components/securities/detail/SecuritySummaryCards';
+import { SecurityPositionState } from '@/components/securities/detail/SecurityPositionState';
+import { SecurityChartSection } from '@/components/securities/detail/SecurityChartSection';
+import { SecurityKeyInformation } from '@/components/securities/detail/SecurityKeyInformation';
+import { SecurityAboutCard } from '@/components/securities/detail/SecurityAboutCard';
+import { SecurityPerformanceCard } from '@/components/securities/detail/SecurityPerformanceCard';
+import { SecurityPositionInfoCard } from '@/components/securities/detail/SecurityPositionInfoCard';
+import { SecurityAccountsTable } from '@/components/securities/detail/SecurityAccountsTable';
+import { SecurityBondBreakdownCard } from '@/components/securities/detail/SecurityBondBreakdownCard';
+import { SecurityBreakdownCard } from '@/components/securities/detail/SecurityBreakdownCard';
+import { SecurityBondCard } from '@/components/securities/detail/SecurityBondCard';
+import { ReportError } from '@/components/reports/ReportError';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
+import { useOnAiAction } from '@/hooks/useOnAiAction';
+import { usePriceRefresh } from '@/hooks/usePriceRefresh';
+import { useOnAutoPriceRefresh } from '@/hooks/useOnAutoPriceRefresh';
+import { BondRefreshProgress } from '@/components/securities/BondRefreshProgress';
+import { investmentsApi } from '@/lib/investments';
+import { getErrorMessage } from '@/lib/errors';
+import { SECURITY_PRICE_HISTORY_LIMIT } from '@/lib/constants';
+import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
+import { roundToDecimals } from '@/lib/format';
 import {
   toPriceSeries,
   buildQuantitySteps,
   type SecurityChartMode,
-} from "@/lib/security-detail";
+} from '@/lib/security-detail';
 import type {
   CreateSecurityData,
   Security,
   SecurityDetail,
   SecurityPrice,
   SecurityHistoryTransaction,
-} from "@/types/investment";
+} from '@/types/investment';
 
 const SecurityForm = dynamic(
   () =>
-    import("@/components/securities/SecurityForm").then((m) => ({
+    import('@/components/securities/SecurityForm').then((m) => ({
       default: m.SecurityForm,
     })),
   { ssr: false },
@@ -67,7 +67,7 @@ const SecurityForm = dynamic(
 
 const SecurityTransactionHistory = dynamic(
   () =>
-    import("@/components/securities/SecurityTransactionHistory").then((m) => ({
+    import('@/components/securities/SecurityTransactionHistory').then((m) => ({
       default: m.SecurityTransactionHistory,
     })),
   { ssr: false },
@@ -75,7 +75,7 @@ const SecurityTransactionHistory = dynamic(
 
 const SecurityPriceHistory = dynamic(
   () =>
-    import("@/components/securities/SecurityPriceHistory").then((m) => ({
+    import('@/components/securities/SecurityPriceHistory').then((m) => ({
       default: m.SecurityPriceHistory,
     })),
   { ssr: false },
@@ -83,7 +83,7 @@ const SecurityPriceHistory = dynamic(
 
 const SecurityBondTermsTab = dynamic(
   () =>
-    import("@/components/securities/detail/SecurityBondTermsTab").then((m) => ({
+    import('@/components/securities/detail/SecurityBondTermsTab').then((m) => ({
       default: m.SecurityBondTermsTab,
     })),
   { ssr: false },
@@ -91,7 +91,7 @@ const SecurityBondTermsTab = dynamic(
 
 const SecurityDocumentsTab = dynamic(
   () =>
-    import("@/components/securities/detail/SecurityDocumentsTab").then((m) => ({
+    import('@/components/securities/detail/SecurityDocumentsTab').then((m) => ({
       default: m.SecurityDocumentsTab,
     })),
   { ssr: false },
@@ -99,19 +99,19 @@ const SecurityDocumentsTab = dynamic(
 
 const SecurityNewsTab = dynamic(
   () =>
-    import("@/components/securities/detail/SecurityNewsTab").then((m) => ({
+    import('@/components/securities/detail/SecurityNewsTab').then((m) => ({
       default: m.SecurityNewsTab,
     })),
   { ssr: false },
 );
 
 const TAB_KEYS = [
-  "overview",
-  "transactions",
-  "prices",
-  "terms",
-  "documents",
-  "news",
+  'overview',
+  'transactions',
+  'prices',
+  'terms',
+  'documents',
+  'news',
 ] as const;
 type TabKey = (typeof TAB_KEYS)[number];
 
@@ -121,12 +121,12 @@ type TabKey = (typeof TAB_KEYS)[number];
  * has the reverse. A tab the security does not have falls back to Overview.
  */
 function tabKeysFor(isBond: boolean): readonly TabKey[] {
-  return TAB_KEYS.filter((key) => key !== (isBond ? "prices" : "terms"));
+  return TAB_KEYS.filter((key) => key !== (isBond ? 'prices' : 'terms'));
 }
 
 /** `?tab=` if it names a real tab, so a link can point at one. */
 function tabFromQuery(value: string | null): TabKey {
-  return TAB_KEYS.includes(value as TabKey) ? (value as TabKey) : "overview";
+  return TAB_KEYS.includes(value as TabKey) ? (value as TabKey) : 'overview';
 }
 
 export default function SecurityDetailPage() {
@@ -138,9 +138,9 @@ export default function SecurityDetailPage() {
 }
 
 function SecurityDetailContent() {
-  const t = useTranslations("securityDetail");
+  const t = useTranslations('securityDetail');
   // The edit modal reuses the securities list's form, heading and toasts.
-  const ts = useTranslations("securities");
+  const ts = useTranslations('securities');
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -160,9 +160,9 @@ function SecurityDetailContent() {
   // widgets point straight at the Price history tab. Later tab changes are the
   // user's, so this is an initial value rather than a synced one.
   const [tab, setTab] = useState<TabKey>(() =>
-    tabFromQuery(searchParams.get("tab")),
+    tabFromQuery(searchParams.get('tab')),
   );
-  const [chartMode, setChartMode] = useState<SecurityChartMode>("price");
+  const [chartMode, setChartMode] = useState<SecurityChartMode>('price');
   const [isEditing, setIsEditing] = useState(false);
   const [isFavouritePending, setIsFavouritePending] = useState(false);
   // Only for the caret beside the name; a failure costs the switcher, not the page.
@@ -222,7 +222,7 @@ function SecurityDetailContent() {
         setTradesFailed(historyData === null);
       } catch (err) {
         if (isStale()) return;
-        const message = getErrorMessage(err, t("loadFailed"));
+        const message = getErrorMessage(err, t('loadFailed'));
         setError(message);
       } finally {
         // A stale load must not clear the spinner the current one put up.
@@ -256,7 +256,10 @@ function SecurityDetailContent() {
       // on must not write the old security's quote onto the new page.
       if (shownIdRef.current !== requestedId) return;
       setDetail(detailData);
-      if (priceData) setPrices(priceData);
+      if (priceData) {
+        setPrices(priceData);
+        setPricesFailed(false);
+      }
     } catch {
       // The refresh itself already reported its own outcome; a failed re-read
       // leaves the previous figures up, which is better than an error page.
@@ -266,7 +269,9 @@ function SecurityDetailContent() {
   const {
     isRefreshing: isRefreshingPrice,
     triggerManualRefresh: refreshPrices,
-  } = usePriceRefresh({ onRefreshComplete: reloadAfterPriceRefresh });
+  } = usePriceRefresh({
+    onRefreshComplete: reloadAfterPriceRefresh,
+  });
   // The automatic refresh (every 15 minutes while the site is open, while this
   // security's market trades) re-reads the quote and the history in place.
   useOnAutoPriceRefresh(reloadAfterPriceRefresh);
@@ -352,10 +357,10 @@ function SecurityDetailContent() {
           : current,
       );
       toast.success(
-        next ? t("toasts.favouriteAdded") : t("toasts.favouriteRemoved"),
+        next ? t('toasts.favouriteAdded') : t('toasts.favouriteRemoved'),
       );
     } catch (err) {
-      toast.error(getErrorMessage(err, t("toasts.favouriteFailed")));
+      toast.error(getErrorMessage(err, t('toasts.favouriteFailed')));
     } finally {
       setIsFavouritePending(false);
     }
@@ -365,11 +370,11 @@ function SecurityDetailContent() {
     async (data: CreateSecurityData) => {
       try {
         await investmentsApi.updateSecurity(securityId, data);
-        toast.success(ts("page.toasts.updated"));
+        toast.success(ts('page.toasts.updated'));
         setIsEditing(false);
         await loadData();
       } catch (err) {
-        toast.error(getErrorMessage(err, ts("page.toasts.updateFailed")));
+        toast.error(getErrorMessage(err, ts('page.toasts.updateFailed')));
         // Rethrown so the form keeps the user's input and its error state.
         throw err;
       }
@@ -381,7 +386,7 @@ function SecurityDetailContent() {
     return (
       <PageLayout>
         <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
-          <LoadingSpinner text={t("loading")} />
+          <LoadingSpinner text={t('loading')} />
         </main>
       </PageLayout>
     );
@@ -393,16 +398,16 @@ function SecurityDetailContent() {
         <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
           <div role="alert" className={`${CARD_CLASS} p-12 text-center`}>
             <h3 className="mb-2 text-lg font-medium text-gray-900 dark:text-gray-100">
-              {error || t("notFound")}
+              {error || t('notFound')}
             </h3>
             <div className="flex justify-center gap-3">
               {error && (
                 <Button variant="outline" onClick={loadData}>
-                  {t("error.retry")}
+                  {t('error.retry')}
                 </Button>
               )}
-              <Button onClick={() => router.push("/securities")}>
-                {t("backToSecurities")}
+              <Button onClick={() => router.push('/securities')}>
+                {t('backToSecurities')}
               </Button>
             </div>
           </div>
@@ -416,7 +421,7 @@ function SecurityDetailContent() {
   const tabKeys = tabKeysFor(isBond);
   const tabs = tabKeys.map((key) => ({ key, label: t(`tabs.${key}`) }));
   // A stale `?tab=prices` on a bond (or `?tab=terms` elsewhere) shows Overview.
-  const activeTab: TabKey = tabKeys.includes(tab) ? tab : "overview";
+  const activeTab: TabKey = tabKeys.includes(tab) ? tab : 'overview';
 
   return (
     <PageLayout>
@@ -424,7 +429,7 @@ function SecurityDetailContent() {
         <SecurityDetailHeader
           security={security}
           quote={quote}
-          onBack={() => router.push("/securities")}
+          onBack={() => router.push('/securities')}
           onEdit={() => setIsEditing(true)}
           onToggleFavourite={handleToggleFavourite}
           isFavouritePending={isFavouritePending}
@@ -522,7 +527,7 @@ function SecurityDetailContent() {
                 value={activeTab}
                 onChange={setTab}
                 idPrefix="securityDetail"
-                ariaLabel={t("tabs.ariaLabel")}
+                ariaLabel={t('tabs.ariaLabel')}
               />
             </div>
 
@@ -535,7 +540,7 @@ function SecurityDetailContent() {
               <TabPanel
                 idPrefix="securityDetail"
                 tabKey="overview"
-                isActive={activeTab === "overview"}
+                isActive={activeTab === 'overview'}
                 className="mt-6 space-y-6"
               >
                 {/* One height across the row: the three cards hold different
@@ -574,7 +579,7 @@ function SecurityDetailContent() {
               <TabPanel
                 idPrefix="securityDetail"
                 tabKey="transactions"
-                isActive={activeTab === "transactions"}
+                isActive={activeTab === 'transactions'}
                 // Holds its own fetched rows: unmounting would refetch and replay
                 // the loading state on every return to the tab.
                 keepMounted
@@ -592,7 +597,7 @@ function SecurityDetailContent() {
                 <TabPanel
                   idPrefix="securityDetail"
                   tabKey="terms"
-                  isActive={activeTab === "terms"}
+                  isActive={activeTab === 'terms'}
                   keepMounted
                   className="mt-6"
                 >
@@ -604,7 +609,7 @@ function SecurityDetailContent() {
                       replaces one (INV-BOND-005), so a linked bond keeps it. */}
                   <section className="mt-6">
                     <h2 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
-                      {t("bondPrices.title")}
+                      {t('bondPrices.title')}
                     </h2>
                     <div className={`${CARD_CLASS} p-4`}>
                       <SecurityPriceHistory
@@ -618,7 +623,7 @@ function SecurityDetailContent() {
                 <TabPanel
                   idPrefix="securityDetail"
                   tabKey="prices"
-                  isActive={activeTab === "prices"}
+                  isActive={activeTab === 'prices'}
                   keepMounted
                   className="mt-6"
                 >
@@ -634,7 +639,7 @@ function SecurityDetailContent() {
               <TabPanel
                 idPrefix="securityDetail"
                 tabKey="documents"
-                isActive={activeTab === "documents"}
+                isActive={activeTab === 'documents'}
                 // Loads its own list, so it keeps it between visits.
                 keepMounted
                 className="mt-6"
@@ -648,7 +653,7 @@ function SecurityDetailContent() {
               <TabPanel
                 idPrefix="securityDetail"
                 tabKey="news"
-                isActive={activeTab === "news"}
+                isActive={activeTab === 'news'}
                 keepMounted
                 className="mt-6"
               >
@@ -664,7 +669,7 @@ function SecurityDetailContent() {
           isOpen={isEditing}
           onClose={() => setIsEditing(false)}
           {...securityFormModalProps}
-          title={ts("page.modalTitleEdit")}
+          title={ts('page.modalTitleEdit')}
           pushHistory
         >
           {isEditing && (
