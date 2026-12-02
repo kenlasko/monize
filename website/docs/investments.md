@@ -252,7 +252,7 @@ An investment transaction recorded before fees and taxes had lines opens with it
 
 A dividend or other distribution that had a commission before fees and taxes came off a distribution's amount is marked **Review charge** in the register, and a notice above the register counts them; **Show them** lists only those. Open one to choose what happened: keep it (the deposit was the net), lower the deposit by the charge (the amount you entered was the gross), or remove the charge (none was paid). Saving clears the mark.
 
-In the register, each row shows a **Fee** and a **Tax** pill with their count and amount, a distribution's gross, and its income category.
+In the register at **Normal** density, and on a phone, each row shows a **Fee** and a **Tax** pill with their count and amount, a distribution's gross, and its income category. At **Compact** and **Dense** density there is no room for them, but a row left for review still shows **Review charge** beside its symbol.
 
 Use the arrow beside **Create Transaction** to choose **Create Transaction & New**, which saves and clears the form for the next entry, keeping the account, the date and the transaction type. To change a transaction, click **Edit** on its row (the form then has **Update Transaction**).
 

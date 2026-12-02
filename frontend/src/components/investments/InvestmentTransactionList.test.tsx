@@ -157,6 +157,24 @@ describe('InvestmentTransactionList', () => {
     });
   });
 
+  it('marks a row left for review at Compact density, where the pills have no room', () => {
+    useDensityStore.setState({ densities: { investments: 'compact' } } as any);
+    const transactions = [
+      makeTx({
+        action: 'DIVIDEND',
+        commission: 2.5,
+        totalAmount: 100,
+        charges: [
+          { id: 'l1', kind: 'FEE', amount: 2.5, categoryId: null, category: null, memo: null, sortOrder: 0, needsReview: true },
+        ],
+      }),
+      makeTx({ id: 't2', commission: 5, charges: [] }),
+    ];
+    render(<InvestmentTransactionList transactions={transactions as any} isLoading={false} />);
+    expect(screen.getAllByTestId('investment-charge-review-mark')).toHaveLength(1);
+    expect(screen.queryByTestId('investment-charge-pills')).not.toBeInTheDocument();
+  });
+
   it('shows a row\'s fees, taxes and income category under its security at Normal density', () => {
     const transactions = [
       makeTx({

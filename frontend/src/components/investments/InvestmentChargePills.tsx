@@ -51,10 +51,16 @@ export function InvestmentChargePills({
   tx,
   formatCurrency,
   className = '',
+  reviewOnly = false,
 }: {
   tx: InvestmentTransaction;
   formatCurrency: FormatCurrency;
   className?: string;
+  /**
+   * Only the review marker: a Compact or Dense row has no second line for the
+   * pills, but a row left for review is marked at every density.
+   */
+  reviewOnly?: boolean;
 }) {
   const t = useTranslations('investments');
   const { fees, taxes } = investmentChargeGroups(tx);
@@ -64,6 +70,19 @@ export function InvestmentChargePills({
   const gross = tx.grossAmount ?? cashDistributionGross(tx);
   const incomeCategory = tx.incomeCategory?.name;
   const needsReview = transactionNeedsChargeReview(tx);
+
+  if (reviewOnly) {
+    return needsReview ? (
+      <Badge
+        variant="amber"
+        title={t('transactionList.chargesReviewTitle')}
+        data-testid="investment-charge-review-mark"
+        className={className}
+      >
+        {t('transactionList.chargesReview')}
+      </Badge>
+    ) : null;
+  }
 
   if (fees.count === 0 && taxes.count === 0 && !incomeCategory && !needsReview) return null;
 

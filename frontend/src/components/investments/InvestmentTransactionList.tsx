@@ -316,6 +316,14 @@ const InvestmentTransactionRow = memo(function InvestmentTransactionRow({
       <td className={`${cellPadding}`}>
         <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
           {tx.security?.symbol || '-'}
+          {density !== 'normal' && (
+            <InvestmentChargePills
+              tx={tx}
+              formatCurrency={formatCurrency}
+              reviewOnly
+              className="ml-2 align-middle"
+            />
+          )}
         </div>
         {density === 'normal' && (
           <div className="text-xs text-gray-500 dark:text-gray-400">
