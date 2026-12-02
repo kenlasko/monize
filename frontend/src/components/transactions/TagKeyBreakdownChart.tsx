@@ -1,8 +1,8 @@
 'use client';
 
-import { ReportError } from '@/components/reports/ReportError';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { ReportError } from '@/components/reports/ReportError';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { GroupedTotal } from '@/types/transaction';
 import { transactionsApi } from '@/lib/transactions';

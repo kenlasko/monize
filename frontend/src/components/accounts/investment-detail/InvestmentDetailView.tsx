@@ -103,6 +103,9 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
   const [realizedGainsKnownYtd, setRealizedGainsKnownYtd] = useState(0);
   // A failed income or gains request is not a year with no income.
   const [incomeFailed, setIncomeFailed] = useState(false);
+  // Bumped by the income panel's Try Again; no ledger write happened.
+  const [retryKey, setRetryKey] = useState(0);
+  const retryIncome = useCallback(() => setRetryKey((k) => k + 1), []);
   const [loadedForId, setLoadedForId] = useState<string | null>(null);
   // Bumped by the register panel after any write on either ledger. The figures
   // above it -- the summary card, the allocation and the holdings list, cash row
@@ -214,7 +217,7 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
     return () => {
       cancelled = true;
     };
-  }, [account, refreshKey, writeKey]);
+  }, [account, refreshKey, writeKey, retryKey]);
 
   const accountIds = cash ? [brokerage.id, cash.id] : [brokerage.id];
   const currency = brokerage.currencyCode;
@@ -254,7 +257,7 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
         realizedGainsYtd={realizedGainsYtd}
         realizedGainsKnownYtd={realizedGainsKnownYtd}
         loadFailed={incomeFailed}
-        onRetry={handleRegisterWrite}
+        onRetry={retryIncome}
         currencyCode={currency}
         isLoading={isLoading}
       />
