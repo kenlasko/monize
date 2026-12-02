@@ -746,7 +746,8 @@ export class TransactionAnalyticsService {
              ARRAY_AGG(DISTINCT p.investment_transaction_id::text) AS "splitIds",
              0 AS "provisionalCount",
              TO_CHAR(MIN(p.transaction_date), 'YYYY-MM-DD') AS "firstDate",
-             TO_CHAR(MAX(p.transaction_date), 'YYYY-MM-DD') AS "lastDate"`,
+             TO_CHAR(MAX(p.transaction_date), 'YYYY-MM-DD') AS "lastDate",
+             SUM(-p.amount) FILTER (WHERE p.basis_charge) AS "tradingCharges"`,
             "true",
             "p.currency_code",
           )),
@@ -830,6 +831,14 @@ export class TransactionAnalyticsService {
             provisional,
           )
         : undefined;
+      if (converted && options.withInvestmentPostings) {
+        converted.tradingCharges = await this.tradingChargesInReporting(
+          m,
+          rows.filter((row) => row.tradingCharges != null),
+          reporting as string,
+          converted.totalExpenses !== null,
+        );
+      }
 
       // Native sums mean something only inside one currency; across several the
       // answer is the `converted` block, never a raw sum of unlike units.
@@ -929,6 +938,40 @@ export class TransactionAnalyticsService {
       provisionalCount,
       missingCurrencies: missing.sort(),
     };
+  }
+
+  /**
+   * Of a category figure, the investment trading charges also inside a cost
+   * basis or a realized gain (`docs/specs/investment-charges.md` section 10),
+   * in the reporting currency: each part at its own rate or the market rate
+   * on its date. `null` while the figure is incomplete or a part has no rate.
+   */
+  private async tradingChargesInReporting(
+    m: EntityManager,
+    parts: readonly RawGroupRow[],
+    reporting: string,
+    figureComplete: boolean,
+  ): Promise<number | null> {
+    if (!figureComplete) return null;
+    const total = new FxAggregate();
+    for (const part of parts) {
+      if (part.currencyCode === reporting) {
+        total.addConverted(Number(part.tradingCharges) || 0);
+      }
+    }
+    const foreign = await convertRatePartAggregates(
+      (sql, params) => m.query(sql, params),
+      parts,
+      reporting,
+      (row) => row.currencyCode,
+      { sums: ["tradingCharges"], currency: "currencyCode" },
+      this.logger,
+    );
+    for (const figures of foreign.values()) {
+      if (figures.tradingCharges === null) return null;
+      if (figures.tradingCharges) total.merge(figures.tradingCharges);
+    }
+    return total.knownSubtotal;
   }
 
   /**
@@ -3638,6 +3681,12 @@ export interface SummaryInReportingCurrency {
    */
   provisionalCount: number;
   missingCurrencies: string[];
+  /**
+   * A category figure's investment trading charges, also inside a cost basis
+   * or a realized gain (spec section 10). Present only on a category figure
+   * (`withInvestmentPostings`); `null` while the figure is incomplete.
+   */
+  tradingCharges?: number | null;
 }
 
 interface FoldedGroup {

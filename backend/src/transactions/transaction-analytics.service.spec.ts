@@ -307,6 +307,46 @@ describe("TransactionAnalyticsService", () => {
       });
     });
 
+    it("reports a category figure's trading charges in the reporting currency (spec 10)", async () => {
+      mockQueryBuilder.getRawMany.mockResolvedValue([]);
+      postingReads = [
+        [
+          {
+            currencyCode: "USD",
+            totalIncome: "0",
+            totalExpenses: "25.25",
+            transactionCount: 0,
+            splitIds: ["inv-1", "inv-2"],
+            tradingCharges: "20.3",
+            firstDate: "2026-01-15",
+            lastDate: "2026-01-20",
+          },
+        ],
+      ];
+
+      const result = await service.getSummary(
+        userId,
+        undefined,
+        undefined,
+        undefined,
+        ["cat-fees"],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { inReportingCurrency: true, withInvestmentPostings: true },
+      );
+
+      expect(result.converted).toMatchObject({
+        totalExpenses: 25.25,
+        tradingCharges: 20.3,
+      });
+    });
+
     it("adds the investment postings for a category figure, and only when asked (spec 9.4)", async () => {
       mockQueryBuilder.getRawMany.mockResolvedValue([
         {
