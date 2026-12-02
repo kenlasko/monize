@@ -28,6 +28,7 @@ import {
 } from "./entities/budget-category.entity";
 import {
   Notification,
+  NotificationSeverity,
   NotificationType,
 } from "../notification-center/entities/notification.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
@@ -2923,6 +2924,51 @@ describe("BudgetsService", () => {
         createMockQueryBuilder({ getMany: jest.fn().mockResolvedValue([]) }),
       );
       overridesRepository.find.mockResolvedValue([]);
+    });
+
+    it("counts days until due from the user's day, not the server's", async () => {
+      // 20:00Z on 03-31 is already 2026-04-01 in Auckland.
+      jest.useFakeTimers({ now: new Date("2026-03-31T20:00:00Z") });
+      try {
+        scheduledTransactionsRepository.createQueryBuilder.mockReturnValue(
+          createMockQueryBuilder({
+            getMany: jest.fn().mockResolvedValue([
+              {
+                id: "st-1",
+                userId: "user-1",
+                name: "Rent",
+                payee: { name: "Landlord" },
+                payeeName: null,
+                amount: -100,
+                currencyCode: "USD",
+                nextDueDate: "2026-04-02",
+                isActive: true,
+                autoPost: false,
+                reminderDaysBefore: 3,
+              },
+            ]),
+            leftJoinAndSelect: jest.fn().mockReturnThis(),
+          }),
+        );
+
+        await requestContextStorage.run(
+          { userId: "user-1", timezone: "Pacific/Auckland" },
+          () => service.ensureBillDueNotifications("user-1"),
+        );
+
+        // Due tomorrow in the user's day: 1 day, so WARNING (measured from
+        // the server's day it read 2 and gave INFO).
+        expect(created).toHaveBeenCalledWith(
+          "user-1",
+          expect.objectContaining({
+            type: NotificationType.BILL_DUE,
+            severity: NotificationSeverity.WARNING,
+          }),
+          expect.anything(),
+        );
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it("persists upcoming bill alerts with per-bill reminder window", async () => {

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { BuiltInReportsController } from "./built-in-reports.controller";
 import { BuiltInReportsService } from "./built-in-reports.service";
+import { requestContextStorage } from "../common/request-context";
 
 describe("BuiltInReportsController", () => {
   let controller: BuiltInReportsController;
@@ -365,6 +366,28 @@ describe("BuiltInReportsController", () => {
         startYear: thisYear - 2,
         endYear: thisYear,
       });
+    });
+
+    it("ends on the user's year, not the server's, at a year boundary", async () => {
+      mockService.getYearOverYear.mockResolvedValue({ years: [] });
+      jest.useFakeTimers({ now: new Date("2026-12-31T20:00:00Z") });
+      try {
+        // Auckland is already 2027-01-01.
+        await requestContextStorage.run(
+          { userId: "user-1", timezone: "Pacific/Auckland" },
+          async () => {
+            await controller.getYearOverYear(mockReq);
+            await controller.getTaxSummary(mockReq, "");
+          },
+        );
+        expect(mockService.getYearOverYear).toHaveBeenCalledWith("user-1", {
+          startYear: 2026,
+          endYear: 2027,
+        });
+        expect(mockService.getTaxSummary).toHaveBeenCalledWith("user-1", 2027);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it("defaults to two years ending this year when nothing is provided", async () => {
