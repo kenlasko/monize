@@ -936,6 +936,7 @@
         "budgetBuckets": "Buste del budget",
         "budgetPeriodBuckets": "Buste dei periodi del budget",
         "investmentTransactionCharges": "Commissioni e imposte sugli investimenti",
+        "scheduledInvestmentCharges": "Commissioni e imposte sugli investimenti pianificati",
         "deletedTransactions": "Transazioni eliminate"
       },
       "delegationRowsLost": "Voci di accesso condiviso che non è stato possibile ripristinare: {count}. Sono autorizzazioni, oppure preferiti o esclusioni dal patrimonio netto impostati da un altro utente su uno dei tuoi conti. Il conto non è nel backup, oppure la condivisione è stata rimossa. Condividi di nuovo il conto con quell'utente.",

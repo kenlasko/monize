@@ -936,6 +936,7 @@
         "budgetBuckets": "예산 버킷",
         "budgetPeriodBuckets": "예산 기간 버킷",
         "investmentTransactionCharges": "투자 수수료 및 세금",
+        "scheduledInvestmentCharges": "예약된 투자 수수료 및 세금",
         "deletedTransactions": "삭제된 거래"
       },
       "delegationRowsLost": "복원하지 못한 공유 액세스 항목: {count}개. 다른 사용자가 내 계좌에 설정한 권한, 즐겨찾기 또는 순자산 제외입니다. 계좌가 백업에 없거나 공유가 삭제되었습니다. 해당 사용자와 계좌를 다시 공유하세요.",

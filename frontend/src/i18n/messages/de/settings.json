@@ -936,6 +936,7 @@
         "budgetBuckets": "Budget-Töpfe",
         "budgetPeriodBuckets": "Budget-Periodentöpfe",
         "investmentTransactionCharges": "Anlagegebühren und -steuern",
+        "scheduledInvestmentCharges": "Geplante Anlagegebühren und -steuern",
         "deletedTransactions": "Gelöschte Transaktionen"
       },
       "delegationRowsLost": "Einträge für geteilten Zugriff, die nicht wiederhergestellt werden konnten: {count}. Es sind Freigaben oder Favoriten bzw. Nettovermögen-Ausschlüsse, die ein anderer Nutzer für eines Ihrer Konten gesetzt hat. Das Konto ist nicht in der Sicherung, oder die Freigabe wurde entfernt. Geben Sie das Konto für diesen Nutzer erneut frei.",

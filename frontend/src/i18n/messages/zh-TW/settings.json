@@ -936,6 +936,7 @@
         "budgetBuckets": "預算資金桶",
         "budgetPeriodBuckets": "預算期間資金桶",
         "investmentTransactionCharges": "投資費用與稅費",
+        "scheduledInvestmentCharges": "排程的投資費用與稅費",
         "deletedTransactions": "已刪除的交易"
       },
       "delegationRowsLost": "無法還原的共用存取項目：{count} 個。它們是其他使用者在您某個帳戶上設定的授權、我的最愛或淨資產排除。該帳戶不在備份中，或共用已被移除。請重新與該使用者共用此帳戶。",

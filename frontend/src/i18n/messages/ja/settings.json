@@ -936,6 +936,7 @@
         "budgetBuckets": "予算のバケット",
         "budgetPeriodBuckets": "予算期間のバケット",
         "investmentTransactionCharges": "投資の手数料と税金",
+        "scheduledInvestmentCharges": "予定された投資の手数料と税金",
         "deletedTransactions": "削除済みの取引"
       },
       "delegationRowsLost": "復元できなかった共有アクセスのエントリ: {count} 件。別のユーザーがあなたの口座に設定した権限、お気に入り、純資産からの除外です。口座がバックアップにないか、共有が削除されています。そのユーザーと口座をもう一度共有してください。",

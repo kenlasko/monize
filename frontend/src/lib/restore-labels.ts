@@ -19,6 +19,9 @@ export const RESTORE_LABELS: Record<string, string | { translationKey: string }>
   scheduledTransactionSplits: 'Scheduled Transaction Splits',
   scheduledTransactionOverrides: 'Scheduled Transaction Overrides',
   scheduledTransactionSplitTags: 'Scheduled Transaction Split Tags',
+  scheduledInvestmentCharges: {
+    translationKey: 'restoreResult.counts.scheduledInvestmentCharges',
+  },
   securities: 'Securities',
   securityPrices: 'Security Prices',
   securityTags: 'Security Tags',
