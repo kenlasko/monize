@@ -9278,6 +9278,327 @@ describe("ScheduledTransactionsService", () => {
     });
   });
 
+  // The template charge lines of a scheduled split's investment line
+  // (docs/specs/investment-charges.md 2.4): written with the split, carried by
+  // an unedited save, posted with every occurrence.
+  describe("scheduled split investment lines' template charges", () => {
+    const templateLine = (over: Record<string, unknown>) => ({
+      id: `line-${String(over.amount)}`,
+      userId,
+      scheduledTransactionId: stId,
+      scheduledTransactionSplitId: "ss-inv",
+      kind: "FEE",
+      categoryId: null,
+      category: null,
+      memo: null,
+      sortOrder: 0,
+      ...over,
+    });
+    /** Answer the split-level template read with `lines`, the schedule's with none. */
+    const splitLinesAre = (lines: Record<string, unknown>[]) =>
+      chargesRepo.find.mockImplementation(async (options: any) =>
+        options?.where?.scheduledTransactionSplitId?._type === "in"
+          ? lines
+          : [],
+      );
+    const investmentSplit = (over: Record<string, unknown> = {}): any => ({
+      id: "ss-inv",
+      kind: "investment",
+      amount: -757,
+      memo: null,
+      categoryId: null,
+      transferAccountId: null,
+      investmentAction: "BUY",
+      investmentSecurityId: "sec-1",
+      investmentQuantity: 75,
+      investmentPrice: 10,
+      investmentCommission: 7,
+      investmentIncomeCategoryId: null,
+      investmentExchangeRate: 1,
+      investmentExchangeRateFromCurrency: "USD",
+      investmentExchangeRateToCurrency: "USD",
+      tags: [],
+      ...over,
+    });
+    const categorySplit = (amount: number): any => ({
+      id: `ss-cat-${amount}`,
+      kind: "category",
+      amount,
+      memo: null,
+      categoryId: "cat-income",
+      transferAccountId: null,
+      tags: [],
+    });
+    const overrideIs = (override: unknown) => {
+      overridesRepo.createQueryBuilder = jest.fn().mockReturnValue({
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getOne: jest.fn().mockResolvedValue(override),
+      });
+      overridesRepo.findOne.mockResolvedValue(override);
+    };
+    const splitSchedule = (splits: any[]) => {
+      const scheduled = makeScheduled({
+        amount: 0,
+        isSplit: true,
+        splits,
+        frequency: "ONCE",
+      });
+      scheduledRepo.findOne.mockResolvedValue(scheduled);
+      splitsRepo.find.mockResolvedValue(scheduled.splits);
+      mockQueryRunner.manager.delete = jest
+        .fn()
+        .mockResolvedValue({ affected: 1 });
+      transactionsService.create.mockResolvedValue({ id: "tx-new" });
+      return scheduled;
+    };
+    const postedInvestment = () =>
+      transactionsService.create.mock.calls[0][1].splits.find(
+        (split: any) => split.splitKind === "investment",
+      );
+
+    it("create() writes a split line's lines under the split, with their sum and its income category", async () => {
+      accountsService.findOne.mockResolvedValue({
+        id: "acc-1",
+        accountType: "INVESTMENT",
+        accountSubType: "INVESTMENT_CASH",
+        currencyCode: "USD",
+      });
+      categoriesRepo.find.mockResolvedValue([
+        { id: "cat-income", userId, categoryType: "income", name: "Salary" },
+        { id: "cat-tax", userId, categoryType: "expense", name: "Tax" },
+        { id: "cat-div", userId, categoryType: "income", name: "Dividends" },
+      ]);
+      scheduledRepo.create.mockImplementation((d) => ({ id: stId, ...d }));
+      scheduledRepo.save.mockImplementation(async (d) => d);
+      mockQueryRunner.manager.save.mockImplementation(async (d: object) => ({
+        id: "split-x",
+        ...d,
+      }));
+      scheduledRepo.findOne.mockResolvedValue(makeScheduled({ amount: 0 }));
+
+      await service.create(userId, {
+        accountId: "acc-1",
+        name: "Dividend",
+        amount: 8.5,
+        currencyCode: "USD",
+        frequency: "MONTHLY",
+        nextDueDate: "2026-05-09",
+        startDate: "2026-05-09",
+        splits: [
+          { amount: 10, categoryId: "cat-income" },
+          {
+            amount: -1.5,
+            investment: {
+              action: "DIVIDEND",
+              securityId: "sec-1",
+              quantity: 1,
+              price: 1.5,
+              charges: [{ kind: "TAX", amount: 1.5, categoryId: "cat-tax" }],
+              incomeCategoryId: "cat-div",
+            },
+          },
+        ],
+      } as any);
+
+      const created = mockQueryRunner.manager.create.mock.calls.find(
+        (c: any[]) => c[1]?.kind === "investment",
+      )![1];
+      expect(created).toMatchObject({
+        investmentCommission: 1.5,
+        investmentIncomeCategoryId: "cat-div",
+      });
+      expect(chargesRepo.insert).toHaveBeenCalledWith([
+        expect.objectContaining({
+          scheduledTransactionSplitId: "split-x",
+          kind: "TAX",
+          amount: 1.5,
+          categoryId: "cat-tax",
+        }),
+      ]);
+    });
+
+    it("update() carries the lines of the split a line continues when it states only its commission", async () => {
+      stubFindOne(makeScheduled({ isSplit: true, amount: -757 } as any));
+      mockQueryRunner.manager.find.mockImplementation(
+        answerCategoryFinds(categoriesRepo, async () => [investmentSplit()]),
+      );
+      splitLinesAre([
+        templateLine({ amount: 5, categoryId: "cat-fee" }),
+        templateLine({ amount: 2, kind: "TAX", sortOrder: 1 }),
+      ]);
+      mockQueryRunner.manager.save.mockImplementation(async (d: object) => ({
+        id: "split-new",
+        ...d,
+      }));
+
+      await service.update(userId, stId, {
+        splits: [
+          {
+            sourceSplitId: "ss-inv",
+            splitKind: "investment",
+            amount: -757,
+            investment: {
+              action: "BUY",
+              securityId: "sec-1",
+              quantity: 75,
+              price: 10,
+              commission: 7,
+            },
+          },
+        ],
+      } as any);
+
+      expect(chargesRepo.insert).toHaveBeenCalledWith([
+        expect.objectContaining({
+          scheduledTransactionSplitId: "split-new",
+          amount: 5,
+          categoryId: "cat-fee",
+          sortOrder: 0,
+        }),
+        expect.objectContaining({ kind: "TAX", amount: 2, sortOrder: 1 }),
+      ]);
+    });
+
+    it("update() refuses a changed commission across the lines of the split a line continues, before writing", async () => {
+      stubFindOne(makeScheduled({ isSplit: true, amount: -758 } as any));
+      mockQueryRunner.manager.find.mockImplementation(
+        answerCategoryFinds(categoriesRepo, async () => [investmentSplit()]),
+      );
+      splitLinesAre([
+        templateLine({ amount: 5 }),
+        templateLine({ amount: 2, kind: "TAX", sortOrder: 1 }),
+      ]);
+
+      await expect(
+        service.update(userId, stId, {
+          splits: [
+            {
+              sourceSplitId: "ss-inv",
+              splitKind: "investment",
+              amount: -758,
+              investment: {
+                action: "BUY",
+                securityId: "sec-1",
+                quantity: 75,
+                price: 10,
+                commission: 8,
+              },
+            },
+          ],
+        } as any),
+      ).rejects.toThrow(BadRequestException);
+      expect(chargesRepo.insert).not.toHaveBeenCalled();
+    });
+
+    it("post() states the template's lines and income category on the embedded line", async () => {
+      splitSchedule([
+        categorySplit(10),
+        investmentSplit({
+          amount: -1.5,
+          investmentAction: "DIVIDEND",
+          investmentQuantity: 1,
+          investmentPrice: 3,
+          investmentCommission: 1.5,
+          investmentIncomeCategoryId: "cat-div",
+        }),
+      ]);
+      splitLinesAre([
+        templateLine({ amount: 1, kind: "TAX", categoryId: "cat-tax" }),
+        templateLine({ amount: 0.5, kind: "TAX", sortOrder: 1 }),
+      ]);
+      overrideIs(null);
+
+      await service.post(userId, stId);
+
+      const posted = postedInvestment();
+      expect(posted.investment).toMatchObject({
+        action: "DIVIDEND",
+        commission: 1.5,
+        incomeCategoryId: "cat-div",
+        charges: [
+          { kind: "TAX", amount: 1, categoryId: "cat-tax", memo: null },
+          { kind: "TAX", amount: 0.5, categoryId: null, memo: null },
+        ],
+      });
+      // The deposit is the gross less the taxes.
+      expect(posted.amount).toBe(1.5);
+    });
+
+    it("post() of the Post dialog's lines judges a commission against the template of the split each continues", async () => {
+      splitSchedule([investmentSplit()]);
+      splitLinesAre([
+        templateLine({ amount: 5, categoryId: "cat-fee" }),
+        templateLine({ amount: 2, kind: "TAX", sortOrder: 1 }),
+      ]);
+      overrideIs(null);
+      const inline = (commission: number) => ({
+        amount: -750 - commission,
+        isSplit: true,
+        splits: [
+          {
+            sourceSplitId: "ss-inv",
+            splitKind: "investment",
+            amount: -750 - commission,
+            investment: {
+              action: "BUY",
+              securityId: "sec-1",
+              quantity: 75,
+              price: 10,
+              commission,
+            },
+          } as any,
+        ],
+      });
+
+      await service.post(userId, stId, inline(7));
+      expect(postedInvestment().investment.charges).toEqual([
+        { kind: "FEE", amount: 5, categoryId: "cat-fee", memo: null },
+        { kind: "TAX", amount: 2, categoryId: null, memo: null },
+      ]);
+
+      transactionsService.create.mockClear();
+      await expect(service.post(userId, stId, inline(8))).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(transactionsService.create).not.toHaveBeenCalled();
+    });
+
+    it("post() of an override whose split ids predate the schedule's save finds the one split of its action and security", async () => {
+      splitSchedule([investmentSplit({ investmentCommission: 5 })]);
+      splitLinesAre([templateLine({ amount: 5, categoryId: "cat-fee" })]);
+      overrideIs({
+        amount: -756,
+        isSplit: true,
+        splits: [
+          {
+            id: "an-earlier-split-id",
+            splitKind: "investment",
+            amount: -756,
+            investment: {
+              action: "BUY",
+              securityId: "sec-1",
+              quantity: 75,
+              price: 10,
+              commission: 6,
+            },
+          },
+        ],
+      });
+
+      await service.post(userId, stId);
+
+      // The single line takes the override's figure and keeps its category.
+      expect(postedInvestment().investment).toMatchObject({
+        commission: 6,
+        charges: [
+          { kind: "FEE", amount: 6, categoryId: "cat-fee", memo: null },
+        ],
+      });
+      expect(postedInvestment().amount).toBe(-756);
+    });
+  });
+
   // Issue #1167: a stored investment FX rate carries the currency pair it was
   // resolved for, and is only reused when that pair still matches the current
   // settlement pair (security currency -> settlement account currency).

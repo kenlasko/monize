@@ -34,6 +34,7 @@ import {
   lockOverrideCategoryOwner,
 } from "./scheduled-category-fit";
 import { assertAmountPrecision } from "../common/amount-precision.util";
+import { assertOverrideSplitChargesPost } from "./scheduled-split-investment-charges";
 import {
   loadCurrencyPlaces,
   moneyDecimalsForCode,
@@ -170,6 +171,12 @@ export class ScheduledTransactionOverrideService {
       // The override's category fits the schedule's kind and each split line
       // its own, all the owner's (INV-CATEGORY-001), before the write.
       await fitOverrideCategories(m, scheduledTransactionId, createDto);
+      // An investment line a posting would refuse is refused now.
+      await assertOverrideSplitChargesPost(
+        m,
+        scheduledTransactionId,
+        createDto.splits,
+      );
       const repo = m.getRepository(ScheduledTransactionOverride);
       // The friendly refusal, for the ordinary case. It is NOT what makes one
       // override per occurrence true: a SELECT is not a lock, so two concurrent
@@ -399,6 +406,14 @@ export class ScheduledTransactionOverrideService {
       // Its category and split lines as the update leaves them, fitted to the
       // schedule's kind and each line's (INV-CATEGORY-001).
       await fitOverrideCategories(m, scheduledTransactionId, override);
+      // An investment line a posting would refuse is refused now.
+      if (updateDto.splits) {
+        await assertOverrideSplitChargesPost(
+          m,
+          scheduledTransactionId,
+          updateDto.splits,
+        );
+      }
       // The lines sum to the override amount at the schedule currency's
       // precision, judged before the write with the currency read above.
       if (splitAmount !== undefined && updateDto.splits) {

@@ -29,8 +29,8 @@ import { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
  * writer a manual entry goes through.
  *
  * Only the schedule's own trade is read and written here. A scheduled split's
- * investment line keeps its one `investment_commission` until the embedded
- * split line states lines (spec 7.4); its template lines carry the split's id.
+ * investment line has its own template lines, which carry the split's id
+ * (`scheduled-split-investment-charges.ts`).
  */
 
 /** A template charge line as a response carries it. */
@@ -209,6 +209,29 @@ export async function resolveScheduledInvestmentCharges(
         input.scheduledTransactionId,
       )
     : [];
+  return resolveTemplateCharges(manager, userId, { ...input, storedLines });
+}
+
+/**
+ * `resolveScheduledInvestmentCharges` against lines the caller already holds:
+ * a schedule's own trade, or the investment line of a scheduled split
+ * (`scheduled-split-investment-charges.ts`), whose template is the split it
+ * continues.
+ */
+export async function resolveTemplateCharges(
+  manager: EntityManager,
+  userId: string,
+  input: {
+    readonly action: InvestmentAction;
+    readonly storedLines: readonly StoredChargeLine[];
+    readonly storedCommission: number | string | null | undefined;
+    readonly storedIncomeCategoryId: string | null | undefined;
+    readonly charges?: readonly ChargeLineInput[] | null;
+    readonly commission?: number | string | null;
+    readonly incomeCategoryId?: string | null;
+  },
+): Promise<ScheduledChargeResolution> {
+  const storedLines = input.storedLines;
   const format = await chargeRefusalFormatFor(manager, userId);
   const resolved = resolveChargePlan(
     {
@@ -283,6 +306,33 @@ export async function writeScheduledInvestmentCharges(
       WHERE id = $1 AND user_id = $2
         AND investment_commission IS DISTINCT FROM $3::numeric`,
     [scheduledTransactionId, userId, plan.commission],
+  );
+}
+
+/**
+ * Insert a new scheduled split row's template lines. The row is new on every
+ * save (its predecessor's lines went with it, by the cascade), so nothing is
+ * replaced; its `investment_commission` was written with the row.
+ */
+export async function writeScheduledSplitCharges(
+  manager: EntityManager,
+  userId: string,
+  scheduledTransactionId: string,
+  scheduledTransactionSplitId: string,
+  lines: readonly ChargeLineInput[],
+): Promise<void> {
+  if (lines.length === 0) return;
+  await manager.getRepository(ScheduledInvestmentCharge).insert(
+    lines.map((line, index) => ({
+      userId,
+      scheduledTransactionId,
+      scheduledTransactionSplitId,
+      kind: line.kind,
+      amount: line.amount,
+      categoryId: line.categoryId ?? null,
+      memo: line.memo ?? null,
+      sortOrder: index,
+    })),
   );
 }
 
