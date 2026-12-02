@@ -248,8 +248,8 @@ export async function investmentCategoryHolders(
  * only those still holding `from` (a compare-and-set per row, as the undo of
  * a category delete moves its other rows). Answers the ids that moved.
  * The caller has fitted `to` to each holder: a charge line takes an expense
- * category, a distribution an income one (`assert_category_has_type`
- * refuses anything else in the database too).
+ * category, a distribution an income one (the database's category type
+ * triggers refuse anything else too).
  */
 export async function moveInvestmentCategories(
   manager: EntityManager,
