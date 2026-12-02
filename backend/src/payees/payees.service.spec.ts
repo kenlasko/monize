@@ -527,7 +527,9 @@ describe("PayeesService", () => {
         const andHaving = jest.fn().mockReturnThis();
         const qb: any = { ...queryBuilderMock, andHaving };
         payeesRepository.createQueryBuilder.mockReturnValue(qb);
-        payeesRepository.manager.createQueryBuilder.mockReturnValue(qb);
+        (payeesRepository.manager as any).createQueryBuilder.mockReturnValue(
+          qb,
+        );
         jest.useFakeTimers({ now: new Date(now) });
         try {
           await service.previewDeactivation("user-1", 0, months);
