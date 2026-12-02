@@ -513,8 +513,6 @@ describe("PayeesService", () => {
     });
   });
 
-  // ─── lookupContactForPayee ───────────────────────────────────────────
-
   describe("previewDeactivation cutoff (#2365)", () => {
     it.each([
       ["2026-08-31T12:00:00Z", 6, "2026-02-28"],
@@ -542,6 +540,8 @@ describe("PayeesService", () => {
       },
     );
   });
+
+  // ─── lookupContactForPayee ───────────────────────────────────────────
 
   describe("lookupContactForPayee", () => {
     it("looks the stored payee up with its own details as context, and writes nothing", async () => {

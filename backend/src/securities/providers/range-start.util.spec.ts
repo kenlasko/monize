@@ -21,6 +21,9 @@ describe("rangeToStartDate", () => {
     ["2028-03-31", "1mo", "2028-02-29"],
     ["2026-05-31", "3mo", "2026-02-28"],
     ["2026-06-15", "3mo", "2026-03-15"],
+    ["2028-02-29", "1y", "2027-02-28"],
+    ["2028-02-29", "max", "1998-02-28"],
+    ["2028-02-29", "bogus", "2027-02-28"],
   ])("clamps a month range from %s: %s starts %s", (from, range, expected) => {
     expect(ymd(rangeToStartDate(range, new Date(`${from}T00:00:00Z`)))).toBe(
       expected,
