@@ -178,7 +178,8 @@
       "voidDense": "A",
       "pendingDense": "○",
       "pending": "En attente",
-      "cycleTitle": "Cliquer pour changer le statut"
+      "cycleTitle": "Cliquer pour changer le statut",
+      "closedAccountTitle": "Ce compte est clôturé. Rouvrez-le pour modifier le statut d'une transaction."
     },
     "row": {
       "viewPayeeTitle": "Voir les détails de {name}",

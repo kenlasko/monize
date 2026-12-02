@@ -530,7 +530,7 @@ Each transaction has a reconciliation status:
 
 The status flow is typically: **Unreconciled** -> **Cleared** -> **Reconciled**
 
-Click the status in the list to cycle it, or set it in the transaction form or during the account reconciliation process. A void transaction can only be changed in the form. See [Account Reconciliation](accounts.md#account-reconciliation) for details.
+Click the status in the list to cycle it, or set it in the transaction form or during the account reconciliation process. A void transaction can only be changed in the form. See [Account Reconciliation](accounts.md#account-reconciliation) for details. A transaction in a closed account keeps its status: reopen the account to change it.
 
 ---
 

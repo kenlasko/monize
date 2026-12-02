@@ -178,7 +178,8 @@
       "voidDense": "O",
       "pendingDense": "○",
       "pending": "In behandeling",
-      "cycleTitle": "Klik om door statussen te wisselen"
+      "cycleTitle": "Klik om door statussen te wisselen",
+      "closedAccountTitle": "Deze rekening is gesloten. Heropen de rekening om de status van een transactie te wijzigen."
     },
     "row": {
       "viewPayeeTitle": "Details van {name} bekijken",

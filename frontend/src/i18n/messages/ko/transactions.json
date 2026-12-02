@@ -178,7 +178,8 @@
       "voidDense": "무",
       "pendingDense": "○",
       "pending": "보류 중",
-      "cycleTitle": "클릭하여 상태 순환"
+      "cycleTitle": "클릭하여 상태 순환",
+      "closedAccountTitle": "이 계좌는 해지되었습니다. 거래 상태를 변경하려면 계좌를 다시 여세요."
     },
     "row": {
       "viewPayeeTitle": "{name} 상세 보기",

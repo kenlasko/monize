@@ -178,7 +178,8 @@
       "voidDense": "無",
       "pendingDense": "○",
       "pending": "保留中",
-      "cycleTitle": "クリックして状態を切り替え"
+      "cycleTitle": "クリックして状態を切り替え",
+      "closedAccountTitle": "この口座は閉鎖されています。取引のステータスを変更するには口座を再開してください。"
     },
     "row": {
       "viewPayeeTitle": "{name} の詳細を表示",

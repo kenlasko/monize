@@ -178,7 +178,8 @@
       "voidDense": "G",
       "pendingDense": "○",
       "pending": "Bekliyor",
-      "cycleTitle": "Durumu döndürmek için tıklayın"
+      "cycleTitle": "Durumu döndürmek için tıklayın",
+      "closedAccountTitle": "Bu hesap kapatıldı. Bir işlemin durumunu değiştirmek için hesabı yeniden açın."
     },
     "row": {
       "viewPayeeTitle": "{name} ayrıntılarını görüntüle",

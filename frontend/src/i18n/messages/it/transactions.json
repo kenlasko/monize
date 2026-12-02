@@ -178,7 +178,8 @@
       "voidDense": "V",
       "pendingDense": "○",
       "pending": "In attesa",
-      "cycleTitle": "Fai clic per cambiare stato"
+      "cycleTitle": "Fai clic per cambiare stato",
+      "closedAccountTitle": "Questo conto è chiuso. Riaprilo per modificare lo stato di una transazione."
     },
     "row": {
       "viewPayeeTitle": "Vedi i dettagli di {name}",

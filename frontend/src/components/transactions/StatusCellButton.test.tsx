@@ -112,4 +112,41 @@ describe('StatusCellButton', () => {
       expect(el).not.toHaveClass('dark:text-blue-400', 'dark:text-green-400');
     },
   );
+
+  // Issue #2681: a closed account's rows keep their status; the server
+  // refuses the change, so the cell neither cycles nor invites a click.
+  it('does not cycle and says why when the row is in a closed account', () => {
+    const onCycle = vi.fn();
+    render(
+      <StatusCellButton
+        status={TransactionStatus.CLEARED}
+        dense={false}
+        onCycle={onCycle}
+        disabled
+      />,
+    );
+    const button = screen.getByRole('button');
+    fireEvent.click(button);
+    expect(onCycle).not.toHaveBeenCalled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAttribute(
+      'title',
+      "This account is closed. Reopen it to change a transaction's status.",
+    );
+    expect(screen.getByText('Cleared')).toBeInTheDocument();
+  });
+
+  it('cycles when the row is in an open account', () => {
+    const onCycle = vi.fn();
+    render(
+      <StatusCellButton
+        status={TransactionStatus.CLEARED}
+        dense={false}
+        onCycle={onCycle}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button'));
+    expect(onCycle).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-disabled');
+  });
 });

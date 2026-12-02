@@ -178,7 +178,8 @@
       "voidDense": "H",
       "pendingDense": "○",
       "pending": "Đang chờ",
-      "cycleTitle": "Nhấn để chuyển đổi trạng thái"
+      "cycleTitle": "Nhấn để chuyển đổi trạng thái",
+      "closedAccountTitle": "Tài khoản này đã đóng. Hãy mở lại để thay đổi trạng thái của giao dịch."
     },
     "row": {
       "viewPayeeTitle": "Xem chi tiết {name}",

@@ -589,6 +589,7 @@ export const TransactionRow = memo(function TransactionRow({
                     status={transaction.status}
                     dense={false}
                     onCycle={() => onCycleStatus(transaction)}
+                    disabled={transaction.account?.isClosed === true}
                   />
                 )}
                 {showRunningBalance && (
@@ -1086,6 +1087,7 @@ export const TransactionRow = memo(function TransactionRow({
             status={transaction.status}
             dense={density === 'dense' || splitAmount}
             onCycle={() => onCycleStatus(transaction)}
+            disabled={transaction.account?.isClosed === true}
           />
         </td>
       )}
