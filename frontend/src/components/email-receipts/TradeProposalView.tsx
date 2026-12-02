@@ -38,6 +38,9 @@ export function TradeProposalView({ proposal, booked, displayState }: TradePropo
   // A cash dividend may be paid as one amount, with no share count and no price.
   const dividend = proposal.action === 'DIVIDEND';
   const { quantity, price } = proposal;
+  // A card built before the lines existed carries none, and a trade with no
+  // charge has none: both show the one commission, a zero included.
+  const charges = proposal.charges ?? null;
   return (
     <div className="space-y-1 text-sm text-gray-700 dark:text-gray-300">
       <p className="font-medium text-gray-900 dark:text-gray-100">
@@ -60,7 +63,26 @@ export function TradeProposalView({ proposal, booked, displayState }: TradePropo
             : t('proposalPrice', { price: formatCurrencyPrecise(price, proposal.currencyCode, 4) })}
         </p>
       )}
-      <p>{t('proposalCommission', { commission: formatCurrency(proposal.commission, proposal.currencyCode) })}</p>
+      {proposal.grossAmount !== undefined && proposal.grossAmount !== null && (
+        <p>{t('proposalGross', { amount: formatCurrency(proposal.grossAmount, proposal.currencyCode) })}</p>
+      )}
+      {charges && charges.length > 0 ? (
+        // Each fee and tax the approval writes; the profile's one commission is
+        // one fee line (docs/specs/investment-charges.md section 7.4).
+        charges.map((line, index) => {
+          const amount = formatCurrency(line.amount, proposal.currencyCode);
+          const detail = [line.categoryName, line.memo].filter(Boolean).join(', ');
+          return (
+            <p key={index}>
+              {detail
+                ? t('proposalChargeDetail', { kind: line.kind, amount, detail })
+                : t(line.kind === 'TAX' ? 'proposalTax' : 'proposalFee', { amount })}
+            </p>
+          );
+        })
+      ) : (
+        <p>{t('proposalCommission', { commission: formatCurrency(proposal.commission, proposal.currencyCode) })}</p>
+      )}
       <p>
         {t('proposalReview')}{' '}
         <Link href={REVIEW_INBOX_HREF} className="text-blue-600 hover:underline dark:text-blue-400">

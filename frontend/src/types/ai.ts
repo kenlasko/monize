@@ -354,6 +354,18 @@ export interface PendingActionForeignEntry {
   exchangeRateSource?: ForeignEntryRateSource;
 }
 
+/**
+ * One fee or tax of an investment card (docs/specs/investment-charges.md
+ * section 13), in the security's currency.
+ */
+export interface PendingActionChargeLine {
+  kind: 'FEE' | 'TAX';
+  amount: number;
+  categoryId: string | null;
+  categoryName: string | null;
+  memo: string | null;
+}
+
 export interface PendingActionPreview extends PendingActionForeignEntry {
   accountName?: string;
   amount?: number;
@@ -445,6 +457,12 @@ export interface PendingActionPreview extends PendingActionForeignEntry {
   scheduledDueDate?: string | null;
   /** REDEEM of a bond-linked security: what the redemption pays, split. */
   bondRedemptionSplit?: PendingActionRedemptionSplit | null;
+  /** The fees and taxes the row will hold once approved, each with its category's name. */
+  chargeLines?: PendingActionChargeLine[];
+  /** A distribution's Income category, by name; null for none. */
+  incomeCategoryName?: string | null;
+  /** A cash distribution's gross, before its fees and taxes; null for any other action. */
+  grossAmount?: number | null;
   // create_security display fields (symbol/securityName/securityCurrency above
   // are reused for the ticker, full name, and currency).
   securityType?: string | null;

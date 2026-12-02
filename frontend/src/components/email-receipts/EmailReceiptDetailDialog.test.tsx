@@ -602,6 +602,47 @@ describe('EmailReceiptDetailDialog', () => {
       expect(screen.queryByText('No transaction found')).not.toBeInTheDocument();
     });
 
+    it("shows a dividend's gross and the profile's one commission as one fee line (docs/specs/investment-charges.md section 7.4)", async () => {
+      api.get.mockResolvedValue(
+        aiTrade({
+          tradeProposal: {
+            ...proposal,
+            action: 'DIVIDEND',
+            quantity: null,
+            price: null,
+            commission: 2.18,
+            totalAmount: 12.34,
+            grossAmount: 14.52,
+            charges: [{ kind: 'FEE', amount: 2.18, categoryName: null, memo: null }],
+          },
+        }),
+      );
+      await renderDialog();
+      expect(screen.getByText(/^Gross dividend, before fees and taxes: .*14\.52/)).toBeInTheDocument();
+      expect(screen.getByText(/^Fee: .*2\.18/)).toBeInTheDocument();
+      expect(screen.queryByText(/^Commission: /)).not.toBeInTheDocument();
+    });
+
+    it('names each line of a trade with a fee and a tax, with its category', async () => {
+      api.get.mockResolvedValue(
+        aiTrade({
+          tradeProposal: {
+            ...proposal,
+            commission: 5.3,
+            grossAmount: null,
+            charges: [
+              { kind: 'FEE', amount: 4.95, categoryName: 'Brokerage', memo: null },
+              { kind: 'TAX', amount: 0.35, categoryName: null, memo: null },
+            ],
+          },
+        }),
+      );
+      await renderDialog();
+      expect(screen.getByText(/^Fee: .*4\.95 \(Brokerage\)$/)).toBeInTheDocument();
+      expect(screen.getByText(/^Tax: .*0\.35$/)).toBeInTheDocument();
+      expect(screen.queryByText(/^Gross dividend/)).not.toBeInTheDocument();
+    });
+
     it('says the AI has not proposed it yet while the request waits', async () => {
       api.get.mockResolvedValue(aiTrade({ displayState: 'pending_ai', tradeProposal: null }));
       await renderDialog();
