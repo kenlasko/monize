@@ -30,9 +30,11 @@ describe("investmentCategoryPostingsSql", () => {
     expect(sql).toContain("it.total_amount + COALESCE(it.commission, 0)");
   });
 
-  it("converts at the row's own rate and refuses a rate that is not positive", () => {
-    expect(sql).toContain("WHEN it.exchange_rate > 0 THEN ROUND(");
-    expect(sql).toContain("* it.exchange_rate");
+  it("converts at the row's own rate, and leaves a row with no positive rate in the security's currency", () => {
+    expect(sql).toContain("AND it.exchange_rate > 0)");
+    expect(sql).toContain("* it.exchange_rate, ");
+    // A row with no positive rate posts in the security's currency, never NULL.
+    expect(sql).not.toMatch(/THEN NULL/);
   });
 
   it("names every column a consumer reads", () => {

@@ -34,8 +34,8 @@ import {
  * | `account_id` | where the cash moved: the linked cash row's account, the split parent's for an embedded row, the row's own account for a row with no cash effect |
  * | `transaction_date` | the investment row's date |
  * | `category_id` | the line's category, or the income category |
- * | `amount` | signed, in `currency_code`; `NULL` when a cash-moving row stores no positive rate (spec section 12) |
- * | `currency_code` | the settlement currency, or the security's for a row with no cash effect |
+ * | `amount` | signed, in `currency_code` |
+ * | `currency_code` | the settlement currency, or the security's for a row with no cash effect or a cross-currency row with no positive rate |
  * | `original_currency_code`, `exchange_rate` | the row's own rate, as a ledger row carries one (INV-FX-002), so a report in the security's currency converts back at it |
  * | `basis_charge` | `true` for a charge on a BUY, SELL, REINVEST or RETURN_OF_CAPITAL: also inside a basis or a gain (spec section 10) |
  * | `posting_kind` | `FEE`, `TAX` or `INCOME` |
@@ -107,8 +107,32 @@ const SECURITY_CURRENCY =
 const SETTLEMENT_CURRENCY =
   "COALESCE(icp_cash.currency_code, icp_parent.currency_code)";
 
-/** The currency a posting's amount is in. */
-const POSTING_CURRENCY = `CASE WHEN ${HAS_CASH} THEN ${SETTLEMENT_CURRENCY} ELSE ${SECURITY_CURRENCY} END`;
+/**
+ * Whether the posting settles at the row's own rate: the row moved cash in a
+ * currency other than the security's and stores a positive rate. A row that
+ * moved cash in the security's own currency needs no rate at all, whatever
+ * the column holds (an import can leave a 0 there).
+ */
+const CONVERTS_AT_OWN_RATE = `(${HAS_CASH}
+        AND ${SECURITY_CURRENCY} IS DISTINCT FROM ${SETTLEMENT_CURRENCY}
+        AND it.exchange_rate > 0)`;
+
+/** Whether the posting is in the settlement currency. */
+const IN_SETTLEMENT_CURRENCY = `(${HAS_CASH}
+        AND (${SECURITY_CURRENCY} IS NOT DISTINCT FROM ${SETTLEMENT_CURRENCY}
+             OR it.exchange_rate > 0))`;
+
+/**
+ * The currency a posting's amount is in: the settlement currency when the
+ * row moved cash and the amount reaches it (the same currency, or the row's
+ * own positive rate); otherwise the security's. A cross-currency row that
+ * stores no positive rate (spec section 12) therefore posts its amount in the
+ * security's currency, and the consumer converts it as it converts any row of
+ * that currency on that date: at the market rate, or not at all, in which
+ * case the figure is withheld with the missing pair named. It is never
+ * dropped and never counted as zero.
+ */
+const POSTING_CURRENCY = `CASE WHEN ${IN_SETTLEMENT_CURRENCY} THEN ${SETTLEMENT_CURRENCY} ELSE ${SECURITY_CURRENCY} END`;
 
 /** `moneyDecimalsFor` of the posting's currency: 4 for every fiat, up to 8. */
 const POSTING_PLACES = `GREATEST(4, LEAST(8, COALESCE(
@@ -116,27 +140,22 @@ const POSTING_PLACES = `GREATEST(4, LEAST(8, COALESCE(
         2)))`;
 
 /**
- * `native` (signed, in the security's currency) in the posting's currency: at
- * the row's own rate when it moved cash, `NULL` when that rate is not
- * positive, unchanged when it moved none.
+ * `native` (signed, in the security's currency) in the posting's currency:
+ * at the row's own rate when it converts at one, unchanged otherwise.
  */
 function postingAmount(native: string): string {
   return `CASE
-        WHEN NOT ${HAS_CASH} THEN ROUND(${native}, ${POSTING_PLACES})
-        WHEN it.exchange_rate > 0 THEN ROUND(${native} * it.exchange_rate, ${POSTING_PLACES})
+        WHEN ${CONVERTS_AT_OWN_RATE} THEN ROUND(${native} * it.exchange_rate, ${POSTING_PLACES})
+        ELSE ROUND(${native}, ${POSTING_PLACES})
       END`;
 }
 
 /** The row's own rate, as `ownRateSql` reads it off a ledger row. */
 const ORIGINAL_CURRENCY = `CASE
-        WHEN ${HAS_CASH} AND it.exchange_rate > 0
-         AND ${SECURITY_CURRENCY} IS DISTINCT FROM ${SETTLEMENT_CURRENCY}
-        THEN ${SECURITY_CURRENCY}
+        WHEN ${CONVERTS_AT_OWN_RATE} THEN ${SECURITY_CURRENCY}
       END`;
 const EXCHANGE_RATE = `CASE
-        WHEN ${HAS_CASH} AND it.exchange_rate > 0
-         AND ${SECURITY_CURRENCY} IS DISTINCT FROM ${SETTLEMENT_CURRENCY}
-        THEN it.exchange_rate
+        WHEN ${CONVERTS_AT_OWN_RATE} THEN it.exchange_rate
         ELSE 1
       END`;
 

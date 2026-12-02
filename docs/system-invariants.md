@@ -10099,12 +10099,14 @@ Enforcement         investmentCategoryPostingsSql
                     backend/src/common/investment-category-postings.guard
                     .spec.ts fails a per-category ledger read that carries
                     the exclusion or the postings without the other.
-                    Partial: a posting whose row stores no positive rate
-                    has a NULL amount, which the consumers drop instead of
-                    marking their figure incomplete (specification section
-                    12); and a reinvestment's posting in a security currency
+                    A cross-currency row that stores no positive rate
+                    posts in the security's currency, which each consumer
+                    converts on the row's date or withholds as incomplete
+                    with the pair named (specification section 12).
+                    Partial: a reinvestment's posting in a security currency
                     other than its account's is left out of the category
-                    page's per-account breakdown.
+                    page's per-account breakdown, which has no unknown state
+                    in an account's own currency.
 Concurrency scope   -- (read path)
 Retry semantics     -- (read path)
 Crash semantics     -- (read path)

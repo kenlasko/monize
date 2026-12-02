@@ -307,6 +307,62 @@ describe("investment category postings (integration)", () => {
     }
   });
 
+  describe("spec section 12: a cash-moving row that stores no positive rate", () => {
+    const zeroRate = async () => {
+      await dataSource.manager.update(Account, cashId, { currencyCode: "CAD" });
+      await dataSource.manager.update(Account, brokerageId, {
+        currencyCode: "CAD",
+      });
+      const paid = await dividend({ exchangeRate: 1.36 });
+      // As a file import can leave it: the API refuses a rate that is not
+      // positive.
+      await dataSource.query(
+        `UPDATE investment_transactions SET exchange_rate = 0 WHERE id = $1`,
+        [paid.id],
+      );
+    };
+
+    it("posts in the security's currency rather than a NULL or a zero", async () => {
+      await zeroRate();
+      const rows = await postings();
+      expect(rows.map((row) => [row.posting_kind, row.amount])).toEqual([
+        ["INCOME", 10],
+        ["TAX", -1.5],
+        ["TAX", -0.94],
+      ]);
+      for (const row of rows) {
+        expect(row.currency_code).toBe("USD");
+        expect(row.original_currency_code).toBeNull();
+      }
+    });
+
+    it("withholds a category figure whose posting has no rate into the reporting currency", async () => {
+      await zeroRate();
+      await dataSource.query(
+        `INSERT INTO currencies (code, name, symbol, decimal_places)
+         VALUES ('EUR', 'Euro', 'EUR', 2) ON CONFLICT DO NOTHING`,
+      );
+      await dataSource.query(
+        `INSERT INTO user_preferences (user_id, default_currency) VALUES ($1, 'EUR')
+         ON CONFLICT (user_id) DO UPDATE SET default_currency = 'EUR'`,
+        [userId],
+      );
+      const currency = new ReportCurrencyService(dataSource, {
+        getRateIndex: async () => new Map(),
+      } as never);
+      const result = await asUser(() =>
+        new SpendingReportsService(dataSource, currency).getSpendingByCategory(
+          userId,
+          "2026-01-01",
+          "2026-12-31",
+        ),
+      );
+      // Not a confident zero: the total is withheld and the pair is named.
+      expect(result.totalSpending).toBeNull();
+      expect(result.missingCurrencies).toEqual(["USD"]);
+    });
+  });
+
   it("6.7: a VOID row posts nothing, and posts again when it is restored", async () => {
     const row = await buy({ status: TransactionStatus.VOID });
     expect(await postings()).toEqual([]);
