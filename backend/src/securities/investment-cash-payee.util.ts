@@ -90,7 +90,11 @@ export function resolveInvestmentCashLegText(
   const trimmed = description?.trim();
   if (descriptionAsPayee && trimmed) {
     // payee_name is varchar(255); a longer description is cut, not refused.
-    return { payeeName: trimmed.slice(0, 255), description: label };
+    // Cut by code point so an astral character is never split in half.
+    return {
+      payeeName: Array.from(trimmed).slice(0, 255).join(""),
+      description: label,
+    };
   }
   return { payeeName: label, description: description ?? null };
 }

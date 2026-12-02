@@ -90,4 +90,28 @@ describe("the investment cash payee label is written once", () => {
 
     expect(callers).toEqual([...PRODUCERS].sort());
   });
+
+  it("has no writer calling the bare formatter, which would skip the description preference", () => {
+    const callers = files
+      .filter((file) => rel(file) !== OWNER)
+      .filter((file) =>
+        /\bformatInvestmentCashPayeeName\s*\(/.test(readFileSync(file, "utf8")),
+      )
+      .map(rel);
+
+    expect(callers).toEqual([]);
+  });
+
+  it("builds both the create and the in-place update of the native cash row through computeCashLeg", () => {
+    // Bulk, scheduled posting, the assistant, MCP and email receipts all reach
+    // the cash row through the service's create/update, so this is the one
+    // place the native preference is applied (#2663).
+    const source = readFileSync(
+      join(SRC_ROOT, "securities/investment-transactions.service.ts"),
+      "utf8",
+    );
+    const calls = source.match(/this\.computeCashLeg\(/g) ?? [];
+
+    expect(calls).toHaveLength(2);
+  });
 });

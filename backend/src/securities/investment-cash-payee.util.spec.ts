@@ -242,6 +242,12 @@ describe("resolveInvestmentCashLegText", () => {
     }
   });
 
+  it("cuts on a code point, never inside a surrogate pair", () => {
+    const out = resolveInvestmentCashLegText(dividend, "😀".repeat(300), true);
+    expect(Array.from(out.payeeName)).toHaveLength(255);
+    expect(out.payeeName.endsWith("😀")).toBe(true);
+  });
+
   it("cuts a description longer than the payee column", () => {
     const out = resolveInvestmentCashLegText(dividend, "x".repeat(300), true);
     expect(out.payeeName).toHaveLength(255);
