@@ -370,6 +370,15 @@ export class MnyImportService {
       peakRss = Math.max(peakRss, process.memoryUsage().rss);
     };
 
+    // The day the preview showed, not the day this job runs.
+    const stagedInfo = await this.staging.findInfo(userId, stagedFileId);
+    if (!stagedInfo) {
+      // Without the row there is no preview day; dating by today is the defect.
+      throw new MnyStagedFileMissingError(stagedFileId);
+    }
+    // Same zone as the preview: this job runs in the start request's zone.
+    const asOf = await this.importAsOf(userId, stagedInfo.createdAt);
+
     const bytes = await this.staging.loadBytes(userId, stagedFileId);
     if (!bytes) {
       throw new MnyStagedFileMissingError(stagedFileId);
@@ -379,14 +388,6 @@ export class MnyImportService {
     sampleRss();
 
     const userDefaultCurrency = await this.defaultCurrency(userId);
-    // The day the preview showed, not the day this job runs.
-    const stagedInfo = await this.staging.findInfo(userId, stagedFileId);
-    if (!stagedInfo) {
-      // Without the row there is no preview day; dating by today is the defect.
-      throw new MnyStagedFileMissingError(stagedFileId);
-    }
-    // Same zone as the preview: this job runs in the start request's zone.
-    const asOf = await this.importAsOf(userId, stagedInfo.createdAt);
     let parsed: MnyParsedFile;
     if (source.format === "kmy") {
       if (!this.kmyParser) {

@@ -817,6 +817,22 @@ describe("MnyImportService", () => {
       );
     });
 
+    it("dates the file by the stored zone when the job has no request zone", async () => {
+      staging.findInfo.mockResolvedValue({
+        id: "staged-1",
+        createdAt: new Date("2026-10-30T23:50:00Z"),
+      });
+      (mockManager.query as jest.Mock).mockResolvedValue([
+        { timezone: "Pacific/Kiritimati", last_client_timezone: null },
+      ]);
+
+      await run();
+
+      expect(parser.parse).toHaveBeenCalledWith(
+        expect.objectContaining({ asOf: "2026-10-31" }),
+      );
+    });
+
     it("fails cleanly when the staged row is gone, rather than dating by today", async () => {
       staging.findInfo.mockResolvedValue(null);
 
