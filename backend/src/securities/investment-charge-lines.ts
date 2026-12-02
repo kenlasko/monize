@@ -13,6 +13,7 @@ import {
   ChargePlan,
   ChargeRefusalFormat,
   investmentGrossAmount,
+  isCashDistribution,
   resolveChargePlan,
   StoredChargeLine,
   sumChargeLines,
@@ -291,8 +292,10 @@ export async function restorableIncomeCategoryId(
  * they were, review marker included; a line whose category has been deleted or
  * is no longer an Expense category goes back uncategorized. A snapshot older
  * than that carries only `commission`, which becomes one FEE line by the rule
- * every legacy writer follows (spec 7.2). A row of an action that takes no
- * lines keeps the commission its snapshot states and owns none.
+ * every legacy writer follows (spec 7.2), marked for review on a cash
+ * distribution as the migration marks it (spec 11.3). A row of an action that
+ * takes no lines keeps the commission its snapshot states and owns none, and
+ * so does a row whose commission is negative.
  */
 export async function restoreInvestmentCharges(
   manager: EntityManager,
@@ -311,16 +314,29 @@ export async function restoreInvestmentCharges(
   },
 ): Promise<void> {
   if (!actionTakesChargeLines(snapshot.action)) return;
-  if (!Array.isArray(snapshot.charges)) {
+  // A negative commission is a rebate an import recorded: no line states it,
+  // so a snapshot of such a row carries no lines and the figure goes back as
+  // it was.
+  const keepsLegacyRebate =
+    Array.isArray(snapshot.charges) &&
+    snapshot.charges.length === 0 &&
+    Number(snapshot.commission) < 0;
+  if (!Array.isArray(snapshot.charges) || keepsLegacyRebate) {
     const plan = resolveChargePlan({
       action: snapshot.action,
       storedLines: [],
       storedCommission: 0,
       commission: snapshot.commission,
     });
+    // A distribution snapshotted before charge lines stored a commission its
+    // total never had taken off. Its line goes back marked for review, as the
+    // migration marked the same row's twins (spec 11.3): its gross now reads
+    // as the deposit plus the charge, and the person is told so.
+    const needsReview =
+      !Array.isArray(snapshot.charges) && isCashDistribution(snapshot.action);
     await writeInvestmentCharges(manager, userId, snapshot.id, {
       commission: plan.commission,
-      lines: plan.lines ?? [],
+      lines: (plan.lines ?? []).map((line) => ({ ...line, needsReview })),
     });
     return;
   }

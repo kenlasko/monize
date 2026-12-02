@@ -977,6 +977,88 @@ describe("Investment charge lines and income categories (integration)", () => {
         ),
       ).toBe("committed");
     });
+    it("a negative commission, a rebate an import recorded, owns no line and is kept", async () => {
+      // No line can state it (a line's amount is never negative), so the
+      // check allows the figure with no line and nothing else.
+      const insertRebate = (m: EntityManager) =>
+        m.query(
+          `INSERT INTO investment_transactions
+             (user_id, account_id, security_id, action, transaction_date,
+              quantity, price, commission, total_amount)
+           VALUES ($1, $2, $3, 'BUY', '2026-01-01', 1, 10, -1, 9)
+           RETURNING id`,
+          [userId, brokerageId, securityId],
+        );
+      let rowId = "";
+      expect(
+        await refusedAtCommit(async (m) => {
+          rowId = (await insertRebate(m))[0].id;
+        }),
+      ).toBe("committed");
+      // A line beside it is refused: the two no longer agree.
+      expect(
+        await refusedAtCommit((m) =>
+          m.query(
+            `INSERT INTO investment_transaction_charges
+               (user_id, investment_transaction_id, kind, amount)
+             VALUES ($1, $2, 'FEE', 1)`,
+            [userId, rowId],
+          ),
+        ),
+      ).toBe("investment_commission_is_charge_sum");
+
+      // The backfill writes it no line and leaves it as it is.
+      await dataSource.query(`SELECT backfill_investment_charge_lines(NULL)`);
+      expect(await storedLines(rowId)).toEqual([]);
+      expect((await storedRow(rowId)).commission).toBe("-1.00000000");
+
+      // An edit that does not mention the commission keeps it; the total and
+      // the price stand, because nothing they are made of changed.
+      await asUser(() =>
+        service.update(userId, rowId, { description: "rebated" }),
+      );
+      expect(await storedRow(rowId)).toMatchObject({
+        commission: "-1.00000000",
+        total: "9.00000000",
+      });
+      expect(await storedLines(rowId)).toEqual([]);
+
+      // A stated commission replaces it with a line, as on any row.
+      await asUser(() => service.update(userId, rowId, { commission: 2 }));
+      expect((await storedRow(rowId)).commission).toBe("2.00000000");
+      expect(await storedLines(rowId)).toMatchObject([
+        { kind: "FEE", amount: "2.00000000" },
+      ]);
+    });
+
+    it("a commission resent at four places is the stored one of eight, and changes nothing", async () => {
+      // An imported commission of more places than a request can state, with
+      // the line the backfill copied from it.
+      const rowId = await dataSource.transaction(async (m) => {
+        const id = (
+          await m.query(
+            `INSERT INTO investment_transactions
+                 (user_id, account_id, security_id, action, transaction_date,
+                  quantity, price, commission, total_amount)
+               VALUES ($1, $2, $3, 'BUY', '2026-01-01', 1, 10, 1.23456789, 11.23456789)
+               RETURNING id`,
+            [userId, brokerageId, securityId],
+          )
+        )[0].id as string;
+        await m.query(`SELECT backfill_investment_charge_lines($1::uuid)`, [
+          userId,
+        ]);
+        return id;
+      });
+      await asUser(() => service.update(userId, rowId, { commission: 1.2346 }));
+      expect(await storedRow(rowId)).toMatchObject({
+        commission: "1.23456789",
+        total: "11.23456789",
+      });
+      expect(await storedLines(rowId)).toMatchObject([
+        { kind: "FEE", amount: "1.23456789" },
+      ]);
+    });
   });
 
   describe("INV-CHARGE-004: the category type rule in the database", () => {
@@ -1467,6 +1549,139 @@ describe("Investment charge lines and income categories (integration)", () => {
       ).rejects.toMatchObject({
         driverError: { constraint: "investment_commission_is_charge_sum" },
       });
+    });
+
+    it("clears a commission left on a scheduled distribution split line, on the schedule and in an override, and nothing else (spec 11.5)", async () => {
+      // Posting never applied such a commission: the line's amount was its
+      // gross. A distribution's cash is now its gross less its commission, so
+      // one left there would lower every future deposit.
+      const other = await createTestUserDirect(dataSource, {
+        email: "other-schedule@example.com",
+      } as never);
+      const otherAccount = await createTestAccount(dataSource, other.id, {
+        name: "Their cash",
+      });
+      const schedule = async (owner: string, account: string) =>
+        (
+          await dataSource.query(
+            `INSERT INTO scheduled_transactions
+               (user_id, account_id, name, amount, currency_code, frequency,
+                next_due_date, start_date, is_split)
+             VALUES ($1, $2, 'Quarterly', 0, 'USD', 'MONTHLY',
+                     '2027-01-01', '2026-01-01', true)
+             RETURNING id`,
+            [owner, account],
+          )
+        )[0].id as string;
+      const splitLine = async (
+        scheduleId: string,
+        action: string,
+        commission: number | null,
+      ) =>
+        (
+          await dataSource.query(
+            `INSERT INTO scheduled_transaction_splits
+               (scheduled_transaction_id, kind, amount, investment_action,
+                investment_security_id, investment_quantity, investment_price,
+                investment_commission)
+             VALUES ($1, 'investment', 100, $2, $3, 1, 100, $4)
+             RETURNING id`,
+            [scheduleId, action, securityId, commission],
+          )
+        )[0].id as string;
+      const commissionOf = async (id: string) =>
+        (
+          await dataSource.query(
+            `SELECT investment_commission::text AS c
+               FROM scheduled_transaction_splits WHERE id = $1`,
+            [id],
+          )
+        )[0].c as string | null;
+
+      const mine = await schedule(userId, cashId);
+      const dividendLine = await splitLine(mine, "DIVIDEND", 5);
+      const rocLine = await splitLine(mine, "RETURN_OF_CAPITAL", 2);
+      const buyLine = await splitLine(mine, "BUY", 4.95);
+      const cleanLine = await splitLine(mine, "INTEREST", null);
+      const theirs = await schedule(other.id, otherAccount.id);
+      const theirLine = await splitLine(theirs, "DIVIDEND", 5);
+
+      const overrideSplits = [
+        { categoryId: "c1", amount: -20, memo: "kept" },
+        {
+          splitKind: "investment",
+          amount: 100,
+          investment: { action: "DIVIDEND", price: 100, commission: 5 },
+        },
+        {
+          splitKind: "investment",
+          amount: -504.95,
+          investment: {
+            action: "BUY",
+            quantity: 5,
+            price: 100,
+            commission: 4.95,
+          },
+        },
+        {
+          splitKind: "investment",
+          amount: 30,
+          investment: { action: "INTEREST", price: 30 },
+        },
+      ];
+      const override = async (scheduleId: string) =>
+        (
+          await dataSource.query(
+            `INSERT INTO scheduled_transaction_overrides
+               (scheduled_transaction_id, original_date, override_date,
+                is_split, splits)
+             VALUES ($1, '2027-01-01', '2027-01-01', true, $2::jsonb)
+             RETURNING id`,
+            [scheduleId, JSON.stringify(overrideSplits)],
+          )
+        )[0].id as string;
+      const splitsOf = async (id: string) =>
+        (
+          await dataSource.query(
+            `SELECT splits FROM scheduled_transaction_overrides WHERE id = $1`,
+            [id],
+          )
+        )[0].splits;
+      const myOverride = await override(mine);
+      const theirOverride = await override(theirs);
+
+      // Scoped to one user, as a restore of an older backup runs it.
+      await dataSource.query(
+        `SELECT backfill_investment_charge_lines($1::uuid)`,
+        [userId],
+      );
+
+      expect(await commissionOf(dividendLine)).toBe("0.00000000");
+      expect(await commissionOf(rocLine)).toBe("0.00000000");
+      // A trade's commission is part of what it posts, and stays.
+      expect(await commissionOf(buyLine)).toBe("4.95000000");
+      expect(await commissionOf(cleanLine)).toBeNull();
+      expect(await commissionOf(theirLine)).toBe("5.00000000");
+
+      // The override's lines keep their order and everything else they hold.
+      expect(await splitsOf(myOverride)).toEqual([
+        overrideSplits[0],
+        {
+          ...overrideSplits[1],
+          investment: { action: "DIVIDEND", price: 100, commission: 0 },
+        },
+        overrideSplits[2],
+        overrideSplits[3],
+      ]);
+      expect(await splitsOf(theirOverride)).toEqual(overrideSplits);
+
+      // For every user, as the migration runs it; a second run changes nothing.
+      await dataSource.query(`SELECT backfill_investment_charge_lines(NULL)`);
+      expect(await commissionOf(theirLine)).toBe("0.00000000");
+      const after = await splitsOf(theirOverride);
+      await dataSource.query(`SELECT backfill_investment_charge_lines(NULL)`);
+      expect(await splitsOf(theirOverride)).toEqual(after);
+      expect(after[1].investment.commission).toBe(0);
     });
   });
 });

@@ -345,16 +345,6 @@ export function investmentIncomeReceived(tx: {
 }
 
 /**
- * {@link investmentIncomeAmount} for a raw `SELECT` over cash-distribution
- * rows: the gross of the row aliased `alias`, in the security's currency. For
- * a query that has already narrowed to `CASH_INCOME_ACTIONS`; a reinvestment
- * is valued in TypeScript by `reinvestedIncomeAmount`.
- */
-export function cashIncomeGrossSql(alias: string): string {
-  return `(COALESCE(${alias}.total_amount, 0) + COALESCE(${alias}.commission, 0))`;
-}
-
-/**
  * What an action does to the INVESTED part of a portfolio -- the securities,
  * with the cash beside them left out.
  *

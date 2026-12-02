@@ -11546,6 +11546,110 @@ describe("InvestmentTransactionsService", () => {
           charges: [{ kind: "FEE", amount: 1 }],
         });
       });
+
+      it("previews an edit of an imported distribution that stores no price, as update keeps it", async () => {
+        // A file gave only the amount: no quantity, no price, a net of 12.34
+        // and a commission of 1. Re-deriving the total from the stored price
+        // answered (0 or 1) x 0 - 1 and refused the card for charges above
+        // the gross, where `update()` keeps the stored total.
+        const stored = {
+          ...mockBuyTransaction,
+          action: InvestmentAction.DIVIDEND,
+          quantity: null,
+          price: null,
+          commission: 1,
+          totalAmount: 12.34,
+          charges: [storedLine({ kind: "FEE", amount: 1 })],
+        };
+        investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+          createMockQueryBuilder(stored),
+        );
+        chargeRepository.find.mockResolvedValue(stored.charges);
+
+        const kept = await service.previewUpdateInvestmentTransaction(
+          userId,
+          transactionId,
+          { description: "note" },
+        );
+        expect(kept).toMatchObject({
+          totalAmount: 12.34,
+          price: null,
+          commission: 1,
+          grossAmount: 13.34,
+          cashAmount: 12.34,
+        });
+
+        // Only the charges change: the principal is held (spec 5.2).
+        const charged = await service.previewUpdateInvestmentTransaction(
+          userId,
+          transactionId,
+          { commission: 2 },
+        );
+        expect(charged).toMatchObject({
+          totalAmount: 11.34,
+          price: null,
+          commission: 2,
+          grossAmount: 13.34,
+        });
+      });
+
+      it("previews a trade entered by its total without re-deriving it from the rounded price", async () => {
+        // 141 shares sold for 820.9081 with a fee of 4.95: the stored price
+        // is a quotient, and 141 x it is not the total to the last place.
+        const stored = {
+          ...mockBuyTransaction,
+          action: InvestmentAction.SELL,
+          quantity: 141,
+          price: 5.86,
+          commission: 4.95,
+          totalAmount: 820.9081,
+          charges: [storedLine({ kind: "FEE", amount: 4.95 })],
+        };
+        investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+          createMockQueryBuilder(stored),
+        );
+        chargeRepository.find.mockResolvedValue(stored.charges);
+
+        const kept = await service.previewUpdateInvestmentTransaction(
+          userId,
+          transactionId,
+          { description: "note" },
+        );
+        expect(kept).toMatchObject({ totalAmount: 820.9081, price: 5.86 });
+      });
+
+      it("returns a stored commission of more than four places at the four a request can state, and that is no change", async () => {
+        const stored = {
+          ...mockBuyTransaction,
+          commission: 1.23456789,
+          totalAmount: 1501.23456789,
+          charges: [storedLine({ kind: "FEE", amount: 1.23456789 })],
+        };
+        investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+          createMockQueryBuilder(stored),
+        );
+        chargeRepository.find.mockResolvedValue(stored.charges);
+
+        const preview = await service.previewUpdateInvestmentTransaction(
+          userId,
+          transactionId,
+          { description: "note" },
+        );
+        // What the adapters sign and send back through the write's DTO.
+        expect(preview.commission).toBe(1.2346);
+        // The row's lines and its total stand.
+        expect(preview.charges).toBeNull();
+        expect(preview.totalAmount).toBe(1501.23456789);
+
+        // Resent at four places it resolves to the stored figure again.
+        const resent = await service.previewUpdateInvestmentTransaction(
+          userId,
+          transactionId,
+          { commission: 1.2346 },
+        );
+        expect(resent.charges).toBeNull();
+        expect(resent.totalAmount).toBe(1501.23456789);
+      });
     });
 
     describe("an embedded split line", () => {

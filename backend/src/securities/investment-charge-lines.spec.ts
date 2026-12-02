@@ -433,6 +433,48 @@ describe("investment charge lines: reads and writes", () => {
       expect(query.mock.calls[0][1]).toEqual(["tx-1", USER, 9.99]);
     });
 
+    it("marks an old snapshot's distribution line for review, as the migration marks its twins", async () => {
+      // Snapshotted before charge lines: the total was the deposit and the
+      // commission sat beside it, never taken off. Back with one line, its
+      // gross now reads as the deposit plus the charge (spec 11.3).
+      const { manager, charges } = doubles();
+      await restoreInvestmentCharges(manager, USER, {
+        id: "tx-1",
+        action: InvestmentAction.DIVIDEND,
+        commission: 5,
+      });
+      expect(charges.insert.mock.calls[0][0]).toMatchObject([
+        { kind: FEE, amount: 5, categoryId: null, needsReview: true },
+      ]);
+
+      // A trade's commission was always inside its total: nothing to review.
+      const trade = doubles();
+      await restoreInvestmentCharges(trade.manager, USER, {
+        id: "tx-2",
+        action: InvestmentAction.SELL,
+        commission: 5,
+      });
+      expect(trade.charges.insert.mock.calls[0][0]).toMatchObject([
+        { kind: FEE, amount: 5, needsReview: false },
+      ]);
+    });
+
+    it("puts a negative commission back as it was, with no line", async () => {
+      // A rebate an import recorded: no line can state it, so the snapshot
+      // carries none and the figure itself goes back.
+      for (const charges of [[], undefined]) {
+        const d = doubles();
+        await restoreInvestmentCharges(d.manager, USER, {
+          id: "tx-1",
+          action: InvestmentAction.BUY,
+          commission: -1,
+          charges,
+        });
+        expect(d.charges.insert).not.toHaveBeenCalled();
+        expect(d.query.mock.calls[0][1]).toEqual(["tx-1", USER, -1]);
+      }
+    });
+
     it("writes no line for an old snapshot with no commission", async () => {
       const { manager, charges } = doubles();
       await restoreInvestmentCharges(manager, USER, {

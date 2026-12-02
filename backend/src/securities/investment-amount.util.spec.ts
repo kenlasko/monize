@@ -3,6 +3,7 @@ import {
   actionCarriesTotal,
   deriveInvestmentTotal,
   derivePriceFromTotal,
+  resolveEditedInvestmentAmounts,
   resolveInvestmentAmounts,
 } from "./investment-amount.util";
 
@@ -156,6 +157,153 @@ describe("investment-amount.util", () => {
           totalAmount: 25,
         }),
       ).toEqual({ totalAmount: 25, price: 12 });
+    });
+  });
+
+  // docs/specs/investment-charges.md section 5.2: one resolution for
+  // `update()` and for the edit preview, by value against the stored row.
+  describe("resolveEditedInvestmentAmounts", () => {
+    // Section 6.8: SELL 141, total 820.9081, FEE 4.95.
+    const sell = {
+      action: InvestmentAction.SELL,
+      quantity: 141,
+      price: 5.8571496454,
+      commission: 4.95,
+      totalAmount: 820.9081,
+    };
+
+    it("touches neither figure when every field is resent unchanged", () => {
+      expect(
+        resolveEditedInvestmentAmounts({
+          prior: sell,
+          next: sell,
+          stated: { quantity: 141, price: 5.8571496454, totalAmount: 820.9081 },
+        }),
+      ).toEqual({
+        totalAmount: 820.9081,
+        price: 5.8571496454,
+        quantityChanged: false,
+        priceChanged: false,
+        commissionChanged: false,
+        totalChanged: false,
+        rederived: false,
+      });
+    });
+
+    it("keeps an imported distribution that stores no price: nothing is re-derived from it", () => {
+      // A file gave only the amount: no quantity, no price, a net of 12.34
+      // and a commission of 1. Re-deriving would answer (0 or 1) x 0 - 1.
+      const imported = {
+        action: InvestmentAction.DIVIDEND,
+        quantity: null,
+        price: null,
+        commission: 1,
+        totalAmount: 12.34,
+      };
+      const edited = resolveEditedInvestmentAmounts({
+        prior: imported,
+        next: imported,
+        stated: { quantity: null, price: null },
+      });
+      expect(edited.rederived).toBe(false);
+      expect(edited.totalAmount).toBe(12.34);
+      expect(edited.price).toBeNull();
+    });
+
+    it("holds the principal when only the charges change, and leaves the price", () => {
+      const edited = resolveEditedInvestmentAmounts({
+        prior: sell,
+        next: { ...sell, commission: 6.95 },
+        stated: { quantity: 141, price: 5.8571496454 },
+      });
+      expect(edited).toMatchObject({
+        totalAmount: 818.9081,
+        price: 5.8571496454,
+        commissionChanged: true,
+        rederived: true,
+      });
+    });
+
+    it("compares the commission at the column's scale, not a request's", () => {
+      const prior = { ...sell, commission: 1.23456789 };
+      expect(
+        resolveEditedInvestmentAmounts({
+          prior,
+          next: prior,
+          stated: {},
+        }).commissionChanged,
+      ).toBe(false);
+    });
+
+    it("re-derives the total from a changed quantity, price or action", () => {
+      expect(
+        resolveEditedInvestmentAmounts({
+          prior: sell,
+          next: { ...sell, quantity: 100, price: 6 },
+          stated: { quantity: 100, price: 6 },
+        }),
+      ).toMatchObject({
+        totalAmount: 595.05,
+        price: 6,
+        quantityChanged: true,
+        priceChanged: true,
+        rederived: true,
+      });
+      // The same figures as a purchase: the commission changes side.
+      expect(
+        resolveEditedInvestmentAmounts({
+          prior: { ...sell, price: 6, quantity: 100, totalAmount: 595.05 },
+          next: {
+            action: InvestmentAction.BUY,
+            quantity: 100,
+            price: 6,
+            commission: 4.95,
+          },
+          stated: { quantity: 100, price: 6 },
+        }),
+      ).toMatchObject({ totalAmount: 604.95, price: 6, rederived: true });
+    });
+
+    it("stores a changed total as the fact and derives the price from it", () => {
+      expect(
+        resolveEditedInvestmentAmounts({
+          prior: sell,
+          next: sell,
+          stated: { quantity: 141, price: 5.8571496454, totalAmount: 830 },
+        }),
+      ).toMatchObject({
+        totalAmount: 830,
+        price: 5.9216312057,
+        totalChanged: true,
+        rederived: true,
+      });
+    });
+
+    it("keeps a price changed in the same edit when it already implies the total", () => {
+      expect(
+        resolveEditedInvestmentAmounts({
+          prior: sell,
+          next: { ...sell, price: 6 },
+          stated: { quantity: 141, price: 6, totalAmount: 841.05 },
+        }),
+      ).toMatchObject({ totalAmount: 841.05, price: 6, rederived: true });
+    });
+
+    it("keeps the row's price when a changed total cannot be divided", () => {
+      const prior = {
+        action: InvestmentAction.BUY,
+        quantity: 0,
+        price: 12,
+        commission: 0,
+        totalAmount: 20,
+      };
+      expect(
+        resolveEditedInvestmentAmounts({
+          prior,
+          next: prior,
+          stated: { totalAmount: 25 },
+        }),
+      ).toMatchObject({ totalAmount: 25, price: 12 });
     });
   });
 });

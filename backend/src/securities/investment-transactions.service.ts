@@ -83,7 +83,6 @@ import { attachInvestmentRowReportingRates } from "./investment-row-reporting-ra
 import { CurrenciesService } from "../currencies/currencies.service";
 import {
   FIAT_MONEY_DECIMALS,
-  MONEY_SCALE,
   moneyUnits,
   roundToDecimals,
   roundMoney,
@@ -117,7 +116,7 @@ import {
 } from "./cash-impact.util";
 import {
   INVESTMENT_PRICE_DECIMALS,
-  deriveInvestmentTotal,
+  resolveEditedInvestmentAmounts,
   resolveInvestmentAmounts,
 } from "./investment-amount.util";
 import {
@@ -129,7 +128,6 @@ import {
   resolveChargePlan,
   resolveIncomeCategoryId,
   StoredChargeLine,
-  totalWithChargesChanged,
 } from "./investment-charges.util";
 import {
   attachInvestmentCharges,
@@ -1953,6 +1951,18 @@ export class InvestmentTransactionsService {
         charges?: readonly StoredChargeLine[];
         commission?: number;
         incomeCategoryId?: string | null;
+        /**
+         * The row's stored quantity, price and total. With them the preview
+         * resolves its figures as `update()` does
+         * (`resolveEditedInvestmentAmounts`): an edit that moves none of them
+         * keeps the stored total instead of re-deriving it from a price that
+         * is only a rounded quotient, or absent on an imported row.
+         */
+        stored?: {
+          quantity: number | null;
+          price: number | null;
+          totalAmount: number;
+        };
       };
     },
   ): Promise<CreateInvestmentTransactionPreview> {
@@ -2131,6 +2141,7 @@ export class InvestmentTransactionsService {
     let suppliedTotal = input.totalAmount;
     let accruedInterest = suppliedInterest;
     let redemptionSplit: BondRedemptionSplitPreview | null = null;
+    let redemptionFilled = false;
     if (
       input.action === InvestmentAction.REDEEM &&
       security &&
@@ -2157,19 +2168,46 @@ export class InvestmentTransactionsService {
         suppliedTotal = redemption.filled.totalAmount;
         accruedInterest = redemption.filled.accruedInterest;
         redemptionSplit = redemption.filled.split;
+        redemptionFilled = true;
       }
     }
 
     // The same door the write goes through, so a preview of a trade entered by
     // its executed total shows the total the commit will store and the price it
-    // will derive -- at the price column's own ten decimals, not six.
-    const { totalAmount, price } = resolveInvestmentAmounts({
-      action: input.action,
-      quantity,
-      price: suppliedPrice,
-      commission,
-      totalAmount: suppliedTotal,
-    });
+    // will derive -- at the price column's own ten decimals, not six. An edit
+    // goes through the edit's door, compared by value against the stored row
+    // as `update()` compares it, unless the server has just worked out a
+    // redemption's figures itself.
+    const storedAmounts = input.editing?.stored;
+    const { totalAmount, price } =
+      storedAmounts && input.editing && !redemptionFilled
+        ? resolveEditedInvestmentAmounts({
+            prior: {
+              action: input.editing.action,
+              quantity: storedAmounts.quantity,
+              price: storedAmounts.price,
+              commission: input.editing.commission ?? 0,
+              totalAmount: storedAmounts.totalAmount,
+            },
+            next: {
+              action: input.action,
+              quantity,
+              price: suppliedPrice,
+              commission,
+            },
+            stated: {
+              quantity,
+              price: suppliedPrice,
+              totalAmount: suppliedTotal ?? undefined,
+            },
+          })
+        : resolveInvestmentAmounts({
+            action: input.action,
+            quantity,
+            price: suppliedPrice,
+            commission,
+            totalAmount: suppliedTotal,
+          });
     await this.withChargeRefusalFormat(userId, null, (format) =>
       assertChargesWithinGross(input.action, totalAmount, commission, format),
     );
@@ -2242,7 +2280,11 @@ export class InvestmentTransactionsService {
       securityCurrency: security?.currencyCode ?? null,
       quantity,
       price,
-      commission,
+      // At the four places a request can state: the adapters sign this figure
+      // and send it back through the write's DTO. A stored commission of more
+      // places resent at four is the stored one, not a change
+      // (`resolveChargePlan`), so the row keeps every place it has.
+      commission: statedMoney(commission),
       accruedInterest,
       totalAmount,
       exchangeRate,
@@ -2370,6 +2412,17 @@ export class InvestmentTransactionsService {
         })),
         commission: Number(existing.commission ?? 0),
         incomeCategoryId: existing.incomeCategoryId,
+        stored: {
+          quantity:
+            existing.quantity !== null && existing.quantity !== undefined
+              ? Number(existing.quantity)
+              : null,
+          price:
+            existing.price !== null && existing.price !== undefined
+              ? Number(existing.price)
+              : null,
+          totalAmount: Number(existing.totalAmount ?? 0),
+        },
       },
     });
 
@@ -2803,7 +2856,7 @@ export class InvestmentTransactionsService {
     await this.securitiesService.findOne(userId, dto.securityId);
 
     // Transfer legs carry no cash, so totalAmount is 0 -- matching how
-    // calculateTotalAmount() treats TRANSFER_IN/TRANSFER_OUT on the edit path.
+    // `deriveInvestmentTotal` treats TRANSFER_IN/TRANSFER_OUT on the edit path.
     // Cost basis flows through quantity * price (per-share cost) instead.
     const totalAmount = 0;
 
@@ -2980,20 +3033,6 @@ export class InvestmentTransactionsService {
     });
 
     return { transferOut, transferIn };
-  }
-
-  /**
-   * The total a price implies. Only for a caller that has no executed total of
-   * its own -- one that does goes through `resolveInvestmentAmounts`, which
-   * stores the total as the fact and derives the price from it.
-   */
-  private calculateTotalAmount(dto: {
-    action: InvestmentAction;
-    quantity?: number | null;
-    price?: number | null;
-    commission?: number | null;
-  }): number {
-    return deriveInvestmentTotal(dto);
   }
 
   private async processTransactionEffectsInTransaction(
@@ -5375,60 +5414,39 @@ export class InvestmentTransactionsService {
       // stored price on a description-only edit -- and a price is a rounded
       // quotient, so a sale entered at its statement total of 820.9100 came
       // back as 141 x 5.82 = 820.6200.
-      const quantityChanged =
-        updateDto.quantity !== undefined &&
-        Number(updateDto.quantity) !== Number(priorQuantity ?? 0);
-      const priceChanged =
-        updateDto.price !== undefined &&
-        Number(updateDto.price) !== Number(priorPrice ?? 0);
-      // At the column's own scale, as the plan's figure is: a stored
-      // commission may carry more places than a request can state.
-      const commissionChanged =
-        chargePlan.commission !==
-        roundMoney(Number(priorCommission ?? 0), MONEY_SCALE);
-      const totalChanged =
-        updateDto.totalAmount !== undefined &&
-        Number(updateDto.totalAmount) !== Number(priorTotalAmount ?? 0);
-
-      if (totalChanged) {
-        // The caller stated what the trade actually came to. That is the fact;
-        // the price follows it -- unless the caller changed the price in the
-        // same edit and the two already agree, in which case nothing is lost
-        // by keeping the price exactly as sent.
-        const amounts = resolveInvestmentAmounts({
-          action: transaction.action,
-          quantity: transaction.quantity,
-          price: priceChanged ? transaction.price : null,
-          commission: transaction.commission,
-          totalAmount: updateDto.totalAmount,
-        });
-        transaction.totalAmount = amounts.totalAmount;
-        if (amounts.price !== null) transaction.price = amounts.price;
-      } else if (
-        quantityChanged ||
-        priceChanged ||
-        // A different action puts the commission on the other side of the
-        // total, so the row's figure is no longer the one it was stored with.
-        transaction.action !== priorAction
-      ) {
-        transaction.totalAmount = this.calculateTotalAmount({
+      // One resolution for the commit and for the edit preview
+      // (`resolveEditedInvestmentAmounts`, spec 5.2): a changed total is the
+      // fact and the price follows it; a changed quantity, price or action
+      // re-derives the total; a change of the charges alone holds the
+      // principal and leaves the price; and an edit that moved none of them
+      // writes neither figure.
+      const edited = resolveEditedInvestmentAmounts({
+        prior: {
+          action: priorAction,
+          quantity: priorQuantity,
+          price: priorPrice,
+          commission: priorCommission,
+          totalAmount: priorTotalAmount,
+        },
+        next: {
           action: transaction.action,
           quantity: transaction.quantity,
           price: transaction.price,
-          commission: transaction.commission,
-        });
-      } else if (commissionChanged) {
-        // Only the charges changed: the principal is held and the price is
-        // left alone (spec 5.2). Re-deriving the total from the stored price
-        // lost the remainder a quotient carries, and on an imported
-        // distribution, whose price is a per-share figure or absent, replaced
-        // the total with something else entirely.
-        transaction.totalAmount = totalWithChargesChanged(
-          transaction.action,
-          Number(priorTotalAmount ?? 0),
-          Number(priorCommission ?? 0),
-          chargePlan.commission,
-        );
+          commission: chargePlan.commission,
+        },
+        stated: {
+          quantity: updateDto.quantity,
+          price: updateDto.price,
+          totalAmount: updateDto.totalAmount,
+        },
+      });
+      const { quantityChanged, priceChanged, commissionChanged, totalChanged } =
+        edited;
+      if (edited.rederived) {
+        transaction.totalAmount = edited.totalAmount;
+        if (totalChanged && edited.price !== null) {
+          transaction.price = edited.price;
+        }
       }
       await this.withChargeRefusalFormat(userId, manager, (format) =>
         assertChargesWithinGross(

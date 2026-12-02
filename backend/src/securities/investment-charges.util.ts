@@ -1,5 +1,10 @@
 import { BadRequestException } from "@nestjs/common";
-import { MONEY_SCALE, roundMoney, sumMoney } from "../common/round.util";
+import {
+  FIAT_MONEY_DECIMALS,
+  MONEY_SCALE,
+  roundMoney,
+  sumMoney,
+} from "../common/round.util";
 import { tr } from "../i18n/translate";
 import { InvestmentAction } from "./entities/investment-transaction.entity";
 import { InvestmentChargeKind } from "./entities/investment-transaction-charge.entity";
@@ -24,6 +29,18 @@ const CHARGE_DECIMALS = MONEY_SCALE;
 
 function chargeAmount(value: number | string | null | undefined): number {
   return roundMoney(Number(value) || 0, CHARGE_DECIMALS);
+}
+
+/**
+ * Whether a commission a request states is the one the row already holds. A
+ * request states at most four places and a stored figure may carry eight, so a
+ * client that reads 1.23456789 and resends 1.2346 has resent the row's own
+ * commission, not changed it: the comparison "at money precision" of spec 7.2.
+ */
+function statesStoredCommission(stated: number, stored: number): boolean {
+  return (
+    stated === stored || stated === roundMoney(stored, FIAT_MONEY_DECIMALS)
+  );
 }
 
 /** At most this many charge lines on one investment transaction (spec 2.1). */
@@ -283,7 +300,11 @@ export function resolveChargePlan(
     // was their sum; a legacy commission already stored on such a row, which
     // may stay but not change to another figure.
     const kept = storedLines.length > 0 ? 0 : storedCommission;
-    const commission = statedCommission ?? kept;
+    const commission =
+      statedCommission === null ||
+      statesStoredCommission(statedCommission, kept)
+        ? kept
+        : statedCommission;
     if (commission !== 0 && commission !== kept) {
       chargesNotAllowed(input.action);
     }
@@ -293,11 +314,17 @@ export function resolveChargePlan(
   // A row that takes lines and holds none reads its stored commission as the
   // figure to keep: a legacy row whose action is changing into one that takes
   // lines brings its commission with it as one line.
+  const held = storedLines.length > 0 ? storedSum : storedCommission;
   const desired =
-    statedCommission ?? (storedLines.length > 0 ? storedSum : storedCommission);
+    statedCommission === null || statesStoredCommission(statedCommission, held)
+      ? held
+      : statedCommission;
   if (desired === storedSum) return { commission: storedSum, lines: null };
 
   if (storedLines.length === 0) {
+    // A negative commission is a rebate a file import recorded. No line can
+    // state it (a line's amount is never negative), so the row keeps the
+    // figure and owns no line; the database's check allows exactly that.
     return {
       commission: desired,
       lines:

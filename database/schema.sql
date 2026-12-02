@@ -4187,7 +4187,10 @@ BEGIN
           FROM investment_transaction_charges c WHERE c.investment_transaction_id = v_id;
 
         IF investment_action_takes_charges(v_action) THEN
-            IF v_commission <> v_sum THEN
+            -- A negative commission is a rebate a file import recorded. A line's
+            -- amount is never negative, so no line can state it: such a row keeps
+            -- the figure, read as it always was, and owns no line.
+            IF v_commission <> v_sum AND NOT (v_commission < 0 AND v_count = 0) THEN
                 RAISE EXCEPTION 'investment transaction % has a commission of % and charge lines totalling %', v_id, v_commission, v_sum
                     USING ERRCODE = '23514', CONSTRAINT = 'investment_commission_is_charge_sum', TABLE = 'investment_transactions';
             END IF;
@@ -4411,6 +4414,50 @@ BEGIN
            legacy.is_cash_distribution AND NOT legacy.email_booked AND NOT legacy.cash_is_net
       FROM legacy
     ON CONFLICT DO NOTHING;
+
+    -- 5c. A commission on a scheduled split line that is a cash distribution
+    -- (spec 11.5). Posting never applied it: the line's amount was its gross.
+    -- A distribution's cash is now its gross less its commission, so a
+    -- commission left on such a line (one typed for a trade before the line's
+    -- action changed) would lower every future deposit. It is cleared, on the
+    -- schedule's own lines and in an occurrence override's lines, so a schedule
+    -- posts what it posted before. A single (non-split) distribution schedule
+    -- never passes its commission to the posted row and is left as it is.
+    UPDATE scheduled_transaction_splits s
+       SET investment_commission = 0
+      FROM scheduled_transactions st
+     WHERE st.id = s.scheduled_transaction_id
+       AND (p_user_id IS NULL OR st.user_id = p_user_id)
+       AND s.kind = 'investment'
+       AND COALESCE(s.investment_commission, 0) <> 0
+       AND s.investment_action IN ('DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'CAPITAL_GAIN_SHORT',
+                                   'CAPITAL_GAIN_LONG', 'RETURN_OF_CAPITAL');
+
+    UPDATE scheduled_transaction_overrides o
+       SET splits = (
+               SELECT jsonb_agg(
+                          CASE WHEN line.value #>> '{investment,action}' IN (
+                                        'DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'CAPITAL_GAIN_SHORT',
+                                        'CAPITAL_GAIN_LONG', 'RETURN_OF_CAPITAL')
+                                    AND jsonb_typeof(line.value #> '{investment,commission}') = 'number'
+                                    AND (line.value #>> '{investment,commission}')::numeric <> 0
+                               THEN jsonb_set(line.value, '{investment,commission}', '0'::jsonb)
+                               ELSE line.value
+                          END
+                          ORDER BY line.ordinality)
+                 FROM jsonb_array_elements(o.splits) WITH ORDINALITY AS line(value, ordinality))
+      FROM scheduled_transactions st
+     WHERE st.id = o.scheduled_transaction_id
+       AND (p_user_id IS NULL OR st.user_id = p_user_id)
+       AND jsonb_typeof(o.splits) = 'array'
+       AND EXISTS (
+               SELECT 1
+                 FROM jsonb_array_elements(o.splits) AS line(value)
+                WHERE line.value #>> '{investment,action}' IN (
+                          'DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'CAPITAL_GAIN_SHORT',
+                          'CAPITAL_GAIN_LONG', 'RETURN_OF_CAPITAL')
+                  AND jsonb_typeof(line.value #> '{investment,commission}') = 'number'
+                  AND (line.value #>> '{investment,commission}')::numeric <> 0);
 END $fn$;
 
 -- ---------------------------------------------------------------------------
