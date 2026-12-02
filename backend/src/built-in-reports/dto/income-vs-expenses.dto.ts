@@ -186,6 +186,15 @@ export class IncomeVsExpensesResponse {
   @ApiProperty({ type: IncomeExpenseTotals })
   totals: IncomeExpenseTotals;
 
+  /**
+   * Of the expenses, the categorized investment trading fees and taxes that
+   * are also inside an investment's cost basis or realized gain
+   * (`docs/specs/investment-charges.md` section 10, INV-CHARGE-006). `null`
+   * while the totals are; absent from a tag bucket.
+   */
+  @ApiPropertyOptional({ example: 25.25, nullable: true })
+  tradingCharges?: number | null;
+
   /** Reporting currency every figure above is expressed in. */
   @ApiProperty({ example: "CAD" })
   currency: string;

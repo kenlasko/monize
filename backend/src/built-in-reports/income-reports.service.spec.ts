@@ -980,6 +980,25 @@ describe("IncomeReportsService", () => {
       expect(result.totals).toMatchObject({ income: 0, expenses: 0, net: 0 });
     });
 
+    it("reports the trading charges inside the expenses (spec 10)", async () => {
+      scopedManager.query.mockResolvedValue([
+        row("2025-01-01", "5000.00", "3000.00"),
+        {
+          ...row("2025-01-01", "0", "25.25"),
+          trading_charges: "20.30",
+        },
+      ]);
+
+      const result = await service.getIncomeVsExpenses(
+        mockUserId,
+        "2025-01-01",
+        "2025-01-31",
+      );
+
+      expect(result.totals.expenses).toBe(3025.25);
+      expect(result.tradingCharges).toBe(20.3);
+    });
+
     it("calculates income, expenses and net per bucket", async () => {
       scopedManager.query.mockResolvedValue([
         row("2025-01-01", "5000.00", "3000.00"),

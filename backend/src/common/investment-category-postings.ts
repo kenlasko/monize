@@ -262,3 +262,15 @@ export function postingFilterSql(alias: string, filter: PostingFilter): string {
   }
   return clauses.join("\n        AND ");
 }
+
+/**
+ * The column a postings branch adds for the double view of spec section 10:
+ * the part of its amount that is a charge also inside a cost basis or a
+ * realized gain, signed as spending (positive). A ledger branch beside it
+ * selects {@link NO_TRADING_CHARGES_SQL} under the same name.
+ */
+export const TRADING_CHARGES_SQL =
+  "SUM(-p.amount) FILTER (WHERE p.basis_charge) AS trading_charges";
+
+/** {@link TRADING_CHARGES_SQL}'s column on a ledger branch: none. */
+export const NO_TRADING_CHARGES_SQL = "NULL::numeric AS trading_charges";

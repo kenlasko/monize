@@ -48,8 +48,10 @@ import {
 import { investmentExclusionSql } from "../common/investment-filter.util";
 import {
   investmentCategoryPostingsSql,
+  NO_TRADING_CHARGES_SQL,
   PostingFilter,
   postingFilterSql,
+  TRADING_CHARGES_SQL,
 } from "../common/investment-category-postings";
 import {
   tagValuesArrayExpr,
@@ -429,7 +431,8 @@ export class IncomeReportsService {
         t.currency_code,
         ${rateBasisColumnsSql(currencyParam)},
         SUM(CASE WHEN ${matchesIncomeExpenseSide("c", "COALESCE(ts.amount, t.amount)", IncomeExpenseSide.Income)} THEN COALESCE(ts.amount, t.amount) ELSE 0 END) as income,
-        SUM(CASE WHEN ${matchesIncomeExpenseSide("c", "COALESCE(ts.amount, t.amount)", IncomeExpenseSide.Expense)} THEN -COALESCE(ts.amount, t.amount) ELSE 0 END) as expenses
+        SUM(CASE WHEN ${matchesIncomeExpenseSide("c", "COALESCE(ts.amount, t.amount)", IncomeExpenseSide.Expense)} THEN -COALESCE(ts.amount, t.amount) ELSE 0 END) as expenses,
+        ${NO_TRADING_CHARGES_SQL}
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN categories c ON c.id = COALESCE(ts.category_id, t.category_id)
@@ -469,7 +472,8 @@ export class IncomeReportsService {
         p.currency_code,
         ${rateBasisColumnsSql(currencyParam, "p")},
         SUM(CASE WHEN ${matchesIncomeExpenseSide("c", "p.amount", IncomeExpenseSide.Income)} THEN p.amount ELSE 0 END) as income,
-        SUM(CASE WHEN ${matchesIncomeExpenseSide("c", "p.amount", IncomeExpenseSide.Expense)} THEN -p.amount ELSE 0 END) as expenses
+        SUM(CASE WHEN ${matchesIncomeExpenseSide("c", "p.amount", IncomeExpenseSide.Expense)} THEN -p.amount ELSE 0 END) as expenses,
+        ${TRADING_CHARGES_SQL}
       FROM ${investmentCategoryPostingsSql()} p
       JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
       WHERE ${postingFilterSql("p", postingFilter)}
@@ -502,9 +506,25 @@ export class IncomeReportsService {
         places,
       );
 
+    // Of the expenses, the investment trading charges also inside a cost
+    // basis or a realized gain (spec section 10), converted as their period
+    // converted; unknown while the totals are.
+    const trading = new FxAggregate();
+    for (const row of rawResults as (RawPeriodAggregate & {
+      trading_charges?: string | null;
+    })[]) {
+      if (row.trading_charges == null) continue;
+      const part = convert(
+        toMoneyNumber(row.trading_charges, MONEY_SCALE),
+        row,
+      );
+      if (part !== null) trading.addConverted(part);
+    }
     const response: IncomeVsExpensesResponse = {
       data,
       totals,
+      tradingCharges:
+        totals.expenses === null ? null : trading.knownSubtotalAt(places),
       currency: defaultCurrency,
       missingCurrencies,
       excludedCount,
