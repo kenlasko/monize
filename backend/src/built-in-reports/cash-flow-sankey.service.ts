@@ -1,3 +1,4 @@
+import { FxAggregate } from "../common/fx-aggregate";
 import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
 import {
   Injectable,
@@ -11,7 +12,9 @@ import { Category } from "../categories/entities/category.entity";
 import { investmentExclusionSql } from "../common/investment-filter.util";
 import {
   investmentCategoryPostingsSql,
+  NO_TRADING_CHARGES_SQL,
   postingFilterSql,
+  TRADING_CHARGES_SQL,
 } from "../common/investment-category-postings";
 import { buildRateIndex } from "../common/time-series/rate-index.util";
 import { tr } from "../i18n/translate";
@@ -109,7 +112,8 @@ export function categorizedRowsQuery(scope: SankeyQueryScope): BuiltQuery {
         TO_CHAR(t.transaction_date, 'YYYY-MM-DD') AS tx_date,
         ${ownRateSql("$4")} AS own_rate,
         SUM(CASE WHEN COALESCE(ts.amount, t.amount) > 0 THEN COALESCE(ts.amount, t.amount) ELSE 0 END) AS positive,
-        SUM(CASE WHEN COALESCE(ts.amount, t.amount) < 0 THEN COALESCE(ts.amount, t.amount) ELSE 0 END) AS negative
+        SUM(CASE WHEN COALESCE(ts.amount, t.amount) < 0 THEN COALESCE(ts.amount, t.amount) ELSE 0 END) AS negative,
+        ${NO_TRADING_CHARGES_SQL}
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
@@ -135,7 +139,8 @@ export function categorizedRowsQuery(scope: SankeyQueryScope): BuiltQuery {
         TO_CHAR(p.transaction_date, 'YYYY-MM-DD') AS tx_date,
         ${ownRateSql("$4", "p")} AS own_rate,
         SUM(CASE WHEN p.amount > 0 THEN p.amount ELSE 0 END) AS positive,
-        SUM(CASE WHEN p.amount < 0 THEN p.amount ELSE 0 END) AS negative
+        SUM(CASE WHEN p.amount < 0 THEN p.amount ELSE 0 END) AS negative,
+        ${TRADING_CHARGES_SQL}
       FROM ${investmentCategoryPostingsSql()} p
       WHERE ${postingFilterSql("p", {
         user: "$1",
@@ -241,6 +246,8 @@ interface RawCategorizedRow {
   own_rate: string | null;
   positive: string;
   negative: string;
+  /** The postings' charges also inside an investment gain (spec 10). */
+  trading_charges?: string | null;
 }
 
 interface RawTransferRow {
@@ -363,8 +370,21 @@ export class CashFlowSankeyService {
       endDate,
     );
 
+    const convertPart = (
+      amount: number,
+      from: string,
+      date: string,
+      ownRate: number | null,
+    ) =>
+      convertRateBasis(
+        amount,
+        { currency_code: from, tx_date: date, own_rate: ownRate },
+        currency,
+        rateIndex,
+        this.logger,
+      );
     try {
-      return assembleCashFlowSankey({
+      const response = assembleCashFlowSankey({
         startDate: effectiveStart,
         endDate,
         currency,
@@ -384,15 +404,29 @@ export class CashFlowSankeyService {
         // reporting currency, else the newest observation on or before the
         // row's date within the age bound, or unknown -- the rule every report
         // converts by (`convertRateBasis`).
-        convert: (amount, from, date, ownRate) =>
-          convertRateBasis(
-            amount,
-            { currency_code: from, tx_date: date, own_rate: ownRate },
-            currency,
-            rateIndex,
-            this.logger,
-          ),
+        convert: convertPart,
       });
+      // Of the expenses, the investment trading charges also inside a cost
+      // basis or a realized gain (spec section 10); unknown while the
+      // expenses are.
+      const trading = new FxAggregate();
+      for (const row of rawCategorized) {
+        if (row.trading_charges == null) continue;
+        const part = convertPart(
+          toNumber(row.trading_charges),
+          row.currency_code,
+          row.tx_date,
+          toOwnRate(row.own_rate),
+        );
+        if (part !== null) trading.addConverted(part);
+      }
+      return {
+        ...response,
+        tradingCharges:
+          response.totals.expenses === null
+            ? null
+            : trading.knownSubtotalAt(places),
+      };
     } catch (error) {
       if (error instanceof SankeyIdentityError) {
         // SANKEY-001: a diagram that does not close is never drawn.

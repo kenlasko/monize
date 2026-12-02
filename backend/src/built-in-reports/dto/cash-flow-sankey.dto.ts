@@ -165,6 +165,15 @@ export class CashFlowSankeyResponse {
   @ApiProperty({ example: "CAD" })
   currency: string;
 
+  /**
+   * Of the expenses, the categorized investment trading fees and taxes that
+   * are also inside an investment's cost basis or realized gain
+   * (`docs/specs/investment-charges.md` section 10, INV-CHARGE-006). `null`
+   * while the expenses are.
+   */
+  @ApiPropertyOptional({ example: 25.25, nullable: true })
+  tradingCharges?: number | null;
+
   /** The resolved scope: the request's accounts, or the default echoed. */
   @ApiProperty({ type: [String] })
   scopeAccountIds: string[];
