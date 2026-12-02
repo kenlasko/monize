@@ -52,6 +52,7 @@ import { INTERACTIVE_ROW_FOCUS_CLASS, activateOnKey } from '@/components/ui/inte
 import { ChartTooltipPanel } from '@/components/reports/ChartTooltip';
 import { ReportError } from '@/components/reports/ReportError';
 import { exportToCsv } from '@/lib/csv-export';
+import { partialDataNoticeText } from '@/components/reports/PartialDataNotice';
 import type { ChartDatum } from '@/types/chart';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { CHART_BAR_RADIUS_HORIZONTAL, CHART_GRID_PROPS_HORIZONTAL_BARS } from '@/lib/chart-style';
@@ -322,7 +323,9 @@ export function SpendingByCategoryReport() {
       item.value,
       item.percentage === undefined ? '' : formatPercent(item.percentage, 2),
     ]);
-    exportToCsv('spending-by-category', headers, rows);
+    // Shares are over the known subtotal; the file says so, as the screen does.
+    const note = partialDataNoticeText(t, { ...spendingTotal, displayCurrency: reportingCurrency });
+    exportToCsv('spending-by-category', headers, note ? [...rows, [], [note]] : rows);
   };
 
   const handleCategoryClick = (categoryId: string) => {

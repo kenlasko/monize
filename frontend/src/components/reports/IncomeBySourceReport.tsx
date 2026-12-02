@@ -50,6 +50,7 @@ import { isComplete, reportTotal } from '@/lib/currency-total';
 import { CHART_COLOURS_INCOME } from '@/lib/chart-colours';
 import { chartColors } from '@/lib/chart-colors';
 import { exportToCsv } from '@/lib/csv-export';
+import { partialDataNoticeText } from '@/components/reports/PartialDataNotice';
 import type { ChartDatum } from '@/types/chart';
 import { useTranslations } from 'next-intl';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -355,7 +356,9 @@ export function IncomeBySourceReport() {
           [t('tagBreakdown.fundsAvailable'), fundsEntry.availableFunds, ''],
         ]
       : [];
-    exportToCsv('income-by-source', headers, [...rows, ...fundsRows]);
+    // Shares are over the known subtotal; the file says so, as the screen does.
+    const note = partialDataNoticeText(t, { ...incomeTotal, displayCurrency: reportingCurrency });
+    exportToCsv('income-by-source', headers, [...rows, ...fundsRows, ...(note ? [[], [note]] : [])]);
   };
 
   const handleCategoryClick = (categoryId: string) => {
