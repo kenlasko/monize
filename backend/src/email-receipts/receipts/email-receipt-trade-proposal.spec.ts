@@ -30,10 +30,79 @@ describe("readTradeProposal", () => {
       quantity: 75.9878,
       price: 26.3200145286,
       commission: 0,
+      // A card built before the lines existed carries none.
+      charges: null,
+      grossAmount: null,
       totalAmount: 2000,
       currencyCode: "CAD",
     });
   });
+
+  it("reads a dividend's withheld amount as the card's FEE line, with the gross before it and the net as the total", () => {
+    // docs/specs/investment-charges.md section 7.4: the profile's one
+    // commission becomes one FEE line; the total stays the net deposit.
+    expect(
+      readTradeProposal(
+        stored({
+          investmentAction: "DIVIDEND",
+          quantity: 0,
+          price: 14.52,
+          commission: 2.18,
+          totalAmount: 12.34,
+          grossAmount: 14.52,
+          chargeLines: [
+            {
+              kind: "FEE",
+              amount: 2.18,
+              categoryId: null,
+              categoryName: null,
+              memo: null,
+            },
+          ],
+        }),
+      ),
+    ).toMatchObject({
+      action: "DIVIDEND",
+      quantity: null,
+      price: null,
+      commission: 2.18,
+      totalAmount: 12.34,
+      grossAmount: 14.52,
+      charges: [{ kind: "FEE", amount: 2.18, categoryName: null, memo: null }],
+    });
+  });
+
+  it("names each line of a buy with two charges, and gives a buy no gross", () => {
+    const read = readTradeProposal(
+      stored({
+        commission: 5.3,
+        grossAmount: null,
+        chargeLines: [
+          { kind: "FEE", amount: 4.95, categoryName: "Brokerage", memo: null },
+          { kind: "TAX", amount: 0.35, categoryName: null, memo: "Stamp" },
+        ],
+      }),
+    );
+    expect(read?.charges).toEqual([
+      { kind: "FEE", amount: 4.95, categoryName: "Brokerage", memo: null },
+      { kind: "TAX", amount: 0.35, categoryName: null, memo: "Stamp" },
+    ]);
+    expect(read?.grossAmount).toBeNull();
+  });
+
+  it.each([
+    [[{ kind: "LEVY", amount: 1 }]],
+    [[{ kind: "FEE", amount: "1" }]],
+    [["FEE"]],
+    ["FEE 1"],
+  ])(
+    "reads malformed lines (%p) as none, so the card shows the commission alone",
+    (chargeLines) => {
+      expect(
+        readTradeProposal(stored({ commission: 1, chargeLines }))?.charges,
+      ).toBeNull();
+    },
+  );
 
   it("keeps a missing security name as null", () => {
     expect(

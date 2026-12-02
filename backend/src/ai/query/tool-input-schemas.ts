@@ -18,6 +18,12 @@ import {
   SECURITY_TYPES,
 } from "../../securities/security-enums";
 import { TRANSACTION_NOTE_MAX_LENGTH } from "../../common/transaction-note";
+import { InvestmentChargeKind } from "../../securities/entities/investment-transaction-charge.entity";
+import {
+  INVESTMENT_CHARGE_MEMO_MAX_LENGTH,
+  MAX_INVESTMENT_CHARGE_LINES,
+} from "../../securities/investment-charges.util";
+import { INVESTMENT_TOOL_CATEGORY_MAX_LENGTH } from "../../securities/investment-tool-charges";
 import { TRANSACTION_PAYEE_NAME_MAX_LENGTH } from "../../transactions/dto/create-transaction.dto";
 import {
   AI_REVIEW_OPERATIONS,
@@ -535,6 +541,20 @@ const nonNegativeAmountSchema = numberArg(
 );
 
 /**
+ * One fee or tax of an investment row, as the model writes it: its category by
+ * the name (or the id) of one of the user's own Expense categories, resolved
+ * by `resolveToolInvestmentCharges` and checked by type by the preview and the
+ * commit (docs/specs/investment-charges.md section 7.4).
+ */
+const investmentChargeLineSchema = z.object({
+  kind: z.nativeEnum(InvestmentChargeKind),
+  amount: nonNegativeAmountSchema,
+  // "" is no category, as on the MCP surface (the same shape there).
+  category: z.string().max(INVESTMENT_TOOL_CATEGORY_MAX_LENGTH).optional(),
+  memo: z.string().max(INVESTMENT_CHARGE_MEMO_MAX_LENGTH).optional(),
+});
+
+/**
  * Unified `manage_investment_transactions` input. A single schema validated
  * per-operation via superRefine, mirroring `manageTransactionsSchema`: create
  * rows need accountName + action + date; update rows require the target id plus
@@ -556,6 +576,16 @@ const manageInvestmentItemSchema = z
     description: z.string().max(TRANSACTION_NOTE_MAX_LENGTH).optional(),
     transactionId: z.string().uuid().optional(),
     bondSeriesCode: bondSeriesCodeSchema.optional(),
+    charges: z
+      .array(investmentChargeLineSchema)
+      .max(MAX_INVESTMENT_CHARGE_LINES)
+      .optional(),
+    // "" (or null) clears it on an update.
+    incomeCategory: z
+      .string()
+      .max(INVESTMENT_TOOL_CATEGORY_MAX_LENGTH)
+      .nullable()
+      .optional(),
   })
   .passthrough();
 
@@ -605,6 +635,8 @@ export const manageInvestmentTransactionsSchema = z
           item.quantity !== undefined ||
           item.price !== undefined ||
           item.commission !== undefined ||
+          item.charges !== undefined ||
+          item.incomeCategory !== undefined ||
           item.accruedInterest !== undefined ||
           item.bondSeriesCode !== undefined ||
           item.description !== undefined;
@@ -613,7 +645,7 @@ export const manageInvestmentTransactionsSchema = z
             code: z.ZodIssueCode.custom,
             path: path("transactionId"),
             message:
-              "Provide at least one field to change (action, date, security, quantity, price, commission, accrued interest, bond series, or description).",
+              "Provide at least one field to change (action, date, security, quantity, price, commission, charges, income category, accrued interest, bond series, or description).",
           });
         }
       } else {

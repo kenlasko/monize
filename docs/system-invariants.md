@@ -10027,11 +10027,17 @@ Enforcement         The two predicates and one resolver of the legacy scalar
                     split's line too (resolveScheduledSplitCharges); an
                     occurrence's split line states a commission that
                     occurrenceChargesToPost judges against its template,
-                    at the override's write and at the posting. Not yet: the file
+                    at the override's write and at the posting. The
+                    assistant's and MCP's manage_investment_transactions
+                    carry them since phase 8 (#2662), resolving each
+                    category among the caller's own
+                    (resolveToolInvestmentCharges) and committing what the
+                    card signed (investment-commit-args.ts); an email trade
+                    card states the profile's one commission, which the
+                    resolver makes one FEE line. Not yet: the file
                     importers insert their rows directly and write a file's
                     one commission as one FEE line without asking the
-                    resolver; the tool inputs (phase 8) carry only the
-                    scalar; the source scan listing every writer is not
+                    resolver; the source scan listing every writer is not
                     written.
 Concurrency scope   -- (the write's own locks)
 Retry semantics     A refused write wrote nothing; a retry is refused again.
@@ -10042,11 +10048,13 @@ Failure response    400, with the keys of specification section 7.3. The
 Required tests      Unit for the predicates over every InvestmentAction
                     member; a PG integration matrix of every refusal on
                     every entry point, each asserted to have written
-                    nothing; the source scan. (met for the API and the
-                    split line: investment-charges.util.spec.ts,
+                    nothing; the source scan. (met for the API, the split
+                    line and the assistant and MCP tool path:
+                    investment-charges.util.spec.ts,
                     investment-charge-plan.spec.ts,
                     investment-charges.integration.spec.ts,
-                    investment-charges-split.integration.spec.ts)
+                    investment-charges-split.integration.spec.ts,
+                    investment-charges-tools.integration.spec.ts)
 Status              partial
 ```
 

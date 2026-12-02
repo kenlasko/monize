@@ -336,6 +336,9 @@ export const listInvestmentTransactionsOutput = toolOutput({
   transactionCount: num,
   totalAmount: num,
   totalCommission: num,
+  // The FEE and the TAX lines, each keyed by the currency it is in.
+  feesByCurrency: z.record(z.string(), num),
+  taxesByCurrency: z.record(z.string(), num),
   // Distributions, cash and reinvested, keyed by the currency they are in.
   incomeByCurrency: z.record(z.string(), num),
   totalQuantity: num,

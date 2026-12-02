@@ -360,7 +360,7 @@ describe("ToolExecutorService", () => {
         previewRows: [{ status: "ok", accountName: "Brokerage" }],
         skipped: [],
       }),
-      previewUpdateInvestmentTransaction: jest
+      prepareUpdateInvestmentSingle: jest
         .fn()
         .mockResolvedValue({ ...updateInvestmentPreview }),
       prepareUpdateInvestmentBulk: jest.fn().mockResolvedValue({
@@ -396,6 +396,8 @@ describe("ToolExecutorService", () => {
         transactionCount: 3,
         totalAmount: 2325,
         totalCommission: 19.98,
+        feesByCurrency: { USD: 19.98 },
+        taxesByCurrency: {},
         incomeByCurrency: {},
         totalQuantity: 15,
         actionCounts: { BUY: 1, SELL: 1, DIVIDEND: 1 },
@@ -1795,6 +1797,8 @@ describe("ToolExecutorService", () => {
           transactionCount: 3,
           totalAmount: 2325,
           totalCommission: 19.98,
+          feesByCurrency: { USD: 19.98 },
+          taxesByCurrency: {},
           incomeByCurrency: {},
           totalQuantity: 15,
           actionCounts: { BUY: 1, SELL: 1 },
@@ -1806,6 +1810,8 @@ describe("ToolExecutorService", () => {
               totalQuantity: 15,
               totalAmount: 2325,
               totalCommission: 19.98,
+              feesByCurrency: { USD: 19.98 },
+              taxesByCurrency: {},
               incomeByCurrency: {},
             },
           ],
@@ -3605,6 +3611,121 @@ describe("ToolExecutorService", () => {
     });
   });
 
+  describe("manage_investment_transactions: charge lines and the income category", () => {
+    const TXID = "11111111-1111-4111-8111-111111111111";
+    const tax = { kind: "TAX", amount: 1.5, categoryId: "cat-wht", memo: null };
+
+    it("hands a dividend's tax line and income category to the shared prep and signs what it stated", async () => {
+      investmentTransactions.prepareCreateInvestmentSingle.mockResolvedValueOnce(
+        {
+          ...createInvestmentPreview,
+          action: "DIVIDEND",
+          quantity: null,
+          price: 10,
+          commission: 1.5,
+          totalAmount: 8.5,
+          grossAmount: 10,
+          chargeLines: [{ ...tax, categoryName: "Withholding" }],
+          incomeCategoryName: "Dividends",
+          statedCharges: [tax],
+          statedIncomeCategoryId: "cat-div",
+        },
+      );
+      const charges = [{ kind: "TAX", amount: 1.5, category: "Withholding" }];
+      const result = await service.execute(
+        userId,
+        "manage_investment_transactions",
+        {
+          operation: "create",
+          items: [
+            {
+              accountName: "Brokerage",
+              action: "DIVIDEND",
+              date: "2026-01-15",
+              security: "AAPL",
+              price: 10,
+              charges,
+              incomeCategory: "Dividends",
+            },
+          ],
+        },
+      );
+      expect(
+        investmentTransactions.prepareCreateInvestmentSingle,
+      ).toHaveBeenCalledWith(
+        userId,
+        expect.objectContaining({ charges, incomeCategory: "Dividends" }),
+      );
+      expect(result.pendingAction?.descriptor).toMatchObject({
+        charges: [tax],
+        incomeCategoryId: "cat-div",
+      });
+      expect(result.pendingAction?.preview).toMatchObject({
+        grossAmount: 10,
+        incomeCategoryName: "Dividends",
+        chargeLines: [expect.objectContaining({ categoryName: "Withholding" })],
+      });
+    });
+
+    it("a trade's two lines, and an edit that clears the income category, reach the prep", async () => {
+      const lines = [
+        { kind: "FEE", amount: 4.95, category: "Brokerage" },
+        { kind: "TAX", amount: 15 },
+      ];
+      await service.execute(userId, "manage_investment_transactions", {
+        operation: "update",
+        items: [{ transactionId: TXID, charges: lines, incomeCategory: "" }],
+      });
+      expect(
+        investmentTransactions.prepareUpdateInvestmentSingle,
+      ).toHaveBeenCalledWith(
+        userId,
+        expect.objectContaining({
+          transactionId: TXID,
+          charges: lines,
+          incomeCategory: "",
+        }),
+      );
+    });
+
+    it("refuses a malformed line before any preview", async () => {
+      const result = await service.execute(
+        userId,
+        "manage_investment_transactions",
+        {
+          operation: "create",
+          items: [
+            {
+              accountName: "Brokerage",
+              action: "BUY",
+              date: "2026-01-15",
+              security: "AAPL",
+              quantity: 1,
+              price: 1,
+              charges: [{ kind: "LEVY", amount: 1 }],
+            },
+          ],
+        },
+      );
+      expect(result.isError).toBe(true);
+      expect(
+        investmentTransactions.prepareCreateInvestmentSingle,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("counts lines or an income category alone as an edit", async () => {
+      const result = await service.execute(
+        userId,
+        "manage_investment_transactions",
+        {
+          operation: "update",
+          items: [{ transactionId: TXID, incomeCategory: "Dividends" }],
+        },
+      );
+      expect(result.isError).toBeFalsy();
+    });
+  });
+
   describe("manage_investment_transactions (update, human-in-the-loop)", () => {
     const TXID = "11111111-1111-4111-8111-111111111111";
 
@@ -3619,11 +3740,14 @@ describe("ToolExecutorService", () => {
       );
 
       expect(
-        investmentTransactions.previewUpdateInvestmentTransaction,
+        investmentTransactions.prepareUpdateInvestmentSingle,
       ).toHaveBeenCalledWith(
         userId,
-        TXID,
-        expect.objectContaining({ action: "SELL", quantity: 5 }),
+        expect.objectContaining({
+          transactionId: TXID,
+          action: "SELL",
+          quantity: 5,
+        }),
       );
       expect(result.pendingAction?.type).toBe("update_investment_transaction");
       expect(result.pendingAction?.preview).toMatchObject({
@@ -3633,7 +3757,7 @@ describe("ToolExecutorService", () => {
     });
 
     it("single update surfaces a 4xx preview error", async () => {
-      investmentTransactions.previewUpdateInvestmentTransaction.mockRejectedValueOnce(
+      investmentTransactions.prepareUpdateInvestmentSingle.mockRejectedValueOnce(
         new BadRequestException("Investment transaction not found."),
       );
       const result = await service.execute(
@@ -3691,7 +3815,7 @@ describe("ToolExecutorService", () => {
     });
 
     it("bulk update (individual mode) skips failing rows and surfaces the count", async () => {
-      investmentTransactions.previewUpdateInvestmentTransaction
+      investmentTransactions.prepareUpdateInvestmentSingle
         .mockResolvedValueOnce({ ...updateInvestmentPreview })
         .mockRejectedValueOnce(new BadRequestException("bad row"));
       const result = await service.execute(

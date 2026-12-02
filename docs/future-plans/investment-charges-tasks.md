@@ -63,9 +63,9 @@ Phase 7, imports (#2661)
 
 Phase 8, assistant, MCP and email receipts (#2662)
 
-- [ ] Shared tool logic with `charges` and `incomeCategoryId`; both adapters.
-- [ ] Confirmation card and email trade card show each line.
-- [ ] Email profile commission as one FEE line.
+- [x] Shared tool logic with `charges` and `incomeCategory` (a name or the id of one of the caller's own categories); both adapters. `list_investment_transactions` carries each row's lines and `feesByCurrency` / `taxesByCurrency` beside `totalCommission`.
+- [x] Confirmation card and email trade card show each line.
+- [x] Email profile commission as one FEE line. The issue asked for a TAX line on a dividend; the spec (7.4, 16) keeps a FEE line, reported on #2662.
 
 Phase 9, description as cash payee preference (#2663)
 

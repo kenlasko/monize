@@ -832,6 +832,8 @@
     "incomeCategoryNotAllowedForAction": "{{ action }} 取引には収入カテゴリを設定できません。収入カテゴリを削除してください。",
     "chargesExceedGross": "手数料と税金 {{ charges }} が、この {{ action }} の支払額 {{ gross }} を超えています。費用を減らすか、金額を増やしてください。",
     "chargeCategoryNotExpense": "{{ name }} は支出カテゴリではありません。手数料や税金には支出カテゴリのみ設定できます",
+    "toolCategoryAmbiguous": "「{{ name }}」は複数のカテゴリに一致します: {{ list }}。「親: 子」のように完全な名前を使用してください。",
+    "toolCategoryUnknown": "「{{ name }}」という名前のカテゴリはありません。名前は list_categories で確認してください。",
     "incomeCategoryNotIncome": "{{ name }} は収入カテゴリではありません。分配金の収入には収入カテゴリのみ設定できます",
     "investmentCategoryTypeGeneric": "手数料や税金には支出カテゴリのみ、分配金の収入には収入カテゴリのみ設定できます"
   },

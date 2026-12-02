@@ -832,6 +832,8 @@
     "incomeCategoryNotAllowedForAction": "[XX-{{ action }} transactions take no income category. Remove the income category.-XX]",
     "chargesExceedGross": "[XX-The fees and taxes of {{ charges }} are more than the {{ gross }} this {{ action }} paid. Lower the charges or raise the amount.-XX]",
     "chargeCategoryNotExpense": "[XX-{{ name }} is not an Expense category; a fee or a tax takes only an Expense category-XX]",
+    "toolCategoryAmbiguous": "[XX-\"{{ name }}\" matches several of your categories: {{ list }}. Use the full name, as \"Parent: Child\".-XX]",
+    "toolCategoryUnknown": "[XX-You have no category named \"{{ name }}\". Call list_categories for the names.-XX]",
     "incomeCategoryNotIncome": "[XX-{{ name }} is not an Income category; a distribution's income takes only an Income category-XX]",
     "investmentCategoryTypeGeneric": "[XX-A fee or a tax takes only an Expense category, and a distribution's income only an Income category-XX]"
   },
