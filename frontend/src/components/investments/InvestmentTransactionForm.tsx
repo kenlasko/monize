@@ -982,7 +982,10 @@ function InvestmentTransactionFormFields({
   const applyChargeLines = (next: ChargeLineDraft[]) => {
     if (actionIn(watchedAction, amountOnlyActions) && distributionAnchor.current === 'net') {
       const net = roundToDecimals(watchedPrice - chargesTotal, 4);
-      setValue('price', roundToDecimals(net + chargeTotals(next).total, 4), {
+      // What `next` will take off once on screen, a rebate it brings back
+      // included (lines returned to as loaded carry the stored rebate again).
+      const nextCharges = chargeTotals(next).total + charges.rebateFor(next);
+      setValue('price', roundToDecimals(net + nextCharges, 4), {
         shouldDirty: true,
         shouldValidate: true,
       });
@@ -1510,6 +1513,15 @@ function InvestmentTransactionFormFields({
       // resolve a different rate than the figure the user just confirmed.
       if (postsCash && conversionUnresolved) {
         toast.error(t('transactionForm.toastExchangeRateRequired'));
+        setIsLoading(false);
+        return;
+      }
+      // A distribution whose charges exceed its gross would deposit less than
+      // nothing. The server refuses it (spec 5.1); saying so here keeps the
+      // person on the form with the reason, rather than a validation error
+      // about a negative total they never typed.
+      if (actionIn(action, amountOnlyActions) && storedTotalAmount < 0) {
+        toast.error(t('charges.exceedGross'));
         setIsLoading(false);
         return;
       }

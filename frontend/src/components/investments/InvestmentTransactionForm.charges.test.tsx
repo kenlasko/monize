@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, act, within } from '@/test/render';
 import { InvestmentTransactionForm } from './InvestmentTransactionForm';
 import { investmentsApi } from '@/lib/investments';
 import { categoriesApi } from '@/lib/categories';
+import toast from 'react-hot-toast';
 import type { InvestmentTransaction } from '@/types/investment';
 import type { Category } from '@/types/category';
 
@@ -248,6 +249,21 @@ describe('fees, taxes and the income category in the investment form', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('more than the gross amount');
   });
 
+  it('refuses to save a distribution whose charges exceed its gross, saying why', async () => {
+    await openEdit(dividend());
+    // Charges of 2.50 on a gross typed down to 2.00: a net of -0.50.
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Gross Amount'), { target: { value: '2' } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Update Transaction' }));
+    });
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('more than the gross amount')),
+    );
+    expect(api.updateTransaction).not.toHaveBeenCalled();
+  });
+
   it('offers only Income categories as the income category, and sends a change', async () => {
     await openEdit(dividend());
     await act(async () => {
@@ -424,6 +440,31 @@ describe('fees, taxes and the income category in the investment form', () => {
       expect(payload.totalAmount).toBeCloseTo(1000, 4);
       expect(payload.price).toBeCloseTo(99.5, 10);
       expect(payload.charges).toBeUndefined();
+    });
+
+    it('holds a typed net when a line is added and removed again, the rebate coming back with the loaded lines', async () => {
+      await openEdit(
+        dividend({ price: 98, commission: -2, totalAmount: 100, grossAmount: 98, charges: [] } as any),
+      );
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Net deposited'), { target: { value: '101' } });
+      });
+      expect(grossValue()).toBe(99);
+
+      await act(async () => {
+        fireEvent.click(table().getByRole('button', { name: 'Add Fee or Tax' }));
+      });
+      await act(async () => {
+        fireEvent.change(table().getByLabelText('Amount of fee or tax 1'), { target: { value: '1' } });
+      });
+      expect(netValue()).toBe(101);
+      expect(grossValue()).toBe(102);
+
+      await act(async () => {
+        fireEvent.click(table().getByRole('button', { name: 'Remove fee or tax 1' }));
+      });
+      expect(netValue()).toBe(101);
+      expect(grossValue()).toBe(99);
     });
 
     it('drops the rebate once the lines are restated, as the server does', async () => {
