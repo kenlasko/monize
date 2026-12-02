@@ -481,6 +481,14 @@ describe("scheduled split investment charges (docs/specs/investment-charges.md 2
       ).rejects.toThrow(BadRequestException);
     });
 
+    it("judges a new line as its posting will, against the one split of its action and security", async () => {
+      await expect(
+        assertOverrideSplitChargesPost(withTwoLines().manager, scheduleId, [
+          { ...investmentLine(8), sourceSplitId: undefined },
+        ]),
+      ).rejects.toThrow(BadRequestException);
+    });
+
     it("accepts an unchanged one, and reads nothing for an override without investment lines", async () => {
       await expect(
         assertOverrideSplitChargesPost(withTwoLines().manager, scheduleId, [

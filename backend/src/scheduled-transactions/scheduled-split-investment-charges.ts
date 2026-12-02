@@ -342,6 +342,9 @@ export function splitsNameInvestmentCategory(
   );
 }
 
+/** The id of an override line no split holds, as a new line's minted id is. */
+const NEW_OVERRIDE_LINE = "new-override-line";
+
 /**
  * Refuse an override whose investment line a posting would refuse: a changed
  * commission across a template of several lines (spec 7.2), inside the
@@ -383,7 +386,10 @@ export async function assertOverrideSplitChargesPost(
     lines.map((line) =>
       line.investment
         ? {
-            sourceId: line.sourceSplitId,
+            // The id the override stores for the line: the split it names, or
+            // one minted for a new line, which no split holds. Matched as the
+            // posting will match it.
+            sourceId: line.sourceSplitId ?? NEW_OVERRIDE_LINE,
             action: line.investment.action,
             securityId: line.investment.securityId ?? null,
           }
