@@ -2,6 +2,7 @@ import { EntityManager } from "typeorm";
 import {
   EmbeddedSeriesCarry,
   readEmbeddedSeriesCarry,
+  takeCarriedCharges,
   takeCarriedSeries,
 } from "./embedded-series-carry";
 
@@ -184,5 +185,37 @@ describe("takeCarriedSeries (the same split: security, action, quantity and date
         }),
       ),
     ).not.toBeNull();
+  });
+});
+
+describe("takeCarriedCharges (the same security and action, whatever the date and quantity)", () => {
+  it("takes the first remaining row of the same security and action, and consumes it", () => {
+    const moved = carry({ transactionDate: "2026-01-01", commission: 5 });
+    const resized = carry({ quantity: 99, commission: 7 });
+    const pool = [moved, resized];
+    // A line whose date and quantity both changed still has a predecessor.
+    expect(
+      takeCarriedCharges(pool, { securityId: "sec-1", action: "BUY" }),
+    ).toBe(moved);
+    expect(
+      takeCarriedCharges(pool, { securityId: "sec-1", action: "BUY" }),
+    ).toBe(resized);
+    expect(
+      takeCarriedCharges(pool, { securityId: "sec-1", action: "BUY" }),
+    ).toBeNull();
+  });
+
+  it("leaves the lines behind when the security or the action changed", () => {
+    const pool = [carry()];
+    expect(
+      takeCarriedCharges(pool, { securityId: "sec-2", action: "BUY" }),
+    ).toBeNull();
+    expect(
+      takeCarriedCharges(pool, { securityId: "sec-1", action: "SELL" }),
+    ).toBeNull();
+    expect(pool).toHaveLength(1);
+    // A row with no security matches one with none.
+    const cashOnly = [carry({ securityId: null, action: "INTEREST" })];
+    expect(takeCarriedCharges(cashOnly, { action: "INTEREST" })).not.toBeNull();
   });
 });

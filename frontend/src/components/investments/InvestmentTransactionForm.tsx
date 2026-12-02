@@ -1490,9 +1490,14 @@ function InvestmentTransactionFormFields({
             : data.commission,
         // A row edited into an action that takes no fees or taxes, or no
         // income category, gives up the ones it held; the server refuses the
-        // change otherwise, and no field here could remove them.
-        ...(transaction && !actionTakesChargeLines(action) ? { charges: [] } : {}),
-        ...(transaction && !actionTakesIncomeCategory(action)
+        // change otherwise, and no field here could remove them. Only for a
+        // row that holds some: a field with nothing to remove is not sent, so
+        // a server of the previous release, which knows neither field and
+        // refuses an unknown one, still takes the edit during a rollout.
+        ...(transaction?.charges?.length && !actionTakesChargeLines(action)
+          ? { charges: [] }
+          : {}),
+        ...(transaction?.incomeCategoryId && !actionTakesIncomeCategory(action)
           ? { incomeCategoryId: null }
           : {}),
         // What the trade came to, sent as the fact it is: the server stores it

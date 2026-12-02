@@ -6,10 +6,11 @@
 --    optional memo, with its RLS policy and its own ENABLE.
 -- 2. investment_transactions.income_category_id: the one category a
 --    distribution's gross is reported under.
--- 3. investment_commission_is_charge_sum (INV-CHARGE-001): a deferred
---    constraint trigger on both tables. At commit, a row of an action that
---    takes charge lines has commission equal to the sum of its lines, and a
---    row of any other action owns none. The action list is one SQL function,
+-- 3. investment_commission_is_charge_sum (INV-CHARGE-001): the function of a
+--    deferred constraint check, defined here and installed by a later release
+--    (see "Rollout" below). At commit, a row of an action that takes charge
+--    lines has commission equal to the sum of its lines, and a row of any
+--    other action owns none. The action list is one SQL function,
 --    investment_action_takes_charges(text). One figure is outside it: a
 --    negative commission, a rebate a file import recorded, which no line can
 --    state (a line's amount is never negative) and which therefore owns none.
@@ -30,20 +31,19 @@
 --        marked needs_review: its deposit and its charge are both kept, so its
 --        gross now reads as the deposit plus the charge;
 --      * a share-only action or a transfer leg with a commission is untouched;
---      * an income category stored on the linked cash row of an income action
---        moves to income_category_id and is cleared on the cash row;
 --      * a commission left on a scheduled split line that is a cash
 --        distribution, or on such a line of an occurrence override, is cleared
 --        (spec 11.5): posting never applied it, and a distribution's cash is
 --        now its gross less its commission.
+--    A category an import stored on a linked cash row (spec 11.4) is left
+--    where it is: it moves to income_category_id in the migration that ships
+--    the query reading that column (phase 3), so no figure loses it in between.
 --
--- Rollout: the tables, the column and the backfill only add. The check of
--- point 3 does not: a pod still running the previous release writes a
--- commission without a line, and the check refuses such a write of a non-zero
--- commission (a 500) until that pod is replaced. It ships here, with the
--- writers, because docs/future-plans/investment-charges.md places it in this
--- phase and a check that admitted a row with no line would still refuse the
--- previous release's edit of a migrated row's commission.
+-- Rollout: expand only. A pod of the previous release keeps working against
+-- this schema: it writes a commission without a line, which nothing here
+-- refuses, and the next write of that row by this release gives the commission
+-- its line. The commit check of point 3 would refuse that pod's writes, so its
+-- triggers are left to a later release.
 --
 -- Idempotent: safe to run multiple times.
 
@@ -186,19 +186,16 @@ END $$;
 
 REVOKE ALL ON FUNCTION assert_investment_commission_is_charge_sum() FROM PUBLIC;
 
-DROP TRIGGER IF EXISTS trg_investment_transactions_charge_sum ON investment_transactions;
-CREATE CONSTRAINT TRIGGER trg_investment_transactions_charge_sum
-    AFTER INSERT OR UPDATE ON investment_transactions
-    DEFERRABLE INITIALLY DEFERRED
-    FOR EACH ROW
-    EXECUTE FUNCTION assert_investment_commission_is_charge_sum();
-
-DROP TRIGGER IF EXISTS trg_investment_transaction_charges_charge_sum ON investment_transaction_charges;
-CREATE CONSTRAINT TRIGGER trg_investment_transaction_charges_charge_sum
-    AFTER INSERT OR UPDATE OR DELETE ON investment_transaction_charges
-    DEFERRABLE INITIALLY DEFERRED
-    FOR EACH ROW
-    EXECUTE FUNCTION assert_investment_commission_is_charge_sum();
+-- The function is defined in this release and no trigger calls it yet. A pod
+-- of the previous release writes a commission without a line, and a check
+-- that refused it would fail that pod's writes for the length of a rollout
+-- (docs/database-migrations.md, "expand first, contract in a later release").
+-- This release ships the writers, which keep the equality through
+-- writeInvestmentCharges; the integration harness installs the two constraint
+-- triggers so every suite holds the writers to it
+-- (backend/test/helpers/investment-commission-check.ts). A later release
+-- reconciles what a previous-release pod wrote during the rollout and installs
+-- them for good.
 
 -- 4. The category type rule ---------------------------------------------------
 
@@ -350,43 +347,7 @@ LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $fn$
 BEGIN
-    -- 5a. A category on the linked cash row of an income action (spec 11.4): the
-    -- Money and KMyMoney writers put one there. An Income category moves to the
-    -- investment row, which is where the model holds it; any other is left stored
-    -- and stays excluded from category figures by linkage.
-    WITH moved AS (
-        UPDATE investment_transactions it
-           SET income_category_id = t.category_id
-          FROM transactions t
-          JOIN categories c ON c.id = t.category_id
-         WHERE t.id = it.transaction_id
-           AND t.user_id = it.user_id
-           AND c.user_id = it.user_id
-           AND c.category_type = 'income'
-           AND it.income_category_id IS NULL
-           AND (p_user_id IS NULL OR it.user_id = p_user_id)
-           -- A shared-expense ledger row refuses the change
-           -- (shared_protect_ledger_transaction); it keeps its category, inert.
-           AND t.shared_expense_posting_id IS NULL
-           AND NOT EXISTS (
-               SELECT 1 FROM accounts a
-                WHERE a.id = t.account_id AND a.shared_expense_group_id IS NOT NULL)
-           AND it.action::text IN (
-               'DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'CAPITAL_GAIN_SHORT', 'CAPITAL_GAIN_LONG',
-               'REINVEST', 'REINVEST_INTEREST', 'REINVEST_CAPITAL_GAIN_SHORT', 'REINVEST_CAPITAL_GAIN_LONG')
-           -- Not the accrued-interest companion of a redemption, which holds none.
-           AND NOT (it.action::text = 'INTEREST' AND EXISTS (
-                   SELECT 1 FROM investment_transactions parent
-                    WHERE parent.id = it.linked_transaction_id
-                      AND parent.action::text = 'REDEEM'))
-        RETURNING it.transaction_id
-    )
-    UPDATE transactions t
-       SET category_id = NULL
-      FROM moved
-     WHERE t.id = moved.transaction_id;
-
-    -- 5b. One FEE line per commission (spec 11.2 and 11.3). Each rule reads a
+    -- 5a. One FEE line per commission (spec 11.2 and 11.3). Each rule reads a
     -- column; none guesses a row's source. Rows that already own a line are
     -- skipped, so a second run writes nothing.
     WITH legacy AS (
@@ -440,9 +401,12 @@ BEGIN
            0,
            legacy.is_cash_distribution AND NOT legacy.email_booked AND NOT legacy.cash_is_net
       FROM legacy
+    -- Idempotent by the NOT EXISTS in `legacy` (a row that owns a line is
+    -- skipped). The clause below guards nothing by itself: the migration lint
+    -- asks every INSERT for one and cannot see a guard inside a CTE.
     ON CONFLICT DO NOTHING;
 
-    -- 5c. A commission on a scheduled split line that is a cash distribution
+    -- 5b. A commission on a scheduled split line that is a cash distribution
     -- (spec 11.5). Posting never applied it: the line's amount was its gross.
     -- A distribution's cash is now its gross less its commission, so a
     -- commission left on such a line (one typed for a trade before the line's

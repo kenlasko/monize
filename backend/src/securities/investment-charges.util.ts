@@ -311,15 +311,24 @@ export function resolveChargePlan(
     return { commission, lines: storedLines.length > 0 ? [] : null };
   }
 
-  // A row that takes lines and holds none reads its stored commission as the
-  // figure to keep: a legacy row whose action is changing into one that takes
-  // lines brings its commission with it as one line.
-  const held = storedLines.length > 0 ? storedSum : storedCommission;
-  const desired =
-    statedCommission === null || statesStoredCommission(statedCommission, held)
-      ? held
-      : statedCommission;
+  // The stored commission is the figure the row's replays read, so it is the
+  // one a write keeps. Two shapes hold a commission their lines do not come
+  // to: a legacy row whose action is changing into one that takes lines (no
+  // line yet), and a row a pod of the previous release wrote during a rollout
+  // (a commission with no line, or one it changed beside a line it does not
+  // know of). Both bring the commission with them, as one line or as the new
+  // amount of their only line.
+  const restated =
+    statedCommission === null ||
+    statesStoredCommission(statedCommission, storedCommission);
+  const desired = restated ? storedCommission : statedCommission;
   if (desired === storedSum) return { commission: storedSum, lines: null };
+  // Several lines and no new figure: which of them a previous-release edit
+  // meant is not this write's to guess. The row is left as it was found, for
+  // the release that installs the commit check to settle.
+  if (restated && storedLines.length > 1) {
+    return { commission: storedCommission, lines: null };
+  }
 
   if (storedLines.length === 0) {
     // A negative commission is a rebate a file import recorded. No line can

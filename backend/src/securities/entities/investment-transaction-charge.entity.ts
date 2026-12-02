@@ -49,9 +49,9 @@ export class InvestmentTransactionCharge {
   @Column({ type: "uuid", name: "investment_transaction_id" })
   investmentTransactionId: string;
 
-  @ManyToOne(() => InvestmentTransaction, (row) => row.charges, {
-    onDelete: "CASCADE",
-  })
+  // One-sided on purpose: the transaction's `charges` is a plain property
+  // stamped by `attachInvestmentCharges`, not a relation.
+  @ManyToOne(() => InvestmentTransaction, { onDelete: "CASCADE" })
   @JoinColumn({ name: "investment_transaction_id" })
   investmentTransaction?: InvestmentTransaction;
 

@@ -497,6 +497,7 @@ describe("InvestmentTransactionsService", () => {
             total_amount: row.totalAmount,
             exchange_rate: row.exchangeRate,
             status: row.status,
+            income_category_id: row.incomeCategoryId ?? null,
           },
         ];
       }
@@ -6855,6 +6856,77 @@ describe("InvestmentTransactionsService", () => {
       expect(investmentTransactionsRepository.update).not.toHaveBeenCalled();
     });
 
+    it("update refuses with 409 when only the row's income category changed since the read", async () => {
+      // `update()` resolves the income category from the row it read and
+      // saves it back, so a concurrent edit of that column alone would be
+      // overwritten by a description-only edit.
+      const dividend = {
+        ...mockBuyTransaction,
+        action: InvestmentAction.DIVIDEND,
+        incomeCategoryId: null,
+      };
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder(dividend),
+      );
+      lockedInvestmentRows = async (id: string) => [
+        {
+          id,
+          account_id: dividend.accountId,
+          security_id: dividend.securityId ?? null,
+          funding_account_id: dividend.fundingAccountId ?? null,
+          transaction_id: dividend.transactionId ?? null,
+          transaction_split_id: null,
+          linked_transaction_id: null,
+          action: InvestmentAction.DIVIDEND,
+          transaction_date: dividend.transactionDate,
+          quantity: dividend.quantity ?? null,
+          price: dividend.price ?? null,
+          commission: dividend.commission ?? null,
+          total_amount: dividend.totalAmount,
+          exchange_rate: dividend.exchangeRate,
+          status: dividend.status,
+          income_category_id: "cat-set-by-another-request",
+        },
+      ];
+
+      await expect(
+        service.update(userId, transactionId, { description: "note" }),
+      ).rejects.toBeInstanceOf(ConflictException);
+
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      expect(chargeRepository.delete).not.toHaveBeenCalled();
+    });
+
+    it("remove snapshots the row's charge lines as they are under its lock, not as they were read", async () => {
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder({ ...mockBuyTransaction, charges: [] }),
+      );
+      // Read before the transaction: one line. A concurrent edit then
+      // replaced it with another of the same amount, which changes no column
+      // of the row itself.
+      const line = (over: Record<string, unknown>) => ({
+        id: "line",
+        investmentTransactionId: transactionId,
+        categoryId: null,
+        category: null,
+        memo: null,
+        sortOrder: 0,
+        needsReview: false,
+        ...over,
+      });
+      chargeRepository.find
+        .mockResolvedValueOnce([line({ kind: "FEE", amount: 9.99 })])
+        .mockResolvedValue([line({ kind: "TAX", amount: 9.99, memo: "Levy" })]);
+
+      await service.remove(userId, transactionId);
+
+      const calls = mockActionHistoryService.record.mock.calls;
+      const recorded = calls[calls.length - 1][1];
+      expect(recorded.beforeData.charges).toMatchObject([
+        { kind: "TAX", amount: 9.99, memo: "Levy" },
+      ]);
+    });
+
     it("remove refuses with 404, writing nothing, when the row was deleted since the read", async () => {
       investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
         createMockQueryBuilder(mockBuyTransaction),
@@ -11744,6 +11816,56 @@ describe("InvestmentTransactionsService", () => {
           }),
         );
         // Kind, category, memo and the review marker all travel.
+        expect(chargeRepository.insert.mock.calls[0][0]).toMatchObject([
+          {
+            kind: "TAX",
+            amount: 5,
+            categoryId: expense.id,
+            memo: "Withheld",
+            needsReview: true,
+          },
+        ]);
+      });
+
+      it("takes the lines of a looser predecessor, and never its series, when the date or quantity changed", async () => {
+        await service.createEmbeddedForSplit(
+          mockQueryRunner.manager as never,
+          userId,
+          "2026-05-09",
+          "split-1",
+          accountId,
+          cashAccountId,
+          {
+            securityId,
+            action: InvestmentAction.DIVIDEND,
+            price: 105,
+            commission: 5,
+          } as never,
+          undefined,
+          undefined,
+          // No strict predecessor: the parent's date changed.
+          null,
+          {
+            commission: 5,
+            incomeCategoryId: income.id,
+            charges: [
+              {
+                kind: "TAX",
+                amount: 5,
+                categoryId: expense.id,
+                memo: "Withheld",
+                needsReview: true,
+              },
+            ],
+          } as never,
+        );
+        expect(investmentTransactionsRepository.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            commission: 5,
+            totalAmount: 100,
+            incomeCategoryId: income.id,
+          }),
+        );
         expect(chargeRepository.insert.mock.calls[0][0]).toMatchObject([
           {
             kind: "TAX",

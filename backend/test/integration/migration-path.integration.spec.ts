@@ -10,6 +10,10 @@ import {
   INTEGRATION_TYPEORM_OPTIONS,
   createTestUserDirect,
 } from "../helpers/integration-setup";
+import {
+  installInvestmentCommissionCheck,
+  removeInvestmentCommissionCheck,
+} from "../helpers/investment-commission-check";
 
 /**
  * The production upgrade path, executed rather than assumed (review STACK-003).
@@ -463,9 +467,15 @@ describe("production migration path (baseline schema + migrations)", () => {
     await expect(
       columnExists("investment_transactions", "income_category_id"),
     ).resolves.toBe(true);
+    // Expand only: the migration installs no commit check, which a pod of the
+    // previous release would fail for the length of a rollout.
     for (const trigger of [
       "trg_investment_transactions_charge_sum",
       "trg_investment_transaction_charges_charge_sum",
+    ]) {
+      await expect(triggerExists(trigger)).resolves.toBe(false);
+    }
+    for (const trigger of [
       "trg_investment_charges_category_type_insert",
       "trg_investment_charges_category_type_update",
       "trg_investment_income_category_type_insert",
@@ -484,9 +494,9 @@ describe("production migration path (baseline schema + migrations)", () => {
     expect(policy.enabled).toBe(true);
     expect(Number(policy.policies)).toBe(1);
 
-    // On the upgraded schema, where `action` is the enum and not the entity's
-    // varchar: a commission without its line is refused at commit, and the
-    // backfill gives a row written before the migration its line.
+    // What a pod of the previous release writes during the rollout: a
+    // commission and no line. The upgraded schema takes it, and the backfill
+    // gives the row its line.
     const [account]: { id: string }[] = await db.query(
       `INSERT INTO accounts (user_id, name, account_type, currency_code)
        VALUES ($1, 'Charges brokerage', 'INVESTMENT', 'USD') RETURNING id`,
@@ -501,16 +511,27 @@ describe("production migration path (baseline schema + migrations)", () => {
          RETURNING id`,
         [owner, account.id],
       ) as Promise<{ id: string }[]>;
-    await expect(insertBuy(db)).rejects.toMatchObject({
-      driverError: { constraint: "investment_commission_is_charge_sum" },
-    });
-    const id = await db.transaction(async (m) => {
-      const [row] = await insertBuy(m);
-      await m.query(`SELECT backfill_investment_charge_lines($1::uuid)`, [
-        owner,
-      ]);
-      return row.id;
-    });
+    const [{ id }] = await insertBuy(db);
+    await db.query(`SELECT backfill_investment_charge_lines($1::uuid)`, [
+      owner,
+    ]);
+
+    // The check a later release installs, with the statements it will use, on
+    // this schema, where `action` is the enum and not the entity's varchar: the
+    // backfilled row passes it, and a commission without its line is refused
+    // at commit.
+    await installInvestmentCommissionCheck(db);
+    try {
+      await db.query(
+        `UPDATE investment_transactions SET description = 'kept' WHERE id = $1`,
+        [id],
+      );
+      await expect(insertBuy(db)).rejects.toMatchObject({
+        driverError: { constraint: "investment_commission_is_charge_sum" },
+      });
+    } finally {
+      await removeInvestmentCommissionCheck(db);
+    }
     await expect(
       db.query(
         `SELECT kind, amount::text AS amount, needs_review

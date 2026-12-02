@@ -646,6 +646,7 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "commission",
     "total_amount",
     "bond_instrument_id",
+    "income_category_id",
     "description",
     "created_at",
     "updated_at",

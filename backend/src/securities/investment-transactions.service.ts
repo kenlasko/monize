@@ -3238,6 +3238,17 @@ export class InvestmentTransactionsService {
       readonly incomeCategoryId?: string | null;
       readonly charges?: readonly StoredChargeLine[];
     } | null,
+    /**
+     * The row this one takes its charge lines and income category from when
+     * `carriedSeries` is none: the same security and action, with a date or a
+     * quantity the edit changed (`takeCarriedCharges`). Never a source of the
+     * bond series, which such an edit makes a new decision.
+     */
+    carriedCharges?: {
+      readonly commission?: number;
+      readonly incomeCategoryId?: string | null;
+      readonly charges?: readonly StoredChargeLine[];
+    } | null,
   ): Promise<InvestmentTransaction> {
     // First database statement this method makes; the rebuild at the end takes
     // the same re-entrant lock. It is *not* the first statement of the caller's
@@ -3308,11 +3319,12 @@ export class InvestmentTransactionsService {
     // review marker), where resolving against nothing collapsed them into one
     // new fee line and cleared the marker. The predecessor is the same action
     // by the carry's own matching rule, so what it held still fits.
-    const carriedLines = carriedSeries?.charges ?? [];
+    const predecessor = carriedSeries ?? carriedCharges ?? null;
+    const carriedLines = predecessor?.charges ?? [];
     const resolvedPlan = await this.planCharges(userId, manager, {
       action: dto.action,
       storedLines: carriedLines,
-      storedCommission: carriedSeries?.commission ?? 0,
+      storedCommission: predecessor?.commission ?? 0,
       charges: dto.charges,
       commission: dto.commission,
     });
@@ -3332,7 +3344,7 @@ export class InvestmentTransactionsService {
     const commission = chargePlan.commission;
     const incomeCategoryId = resolveIncomeCategoryId({
       action: dto.action,
-      stored: carriedSeries?.incomeCategoryId ?? null,
+      stored: predecessor?.incomeCategoryId ?? null,
       requested: dto.incomeCategoryId,
     });
     await fitInvestmentCategories(manager, userId, {
@@ -5282,6 +5294,49 @@ export class InvestmentTransactionsService {
         requested: updateDto.incomeCategoryId,
       });
 
+      // The total and the price this edit stores, resolved here, before the
+      // first write, so a refusal of the arithmetic leaves nothing behind
+      // (spec 7.3). One resolution for the commit and for the edit preview
+      // (`resolveEditedInvestmentAmounts`, spec 5.2): a changed total is the
+      // fact and the price follows it; a changed quantity, price or action
+      // re-derives the total; a change of the charges alone holds the
+      // principal and leaves the price; and an edit that moved none of them
+      // writes neither figure.
+      const nextAction = updateDto.action ?? transaction.action;
+      const edited = resolveEditedInvestmentAmounts({
+        prior: {
+          action: priorAction,
+          quantity: priorQuantity,
+          price: priorPrice,
+          commission: priorCommission,
+          totalAmount: priorTotalAmount,
+        },
+        next: {
+          action: nextAction,
+          quantity:
+            updateDto.quantity !== undefined
+              ? updateDto.quantity
+              : transaction.quantity,
+          price:
+            updateDto.price !== undefined ? updateDto.price : transaction.price,
+          commission: chargePlan.commission,
+        },
+        stated: {
+          quantity: updateDto.quantity,
+          price: updateDto.price,
+          totalAmount: updateDto.totalAmount,
+        },
+      });
+      // A distribution's charges cannot exceed what it paid (spec 5.1).
+      await this.withChargeRefusalFormat(userId, manager, (format) =>
+        assertChargesWithinGross(
+          nextAction,
+          edited.totalAmount,
+          chargePlan.commission,
+          format,
+        ),
+      );
+
       // The security and account the row is moved to are the caller's, as
       // `create` checks: a foreign id satisfies the foreign key (which RLS
       // does not filter), and on a row with no cash leg (REINVEST, share-only
@@ -5444,32 +5499,8 @@ export class InvestmentTransactionsService {
       // stored price on a description-only edit -- and a price is a rounded
       // quotient, so a sale entered at its statement total of 820.9100 came
       // back as 141 x 5.82 = 820.6200.
-      // One resolution for the commit and for the edit preview
-      // (`resolveEditedInvestmentAmounts`, spec 5.2): a changed total is the
-      // fact and the price follows it; a changed quantity, price or action
-      // re-derives the total; a change of the charges alone holds the
-      // principal and leaves the price; and an edit that moved none of them
-      // writes neither figure.
-      const edited = resolveEditedInvestmentAmounts({
-        prior: {
-          action: priorAction,
-          quantity: priorQuantity,
-          price: priorPrice,
-          commission: priorCommission,
-          totalAmount: priorTotalAmount,
-        },
-        next: {
-          action: transaction.action,
-          quantity: transaction.quantity,
-          price: transaction.price,
-          commission: chargePlan.commission,
-        },
-        stated: {
-          quantity: updateDto.quantity,
-          price: updateDto.price,
-          totalAmount: updateDto.totalAmount,
-        },
-      });
+      // Resolved before the first write (`edited`, above): the same figures,
+      // now that the request's fields are on the row.
       const { quantityChanged, priceChanged, commissionChanged, totalChanged } =
         edited;
       if (edited.rederived) {
@@ -5478,14 +5509,6 @@ export class InvestmentTransactionsService {
           transaction.price = edited.price;
         }
       }
-      await this.withChargeRefusalFormat(userId, manager, (format) =>
-        assertChargesWithinGross(
-          transaction.action,
-          Number(transaction.totalAmount),
-          chargePlan.commission,
-          format,
-        ),
-      );
 
       // A program-linked redemption left without accrued interest is split by
       // the server as the create is (INV-BOND-009); a refused split refuses
@@ -5917,6 +5940,15 @@ export class InvestmentTransactionsService {
       )) {
         await lockUnchangedInvestmentRow(manager, userId, leg);
       }
+
+      // The row's charge lines as they are under the lock, for the undo
+      // snapshot. A concurrent edit that replaced the lines with others of the
+      // same sum changes no column of the row, so the check above cannot see
+      // it; the lines read before this transaction could be stale.
+      await attachInvestmentCharges(manager, userId, [transaction]);
+      beforeData.charges = transaction.charges;
+      beforeData.incomeCategory = transaction.incomeCategory;
+      beforeData.grossAmount = transaction.grossAmount;
 
       // A deleted row would move a deactivated security's position (#2323).
       await assertSecuritiesActiveIn(manager, userId, affectedSecurityIds);

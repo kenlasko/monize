@@ -31,6 +31,10 @@ import {
   createTestUserDirect,
 } from "../helpers/integration-setup";
 import {
+  installInvestmentCommissionCheck,
+  removeInvestmentCommissionCheck,
+} from "../helpers/investment-commission-check";
+import {
   createTestAccount,
   createTestCategory,
 } from "../helpers/test-factories";
@@ -40,9 +44,12 @@ const TAX = InvestmentChargeKind.TAX;
 
 // docs/specs/investment-charges.md, phase 2 (issue #2656): charge lines and the
 // income category through the real writer, against PostgreSQL with the
-// migration's triggers installed (the harness applies every migration that
-// defines a function, so `investment_commission_is_charge_sum` and the category
-// type triggers are live in this suite).
+// migration's category type triggers and with the commit check
+// `investment_commission_is_charge_sum`. The migration defines that check's
+// function and installs no trigger for it yet (a previous-release pod would
+// fail it during a rollout); the harness installs the triggers a later
+// release will, so every writer here is held to them
+// (`../helpers/investment-commission-check`).
 describe("Investment charge lines and income categories (integration)", () => {
   let module: TestingModule;
   let service: InvestmentTransactionsService;
@@ -982,6 +989,70 @@ describe("Investment charge lines and income categories (integration)", () => {
         ),
       ).toBe("committed");
     });
+    it("takes what a pod of the previous release wrote during a rollout, and settles it on the next write", async () => {
+      // That pod runs against this schema, which refuses none of its writes
+      // (the check ships in a later release): a commission with no line, and
+      // a commission changed beside lines it does not know of.
+      const migrated = await buy();
+      let lineless = "";
+      await removeInvestmentCommissionCheck(dataSource);
+      try {
+        lineless = (
+          await dataSource.query(
+            `INSERT INTO investment_transactions
+               (user_id, account_id, security_id, action, transaction_date,
+                quantity, price, commission, total_amount)
+             VALUES ($1, $2, $3, 'BUY', '2026-01-01', 1, 10, 4.95, 14.95)
+             RETURNING id`,
+            [userId, brokerageId, securityId],
+          )
+        )[0].id;
+        await dataSource.query(
+          `UPDATE investment_transactions
+              SET commission = 25, total_amount = 5025
+            WHERE id = $1`,
+          [migrated.id],
+        );
+      } finally {
+        await installInvestmentCommissionCheck(dataSource);
+      }
+
+      // This release's next write of the first row gives the commission its
+      // line, and moves nothing else: the commission is what it was.
+      await asUser(() =>
+        service.update(userId, lineless, { description: "seen" }),
+      );
+      expect(await storedRow(lineless)).toMatchObject({
+        commission: "4.95000000",
+        total: "14.95000000",
+      });
+      expect(await storedLines(lineless)).toMatchObject([
+        { kind: "FEE", amount: "4.95000000", category_id: null },
+      ]);
+
+      // Three lines and a commission changed beside them: which line that
+      // edit meant is not for an unrelated write to guess. The edit goes
+      // through and the row is left as it was found.
+      await asUser(() =>
+        service.update(userId, migrated.id, { description: "seen" }),
+      );
+      expect(await storedRow(migrated.id)).toMatchObject({
+        commission: "25.00000000",
+        total: "5025.00000000",
+      });
+      expect(await storedLines(migrated.id)).toHaveLength(3);
+      // Stating the lines settles it.
+      await asUser(() =>
+        service.update(userId, migrated.id, {
+          charges: [{ kind: FEE, amount: 25 }],
+        }),
+      );
+      expect(await storedLines(migrated.id)).toMatchObject([
+        { kind: "FEE", amount: "25.00000000" },
+      ]);
+      expect((await storedRow(migrated.id)).commission).toBe("25.00000000");
+    });
+
     it("a negative commission, a rebate an import recorded, owns no line and is kept", async () => {
       // No line can state it (a line's amount is never negative), so the
       // check allows the figure with no line and nothing else.
@@ -1341,8 +1412,9 @@ describe("Investment charge lines and income categories (integration)", () => {
           total: 0,
           cash: null,
         });
-        // An income category on the cash row of an income action moves; a
-        // category of another type, or on a trade's cash row, stays.
+        // A category an import stored on a linked cash row stays where it
+        // is, whatever its type: it moves with the query that reads the new
+        // column (spec 11.4, phase 3), so no figure loses it in between.
         const categorized = await legacyRow(m, {
           action: "DIVIDEND",
           commission: 0,
@@ -1438,10 +1510,8 @@ describe("Investment charge lines and income categories (integration)", () => {
               [id],
             )
           )[0].category_id;
-        expect((await rowIn(m, categorized)).row.income_category_id).toBe(
-          incomeCategoryId,
-        );
-        expect(await cashCategoryOf(categorized)).toBeNull();
+        expect((await rowIn(m, categorized)).row.income_category_id).toBeNull();
+        expect(await cashCategoryOf(categorized)).toBe(incomeCategoryId);
         expect(
           (await rowIn(m, expenseOnCash)).row.income_category_id,
         ).toBeNull();

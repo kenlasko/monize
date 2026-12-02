@@ -27,6 +27,16 @@ export interface LegacyNormalization {
    * and the rows are then left as stored.
    */
   readonly markerlessArtifactIsOlder: (data: BackupData) => boolean;
+  /**
+   * Evidence in the artifact itself that it is older than `migration`,
+   * whatever its marker says. The marker names the newest migration applied
+   * where the backup was taken, and migrations apply in authoring order, not
+   * merge order: a database can carry a marker that sorts after `migration`
+   * and still never have run it, when a later-dated migration merged first.
+   * Only an entry whose change leaves a trace in the file (a table that is
+   * exported from then on) can say so; without one the marker decides.
+   */
+  readonly olderDespiteMarker?: (data: BackupData) => boolean;
   /** The migration's backfill, scoped to the restoring user's rows. */
   readonly apply: (manager: EntityManager, userId: string) => Promise<void>;
 }
@@ -170,13 +180,16 @@ export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
     },
   },
   {
-    // Charge lines (`docs/specs/investment-charges.md` sections 11.2 to 11.4):
-    // an artifact older than the table carries each row's `commission` and no
-    // line, and the commit of the restore refuses a row whose commission is not
-    // the sum of its lines (INV-CHARGE-001). The migration's own backfill, one
-    // SQL function, run for the rows this restore inserted.
+    // Charge lines (`docs/specs/investment-charges.md` sections 11.2, 11.3
+    // and 11.5): an artifact older than the table carries each row's
+    // `commission` and no line, where a row's commission is the sum of its
+    // lines (INV-CHARGE-001). The migration's own backfill, one SQL function,
+    // run for the rows this restore inserted. An artifact without the table
+    // was written before it existed whatever marker it carries, so the file's
+    // own shape decides here and the marker only confirms it.
     migration: "20261201213205_investment_charges.sql",
     markerlessArtifactIsOlder: lacksInvestmentCharges,
+    olderDespiteMarker: lacksInvestmentCharges,
     apply: async (manager, userId) => {
       await manager.query("SELECT backfill_investment_charge_lines($1::uuid)", [
         userId,
@@ -186,13 +199,15 @@ export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
 ];
 
 /**
- * Whether the artifact predates `entry.migration`: by its marker when it has a
- * usable one (strictly older), by the entry's evidence rule when it has none.
+ * Whether the artifact predates `entry.migration`: by the entry's own evidence
+ * in the file when it has a rule for that, else by its marker when it has a
+ * usable one (strictly older), else by the entry's rule for a marker-less file.
  */
 export function artifactPredates(
   entry: LegacyNormalization,
   data: BackupData,
 ): boolean {
+  if (entry.olderDespiteMarker?.(data)) return true;
   const marker = parseProducedBySchemaMigration(data.producedBy);
   if (marker !== null) {
     return compareMigrationFilenames(marker, entry.migration) < 0;

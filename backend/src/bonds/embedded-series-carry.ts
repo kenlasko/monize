@@ -27,6 +27,13 @@ import type { StoredChargeLine } from "../securities/investment-charges.util";
  * lines its predecessor held, as an edit of a free-standing row does: resent
  * unchanged, the lines go back as they were, kind, category, memo and review
  * marker included, instead of collapsing into one new fee line.
+ *
+ * The lines follow a looser rule than the series (`takeCarriedCharges`). A new
+ * date or a new quantity makes the series a new decision, because a series is
+ * a fact about that purchase; it does not make the row's fees and taxes
+ * somebody else's. A recreated row with no strict predecessor therefore takes
+ * the lines of the first remaining row of the same security and action. Only a
+ * change of the security or the action leaves them behind.
  */
 export interface EmbeddedSeriesCarry {
   readonly securityId: string | null;
@@ -149,6 +156,29 @@ export function takeCarriedSeries(
       c.action === incoming.action &&
       c.quantity === Number(incoming.quantity ?? 0) &&
       c.transactionDate === incoming.transactionDate.slice(0, 10),
+  );
+  return index < 0 ? null : pool.splice(index, 1)[0];
+}
+
+/**
+ * Removes and returns the predecessor an incoming embedded row takes its
+ * charge lines and income category from, when `takeCarriedSeries` found none:
+ * the first remaining row of the same security and action. Call it only after
+ * every incoming row has had its strict match, so a row whose date or quantity
+ * changed never takes the predecessor of one that did not change. Mutates
+ * `pool`.
+ */
+export function takeCarriedCharges(
+  pool: EmbeddedSeriesCarry[],
+  incoming: {
+    readonly securityId?: string | null;
+    readonly action: string;
+  },
+): EmbeddedSeriesCarry | null {
+  const index = pool.findIndex(
+    (c) =>
+      (c.securityId ?? null) === (incoming.securityId ?? null) &&
+      c.action === incoming.action,
   );
   return index < 0 ? null : pool.splice(index, 1)[0];
 }

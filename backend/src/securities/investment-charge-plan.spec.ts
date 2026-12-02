@@ -384,6 +384,97 @@ describe("investment charge plan (docs/specs/investment-charges.md)", () => {
     });
   });
 
+  describe("a row a pod of the previous release wrote during a rollout", () => {
+    // That release knows nothing of lines: it writes a commission without
+    // one, and changes a commission beside a line it never sees. No check
+    // refuses it in this release, so the next write here takes the row as it
+    // finds it; the stored commission is the figure its replays read.
+    it("gives a commission written without a line its one FEE line", () => {
+      expect(
+        resolveChargePlan({
+          action: InvestmentAction.BUY,
+          storedLines: [],
+          storedCommission: 9.99,
+        }),
+      ).toEqual({
+        commission: 9.99,
+        lines: [
+          {
+            kind: FEE,
+            amount: 9.99,
+            categoryId: null,
+            memo: null,
+            needsReview: false,
+          },
+        ],
+      });
+    });
+
+    it("resizes the only line to a commission changed beside it, keeping what the line holds", () => {
+      const plan = resolveChargePlan({
+        action: InvestmentAction.SELL,
+        storedLines: [
+          stored(TAX, 5, {
+            categoryId: "tax",
+            memo: "Levy",
+            needsReview: true,
+          }),
+        ],
+        storedCommission: 7,
+      });
+      expect(plan).toEqual({
+        commission: 7,
+        lines: [
+          {
+            kind: TAX,
+            amount: 7,
+            categoryId: "tax",
+            memo: "Levy",
+            needsReview: true,
+          },
+        ],
+      });
+      // The form resending the commission it loaded is the same edit.
+      expect(
+        resolveChargePlan({
+          action: InvestmentAction.SELL,
+          storedLines: [stored(TAX, 5)],
+          storedCommission: 7,
+          commission: 7,
+        }).commission,
+      ).toBe(7);
+    });
+
+    it("leaves a commission changed beside several lines as it found it, and refuses nothing", () => {
+      expect(
+        resolveChargePlan({
+          action: InvestmentAction.BUY,
+          storedLines: BUY_LINES,
+          storedCommission: 25,
+        }),
+      ).toEqual({ commission: 25, lines: null });
+      // A figure the request states itself is still a statement: equal to
+      // what the lines come to it settles the row, and anything else is the
+      // ambiguous case.
+      expect(
+        resolveChargePlan({
+          action: InvestmentAction.BUY,
+          storedLines: BUY_LINES,
+          storedCommission: 25,
+          commission: 20.3,
+        }),
+      ).toEqual({ commission: 20.3, lines: null });
+      expect(() =>
+        resolveChargePlan({
+          action: InvestmentAction.BUY,
+          storedLines: BUY_LINES,
+          storedCommission: 25,
+          commission: 30,
+        }),
+      ).toThrow(BadRequestException);
+    });
+  });
+
   describe("a negative commission: a rebate an import recorded", () => {
     it("is kept as it is, with no line, by a write that does not mention it", () => {
       expect(

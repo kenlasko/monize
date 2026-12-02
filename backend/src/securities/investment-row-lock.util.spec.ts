@@ -31,6 +31,7 @@ const locked = (
   totalAmount: 1000,
   exchangeRate: 1,
   status: "UNRECONCILED",
+  incomeCategoryId: null,
   ...overrides,
 });
 
@@ -57,10 +58,33 @@ describe("investmentRowChangedSince", () => {
     ["the quantity was cleared", { quantity: null }],
     ["the rate changed", { exchangeRate: 1.1 }],
     ["the transfer was unlinked", { linkedTransactionId: "inv-2" }],
+    // `update()` saves the income category back from its snapshot, so an edit
+    // that changed only this column would otherwise be overwritten unseen.
+    ["the income category was set", { incomeCategoryId: "cat-income" }],
   ])("is true when %s", (_label, change) => {
     expect(investmentRowChangedSince(snapshot(), locked(change as never))).toBe(
       true,
     );
+  });
+
+  it("is true when the income category was cleared or replaced, and false for a snapshot that never read one", () => {
+    const held = snapshot({ incomeCategoryId: "cat-income" });
+    expect(investmentRowChangedSince(held, locked())).toBe(true);
+    expect(
+      investmentRowChangedSince(
+        held,
+        locked({ incomeCategoryId: "cat-other" }),
+      ),
+    ).toBe(true);
+    expect(
+      investmentRowChangedSince(
+        held,
+        locked({ incomeCategoryId: "cat-income" }),
+      ),
+    ).toBe(false);
+    // A snapshot built without the column reads as none.
+    const { incomeCategoryId: _none, ...without } = locked();
+    expect(investmentRowChangedSince(without as never, locked())).toBe(false);
   });
 });
 

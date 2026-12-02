@@ -512,9 +512,11 @@ describe('InvestmentTransactionForm', () => {
 
   it('gives up the fees and the income category a row held when it is edited into an action that takes none', async () => {
     const transaction = {
-      id: 't1', accountId: 'a1', action: 'BUY' as const, transactionDate: '2024-06-15',
-      quantity: 10, price: 150, commission: 9.99, totalAmount: 1509.99,
-      description: 'Buy', securityId: 'sec-1',
+      id: 't1', accountId: 'a1', action: 'REINVEST' as const, transactionDate: '2024-06-15',
+      quantity: 10, price: 150, commission: 9.99, totalAmount: 0,
+      description: 'Reinvested', securityId: 'sec-1',
+      charges: [{ id: 'c1', kind: 'TAX', amount: 9.99, categoryId: null, category: null, memo: null, sortOrder: 0, needsReview: false }],
+      incomeCategoryId: 'cat-income',
     } as any;
     render(<InvestmentTransactionForm accounts={accounts} transaction={transaction} />);
     await waitFor(() => {
@@ -534,6 +536,33 @@ describe('InvestmentTransactionForm', () => {
     // Stated as removed, so the server does not refuse the change.
     expect(payload.charges).toEqual([]);
     expect(payload.incomeCategoryId).toBeNull();
+  });
+
+  it('states nothing as removed for a row that holds neither, so a server of the previous release takes the edit', async () => {
+    // As that server returns a row: no `charges`, no `incomeCategoryId`. It
+    // refuses a field it does not know, so neither may be sent.
+    const transaction = {
+      id: 't1', accountId: 'a1', action: 'BUY' as const, transactionDate: '2024-06-15',
+      quantity: 10, price: 150, commission: 9.99, totalAmount: 1509.99,
+      description: 'Buy', securityId: 'sec-1',
+    } as any;
+    render(<InvestmentTransactionForm accounts={accounts} transaction={transaction} />);
+    await waitFor(() => {
+      expect(screen.getByText('Update Transaction')).toBeInTheDocument();
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Transaction Type'), { target: { value: 'ADD_SHARES' } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Update Transaction'));
+    });
+    await waitFor(() => {
+      expect(investmentsApi.updateTransaction).toHaveBeenCalled();
+    });
+    const payload = vi.mocked(investmentsApi.updateTransaction).mock.calls[0][1] as any;
+    expect(payload.action).toBe('ADD_SHARES');
+    expect('charges' in payload).toBe(false);
+    expect('incomeCategoryId' in payload).toBe(false);
   });
 
   it('shows funding account select for BUY action', async () => {

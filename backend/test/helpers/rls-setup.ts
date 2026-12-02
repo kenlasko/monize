@@ -7,6 +7,7 @@ import { compareMigrationFilenames } from "@/common/db/migration-filename";
 import { DEFAULT_APP_USER } from "@/common/db/rls-config";
 
 import { applyProductionConstraints } from "./schema-constraints";
+import { installInvestmentCommissionCheck } from "./investment-commission-check";
 
 /**
  * RLS task T1: make the integration harness look like a real database.
@@ -384,6 +385,12 @@ export async function applyRlsPolicies(
       renamedTo.set(from, to);
     }
   }
+
+  // 2a. The commit check of INV-CHARGE-001. Its triggers are not installed by
+  //     any migration yet (a previous-release pod would fail them during a
+  //     rollout), so the harness installs them: every suite holds this
+  //     release's writers to the equality a later release enforces.
+  await installInvestmentCommissionCheck(dataSource);
 
   // 2b. Re-apply the grants, for the same reason db-migrate does: step 1 ran
   //     before the migrations, so EXECUTE on a function one of them creates (and

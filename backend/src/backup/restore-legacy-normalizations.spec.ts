@@ -300,7 +300,7 @@ describe("restore legacy normalizations", () => {
     });
   });
 
-  describe("charge lines (docs/specs/investment-charges.md 11.2 to 11.4)", () => {
+  describe("charge lines (docs/specs/investment-charges.md 11.2, 11.3 and 11.5)", () => {
     const charges = LEGACY_NORMALIZATIONS.find(
       (e) => e.migration === CHARGES_MIGRATION,
     )!;
@@ -326,18 +326,46 @@ describe("restore legacy normalizations", () => {
       ).toBe(false);
     });
 
-    it("goes by the marker when there is one, whatever the tables say", () => {
+    it("goes by an older marker, and by the missing table whatever a newer marker says", () => {
       expect(
         artifactPredates(
           charges,
           artifact({ producedBy: { schemaMigration: STRIP_MIGRATION } }),
         ),
       ).toBe(true);
+      // A marker at the migration with the table in the file: not older.
+      expect(
+        artifactPredates(
+          charges,
+          artifact({ producedBy: { schemaMigration: CHARGES_MIGRATION } }),
+        ),
+      ).toBe(false);
+      // Migrations apply in authoring order, not merge order: a database can
+      // carry a marker that sorts after this migration and never have run it.
+      // The file has no charge lines table, so its rows have no lines.
       const { investment_transaction_charges: _lines, ...withoutTable } =
         artifact({
-          producedBy: { schemaMigration: CHARGES_MIGRATION },
+          producedBy: {
+            schemaMigration: "20991231235959_some_later_migration.sql",
+          },
         }) as unknown as Record<string, unknown>;
-      expect(artifactPredates(charges, withoutTable as never)).toBe(false);
+      expect(artifactPredates(charges, withoutTable as never)).toBe(true);
+    });
+
+    it("leaves the marker in charge for an entry with no evidence rule of its own", () => {
+      const plain = LEGACY_NORMALIZATIONS.find(
+        (e) => e.olderDespiteMarker === undefined,
+      )!;
+      expect(
+        artifactPredates(
+          plain,
+          artifact({
+            producedBy: {
+              schemaMigration: "20991231235959_some_later_migration.sql",
+            },
+          }),
+        ),
+      ).toBe(false);
     });
 
     it("runs the migration's own backfill for the restoring user alone", async () => {
