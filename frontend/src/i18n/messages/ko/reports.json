@@ -754,6 +754,9 @@
     "totalSavings": "총 저축",
     "savingsRate": "저축률",
     "savingsRateTooltip": "저축률: {rate}%",
+    "savingsRateWithheld": "저축률을 사용할 수 없음: {currencies}의 환율이 없습니다. 통화 페이지에서 추가하세요.",
+    "savingsRateWithheldExcluded": "저축률을 사용할 수 없음: {count, plural, other {금액 #건을 계산할 수 없어 제외되었습니다}}.",
+    "colNote": "비고",
     "seriesIncome": "수익",
     "seriesExpenses": "지출",
     "seriesSavings": "저축"

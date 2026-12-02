@@ -754,6 +754,9 @@
     "totalSavings": "Total de Poupanças",
     "savingsRate": "Taxa de Poupança",
     "savingsRateTooltip": "Taxa de Poupança: {rate}%",
+    "savingsRateWithheld": "Taxa de Poupança indisponível: não há taxa de câmbio para {currencies}. Adicione uma na página Moedas.",
+    "savingsRateWithheldExcluded": "Taxa de Poupança indisponível: {count, plural, one {# valor não pôde ser calculado e foi omitido} other {# valores não puderam ser calculados e foram omitidos}}.",
+    "colNote": "Nota",
     "seriesIncome": "Receitas",
     "seriesExpenses": "Despesas",
     "seriesSavings": "Poupanças"

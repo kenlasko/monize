@@ -754,6 +754,9 @@
     "totalSavings": "Épargne totale",
     "savingsRate": "Taux d'épargne",
     "savingsRateTooltip": "Taux d'épargne : {rate}%",
+    "savingsRateWithheld": "Taux d'épargne indisponible : aucun taux de change pour {currencies}. Ajoutez-en un sur la page Devises.",
+    "savingsRateWithheldExcluded": "Taux d'épargne indisponible : {count, plural, one {# montant n'a pas pu être calculé et est omis} other {# montants n'ont pas pu être calculés et sont omis}}.",
+    "colNote": "Remarque",
     "seriesIncome": "Revenus",
     "seriesExpenses": "Dépenses",
     "seriesSavings": "Épargne"
