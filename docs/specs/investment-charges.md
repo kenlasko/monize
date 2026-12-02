@@ -559,8 +559,12 @@ Where it is enforced:
 
 The category must also be the caller's own, the check `loan_fees` makes for a
 fee's category. A deleted category clears the line's or the row's reference
-(`ON DELETE SET NULL`); the line and its amount stay. The reassign-on-delete
-path lists both columns (`CATEGORY_REFERENCES`).
+(`ON DELETE SET NULL`); the line and its amount stay. A delete or a reassign
+with a target moves both columns (`moveInvestmentCategories`): a line only to
+an Expense category and a distribution only to an Income one, a target of the
+other type refused before anything moves; the undo and redo of the delete move
+them back and again, and the delete dialog counts them as what a reassign
+moves.
 
 ## 9. Reporting: one shared query
 

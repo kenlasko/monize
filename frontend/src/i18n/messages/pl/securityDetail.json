@@ -122,7 +122,7 @@
     "totalInvested": "Łącznie zainwestowane",
     "totalSold": "Łącznie sprzedane",
     "dividends": "Dywidendy",
-    "fees": "Opłaty",
+    "fees": "Opłaty i podatki",
     "realizedPl": "Zrealizowany zysk/strata",
     "realizedMixed": "Zrealizowane w {currencies}, więc nie zsumowano",
     "realizedUnknownReason": "Nie można obliczyć tego zysku: pozycja zawiera akcje dodane bez kosztu, więc koszt sprzedanych akcji jest nieznany. Otwórz transakcję, która je dodała, i wpisz ich cenę.",

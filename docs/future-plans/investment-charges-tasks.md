@@ -26,7 +26,7 @@ Phase 3, category reports and budgets (#2657)
 
 - [x] `investmentCategoryPostingsSql`.
 - [x] The migration of spec 11.4 (an Income category moves from an income action's cash row to `income_category_id`), with its `LEGACY_NORMALIZATIONS` entry, in the pull request that ships the query. The Money and KMyMoney writer calls the same function after it writes, until phase 7 writes the column itself.
-- [ ] Decide what deleting a category does to a charge line or a distribution that holds it, before those categories feed reports: today the reference is cleared (spec sections 8 and 12), a delete with a reassign target does not move it, and the delete dialog does not count it.
+- [x] Decide what deleting a category does to a charge line or a distribution that holds it, before those categories feed reports. Decided on #2657 (spec section 8): a plain delete clears the reference; a delete or reassign with a target moves the lines to an Expense target and the distributions to an Income one, refuses a target of the other type before anything moves, records them for undo and redo, and the delete dialog counts them.
 - [x] Every consumer of spec 9.4 unions it; the category-keyed consumers gain the linkage exclusion.
 - [ ] `tradingCharges` on category figures and their LLM shapes. Done for Spending by Category (response, report component, assistant summary); the other figures of spec section 10 remain.
 - [ ] A posting's drill-down opens its investment transaction. The category page's largest row and the custom report's rows name the investment transaction; the client has no route that opens one yet (phase 4).
