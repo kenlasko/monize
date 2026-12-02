@@ -384,6 +384,8 @@ A split transaction distributes a single payment across multiple categories. For
 
 Removing the second-to-last row turns the transaction back into a regular one. Split transactions show their categories in the category column of the transaction list. Click on the transaction to see the full breakdown.
 
+An **Investment** row, offered when the transaction is in an investment account's cash ledger, records a buy, a sale, a dividend or another distribution, or a reinvestment, beside the split's other rows. Its **Fees and Taxes** work as on an investment transaction (see [Fees and Taxes](investments.md#fees-and-taxes)): one line per fee or tax, each with an optional expense category. A dividend, interest, capital gain or return of capital row asks for its **Gross amount**, all but a return of capital offer an optional **Income Category**, and the row's amount is the gross less its fees and taxes: a dividend of $10.00 with $1.50 withheld is a row of $8.50. A buy's row is its shares at their price plus its fees and taxes. Editing the split keeps each row's fees and taxes, with their categories, as they were unless you change them.
+
 A **Transfer** row whose account is in another currency shows two amounts, one above the other: the **Transfer Amount** in the transaction's currency and the **Amount Received** in the other account's currency. As on a [cross-currency transfer](#cross-currency-transfers), the amount received is filled in from the exchange rate for the transaction's date, less the account's foreign-transaction fee, and you can change it to what your bank actually credited. Once you type it yourself it is left alone when the row's amount changes.
 
 ---

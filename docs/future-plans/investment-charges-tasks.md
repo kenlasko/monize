@@ -41,8 +41,8 @@ Phase 4, transaction form and register (#2658)
 
 Phase 5, investment lines inside split transactions (#2659)
 
-- [ ] `InvestmentSplitDto` and `createEmbeddedForSplit` carry lines and the income category.
-- [ ] The split line editor on the client.
+- [x] `InvestmentSplitDto` and `createEmbeddedForSplit` carry lines and the income category. The lines ride on `TransactionInvestmentSplitDto`, a subclass the transaction split uses: the scheduled DTOs share `InvestmentSplitDto` and would drop what they cannot store until phase 6.
+- [x] The split line editor on the client: the phase 4 editor, stacked, with the income category picker; the scheduled surfaces keep the one commission field until phase 6.
 
 Phase 6, scheduled trades (#2660)
 

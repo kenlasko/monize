@@ -9998,9 +9998,11 @@ Enforcement         The two predicates and one resolver of the legacy scalar
                     refusals. Not yet: the file importers insert their rows
                     directly and write a file's one commission as one FEE
                     line without asking the resolver; a schedule's template
-                    (phase 6), the split line's DTO (phase 5) and the tool
-                    inputs (phase 8) carry only the scalar; the source scan
-                    listing every writer is not written.
+                    (phase 6) and the tool inputs (phase 8) carry only the
+                    scalar; the source scan listing every writer is not
+                    written. The split line's DTO
+                    (TransactionInvestmentSplitDto) carries the lines and
+                    the income category since phase 5.
 Concurrency scope   -- (the write's own locks)
 Retry semantics     A refused write wrote nothing; a retry is refused again.
 Crash semantics     -- (the check and the write share one transaction)
@@ -10010,10 +10012,11 @@ Failure response    400, with the keys of specification section 7.3. The
 Required tests      Unit for the predicates over every InvestmentAction
                     member; a PG integration matrix of every refusal on
                     every entry point, each asserted to have written
-                    nothing; the source scan. (met for the API:
-                    investment-charges.util.spec.ts,
+                    nothing; the source scan. (met for the API and the
+                    split line: investment-charges.util.spec.ts,
                     investment-charge-plan.spec.ts,
-                    investment-charges.integration.spec.ts)
+                    investment-charges.integration.spec.ts,
+                    investment-charges-split.integration.spec.ts)
 Status              partial
 ```
 
