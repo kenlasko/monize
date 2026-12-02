@@ -832,6 +832,8 @@
     "incomeCategoryNotAllowedForAction": "Las transacciones {{ action }} no admiten categoría de ingresos. Quite la categoría de ingresos.",
     "chargesExceedGross": "Las comisiones e impuestos de {{ charges }} superan los {{ gross }} que pagó esta transacción {{ action }}. Reduzca los cargos o aumente el importe.",
     "chargeCategoryNotExpense": "{{ name }} no es una categoría de gastos; una comisión o un impuesto solo admite una categoría de gastos",
+    "toolCategoryAmbiguous": "\"{{ name }}\" coincide con varias de sus categorías: {{ list }}. Use el nombre completo, como \"Principal: Secundaria\".",
+    "toolCategoryUnknown": "No tiene ninguna categoría llamada \"{{ name }}\". Llame a list_categories para ver los nombres.",
     "incomeCategoryNotIncome": "{{ name }} no es una categoría de ingresos; el ingreso de una distribución solo admite una categoría de ingresos",
     "investmentCategoryTypeGeneric": "Una comisión o un impuesto solo admite una categoría de gastos, y el ingreso de una distribución solo una categoría de ingresos"
   },

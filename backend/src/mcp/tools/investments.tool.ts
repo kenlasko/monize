@@ -33,8 +33,23 @@ import {
   ApprovalMode,
   PendingAiAction,
   BondRedemptionSplitPreview,
+  CreateInvestmentTransactionsDescriptor,
   resolveApprovalMode,
 } from "../../ai/actions/ai-action.types";
+import {
+  createInvestmentCommitArgs,
+  updateInvestmentCommitArgs,
+} from "../../ai/actions/investment-commit-args";
+import {
+  INVESTMENT_TOOL_CATEGORY_MAX_LENGTH,
+  type InvestmentChargePreviewLine,
+  type ToolChargeLineInput,
+} from "../../securities/investment-tool-charges";
+import { InvestmentChargeKind } from "../../securities/entities/investment-transaction-charge.entity";
+import {
+  INVESTMENT_CHARGE_MEMO_MAX_LENGTH,
+  MAX_INVESTMENT_CHARGE_LINES,
+} from "../../securities/investment-charges.util";
 import { RELAY_PREVIEW_SHOWN, emitRelayCard } from "../mcp-relay-confirm";
 import {
   resolveUserContext,
@@ -91,6 +106,8 @@ interface ManageInvItem {
   exchangeRate?: number;
   description?: string;
   bondSeriesCode?: string;
+  charges?: ToolChargeLineInput[];
+  incomeCategory?: string | null;
   // update / delete
   transactionId?: string;
 }
@@ -574,6 +591,32 @@ export class McpInvestmentsTools {
                 .describe(
                   "Commission or fee, default 0. Taken off a distribution's deposit.",
                 ),
+              charges: z
+                .array(
+                  z.object({
+                    kind: z.nativeEnum(InvestmentChargeKind),
+                    amount: numberArg(z.number().min(0).max(999999999999)),
+                    category: z
+                      .string()
+                      .max(INVESTMENT_TOOL_CATEGORY_MAX_LENGTH)
+                      .optional(),
+                    memo: z
+                      .string()
+                      .max(INVESTMENT_CHARGE_MEMO_MAX_LENGTH)
+                      .optional(),
+                  }),
+                )
+                .max(MAX_INVESTMENT_CHARGE_LINES)
+                .optional()
+                .describe(
+                  "Fees and taxes (category: an Expense one), in place of commission. An update's replace the row's.",
+                ),
+              incomeCategory: z
+                .string()
+                .max(INVESTMENT_TOOL_CATEGORY_MAX_LENGTH)
+                .nullable()
+                .optional()
+                .describe("A distribution's Income category."),
               accruedInterest: numberArg(z.number().min(0).max(999999999999))
                 .optional()
                 .describe(
@@ -665,6 +708,8 @@ export class McpInvestmentsTools {
       exchangeRate: item.exchangeRate,
       description: item.description,
       bondSeriesCode: item.bondSeriesCode,
+      charges: item.charges,
+      incomeCategory: item.incomeCategory,
     };
   }
 
@@ -681,6 +726,8 @@ export class McpInvestmentsTools {
       exchangeRate: item.exchangeRate,
       description: item.description,
       bondSeriesCode: item.bondSeriesCode,
+      charges: item.charges,
+      incomeCategory: item.incomeCategory,
     };
   }
 
@@ -723,22 +770,8 @@ export class McpInvestmentsTools {
           "Cancelled: the confirmation was declined, so no investment transaction was created.",
         );
       }
-      const tx = await this.investmentTransactionsService.create(userId, {
-        accountId: preview.accountId,
-        action: preview.action,
-        transactionDate: preview.transactionDate,
-        securityId: preview.securityId ?? undefined,
-        fundingAccountId: preview.fundingAccountId ?? undefined,
-        quantity: preview.quantity ?? undefined,
-        price: preview.price ?? undefined,
-        commission: preview.commission,
-        accruedInterest: preview.accruedInterest,
-        exchangeRate: preview.exchangeRate,
-        description: preview.description ?? undefined,
-        bondInstrumentId: preview.bondInstrumentId ?? undefined,
-      });
-      await this.writeLimiter.record(userId, "create_investment_transaction");
-      return toolResult({ id: tx.id, date: tx.transactionDate, count: 1 });
+      const id = await this.commitCard(userId, action);
+      return toolResult({ id, date: preview.transactionDate, count: 1 });
     }
 
     const bulk =
@@ -788,22 +821,10 @@ export class McpInvestmentsTools {
         "Cancelled: the confirmation was declined, so nothing was created.",
       );
     }
+    const signed = action.descriptor as CreateInvestmentTransactionsDescriptor;
     const result = await this.investmentTransactionsService.createBulk(
       userId,
-      bulk.okPreviews.map((preview) => ({
-        accountId: preview.accountId,
-        action: preview.action,
-        transactionDate: preview.transactionDate,
-        securityId: preview.securityId ?? undefined,
-        fundingAccountId: preview.fundingAccountId ?? undefined,
-        quantity: preview.quantity ?? undefined,
-        price: preview.price ?? undefined,
-        commission: preview.commission,
-        accruedInterest: preview.accruedInterest,
-        exchangeRate: preview.exchangeRate,
-        description: preview.description ?? undefined,
-        bondInstrumentId: preview.bondInstrumentId ?? undefined,
-      })),
+      signed.rows.map((row) => createInvestmentCommitArgs(row)),
     );
     const skipped = [...bulk.skipped];
     for (const s of result.skipped) {
@@ -830,9 +851,8 @@ export class McpInvestmentsTools {
 
     if (single) {
       const preview =
-        await this.investmentTransactionsService.previewUpdateInvestmentTransaction(
+        await this.investmentTransactionsService.prepareUpdateInvestmentSingle(
           userId,
-          items[0].transactionId as string,
           this.toInvUpdateRow(items[0]),
         );
       const budget = await this.writeLimiter.reserve(userId, 1);
@@ -862,25 +882,8 @@ export class McpInvestmentsTools {
           "Cancelled: the confirmation was declined, so the investment transaction was not changed.",
         );
       }
-      const tx = await this.investmentTransactionsService.update(
-        userId,
-        preview.transactionId,
-        {
-          action: preview.action,
-          transactionDate: preview.transactionDate,
-          securityId: preview.securityId ?? undefined,
-          fundingAccountId: preview.fundingAccountId ?? undefined,
-          quantity: preview.quantity ?? undefined,
-          price: preview.price ?? undefined,
-          commission: preview.commission,
-          accruedInterest: preview.accruedInterest,
-          exchangeRate: preview.exchangeRate,
-          description: preview.description ?? undefined,
-          bondInstrumentId: preview.bondInstrumentId ?? undefined,
-        },
-      );
-      await this.writeLimiter.record(userId, "update_investment_transaction");
-      return toolResult({ id: tx.id, count: 1 });
+      const id = await this.commitCard(userId, action);
+      return toolResult({ id, count: 1 });
     }
 
     if (approvalMode === "individual") {
@@ -889,9 +892,8 @@ export class McpInvestmentsTools {
       for (let i = 0; i < items.length; i++) {
         try {
           const preview =
-            await this.investmentTransactionsService.previewUpdateInvestmentTransaction(
+            await this.investmentTransactionsService.prepareUpdateInvestmentSingle(
               userId,
-              items[i].transactionId as string,
               this.toInvUpdateRow(items[i]),
             );
           cards.push(
@@ -951,19 +953,7 @@ export class McpInvestmentsTools {
       const tx = await this.investmentTransactionsService.update(
         userId,
         row.transactionId,
-        {
-          action: row.action,
-          transactionDate: row.transactionDate,
-          securityId: row.securityId ?? undefined,
-          fundingAccountId: row.fundingAccountId ?? undefined,
-          quantity: row.quantity ?? undefined,
-          price: row.price ?? undefined,
-          commission: row.commission,
-          accruedInterest: row.accruedInterest,
-          exchangeRate: row.exchangeRate,
-          description: row.description ?? undefined,
-          bondInstrumentId: row.bondInstrumentId ?? undefined,
-        },
+        updateInvestmentCommitArgs(row),
       );
       ids.push(tx.id);
       await this.writeLimiter.record(userId, "update_investment_transaction");
@@ -1144,20 +1134,10 @@ export class McpInvestmentsTools {
     const d = card.descriptor;
     switch (d.type) {
       case "create_investment_transaction": {
-        const tx = await this.investmentTransactionsService.create(userId, {
-          accountId: d.accountId,
-          action: d.action,
-          transactionDate: d.transactionDate,
-          securityId: d.securityId ?? undefined,
-          fundingAccountId: d.fundingAccountId ?? undefined,
-          quantity: d.quantity ?? undefined,
-          price: d.price ?? undefined,
-          commission: d.commission,
-          accruedInterest: d.accruedInterest,
-          exchangeRate: d.exchangeRate,
-          description: d.description ?? undefined,
-          bondInstrumentId: d.bondInstrumentId ?? undefined,
-        });
+        const tx = await this.investmentTransactionsService.create(
+          userId,
+          createInvestmentCommitArgs(d),
+        );
         await this.writeLimiter.record(userId, "create_investment_transaction");
         return tx.id;
       }
@@ -1165,19 +1145,7 @@ export class McpInvestmentsTools {
         const tx = await this.investmentTransactionsService.update(
           userId,
           d.transactionId,
-          {
-            action: d.action,
-            transactionDate: d.transactionDate,
-            securityId: d.securityId ?? undefined,
-            fundingAccountId: d.fundingAccountId ?? undefined,
-            quantity: d.quantity ?? undefined,
-            price: d.price ?? undefined,
-            commission: d.commission,
-            accruedInterest: d.accruedInterest,
-            exchangeRate: d.exchangeRate,
-            description: d.description ?? undefined,
-            bondInstrumentId: d.bondInstrumentId ?? undefined,
-          },
+          updateInvestmentCommitArgs(d),
         );
         await this.writeLimiter.record(userId, "update_investment_transaction");
         return tx.id;
@@ -1225,6 +1193,9 @@ export class McpInvestmentsTools {
     accruedInterest?: number;
     bondSeriesCode?: string | null;
     redemptionSplit?: BondRedemptionSplitPreview | null;
+    grossAmount?: number | null;
+    chargeLines?: InvestmentChargePreviewLine[];
+    incomeCategoryName?: string | null;
   }): string[] {
     return ["Create this investment transaction?", ...this.editLines(preview)];
   }
@@ -1245,6 +1216,9 @@ export class McpInvestmentsTools {
     accruedInterest?: number;
     bondSeriesCode?: string | null;
     redemptionSplit?: BondRedemptionSplitPreview | null;
+    grossAmount?: number | null;
+    chargeLines?: InvestmentChargePreviewLine[];
+    incomeCategoryName?: string | null;
   }): string[] {
     const lines: string[] = [
       `Account: ${preview.accountName}`,
@@ -1261,7 +1235,19 @@ export class McpInvestmentsTools {
     }
     if (preview.quantity !== null) lines.push(`Quantity: ${preview.quantity}`);
     if (preview.price !== null) lines.push(`Price: ${preview.price}`);
+    if (preview.grossAmount !== null && preview.grossAmount !== undefined) {
+      lines.push(`Gross: ${preview.grossAmount}`);
+    }
+    // Each fee and tax the row will hold, then their sum (spec section 13).
+    for (const line of preview.chargeLines ?? []) {
+      const label = line.kind === "TAX" ? "Tax" : "Fee";
+      const named = [line.categoryName, line.memo].filter(Boolean).join(", ");
+      lines.push(`${label}: ${line.amount}${named ? ` (${named})` : ""}`);
+    }
     if (preview.commission) lines.push(`Commission: ${preview.commission}`);
+    if (preview.incomeCategoryName) {
+      lines.push(`Income category: ${preview.incomeCategoryName}`);
+    }
     if (preview.accruedInterest) {
       lines.push(`Accrued interest: ${preview.accruedInterest}`);
     }

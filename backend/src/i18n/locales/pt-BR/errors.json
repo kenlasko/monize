@@ -832,6 +832,8 @@
     "incomeCategoryNotAllowedForAction": "Transações {{ action }} não aceitam categoria de receita. Remova a categoria de receita.",
     "chargesExceedGross": "As taxas e os impostos de {{ charges }} são maiores que os {{ gross }} pagos por esta transação {{ action }}. Reduza os encargos ou aumente o valor.",
     "chargeCategoryNotExpense": "{{ name }} não é uma categoria de despesa; uma taxa ou um imposto aceita apenas uma categoria de despesa",
+    "toolCategoryAmbiguous": "\"{{ name }}\" corresponde a várias das suas categorias: {{ list }}. Use o nome completo, como \"Principal: Secundária\".",
+    "toolCategoryUnknown": "Você não tem nenhuma categoria chamada \"{{ name }}\". Chame list_categories para ver os nomes.",
     "incomeCategoryNotIncome": "{{ name }} não é uma categoria de receita; o rendimento de uma distribuição aceita apenas uma categoria de receita",
     "investmentCategoryTypeGeneric": "Uma taxa ou um imposto aceita apenas uma categoria de despesa, e o rendimento de uma distribuição apenas uma categoria de receita"
   },

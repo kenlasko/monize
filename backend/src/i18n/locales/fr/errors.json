@@ -832,6 +832,8 @@
     "incomeCategoryNotAllowedForAction": "Les transactions {{ action }} n'acceptent pas de catégorie de revenus. Supprimez la catégorie de revenus.",
     "chargesExceedGross": "Les frais et impôts de {{ charges }} dépassent les {{ gross }} versés par cette transaction {{ action }}. Réduisez les frais ou augmentez le montant.",
     "chargeCategoryNotExpense": "{{ name }} n'est pas une catégorie de dépenses ; des frais ou un impôt n'acceptent qu'une catégorie de dépenses",
+    "toolCategoryAmbiguous": "« {{ name }} » correspond à plusieurs de vos catégories : {{ list }}. Utilisez le nom complet, comme « Parent : Enfant ».",
+    "toolCategoryUnknown": "Vous n'avez aucune catégorie nommée « {{ name }} ». Appelez list_categories pour obtenir les noms.",
     "incomeCategoryNotIncome": "{{ name }} n'est pas une catégorie de revenus ; le revenu d'une distribution n'accepte qu'une catégorie de revenus",
     "investmentCategoryTypeGeneric": "Des frais ou un impôt n'acceptent qu'une catégorie de dépenses, et le revenu d'une distribution qu'une catégorie de revenus"
   },

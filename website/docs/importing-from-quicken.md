@@ -384,7 +384,7 @@ Understanding the QIF format can help when troubleshooting or manually editing f
 | `Y` | Security name (investment) | `AAPL` |
 | `I` | Price per share (investment) | `150.25` |
 | `Q` | Quantity (investment) | `10` |
-| `O` | Commission (investment) | `9.99` |
+| `O` | Commission (investment) | `9.99`, imported as one fee line on the transaction |
 | `^` | End of record | |
 
 ### Account Type Headers
@@ -404,6 +404,7 @@ Understanding the QIF format can help when troubleshooting or manually editing f
 - **Category hierarchy:** Uses colon separator (e.g., `Food:Groceries`) unlike Microsoft Money's `/` separator
 - **Date padding:** Quicken may pad single-digit days with spaces (e.g., `2/ 4/19`)
 - **Tags:** Appended after `/` in the category field (e.g., `Food:Groceries/Vacation`)
+- **Investment fees and distributions:** a commission (`O`) is one fee line. The amount of a dividend, interest or capital gain record is what was paid into the account, so Monize reports the gross as that amount plus the commission. A QIF file names no income category for a distribution, so choose one afterwards if you want the income to count in your category reports; see [Fees and Taxes](investments.md#fees-and-taxes)
 - **Full-file sections:** `!Type:Cat` for category definitions, `!Type:Tag` for tag definitions, `!Account` for account blocks
 
 ---

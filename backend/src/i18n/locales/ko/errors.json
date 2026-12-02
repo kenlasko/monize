@@ -832,6 +832,8 @@
     "incomeCategoryNotAllowedForAction": "{{ action }} 거래에는 수입 카테고리를 지정할 수 없습니다. 수입 카테고리를 삭제하세요.",
     "chargesExceedGross": "수수료와 세금 {{ charges }}이(가) 이 {{ action }} 거래가 지급한 {{ gross }}보다 많습니다. 비용을 줄이거나 금액을 늘리세요.",
     "chargeCategoryNotExpense": "{{ name }}은(는) 지출 카테고리가 아닙니다. 수수료나 세금에는 지출 카테고리만 지정할 수 있습니다",
+    "toolCategoryAmbiguous": "\"{{ name }}\"이(가) 여러 카테고리와 일치합니다: {{ list }}. \"상위: 하위\"처럼 전체 이름을 사용하세요.",
+    "toolCategoryUnknown": "\"{{ name }}\"(이)라는 카테고리가 없습니다. 이름은 list_categories로 확인하세요.",
     "incomeCategoryNotIncome": "{{ name }}은(는) 수입 카테고리가 아닙니다. 분배금의 수입에는 수입 카테고리만 지정할 수 있습니다",
     "investmentCategoryTypeGeneric": "수수료나 세금에는 지출 카테고리만, 분배금의 수입에는 수입 카테고리만 지정할 수 있습니다"
   },

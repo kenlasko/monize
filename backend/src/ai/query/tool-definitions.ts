@@ -922,8 +922,8 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
     description:
       "Create, update, or delete the user's brokerage/investment-account transactions (any type: buy, sell, dividend, interest, capital gain, return of capital, stock split, transfer in/out, dividend reinvestment, or share add/remove). This does NOT change anything immediately: it shows the user one or more confirmation cards they must explicitly approve before anything is saved. Use it only when the user clearly asks to record, edit, or delete an investment transaction in their latest message. Accepts NAMES for account, funding account, and security -- they are resolved internally (security matched by ticker symbol or name), so you do NOT need to look up IDs first. " +
       "operation = 'create' | 'update' | 'delete'. Provide an 'items' array (1-25 rows). " +
-      "create: { accountName, action, date, security?, quantity?, price?, commission?, accruedInterest?, bondSeriesCode?, fundingAccountName?, description? } -- security is required for BUY, SELL, REDEEM, SPLIT, REINVEST (and the REINVEST_*/CAPITAL_GAIN_* refinements), ADD_SHARES, REMOVE_SHARES, and RETURN_OF_CAPITAL; optional for cash-only INTEREST. price is the per-share price, or for a DIVIDEND/INTEREST/CAPITAL_GAIN/RETURN_OF_CAPITAL with no quantity the GROSS amount the distribution paid, before fees and taxes. commission on such a distribution is the fees and taxes withheld from it: the cash deposited is price less commission, so a dividend of 100 with 15 withheld is price 100 and commission 15 (85 arrives), and one stated only as the cash that arrived is that amount as price with no commission. RETURN_OF_CAPITAL is a distribution that pays back part of the cost rather than income: it credits cash like a dividend and reduces the holding's cost basis, so never record it as a DIVIDEND. accruedInterest applies to REDEEM alone: it rides on the same cash movement and is recorded as a linked INTEREST transaction, so never record a second transaction for it. REDEEM of a security linked to a bond program (e.g. EDO): omit price and accruedInterest and name the series with bondSeriesCode when the account holds more than one -- the server fills price (principal returned per bond) and accruedInterest from the redemption split (net of any early-redemption fee), refuses the card when it cannot work the split out, and a price equal to the full payout per bond is split the same way; values you give for both are kept and the card flags a difference from the split. Buys debit, and sells/dividends/interest/capital gains/returns of capital credit, the brokerage's linked cash account automatically -- do not also record a separate cash transaction; fundingAccountName overrides which cash account is used. " +
-      "update: { transactionId, action?, date?, security?, quantity?, price?, commission?, accruedInterest?, bondSeriesCode?, description? } -- provide only the fields to change (at least one); omitted fields keep their current value; the total and cash impact are recomputed. First call list_investment_transactions to obtain the transactionId. " +
+      "create: { accountName, action, date, security?, quantity?, price?, commission?, charges?, incomeCategory?, accruedInterest?, bondSeriesCode?, fundingAccountName?, description? } -- security is required for BUY, SELL, REDEEM, SPLIT, REINVEST (and the REINVEST_*/CAPITAL_GAIN_* refinements), ADD_SHARES, REMOVE_SHARES, and RETURN_OF_CAPITAL; optional for cash-only INTEREST. price is the per-share price, or for a DIVIDEND/INTEREST/CAPITAL_GAIN/RETURN_OF_CAPITAL with no quantity the GROSS amount the distribution paid, before fees and taxes. commission on such a distribution is the fees and taxes withheld from it: the cash deposited is price less commission, so a dividend of 100 with 15 withheld is price 100 and commission 15 (85 arrives), and one stated only as the cash that arrived is that amount as price with no commission. RETURN_OF_CAPITAL is a distribution that pays back part of the cost rather than income: it credits cash like a dividend and reduces the holding's cost basis, so never record it as a DIVIDEND. accruedInterest applies to REDEEM alone: it rides on the same cash movement and is recorded as a linked INTEREST transaction, so never record a second transaction for it. REDEEM of a security linked to a bond program (e.g. EDO): omit price and accruedInterest and name the series with bondSeriesCode when the account holds more than one -- the server fills price (principal returned per bond) and accruedInterest from the redemption split (net of any early-redemption fee), refuses the card when it cannot work the split out, and a price equal to the full payout per bond is split the same way; values you give for both are kept and the card flags a difference from the split. Buys debit, and sells/dividends/interest/capital gains/returns of capital credit, the brokerage's linked cash account automatically -- do not also record a separate cash transaction; fundingAccountName overrides which cash account is used. " +
+      "update: { transactionId, action?, date?, security?, quantity?, price?, commission?, charges?, incomeCategory?, accruedInterest?, bondSeriesCode?, description? } -- provide only the fields to change (at least one); omitted fields keep their current value; the total and cash impact are recomputed. First call list_investment_transactions to obtain the transactionId. " +
       "delete: { transactionId } -- deleting one leg of a security transfer removes the paired leg too and reverses any linked cash impact. First call list_investment_transactions to obtain the transactionId. " +
       "approvalMode controls the confirmation: by default a batch of 6 or more items shows one card for the whole batch, while 1-5 items show one card per item the user approves separately. Pass 'individual' to force one card per item at any count. Ignored for a single item. Maximum 25 items per call; if the user pastes more, process the first 25 and tell them to send the rest. After calling this tool, briefly tell the user to review and approve the card(s); never claim the change was applied.",
     inputSchema: {
@@ -1016,6 +1016,34 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
                 type: "string",
                 description:
                   "create: optional cash account that funds a buy or receives a sell's proceeds. Omit to use the brokerage's own linked cash account.",
+              },
+              charges: {
+                type: "array",
+                maxItems: 20,
+                description:
+                  "create/update: the row's fees and taxes, one line each, in place of commission (commission, if also sent, must equal their sum). On an update the list REPLACES the row's lines; [] removes them; omit to leave them as they are. Taken by BUY, SELL, the distributions, REINVEST and RETURN_OF_CAPITAL. A broker statement's withholding tax is a TAX line; on a distribution the lines come off the deposit, as commission does.",
+                items: {
+                  type: "object",
+                  properties: {
+                    kind: { type: "string", enum: ["FEE", "TAX"] },
+                    amount: {
+                      type: "number",
+                      description: "In the security's currency, >= 0.",
+                    },
+                    category: {
+                      type: "string",
+                      description:
+                        "Optional: one of the user's Expense categories, by name ('Parent: Child' for a subcategory) or id.",
+                    },
+                    memo: { type: "string" },
+                  },
+                  required: ["kind", "amount"],
+                },
+              },
+              incomeCategory: {
+                type: "string",
+                description:
+                  "create/update, DIVIDEND/INTEREST/CAPITAL_GAIN/REINVEST (and their refinements) only: one of the user's Income categories for the gross, by name or id. An empty string clears it on an update.",
               },
               description: {
                 type: "string",

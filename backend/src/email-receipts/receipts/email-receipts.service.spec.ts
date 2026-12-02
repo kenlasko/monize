@@ -692,6 +692,9 @@ describe("EmailReceiptsService.get", () => {
       quantity: 75.9878,
       price: 26.3200145286,
       commission: 0,
+      // The stored card predates the charge lines: none, and no gross.
+      charges: null,
+      grossAmount: null,
       totalAmount: 2000,
       currencyCode: "CAD",
     });

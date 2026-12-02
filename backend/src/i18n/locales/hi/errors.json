@@ -832,6 +832,8 @@
     "incomeCategoryNotAllowedForAction": "{{ action }} लेन-देन में आय श्रेणी नहीं होती। आय श्रेणी हटाएँ।",
     "chargesExceedGross": "{{ charges }} के शुल्क और कर उस {{ gross }} से अधिक हैं जो इस {{ action }} ने चुकाया। शुल्क घटाएँ या राशि बढ़ाएँ।",
     "chargeCategoryNotExpense": "{{ name }} व्यय श्रेणी नहीं है; शुल्क या कर केवल व्यय श्रेणी लेता है",
+    "toolCategoryAmbiguous": "\"{{ name }}\" आपकी कई श्रेणियों से मेल खाता है: {{ list }}। पूरा नाम उपयोग करें, जैसे \"मूल: उप\"।",
+    "toolCategoryUnknown": "आपकी \"{{ name }}\" नाम की कोई श्रेणी नहीं है। नामों के लिए list_categories कॉल करें।",
     "incomeCategoryNotIncome": "{{ name }} आय श्रेणी नहीं है; वितरण की आय केवल आय श्रेणी लेती है",
     "investmentCategoryTypeGeneric": "शुल्क या कर केवल व्यय श्रेणी लेता है, और वितरण की आय केवल आय श्रेणी"
   },

@@ -832,6 +832,8 @@
     "incomeCategoryNotAllowedForAction": "Transaksi {{ action }} tidak menerima kategori pendapatan. Hapus kategori pendapatan.",
     "chargesExceedGross": "Biaya dan pajak sebesar {{ charges }} melebihi {{ gross }} yang dibayarkan {{ action }} ini. Kurangi biayanya atau naikkan jumlahnya.",
     "chargeCategoryNotExpense": "{{ name }} bukan kategori Pengeluaran; biaya atau pajak hanya menerima kategori Pengeluaran",
+    "toolCategoryAmbiguous": "\"{{ name }}\" cocok dengan beberapa kategori Anda: {{ list }}. Gunakan nama lengkap, seperti \"Induk: Anak\".",
+    "toolCategoryUnknown": "Anda tidak memiliki kategori bernama \"{{ name }}\". Panggil list_categories untuk melihat namanya.",
     "incomeCategoryNotIncome": "{{ name }} bukan kategori Pendapatan; pendapatan suatu distribusi hanya menerima kategori Pendapatan",
     "investmentCategoryTypeGeneric": "Biaya atau pajak hanya menerima kategori Pengeluaran, dan pendapatan suatu distribusi hanya kategori Pendapatan"
   },

@@ -832,6 +832,8 @@
     "incomeCategoryNotAllowedForAction": "{{ action }}-Transaktionen haben keine Einnahmenkategorie. Entfernen Sie die Einnahmenkategorie.",
     "chargesExceedGross": "Die Gebühren und Steuern von {{ charges }} sind höher als die {{ gross }}, die diese {{ action }}-Transaktion gezahlt hat. Verringern Sie die Kosten oder erhöhen Sie den Betrag.",
     "chargeCategoryNotExpense": "{{ name }} ist keine Ausgabenkategorie; eine Gebühr oder Steuer akzeptiert nur eine Ausgabenkategorie",
+    "toolCategoryAmbiguous": "\"{{ name }}\" passt zu mehreren Ihrer Kategorien: {{ list }}. Verwenden Sie den vollständigen Namen, etwa \"Übergeordnet: Untergeordnet\".",
+    "toolCategoryUnknown": "Sie haben keine Kategorie namens \"{{ name }}\". Rufen Sie list_categories für die Namen auf.",
     "incomeCategoryNotIncome": "{{ name }} ist keine Einnahmenkategorie; der Ertrag einer Ausschüttung akzeptiert nur eine Einnahmenkategorie",
     "investmentCategoryTypeGeneric": "Eine Gebühr oder Steuer akzeptiert nur eine Ausgabenkategorie und der Ertrag einer Ausschüttung nur eine Einnahmenkategorie"
   },
