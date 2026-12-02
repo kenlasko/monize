@@ -112,15 +112,19 @@ describe("BudgetGeneratorService", () => {
         ),
     };
 
-    ({ dataSource: scopedDataSource } = createScopedDbMocks([
-      [Transaction, transactionsRepository as never],
-      [TransactionSplit, splitsRepository as never],
-      [Category, categoriesRepository as never],
-      [Account, accountsRepository as never],
-      [Budget, budgetsRepository as never],
-      [BudgetCategory, budgetCategoriesRepository as never],
-      [BudgetBucket, budgetBucketsRepository as never],
-    ]));
+    let scopedManager: { query: jest.Mock };
+    ({ dataSource: scopedDataSource, manager: scopedManager } =
+      createScopedDbMocks([
+        [Transaction, transactionsRepository as never],
+        [TransactionSplit, splitsRepository as never],
+        [Category, categoriesRepository as never],
+        [Account, accountsRepository as never],
+        [Budget, budgetsRepository as never],
+        [BudgetCategory, budgetCategoriesRepository as never],
+        [BudgetBucket, budgetBucketsRepository as never],
+      ]) as never);
+    // The investment category postings read (spec 9.3): none by default.
+    scopedManager.query.mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [

@@ -42,6 +42,12 @@ export interface CategoryLargestTransaction {
   accountName: string;
   description: string | null;
   payeeName: string | null;
+  /**
+   * Set when the largest row is an investment transaction's categorized
+   * charge or distribution (`docs/specs/investment-charges.md` section 9.4):
+   * `id` is then that investment transaction, which a drill-down opens.
+   */
+  investmentTransactionId?: string;
 }
 
 /**

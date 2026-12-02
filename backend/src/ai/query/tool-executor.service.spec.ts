@@ -2221,6 +2221,26 @@ describe("ToolExecutorService", () => {
       ).toBeNull();
     });
 
+    it("generate_report says a trading charge is also inside the investment gains (INV-CHARGE-006)", async () => {
+      builtInReports.getSpendingByCategory.mockResolvedValueOnce({
+        data: [],
+        totalSpending: 127.69,
+        knownSpending: 127.69,
+        tradingCharges: 25.25,
+        currency: "USD",
+        missingCurrencies: [],
+        excludedCount: 0,
+      });
+
+      const result = await service.execute(userId, "generate_report", {
+        type: "spending_by_category",
+      });
+
+      expect(result.summary).toContain(
+        "Of the spending, 25.25 USD is investment trading fees and taxes that are also inside investment cost basis and realized gains (tradingCharges); never add it to a gain.",
+      );
+    });
+
     it("generate_report adds no withheld clause when every row converted", async () => {
       builtInReports.getSpendingByCategory.mockResolvedValueOnce({
         data: [],

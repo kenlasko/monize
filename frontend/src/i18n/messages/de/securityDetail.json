@@ -122,7 +122,7 @@
     "totalInvested": "Insgesamt investiert",
     "totalSold": "Insgesamt verkauft",
     "dividends": "Dividenden",
-    "fees": "Gebühren",
+    "fees": "Gebühren und Steuern",
     "realizedPl": "Realisierter G/V",
     "realizedMixed": "Realisiert in {currencies}, daher nicht summiert",
     "realizedUnknownReason": "Dieser Gewinn kann nicht berechnet werden: Die Position enthält Anteile, die ohne Kosten hinzugefügt wurden, daher sind die Kosten der verkauften Anteile unbekannt. Öffnen Sie die Transaktion, die sie hinzugefügt hat, und geben Sie ihren Preis ein.",

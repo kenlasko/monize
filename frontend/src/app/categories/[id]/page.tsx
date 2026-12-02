@@ -231,7 +231,7 @@ function CategoryDetailContent() {
           payeeTotalsAllTime,
           categoryTotalsAllTime,
         ] = await Promise.all([
-          transactionsApi.getSummary({ categoryIds: [requestedId] }).catch((err) => {
+          transactionsApi.getSummary({ categoryIds: [requestedId], investmentPostings: true }).catch((err) => {
             logger.error(err);
             return null;
           }),
@@ -240,6 +240,7 @@ function CategoryDetailContent() {
               categoryIds: [requestedId],
               startDate: thisYearStart,
               endDate: today,
+              investmentPostings: true,
             })
             .catch(() => null),
           transactionsApi
@@ -247,6 +248,7 @@ function CategoryDetailContent() {
               categoryIds: [requestedId],
               startDate: lastYearStart,
               endDate: lastYearSameDate,
+              investmentPostings: true,
             })
             .catch(() => null),
           // No date range: the chart covers the category's whole history, and its
@@ -254,7 +256,7 @@ function CategoryDetailContent() {
           // outgrows monthly bars. A window here would silently hide the years
           // before it, which is the opposite of what a detail page is for.
           transactionsApi
-            .getMonthlyTotals({ categoryIds: [requestedId] })
+            .getMonthlyTotals({ categoryIds: [requestedId], investmentPostings: true })
             .catch(() => [] as MonthlyTotal[]),
           transactionsApi
             .getGroupedTotals({

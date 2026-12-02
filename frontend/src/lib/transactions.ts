@@ -314,6 +314,12 @@ export const transactionsApi = {
     amountFrom?: number;
     amountTo?: number;
     tagIds?: string[];
+    /**
+     * A category figure (the category page): the server leaves investment
+     * cash rows out and adds the categorized charges and distributions of
+     * investment transactions. The register leaves it off.
+     */
+    investmentPostings?: boolean;
   }): Promise<TransactionSummary> => {
     const apiParams = {
       ...buildFilterParams(params),
@@ -322,6 +328,7 @@ export const transactionsApi = {
       search: params?.search,
       amountFrom: params?.amountFrom,
       amountTo: params?.amountTo,
+      ...(params?.investmentPostings ? { investmentPostings: true } : {}),
     };
 
     const response = await apiClient.get<TransactionSummary>('/transactions/summary', {
@@ -463,6 +470,8 @@ export const transactionsApi = {
     amountFrom?: number;
     amountTo?: number;
     tagIds?: string[];
+    /** As `getSummary`'s option of the same name. */
+    investmentPostings?: boolean;
   }): Promise<MonthlyTotal[]> => {
     const apiParams = {
       ...buildFilterParams(params),
@@ -472,6 +481,7 @@ export const transactionsApi = {
       search: params?.search,
       amountFrom: params?.amountFrom,
       amountTo: params?.amountTo,
+      ...(params?.investmentPostings ? { investmentPostings: true } : {}),
     };
 
     const response = await apiClient.get<MonthlyTotal[]>('/transactions/monthly-totals', {

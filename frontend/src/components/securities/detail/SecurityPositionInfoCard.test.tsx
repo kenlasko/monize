@@ -133,7 +133,7 @@ describe('SecurityPositionInfoCard', () => {
       ['Total invested'],
       ['Total sold'],
       ['Dividends'],
-      ['Fees'],
+      ['Fees and taxes'],
     ])('drops the %s row', (label) => {
       render(<SecurityPositionInfoCard detail={untraded()} />);
       expect(screen.queryByText(label)).not.toBeInTheDocument();

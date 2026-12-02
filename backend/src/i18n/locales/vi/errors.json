@@ -363,6 +363,8 @@
     "billCustomFrequency": "Quy tắc khấu trừ lương cần một hóa đơn có tần suất cố định; hóa đơn này lặp lại theo lịch tùy chỉnh."
   },
   "categories": {
+    "reassignChargesNeedExpense": "Không thể chuyển sang {{ name }}: một khoản phí hoặc thuế của giao dịch đầu tư đang dùng danh mục này, và nó chỉ nhận danh mục Chi tiêu.",
+    "reassignIncomeNeedsIncome": "Không thể chuyển sang {{ name }}: một khoản phân phối đầu tư ghi nhận thu nhập vào danh mục này, và nó chỉ nhận danh mục Thu nhập.",
     "notFound": "Không tìm thấy danh mục với ID {{ id }}",
     "cannotModifySystem": "Không thể sửa đổi danh mục hệ thống",
     "selfParent": "Danh mục không thể là danh mục cha của chính nó",

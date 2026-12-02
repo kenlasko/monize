@@ -213,10 +213,12 @@ export const INVESTMENT_REPORT_COLUMNS: readonly InvestmentColumnDef[] = [
   },
   {
     key: "commissions",
-    label: "Commissions",
+    // Relabelled, value unchanged: `commission` is the sum of a row's fee and
+    // tax lines (docs/specs/investment-charges.md section 13).
+    label: "Fees and Taxes",
     type: "currency",
     description:
-      "The total brokerage fees you paid to buy or sell an investment.",
+      "The fees and taxes of every trade and distribution of an investment. A trade's are inside its cost basis or its proceeds, so they are also inside the gain.",
     native: true,
   },
   {

@@ -1,4 +1,5 @@
 import { EntityManager, In } from "typeorm";
+import { returnedRows } from "../common/db/query-result";
 import { fitCategories } from "../categories/category-fit";
 import { Category } from "../categories/entities/category.entity";
 import { numberFormatterFor } from "../common/number-locale.util";
@@ -210,6 +211,83 @@ export async function writeInvestmentCharges(
         AND commission IS DISTINCT FROM $3::numeric`,
     [investmentTransactionId, userId, plan.commission],
   );
+}
+
+/**
+ * How many charge lines and distributions of the owner hold `categoryId`: what
+ * a category delete moves or clears beside its ledger rows, and what a
+ * reassign target must fit (`docs/specs/investment-charges.md` section 8).
+ */
+export async function investmentCategoryHolders(
+  manager: EntityManager,
+  userId: string,
+  categoryId: string,
+): Promise<{ charges: number; income: number }> {
+  // includes VOID rows: a category reference a delete moves or clears,
+  // whatever the row's status.
+  const [row] = await manager.query(
+    `SELECT
+       (SELECT count(*)::int FROM investment_transaction_charges
+         WHERE user_id = $1 AND category_id = $2) AS charges,
+       (SELECT count(*)::int FROM investment_transactions
+         WHERE user_id = $1 AND income_category_id = $2) AS income`,
+    [userId, categoryId],
+  );
+  return {
+    charges: Number(row?.charges ?? 0),
+    income: Number(row?.income ?? 0),
+  };
+}
+
+/**
+ * Move the investment categories that hold `from` to `to` (null clears them):
+ * a category delete or reassign with a target, and the undo and redo of one
+ * (`docs/specs/investment-charges.md` section 8). Only a category reference
+ * changes; no amount, no `commission` and no balance moves. Without `ids`
+ * every line or distribution of the owner holding `from` moves; with them,
+ * only those still holding `from` (a compare-and-set per row, as the undo of
+ * a category delete moves its other rows). Answers the ids that moved.
+ * The caller has fitted `to` to each holder: a charge line takes an expense
+ * category, a distribution an income one (the database's category type
+ * triggers refuse anything else too).
+ */
+export async function moveInvestmentCategories(
+  manager: EntityManager,
+  userId: string,
+  from: string | null,
+  to: string | null,
+  ids?: { charges: readonly string[]; income: readonly string[] },
+): Promise<{ charges: string[]; income: string[] }> {
+  const move = async (
+    table: "investment_transaction_charges" | "investment_transactions",
+    column: "category_id" | "income_category_id",
+    only: readonly string[] | undefined,
+  ): Promise<string[]> => {
+    if (only !== undefined && only.length === 0) return [];
+    const params: unknown[] = [to, userId, from];
+    if (only !== undefined) params.push([...only]);
+    // `table` and `column` are the literals above, never request values.
+    const result = await manager.query(
+      `UPDATE ${table} SET ${column} = $1
+        WHERE user_id = $2 AND ${column} IS NOT DISTINCT FROM $3::uuid
+          ${only !== undefined ? "AND id = ANY($4::uuid[])" : ""}
+        RETURNING id`,
+      params,
+    );
+    return returnedRows<{ id: string }>(result).map((row) => row.id);
+  };
+  return {
+    charges: await move(
+      "investment_transaction_charges",
+      "category_id",
+      ids?.charges,
+    ),
+    income: await move(
+      "investment_transactions",
+      "income_category_id",
+      ids?.income,
+    ),
+  };
 }
 
 /** The fewest decimals, from two to four, that show `amount` exactly. */

@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "此報表內容的簡短描述"
   },
   "customReportViewer": {
+    "otherSlices": "其他（{count}）",
     "pieMagnitudeNote": "扇形區塊的大小表示金額的絕對值。合計時保留各筆金額的正負號。",
     "notFound": "找不到報表",
     "labelTimeframe": "時間範圍",
@@ -1665,7 +1666,8 @@
     "csvColCategory": "類別",
     "csvColAmount": "金額",
     "csvColPercentage": "百分比",
-    "pdfTitle": "依類別分析支出"
+    "pdfTitle": "依類別分析支出",
+    "tradingChargesNote": "其中 {amount} 為投資交易費用與稅費，它們也已計入您的投資成本基礎與已實現收益。"
   },
   "spendingByPayee": {
     "noData": "此期間無支出資料。",

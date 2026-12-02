@@ -99,9 +99,10 @@ export const CATEGORY_REFERENCES = {
       "SELECT category_id AS id, count(*)::int AS count FROM loan_fees WHERE user_id = $1 AND category_id IS NOT NULL GROUP BY category_id",
   },
   // A charge line's category and a distribution's income category
-  // (`docs/specs/investment-charges.md` sections 8 and 12): deleting the
-  // category clears the reference, by the foreign key's own ON DELETE SET
-  // NULL. The line and its amount stay, in `commission` and in no category.
+  // (`docs/specs/investment-charges.md` sections 8 and 12): a delete with a
+  // reassign target moves them (`moveInvestmentCategories`, counted by the
+  // usage the delete dialog reads); a plain delete clears the reference, by
+  // the foreign key's own ON DELETE SET NULL. The line and its amount stay.
   "investment_transaction_charges.category_id": { policy: "clear" },
   "investment_transactions.income_category_id": { policy: "clear" },
   "shared_postings.category_id": {

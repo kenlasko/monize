@@ -41,7 +41,8 @@ export class McpReportsTools {
         description:
           "Financial aggregates: prefer over list_transactions for breakdowns, " +
           "anomalies and month comparisons. See `type` for date parameters; " +
-          "use compare_periods for arbitrary date ranges.",
+          "use compare_periods for arbitrary date ranges. " +
+          "tradingCharges is also inside gains.",
         inputSchema: z.object({
           type: z
             .enum([

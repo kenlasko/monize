@@ -729,7 +729,9 @@ describe("ComparisonReportsService", () => {
       const sql = scopedManager.query.mock.calls[0][0];
       expect(sql).toContain("SUM(-COALESCE(ts.amount, t.amount))");
       expect(sql).not.toContain("COALESCE(ts.amount, t.amount) < 0");
-      expect(sql).not.toContain("ABS(");
+      expect(sql).not.toContain("ABS(COALESCE(ts.amount, t.amount))");
+      // The investment postings net the same way (spec 9.3).
+      expect(sql).toContain("SUM(-p.amount)");
       expect(result.summary.weekendTotal).toBe(70);
       expect(result.summary.weekdayTotal).toBe(-25);
       expect(result.summary.weekdayCount).toBe(1);

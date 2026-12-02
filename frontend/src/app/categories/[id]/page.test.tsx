@@ -255,6 +255,18 @@ describe('CategoryDetailPage', () => {
     expect(screen.getByTestId('chart')).toBeInTheDocument();
   });
 
+  it('reads its totals and history as a category figure, with the investment postings (spec 9.4)', async () => {
+    await renderPage();
+
+    expect(mockGetSummary).toHaveBeenCalledTimes(3);
+    for (const [params] of mockGetSummary.mock.calls) {
+      expect(params).toMatchObject({ categoryIds: ['cat-1'], investmentPostings: true });
+    }
+    expect(mockGetMonthlyTotals).toHaveBeenCalledWith(
+      expect.objectContaining({ categoryIds: ['cat-1'], investmentPostings: true }),
+    );
+  });
+
   it('says the schedules failed, not that nothing is scheduled, and retries only the schedules', async () => {
     vi.mocked(scheduledTransactionsApi.getAll).mockRejectedValueOnce(
       new Error('500'),
@@ -498,7 +510,7 @@ describe('CategoryDetailPage', () => {
   it('asks for the whole history for the chart, not a window', async () => {
     await renderPage();
 
-    expect(mockGetMonthlyTotals).toHaveBeenCalledWith({ categoryIds: ['cat-1'] });
+    expect(mockGetMonthlyTotals).toHaveBeenCalledWith({ categoryIds: ['cat-1'], investmentPostings: true });
   });
 
   it('hides Edit and Delete for a system category', async () => {

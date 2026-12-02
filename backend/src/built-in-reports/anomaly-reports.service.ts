@@ -1,5 +1,6 @@
 import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
 import { Injectable } from "@nestjs/common";
+import { categoryTypeIs } from "../categories/category-type.util";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { Category } from "../categories/entities/category.entity";
@@ -21,6 +22,10 @@ import { MONEY_SCALE, toMoneyNumber } from "../common/round.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import { reportFigure } from "../common/report-figure";
 import { investmentExclusionSql } from "../common/investment-filter.util";
+import {
+  investmentCategoryPostingsSql,
+  postingFilterSql,
+} from "../common/investment-category-postings";
 
 /**
  * Investment scope is LINKAGE, never account type (INV-REPORT-001, issue #1257):
@@ -42,6 +47,8 @@ interface RawExpense extends RawRateBasis {
   payee_name: string | null;
   category_id: string | null;
   amount: string;
+  /** An investment category posting: a category's spending, not a transaction. */
+  is_posting?: boolean;
 }
 
 /** A raw expense with its amount already in the reporting currency. */
@@ -63,7 +70,7 @@ export class AnomalyReportsService {
   ) {}
 
   /**
-   * @param threshold the z-score a transaction must exceed for its category.
+   * @param threshold the z-score a payment must exceed among the qualifying payments.
    * @param months the window of history read, ending today. Two numbers of
    *   different meaning in adjacent positions: the AI and MCP adapters once
    *   passed the months as the threshold (audit A26-M34).
@@ -100,7 +107,8 @@ export class AnomalyReportsService {
         t.currency_code,
         ${rateBasisColumnsSql("$4")},
         COALESCE(ts.category_id, t.category_id) as category_id,
-        ABS(COALESCE(ts.amount, t.amount)) as amount
+        ABS(COALESCE(ts.amount, t.amount)) as amount,
+        false AS is_posting
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
@@ -114,7 +122,27 @@ export class AnomalyReportsService {
         AND ${INVESTMENT_EXCLUSION}
         AND ${assetValueChangeExclusionSql("t", "ts")}
         AND (ts.transfer_account_id IS NULL OR ts.id IS NULL)
-      ORDER BY t.transaction_date
+      UNION ALL
+      -- The categorized charges of investment transactions, whose cash rows
+      -- are excluded above by linkage (docs/specs/investment-charges.md
+      -- section 9.3, INV-CHARGE-005). They count in a category's spending and
+      -- nowhere a transaction is judged on its own: a posting has no payee.
+      SELECT
+        p.investment_transaction_id AS id,
+        p.transaction_date,
+        NULL::uuid AS payee_id,
+        NULL::text AS payee_name,
+        p.currency_code,
+        ${rateBasisColumnsSql("$4", "p")},
+        p.category_id,
+        ABS(p.amount) as amount,
+        true AS is_posting
+      FROM ${investmentCategoryPostingsSql()} p
+      JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+      WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
+        AND p.amount < 0
+        AND ${categoryTypeIs("c", "expense")}
+      ORDER BY transaction_date
     `;
 
     const rawResults: RawExpense[] = await withScopedDb(this.dataSource, (m) =>
@@ -153,7 +181,10 @@ export class AnomalyReportsService {
       excludedCount: gaps.excludedCount,
     };
 
-    if (converted.length < 10) {
+    // A transaction is judged against the transactions; a posting adds to its
+    // category's month only.
+    const transactions = converted.filter((row) => row.is_posting !== true);
+    if (transactions.length < 10) {
       return {
         statistics: { mean: 0, stdDev: 0 },
         anomalies: [],
@@ -169,44 +200,15 @@ export class AnomalyReportsService {
     );
     const categoryMap = new Map(categories.map((c) => [c.id, c]));
 
-    const amounts = converted.map((r) => r.converted);
-    // The mean divides the exact sum of the converted rows, never a sum of
-    // their four-place readings (rule 8).
-    const sum = new FxAggregate();
-    for (const amount of amounts) sum.addConverted(amount);
-    const mean = sum.unroundedSubtotal / amounts.length;
-    const variance =
-      amounts.reduce((sum, a) => sum + Math.pow(a - mean, 2), 0) /
-      amounts.length;
-    const stdDev = Math.sqrt(variance);
-
     const anomalies: SpendingAnomaly[] = [];
-
-    // 1. Large single transactions
-    converted.forEach((row) => {
-      const amount = row.converted;
-      const zScore = (amount - mean) / stdDev;
-
-      if (zScore > threshold) {
-        const severity: AnomalySeverity =
-          zScore > threshold * 2
-            ? "high"
-            : zScore > threshold * 1.5
-              ? "medium"
-              : "low";
-        const txDate = new Date(row.transaction_date);
-        anomalies.push({
-          type: "large_transaction",
-          severity,
-          title: "Unusually large transaction",
-          description: `${row.payee_name || "Unknown payee"} - ${txDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`,
-          amount: reportFigure(amount, places),
-          transactionId: row.id,
-          transactionDate: row.transaction_date.toString().split("T")[0],
-          payeeName: row.payee_name || undefined,
-        });
-      }
-    });
+    const statistics = this.detectLargeTransactions(
+      // A transaction is judged against the transactions; a posting adds to
+      // its category's month only (spec 9.4).
+      transactions,
+      threshold,
+      places,
+      anomalies,
+    );
 
     // 2. Category spending spikes (current month vs previous month)
     this.detectCategorySpikes(
@@ -219,7 +221,7 @@ export class AnomalyReportsService {
     );
 
     // 3. New payees with significant spending
-    this.detectNewPayees(converted, now, anomalies, places);
+    this.detectNewPayees(transactions, now, anomalies, places);
 
     // Sort by severity and amount
     const severityOrder: Record<AnomalySeverity, number> = {
@@ -235,10 +237,7 @@ export class AnomalyReportsService {
     });
 
     return {
-      statistics: {
-        mean: reportFigure(mean, places),
-        stdDev: reportFigure(stdDev, places),
-      },
+      statistics,
       anomalies,
       counts: {
         high: anomalies.filter((a) => a.severity === "high").length,
@@ -246,6 +245,70 @@ export class AnomalyReportsService {
         low: anomalies.filter((a) => a.severity === "low").length,
       },
       ...gapFields,
+    };
+  }
+
+  private detectLargeTransactions(
+    rows: ConvertedExpense[],
+    threshold: number,
+    places: number,
+    anomalies: SpendingAnomaly[],
+  ): SpendingAnomaliesResponse["statistics"] {
+    const payments = new Map<string, { row: RawExpense; total: FxAggregate }>();
+    for (const row of rows) {
+      let payment = payments.get(row.id);
+      if (!payment) {
+        payment = { row, total: new FxAggregate() };
+        payments.set(row.id, payment);
+      }
+      payment.total.addConverted(row.converted);
+    }
+    if (payments.size < 10) return { mean: 0, stdDev: 0 };
+
+    const sum = new FxAggregate();
+    const observations: {
+      row: RawExpense;
+      total: FxAggregate;
+      amount: number;
+    }[] = [];
+    for (const { row, total } of payments.values()) {
+      sum.merge(total);
+      observations.push({ row, total, amount: total.unroundedSubtotal });
+    }
+    const mean = sum.unroundedSubtotal / observations.length;
+    const squaredDeviations = observations.reduce(
+      (sumOfSquares, { amount }) => sumOfSquares + (amount - mean) ** 2,
+      0,
+    );
+    const stdDev = Math.sqrt(squaredDeviations / observations.length);
+
+    observations.forEach(({ row, total, amount }) => {
+      const zScore = (amount - mean) / stdDev;
+
+      if (zScore > threshold) {
+        const severity: AnomalySeverity =
+          zScore > threshold * 2
+            ? "high"
+            : zScore > threshold * 1.5
+              ? "medium"
+              : "low";
+        const txDate = new Date(row.transaction_date);
+        anomalies.push({
+          type: "large_transaction",
+          severity,
+          title: "Unusually large transaction",
+          description: `${row.payee_name || "Unknown payee"} - ${txDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`,
+          amount: total.knownSubtotalAt(places),
+          transactionId: row.id,
+          transactionDate: row.transaction_date.toString().split("T")[0],
+          payeeName: row.payee_name || undefined,
+        });
+      }
+    });
+
+    return {
+      mean: reportFigure(mean, places),
+      stdDev: reportFigure(stdDev, places),
     };
   }
 

@@ -416,6 +416,18 @@ export async function writeInvestments(
 
   const linksApplied = await backPatchInvestmentLinks(manager, writable);
 
+  // A distribution's Income category belongs on the investment row, where the
+  // category postings read it; on its cash row every category report excludes
+  // it by linkage (docs/specs/investment-charges.md section 11.4). The same
+  // function the migration ran, over every distribution cash row of the user:
+  // nothing writes such a category except these importers, so the rows it
+  // finds are this import's and any an earlier import of this release left,
+  // until the writer itself stores them there (phase 7 of the plan).
+  await manager.query(
+    "SELECT move_investment_cash_row_income_categories($1::uuid)",
+    [userId],
+  );
+
   // After the legs are linked: a pair is read as one movement of lots.
   await bondGuard.verify();
 

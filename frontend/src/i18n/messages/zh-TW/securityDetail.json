@@ -122,7 +122,7 @@
     "totalInvested": "累計投入",
     "totalSold": "累計賣出",
     "dividends": "股利",
-    "fees": "費用",
+    "fees": "費用與稅費",
     "realizedPl": "已實現損益",
     "realizedMixed": "以 {currencies} 實現，因此不做合計",
     "realizedUnknownReason": "無法計算此收益：該持倉包含未記錄成本而新增的股份，因此已賣出股份的成本未知。請開啟新增這些股份的交易並輸入其價格。",

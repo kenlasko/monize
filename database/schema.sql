@@ -4424,6 +4424,37 @@ BEGIN
                   AND (line.value #>> '{investment,commission}')::numeric <> 0);
 END $fn$;
 
+-- The Income category an import stored on a distribution's linked cash row,
+-- moved to income_category_id (spec section 11.4). Migration
+-- 20261202054350_investment_income_category_from_cash_row.sql ran it over
+-- every row once; a restore of an older backup runs it for the rows it
+-- inserted (backend/src/backup/restore-legacy-normalizations.ts).
+CREATE OR REPLACE FUNCTION move_investment_cash_row_income_categories(p_user_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $fn$
+BEGIN
+    WITH moved AS (
+        UPDATE investment_transactions it
+           SET income_category_id = t.category_id
+          FROM transactions t
+          JOIN categories c ON c.id = t.category_id
+         WHERE t.id = it.transaction_id
+           AND (p_user_id IS NULL OR it.user_id = p_user_id)
+           AND it.income_category_id IS NULL
+           AND it.action::text IN ('DIVIDEND', 'INTEREST', 'CAPITAL_GAIN',
+                                   'CAPITAL_GAIN_SHORT', 'CAPITAL_GAIN_LONG')
+           AND c.user_id = it.user_id
+           AND c.category_type = 'income'
+        RETURNING it.transaction_id
+    )
+    UPDATE transactions t
+       SET category_id = NULL
+      FROM moved
+     WHERE t.id = moved.transaction_id;
+END $fn$;
+
 -- ---------------------------------------------------------------------------
 -- Off-machine backup destinations (docs/specs/backup-off-machine.md section 9).
 --

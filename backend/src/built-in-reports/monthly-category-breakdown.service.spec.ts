@@ -222,6 +222,32 @@ describe("MonthlyCategoryBreakdownService", () => {
       expect(result.summary.balance.total).toBe(-0.01);
     });
 
+    it("reports the trading charges inside a category's withdrawals (spec 10)", async () => {
+      scopedManager.query
+        .mockResolvedValueOnce([
+          grocery("2025-01"),
+          {
+            ...grocery("2025-01"),
+            withdrawals: "25.25",
+            trading_charges: "20.3",
+          },
+        ])
+        .mockResolvedValueOnce([]);
+
+      const result = await service.getMonthlyCategoryBreakdown(
+        mockUserId,
+        "2025-01-01",
+        "2025-12-31",
+      );
+
+      expect(result.data[0]).toMatchObject({ tradingCharges: 20.3 });
+      expect(result.tradingCharges).toBe(20.3);
+      const [sql] = scopedManager.query.mock.calls[0];
+      expect(String(sql)).toContain(
+        "SUM(-p.amount) FILTER (WHERE p.basis_charge) AS trading_charges",
+      );
+    });
+
     it("reads a monthly row's total and the groups once", async () => {
       scopedManager.query
         .mockResolvedValueOnce([grocery("2025-01"), grocery("2025-02")])

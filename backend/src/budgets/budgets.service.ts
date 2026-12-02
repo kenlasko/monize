@@ -159,6 +159,13 @@ export interface CategoryActualRow {
   missingRatePairs: string[];
   /** The income's pairs while `budgetedComplete` is `false`; empty otherwise. */
   budgetedMissingRatePairs: string[];
+  /**
+   * Of `spent`, the categorized investment trading fees and taxes that are
+   * also inside an investment's cost basis or realized gain, positive
+   * (`docs/specs/investment-charges.md` section 10). Absent on a line with
+   * none; `null` while `spent` is incomplete.
+   */
+  tradingCharges?: number | null;
 }
 
 /** Whether a line's `remaining` and `percentUsed` mean anything: spent and budget both known. */
@@ -1689,6 +1696,12 @@ export class BudgetsService {
         budgetedMissingRatePairs: budgetedComplete
           ? []
           : incomeCompleteness.missingRatePairs,
+        ...(bc.categoryId && spending.tradingChargesMap?.has(bc.categoryId)
+          ? {
+              tradingCharges: spending.tradingChargesMap.get(bc.categoryId) as
+                number | null,
+            }
+          : {}),
       };
     });
 
