@@ -429,7 +429,9 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
           initSource.splits,
           // Only the row being edited keeps what its transfer lines received; a
           // duplicate takes the rate for its own date.
-          transaction ? { receivedAmountsIn: transaction.currencyCode } : {},
+          // An edited row's investment lines open on what they stored, so an
+          // unedited save resends their lines unchanged; a duplicate copies them.
+          transaction ? { receivedAmountsIn: transaction.currencyCode, editing: true } : {},
         )
       : []
   );
@@ -1720,6 +1722,8 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
             // was stated against the account's current currency.
             transferTargetAmountOf: (split) =>
               receivedAmountToSend(split, accounts, splitCurrencyCode),
+            // An investment line states its fees, taxes and income category.
+            investmentCharges: true,
           })
         : wasSplit
           ? []
@@ -2207,6 +2211,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
             onCreateCategory={jointSafeCategoryCreator}
             transactionDate={watchedDate}
             crossCurrencyTransfers
+            investmentCharges
           />
         </div>
       )}

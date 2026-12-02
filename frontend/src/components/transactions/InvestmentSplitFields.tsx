@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Select } from '@/components/ui/Select';
+import { Combobox } from '@/components/ui/Combobox';
 import { NumericInput } from '@/components/ui/NumericInput';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
+import { InvestmentChargesEditor } from '@/components/investments/InvestmentChargesEditor';
+import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
 import { investmentsApi } from '@/lib/investments';
 import {
   EMBEDDED_INVESTMENT_SPLIT_ACTIONS,
@@ -19,7 +22,15 @@ import {
 import { exchangeRatesApi } from '@/lib/exchange-rates';
 import { InvestmentAction, Security } from '@/types/investment';
 import { InvestmentSplitDetails } from '@/types/transaction';
-import { baseInvestmentAction } from '@/lib/investment-actions';
+import { Category } from '@/types/category';
+import {
+  actionTakesChargeLines,
+  actionTakesIncomeCategory,
+  baseInvestmentAction,
+} from '@/lib/investment-actions';
+import { chargeTotals, type ChargeLineDraft } from '@/lib/investment-charges';
+import { buildCategoryPickerOptions } from '@/lib/categoryUtils';
+import type { CategoryHolder } from '@/lib/category-type';
 
 interface InvestmentSplitFieldsProps {
   value: InvestmentSplitDetails | undefined;
@@ -30,7 +41,9 @@ interface InvestmentSplitFieldsProps {
     // the user changed the rate input, `securityChanged` when the selected
     // security (and thus the settlement pair) changed. The parent turns these
     // into the row's `exchangeRateEdited` latch.
-    meta: { rateEdited: boolean; securityChanged: boolean },
+    // `chargeLines` are the line's fees and taxes after this emit, on a host
+    // that edits them (`chargeLines` below); absent elsewhere.
+    meta: { rateEdited: boolean; securityChanged: boolean; chargeLines?: ChargeLineDraft[] },
   ) => void;
   disabled?: boolean;
   currencyCode?: string;
@@ -45,6 +58,25 @@ interface InvestmentSplitFieldsProps {
    * or date change does not ask again.
    */
   rateEdited?: boolean;
+  /**
+   * The line's fees and taxes, on a host that edits them: the transaction
+   * form (`docs/specs/investment-charges.md` section 7.4). Given, the editor
+   * of the investment form takes the place of the one commission field, on
+   * every action, and a distribution offers its income category; the
+   * commission is the lines' sum and a distribution's amount is its gross
+   * less them. Absent (the scheduled surfaces, until their phase), the line
+   * keeps its one commission field.
+   */
+  chargeLines?: ChargeLineDraft[];
+  /** Every category the reader has; the pickers offer the Expense or Income ones. */
+  categories?: Category[];
+  /** Create a category from typed text, of the type its picker takes. */
+  onCreateCategory?: (
+    name: string,
+    holder: CategoryHolder,
+  ) => Promise<Category | null | undefined>;
+  /** The income category the stored line came with, for the picker before the list answers. */
+  storedIncomeCategory?: { id: string; name: string } | null;
 }
 
 const ACTION_LABELS: Record<InvestmentAction, string> = {
@@ -90,9 +122,17 @@ export function InvestmentSplitFields({
   currencyCode = 'CAD',
   transactionDate,
   rateEdited = false,
+  chargeLines,
+  categories = [],
+  onCreateCategory,
+  storedIncomeCategory = null,
 }: InvestmentSplitFieldsProps) {
   const t = useTranslations('transactions');
+  const tInvestments = useTranslations('investments');
   const [securities, setSecurities] = useState<Security[]>([]);
+  // An income category this line just created, named until the list has it.
+  const [createdIncomeCategory, setCreatedIncomeCategory] = useState<Category | null>(null);
+  const chargesEnabled = chargeLines !== undefined;
 
   useEffect(() => {
     investmentsApi
@@ -137,8 +177,9 @@ export function InvestmentSplitFields({
   const updateField = <K extends keyof InvestmentSplitDetails>(
     field: K,
     fieldValue: InvestmentSplitDetails[K],
-    // A prefilled rate is not the person's edit: it must not latch.
-    intent: { prefill?: boolean } = {},
+    // A prefilled rate is not the person's edit: it must not latch. `lines`
+    // are the fees and taxes this edit sets, on a host that edits them.
+    intent: { prefill?: boolean; lines?: ChargeLineDraft[] } = {},
   ) => {
     const securityChanged =
       field === 'securityId' && fieldValue !== value?.securityId;
@@ -160,6 +201,7 @@ export function InvestmentSplitFields({
       exchangeRateFromCurrency: value?.exchangeRateFromCurrency,
       exchangeRateToCurrency: value?.exchangeRateToCurrency,
       description: value?.description,
+      incomeCategoryId: value?.incomeCategoryId,
       ...(field === 'action' ? { action: fieldValue as InvestmentAction } : {}),
       [field]: fieldValue,
     };
@@ -170,10 +212,24 @@ export function InvestmentSplitFields({
     // the new action's amount unseen: switching to one clears it. A line that
     // was loaded as a distribution keeps the charges it stored.
     if (
+      !chargesEnabled &&
       field === 'action' &&
       !ACTIONS_NEEDING_QUANTITY_PRICE.has(baseInvestmentAction(next.action))
     ) {
       next.commission = 0;
+    }
+
+    // With charge lines the commission is their sum, on a distribution too:
+    // the editor shows them on every action that takes them. An action that
+    // takes none, or no income category, gives up what the line held.
+    const nextLines = chargesEnabled
+      ? !actionTakesChargeLines(next.action)
+        ? []
+        : (intent.lines ?? chargeLines)
+      : undefined;
+    if (nextLines !== undefined) {
+      next.commission = chargeTotals(nextLines).total;
+      if (!actionTakesIncomeCategory(next.action)) next.incomeCategoryId = undefined;
     }
 
     // A security change moves the settlement pair, so the rate in force (which may
@@ -214,8 +270,12 @@ export function InvestmentSplitFields({
     onChange(next, amount, {
       rateEdited: field === 'exchangeRate' && !intent.prefill,
       securityChanged,
+      ...(nextLines !== undefined ? { chargeLines: nextLines } : {}),
     });
   };
+
+  const updateChargeLines = (lines: ChargeLineDraft[]) =>
+    updateField('commission', chargeTotals(lines).total, { lines });
 
   // Prefill the rate for the PARENT'S DATE (INV-FX-001), never the latest. Keyed
   // on pair and day: a change of either asks again unless the person typed the
@@ -261,6 +321,23 @@ export function InvestmentSplitFields({
   // Base-normalized so the Money-vocabulary refinements behave as their base.
   const needsSecurity = ACTIONS_NEEDING_SECURITY.has(baseInvestmentAction(action));
   const needsQtyPrice = ACTIONS_NEEDING_QUANTITY_PRICE.has(baseInvestmentAction(action));
+  const showsCharges = chargesEnabled && actionTakesChargeLines(action);
+  const showsIncomeCategory = chargesEnabled && actionTakesIncomeCategory(action);
+
+  const incomeCategoryId = value?.incomeCategoryId ?? null;
+  const incomeCategoryOptions = buildCategoryPickerOptions(
+    categories,
+    'investmentIncome',
+    (category, label) => ({ value: category.id, label, icon: categoryPickerIcon(category) }),
+  );
+  // The listed category's name, else the one this line just created, else
+  // the one the stored line came with.
+  const incomeCategoryName = incomeCategoryId
+    ? (categories.find((c) => c.id === incomeCategoryId)?.name ??
+      (createdIncomeCategory?.id === incomeCategoryId ? createdIncomeCategory.name : undefined) ??
+      (storedIncomeCategory?.id === incomeCategoryId ? storedIncomeCategory.name : undefined) ??
+      '')
+    : '';
 
   return (
     <div className="space-y-2 p-2 bg-gray-50 dark:bg-gray-800 rounded">
@@ -292,7 +369,7 @@ export function InvestmentSplitFields({
         )}
       </div>
       {needsQtyPrice && (
-        <div className="grid grid-cols-3 gap-2">
+        <div className={`grid gap-2 ${chargesEnabled ? 'grid-cols-2' : 'grid-cols-3'}`}>
           <NumericInput
             value={quantity || undefined}
             onChange={(v) => updateField('quantity', Number(v ?? 0))}
@@ -310,24 +387,73 @@ export function InvestmentSplitFields({
             placeholder={t('investmentSplit.pricePlaceholder')}
             prefix={symbol}
           />
-          <CurrencyInput
-            value={commission || undefined}
-            onChange={(v) => updateField('commission', Number(v ?? 0))}
-            disabled={disabled}
-            placeholder={t('investmentSplit.commissionPlaceholder')}
-            prefix={symbol}
-            allowNegative={false}
-          />
+          {!chargesEnabled && (
+            <CurrencyInput
+              value={commission || undefined}
+              onChange={(v) => updateField('commission', Number(v ?? 0))}
+              disabled={disabled}
+              placeholder={t('investmentSplit.commissionPlaceholder')}
+              prefix={symbol}
+              allowNegative={false}
+            />
+          )}
         </div>
       )}
       {!needsQtyPrice && (
+        // A distribution's amount is its gross; with fees and taxes the line's
+        // cash is that less them.
         <CurrencyInput
           value={price || undefined}
           onChange={(v) => updateField('price', Number(v ?? 0))}
           disabled={disabled}
-          placeholder={t('investmentSplit.amountOnlyPlaceholder')}
+          placeholder={
+            chargesEnabled
+              ? t('investmentSplit.grossPlaceholder')
+              : t('investmentSplit.amountOnlyPlaceholder')
+          }
+          aria-label={chargesEnabled ? t('investmentSplit.grossPlaceholder') : undefined}
           prefix={symbol}
           allowNegative={false}
+        />
+      )}
+      {showsIncomeCategory && (
+        <Combobox
+          aria-label={tInvestments('transactionForm.incomeCategory')}
+          placeholder={tInvestments('transactionForm.incomeCategoryPlaceholder')}
+          options={incomeCategoryOptions}
+          value={incomeCategoryId ?? ''}
+          initialDisplayValue={incomeCategoryName}
+          onChange={(id) => updateField('incomeCategoryId', id || null)}
+          onCreateNew={
+            onCreateCategory
+              ? async (name) => {
+                  const created = await onCreateCategory(name, 'investmentIncome');
+                  if (!created) return;
+                  setCreatedIncomeCategory(created);
+                  latest.current.updateField('incomeCategoryId', created.id);
+                }
+              : undefined
+          }
+          allowCustomValue={!!onCreateCategory}
+          valueIsId
+          usePortal
+          disabled={disabled}
+        />
+      )}
+      {showsCharges && (
+        <InvestmentChargesEditor
+          lines={chargeLines ?? []}
+          onChange={updateChargeLines}
+          categories={categories}
+          onCreateCategory={
+            onCreateCategory
+              ? async (name) => (await onCreateCategory(name, 'investmentCharge')) ?? null
+              : undefined
+          }
+          currencyCode={securityCurrency}
+          disabled={disabled}
+          stacked
+          offersRemainder={false}
         />
       )}
       {crossCurrency && (
@@ -376,7 +502,7 @@ export function InvestmentSplitFields({
             </p>
           ) : (
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              {t('investmentSplit.rateHint', {
+              {t(chargesEnabled ? 'investmentSplit.rateHintCharges' : 'investmentSplit.rateHint', {
                 from: securityCurrency,
                 to: currencyCode,
               })}

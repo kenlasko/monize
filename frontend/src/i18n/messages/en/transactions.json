@@ -617,9 +617,11 @@
     "pricePlaceholder": "Price",
     "commissionPlaceholder": "Commission",
     "amountOnlyPlaceholder": "Amount",
+    "grossPlaceholder": "Gross amount",
     "ratePlaceholder": "{to} per 1 {from}",
     "ariaRate": "Exchange rate ({to} per 1 {from})",
     "rateHint": "Quantity, price and commission are in {from}; this rate converts the cash impact into {to}.",
+    "rateHintCharges": "Quantity, price, fees and taxes are in {from}; this rate converts the cash impact into {to}.",
     "rateUnresolved": "No {from} to {to} rate is available. Enter one — the cash impact cannot be worked out without it, and the two currencies are not equal."
   },
   "charts": {
