@@ -37,7 +37,7 @@ jest.mock("../common/db/scoped-db", () =>
 );
 
 describe("ReportsService", () => {
-  let scopedManager: { query: jest.Mock };
+  let scopedManager: Record<string, jest.Mock>;
   let scopedDataSource: DataSourceMock;
   let service: ReportsService;
   let reportsRepository: Record<string, jest.Mock>;

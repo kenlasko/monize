@@ -14,7 +14,33 @@ import { InvestmentTransactionsService } from "@/securities/investment-transacti
 import { SecuritiesModule } from "@/securities/securities.module";
 import { SecuritiesService } from "@/securities/securities.service";
 import { settlePendingPriceWrites } from "@/securities/security-price.service";
-import { TransactionStatus } from "@/transactions/entities/transaction.entity";
+import {
+  Transaction,
+  TransactionStatus,
+} from "@/transactions/entities/transaction.entity";
+import { Budget, BudgetType } from "@/budgets/entities/budget.entity";
+import { BudgetCategory } from "@/budgets/entities/budget-category.entity";
+import { queryCategorySpending } from "@/budgets/budget-spending.util";
+import { IncomeReportsService } from "@/built-in-reports/income-reports.service";
+import { MonthlyCategoryBreakdownService } from "@/built-in-reports/monthly-category-breakdown.service";
+import { ReportCurrencyService } from "@/built-in-reports/report-currency.service";
+import { SpendingReportsService } from "@/built-in-reports/spending-reports.service";
+import { TaxRecurringReportsService } from "@/built-in-reports/tax-recurring-reports.service";
+import { CategoriesService } from "@/categories/categories.service";
+import { CategoryDetailService } from "@/categories/category-detail.service";
+import { withScopedDb } from "@/common/db/scoped-db";
+import {
+  CustomReport,
+  DirectionFilter,
+  GroupByType,
+  MetricType,
+  ReportViewType,
+  TimeframeType,
+} from "@/reports/entities/custom-report.entity";
+import { ReportsService } from "@/reports/reports.service";
+import { TransactionSplit } from "@/transactions/entities/transaction-split.entity";
+import { TransactionAnalyticsService } from "@/transactions/transaction-analytics.service";
+
 import {
   cleanTables,
   createIntegrationModule,
@@ -415,6 +441,288 @@ describe("investment category postings (integration)", () => {
       expect(row).toEqual({
         income_category_id: incomeCategoryId,
         category_id: otherIncome,
+      });
+    });
+  });
+
+  /**
+   * Spec section 15, "Nothing twice": one fixture of trades and a
+   * distribution answers the same category totals from every consumer of
+   * spec 9.4, and a category an import left on a linked cash row counts in
+   * none (spec 11.4, INV-REPORT-001).
+   *
+   * Brokerage fees: an ordinary 100.00 from chequing, the BUY's 4.95 and 0.35
+   * and the SELL's 4.95 = 110.25, of which 10.25 is a trading charge.
+   * Withholding tax: the BUY's 15.00 and the dividend's 1.50 and 0.94 =
+   * 17.44, of which 15.00 is a trading charge; the dividend's uncategorized
+   * 0.06 is in no category. Dividends: the gross, 10.00. The BUY's cash row
+   * holds the fee category, as a Money import left it, and counts nowhere.
+   */
+  describe("nothing twice: every category consumer answers the same figures", () => {
+    const START = "2026-01-01";
+    const END = "2026-03-31";
+    let chequingId: string;
+
+    beforeEach(async () => {
+      chequingId = (
+        await createTestAccount(dataSource, userId, {
+          name: "Chequing",
+          openingBalance: 1000,
+          currentBalance: 1000,
+        })
+      ).id;
+      await dataSource.manager.save(
+        dataSource.manager.create(Transaction, {
+          userId,
+          accountId: chequingId,
+          transactionDate: "2026-01-10",
+          amount: -100,
+          currencyCode: "USD",
+          categoryId: feeCategoryId,
+          payeeName: "Bank",
+          status: TransactionStatus.UNRECONCILED,
+          isSplit: false,
+          isTransfer: false,
+        } as Partial<Transaction>),
+      );
+      const bought = await buy();
+      await asUser(() =>
+        service.create(userId, {
+          accountId: brokerageId,
+          action: InvestmentAction.SELL,
+          transactionDate: "2026-01-20",
+          securityId,
+          quantity: 10,
+          price: 520,
+          charges: [{ kind: FEE, amount: 4.95, categoryId: feeCategoryId }],
+        }),
+      );
+      await dividend();
+      const [boughtRow] = await dataSource.query(
+        `SELECT transaction_id FROM investment_transactions WHERE id = $1`,
+        [bought.id],
+      );
+      await dataSource.query(
+        `UPDATE transactions SET category_id = $1 WHERE id = $2`,
+        [feeCategoryId, boughtRow.transaction_id],
+      );
+    });
+
+    const currency = () =>
+      new ReportCurrencyService(dataSource, {
+        getRateIndex: async () => new Map(),
+      } as never);
+
+    it("Spending by Category, with the trading charges inside it", async () => {
+      const result = await asUser(() =>
+        new SpendingReportsService(
+          dataSource,
+          currency(),
+        ).getSpendingByCategory(userId, START, END),
+      );
+      expect(
+        result.data.map((row) => [
+          row.categoryId,
+          row.total,
+          row.tradingCharges,
+        ]),
+      ).toEqual([
+        [feeCategoryId, 110.25, 10.25],
+        [taxCategoryId, 17.44, 15],
+      ]);
+      expect(result.totalSpending).toBe(127.69);
+      // 6.1 and 6.2: the four trading lines, also inside the realized gain.
+      expect(result.tradingCharges).toBe(25.25);
+    });
+
+    it("Income by Source and Income vs Expenses", async () => {
+      const income = new IncomeReportsService(dataSource, currency());
+      const bySource = await asUser(() =>
+        income.getIncomeBySource(userId, START, END),
+      );
+      expect(bySource.data.map((row) => [row.categoryId, row.total])).toEqual([
+        [incomeCategoryId, 10],
+      ]);
+      const versus = await asUser(() =>
+        income.getIncomeVsExpenses(userId, START, END),
+      );
+      expect(versus.totals).toMatchObject({ income: 10, expenses: 127.69 });
+    });
+
+    it("the Monthly Category Breakdown and the tax summary", async () => {
+      const breakdown = await asUser(() =>
+        new MonthlyCategoryBreakdownService(
+          dataSource,
+          currency(),
+        ).getMonthlyCategoryBreakdown(userId, START, END),
+      );
+      expect(breakdown.summary.income.total).toBe(10);
+      expect(breakdown.summary.expenses.total).toBe(127.69);
+
+      const tax = await asUser(() =>
+        new TaxRecurringReportsService(dataSource, currency()).getTaxSummary(
+          userId,
+          2026,
+        ),
+      );
+      expect(tax.incomeBySource.map((row) => [row.name, row.total])).toEqual([
+        ["Dividends", 10],
+      ]);
+      expect(
+        Object.fromEntries(tax.allExpenses.map((row) => [row.name, row.total])),
+      ).toEqual({ "Brokerage fees": 110.25, "Withholding tax": 17.44 });
+    });
+
+    it("a budget's actuals", async () => {
+      const budget = await dataSource.manager.save(
+        dataSource.manager.create(Budget, {
+          userId,
+          name: "Q1",
+          budgetType: BudgetType.MONTHLY,
+          periodStart: START,
+          currencyCode: "USD",
+          config: {},
+        } as Partial<Budget>),
+      );
+      const line = (categoryId: string, isIncome = false) =>
+        dataSource.manager.save(
+          dataSource.manager.create(BudgetCategory, {
+            budgetId: budget.id,
+            categoryId,
+            isIncome,
+            isTransfer: false,
+            amount: 100,
+          } as Partial<BudgetCategory>),
+        );
+      const lines = [
+        await line(feeCategoryId),
+        await line(taxCategoryId),
+        await line(incomeCategoryId, true),
+      ];
+      const spending = await asUser(() =>
+        withScopedDb(dataSource, (m) =>
+          queryCategorySpending(
+            m.getRepository(Transaction),
+            m.getRepository(TransactionSplit),
+            userId,
+            lines,
+            START,
+            END,
+          ),
+        ),
+      );
+      expect(Object.fromEntries(spending.spendingMap)).toEqual({
+        [feeCategoryId]: -110.25,
+        [taxCategoryId]: -17.44,
+        [incomeCategoryId]: 10,
+      });
+
+      // An excluded account leaves its postings out as it leaves its rows.
+      await dataSource.manager.update(Budget, budget.id, {
+        config: { excludedAccountIds: [cashId] },
+      });
+      const excluded = await asUser(() =>
+        withScopedDb(dataSource, (m) =>
+          queryCategorySpending(
+            m.getRepository(Transaction),
+            m.getRepository(TransactionSplit),
+            userId,
+            lines,
+            START,
+            END,
+          ),
+        ),
+      );
+      expect(Object.fromEntries(excluded.spendingMap)).toEqual({
+        [feeCategoryId]: -100,
+      });
+    });
+
+    it("the category page", async () => {
+      const detail = await asUser(() =>
+        new CategoryDetailService(
+          dataSource,
+          module.get(CategoriesService),
+        ).getDetail(userId, feeCategoryId),
+      );
+      // The ordinary row, the BUY and the SELL.
+      expect(detail.stats.transactionCount).toBe(3);
+      expect(
+        Object.fromEntries(
+          detail.accounts.map((row) => [row.accountId, row.total]),
+        ),
+      ).toEqual({ [chequingId]: -100, [cashId]: -10.25 });
+      expect(detail.largestTransaction).toMatchObject({ amount: -100 });
+    });
+
+    it("grouped totals and the assistant's breakdown", async () => {
+      const analytics = new TransactionAnalyticsService(dataSource);
+      const grouped = await asUser(() =>
+        analytics.getGroupedTotals(userId, {
+          groupBy: "category",
+          startDate: START,
+          endDate: END,
+        }),
+      );
+      expect(
+        Object.fromEntries(grouped.map((row) => [row.id, row.total])),
+      ).toMatchObject({
+        [feeCategoryId]: -110.25,
+        [taxCategoryId]: -17.44,
+        [incomeCategoryId]: 10,
+      });
+      // The SELL's proceeds and the deposits are no category's figure.
+      expect(grouped.find((row) => row.id === null)).toBeUndefined();
+
+      const breakdown = await asUser(() =>
+        analytics.getLlmQueryTransactions(userId, {
+          startDate: START,
+          endDate: END,
+          groupBy: "category",
+          direction: "expenses",
+        }),
+      );
+      expect(
+        Object.fromEntries(
+          ((breakdown.breakdown ?? []) as Record<string, unknown>[]).map(
+            (row: Record<string, unknown>) => [row.categoryId, row.total],
+          ),
+        ),
+      ).toEqual({ [feeCategoryId]: 110.25, [taxCategoryId]: 17.44 });
+    });
+
+    it("a custom report by category", async () => {
+      const report = await dataSource.manager.save(
+        dataSource.manager.create(CustomReport, {
+          userId,
+          name: "By category",
+          viewType: ReportViewType.TABLE,
+          timeframeType: TimeframeType.CUSTOM,
+          groupBy: GroupByType.CATEGORY,
+          filters: {},
+          config: {
+            metric: MetricType.TOTAL_AMOUNT,
+            includeTransfers: false,
+            direction: DirectionFilter.BOTH,
+            customStartDate: START,
+            customEndDate: END,
+          },
+        } as Partial<CustomReport>),
+      );
+      const result = await asUser(() =>
+        new ReportsService(
+          dataSource,
+          {} as never,
+          {} as never,
+          currency(),
+        ).execute(userId, report.id),
+      );
+      expect(
+        Object.fromEntries(result.data.map((row) => [row.id, row.value])),
+      ).toEqual({
+        [feeCategoryId]: -110.25,
+        [taxCategoryId]: -17.44,
+        [incomeCategoryId]: 10,
       });
     });
   });
