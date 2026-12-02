@@ -56,6 +56,17 @@ export async function readAccountTotalsInReportingCurrency(
   scope: SelectQueryBuilder<Transaction>,
   amountExpr: string,
   countExpr: string,
+  /**
+   * Parts read beside `scope`'s, in its shape (`accountId`, `accountName`,
+   * `accountType`, `currencyCode`, `transactionCount`, `total`,
+   * `provisionalCount`, `lastTransactionDate` and the `fx_*` columns of
+   * {@link splitByRateBasis}): the category page's investment postings
+   * (`docs/specs/investment-charges.md` section 9.4), which are no
+   * `transactions` row.
+   */
+  readMoreParts?: (
+    reportingCurrency: string,
+  ) => Promise<Record<string, unknown>[]>,
 ): Promise<AccountTotalsRow[]> {
   const reportingCurrency = preferredCurrency(
     await m.getRepository(UserPreference).findOne({ where: { userId } }),
@@ -95,7 +106,10 @@ export async function readAccountTotalsInReportingCurrency(
     },
     reportingCurrency,
   );
-  const parts = await scope.getRawMany();
+  const parts: Record<string, any>[] = [
+    ...(await scope.getRawMany()),
+    ...(readMoreParts ? await readMoreParts(reportingCurrency) : []),
+  ];
   if (parts.length === 0) return [];
 
   const keyOf = (row: Record<string, any>) => String(row.accountId);

@@ -195,15 +195,23 @@ describe("queryCategorySpending", () => {
   }
 
   /** A manager whose budget is CAD and whose rate table is empty. */
-  function makeManager(rateRows: any[] = []) {
+  function makeManager(rateRows: any[] = [], postingRows: any[] = []) {
     return {
       query: jest
         .fn()
         .mockImplementation(async (sql: string) =>
-          sql.includes("FROM budgets") ? [{ currency_code: "CAD" }] : rateRows,
+          sql.includes("FROM budgets")
+            ? [{ currency_code: "CAD" }]
+            : sql.includes("investment_transaction_charges")
+              ? postingRows
+              : rateRows,
         ),
     };
   }
+  const rateReads = (manager: { query: jest.Mock }) =>
+    manager.query.mock.calls.filter(([sql]) =>
+      String(sql).includes("exchange_rates"),
+    );
 
   it("returns empty maps when there are no budget categories", async () => {
     const txRepo = { createQueryBuilder: jest.fn(), manager: makeManager() };
@@ -348,7 +356,65 @@ describe("queryCategorySpending", () => {
       "CAD",
     );
     // Its own rate reaches CAD, so no rate history is read.
-    expect(manager.query).toHaveBeenCalledTimes(1);
+    expect(rateReads(manager)).toHaveLength(0);
+  });
+
+  it("adds the investment category postings and leaves linked cash rows out (spec 9.3)", async () => {
+    const directQb = makeQbReturning([
+      { key: "cat-1", currencyCode: "CAD", txDate: "2026-01-10", total: "-40" },
+    ]);
+    const splitQb = makeQbReturning([]);
+    const manager = makeManager(
+      [],
+      [
+        {
+          key: "cat-1",
+          currencyCode: "CAD",
+          txDate: "2026-01-12",
+          total: "-25.25",
+          purchases: "25.25",
+          fx_original_currency: null,
+          fx_exchange_rate: null,
+        },
+      ],
+    );
+    const txRepo: any = {
+      manager,
+      createQueryBuilder: jest.fn().mockReturnValue(directQb),
+    };
+    const splitRepo: any = {
+      createQueryBuilder: jest.fn().mockReturnValue(splitQb),
+    };
+
+    const result = await queryCategorySpending(
+      txRepo,
+      splitRepo,
+      "user-1",
+      [makeBudgetCategory({ categoryId: "cat-1" })],
+      "2026-01-01",
+      "2026-01-31",
+    );
+
+    expect(result.spendingMap.get("cat-1")).toBe(-65.25);
+    expect(directQb.andWhere).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "NOT EXISTS (SELECT 1 FROM investment_transactions it WHERE it.transaction_id = t.id)",
+      ),
+    );
+    expect(splitQb.andWhere).toHaveBeenCalledWith(
+      expect.stringContaining("s.kind IS DISTINCT FROM 'investment'"),
+    );
+    const [sql, params] = manager.query.mock.calls.find(([text]) =>
+      String(text).includes("investment_transaction_charges"),
+    )!;
+    expect(String(sql)).toContain("p.category_id = ANY($4::uuid[])");
+    expect(params).toEqual([
+      "user-1",
+      "2026-01-01",
+      "2026-01-31",
+      ["cat-1"],
+      "CAD",
+    ]);
   });
 
   it("aggregates transfer spending separately for transfer budgets", async () => {
