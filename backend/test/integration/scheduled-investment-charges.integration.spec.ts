@@ -19,6 +19,7 @@ import { SecuritiesModule } from "@/securities/securities.module";
 import { SecuritiesService } from "@/securities/securities.service";
 import { settlePendingPriceWrites } from "@/securities/security-price.service";
 import { TransactionsModule } from "@/transactions/transactions.module";
+import { TransactionsService } from "@/transactions/transactions.service";
 import {
   cleanTables,
   createIntegrationModule,
@@ -482,5 +483,223 @@ describe("Scheduled investment charge lines (integration)", () => {
     expect((await scheduleRow(buy.id)).commission).toBe("9.99000000");
     expect(await templateLines(dividend.id)).toEqual([]);
     expect((await scheduleRow(dividend.id)).commission).toBe("0.00000000");
+  });
+
+  describe("a scheduled split's investment line", () => {
+    // An embedded line settles through the cash account's own brokerage.
+    beforeEach(async () => {
+      await db.manager.update(Account, cashId, {
+        linkedAccountId: brokerageId,
+      });
+    });
+
+    const DIVIDEND_LINE = () => ({
+      action: InvestmentAction.DIVIDEND,
+      securityId,
+      quantity: 0,
+      price: 10,
+      charges: [
+        { kind: TAX, amount: 1.5, categoryId: taxCategoryId },
+        { kind: TAX, amount: 0.5, memo: "Surcharge" },
+      ],
+      incomeCategoryId,
+    });
+    const splitLines = () => [
+      { splitKind: "category", categoryId: incomeCategoryId, amount: 100 },
+      // The gross 10.00 less the taxes 2.00, the deposit.
+      { splitKind: "investment", amount: 8, investment: DIVIDEND_LINE() },
+    ];
+
+    const scheduleSplit = () =>
+      asUser(() =>
+        scheduled.create(userId, {
+          accountId: cashId,
+          name: "Pay and dividend",
+          amount: 108,
+          currencyCode: "USD",
+          frequency: "MONTHLY" as never,
+          nextDueDate: DUE,
+          splits: splitLines(),
+        } as never),
+      );
+
+    const investmentSplitOf = async (scheduleId: string) =>
+      (
+        await db.query(
+          `SELECT id, investment_commission::text AS commission,
+                  investment_income_category_id
+             FROM scheduled_transaction_splits
+            WHERE scheduled_transaction_id = $1 AND kind = 'investment'`,
+          [scheduleId],
+        )
+      )[0] as {
+        id: string;
+        commission: string;
+        investment_income_category_id: string | null;
+      };
+
+    const splitTemplateLines = (splitId: string) =>
+      db.query(
+        `SELECT kind, amount::text AS amount, category_id, memo, sort_order
+           FROM scheduled_investment_charges
+          WHERE scheduled_transaction_split_id = $1 ORDER BY sort_order, id`,
+        [splitId],
+      );
+
+    it("stores the line's template lines under its split, with their sum and its income category", async () => {
+      const schedule = await scheduleSplit();
+      const split = await investmentSplitOf(schedule.id);
+
+      expect(split.commission).toBe("2.00000000");
+      expect(split.investment_income_category_id).toBe(incomeCategoryId);
+      expect(await splitTemplateLines(split.id)).toEqual([
+        {
+          kind: "TAX",
+          amount: "1.50000000",
+          category_id: taxCategoryId,
+          memo: null,
+          sort_order: 0,
+        },
+        {
+          kind: "TAX",
+          amount: "0.50000000",
+          category_id: null,
+          memo: "Surcharge",
+          sort_order: 1,
+        },
+      ]);
+      // Every template line the schedule holds is the split line's.
+      expect(await templateLines(schedule.id)).toHaveLength(2);
+      const returned = schedule.splits.find((line) => line.investmentAction);
+      expect(returned?.investmentCharges?.map((line) => line.amount)).toEqual([
+        1.5, 0.5,
+      ]);
+      expect(returned?.investmentIncomeCategory?.name).toBe("Dividends");
+    });
+
+    it("posts the line as the row a manual split entry of it writes", async () => {
+      const schedule = await scheduleSplit();
+      const before = await cashBalance();
+      await asUser(() => scheduled.post(userId, schedule.id));
+      const posted = await postedRow(await lastPostedId());
+
+      await asUser(() =>
+        module.get(TransactionsService).create(userId, {
+          accountId: cashId,
+          transactionDate: DUE,
+          amount: 108,
+          currencyCode: "USD",
+          splits: splitLines(),
+        } as never),
+      );
+      const manual = await postedRow(await lastPostedId());
+
+      expect(posted).toEqual(manual);
+      expect(posted.commission).toBe("2.00000000");
+      expect(posted.total).toBe("8.00000000");
+      expect(posted.income_category_id).toBe(incomeCategoryId);
+      expect(posted.lines).toEqual([
+        {
+          kind: "TAX",
+          amount: "1.50000000",
+          category_id: taxCategoryId,
+          memo: null,
+          sort_order: 0,
+        },
+        {
+          kind: "TAX",
+          amount: "0.50000000",
+          category_id: null,
+          memo: "Surcharge",
+          sort_order: 1,
+        },
+      ]);
+      expect(await cashBalance()).toBeCloseTo(before + 2 * 108, 4);
+    });
+
+    it("keeps the lines through a save that resends only the commission, and refuses a changed one", async () => {
+      const schedule = await scheduleSplit();
+      const split = await investmentSplitOf(schedule.id);
+      const {
+        charges: _charges,
+        incomeCategoryId: _income,
+        ...bare
+      } = DIVIDEND_LINE();
+      const resend = (commission: number, amount: number) =>
+        asUser(() =>
+          scheduled.update(userId, schedule.id, {
+            amount: 100 + amount,
+            splits: [
+              splitLines()[0],
+              {
+                sourceSplitId: split.id,
+                splitKind: "investment",
+                amount,
+                investment: { ...bare, commission },
+              },
+            ],
+          } as never),
+        );
+
+      await resend(2, 8);
+      const kept = await investmentSplitOf(schedule.id);
+      expect(kept.id).not.toBe(split.id);
+      expect(kept.investment_income_category_id).toBe(incomeCategoryId);
+      expect(
+        (await splitTemplateLines(kept.id)).map(
+          (line: { amount: string; category_id: string | null }) => [
+            line.amount,
+            line.category_id,
+          ],
+        ),
+      ).toEqual([
+        ["1.50000000", taxCategoryId],
+        ["0.50000000", null],
+      ]);
+
+      await expect(resend(3, 7)).rejects.toThrow(BadRequestException);
+      expect((await investmentSplitOf(schedule.id)).id).toBe(kept.id);
+      expect(await splitTemplateLines(kept.id)).toHaveLength(2);
+    });
+
+    it("refuses an override that changes the commission across several lines, and posts one that keeps it with the lines", async () => {
+      const schedule = await scheduleSplit();
+      const split = await investmentSplitOf(schedule.id);
+      const {
+        charges: _charges,
+        incomeCategoryId: _income,
+        ...bare
+      } = DIVIDEND_LINE();
+      const override = (commission: number, amount: number) =>
+        asUser(() =>
+          scheduled.createOverride(userId, schedule.id, {
+            originalDate: DUE,
+            overrideDate: DUE,
+            amount: 100 + amount,
+            isSplit: true,
+            splits: [
+              splitLines()[0],
+              {
+                sourceSplitId: split.id,
+                splitKind: "investment",
+                amount,
+                investment: { ...bare, commission },
+              },
+            ],
+          } as never),
+        );
+
+      await expect(override(3, 7)).rejects.toThrow(BadRequestException);
+      expect(
+        await db.query("SELECT 1 FROM scheduled_transaction_overrides"),
+      ).toHaveLength(0);
+
+      await override(2, 8);
+      await asUser(() => scheduled.post(userId, schedule.id));
+      const posted = await postedRow(await lastPostedId());
+      expect(posted.commission).toBe("2.00000000");
+      expect(posted.income_category_id).toBe(incomeCategoryId);
+      expect(posted.lines).toHaveLength(2);
+    });
   });
 });
