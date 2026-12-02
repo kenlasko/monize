@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Kurze Beschreibung dieses Berichts"
   },
   "customReportViewer": {
+    "otherSlices": "Sonstige ({count})",
     "pieMagnitudeNote": "Die Größe der Segmente richtet sich nach den absoluten Beträgen. Für die Gesamtsumme gelten die Vorzeichen.",
     "notFound": "Bericht nicht gefunden",
     "labelTimeframe": "Zeitraum",
@@ -1665,7 +1666,8 @@
     "csvColCategory": "Kategorie",
     "csvColAmount": "Betrag",
     "csvColPercentage": "Prozentsatz",
-    "pdfTitle": "Ausgaben nach Kategorie"
+    "pdfTitle": "Ausgaben nach Kategorie",
+    "tradingChargesNote": "Davon sind {amount} Gebühren und Steuern aus Wertpapiergeschäften, die auch in Ihren Einstandskosten und realisierten Gewinnen enthalten sind."
   },
   "spendingByPayee": {
     "noData": "Keine Ausgabendaten für diesen Zeitraum.",

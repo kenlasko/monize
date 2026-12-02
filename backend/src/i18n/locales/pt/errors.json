@@ -363,6 +363,8 @@
     "billCustomFrequency": "Uma regra de dedução salarial requer uma conta a pagar com frequência fixa; esta conta repete-se segundo um calendário personalizado."
   },
   "categories": {
+    "reassignChargesNeedExpense": "Não é possível mover para {{ name }}: uma comissão ou um imposto de uma transação de investimento usa esta categoria, que só aceita uma categoria de despesa.",
+    "reassignIncomeNeedsIncome": "Não é possível mover para {{ name }}: uma distribuição de investimento regista o seu rendimento nesta categoria, que só aceita uma categoria de receita.",
     "notFound": "Categoria com ID {{ id }} não encontrada",
     "cannotModifySystem": "Não é possível modificar categorias do sistema",
     "selfParent": "A categoria não pode ser a sua própria categoria-mãe",

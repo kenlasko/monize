@@ -122,7 +122,7 @@
     "totalInvested": "Totaal ingelegd",
     "totalSold": "Totaal verkocht",
     "dividends": "Dividend",
-    "fees": "Kosten",
+    "fees": "Kosten en belastingen",
     "realizedPl": "Gerealiseerde W/V",
     "realizedMixed": "Gerealiseerd in {currencies}, dus niet opgeteld",
     "realizedUnknownReason": "Deze winst kan niet worden berekend: de positie bevat aandelen die zonder kosten zijn toegevoegd, dus de kostprijs van de verkochte aandelen is onbekend. Open de transactie die ze heeft toegevoegd en voer hun prijs in.",

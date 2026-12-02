@@ -363,6 +363,8 @@
     "billCustomFrequency": "Aturan potongan gaji memerlukan tagihan dengan frekuensi tetap; tagihan ini berulang menurut jadwal kustom."
   },
   "categories": {
+    "reassignChargesNeedExpense": "Tidak dapat dipindahkan ke {{ name }}: biaya atau pajak transaksi investasi menggunakan kategori ini, dan hanya menerima kategori Pengeluaran.",
+    "reassignIncomeNeedsIncome": "Tidak dapat dipindahkan ke {{ name }}: distribusi investasi mencatat pendapatannya di kategori ini, dan hanya menerima kategori Pendapatan.",
     "notFound": "Kategori dengan ID {{ id }} tidak ditemukan",
     "cannotModifySystem": "Tidak dapat mengubah kategori sistem",
     "selfParent": "Kategori tidak dapat menjadi induk dari dirinya sendiri",

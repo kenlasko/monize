@@ -1,3 +1,11 @@
+import {
+  investmentLinkedSplitExclusion,
+  investmentLinkedTransactionExclusion,
+} from "../common/investment-filter.util";
+import {
+  investmentCategoryPostingsSql,
+  postingFilterSql,
+} from "../common/investment-category-postings";
 import { Injectable, BadRequestException } from "@nestjs/common";
 import {
   CategoryType,
@@ -473,6 +481,9 @@ export class BudgetGeneratorService {
         )
         .andWhere("t.category_id IS NOT NULL")
         .andWhere(amountCondition)
+        // A generated investment cash row is no category's row; the
+        // investment row's own categories are the postings below (spec 9.3).
+        .andWhere(investmentLinkedTransactionExclusion("t"))
         .groupBy("t.category_id")
         .addGroupBy("c.name")
         .addGroupBy("p.name")
@@ -515,6 +526,7 @@ export class BudgetGeneratorService {
         )
         .andWhere("s.category_id IS NOT NULL")
         .andWhere(isIncome ? "s.amount > 0" : "s.amount < 0")
+        .andWhere(investmentLinkedSplitExclusion("s"))
         .groupBy("s.category_id")
         .addGroupBy("c.name")
         .addGroupBy("p.name")
@@ -522,6 +534,30 @@ export class BudgetGeneratorService {
         .addGroupBy("EXTRACT(YEAR FROM t.transaction_date)")
         .addGroupBy("EXTRACT(MONTH FROM t.transaction_date)")
         .getRawMany(),
+    );
+
+    // The categorized charges and distributions of investment transactions
+    // (`docs/specs/investment-charges.md` section 9.3, INV-CHARGE-005): a
+    // budget suggested from history counts a categorized dividend and its
+    // withheld tax as the budget will count them.
+    const postingSpending = await withScopedDb(this.dataSource, (m) =>
+      m.query(
+        `SELECT p.category_id AS "categoryId",
+                CASE WHEN parent.name IS NOT NULL THEN parent.name || ': ' || c.name ELSE c.name END AS "categoryName",
+                c.category_type AS "categoryType",
+                EXTRACT(YEAR FROM p.transaction_date)::int AS year,
+                EXTRACT(MONTH FROM p.transaction_date)::int AS month,
+                ABS(SUM(p.amount)) AS total
+           FROM ${investmentCategoryPostingsSql()} p
+           JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+           LEFT JOIN categories parent ON parent.id = c.parent_id
+          WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
+            AND p.amount ${isIncome ? ">" : "<"} 0
+          GROUP BY p.category_id, c.name, parent.name, c.category_type,
+                   EXTRACT(YEAR FROM p.transaction_date),
+                   EXTRACT(MONTH FROM p.transaction_date)`,
+        [userId, startDate, endDate],
+      ),
     );
 
     const categoryMap = new Map<
@@ -534,7 +570,11 @@ export class BudgetGeneratorService {
       }
     >();
 
-    for (const row of [...directSpending, ...splitSpending]) {
+    for (const row of [
+      ...directSpending,
+      ...splitSpending,
+      ...postingSpending,
+    ]) {
       const key = row.categoryId;
       if (!categoryMap.has(key)) {
         categoryMap.set(key, {

@@ -10,6 +10,7 @@ import { DateInput } from '@/components/ui/DateInput';
 import { Select } from '@/components/ui/Select';
 import { customReportsApi } from '@/lib/custom-reports';
 import { reportRowValueText } from './custom-report-value';
+import { groupPieRows, type PieRow } from './custom-report-pie';
 import { colourReportRows } from './custom-report-colours';
 import {
   ReportViewType,
@@ -114,11 +115,17 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
     measure === 'netAmount' || measure === 'netCashMovement' || measure === 'average' || measure === 'transfersNet' ||
     mixedPie || showsBudgetVariances;
   const signedPie = isPie && (signed || hasNegativeSlice);
-  const legendRows = useMemo(() => {
+  const [expandedResult, setExpandedResult] = useState<typeof result>(null);
+  const otherExpanded = !!result && expandedResult === result;
+  const toggleOther = () => setExpandedResult(otherExpanded ? null : result);
+  const legendRows = useMemo<PieRow[]>(() => {
     if (!result) return [];
     const rows = colourReportRows(result.data, signedPie);
-    return isPie ? rows : rows.filter(item => item.value !== null).slice(0, 15);
-  }, [result, signedPie, isPie]);
+    return isPie
+      ? groupPieRows(rows, result.currency, count => t('customReportViewer.otherSlices', { count: formatNumber(count, 0) }))
+      : rows.filter(item => item.value !== null).slice(0, 15);
+  }, [result, signedPie, isPie, formatNumber, t]);
+  const expandedGroup = otherExpanded ? legendRows.find(row => row.members) : undefined;
   const measureLabel = measure === 'average'
     ? t('customReportLabels.metric.AVERAGE')
     : measure ? t(`customReportViewer.measure.${measure}`) : null;
@@ -317,6 +324,8 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
               totalLabel={measureLabel ?? undefined}
               signed={signed}
               useSignColours={signedPie}
+              pieRows={isPie ? legendRows : undefined}
+              onOtherClick={toggleOther}
               pieMagnitudeNote={mixedPie ? t('customReportViewer.pieMagnitudeNote') : undefined}
               reportTitle={report.name}
               exportFilename={report.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}
@@ -335,9 +344,11 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
                   {legendRows.map((item, index) => (
                     <button
                       key={index}
-                      onClick={() => item.id && handleDataPointClick(item.id)}
+                      aria-expanded={item.members ? otherExpanded : undefined}
+                      onClick={item.members ? toggleOther : () => item.id && handleDataPointClick(item.id)}
                       className="flex items-center gap-2 text-sm text-left hover:bg-gray-50 dark:hover:bg-gray-700 p-1 rounded"
                     >
+                      {item.members && <span aria-hidden="true">{otherExpanded ? '▾' : '▸'}</span>}
                       <div
                         className="w-3 h-3 rounded-full flex-shrink-0"
                         style={{ backgroundColor: item.color }}
@@ -353,6 +364,20 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
                     </button>
                   ))}
                 </div>
+                {expandedGroup?.members && (
+                  <ul aria-label={expandedGroup.label} className="mt-3 space-y-1">
+                    {expandedGroup.members.map((member, index) => (
+                      <li key={index} className="text-sm">
+                        {member.id ? (
+                          <button type="button" className="text-left hover:underline" onClick={() => member.id && handleDataPointClick(member.id)}>
+                            {member.label}
+                          </button>
+                        ) : member.label}
+                        {' '}<span className="tabular-nums">{reportRowValueText(t, member, formatValue, tc('unknownAmount.srLabel'))}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
         </div>

@@ -176,35 +176,36 @@ describe("kmy import: section 18 rows in the database (integration)", () => {
     expect(Number(held[0].average_cost)).toBeCloseTo(25.25, 8);
   });
 
-  it("writes the dividend as 7.50 in the cash account, with Dividends as its income category", async () => {
+  it("writes the dividend as 7.50 in the cash account under Dividends", async () => {
     const dividends = await query<{
       total_amount: string;
       price: string | null;
       date: string;
       cash_amount: string;
       cash_account: string;
-      cash_category: string | null;
       category: string | null;
+      cash_category: string | null;
     }>(
       `SELECT i.total_amount, i.price,
               TO_CHAR(i.transaction_date, 'YYYY-MM-DD') AS date,
               t.amount AS cash_amount, ta.name AS cash_account,
-              tc.name AS cash_category, c.name AS category
+              c.name AS category, cc.name AS cash_category
          FROM investment_transactions i
          JOIN transactions t ON t.id = i.transaction_id
          JOIN accounts ta ON ta.id = t.account_id
-         LEFT JOIN categories tc ON tc.id = t.category_id
          LEFT JOIN categories c ON c.id = i.income_category_id
+         LEFT JOIN categories cc ON cc.id = t.category_id
         WHERE i.user_id = $1 AND i.action = 'DIVIDEND'`,
     );
     expect(dividends).toHaveLength(1);
-    // The category is the investment row's income category, and the cash
-    // row holds none (docs/specs/investment-charges.md 7.4 and 11.4).
+    // The Income category is the dividend's own (income_category_id), where
+    // the category postings read it; its cash row holds none, so no category
+    // counts it twice (docs/specs/investment-charges.md section 11.4).
     expect(dividends[0]).toMatchObject({
       date: "2024-03-15",
       cash_account: "Brokerage Account - Cash",
-      cash_category: null,
       category: "Dividends",
+      cash_category: null,
     });
     expect(Number(dividends[0].total_amount)).toBe(7.5);
     expect(Number(dividends[0].cash_amount)).toBe(7.5);

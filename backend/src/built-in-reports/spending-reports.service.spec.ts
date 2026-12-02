@@ -160,6 +160,65 @@ describe("SpendingReportsService", () => {
       expect(result.totalSpending).toBe(0);
     });
 
+    it("unions the investment category postings and reports the trading charges inside the total (spec 9.3 and 10)", async () => {
+      categoriesRepository.find.mockResolvedValue([mockParentCategory]);
+      scopedManager.query.mockResolvedValue([
+        {
+          category_id: mockParentCategory.id,
+          currency_code: "USD",
+          total: "100",
+          trading_charges: null,
+        },
+        {
+          category_id: mockParentCategory.id,
+          currency_code: "USD",
+          total: "25.25",
+          trading_charges: "20.3",
+        },
+      ]);
+
+      const result = await service.getSpendingByCategory(
+        mockUserId,
+        "2025-01-01",
+        "2025-12-31",
+        { accountIds: ["acc-1"] },
+      );
+
+      const [sql, params] = scopedManager.query.mock.calls[0];
+      const text = String(sql).replace(/\s+/g, " ");
+      expect(text).toContain("UNION ALL");
+      expect(text).toContain("FROM ( SELECT");
+      expect(text).toContain("p.user_id = $1");
+      expect(text).toContain("p.transaction_date <= $2");
+      expect(text).toContain("p.transaction_date >= $4");
+      expect(text).toContain("p.account_id = ANY($5::uuid[])");
+      expect(params).toEqual([
+        mockUserId,
+        "2025-12-31",
+        "USD",
+        "2025-01-01",
+        ["acc-1"],
+      ]);
+      expect(result.data).toEqual([
+        expect.objectContaining({
+          categoryId: mockParentCategory.id,
+          total: 125.25,
+          tradingCharges: 20.3,
+        }),
+      ]);
+      expect(result.tradingCharges).toBe(20.3);
+    });
+
+    it("leaves the postings out of a tag view: a posting has no tag", async () => {
+      scopedManager.query.mockResolvedValue([]);
+      await service.getSpendingByCategory(mockUserId, undefined, "2025-12-31", {
+        tagKey: "who",
+        tagValue: "me",
+      });
+      const [sql] = scopedManager.query.mock.calls[0];
+      expect(String(sql)).not.toContain("UNION ALL");
+    });
+
     it("uses the net direction when a stored category has no type", async () => {
       categoriesRepository.find.mockResolvedValue([
         { ...mockParentCategory, categoryType: null },

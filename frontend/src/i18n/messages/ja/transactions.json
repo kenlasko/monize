@@ -617,9 +617,11 @@
     "pricePlaceholder": "価格",
     "commissionPlaceholder": "手数料",
     "amountOnlyPlaceholder": "金額",
+    "grossPlaceholder": "総額",
     "ratePlaceholder": "1 {from} あたりの {to}",
     "ariaRate": "為替レート（1 {from} あたりの {to}）",
     "rateHint": "数量・価格・手数料は {from} 建てです。このレートで現金への影響を {to} に換算します。",
+    "rateHintCharges": "数量・価格・手数料・税金は {from} 建てです。このレートで現金への影響を {to} に換算します。",
     "rateUnresolved": "{from} から {to} へのレートがありません。入力してください — レートがないと現金への影響を計算できず、2 つの通貨は等価ではありません。"
   },
   "charts": {

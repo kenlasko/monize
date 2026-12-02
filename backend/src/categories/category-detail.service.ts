@@ -11,6 +11,8 @@ import { restrictToAccountScope } from "../delegation/delegate-account-scope.uti
 import { Account } from "../accounts/entities/account.entity";
 import { readAccountTotalsInReportingCurrency } from "../built-in-reports/account-breakdown-fx";
 import { Transaction } from "../transactions/entities/transaction.entity";
+import { investmentLinkedTransactionExclusion } from "../common/investment-filter.util";
+import { investmentCategoryPostingsSql } from "../common/investment-category-postings";
 import { Payee } from "../payees/entities/payee.entity";
 import { Category } from "./entities/category.entity";
 import { CategoriesService } from "./categories.service";
@@ -161,6 +163,10 @@ export class CategoryDetailService {
         .createQueryBuilder(Transaction, "t")
         .leftJoin("t.splits", "split")
         .where("t.user_id = :userId", { userId })
+        // A generated investment cash row is no category's row, whatever an
+        // import stored on it: the investment row's own categories are the
+        // postings read beside this (spec 9.3, INV-REPORT-001).
+        .andWhere(investmentLinkedTransactionExclusion("t"))
         .andWhere(
           new Brackets((qb) => {
             qb.where("split.id IS NULL")
@@ -181,6 +187,42 @@ export class CategoryDetailService {
         ),
     );
     return restrictToAccountScope(scoped, "t.account_id", accountScope);
+  }
+
+  /**
+   * The subtree's investment category postings
+   * (`docs/specs/investment-charges.md` section 9.4): the categorized charges
+   * and distributions of investment transactions, filtered by the same
+   * owner, subtree and account scope as the ledger rows. `select` names the
+   * columns over alias `p` (and `a`, the posting's account), `tail` adds a
+   * `GROUP BY` or an `ORDER BY`.
+   */
+  private async readPostings<T>(
+    m: EntityManager,
+    userId: string,
+    subtreeIds: string[],
+    accountScope: readonly string[] | undefined,
+    select: string,
+    tail = "",
+    extraParams: unknown[] = [],
+  ): Promise<T[]> {
+    if (accountScope !== undefined && accountScope.length === 0) return [];
+    const params: unknown[] = [userId, subtreeIds, ...extraParams];
+    let scopeClause = "";
+    if (accountScope !== undefined) {
+      params.push([...accountScope]);
+      scopeClause = `AND p.account_id = ANY($${params.length}::uuid[])`;
+    }
+    return m.query(
+      `SELECT ${select}
+         FROM ${investmentCategoryPostingsSql()} p
+         JOIN accounts a ON a.id = p.account_id
+        WHERE p.user_id = $1
+          AND p.category_id = ANY($2::uuid[])
+          ${scopeClause}
+        ${tail}`,
+      params,
+    );
   }
 
   private async getStats(
@@ -207,10 +249,31 @@ export class CategoryDetailService {
         payeeCount: string;
       }>();
 
+    // One investment transaction is one transaction, however many of its
+    // lines reach the subtree. A posting has no payee.
+    const [postings] = await this.readPostings<{
+      count: string;
+      first: string | null;
+      last: string | null;
+    }>(
+      m,
+      userId,
+      subtreeIds,
+      accountScope,
+      `COUNT(DISTINCT p.investment_transaction_id) AS count,
+       ${dateText("MIN(p.transaction_date)")} AS first,
+       ${dateText("MAX(p.transaction_date)")} AS last`,
+    );
+    const days = (values: (string | null | undefined)[]) =>
+      values.filter((day): day is string => typeof day === "string").sort();
+    const firsts = days([row?.first, postings?.first]);
+    const lasts = days([row?.last, postings?.last]);
+
     return {
-      transactionCount: parseInt(row?.count ?? "0", 10),
-      firstTransactionDate: row?.first ?? null,
-      lastTransactionDate: row?.last ?? null,
+      transactionCount:
+        parseInt(row?.count ?? "0", 10) + parseInt(postings?.count ?? "0", 10),
+      firstTransactionDate: firsts[0] ?? null,
+      lastTransactionDate: lasts[lasts.length - 1] ?? null,
       payeeCount: parseInt(row?.payeeCount ?? "0", 10),
       subcategoryCount: category.children?.length ?? 0,
     };
@@ -233,6 +296,30 @@ export class CategoryDetailService {
       ).innerJoin(Account, "account", "account.id = t.account_id"),
       "COALESCE(split.amount, t.amount)",
       "COUNT(DISTINCT t.id)",
+      // A posting in its account's currency, split as the ledger rows are. A
+      // reinvestment's posting in a security currency other than its
+      // account's has no account-currency figure to add to and is left out of
+      // this breakdown; the stats above count it.
+      (reporting) =>
+        this.readPostings(
+          m,
+          userId,
+          subtreeIds,
+          accountScope,
+          `a.id AS "accountId", a.name AS "accountName",
+           a.account_type AS "accountType", a.currency_code AS "currencyCode",
+           COUNT(DISTINCT p.investment_transaction_id) AS "transactionCount",
+           SUM(p.amount) AS total, 0 AS "provisionalCount",
+           ${dateText("MAX(p.transaction_date)")} AS "lastTransactionDate",
+           CASE WHEN a.currency_code <> $3 THEN ${dateText("p.transaction_date")} END AS fx_day,
+           CASE WHEN a.currency_code <> $3 THEN p.original_currency_code END AS fx_original_currency,
+           CASE WHEN a.currency_code <> $3 THEN p.exchange_rate END AS fx_exchange_rate,
+           NULL AS fx_transfer_rate`,
+          `AND p.currency_code = a.currency_code
+           GROUP BY a.id, a.name, a.account_type, a.currency_code,
+                    fx_day, fx_original_currency, fx_exchange_rate`,
+          [reporting],
+        ),
     );
   }
 
@@ -260,6 +347,11 @@ export class CategoryDetailService {
       .addSelect("account.name", "accountName")
       .orderBy("ABS(COALESCE(split.amount, t.amount))", "DESC")
       .addOrderBy("t.transaction_date", "DESC")
+      // Equal size on one day (a transfer's two legs holding the category):
+      // the money out first, then the id, so the answer never rests on the
+      // plan the predicates above happen to get.
+      .addOrderBy("COALESCE(split.amount, t.amount)", "ASC")
+      .addOrderBy("t.id", "ASC")
       .limit(1)
       .getRawOne<{
         id: string;
@@ -271,6 +363,62 @@ export class CategoryDetailService {
         accountId: string;
         accountName: string;
       }>();
+
+    // The largest investment posting, beside the largest ledger row: a
+    // drill-down opens its investment transaction (spec 9.4).
+    const [posting] = await this.readPostings<{
+      id: string;
+      transactionDate: string;
+      amount: string;
+      currencyCode: string;
+      description: string | null;
+      accountId: string;
+      accountName: string;
+    }>(
+      m,
+      userId,
+      subtreeIds,
+      accountScope,
+      `p.investment_transaction_id AS id,
+       ${dateText("p.transaction_date")} AS "transactionDate",
+       SUM(p.amount) AS amount, p.currency_code AS "currencyCode",
+       MIN(p.memo) AS description,
+       a.id AS "accountId", a.name AS "accountName"`,
+      // An investment transaction's contribution is the sum of its postings
+      // in the subtree, as a split's is the sum of its matching lines.
+      `AND p.amount IS NOT NULL
+       GROUP BY p.investment_transaction_id, p.transaction_date,
+                p.currency_code, a.id, a.name
+       ORDER BY ABS(SUM(p.amount)) DESC, p.transaction_date DESC
+       LIMIT 1`,
+    );
+    // Amounts in two currencies do not compare: a posting outranks the
+    // ledger row only in the ledger row's own currency, or when there is none.
+    const postingWins =
+      posting !== undefined &&
+      (!row ||
+        (posting.currencyCode === row.currencyCode &&
+          (Math.abs(Number(posting.amount)) > Math.abs(Number(row.amount)) ||
+            (Math.abs(Number(posting.amount)) ===
+              Math.abs(Number(row.amount)) &&
+              posting.transactionDate > row.transactionDate))));
+    if (postingWins) {
+      const places = await loadCurrencyPlacesForRead(m, [posting.currencyCode]);
+      return {
+        id: posting.id,
+        investmentTransactionId: posting.id,
+        transactionDate: posting.transactionDate,
+        amount: roundMoney(
+          Number(posting.amount),
+          moneyDecimalsForCode(places, posting.currencyCode),
+        ),
+        currencyCode: posting.currencyCode,
+        accountId: posting.accountId,
+        accountName: posting.accountName,
+        description: posting.description ?? null,
+        payeeName: null,
+      };
+    }
 
     if (!row) {
       return null;

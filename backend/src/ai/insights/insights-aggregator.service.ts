@@ -1,3 +1,11 @@
+import {
+  investmentLinkedSplitExclusion,
+  investmentLinkedTransactionExclusion,
+} from "../../common/investment-filter.util";
+import {
+  investmentCategoryPostingsSql,
+  postingFilterSql,
+} from "../../common/investment-category-postings";
 import { assetValueChangeExclusionSql } from "../../common/asset-value-change-filter.util";
 import { Injectable, Logger } from "@nestjs/common";
 import type { CategoryType } from "../../categories/category-type.util";
@@ -200,7 +208,7 @@ export class InsightsAggregatorService {
   }> {
     const rows: SpendingRow[] = await withScopedDb(
       this.dataSource,
-      (manager) => {
+      async (manager) => {
         const qb = manager
           .getRepository(Transaction)
           .createQueryBuilder("t")
@@ -226,6 +234,14 @@ export class InsightsAggregatorService {
           .andWhere("t.parentTransactionId IS NULL")
           .andWhere("(ts.transferAccountId IS NULL OR ts.id IS NULL)")
           .andWhere(assetValueChangeExclusionSql("t", "ts"))
+          // A generated investment cash row and an embedded investment line
+          // are no category's spending; the investment row's own categories
+          // are the postings read below (docs/specs/investment-charges.md
+          // section 9.3, INV-REPORT-001).
+          .andWhere(investmentLinkedTransactionExclusion("t"))
+          .andWhere(
+            `(ts.id IS NULL OR (${investmentLinkedSplitExclusion("ts")}))`,
+          )
           .groupBy("TO_CHAR(t.transactionDate, 'YYYY-MM')")
           .addGroupBy("cat.id")
           .addGroupBy("cat.name")
@@ -242,7 +258,28 @@ export class InsightsAggregatorService {
           },
           currency,
         );
-        return qb.getRawMany();
+        const ledger: SpendingRow[] = await qb.getRawMany();
+        const foreign = "p.currency_code <> $4";
+        const postings: SpendingRow[] = await manager.query(
+          `SELECT TO_CHAR(p.transaction_date, 'YYYY-MM') AS month,
+                  c.id AS "categoryId", c.name AS "categoryName",
+                  c.category_type AS "categoryType",
+                  p.currency_code AS "currencyCode",
+                  SUM(-p.amount) AS net,
+                  COUNT(DISTINCT p.investment_transaction_id) AS "txnCount",
+                  CASE WHEN ${foreign} THEN TO_CHAR(p.transaction_date, 'YYYY-MM-DD') END AS fx_day,
+                  CASE WHEN ${foreign} THEN p.original_currency_code END AS fx_original_currency,
+                  CASE WHEN ${foreign} THEN p.exchange_rate END AS fx_exchange_rate
+             FROM ${investmentCategoryPostingsSql()} p
+             JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+            WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
+              AND p.amount <> 0
+            GROUP BY TO_CHAR(p.transaction_date, 'YYYY-MM'), c.id, c.name,
+                     c.category_type, p.currency_code, fx_day,
+                     fx_original_currency, fx_exchange_rate`,
+          [userId, startDate, endDate, currency],
+        );
+        return [...ledger, ...postings];
       },
     );
 

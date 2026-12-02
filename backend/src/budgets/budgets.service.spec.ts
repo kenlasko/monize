@@ -1481,6 +1481,37 @@ describe("BudgetsService", () => {
       expect(groceries!.spent).toBe(300);
     });
 
+    it("gives a line the trading charges inside its spent (spec 10)", async () => {
+      const category = {
+        ...mockBudgetCategory,
+        id: "bc-1",
+        categoryId: "cat-1",
+        amount: 500,
+        isIncome: false,
+        category: { name: "Brokerage fees" },
+      };
+      budgetsRepository.findOne.mockResolvedValue({
+        ...mockBudget,
+        categories: [category],
+      });
+      (
+        transactionsRepository.manager as unknown as { query: jest.Mock }
+      ).query.mockImplementation(async (sql: string) =>
+        sql.includes("FROM budgets")
+          ? [{ currency_code: TEST_BUDGET_CURRENCY }]
+          : sql.includes("investment_transaction_charges")
+            ? [{ ...spendingRow("cat-1", "-25.25"), trading: "20.3" }]
+            : [],
+      );
+
+      const result = await service.getSummary("user-1", "budget-1");
+
+      const fees = result.categoryBreakdown.find(
+        (c) => c.categoryName === "Brokerage fees",
+      );
+      expect(fees).toMatchObject({ spent: 25.25, tradingCharges: 20.3 });
+    });
+
     it("leaves a foreign row with no rate out of spent and reports the line unknown", async () => {
       // 10,000 JPY beside 200 USD, and no JPY->USD rate stored: the line's
       // figure is the known 200, never 10,200, and the strict resolver says

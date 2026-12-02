@@ -40,6 +40,16 @@ interface InvestmentChargesEditorProps {
   /** The security's currency, the unit every line is in. */
   currencyCode: string;
   disabled?: boolean;
+  /**
+   * A card per line at every width, for a host too narrow for the table: the
+   * investment line of a split (`InvestmentSplitFields`).
+   */
+  stacked?: boolean;
+  /**
+   * Whether the host writes a remainder line (spec 5.2), so each line offers
+   * to take it. A split line has no typed total and writes none.
+   */
+  offersRemainder?: boolean;
 }
 
 /**
@@ -60,6 +70,8 @@ export function InvestmentChargesEditor({
   onCreateCategory,
   currencyCode,
   disabled,
+  stacked = false,
+  offersRemainder = true,
 }: InvestmentChargesEditorProps) {
   const t = useTranslations('investments');
   const { formatCurrency } = useNumberFormat();
@@ -188,13 +200,15 @@ export function InvestmentChargesEditor({
 
   const renderButtons = (line: ChargeLineDraft, index: number) => (
     <div className="flex space-x-1 justify-end">
-      <AddRemainingToLineButton
-        onClick={() => addRemaining(index)}
-        disabled={disabled || !hasRemainder || line.auto}
-        title={
-          hasRemainder && !line.auto ? t('charges.addRemaining') : t('charges.noRemainder')
-        }
-      />
+      {offersRemainder && (
+        <AddRemainingToLineButton
+          onClick={() => addRemaining(index)}
+          disabled={disabled || !hasRemainder || line.auto}
+          title={
+            hasRemainder && !line.auto ? t('charges.addRemaining') : t('charges.noRemainder')
+          }
+        />
+      )}
       <RemoveSplitLineButton
         onClick={() => remove(index)}
         disabled={disabled}
@@ -222,8 +236,11 @@ export function InvestmentChargesEditor({
         {t('charges.heading')}
       </div>
 
-      {/* Phone: a card per line */}
-      <div data-testid="charges-cards" className="md:hidden border dark:border-gray-700 rounded-lg overflow-visible">
+      {/* Phone, or a narrow host at any width: a card per line */}
+      <div
+        data-testid="charges-cards"
+        className={`${stacked ? '' : 'md:hidden '}border dark:border-gray-700 rounded-lg overflow-visible`}
+      >
         {lines.length > 0 && (
           <div className={TABLE_BODY_CLASS}>
             {lines.map((line, index) => (
@@ -253,58 +270,60 @@ export function InvestmentChargesEditor({
       </div>
 
       {/* From md: a table */}
-      <div data-testid="charges-table" className="hidden md:block border dark:border-gray-700 rounded-lg overflow-visible">
-        <table className={`w-full table-fixed ${TABLE_BODY_CLASS}`}>
-          {lines.length > 0 && (
-            <>
-              <thead className="bg-gray-50 dark:bg-gray-800 rounded-t-lg">
-                <tr>
-                  <Th className="px-1 py-2" style={{ width: '15%' }}>
-                    {t('charges.columns.type')}
-                  </Th>
-                  <Th className="px-1 py-2" style={{ width: '35%' }}>
-                    {t('charges.columns.category')}
-                  </Th>
-                  <Th className="px-1 py-2" style={{ width: '20%' }}>
-                    {t('charges.columns.amount')}
-                  </Th>
-                  <Th className="px-1 py-2" style={{ width: '22%' }}>
-                    {t('charges.columns.memo')}
-                  </Th>
-                  <Th className="px-1 py-2" style={{ width: '8%' }} />
-                </tr>
-              </thead>
-              <tbody className={`bg-white dark:bg-gray-900 ${TABLE_BODY_CLASS}`}>
-                {lines.map((line, index) => (
-                  <tr key={line.id}>
-                    <td className="px-1 py-2 align-top">{renderKind(line, index)}</td>
-                    <td className="px-1 py-2 align-top">{renderCategory(line, index)}</td>
-                    <td className="px-1 py-2 align-top">{renderAmount(line, index)}</td>
-                    <td className="px-1 py-2 align-top">
-                      {renderMemo(line, index, t('charges.memoPlaceholder'))}
-                    </td>
-                    <td className="px-1 py-2 align-top">{renderButtons(line, index)}</td>
+      {!stacked && (
+        <div data-testid="charges-table" className="hidden md:block border dark:border-gray-700 rounded-lg overflow-visible">
+          <table className={`w-full table-fixed ${TABLE_BODY_CLASS}`}>
+            {lines.length > 0 && (
+              <>
+                <thead className="bg-gray-50 dark:bg-gray-800 rounded-t-lg">
+                  <tr>
+                    <Th className="px-1 py-2" style={{ width: '15%' }}>
+                      {t('charges.columns.type')}
+                    </Th>
+                    <Th className="px-1 py-2" style={{ width: '35%' }}>
+                      {t('charges.columns.category')}
+                    </Th>
+                    <Th className="px-1 py-2" style={{ width: '20%' }}>
+                      {t('charges.columns.amount')}
+                    </Th>
+                    <Th className="px-1 py-2" style={{ width: '22%' }}>
+                      {t('charges.columns.memo')}
+                    </Th>
+                    <Th className="px-1 py-2" style={{ width: '8%' }} />
                   </tr>
-                ))}
-              </tbody>
-            </>
-          )}
-          <tfoot className="bg-gray-50 dark:bg-gray-800">
-            <tr>
-              <td colSpan={5} className="p-0">
-                <AddLineFooterButton onClick={add} disabled={disabled || atLimit} label={t('charges.addLine')} />
-              </td>
-            </tr>
-            {totalsRow && (
-              <tr className="border-t border-gray-200 dark:border-gray-700">
-                <td colSpan={5} className="px-3 py-2">
-                  {totalsRow}
+                </thead>
+                <tbody className={`bg-white dark:bg-gray-900 ${TABLE_BODY_CLASS}`}>
+                  {lines.map((line, index) => (
+                    <tr key={line.id}>
+                      <td className="px-1 py-2 align-top">{renderKind(line, index)}</td>
+                      <td className="px-1 py-2 align-top">{renderCategory(line, index)}</td>
+                      <td className="px-1 py-2 align-top">{renderAmount(line, index)}</td>
+                      <td className="px-1 py-2 align-top">
+                        {renderMemo(line, index, t('charges.memoPlaceholder'))}
+                      </td>
+                      <td className="px-1 py-2 align-top">{renderButtons(line, index)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </>
+            )}
+            <tfoot className="bg-gray-50 dark:bg-gray-800">
+              <tr>
+                <td colSpan={5} className="p-0">
+                  <AddLineFooterButton onClick={add} disabled={disabled || atLimit} label={t('charges.addLine')} />
                 </td>
               </tr>
-            )}
-          </tfoot>
-        </table>
-      </div>
+              {totalsRow && (
+                <tr className="border-t border-gray-200 dark:border-gray-700">
+                  <td colSpan={5} className="px-3 py-2">
+                    {totalsRow}
+                  </td>
+                </tr>
+              )}
+            </tfoot>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

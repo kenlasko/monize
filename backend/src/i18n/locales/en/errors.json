@@ -363,6 +363,8 @@
     "billCustomFrequency": "A payroll deduction rule needs a bill on a fixed frequency; this bill repeats on a custom schedule."
   },
   "categories": {
+    "reassignChargesNeedExpense": "Cannot move to {{ name }}: a fee or a tax on an investment transaction uses this category, and it takes only an Expense category.",
+    "reassignIncomeNeedsIncome": "Cannot move to {{ name }}: an investment distribution reports its income under this category, and it takes only an Income category.",
     "notFound": "Category with ID {{ id }} not found",
     "cannotModifySystem": "Cannot modify system categories",
     "selfParent": "Category cannot be its own parent",

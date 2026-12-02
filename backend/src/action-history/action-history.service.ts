@@ -236,6 +236,11 @@ interface SplitSnapshot {
   memo?: string | null;
   /** The line's own tags; absent in older entries, which leave them alone. */
   tagIds?: string[];
+  /**
+   * An investment line's figures, fees and taxes and income category
+   * (`investmentLineSnapshot`); absent in older entries.
+   */
+  investment?: Record<string, unknown> | null;
 }
 
 function splitKindOf(split: SplitSnapshot): SplitKind {
@@ -279,6 +284,15 @@ function splitsEqualByValue(a: unknown, b: unknown, decimals: number): boolean {
   const compareReceived =
     recordsReceived(a as SplitSnapshot[]) &&
     recordsReceived(b as SplitSnapshot[]);
+  // An investment line's own figures, under the same rule: an edit may change
+  // only its fees and taxes or its income category, and leave its amount.
+  const recordsInvestment = (list: SplitSnapshot[]) =>
+    list.every(
+      (s) => splitKindOf(s) !== SplitKind.INVESTMENT || !!s.investment,
+    );
+  const compareInvestment =
+    recordsInvestment(a as SplitSnapshot[]) &&
+    recordsInvestment(b as SplitSnapshot[]);
   const keys = (list: SplitSnapshot[]) =>
     list
       .map((s) =>
@@ -291,6 +305,7 @@ function splitsEqualByValue(a: unknown, b: unknown, decimals: number): boolean {
             ? roundMoney(Number(s.receivedAmount), MONEY_SCALE)
             : null,
           s.memo || null,
+          compareInvestment ? (s.investment ?? null) : null,
         ]),
       )
       .sort();

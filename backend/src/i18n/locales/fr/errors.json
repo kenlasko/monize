@@ -363,6 +363,8 @@
     "billCustomFrequency": "Une règle de retenue salariale nécessite une facture à fréquence fixe ; cette facture se répète selon un calendrier personnalisé."
   },
   "categories": {
+    "reassignChargesNeedExpense": "Impossible de déplacer vers {{ name }} : des frais ou une taxe d'une opération de placement utilisent cette catégorie, qui n'accepte qu'une catégorie de dépenses.",
+    "reassignIncomeNeedsIncome": "Impossible de déplacer vers {{ name }} : une distribution de placement déclare son revenu dans cette catégorie, qui n'accepte qu'une catégorie de revenus.",
     "notFound": "Catégorie avec l'ID {{ id }} introuvable",
     "cannotModifySystem": "Impossible de modifier les catégories système",
     "selfParent": "Une catégorie ne peut pas être son propre parent",

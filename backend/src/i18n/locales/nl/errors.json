@@ -363,6 +363,8 @@
     "billCustomFrequency": "Een looninhoudingsregel vereist een betaling met een vaste frequentie; deze betaling herhaalt zich volgens een aangepast schema."
   },
   "categories": {
+    "reassignChargesNeedExpense": "Kan niet verplaatsen naar {{ name }}: kosten of een belasting van een beleggingstransactie gebruiken deze categorie, en die accepteert alleen een uitgavencategorie.",
+    "reassignIncomeNeedsIncome": "Kan niet verplaatsen naar {{ name }}: een beleggingsuitkering boekt haar inkomen onder deze categorie, en die accepteert alleen een inkomstencategorie.",
     "notFound": "Categorie met ID {{ id }} niet gevonden",
     "cannotModifySystem": "Systeemcategorieën kunnen niet worden gewijzigd",
     "selfParent": "Categorie kan niet zijn eigen bovenliggende zijn",

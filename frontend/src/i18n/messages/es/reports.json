@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Breve descripción de lo que muestra este informe"
   },
   "customReportViewer": {
+    "otherSlices": "Otros ({count})",
     "pieMagnitudeNote": "El tamaño de cada sector corresponde al valor absoluto. El total conserva el signo de cada importe.",
     "notFound": "Informe no encontrado",
     "labelTimeframe": "Período de tiempo",
@@ -1665,7 +1666,8 @@
     "csvColCategory": "Categoría",
     "csvColAmount": "Monto",
     "csvColPercentage": "Porcentaje",
-    "pdfTitle": "Gastos por categoría"
+    "pdfTitle": "Gastos por categoría",
+    "tradingChargesNote": "De esta cantidad, {amount} corresponde a comisiones e impuestos de operaciones de inversión, que también están incluidos en su base de coste y en sus ganancias realizadas."
   },
   "spendingByPayee": {
     "noData": "No hay datos de gastos para este período.",

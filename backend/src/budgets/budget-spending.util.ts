@@ -18,6 +18,14 @@ import {
   partRateBasis,
   splitByRateBasis,
 } from "../built-in-reports/rate-basis-parts";
+import {
+  investmentLinkedSplitExclusion,
+  investmentLinkedTransactionExclusion,
+} from "../common/investment-filter.util";
+import {
+  investmentCategoryPostingsSql,
+  postingFilterSql,
+} from "../common/investment-category-postings";
 
 /**
  * A transfer a budget (or a transfer analysis) counts arrives in one of two
@@ -351,10 +359,19 @@ export interface CategorySpending {
   provisionalCount: number;
   /** The same converted legs, for reports that also count them in another figure. */
   provisionalRowIds?: ReadonlySet<string>;
+  /**
+   * categoryId -> of its `spendingMap` figure, the investment trading fees
+   * and taxes also inside a cost basis or a realized gain, positive
+   * (`docs/specs/investment-charges.md` section 10); `null` while the
+   * category is incomplete. Absent for a category with none.
+   */
+  tradingChargesMap?: Map<string, number | null>;
 }
 
 interface SpendingRow {
   purchases?: string;
+  /** An investment posting group's charges also inside a gain (spec 10). */
+  trading?: string | null;
   key: string;
   currencyCode: string;
   txDate: string;
@@ -587,7 +604,12 @@ export async function queryCategorySpendingBuckets(
       .andWhere("t.transaction_date >= :periodStart", { periodStart })
       .andWhere("t.transaction_date <= :periodEnd", { periodEnd })
       .andWhere("t.status != :void", { void: "VOID" })
-      .andWhere("t.is_split = false");
+      .andWhere("t.is_split = false")
+      // A trade's or a distribution's generated cash row is no category's row,
+      // whatever category an import stored on it: the investment row's own
+      // categories reach a budget through the postings below
+      // (docs/specs/investment-charges.md section 9.3, INV-REPORT-001).
+      .andWhere(investmentLinkedTransactionExclusion("t"));
     if (paceThrough)
       directQb.addSelect("SUM(-LEAST(t.amount, 0))", "purchases");
     // The estimates among the transfer legs a Transfer category's line takes
@@ -623,7 +645,8 @@ export async function queryCategorySpendingBuckets(
       .andWhere("s.category_id IN (:...categoryIds)", { categoryIds: ids })
       .andWhere("t.transaction_date >= :periodStart", { periodStart })
       .andWhere("t.transaction_date <= :periodEnd", { periodEnd })
-      .andWhere("t.status != :void", { void: "VOID" });
+      .andWhere("t.status != :void", { void: "VOID" })
+      .andWhere(investmentLinkedSplitExclusion("s"));
     if (paceThrough) splitQb.addSelect("SUM(-LEAST(s.amount, 0))", "purchases");
     excludeBudgetAccounts(splitQb, excludedAccountIds)
       .groupBy("s.category_id")
@@ -641,6 +664,44 @@ export async function queryCategorySpendingBuckets(
       { byDay: false },
     );
     categoryRows.push(...(await splitQb.getRawMany()));
+
+    // The categorized charges and distributions of investment transactions
+    // (spec 9.3, INV-CHARGE-005): a tax withheld from a dividend counts on
+    // its tax line once, and the dividend's gross on its income line. A
+    // posting never holds a Transfer category.
+    if (transferBasis) return;
+    const postingParams: unknown[] = [
+      userId,
+      periodStart,
+      periodEnd,
+      ids,
+      currency,
+    ];
+    if (excludedAccountIds.length > 0) postingParams.push(excludedAccountIds);
+    const postingRows: SpendingRow[] = await manager.query(
+      `SELECT p.category_id AS key,
+              p.currency_code AS "currencyCode",
+              TO_CHAR(p.transaction_date, 'YYYY-MM-DD') AS "txDate",
+              COALESCE(SUM(p.amount), 0) AS total,
+              SUM(-LEAST(p.amount, 0)) AS purchases,
+              SUM(-p.amount) FILTER (WHERE p.basis_charge) AS trading,
+              CASE WHEN p.currency_code <> $5 THEN p.original_currency_code END AS fx_original_currency,
+              CASE WHEN p.currency_code <> $5 THEN p.exchange_rate END AS fx_exchange_rate
+         FROM ${investmentCategoryPostingsSql()} p
+        WHERE ${postingFilterSql("p", {
+          user: "$1",
+          from: "$2",
+          to: "$3",
+          ...(excludedAccountIds.length > 0
+            ? { excludedAccountIds: "$6" }
+            : {}),
+        })}
+          AND p.category_id = ANY($4::uuid[])
+        GROUP BY p.category_id, p.currency_code, p.transaction_date,
+                 fx_original_currency, fx_exchange_rate`,
+      postingParams,
+    );
+    categoryRows.push(...postingRows);
   };
   // In turn, not together: one transaction, one connection.
   await readCategoryRows(
@@ -868,6 +929,22 @@ export async function queryCategorySpendingBuckets(
         spending.incompleteCategoryIds.add(key);
         spending.categoryMissingPairs.set(key, agg.missingPairs);
       }
+    }
+    // The trading part of each category's figure, converted as its rows were.
+    const trading = fold(
+      (categoryByBucket.get(bucket) ?? [])
+        .filter((row) => row.trading != null)
+        .map((row) => ({ ...row, total: row.trading as string })),
+    );
+    for (const [key, agg] of trading.totals) {
+      if (agg.isComplete && agg.sign === 0) continue;
+      spending.tradingChargesMap ??= new Map();
+      spending.tradingChargesMap.set(
+        key,
+        agg.isComplete && !spending.incompleteCategoryIds.has(key)
+          ? agg.knownSubtotal
+          : null,
+      );
     }
     const transfers = fold(transferByBucket.get(bucket) ?? []);
     for (const [key, agg] of transfers.totals) {

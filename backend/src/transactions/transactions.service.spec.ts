@@ -1,4 +1,5 @@
 import { Test, TestingModule } from "@nestjs/testing";
+import * as chargeLines from "../securities/investment-charge-lines";
 import { Currency } from "../currencies/entities/currency.entity";
 import { currencyPlacesRepoMock } from "../test-helpers/currency-places-testing";
 import {
@@ -1554,6 +1555,29 @@ describe("TransactionsService", () => {
       );
     });
 
+    it("gives a quick-filled split's investment lines their charge lines", async () => {
+      const attach = jest
+        .spyOn(chargeLines, "attachInvestmentCharges")
+        .mockResolvedValue(undefined);
+      const embedded = { id: "inv-1", action: "DIVIDEND" };
+      transactionsRepository.find.mockResolvedValue([
+        {
+          id: "s1",
+          userId: "user-1",
+          payeeId: "p1",
+          isSplit: true,
+          splits: [{ id: "sp1", investmentTransaction: embedded }],
+        },
+      ]);
+
+      await service.getRecent("user-1", 5, { payeeId: "p1" });
+
+      expect(attach).toHaveBeenCalledWith(expect.anything(), "user-1", [
+        embedded,
+      ]);
+      attach.mockRestore();
+    });
+
     it("returns split parents in the result mixed with normals", async () => {
       const rows = [
         {
@@ -1883,6 +1907,48 @@ describe("TransactionsService", () => {
       const result = await service.findOne("user-1", "tx-1");
 
       expect(result).toEqual(mockTx);
+    });
+
+    it("gives an embedded investment line its charge lines, so the split editor opens on them", async () => {
+      const attach = jest
+        .spyOn(chargeLines, "attachInvestmentCharges")
+        .mockResolvedValue(undefined);
+      const embedded = { id: "inv-1", action: "BUY" };
+      transactionsRepository.findOne.mockResolvedValue({
+        id: "tx-1",
+        userId: "user-1",
+        accountId: "account-1",
+        amount: -50,
+        splits: [
+          { id: "sp-1", investmentTransaction: embedded },
+          { id: "sp-2", investmentTransaction: null },
+        ],
+      });
+
+      await service.findOne("user-1", "tx-1");
+
+      expect(attach).toHaveBeenCalledWith(expect.anything(), "user-1", [
+        embedded,
+      ]);
+      attach.mockRestore();
+    });
+
+    it("attaches nothing to another owner's split, which a joint reader cannot edit", async () => {
+      const attach = jest
+        .spyOn(chargeLines, "attachInvestmentCharges")
+        .mockResolvedValue(undefined);
+      transactionsRepository.findOne.mockResolvedValue({
+        id: "tx-1",
+        userId: "owner-2",
+        accountId: "account-1",
+        amount: -50,
+        splits: [{ id: "sp-1", investmentTransaction: { id: "inv-1" } }],
+      });
+
+      await service.findOne("user-1", "tx-1");
+
+      expect(attach).toHaveBeenCalledWith(expect.anything(), "user-1", []);
+      attach.mockRestore();
     });
 
     it("throws NotFoundException when not found", async () => {
