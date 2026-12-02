@@ -159,13 +159,17 @@ describe("scheduled split investment charges (docs/specs/investment-charges.md 2
       ).toEqual([undefined]);
     });
 
-    it("falls back to the one split of the same action and security for a line naming none", () => {
+    it("falls back to the one split of the same action and security for a line naming a split no longer held", () => {
       expect(
         matchSplitTemplates(
           [buy, sell],
           [
             null,
-            { action: InvestmentAction.SELL, securityId: SEC },
+            {
+              sourceId: "gone",
+              action: InvestmentAction.SELL,
+              securityId: SEC,
+            },
             {
               sourceId: "stale-id",
               action: InvestmentAction.BUY,
@@ -176,12 +180,21 @@ describe("scheduled split investment charges (docs/specs/investment-charges.md 2
       ).toEqual([undefined, sell, buy]);
     });
 
+    it("carries nothing onto a new line, which names no split", () => {
+      expect(
+        matchSplitTemplates(
+          [buy],
+          [{ action: InvestmentAction.BUY, securityId: SEC }],
+        ),
+      ).toEqual([undefined]);
+    });
+
     it("does not guess between two splits of one action and security, nor reuse a claimed one", () => {
       const twin = template({ id: "a2" });
       expect(
         matchSplitTemplates(
           [buy, twin],
-          [{ action: InvestmentAction.BUY, securityId: SEC }],
+          [{ sourceId: "gone", action: InvestmentAction.BUY, securityId: SEC }],
         ),
       ).toEqual([undefined]);
       expect(
@@ -189,7 +202,7 @@ describe("scheduled split investment charges (docs/specs/investment-charges.md 2
           [buy],
           [
             { sourceId: "a", action: InvestmentAction.BUY, securityId: SEC },
-            { action: InvestmentAction.BUY, securityId: SEC },
+            { sourceId: "gone", action: InvestmentAction.BUY, securityId: SEC },
           ],
         ),
       ).toEqual([buy, undefined]);

@@ -116,11 +116,12 @@ const templateKey = (line: {
 /**
  * The template each investment line continues, or undefined: the split it
  * names when that split is still the same action and security; for a line
- * naming no split this schedule holds (a client that sends none, or an
- * override whose split ids predate the schedule's last save), the one split
- * of its action and security, when exactly one is and no other line named
- * it. A line naming a split it has since changed away from carries nothing,
- * and never another split's template.
+ * naming a split this schedule no longer holds (an override whose split ids
+ * predate the schedule's last save rewrote its split rows), the one split of
+ * its action and security, when exactly one is and no other line named it. A
+ * line naming no split is new and carries nothing, so it never inherits a
+ * removed line's lines; nor does a line that changed away from the split it
+ * names.
  */
 export function matchSplitTemplates(
   templates: readonly ScheduledSplitTemplate[],
@@ -143,8 +144,8 @@ export function matchSplitTemplates(
     return templateKey(template) === templateKey(line) ? template : undefined;
   });
   return lines.map((line, index) => {
-    if (!line) return undefined;
-    if (line.sourceId && byId.has(line.sourceId)) return byIdentity[index];
+    if (!line?.sourceId) return undefined;
+    if (byId.has(line.sourceId)) return byIdentity[index];
     const key = templateKey(line);
     if (keyCounts.get(key) !== 1) return undefined;
     const template = templates.find((t) => templateKey(t) === key)!;
