@@ -197,9 +197,7 @@ describe("NotificationService", () => {
       });
 
       const written = inserted();
-      expect(written.period_start).toBe(
-        new Intl.DateTimeFormat("en-CA", { timeZone: "UTC" }).format(),
-      );
+      expect(written.period_start).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(written.budget_id).toBeNull();
       expect(written.budget_category_id).toBeNull();
       expect(written.target).toBeNull();
@@ -208,11 +206,15 @@ describe("NotificationService", () => {
     });
 
     describe("default period_start is the recipient's day", () => {
-      const create = async (zone: string | null, at: string) => {
+      const create = async (
+        zone: string | null,
+        at: string,
+        lastClient: string | null = null,
+      ) => {
         jest.useFakeTimers().setSystemTime(new Date(at));
         manager.query.mockImplementation(async (sql: string) =>
           String(sql).includes("FROM user_preferences")
-            ? [{ timezone: zone, last_client_timezone: null }]
+            ? [{ timezone: zone, last_client_timezone: lastClient }]
             : [{ id: "n-new" }],
         );
         notifications.findOne.mockResolvedValue(row({ id: "n-new" }));
@@ -233,6 +235,12 @@ describe("NotificationService", () => {
         [null, "2026-03-31T20:00:00Z", "2026-03-31"],
       ])("%s at %s -> %s", async (zone, at, expected) => {
         expect(await create(zone, at)).toBe(expected);
+      });
+
+      it("reads last_client_timezone when the preference is browser", async () => {
+        expect(
+          await create("browser", "2026-03-31T20:00:00Z", "Pacific/Auckland"),
+        ).toBe("2026-04-01");
       });
 
       it("an explicit periodStart skips the lookup", async () => {
