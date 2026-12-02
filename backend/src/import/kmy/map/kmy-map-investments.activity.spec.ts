@@ -2,6 +2,11 @@ import { InvestmentAction } from "../../../securities/entities/investment-transa
 import { TransactionStatus } from "../../../transactions/entities/transaction.entity";
 import { run } from "./kmy-map-investments.test-helpers";
 
+/** Category handles (account ordinals) of the helper's expense and income accounts. */
+const FEES = 10;
+const DIVIDENDS = 11;
+const WITHHOLDING = 22;
+
 describe("mapKmyInvestments: the activity table (spec 5.7.2)", () => {
   it("maps BuyShares", () => {
     const { investments } = run([
@@ -48,12 +53,15 @@ describe("mapKmyInvestments: the activity table (spec 5.7.2)", () => {
       securityHandle: 1,
       status: TransactionStatus.CLEARED,
       payeeHandle: 1,
-      categoryHandle: null,
+      incomeCategoryHandle: null,
+      // The fee split is the row's one FEE line, holding its category.
+      charges: [{ kind: "FEE", amount: 5, categoryHandle: FEES, memo: null }],
       description: "Buy EXC",
       linkedInvestmentId: null,
       tagHandles: [1],
     });
     expect(investments.warnings).toEqual([]);
+    expect([...investments.referencedCategories]).toEqual([FEES]);
     expect([...investments.referencedSecurities]).toEqual([1]);
     expect([...investments.referencedPayees]).toEqual([1]);
   });
@@ -101,9 +109,10 @@ describe("mapKmyInvestments: the activity table (spec 5.7.2)", () => {
         price: 7.5,
         commission: 0,
         cashAmount: 7.5,
-        categoryHandle: 11,
+        incomeCategoryHandle: DIVIDENDS,
+        charges: [],
       });
-      expect([...investments.referencedCategories]).toEqual([11]);
+      expect([...investments.referencedCategories]).toEqual([DIVIDENDS]);
     },
   );
 
@@ -124,7 +133,7 @@ describe("mapKmyInvestments: the activity table (spec 5.7.2)", () => {
       totalAmount: 9,
       commission: 1,
       price: 10,
-      categoryHandle: null,
+      incomeCategoryHandle: null,
       cashAmount: 9,
     });
 
@@ -163,7 +172,7 @@ describe("mapKmyInvestments: the activity table (spec 5.7.2)", () => {
       totalAmount: 100,
       price: -25,
       cashAmount: -100,
-      categoryHandle: 11,
+      incomeCategoryHandle: DIVIDENDS,
     });
     const without = run([
       {
@@ -302,8 +311,218 @@ describe("mapKmyInvestments: the activity table (spec 5.7.2)", () => {
       price: 8,
       cashAmount: 0,
       cashAccountKey: null,
-      categoryHandle: 11,
+      // Accrued interest takes no income category (investment charges 16).
+      incomeCategoryHandle: null,
+      charges: [],
       linkedInvestmentId: main.id,
+    });
+    // The negative income split is a charge with no category: an Income
+    // category cannot hold a fee, and the warning says so. The fee split of
+    // 0 states no charge and is no line.
+    expect(main.charges).toEqual([
+      { kind: "FEE", amount: 3, categoryHandle: null, memo: null },
+    ]);
+    expect(investments.warnings.map((w) => w.code)).toEqual([
+      "investmentCategoryNotHeld",
+    ]);
+  });
+
+  describe("charge lines and the income category (docs/specs/investment-charges.md 7.4)", () => {
+    it("imports a dividend with a withholding split as gross 10.00, charge 2.50 and deposit 7.50, both categories set", () => {
+      const { investments } = run([
+        {
+          splits: [
+            { account: "BRK", value: "15/2", memo: "" },
+            { account: "STK", value: "0", shares: "0", action: "Dividend" },
+            { account: "DIV", value: "-10" },
+            { account: "WHT", value: "5/2", memo: "US withholding" },
+          ],
+        },
+      ]);
+      const [row] = investments.transactions;
+      expect(row).toMatchObject({
+        action: InvestmentAction.DIVIDEND,
+        totalAmount: 7.5,
+        commission: 2.5,
+        cashAmount: 7.5,
+        incomeCategoryHandle: DIVIDENDS,
+        charges: [
+          {
+            kind: "FEE",
+            amount: 2.5,
+            categoryHandle: WITHHOLDING,
+            memo: "US withholding",
+          },
+        ],
+      });
+      // The gross the row reports is its total plus its charges.
+      expect(row.totalAmount + row.commission).toBe(10);
+      expect([...investments.referencedCategories].sort()).toEqual(
+        [DIVIDENDS, WITHHOLDING].sort(),
+      );
+      expect(investments.warnings).toEqual([]);
+    });
+
+    it("writes one line per fee split, in file order, summing to the commission", () => {
+      const { investments } = run([
+        {
+          splits: [
+            { account: "BRK", value: "-5020.30" },
+            { account: "STK", value: "5000", shares: "10", action: "Buy" },
+            { account: "FEE", value: "4.95" },
+            { account: "FEE", value: "0.35" },
+            { account: "WHT", value: "15" },
+          ],
+        },
+      ]);
+      const [row] = investments.transactions;
+      expect(row).toMatchObject({ commission: 20.3, totalAmount: 5020.3 });
+      expect(
+        row.charges?.map((line) => [line.amount, line.categoryHandle]),
+      ).toEqual([
+        [4.95, FEES],
+        [0.35, FEES],
+        [15, WITHHOLDING],
+      ]);
+    });
+
+    it("puts the rounding of converted fee splits on the last line, so the lines sum to the commission", () => {
+      // Three fees of 1/3 each: each rounds to 0.3333, the sum to 1.0000.
+      const { investments } = run([
+        {
+          splits: [
+            { account: "BRK", value: "-101" },
+            { account: "STK", value: "100", shares: "1", action: "Buy" },
+            { account: "FEE", value: "1/3" },
+            { account: "FEE", value: "1/3" },
+            { account: "WHT", value: "1/3" },
+          ],
+        },
+      ]);
+      const [row] = investments.transactions;
+      expect(row.commission).toBe(1);
+      expect(row.charges?.map((line) => line.amount)).toEqual([
+        0.3333, 0.3333, 0.3334,
+      ]);
+    });
+
+    it("keeps the first income split's category and reports a second, different one", () => {
+      const { investments } = run([
+        {
+          splits: [
+            { account: "BRK", value: "12" },
+            { account: "STK", value: "0", shares: "0", action: "Dividend" },
+            { account: "DIV", value: "-10" },
+            { account: "INT", value: "-2" },
+          ],
+        },
+      ]);
+      expect(investments.transactions[0]).toMatchObject({
+        totalAmount: 12,
+        incomeCategoryHandle: DIVIDENDS,
+      });
+      expect(investments.warnings.map((w) => [w.code, w.detail])).toEqual([
+        ["investmentCategoryNotHeld", "income"],
+      ]);
+    });
+
+    it("keeps a refund among the fee splits as one summed commission, no line able to state it, and reports the categories", () => {
+      const { investments } = run([
+        {
+          splits: [
+            { account: "BRK", value: "-503" },
+            { account: "STK", value: "500", shares: "10", action: "Buy" },
+            { account: "FEE", value: "5" },
+            { account: "WHT", value: "-2" },
+          ],
+        },
+      ]);
+      const [row] = investments.transactions;
+      // The amounts the import always stored.
+      expect(row).toMatchObject({ commission: 3, totalAmount: 503, price: 50 });
+      expect(row.charges).toBeUndefined();
+      expect(investments.warnings.map((w) => [w.code, w.detail])).toEqual([
+        ["investmentCategoryNotHeld", "fee"],
+      ]);
+    });
+
+    it("keeps a trade of more fee splits than one transaction holds, with its one summed commission, and reports the categories", () => {
+      const { investments } = run([
+        {
+          splits: [
+            { account: "BRK", value: "-521" },
+            { account: "STK", value: "500", shares: "10", action: "Buy" },
+            ...Array.from({ length: 21 }, () => ({
+              account: "FEE",
+              value: "1",
+            })),
+          ],
+        },
+      ]);
+      const [row] = investments.transactions;
+      // The shares and every amount import as they always did.
+      expect(row).toMatchObject({
+        action: InvestmentAction.BUY,
+        quantity: 10,
+        commission: 21,
+        totalAmount: 521,
+      });
+      expect(row.charges).toBeUndefined();
+      expect(investments.warnings.map((w) => [w.code, w.detail])).toEqual([
+        ["investmentCategoryNotHeld", "fee"],
+      ]);
+    });
+
+    it("writes no line for a fee split of nothing, and one warning a transaction naming each holder", () => {
+      const { investments } = run([
+        {
+          splits: [
+            { account: "BRK", value: "12" },
+            { account: "STK", value: "0", shares: "0", action: "Dividend" },
+            { account: "DIV", value: "-10" },
+            { account: "INT", value: "-2" },
+            { account: "FEE", value: "0" },
+          ],
+        },
+        {
+          splits: [
+            { account: "BRK", value: "-503" },
+            { account: "STK", value: "500", shares: "10", action: "Buy" },
+            { account: "DIV", value: "3" },
+          ],
+        },
+      ]);
+      expect(investments.transactions[0].charges).toEqual([]);
+      expect(investments.warnings.map((w) => [w.code, w.detail])).toEqual([
+        ["investmentCategoryNotHeld", "income"],
+        ["investmentCategoryNotHeld", "fee"],
+      ]);
+    });
+
+    it("gives a reinvestment's cash payout its income category and no line, the reinvestment the fees", () => {
+      const { investments } = run([
+        {
+          splits: [
+            { account: "BRK", value: "20" },
+            { account: "STK", value: "80", shares: "4", action: "Reinvest" },
+            { account: "DIV", value: "-101" },
+            { account: "FEE", value: "1" },
+          ],
+        },
+      ]);
+      const [reinvest, payout] = investments.transactions;
+      expect(reinvest).toMatchObject({
+        action: InvestmentAction.REINVEST,
+        commission: 1,
+        incomeCategoryHandle: DIVIDENDS,
+        charges: [{ kind: "FEE", amount: 1, categoryHandle: FEES, memo: null }],
+      });
+      expect(payout).toMatchObject({
+        action: InvestmentAction.DIVIDEND,
+        commission: 0,
+        incomeCategoryHandle: DIVIDENDS,
+        charges: [],
+      });
     });
   });
 });

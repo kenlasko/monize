@@ -221,6 +221,15 @@ export const MNY_WARNING_CODES = [
   "sharesRounded",
   /** A KMyMoney loan's original amount or term could not be read; it was not imported. */
   "loanTermsNotImported",
+  /**
+   * A category the file gives an investment transaction that its row cannot
+   * hold (`docs/specs/investment-charges.md` sections 7.4 and 11.4): one on
+   * an action that takes no income category, a fee's category that is not an
+   * Expense category, an income category that is not an Income one, or a
+   * second income category beside the first. The row imports with its
+   * amounts unchanged and without that category.
+   */
+  "investmentCategoryNotHeld",
 ] as const;
 
 export type MnyWarningCode = (typeof MNY_WARNING_CODES)[number];

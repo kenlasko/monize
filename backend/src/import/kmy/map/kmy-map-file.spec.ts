@@ -171,7 +171,7 @@ describe("mapKmyFile: the reference's section 18 file", () => {
         r.price,
         r.cashAmount,
         r.cashAccountKey,
-        r.categoryHandle,
+        r.incomeCategoryHandle,
       ]),
     ).toEqual([
       [InvestmentAction.BUY, 10, 505, 5, 50, -505, "acct-9", null],

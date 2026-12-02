@@ -265,11 +265,14 @@ export function createScheduledTransaction(
     /** A transfer out of `accountId` into `transferAccountId`; the amount is the source leg (negative). */
     isTransfer?: boolean;
     transferAccountId?: string;
+    /** A split schedule; `amount` must be the sum of the lines. A line with `transferAccountId` moves money to that account. */
+    splits?: { amount: number; transferAccountId?: string }[];
   },
 ): Promise<CreatedScheduledTransaction> {
   return api.post<CreatedScheduledTransaction>('/scheduled-transactions', {
     ...(data.reminderDaysBefore !== undefined && { reminderDaysBefore: data.reminderDaysBefore }),
     ...(data.isTransfer && { isTransfer: true, transferAccountId: data.transferAccountId }),
+    ...(data.splits && { splits: data.splits }),
     accountId: data.accountId,
     name: data.name ?? `E2E Schedule ${uniqueId()}`,
     amount: data.amount ?? -100,

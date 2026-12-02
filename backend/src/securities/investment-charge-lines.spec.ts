@@ -18,6 +18,7 @@ import {
   restorableIncomeCategoryId,
   restoreInvestmentCharges,
   writeInvestmentCharges,
+  writeImportedChargeLines,
   writeLegacyCommissionLines,
 } from "./investment-charge-lines";
 
@@ -535,6 +536,80 @@ describe("investment charge lines: reads and writes", () => {
       { id: "b", action: InvestmentAction.SELL, commission: 0 },
     ]);
     expect(charges.insert).not.toHaveBeenCalled();
+  });
+
+  it("writeImportedChargeLines writes a row's stated lines in order, and the legacy line for a row that states none", async () => {
+    const { manager, charges } = doubles();
+    await writeImportedChargeLines(manager, USER, [
+      {
+        id: "a",
+        action: InvestmentAction.DIVIDEND,
+        commission: 2.5,
+        charges: [
+          {
+            kind: TAX,
+            amount: 1.5,
+            categoryId: "cat-w",
+            memo: " Withholding ",
+          },
+          { kind: FEE, amount: 1, categoryId: null, memo: "x".repeat(300) },
+          { kind: FEE, amount: 0, categoryId: "cat-f", memo: "  " },
+        ],
+      },
+      { id: "b", action: InvestmentAction.BUY, commission: 4.95 },
+      // A share-only action owns no line, even one a caller states.
+      {
+        id: "c",
+        action: InvestmentAction.SPLIT,
+        commission: 0,
+        charges: [{ kind: FEE, amount: 1, categoryId: null, memo: null }],
+      },
+      // A rebate states no line (spec 11.2).
+      { id: "d", action: InvestmentAction.SELL, commission: -2, charges: [] },
+    ]);
+    expect(charges.insert).toHaveBeenCalledTimes(1);
+    expect(charges.insert.mock.calls[0][0]).toEqual([
+      {
+        userId: USER,
+        investmentTransactionId: "a",
+        kind: TAX,
+        amount: 1.5,
+        categoryId: "cat-w",
+        memo: "Withholding",
+        sortOrder: 0,
+        needsReview: false,
+      },
+      {
+        userId: USER,
+        investmentTransactionId: "a",
+        kind: FEE,
+        amount: 1,
+        categoryId: null,
+        memo: "x".repeat(255),
+        sortOrder: 1,
+        needsReview: false,
+      },
+      {
+        userId: USER,
+        investmentTransactionId: "a",
+        kind: FEE,
+        amount: 0,
+        categoryId: "cat-f",
+        memo: null,
+        sortOrder: 2,
+        needsReview: false,
+      },
+      {
+        userId: USER,
+        investmentTransactionId: "b",
+        kind: FEE,
+        amount: 4.95,
+        categoryId: null,
+        memo: null,
+        sortOrder: 0,
+        needsReview: false,
+      },
+    ]);
   });
 
   describe("chargeRefusalFormatFor", () => {

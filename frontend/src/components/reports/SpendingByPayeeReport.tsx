@@ -32,6 +32,7 @@ import { ReportError } from '@/components/reports/ReportError';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { isComplete, reportTotal } from '@/lib/currency-total';
 import { exportToCsv } from '@/lib/csv-export';
+import { partialDataNoticeText } from '@/components/reports/PartialDataNotice';
 import type { ChartDatum } from '@/types/chart';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { CHART_GRID_PROPS_HORIZONTAL_BARS } from '@/lib/chart-style';
@@ -159,7 +160,9 @@ export function SpendingByPayeeReport() {
 
   const handleExportCsv = () => {
     const { headers, rows } = exportTable((value) => value);
-    exportToCsv('spending-by-payee', headers, rows);
+    // Shares are over the known subtotal; the file says so, as the screen does.
+    const note = partialDataNoticeText(t, { ...spendingTotal, displayCurrency: reportingCurrency });
+    exportToCsv('spending-by-payee', headers, note ? [...rows, [], [note]] : rows);
   };
 
   const handlePayeeClick = (payeeId: string) => {

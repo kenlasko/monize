@@ -663,6 +663,82 @@ describe("ImportInvestmentProcessorService", () => {
       expect(managerOf(stated).save.mock.calls[0][0].totalAmount).toBe(24);
     });
 
+    it("writes a CSV row's FEE and TAX lines as stated, beside the net it deposits (spec 7.4)", async () => {
+      // The dividend of spec 6.3 from a CSV with a tax column: 7.50 arrived,
+      // 0.50 of fees and 2.00 of tax were taken off a gross of 10.00.
+      const ctx = makeContext({
+        securityMap: new Map<string, string | null>([
+          ["Vanguard ETF", "sec-2"],
+        ]),
+      });
+      await service.processTransaction(ctx, {
+        action: "div",
+        security: "Vanguard ETF",
+        amount: 7.5,
+        commission: 2.5,
+        charges: [
+          { kind: "FEE", amount: 0.5 },
+          { kind: "TAX", amount: 2 },
+        ],
+        date: "2025-03-01",
+      });
+      const row = managerOf(ctx).save.mock.calls[0][0] as InvestmentTransaction;
+      expect(row.totalAmount).toBe(7.5);
+      expect(row.commission).toBe(2.5);
+      expect(chargeInsert).toHaveBeenCalledTimes(1);
+      expect(chargeInsert.mock.calls[0][0]).toEqual([
+        expect.objectContaining({
+          investmentTransactionId: row.id,
+          kind: "FEE",
+          amount: 0.5,
+          categoryId: null,
+          sortOrder: 0,
+        }),
+        expect.objectContaining({
+          investmentTransactionId: row.id,
+          kind: "TAX",
+          amount: 2,
+          categoryId: null,
+          sortOrder: 1,
+        }),
+      ]);
+    });
+
+    it("writes a QIF distribution's O commission as one FEE line beside the net (spec 7.4)", async () => {
+      const ctx = makeContext({
+        securityMap: new Map<string, string | null>([
+          ["Vanguard ETF", "sec-2"],
+        ]),
+      });
+      await service.processTransaction(ctx, {
+        action: "Div",
+        security: "Vanguard ETF",
+        amount: 7.5,
+        commission: 2.5,
+        date: "2025-03-01",
+      });
+      const row = managerOf(ctx).save.mock.calls[0][0] as InvestmentTransaction;
+      expect(row.totalAmount).toBe(7.5);
+      expect(chargeInsert.mock.calls[0][0]).toEqual([
+        expect.objectContaining({ kind: "FEE", amount: 2.5, categoryId: null }),
+      ]);
+    });
+
+    it("writes no line for a negative QIF commission, a rebate no line can state (spec 11.2)", async () => {
+      const ctx = makeContext({
+        securityMap: new Map<string, string | null>([["Apple Inc", "sec-1"]]),
+      });
+      await service.processTransaction(ctx, {
+        action: "Buy",
+        security: "Apple Inc",
+        quantity: 10,
+        price: 150,
+        commission: -1,
+        date: "2025-01-15",
+      });
+      expect(chargeInsert).not.toHaveBeenCalled();
+    });
+
     it("should map IntInc action to INTEREST", async () => {
       const ctx = makeContext();
       const qifTx = {

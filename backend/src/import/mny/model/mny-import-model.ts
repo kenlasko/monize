@@ -6,6 +6,7 @@ import {
 import { TransactionStatus } from "../../../transactions/entities/transaction.entity";
 import { SplitKind } from "../../../transactions/entities/split-kind.enum";
 import { InvestmentAction } from "../../../securities/entities/investment-transaction.entity";
+import type { InvestmentChargeKind } from "../../../securities/entities/investment-transaction-charge.entity";
 import { FrequencyType } from "../../../scheduled-transactions/dto/create-scheduled-transaction.dto";
 import { MnyWarning } from "./mny-warnings";
 import type { MnyRenameKind } from "./mny-import-options";
@@ -491,7 +492,21 @@ export interface MappedInvestmentTransaction {
   readonly cashAmount: number;
   readonly status: TransactionStatus;
   readonly payeeHandle: number | null;
-  readonly categoryHandle: number | null;
+  /**
+   * The category the row's income is reported under
+   * (`investment_transactions.income_category_id`,
+   * `docs/specs/investment-charges.md` section 2.2): set only on an action
+   * that takes one (`actionTakesIncomeCategory`), and written only when it is
+   * an Income category. The cash row the writer creates holds no category
+   * (spec 11.4).
+   */
+  readonly incomeCategoryHandle: number | null;
+  /**
+   * The charge lines the file states, whose amounts sum to `commission`
+   * (INV-CHARGE-001). Absent: `commission` is the row's one uncategorized FEE
+   * line, none when it is zero or a negative rebate (spec 7.2 and 11.2).
+   */
+  readonly charges?: readonly MappedChargeLine[];
   readonly description: string | null;
   /**
    * The row this one is linked to: the other leg of an `act` 15/16 share
@@ -505,6 +520,16 @@ export interface MappedInvestmentTransaction {
    * sleeve-side cash row it replaces (`adoptCashLegTags`).
    */
   readonly tagHandles: readonly number[];
+}
+
+/** One charge line a file states for an investment row (spec 2.1). */
+export interface MappedChargeLine {
+  readonly kind: InvestmentChargeKind;
+  /** Non-negative, in the security's currency (`securityCurrencyCode`). */
+  readonly amount: number;
+  /** Written only when it is an Expense category (INV-CHARGE-004). */
+  readonly categoryHandle: number | null;
+  readonly memo: string | null;
 }
 
 export interface MappedInvestments {

@@ -5,6 +5,7 @@ import { orderForReplay } from "../../mny/map/replay-order";
 import { roundFxRate } from "../../../common/fx-entry.util";
 import { derivePriceFromTotal } from "../../../securities/investment-amount.util";
 import {
+  MappedChargeLine,
   MappedInvestmentTransaction,
   MappedInvestments,
   MappedSplit,
@@ -34,6 +35,7 @@ import { KmyActivity, KmyDissection, dissectTransaction } from "./kmy-dissect";
 import { embeddingSplitRow, hasStockSplit } from "./kmy-map-transactions";
 import {
   RowCollector,
+  memoOf,
   ordinaryRow,
   statusOfSplit,
   transactionCommodity,
@@ -49,7 +51,10 @@ import {
 } from "./kmy-investment-holding";
 import { STEP_EVERY, Steps, runSteps } from "./kmy-steps";
 import { checkStockSplits, journalOrder } from "./kmy-stock-splits";
-import { tradeAmounts } from "./kmy-trade-amounts";
+import { ChargeSplit, tradeAmounts } from "./kmy-trade-amounts";
+import { InvestmentChargeKind } from "../../../securities/entities/investment-transaction-charge.entity";
+import { MAX_INVESTMENT_CHARGE_LINES } from "../../../securities/investment-charges.util";
+import { MONEY_SCALE, roundMoney, sumMoney } from "../../../common/round.util";
 import { warningRowFor, warningRowForInvestment } from "./kmy-warning-row";
 
 /**
@@ -260,7 +265,7 @@ class InvestmentMapper {
       // An embedded row takes its parent's status (`createEmbeddedForSplit`).
       status: parent.status,
       payeeHandle: this.payeeOf(transaction, [split, ...transaction.splits]),
-      categoryHandle: null,
+      incomeCategoryHandle: null,
       description:
         [split.memo, transaction.memo].find((text) => text.trim() !== "") ??
         null,
@@ -380,6 +385,20 @@ class InvestmentMapper {
       return;
     }
     const { action, quantity, total, commission, price, withCash } = amounts;
+    const { lines: charges, feeCategoryNotHeld } = this.chargeLines(
+      amounts.chargeSplits,
+      { commission: money(commission), money },
+    );
+    // One warning a transaction, naming each holder whose category the row
+    // cannot keep: a fee's, and a second income category beside the first
+    // (one income category a row, the first income split's; 7.4).
+    const notHeld = [
+      ...(amounts.otherIncomeSplits.length > 0 ? ["income"] : []),
+      ...(feeCategoryNotHeld ? ["fee"] : []),
+    ];
+    if (notHeld.length > 0) {
+      this.warn("investmentCategoryNotHeld", transaction, notHeld.join(", "));
+    }
     if (d.splitInMultiSplit) {
       this.warn("splitActionInMultiSplit", transaction);
     }
@@ -387,8 +406,9 @@ class InvestmentMapper {
       amounts.categorySplit === null
         ? null
         : this.categoryOf(amounts.categorySplit);
+    // A companion's income split names a category no row holds: accrued
+    // interest takes none (docs/specs/investment-charges.md section 16).
     const companions = amounts.companions.map((companion) => ({
-      account: this.categoryOf(companion.split),
       amount: companion.amount,
     }));
 
@@ -447,7 +467,8 @@ class InvestmentMapper {
       cashAmount,
       status: statusOfSplit(asset ?? stock),
       payeeHandle: this.payeeOf(transaction, payeeSplits),
-      categoryHandle: category,
+      incomeCategoryHandle: category,
+      ...(charges === null ? {} : { charges }),
       description:
         [stock.memo, asset?.memo ?? "", transaction.memo].find(
           (text) => text.trim() !== "",
@@ -485,6 +506,7 @@ class InvestmentMapper {
           commission: 0,
         }),
         commission: 0,
+        charges: [],
         totalAmount: paid,
         tagHandles: [],
       };
@@ -507,19 +529,19 @@ class InvestmentMapper {
         quantity: null,
         price: money(companion.amount),
         commission: 0,
+        charges: [],
         totalAmount: money(companion.amount),
         currencyCode: holding.pair.currencyCode,
         securityCurrencyCode: securityCurrency,
         exchangeRate: 1,
         cashAmount: 0,
-        categoryHandle: companion.account,
+        // Accrued interest takes no income category
+        // (docs/specs/investment-charges.md section 16).
+        incomeCategoryHandle: null,
         linkedInvestmentId: row.id,
         tagHandles: [],
       }),
     );
-    for (const companion of companionRows) {
-      this.collector.categories.add(companion.categoryHandle as number);
-    }
     this.rows.push(
       companionRows.length > 0
         ? { ...row, linkedInvestmentId: companionRows[0].id }
@@ -555,10 +577,11 @@ class InvestmentMapper {
         quantity: quantityNumber(abs(shares)),
         price: null,
         commission: 0,
+        charges: [],
         totalAmount: 0,
         cashAmount: 0,
         exchangeRate: 1,
-        categoryHandle: null,
+        incomeCategoryHandle: null,
         tagHandles: [],
         linkedInvestmentId: null,
       });
@@ -607,15 +630,65 @@ class InvestmentMapper {
       quantity: quantityNumber(abs(split.shares)),
       price: null,
       commission: 0,
+      charges: [],
       totalAmount: 0,
       cashAmount: 0,
       exchangeRate: 1,
       securityCurrencyCode: holding.securityCurrency,
       currencyCode: holding.pair.currencyCode,
-      categoryHandle: null,
+      incomeCategoryHandle: null,
       tagHandles: [],
       linkedInvestmentId: null,
     });
+  }
+
+  /**
+   * The row's charge lines (docs/specs/investment-charges.md 7.4): one FEE
+   * line per fee split, holding that split's category, then one uncategorized
+   * FEE line per income split a trade reads as a charge; KMyMoney has no tax
+   * kind. Each amount is rounded once and the rounding of their sum is put on
+   * the last line, so the lines sum to the commission the row has always
+   * stored (INV-CHARGE-001). `lines` is `null` when a split is a refund (a
+   * negative amount), which no line can state, or when there are more splits
+   * than one transaction holds: the row keeps its one summed commission by
+   * the legacy rule, and its amounts and shares import as they always did.
+   * `feeCategoryNotHeld` says a fee split's category was not kept.
+   */
+  private chargeLines(
+    splits: readonly ChargeSplit[],
+    figures: { commission: number; money: (value: Rational) => number },
+  ): {
+    lines: MappedChargeLine[] | null;
+    feeCategoryNotHeld: boolean;
+  } {
+    const categorized = splits.some((charge) => charge.categorized);
+    if (splits.length > MAX_INVESTMENT_CHARGE_LINES) {
+      return { lines: null, feeCategoryNotHeld: categorized };
+    }
+    const amounts = splits.map((charge) => figures.money(charge.amount));
+    const residual = roundMoney(
+      figures.commission - sumMoney(amounts, MONEY_SCALE),
+      MONEY_SCALE,
+    );
+    const last = amounts.length - 1;
+    const adjusted = amounts.map((amount, index) =>
+      index === last ? roundMoney(amount + residual, MONEY_SCALE) : amount,
+    );
+    if (adjusted.some((amount) => amount < 0)) {
+      return { lines: null, feeCategoryNotHeld: categorized };
+    }
+    return {
+      lines: splits.map((charge, index) => ({
+        kind: InvestmentChargeKind.FEE,
+        amount: adjusted[index],
+        categoryHandle: charge.categorized
+          ? this.categoryOf(charge.split)
+          : null,
+        memo: memoOf(charge.split.memo),
+      })),
+      // An income split read as a fee: its Income category holds no fee.
+      feeCategoryNotHeld: splits.some((charge) => !charge.categorized),
+    };
   }
 
   private categoryOf(split: KmySplit): number {
@@ -746,7 +819,10 @@ export function* mapKmyInvestmentsSteps(
       ),
       referencedCategories: new Set(
         transactions
-          .map((row) => row.categoryHandle)
+          .flatMap((row) => [
+            row.incomeCategoryHandle,
+            ...(row.charges ?? []).map((line) => line.categoryHandle),
+          ])
           .filter((handle): handle is number => handle !== null),
       ),
       transfersPaired: paired.paired,

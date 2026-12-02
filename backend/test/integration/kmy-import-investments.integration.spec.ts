@@ -347,4 +347,129 @@ describe("kmy import: investment builder files (integration)", () => {
     expect(received[0].quantity).toBe(10);
     expect(received[0].cost).toBeCloseTo(505, 4);
   });
+
+  it("imports a dividend with a withholding split as gross 10.00, a charge of 2.50 and a deposit of 7.50, both categories set (investment charges 7.4)", async () => {
+    const xml = kmyFile({
+      accounts: [
+        kmyAccount(
+          { id: "A000002", name: "Broker", type: 7 },
+          { subaccounts: ["A000003"] },
+        ),
+        kmyAccount({
+          id: "A000003",
+          name: "Example Corp",
+          type: 15,
+          parentaccount: "A000002",
+          currency: "E000001",
+        }),
+        kmyAccount({ id: "A000001", name: "Checking", type: 1 }),
+        kmyAccount({
+          id: "A000097",
+          name: "Dividends",
+          type: 12,
+          parentaccount: "AStd::Income",
+        }),
+        kmyAccount({
+          id: "A000096",
+          name: "Withholding Tax",
+          type: 13,
+          parentaccount: "AStd::Expense",
+        }),
+        equity,
+      ],
+      securities: [kmySecurity()],
+      transactions: [
+        kmyTransaction(
+          [
+            kmySplit({
+              id: "S0001",
+              account: "A000001",
+              value: "15/2",
+              shares: "15/2",
+            }),
+            kmySplit({
+              id: "S0002",
+              account: "A000003",
+              action: "Dividend",
+              value: "0/1",
+              shares: "0/1",
+            }),
+            kmySplit({
+              id: "S0003",
+              account: "A000097",
+              value: "-10/1",
+              shares: "-10/1",
+            }),
+            kmySplit({
+              id: "S0004",
+              account: "A000096",
+              value: "5/2",
+              shares: "5/2",
+              memo: "US withholding",
+            }),
+          ],
+          { id: kmyTxId(1), postdate: "2024-03-15" },
+        ),
+      ],
+    });
+
+    const job = await runKmy(toKmyBytes(xml, "gzip"));
+
+    expect(job.status).toBe("completed");
+    expect(
+      job.result!.warnings.filter(
+        (w) => w.code === "investmentCategoryNotHeld",
+      ),
+    ).toEqual([]);
+    expect(await balanceOf("Checking")).toBe(7.5);
+
+    const rows: {
+      id: string;
+      action: string;
+      total_amount: string;
+      commission: string;
+      income_category: string | null;
+      cash_category_id: string | null;
+    }[] = await dataSource.query(
+      `SELECT it.id, it.action, it.total_amount, it.commission,
+              ic.name AS income_category, t.category_id AS cash_category_id
+         FROM investment_transactions it
+         LEFT JOIN categories ic ON ic.id = it.income_category_id
+         LEFT JOIN transactions t ON t.id = it.transaction_id
+        WHERE it.user_id = $1`,
+      [userId],
+    );
+    expect(rows).toHaveLength(1);
+    const [row] = rows;
+    expect(row.action).toBe("DIVIDEND");
+    expect(Number(row.total_amount)).toBe(7.5);
+    expect(Number(row.commission)).toBe(2.5);
+    // The gross the row reports is its net plus its charges.
+    expect(Number(row.total_amount) + Number(row.commission)).toBe(10);
+    expect(row.income_category).toBe("Dividends");
+    // The cash row holds no category (spec 11.4).
+    expect(row.cash_category_id).toBeNull();
+
+    const lines: {
+      kind: string;
+      amount: string;
+      category: string | null;
+      memo: string | null;
+    }[] = await dataSource.query(
+      `SELECT c.kind, c.amount, cat.name AS category, c.memo
+         FROM investment_transaction_charges c
+         LEFT JOIN categories cat ON cat.id = c.category_id
+        WHERE c.investment_transaction_id = $1
+        ORDER BY c.sort_order`,
+      [row.id],
+    );
+    expect(
+      lines.map((line) => [
+        line.kind,
+        Number(line.amount),
+        line.category,
+        line.memo,
+      ]),
+    ).toEqual([["FEE", 2.5, "Withholding Tax", "US withholding"]]);
+  });
 });

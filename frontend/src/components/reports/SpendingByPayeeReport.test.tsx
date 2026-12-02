@@ -334,6 +334,18 @@ describe("SpendingByPayeeReport", () => {
     await act(async () => { fireEvent.click(screen.getByTestId("export-csv")); });
   });
 
+  it("marks the CSV partial when a row was left out", async () => {
+    mockGetSpendingByPayee.mockResolvedValue({
+      data: [{ payeeId: "p-1", payeeName: "Superstore", total: 50 }],
+      totalSpending: null, knownSpending: 50, currency: "CAD", missingCurrencies: ["JPY"], excludedCount: 1,
+    });
+    render(<SpendingByPayeeReport />);
+    await screen.findByTestId("partial-total");
+    fireEvent.click(screen.getByTestId("export-csv"));
+    const rows = vi.mocked(exportToCsv).mock.calls.at(-1)![2] as unknown[][];
+    expect(rows.at(-1)![0]).toEqual(expect.stringContaining("JPY"));
+  });
+
   it("marks the total a subtotal and shows no 0.00 when a payee row was left out", async () => {
     mockGetSpendingByPayee.mockResolvedValue({
       data: [{ payeeId: "p-1", payeeName: "Superstore", total: 50 }],

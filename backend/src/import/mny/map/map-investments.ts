@@ -1,4 +1,7 @@
-import { isCashDistribution } from "../../../securities/investment-charges.util";
+import {
+  actionTakesIncomeCategory,
+  isCashDistribution,
+} from "../../../securities/investment-charges.util";
 import { AccountSubType } from "../../../accounts/entities/account.entity";
 import { InvestmentAction } from "../../../securities/entities/investment-transaction.entity";
 import { baseInvestmentAction } from "../../../securities/investment-replay.util";
@@ -508,6 +511,21 @@ function mapOne(
     ? unitsBoughtByAmount(converted.totalAmount, converted.commission)
     : null;
 
+  // The row's category is its income category where the action takes one
+  // (`docs/specs/investment-charges.md` 7.4). On a row that moves cash it
+  // sat on the cash row, which holds none from now on (11.4): the row cannot
+  // hold it, and it is reported. One on a row that moves no cash (an added
+  // share) was never held anywhere, and still is not.
+  const takesIncomeCategory = actionTakesIncomeCategory(mappedAction);
+  if (row.category !== null && !takesIncomeCategory && cashAmount !== 0) {
+    context.warnings.push({
+      code: "investmentCategoryNotHeld",
+      subject: `htrn=${handle}`,
+      detail: mappedAction,
+      row: warningRow(row, context.input),
+    });
+  }
+
   const redemption: MappedInvestmentTransaction = {
     id,
     handle,
@@ -540,7 +558,7 @@ function mapOne(
     cashAmount,
     status,
     payeeHandle: row.payee,
-    categoryHandle: row.category,
+    incomeCategoryHandle: takesIncomeCategory ? row.category : null,
     description: row.memo,
     linkedInvestmentId: companionId,
     tagHandles: transactionTagHandles(row),
@@ -562,6 +580,8 @@ function mapOne(
       quantity: null,
       price: converted.accruedInterest,
       commission: 0,
+      // Accrued interest takes no income category (spec section 16).
+      incomeCategoryHandle: null,
       accruedInterest: 0,
       totalAmount: converted.accruedInterest,
       // The redemption's own cash row carries the interest already.
@@ -896,7 +916,7 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
     ),
     referencedCategories: new Set(
       transactions
-        .map((transaction) => transaction.categoryHandle)
+        .map((transaction) => transaction.incomeCategoryHandle)
         .filter((handle): handle is number => handle !== null),
     ),
     transfersPaired: paired.paired,

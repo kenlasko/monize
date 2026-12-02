@@ -177,6 +177,15 @@ describe('scheduledKind', () => {
       ).toBe('transfer');
     });
 
+    it('keeps a plain transfer a transfer even when an override re-splits it, as the server does', () => {
+      expect(
+        occurrenceKind(
+          { amount: -100, directionAmount: -100 },
+          { amount: -100, isTransfer: true, nextOverride: { isSplit: true, splits: [{ transferAccountId: null }] } },
+        ),
+      ).toBe('transfer');
+    });
+
     it('still calls a transfer a transfer, whatever the direction says', () => {
       expect(
         occurrenceKind(

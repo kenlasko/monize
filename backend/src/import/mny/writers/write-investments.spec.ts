@@ -1,5 +1,6 @@
 import { EntityManager } from "typeorm";
 import { InvestmentAction } from "../../../securities/entities/investment-transaction.entity";
+import { InvestmentChargeKind } from "../../../securities/entities/investment-transaction-charge.entity";
 import { TransactionStatus } from "../../../transactions/entities/transaction.entity";
 import {
   MappedInvestmentTransaction,
@@ -53,7 +54,7 @@ function investment(
     cashAmount: -1009.99,
     status: TransactionStatus.CLEARED,
     payeeHandle: null,
-    categoryHandle: null,
+    incomeCategoryHandle: null,
     description: null,
     linkedInvestmentId: null,
     tagHandles: [],
@@ -836,7 +837,7 @@ describe("writeInvestments", () => {
     );
   });
 
-  it("carries Money's own payee and category onto the cash leg", async () => {
+  it("carries Money's own payee onto the cash leg, and no category (investment charges spec 11.4)", async () => {
     const { manager, transactions } = doubles();
 
     await writeInvestments(manager, "user-1", {
@@ -844,7 +845,14 @@ describe("writeInvestments", () => {
       payeeIdByHandle: new Map([[4, "payee-4"]]),
       payeeNameByHandle: new Map([[4, "Broker"]]),
       categoryIdByHandle: new Map([[9, "category-9"]]),
-      transactions: [investment({ payeeHandle: 4, categoryHandle: 9 })],
+      categoryTypeById: new Map([["category-9", "income" as const]]),
+      transactions: [
+        investment({
+          action: InvestmentAction.DIVIDEND,
+          payeeHandle: 4,
+          incomeCategoryHandle: 9,
+        }),
+      ],
     });
 
     // The synthesized label is a fallback, never an override: a payee the
@@ -852,7 +860,161 @@ describe("writeInvestments", () => {
     expect(transactions.insert.mock.calls[0][0][0]).toMatchObject({
       payeeId: "payee-4",
       payeeName: "Broker",
-      categoryId: "category-9",
+      categoryId: null,
+    });
+  });
+
+  describe("an investment row's categories (docs/specs/investment-charges.md 7.4)", () => {
+    const categories = {
+      categoryIdByHandle: new Map([
+        [8, "cat-dividends"],
+        [15, "cat-withholding"],
+        [16, "cat-fees"],
+      ]),
+      categoryTypeById: new Map([
+        ["cat-dividends", "income" as const],
+        ["cat-withholding", "expense" as const],
+        ["cat-fees", "expense" as const],
+      ]),
+    };
+
+    it("writes the KMyMoney dividend of 10.00 with a withholding split as gross 10.00, a charge of 2.50 and a deposit of 7.50, both categories set", async () => {
+      const { manager, investments, transactions, charges } = doubles();
+
+      const result = await writeInvestments(manager, "user-1", {
+        ...baseInput,
+        ...categories,
+        transactions: [
+          investment({
+            action: InvestmentAction.DIVIDEND,
+            quantity: null,
+            price: 10,
+            commission: 2.5,
+            totalAmount: 7.5,
+            cashAmount: 7.5,
+            incomeCategoryHandle: 8,
+            charges: [
+              {
+                kind: InvestmentChargeKind.FEE,
+                amount: 2.5,
+                categoryHandle: 15,
+                memo: "Withholding tax",
+              },
+            ],
+          }),
+        ],
+      });
+
+      const row = investments.insert.mock.calls[0][0][0];
+      expect(row).toMatchObject({
+        action: InvestmentAction.DIVIDEND,
+        totalAmount: 7.5,
+        commission: 2.5,
+        incomeCategoryId: "cat-dividends",
+      });
+      // The gross the row reports: total plus its charges.
+      expect(row.totalAmount + row.commission).toBe(10);
+      expect(transactions.insert.mock.calls[0][0][0]).toMatchObject({
+        amount: 7.5,
+        categoryId: null,
+      });
+      expect(charges.insert.mock.calls[0][0]).toEqual([
+        {
+          userId: "user-1",
+          investmentTransactionId: row.id,
+          kind: "FEE",
+          amount: 2.5,
+          categoryId: "cat-withholding",
+          memo: "Withholding tax",
+          sortOrder: 0,
+          needsReview: false,
+        },
+      ]);
+      expect(result.warnings).toEqual([]);
+    });
+
+    it("leaves off and reports a category of the wrong type, keeping every amount", async () => {
+      const { manager, investments, charges } = doubles();
+
+      const result = await writeInvestments(manager, "user-1", {
+        ...baseInput,
+        ...categories,
+        transactions: [
+          investment({
+            handle: 42,
+            action: InvestmentAction.DIVIDEND,
+            commission: 3,
+            totalAmount: 7,
+            cashAmount: 7,
+            // An Expense category as the income one, an Income one on a fee.
+            incomeCategoryHandle: 16,
+            charges: [
+              {
+                kind: InvestmentChargeKind.FEE,
+                amount: 1,
+                categoryHandle: 16,
+                memo: null,
+              },
+              {
+                kind: InvestmentChargeKind.FEE,
+                amount: 2,
+                categoryHandle: 8,
+                memo: null,
+              },
+            ],
+          }),
+        ],
+      });
+
+      expect(investments.insert.mock.calls[0][0][0]).toMatchObject({
+        incomeCategoryId: null,
+        commission: 3,
+        totalAmount: 7,
+      });
+      expect(
+        charges.insert.mock.calls[0][0].map(
+          (line: { amount: number; categoryId: string | null }) => [
+            line.amount,
+            line.categoryId,
+          ],
+        ),
+      ).toEqual([
+        [1, "cat-fees"],
+        [2, null],
+      ]);
+      expect(result.warnings).toEqual([
+        expect.objectContaining({
+          code: "investmentCategoryNotHeld",
+          detail: "income, fee",
+          row: expect.objectContaining({ handle: 42 }),
+        }),
+      ]);
+    });
+
+    it("writes no income category on an action that takes none, and no category of an unread type", async () => {
+      const { manager, investments } = doubles();
+
+      await writeInvestments(manager, "user-1", {
+        ...baseInput,
+        ...categories,
+        transactions: [
+          investment({
+            id: "11111111-1111-1111-1111-111111111111",
+            incomeCategoryHandle: 8,
+          }),
+          investment({
+            id: "22222222-2222-2222-2222-222222222222",
+            action: InvestmentAction.DIVIDEND,
+            incomeCategoryHandle: 8,
+          }),
+        ],
+        categoryTypeById: new Map(),
+      });
+
+      const rows = investments.insert.mock.calls[0][0];
+      expect(
+        rows.map((row: { incomeCategoryId: unknown }) => row.incomeCategoryId),
+      ).toEqual([null, null]);
     });
   });
 

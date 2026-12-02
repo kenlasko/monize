@@ -143,6 +143,44 @@ describe("OFX Parser", () => {
     });
   });
 
+  describe("parseOfx - investment charges (docs/specs/investment-charges.md 7.4)", () => {
+    it("states no commission and no charge line on any row: OFX investment statements are not read", () => {
+      const ofx = `OFXHEADER:100
+<OFX>
+<BANKMSGSRSV1>
+<STMTTRNRS>
+<STMTRS>
+<BANKACCTFROM>
+<ACCTTYPE>CHECKING
+</BANKACCTFROM>
+<BANKTRANLIST>
+<STMTTRN>
+<TRNTYPE>DIV
+<DTPOSTED>20260115
+<TRNAMT>7.50
+<NAME>Dividend withholding 2.50
+</STMTTRN>
+<STMTTRN>
+<TRNTYPE>SRVCHG
+<DTPOSTED>20260116
+<TRNAMT>-4.95
+<NAME>Trade commission
+</STMTTRN>
+</BANKTRANLIST>
+</STMTRS>
+</STMTTRNRS>
+</BANKMSGSRSV1>
+</OFX>`;
+      const result = parseOfx(ofx);
+      expect(result.transactions).toHaveLength(2);
+      for (const tx of result.transactions) {
+        expect(tx.action).toBe("");
+        expect(tx.commission).toBe(0);
+        expect(tx).not.toHaveProperty("charges");
+      }
+    });
+  });
+
   describe("parseOfx - credit card statement", () => {
     it("detects credit card account type from CREDITCARDMSGSRSV1", () => {
       const ofx = `<OFX>

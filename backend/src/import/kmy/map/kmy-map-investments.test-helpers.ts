@@ -62,6 +62,10 @@ export const ACCOUNTS = [
     parentId: "INV",
     currency: "E4",
   }),
+  // A second expense and a second income account: a dividend's withholding
+  // beside its fee, and an income split beside the first (investment charges).
+  rawAccount({ id: "WHT", name: "Withholding Tax", type: 13 }),
+  rawAccount({ id: "INT", name: "Interest Income", type: 12 }),
 ];
 
 export const SECURITIES = [

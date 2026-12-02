@@ -555,7 +555,7 @@ export function CsvColumnMappingStep({
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">{t('csvMapping.quantityField')}</label>
                   <select
@@ -585,6 +585,18 @@ export function CsvColumnMappingStep({
                   <select
                     value={columnMapping.commissionColumn !== undefined ? String(columnMapping.commissionColumn) : ''}
                     onChange={(e) => updateMapping('commissionColumn', e.target.value)}
+                    className="w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                  >
+                    {columnOptions.map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">{t('csvMapping.taxField')}</label>
+                  <select
+                    value={columnMapping.taxColumn !== undefined ? String(columnMapping.taxColumn) : ''}
+                    onChange={(e) => updateMapping('taxColumn', e.target.value)}
                     className="w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
                   >
                     {columnOptions.map((o) => (

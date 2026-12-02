@@ -99,9 +99,10 @@ jest.mock("./writers/write-tags", () => ({
 }));
 
 // The writers are doubles here; which reused categories are Transfer ones is
-// read for them, and none is.
+// read for them, and none is, and so is each category's type.
 jest.mock("./writers/fit-mny-category", () => ({
   transferCategoryIdsAmong: jest.fn().mockResolvedValue(new Set()),
+  categoryTypesAmong: jest.fn().mockResolvedValue(new Map()),
 }));
 
 const mockedScopedDb = withScopedDb as jest.MockedFunction<typeof withScopedDb>;
@@ -402,6 +403,7 @@ describe("MnyImportService", () => {
       linksApplied: 1,
       tagLinksApplied: 1,
       bondRowsWithoutSeries: 0,
+      warnings: [],
       affectedAccountIds: new Set(["account-1"]),
       brokerageAccountIds: new Set(["account-1"]),
     });
@@ -1391,6 +1393,7 @@ describe("MnyImportService", () => {
         linksApplied: 0,
         tagLinksApplied: 0,
         bondRowsWithoutSeries: 0,
+        warnings: [],
         affectedAccountIds: new Set<string>(),
         brokerageAccountIds: new Set<string>(),
       });
@@ -1528,6 +1531,38 @@ describe("MnyImportService", () => {
       expect(result.warnings).toContainEqual(
         expect.objectContaining({ code: "holdingsMismatch", count: 1 }),
       );
+    });
+
+    it("lists an investment category the writer left off among the result's warnings (investment charges 7.4)", async () => {
+      mockedWriteInvestments.mockResolvedValueOnce({
+        investmentTransactionsCreated: 1,
+        cashTransactionsCreated: 1,
+        linksApplied: 0,
+        tagLinksApplied: 0,
+        bondRowsWithoutSeries: 0,
+        warnings: [
+          {
+            code: "investmentCategoryNotHeld",
+            subject: "transaction 7",
+            detail: "income",
+          },
+        ],
+        affectedAccountIds: new Set(["account-1"]),
+        brokerageAccountIds: new Set(["account-1"]),
+      });
+
+      const result = await run();
+
+      expect(result.warnings).toContainEqual(
+        expect.objectContaining({
+          code: "investmentCategoryNotHeld",
+          count: 1,
+          samples: ["transaction 7"],
+        }),
+      );
+      // The writer is told each category's type, read after the merge.
+      const calls = mockedWriteInvestments.mock.calls;
+      expect(calls[calls.length - 1][2]).toHaveProperty("categoryTypeById");
     });
 
     it("reports no holdings when the file has no LOT table", async () => {

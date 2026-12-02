@@ -2270,6 +2270,96 @@ describe("CSV Parser investment mode", () => {
       });
     });
 
+    describe("charges (docs/specs/investment-charges.md section 7.4)", () => {
+      const TAX_HEADER =
+        "Date,Action,Symbol,Quantity,Price,Amount,Commission,Tax";
+      const parseTaxed = (rows: string[]) =>
+        parseCsv([TAX_HEADER, ...rows].join("\n"), invConfig({ taxColumn: 7 }));
+
+      it("keeps a dividend's commission as its charge, the amount as the net", () => {
+        // It was ignored on a distribution: the gross is now net plus charges.
+        const result = parseRows(["01/20/2026,Dividend,AAPL,,,7.50,2.50"]);
+        const tx = result.transactions[0];
+        expect(tx.action).toBe("div");
+        expect(tx.amount).toBe(7.5);
+        expect(tx.commission).toBe(2.5);
+        expect(tx).not.toHaveProperty("charges");
+      });
+
+      it("states a FEE and a TAX line when the tax column has a figure, the commission their sum", () => {
+        const result = parseTaxed([
+          "01/20/2026,Dividend,AAPL,,,7.50,0.50,2.00",
+        ]);
+        const tx = result.transactions[0];
+        expect(tx.amount).toBe(7.5);
+        expect(tx.commission).toBe(2.5);
+        expect(tx.charges).toEqual([
+          { kind: "FEE", amount: 0.5 },
+          { kind: "TAX", amount: 2 },
+        ]);
+      });
+
+      it("rounds each charge to money precision, so the lines sum exactly to the commission", () => {
+        const result = parseTaxed([
+          "01/20/2026,Dividend,AAPL,,,7.50,0.123456,2.000049",
+        ]);
+        const tx = result.transactions[0];
+        expect(tx.charges).toEqual([
+          { kind: "FEE", amount: 0.1235 },
+          { kind: "TAX", amount: 2 },
+        ]);
+        expect(tx.commission).toBe(2.1235);
+      });
+
+      it("states a TAX line alone when there is no commission", () => {
+        const result = parseTaxed(["01/20/2026,Interest,,,,8.00,,2.00"]);
+        const tx = result.transactions[0];
+        expect(tx.action).toBe("intinc");
+        expect(tx.commission).toBe(2);
+        expect(tx.charges).toEqual([{ kind: "TAX", amount: 2 }]);
+      });
+
+      it("takes a buy's tax off its amount when it derives the price", () => {
+        // (1020.30 - 4.95 - 15.35) / 10 = 100
+        const result = parseTaxed([
+          "01/15/2026,Buy,AAPL,10,,1020.30,4.95,15.35",
+        ]);
+        const tx = result.transactions[0];
+        expect(tx.price).toBe(100);
+        expect(tx.commission).toBe(20.3);
+        expect(tx.charges).toEqual([
+          { kind: "FEE", amount: 4.95 },
+          { kind: "TAX", amount: 15.35 },
+        ]);
+      });
+
+      it("adds a sell's tax back when it derives the price", () => {
+        // (5195.05 + 4.95) / 10 = 520
+        const result = parseTaxed(["01/16/2026,Sell,AAPL,10,,5195.05,,4.95"]);
+        expect(result.transactions[0].price).toBe(520);
+        expect(result.transactions[0].charges).toEqual([
+          { kind: "TAX", amount: 4.95 },
+        ]);
+      });
+
+      it("reads an unreadable commission or tax on a distribution as unknown, and imports it as before", () => {
+        const result = parseTaxed([
+          "01/20/2026,Dividend,AAPL,,,7.50,N/A,",
+          "01/21/2026,Dividend,AAPL,,,7.50,,1.2.3",
+        ]);
+        expect(result.transactions.map((tx) => tx.commission)).toEqual([0, 0]);
+        expect(result.unreadableAmountRows ?? []).toEqual([]);
+      });
+
+      it("reports an unreadable tax on a buy, where it moves the price", () => {
+        const result = parseTaxed(["01/15/2026,Buy,AAPL,10,,1020.30,4.95,N/A"]);
+        expect(result.transactions).toHaveLength(0);
+        expect(result.unreadableAmountRows).toEqual([
+          expect.objectContaining({ field: "tax", rawAmount: "N/A" }),
+        ]);
+      });
+    });
+
     it("regression lock: without investmentMode the parse output is unchanged in shape", () => {
       const csv = "Date,Amount,Payee\n01/15/2026,-50.00,Grocery";
       const config: CsvColumnMappingConfig = {

@@ -47,7 +47,7 @@ function trade(
     cashAmount: -2400,
     status: TransactionStatus.CLEARED,
     payeeHandle: null,
-    categoryHandle: null,
+    incomeCategoryHandle: null,
     description: null,
     linkedInvestmentId: null,
     tagHandles: [],

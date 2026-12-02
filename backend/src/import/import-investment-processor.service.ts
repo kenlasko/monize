@@ -1,5 +1,6 @@
 import { isCashDistribution } from "../securities/investment-charges.util";
-import { writeLegacyCommissionLines } from "../securities/investment-charge-lines";
+import { InvestmentChargeKind } from "../securities/entities/investment-transaction-charge.entity";
+import { writeImportedChargeLines } from "../securities/investment-charge-lines";
 import {
   categoryIdForCategoryRow,
   categoryRowFit,
@@ -319,9 +320,32 @@ export class ImportInvestmentProcessorService {
     investmentTx.status = status;
 
     await ctx.manager.save(investmentTx);
-    // The file's one commission becomes the row's one FEE line, so the
-    // commission is the sum of the row's lines (INV-CHARGE-001).
-    await writeLegacyCommissionLines(ctx.manager, ctx.userId, [investmentTx]);
+    // The file's charges become the row's lines, so the commission is their
+    // sum (INV-CHARGE-001): a CSV's commission and tax columns as a FEE and a
+    // TAX line, else the one commission (QIF `O`) as one FEE line. A file
+    // names no category for either.
+    await writeImportedChargeLines(ctx.manager, ctx.userId, [
+      {
+        id: investmentTx.id,
+        action: investmentTx.action,
+        commission: investmentTx.commission,
+        ...(Array.isArray(qifTx.charges)
+          ? {
+              charges: (
+                qifTx.charges as {
+                  kind: InvestmentChargeKind;
+                  amount: number;
+                }[]
+              ).map((line) => ({
+                kind: line.kind,
+                amount: line.amount,
+                categoryId: null,
+                memo: null,
+              })),
+            }
+          : {}),
+      },
+    ]);
 
     // Handle cash transaction
     await this.processCashTransaction(

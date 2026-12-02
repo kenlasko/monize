@@ -25,7 +25,7 @@ Phase 2, schema and core write paths (#2656)
 Phase 3, category reports and budgets (#2657)
 
 - [x] `investmentCategoryPostingsSql`.
-- [x] The migration of spec 11.4 (an Income category moves from an income action's cash row to `income_category_id`), with its `LEGACY_NORMALIZATIONS` entry, in the pull request that ships the query. The Money and KMyMoney writer calls the same function after it writes, until phase 7 writes the column itself.
+- [x] The migration of spec 11.4 (an Income category moves from an income action's cash row to `income_category_id`), with its `LEGACY_NORMALIZATIONS` entry, in the pull request that ships the query. The Money and KMyMoney writer calls the same function after it writes; from phase 7 it writes the column itself, and the call only moves what an import of an earlier release left.
 - [x] Decide what deleting a category does to a charge line or a distribution that holds it, before those categories feed reports. Decided on #2657 (spec section 8): a plain delete clears the reference; a delete or reassign with a target moves the lines to an Expense target and the distributions to an Income one, refuses a target of the other type before anything moves, records them for undo and redo, and the delete dialog counts them.
 - [x] Every consumer of spec 9.4 unions it; the category-keyed consumers gain the linkage exclusion.
 - [x] `tradingCharges` on category figures and their LLM shapes: Spending by Category, the Monthly Category Breakdown, Income vs Expenses, Cash Flow, the category page's summary and each budget line, named by generate_report and get_budget_status. The MCP generate_report description says it too, its tools/list budget raised by 40 bytes as agreed on #2657.
@@ -55,11 +55,11 @@ Phase 6, scheduled trades (#2660)
 
 Phase 7, imports (#2661)
 
-- [ ] QIF and CSV: one FEE line, the optional CSV tax column, a distribution's total as the net.
-- [ ] Money: the same derivation, the income category on the investment row.
-- [ ] KMyMoney: one line per expense split with its category, the income category.
-- [ ] No category on a linked cash row; the summary lists what could not be held.
-- [ ] The import documents under `docs/`.
+- [x] QIF and CSV: one FEE line, the optional CSV tax column, a distribution's total as the net.
+- [x] Money: the same derivation, the income category on the investment row.
+- [x] KMyMoney: one line per expense split with its category, the income category.
+- [x] No category on a linked cash row; the summary lists what could not be held.
+- [x] The import documents under `docs/`.
 
 Phase 8, assistant, MCP and email receipts (#2662)
 
