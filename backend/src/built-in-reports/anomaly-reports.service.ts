@@ -17,7 +17,11 @@ import {
   SpendingAnomaly,
   AnomalySeverity,
 } from "./dto";
-import { formatDateYMD } from "../common/date-utils";
+import {
+  formatDateYMDLocal,
+  localDateForColumn,
+  todayYMD,
+} from "../common/date-utils";
 import { MONEY_SCALE, toMoneyNumber } from "../common/round.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import { reportFigure } from "../common/report-figure";
@@ -92,11 +96,11 @@ export class AnomalyReportsService {
     );
     const n = numberFormatterFor(prefs?.numberFormat, prefs?.language);
 
-    const now = new Date();
+    const now = localDateForColumn(todayYMD());
     const windowStart = new Date(now);
     windowStart.setMonth(windowStart.getMonth() - months);
-    const startDate = formatDateYMD(windowStart);
-    const endDate = formatDateYMD(now);
+    const startDate = formatDateYMDLocal(windowStart);
+    const endDate = formatDateYMDLocal(now);
 
     const query = `
       SELECT

@@ -175,14 +175,14 @@ describe("the amortization date helpers read UTC components only", () => {
    * A `Date` bound for a TypeORM `date` COLUMN must be LOCAL midnight, because
    * `DateUtils.mixedDateToDateString` reads local components -- so
    * `new Date("2026-01-31")` (UTC midnight) is stored as the 30th west of
-   * Greenwich. `localDateForColumn` is the door for a `Date`; `termEndDate` is
-   * typed as its runtime `YYYY-MM-DD` text and takes that string instead. A bare
-   * `new Date(...)` on one of these two properties is the defect, and it anchors
-   * every amortization the account later computes.
+   * Greenwich. These four Account properties are typed as their runtime
+   * `YYYY-MM-DD` text (`main.ts` parses DATE as text) and take that string
+   * (`ensureYMD`). A bare `new Date(...)` on one of them is the defect, and
+   * `paymentStartDate` anchors every amortization the account later computes.
    */
   it("builds no date-column value with a bare new Date()", () => {
     const COLUMN_DATE_ASSIGNMENT =
-      /\b(paymentStartDate|termEndDate)\s*[:=]\s*new Date\(/g;
+      /\b(paymentStartDate|termEndDate|dateAcquired|closedDate)\s*[:=]\s*new Date\(/g;
     const offenders = readdirSync(join(__dirname, "..", "accounts"))
       .filter((file) => file.endsWith(".ts") && !file.endsWith(".spec.ts"))
       .map(
@@ -198,12 +198,12 @@ describe("the amortization date helpers read UTC components only", () => {
 
     // And the pattern matches what it claims to.
     expect(
-      /\b(paymentStartDate|termEndDate)\s*[:=]\s*new Date\(/.test(
+      /\b(paymentStartDate|termEndDate|dateAcquired|closedDate)\s*[:=]\s*new Date\(/.test(
         "paymentStartDate: new Date(dto.nextDueDate),",
       ),
     ).toBe(true);
     expect(
-      /\b(paymentStartDate|termEndDate)\s*[:=]\s*new Date\(/.test(
+      /\b(paymentStartDate|termEndDate|dateAcquired|closedDate)\s*[:=]\s*new Date\(/.test(
         "paymentStartDate: localDateForColumn(dto.nextDueDate),",
       ),
     ).toBe(false);

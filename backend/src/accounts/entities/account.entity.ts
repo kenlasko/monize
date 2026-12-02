@@ -138,7 +138,7 @@ export class Account {
   isClosed: boolean;
 
   @Column({ type: "date", name: "closed_date", nullable: true })
-  closedDate: Date | null;
+  closedDate: string | null;
 
   // Balance-threshold alerts (docs/specs/balance-threshold-notifications.md).
   @Column({
@@ -236,7 +236,7 @@ export class Account {
   paymentFrequency: string | null;
 
   @Column({ type: "date", name: "payment_start_date", nullable: true })
-  paymentStartDate: Date | null;
+  paymentStartDate: string | null;
 
   @Column({ type: "uuid", name: "source_account_id", nullable: true })
   sourceAccountId: string | null;
@@ -329,7 +329,7 @@ export class Account {
   assetCategory: Category | null;
 
   @Column({ type: "date", name: "date_acquired", nullable: true })
-  dateAcquired: Date | null;
+  dateAcquired: string | null;
 
   // Links an asset/other account to its financing loan or mortgage so the
   // detail page can show equity (asset value minus the loan balance).

@@ -28,6 +28,7 @@ import {
 } from "./entities/budget-category.entity";
 import {
   Notification,
+  NotificationSeverity,
   NotificationType,
 } from "../notification-center/entities/notification.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
@@ -2925,6 +2926,51 @@ describe("BudgetsService", () => {
       overridesRepository.find.mockResolvedValue([]);
     });
 
+    it("counts days until due from the user's day, not the server's", async () => {
+      // 20:00Z on 03-31 is already 2026-04-01 in Auckland.
+      jest.useFakeTimers({ now: new Date("2026-03-31T20:00:00Z") });
+      try {
+        scheduledTransactionsRepository.createQueryBuilder.mockReturnValue(
+          createMockQueryBuilder({
+            getMany: jest.fn().mockResolvedValue([
+              {
+                id: "st-1",
+                userId: "user-1",
+                name: "Rent",
+                payee: { name: "Landlord" },
+                payeeName: null,
+                amount: -100,
+                currencyCode: "USD",
+                nextDueDate: "2026-04-02",
+                isActive: true,
+                autoPost: false,
+                reminderDaysBefore: 3,
+              },
+            ]),
+            leftJoinAndSelect: jest.fn().mockReturnThis(),
+          }),
+        );
+
+        await requestContextStorage.run(
+          { userId: "user-1", timezone: "Pacific/Auckland" },
+          () => service.ensureBillDueNotifications("user-1"),
+        );
+
+        // Due tomorrow in the user's day: 1 day, so WARNING (measured from
+        // the server's day it read 2 and gave INFO).
+        expect(created).toHaveBeenCalledWith(
+          "user-1",
+          expect.objectContaining({
+            type: NotificationType.BILL_DUE,
+            severity: NotificationSeverity.WARNING,
+          }),
+          expect.anything(),
+        );
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it("persists upcoming bill alerts with per-bill reminder window", async () => {
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
@@ -3198,6 +3244,50 @@ describe("BudgetsService", () => {
       await service.ensureBillDueNotifications("user-1");
 
       expect(created).not.toHaveBeenCalled();
+    });
+
+    describe("the 30-day horizon follows the user's day (#2365)", () => {
+      const windowAt = async (now: string, timezone?: string) => {
+        const find = jest
+          .spyOn(
+            (service as unknown as { occurrences: ScheduledOccurrenceService })
+              .occurrences,
+            "findOccurrences",
+          )
+          .mockResolvedValue([]);
+        jest.useFakeTimers({ now: new Date(now) });
+        try {
+          await requestContextStorage.run({ userId: "user-1", timezone }, () =>
+            service.ensureBillDueNotifications("user-1"),
+          );
+          const [, range] = find.mock.calls[0];
+          return { from: range.from, through: range.through };
+        } finally {
+          jest.useRealTimers();
+          find.mockRestore();
+        }
+      };
+
+      it("starts on the user's day ahead of UTC", async () => {
+        // 20:00Z on 03-31 is already 2026-04-01 in Auckland.
+        expect(
+          await windowAt("2026-03-31T20:00:00Z", "Pacific/Auckland"),
+        ).toEqual({ from: "2026-04-01", through: "2026-05-01" });
+      });
+
+      it("starts on the user's day behind UTC", async () => {
+        // 03:00Z on 04-01 is still 2026-03-31 in Los Angeles.
+        expect(
+          await windowAt("2026-04-01T03:00:00Z", "America/Los_Angeles"),
+        ).toEqual({ from: "2026-03-31", through: "2026-04-30" });
+      });
+
+      it("starts on the UTC day when no zone is set", async () => {
+        expect(await windowAt("2026-06-15T12:00:00Z")).toEqual({
+          from: "2026-06-15",
+          through: "2026-07-15",
+        });
+      });
     });
 
     it("skips bills outside their reminder window", async () => {

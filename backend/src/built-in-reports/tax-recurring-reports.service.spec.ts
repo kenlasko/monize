@@ -15,6 +15,7 @@ import {
   DataSourceMock,
   ManagerMock,
 } from "../test-helpers/scoped-db-testing";
+import { requestContextStorage } from "../common/request-context";
 import { reportPlacesMock } from "../test-helpers/report-rate-testing";
 
 jest.mock("../common/db/scoped-db", () =>
@@ -546,6 +547,46 @@ describe("TaxRecurringReportsService", () => {
   // getRecurringExpenses
   // ---------------------------------------------------------------------------
   describe("getRecurringExpenses", () => {
+    describe("the user's day (#2365)", () => {
+      const paramsAt = async (now: string, timezone?: string) => {
+        jest.useFakeTimers({ now: new Date(now) });
+        try {
+          scopedManager.query.mockResolvedValue([]);
+          await requestContextStorage.run(
+            { userId: mockUserId, timezone },
+            () => service.getRecurringExpenses(mockUserId, 3, "6m"),
+          );
+          return scopedManager.query.mock.calls[0][1];
+        } finally {
+          jest.useRealTimers();
+        }
+      };
+
+      it("ends the window on the user's day ahead of UTC", async () => {
+        // 20:00Z on 03-31 is already 2026-04-01 in Auckland.
+        const params = await paramsAt(
+          "2026-03-31T20:00:00Z",
+          "Pacific/Auckland",
+        );
+        expect(params[1]).toBe("2025-10-01");
+        expect(params[2]).toBe("2026-04-01");
+      });
+
+      it("ends the window on the user's day behind UTC", async () => {
+        // 03:00Z on 04-01 is still 2026-03-31 in Los Angeles.
+        const params = await paramsAt(
+          "2026-04-01T03:00:00Z",
+          "America/Los_Angeles",
+        );
+        expect(params[2]).toBe("2026-03-31");
+      });
+
+      it("ends the window on the UTC day when no zone is in context", async () => {
+        const params = await paramsAt("2026-06-15T12:00:00Z");
+        expect(params[1]).toBe("2025-12-15");
+        expect(params[2]).toBe("2026-06-15");
+      });
+    });
     it("leaves a payee's foreign group out whole when one of its days has no rate (issue #2106)", async () => {
       currencyService.convertRow.mockImplementation(
         (amount: number, row: RawRateBasis) =>

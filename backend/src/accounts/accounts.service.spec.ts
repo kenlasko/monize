@@ -4986,8 +4986,8 @@ describe("AccountsService", () => {
       expect(saved.description).toBe("desc");
       expect(saved.accountNumber).toBe("123");
       expect(saved.institution).toBe("Bank");
-      expect(saved.paymentStartDate).toBeInstanceOf(Date);
-      expect(saved.dateAcquired).toBeInstanceOf(Date);
+      expect(saved.paymentStartDate).toBe("2025-01-01");
+      expect(saved.dateAcquired).toBe("2024-01-01");
     });
 
     it("nulls paymentStartDate and dateAcquired when set to null", async () => {

@@ -79,7 +79,7 @@ describe("datedAnnuityInstallment remaining term", () => {
     // it and counted the payment as still to come.
     postingDates = ["2024-03-29", "2024-04-29"];
     const monthEnd = account({
-      paymentStartDate: "2024-01-31" as unknown as Date,
+      paymentStartDate: "2024-01-31",
     });
     expect(
       await datedAnnuityInstallment(manager, monthEnd, 5, "2024-04-30"),

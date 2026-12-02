@@ -13,6 +13,7 @@ import {
   isIncomeCategory,
 } from "../categories/category-type.util";
 import { tr } from "../i18n/translate";
+import { localDateForColumn, todayYMD } from "../common/date-utils";
 import { In, DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { Transaction } from "../transactions/entities/transaction.entity";
@@ -122,8 +123,8 @@ export class BudgetGeneratorService {
   ): Promise<GenerateBudgetResult> {
     const { analysisMonths, profile = BudgetProfile.ON_TRACK } = dto;
 
-    const endDate = new Date();
-    const startDate = new Date();
+    const endDate = localDateForColumn(todayYMD());
+    const startDate = new Date(endDate);
     startDate.setMonth(startDate.getMonth() - analysisMonths);
 
     const startDateStr = this.formatDate(startDate);
@@ -634,7 +635,7 @@ export class BudgetGeneratorService {
     analysisMonths: number,
   ): number[] {
     const result: number[] = [];
-    const now = new Date();
+    const now = localDateForColumn(todayYMD());
 
     for (let i = analysisMonths; i >= 1; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
@@ -721,7 +722,7 @@ export class BudgetGeneratorService {
     const threshold = avg + 1.5 * stdDev;
     const peaks: number[] = [];
 
-    const now = new Date();
+    const now = localDateForColumn(todayYMD());
     for (let i = 0; i < monthlyAmounts.length; i++) {
       if (monthlyAmounts[i] > threshold) {
         const monthDate = new Date(

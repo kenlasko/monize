@@ -24,6 +24,8 @@ Paths beginning with `src/`, `test/` or `scripts/`, and layer configuration file
 transactionDate: string;
 ```
 
+**An Account DATE property is typed `string | null` and written as `YYYY-MM-DD` text** (`paymentStartDate`, `termEndDate`, `dateAcquired`, `closedDate`): `main.ts` parses DATE as text, and a `new Date(dto.x)` (UTC midnight) is written with local getters, a day early west of Greenwich. Use `ensureYMD(value)`; `payment-frequency.timezone.spec.ts` scans for the bare `new Date(`, and `test/integration/account-date-columns-text.integration.spec.ts` proves the round trip (run it with `TZ=America/New_York`).
+
 **Decimal columns** use a `numericTransformer` to convert PostgreSQL's string representation to `number`. **Timestamps** are `@CreateDateColumn({ name: 'created_at' })` and `@UpdateDateColumn({ name: 'updated_at' })`.
 
 **Raw selects bypass both transformers.** `getRawOne`/`getRawMany` return driver values: a DATE comes back as a JS `Date` and a numeric as a string, regardless of the entity transformer. Select a DATE as text in SQL (`TO_CHAR(col, 'YYYY-MM-DD')`) and pass a numeric through `Number()` before it reaches a DTO that declares `string`/`number`. `main.ts` installs a global DATE string parser, which hides the DATE half in the running server but not in tests, jobs, or any other process -- so do not rely on it. `payee-detail.service.ts` is the worked example; `test/payee-detail.e2e-spec.ts` caught it, because a unit spec with mocked query builders cannot.
