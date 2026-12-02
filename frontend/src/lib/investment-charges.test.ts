@@ -7,6 +7,8 @@ import {
   chargesPayload,
   copiedChargeLines,
   foldRemainderInto,
+  isBlankChargeLine,
+  statedChargeLines,
   newChargeLine,
   statedChargesTotal,
   transactionNeedsChargeReview,
@@ -153,6 +155,19 @@ describe('investment charge lines', () => {
       ).toEqual([
         { kind: 'TAX', amount: 1.2346, categoryId: 'cat', memo: 'Withholding' },
         { kind: 'FEE', amount: 0, categoryId: null, memo: null },
+      ]);
+    });
+
+    it('states no line the person added and left empty, but keeps a zero that carries a category or memo', () => {
+      const empty = line({ amount: undefined });
+      const zeroWithCategory = line({ amount: 0, categoryId: 'cat' });
+      const blankWithMemo = line({ amount: undefined, memo: 'Exchange fee' });
+      expect(isBlankChargeLine(empty)).toBe(true);
+      expect(isBlankChargeLine(zeroWithCategory)).toBe(false);
+      expect(isBlankChargeLine(blankWithMemo)).toBe(false);
+      expect(statedChargeLines([empty, zeroWithCategory, blankWithMemo])).toEqual([
+        zeroWithCategory,
+        blankWithMemo,
       ]);
     });
 

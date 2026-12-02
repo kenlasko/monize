@@ -15,6 +15,7 @@ import {
   chargeLinesNeedReview,
   chargeTotals,
   chargesPayload,
+  statedChargeLines,
   copiedChargeLines,
   type ChargeLineDraft,
   type ChargeTotals,
@@ -100,7 +101,9 @@ export function useInvestmentChargeLines({
   const [reviewed, setReviewed] = useState(false);
 
   // Against the stored row: what the request has to state.
-  const linesChanged = reviewed || chargeLinesChanged(loaded, lines);
+  // What a save states: an empty line the person added and left says nothing.
+  const stated = statedChargeLines(lines);
+  const linesChanged = reviewed || chargeLinesChanged(loaded, stated);
   const incomeChanged = incomeCategoryId !== loadedIncomeCategoryId;
   const awaitingReview =
     !!transaction && chargeLinesNeedReview(loaded) && !linesChanged;
@@ -124,8 +127,8 @@ export function useInvestmentChargeLines({
   const payloadFor = (action: InvestmentAction): ChargeFields => {
     const fields: ChargeFields = {};
     if (actionTakesChargeLines(action)) {
-      if (transaction ? linesChanged : lines.length > 0) {
-        fields.charges = chargesPayload(lines);
+      if (transaction ? linesChanged : stated.length > 0) {
+        fields.charges = chargesPayload(stated);
       }
     } else if (transaction?.charges?.length) {
       // A row edited into an action that takes no fees or taxes gives up the
@@ -148,7 +151,8 @@ export function useInvestmentChargeLines({
     totals,
     commission,
     rebate: activeRebate,
-    rebateFor: (next) => (reviewed || chargeLinesChanged(loaded, next) ? 0 : rebate),
+    rebateFor: (next) =>
+      reviewed || chargeLinesChanged(loaded, statedChargeLines(next)) ? 0 : rebate,
     incomeCategoryId,
     setIncomeCategoryId,
     changed: dirty,

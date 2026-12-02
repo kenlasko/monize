@@ -36,6 +36,11 @@ export interface ChargeLineDraft {
   /** `undefined` while the amount box is empty; sent as 0. */
   amount: number | undefined;
   categoryId: string | null;
+  /**
+   * The stored category's name as the response carried it, for the picker to
+   * show while the category list has not answered (or failed). Never sent.
+   */
+  categoryName?: string | null;
   memo: string;
   /**
    * The line the form wrote itself to hold the remainder of a typed price and
@@ -74,6 +79,7 @@ export function chargeLinesFromTransaction(
         kind: line.kind,
         amount: Number(line.amount),
         categoryId: line.categoryId ?? null,
+        categoryName: line.category?.name ?? null,
         memo: line.memo ?? '',
         auto: false,
         needsReview: line.needsReview === true,
@@ -188,6 +194,25 @@ export function chargeLinesChanged(
       a.memo.trim() !== b.memo.trim()
     );
   });
+}
+
+/**
+ * A line the person added and left empty: no amount, no category, no memo.
+ * It states nothing, so a save neither sends it nor counts it as a change. A
+ * line of zero that holds a category or a memo is a statement (spec 2.1) and
+ * is kept.
+ */
+export function isBlankChargeLine(line: ChargeLineDraft): boolean {
+  return (
+    (line.amount === undefined || line.amount === null) &&
+    !line.categoryId &&
+    line.memo.trim() === ''
+  );
+}
+
+/** The lines a save states: every line but the empty ones. */
+export function statedChargeLines(lines: readonly ChargeLineDraft[]): ChargeLineDraft[] {
+  return lines.filter((line) => !isBlankChargeLine(line));
 }
 
 /** Whether any line still carries the migration's review marker. */

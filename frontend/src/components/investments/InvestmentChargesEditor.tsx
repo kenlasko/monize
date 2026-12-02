@@ -75,8 +75,12 @@ export function InvestmentChargesEditor({
       })),
     [categories],
   );
-  const categoryName = (id: string | null) =>
-    id ? (categories.find((c) => c.id === id)?.name ?? '') : '';
+  // The listed category's name, else the name the stored line came with (the
+  // list may not have answered, or failed), as the income picker does.
+  const categoryName = (line: ChargeLineDraft) =>
+    line.categoryId
+      ? (categories.find((c) => c.id === line.categoryId)?.name ?? line.categoryName ?? '')
+      : '';
 
   const totals = chargeTotals(lines);
   const hasRemainder = lines.some((l) => l.auto);
@@ -111,7 +115,11 @@ export function InvestmentChargesEditor({
           const current = linesRef.current;
           if (!current.some((l) => l.id === lineId)) return;
           onChangeRef.current(
-            current.map((l) => (l.id === lineId ? { ...l, categoryId: category.id, auto: false } : l)),
+            current.map((l) =>
+              l.id === lineId
+                ? { ...l, categoryId: category.id, categoryName: category.name, auto: false }
+                : l,
+            ),
           );
         }
       : undefined;
@@ -138,8 +146,8 @@ export function InvestmentChargesEditor({
       placeholder={t('charges.categoryPlaceholder')}
       options={categoryOptions}
       value={line.categoryId ?? ''}
-      initialDisplayValue={categoryName(line.categoryId)}
-      onChange={(categoryId) => update(index, { categoryId: categoryId || null })}
+      initialDisplayValue={categoryName(line)}
+      onChange={(categoryId) => update(index, { categoryId: categoryId || null, categoryName: null })}
       onCreateNew={createFor(line.id)}
       allowCustomValue={!!onCreateCategory}
       valueIsId

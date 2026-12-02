@@ -180,6 +180,23 @@ describe('fees, taxes and the income category in the investment form', () => {
     expect(netValue()).toBe(7.5);
   });
 
+  it('shows a line\'s stored category by the name the row carries when the category list fails', async () => {
+    vi.mocked(categoriesApi.getAll).mockRejectedValue(new Error('offline'));
+    await openEdit(
+      dividend({
+        charges: [
+          charge({
+            id: 'l1',
+            amount: 2.5,
+            categoryId: 'cat-wht',
+            category: { id: 'cat-wht', name: 'Withholding Tax' },
+          }),
+        ],
+      }),
+    );
+    expect(table().getByLabelText('Category of fee or tax 1')).toHaveValue('Withholding Tax');
+  });
+
   it('sends back nothing about the lines or the category on an unedited save', async () => {
     await openEdit(dividend());
     const payload = await save();
@@ -187,6 +204,16 @@ describe('fees, taxes and the income category in the investment form', () => {
     expect(payload.charges).toBeUndefined();
     expect(payload.commission).toBeUndefined();
     expect(payload.incomeCategoryId).toBeUndefined();
+  });
+
+  it('sends nothing for a line added and left empty', async () => {
+    await openEdit(dividend());
+    await act(async () => {
+      fireEvent.click(table().getByRole('button', { name: 'Add Fee or Tax' }));
+    });
+    expect(table().getAllByLabelText(/^Amount of fee or tax/)).toHaveLength(4);
+    const payload = await save();
+    expect(payload.charges).toBeUndefined();
   });
 
   it('states every line, in order, once one of them changes', async () => {
