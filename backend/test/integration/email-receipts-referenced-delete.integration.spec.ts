@@ -253,6 +253,8 @@ describe("confirming a receipt proposal whose category is gone (integration)", (
 
       // Raw SQL, so no service guard stands in the way: this is the case where
       // nothing refused the delete and only the apply path is left.
+      await settlePendingHistoryWrites();
+      const historyBefore = await db.query(`SELECT id FROM action_history`);
       await db.query(`DELETE FROM categories WHERE id = $1`, [
         gone === "books" ? booksId : shippingId,
       ]);
@@ -271,6 +273,15 @@ describe("confirming a receipt proposal whose category is gone (integration)", (
       });
 
       expect(await splitCount()).toBe(0);
+      await settlePendingHistoryWrites();
+      expect(await db.query(`SELECT id FROM action_history`)).toHaveLength(
+        historyBefore.length,
+      );
+      const [tx] = await db.query(
+        `SELECT is_split, category_id FROM transactions WHERE id = $1`,
+        [txId],
+      );
+      expect(tx).toEqual({ is_split: false, category_id: null });
       const [after] = await requestRows();
       expect(after.status).toBe("proposed");
       expect(after.proposal).toEqual(request.proposal);
