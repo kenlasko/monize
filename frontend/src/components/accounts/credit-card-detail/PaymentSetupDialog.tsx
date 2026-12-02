@@ -81,11 +81,13 @@ export function PaymentSetupDialog({
 
   useEffect(() => {
     if (!isOpen) return;
+    let cancelled = false;
     const load = async () => {
+      setLoadFailed(false);
       try {
         const all = await accountsApi.getAll();
+        if (cancelled) return;
         setAccounts(all);
-        setLoadFailed(false);
         const options = buildAccountDropdownOptions(
           all,
           (a) =>
@@ -97,6 +99,7 @@ export function PaymentSetupDialog({
         );
         setFundingAccountId(options[0]?.value ?? '');
       } catch (error) {
+        if (cancelled) return;
         logger.error('Failed to load funding accounts:', error);
         setAccounts([]);
         setLoadFailed(true);
@@ -108,6 +111,9 @@ export function PaymentSetupDialog({
       setMode('now');
     };
     load();
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, account.id, reloadKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const amount =
