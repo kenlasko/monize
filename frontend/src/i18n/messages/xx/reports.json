@@ -1456,6 +1456,7 @@
     "pdfSubtitle": "[XX-{count} recurring payees identified-XX]"
   },
   "savingsRate": {
+    "rateWithheld": "[XX-Savings rate not available: a currency has no exchange rate for this month. Add one on the Currencies page.-XX]",
     "noBudgets": "[XX-No budgets found. Create a budget to see your savings rate.-XX]",
     "noData": "[XX-No savings rate data available yet.-XX]",
     "targetLabel": "[XX-Target:-XX]",

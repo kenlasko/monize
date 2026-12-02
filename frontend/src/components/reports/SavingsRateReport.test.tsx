@@ -169,6 +169,29 @@ describe('SavingsRateReport', () => {
     expect(card).toHaveTextContent('$3');
   });
 
+  it('withholds the rate of an incomplete month on the cards, table and PDF (#2365)', async () => {
+    mockGetAll.mockResolvedValue([makeBudget()]);
+    mockGetSavingsRate.mockResolvedValue([
+      makePoint('2025-01', 1000, 400),
+      { ...makePoint('2025-02', 1000, 200), savingsRate: null, valuationComplete: false },
+    ]);
+    await renderReport();
+    await screen.findByText('Total Saved');
+    // 80% is the rate over the known parts; it must not be shown, nor averaged in.
+    expect(screen.queryByText(/80(\.0)?%/)).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('unknown-amount').length).toBeGreaterThanOrEqual(3);
+    await act(async () => {
+      fireEvent.click(screen.getByText(/export/i));
+    });
+    await act(async () => {
+      fireEvent.click(await screen.findByText(/pdf/i));
+    });
+    const args = mockExportToPdf.mock.calls[0][0];
+    expect(args.additionalTables[0].rows[1][4]).toContain('\u2014');
+    expect(args.additionalTables[0].rows[1][4]).not.toMatch(/80/);
+    expect(args.summaryCards[0].note).toEqual(expect.stringContaining('exchange rate'));
+  });
+
   it('renders summary, chart, and breakdown table covering positive/negative savings', async () => {
     mockGetAll.mockResolvedValue([makeBudget()]);
     mockGetSavingsRate.mockResolvedValue([

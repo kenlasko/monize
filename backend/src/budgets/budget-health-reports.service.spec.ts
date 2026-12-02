@@ -1190,6 +1190,8 @@ describe("BudgetHealthReportsService", () => {
       // 3000 + 0.6250625, at USD's two places.
       expect(result[0].income).toBe(3000.63);
       expect(result[0].valuationComplete).toBe(false);
+      // A ratio over the known parts is not the rate (#2365).
+      expect(result[0].savingsRate).toBeNull();
     });
 
     it("leaves a net outflow from the toggle's accounts out of income", async () => {

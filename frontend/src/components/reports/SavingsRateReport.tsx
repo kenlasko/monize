@@ -18,6 +18,7 @@ import {
 import { budgetsApi } from '@/lib/budgets';
 import { chartColors } from '@/lib/chart-colors';
 import type { Budget, SavingsRatePoint } from '@/types/budget';
+import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useChartMonthFormat } from '@/hooks/useChartMonthFormat';
@@ -240,10 +241,20 @@ export function SavingsRateReport() {
     loadBudgets();
   }, []);
 
-  const avgRate = data.length > 0
-    ? data.reduce((s, p) => s + p.savingsRate, 0) / data.length
-    : 0;
+  // An unknown month makes the average unknown, not smaller: `null` renders
+  // as unknown (#2365). A window with no data keeps its known zero.
+  const ratesKnown = data.every((p) => p.savingsRate !== null);
+  const avgRate = data.length === 0
+    ? 0
+    : ratesKnown
+      ? data.reduce((s, p) => s + (p.savingsRate as number), 0) / data.length
+      : null;
   const currentRate = data.length > 0 ? data[data.length - 1].savingsRate : 0;
+  const withheldText = t('savingsRate.rateWithheld');
+  const rateText = (rate: number | null) =>
+    rate === null ? '\u2014' : formatPercent(rate, 1);
+  const rateFigure = (rate: number | null) =>
+    rate === null ? <UnknownAmount reasonText={withheldText} /> : formatPercent(rate, 1);
   // Money summed exactly at the budget currency's places, never as a running
   // float: All Time can add up hundreds of months.
   const budgetCurrency = budgets.find((b) => b.id === selectedBudgetId)?.currencyCode;
@@ -251,15 +262,15 @@ export function SavingsRateReport() {
     data.map((p) => p.savings),
     moneyDecimalsForCurrency(budgetCurrency),
   );
-  const meetsTarget = currentRate >= targetRate;
+  const meetsTarget = currentRate !== null && currentRate >= targetRate;
 
   const handleExportPdf = async () => {
     const { exportToPdf } = await import('@/lib/pdf-export');
     await exportToPdf({
       title: t('savingsRate.pdfTitle'),
       summaryCards: [
-        { label: endsThisMonth ? t('savingsRate.pdfCurrentRate') : t('savingsRate.latestRate'), value: formatPercent(currentRate, 1), color: meetsTarget ? '#16a34a' : '#dc2626' },
-        { label: t('savingsRate.pdfAverageRate'), value: formatPercent(avgRate, 1), color: '#111827' },
+        { label: endsThisMonth ? t('savingsRate.pdfCurrentRate') : t('savingsRate.latestRate'), value: rateText(currentRate), note: currentRate === null ? withheldText : undefined, color: meetsTarget ? '#16a34a' : '#dc2626' },
+        { label: t('savingsRate.pdfAverageRate'), value: rateText(avgRate), note: avgRate === null ? withheldText : undefined, color: '#111827' },
         { label: t('savingsRate.pdfTargetRate'), value: `${formatPercentTrimmed(targetRate)}`, color: '#2563eb' },
         { label: t('savingsRate.pdfTotalSaved'), value: formatCurrency(totalSaved), color: totalSaved >= 0 ? '#16a34a' : '#dc2626' },
       ],
@@ -278,7 +289,7 @@ export function SavingsRateReport() {
           formatCurrency(point.income),
           formatCurrency(point.expenses),
           formatCurrency(point.savings),
-          formatPercent(point.savingsRate, 1),
+          point.savingsRate === null ? `\u2014 (${withheldText})` : formatPercent(point.savingsRate, 1),
         ]),
       }] : undefined,
       filename: 'savings-rate',
@@ -370,13 +381,13 @@ export function SavingsRateReport() {
             <div className={`${CARD_CLASS} ui-rep-tile p-4 text-center`}>
               <p className="text-xs text-gray-500 dark:text-gray-400">{lastRateLabel}</p>
               <p className={`text-2xl font-bold ${meetsTarget ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                {formatPercent(currentRate, 1)}
+                {rateFigure(currentRate)}
               </p>
             </div>
             <div className={`${CARD_CLASS} ui-rep-tile p-4 text-center`}>
               <p className="text-xs text-gray-500 dark:text-gray-400">{t('savingsRate.averageRate')}</p>
               <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                {formatPercent(avgRate, 1)}
+                {rateFigure(avgRate)}
               </p>
             </div>
             <div className={`${CARD_CLASS} ui-rep-tile p-4 text-center`}>
@@ -423,9 +434,13 @@ export function SavingsRateReport() {
                             <p className="text-sm text-gray-600 dark:text-gray-400">{t('savingsRate.tooltipIncome', { amount: formatCurrency(point.income) })}</p>
                             <p className="text-sm text-gray-600 dark:text-gray-400">{t('savingsRate.tooltipExpenses', { amount: formatCurrency(point.expenses) })}</p>
                             <p className="text-sm text-gray-600 dark:text-gray-400">{t('savingsRate.tooltipSavings', { amount: formatCurrency(point.savings) })}</p>
-                            <p className={`text-sm font-medium ${point.savingsRate >= targetRate ? 'text-green-600' : 'text-red-600'}`}>
-                              {t('savingsRate.tooltipRate', { rate: point.savingsRate.toFixed(1) })}
-                            </p>
+                            {point.savingsRate === null ? (
+                              <p className="text-sm text-gray-600 dark:text-gray-400">{withheldText}</p>
+                            ) : (
+                              <p className={`text-sm font-medium ${point.savingsRate >= targetRate ? 'text-green-600' : 'text-red-600'}`}>
+                                {t('savingsRate.tooltipRate', { rate: point.savingsRate.toFixed(1) })}
+                              </p>
+                            )}
                           </div>
                         );
                       }}
@@ -543,9 +558,9 @@ export function SavingsRateReport() {
                         {/* The rate spans the first two tracks so it has room
                             beneath the savings it is derived from; right-aligned,
                             it ends under that figure. */}
-                        <td role="cell" className={`col-start-1 col-span-2 row-start-2 font-medium ${point.savingsRate >= targetRate ? 'text-green-600 dark:text-green-400' : point.savingsRate >= 0 ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400'} ${cellPadding(columns.rate)} ${MONEY_CELL}`}>
+                        <td role="cell" className={`col-start-1 col-span-2 row-start-2 font-medium ${point.savingsRate === null ? 'text-gray-500 dark:text-gray-400' : point.savingsRate >= targetRate ? 'text-green-600 dark:text-green-400' : point.savingsRate >= 0 ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400'} ${cellPadding(columns.rate)} ${MONEY_CELL}`}>
                           <CellLabel className={CAPTION_CLASS}>{t('savingsRate.colRate')}</CellLabel>
-                          {formatPercent(point.savingsRate, 1)}
+                          {rateFigure(point.savingsRate)}
                         </td>
                       </tr>
                     ))}
