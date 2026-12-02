@@ -1,6 +1,7 @@
 import { ConflictException } from "@nestjs/common";
 import { EntityManager } from "typeorm";
 import { tr } from "../../i18n/translate";
+import { OPEN_AI_REVIEW_STATUSES } from "../../ai-review/ai-review-request.entity";
 
 /**
  * One kind of row that still points at a record, for a refusal of the form
@@ -174,12 +175,50 @@ export function receiptParserIdCounts(
   paths: readonly string[],
   target: "categories" | "accounts",
 ): { sql: string; listSql: string } {
+  return jsonPathIdCounts(
+    "email_receipt_parsers",
+    "definition",
+    "",
+    paths,
+    target,
+  );
+}
+
+/**
+ * The same counts over the stored proposal of a request that still waits
+ * (`OPEN_AI_REVIEW_STATUSES`: pending, claimed, proposed). Approving it would
+ * write the id it names, so a delete is refused now rather than failing at
+ * confirm with a 404 and a raw id; an applied, rejected or expired request
+ * writes nothing and does not block. `paths` are the fixed JSON paths the
+ * proposal holds ids at (`AI_REVIEW_PROPOSAL_CATEGORY_ID_PATHS`).
+ */
+export function aiReviewProposalIdCounts(
+  paths: readonly string[],
+  target: "categories" | "accounts",
+): { sql: string; listSql: string } {
+  const open = OPEN_AI_REVIEW_STATUSES.map((s) => `'${s}'`).join(", ");
+  return jsonPathIdCounts(
+    "ai_review_requests",
+    "proposal",
+    `AND r.status IN (${open})`,
+    paths,
+    target,
+  );
+}
+
+function jsonPathIdCounts(
+  table: string,
+  column: string,
+  extraWhere: string,
+  paths: readonly string[],
+  target: "categories" | "accounts",
+): { sql: string; listSql: string } {
   const refs = paths
     .map(
       (p) =>
         `SELECT r.id AS row_id, lower(v #>> '{}') AS ref
-           FROM email_receipt_parsers r, LATERAL jsonb_path_query(r.definition, '${p}') v
-          WHERE r.user_id = $1`,
+           FROM ${table} r, LATERAL jsonb_path_query(r.${column}, '${p}') v
+          WHERE r.user_id = $1 ${extraWhere}`,
     )
     .join(" UNION ");
   return {

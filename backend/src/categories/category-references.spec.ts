@@ -150,3 +150,18 @@ describe("findCategoryReferences with an uppercase id", () => {
     );
   });
 });
+
+describe("findCategoryReferences and AI review proposals", () => {
+  it("reads the proposal's category paths for a request still waiting, never its text", async () => {
+    const m = { query: jest.fn().mockResolvedValue([{ count: 0 }]) };
+    await findCategoryReferences(m as unknown as EntityManager, "u", "ABC");
+    const sql = m.query.mock.calls
+      .map(([s]) => s as string)
+      .find((s) => s.includes("FROM ai_review_requests"));
+    expect(sql).toContain("$.action.descriptor.categoryId");
+    expect(sql).toContain("$.action.descriptor.splits[*].categoryId");
+    expect(sql).toContain("r.status IN ('pending', 'claimed', 'proposed')");
+    expect(sql).not.toContain("proposal::text");
+    expect(m.query).toHaveBeenCalledWith(sql, ["u", "abc"]);
+  });
+});

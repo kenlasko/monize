@@ -53,6 +53,7 @@ describe("usage counts agree with the delete guard (integration)", () => {
 
   beforeEach(async () => {
     await cleanTables(db, [
+      "ai_review_requests",
       "email_receipt_parsers",
       "transaction_rules",
       "custom_reports",
@@ -342,6 +343,103 @@ describe("usage counts agree with the delete guard (integration)", () => {
         total: [`Account ${mentioned.id}: {amount}`],
       });
       expect(await refusals(mentioned.id)).toEqual([]);
+    });
+  });
+
+  // A request still waiting for approval would write the id its proposal names
+  // (INV-ACCOUNTDELETE-001); an applied, rejected or expired one writes nothing.
+  describe("a category or an account named by an AI review proposal", () => {
+    const seedRequest = async (
+      status: string,
+      proposal: unknown,
+      kind = "transaction_review",
+    ) => {
+      let transactionId: string | null = null;
+      if (kind !== "email_trade") {
+        [{ id: transactionId }] = await db.query(
+          `INSERT INTO transactions (user_id, account_id, transaction_date, amount, currency_code)
+           VALUES ($1, $2, '2026-12-01', -5, 'USD') RETURNING id`,
+          [userId, accountId],
+        );
+      }
+      await db.query(
+        `INSERT INTO ai_review_requests (user_id, transaction_id, kind, instruction, status, proposal)
+         VALUES ($1, $2, $3, 'x', $4, $5::jsonb)`,
+        [userId, transactionId, kind, status, JSON.stringify(proposal)],
+      );
+    };
+    const categoryRefs = (id: string) =>
+      withUserContext(userId, () =>
+        withScopedDb(db, (m) => findCategoryReferences(m, userId, id)),
+      );
+    const accountRefs = (id: string) =>
+      withUserContext(userId, () =>
+        withScopedDb(db, (m) => findAccountReferences(m, userId, id)),
+      );
+    const update = (categoryId: string | null, splitId?: string) => ({
+      action: {
+        descriptor: {
+          type: "update_transaction",
+          categoryId,
+          splits: splitId ? [{ categoryId: splitId, amount: -5 }] : undefined,
+        },
+      },
+    });
+
+    it.each(["pending", "claimed", "proposed"])(
+      "refuses a category named by a %s request, in the list count too",
+      async (status) => {
+        const category = await createTestCategory(db, userId);
+        const split = await createTestCategory(db, userId);
+        await seedRequest(status, update(null, split.id));
+        await seedRequest(status, update(category.id));
+        expect(await categoryRefs(category.id)).toEqual([
+          { kind: "aiReviewProposals", count: 1 },
+        ]);
+        expect(await categoryRefs(split.id)).toEqual([
+          { kind: "aiReviewProposals", count: 1 },
+        ]);
+        expect((await listedCategory(category.id))?.usageCount).toBe(1);
+        expect((await listedCategory(split.id))?.usageCount).toBe(1);
+      },
+    );
+
+    it.each(["applied", "rejected", "expired"])(
+      "does not refuse for a %s request",
+      async (status) => {
+        const category = await createTestCategory(db, userId);
+        await seedRequest(status, update(category.id));
+        expect(await categoryRefs(category.id)).toEqual([]);
+        expect((await listedCategory(category.id))?.usageCount).toBe(0);
+      },
+    );
+
+    it("does not refuse for an id only in the proposal's free text", async () => {
+      const category = await createTestCategory(db, userId);
+      await seedRequest("proposed", {
+        ...update(null),
+        input: { description: category.id },
+      });
+      expect(await categoryRefs(category.id)).toEqual([]);
+    });
+
+    it("refuses an account named by a waiting trade proposal, not a final one", async () => {
+      const waiting = await createTestAccount(db, userId);
+      const done = await createTestAccount(db, userId);
+      await seedRequest(
+        "proposed",
+        { trade: { accountId: waiting.id } },
+        "email_trade",
+      );
+      await seedRequest(
+        "applied",
+        { trade: { accountId: done.id } },
+        "email_trade",
+      );
+      expect(await accountRefs(waiting.id)).toEqual([
+        { kind: "aiReviewProposals", count: 1 },
+      ]);
+      expect(await accountRefs(done.id)).toEqual([]);
     });
   });
 

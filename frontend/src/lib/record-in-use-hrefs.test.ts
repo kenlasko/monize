@@ -26,6 +26,13 @@ describe('accountInUseHref', () => {
   });
 });
 
+describe('pending AI review proposals', () => {
+  it('links to the AI reviews page for a category and an account', () => {
+    expect(categoryInUseHref('c1', { kind: 'aiReviewProposals', count: 1 })).toBe('/ai-reviews');
+    expect(accountInUseHref('a1', { kind: 'aiReviewProposals', count: 1 })).toBe('/ai-reviews');
+  });
+});
+
 describe('tagInUseHref', () => {
   it.each([
     [{ kind: 'rules', count: 1 }, '/rules'],
