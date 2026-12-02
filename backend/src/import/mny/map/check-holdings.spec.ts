@@ -89,7 +89,7 @@ function tx(
     cashAmount: 0,
     status: TransactionStatus.CLEARED,
     payeeHandle: null,
-    categoryHandle: null,
+    incomeCategoryHandle: null,
     description: null,
     linkedInvestmentId: null,
     tagHandles: [],

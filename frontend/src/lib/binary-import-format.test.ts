@@ -103,6 +103,7 @@ describe('binary import format descriptors', () => {
       'securityTransferInferred',
       'sharesRounded',
       'loanTermsNotImported',
+      'investmentCategoryNotHeld',
     ]);
   });
 

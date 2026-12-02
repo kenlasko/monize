@@ -31,10 +31,30 @@ export interface TradeAmounts {
   readonly price: number | null;
   /** Whether the asset split's cash is this row's cash (share-only actions move none). */
   readonly withCash: boolean;
-  /** The income split whose category the row carries. */
+  /** The income split whose category is the row's income category. */
   readonly categorySplit: KmySplit | null;
+  /**
+   * What `commission` is made of, one charge line each, in file order: every
+   * fee split, then on a buy or a sale each income split read as a charge.
+   * Each amount is in the security's currency and they sum to `commission`.
+   * `categorized` is false for an income split, whose Income category no
+   * charge line can hold (INV-CHARGE-004).
+   */
+  readonly chargeSplits: readonly ChargeSplit[];
+  /**
+   * Income splits after the first whose category differs from the first's: a
+   * distribution holds one income category (spec 2.2), so these are not held.
+   */
+  readonly otherIncomeSplits: readonly KmySplit[];
   /** Income on a buy or a sale: each becomes an INTEREST companion row. */
   readonly companions: readonly { split: KmySplit; amount: Rational }[];
+}
+
+/** One split that is part of a row's charges. */
+export interface ChargeSplit {
+  readonly split: KmySplit;
+  readonly amount: Rational;
+  readonly categorized: boolean;
 }
 
 /**
@@ -49,14 +69,24 @@ export function tradeAmounts(
   const stock = d.stock;
   const asset = d.asset;
   const shares = stock.shares;
-  const sumFees = sum(d.fees.map((split) => convert(split.value)));
+  const feeSplits: ChargeSplit[] = d.fees.map((split) => ({
+    split,
+    amount: convert(split.value),
+    categorized: true,
+  }));
+  const sumFees = sum(feeSplits.map((fee) => fee.amount));
   const firstIncome = d.income.length > 0 ? d.income[0] : null;
+  const otherIncomeSplits = d.income
+    .slice(1)
+    .filter((split) => split.account !== firstIncome?.account);
   const shareOnly = {
     total: ZERO,
     commission: ZERO,
     price: null,
     withCash: false,
     categorySplit: null,
+    chargeSplits: [],
+    otherIncomeSplits: [],
     companions: [],
   };
 
@@ -66,6 +96,7 @@ export function tradeAmounts(
       const selling = d.activity === "SellShares";
       const quantityRational = selling ? neg(shares) : shares;
       let commission = sumFees;
+      const chargeSplits = [...feeSplits];
       // An income split on a trade is accrued interest: a companion row, or
       // a fee when it is not income.
       const companions: { split: KmySplit; amount: Rational }[] = [];
@@ -75,6 +106,14 @@ export function tradeAmounts(
           companions.push({ split: income, amount: gross });
         } else {
           commission = add(commission, convert(income.value));
+          // A split of nothing states no charge.
+          if (!isZero(income.value)) {
+            chargeSplits.push({
+              split: income,
+              amount: convert(income.value),
+              categorized: false,
+            });
+          }
         }
       }
       const base = selling ? neg(convert(stock.value)) : convert(stock.value);
@@ -99,6 +138,8 @@ export function tradeAmounts(
         price,
         withCash: true,
         categorySplit: null,
+        chargeSplits,
+        otherIncomeSplits: [],
         companions,
       };
     }
@@ -135,6 +176,8 @@ export function tradeAmounts(
         }),
         withCash: true,
         categorySplit: firstIncome,
+        chargeSplits: feeSplits,
+        otherIncomeSplits,
         companions: [],
       };
     }
@@ -154,6 +197,8 @@ export function tradeAmounts(
           : priceNumber(div(convert(stock.value), shares)),
         withCash: asset !== null,
         categorySplit: firstIncome,
+        chargeSplits: feeSplits,
+        otherIncomeSplits,
         companions: [],
       };
     }

@@ -889,12 +889,12 @@ For a transaction with at least one split on a stock account:
 All amounts in the transaction commodity (the security's trading currency) unless named; `sumF` = sum of
 `F.value`; `gross` = `-sum(I.value)`. "Cash" is `A.shares` in `A`'s account currency.
 
-| KMyMoney activity | Monize action | quantity | totalAmount (fact) | commission | price (derived) | cash | category |
+| KMyMoney activity | Monize action | quantity | totalAmount (fact) | commission | price (derived) | cash | income category |
 |---|---|---|---|---|---|---|---|
 | BuyShares | BUY | `S.shares` | `S.value + sumF` | `sumF` | `derivePriceFromTotal` = `S.value / S.shares` | `A.shares` | null |
 | SellShares | SELL | `-S.shares` | `-S.value - sumF` | `sumF` | `(total + commission) / quantity` = `-S.value / -S.shares` | `A.shares` | null |
-| Dividend, Yield | DIVIDEND | null | `gross` (when no `I` split: `A.value + sumF`) | `sumF` | total | `A.shares` | first `I`'s category |
-| IntIncome | INTEREST | null | as DIVIDEND | `sumF` | total | `A.shares` | first `I`'s category |
+| Dividend, Yield | DIVIDEND | null | `gross - sumF`, the net that arrived (`gross` when no `I` split: `A.value + sumF`) | `sumF` | `gross` = total + commission | `A.shares` | first `I`'s category |
+| IntIncome | INTEREST | null | as DIVIDEND | `sumF` | as DIVIDEND | `A.shares` | first `I`'s category |
 | ReinvestDividend | REINVEST | `S.shares` (positive) | `S.value + sumF` | `sumF` | `S.value / S.shares` at 10 places | none when an `A` split pays cash out (that part is a DIVIDEND row of `A.value` with the cash and the same category, so the income recorded is all of it); `A.shares` for any other `A` split, else none | first `I`'s category |
 | AddShares | ADD_SHARES, or TRANSFER_IN when paired (5.7.4) | `S.shares` | 0 | 0 | null | none | null |
 | RemoveShares | REMOVE_SHARES, or TRANSFER_OUT when paired | `-S.shares` | 0 | 0 | null | none | null |
@@ -913,10 +913,38 @@ account currency; `securityCurrencyCode` = the security's trading currency; `fun
 `cashTransactionId`, `transactionSplitId` null and `accruedInterest` 0 unless 5.7.3 says otherwise;
 `linkedInvestmentId` null unless paired or a companion; `tagHandles` from `S` and `A`.
 
+Charge lines and the income category (`docs/specs/investment-charges.md` section 7.4). The commission is
+a list of charge lines, written on the investment row (`charges`, `investment_transaction_charges`):
+one FEE line per `F` split in file order, holding that split's category and its memo, then on a
+BuyShares or SellShares one uncategorized FEE line per `I` read as a charge (below); KMyMoney has no tax
+kind, so every line is a FEE. Each amount is the split's value converted and rounded once, and the
+rounding of their sum goes on the last line, so the lines sum to the commission the row always stored
+(INV-CHARGE-001). The income category of the last column is written on the investment row
+(`incomeCategoryHandle`, `income_category_id`); the cash row the writer creates holds no category (11.4
+of that spec). A row's category is written only when it is of the type its holder takes after the
+import merges it into the person's categories: an Expense category on a line, an Income one as the
+income category. The rows import, with every amount unchanged, without a category that:
+
+- is a second, different `I` category on a distribution (a row holds one income category; the first
+  `I`'s is kept);
+- is an `I` category on a charge line (an Income category cannot hold a fee);
+- belongs to an `F` split on a row where some `F` split is a refund (a negative amount): no line can
+  state one, so the row keeps its summed commission as before, one uncategorized FEE line when it is
+  above zero and none when it is a net rebate;
+- is of another type after the merge.
+
+Each is listed under `investmentCategoryNotHeld` (5.12). A row with more than 20 charge lines is refused
+as a trade and imports as cash only (5.7.6), never merged into fewer lines. Example: Dividend, `A.value
+7.50`, `I.value -10.00` on Dividends, `F.value 2.50` on Withholding Tax: DIVIDEND total 7.50,
+commission 2.50, one FEE line of 2.50 in Withholding Tax, income category Dividends, cash +7.50; the
+income it reports is the gross 10.00.
+
 Income splits on a buy or a sale (`I` on BuyShares/SellShares): each `I` with `-I.value > 0` becomes a
 linked INTEREST companion row (quantity null, total `-I.value`, price = total, no cash, category = that
-`I`'s, `linkedInvestmentId` both ways), the same shape as the Money importer's accrued-interest companion;
-an `I` with `-I.value <= 0` adds `I.value` to the commission. The main row's cash stays `A.shares`, so the
+`I`'s in KMyMoney, written as no income category: accrued interest takes none, spec section 16 of
+`docs/specs/investment-charges.md`; `linkedInvestmentId` both ways), the same shape as the Money importer's
+accrued-interest companion; an `I` with `-I.value <= 0` adds `I.value` to the commission, as an
+uncategorized FEE line when it is not 0. The main row's cash stays `A.shares`, so the
 cash account still receives exactly what KMyMoney recorded.
 
 A trade whose computed total is below 0 (a sale whose fees exceed its proceeds), or a BUY/SELL with zero
@@ -1242,7 +1270,8 @@ ordinary transfer.
 
 Every code is appended to `MNY_WARNING_CODES` unless marked "existing"; the seven `payeeMatching*`,
 `payeeMatch*`, `payeeDefaultCategoryNotImported` and `payeeDetailsKept` codes of the payee amendment are
-appended after `holdingsReplayDiffers`, in the order of this table, followed by `crossCurrencyTransferRateMissing` and then the codes of the review fixes in this order: `tradeAmountsDiffer`, `investmentTransactionUnclassified`, `sameAccountTransferUnlinked`, `reconciliationHistoryNotImported`, `securityTransferInferred`, `sharesRounded`, then `loanTermsNotImported` (the loan-terms amendment, 5.11). A warning carries no English;
+appended after `holdingsReplayDiffers`, in the order of this table, followed by `crossCurrencyTransferRateMissing` and then the codes of the review fixes in this order: `tradeAmountsDiffer`, `investmentTransactionUnclassified`, `sameAccountTransferUnlinked`, `reconciliationHistoryNotImported`, `securityTransferInferred`, `sharesRounded`, then `loanTermsNotImported` (the loan-terms amendment, 5.11), then
+`investmentCategoryNotHeld` (the investment-charges import, 5.7.2). A warning carries no English;
 the frontend renders `import.kmyWarnings.<code>` with the count (ICU plural). `row` is set when the
 warning is about one transaction (the review step lists the rows). The en sentences below are the copy
 WP4 writes; they avoid `--` (frontend rule).
@@ -1285,6 +1314,7 @@ WP4 writes; they avoid `--` (frontend rule).
 | generatedSecuritySymbol (existing) | | | {count} securities have no symbol in KMyMoney, so a placeholder was generated and price updates left off. |
 | loanInterestRateNotImported | 5.11: an AssetLoan with `ir-` KVPs (its latest rate), or a loan's `ir-` value that does not parse or lies outside 0 to 100 (that value) | | {count} loans have an interest rate in KMyMoney that was not imported. Enter it on the loan account in Monize. |
 | loanTermsNotImported | 5.11: a loan's `loan-amount` or `term` that could not be read or converted (`detail` names the KVP and its value) | | {count} loans have a term or original amount in KMyMoney that could not be read, so it was not imported. |
+| investmentCategoryNotHeld | 5.7.2: a category an investment row cannot hold, at mapping time (`detail` `income` or `fee`) or after the categories are merged (`detail` names `income`, `fee`) | yes | {count} investment transactions have a category in KMyMoney that the transaction cannot hold, so it was left off: a fee or tax takes only an Expense category, and a distribution one Income category. The amounts were imported unchanged. |
 | loanInterestCategoryUnclear (existing) | from `mapLoans` | | as Money's copy, with KMyMoney named |
 | loanScheduleSimplified | loan schedule | | {count} loan payment schedules split each payment into principal and interest when it is entered; they were imported as one transfer of the payment amount. |
 | investmentScheduleNotImported | template on a stock account | | {count} scheduled investment transactions were not imported. |

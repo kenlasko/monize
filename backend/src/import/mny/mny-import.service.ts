@@ -1,4 +1,7 @@
-import { transferCategoryIdsAmong } from "./writers/fit-mny-category";
+import {
+  categoryTypesAmong,
+  transferCategoryIdsAmong,
+} from "./writers/fit-mny-category";
 import {
   Inject,
   Injectable,
@@ -480,6 +483,9 @@ export class MnyImportService {
         })),
       // Commit-time payee refusals the preview could not see.
       ...written.payeeExtras.warnings,
+      // Investment categories of a type their row cannot hold, which only
+      // the merge into existing categories shows.
+      ...written.investmentWarnings,
     ];
 
     return {
@@ -585,6 +591,8 @@ export class MnyImportService {
     securitiesCreated: number;
     investmentTransactionsCreated: number;
     bondRowsWithoutSeries: number;
+    /** Commit-time categories an investment row could not hold (spec 7.4). */
+    investmentWarnings: readonly MnyWarning[];
     categoriesNotFitting: number;
     billsCreated: number;
     pricesImported: number;
@@ -705,6 +713,13 @@ export class MnyImportService {
         securityIdByHandle: securities.idByHandle,
         categoryIdByHandle,
         transferCategoryIds,
+        // An investment row's income category and a line's category take one
+        // exact type each (INV-CHARGE-004), read after the merge above.
+        categoryTypeById: await categoryTypesAmong(
+          manager,
+          userId,
+          categoryIdByHandle,
+        ),
         payeeIdByHandle,
         payeeNameByHandle: parsed.payees.nameByHandle,
         symbolByHandle: new Map(
@@ -860,6 +875,7 @@ export class MnyImportService {
         investmentTransactionsCreated:
           investments.investmentTransactionsCreated,
         bondRowsWithoutSeries: investments.bondRowsWithoutSeries,
+        investmentWarnings: investments.warnings,
         categoriesNotFitting: transactions.categoriesNotFitting,
         billsCreated: bills.created,
         pricesImported,

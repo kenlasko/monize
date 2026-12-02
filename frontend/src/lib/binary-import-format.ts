@@ -151,6 +151,7 @@ export const KMY_WARNING_CODES: readonly string[] = [
   'securityTransferInferred',
   'sharesRounded',
   'loanTermsNotImported',
+  'investmentCategoryNotHeld',
 ];
 
 /**
