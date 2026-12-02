@@ -935,6 +935,7 @@
         "sharedLedgerLinks": "Transactions personnelles liées",
         "budgetBuckets": "Enveloppes budgétaires",
         "budgetPeriodBuckets": "Enveloppes de périodes budgétaires",
+        "investmentTransactionCharges": "Frais et taxes d'investissement",
         "deletedTransactions": "Transactions supprimées"
       },
       "delegationRowsLost": "Entrées d'accès partagé qui n'ont pas pu être restaurées : {count}. Ce sont des autorisations, ou des favoris ou exclusions du patrimoine net définis par un autre utilisateur sur l'un de vos comptes. Le compte n'est pas dans la sauvegarde, ou le partage a été supprimé. Partagez de nouveau le compte avec cet utilisateur.",

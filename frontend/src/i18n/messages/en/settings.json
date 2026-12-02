@@ -944,6 +944,7 @@
         "sharedLedgerLinks": "Linked personal transactions",
         "budgetBuckets": "Budget buckets",
         "budgetPeriodBuckets": "Budget period buckets",
+        "investmentTransactionCharges": "Investment fees and taxes",
         "deletedTransactions": "Deleted transactions"
       }
     },

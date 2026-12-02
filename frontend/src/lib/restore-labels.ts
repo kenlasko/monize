@@ -30,6 +30,9 @@ export const RESTORE_LABELS: Record<string, string | { translationKey: string }>
   transactionTags: 'Transaction Tags',
   transactionSplitTags: 'Transaction Split Tags',
   investmentTransactions: 'Investment Transactions',
+  investmentTransactionCharges: {
+    translationKey: 'restoreResult.counts.investmentTransactionCharges',
+  },
   loanRateChanges: 'Loan Rate Changes',
   loanFees: 'Mortgage Fees',
   loanScenarios: 'Loan Scenarios',
