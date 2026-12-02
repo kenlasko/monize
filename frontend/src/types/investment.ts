@@ -628,6 +628,16 @@ export interface InvestmentTransaction {
   // field and the backend refuses a direct change.
   transactionSplitId?: string | null;
   security: Security | null;
+  /**
+   * The row's own account, joined by the list endpoint. `isClosed` disables
+   * the register's status cell: a closed account's rows keep their status
+   * (issue #2681). Absent on a payload that does not join it.
+   */
+  account?: {
+    id: string;
+    name: string;
+    isClosed?: boolean;
+  } | null;
   fundingAccount: {
     id: string;
     name: string;

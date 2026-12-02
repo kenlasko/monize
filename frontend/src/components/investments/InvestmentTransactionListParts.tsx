@@ -472,6 +472,7 @@ export function InvestmentTransactionCardBody({
             status={tx.status}
             dense={false}
             onCycle={() => onCycleStatus(tx)}
+            disabled={tx.account?.isClosed === true}
           />
         )}
       </div>

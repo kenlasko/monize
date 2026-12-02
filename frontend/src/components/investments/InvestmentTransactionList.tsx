@@ -361,6 +361,7 @@ const InvestmentTransactionRow = memo(function InvestmentTransactionRow({
             status={tx.status}
             dense={density === 'dense' || ledger}
             onCycle={() => onCycleStatus(tx)}
+            disabled={tx.account?.isClosed === true}
           />
         </td>
       )}
