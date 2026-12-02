@@ -35,6 +35,7 @@ import {
   queryCategorySpending,
   queryCategorySpendingBuckets,
 } from "./budget-spending.util";
+import { requestContextStorage } from "../common/request-context";
 import { monthBuckets } from "../test-helpers/budget-spending-buckets";
 import {
   createScopedDbMocks,
@@ -2200,6 +2201,48 @@ describe("BudgetAlertService", () => {
       expect(spikeAlert!.data.highMonth).toBe(nextMonthNum);
       expect(spikeAlert!.data.suggestedBudget).toBeGreaterThan(0);
       expect(spikeAlert!.data.categoryName).toBe("Gifts");
+    });
+
+    describe("next month on the user's calendar (#2365)", () => {
+      const highMonthAt = async (now: string, timezone?: string) => {
+        mockedBuckets.mockImplementation(
+          scriptMonths((m) =>
+            spending({ "cat-1": m === 5 || m === 6 || m === 7 ? -500 : -200 }),
+          ),
+        );
+        jest.useFakeTimers({ now: new Date(now) });
+        try {
+          const alerts = await requestContextStorage.run(
+            { userId: "11111111-1111-1111-1111-111111111111", timezone },
+            () =>
+              service.checkSeasonalSpikes(
+                "11111111-1111-1111-1111-111111111111",
+                giftsBudget(),
+              ),
+          );
+          return alerts.map((a) => a.data.highMonth);
+        } finally {
+          jest.useRealTimers();
+        }
+      };
+
+      it("looks one month past the user's month ahead of UTC", async () => {
+        // 20:00Z on 04-30 is already 2026-05-01 in Auckland: next is June.
+        expect(
+          await highMonthAt("2026-04-30T20:00:00Z", "Pacific/Auckland"),
+        ).toEqual([6]);
+      });
+
+      it("looks one month past the user's month behind UTC", async () => {
+        // 03:00Z on 05-01 is still 2026-04-30 in Los Angeles: next is May.
+        expect(
+          await highMonthAt("2026-05-01T03:00:00Z", "America/Los_Angeles"),
+        ).toEqual([5]);
+      });
+
+      it("looks one month past the UTC month when no zone is set", async () => {
+        expect(await highMonthAt("2026-06-15T12:00:00Z")).toEqual([7]);
+      });
     });
 
     it("profiles the net month, so a refund cancels a spike the gross would show", async () => {

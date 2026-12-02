@@ -3200,6 +3200,50 @@ describe("BudgetsService", () => {
       expect(created).not.toHaveBeenCalled();
     });
 
+    describe("the 30-day horizon follows the user's day (#2365)", () => {
+      const windowAt = async (now: string, timezone?: string) => {
+        const find = jest
+          .spyOn(
+            (service as unknown as { occurrences: ScheduledOccurrenceService })
+              .occurrences,
+            "findOccurrences",
+          )
+          .mockResolvedValue([]);
+        jest.useFakeTimers({ now: new Date(now) });
+        try {
+          await requestContextStorage.run({ userId: "user-1", timezone }, () =>
+            service.ensureBillDueNotifications("user-1"),
+          );
+          const [, range] = find.mock.calls[0];
+          return { from: range.from, through: range.through };
+        } finally {
+          jest.useRealTimers();
+          find.mockRestore();
+        }
+      };
+
+      it("starts on the user's day ahead of UTC", async () => {
+        // 20:00Z on 03-31 is already 2026-04-01 in Auckland.
+        expect(
+          await windowAt("2026-03-31T20:00:00Z", "Pacific/Auckland"),
+        ).toEqual({ from: "2026-04-01", through: "2026-05-01" });
+      });
+
+      it("starts on the user's day behind UTC", async () => {
+        // 03:00Z on 04-01 is still 2026-03-31 in Los Angeles.
+        expect(
+          await windowAt("2026-04-01T03:00:00Z", "America/Los_Angeles"),
+        ).toEqual({ from: "2026-03-31", through: "2026-04-30" });
+      });
+
+      it("starts on the UTC day when no zone is set", async () => {
+        expect(await windowAt("2026-06-15T12:00:00Z")).toEqual({
+          from: "2026-06-15",
+          through: "2026-07-15",
+        });
+      });
+    });
+
     it("skips bills outside their reminder window", async () => {
       const in10Days = new Date();
       in10Days.setDate(in10Days.getDate() + 10);

@@ -30,7 +30,12 @@ import {
   CategoryType,
   categoryTypeOfOrUndefined,
 } from "../categories/category-type.util";
-import { formatDateYMD } from "../common/date-utils";
+import {
+  formatDateYMD,
+  formatDateYMDLocal,
+  localDateForColumn,
+  todayYMD,
+} from "../common/date-utils";
 import { MONEY_SCALE, sumMoney, toMoneyNumber } from "../common/round.util";
 import { reportFigure } from "../common/report-figure";
 import {
@@ -382,8 +387,8 @@ export class TaxRecurringReportsService {
       await this.currencyService.getDefaultCurrency(userId);
     const places = await this.currencyService.getReportPlaces(defaultCurrency);
 
-    const now = new Date();
-    const endDate = formatDateYMD(now);
+    const now = localDateForColumn(todayYMD());
+    const endDate = formatDateYMDLocal(now);
     // `all` has no lower bound: $2 is NULL and the predicate always holds.
     let startDate: string | null = null;
     if (range !== "all") {
@@ -391,7 +396,7 @@ export class TaxRecurringReportsService {
       windowStart.setMonth(
         windowStart.getMonth() - RECURRING_RANGE_MONTHS[range],
       );
-      startDate = formatDateYMD(windowStart);
+      startDate = formatDateYMDLocal(windowStart);
     }
 
     // A foreign group is split by the day it was struck on so each part

@@ -1082,9 +1082,9 @@ export class BudgetAlertService {
 
     if (profiles.length === 0) return [];
 
-    const nextMonth = new Date();
-    nextMonth.setMonth(nextMonth.getMonth() + 1);
-    const nextMonthNum = nextMonth.getMonth() + 1;
+    // Next month on the user's calendar (the cron seeds their zone).
+    const [, todayMonth] = todayYMD().split("-").map(Number);
+    const nextMonthNum = (todayMonth % 12) + 1;
 
     const alerts: AlertCandidate[] = [];
 

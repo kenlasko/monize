@@ -5,6 +5,7 @@ import {
 } from "@nestjs/common";
 import { categoryTypeOfOrUndefined } from "../categories/category-type.util";
 import { tr } from "../i18n/translate";
+import { localDateForColumn, todayYMD } from "../common/date-utils";
 import { Brackets, DataSource, EntityManager, Repository } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
@@ -626,7 +627,8 @@ export class ReportsService {
     customStart?: string,
     customEnd?: string,
   ): { startDate: string; endDate: string; label: string } {
-    const today = new Date();
+    // The user's day, not the server's (todayYMD reads the request zone).
+    const today = localDateForColumn(todayYMD());
     const endDate = format(today, "yyyy-MM-dd");
     let startDate: string;
     let label: string;

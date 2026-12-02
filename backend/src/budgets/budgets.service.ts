@@ -66,7 +66,12 @@ import {
   projectBudgetSpending,
   type BudgetPaceInput,
 } from "./budget-velocity";
-import { formatDateYMD, todayYMD } from "../common/date-utils";
+import {
+  addDaysYMD,
+  formatDateYMD,
+  localDateForColumn,
+  todayYMD,
+} from "../common/date-utils";
 import { overdueCarryFrom } from "../common/scheduled-occurrences";
 import { roundMoney, sumMoney } from "../common/round.util";
 import {
@@ -1189,14 +1194,11 @@ export class BudgetsService {
       m.getRepository(UserPreference).findOne({ where: { userId } }),
     );
     const n = numberFormatterFor(prefs?.numberFormat, prefs?.language);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
     const todayStr = todayYMD();
+    const today = localDateForColumn(todayStr);
 
     // Use a 30-day cap, then filter per-bill by reminderDaysBefore
-    const horizon = new Date(today);
-    horizon.setDate(horizon.getDate() + 30);
-    const horizonStr = formatDateYMD(horizon);
+    const horizonStr = addDaysYMD(todayStr, 30);
 
     // Occurrences, not schedules (issue #1247). The alert is about one occurrence
     // -- what it will cost and when it falls -- and both answers come from the one
