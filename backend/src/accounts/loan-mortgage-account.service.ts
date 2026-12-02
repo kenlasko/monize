@@ -36,11 +36,8 @@ import {
   periodsPerYearForStoredFrequency,
   toMortgagePaymentFrequency,
 } from "./payment-frequency.util";
-import {
-  formatDateYMD,
-  localDateForColumn,
-  todayYMD,
-} from "../common/date-utils";
+import { formatDateYMD, todayYMD } from "../common/date-utils";
+import { ensureYMD } from "../common/recurrence";
 import { ledgerMovementPredicate } from "../common/ledger-balance.sql";
 import { roundMoney } from "../common/round.util";
 import { tr } from "../i18n/translate";
@@ -316,7 +313,7 @@ export class LoanMortgageAccountService {
         // A TypeORM `date` column, serialized with local getters: a UTC-midnight
         // value is stored a day early west of Greenwich, and this date anchors
         // every amortization the account later computes.
-        paymentStartDate: localDateForColumn(paymentStartDate),
+        paymentStartDate: ensureYMD(paymentStartDate),
         sourceAccountId,
         interestCategoryId: interestCatId,
       });
@@ -595,7 +592,7 @@ export class LoanMortgageAccountService {
         // A TypeORM `date` column, serialized with local getters: a UTC-midnight
         // value is stored a day early west of Greenwich, and this date anchors
         // every amortization the account later computes.
-        paymentStartDate: localDateForColumn(paymentStartDate),
+        paymentStartDate: ensureYMD(paymentStartDate),
         sourceAccountId,
         interestCategoryId: interestCatId,
         mortgageType,

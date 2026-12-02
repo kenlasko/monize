@@ -341,7 +341,7 @@ describe("Scheduled LINEAR mortgage against the dated ledger (integration)", () 
       interestRate: 2,
       paymentAmount: null,
       paymentFrequency: "MONTHLY",
-      paymentStartDate: "2024-01-01" as unknown as Date,
+      paymentStartDate: "2024-01-01",
       amortizationMonths: 360,
       originalPrincipal: 300000,
       interestCategoryId: interestCategory.id,

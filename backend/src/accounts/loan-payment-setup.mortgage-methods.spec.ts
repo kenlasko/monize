@@ -165,7 +165,7 @@ describe("LoanPaymentSetupService: LINEAR and INTEREST_ONLY", () => {
       paymentAmount: null,
       mortgageType: "LINEAR",
       prepaymentMode: null,
-      paymentStartDate: expect.any(Date),
+      paymentStartDate: "2024-01-01",
     });
     expect(result.firstInstallmentAmount).toBe(1333.3333);
   });

@@ -188,9 +188,7 @@ export async function applyDeferredClosures(
       { id, userId },
       {
         isClosed: true,
-        closedDate: account.closedDate
-          ? (account.closedDate as unknown as Date)
-          : null,
+        closedDate: account.closedDate ?? null,
       },
     );
   }
