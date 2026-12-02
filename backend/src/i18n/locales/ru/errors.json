@@ -1155,6 +1155,7 @@
       "scheduledTransactions": "запланированные транзакции",
       "warranties": "гарантии",
       "emailReceiptParsers": "профиля email-квитанций",
+      "aiReviewProposals": "ожидающих предложений проверки ИИ",
       "loanOverpaymentPayee": "кредитных счёта (получатель допплатежей)",
       "sharedPeople": "участника совместных расходов",
       "sharedPostings": "записи совместных расходов",

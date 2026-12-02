@@ -300,6 +300,7 @@
       "scheduledTransactions": "{count, plural, other {#笔计划交易}}",
       "warranties": "{count, plural, other {#项保修}}",
       "emailReceiptParsers": "{count, plural, other {#个邮件收据配置}}",
+      "aiReviewProposals": "{count, plural, other {# 个待处理的 AI 审核提案}}",
       "loanOverpaymentPayee": "{count, plural, other {#个贷款账户（额外还款收款方）}}",
       "sharedPeople": "{count, plural, other {#位共享支出成员}}",
       "sharedPostings": "{count, plural, other {#条共享支出记录}}",

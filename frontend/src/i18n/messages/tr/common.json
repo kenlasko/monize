@@ -300,6 +300,7 @@
       "scheduledTransactions": "{count, plural, other {# planlı işlem}}",
       "warranties": "{count, plural, other {# garanti}}",
       "emailReceiptParsers": "{count, plural, other {# e-posta makbuz profili}}",
+      "aiReviewProposals": "{count, plural, one {# bekleyen yapay zekâ inceleme önerisi} other {# bekleyen yapay zekâ inceleme önerisi}}",
       "loanOverpaymentPayee": "{count, plural, other {# kredi hesabı (ek ödeme alıcısı)}}",
       "sharedPeople": "{count, plural, other {# paylaşılan gider kişisi}}",
       "sharedPostings": "{count, plural, other {# paylaşılan gider kaydı}}",

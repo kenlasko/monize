@@ -300,6 +300,7 @@
       "scheduledTransactions": "{count, plural, one {# geplante Transaktion} other {# geplante Transaktionen}}",
       "warranties": "{count, plural, one {# Garantie} other {# Garantien}}",
       "emailReceiptParsers": "{count, plural, one {# E-Mail-Beleg-Profil} other {# E-Mail-Beleg-Profile}}",
+      "aiReviewProposals": "{count, plural, one {# ausstehender KI-Prüfvorschlag} other {# ausstehende KI-Prüfvorschläge}}",
       "loanOverpaymentPayee": "{count, plural, one {# Darlehenskonto (Zahlungsempfänger für Sonderzahlungen)} other {# Darlehenskonten (Zahlungsempfänger für Sonderzahlungen)}}",
       "sharedPeople": "{count, plural, one {# Person für geteilte Ausgaben} other {# Personen für geteilte Ausgaben}}",
       "sharedPostings": "{count, plural, one {# Buchung geteilter Ausgaben} other {# Buchungen geteilter Ausgaben}}",

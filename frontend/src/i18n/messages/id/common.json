@@ -300,6 +300,7 @@
       "scheduledTransactions": "{count, plural, other {# transaksi terjadwal}}",
       "warranties": "{count, plural, other {# garansi}}",
       "emailReceiptParsers": "{count, plural, other {# profil struk email}}",
+      "aiReviewProposals": "{count, plural, other {# proposal tinjauan AI yang tertunda}}",
       "loanOverpaymentPayee": "{count, plural, other {# akun pinjaman (penerima pembayaran tambahan)}}",
       "sharedPeople": "{count, plural, other {# orang pengeluaran bersama}}",
       "sharedPostings": "{count, plural, other {# entri pengeluaran bersama}}",

@@ -300,6 +300,7 @@
       "scheduledTransactions": "{count, plural, other {#件の予定取引}}",
       "warranties": "{count, plural, other {#件の保証}}",
       "emailReceiptParsers": "{count, plural, other {#件のメールレシートプロファイル}}",
+      "aiReviewProposals": "{count, plural, other {#件の保留中のAIレビュー提案}}",
       "loanOverpaymentPayee": "{count, plural, other {#件のローン口座（追加返済の支払先）}}",
       "sharedPeople": "{count, plural, other {#人の共有費用メンバー}}",
       "sharedPostings": "{count, plural, other {#件の共有費用の記帳}}",

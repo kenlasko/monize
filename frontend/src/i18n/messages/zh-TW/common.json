@@ -300,6 +300,7 @@
       "scheduledTransactions": "{count, plural, other {#筆排程交易}}",
       "warranties": "{count, plural, other {#項保固}}",
       "emailReceiptParsers": "{count, plural, other {#個電子郵件收據設定檔}}",
+      "aiReviewProposals": "{count, plural, other {# 個待處理的 AI 審核提案}}",
       "loanOverpaymentPayee": "{count, plural, other {#個貸款帳戶（額外還款收款方）}}",
       "sharedPeople": "{count, plural, other {#位共享支出成員}}",
       "sharedPostings": "{count, plural, other {#筆共享支出記錄}}",
