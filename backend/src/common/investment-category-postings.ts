@@ -1,0 +1,206 @@
+import { InvestmentAction } from "../securities/entities/investment-transaction.entity";
+import {
+  baseInvestmentAction,
+  CASH_INCOME_ACTIONS,
+  REINVESTED_INCOME_ACTIONS,
+} from "../securities/investment-replay.util";
+
+/**
+ * The one server query that turns an investment transaction's categories into
+ * category amounts (`docs/specs/investment-charges.md` section 9,
+ * INV-CHARGE-005).
+ *
+ * A **posting** is one row of it:
+ *
+ * - one per charge line that holds a category, posting `-amount` (money out);
+ * - one per income action that holds an income category, posting `+gross`:
+ *   `total_amount + commission` for a cash distribution, the reinvested
+ *   amount (`reinvestedIncomeAmount`) for a reinvestment.
+ *
+ * A VOID row posts nothing (spec 6.7): it is filtered here, so no consumer can
+ * forget it. An uncategorized line or distribution posts nothing either, and
+ * is never an "Uncategorized" bucket (spec section 12).
+ *
+ * The columns are named as a `transactions` row's are, so a consumer reads a
+ * posting through the same expressions it reads a ledger row through
+ * (`rateBasisColumnsSql(param, "p")`, `TO_CHAR(p.transaction_date, ...)`):
+ *
+ * | Column | Value |
+ * | --- | --- |
+ * | `id` | the charge line's id, or the investment row's for an income posting |
+ * | `investment_transaction_id` | the owning row |
+ * | `charge_id` | the line, `NULL` for an income posting |
+ * | `user_id` | the row's owner |
+ * | `account_id` | where the cash moved: the linked cash row's account, the split parent's for an embedded row, the row's own account for a row with no cash effect |
+ * | `transaction_date` | the investment row's date |
+ * | `category_id` | the line's category, or the income category |
+ * | `amount` | signed, in `currency_code`; `NULL` when a cash-moving row stores no positive rate (spec section 12) |
+ * | `currency_code` | the settlement currency, or the security's for a row with no cash effect |
+ * | `original_currency_code`, `exchange_rate` | the row's own rate, as a ledger row carries one (INV-FX-002), so a report in the security's currency converts back at it |
+ * | `basis_charge` | `true` for a charge on a BUY, SELL, REINVEST or RETURN_OF_CAPITAL: also inside a basis or a gain (spec section 10) |
+ * | `posting_kind` | `FEE`, `TAX` or `INCOME` |
+ * | `action`, `security_id`, `memo` | what a drill-down shows; `memo` is the line's memo, or the row's description for income |
+ *
+ * Currency (spec 9.2): a row with a cash effect converts each posting at its
+ * own `exchange_rate`, the rate that converted its cash row, rounded at the
+ * settlement currency's money places (`moneyDecimalsFor`'s rule spelled in
+ * SQL). A reinvestment has no cash effect and no rate worth the name, so its
+ * postings stay in the security's currency and the consumer converts them on
+ * the row's date as it converts any row of that currency.
+ *
+ * Composition (spec 9.3): a category consumer reads the ledger filtered by
+ * `investmentExclusionSql` UNION ALL these postings. The ledger branch drops
+ * every linked cash row by linkage and the postings branch reads only
+ * investment rows, so no money is in both. The brokerage-sleeve predicate is
+ * NOT applied to a posting: a reinvestment's account is the brokerage sleeve,
+ * and a posting is not a sleeve row.
+ *
+ * The fragment has no bound parameters: a consumer filters `p.user_id`,
+ * `p.transaction_date`, `p.account_id` and `p.category_id` in its own WHERE,
+ * with its own placeholders. Use it as `FROM ${investmentCategoryPostingsSql()} p`.
+ */
+export function investmentCategoryPostingsSql(): string {
+  return `(
+    ${chargePostingsSelect()}
+    UNION ALL
+    ${incomePostingsSelect()}
+  )`;
+}
+
+/** The actions whose charges are also inside a basis or a gain (spec 10). */
+const BASIS_CHARGE_BASES: ReadonlySet<string> = new Set([
+  InvestmentAction.BUY,
+  InvestmentAction.SELL,
+  InvestmentAction.REINVEST,
+  InvestmentAction.RETURN_OF_CAPITAL,
+]);
+
+/** Every action whose base is a basis-charge base, refinements included. */
+export const BASIS_CHARGE_ACTIONS: readonly InvestmentAction[] = Object.values(
+  InvestmentAction,
+).filter((action) => BASIS_CHARGE_BASES.has(baseInvestmentAction(action)));
+
+/** A list of enum literals for an `IN (...)`; enum values, never user input. */
+function actionList(actions: readonly string[]): string {
+  return actions.map((action) => `'${action}'`).join(", ");
+}
+
+/**
+ * The joins and derived columns both branches share. `it` is the investment
+ * row; the settlement row is its linked cash row or, for an embedded line, the
+ * split's parent.
+ */
+const SETTLEMENT_JOINS = `
+      LEFT JOIN transactions icp_cash ON icp_cash.id = it.transaction_id
+      LEFT JOIN transaction_splits icp_split ON icp_split.id = it.transaction_split_id
+      LEFT JOIN transactions icp_parent ON icp_parent.id = icp_split.transaction_id
+      LEFT JOIN securities icp_sec ON icp_sec.id = it.security_id
+      LEFT JOIN accounts icp_own ON icp_own.id = it.account_id`;
+
+/** Whether the row moved cash: a linked row exists and it is no reinvestment. */
+const HAS_CASH = `(it.action::text NOT IN (${actionList(REINVESTED_INCOME_ACTIONS)})
+        AND COALESCE(icp_cash.id, icp_parent.id) IS NOT NULL)`;
+
+const SECURITY_CURRENCY =
+  "COALESCE(icp_sec.currency_code, icp_own.currency_code)";
+const SETTLEMENT_CURRENCY =
+  "COALESCE(icp_cash.currency_code, icp_parent.currency_code)";
+
+/** The currency a posting's amount is in. */
+const POSTING_CURRENCY = `CASE WHEN ${HAS_CASH} THEN ${SETTLEMENT_CURRENCY} ELSE ${SECURITY_CURRENCY} END`;
+
+/** `moneyDecimalsFor` of the posting's currency: 4 for every fiat, up to 8. */
+const POSTING_PLACES = `GREATEST(4, LEAST(8, COALESCE(
+        (SELECT icp_cur.decimal_places FROM currencies icp_cur WHERE icp_cur.code = ${POSTING_CURRENCY}),
+        2)))`;
+
+/**
+ * `native` (signed, in the security's currency) in the posting's currency: at
+ * the row's own rate when it moved cash, `NULL` when that rate is not
+ * positive, unchanged when it moved none.
+ */
+function postingAmount(native: string): string {
+  return `CASE
+        WHEN NOT ${HAS_CASH} THEN ROUND(${native}, ${POSTING_PLACES})
+        WHEN it.exchange_rate > 0 THEN ROUND(${native} * it.exchange_rate, ${POSTING_PLACES})
+      END`;
+}
+
+/** The row's own rate, as `ownRateSql` reads it off a ledger row. */
+const ORIGINAL_CURRENCY = `CASE
+        WHEN ${HAS_CASH} AND it.exchange_rate > 0
+         AND ${SECURITY_CURRENCY} IS DISTINCT FROM ${SETTLEMENT_CURRENCY}
+        THEN ${SECURITY_CURRENCY}
+      END`;
+const EXCHANGE_RATE = `CASE
+        WHEN ${HAS_CASH} AND it.exchange_rate > 0
+         AND ${SECURITY_CURRENCY} IS DISTINCT FROM ${SETTLEMENT_CURRENCY}
+        THEN it.exchange_rate
+        ELSE 1
+      END`;
+
+function sharedColumns(): string {
+  return `it.user_id,
+      COALESCE(icp_cash.account_id, icp_parent.account_id, it.account_id) AS account_id,
+      it.transaction_date,
+      ${POSTING_CURRENCY} AS currency_code,
+      ${ORIGINAL_CURRENCY} AS original_currency_code,
+      ${EXCHANGE_RATE} AS exchange_rate,
+      it.action::text AS action,
+      it.security_id`;
+}
+
+function chargePostingsSelect(): string {
+  return `SELECT
+      icp_line.id,
+      it.id AS investment_transaction_id,
+      icp_line.id AS charge_id,
+      icp_line.category_id,
+      ${postingAmount("-icp_line.amount")} AS amount,
+      (it.action::text IN (${actionList(BASIS_CHARGE_ACTIONS)})) AS basis_charge,
+      icp_line.kind::text AS posting_kind,
+      icp_line.memo::text AS memo,
+      ${sharedColumns()}
+    FROM investment_transaction_charges icp_line
+      JOIN investment_transactions it ON it.id = icp_line.investment_transaction_id
+      ${SETTLEMENT_JOINS}
+    WHERE icp_line.category_id IS NOT NULL
+      AND it.status <> 'VOID'`;
+}
+
+/**
+ * The gross a row records as income, signed positive, in the security's
+ * currency; `NULL` when it records none. `investmentIncomeAmount` in SQL: a
+ * cash distribution's `total_amount + commission`; a reinvestment's stored
+ * total when it has one, otherwise `quantity x price + commission`
+ * (`acquisitionCost` without a rate), and nothing when it has neither a total
+ * nor a price (spec section 12).
+ */
+const INCOME_GROSS = `CASE
+        WHEN it.action::text IN (${actionList(CASH_INCOME_ACTIONS)})
+          THEN it.total_amount + COALESCE(it.commission, 0)
+        WHEN it.action::text IN (${actionList(REINVESTED_INCOME_ACTIONS)}) THEN
+          CASE
+            WHEN it.total_amount IS NOT NULL AND it.total_amount <> 0 THEN ABS(it.total_amount)
+            WHEN it.price > 0 THEN COALESCE(it.quantity, 0) * it.price + COALESCE(it.commission, 0)
+          END
+      END`;
+
+function incomePostingsSelect(): string {
+  return `SELECT
+      it.id,
+      it.id AS investment_transaction_id,
+      NULL::uuid AS charge_id,
+      it.income_category_id AS category_id,
+      ${postingAmount("icp_gross.gross")} AS amount,
+      false AS basis_charge,
+      'INCOME'::text AS posting_kind,
+      it.description::text AS memo,
+      ${sharedColumns()}
+    FROM investment_transactions it
+      CROSS JOIN LATERAL (SELECT ${INCOME_GROSS} AS gross) icp_gross
+      ${SETTLEMENT_JOINS}
+    WHERE it.income_category_id IS NOT NULL
+      AND it.status <> 'VOID'
+      AND icp_gross.gross IS NOT NULL`;
+}
