@@ -880,6 +880,13 @@ export class TransactionsController {
     required: false,
     description: "Filter by maximum amount (inclusive)",
   })
+  @ApiQuery({
+    name: "investmentPostings",
+    required: false,
+    type: Boolean,
+    description:
+      "A category figure (the category page): leave investment cash rows out and add the categorized charges and distributions of investment transactions",
+  })
   @ApiResponse({
     status: 200,
     description: "Transaction summary retrieved successfully",
@@ -899,6 +906,8 @@ export class TransactionsController {
     @Query("amountFrom") amountFrom?: string,
     @Query("amountTo") amountTo?: string,
     @Query("tagIds") tagIdsParam?: string,
+    @Query("investmentPostings", new ParseBoolPipe({ optional: true }))
+    investmentPostings?: boolean,
   ) {
     validateDateParam(startDate, "startDate");
     validateDateParam(endDate, "endDate");
@@ -947,6 +956,7 @@ export class TransactionsController {
       parsedAmountTo,
       parseUuids(tagIdsParam),
       scope.jointAccountIds,
+      investmentPostings === true,
     );
   }
 
@@ -1357,6 +1367,13 @@ export class TransactionsController {
   })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiQuery({ name: "reportSide", required: false, enum: IncomeExpenseSide })
+  @ApiQuery({
+    name: "investmentPostings",
+    required: false,
+    type: Boolean,
+    description:
+      "A category figure (the category page): leave investment cash rows out and add the categorized charges and distributions of investment transactions",
+  })
   @AllowDelegate()
   async getMonthlyTotals(
     @Request() req,
@@ -1374,6 +1391,8 @@ export class TransactionsController {
       new ParseEnumPipe(IncomeExpenseSide, { optional: true }),
     )
     reportSide?: IncomeExpenseSide,
+    @Query("investmentPostings", new ParseBoolPipe({ optional: true }))
+    investmentPostings?: boolean,
   ) {
     validateDateParam(startDate, "startDate");
     validateDateParam(endDate, "endDate");
@@ -1439,6 +1458,7 @@ export class TransactionsController {
       parseUuids(tagIdsParam),
       jointAccountIds,
       reportSide,
+      investmentPostings === true,
     );
   }
 

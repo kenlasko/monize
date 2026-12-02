@@ -503,6 +503,14 @@ describe("investment category postings (integration)", () => {
         }),
       );
       await dividend();
+      // An uncategorized distribution, and the dividend's uncategorized 0.06
+      // above: neither changes any category figure below (spec section 12).
+      await dividend({
+        transactionDate: "2026-02-20",
+        price: 40,
+        charges: [{ kind: TAX, amount: 6 }],
+        incomeCategoryId: null,
+      });
       const [boughtRow] = await dataSource.query(
         `SELECT transaction_id FROM investment_transactions WHERE id = $1`,
         [bought.id],
@@ -728,6 +736,121 @@ describe("investment category postings (integration)", () => {
         [feeCategoryId]: -110.25,
         [taxCategoryId]: -17.44,
         [incomeCategoryId]: 10,
+      });
+    });
+
+    it("the category page's totals and history, as a category figure", async () => {
+      const analytics = new TransactionAnalyticsService(dataSource);
+      const summary = await asUser(() =>
+        analytics.getSummary(
+          userId,
+          undefined,
+          START,
+          END,
+          [feeCategoryId],
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { inReportingCurrency: true, withInvestmentPostings: true },
+        ),
+      );
+      // The ordinary row, the BUY and the SELL: the imported category on the
+      // BUY's cash row counts nowhere.
+      expect(summary).toMatchObject({
+        totalExpenses: 110.25,
+        totalIncome: 0,
+        transactionCount: 3,
+      });
+      const months = await asUser(() =>
+        analytics.getMonthlyTotals(
+          userId,
+          undefined,
+          undefined,
+          undefined,
+          [incomeCategoryId],
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { withInvestmentPostings: true },
+        ),
+      );
+      expect(months).toEqual([
+        expect.objectContaining({ month: "2026-02", total: 10, count: 1 }),
+      ]);
+    });
+
+    it("the Monthly Spending Trend and the anomaly report's category months", async () => {
+      const trend = await asUser(() =>
+        new SpendingReportsService(
+          dataSource,
+          currency(),
+        ).getMonthlySpendingTrend(userId, START, END),
+      );
+      expect(
+        Object.fromEntries(
+          trend.data.map((month) => [month.month, month.totalSpending]),
+        ),
+      ).toEqual({ "2026-01": 125.25, "2026-02": 2.44 });
+
+      // Ten ordinary rows of another category clear the report's minimum, so
+      // the category analysis runs; the postings reach it, the rows a
+      // transaction is judged by never include one.
+      const other = (
+        await createTestCategory(dataSource, userId, {
+          name: "Groceries",
+          categoryType: "expense",
+        })
+      ).id;
+      for (let day = 1; day <= 10; day += 1) {
+        await dataSource.manager.save(
+          dataSource.manager.create(Transaction, {
+            userId,
+            accountId: chequingId,
+            transactionDate: `2026-03-${String(day).padStart(2, "0")}`,
+            amount: -20,
+            currencyCode: "USD",
+            categoryId: other,
+            payeeName: "Market",
+            status: TransactionStatus.UNRECONCILED,
+            isSplit: false,
+            isTransfer: false,
+          } as Partial<Transaction>),
+        );
+      }
+      const anomalies = new AnomalyReportsService(dataSource, currency());
+      const spikes = jest.spyOn(
+        anomalies as unknown as {
+          detectCategorySpikes: (rows: unknown[]) => void;
+        },
+        "detectCategorySpikes",
+      );
+      await asUser(() => anomalies.getSpendingAnomalies(userId, 2, 24));
+      const rows = spikes.mock.calls[0][0] as {
+        category_id: string;
+        converted: number;
+        is_posting: boolean;
+      }[];
+      const byCategory = (posting: boolean) => {
+        const totals: Record<string, number> = {};
+        for (const row of rows.filter((r) => r.is_posting === posting)) {
+          totals[row.category_id] =
+            Math.round(((totals[row.category_id] ?? 0) + row.converted) * 100) /
+            100;
+        }
+        return totals;
+      };
+      expect(byCategory(true)).toEqual({
+        [feeCategoryId]: 10.25,
+        [taxCategoryId]: 17.44,
       });
     });
 

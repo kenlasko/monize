@@ -307,6 +307,69 @@ describe("TransactionAnalyticsService", () => {
       });
     });
 
+    it("adds the investment postings for a category figure, and only when asked (spec 9.4)", async () => {
+      mockQueryBuilder.getRawMany.mockResolvedValue([
+        {
+          currencyCode: "USD",
+          totalIncome: "0",
+          totalExpenses: "100",
+          transactionCount: "1",
+          firstDate: "2026-03-01",
+          lastDate: "2026-03-01",
+        },
+      ]);
+      postingReads = [
+        [
+          {
+            currencyCode: "USD",
+            totalIncome: "0",
+            totalExpenses: "25.25",
+            transactionCount: 0,
+            splitIds: ["inv-1", "inv-2"],
+            firstDate: "2026-01-15",
+            lastDate: "2026-01-20",
+          },
+        ],
+      ];
+
+      const result = await service.getSummary(
+        userId,
+        undefined,
+        undefined,
+        undefined,
+        ["cat-fees"],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { withInvestmentPostings: true },
+      );
+
+      expect(result).toMatchObject({
+        totalExpenses: 125.25,
+        transactionCount: 3,
+        firstTransactionDate: "2026-01-15",
+      });
+      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+        "NOT EXISTS (SELECT 1 FROM investment_transactions it WHERE it.transaction_id = transaction.id)",
+      );
+
+      // The register's own summary reads the ledger alone.
+      postingQuery.mockClear();
+      await service.getSummary(userId, undefined, undefined, undefined, [
+        "cat-fees",
+      ]);
+      expect(
+        postingQuery.mock.calls.filter(([text]) =>
+          String(text).includes("investment_transaction_charges"),
+        ),
+      ).toEqual([]);
+    });
+
     it("converts each foreign bucket at its rows' own dates into the reporting currency (issue #2106)", async () => {
       userPreferenceRepository.findOne.mockResolvedValue({
         defaultCurrency: "CAD",
@@ -2192,6 +2255,49 @@ describe("TransactionAnalyticsService", () => {
       const result = await service.getMonthlyTotals(userId);
 
       expect(result).toEqual([]);
+    });
+
+    it("adds a category's investment postings to their months when asked (spec 9.4)", async () => {
+      mockQueryBuilder.getRawMany.mockResolvedValue([
+        { ...usdDay("2025-01", "2025-01-10"), total: "-100", count: "1" },
+      ]);
+      postingReads = [
+        [
+          {
+            ...usdDay("2025-01", "2025-01-15"),
+            total: "-20.3",
+            count: 0,
+            splitIds: ["inv-1"],
+          },
+          {
+            ...usdDay("2025-02", "2025-02-15"),
+            total: "-4.95",
+            count: 0,
+            splitIds: ["inv-2"],
+          },
+        ],
+      ];
+
+      const result = await service.getMonthlyTotals(
+        userId,
+        undefined,
+        undefined,
+        undefined,
+        ["cat-fees"],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { withInvestmentPostings: true },
+      );
+
+      expect(result).toEqual([
+        expect.objectContaining({ month: "2025-01", total: -120.3, count: 2 }),
+        expect.objectContaining({ month: "2025-02", total: -4.95, count: 1 }),
+      ]);
     });
 
     it("returns monthly totals sorted by month", async () => {
@@ -5094,7 +5200,7 @@ describe("TransactionAnalyticsService", () => {
       const [sql, params] = postingQuery.mock.calls.find(([text]) =>
         String(text).includes("investment_transaction_charges"),
       )!;
-      expect(String(sql)).toContain("p.status <> 'RECONCILED'");
+      expect(String(sql)).toContain("p.status IS DISTINCT FROM 'RECONCILED'");
       expect(String(sql)).not.toContain("p.transaction_date >= $3\n");
       expect(params).toContain("2026-06-01");
     });

@@ -1,5 +1,6 @@
 import {
   IncomeExpenseSide,
+  matchesIncomeExpenseSide,
   registerIncomeExpensePosting,
 } from "../common/income-expense-posting";
 import {
@@ -629,6 +630,14 @@ export class TransactionAnalyticsService {
       inReportingCurrency?: boolean;
       filterPostingAmounts?: boolean;
       excludeAssetValueChanges?: boolean;
+      /**
+       * A category figure rather than a register's (the category page): its
+       * linked investment cash rows are left out and the categorized charges
+       * and distributions of investment transactions are read beside it
+       * (`docs/specs/investment-charges.md` section 9.4). The register
+       * filtered by a category lists ledger rows only, so it leaves this off.
+       */
+      withInvestmentPostings?: boolean;
     } = {},
   ): Promise<{
     /** `null` when the period holds more than one currency: read `converted`. */
@@ -676,6 +685,11 @@ export class TransactionAnalyticsService {
         userId,
         filters,
       );
+      if (options.withInvestmentPostings) {
+        queryBuilder.andWhere(
+          investmentLinkedTransactionExclusion("transaction"),
+        );
+      }
 
       // Use the split amount when the row came from the splits join;
       // otherwise the transaction's own amount. A split parent's `amount`
@@ -717,6 +731,27 @@ export class TransactionAnalyticsService {
         );
 
       const rows: RawGroupRow[] = await queryBuilder.getRawMany();
+      if (options.withInvestmentPostings && categoryIds?.length) {
+        // One investment transaction is one transaction: its ids join the
+        // split ids, which are counted once each.
+        rows.push(
+          ...(await this.readPostingRows(
+            m,
+            userId,
+            reporting ?? "",
+            filters,
+            `SUM(CASE WHEN p.amount > 0 THEN p.amount ELSE 0 END) AS "totalIncome",
+             SUM(CASE WHEN p.amount < 0 THEN -p.amount ELSE 0 END) AS "totalExpenses",
+             0 AS "transactionCount",
+             ARRAY_AGG(DISTINCT p.investment_transaction_id::text) AS "splitIds",
+             0 AS "provisionalCount",
+             TO_CHAR(MIN(p.transaction_date), 'YYYY-MM-DD') AS "firstDate",
+             TO_CHAR(MAX(p.transaction_date), 'YYYY-MM-DD') AS "lastDate"`,
+            "true",
+            "p.currency_code",
+          )),
+        );
+      }
 
       let totalIncome = 0;
       let totalExpenses = 0;
@@ -1516,6 +1551,10 @@ export class TransactionAnalyticsService {
     tagIds?: string[],
     jointAccountIds?: string[],
     reportSide?: IncomeExpenseSide,
+    /** As `getSummary`'s option of the same name (the category page). */
+    {
+      withInvestmentPostings = false,
+    }: { withInvestmentPostings?: boolean } = {},
   ): Promise<
     Array<{
       month: string;
@@ -1589,8 +1628,41 @@ export class TransactionAnalyticsService {
         transfers: true,
         splitAlias: "splits",
       });
+      if (withInvestmentPostings) {
+        queryBuilder.andWhere(
+          investmentLinkedTransactionExclusion("transaction"),
+        );
+      }
 
       const rows = await queryBuilder.getRawMany();
+      if (withInvestmentPostings && categoryIds?.length) {
+        const month = "TO_CHAR(p.transaction_date, 'YYYY-MM')";
+        rows.push(
+          ...(await this.readPostingRows(
+            m,
+            userId,
+            defaultCurrency,
+            {
+              accountIds,
+              startDate,
+              endDate,
+              categoryIds,
+              payeeIds,
+              search,
+              amountFrom,
+              amountTo,
+              tagIds,
+            },
+            `${month} AS month, SUM(p.amount) AS total, 0 AS count,
+             ARRAY_AGG(DISTINCT p.investment_transaction_id::text) AS "splitIds",
+             0 AS "provisionalCount"`,
+            reportSide
+              ? matchesIncomeExpenseSide("c", "p.amount", reportSide)
+              : "true",
+            month,
+          )),
+        );
+      }
       if (rows.length === 0) return [];
 
       // One currency across every row needs no conversion, so the totals stay
@@ -2445,7 +2517,8 @@ export class TransactionAnalyticsService {
    * the accounts and the categories, a category with its descendants. A
    * request for a pseudo-category alone ("uncategorized", "transfer") reaches
    * no posting, and a filter a posting has no field for (a payee, a tag,
-   * search text, an amount range, a joint account) leaves them all out.
+   * search text, an amount range) leaves them all out. A joint account widens
+   * whose ledger rows are read; the postings stay the reader's own.
    */
   private async readPostingRows(
     m: EntityManager,
@@ -2477,7 +2550,6 @@ export class TransactionAnalyticsService {
     if (
       (filters.payeeIds?.length ?? 0) > 0 ||
       (filters.tagIds?.length ?? 0) > 0 ||
-      (filters.jointAccountIds?.length ?? 0) > 0 ||
       filters.search ||
       filters.amountFrom !== undefined ||
       filters.amountTo !== undefined
@@ -2535,7 +2607,7 @@ export class TransactionAnalyticsService {
           ${categoryClause}
           ${
             unreconciledBefore
-              ? `AND (p.transaction_date >= ${bind(filters.startDate)} OR p.status <> 'RECONCILED')`
+              ? `AND (p.transaction_date >= ${bind(filters.startDate)} OR p.status IS DISTINCT FROM 'RECONCILED')`
               : ""
           }
         GROUP BY ${groupExpr}, p.currency_code, p.transaction_date,

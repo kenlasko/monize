@@ -5034,6 +5034,7 @@ export class TransactionsService {
     amountTo?: number,
     tagIds?: string[],
     jointAccountIds?: string[],
+    withInvestmentPostings = false,
   ) {
     return this.analyticsService.getSummary(
       userId,
@@ -5049,7 +5050,7 @@ export class TransactionsService {
       undefined,
       tagIds,
       jointAccountIds,
-      { inReportingCurrency: true },
+      { inReportingCurrency: true, withInvestmentPostings },
     );
   }
 
@@ -5137,6 +5138,7 @@ export class TransactionsService {
     tagIds?: string[],
     jointAccountIds?: string[],
     reportSide?: IncomeExpenseSide,
+    withInvestmentPostings = false,
   ) {
     return this.analyticsService.getMonthlyTotals(
       userId,
@@ -5151,6 +5153,7 @@ export class TransactionsService {
       tagIds,
       jointAccountIds,
       reportSide,
+      { withInvestmentPostings },
     );
   }
 
