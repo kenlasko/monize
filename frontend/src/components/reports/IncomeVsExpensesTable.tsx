@@ -10,6 +10,7 @@ import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
 import { useTranslations } from 'next-intl';
 import { SortableHeader } from '@/components/ui/SortableHeader';
 import { PartialTotal } from "@/components/ui/PartialTotal";
+import { SavingsRateFigure } from "@/components/reports/SavingsRateFigure";
 import { useNumberFormat } from "@/hooks/useNumberFormat";
 import type { IncomeExpenseTagBucket } from "@/types/built-in-reports";
 import type { TaggedBalanceWindow } from "@/lib/tagged-balance";
@@ -94,7 +95,7 @@ export interface ChartDataItem {
   Income: number;
   Expenses: number;
   Savings: number;
-  SavingsRate: number;
+  SavingsRate: number | null;
   /** Balance view only: `taggedBalance` of the period (spec section 10.9). */
   Balance?: number;
   BalancePercent?: number | null;
@@ -111,7 +112,7 @@ export interface IncomeVsExpensesTableProps {
   sortField: IncomeVsExpensesSortField;
   sortDirection: 'asc' | 'desc';
   onSort: (field: IncomeVsExpensesSortField) => void;
-  totals: { totalIncome: number; totalExpenses: number; totalSavings: number; savingsRate: number };
+  totals: { totalIncome: number; totalExpenses: number; totalSavings: number; savingsRate: number | null };
   completeness: { missingCurrencies: string[]; excludedCount: number };
   reportingCurrency: string;
   /** The active non-untagged tag bucket; its flows add two columns. */
@@ -307,10 +308,10 @@ export function IncomeVsExpensesTable({
                             the longest in the table in every locale -- has room
                             on one line; right-aligned, it ends under Savings. */}
                         <td role="cell"
-                          className={`col-start-1 col-span-2 row-start-2 font-medium ${row.SavingsRate >= 0 ? 'text-purple-600 dark:text-purple-400' : 'text-orange-600 dark:text-orange-400'} ${MONEY_CELL}`}
+                          className={`col-start-1 col-span-2 row-start-2 font-medium ${(row.SavingsRate ?? 0) >= 0 ? 'text-purple-600 dark:text-purple-400' : 'text-orange-600 dark:text-orange-400'} ${MONEY_CELL}`}
                         >
                           <CellLabel className={CAPTION_CLASS}>{t('incomeVsExpenses.colSavingsRate')}</CellLabel>
-                          {formatPercentTrimmed(row.SavingsRate)}
+                          <SavingsRateFigure rate={row.SavingsRate} completeness={completeness} format={formatPercentTrimmed} />
                         </td>
                         {/* Tagged transfer flows: indigo, never the green/red of
                             income and expenses, and third in the phone grid so
@@ -404,10 +405,10 @@ export function IncomeVsExpensesTable({
                         </PartialTotal>
                       </td>
                       <td role="cell"
-                        className={`col-start-1 col-span-2 row-start-2 font-bold ${totals.savingsRate >= 0 ? 'text-purple-600 dark:text-purple-400' : 'text-orange-600 dark:text-orange-400'} ${MONEY_CELL}`}
+                        className={`col-start-1 col-span-2 row-start-2 font-bold ${(totals.savingsRate ?? 0) >= 0 ? 'text-purple-600 dark:text-purple-400' : 'text-orange-600 dark:text-orange-400'} ${MONEY_CELL}`}
                       >
                         <CellLabel className={CAPTION_CLASS}>{t('incomeVsExpenses.colSavingsRate')}</CellLabel>
-                        {formatPercent(totals.savingsRate, 1)}
+                        <SavingsRateFigure rate={totals.savingsRate} completeness={completeness} format={(r) => formatPercent(r, 1)} />
                       </td>
                       {flowBucket && (
                         <>

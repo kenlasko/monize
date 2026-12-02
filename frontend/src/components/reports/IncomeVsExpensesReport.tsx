@@ -39,6 +39,8 @@ import { useChartDateFormat } from "@/hooks/useChartDateFormat";
 import { useTranslations } from 'next-intl';
 import { useExchangeRates } from "@/hooks/useExchangeRates";
 import { usePartialTotalNote } from "@/hooks/usePartialTotalNote";
+import { isComplete } from "@/lib/currency-total";
+import { savingsRateOf, useSavingsRateWithheldText } from "@/components/reports/SavingsRateFigure";
 import { useTagKeys } from "@/hooks/useTagKeys";
 import { TagKeyBreakdownSelect } from "@/components/reports/TagKeyBreakdownSelect";
 import { TagKeyBreakdownBuckets } from "@/components/reports/TagKeyBreakdownBuckets";
@@ -72,7 +74,7 @@ interface IncomeVsExpensesTooltipProps {
     name: string;
     value: number;
     color: string;
-    payload: { fullName: string; SavingsRate: number };
+    payload: { fullName: string; SavingsRate: number | null };
   }>;
   label?: string;
   formatCurrency: (value: number) => string;
@@ -80,6 +82,8 @@ interface IncomeVsExpensesTooltipProps {
   t: ReturnType<typeof useTranslations<'reports'>>;
   /** The Balance view (spec 10.9) reads each bar's tagged flows and Balance. */
   balanceView: boolean;
+  /** Why the rate is withheld, when it is. */
+  withheldText: string;
 }
 
 function IncomeVsExpensesTooltip({
@@ -89,6 +93,7 @@ function IncomeVsExpensesTooltip({
   formatPercent,
   t,
   balanceView,
+  withheldText,
 }: IncomeVsExpensesTooltipProps) {
   const data = payload?.[0]?.payload;
   if (balanceView) {
@@ -110,7 +115,9 @@ function IncomeVsExpensesTooltip({
     >
       {data && (
         <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-          {t('incomeVsExpenses.savingsRateTooltip', { rate: data.SavingsRate })}
+          {data.SavingsRate === null
+            ? withheldText
+            : t('incomeVsExpenses.savingsRateTooltip', { rate: data.SavingsRate })}
         </p>
       )}
     </ChartTooltip>
@@ -215,6 +222,12 @@ export function IncomeVsExpensesReport() {
   );
   const balanceView = showFlows && includeTransfersPref === true;
   const stackFlows = balanceView;
+  const withheldText = useSavingsRateWithheldText();
+  const ratesWithheld = !isComplete({
+    value: 0,
+    missingCurrencies: response?.missingCurrencies ?? [],
+    excludedCount: response?.excludedCount ?? 0,
+  });
 
   // Map response to chart data. `name` must be unique across the dataset
   // (used as the XAxis category key); a non-unique value like "May" causes
@@ -229,8 +242,11 @@ export function IncomeVsExpensesReport() {
         // rule 4). Every figure stays as it arrives: the table, the tooltip
         // and the CSV read these rows beside the chart.
         const savings = item.net;
-        const savingsRate =
-          item.income > 0 ? Math.round((savings / item.income) * 100) : 0;
+        // A period's rate is withheld while the window's valuation is
+        // incomplete: the server names the gap for the window, not per period.
+        const savingsRate = ratesWithheld
+          ? null
+          : item.income > 0 ? Math.round((savings / item.income) * 100) : 0;
         // Flows ride beside the bars and never enter income, expenses or the
         // savings above (INV-REPORT-003). A period the bucket has no row for
         // had no tagged transfer in it, which is a known zero.
@@ -255,7 +271,7 @@ export function IncomeVsExpensesReport() {
           monthEnd: item.periodEnd,
         };
       }),
-    [response, formatChartDate, flowBucket, flowsByPeriod, balanceView],
+    [response, formatChartDate, flowBucket, flowsByPeriod, balanceView, ratesWithheld],
   );
 
   /**
@@ -271,7 +287,11 @@ export function IncomeVsExpensesReport() {
     const totalIncome = response?.totals.knownIncome ?? 0;
     const totalExpenses = response?.totals.knownExpenses ?? 0;
     const totalSavings = response?.totals.knownNet ?? 0;
-    const savingsRate = totalIncome > 0 ? (totalSavings / totalIncome) * 100 : 0;
+    // Withheld, not computed over the known parts, while a component is left out.
+    const savingsRate = savingsRateOf(totalIncome, totalSavings, {
+      missingCurrencies: response?.missingCurrencies ?? [],
+      excludedCount: response?.excludedCount ?? 0,
+    });
     return { totalIncome, totalExpenses, totalSavings, savingsRate };
   }, [response]);
 
@@ -379,7 +399,9 @@ export function IncomeVsExpensesReport() {
             { label: t('incomeVsExpenses.totalIncome'), value: formatCurrency(totals.totalIncome), color: "#16a34a", note: partialNote },
             { label: t('incomeVsExpenses.totalExpenses'), value: formatCurrency(totals.totalExpenses), color: "#dc2626", note: partialNote },
             { label: t('incomeVsExpenses.totalSavings'), value: formatCurrency(totals.totalSavings), color: totals.totalSavings >= 0 ? "#2563eb" : "#ea580c", note: partialNote },
-            { label: t('incomeVsExpenses.savingsRate'), value: formatPercent(totals.savingsRate, 1), color: totals.savingsRate >= 0 ? "#9333ea" : "#ea580c" },
+            totals.savingsRate === null
+              ? { label: t('incomeVsExpenses.savingsRate'), value: "\u2014", color: "#9333ea", note: withheldText(completeness) }
+              : { label: t('incomeVsExpenses.savingsRate'), value: formatPercent(totals.savingsRate, 1), color: totals.savingsRate >= 0 ? "#9333ea" : "#ea580c" },
           ],
       chartContainer: chartRef.current,
       filename: "income-vs-expenses",
@@ -412,14 +434,15 @@ export function IncomeVsExpensesReport() {
       exportToCsv('income-vs-expenses', headers, rows);
       return;
     }
-    const headers = [t('incomeVsExpenses.colMonth'), t('incomeVsExpenses.colIncome'), t('incomeVsExpenses.colExpenses'), t('incomeVsExpenses.colSavings'), t('incomeVsExpenses.colSavingsRate'), ...(showFlows ? [t('tagBreakdown.inflows'), t('tagBreakdown.outflows')] : [])];
+    const headers = [t('incomeVsExpenses.colMonth'), t('incomeVsExpenses.colIncome'), t('incomeVsExpenses.colExpenses'), t('incomeVsExpenses.colSavings'), t('incomeVsExpenses.colSavingsRate'), ...(showFlows ? [t('tagBreakdown.inflows'), t('tagBreakdown.outflows')] : []), ...(ratesWithheld ? [t('incomeVsExpenses.colNote')] : [])];
     const rows = sortedTableData.map((d) => [
       d.fullName,
       d.Income,
       d.Expenses,
       d.Savings,
-      `${formatPercentTrimmed(d.SavingsRate)}`,
+      d.SavingsRate === null ? null : formatPercentTrimmed(d.SavingsRate),
       ...(showFlows ? [d.TaggedInflows ?? null, d.TaggedOutflows ?? null] : []),
+      ...(ratesWithheld ? [withheldText(completeness)] : []),
     ]);
     exportToCsv('income-vs-expenses', headers, rows);
   };
@@ -541,7 +564,7 @@ export function IncomeVsExpensesReport() {
                     tickFormatter={formatCurrencyAxis}
                     tick={{ fontSize: 12 }}
                   />
-                  <Tooltip content={<IncomeVsExpensesTooltip formatCurrency={formatCurrency} formatPercent={formatPercent} t={t} balanceView={balanceView} />} />
+                  <Tooltip content={<IncomeVsExpensesTooltip formatCurrency={formatCurrency} formatPercent={formatPercent} t={t} balanceView={balanceView} withheldText={withheldText(completeness)} />} />
                   <Legend />
                   <ReferenceLine y={0} stroke={chartColors.axis} />
                   <Bar
