@@ -10145,12 +10145,11 @@ Enforcement         The replays read commission and total_amount and never
                     (per row and overall), Income vs Expenses, Cash Flow,
                     the category page's summary and each budget line, with
                     the assistant's and MCP's generate_report summary and
-                    get_budget_status naming it. Spending by Category's
-                    report component discloses it. Partial: the other
-                    report components and the gain surfaces carry no
-                    disclosure yet (phase 4 of the plan), and the MCP tool
-                    description has no room in its byte budget for the
-                    sentence.
+                    get_budget_status naming it, and the MCP
+                    generate_report description saying it. Spending by
+                    Category's report component discloses it. Partial: the
+                    other report components and the gain surfaces carry no
+                    disclosure yet (phase 4 of the plan).
 Concurrency scope   -- (read path)
 Retry semantics     -- (read path)
 Crash semantics     -- (read path)

@@ -125,7 +125,9 @@ readers of it in the same pull request.
   the spec is the starting point, not the proof.
 - `tradingCharges` on each category figure and its LLM shape (spec section
   10).
-- A posting in a drill-down opens its investment transaction.
+- A posting in a drill-down names its investment transaction
+  (`investmentTransactionId`); opening it moved to phase 4, which builds the
+  editor a deep link can open (agreed on #2657).
 - The source scan of spec 9.3, beside
   `backend/src/common/investment-filter.guard.spec.ts`.
 - Run: as phase 2 without the migration checks, plus
@@ -146,6 +148,8 @@ readers of it in the same pull request.
   review marker, the `needsChargeReview` filter and the notice.
 - The disclosures of spec section 10 on the investment and category report
   components.
+- A posting's drill-down opens its investment transaction (spec 9.4), moved
+  here from phase 3: a deep link into the investment editor.
 - Run: `npm run lint && npm run type-check && npm run i18n:check`,
   `npm run test:changed`, `npm run build`; grep `e2e/` for
   `Commission / Fees`.
