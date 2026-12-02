@@ -22,9 +22,12 @@ export function closedAccountStatusError(): BadRequestException {
  * the register's status cell could rewrite a closed account's rows freely.
  *
  * Called inside the write's transaction, after the row lock and before any
- * write, so a refused change has written nothing. Every status entry point
- * calls it: the single-row status routes, the edit, the bulk update, the bulk
- * reconcile and the investment register.
+ * write, so a refused change has written nothing. Callers:
+ * `applyStatusTransition` (status, cleared, reconcile, unreconcile),
+ * `bulkReconcile`, the bulk update, `TransactionsService.update`, the
+ * transfer edits, and `InvestmentTransactionsService.updateStatus` / `update`
+ * (including the security-transfer pair). A new route that writes a status
+ * calls it too.
  */
 export async function assertStatusChangeAccountsOpen(
   manager: EntityManager,
