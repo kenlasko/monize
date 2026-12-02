@@ -430,5 +430,6 @@
     "missingRate": "Không có tỷ giá từ {from} sang {to} để quy đổi một khoản thanh toán trước đây, nên chưa biết số tiền. Hãy thêm tỷ giá ở trang Tiền tệ.",
     "noBasis": "Chọn người nhận và danh mục để ước tính số tiền từ lịch sử thanh toán của chúng.",
     "pending": "Số tiền được tính từ lịch sử thanh toán của người nhận và danh mục."
-  }
+  },
+  "chargesFromSchedule": "Mỗi lần phát sinh ghi nhận phí, thuế và danh mục thu nhập của lịch. Hãy sửa lịch để thay đổi chúng."
 }
