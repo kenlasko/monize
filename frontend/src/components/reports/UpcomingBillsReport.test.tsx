@@ -244,6 +244,39 @@ describe('UpcomingBillsReport', () => {
     expect(card?.textContent).not.toContain('2400');
   });
 
+  it('keeps a split made only of transfer lines out of the money totals', async () => {
+    mockGetAll.mockResolvedValue([
+      makeTransaction({ id: 'st-1', name: 'Rent', amount: -1500, nextDueDate: '2026-02-20' }),
+      makeTransaction({
+        id: 'st-2', name: 'Card Split', amount: -900, nextDueDate: '2026-02-20',
+        isSplit: true,
+        splits: [{ transferAccountId: 'acc-2', amount: -600 }, { transferAccountId: 'acc-3', amount: -300 }],
+      }),
+    ]);
+    render(<UpcomingBillsReport />);
+    await waitFor(() => {
+      expect(screen.getByText('This Month')).toBeInTheDocument();
+    });
+    const card = screen.getByText('This Month').parentElement;
+    expect(card?.textContent).toContain('1500');
+    expect(card?.textContent).not.toContain('2400');
+  });
+
+  it('still sums a split that mixes a category line with a transfer line', async () => {
+    mockGetAll.mockResolvedValue([
+      makeTransaction({
+        id: 'st-1', name: 'Mortgage', amount: -2000, nextDueDate: '2026-02-20',
+        isSplit: true,
+        splits: [{ transferAccountId: null, amount: -500 }, { transferAccountId: 'acc-2', amount: -1500 }],
+      }),
+    ]);
+    render(<UpcomingBillsReport />);
+    await waitFor(() => {
+      expect(screen.getByText('This Month')).toBeInTheDocument();
+    });
+    expect(screen.getByText('This Month').parentElement?.textContent).toContain('2000');
+  });
+
   it('shows a split\'s whole amount as due, in the totals and the row', async () => {
     // Amount due is what the occurrence posts: the loan's principal line is part
     // of the payment ($2,000 mortgage = $1,500 principal + $500 interest).
