@@ -634,6 +634,9 @@ export interface PendingActionPreviewRow extends PendingActionForeignEntry {
   accruedInterest?: number;
   bondSeriesCode?: string | null;
   bondRedemptionSplit?: PendingActionRedemptionSplit | null;
+  chargeLines?: PendingActionChargeLine[];
+  incomeCategoryName?: string | null;
+  grossAmount?: number | null;
 }
 
 /**

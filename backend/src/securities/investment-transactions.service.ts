@@ -83,6 +83,7 @@ import { attachInvestmentRowReportingRates } from "./investment-row-reporting-ra
 import { CurrenciesService } from "../currencies/currencies.service";
 import {
   FIAT_MONEY_DECIMALS,
+  MONEY_SCALE,
   moneyUnits,
   roundToDecimals,
   roundMoney,
@@ -252,8 +253,8 @@ function llmChargeRow(row: InvestmentTransaction): LlmChargeRow {
 }
 
 /**
- * `LlmChargeSubtotals` of these rows: each kind summed per currency at money
- * precision, never across currencies, as `incomeByCurrency` is.
+ * `LlmChargeSubtotals` of these rows: each kind summed per currency, exactly,
+ * never across currencies, as `incomeByCurrency` is.
  */
 function chargeSubtotalsOf(rows: readonly LlmChargeRow[]): LlmChargeSubtotals {
   const of = (kind: InvestmentChargeKind): Record<string, number> => {
@@ -269,9 +270,11 @@ function chargeSubtotalsOf(rows: readonly LlmChargeRow[]): LlmChargeSubtotals {
     return Object.fromEntries(
       [...byCurrency.entries()]
         .sort(([a], [b]) => a.localeCompare(b))
+        // At the lines' own scale: a coin's fee carries up to eight places,
+        // which four would round away.
         .map(([currency, amounts]) => [
           currency,
-          sumMoney(amounts, FIAT_MONEY_DECIMALS),
+          sumMoney(amounts, MONEY_SCALE),
         ]),
     );
   };

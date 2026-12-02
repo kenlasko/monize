@@ -25,7 +25,10 @@ import {
   TransactionStatus,
 } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
-import { InvestmentTransactionCharge } from "./entities/investment-transaction-charge.entity";
+import {
+  InvestmentChargeKind,
+  InvestmentTransactionCharge,
+} from "./entities/investment-transaction-charge.entity";
 import { Category } from "../categories/entities/category.entity";
 import { SplitKind } from "../transactions/entities/split-kind.enum";
 import { Account, AccountSubType } from "../accounts/entities/account.entity";
@@ -4431,6 +4434,61 @@ describe("InvestmentTransactionsService", () => {
       expect(accountsService.findByIds).toHaveBeenCalledWith(userId, [
         accountId,
       ]);
+    });
+  });
+
+  describe("prepareUpdateInvestmentSingle", () => {
+    it("hands every field of a tool's edit row to the edit preview, the date, the rate and the accrued interest included", async () => {
+      const preview = jest
+        .spyOn(service, "previewUpdateInvestmentTransaction")
+        .mockResolvedValue({} as never);
+      categoryRepository.find.mockResolvedValue([
+        {
+          id: "cat-wht",
+          name: "Withholding",
+          parentId: null,
+          categoryType: "expense",
+        },
+      ]);
+
+      await service.prepareUpdateInvestmentSingle(userId, {
+        transactionId: "inv-1",
+        date: "2026-03-01",
+        quantity: 2,
+        accruedInterest: 3.5,
+        exchangeRate: 1.36,
+        description: "Edited",
+        charges: [
+          {
+            kind: InvestmentChargeKind.TAX,
+            amount: 1.5,
+            category: "Withholding",
+          },
+        ],
+        incomeCategory: "",
+      });
+
+      expect(preview).toHaveBeenCalledWith(userId, "inv-1", {
+        action: undefined,
+        transactionDate: "2026-03-01",
+        securityQuery: undefined,
+        quantity: 2,
+        price: undefined,
+        commission: undefined,
+        charges: [
+          {
+            kind: InvestmentChargeKind.TAX,
+            amount: 1.5,
+            categoryId: "cat-wht",
+            memo: null,
+          },
+        ],
+        incomeCategoryId: null,
+        accruedInterest: 3.5,
+        exchangeRate: 1.36,
+        description: "Edited",
+        bondSeriesCode: undefined,
+      });
     });
   });
 

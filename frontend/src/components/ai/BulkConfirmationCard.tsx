@@ -188,10 +188,34 @@ export function BulkConfirmationCard({
             : '';
         parts.push(`${formatQuantity(row.quantity)}${priceText}`);
       }
-      if (row.totalAmount) {
+      // A distribution's gross, each fee and tax with its category, the net,
+      // and the income category: what each signed row writes
+      // (docs/specs/investment-charges.md section 13).
+      const currency = row.securityCurrency ?? undefined;
+      const isDistribution = row.grossAmount !== undefined && row.grossAmount !== null;
+      if (isDistribution) {
         parts.push(
-          formatCurrency(row.totalAmount, row.securityCurrency ?? undefined),
+          `${t('confirmAction.grossAmount')} ${formatCurrency(row.grossAmount as number, currency)}`,
         );
+      }
+      for (const line of row.chargeLines ?? []) {
+        const amount = formatCurrency(line.amount, currency);
+        const detail = [line.categoryName, line.memo].filter(Boolean).join(', ');
+        parts.push(
+          `${t(line.kind === 'TAX' ? 'confirmAction.chargeTax' : 'confirmAction.chargeFee')} ${
+            detail ? t('confirmAction.chargeLineDetail', { amount, detail }) : amount
+          }`,
+        );
+      }
+      if (row.totalAmount !== undefined && (row.totalAmount !== 0 || isDistribution)) {
+        parts.push(
+          isDistribution
+            ? `${t('confirmAction.netAmount')} ${formatCurrency(row.totalAmount, currency)}`
+            : formatCurrency(row.totalAmount, currency),
+        );
+      }
+      if (row.incomeCategoryName) {
+        parts.push(`${t('confirmAction.incomeCategory')} ${row.incomeCategoryName}`);
       }
       if (row.accruedInterest) {
         parts.push(

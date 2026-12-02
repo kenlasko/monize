@@ -2890,7 +2890,8 @@ export class ToolExecutorService {
     // Fees and taxes per the currency they are in, never added across them.
     const perCurrency = (byCurrency: Record<string, number>): string =>
       Object.entries(byCurrency)
-        .map(([currency, amount]) => `${amount.toFixed(2)} ${currency}`)
+        // Unrounded: a coin's fee of 0.00012 is not "0.00".
+        .map(([currency, amount]) => `${amount} ${currency}`)
         .join(" and ");
     if (Object.keys(data.feesByCurrency).length > 0) {
       summaryParts.push(`fees ${perCurrency(data.feesByCurrency)}`);
