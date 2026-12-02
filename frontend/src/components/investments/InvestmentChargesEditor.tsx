@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Combobox } from '@/components/ui/Combobox';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
-import { Th } from '@/components/ui/Table';
+import { TABLE_BODY_CLASS, Th } from '@/components/ui/Table';
 import {
   AddLineFooterButton,
   AddRemainingToLineButton,
@@ -217,7 +217,7 @@ export function InvestmentChargesEditor({
       {/* Phone: a card per line */}
       <div data-testid="charges-cards" className="md:hidden border dark:border-gray-700 rounded-lg overflow-visible">
         {lines.length > 0 && (
-          <div className="divide-y divide-gray-200 dark:divide-gray-700">
+          <div className={TABLE_BODY_CLASS}>
             {lines.map((line, index) => (
               <div key={line.id} className="p-3 space-y-2 bg-white dark:bg-gray-900">
                 <div className="flex items-center justify-between">
@@ -246,7 +246,7 @@ export function InvestmentChargesEditor({
 
       {/* From md: a table */}
       <div data-testid="charges-table" className="hidden md:block border dark:border-gray-700 rounded-lg overflow-visible">
-        <table className="w-full table-fixed divide-y divide-gray-200 dark:divide-gray-700">
+        <table className={`w-full table-fixed ${TABLE_BODY_CLASS}`}>
           {lines.length > 0 && (
             <>
               <thead className="bg-gray-50 dark:bg-gray-800 rounded-t-lg">
@@ -266,7 +266,7 @@ export function InvestmentChargesEditor({
                   <Th className="px-1 py-2" style={{ width: '8%' }} />
                 </tr>
               </thead>
-              <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
+              <tbody className={`bg-white dark:bg-gray-900 ${TABLE_BODY_CLASS}`}>
                 {lines.map((line, index) => (
                   <tr key={line.id}>
                     <td className="px-1 py-2 align-top">{renderKind(line, index)}</td>
