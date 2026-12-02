@@ -40,6 +40,12 @@ export interface InvestmentChargeLinesState {
    * does.
    */
   rebate: number;
+  /**
+   * The rebate `lines` would carry once on screen: the stored one when they
+   * are the lines as loaded, else 0. For a handler that computes a figure
+   * from the lines it is about to write, not the ones it is replacing.
+   */
+  rebateFor: (lines: readonly ChargeLineDraft[]) => number;
   incomeCategoryId: string | null;
   setIncomeCategoryId: (id: string | null) => void;
   /** Whether the lines or the income category differ from what the form opened with. */
@@ -142,6 +148,7 @@ export function useInvestmentChargeLines({
     totals,
     commission,
     rebate: activeRebate,
+    rebateFor: (next) => (reviewed || chargeLinesChanged(loaded, next) ? 0 : rebate),
     incomeCategoryId,
     setIncomeCategoryId,
     changed: dirty,

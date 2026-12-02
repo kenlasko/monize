@@ -934,13 +934,18 @@ function InvestmentTransactionFormFields({
     // lines are as loaded: writing a remainder line restates them and drops
     // it, as the server does (spec 11.2).
     const stated = statedChargesTotal(charges.lines);
+    // The lines once the form's remainder line is gone, and the rebate they
+    // carry then: a remainder line on screen hides a rebate its removal
+    // brings back.
+    const personLines = withoutRemainderLine(charges.lines);
+    const rebateWithout = charges.rebateFor(personLines);
     if (typedPrice !== null) {
       const subtotal = roundToDecimals(watchedQuantity * typedPrice, 4);
       const remainder = roundToDecimals(
         (buySide ? value - subtotal : subtotal - value) - stated,
         4,
       );
-      if (remainder > 0 || (remainder === 0 && charges.rebate === 0)) {
+      if (remainder > 0 || (remainder === 0 && rebateWithout === 0)) {
         if (watchedPrice !== typedPrice) {
           setValue('price', typedPrice, { shouldDirty: true, shouldValidate: true });
         }
@@ -953,10 +958,10 @@ function InvestmentTransactionFormFields({
       : value;
     // With no remainder line left, the charges are the person's lines plus a
     // rebate the untouched lines still carry.
-    const charged = roundToDecimals(stated + charges.rebate, 4);
+    const charged = roundToDecimals(stated + rebateWithout, 4);
     const gross = buySide ? proceeds - charged : proceeds + charged;
     if (!(gross > 0)) return;
-    charges.setLines(withoutRemainderLine(charges.lines));
+    charges.setLines(personLines);
     priceEditedByPerson.current = true;
     if (typedPrice === null) typedPriceBasis.current = { kind: 'total', value };
     setValue('price', roundToDecimals(gross / watchedQuantity, 10), {

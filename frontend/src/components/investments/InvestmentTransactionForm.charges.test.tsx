@@ -394,6 +394,38 @@ describe('fees, taxes and the income category in the investment form', () => {
       expect(payload.charges).toBeUndefined();
     });
 
+    it('keeps a typed total typed keystroke by keystroke past the remainder lines, on a rebated sale', async () => {
+      await openEdit(
+        dividend({
+          action: 'SELL',
+          quantity: 10,
+          price: 100,
+          commission: -5,
+          totalAmount: 1005,
+          grossAmount: null,
+          incomeCategoryId: null,
+          incomeCategory: null,
+          charges: [],
+        } as any),
+      );
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText(/Price per Share/), { target: { value: '100' } });
+      });
+      for (const typed of ['1', '10', '100', '1000']) {
+        await act(async () => {
+          fireEvent.change(screen.getByLabelText(/Total Amount/), { target: { value: typed } });
+        });
+      }
+      // The remainder lines of the shorter totals are gone, the rebate is back,
+      // and the total is still the 1,000 typed: the price follows.
+      expect(table().queryAllByLabelText(/^Amount of fee or tax/)).toHaveLength(0);
+      expect(Number((screen.getByLabelText(/Total Amount/) as HTMLInputElement).value)).toBeCloseTo(1000, 4);
+      const payload = await save();
+      expect(payload.totalAmount).toBeCloseTo(1000, 4);
+      expect(payload.price).toBeCloseTo(99.5, 10);
+      expect(payload.charges).toBeUndefined();
+    });
+
     it('drops the rebate once the lines are restated, as the server does', async () => {
       await openEdit(
         dividend({ price: 98, commission: -2, totalAmount: 100, grossAmount: 98, charges: [] } as any),
