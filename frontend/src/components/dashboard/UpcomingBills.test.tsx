@@ -1025,6 +1025,24 @@ describe('UpcomingBills', () => {
         expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
       });
 
+      it('skips a repeat it cannot price and still flags the later bill', () => {
+        const wk = schedule('wk', 'acc-chq', -10, 1, {
+          ...weekly,
+          futureOverrides: [
+            {
+              id: 'ov-2',
+              originalDate: futureDateStr(8),
+              overrideDate: futureDateStr(8),
+              amount: null,
+              effectiveAmount: null,
+            },
+          ],
+        });
+        const bill = schedule('bill', 'acc-chq', -500, 12, { reminderDaysBefore: 14 });
+        renderWidget([wk, bill], [acct('acc-chq', 100)]);
+        expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
+      });
+
       it('keeps an override on the second occurrence from changing the first', () => {
         // The day-8 occurrence is overridden to 10; day 1 still costs 60:
         // 100 - 60 - 10 - 10 stays above zero, 100 - 60 - 60 - 10 does not.

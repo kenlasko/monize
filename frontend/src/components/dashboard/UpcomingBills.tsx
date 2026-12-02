@@ -160,8 +160,9 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
             date,
             isNext,
             override:
-              (isNext ? item.nextOverride : undefined) ??
-              item.futureOverrides?.find((o) => o.originalDate.split('T')[0] === slotDate),
+              isNext
+                ? item.nextOverride
+                : item.futureOverrides?.find((o) => o.originalDate.split('T')[0] === slotDate),
           });
         }
         // The next occurrence the list shows, when the expander left it out
@@ -176,7 +177,9 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
     // shows come first, in list order, then the repeats of other schedules.
     const byDate = new Map<string, Projected[]>();
     for (const p of [...projected.filter((q) => q.isNext), ...projected.filter((q) => !q.isNext)]) {
-      byDate.set(p.date, [...(byDate.get(p.date) ?? []), p]);
+      const day = byDate.get(p.date);
+      if (day) day.push(p);
+      else byDate.set(p.date, [p]);
     }
     const dates = [...byDate.keys()].sort();
     const result = new Set<string>();
@@ -254,6 +257,10 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
       // account rather than carrying on as if the item cost nothing and
       // flagging (or clearing) the rows after it (issue #1247).
       if (delta === null) {
+        // A repeat of a schedule that cannot be priced is skipped, as an unknown
+        // credit is: the projection stays the lower bound it was before repeats
+        // were counted, instead of stopping and clearing a later warning.
+        if (!isNext) return;
         unknown.add(account.id);
         return;
       }
