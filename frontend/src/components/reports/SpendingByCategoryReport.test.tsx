@@ -472,7 +472,7 @@ describe("SpendingByCategoryReport", () => {
     expect(screen.queryAllByText(/%/)).toHaveLength(0);
   });
 
-  it("marks the CSV as partial when a rate is missing, and not when complete", async () => {
+  it("marks the CSV as partial when a rate is missing", async () => {
     mockGetSpendingByCategory.mockResolvedValue({
       ...completeReport([{ categoryId: "a", categoryName: "Food", total: 30, color: null }], 30),
       totalSpending: null, missingCurrencies: ["JPY"], excludedCount: 1,

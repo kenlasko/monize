@@ -524,7 +524,7 @@ describe("IncomeBySourceReport", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("marks the CSV partial when a row was left out, and not when complete", async () => {
+  it("marks the CSV partial when a row was left out", async () => {
     mockGetIncomeBySource.mockResolvedValue({
       data: [{ categoryId: "cat-1", categoryName: "Salary", total: 50, color: "" }],
       totalIncome: null, knownIncome: 50, currency: "CAD", missingCurrencies: ["JPY"], excludedCount: 1,

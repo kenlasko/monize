@@ -334,7 +334,7 @@ describe("SpendingByPayeeReport", () => {
     await act(async () => { fireEvent.click(screen.getByTestId("export-csv")); });
   });
 
-  it("marks the CSV partial when a row was left out, and not when complete", async () => {
+  it("marks the CSV partial when a row was left out", async () => {
     mockGetSpendingByPayee.mockResolvedValue({
       data: [{ payeeId: "p-1", payeeName: "Superstore", total: 50 }],
       totalSpending: null, knownSpending: 50, currency: "CAD", missingCurrencies: ["JPY"], excludedCount: 1,
