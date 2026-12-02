@@ -363,7 +363,7 @@ export function ScheduledTransactionForm({
   const [bookedTemplate] = useState(() =>
     scheduledTransaction?.splits && scheduledTransaction.splits.length > 0 && !isScheduledTransfer(scheduledTransaction)
       ? bookSplitRowsAtMinorUnit(
-          toSplitRows(scheduledTransaction.splits),
+          toSplitRows(scheduledTransaction.splits, { editing: true }),
           Number(scheduledTransaction.amount),
           scheduledTransaction.currencyCode,
           scheduledTransaction.splits,
@@ -374,7 +374,7 @@ export function ScheduledTransactionForm({
     bookedTemplate
       ? bookedTemplate.rows
       : scheduledTransaction?.splits && scheduledTransaction.splits.length > 0 && !isScheduledTransfer(scheduledTransaction)
-        ? toSplitRows(scheduledTransaction.splits)
+        ? toSplitRows(scheduledTransaction.splits, { editing: true })
         : templateTransaction?.splits && templateTransaction.splits.length > 0 && !templateTransaction.isTransfer
           ? toSplitRows(templateTransaction.splits)
           : []
@@ -1478,7 +1478,13 @@ export function ScheduledTransactionForm({
           transferAccountId: undefined,
           isInvestment: false,
           categoryId: undefined,
-          splits: toCreateSplitData(splits, { includeSourceIdentity: true }),
+          // An investment line states its template's fees, taxes and income
+          // category (docs/specs/investment-charges.md 2.4).
+          splits: toCreateSplitData(splits, {
+            includeSourceIdentity: true,
+            investmentCharges: true,
+            editing: !!scheduledTransaction,
+          }),
         };
       } else if (mode === 'investment') {
         // Estimate display amount from quantity*price (or totalAmount).
@@ -2184,6 +2190,7 @@ export function ScheduledTransactionForm({
               onConvertToRegular={handleConvertToRegular}
               onCreateCategory={createCategoryFromTypedName}
               transactionDate={watchedNextDueDate}
+              investmentCharges
             />
           </div>
 

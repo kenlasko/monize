@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, within } from '@/test/render';
 import { ScheduledTransactionForm } from './ScheduledTransactionForm';
 import toast from 'react-hot-toast';
@@ -164,6 +164,8 @@ vi.mock('@/lib/categoryUtils', () => ({
 }));
 
 const mockSplitEditorProps = vi.fn();
+const mockToSplitRows = vi.fn((..._args: unknown[]) => [] as unknown[]);
+const mockToCreateSplitData = vi.fn((..._args: unknown[]) => [] as unknown[]);
 
 vi.mock('@/components/transactions/SplitEditor', () => ({
   SplitEditor: (props: Record<string, unknown>) => {
@@ -174,8 +176,8 @@ vi.mock('@/components/transactions/SplitEditor', () => ({
     { id: '1', categoryId: '', amount: amount / 2, memo: '', splitType: 'category' },
     { id: '2', categoryId: '', amount: amount / 2, memo: '', splitType: 'category' },
   ],
-  toSplitRows: () => [],
-  toCreateSplitData: () => [],
+  toSplitRows: (...args: unknown[]) => mockToSplitRows(...args),
+  toCreateSplitData: (...args: unknown[]) => mockToCreateSplitData(...args),
 }));
 
 vi.mock('@/components/ui/Combobox', () => ({
@@ -1573,6 +1575,48 @@ describe('ScheduledTransactionForm', () => {
     });
     expect(screen.getByText('Split Transaction')).toBeInTheDocument();
     expect(screen.getByText('Cancel Split')).toBeInTheDocument();
+  });
+
+  // docs/specs/investment-charges.md 2.4: a split's investment line edits its
+  // template's fees, taxes and income category, opened as the stored row.
+  it("edits a split investment line's template charges and states them on save", async () => {
+    const splitSt = {
+      id: 's1', accountId: 'acc-1', name: 'Split Bill',
+      amount: -100, currencyCode: 'CAD', frequency: 'MONTHLY' as const,
+      nextDueDate: '2024-02-01', isActive: true, autoPost: false,
+      reminderDaysBefore: 3, isTransfer: false, isSplit: true,
+      transferAccountId: null,
+      splits: [
+        { id: 'sp1', categoryId: 'cat-1', amount: -60, memo: null, transferAccountId: null },
+        { id: 'sp2', categoryId: 'cat-2', amount: -40, memo: null, transferAccountId: null },
+      ],
+    } as any;
+    mockToSplitRows.mockClear();
+    mockToCreateSplitData.mockClear();
+    mockToSplitRows.mockImplementation(() => [
+      { id: 'sp1', splitType: 'category', categoryId: 'cat-1', amount: -60, memo: '' },
+      { id: 'sp2', splitType: 'category', categoryId: 'cat-2', amount: -40, memo: '' },
+    ]);
+    onTestFinished(() => mockToSplitRows.mockImplementation(() => []));
+
+    const { container } = render(<ScheduledTransactionForm scheduledTransaction={splitSt} />);
+    await waitFor(() => {
+      expect(screen.getByTestId('split-editor')).toBeInTheDocument();
+    });
+    expect(mockSplitEditorProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ investmentCharges: true }),
+    );
+    expect(mockToSplitRows).toHaveBeenCalledWith(splitSt.splits, { editing: true });
+
+    await act(async () => {
+      fireEvent.click(container.querySelector('button[type="submit"]') as HTMLButtonElement);
+    });
+    await act(async () => {});
+    expect(mockToCreateSplitData).toHaveBeenCalledWith(expect.anything(), {
+      includeSourceIdentity: true,
+      investmentCharges: true,
+      editing: true,
+    });
   });
 
   // ============================================================

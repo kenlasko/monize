@@ -68,6 +68,14 @@ export interface ScheduledTransactionSplit {
   // Currency pair the stored rate was resolved for (issue #1167), server-derived.
   investmentExchangeRateFromCurrency?: string | null;
   investmentExchangeRateToCurrency?: string | null;
+  /**
+   * An investment line's template charge lines and income category
+   * (docs/specs/investment-charges.md 2.4); `investmentCommission` is the
+   * lines' sum.
+   */
+  investmentCharges?: ScheduledInvestmentCharge[];
+  investmentIncomeCategoryId?: string | null;
+  investmentIncomeCategory?: { id: string; name: string } | null;
   createdAt: string;
 }
 

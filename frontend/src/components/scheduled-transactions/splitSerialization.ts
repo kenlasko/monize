@@ -15,7 +15,10 @@ export function toOverrideSplits(splits: SplitRow[]): OverrideSplit[] {
     categoryId: s.splitType === 'investment' ? null : (s.categoryId ?? null),
     transferAccountId:
       s.splitType === 'transfer' ? (s.transferAccountId ?? null) : null,
-    investment: s.splitType === 'investment' ? s.investment : undefined,
+    // The commission alone: an occurrence's dialogs do not edit the lines
+    // (docs/specs/investment-charges.md 7.4); the server posts the template's
+    // and judges the commission against them.
+    investment: s.splitType === 'investment' ? occurrenceInvestment(s.investment) : undefined,
     amount: s.amount,
     memo: s.memo ?? null,
     // Name the source split so the server decides FX provenance by identity and
@@ -31,4 +34,13 @@ export function toOverrideSplits(splits: SplitRow[]): OverrideSplit[] {
         ? true
         : undefined,
   }));
+}
+
+/** An investment line without the template fields a form row may carry. */
+function occurrenceInvestment(
+  investment: SplitRow['investment'],
+): SplitRow['investment'] {
+  if (!investment) return investment;
+  const { charges: _charges, incomeCategoryId: _incomeCategoryId, ...rest } = investment;
+  return rest;
 }
