@@ -14,7 +14,8 @@ import {
   subMonths,
 } from 'date-fns';
 import { CalendarDaysIcon, ListBulletIcon } from '@heroicons/react/24/outline';
-import { ScheduledTransaction } from '@/types/scheduled-transaction';
+import { ScheduledTransaction, ScheduledTransactionOverride } from '@/types/scheduled-transaction';
+import { scheduleOccurrenceSlots } from '@/lib/forecast';
 import { Account } from '@/types/account';
 import { parseLocalDate } from '@/lib/utils';
 import { useDateFormat } from '@/hooks/useDateFormat';
@@ -28,7 +29,9 @@ import {
   nextOccurrenceAutoPosts,
   nextOccurrenceDueDate,
   nextOccurrenceEffectiveAmount,
-  nextOccurrenceTransferCredits,
+  occurrenceEffectiveAmount,
+  occurrenceTransferCredits,
+  estimatedOccurrenceAmount,
   occurrenceFollowsEstimate,
   occurrenceSettlementAccountId,
 } from '@/lib/scheduled-effective-amount';
@@ -55,6 +58,22 @@ const UPCOMING_LIST_VARIANTS: StyleVariants<UpcomingBillsListProps> = {
   folio: UpcomingBillsListFolio,
   pebble: UpcomingBillsListPebble,
 };
+
+/**
+ * What one occurrence of `st` on `date` would post: its own override's amount,
+ * else the schedule's. A later occurrence of an estimated schedule follows the
+ * estimate for its own month (`null`, unknown, when the estimate holds none).
+ */
+function occurrencePriced(
+  st: ScheduledTransaction,
+  override: ScheduledTransactionOverride | null | undefined,
+  date: string,
+) {
+  const priced = occurrenceEffectiveAmount(st, override);
+  if (date === nextOccurrenceDueDate(st) || !occurrenceFollowsEstimate(st, override)) return priced;
+  const estimate = estimatedOccurrenceAmount(st, date);
+  return estimate === undefined ? priced : { ...priced, amount: estimate };
+}
 
 const LIABILITY_TYPES = new Set(['CREDIT_CARD', 'LOAN', 'MORTGAGE', 'LINE_OF_CREDIT']);
 
@@ -107,17 +126,52 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
   // Compute which upcoming items will cause a non-liability account balance to go negative.
   // Uses running balances per account, processing items in date order (which they already are).
   const negativeBalanceItems = useMemo(() => {
-    // The projection reads every active schedule's next occurrence up to the
+    // The projection reads every occurrence of every active schedule up to the
     // last date the list shows, not the list itself: the list filters each
-    // schedule by its own reminder window, and a transfer outside its window
-    // still moves the money a listed bill is paid from.
+    // schedule by its own reminder window and shows only its next occurrence,
+    // while a weekly transfer or bill inside that window moves the money more
+    // than once, and a transfer outside its window still moves the money a
+    // listed bill is paid from. Each occurrence is priced with its own
+    // override (INV-OCCURRENCE-003).
     const lastListed = upcomingItems.reduce((max, it) => {
       const d = nextOccurrenceDueDate(it);
       return d > max ? d : max;
     }, '');
-    const projected = upcomingOccurrences(scheduledTransactions, today, true).filter(
-      (it) => nextOccurrenceDueDate(it) <= lastListed,
-    );
+    interface Projected {
+      item: ScheduledTransaction;
+      date: string;
+      override: ScheduledTransactionOverride | null | undefined;
+    }
+    const projected: Projected[] = [];
+    if (lastListed) {
+      const end = parseLocalDate(lastListed);
+      const start = today <= end ? today : end;
+      for (const item of upcomingOccurrences(scheduledTransactions, today, true)) {
+        const cursorSlot = String(item.nextDueDate).split('T')[0];
+        // A row without a frequency cannot be stepped; it keeps its one next occurrence.
+        const slots = item.frequency ? scheduleOccurrenceSlots(item, start, end) : [];
+        for (const { date, slotDate } of slots) {
+          const override =
+            slotDate === cursorSlot
+              ? (item.nextOverride ?? undefined)
+              : undefined;
+          projected.push({
+            item,
+            date,
+            override:
+              override ??
+              item.futureOverrides?.find((o) => o.originalDate.split('T')[0] === slotDate),
+          });
+        }
+        // An occurrence overdue beyond the forecast's carry window is dropped by
+        // the expander; the list still shows it, so the projection keeps it.
+        const nextDate = nextOccurrenceDueDate(item);
+        if (nextDate <= lastListed && !slots.some((o) => o.slotDate === cursorSlot)) {
+          projected.push({ item, date: nextDate, override: item.nextOverride });
+        }
+      }
+      projected.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
+    }
     const result = new Set<string>();
     // Running balance per settlement account: currentBalance + futureTransactionsSum
     const runningBalances = new Map<string, number>();
@@ -137,7 +191,7 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
       /** A credit flags only when it lowers the balance; a settlement flags whenever it ends below zero. */
       isCredit: boolean;
     }
-    const movesOf = (item: ScheduledTransaction): Move[] => {
+    const movesOf = ({ item, date, override }: Projected): Move[] => {
       const moves: Move[] = [];
       // A transfer credits its destination, which the server posts on the named
       // account itself (no redirect to a brokerage's linked cash account). A
@@ -145,7 +199,7 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
       // is unknown or in another currency is an inflow this widget cannot state:
       // it is skipped, never marks the destination unknown, so the projection
       // stays the lower bound it was before transfers were credited.
-      for (const credit of nextOccurrenceTransferCredits(item)) {
+      for (const credit of occurrenceTransferCredits(item, override)) {
         const destination = accountMap.get(credit.destinationId);
         if (!destination || LIABILITY_TYPES.has(destination.accountType)) continue;
         if (credit.amount === null || credit.currencyCode !== destination.currencyCode) continue;
@@ -160,7 +214,7 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
       const account = settlementAccountId ? accountMap.get(settlementAccountId) : undefined;
       // Skip liability accounts - they normally carry negative balances
       if (!account || LIABILITY_TYPES.has(account.accountType)) return moves;
-      const { amount, currencyCode } = nextOccurrenceEffectiveAmount(item);
+      const { amount, currencyCode } = occurrencePriced(item, override, date);
       // An amount and its currency are one value. Converting here would invent a
       // rate this widget holds no table for, and adding the bare number would
       // compare foreign units against this balance, so a mismatch is unknown.
@@ -201,9 +255,9 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
       runningBalances.set(account.id, newBalance);
       if (newBalance < 0 && (!isCredit || delta < 0)) result.add(item.id);
     };
-    const dates = [...new Set(projected.map(nextOccurrenceDueDate))];
+    const dates = [...new Set(projected.map((p) => p.date))];
     for (const date of dates) {
-      const moves = projected.filter((it) => nextOccurrenceDueDate(it) === date).flatMap(movesOf);
+      const moves = projected.filter((p) => p.date === date).flatMap(movesOf);
       const isInflow = (m: Move) => m.delta !== null && m.delta > 0;
       moves.filter(isInflow).forEach(apply);
       moves.filter((m) => !isInflow(m)).forEach(apply);

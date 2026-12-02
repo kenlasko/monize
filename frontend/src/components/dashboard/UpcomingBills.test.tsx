@@ -968,6 +968,66 @@ describe('UpcomingBills', () => {
       expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(1);
     });
 
+    describe('a schedule that recurs inside the projected window', () => {
+      const weekly = { frequency: 'WEEKLY' };
+      const lastBill = schedule('last', 'acc-chq', -10, 10, { reminderDaysBefore: 14 });
+
+      it('debits a weekly bill at every occurrence before a listed bill', () => {
+        // 100 - 60 (day 1) - 60 (day 8) is below zero before the bill on day 10;
+        // counting only the next occurrence read 40 - 10 and flagged nothing.
+        const wk = schedule('wk', 'acc-chq', -60, 1, weekly);
+        renderWidget([wk, lastBill], [acct('acc-chq', 100)]);
+        expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(2);
+      });
+
+      it('credits a weekly transfer at every occurrence that covers a listed bill', () => {
+        // 100 + 300 (day 1) + 300 (day 8) covers the 500 bill on day 10; the next
+        // occurrence alone left 400 - 500.
+        const bill = schedule('bill', 'acc-chq', -500, 10, { reminderDaysBefore: 14 });
+        const payday = transfer(-300, { ...weekly });
+        renderWidget([payday, bill], [acct('acc-chq', 100), acct('acc-sav', 5000, { accountType: 'SAVINGS' })]);
+        expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+      });
+
+      it('applies an override that worsens only the second occurrence to that occurrence', () => {
+        // Day 8 is overridden to 100: 100 - 10 - 100 is below zero. The next
+        // occurrence's own amount (10) hid it.
+        const wk = schedule('wk', 'acc-chq', -10, 1, {
+          ...weekly,
+          futureOverrides: [
+            {
+              id: 'ov-2',
+              originalDate: futureDateStr(8),
+              overrideDate: futureDateStr(8),
+              amount: -100,
+              effectiveAmount: -100,
+            },
+          ],
+        });
+        renderWidget([wk, lastBill], [acct('acc-chq', 100)]);
+        expect(screen.getAllByRole('img', { name: BELOW_ZERO_TITLE })).toHaveLength(2);
+      });
+
+      it('keeps an override on the second occurrence from changing the first', () => {
+        // The day-8 occurrence is overridden to 10; day 1 still costs 60:
+        // 100 - 60 - 10 - 10 stays above zero, 100 - 60 - 60 - 10 does not.
+        const wk = schedule('wk', 'acc-chq', -60, 1, {
+          ...weekly,
+          futureOverrides: [
+            {
+              id: 'ov-2',
+              originalDate: futureDateStr(8),
+              overrideDate: futureDateStr(8),
+              amount: -10,
+              effectiveAmount: -10,
+            },
+          ],
+        });
+        renderWidget([wk, lastBill], [acct('acc-chq', 100)]);
+        expect(screen.queryByRole('img', { name: BELOW_ZERO_TITLE })).not.toBeInTheDocument();
+      });
+    });
+
     it('flags a transfer whose positive source amount pulls its destination below zero', () => {
       renderWidget(
         [transfer(900)],
