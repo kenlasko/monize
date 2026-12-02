@@ -12,6 +12,11 @@ import {
 } from "@/action-history/action-history.service";
 import { CategoriesModule } from "@/categories/categories.module";
 import { CategoriesService } from "@/categories/categories.service";
+import {
+  readEmbeddedSeriesCarry,
+  takeCarriedSeries,
+} from "@/bonds/embedded-series-carry";
+import { withScopedDb } from "@/common/db/scoped-db";
 import { withUserContext } from "@/common/db/with-context";
 import { InvestmentAction } from "@/securities/entities/investment-transaction.entity";
 import { InvestmentChargeKind } from "@/securities/entities/investment-transaction-charge.entity";
@@ -1682,6 +1687,96 @@ describe("Investment charge lines and income categories (integration)", () => {
       await dataSource.query(`SELECT backfill_investment_charge_lines(NULL)`);
       expect(await splitsOf(theirOverride)).toEqual(after);
       expect(after[1].investment.commission).toBe(0);
+    });
+
+    it("a parent edit rebuilds an embedded distribution with the line its predecessor held, review marker included (spec 7.2, 11.3)", async () => {
+      const parentId = (
+        await dataSource.query(
+          `INSERT INTO transactions
+             (user_id, account_id, transaction_date, amount, currency_code, is_split)
+           VALUES ($1, $2, '2025-06-01', 100, 'USD', true) RETURNING id`,
+          [userId, cashId],
+        )
+      )[0].id as string;
+      const splitLine = async (m: EntityManager | DataSource) =>
+        (
+          await m.query(
+            `INSERT INTO transaction_splits (transaction_id, kind, amount)
+             VALUES ($1, 'investment', 100) RETURNING id`,
+            [parentId],
+          )
+        )[0].id as string;
+      const firstSplit = await splitLine(dataSource);
+
+      // Written before charge lines: 100 deposited, a commission of 5 beside
+      // it that was never taken off. The backfill marks its line for review.
+      const legacyId = await dataSource.transaction(async (m) => {
+        const id = (
+          await m.query(
+            `INSERT INTO investment_transactions
+               (user_id, account_id, security_id, transaction_split_id, action,
+                transaction_date, price, commission, total_amount, exchange_rate)
+             VALUES ($1, $2, $3, $4, 'DIVIDEND', '2025-06-01', 100, 5, 100, 1)
+             RETURNING id`,
+            [userId, brokerageId, securityId, firstSplit],
+          )
+        )[0].id as string;
+        await m.query(`SELECT backfill_investment_charge_lines($1::uuid)`, [
+          userId,
+        ]);
+        return id;
+      });
+      expect(await storedLines(legacyId)).toMatchObject([
+        { kind: "FEE", amount: "5.00000000", needs_review: true },
+      ]);
+
+      // What an edit of the parent does: read the rows it is about to tear
+      // down, remove them, and recreate each from what the split editor
+      // resends -- here the gross that reproduces the line's amount and the
+      // row's own commission, unchanged.
+      const rebuiltId = await asUser(() =>
+        withScopedDb(dataSource, async (m) => {
+          const carried = await readEmbeddedSeriesCarry(m, userId, parentId);
+          await m.query(`DELETE FROM investment_transactions WHERE id = $1`, [
+            legacyId,
+          ]);
+          await m.query(`DELETE FROM transaction_splits WHERE id = $1`, [
+            firstSplit,
+          ]);
+          const row = await service.createEmbeddedForSplit(
+            m,
+            userId,
+            "2025-06-01",
+            await splitLine(m),
+            brokerageId,
+            cashId,
+            {
+              action: InvestmentAction.DIVIDEND,
+              securityId,
+              price: 105,
+              commission: 5,
+            } as never,
+            100,
+            undefined,
+            takeCarriedSeries(carried, {
+              securityId,
+              action: InvestmentAction.DIVIDEND,
+              quantity: null,
+              transactionDate: "2025-06-01",
+            }),
+          );
+          return row.id;
+        }),
+      );
+
+      expect(await storedRow(rebuiltId)).toMatchObject({
+        commission: "5.00000000",
+        total: "100.00000000",
+      });
+      // One line, as before, still marked: nothing stated the row's charges.
+      expect(await storedLines(rebuiltId)).toMatchObject([
+        { kind: "FEE", amount: "5.00000000", needs_review: true },
+      ]);
     });
   });
 });

@@ -11698,6 +11698,110 @@ describe("InvestmentTransactionsService", () => {
         ).rejects.toBeInstanceOf(BadRequestException);
         expect(investmentTransactionsRepository.save).not.toHaveBeenCalled();
       });
+
+      // A parent edit tears its embedded rows down and recreates them. The
+      // line states one commission, resolved against what the row it
+      // replaces held.
+      const rebuilt = (
+        dto: Record<string, unknown>,
+        carried: Record<string, unknown>,
+      ) =>
+        service.createEmbeddedForSplit(
+          mockQueryRunner.manager as never,
+          userId,
+          "2026-05-09",
+          "split-1",
+          accountId,
+          cashAccountId,
+          { securityId, ...dto } as never,
+          undefined,
+          undefined,
+          { bondInstrumentId: null, ...carried } as never,
+        );
+
+      it("puts the replaced row's lines back as they were when the commission is resent unchanged", async () => {
+        await rebuilt(
+          { action: InvestmentAction.DIVIDEND, price: 105, commission: 5 },
+          {
+            commission: 5,
+            incomeCategoryId: income.id,
+            charges: [
+              {
+                kind: "TAX",
+                amount: 5,
+                categoryId: expense.id,
+                memo: "Withheld",
+                needsReview: true,
+              },
+            ],
+          },
+        );
+        expect(investmentTransactionsRepository.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            commission: 5,
+            totalAmount: 100,
+            incomeCategoryId: income.id,
+          }),
+        );
+        // Kind, category, memo and the review marker all travel.
+        expect(chargeRepository.insert.mock.calls[0][0]).toMatchObject([
+          {
+            kind: "TAX",
+            amount: 5,
+            categoryId: expense.id,
+            memo: "Withheld",
+            needsReview: true,
+          },
+        ]);
+      });
+
+      it("resizes the replaced row's only line to a changed commission, and refuses one across several", async () => {
+        await rebuilt(
+          { action: InvestmentAction.DIVIDEND, price: 100, commission: 7 },
+          {
+            commission: 5,
+            charges: [
+              {
+                kind: "TAX",
+                amount: 5,
+                categoryId: expense.id,
+                memo: "Withheld",
+                needsReview: false,
+              },
+            ],
+          },
+        );
+        expect(chargeRepository.insert.mock.calls[0][0]).toMatchObject([
+          { kind: "TAX", amount: 7, categoryId: expense.id, memo: "Withheld" },
+        ]);
+
+        investmentTransactionsRepository.save.mockClear();
+        await expect(
+          rebuilt(
+            { action: InvestmentAction.DIVIDEND, price: 100, commission: 9 },
+            {
+              commission: 5,
+              charges: [
+                {
+                  kind: "TAX",
+                  amount: 3,
+                  categoryId: null,
+                  memo: null,
+                  needsReview: false,
+                },
+                {
+                  kind: "FEE",
+                  amount: 2,
+                  categoryId: null,
+                  memo: null,
+                  needsReview: false,
+                },
+              ],
+            },
+          ),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(investmentTransactionsRepository.save).not.toHaveBeenCalled();
+      });
     });
   });
 });

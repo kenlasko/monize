@@ -772,6 +772,11 @@ How the reader is told:
   migration's backfill on the restored rows, and an undo of a delete whose
   snapshot predates the table and holds a cash distribution with a
   commission.
+- A parent edit tears its embedded investment rows down and recreates them,
+  and a split line states only one `commission` until phase 5. The recreated
+  row resolves it against the lines of the row it replaces
+  (`readEmbeddedSeriesCarry`), by the rule of 7.2, so a commission resent
+  unchanged puts the lines back as they were, review marker included.
 - An embedded split line of this shape is recomputed from its price and
   commission whenever its parent is saved. The split editor therefore loads it
   at the gross its stored total and commission come to

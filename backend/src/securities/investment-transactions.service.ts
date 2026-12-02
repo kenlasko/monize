@@ -3227,7 +3227,17 @@ export class InvestmentTransactionsService {
      * a parent-only edit rebuilds the embedded rows, and must not ask for a
      * series the row never needed to be re-inferred for (INV-BOND-007).
      */
-    carriedSeries?: { readonly bondInstrumentId: string | null } | null,
+    carriedSeries?: {
+      readonly bondInstrumentId: string | null;
+      /**
+       * The predecessor's charge lines, commission and income category: what
+       * the line's one `commission` is resolved against, so a parent-only
+       * edit puts the row's lines back as they were (spec 7.2).
+       */
+      readonly commission?: number;
+      readonly incomeCategoryId?: string | null;
+      readonly charges?: readonly StoredChargeLine[];
+    } | null,
   ): Promise<InvestmentTransaction> {
     // First database statement this method makes; the rebuild at the end takes
     // the same re-entrant lock. It is *not* the first statement of the caller's
@@ -3291,18 +3301,38 @@ export class InvestmentTransactionsService {
 
     this.assertAcquisitionPriced(dto.action, dto.price);
 
-    // The same resolution a free-standing row gets (spec 7.2, INV-CHARGE-003).
-    const chargePlan = await this.planCharges(userId, manager, {
+    // The same resolution a free-standing row gets (spec 7.2, INV-CHARGE-003),
+    // against the lines of the row this one replaces: a parent edit tears its
+    // embedded rows down and recreates them, and a line that resends its
+    // commission unchanged keeps the lines it had (kind, category, memo and
+    // review marker), where resolving against nothing collapsed them into one
+    // new fee line and cleared the marker. The predecessor is the same action
+    // by the carry's own matching rule, so what it held still fits.
+    const carriedLines = carriedSeries?.charges ?? [];
+    const resolvedPlan = await this.planCharges(userId, manager, {
       action: dto.action,
-      storedLines: [],
-      storedCommission: 0,
+      storedLines: carriedLines,
+      storedCommission: carriedSeries?.commission ?? 0,
       charges: dto.charges,
       commission: dto.commission,
     });
+    // "Leave the stored lines" means, for a row being recreated, write them.
+    const chargePlan: ChargePlan = {
+      commission: resolvedPlan.commission,
+      lines:
+        resolvedPlan.lines ??
+        carriedLines.map((line) => ({
+          kind: line.kind,
+          amount: line.amount,
+          categoryId: line.categoryId,
+          memo: line.memo,
+          needsReview: line.needsReview,
+        })),
+    };
     const commission = chargePlan.commission;
     const incomeCategoryId = resolveIncomeCategoryId({
       action: dto.action,
-      stored: null,
+      stored: carriedSeries?.incomeCategoryId ?? null,
       requested: dto.incomeCategoryId,
     });
     await fitInvestmentCategories(manager, userId, {

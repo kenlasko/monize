@@ -37,11 +37,15 @@
 --        (spec 11.5): posting never applied it, and a distribution's cash is
 --        now its gross less its commission.
 --
--- A deployment still running the previous release during the rollout writes a
--- commission without a line; the trigger of point 3 refuses such a write of a
--- non-zero commission until that pod is replaced.
+-- Rollout: the tables, the column and the backfill only add. The check of
+-- point 3 does not: a pod still running the previous release writes a
+-- commission without a line, and the check refuses such a write of a non-zero
+-- commission (a 500) until that pod is replaced. It ships here, with the
+-- writers, because docs/future-plans/investment-charges.md places it in this
+-- phase and a check that admitted a row with no line would still refuse the
+-- previous release's edit of a migrated row's commission.
 --
--- Expand only; idempotent: safe to run multiple times.
+-- Idempotent: safe to run multiple times.
 
 -- 1. The lines ----------------------------------------------------------------
 
