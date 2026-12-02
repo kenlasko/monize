@@ -199,4 +199,41 @@ describe('toCreateSplitData: what a save states about the lines', () => {
     expect(payload?.charges).toEqual([]);
     expect(payload).not.toHaveProperty('commission');
   });
+
+  it('a line that opened beside another of its security and action keeps stating its lines once that one is removed', () => {
+    const second = {
+      ...storedDividend,
+      id: '8b3fae77-7b3c-4d70-9c57-4f3e0a2d9033',
+      investmentTransaction: {
+        ...storedDividend.investmentTransaction,
+        charges: [line('FEE', 7, 'cat-b')],
+        commission: 7,
+        incomeCategoryId: null,
+        incomeCategory: null,
+      },
+    };
+    const [, kept] = toSplitRows([storedDividend, second], { editing: true });
+    expect(kept.loadedInvestment?.sharesCarryKey).toBe(true);
+
+    const [payload] = send([kept]);
+    expect(payload?.charges).toEqual([{ kind: 'FEE', amount: 7, categoryId: 'cat-b', memo: null }]);
+    expect(payload).toHaveProperty('incomeCategoryId', null);
+  });
+
+  it('restated lines that cannot state the stored commission exactly resend the commission the amount came from', () => {
+    const odd = {
+      ...storedDividend,
+      investmentTransaction: {
+        ...storedDividend.investmentTransaction,
+        commission: 1.50004,
+        charges: [line('TAX', 1.50004, null)],
+      },
+    };
+    const twice = [odd, { ...odd, id: '8b3fae77-7b3c-4d70-9c57-4f3e0a2d9033' }];
+    const [payload] = send(toSplitRows(twice, { editing: true }));
+    expect(payload).not.toHaveProperty('charges');
+    // At the four places a request states, which the server reads as the
+    // stored figure; the amount was worked out from every place of it.
+    expect(payload).toMatchObject({ commission: 1.5 });
+  });
 });

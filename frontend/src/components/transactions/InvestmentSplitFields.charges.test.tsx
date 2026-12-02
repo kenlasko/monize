@@ -179,6 +179,7 @@ describe('InvestmentSplitFields with charge lines (investment charges phase 5)',
         lines: [],
         incomeCategoryId: 'cat-gone',
         incomeCategoryName: 'Foreign dividends',
+        sharesCarryKey: false,
       },
     });
     expect(screen.getByLabelText('Income Category')).toHaveValue('Foreign dividends');
@@ -246,6 +247,7 @@ describe('InvestmentSplitFields with charge lines (investment charges phase 5)',
         lines: loadedLines,
         incomeCategoryId: null,
         incomeCategoryName: null,
+        sharesCarryKey: false,
       },
       onChange,
     });

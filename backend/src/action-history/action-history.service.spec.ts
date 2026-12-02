@@ -1689,9 +1689,7 @@ describe("ActionHistoryService", () => {
                     action: "DIVIDEND",
                     securityId: "sec-1",
                     quantity: 0,
-                    price: 10,
                     commission: 1.5,
-                    totalAmount: 8.5,
                     incomeCategoryId,
                     charges: [
                       {

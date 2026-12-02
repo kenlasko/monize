@@ -1,5 +1,5 @@
 import { CreateSplitData, InvestmentSplitDetails } from '@/types/transaction';
-import { moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
+import { moneyDecimalsForCurrency, roundMoney, roundToDecimals } from '@/lib/format';
 import { isUuid } from '@/lib/uuid';
 import {
   actionTakesChargeLines,
@@ -7,6 +7,7 @@ import {
   embeddedLineEntryPrice,
 } from '@/lib/investment-actions';
 import {
+  CHARGE_ENTRY_DECIMALS,
   chargeLinesChanged,
   chargeLinesFromTransaction,
   chargeTotals,
@@ -60,6 +61,13 @@ export interface LoadedInvestmentLine {
   incomeCategoryId: string | null;
   /** The stored income category's name, for the picker before the list answers. */
   incomeCategoryName: string | null;
+  /**
+   * The split opened with another investment line of the same action and
+   * security. The server's carry cannot tell the two rows apart, so the line
+   * states its lines and income category on every save, even once the other
+   * line is gone.
+   */
+  sharesCarryKey: boolean;
 }
 
 /**
@@ -164,6 +172,15 @@ export function toSplitRows(splits: {
     exchangeRateToCurrency?: string;
   };
 }[], options: { receivedAmountsIn?: string; editing?: boolean } = {}): SplitRow[] {
+  const carryKey = (stored: { action: string; securityId: string | null }) =>
+    `${stored.action}|${stored.securityId ?? ''}`;
+  const storedCarryKeys = splits
+    .map((split) => split.investmentTransaction)
+    .filter((stored): stored is NonNullable<typeof stored> => !!stored)
+    .reduce(
+      (counts, stored) => counts.set(carryKey(stored), (counts.get(carryKey(stored)) ?? 0) + 1),
+      new Map<string, number>(),
+    );
   return splits.map((split, index) => {
     const kind: SplitType =
       split.kind === 'investment' ||
@@ -203,6 +220,7 @@ export function toSplitRows(splits: {
             storedIncomeCategoryId && stored.incomeCategory?.id === storedIncomeCategoryId
               ? stored.incomeCategory.name
               : null,
+          sharesCarryKey: (storedCarryKeys.get(carryKey(stored)) ?? 0) > 1,
         };
       }
       investment = {
@@ -344,8 +362,11 @@ export function investmentLineCommission(
  * - The income category is sent on an income action when it changed, or is
  *   set on a line the server carries nothing to.
  * - `restate` sends both whatever they are: for a line that shares its
- *   security and action with another line of the split, which the server's
- *   carry cannot tell apart.
+ *   security and action with another line of the split, or opened sharing
+ *   them (`sharesCarryKey`), which the server's carry cannot tell apart.
+ *   Lines it cannot restate exactly (a stored commission with more places
+ *   than a request carries, or a rebate no line holds) are still resent as
+ *   the stored commission, which the line's amount was worked out from.
  *
  * Elsewhere the line states only its `commission`, as it always did.
  */
@@ -359,8 +380,9 @@ export function investmentSplitPayload(
   if (!withCharges || split.chargeLines === undefined) return base;
 
   const loaded = split.loadedInvestment;
+  const restates = restate || loaded?.sharesCarryKey === true;
   const sameRow =
-    !restate &&
+    !restates &&
     !!loaded &&
     loaded.action === base.action &&
     (loaded.securityId ?? undefined) === (base.securityId ?? undefined);
@@ -369,15 +391,23 @@ export function investmentSplitPayload(
   const chargeFields = ((): Pick<InvestmentSplitDetails, 'charges' | 'commission'> => {
     if (!actionTakesChargeLines(base.action)) return { commission: 0 };
     const stated = statedChargeLines(split.chargeLines);
-    if (!restate && keepsStoredCharges(loaded, base, stated)) {
-      return { commission: loaded.commission };
+    // Restated, lines that keep the stored ones must sum to the stored
+    // commission the line's amount was worked out from; one they cannot
+    // state (more places than a request carries, or a rebate no line holds)
+    // is resent instead. At the four places a request states: the server
+    // reads that as the stored figure, every place of it (spec 7.2).
+    if (
+      keepsStoredCharges(loaded, base, stated) &&
+      (!restates || chargeTotals(stated).total !== loaded.commission)
+    ) {
+      return { commission: roundToDecimals(loaded.commission, CHARGE_ENTRY_DECIMALS) };
     }
-    if (restate || loaded || stated.length > 0) return { charges: chargesPayload(stated) };
+    if (restates || loaded || stated.length > 0) return { charges: chargesPayload(stated) };
     return { commission: 0 };
   })();
 
   const next = incomeCategoryId ?? null;
-  const incomeChanged = restate || (sameRow ? next !== loaded.incomeCategoryId : next !== null);
+  const incomeChanged = restates || (sameRow ? next !== loaded.incomeCategoryId : next !== null);
   const incomeFields =
     actionTakesIncomeCategory(base.action) && incomeChanged ? { incomeCategoryId: next } : {};
 

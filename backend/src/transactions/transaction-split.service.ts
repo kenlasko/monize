@@ -1213,9 +1213,11 @@ export class TransactionSplitService {
       // income categories, are read under the shared category-owner lock,
       // before any row lock (`common/db/locks.ts`). It precedes the holdings
       // lock below, where a standalone investment write takes it after
-      // (spec 7.5): both are shared takers of it, and the only exclusive one,
-      // a category type change, waits on nothing else, so the two orders
-      // cannot form a cycle.
+      // (spec 7.5). The two writes take it shared, so they do not wait on
+      // each other for it; a category type change queued for it exclusive
+      // between them can make a soft wait cycle, which PostgreSQL's deadlock
+      // detector resolves by reordering that lock's wait queue after
+      // `deadlock_timeout`: a stall of about a second rather than an error.
       if (splits.some(splitLineReadsCategory)) {
         await lockCategoryOwnerShared(m, userId);
       }

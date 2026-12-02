@@ -70,9 +70,7 @@ describe("investmentLineSnapshot", () => {
       action: "DIVIDEND",
       securityId: "sec-1",
       quantity: 0,
-      price: 10,
       commission: 1.5,
-      totalAmount: 8.5,
       incomeCategoryId: "cat-div",
       charges: [
         { kind: "TAX", amount: 1.5, categoryId: "cat-tax", memo: "WHT" },
@@ -80,13 +78,16 @@ describe("investmentLineSnapshot", () => {
     });
   });
 
-  it("leaves the lines out when the read did not attach them, and keeps an absent price unknown", () => {
+  it("leaves the lines out when the read did not attach them, and the price and total always", () => {
+    // A save rebuilds a legacy distribution at a price derived from its
+    // total; that is no edit, and must not refuse an undo.
     const snapshot = investmentLineSnapshot({
       ...(row as object),
-      price: null,
       incomeCategoryId: undefined,
     } as never);
     expect(snapshot).not.toHaveProperty("charges");
-    expect(snapshot).toMatchObject({ price: null, incomeCategoryId: null });
+    expect(snapshot).not.toHaveProperty("price");
+    expect(snapshot).not.toHaveProperty("totalAmount");
+    expect(snapshot).toMatchObject({ incomeCategoryId: null });
   });
 });

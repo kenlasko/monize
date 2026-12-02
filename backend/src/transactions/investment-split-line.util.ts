@@ -43,10 +43,16 @@ export function splitLineReadsCategory(
 
 /**
  * An embedded investment row as a split's history snapshot records it: what
- * the line states (action, security, quantity, price, the total, the fees and
- * taxes line by line, the income category). Undo compares two of these by
- * value; numbers are plain numbers so a column's scale never reads as a
- * change. The lines are present only when the read attached them.
+ * the line states and a rebuild keeps (action, security, quantity, the
+ * commission, the fees and taxes line by line, the income category). Undo
+ * compares two of these by value. The price and the total are left out: a
+ * save rebuilds the row from the price the editor resends, which for a
+ * distribution written before the net rule is derived from its total
+ * (`embeddedLineEntryPrice`), so they would read as an edit nobody made; a
+ * change to either moves the line's amount or its quantity, which the
+ * snapshot already compares. Numbers are plain numbers so a column's scale
+ * never reads as a change. The lines are present only when the read
+ * attached them.
  */
 export function investmentLineSnapshot(
   row: Pick<
@@ -54,9 +60,7 @@ export function investmentLineSnapshot(
     | "action"
     | "securityId"
     | "quantity"
-    | "price"
     | "commission"
-    | "totalAmount"
     | "incomeCategoryId"
     | "charges"
   >,
@@ -67,9 +71,7 @@ export function investmentLineSnapshot(
     action: row.action,
     securityId: row.securityId ?? null,
     quantity: asNumber(row.quantity),
-    price: asNumber(row.price),
     commission: asNumber(row.commission),
-    totalAmount: asNumber(row.totalAmount),
     incomeCategoryId: row.incomeCategoryId ?? null,
     ...(row.charges
       ? {
