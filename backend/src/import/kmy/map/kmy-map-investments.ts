@@ -380,23 +380,24 @@ class InvestmentMapper {
     const shares = stock.shares;
 
     const amounts = tradeAmounts(d, convert, money);
-    // A row of more lines than one transaction holds is refused, not merged
-    // (docs/specs/investment-charges.md 7.4): it imports as cash only.
-    if (
-      amounts === null ||
-      amounts.chargeSplits.length > MAX_INVESTMENT_CHARGE_LINES
-    ) {
+    if (amounts === null) {
       this.cashOnly(transaction, d, "trade");
       return;
     }
     const { action, quantity, total, commission, price, withCash } = amounts;
-    const charges = this.chargeLines(transaction, amounts.chargeSplits, {
-      commission: money(commission),
-      money,
-    });
-    if (amounts.otherIncomeSplits.length > 0) {
-      // One income category a row: the first income split's (7.4).
-      this.warn("investmentCategoryNotHeld", transaction, "income");
+    const { lines: charges, feeCategoryNotHeld } = this.chargeLines(
+      amounts.chargeSplits,
+      { commission: money(commission), money },
+    );
+    // One warning a transaction, naming each holder whose category the row
+    // cannot keep: a fee's, and a second income category beside the first
+    // (one income category a row, the first income split's; 7.4).
+    const notHeld = [
+      ...(amounts.otherIncomeSplits.length > 0 ? ["income"] : []),
+      ...(feeCategoryNotHeld ? ["fee"] : []),
+    ];
+    if (notHeld.length > 0) {
+      this.warn("investmentCategoryNotHeld", transaction, notHeld.join(", "));
     }
     if (d.splitInMultiSplit) {
       this.warn("splitActionInMultiSplit", transaction);
@@ -405,8 +406,9 @@ class InvestmentMapper {
       amounts.categorySplit === null
         ? null
         : this.categoryOf(amounts.categorySplit);
+    // A companion's income split names a category no row holds: accrued
+    // interest takes none (docs/specs/investment-charges.md section 16).
     const companions = amounts.companions.map((companion) => ({
-      account: this.categoryOf(companion.split),
       amount: companion.amount,
     }));
 
@@ -646,15 +648,23 @@ class InvestmentMapper {
    * FEE line per income split a trade reads as a charge; KMyMoney has no tax
    * kind. Each amount is rounded once and the rounding of their sum is put on
    * the last line, so the lines sum to the commission the row has always
-   * stored (INV-CHARGE-001). `null` when a split is a refund (a negative
-   * amount), which no line can state: the row keeps its one summed commission
-   * by the legacy rule, and the categories it could not keep are reported.
+   * stored (INV-CHARGE-001). `lines` is `null` when a split is a refund (a
+   * negative amount), which no line can state, or when there are more splits
+   * than one transaction holds: the row keeps its one summed commission by
+   * the legacy rule, and its amounts and shares import as they always did.
+   * `feeCategoryNotHeld` says a fee split's category was not kept.
    */
   private chargeLines(
-    transaction: KmyTransaction,
     splits: readonly ChargeSplit[],
     figures: { commission: number; money: (value: Rational) => number },
-  ): MappedChargeLine[] | null {
+  ): {
+    lines: MappedChargeLine[] | null;
+    feeCategoryNotHeld: boolean;
+  } {
+    const categorized = splits.some((charge) => charge.categorized);
+    if (splits.length > MAX_INVESTMENT_CHARGE_LINES) {
+      return { lines: null, feeCategoryNotHeld: categorized };
+    }
     const amounts = splits.map((charge) => figures.money(charge.amount));
     const residual = roundMoney(
       figures.commission - sumMoney(amounts, MONEY_SCALE),
@@ -665,20 +675,20 @@ class InvestmentMapper {
       index === last ? roundMoney(amount + residual, MONEY_SCALE) : amount,
     );
     if (adjusted.some((amount) => amount < 0)) {
-      if (splits.some((charge) => charge.categorized)) {
-        this.warn("investmentCategoryNotHeld", transaction, "fee");
-      }
-      return null;
+      return { lines: null, feeCategoryNotHeld: categorized };
     }
-    if (splits.some((charge) => !charge.categorized)) {
-      this.warn("investmentCategoryNotHeld", transaction, "fee");
-    }
-    return splits.map((charge, index) => ({
-      kind: InvestmentChargeKind.FEE,
-      amount: adjusted[index],
-      categoryHandle: charge.categorized ? this.categoryOf(charge.split) : null,
-      memo: memoOf(charge.split.memo),
-    }));
+    return {
+      lines: splits.map((charge, index) => ({
+        kind: InvestmentChargeKind.FEE,
+        amount: adjusted[index],
+        categoryHandle: charge.categorized
+          ? this.categoryOf(charge.split)
+          : null,
+        memo: memoOf(charge.split.memo),
+      })),
+      // An income split read as a fee: its Income category holds no fee.
+      feeCategoryNotHeld: splits.some((charge) => !charge.categorized),
+    };
   }
 
   private categoryOf(split: KmySplit): number {

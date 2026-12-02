@@ -510,13 +510,15 @@ SELL and RETURN_OF_CAPITAL. A preview (the assistant's card, an MCP dry run,
 an import preview, a schedule's projection) resolves its figures through the
 same functions as the commit.
 
-An importer that reads a file row with more lines than the limit refuses that
-row and lists it; it does not merge lines or drop one (a KMyMoney trade of more
-than 20 lines imports as cash only). A category it cannot place (a trade's
-category, a second income category, an income split read as a fee, a
-category of the wrong type after the import merges it into the person's own)
-is left off the row and listed (`investmentCategoryNotHeld`); the row and its
-amounts import unchanged.
+An importer never refuses a row it can import for its lines or categories:
+refusing a trade drops its shares and its basis. A file row with more lines
+than the limit, or with a fee split of a negative amount (a refund no line can
+state), keeps its one summed commission as it always did (one uncategorized FEE
+line, none for a net rebate), and its categories are listed. A category it
+cannot place (a trade's category, a second income category, an income split
+read as a fee, a category of the wrong type after the import merges it into
+the person's own) is left off the row and listed
+(`investmentCategoryNotHeld`). The row and its amounts import unchanged.
 
 ### 7.5 Transaction and locks
 
@@ -996,9 +998,10 @@ Phase 7 (the importers, issue #2661) added these points, each reported in its
 pull request: a category an importer cannot place is left off and listed, not
 the row refused (7.4), because refusing a trade drops its shares and its basis
 and the database's type check would otherwise roll a whole import back for a
-merge the person did not choose row by row; a KMyMoney fee split of a negative
-amount (a refund) leaves its row with its one summed commission and no
-categories, listed, since no line states a negative amount (11.2); a CSV
+merge the person did not choose row by row; a KMyMoney row of more than 20 fee
+splits, or with a fee split of a negative amount (a refund), keeps its one
+summed commission and no categories, listed, rather than merging lines or
+being refused (7.4, 11.2); a KMyMoney fee split of zero is no line; a CSV
 distribution's amount is the net deposit, and its commission and tax columns
 add to it to give the gross; the cash row an importer writes holds no category
 from this phase on, so until phase 3 ships an imported distribution's income

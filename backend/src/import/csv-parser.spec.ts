@@ -2342,15 +2342,20 @@ describe("CSV Parser investment mode", () => {
         ]);
       });
 
-      it("reports an unreadable commission or tax on a distribution instead of reading it as 0", () => {
+      it("reads an unreadable commission or tax on a distribution as unknown, and imports it as before", () => {
         const result = parseTaxed([
           "01/20/2026,Dividend,AAPL,,,7.50,N/A,",
           "01/21/2026,Dividend,AAPL,,,7.50,,1.2.3",
         ]);
+        expect(result.transactions.map((tx) => tx.commission)).toEqual([0, 0]);
+        expect(result.unreadableAmountRows ?? []).toEqual([]);
+      });
+
+      it("reports an unreadable tax on a buy, where it moves the price", () => {
+        const result = parseTaxed(["01/15/2026,Buy,AAPL,10,,1020.30,4.95,N/A"]);
         expect(result.transactions).toHaveLength(0);
         expect(result.unreadableAmountRows).toEqual([
-          expect.objectContaining({ field: "commission", rawAmount: "N/A" }),
-          expect.objectContaining({ field: "tax", rawAmount: "1.2.3" }),
+          expect.objectContaining({ field: "tax", rawAmount: "N/A" }),
         ]);
       });
     });

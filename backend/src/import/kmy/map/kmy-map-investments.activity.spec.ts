@@ -317,10 +317,9 @@ describe("mapKmyInvestments: the activity table (spec 5.7.2)", () => {
       linkedInvestmentId: main.id,
     });
     // The negative income split is a charge with no category: an Income
-    // category cannot hold a fee, and the warning says so. The fee of 0 is
-    // a line of its own, holding its category.
+    // category cannot hold a fee, and the warning says so. The fee split of
+    // 0 states no charge and is no line.
     expect(main.charges).toEqual([
-      { kind: "FEE", amount: 0, categoryHandle: FEES, memo: null },
       { kind: "FEE", amount: 3, categoryHandle: null, memo: null },
     ]);
     expect(investments.warnings.map((w) => w.code)).toEqual([
@@ -447,7 +446,7 @@ describe("mapKmyInvestments: the activity table (spec 5.7.2)", () => {
       ]);
     });
 
-    it("refuses a trade of more fee splits than one transaction holds, importing it as cash", () => {
+    it("keeps a trade of more fee splits than one transaction holds, with its one summed commission, and reports the categories", () => {
       const { investments } = run([
         {
           splits: [
@@ -460,10 +459,44 @@ describe("mapKmyInvestments: the activity table (spec 5.7.2)", () => {
           ],
         },
       ]);
-      expect(investments.transactions).toHaveLength(0);
-      expect(investments.warnings.map((w) => w.code)).toContain(
-        "investmentImportedAsCash",
-      );
+      const [row] = investments.transactions;
+      // The shares and every amount import as they always did.
+      expect(row).toMatchObject({
+        action: InvestmentAction.BUY,
+        quantity: 10,
+        commission: 21,
+        totalAmount: 521,
+      });
+      expect(row.charges).toBeUndefined();
+      expect(investments.warnings.map((w) => [w.code, w.detail])).toEqual([
+        ["investmentCategoryNotHeld", "fee"],
+      ]);
+    });
+
+    it("writes no line for a fee split of nothing, and one warning a transaction naming each holder", () => {
+      const { investments } = run([
+        {
+          splits: [
+            { account: "BRK", value: "12" },
+            { account: "STK", value: "0", shares: "0", action: "Dividend" },
+            { account: "DIV", value: "-10" },
+            { account: "INT", value: "-2" },
+            { account: "FEE", value: "0" },
+          ],
+        },
+        {
+          splits: [
+            { account: "BRK", value: "-503" },
+            { account: "STK", value: "500", shares: "10", action: "Buy" },
+            { account: "DIV", value: "3" },
+          ],
+        },
+      ]);
+      expect(investments.transactions[0].charges).toEqual([]);
+      expect(investments.warnings.map((w) => [w.code, w.detail])).toEqual([
+        ["investmentCategoryNotHeld", "income"],
+        ["investmentCategoryNotHeld", "fee"],
+      ]);
     });
 
     it("gives a reinvestment's cash payout its income category and no line, the reinvestment the fees", () => {

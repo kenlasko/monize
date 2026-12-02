@@ -933,8 +933,10 @@ income category. The rows import, with every amount unchanged, without a categor
   above zero and none when it is a net rebate;
 - is of another type after the merge.
 
-Each is listed under `investmentCategoryNotHeld` (5.12). A row with more than 20 charge lines is refused
-as a trade and imports as cash only (5.7.6), never merged into fewer lines. Example: Dividend, `A.value
+Each is listed under `investmentCategoryNotHeld` (5.12), once a transaction. A row with more than 20
+`F` splits keeps its one summed commission the same way as one with a refund, its categories listed:
+refused as a trade it would import as cash only and drop its shares. An `F` split of zero value is no
+line. Example: Dividend, `A.value
 7.50`, `I.value -10.00` on Dividends, `F.value 2.50` on Withholding Tax: DIVIDEND total 7.50,
 commission 2.50, one FEE line of 2.50 in Withholding Tax, income category Dividends, cash +7.50; the
 income it reports is the gross 10.00.

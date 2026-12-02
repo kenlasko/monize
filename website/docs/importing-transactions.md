@@ -269,8 +269,9 @@ In investment mode the column mapping asks for:
 | **Security (Symbol or Name)** | Yes | The ticker or the security's name |
 | **Quantity** | No | Number of shares |
 | **Price** | No | Price per share |
-| **Commission** | No | Commission and fees |
-| **Amount** | No | The total of the row |
+| **Commission** | No | Commission and fees: one fee line on the transaction |
+| **Taxes** | No | Taxes on the row, such as a withholding tax on a dividend: one tax line on the transaction |
+| **Amount** | No | The total of the row. On a dividend, interest or capital gain it is what was paid into the account, so the amount before fees and taxes is the amount plus both |
 
 Rows are classified by an exact (case-insensitive) match of the action column against keyword lists for **Buy**, **Sell**, **Dividend**, **Interest**, **Capital gain**, **Reinvest**, **Stock split**, **Shares transferred in**, **Shares transferred out**, **Add shares**, **Remove shares**, **Cash deposit** and **Cash withdrawal**. The step lists the action values found in the file and any it does not recognize; click **Customize action keywords** to add your broker's wording to a list. A value that matches nothing is imported as a cash deposit or withdrawal on the account's linked cash account, by the sign of its amount.
 

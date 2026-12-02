@@ -343,8 +343,15 @@ const INVESTMENT_COLUMN_PATTERNS: Record<string, string[]> = {
   quantityColumn: ['quantity', 'shares', 'units', 'qty', 'no. of shares'],
   priceColumn: ['price', 'share price', 'unit price', 'price per share'],
   commissionColumn: ['commission', 'fees', 'fee', 'commission & fees'],
-  taxColumn: ['tax', 'taxes', 'withholding', 'withholding tax', 'tax withheld'],
+  taxColumn: ['tax', 'taxes', 'withholding', 'withholding tax', 'tax withheld', 'taxes withheld'],
 };
+
+/**
+ * Fields matched on the whole header only. "Tax" is inside too many other
+ * headers ("Amount after tax", "Taxable", "Tax lot") for a substring match:
+ * the amount column taken as the tax would double a dividend's gross.
+ */
+const EXACT_ONLY_INVESTMENT_COLUMNS: ReadonlySet<string> = new Set(['taxColumn']);
 
 /**
  * Auto-detect the investment-specific column mappings from CSV headers.
@@ -358,7 +365,7 @@ export function autoMatchInvestmentColumns(headers: string[]): Partial<CsvColumn
 
   for (const [field, keywords] of Object.entries(INVESTMENT_COLUMN_PATTERNS)) {
     let matchIndex = normalized.findIndex((h, i) => !used.has(i) && keywords.includes(h));
-    if (matchIndex === -1) {
+    if (matchIndex === -1 && !EXACT_ONLY_INVESTMENT_COLUMNS.has(field)) {
       matchIndex = normalized.findIndex((h, i) => !used.has(i) && keywords.some((k) => h.includes(k)));
     }
     if (matchIndex !== -1) {

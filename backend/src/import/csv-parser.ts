@@ -1128,8 +1128,9 @@ function buildInvestmentRow(params: {
 
   // Truth table: text that does not read is reported where the action needs the
   // cell. Q: every action but cash and the income actions, whose Q and P are
-  // optional detail (unreadable reads as unknown). C and the tax: buy, sell,
-  // reinvest and the income actions, whose gross they are part of. P:
+  // optional detail (unreadable reads as unknown). C and the tax: buy, sell
+  // and reinvest; on the income actions they are optional detail too, so a
+  // file that writes "N/A" there keeps importing its dividends. P:
   // the inflows (a basis); for buy, sell and reinvest only once the amount
   // could not derive it (in the cases below). A blank cell is unknown.
   const tradeAction =
@@ -1153,7 +1154,7 @@ function buildInvestmentRow(params: {
     (canonical === "transferIn" || canonical === "addShares"
       ? unreadablePrice()
       : null) ??
-    (tradeAction || incomeAction
+    (tradeAction
       ? (unreadableCell("commission", commissionCell) ??
         unreadableCell("tax", taxCell))
       : null);

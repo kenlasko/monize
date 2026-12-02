@@ -129,11 +129,12 @@ default 0).
 the row is left out as an unreadable amount (`unreadableAmountRows`, with the
 column) and listed by line, as for the amount column. Where the action uses the
 cell: Q for every action but cash and the income actions; the commission and
-the tax for buy/reinvest/sell and the income actions; P for transferIn and addShares, and for buy/reinvest/sell
+the tax for buy/reinvest/sell; P for transferIn and addShares, and for buy/reinvest/sell
 only when P cannot be derived from A (a derived P <= 0 included). A cell the
 action does not need (P on a split, C on a share transfer) is ignored, and on
-dividend, interest and capitalGain the optional Q and P read as unknown when
-unreadable, so the row still imports. Rules per row:
+dividend, interest and capitalGain the optional Q, P, commission and tax read as
+unknown when unreadable, so the row still imports (a broker file that writes
+`N/A` in the commission column of its dividends keeps importing them). Rules per row:
 
 | Action | Q | P | A | Outcome |
 |---|---|---|---|---|

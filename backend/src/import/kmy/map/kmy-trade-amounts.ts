@@ -69,12 +69,16 @@ export function tradeAmounts(
   const stock = d.stock;
   const asset = d.asset;
   const shares = stock.shares;
-  const feeSplits: ChargeSplit[] = d.fees.map((split) => ({
-    split,
-    amount: convert(split.value),
-    categorized: true,
-  }));
-  const sumFees = sum(feeSplits.map((fee) => fee.amount));
+  const sumFees = sum(d.fees.map((split) => convert(split.value)));
+  // A fee split of nothing states no charge, as KMyMoney's editor leaves an
+  // empty fee line behind: it is no line.
+  const feeSplits: ChargeSplit[] = d.fees
+    .filter((split) => !isZero(split.value))
+    .map((split) => ({
+      split,
+      amount: convert(split.value),
+      categorized: true,
+    }));
   const firstIncome = d.income.length > 0 ? d.income[0] : null;
   const otherIncomeSplits = d.income
     .slice(1)
