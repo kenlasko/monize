@@ -1344,6 +1344,80 @@ describe("Investment charge lines and income categories (integration)", () => {
     });
   });
 
+  describe("section 8: a category delete with a reassign target", () => {
+    it("moves the lines and the income category to a target of their type, and the undo moves them back", async () => {
+      const row = await dividend();
+      const otherTax = (
+        await createTestCategory(dataSource, userId, {
+          name: "Foreign tax",
+          categoryType: "expense",
+        })
+      ).id;
+      const otherIncome = (
+        await createTestCategory(dataSource, userId, {
+          name: "Distributions",
+          categoryType: "income",
+        })
+      ).id;
+
+      expect(
+        await asUser(() => categories.getUsage(userId, taxCategoryId)),
+      ).toEqual({ count: 2, movableCount: 2 });
+      await asUser(() => categories.remove(userId, taxCategoryId, otherTax));
+      await asUser(() =>
+        categories.remove(userId, incomeCategoryId, otherIncome),
+      );
+      expect(
+        (await storedLines(row.id)).map((line) => line.category_id),
+      ).toEqual([otherTax, otherTax, null]);
+      expect((await storedRow(row.id)).income_category_id).toBe(otherIncome);
+      // Only a category moved: the amounts and the commission stay.
+      expect((await storedRow(row.id)).commission).toBe("2.50000000");
+
+      // Undo the second delete, then the first: each category comes back
+      // with what it held.
+      await settlePendingHistoryWrites();
+      await asUser(() => history.undo(userId));
+      expect((await storedRow(row.id)).income_category_id).toBe(
+        incomeCategoryId,
+      );
+      await settlePendingHistoryWrites();
+      await asUser(() => history.undo(userId));
+      expect(
+        (await storedLines(row.id)).map((line) => line.category_id),
+      ).toEqual([taxCategoryId, taxCategoryId, null]);
+    });
+
+    it("refuses a target of the other type and moves nothing", async () => {
+      const row = await dividend();
+      const before = await ledgerState();
+      await expect(
+        asUser(() =>
+          categories.remove(userId, taxCategoryId, incomeCategoryId),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        asUser(() =>
+          categories.remove(userId, incomeCategoryId, feeCategoryId),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(await ledgerState()).toEqual(before);
+      expect(
+        (await storedLines(row.id)).map((line) => line.category_id),
+      ).toEqual([taxCategoryId, taxCategoryId, null]);
+    });
+
+    it("clears them when the target is Uncategorized", async () => {
+      const row = await dividend();
+      await asUser(() =>
+        categories.remove(userId, taxCategoryId, "uncategorized"),
+      );
+      expect(
+        (await storedLines(row.id)).map((line) => line.category_id),
+      ).toEqual([null, null, null]);
+    });
+  });
+
   describe("section 11: rows written before charge lines existed", () => {
     /**
      * A legacy row, written the way a pre-migration database held it: a

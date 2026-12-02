@@ -363,6 +363,8 @@
     "billCustomFrequency": "薪資扣款規則需要固定頻率的帳單；此帳單依自訂排程重複。"
   },
   "categories": {
+    "reassignChargesNeedExpense": "無法移動到 {{ name }}：某筆投資交易的費用或稅費使用此類別，而它只能使用支出類別。",
+    "reassignIncomeNeedsIncome": "無法移動到 {{ name }}：某筆投資分配將其收入計入此類別，而它只能使用收入類別。",
     "notFound": "找不到 ID 為 {{ id }} 的類別",
     "cannotModifySystem": "無法修改系統類別",
     "selfParent": "類別不能以自身為父類別",

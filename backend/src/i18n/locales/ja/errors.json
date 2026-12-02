@@ -363,6 +363,8 @@
     "billCustomFrequency": "給与控除ルールには固定の頻度の請求が必要です。この請求はカスタムのスケジュールで繰り返されます。"
   },
   "categories": {
+    "reassignChargesNeedExpense": "{{ name }} に移動できません: 投資取引の手数料または税金がこのカテゴリを使用しており、支出カテゴリのみ指定できます。",
+    "reassignIncomeNeedsIncome": "{{ name }} に移動できません: 投資の分配金がこのカテゴリに収益を計上しており、収入カテゴリのみ指定できます。",
     "notFound": "ID {{ id }} のカテゴリが見つかりません",
     "cannotModifySystem": "システムカテゴリは変更できません",
     "selfParent": "カテゴリ自身を親にすることはできません",

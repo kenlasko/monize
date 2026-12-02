@@ -363,6 +363,8 @@
     "billCustomFrequency": "工资扣款规则需要固定频率的账单；此账单按自定义计划重复。"
   },
   "categories": {
+    "reassignChargesNeedExpense": "无法移动到 {{ name }}：某笔投资交易的费用或税费使用此类别，而它只能使用支出类别。",
+    "reassignIncomeNeedsIncome": "无法移动到 {{ name }}：某笔投资分配将其收入计入此类别，而它只能使用收入类别。",
     "notFound": "未找到 ID 为 {{ id }} 的分类",
     "cannotModifySystem": "无法修改系统分类",
     "selfParent": "分类不能以自身为父级",

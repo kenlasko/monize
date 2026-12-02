@@ -1693,10 +1693,77 @@ describe("CategoriesService", () => {
         );
         // The move runs before the in-use count, inside the same transaction.
         const moveAt = sqls.findIndex((q) => q.includes("SET category_id"));
-        const countAt = sqls.findIndex((q) => q.includes("count(*)"));
+        // The reference count, not the investment holders read before the
+        // moves to fit the target.
+        const countAt = sqls.findIndex(
+          (q) =>
+            q.includes("count(*)") &&
+            !q.includes("investment_transaction_charges"),
+        );
         expect(moveAt).toBeLessThan(countAt);
         expect(txManager.remove).toHaveBeenCalled();
       });
+
+      it("moves the investment charge lines and income categories with the rest (spec 8)", async () => {
+        txManager.query.mockImplementation((sql: string) =>
+          Promise.resolve(
+            sql.startsWith("SELECT id FROM accounts")
+              ? []
+              : sql.includes("AS charges")
+                ? [{ charges: 2, income: 0 }]
+                : [{ count: 0 }],
+          ),
+        );
+
+        await service.remove("user-1", "cat-1", "cat-2");
+
+        expect(txManager.query).toHaveBeenCalledWith(
+          expect.stringContaining(
+            "UPDATE investment_transaction_charges SET category_id = $1",
+          ),
+          ["cat-2", "user-1", "cat-1"],
+        );
+        expect(txManager.query).toHaveBeenCalledWith(
+          expect.stringContaining(
+            "UPDATE investment_transactions SET income_category_id = $1",
+          ),
+          ["cat-2", "user-1", "cat-1"],
+        );
+      });
+
+      it.each([
+        ["charge lines", { charges: 1, income: 0 }, "income"],
+        ["distributions", { charges: 0, income: 1 }, "expense"],
+      ])(
+        "refuses a target of the wrong type for %s and moves nothing",
+        async (_label, held, targetType) => {
+          categoriesRepository.findOne.mockImplementation(
+            ({ where }: { where: { id: string } }) =>
+              Promise.resolve({
+                ...mockCategory,
+                id: where.id,
+                categoryType: where.id === "cat-2" ? targetType : "expense",
+              }),
+          );
+          txManager.query.mockImplementation((sql: string) =>
+            Promise.resolve(
+              sql.startsWith("SELECT id FROM accounts")
+                ? []
+                : sql.includes("AS charges")
+                  ? [held]
+                  : [{ count: 0 }],
+            ),
+          );
+
+          await expect(
+            service.remove("user-1", "cat-1", "cat-2"),
+          ).rejects.toBeInstanceOf(BadRequestException);
+          expect(calls().some((q) => q.includes("SET category_id"))).toBe(
+            false,
+          );
+          expect(txManager.remove).not.toHaveBeenCalled();
+        },
+      );
 
       it("moves and matches by the lowercase id when the request sent uppercase", async () => {
         txManager.query.mockImplementation((sql: string) =>
@@ -1838,6 +1905,8 @@ describe("CategoriesService", () => {
                 after: [{ categoryId: "cat-2" }],
               },
             ],
+            investmentCharges: [],
+            investmentIncome: [],
           });
         });
 
@@ -1969,6 +2038,22 @@ describe("CategoriesService", () => {
         expect.stringContaining("FROM budget_categories"),
         ["user-1", "cat-1"],
       );
+    });
+
+    it("counts investment charge lines and distributions as what a reassign moves (spec 8)", async () => {
+      categoriesRepository.findOne.mockResolvedValue(mockCategory);
+      txManager.query.mockImplementation((sql: string) =>
+        Promise.resolve(
+          sql.includes("AS charges") ? [{ charges: 3, income: 1 }] : [],
+        ),
+      );
+
+      // Used only by investment rows: the dialog offers a target, and a delete
+      // without one clears them rather than refusing.
+      expect(await service.getUsage("user-1", "cat-1")).toEqual({
+        count: 4,
+        movableCount: 4,
+      });
     });
 
     it("counts a category used only by a budget line", async () => {

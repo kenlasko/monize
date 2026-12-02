@@ -27,6 +27,10 @@ import { withScopedDb } from "../common/db/scoped-db";
 import { returnedRows } from "../common/db/query-result";
 import { hasMovedRows, MovedCategoryRows } from "./category-moved-rows";
 import {
+  investmentCategoryHolders,
+  moveInvestmentCategories,
+} from "../securities/investment-charge-lines";
+import {
   recordInUseException,
   recordInUseSummary,
 } from "../common/helpers/record-in-use";
@@ -957,7 +961,9 @@ export class CategoriesService {
    * occurrences, budgets, rules and the rest), so the delete dialog and the
    * 409 agree. Its subcategories are refused on their own and not counted.
    * `movableCount` is the part a reassign moves (`reassignCategoryRows`:
-   * transactions, splits, schedules and their lines and overrides); the other
+   * transactions, splits, schedules and their lines and overrides, and the
+   * charge lines and distributions of investment transactions, which a plain
+   * delete clears rather than refusing for); the other
    * kinds stay and make the delete refuse, so no reassign target helps them.
    */
   async getUsage(
@@ -974,9 +980,15 @@ export class CategoriesService {
         used
           .filter((r) => !kinds || kinds.includes(r.kind))
           .reduce((n, r) => n + r.count, 0);
+      // Charge lines and distributions never refuse a delete: a plain delete
+      // clears them and a reassign moves them (spec section 8), so they are
+      // counted with what a reassign moves and offered a target.
+      const investment = await investmentCategoryHolders(m, userId, categoryId);
+      const investmentCount = investment.charges + investment.income;
       return {
-        count: total(),
-        movableCount: total(["transactions", "scheduledTransactions"]),
+        count: total() + investmentCount,
+        movableCount:
+          total(["transactions", "scheduledTransactions"]) + investmentCount,
       };
     });
   }
@@ -1077,6 +1089,29 @@ export class CategoriesService {
     ) {
       throw transferCategoryRefusal(target.name);
     }
+    if (!target) return;
+    // A charge line takes an Expense category and a distribution an Income
+    // one (INV-CHARGE-004): a target of another type moves neither, and the
+    // reassign is refused before anything moved.
+    const held = await investmentCategoryHolders(m, userId, fromCategoryId);
+    if (held.charges > 0 && !categoryFits(target, "investmentCharge")) {
+      throw new BadRequestException(
+        tr(
+          "errors.categories.reassignChargesNeedExpense",
+          "Cannot move to {{ name }}: a fee or a tax on an investment transaction uses this category, and it takes only an Expense category.",
+          { name: target.name },
+        ),
+      );
+    }
+    if (held.income > 0 && !categoryFits(target, "investmentIncome")) {
+      throw new BadRequestException(
+        tr(
+          "errors.categories.reassignIncomeNeedsIncome",
+          "Cannot move to {{ name }}: an investment distribution reports its income under this category, and it takes only an Income category.",
+          { name: target.name },
+        ),
+      );
+    }
   }
 
   /**
@@ -1165,6 +1200,17 @@ export class CategoriesService {
       ),
     );
 
+    // An investment transaction's charge lines and its distribution's income
+    // category (`docs/specs/investment-charges.md` section 8): moved with the
+    // rest, through the one writer of the lines table. The target was fitted
+    // to each by `assertReassignTargetFits`.
+    const investment = await moveInvestmentCategories(
+      m,
+      userId,
+      fromCategoryId,
+      toCategoryId,
+    );
+
     return {
       transactionsUpdated: transactions.length,
       splitsUpdated: transactionSplits.length,
@@ -1177,6 +1223,8 @@ export class CategoriesService {
         scheduledSplits,
         overrides,
         overrideSplits,
+        investmentCharges: investment.charges,
+        investmentIncome: investment.income,
       },
     };
   }
