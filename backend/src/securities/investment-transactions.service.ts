@@ -238,6 +238,9 @@ function incomeByCurrencyOf(
   );
 }
 
+/** Rows whose charge lines one statement reads for the LLM list. */
+const LLM_CHARGE_LOOKUP_CHUNK = 1000;
+
 /** A row's charge lines, under the currency they are in (the row's commission's). */
 interface LlmChargeRow {
   currency: string;
@@ -305,6 +308,11 @@ export interface LlmInvestmentTxRow {
   status: string;
   /** The row's fees and taxes; `commission` is their sum (INV-CHARGE-001). */
   charges: LlmInvestmentChargeLine[];
+  /**
+   * The currency `charges`, `commission` and `grossAmount` are in: the
+   * security's, else the account's (`currency` is the account's).
+   */
+  chargeCurrency: string | null;
   /** A distribution's Income category, by name; null for none. */
   incomeCategoryName: string | null;
   /** A cash distribution's gross, `totalAmount + commission`; null for any other action. */
@@ -2764,7 +2772,13 @@ export class InvestmentTransactionsService {
         symbol: row.securityQuery ?? null,
         quantity: row.quantity ?? null,
         price: row.price ?? null,
-        commission: row.commission ?? 0,
+        // The fees the row stated, as lines or as the one figure.
+        commission:
+          row.commission ??
+          sumMoney(
+            (row.charges ?? []).map((line) => line.amount),
+            FIAT_MONEY_DECIMALS,
+          ),
         description: row.description ?? null,
       };
 
@@ -6291,7 +6305,20 @@ export class InvestmentTransactionsService {
         .orderBy("it.transactionDate", "DESC")
         .addOrderBy("it.createdAt", "DESC")
         .getMany();
-      await attachInvestmentCharges(m, userId, found);
+      // Every matching row's lines feed the fee and tax subtotals. Read in
+      // chunks: one bind parameter per row id, and a long ledger with no
+      // date filter would pass PostgreSQL's limit in one statement.
+      for (
+        let start = 0;
+        start < found.length;
+        start += LLM_CHARGE_LOOKUP_CHUNK
+      ) {
+        await attachInvestmentCharges(
+          m,
+          userId,
+          found.slice(start, start + LLM_CHARGE_LOOKUP_CHUNK),
+        );
+      }
       return found;
     });
 
@@ -6354,6 +6381,7 @@ export class InvestmentTransactionsService {
           categoryName: line.category?.name ?? null,
           memo: line.memo,
         })),
+        chargeCurrency: llmIncomeCurrency(r),
         incomeCategoryName: r.incomeCategory?.name ?? null,
         grossAmount:
           r.grossAmount === null || r.grossAmount === undefined

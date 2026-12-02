@@ -4503,6 +4503,7 @@ describe("InvestmentTransactionsService", () => {
         currency: "USD",
         description: "Sell AAPL",
         charges: [],
+        chargeCurrency: mockSecurity.currencyCode,
         incomeCategoryName: null,
         grossAmount: null,
       });
@@ -4627,6 +4628,20 @@ describe("InvestmentTransactionsService", () => {
       expect(result.totalCommission).toBe(0);
       expect(result.feesByCurrency).toEqual({});
       expect(result.transactions[0].charges).toHaveLength(1);
+    });
+
+    it("reads a long ledger's lines in chunks, so no statement passes the bind-parameter limit", async () => {
+      const rows = Array.from({ length: 1001 }, (_, i) => ({
+        ...buy,
+        id: `inv-${i}`,
+      }));
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder(rows, rows.length),
+      );
+
+      await service.getLlmInvestmentTransactions(userId, {});
+
+      expect(chargeRepository.find).toHaveBeenCalledTimes(2);
     });
 
     it("never adds a fee in one currency to a fee in another", async () => {
