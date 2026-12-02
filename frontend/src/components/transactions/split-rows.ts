@@ -356,11 +356,12 @@ export function investmentLineCommission(
  * - The lines are sent unless the line keeps its stored charges
  *   (`keepsStoredCharges`): when they differ by value from what the line
  *   opened with, or when the line is new, copied, or moved to another action
- *   or security (the server carries a row's lines only to a successor of the
- *   same security and action). The legacy `commission` is left out beside
- *   them. Otherwise the stored commission is resent unchanged.
- * - The income category is sent on an income action when it changed, or is
- *   set on a line the server carries nothing to.
+ *   or security, an empty list included (the server carries a removed row's
+ *   lines to a successor of the same security and action, which such a line
+ *   must not inherit). The legacy `commission` is left out beside them.
+ *   Otherwise the stored commission is resent unchanged.
+ * - The income category is sent on an income action unless the line is the
+ *   stored row and leaves it as it was, null included, for the same reason.
  * - `restate` sends both whatever they are: for a line that shares its
  *   security and action with another line of the split, or opened sharing
  *   them (`sharesCarryKey`), which the server's carry cannot tell apart.
@@ -402,12 +403,17 @@ export function investmentSplitPayload(
     ) {
       return { commission: roundToDecimals(loaded.commission, CHARGE_ENTRY_DECIMALS) };
     }
-    if (restates || loaded || stated.length > 0) return { charges: chargesPayload(stated) };
-    return { commission: 0 };
+    // Every other line states its lines, an empty list included: the server
+    // carries a removed row's lines to a successor of its security and
+    // action, which a new line, or one moved onto another row's, must not
+    // inherit.
+    return { charges: chargesPayload(stated) };
   })();
 
+  // The same for the income category: stated unless the line is the stored
+  // row and leaves it as it was.
   const next = incomeCategoryId ?? null;
-  const incomeChanged = restates || (sameRow ? next !== loaded.incomeCategoryId : next !== null);
+  const incomeChanged = !sameRow || next !== loaded.incomeCategoryId;
   const incomeFields =
     actionTakesIncomeCategory(base.action) && incomeChanged ? { incomeCategoryId: next } : {};
 

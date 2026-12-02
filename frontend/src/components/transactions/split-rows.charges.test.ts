@@ -144,22 +144,29 @@ describe('toCreateSplitData: what a save states about the lines', () => {
     expect(payload?.incomeCategoryId).toBe('cat-div');
   });
 
-  it('a new or copied line states its lines and income category when it has them, and a commission of 0 when it has none', () => {
+  it('a new or copied line always states its lines and income category, empty ones included, so it inherits none from a removed row', () => {
     const [copy] = send(toSplitRows([storedDividend]));
     expect(copy?.charges).toEqual([{ kind: 'TAX', amount: 1.5, categoryId: 'cat-tax', memo: null }]);
     expect(copy?.incomeCategoryId).toBe('cat-div');
 
-    const added: SplitRow = {
+    const added = (action: 'BUY' | 'DIVIDEND'): SplitRow => ({
       id: 'temp-1',
       splitType: 'investment',
       amount: -10,
-      investment: { action: 'BUY', securityId: 'sec-1', quantity: 1, price: 10, commission: 0 },
+      investment: { action, securityId: 'sec-1', quantity: 1, price: 10, commission: 0 },
       chargeLines: [],
-    };
-    const [fresh] = send([added]);
-    expect(fresh).toMatchObject({ commission: 0 });
-    expect(fresh).not.toHaveProperty('charges');
-    expect(fresh).not.toHaveProperty('incomeCategoryId');
+    });
+    const [buy] = send([added('BUY')]);
+    expect(buy?.charges).toEqual([]);
+    expect(buy).not.toHaveProperty('commission');
+    // A trade takes no income category, so it states none.
+    expect(buy).not.toHaveProperty('incomeCategoryId');
+
+    // Beside a stored row of the same security and action that the person
+    // removed, the server would otherwise carry that row's lines onto it.
+    const [dividend] = send([added('DIVIDEND')]);
+    expect(dividend?.charges).toEqual([]);
+    expect(dividend).toHaveProperty('incomeCategoryId', null);
   });
 
   it('a surface that edits no lines (the scheduled ones) sends the commission alone, never the new fields', () => {

@@ -3697,7 +3697,7 @@ describe("TransactionSplitService", () => {
         );
       });
 
-      it("leaves the check to the writer when the line states neither lines nor a commission", () => {
+      it("on an edit, leaves the check to the writer when the line states neither lines nor a commission", () => {
         // A line that replaces a row keeps that row's charges, which only the
         // writer knows; the gross is not the figure to demand here.
         const line = {
@@ -3709,7 +3709,16 @@ describe("TransactionSplitService", () => {
             exchangeRate: 1,
           },
         };
-        expect(() => service.validateSplits([line], 90)).not.toThrow();
+        expect(() =>
+          service.validateSplits([line], 90, undefined, {
+            replacesStoredLines: true,
+          }),
+        ).not.toThrow();
+        // A new set has no row to keep: the line's charges are zero, and a
+        // preview refuses what the commit would.
+        expect(() => service.validateSplits([line], 90)).toThrow(
+          /does not match the cash impact/,
+        );
       });
 
       it("hands the lines and the income category to the embedded row's writer", async () => {

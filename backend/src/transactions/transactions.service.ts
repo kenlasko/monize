@@ -3899,8 +3899,8 @@ export class TransactionsService {
       ) {
         await lockCategoryOwnerShared(m, userId);
       }
-      // First lock of the transaction: advisory before row locks
-      // (`common/db/locks.ts`). If this row is a split parent carrying embedded
+      // Advisory before row locks (`common/db/locks.ts`): the first lock of
+      // the transaction but the category-owner one above. If this row is a split parent carrying embedded
       // investment rows, this edit reaches the holdings advisory lock later --
       // through `deleteSplitSideEffects`, through `createEmbeddedForSplit`, and
       // through `applyParentStatusToTransferCounterparts` ->
@@ -4127,6 +4127,7 @@ export class TransactionsService {
             splits,
             updateData.amount ?? locked.amount,
             accountCurrency,
+            { replacesStoredLines: true },
           );
 
           // Read before the embedded rows are torn down: the recreated rows keep

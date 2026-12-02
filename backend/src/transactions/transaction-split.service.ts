@@ -354,11 +354,19 @@ export class TransactionSplitService {
    * in it, so every line is held to its money precision and the sum is
    * compared at it (INV-MONEY-001). Without it the fiat four is assumed and no
    * line is refused for its places; every caller that writes the set passes it.
+   *
+   * `replacesStoredLines` is set by an edit that rebuilds a parent's existing
+   * lines: an investment line there that states neither its charges nor a
+   * commission keeps the row it replaces (spec 7.2), which only
+   * `createEmbeddedForSplit` knows, so its amount is left to that check. A
+   * new set (a create, a rule, a preview of a create) has no such row, and
+   * the line's charges are zero.
    */
   validateSplits(
     splits: CreateTransactionSplitDto[],
     transactionAmount: number,
     currency?: AmountPrecisionCurrency,
+    options: { readonly replacesStoredLines?: boolean } = {},
   ): void {
     const decimals = moneyDecimalsFor(currency?.decimalPlaces);
     if (currency) {
@@ -430,10 +438,10 @@ export class TransactionSplitService {
       // rate is resolved (`createEmbeddedForSplit`), against the rate actually
       // stored.
       if (inv.exchangeRate === undefined || inv.exchangeRate === null) continue;
-      // Nor when the line states neither its charges nor a commission: a line
-      // that replaces a row keeps that row's (spec 7.2), which only
-      // `createEmbeddedForSplit` knows, so this check would demand the gross.
+      // Nor, on an edit, when the line states neither its charges nor a
+      // commission: it keeps the replaced row's (`replacesStoredLines`).
       if (
+        options.replacesStoredLines === true &&
         (inv.charges === undefined || inv.charges === null) &&
         (inv.commission === undefined || inv.commission === null)
       ) {
@@ -1259,7 +1267,9 @@ export class TransactionSplitService {
       // Every line is in the parent account's currency, held to its places.
       const places = await loadCurrencyPlaces(m, [transaction.currencyCode]);
       const currency = precisionCurrencyFor(places, transaction.currencyCode);
-      this.validateSplits(splits, parent.amount, currency);
+      this.validateSplits(splits, parent.amount, currency, {
+        replacesStoredLines: true,
+      });
 
       // Read before the embedded rows are torn down: the recreated rows keep
       // the bond series of the rows they replace.
