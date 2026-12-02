@@ -10002,11 +10002,16 @@ Enforcement         The two predicates and one resolver of the legacy scalar
                     refusals. Not yet: the file importers insert their rows
                     directly and write a file's one commission as one FEE
                     line without asking the resolver; a schedule's template
-                    (phase 6) and the tool inputs (phase 8) carry only the
-                    scalar; the source scan listing every writer is not
-                    written. The split line's DTO
-                    (TransactionInvestmentSplitDto) carries the lines and
-                    the income category since phase 5.
+                    (phase 6) carries only the scalar; the source scan
+                    listing every writer is not written. The split line's
+                    DTO (TransactionInvestmentSplitDto) carries the lines
+                    and the income category since phase 5; the assistant's
+                    and MCP's manage_investment_transactions since phase 8
+                    (#2662), resolving each category among the caller's own
+                    (resolveToolInvestmentCharges) and committing what the
+                    card signed (investment-commit-args.ts); an email trade
+                    card states the profile's one commission, which the
+                    resolver makes one FEE line.
 Concurrency scope   -- (the write's own locks)
 Retry semantics     A refused write wrote nothing; a retry is refused again.
 Crash semantics     -- (the check and the write share one transaction)
@@ -10016,11 +10021,13 @@ Failure response    400, with the keys of specification section 7.3. The
 Required tests      Unit for the predicates over every InvestmentAction
                     member; a PG integration matrix of every refusal on
                     every entry point, each asserted to have written
-                    nothing; the source scan. (met for the API and the
-                    split line: investment-charges.util.spec.ts,
+                    nothing; the source scan. (met for the API, the split
+                    line and the assistant and MCP tool path:
+                    investment-charges.util.spec.ts,
                     investment-charge-plan.spec.ts,
                     investment-charges.integration.spec.ts,
-                    investment-charges-split.integration.spec.ts)
+                    investment-charges-split.integration.spec.ts,
+                    investment-charges-tools.integration.spec.ts)
 Status              partial
 ```
 
