@@ -44,13 +44,14 @@ import {
   attachScheduledSplitCharges,
   loadScheduledSplitTemplates,
   matchSplitTemplates,
-  occurrenceChargesToPost,
-  PostedSplitCharges,
+  OccurrenceSplitLine,
+  occurrenceSplitCharges,
   resolveScheduledSplitCharges,
   ScheduledSplitTemplate,
   splitsNameInvestmentCategory,
   templateChargesToPost,
   templatesOfSplits,
+  withPostedCharges,
 } from "./scheduled-split-investment-charges";
 import { actionTakesIncomeCategory } from "../securities/investment-charges.util";
 import { chargeRefusalFormatFor } from "../securities/investment-charge-lines";
@@ -4545,52 +4546,8 @@ export class ScheduledTransactionsService {
               chargeRefusalFormatFor(m, userId),
             )
           : null;
-      const occurrenceCharges = (
-        lines: readonly {
-          sourceId?: string | null;
-          investment?: {
-            action: InvestmentAction;
-            securityId?: string | null;
-            commission?: number | string | null;
-          } | null;
-        }[],
-      ): (PostedSplitCharges | undefined)[] => {
-        const matched = matchSplitTemplates(
-          splitTemplates,
-          lines.map((line) =>
-            line.investment
-              ? {
-                  sourceId: line.sourceId,
-                  action: line.investment.action,
-                  securityId: line.investment.securityId ?? null,
-                }
-              : null,
-          ),
-        );
-        return lines.map((line, index) =>
-          line.investment && chargeFormat
-            ? occurrenceChargesToPost(
-                line.investment,
-                matched[index],
-                chargeFormat,
-              )
-            : undefined,
-        );
-      };
-      const withPostedCharges = <T extends object>(
-        investment: T,
-        posted: PostedSplitCharges | undefined,
-      ) =>
-        posted
-          ? {
-              ...investment,
-              commission: posted.commission,
-              charges: posted.charges,
-              ...(posted.incomeCategoryId !== undefined
-                ? { incomeCategoryId: posted.incomeCategoryId }
-                : {}),
-            }
-          : investment;
+      const occurrenceCharges = (lines: readonly OccurrenceSplitLine[]) =>
+        occurrenceSplitCharges(splitTemplates, lines, chargeFormat);
       if (hasInlineSplits && postDto?.splits) {
         // Inline splits come from the client (the manual Post dialog resends the
         // scheduled/override splits verbatim). An investment line's stored FX

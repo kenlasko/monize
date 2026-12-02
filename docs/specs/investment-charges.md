@@ -135,7 +135,9 @@ what is posted (INV-OCCURRENCE-003):
   against the template of the split line it continues: unchanged posts that
   template's lines and income category, changed resizes a single line, and
   changed across several is refused when the override is written and when it
-  posts. As built in phase 6 the JSON holds no `investment.charges`: the
+  posts. A line naming no split the schedule holds (a new one, or one of an
+  override saved before the schedule's last save rewrote its split rows)
+  posts its commission as a new line would. As built in phase 6 the JSON holds no `investment.charges`: the
   occurrence's dialogs do not edit lines (7.4), and a category id inside the
   JSON is held by no foreign key, so a delete or a type change could not
   clear or refuse it. A maintainer decision to confirm (section 17).

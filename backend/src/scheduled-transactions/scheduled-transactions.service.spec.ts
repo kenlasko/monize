@@ -9564,7 +9564,7 @@ describe("ScheduledTransactionsService", () => {
       expect(transactionsService.create).not.toHaveBeenCalled();
     });
 
-    it("post() of an override whose split ids predate the schedule's save finds the one split of its action and security", async () => {
+    it("post() of an override whose split ids predate the schedule's save posts its commission as a new line would", async () => {
       splitSchedule([investmentSplit({ investmentCommission: 5 })]);
       splitLinesAre([templateLine({ amount: 5, categoryId: "cat-fee" })]);
       overrideIs({
@@ -9588,13 +9588,10 @@ describe("ScheduledTransactionsService", () => {
 
       await service.post(userId, stId);
 
-      // The single line takes the override's figure and keeps its category.
-      expect(postedInvestment().investment).toMatchObject({
-        commission: 6,
-        charges: [
-          { kind: "FEE", amount: 6, categoryId: "cat-fee", memo: null },
-        ],
-      });
+      // No template is guessed for it: the embedded writer makes the
+      // commission one fee line, as for any new line.
+      expect(postedInvestment().investment).toMatchObject({ commission: 6 });
+      expect(postedInvestment().investment).not.toHaveProperty("charges");
       expect(postedInvestment().amount).toBe(-756);
     });
   });

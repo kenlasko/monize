@@ -115,43 +115,25 @@ const templateKey = (line: {
 
 /**
  * The template each investment line continues, or undefined: the split it
- * names when that split is still the same action and security; for a line
- * naming a split this schedule no longer holds (an override whose split ids
- * predate the schedule's last save rewrote its split rows), the one split of
- * its action and security, when exactly one is and no other line named it. A
- * line naming no split is new and carries nothing, so it never inherits a
- * removed line's lines; nor does a line that changed away from the split it
- * names.
+ * names (`sourceSplitId`, or an override line's stored id), when that split is
+ * still the same action and security and no earlier line named it. A line
+ * naming no split, or one this schedule no longer holds, is new and carries
+ * nothing, so it never inherits another line's lines. A schedule's save
+ * rewrites its split rows, so an override saved before it posts its
+ * commission as a new line would (spec 7.2), never against a template it may
+ * not have been written for.
  */
 export function matchSplitTemplates(
   templates: readonly ScheduledSplitTemplate[],
   lines: readonly (SplitLineIdentity | null)[],
 ): (ScheduledSplitTemplate | undefined)[] {
   const byId = new Map(templates.map((template) => [template.id, template]));
-  const keyCounts = templates.reduce(
-    (counts, template) =>
-      counts.set(
-        templateKey(template),
-        (counts.get(templateKey(template)) ?? 0) + 1,
-      ),
-    new Map<string, number>(),
-  );
   const claimed = new Set<string>();
-  const byIdentity = lines.map((line) => {
-    if (!line?.sourceId || !byId.has(line.sourceId)) return undefined;
-    claimed.add(line.sourceId);
-    const template = byId.get(line.sourceId)!;
-    return templateKey(template) === templateKey(line) ? template : undefined;
-  });
-  return lines.map((line, index) => {
-    if (!line?.sourceId) return undefined;
-    if (byId.has(line.sourceId)) return byIdentity[index];
-    const key = templateKey(line);
-    if (keyCounts.get(key) !== 1) return undefined;
-    const template = templates.find((t) => templateKey(t) === key)!;
-    if (claimed.has(template.id)) return undefined;
+  return lines.map((line) => {
+    const template = line?.sourceId ? byId.get(line.sourceId) : undefined;
+    if (!line || !template || claimed.has(template.id)) return undefined;
     claimed.add(template.id);
-    return template;
+    return templateKey(template) === templateKey(line) ? template : undefined;
   });
 }
 
@@ -342,8 +324,61 @@ export function splitsNameInvestmentCategory(
   );
 }
 
-/** The id of an override line no split holds, as a new line's minted id is. */
-const NEW_OVERRIDE_LINE = "new-override-line";
+/** An occurrence's split line as posting reads it. */
+export interface OccurrenceSplitLine {
+  readonly sourceId?: string | null;
+  readonly investment?: {
+    readonly action: InvestmentAction;
+    readonly securityId?: string | null;
+    readonly commission?: number | string | null;
+  } | null;
+}
+
+/**
+ * What posting each of an occurrence's split lines states of its charges
+ * (`occurrenceChargesToPost`, against the template of the split it names), in
+ * line order; undefined for a line that is not an investment line or names no
+ * template.
+ */
+export function occurrenceSplitCharges(
+  templates: readonly ScheduledSplitTemplate[],
+  lines: readonly OccurrenceSplitLine[],
+  format: ChargeRefusalFormat | null,
+): (PostedSplitCharges | undefined)[] {
+  const matched = matchSplitTemplates(
+    templates,
+    lines.map((line) =>
+      line.investment
+        ? {
+            sourceId: line.sourceId,
+            action: line.investment.action,
+            securityId: line.investment.securityId ?? null,
+          }
+        : null,
+    ),
+  );
+  return lines.map((line, index) =>
+    line.investment && format
+      ? occurrenceChargesToPost(line.investment, matched[index], format)
+      : undefined,
+  );
+}
+
+/** An embedded investment payload stating what posting decided of its charges. */
+export function withPostedCharges<T extends object>(
+  investment: T,
+  posted: PostedSplitCharges | undefined,
+): T | (T & Partial<PostedSplitCharges>) {
+  if (!posted) return investment;
+  return {
+    ...investment,
+    commission: posted.commission,
+    charges: posted.charges,
+    ...(posted.incomeCategoryId !== undefined
+      ? { incomeCategoryId: posted.incomeCategoryId }
+      : {}),
+  };
+}
 
 /**
  * Refuse an override whose investment line a posting would refuse: a changed
@@ -386,10 +421,9 @@ export async function assertOverrideSplitChargesPost(
     lines.map((line) =>
       line.investment
         ? {
-            // The id the override stores for the line: the split it names, or
-            // one minted for a new line, which no split holds. Matched as the
-            // posting will match it.
-            sourceId: line.sourceSplitId ?? NEW_OVERRIDE_LINE,
+            // The id the override stores for the line, as its posting reads
+            // it; a new line's is minted and names no split.
+            sourceId: line.sourceSplitId,
             action: line.investment.action,
             securityId: line.investment.securityId ?? null,
           }

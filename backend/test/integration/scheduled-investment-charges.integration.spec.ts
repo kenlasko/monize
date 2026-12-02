@@ -625,14 +625,19 @@ describe("Scheduled investment charge lines (integration)", () => {
         incomeCategoryId: _income,
         ...bare
       } = DIVIDEND_LINE();
-      const resend = (commission: number, amount: number) =>
+      // Each save rewrites the split rows: a line names the one it opened as.
+      const resend = (
+        sourceSplitId: string,
+        commission: number,
+        amount: number,
+      ) =>
         asUser(() =>
           scheduled.update(userId, schedule.id, {
             amount: 100 + amount,
             splits: [
               splitLines()[0],
               {
-                sourceSplitId: split.id,
+                sourceSplitId,
                 splitKind: "investment",
                 amount,
                 investment: { ...bare, commission },
@@ -641,7 +646,7 @@ describe("Scheduled investment charge lines (integration)", () => {
           } as never),
         );
 
-      await resend(2, 8);
+      await resend(split.id, 2, 8);
       const kept = await investmentSplitOf(schedule.id);
       expect(kept.id).not.toBe(split.id);
       expect(kept.investment_income_category_id).toBe(incomeCategoryId);
@@ -657,7 +662,7 @@ describe("Scheduled investment charge lines (integration)", () => {
         ["0.50000000", null],
       ]);
 
-      await expect(resend(3, 7)).rejects.toThrow(BadRequestException);
+      await expect(resend(kept.id, 3, 7)).rejects.toThrow(BadRequestException);
       expect((await investmentSplitOf(schedule.id)).id).toBe(kept.id);
       expect(await splitTemplateLines(kept.id)).toHaveLength(2);
     });

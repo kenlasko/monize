@@ -14,11 +14,13 @@ import {
   loadScheduledSplitTemplates,
   matchSplitTemplates,
   occurrenceChargesToPost,
+  occurrenceSplitCharges,
   resolveScheduledSplitCharges,
   ScheduledSplitTemplate,
   splitsNameInvestmentCategory,
   templateChargesToPost,
   templatesOfSplits,
+  withPostedCharges,
 } from "./scheduled-split-investment-charges";
 import { writeScheduledSplitCharges } from "./scheduled-investment-charges";
 
@@ -159,50 +161,30 @@ describe("scheduled split investment charges (docs/specs/investment-charges.md 2
       ).toEqual([undefined]);
     });
 
-    it("falls back to the one split of the same action and security for a line naming a split no longer held", () => {
+    it("carries nothing onto a new line, nor one naming a split the schedule no longer holds", () => {
       expect(
         matchSplitTemplates(
           [buy, sell],
           [
             null,
+            { action: InvestmentAction.BUY, securityId: SEC },
             {
               sourceId: "gone",
               action: InvestmentAction.SELL,
               securityId: SEC,
             },
-            {
-              sourceId: "stale-id",
-              action: InvestmentAction.BUY,
-              securityId: SEC,
-            },
           ],
         ),
-      ).toEqual([undefined, sell, buy]);
+      ).toEqual([undefined, undefined, undefined]);
     });
 
-    it("carries nothing onto a new line, which names no split", () => {
-      expect(
-        matchSplitTemplates(
-          [buy],
-          [{ action: InvestmentAction.BUY, securityId: SEC }],
-        ),
-      ).toEqual([undefined]);
-    });
-
-    it("does not guess between two splits of one action and security, nor reuse a claimed one", () => {
-      const twin = template({ id: "a2" });
-      expect(
-        matchSplitTemplates(
-          [buy, twin],
-          [{ sourceId: "gone", action: InvestmentAction.BUY, securityId: SEC }],
-        ),
-      ).toEqual([undefined]);
+    it("gives one split's template to the first line naming it, never to a second", () => {
       expect(
         matchSplitTemplates(
           [buy],
           [
             { sourceId: "a", action: InvestmentAction.BUY, securityId: SEC },
-            { sourceId: "gone", action: InvestmentAction.BUY, securityId: SEC },
+            { sourceId: "a", action: InvestmentAction.BUY, securityId: SEC },
           ],
         ),
       ).toEqual([buy, undefined]);
@@ -307,6 +289,78 @@ describe("scheduled split investment charges (docs/specs/investment-charges.md 2
           FORMAT,
         ),
       ).toBeUndefined();
+    });
+  });
+
+  describe("occurrenceSplitCharges and withPostedCharges", () => {
+    const twoLines = template({
+      id: "a",
+      commission: 7,
+      lines: [fee(5, "fee-cat"), tax(2)],
+    });
+
+    it("states each investment line's charges against the split it names, and nothing for the rest", () => {
+      const posted = occurrenceSplitCharges(
+        [twoLines],
+        [
+          {},
+          {
+            sourceId: "a",
+            investment: {
+              action: InvestmentAction.BUY,
+              securityId: SEC,
+              commission: 7,
+            },
+          },
+          {
+            investment: {
+              action: InvestmentAction.BUY,
+              securityId: SEC,
+              commission: 3,
+            },
+          },
+        ],
+        FORMAT,
+      );
+      expect(posted[0]).toBeUndefined();
+      expect(posted[1]?.charges?.map((line) => line.amount)).toEqual([5, 2]);
+      expect(posted[2]).toBeUndefined();
+      expect(
+        occurrenceSplitCharges(
+          [twoLines],
+          [
+            {
+              sourceId: "a",
+              investment: { action: InvestmentAction.BUY, securityId: SEC },
+            },
+          ],
+          null,
+        ),
+      ).toEqual([undefined]);
+    });
+
+    it("states the decided charges on the payload, and leaves one with none as it was", () => {
+      const payload = { action: "BUY", commission: 9 };
+      expect(withPostedCharges(payload, undefined)).toBe(payload);
+      expect(
+        withPostedCharges(payload, {
+          charges: [],
+          commission: 0,
+          incomeCategoryId: undefined,
+        }),
+      ).toEqual({ action: "BUY", commission: 0, charges: [] });
+      expect(
+        withPostedCharges(payload, {
+          charges: [],
+          commission: 0,
+          incomeCategoryId: null,
+        }),
+      ).toEqual({
+        action: "BUY",
+        commission: 0,
+        charges: [],
+        incomeCategoryId: null,
+      });
     });
   });
 
@@ -481,12 +535,12 @@ describe("scheduled split investment charges (docs/specs/investment-charges.md 2
       ).rejects.toThrow(BadRequestException);
     });
 
-    it("judges a new line as its posting will, against the one split of its action and security", async () => {
+    it("accepts a new line, which continues no template", async () => {
       await expect(
         assertOverrideSplitChargesPost(withTwoLines().manager, scheduleId, [
           { ...investmentLine(8), sourceSplitId: undefined },
         ]),
-      ).rejects.toThrow(BadRequestException);
+      ).resolves.toBeUndefined();
     });
 
     it("accepts an unchanged one, and reads nothing for an override without investment lines", async () => {
