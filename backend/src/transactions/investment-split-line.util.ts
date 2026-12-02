@@ -1,4 +1,5 @@
 import { sumChargeLines } from "../securities/investment-charges.util";
+import type { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
 import type { CreateTransactionSplitDto } from "./dto/create-transaction-split.dto";
 
 /**
@@ -38,4 +39,47 @@ export function splitLineReadsCategory(
 ): boolean {
   if (split.investment) return true;
   return !!split.categoryId && !split.transferAccountId;
+}
+
+/**
+ * An embedded investment row as a split's history snapshot records it: what
+ * the line states (action, security, quantity, price, the total, the fees and
+ * taxes line by line, the income category). Undo compares two of these by
+ * value; numbers are plain numbers so a column's scale never reads as a
+ * change. The lines are present only when the read attached them.
+ */
+export function investmentLineSnapshot(
+  row: Pick<
+    InvestmentTransaction,
+    | "action"
+    | "securityId"
+    | "quantity"
+    | "price"
+    | "commission"
+    | "totalAmount"
+    | "incomeCategoryId"
+    | "charges"
+  >,
+): Record<string, unknown> {
+  const asNumber = (value: unknown): number | null =>
+    value === null || value === undefined ? null : Number(value);
+  return {
+    action: row.action,
+    securityId: row.securityId ?? null,
+    quantity: asNumber(row.quantity),
+    price: asNumber(row.price),
+    commission: asNumber(row.commission),
+    totalAmount: asNumber(row.totalAmount),
+    incomeCategoryId: row.incomeCategoryId ?? null,
+    ...(row.charges
+      ? {
+          charges: row.charges.map((line) => ({
+            kind: line.kind,
+            amount: Number(line.amount),
+            categoryId: line.categoryId ?? null,
+            memo: line.memo ?? null,
+          })),
+        }
+      : {}),
+  };
 }

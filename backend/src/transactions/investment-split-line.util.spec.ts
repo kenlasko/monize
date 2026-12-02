@@ -1,4 +1,5 @@
 import {
+  investmentLineSnapshot,
   investmentSplitLineCharges,
   splitLineReadsCategory,
 } from "./investment-split-line.util";
@@ -43,5 +44,49 @@ describe("splitLineReadsCategory", () => {
         investment: { action: "BUY" as never },
       }),
     ).toBe(true);
+  });
+});
+
+describe("investmentLineSnapshot", () => {
+  const row = {
+    action: "DIVIDEND",
+    securityId: "sec-1",
+    quantity: "0.00000000",
+    price: "10.0000000000",
+    commission: "1.50000000",
+    totalAmount: "8.50000000",
+    incomeCategoryId: "cat-div",
+  } as never;
+
+  it("records the line's figures as plain numbers and its lines in order", () => {
+    expect(
+      investmentLineSnapshot({
+        ...(row as object),
+        charges: [
+          { kind: "TAX", amount: 1.5, categoryId: "cat-tax", memo: "WHT" },
+        ],
+      } as never),
+    ).toEqual({
+      action: "DIVIDEND",
+      securityId: "sec-1",
+      quantity: 0,
+      price: 10,
+      commission: 1.5,
+      totalAmount: 8.5,
+      incomeCategoryId: "cat-div",
+      charges: [
+        { kind: "TAX", amount: 1.5, categoryId: "cat-tax", memo: "WHT" },
+      ],
+    });
+  });
+
+  it("leaves the lines out when the read did not attach them, and keeps an absent price unknown", () => {
+    const snapshot = investmentLineSnapshot({
+      ...(row as object),
+      price: null,
+      incomeCategoryId: undefined,
+    } as never);
+    expect(snapshot).not.toHaveProperty("charges");
+    expect(snapshot).toMatchObject({ price: null, incomeCategoryId: null });
   });
 });

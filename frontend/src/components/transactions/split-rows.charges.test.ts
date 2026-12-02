@@ -169,4 +169,34 @@ describe('toCreateSplitData: what a save states about the lines', () => {
     expect(payload).not.toHaveProperty('charges');
     expect(payload).not.toHaveProperty('incomeCategoryId');
   });
+
+  it('two lines of the same security and action each state their lines and income category, which the server cannot tell apart', () => {
+    const second = {
+      ...storedDividend,
+      id: '8b3fae77-7b3c-4d70-9c57-4f3e0a2d9033',
+      investmentTransaction: {
+        ...storedDividend.investmentTransaction,
+        charges: [line('FEE', 1, null), line('TAX', 3, null)],
+        commission: 4,
+        incomeCategoryId: null,
+        incomeCategory: null,
+      },
+    };
+    const [first, other] = send(toSplitRows([storedDividend, second], { editing: true }));
+    expect(first).not.toHaveProperty('commission');
+    expect(first?.charges).toEqual([{ kind: 'TAX', amount: 1.5, categoryId: 'cat-tax', memo: null }]);
+    expect(first?.incomeCategoryId).toBe('cat-div');
+    expect(other?.charges).toEqual([
+      { kind: 'FEE', amount: 1, categoryId: null, memo: null },
+      { kind: 'TAX', amount: 3, categoryId: null, memo: null },
+    ]);
+    expect(other?.incomeCategoryId).toBeNull();
+  });
+
+  it('a stored line whose lines were all removed states an empty list, which removes them', () => {
+    const [row] = toSplitRows([storedBuy], { editing: true });
+    const [payload] = send([{ ...row, chargeLines: [] }]);
+    expect(payload?.charges).toEqual([]);
+    expect(payload).not.toHaveProperty('commission');
+  });
 });

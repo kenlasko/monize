@@ -8,6 +8,7 @@ import { newChargeLine, type ChargeLineDraft } from '@/lib/investment-charges';
 import type { Category } from '@/types/category';
 import type { Security } from '@/types/investment';
 import type { InvestmentSplitDetails } from '@/types/transaction';
+import type { LoadedInvestmentLine } from './split-rows';
 
 vi.mock('@/lib/investments', () => ({
   investmentsApi: {
@@ -42,12 +43,12 @@ function Harness({
   initial,
   initialLines = [],
   onChange,
-  storedIncomeCategory,
+  loadedInvestment,
 }: {
   initial: InvestmentSplitDetails;
   initialLines?: ChargeLineDraft[];
   onChange: (...args: any[]) => void;
-  storedIncomeCategory?: { id: string; name: string } | null;
+  loadedInvestment?: LoadedInvestmentLine;
 }) {
   const [value, setValue] = useState(initial);
   const [lines, setLines] = useState(initialLines);
@@ -58,7 +59,7 @@ function Harness({
       transactionDate="2026-03-02"
       chargeLines={lines}
       categories={categories}
-      storedIncomeCategory={storedIncomeCategory}
+      loadedInvestment={loadedInvestment}
       onChange={(next, amount, meta) => {
         setValue(next);
         if (meta.chargeLines) setLines(meta.chargeLines);
@@ -171,7 +172,14 @@ describe('InvestmentSplitFields with charge lines (investment charges phase 5)',
         incomeCategoryId: 'cat-gone',
       },
       onChange: vi.fn(),
-      storedIncomeCategory: { id: 'cat-gone', name: 'Foreign dividends' },
+      loadedInvestment: {
+        action: 'DIVIDEND',
+        securityId: 'sec-1',
+        commission: 0,
+        lines: [],
+        incomeCategoryId: 'cat-gone',
+        incomeCategoryName: 'Foreign dividends',
+      },
     });
     expect(screen.getByLabelText('Income Category')).toHaveValue('Foreign dividends');
   });
@@ -221,5 +229,38 @@ describe('InvestmentSplitFields with charge lines (investment charges phase 5)',
       fireEvent.change(screen.getByPlaceholderText('Quantity'), { target: { value: '2' } });
     });
     expect(lastCall(onChange)[2].chargeLines).toBeUndefined();
+  });
+
+  it('a stored line whose lines are as loaded works its amount out from the stored commission, the one a save resends', async () => {
+    // A commission the lines do not sum to (a row a previous release wrote):
+    // the amount must agree with what the save sends, or the server refuses it.
+    const loadedLines = [newChargeLine('TAX', 9)];
+    const onChange = vi.fn();
+    await renderHarness({
+      initial: { action: 'DIVIDEND', securityId: 'sec-1', price: 100, commission: 10, exchangeRate: 1 },
+      initialLines: loadedLines,
+      loadedInvestment: {
+        action: 'DIVIDEND',
+        securityId: 'sec-1',
+        commission: 10,
+        lines: loadedLines,
+        incomeCategoryId: null,
+        incomeCategoryName: null,
+      },
+      onChange,
+    });
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Gross amount'), { target: { value: '120' } });
+    });
+    expect(lastCall(onChange)[0].commission).toBe(10);
+    expect(lastCall(onChange)[1]).toBe(110);
+
+    // Restated, the lines are what the save sends, and what the amount nets.
+    await act(async () => {
+      fireEvent.change(cards().getByLabelText('Amount of fee or tax 1'), { target: { value: '8' } });
+    });
+    expect(lastCall(onChange)[0].commission).toBe(8);
+    expect(lastCall(onChange)[1]).toBe(112);
   });
 });

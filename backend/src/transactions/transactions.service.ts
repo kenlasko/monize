@@ -52,7 +52,10 @@ import { Warranty } from "../warranties/entities/warranty.entity";
 import { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { UpdateTransactionDto } from "./dto/update-transaction.dto";
 import { CreateTransactionSplitDto } from "./dto/create-transaction-split.dto";
-import { splitLineReadsCategory } from "./investment-split-line.util";
+import {
+  investmentLineSnapshot,
+  splitLineReadsCategory,
+} from "./investment-split-line.util";
 import { CreateTransferDto } from "./dto/create-transfer.dto";
 import { UpdateTransferDto } from "./dto/update-transfer.dto";
 import {
@@ -2299,6 +2302,9 @@ export class TransactionsService {
         userId,
         await this.enrichWithInvestmentLinks(m, data),
       );
+      // A split opened from a listed row (the payee and category pages, the
+      // reconcile list) edits its investment lines' fees and taxes too.
+      await this.attachSplitInvestmentCharges(m, userId, enrichedData);
       // A page holding several currencies is totalled at each row's own
       // rate into the reporting currency, never at the client's latest one.
       await attachRegisterReportingRates(m, userId, enrichedData);
@@ -2576,6 +2582,7 @@ export class TransactionsService {
         .map((id) => byId.get(id))
         .filter((row): row is Transaction => row !== undefined);
       const enriched = await this.enrichWithInvestmentLinks(m, ordered);
+      await this.attachSplitInvestmentCharges(m, userId, enriched);
       await attachRegisterReportingRates(m, userId, enriched);
       return enriched;
     });
@@ -5829,6 +5836,13 @@ export class TransactionsService {
         // The line's own tags, so undo and redo can put back a change made
         // to them; absent when the read did not load them.
         ...(s.tags ? { tagIds: s.tags.map((t) => t.id) } : {}),
+        // An investment line's own figures, fees and taxes and income
+        // category, so an edit of them that leaves the line's amount alone
+        // is a change history can see (and refuses to replay: the embedded
+        // row is rebuilt by the edit).
+        ...(s.investmentTransaction
+          ? { investment: investmentLineSnapshot(s.investmentTransaction) }
+          : {}),
       })),
       tagIds: tx.tags?.map((t) => t.id),
     };

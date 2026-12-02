@@ -29,6 +29,7 @@ import {
   baseInvestmentAction,
 } from '@/lib/investment-actions';
 import { chargeTotals, type ChargeLineDraft } from '@/lib/investment-charges';
+import { investmentLineCommission, type LoadedInvestmentLine } from './split-rows';
 import { buildCategoryPickerOptions } from '@/lib/categoryUtils';
 import type { CategoryHolder } from '@/lib/category-type';
 
@@ -75,8 +76,13 @@ interface InvestmentSplitFieldsProps {
     name: string,
     holder: CategoryHolder,
   ) => Promise<Category | null | undefined>;
-  /** The income category the stored line came with, for the picker before the list answers. */
-  storedIncomeCategory?: { id: string; name: string } | null;
+  /**
+   * What the stored line opened with: while its action, security and lines
+   * are as loaded, its amount is worked out from the stored commission, the
+   * one a save resends (`investmentLineCommission`). Also names the stored
+   * income category before the list answers.
+   */
+  loadedInvestment?: LoadedInvestmentLine;
 }
 
 const ACTION_LABELS: Record<InvestmentAction, string> = {
@@ -125,7 +131,7 @@ export function InvestmentSplitFields({
   chargeLines,
   categories = [],
   onCreateCategory,
-  storedIncomeCategory = null,
+  loadedInvestment,
 }: InvestmentSplitFieldsProps) {
   const t = useTranslations('transactions');
   const tInvestments = useTranslations('investments');
@@ -228,7 +234,7 @@ export function InvestmentSplitFields({
         : (intent.lines ?? chargeLines)
       : undefined;
     if (nextLines !== undefined) {
-      next.commission = chargeTotals(nextLines).total;
+      next.commission = investmentLineCommission(loadedInvestment, next, nextLines);
       if (!actionTakesIncomeCategory(next.action)) next.incomeCategoryId = undefined;
     }
 
@@ -332,12 +338,16 @@ export function InvestmentSplitFields({
   );
   // The listed category's name, else the one this line just created, else
   // the one the stored line came with.
-  const incomeCategoryName = incomeCategoryId
-    ? (categories.find((c) => c.id === incomeCategoryId)?.name ??
-      (createdIncomeCategory?.id === incomeCategoryId ? createdIncomeCategory.name : undefined) ??
-      (storedIncomeCategory?.id === incomeCategoryId ? storedIncomeCategory.name : undefined) ??
-      '')
-    : '';
+  const incomeCategoryName = ((): string => {
+    if (!incomeCategoryId) return '';
+    const listed = categories.find((c) => c.id === incomeCategoryId);
+    if (listed) return listed.name;
+    if (createdIncomeCategory?.id === incomeCategoryId) return createdIncomeCategory.name;
+    if (loadedInvestment?.incomeCategoryId === incomeCategoryId) {
+      return loadedInvestment.incomeCategoryName ?? '';
+    }
+    return '';
+  })();
 
   return (
     <div className="space-y-2 p-2 bg-gray-50 dark:bg-gray-800 rounded">

@@ -504,13 +504,7 @@ export function SplitEditor({
           chargeLines: split.chargeLines ?? [],
           categories,
           onCreateCategory,
-          storedIncomeCategory:
-            split.loadedInvestment?.incomeCategoryId && split.loadedInvestment.incomeCategoryName
-              ? {
-                  id: split.loadedInvestment.incomeCategoryId,
-                  name: split.loadedInvestment.incomeCategoryName,
-                }
-              : null,
+          loadedInvestment: split.loadedInvestment,
         }
       : {};
 

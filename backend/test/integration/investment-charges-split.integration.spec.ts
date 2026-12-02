@@ -5,6 +5,10 @@ import {
   AccountSubType,
   AccountType,
 } from "@/accounts/entities/account.entity";
+import {
+  ActionHistoryService,
+  settlePendingHistoryWrites,
+} from "@/action-history/action-history.service";
 import { withUserContext } from "@/common/db/with-context";
 import { InvestmentAction } from "@/securities/entities/investment-transaction.entity";
 import { InvestmentChargeKind } from "@/securities/entities/investment-transaction-charge.entity";
@@ -325,6 +329,20 @@ describe("Investment lines inside split transactions carry charge lines (integra
       expect(investment?.grossAmount).toBeNull();
     });
 
+    it("returns the lines on the register's list too, which other screens open a split from", async () => {
+      await createSplit(buyLines(), -5069.95);
+
+      const listed = await asUser(() => transactions.findAll(userId, [cashId]));
+
+      const investment = listed.data
+        .flatMap((row) => row.splits ?? [])
+        .find((split) => split.investmentTransaction)?.investmentTransaction;
+      expect(investment?.charges?.map((line) => line.categoryId)).toEqual([
+        feeCategoryId,
+        taxCategoryId,
+      ]);
+    });
+
     it("refuses an amount that leaves the charges out, and writes nothing", async () => {
       const before = await ledgerState();
       const [line, other] = buyLines();
@@ -467,6 +485,45 @@ describe("Investment lines inside split transactions carry charge lines (integra
         { kind: "FEE", amount: "6.95000000", category_id: null },
       ]);
       expect(await cashBalance()).toBe(100000 - 5056.95);
+    });
+
+    it("an undo of an edit that changed only a line's income category is refused, not half applied", async () => {
+      const parent = await createSplit([dividendLine()], 8.5);
+      const otherIncomeId = (
+        await createTestCategory(dataSource, userId, {
+          name: "Interest",
+          categoryType: "income" as never,
+        })
+      ).id;
+      await asUser(() =>
+        transactions.update(userId, parent.id, {
+          splits: [
+            {
+              amount: 8.5,
+              investment: {
+                action: InvestmentAction.DIVIDEND,
+                securityId,
+                price: 10,
+                commission: 1.5,
+                incomeCategoryId: otherIncomeId,
+              },
+            },
+          ],
+        } as never),
+      );
+      expect((await embeddedRow(parent.id)).income_category_id).toBe(
+        otherIncomeId,
+      );
+      await settlePendingHistoryWrites();
+
+      await expect(
+        asUser(() => module.get(ActionHistoryService).undo(userId)),
+      ).rejects.toMatchObject({
+        response: { errorCode: "UNDO_SPLIT_LEGS_CHANGED" },
+      });
+      expect((await embeddedRow(parent.id)).income_category_id).toBe(
+        otherIncomeId,
+      );
     });
 
     it("a changed commission across two lines is refused with the lines named, and nothing is written", async () => {

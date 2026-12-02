@@ -3697,6 +3697,21 @@ describe("TransactionSplitService", () => {
         );
       });
 
+      it("leaves the check to the writer when the line states neither lines nor a commission", () => {
+        // A line that replaces a row keeps that row's charges, which only the
+        // writer knows; the gross is not the figure to demand here.
+        const line = {
+          amount: 90,
+          investment: {
+            action: "DIVIDEND" as any,
+            securityId: "sec-1",
+            price: 100,
+            exchangeRate: 1,
+          },
+        };
+        expect(() => service.validateSplits([line], 90)).not.toThrow();
+      });
+
       it("hands the lines and the income category to the embedded row's writer", async () => {
         accountsService.findOne.mockResolvedValueOnce({
           id: "account-1",

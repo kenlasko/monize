@@ -430,6 +430,15 @@ export class TransactionSplitService {
       // rate is resolved (`createEmbeddedForSplit`), against the rate actually
       // stored.
       if (inv.exchangeRate === undefined || inv.exchangeRate === null) continue;
+      // Nor when the line states neither its charges nor a commission: a line
+      // that replaces a row keeps that row's (spec 7.2), which only
+      // `createEmbeddedForSplit` knows, so this check would demand the gross.
+      if (
+        (inv.charges === undefined || inv.charges === null) &&
+        (inv.commission === undefined || inv.commission === null)
+      ) {
+        continue;
+      }
       const exchangeRate = Number(inv.exchangeRate);
       const expectedAmount = cashImpactInSecurity * exchangeRate;
 
@@ -1202,12 +1211,16 @@ export class TransactionSplitService {
     const newSplits = await withScopedDb(this.dataSource, async (m) => {
       // A category line's category, and an investment line's charge and
       // income categories, are read under the shared category-owner lock,
-      // before any row lock (`common/db/locks.ts`).
+      // before any row lock (`common/db/locks.ts`). It precedes the holdings
+      // lock below, where a standalone investment write takes it after
+      // (spec 7.5): both are shared takers of it, and the only exclusive one,
+      // a category type change, waits on nothing else, so the two orders
+      // cannot form a cycle.
       if (splits.some(splitLineReadsCategory)) {
         await lockCategoryOwnerShared(m, userId);
       }
-      // First statement of the transaction: advisory before row locks
-      // (`common/db/locks.ts`). A replacement tears the parent's existing
+      // Advisory before row locks (`common/db/locks.ts`): the first lock of
+      // the transaction but the category-owner one. A replacement tears the parent's existing
       // embedded investment rows down (`deleteSplitSideEffects` ->
       // `reverseAndRemoveEmbedded` -> the rebuild) and builds the new ones
       // (`createEmbeddedForSplit`), both under the holdings advisory lock, while
