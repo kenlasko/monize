@@ -9954,6 +9954,11 @@ Enforcement         investment-amount.util.ts and cash-impact.util.ts hold the
                     for, and KMyMoney stores the net beside its net cash
                     row. The client's copies (investmentIncomeAmount,
                     computeInvestmentCashImpact, the form's total) match.
+                    A QIF, CSV, Money or KMyMoney row that states an amount
+                    is stored as given and read as the net (phase 7: the CSV
+                    tax column and the commission add to it to give the
+                    gross). Not yet: a schedule's template still carries
+                    one commission (phase 6).
                     A scheduled trade's total is the deposit: its posting
                     states the template's lines and that total, so the
                     posted price is the gross, and the projection
@@ -10005,6 +10010,13 @@ Enforcement         The two predicates and one resolver of the legacy scalar
                     before the first write. Every path that writes through
                     those methods (bulk create, a scheduled posting, the
                     assistant, MCP, an email receipt) gets the same
+                    refusals. Not yet: the file importers insert their rows
+                    directly and write a file's commission as one FEE line
+                    (a CSV tax column as one TAX line, a KMyMoney expense
+                    split as one line each) without asking the resolver; a schedule's template
+                    (phase 6) and the tool inputs (phase 8) carry only the
+                    scalar; the source scan listing every writer is not
+                    written. The split line's DTO
                     refusals. A schedule's template lines and income
                     category are resolved by the same two functions inside
                     the schedule write's transaction
@@ -10015,11 +10027,17 @@ Enforcement         The two predicates and one resolver of the legacy scalar
                     split's line too (resolveScheduledSplitCharges); an
                     occurrence's split line states a commission that
                     occurrenceChargesToPost judges against its template,
-                    at the override's write and at the posting. Not yet: the file
+                    at the override's write and at the posting. The
+                    assistant's and MCP's manage_investment_transactions
+                    carry them since phase 8 (#2662), resolving each
+                    category among the caller's own
+                    (resolveToolInvestmentCharges) and committing what the
+                    card signed (investment-commit-args.ts); an email trade
+                    card states the profile's one commission, which the
+                    resolver makes one FEE line. Not yet: the file
                     importers insert their rows directly and write a file's
                     one commission as one FEE line without asking the
-                    resolver; the tool inputs (phase 8) carry only the
-                    scalar; the source scan listing every writer is not
+                    resolver; the source scan listing every writer is not
                     written.
 Concurrency scope   -- (the write's own locks)
 Retry semantics     A refused write wrote nothing; a retry is refused again.
@@ -10030,11 +10048,13 @@ Failure response    400, with the keys of specification section 7.3. The
 Required tests      Unit for the predicates over every InvestmentAction
                     member; a PG integration matrix of every refusal on
                     every entry point, each asserted to have written
-                    nothing; the source scan. (met for the API and the
-                    split line: investment-charges.util.spec.ts,
+                    nothing; the source scan. (met for the API, the split
+                    line and the assistant and MCP tool path:
+                    investment-charges.util.spec.ts,
                     investment-charge-plan.spec.ts,
                     investment-charges.integration.spec.ts,
-                    investment-charges-split.integration.spec.ts)
+                    investment-charges-split.integration.spec.ts,
+                    investment-charges-tools.integration.spec.ts)
 Status              partial
 ```
 

@@ -4,6 +4,8 @@ import { McpWriteLimiter } from "../mcp-write-limiter";
 import { AuthAttemptCounterService } from "../../auth/auth-attempt-counter.service";
 import { createAuthAttemptCounterMock } from "../../test-helpers/auth-attempt-counter-testing";
 import { mcpTestCtx, McpTestContext } from "../testing/mcp-test-context";
+import { AiActionBuilderService } from "../../ai/actions/ai-action-builder.service";
+import type { AiActionSigningService } from "../../ai/actions/ai-action-signing.service";
 
 describe("McpInvestmentsTools", () => {
   let tool: McpInvestmentsTools;
@@ -33,7 +35,7 @@ describe("McpInvestmentsTools", () => {
       getLlmInvestmentTransactions: jest.fn(),
       getLlmCapitalGains: jest.fn(),
       previewCreateInvestmentTransaction: jest.fn(),
-      previewUpdateInvestmentTransaction: jest.fn(),
+      prepareUpdateInvestmentSingle: jest.fn(),
       previewDeleteInvestmentTransaction: jest.fn(),
       prepareCreateInvestmentSingle: jest.fn(),
       prepareCreateInvestmentBulk: jest.fn(),
@@ -76,15 +78,26 @@ describe("McpInvestmentsTools", () => {
     };
 
     relayService = { emitPendingAction: jest.fn().mockResolvedValue(false) };
+    // The investment cards are the real builder's, so a commit reads the
+    // descriptor it would sign; only the signature is stubbed.
+    const realBuilder = new AiActionBuilderService({
+      sign: () => "sig",
+    } as unknown as AiActionSigningService);
     const actionBuilder = {
-      buildCreateInvestmentTransaction: jest.fn().mockReturnValue({
-        type: "create_investment_transaction",
-        descriptor: { type: "create_investment_transaction" },
-      }),
-      buildCreateInvestmentTransactions: jest.fn().mockReturnValue({
-        type: "create_investment_transactions",
-        descriptor: { type: "create_investment_transactions" },
-      }),
+      buildCreateInvestmentTransaction: jest.fn(
+        (
+          ...args: Parameters<
+            AiActionBuilderService["buildCreateInvestmentTransaction"]
+          >
+        ) => realBuilder.buildCreateInvestmentTransaction(...args),
+      ),
+      buildCreateInvestmentTransactions: jest.fn(
+        (
+          ...args: Parameters<
+            AiActionBuilderService["buildCreateInvestmentTransactions"]
+          >
+        ) => realBuilder.buildCreateInvestmentTransactions(...args),
+      ),
       buildCreateSecurity: jest.fn().mockReturnValue({
         type: "create_security",
         preview: { symbol: "AAPL", securityName: "Apple Inc." },
@@ -121,10 +134,13 @@ describe("McpInvestmentsTools", () => {
         type: "batch_actions",
         descriptor: { type: "batch_actions" },
       }),
-      buildUpdateInvestmentTransaction: jest.fn().mockReturnValue({
-        type: "update_investment_transaction",
-        descriptor: { type: "update_investment_transaction" },
-      }),
+      buildUpdateInvestmentTransaction: jest.fn(
+        (
+          ...args: Parameters<
+            AiActionBuilderService["buildUpdateInvestmentTransaction"]
+          >
+        ) => realBuilder.buildUpdateInvestmentTransaction(...args),
+      ),
       buildDeleteInvestmentTransaction: jest.fn().mockReturnValue({
         type: "delete_investment_transaction",
         descriptor: { type: "delete_investment_transaction" },
@@ -1602,6 +1618,242 @@ describe("McpInvestmentsTools", () => {
       expect(parsed.status).toBe("preview_shown");
     });
 
+    describe("charge lines and the income category (docs/specs/investment-charges.md section 7.4)", () => {
+      const twoLines = [
+        { kind: "FEE", amount: 4.95, categoryId: "cat-fee", memo: null },
+        { kind: "TAX", amount: 15, categoryId: null, memo: "FTT" },
+      ];
+      const tradePreview = {
+        ...createPreview,
+        commission: 19.95,
+        totalAmount: 1519.95,
+        cashAmount: -1519.95,
+        grossAmount: null,
+        chargeLines: [
+          { ...twoLines[0], categoryName: "Brokerage" },
+          { ...twoLines[1], categoryName: null },
+        ],
+        incomeCategoryName: null,
+        statedCharges: twoLines,
+      };
+      const dividendPreview = {
+        ...createPreview,
+        action: "DIVIDEND",
+        quantity: null,
+        price: 10,
+        commission: 1.5,
+        totalAmount: 8.5,
+        cashAmount: 8.5,
+        grossAmount: 10,
+        chargeLines: [
+          {
+            kind: "TAX",
+            amount: 1.5,
+            categoryId: "cat-wht",
+            categoryName: "Withholding",
+            memo: null,
+          },
+        ],
+        incomeCategoryName: "Dividends",
+        statedCharges: [
+          { kind: "TAX", amount: 1.5, categoryId: "cat-wht", memo: null },
+        ],
+        statedIncomeCategoryId: "cat-div",
+      };
+      const accept = () => {
+        server.server.getClientCapabilities.mockReturnValue({
+          elicitation: { form: {} },
+        });
+        elicitInput.mockResolvedValue({ action: "accept" });
+        ctx.setUser({ userId: "u1", scopes: "write" });
+      };
+
+      it("takes the lines and the income category in the input schema", () => {
+        const shape =
+          configs["manage_investment_transactions"].inputSchema.shape.items
+            .element.shape;
+        expect(shape.charges).toBeDefined();
+        expect(shape.incomeCategory).toBeDefined();
+        expect(
+          shape.charges.safeParse([{ kind: "LEVY", amount: 1 }]).success,
+        ).toBe(false);
+        expect(
+          shape.charges.safeParse(
+            Array.from({ length: 21 }, () => ({ kind: "FEE", amount: 1 })),
+          ).success,
+        ).toBe(false);
+      });
+
+      it("a trade with two lines: the prep gets the named lines, the dialog lists them, the write stores what the card signed", async () => {
+        accept();
+        investmentTransactionsService.prepareCreateInvestmentSingle.mockResolvedValue(
+          tradePreview,
+        );
+        investmentTransactionsService.create.mockResolvedValue({
+          id: "i1",
+          transactionDate: "2026-01-15",
+        });
+        const charges = [
+          { kind: "FEE", amount: 4.95, category: "Brokerage" },
+          { kind: "TAX", amount: 15, memo: "FTT" },
+        ];
+        await handlers["manage_investment_transactions"](
+          {
+            operation: "create",
+            items: [{ ...createArgs.items[0], charges }],
+          },
+          ctx,
+        );
+        expect(
+          investmentTransactionsService.prepareCreateInvestmentSingle,
+        ).toHaveBeenCalledWith("u1", expect.objectContaining({ charges }));
+        const message = elicitInput.mock.calls[0][0].message as string;
+        expect(message).toContain("Fee: 4.95 (Brokerage)");
+        expect(message).toContain("Tax: 15 (FTT)");
+        expect(investmentTransactionsService.create).toHaveBeenCalledWith(
+          "u1",
+          expect.objectContaining({ commission: 19.95, charges: twoLines }),
+        );
+      });
+
+      it("a dividend with a tax: the dialog shows the gross and the income category, the write gets both", async () => {
+        accept();
+        investmentTransactionsService.prepareCreateInvestmentSingle.mockResolvedValue(
+          dividendPreview,
+        );
+        investmentTransactionsService.create.mockResolvedValue({ id: "i1" });
+        await handlers["manage_investment_transactions"](
+          {
+            operation: "create",
+            items: [
+              {
+                accountName: "Brokerage",
+                action: "DIVIDEND",
+                date: "2026-01-15",
+                security: "AAPL",
+                price: 10,
+                charges: [
+                  { kind: "TAX", amount: 1.5, category: "Withholding" },
+                ],
+                incomeCategory: "Dividends",
+              },
+            ],
+          },
+          ctx,
+        );
+        expect(
+          investmentTransactionsService.prepareCreateInvestmentSingle,
+        ).toHaveBeenCalledWith(
+          "u1",
+          expect.objectContaining({ incomeCategory: "Dividends" }),
+        );
+        const message = elicitInput.mock.calls[0][0].message as string;
+        expect(message).toContain("Gross: 10");
+        expect(message).toContain("Income category: Dividends");
+        expect(investmentTransactionsService.create).toHaveBeenCalledWith(
+          "u1",
+          expect.objectContaining({
+            charges: dividendPreview.statedCharges,
+            incomeCategoryId: "cat-div",
+          }),
+        );
+      });
+
+      it("a refused category writes nothing", async () => {
+        accept();
+        investmentTransactionsService.prepareCreateInvestmentSingle.mockRejectedValue(
+          new BadRequestException(
+            "Dividends is not an Expense category; a fee or a tax takes only an Expense category",
+          ),
+        );
+        const result = await handlers["manage_investment_transactions"](
+          {
+            operation: "create",
+            items: [
+              {
+                ...createArgs.items[0],
+                charges: [{ kind: "FEE", amount: 1, category: "Dividends" }],
+              },
+            ],
+          },
+          ctx,
+        );
+        expect(result.isError).toBe(true);
+        expect(investmentTransactionsService.create).not.toHaveBeenCalled();
+        expect(elicitInput).not.toHaveBeenCalled();
+      });
+
+      it("a bulk create carries every row's lines to createBulk", async () => {
+        accept();
+        investmentTransactionsService.prepareCreateInvestmentBulk.mockResolvedValue(
+          {
+            okPreviews: Array(6).fill(tradePreview),
+            okIndex: [0, 1, 2, 3, 4, 5],
+            previewRows: [],
+            skipped: [],
+          },
+        );
+        investmentTransactionsService.createBulk.mockResolvedValue({
+          created: [],
+          skipped: [],
+        });
+        await handlers["manage_investment_transactions"](
+          {
+            operation: "create",
+            items: Array(6).fill(createArgs.items[0]),
+          },
+          ctx,
+        );
+        expect(investmentTransactionsService.createBulk).toHaveBeenCalledWith(
+          "u1",
+          Array(6).fill(expect.objectContaining({ charges: twoLines })),
+        );
+      });
+
+      it("an edit replaces the lines and clears the income category", async () => {
+        accept();
+        investmentTransactionsService.prepareUpdateInvestmentSingle.mockResolvedValue(
+          {
+            ...dividendPreview,
+            transactionId: "it1",
+            statedIncomeCategoryId: null,
+          },
+        );
+        investmentTransactionsService.update.mockResolvedValue({ id: "it1" });
+        await handlers["manage_investment_transactions"](
+          {
+            operation: "update",
+            items: [
+              {
+                transactionId: "it1",
+                charges: [{ kind: "TAX", amount: 1.5 }],
+                incomeCategory: null,
+              },
+            ],
+          },
+          ctx,
+        );
+        expect(
+          investmentTransactionsService.prepareUpdateInvestmentSingle,
+        ).toHaveBeenCalledWith(
+          "u1",
+          expect.objectContaining({
+            transactionId: "it1",
+            charges: [{ kind: "TAX", amount: 1.5 }],
+            incomeCategory: null,
+          }),
+        );
+        expect(investmentTransactionsService.update).toHaveBeenCalledWith(
+          "u1",
+          "it1",
+          expect.objectContaining({
+            charges: dividendPreview.statedCharges,
+            incomeCategoryId: null,
+          }),
+        );
+      });
+    });
+
     describe("a bond REDEEM (R2-1, R2-3, R2-6)", () => {
       const SERIES = "11111111-1111-5111-8111-111111111111";
       const split = {
@@ -1714,7 +1966,7 @@ describe("McpInvestmentsTools", () => {
         });
         elicitInput.mockResolvedValue({ action: "accept" });
         ctx.setUser({ userId: "u1", scopes: "write" });
-        investmentTransactionsService.previewUpdateInvestmentTransaction.mockResolvedValue(
+        investmentTransactionsService.prepareUpdateInvestmentSingle.mockResolvedValue(
           { ...redeemPreview, transactionId: "it1" },
         );
         investmentTransactionsService.update.mockResolvedValue({ id: "it1" });
@@ -1790,7 +2042,7 @@ describe("McpInvestmentsTools", () => {
 
     it("updates a single investment transaction", async () => {
       ctx.setUser({ userId: "u1", scopes: "write" });
-      investmentTransactionsService.previewUpdateInvestmentTransaction.mockResolvedValue(
+      investmentTransactionsService.prepareUpdateInvestmentSingle.mockResolvedValue(
         { ...createPreview, transactionId: "it1", action: "SELL" },
       );
       investmentTransactionsService.update.mockResolvedValue({ id: "it1" });
@@ -1804,11 +2056,14 @@ describe("McpInvestmentsTools", () => {
       );
 
       expect(
-        investmentTransactionsService.previewUpdateInvestmentTransaction,
+        investmentTransactionsService.prepareUpdateInvestmentSingle,
       ).toHaveBeenCalledWith(
         "u1",
-        "it1",
-        expect.objectContaining({ action: "SELL", quantity: 5 }),
+        expect.objectContaining({
+          transactionId: "it1",
+          action: "SELL",
+          quantity: 5,
+        }),
       );
       expect(investmentTransactionsService.update).toHaveBeenCalled();
       const parsed = result.structuredContent as any;

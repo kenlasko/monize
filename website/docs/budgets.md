@@ -172,6 +172,8 @@ Each row shows:
 
 If refunds exceed purchases in the period, net spending and the percentage used can be negative. For a budget of 100 and net spending of −50, the progress bar is empty and the amount left is 150. Above 100% the bar stays full while the figure shows the actual percentage.
 
+A fee or tax on an investment transaction that you gave one of the budget's categories counts as spending on that line, and a trading fee or tax on a buy, a sale or a reinvestment is also inside your investment cost basis or realized gain (the assistant and the MCP server report how much of a line it is). An investment fee or tax with no category counts in no budget. See [Investment Fees, Taxes and Income in Category Reports](reports.md#investment-fees-taxes-and-income-in-category-reports).
+
 Use the **Sort** dropdown to sort by **% Used** (the default), **Spent**, **Remaining**, or **Name**, and the arrow beside it to reverse the order. On mobile, the sort controls stack below the heading.
 
 Click a category row to open the Transactions page filtered to that category and the budget period.

@@ -87,6 +87,10 @@ import {
   DeleteInvestmentTransactionPreview,
 } from "../../securities/investment-transactions.service";
 import {
+  investmentChargePreviewFields,
+  investmentChargeWriteFields,
+} from "../../securities/investment-tool-charges";
+import {
   CreateSecurityPreview,
   UpdateSecurityPreview,
   DeleteSecurityPreview,
@@ -190,6 +194,7 @@ export function investmentPreviewRow(
     accruedInterest: preview.accruedInterest,
     bondSeriesCode: preview.bondSeriesCode,
     bondRedemptionSplit: preview.redemptionSplit,
+    ...investmentChargePreviewFields(preview),
   };
 }
 
@@ -599,6 +604,7 @@ export class AiActionBuilderService {
       exchangeRate: preview.exchangeRate,
       description: preview.description,
       bondInstrumentId: preview.bondInstrumentId,
+      ...investmentChargeWriteFields(preview),
       ...(options.aiReviewRequestId
         ? {
             aiReviewRequestId: options.aiReviewRequestId,
@@ -636,6 +642,7 @@ export class AiActionBuilderService {
         accruedInterest: preview.accruedInterest,
         bondSeriesCode: preview.bondSeriesCode,
         bondRedemptionSplit: preview.redemptionSplit,
+        ...investmentChargePreviewFields(preview),
         ...(options.scheduled
           ? {
               scheduledName: options.scheduled.name,
@@ -772,6 +779,7 @@ export class AiActionBuilderService {
       exchangeRate: preview.exchangeRate,
       description: preview.description,
       bondInstrumentId: preview.bondInstrumentId,
+      ...investmentChargeWriteFields(preview),
     };
     return {
       actionId,
@@ -797,6 +805,7 @@ export class AiActionBuilderService {
         accruedInterest: preview.accruedInterest,
         bondSeriesCode: preview.bondSeriesCode,
         bondRedemptionSplit: preview.redemptionSplit,
+        ...investmentChargePreviewFields(preview),
       },
     };
   }
@@ -904,6 +913,7 @@ export class AiActionBuilderService {
         exchangeRate: preview.exchangeRate,
         description: preview.description,
         bondInstrumentId: preview.bondInstrumentId,
+        ...investmentChargeWriteFields(preview),
       })),
     };
     return {

@@ -93,6 +93,13 @@ In **Spending by Category**, a refund reduces spending in the expense category a
 
 ![The Spending by Category report](images/report-spending-category.png)
 
+#### Investment Fees, Taxes and Income in Category Reports
+
+A fee or a tax on an [investment transaction](investments.md#fees-and-taxes) that you gave an Expense category counts as spending in that category, in **Spending by Category**, the **Monthly & Yearly Breakdown**, **Income vs Expenses**, **Cash Flow**, the category's page and the [budget](budgets.md#category-list) of a line that names the category. A distribution that you gave an Income category counts as income in that category, at its gross amount (the dividend before its taxes came off), in **Income by Source** and the same reports. A fee, a tax or a distribution with no category counts in none of these reports, and the cash deposit of a distribution never counts by itself: only the categories on the investment transaction do, so nothing is counted twice.
+
+> [!NOTE]
+> A trading fee or tax on a buy, a sale or a reinvestment is seen in two places. It is an expense in its category, and it is also inside the investment's cost basis or realized gain, because the cost basis includes what you paid to buy and the proceeds of a sale are after what you paid to sell. Monize does not add the two: giving a charge a category, or taking it away, changes no cost basis, no gain and no balance. **Spending by Category** says how much of its total is trading fees and taxes ("Of this, $6 is investment trading fees and taxes, which are also inside your investment cost basis and realized gains"). The taxes withheld from a dividend are in no cost basis and no gain, so they are not noted this way.
+
 ![The Monthly & Yearly Breakdown report](images/report-monthly-breakdown.png)
 
 ### Income Reports
@@ -167,7 +174,7 @@ Monize includes 13 investment reports for comprehensive portfolio analysis.
 | **Investment Performance** | Track portfolio returns, gains/losses, and asset allocation over time. Shows current portfolio value and cost basis, and the **Gain/Loss** and **Return** over the period you pick (1D, 1W, MTD, 1M, 3M, YTD, 1Y, 2Y, 5Y, All Time or Custom). Each period is measured from the closing value before it starts, so November is measured from the 31 October close. The periods are calendar periods, so the report's 1M is the current month, not the Investments page's last 30 days. The holdings table gives each security's Gain/Loss and Return for the same period, including its dividends and the buys and sells in it, plus its **% Change** (the price move alone). A position sold during the period still gets its own row, so the rows add up to the period's total. The return chart has a **Portfolio / By account / By security** switch. **Portfolio** draws one line, the cumulative time-weighted return of the whole portfolio, so deposits and withdrawals do not show as steps; **By account** draws one line per investment account (up to 25) from a shared start day; **By security** compares individual securities. A line that cannot be measured over the period is left out and the reason is shown instead of a partial line; the last point of the Portfolio line equals the period's **Return**. In any of the three, **Add a market index** overlays one or more benchmarks (such as the S&P 500) as dashed lines, rebased to 0% on the chart's first day, exactly as on the Security Performance report; an index with no prices for the period is listed with the reason instead. |
 | **Gains, Dividends & Interest** | Track capital gains and losses (realized and unrealized) alongside dividend and interest income, by month, by day, or by security |
 | **Sector Weightings** | Analyze portfolio sector exposure from individual stocks and ETFs, with drill-down showing direct stock vs ETF exposure per sector |
-| **Realized Gains & Losses** | Track realized gains and losses from sold securities for tax planning and performance review, with proceeds, cost basis, and transaction counts |
+| **Realized Gains & Losses** | Track realized gains and losses from sold securities for tax planning and performance review, with proceeds, cost basis, and transaction counts. A sale's proceeds and a purchase's cost basis are after the fees and taxes on them; a fee or tax that you gave an Expense category also appears in the [category reports](#investment-fees-taxes-and-income-in-category-reports) |
 | **Portfolio Value Over Time** | Visualize total investment portfolio value with historical trends, period returns, and portfolio breakdown. Offers a Total view and a **By-security** stacked-area view (each holding plus a cash band and a rolled-up "other securities" band), a per-security **table view**, **CSV export**, and works across **intraday 1D/1W/1M** ranges as well as longer periods. Like the Investments page chart, it separates the **Value Change** from the **Investment Result**, which leaves out your deposits and withdrawals. |
 | **Investment Transaction History** | Complete history of all investment transactions with filtering by action type (buy, sell, dividend, etc.), account, and date |
 | **Security Type Allocation** | View portfolio allocation by asset type (stocks, ETFs, mutual funds, bonds) with drill-down into individual holdings |
@@ -181,6 +188,8 @@ Monize includes 13 investment reports for comprehensive portfolio analysis.
 ![The Portfolio Value Over Time report](images/report-portfolio-value.png)
 
 ![The Security Performance report](images/report-security-performance.png)
+
+A security's **Fees and taxes** figure adds up the lines of each investment transaction, and a gain is after them. The income an investment report shows, such as a dividend in **Dividend Yield & Growth** or **Security Performance**, is what the security paid, before the taxes withheld from it; a gain or a return is measured on what was deposited, because the tax withheld from a dividend never arrived.
 
 Investment reports have a **Refresh** button beside the export button to fetch the latest security prices first.
 

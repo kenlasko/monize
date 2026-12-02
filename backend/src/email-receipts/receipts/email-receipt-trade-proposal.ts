@@ -1,7 +1,10 @@
 import { tradeActionOf } from "../../ai-review/trade-action";
 import { roundMoney } from "../../common/round.util";
 import { tradeActionMovesShares } from "../parsing/receipt-parser.types";
-import type { EmailReceiptTradeProposal } from "./email-receipt.view";
+import type {
+  EmailReceiptTradeChargeLine,
+  EmailReceiptTradeProposal,
+} from "./email-receipt.view";
 import { isRecord } from "../../common/helpers/is-record";
 
 const finite = (value: unknown): number | null =>
@@ -9,6 +12,29 @@ const finite = (value: unknown): number | null =>
 
 const text = (value: unknown): string | null =>
   typeof value === "string" && value.trim() !== "" ? value : null;
+
+/**
+ * The card's charge lines, or null when the card carries none (built before
+ * the lines existed) or any line is malformed.
+ */
+function chargeLines(value: unknown): EmailReceiptTradeChargeLine[] | null {
+  if (!Array.isArray(value)) return null;
+  const lines: EmailReceiptTradeChargeLine[] = [];
+  for (const line of value) {
+    if (!isRecord(line)) return null;
+    const amount = finite(line.amount);
+    if ((line.kind !== "FEE" && line.kind !== "TAX") || amount === null) {
+      return null;
+    }
+    lines.push({
+      kind: line.kind,
+      amount,
+      categoryName: text(line.categoryName),
+      memo: text(line.memo),
+    });
+  }
+  return lines;
+}
 
 /**
  * The trade an `email_trade` request's stored proposal (`StoredAiReviewTradeProposal`)
@@ -58,6 +84,8 @@ export function readTradeProposal(
     quantity: tradeActionMovesShares(action) ? quantity : shares,
     price: tradeActionMovesShares(action) || shares !== null ? price : null,
     commission,
+    charges: chargeLines(preview.chargeLines),
+    grossAmount: action === "DIVIDEND" ? finite(preview.grossAmount) : null,
     totalAmount:
       action === "REINVEST" && quantity !== null && price !== null
         ? roundMoney(quantity * price + commission)

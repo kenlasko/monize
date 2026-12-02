@@ -455,6 +455,87 @@ describe('TransactionConfirmationCard', () => {
     expect(screen.getByText('10')).toBeInTheDocument();
   });
 
+  it('shows a dividend as its gross, each tax line with its category, the income category and the net deposited', () => {
+    render(
+      <TransactionConfirmationCard
+        action={makeInvestmentAction({
+          investmentAction: 'DIVIDEND',
+          quantity: null,
+          price: 10,
+          commission: 2.5,
+          totalAmount: 7.5,
+          cashAmount: 7.5,
+          grossAmount: 10,
+          incomeCategoryName: 'Dividends',
+          chargeLines: [
+            { kind: 'TAX', amount: 1.5, categoryId: 'c1', categoryName: 'Withholding', memo: null },
+            { kind: 'TAX', amount: 1, categoryId: null, categoryName: null, memo: 'Surcharge' },
+          ],
+        })}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Gross, before fees and taxes').nextElementSibling).toHaveTextContent('10.00');
+    const taxes = screen.getAllByText('Tax').map((label) => label.nextElementSibling?.textContent);
+    expect(taxes).toEqual([expect.stringMatching(/1\.50 \(Withholding\)$/), expect.stringMatching(/1\.00 \(Surcharge\)$/)]);
+    expect(screen.getByText('Fees and taxes').nextElementSibling).toHaveTextContent('2.50');
+    expect(screen.getByText('Income category').nextElementSibling).toHaveTextContent('Dividends');
+    expect(screen.getByText('Net deposited').nextElementSibling).toHaveTextContent('7.50');
+    expect(screen.queryByText('Commission')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total')).not.toBeInTheDocument();
+  });
+
+  it('shows a trade with two lines as two rows and their sum, and keeps its total', () => {
+    render(
+      <TransactionConfirmationCard
+        action={makeInvestmentAction({
+          commission: 19.95,
+          totalAmount: 1519.95,
+          grossAmount: null,
+          chargeLines: [
+            { kind: 'FEE', amount: 4.95, categoryId: 'c1', categoryName: 'Brokerage', memo: null },
+            { kind: 'TAX', amount: 15, categoryId: null, categoryName: null, memo: null },
+          ],
+        })}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Fee').nextElementSibling).toHaveTextContent(/4\.95 \(Brokerage\)$/);
+    expect(screen.getByText('Tax').nextElementSibling).toHaveTextContent(/15\.00$/);
+    expect(screen.getByText('Fees and taxes').nextElementSibling).toHaveTextContent('19.95');
+    expect(screen.getByText('Total').nextElementSibling).toHaveTextContent('1,519.95');
+    expect(screen.queryByText('Gross, before fees and taxes')).not.toBeInTheDocument();
+  });
+
+  it('shows the one commission of a card built without lines', () => {
+    render(
+      <TransactionConfirmationCard action={makeInvestmentAction()} onConfirm={vi.fn()} onCancel={vi.fn()} />,
+    );
+    expect(screen.getByText('Commission').nextElementSibling).toHaveTextContent('9.99');
+    expect(screen.queryByText('Fee')).not.toBeInTheDocument();
+  });
+
+  it('shows a dividend withheld in full as a net of zero', () => {
+    render(
+      <TransactionConfirmationCard
+        action={makeInvestmentAction({
+          investmentAction: 'DIVIDEND',
+          commission: 10,
+          totalAmount: 0,
+          cashAmount: null,
+          grossAmount: 10,
+          chargeLines: [{ kind: 'TAX', amount: 10, categoryId: null, categoryName: null, memo: null }],
+        })}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Net deposited').nextElementSibling).toHaveTextContent('0.00');
+    expect(screen.queryByText('Fees and taxes')).not.toBeInTheDocument();
+  });
+
   it('names the scheduled bill or deposit that approving the trade marks as paid', () => {
     render(
       <TransactionConfirmationCard

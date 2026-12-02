@@ -304,9 +304,25 @@ export interface EmailReceiptTradeProposal {
   /** Per share, in the security's currency; null only for a cash dividend paid as one amount. */
   price: number | null;
   commission: number;
+  /**
+   * The fees and taxes the approval writes, whose sum is `commission`: a
+   * profile's one commission is one fee line. Null for a card built before
+   * the lines existed (or a server that predates them): show `commission`.
+   */
+  charges?: EmailReceiptTradeChargeLine[] | null;
+  /** A cash dividend's gross, `totalAmount + commission`; null for any other action. */
+  grossAmount?: number | null;
   /** In the security's currency. */
   totalAmount: number;
   currencyCode: string;
+}
+
+/** One fee or tax of a trade's proposal, as its card shows it. */
+export interface EmailReceiptTradeChargeLine {
+  kind: 'FEE' | 'TAX';
+  amount: number;
+  categoryName: string | null;
+  memo: string | null;
 }
 
 /** A component a settlement's part joined (linked receipts spec 5). */

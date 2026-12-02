@@ -163,6 +163,58 @@ describe('BulkConfirmationCard', () => {
     expect(screen.getByText(/Buy AAPL/)).toBeInTheDocument();
   });
 
+  it("names each row's fees and taxes, a distribution's gross and net, and its income category", () => {
+    render(
+      <BulkConfirmationCard
+        action={makeAction({
+          type: 'create_investment_transactions',
+          preview: {
+            rows: [
+              {
+                status: 'ok',
+                investmentAction: 'DIVIDEND',
+                symbol: 'GEV',
+                transactionDate: '2026-02-15',
+                price: 10,
+                totalAmount: 8.5,
+                grossAmount: 10,
+                securityCurrency: 'USD',
+                incomeCategoryName: 'Dividends',
+                chargeLines: [
+                  { kind: 'TAX', amount: 1.5, categoryId: 'c1', categoryName: 'Withholding', memo: null },
+                ],
+              },
+              {
+                status: 'ok',
+                investmentAction: 'BUY',
+                symbol: 'GEV',
+                transactionDate: '2026-02-16',
+                quantity: 10,
+                price: 500,
+                totalAmount: 5019.95,
+                grossAmount: null,
+                securityCurrency: 'USD',
+                chargeLines: [
+                  { kind: 'FEE', amount: 4.95, categoryId: null, categoryName: null, memo: null },
+                  { kind: 'TAX', amount: 15, categoryId: null, categoryName: null, memo: 'FTT' },
+                ],
+              },
+            ],
+          },
+        })}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const dividend = screen.getByText(/Gross, before fees and taxes/).textContent ?? '';
+    expect(dividend).toMatch(/Tax .*1\.50 \(Withholding\)/);
+    expect(dividend).toMatch(/Net deposited .*8\.50/);
+    expect(dividend).toMatch(/Income category Dividends/);
+    const buy = screen.getByText(/Fee .*4\.95/).textContent ?? '';
+    expect(buy).toMatch(/Tax .*15\.00 \(FTT\)/);
+    expect(buy).not.toMatch(/Gross/);
+  });
+
   it('names the bond series and the accrued interest of a redemption row, and flags a difference from the split', () => {
     render(
       <BulkConfirmationCard

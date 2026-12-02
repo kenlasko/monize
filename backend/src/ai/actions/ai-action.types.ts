@@ -18,6 +18,10 @@
 import { ContactLookupSource } from "../../payees/lookup/payee-contact-lookup.types";
 import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
 import type {
+  InvestmentChargeLineWrite,
+  InvestmentChargePreviewLine,
+} from "../../securities/investment-tool-charges";
+import type {
   RuleEffectsLabels,
   RuleEffectsPreview,
 } from "../../transaction-rules/transaction-rules-applier.service";
@@ -453,6 +457,16 @@ export interface CreateInvestmentTransactionDescriptor extends BaseDescriptor {
   /** The bond series resolved at preview time (INV-BOND-007); null for a non-bond. */
   bondInstrumentId: string | null;
   /**
+   * The charge lines the commit writes, in order, present only when the
+   * request stated them (`investmentChargeWriteFields`); absent, the commit
+   * resolves `commission` against the row's lines as the preview did
+   * (docs/specs/investment-charges.md section 7.2). Categories are ids of the
+   * caller's own Expense categories, checked again by the commit.
+   */
+  charges?: InvestmentChargeLineWrite[];
+  /** The Income category the commit sets (null clears it), present only when the request named one. */
+  incomeCategoryId?: string | null;
+  /**
    * The `email_trade` AI review request this creation answers. Not part of the
    * transaction (nothing on it reads the id) and not an envelope field: it is
    * signed with the rest, so a client cannot point an approval at another
@@ -518,6 +532,16 @@ export interface InvestmentTransactionRowDescriptor {
   exchangeRate: number;
   description: string | null;
   bondInstrumentId: string | null;
+  /**
+   * The charge lines the commit writes, in order, present only when the
+   * request stated them (`investmentChargeWriteFields`); absent, the commit
+   * resolves `commission` against the row's lines as the preview did
+   * (docs/specs/investment-charges.md section 7.2). Categories are ids of the
+   * caller's own Expense categories, checked again by the commit.
+   */
+  charges?: InvestmentChargeLineWrite[];
+  /** The Income category the commit sets (null clears it), present only when the request named one. */
+  incomeCategoryId?: string | null;
 }
 
 export interface CreateInvestmentTransactionsDescriptor extends BaseDescriptor {
@@ -612,6 +636,16 @@ export interface UpdateInvestmentTransactionDescriptor extends BaseDescriptor {
   exchangeRate: number;
   description: string | null;
   bondInstrumentId: string | null;
+  /**
+   * The charge lines the commit writes, in order, present only when the
+   * request stated them (`investmentChargeWriteFields`); absent, the commit
+   * resolves `commission` against the row's lines as the preview did
+   * (docs/specs/investment-charges.md section 7.2). Categories are ids of the
+   * caller's own Expense categories, checked again by the commit.
+   */
+  charges?: InvestmentChargeLineWrite[];
+  /** The Income category the commit sets (null clears it), present only when the request named one. */
+  incomeCategoryId?: string | null;
 }
 
 /** Delete an existing investment transaction. */
@@ -759,6 +793,16 @@ export interface BatchUpdateInvestmentTransactionRow {
   exchangeRate: number;
   description: string | null;
   bondInstrumentId: string | null;
+  /**
+   * The charge lines the commit writes, in order, present only when the
+   * request stated them (`investmentChargeWriteFields`); absent, the commit
+   * resolves `commission` against the row's lines as the preview did
+   * (docs/specs/investment-charges.md section 7.2). Categories are ids of the
+   * caller's own Expense categories, checked again by the commit.
+   */
+  charges?: InvestmentChargeLineWrite[];
+  /** The Income category the commit sets (null clears it), present only when the request named one. */
+  incomeCategoryId?: string | null;
 }
 
 /** One investment-transaction deletion inside a `batch_actions` envelope. */
@@ -1167,6 +1211,12 @@ export interface AiActionPreview extends ForeignEntryFields {
   scheduledDueDate?: string | null;
   /** REDEEM of a bond-linked security: the redemption split the card shows. */
   bondRedemptionSplit?: BondRedemptionSplitPreview | null;
+  /** The fees and taxes the row will hold, each with its category's name. */
+  chargeLines?: InvestmentChargePreviewLine[];
+  /** A distribution's Income category, by name; null for none. */
+  incomeCategoryName?: string | null;
+  /** A cash distribution's gross, `totalAmount + commission`; null for any other action. */
+  grossAmount?: number | null;
   // create_security display fields (symbol/securityName/securityCurrency above
   // are reused for the ticker, full name, and currency).
   securityType?: string | null;
@@ -1270,6 +1320,12 @@ export interface AiActionPreviewRow extends ForeignEntryFields {
   bondSeriesCode?: string | null;
   /** REDEEM of a bond-linked security: the redemption split the card shows. */
   bondRedemptionSplit?: BondRedemptionSplitPreview | null;
+  /** The fees and taxes the row will hold, each with its category's name. */
+  chargeLines?: InvestmentChargePreviewLine[];
+  /** A distribution's Income category, by name; null for none. */
+  incomeCategoryName?: string | null;
+  /** A cash distribution's gross, `totalAmount + commission`; null for any other action. */
+  grossAmount?: number | null;
   // Transfer-row display fields (batch_actions with operation: "create_transfer").
   // The "from" leg reuses accountName/amount/currencyCode.
   fromAccountName?: string;
