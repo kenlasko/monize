@@ -5,6 +5,8 @@ import {
   BadRequestException,
   Logger,
 } from "@nestjs/common";
+import { addMonthsClamped } from "../common/recurrence";
+import { todayYMD } from "../common/date-utils";
 import { isEmail } from "class-validator";
 import { tr } from "../i18n/translate";
 import { DataSource, In, Not, IsNull } from "typeorm";
@@ -1510,9 +1512,7 @@ export class PayeesService {
     }>
   > {
     // Calculate the cutoff date
-    const cutoffDate = new Date();
-    cutoffDate.setMonth(cutoffDate.getMonth() - monthsUnused);
-    const cutoffDateStr = cutoffDate.toISOString().split("T")[0];
+    const cutoffDateStr = addMonthsClamped(todayYMD(), -monthsUnused);
 
     // Get active payees with their transaction counts and last used dates
     const results = await withScopedDb(this.dataSource, (m) =>

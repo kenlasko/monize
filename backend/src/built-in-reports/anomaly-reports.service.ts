@@ -1,4 +1,5 @@
 import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
+import { addMonthsClamped } from "../common/recurrence";
 import { Injectable } from "@nestjs/common";
 import { categoryTypeIs } from "../categories/category-type.util";
 import { DataSource } from "typeorm";
@@ -97,8 +98,9 @@ export class AnomalyReportsService {
     const n = numberFormatterFor(prefs?.numberFormat, prefs?.language);
 
     const now = localDateForColumn(todayYMD());
-    const windowStart = new Date(now);
-    windowStart.setMonth(windowStart.getMonth() - months);
+    const windowStart = localDateForColumn(
+      addMonthsClamped(todayYMD(), -months),
+    );
     const startDate = formatDateYMDLocal(windowStart);
     const endDate = formatDateYMDLocal(now);
 
@@ -398,8 +400,9 @@ export class AnomalyReportsService {
     anomalies: SpendingAnomaly[],
     places: number,
   ): void {
-    const oneMonthAgo = new Date(now);
-    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+    const oneMonthAgo = localDateForColumn(
+      addMonthsClamped(formatDateYMDLocal(now), -1),
+    );
 
     const payeeFirstSeen = new Map<string, Date>();
     const payeeRecentSpending = new Map<

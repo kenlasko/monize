@@ -337,6 +337,22 @@ describe("BudgetGeneratorService", () => {
     // Last full month of the analysis is the one before the user's month.
     const peakAmounts = [100, 100, 100, 100, 100, 1000];
 
+    it.each([
+      ["2026-03-31T12:00:00Z", 1, "2026-02-28"],
+      ["2026-05-31T12:00:00Z", 3, "2026-02-28"],
+      ["2028-03-31T12:00:00Z", 1, "2028-02-29"],
+      ["2026-01-31T12:00:00Z", 2, "2025-11-30"],
+      ["2026-06-15T12:00:00Z", 3, "2026-03-15"],
+    ])(
+      "starts the window at a calendar-safe date: %s minus %i months is %s",
+      async (now, months, expected) => {
+        const result = await atZone(now, undefined, () =>
+          service.generate("user-1", { analysisMonths: months }),
+        );
+        expect(result.analysisWindow.startDate).toBe(expected);
+      },
+    );
+
     it("ends the analysis window on the user's day ahead of UTC", async () => {
       // 20:00Z on 03-31 is already 2026-04-01 in Auckland.
       const result = await atZone(

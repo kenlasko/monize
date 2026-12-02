@@ -2,6 +2,7 @@ import {
   investmentLinkedSplitExclusion,
   investmentLinkedTransactionExclusion,
 } from "../common/investment-filter.util";
+import { addMonthsClamped } from "../common/recurrence";
 import {
   investmentCategoryPostingsSql,
   postingFilterSql,
@@ -124,8 +125,9 @@ export class BudgetGeneratorService {
     const { analysisMonths, profile = BudgetProfile.ON_TRACK } = dto;
 
     const endDate = localDateForColumn(todayYMD());
-    const startDate = new Date(endDate);
-    startDate.setMonth(startDate.getMonth() - analysisMonths);
+    const startDate = localDateForColumn(
+      addMonthsClamped(todayYMD(), -analysisMonths),
+    );
 
     const startDateStr = this.formatDate(startDate);
     const endDateStr = this.formatDate(endDate);

@@ -188,6 +188,19 @@ describe("AnomalyReportsService", () => {
         expect(params[2]).toBe("2026-04-01");
       });
 
+      it.each([
+        ["2026-08-31T12:00:00Z", "2026-02-28"],
+        ["2028-08-31T12:00:00Z", "2028-02-29"],
+        ["2026-12-31T12:00:00Z", "2026-06-30"],
+        ["2026-06-15T12:00:00Z", "2025-12-15"],
+      ])(
+        "starts the window at a calendar-safe date: %s -> %s",
+        async (now, expected) => {
+          const params = await paramsAt(now);
+          expect(params[1]).toBe(expected);
+        },
+      );
+
       it("ends the window on the user's day behind UTC", async () => {
         // 03:00Z on 04-01 is still 2026-03-31 in Los Angeles.
         const params = await paramsAt(
