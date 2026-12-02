@@ -208,6 +208,37 @@ describe("InvestmentTransactionsController", () => {
         undefined,
         undefined,
         UUID2,
+        undefined,
+      );
+    });
+
+    it("passes the charge review filter through to the service", async () => {
+      service.findAll.mockResolvedValue({ data: [], total: 0 });
+
+      await controller.findAll(
+        req,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        "1",
+        undefined,
+        undefined,
+        undefined,
+        true,
+      );
+
+      expect(service.findAll).toHaveBeenCalledWith(
+        "user-1",
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        1,
+        undefined,
+        undefined,
+        undefined,
+        true,
       );
     });
 
@@ -232,6 +263,7 @@ describe("InvestmentTransactionsController", () => {
         undefined,
         undefined,
         undefined,
+        undefined,
       );
       expect(result).toEqual(response);
     });
@@ -244,6 +276,7 @@ describe("InvestmentTransactionsController", () => {
       expect(service.findAll).toHaveBeenCalledWith(
         "user-1",
         [UUID1, UUID2],
+        undefined,
         undefined,
         undefined,
         undefined,
@@ -309,6 +342,7 @@ describe("InvestmentTransactionsController", () => {
         "AAPL",
         "BUY",
         undefined,
+        undefined,
       );
     });
 
@@ -331,6 +365,7 @@ describe("InvestmentTransactionsController", () => {
         undefined,
         undefined,
         undefined,
+        undefined,
       );
     });
 
@@ -346,6 +381,7 @@ describe("InvestmentTransactionsController", () => {
       expect(service.findAll).toHaveBeenCalledWith(
         "owner-1",
         ["00000000-0000-0000-0000-000000000000"],
+        undefined,
         undefined,
         undefined,
         undefined,

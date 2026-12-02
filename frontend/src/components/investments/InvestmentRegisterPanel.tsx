@@ -166,6 +166,7 @@ export function InvestmentRegisterPanel({
             action: brokerageFilters.action,
             startDate: brokerageFilters.startDate,
             endDate: brokerageFilters.endDate,
+            needsChargeReview: brokerageFilters.needsChargeReview || undefined,
           })
           .catch(() => null),
         cashAccountId
@@ -357,6 +358,7 @@ export function InvestmentRegisterPanel({
             viewToggle={toggle}
             filters={brokerageFilters}
             onFiltersChange={handleBrokerageFiltersChange}
+            chargeReviewScope={{ accountIds: holdingsAccountId }}
             availableSymbols={brokerageOptions.symbols}
             availableActions={brokerageOptions.actions}
             currentPage={brokeragePage}

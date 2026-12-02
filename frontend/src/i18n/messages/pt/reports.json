@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Breve descrição do que este relatório mostra"
   },
   "customReportViewer": {
+    "otherSlices": "Outras ({count})",
     "pieMagnitudeNote": "O tamanho de cada fatia corresponde ao valor absoluto. O total tem em conta o sinal de cada montante.",
     "notFound": "Relatório não encontrado",
     "labelTimeframe": "Período",

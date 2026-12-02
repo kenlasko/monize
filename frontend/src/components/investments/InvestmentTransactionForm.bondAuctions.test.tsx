@@ -36,6 +36,12 @@ vi.mock('@/lib/format', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/format')>();
   return { ...actual, getCurrencySymbol: () => '$' };
 });
+// The fees and taxes editor and the income category picker read the
+// categories; none of these cases is about them.
+vi.mock('@/lib/categories', () => ({
+  categoriesApi: { getAll: vi.fn().mockResolvedValue([]), create: vi.fn() },
+}));
+
 vi.mock('@/lib/investments', () => ({
   investmentsApi: {
     getSecurities: vi.fn(),

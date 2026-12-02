@@ -14,6 +14,7 @@ import {
   previousDay,
   registerGroupLabel,
 } from '@/components/transactions/register-style-data';
+import { InvestmentChargePills } from '@/components/investments/InvestmentChargePills';
 import {
   buildInvestmentTxActions,
   InvestmentPriceValue,
@@ -117,6 +118,7 @@ function PebbleTradeRow({ tx, actionInfo, accountName, isFuture, p, actionLabels
             {tx.security.name}
           </span>
         )}
+        <InvestmentChargePills tx={tx} formatCurrency={p.formatCurrency} className="mt-0.5" />
         {/* Phones put the status under the name, as the cash register's
             Pebble row does: the same tappable control, never the row's click. */}
         {isVisible('status') && (

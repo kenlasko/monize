@@ -107,7 +107,7 @@ export function getCategorySelectOptionsFor(
   options?: Parameters<typeof getCategorySelectOptions>[1],
 ): CategoryOption[] {
   const fitting = categoriesForHolder(categories, holder);
-  if (holder === 'category') return getCategorySelectOptions(fitting, options);
+  if (holder !== 'transfer') return getCategorySelectOptions(fitting, options);
   // The pseudo entries the options ask for (empty, uncategorized), then each
   // group as a tree of its own; a child's label names its parent from the
   // whole list.
@@ -143,7 +143,7 @@ export function buildCategoryPickerOptions<T>(
       return toOption(category, parent ? `${parent.name}: ${category.name}` : category.name);
     });
   const fitting = categoriesForHolder(categories, holder);
-  if (holder === 'category') return group(fitting);
+  if (holder !== 'transfer') return group(fitting);
   return [...group(fitting.filter(isTransferCategory)), ...group(fitting.filter((c) => !isTransferCategory(c)))];
 }
 

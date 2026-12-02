@@ -3923,6 +3923,7 @@ export class InvestmentTransactionsService {
     symbol?: string,
     action?: string,
     securityId?: string,
+    needsChargeReview?: boolean,
   ): Promise<PaginatedResult<InvestmentTransaction>> {
     const {
       page: pageNum,
@@ -3982,6 +3983,18 @@ export class InvestmentTransactionsService {
 
       if (securityId) {
         query.andWhere("it.securityId = :securityId", { securityId });
+      }
+
+      // The rows the charge lines migration left for a person to review
+      // (`docs/specs/investment-charges.md` section 11.3): a line still marked.
+      if (needsChargeReview) {
+        query.andWhere(
+          `EXISTS (
+             SELECT 1 FROM investment_transaction_charges review_line
+             WHERE review_line.investment_transaction_id = it.id
+               AND review_line.user_id = it.user_id
+               AND review_line.needs_review)`,
+        );
       }
 
       const total = await query.getCount();

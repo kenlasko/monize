@@ -2031,4 +2031,55 @@ describe("Investment charge lines and income categories (integration)", () => {
       ]);
     });
   });
+
+  describe("section 11.3: the register lists the rows left for review", () => {
+    it("filters on a line still marked, counts them, and drops a row once its lines are stated", async () => {
+      const marked = await dividend();
+      const other = await dividend({ transactionDate: "2026-02-16" });
+      await buy();
+      // What the migration of spec 11.3 leaves: a line marked for review.
+      await dataSource.query(
+        `UPDATE investment_transaction_charges SET needs_review = true
+          WHERE investment_transaction_id = $1 AND sort_order = 0`,
+        [marked.id],
+      );
+
+      const review = () =>
+        asUser(() =>
+          service.findAll(
+            userId,
+            undefined,
+            undefined,
+            undefined,
+            1,
+            1,
+            undefined,
+            undefined,
+            undefined,
+            true,
+          ),
+        );
+
+      const listed = await review();
+      expect(listed.data.map((row) => row.id)).toEqual([marked.id]);
+      expect(listed.pagination.total).toBe(1);
+      const everything = await asUser(() => service.findAll(userId));
+      expect(everything.pagination.total).toBe(3);
+      expect(everything.data.map((row) => row.id)).toContain(other.id);
+
+      // A save that states the lines is the review: the marker clears.
+      await asUser(() =>
+        service.update(userId, marked.id, {
+          charges: [
+            { kind: TAX, amount: 1.5, categoryId: taxCategoryId },
+            { kind: TAX, amount: 0.94, categoryId: taxCategoryId },
+            { kind: TAX, amount: 0.06 },
+          ],
+        } as never),
+      );
+      const after = await review();
+      expect(after.data).toEqual([]);
+      expect(after.pagination.total).toBe(0);
+    });
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act, cleanup } from '@/test/render';
+import { render, screen, fireEvent, waitFor, act, cleanup, within } from '@/test/render';
 import { chooseComboboxOption } from '@/test/combobox';
 import { InvestmentTransactionForm } from './InvestmentTransactionForm';
 import { investmentsApi } from '@/lib/investments';
@@ -77,6 +77,12 @@ vi.mock('@/lib/format', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/format')>();
   return { ...actual, getCurrencySymbol: () => '$' };
 });
+
+// The fees and taxes editor and the income category picker read the
+// categories; none of these cases is about them.
+vi.mock('@/lib/categories', () => ({
+  categoriesApi: { getAll: vi.fn().mockResolvedValue([]), create: vi.fn() },
+}));
 
 vi.mock('@/lib/investments', () => ({
   investmentsApi: {
@@ -389,13 +395,16 @@ describe('InvestmentTransactionForm', () => {
     expect(screen.getByTestId('security-form-modal')).toBeInTheDocument();
   });
 
-  it('puts Quantity, Price per Share and Commission / Fees on one line', async () => {
+  it('puts Quantity and Price per Share on one line, and the fees and taxes in their own editor', async () => {
     render(<InvestmentTransactionForm accounts={accounts} />);
     const quantity = await screen.findByLabelText('Quantity (Shares)');
     const row = quantity.closest('.grid') as HTMLElement;
-    expect(row).toHaveClass('sm:grid-cols-3');
+    expect(row).toHaveClass('sm:grid-cols-2');
     expect(row).toContainElement(screen.getByLabelText('Price per Share'));
-    expect(row).toContainElement(screen.getByLabelText('Commission / Fees'));
+    expect(screen.queryByLabelText('Commission / Fees')).not.toBeInTheDocument();
+    expect(screen.getByText('Fees and Taxes')).toBeInTheDocument();
+    // Zero lines is valid: the editor opens with nothing but its Add row.
+    expect(screen.queryAllByLabelText(/^Amount of fee or tax/)).toHaveLength(0);
   });
 
   it('keeps the Total Amount summary short: less padding above and below than beside', async () => {
@@ -435,8 +444,8 @@ describe('InvestmentTransactionForm', () => {
 
   it('loads a distribution with fees or taxes at its gross, so an unedited save changes nothing', async () => {
     // A dividend of 10.00 with 2.50 withheld: the stored total is the 7.50
-    // that was deposited. The server takes the charges off the amount it is
-    // sent, so the form sends back the gross it derived the net from.
+    // that was deposited. An unedited save sends back the gross and the net it
+    // loaded and states nothing about the lines, so the server keeps them.
     const transaction = {
       id: 't1', accountId: 'a1', action: 'DIVIDEND' as const, transactionDate: '2024-06-15',
       quantity: null, price: 10, commission: 2.5, totalAmount: 7.5, grossAmount: 10,
@@ -455,8 +464,10 @@ describe('InvestmentTransactionForm', () => {
     });
     const payload = vi.mocked(investmentsApi.updateTransaction).mock.calls[0][1] as any;
     expect(payload.price).toBe(10);
-    expect(payload.commission).toBe(2.5);
-    expect(payload.totalAmount).toBeUndefined();
+    expect(payload.totalAmount).toBe(7.5);
+    expect(payload.commission).toBeUndefined();
+    expect(payload.charges).toBeUndefined();
+    expect(payload.incomeCategoryId).toBeUndefined();
   });
 
   it('shows a stored distribution\'s deposit as its total: the amount less the charges it carries', async () => {
@@ -469,24 +480,33 @@ describe('InvestmentTransactionForm', () => {
     await waitFor(() => {
       expect(screen.getByText('Update Transaction')).toBeInTheDocument();
     });
-    // The amount field holds the gross of 10.00; the total is the 7.50 that arrives.
-    expect(screen.getByLabelText(/Amount/)).toHaveValue('10.00');
-    expect(screen.getAllByText(/7\.50/).length).toBeGreaterThan(0);
+    // The amount field holds the gross of 10.00; the net is the 7.50 that
+    // arrives; the legacy commission loads as one uncategorized fee line.
+    expect(screen.getByLabelText('Gross Amount')).toHaveValue('10.00');
+    expect(Number((screen.getByLabelText('Net deposited') as HTMLInputElement).value)).toBe(7.5);
+    const lines = within(screen.getByTestId('charges-table')).getAllByLabelText(/^Amount of fee or tax/);
+    expect(lines).toHaveLength(1);
+    expect(within(screen.getByTestId('charges-table')).getByLabelText('Type of fee or tax 1')).toHaveValue('FEE');
   });
 
-  it('sends no commission for a new distribution, whatever was typed for another action', async () => {
+  it('keeps a fee typed for a buy on screen when the form becomes a dividend, and takes it off the deposit', async () => {
     render(<InvestmentTransactionForm accounts={accounts} />);
     await waitFor(() => {
       expect(screen.getByText('Funds From')).toBeInTheDocument();
     });
-    // A commission typed while the form was a BUY...
+    const table = () => within(screen.getByTestId('charges-table'));
+    // A fee entered while the form was a BUY...
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/Commission/), { target: { value: '9.99' } });
+      fireEvent.click(table().getByRole('button', { name: 'Add Fee or Tax' }));
     });
-    // ...and then the form becomes a dividend, which shows no commission field.
+    await act(async () => {
+      fireEvent.change(table().getByLabelText('Amount of fee or tax 1'), { target: { value: '9.99' } });
+    });
+    // ...stays visible on a dividend, which takes fees and taxes too.
     await act(async () => {
       fireEvent.change(screen.getByLabelText('Transaction Type'), { target: { value: 'DIVIDEND' } });
     });
+    expect(Number((table().getByLabelText('Amount of fee or tax 1') as HTMLInputElement).value)).toBe(9.99);
     await act(async () => {
       fireEvent.change(screen.getByLabelText('Brokerage Account'), { target: { value: 'a1' } });
     });
@@ -494,7 +514,7 @@ describe('InvestmentTransactionForm', () => {
       fireEvent.change(screen.getByLabelText('Security'), { target: { value: 'sec-1' } });
     });
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/Amount/), { target: { value: '100' } });
+      fireEvent.change(screen.getByLabelText('Gross Amount'), { target: { value: '100' } });
     });
     await act(async () => {
       fireEvent.click(screen.getByText('Create Transaction'));
@@ -505,9 +525,9 @@ describe('InvestmentTransactionForm', () => {
     const payload = vi.mocked(investmentsApi.createTransaction).mock.calls[0][0] as any;
     expect(payload.action).toBe('DIVIDEND');
     expect(payload.price).toBe(100);
-    // The server takes a distribution's commission off its deposit.
-    expect(payload.commission).toBe(0);
-    expect(payload.charges).toBeUndefined();
+    expect(payload.totalAmount).toBeCloseTo(90.01, 4);
+    expect(payload.charges).toEqual([{ kind: 'FEE', amount: 9.99, categoryId: null, memo: null }]);
+    expect(payload.commission).toBeUndefined();
   });
 
   it('gives up the fees and the income category a row held when it is edited into an action that takes none', async () => {
@@ -3014,7 +3034,7 @@ describe('InvestmentTransactionForm - extra coverage', () => {
       expect(Number(totalInput.value)).toBeCloseTo(46.6557, 4);
     });
 
-    describe('a typed price and a typed total leave the commission (#2267)', () => {
+    describe('a typed price and a typed total leave a remainder line (#2267, spec 5.2)', () => {
       const enter = async (label: RegExp | string, value: string) => {
         await act(async () => {
           fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -3037,6 +3057,22 @@ describe('InvestmentTransactionForm - extra coverage', () => {
       };
       const field = (label: RegExp | string) =>
         Number((screen.getByLabelText(label) as HTMLInputElement).value);
+      // The editor draws a card per line below md and a table from md; jsdom
+      // renders both, so every line control is read from the table.
+      const table = () => within(screen.getByTestId('charges-table'));
+      const lineAmounts = () =>
+        table()
+          .queryAllByLabelText(/^Amount of fee or tax/)
+          .map((input) => Number((input as HTMLInputElement).value));
+      const addLine = async (amount: string) => {
+        await act(async () => {
+          fireEvent.click(table().getByRole('button', { name: 'Add Fee or Tax' }));
+        });
+        const inputs = table().getAllByLabelText(/^Amount of fee or tax/);
+        await act(async () => {
+          fireEvent.change(inputs[inputs.length - 1], { target: { value: amount } });
+        });
+      };
       const submit = async () => {
         await act(async () => {
           fireEvent.click(screen.getByText('Create Transaction'));
@@ -3048,66 +3084,102 @@ describe('InvestmentTransactionForm - extra coverage', () => {
           price?: number;
           commission?: number;
           totalAmount?: number;
+          charges?: { kind: string; amount: number; categoryId?: string | null; memo?: string | null }[];
         };
       };
 
       /**
        * Invariant: the executed total is the fact (INV-TRADE-001); with the
-       * price typed as well, what is left over is the commission.
+       * price typed as well, what the person's lines leave over is held by one
+       * Fee line the form writes itself (spec 5.2).
        * Canonical adversarial input: 10 shares at 100 for a total of 1,005.
        * Minimal mutation: derive the price from the total regardless of a
        * typed price.
-       * Test that fails under it: this one -- the price becomes 100.50 and the
-       * commission stays 0.
+       * Test that fails under it: this one -- the price becomes 100.50 and no
+       * line is written.
        */
-      it('puts what a buy cost beyond quantity x price into the commission', async () => {
+      it('holds what a buy cost beyond quantity x price in a fee line of its own', async () => {
         await openTrade('BUY');
         await enter(/Price per Share/, '100');
         await typeTotal('1005');
 
         expect(field(/Price per Share/)).toBe(100);
-        expect(field('Commission / Fees')).toBe(5);
+        expect(lineAmounts()).toEqual([5]);
+        expect(table().getByText(/do not account for/)).toBeInTheDocument();
         const payload = await submit();
         expect(payload.price).toBe(100);
-        expect(payload.commission).toBe(5);
+        expect(payload.commission).toBeUndefined();
+        expect(payload.charges).toEqual([{ kind: 'FEE', amount: 5, categoryId: null, memo: null }]);
         expect(payload.totalAmount).toBeCloseTo(1005, 4);
       });
 
-      it('puts what a sale fetched short of quantity x price into the commission', async () => {
+      it('holds what a sale fetched short of quantity x price in a fee line of its own', async () => {
         await openTrade('SELL');
         await enter(/Price per Share/, '100');
         await typeTotal('995');
 
         expect(field(/Price per Share/)).toBe(100);
-        expect(field('Commission / Fees')).toBe(5);
+        expect(lineAmounts()).toEqual([5]);
         const payload = await submit();
-        expect(payload.commission).toBe(5);
+        expect(payload.charges).toEqual([{ kind: 'FEE', amount: 5, categoryId: null, memo: null }]);
         expect(payload.totalAmount).toBeCloseTo(995, 4);
       });
 
-      it('derives the price when the total leaves no commission, taking back one it wrote', async () => {
+      it('adds only what the person\'s own lines leave over (spec 6.8)', async () => {
+        await openTrade('BUY');
+        await enter(/Price per Share/, '500');
+        await addLine('20.30');
+        await typeTotal('5025.30');
+
+        expect(field(/Price per Share/)).toBe(500);
+        expect(lineAmounts()).toEqual([20.3, 5]);
+        const payload = await submit();
+        expect(payload.price).toBe(500);
+        expect(payload.totalAmount).toBeCloseTo(5025.3, 4);
+        expect(payload.charges?.map((l) => l.amount)).toEqual([20.3, 5]);
+      });
+
+      it('moves the remainder onto a line the person names, and the form\'s own line goes', async () => {
+        await openTrade('BUY');
+        await enter(/Price per Share/, '100');
+        await addLine('3');
+        await typeTotal('1005');
+        expect(lineAmounts()).toEqual([3, 2]);
+
+        await act(async () => {
+          fireEvent.click(
+            table().getAllByRole('button', { name: 'Add the unassigned remainder of the total to this line' })[0],
+          );
+        });
+
+        expect(lineAmounts()).toEqual([5]);
+        const payload = await submit();
+        expect(payload.charges).toEqual([{ kind: 'FEE', amount: 5, categoryId: null, memo: null }]);
+      });
+
+      it('derives the price when the total leaves no remainder, taking back the line it wrote', async () => {
         await openTrade('BUY');
         await enter(/Price per Share/, '100');
         await typeTotal('1005');
-        expect(field('Commission / Fees')).toBe(5);
+        expect(lineAmounts()).toEqual([5]);
 
         await enter(/Total Amount/, '950');
 
         expect(field(/Price per Share/)).toBe(95);
-        expect(screen.getByLabelText('Commission / Fees')).toHaveValue('');
+        expect(lineAmounts()).toEqual([]);
         const payload = await submit();
         expect(payload.price).toBe(95);
-        expect(payload.commission ?? 0).toBe(0);
+        expect(payload.charges).toBeUndefined();
       });
 
-      it('keeps a commission the person typed when the total sets the price', async () => {
+      it('never changes a line the person typed when the total sets the price', async () => {
         await openTrade('BUY');
         await enter(/Price per Share/, '100');
-        await enter('Commission / Fees', '7');
+        await addLine('7');
         await enter(/Total Amount/, '957');
 
         expect(field(/Price per Share/)).toBe(95);
-        expect(field('Commission / Fees')).toBe(7);
+        expect(lineAmounts()).toEqual([7]);
       });
 
       it('still derives the price from quantity and total when no price was typed', async () => {
@@ -3115,7 +3187,7 @@ describe('InvestmentTransactionForm - extra coverage', () => {
         await typeTotal('1005');
 
         expect(field(/Price per Share/)).toBe(100.5);
-        expect(screen.getByLabelText('Commission / Fees')).toHaveValue('');
+        expect(lineAmounts()).toEqual([]);
       });
     });
   });

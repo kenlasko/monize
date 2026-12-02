@@ -1,5 +1,5 @@
 import { categoriesApi } from './categories';
-import { isTransferCategory, type CategoryType } from '@/lib/category-type';
+import { categoryTypeOf, isTransferCategory, type CategoryType } from '@/lib/category-type';
 import { delegationApi } from './delegation';
 import { Category } from '@/types/category';
 
@@ -103,12 +103,18 @@ export async function createCategoryFromInput(
       // so a Transfer child goes under a Transfer parent and an Income or
       // Expense child under one of those (INV-CATEGORY-003): a parent of the
       // other kind is not reused, and a created parent takes the child's type.
+      // A picker that asks for one type (an investment charge line takes an
+      // Expense category, a distribution an Income one) reuses only a parent
+      // of that type, or the child would inherit the other.
       const wantsTransfer = options.type === 'transfer';
+      const wanted = options.type;
       let parentCategory = categories.find(
         (c) =>
           c.name.toLowerCase() === typedParentName.toLowerCase() &&
           !c.parentId &&
-          isTransferCategory(c) === wantsTransfer,
+          (wanted === 'income' || wanted === 'expense'
+            ? categoryTypeOf(c) === wanted
+            : isTransferCategory(c) === wantsTransfer),
       );
 
       if (!parentCategory) {

@@ -455,6 +455,7 @@
     "descriptionPlaceholder": "Breve descrizione di cosa mostra questo report"
   },
   "customReportViewer": {
+    "otherSlices": "Altri ({count})",
     "pieMagnitudeNote": "Le dimensioni degli spicchi corrispondono ai valori assoluti. Il totale tiene conto del segno degli importi.",
     "notFound": "Report non trovato",
     "labelTimeframe": "Intervallo di tempo",
