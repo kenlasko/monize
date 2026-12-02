@@ -12,6 +12,7 @@ import type { QifTransaction, QifParseResult } from "./qif-parser";
 import { escapeRegExp } from "../common/escape-regexp.util";
 import {
   FIAT_MONEY_DECIMALS,
+  roundMoney,
   roundToDecimals,
   sumMoney,
 } from "../common/round.util";
@@ -1093,9 +1094,15 @@ function buildInvestmentRow(params: {
   // commission column is one FEE line and the tax column one TAX line, and
   // `commission` is their sum (INV-CHARGE-001). A distribution's amount is the
   // net that arrived, so its gross is the amount plus both.
+  // Each at money precision, so the lines sum exactly to the commission.
   const fee =
-    commissionCell.value !== null ? Math.abs(commissionCell.value) : 0;
-  const tax = taxCell.value !== null ? Math.abs(taxCell.value) : 0;
+    commissionCell.value !== null
+      ? roundMoney(Math.abs(commissionCell.value), FIAT_MONEY_DECIMALS)
+      : 0;
+  const tax =
+    taxCell.value !== null
+      ? roundMoney(Math.abs(taxCell.value), FIAT_MONEY_DECIMALS)
+      : 0;
   const commission = sumMoney([fee, tax], FIAT_MONEY_DECIMALS);
   // Stated only when there is a tax: a commission alone is the row's one FEE
   // line by the legacy rule every importer shares.

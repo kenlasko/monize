@@ -2299,6 +2299,18 @@ describe("CSV Parser investment mode", () => {
         ]);
       });
 
+      it("rounds each charge to money precision, so the lines sum exactly to the commission", () => {
+        const result = parseTaxed([
+          "01/20/2026,Dividend,AAPL,,,7.50,0.123456,2.000049",
+        ]);
+        const tx = result.transactions[0];
+        expect(tx.charges).toEqual([
+          { kind: "FEE", amount: 0.1235 },
+          { kind: "TAX", amount: 2 },
+        ]);
+        expect(tx.commission).toBe(2.1235);
+      });
+
       it("states a TAX line alone when there is no commission", () => {
         const result = parseTaxed(["01/20/2026,Interest,,,,8.00,,2.00"]);
         const tx = result.transactions[0];

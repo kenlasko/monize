@@ -24,6 +24,7 @@ describe("CSV import DTO validation", () => {
     quantityColumn: 3,
     priceColumn: 4,
     commissionColumn: 6,
+    taxColumn: 7,
     actionKeywords: {
       buy: ["acquisto", "compra"],
       cashOut: ["prelievo"],
@@ -99,6 +100,17 @@ describe("CSV import DTO validation", () => {
     });
     const errors = await validateStrict(instance);
     expect(errors).toHaveLength(0);
+  });
+
+  it("bounds the tax column as every other column index", async () => {
+    for (const taxColumn of [-1, 101, 1.5]) {
+      const instance = plainToInstance(CsvColumnMappingConfigDto, {
+        ...investmentMapping,
+        taxColumn,
+      });
+      const errors = await validateStrict(instance);
+      expect(errors.some((e) => e.property === "taxColumn")).toBe(true);
+    }
   });
 
   it("still rejects an unknown extra field on the column mapping", async () => {
