@@ -42,6 +42,12 @@ test('withholds the Savings Rate of a month with an unrated currency and says wh
   await expect(page.getByTestId('unknown-amount').first()).toBeVisible();
   // Total Saved adds up that month's subtotal, so it is marked as one.
   await expect(page.getByTestId('partial-total').first()).toBeVisible();
+  // The chart tooltip of the withheld month gives the reason, not nothing.
+  const chart = page.locator('.recharts-wrapper').first();
+  const box = await chart.boundingBox();
+  await page.mouse.move(box!.x + box!.width - 25, box!.y + box!.height / 2);
+  await expect(page.getByText(/Savings rate not available/).first()).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('savings-rate-tooltip.png'), fullPage: true });
   await expect(page.getByRole('table')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('savings-rate-table.png'), fullPage: true });
 });

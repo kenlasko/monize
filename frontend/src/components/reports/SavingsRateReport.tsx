@@ -441,7 +441,9 @@ export function SavingsRateReport() {
                       tick={{ fontSize: 12 }}
                       domain={['auto', 'auto']}
                     />
+                    {/* A withheld month has a null value; Recharts drops it, and its tooltip with it, unless told otherwise. */}
                     <Tooltip
+                      filterNull={false}
                       content={({ active, payload, label }) => {
                         if (!active || !payload || payload.length === 0) return null;
                         const point = payload[0]?.payload as SavingsRatePoint | undefined;

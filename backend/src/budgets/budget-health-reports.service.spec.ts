@@ -1194,6 +1194,21 @@ describe("BudgetHealthReportsService", () => {
       expect(result[0].savingsRate).toBeNull();
     });
 
+    it("gives no rate for a month with a category that had no rate, whatever its income", async () => {
+      transactionsRepository.createQueryBuilder.mockReturnValueOnce(
+        createMockQueryBuilder(),
+      );
+      mockSpending({
+        ...spending({ "cat-essential": -400 }, ["cat-essential"]),
+        ...outsideIncome(1000),
+      });
+
+      const result = await service.getSavingsRate("user-1", "budget-1", 1);
+
+      expect(result[0].valuationComplete).toBe(false);
+      expect(result[0].savingsRate).toBeNull();
+    });
+
     it("leaves a net outflow from the toggle's accounts out of income", async () => {
       transactionsRepository.createQueryBuilder.mockReturnValueOnce(
         createMockQueryBuilder(),
