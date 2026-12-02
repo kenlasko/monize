@@ -1,5 +1,6 @@
 import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
 import { Injectable } from "@nestjs/common";
+import { categoryTypeIs } from "../categories/category-type.util";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { Category } from "../categories/entities/category.entity";
@@ -21,6 +22,10 @@ import { MONEY_SCALE, toMoneyNumber } from "../common/round.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import { reportFigure } from "../common/report-figure";
 import { investmentExclusionSql } from "../common/investment-filter.util";
+import {
+  investmentCategoryPostingsSql,
+  postingFilterSql,
+} from "../common/investment-category-postings";
 
 /**
  * Investment scope is LINKAGE, never account type (INV-REPORT-001, issue #1257):
@@ -42,6 +47,8 @@ interface RawExpense extends RawRateBasis {
   payee_name: string | null;
   category_id: string | null;
   amount: string;
+  /** An investment category posting: a category's spending, not a transaction. */
+  is_posting?: boolean;
 }
 
 /** A raw expense with its amount already in the reporting currency. */
@@ -100,7 +107,8 @@ export class AnomalyReportsService {
         t.currency_code,
         ${rateBasisColumnsSql("$4")},
         COALESCE(ts.category_id, t.category_id) as category_id,
-        ABS(COALESCE(ts.amount, t.amount)) as amount
+        ABS(COALESCE(ts.amount, t.amount)) as amount,
+        false AS is_posting
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
@@ -114,7 +122,27 @@ export class AnomalyReportsService {
         AND ${INVESTMENT_EXCLUSION}
         AND ${assetValueChangeExclusionSql("t", "ts")}
         AND (ts.transfer_account_id IS NULL OR ts.id IS NULL)
-      ORDER BY t.transaction_date
+      UNION ALL
+      -- The categorized charges of investment transactions, whose cash rows
+      -- are excluded above by linkage (docs/specs/investment-charges.md
+      -- section 9.3, INV-CHARGE-005). They count in a category's spending and
+      -- nowhere a transaction is judged on its own: a posting has no payee.
+      SELECT
+        p.investment_transaction_id AS id,
+        p.transaction_date,
+        NULL::uuid AS payee_id,
+        NULL::text AS payee_name,
+        p.currency_code,
+        ${rateBasisColumnsSql("$4", "p")},
+        p.category_id,
+        ABS(p.amount) as amount,
+        true AS is_posting
+      FROM ${investmentCategoryPostingsSql()} p
+      JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+      WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
+        AND p.amount < 0
+        AND ${categoryTypeIs("c", "expense")}
+      ORDER BY transaction_date
     `;
 
     const rawResults: RawExpense[] = await withScopedDb(this.dataSource, (m) =>
@@ -153,7 +181,10 @@ export class AnomalyReportsService {
       excludedCount: gaps.excludedCount,
     };
 
-    if (converted.length < 10) {
+    // A transaction is judged against the transactions; a posting adds to its
+    // category's month only.
+    const transactions = converted.filter((row) => row.is_posting !== true);
+    if (transactions.length < 10) {
       return {
         statistics: { mean: 0, stdDev: 0 },
         anomalies: [],
@@ -169,7 +200,7 @@ export class AnomalyReportsService {
     );
     const categoryMap = new Map(categories.map((c) => [c.id, c]));
 
-    const amounts = converted.map((r) => r.converted);
+    const amounts = transactions.map((r) => r.converted);
     // The mean divides the exact sum of the converted rows, never a sum of
     // their four-place readings (rule 8).
     const sum = new FxAggregate();
@@ -183,7 +214,7 @@ export class AnomalyReportsService {
     const anomalies: SpendingAnomaly[] = [];
 
     // 1. Large single transactions
-    converted.forEach((row) => {
+    transactions.forEach((row) => {
       const amount = row.converted;
       const zScore = (amount - mean) / stdDev;
 
@@ -219,7 +250,7 @@ export class AnomalyReportsService {
     );
 
     // 3. New payees with significant spending
-    this.detectNewPayees(converted, now, anomalies, places);
+    this.detectNewPayees(transactions, now, anomalies, places);
 
     // Sort by severity and amount
     const severityOrder: Record<AnomalySeverity, number> = {

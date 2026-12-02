@@ -22,6 +22,11 @@ import {
 } from "./dto";
 import { investmentExclusionSql } from "../common/investment-filter.util";
 import {
+  investmentCategoryPostingsSql,
+  PostingFilter,
+  postingFilterSql,
+} from "../common/investment-category-postings";
+import {
   breakdownRowFigures,
   breakdownTotals,
   BreakdownTransferFlows,
@@ -277,21 +282,41 @@ export class MonthlyCategoryBreakdownService {
       defaultCurrency,
     ];
 
+    const postingFilter: {
+      -readonly [K in keyof PostingFilter]: PostingFilter[K];
+    } = { user: "$1", to: "$2" };
     if (startDate) {
       query += ` AND t.transaction_date >= $4`;
+      postingFilter.from = "$4";
       params.push(startDate);
     }
 
     // An empty selection is "every account", like every other report filter.
     if (accountIds && accountIds.length > 0) {
       query += ` AND t.account_id = ANY($${params.length + 1}::uuid[])`;
+      postingFilter.accountIds = `$${params.length + 1}`;
       params.push(accountIds);
     }
 
+    // The categorized charges and distributions of investment transactions,
+    // whose cash rows the ledger half excludes by linkage
+    // (`docs/specs/investment-charges.md` section 9.3, INV-CHARGE-005).
     query += `
       GROUP BY TO_CHAR(t.transaction_date, 'YYYY-MM'),
                COALESCE(ts.category_id, t.category_id), t.currency_code,
                ${RATE_BASIS_GROUP_BY}
+      UNION ALL
+      SELECT
+        TO_CHAR(p.transaction_date, 'YYYY-MM') as month,
+        p.category_id,
+        p.currency_code,
+        ${rateBasisColumnsSql("$3", "p")},
+        SUM(CASE WHEN p.amount > 0 THEN p.amount ELSE 0 END) as deposits,
+        SUM(CASE WHEN p.amount < 0 THEN ABS(p.amount) ELSE 0 END) as withdrawals
+      FROM ${investmentCategoryPostingsSql()} p
+      WHERE ${postingFilterSql("p", postingFilter)}
+      GROUP BY TO_CHAR(p.transaction_date, 'YYYY-MM'), p.category_id,
+               p.currency_code, ${RATE_BASIS_GROUP_BY}
       ORDER BY month
     `;
 

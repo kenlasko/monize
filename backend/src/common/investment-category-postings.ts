@@ -204,3 +204,40 @@ function incomePostingsSelect(): string {
       AND it.status <> 'VOID'
       AND icp_gross.gross IS NOT NULL`;
 }
+
+/**
+ * The filters a consumer applies to a posting, as it applies them to a ledger
+ * row (spec 9.3): the owner, the date window, the accounts. Each value is the
+ * consumer's own placeholder (`"$1"`) or a named one (`":userId"`), so the
+ * postings branch shares the ledger branch's parameters.
+ */
+export interface PostingFilter {
+  /** The owner. */
+  readonly user: string;
+  /** Inclusive lower bound on `transaction_date`. */
+  readonly from?: string;
+  /** Inclusive upper bound on `transaction_date`. */
+  readonly to?: string;
+  /** A `uuid[]` the posting's account must be in (a report's account filter). */
+  readonly accountIds?: string;
+  /** A `uuid[]` the posting's account must not be in (a budget's exclusions). */
+  readonly excludedAccountIds?: string;
+}
+
+/** The `WHERE` conjunction of {@link PostingFilter} over alias `p`. */
+export function postingFilterSql(alias: string, filter: PostingFilter): string {
+  const clauses = [`${alias}.user_id = ${filter.user}`];
+  if (filter.from) {
+    clauses.push(`${alias}.transaction_date >= ${filter.from}`);
+  }
+  if (filter.to) clauses.push(`${alias}.transaction_date <= ${filter.to}`);
+  if (filter.accountIds) {
+    clauses.push(`${alias}.account_id = ANY(${filter.accountIds}::uuid[])`);
+  }
+  if (filter.excludedAccountIds) {
+    clauses.push(
+      `NOT (${alias}.account_id = ANY(${filter.excludedAccountIds}::uuid[]))`,
+    );
+  }
+  return clauses.join("\n        AND ");
+}

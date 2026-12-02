@@ -24,6 +24,16 @@ export class CategorySpendingItem {
   /** Share from unrounded aggregates when every category is nonnegative and the complete total is positive. */
   @ApiPropertyOptional({ example: 37.5 })
   percentage?: number;
+
+  /**
+   * Of `total`, the categorized investment trading charges (a BUY's, SELL's,
+   * REINVEST's or RETURN_OF_CAPITAL's fees and taxes) that are also inside a
+   * cost basis or a realized gain (`docs/specs/investment-charges.md` section
+   * 10, INV-CHARGE-006). Absent when there are none; `null` while the total
+   * is incomplete.
+   */
+  @ApiPropertyOptional({ example: 25.25, nullable: true })
+  tradingCharges?: number | null;
 }
 
 export class SpendingByCategoryResponse {
@@ -58,6 +68,15 @@ export class SpendingByCategoryResponse {
    */
   @ApiProperty({ example: 5000.0 })
   knownSpending: number;
+
+  /**
+   * Of the spending, the categorized investment trading charges that are also
+   * inside a cost basis or a realized gain (spec section 10): a surface shows
+   * "of which X is also inside your investment gains" when it is not zero.
+   * `null` while `totalSpending` is.
+   */
+  @ApiPropertyOptional({ example: 25.25, nullable: true })
+  tradingCharges?: number | null;
 
   /** Reporting currency every figure above is expressed in. */
   @ApiProperty({ example: "CAD" })

@@ -304,9 +304,9 @@ describe("writeInvestments", () => {
       ],
     ]);
     // After the rows it reads exist.
-    expect(query.mock.invocationCallOrder.at(-1)).toBeGreaterThan(
-      transactions.insert.mock.invocationCallOrder[0],
-    );
+    expect(
+      query.mock.invocationCallOrder[query.mock.invocationCallOrder.length - 1],
+    ).toBeGreaterThan(transactions.insert.mock.invocationCallOrder[0]);
   });
 
   it("writes the cash leg at its currency's own places when the source names them", async () => {

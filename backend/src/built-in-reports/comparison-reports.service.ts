@@ -26,6 +26,10 @@ import {
   CategoryWeekendWeekday,
 } from "./dto";
 import { investmentExclusionSql } from "../common/investment-filter.util";
+import {
+  investmentCategoryPostingsSql,
+  postingFilterSql,
+} from "../common/investment-category-postings";
 import { YEAR_OVER_YEAR_MIN_YEAR } from "./dto/year-over-year-query.dto";
 import type { YearOverYearWindow } from "./year-over-year-window";
 import {
@@ -106,6 +110,23 @@ export class ComparisonReportsService {
         AND ${assetValueChangeExclusionSql("t", "ts")}
         AND (ts.transfer_account_id IS NULL OR ts.id IS NULL)
       GROUP BY EXTRACT(YEAR FROM t.transaction_date), EXTRACT(MONTH FROM t.transaction_date), t.currency_code, ${RATE_BASIS_GROUP_BY}
+      UNION ALL
+      -- The categorized charges and distributions of investment transactions,
+      -- whose cash rows are excluded above by linkage
+      -- (docs/specs/investment-charges.md section 9.3, INV-CHARGE-005).
+      SELECT
+        EXTRACT(YEAR FROM p.transaction_date)::int as year,
+        EXTRACT(MONTH FROM p.transaction_date)::int as month,
+        p.currency_code,
+        ${rateBasisColumnsSql("$4", "p")},
+        SUM(CASE WHEN ${categoryTypeIs("c", "income")} THEN p.amount ELSE 0 END) as income,
+        SUM(CASE WHEN ${categoryTypeIs("c", "expense")} THEN -1 * p.amount ELSE 0 END) as expenses
+      FROM ${investmentCategoryPostingsSql()} p
+      JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+      WHERE p.user_id = $1
+        AND EXTRACT(YEAR FROM p.transaction_date) >= $2
+        AND EXTRACT(YEAR FROM p.transaction_date) <= $3
+      GROUP BY EXTRACT(YEAR FROM p.transaction_date), EXTRACT(MONTH FROM p.transaction_date), p.currency_code, ${RATE_BASIS_GROUP_BY}
       ORDER BY year, month
     `;
 
@@ -279,6 +300,29 @@ export class ComparisonReportsService {
     }
 
     query += ` GROUP BY EXTRACT(DOW FROM t.transaction_date), COALESCE(ts.category_id, t.category_id), t.currency_code, ${RATE_BASIS_GROUP_BY}`;
+    // The categorized charges of investment transactions (spec 9.3). One
+    // investment transaction is one transaction however many categories its
+    // lines reach, so it is counted the way a split parent is.
+    query += `
+      UNION ALL
+      SELECT
+        EXTRACT(DOW FROM p.transaction_date)::int as day_of_week,
+        p.category_id,
+        p.currency_code,
+        ${rateBasisColumnsSql("$3", "p")},
+        0 as tx_count,
+        ARRAY_AGG(DISTINCT p.investment_transaction_id) as split_ids,
+        SUM(-p.amount) as total
+      FROM ${investmentCategoryPostingsSql()} p
+      JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+      WHERE ${postingFilterSql("p", {
+        user: "$1",
+        to: "$2",
+        ...(startDate ? { from: "$4" } : {}),
+      })}
+        AND ${categoryTypeIs("c", "expense")}
+        AND p.amount <> 0
+      GROUP BY EXTRACT(DOW FROM p.transaction_date), p.category_id, p.currency_code, ${RATE_BASIS_GROUP_BY}`;
 
     interface RawDayCategory extends RawRateBasis {
       day_of_week: number;
