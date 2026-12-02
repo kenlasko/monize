@@ -1665,7 +1665,8 @@
     "csvColCategory": "分类",
     "csvColAmount": "金额",
     "csvColPercentage": "百分比",
-    "pdfTitle": "按分类支出"
+    "pdfTitle": "按分类支出",
+    "tradingChargesNote": "其中 {amount} 为投资交易费用和税费，它们也已计入您的投资成本基础和已实现收益。"
   },
   "spendingByPayee": {
     "noData": "此期间无支出数据。",

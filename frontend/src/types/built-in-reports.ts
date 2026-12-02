@@ -10,6 +10,12 @@ export interface CategorySpendingItem {
   total: number;
   /** Share of the whole, calculated before monetary rounding when the categories form a composition. */
   percentage?: number;
+  /**
+   * Of `total`, the categorized investment trading fees and taxes that are
+   * also inside a cost basis or a realized gain (docs/specs/investment-charges.md
+   * section 10). Absent when there are none; `null` while the total is unknown.
+   */
+  tradingCharges?: number | null;
 }
 
 export interface SpendingByCategoryResponse {
@@ -25,6 +31,13 @@ export interface SpendingByCategoryResponse {
   totalSpending: number | null;
   /** What `data` adds up to, rounded once (not the sum of its rounded rows); equals `totalSpending` when nothing was excluded. */
   knownSpending: number;
+  /**
+   * Of the spending, the categorized investment trading fees and taxes that
+   * are also inside an investment's cost basis or realized gain (spec section
+   * 10); a surface discloses it when it is not zero. `null` while the total is
+   * unknown; absent from an older server.
+   */
+  tradingCharges?: number | null;
   /** Reporting currency every figure is expressed in. */
   currency: string;
   /** Source currencies with no rate into `currency`. Empty when complete. */

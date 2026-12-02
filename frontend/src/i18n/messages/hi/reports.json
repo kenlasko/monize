@@ -1665,7 +1665,8 @@
     "csvColCategory": "श्रेणी",
     "csvColAmount": "राशि",
     "csvColPercentage": "प्रतिशत",
-    "pdfTitle": "श्रेणी के अनुसार व्यय"
+    "pdfTitle": "श्रेणी के अनुसार व्यय",
+    "tradingChargesNote": "इसमें से {amount} निवेश ट्रेडिंग शुल्क और कर हैं, जो आपकी निवेश लागत आधार और प्राप्त लाभ में भी शामिल हैं।"
   },
   "spendingByPayee": {
     "noData": "इस अवधि के लिए कोई व्यय डेटा नहीं।",

@@ -1665,7 +1665,8 @@
     "csvColCategory": "Kategoria",
     "csvColAmount": "Kwota",
     "csvColPercentage": "Procent",
-    "pdfTitle": "Wydatki według kategorii"
+    "pdfTitle": "Wydatki według kategorii",
+    "tradingChargesNote": "Z tego {amount} to opłaty i podatki od transakcji inwestycyjnych, które są też wliczone w koszt nabycia i zrealizowane zyski z inwestycji."
   },
   "spendingByPayee": {
     "noData": "Brak danych o wydatkach dla tego okresu.",

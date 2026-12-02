@@ -1665,7 +1665,8 @@
     "csvColCategory": "Kategori",
     "csvColAmount": "Miktar",
     "csvColPercentage": "Yüzde",
-    "pdfTitle": "Kategoriye Göre Harcama"
+    "pdfTitle": "Kategoriye Göre Harcama",
+    "tradingChargesNote": "Bunun {amount} tutarı yatırım işlem ücretleri ve vergileridir; bunlar yatırım maliyet bazınıza ve gerçekleşen kazançlarınıza da dahildir."
   },
   "spendingByPayee": {
     "noData": "Bu dönem için gider verisi yok.",

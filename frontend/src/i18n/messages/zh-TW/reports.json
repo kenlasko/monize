@@ -1665,7 +1665,8 @@
     "csvColCategory": "類別",
     "csvColAmount": "金額",
     "csvColPercentage": "百分比",
-    "pdfTitle": "依類別分析支出"
+    "pdfTitle": "依類別分析支出",
+    "tradingChargesNote": "其中 {amount} 為投資交易費用與稅費，它們也已計入您的投資成本基礎與已實現收益。"
   },
   "spendingByPayee": {
     "noData": "此期間無支出資料。",

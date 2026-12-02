@@ -1665,7 +1665,8 @@
     "csvColCategory": "Categoria",
     "csvColAmount": "Valor",
     "csvColPercentage": "Percentagem",
-    "pdfTitle": "Despesas por Categoria"
+    "pdfTitle": "Despesas por Categoria",
+    "tradingChargesNote": "Deste valor, {amount} são taxas e impostos de operações de investimento, que também estão incluídos no seu custo de aquisição e nos ganhos realizados."
   },
   "spendingByPayee": {
     "noData": "Sem dados de despesas para este período.",
