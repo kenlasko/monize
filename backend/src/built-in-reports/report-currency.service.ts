@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
-import { withScopedDb } from "../common/db/scoped-db";
+import { getActiveScopedManager, withScopedDb } from "../common/db/scoped-db";
+import { getRequestContext, RequestSource } from "../common/request-context";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
   buildRateIndex,
@@ -251,6 +252,28 @@ export function marketRateGaps(
   return gaps;
 }
 
+/** The request sources a person is not waiting on: an LLM tool, a job, an import. */
+const NON_INTERACTIVE_SOURCES: ReadonlySet<RequestSource> = new Set([
+  "mcp",
+  "assistant",
+  "import",
+  "bank_sync",
+  "system",
+]);
+
+/**
+ * Whether a report read may ask the provider when the caller did not say. Not
+ * inside a caller's transaction (the fetched window would commit or roll back
+ * with it, and a pooled connection and its locks would be held for the
+ * provider's response time), and not for an LLM tool, a job or an import
+ * (financial-calculation-contract section 1.3: they read only what is stored).
+ */
+export function readMayReachProvider(): boolean {
+  if (getActiveScopedManager() !== undefined) return false;
+  const source = getRequestContext()?.source;
+  return source === undefined || !NON_INTERACTIVE_SOURCES.has(source);
+}
+
 /**
  * `load`, and when the rows it serves have a day with no rate, load again after
  * asking the provider for those days (bounded by `MAX_FILL_MONTHS`, best-effort,
@@ -268,7 +291,7 @@ export async function loadRateIndexFillingGaps(
   const stored = await fillSeriesRates(
     fill.filler,
     marketRateGaps(rows, reportingCurrency, index),
-    fill.options,
+    { fetchMissing: fill.options?.fetchMissing ?? readMayReachProvider() },
     fill.logger,
   );
   return stored > 0 ? load() : index;

@@ -17,6 +17,7 @@ import {
   createScopedDbMocks,
   DataSourceMock,
 } from "../test-helpers/scoped-db-testing";
+import { withRequestSource, withUserContext } from "../common/db/with-context";
 import { FixtureRate, rateIndexOf } from "../test-helpers/report-rate-testing";
 
 jest.mock("../common/db/scoped-db", () =>
@@ -259,6 +260,27 @@ describe("ReportCurrencyService", () => {
         expect(again(100, jan)).toBeNull();
         // Nothing stored: the history is not read a second time.
         expect(exchangeRateService.getRateIndex).toHaveBeenCalledTimes(2);
+      });
+
+      it("does not call the provider inside a caller's transaction or for an LLM tool or a job", async () => {
+        const scoped = jest.requireMock("../common/db/scoped-db");
+        scoped.getActiveScopedManager.mockReturnValueOnce({});
+        await service.buildConverter([jan], "USD");
+        expect(exchangeRateService.ensureRatesForDate).not.toHaveBeenCalled();
+
+        for (const source of ["mcp", "assistant", "system", "import"]) {
+          await withUserContext("00000000-0000-4000-8000-000000000001", () =>
+            withRequestSource(source as never, () =>
+              service.buildConverter([jan], "USD"),
+            ),
+          );
+        }
+        expect(exchangeRateService.ensureRatesForDate).not.toHaveBeenCalled();
+
+        await withUserContext("00000000-0000-4000-8000-000000000001", () =>
+          withRequestSource("app", () => service.buildConverter([jan], "USD")),
+        );
+        expect(exchangeRateService.ensureRatesForDate).toHaveBeenCalledTimes(1);
       });
 
       it("does not call the provider for a caller that opts out", async () => {
