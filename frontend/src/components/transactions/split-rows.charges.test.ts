@@ -243,4 +243,26 @@ describe('toCreateSplitData: what a save states about the lines', () => {
     // stored figure; the amount was worked out from every place of it.
     expect(payload).toMatchObject({ commission: 1.5 });
   });
+
+  it('on a new transaction, empty lines and an unset income category are left unsaid: nothing can be carried onto them', () => {
+    const added: SplitRow = {
+      id: 'temp-1',
+      splitType: 'investment',
+      amount: 10,
+      investment: { action: 'DIVIDEND', securityId: 'sec-1', price: 10, commission: 0 },
+      chargeLines: [],
+    };
+    const [payload] = toCreateSplitData([added], { investmentCharges: true, editing: false }).map(
+      (s) => s.investment,
+    );
+    expect(payload).toMatchObject({ commission: 0 });
+    expect(payload).not.toHaveProperty('charges');
+    expect(payload).not.toHaveProperty('incomeCategoryId');
+
+    const [stated] = toCreateSplitData(
+      [{ ...added, investment: { ...added.investment!, incomeCategoryId: 'cat-div' } }],
+      { investmentCharges: true, editing: false },
+    ).map((s) => s.investment);
+    expect(stated).toHaveProperty('incomeCategoryId', 'cat-div');
+  });
 });

@@ -1724,6 +1724,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
               receivedAmountToSend(split, accounts, splitCurrencyCode),
             // An investment line states its fees, taxes and income category.
             investmentCharges: true,
+            editing: !!transaction,
           })
         : wasSplit
           ? []

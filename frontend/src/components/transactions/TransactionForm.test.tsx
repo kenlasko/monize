@@ -1796,8 +1796,10 @@ describe('TransactionForm', () => {
 
       const { transferTargetAmountOf, investmentCharges } =
         mockToCreateSplitDataOptions.mock.calls.at(-1)?.[0];
-      // An investment line states its fees, taxes and income category here.
+      // An investment line states its fees, taxes and income category here,
+      // against the stored rows of the transaction being edited.
       expect(investmentCharges).toBe(true);
+      expect(mockToCreateSplitDataOptions.mock.calls.at(-1)?.[0].editing).toBe(true);
       const transferTo = (transferAccountId: string) => ({
         id: 'x',
         splitType: 'transfer',

@@ -375,6 +375,10 @@ export function investmentSplitPayload(
   split: Pick<SplitRow, 'investment' | 'chargeLines' | 'loadedInvestment'>,
   withCharges: boolean,
   restate = false,
+  // False for a new transaction: no stored row can be carried onto a line,
+  // so empty lines and an unset income category are left unsaid (a server
+  // of the previous release refuses fields it does not know).
+  rowsMayCarry = true,
 ): InvestmentSplitDetails | undefined {
   if (!split.investment) return undefined;
   const { charges: _charges, incomeCategoryId, ...base } = split.investment;
@@ -407,13 +411,16 @@ export function investmentSplitPayload(
     // carries a removed row's lines to a successor of its security and
     // action, which a new line, or one moved onto another row's, must not
     // inherit.
+    if (stated.length === 0 && !rowsMayCarry) return { commission: 0 };
     return { charges: chargesPayload(stated) };
   })();
 
   // The same for the income category: stated unless the line is the stored
   // row and leaves it as it was.
   const next = incomeCategoryId ?? null;
-  const incomeChanged = !sameRow || next !== loaded.incomeCategoryId;
+  const incomeChanged = sameRow
+    ? next !== loaded.incomeCategoryId
+    : next !== null || rowsMayCarry;
   const incomeFields =
     actionTakesIncomeCategory(base.action) && incomeChanged ? { incomeCategoryId: next } : {};
 
@@ -443,6 +450,12 @@ export function toCreateSplitData(
     includeSourceIdentity?: boolean;
     transferTargetAmountOf?: (split: SplitRow) => number | undefined;
     investmentCharges?: boolean;
+    /**
+     * Whether the transaction already exists, so the server may carry a
+     * stored investment row onto a line (`investmentSplitPayload`).
+     * Defaults to true, the safe answer; a new transaction passes false.
+     */
+    editing?: boolean;
   } = {},
 ): CreateSplitData[] {
   // Investment lines the server's carry cannot tell apart: the same security
@@ -467,6 +480,7 @@ export function toCreateSplitData(
             split,
             options.investmentCharges === true,
             (investmentKeyCounts.get(investmentKey(split)) ?? 0) > 1,
+            options.editing !== false,
           )
         : undefined,
     amount: split.amount,
