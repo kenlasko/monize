@@ -75,7 +75,13 @@ import {
   stripBrokerageSuffix,
   stripPairSuffix,
 } from "./account-name.util";
-import { formatDateYMD, todayInTimezone, todayYMD } from "../common/date-utils";
+import {
+  formatDateYMD,
+  formatDateYMDLocal,
+  todayInTimezone,
+  todayYMD,
+} from "../common/date-utils";
+import { ensureYMD } from "../common/recurrence";
 import { getUsersByEffectiveTimezone } from "../common/users-by-timezone.util";
 import { stripAccountIdsFromWidgetConfig } from "../users/widget-config-merge";
 import { didYouMean } from "../common/name-suggestions.util";
@@ -1416,7 +1422,7 @@ export class AccountsService {
           account.paymentFrequency = updateAccountDto.paymentFrequency;
         if (updateAccountDto.paymentStartDate !== undefined)
           account.paymentStartDate = updateAccountDto.paymentStartDate
-            ? new Date(updateAccountDto.paymentStartDate)
+            ? ensureYMD(updateAccountDto.paymentStartDate)
             : null;
         // A value difference, not the field being sent: the form resends it.
         // The schedule and the settlement rules follow it after the save.
@@ -1496,7 +1502,7 @@ export class AccountsService {
         }
         if (updateAccountDto.dateAcquired !== undefined)
           account.dateAcquired = updateAccountDto.dateAcquired
-            ? new Date(updateAccountDto.dateAcquired)
+            ? ensureYMD(updateAccountDto.dateAcquired)
             : null;
         if (updateAccountDto.linkedLoanAccountId !== undefined)
           account.linkedLoanAccountId = updateAccountDto.linkedLoanAccountId;
@@ -1517,7 +1523,7 @@ export class AccountsService {
           // Recalculate termEndDate when termMonths changes
           if (updateAccountDto.termMonths > 0 && account.paymentStartDate) {
             account.termEndDate = mortgageTermEndDate(
-              new Date(account.paymentStartDate),
+              account.paymentStartDate,
               updateAccountDto.termMonths,
             );
           } else {
@@ -1856,7 +1862,7 @@ export class AccountsService {
         }
       }
 
-      const closedDate = new Date();
+      const closedDate = formatDateYMDLocal(new Date());
       account.isClosed = true;
       account.closedDate = closedDate;
 

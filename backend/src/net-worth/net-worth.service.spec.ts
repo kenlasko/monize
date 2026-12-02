@@ -173,7 +173,7 @@ describe("NetWorthService", () => {
     id: "asset-1",
     name: "House",
     accountType: AccountType.ASSET,
-    dateAcquired: new Date("2023-06-15"),
+    dateAcquired: "2023-06-15",
   };
 
   beforeEach(async () => {

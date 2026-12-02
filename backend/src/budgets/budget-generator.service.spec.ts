@@ -19,6 +19,7 @@ import {
   BudgetBucketTargetType,
 } from "./entities/budget-bucket.entity";
 import { BadRequestException } from "@nestjs/common";
+import { requestContextStorage } from "../common/request-context";
 import { withScopedDb } from "../common/db/scoped-db";
 import { BudgetProfile } from "./dto/generate-budget.dto";
 import {
@@ -306,6 +307,97 @@ describe("BudgetGeneratorService", () => {
       ];
       const peaks = service.detectSeasonalPeaks(amounts);
       expect(peaks).toEqual([]);
+    });
+  });
+
+  describe("the user's day (#2365)", () => {
+    const atZone = async <T>(
+      now: string,
+      timezone: string | undefined,
+      fn: () => Promise<T> | T,
+    ): Promise<T> => {
+      jest.useFakeTimers({ now: new Date(now) });
+      try {
+        return await requestContextStorage.run(
+          { userId: "user-1", timezone },
+          async () => fn(),
+        );
+      } finally {
+        jest.useRealTimers();
+      }
+    };
+    const priv = () =>
+      service as unknown as {
+        buildMonthlyArray(m: Map<string, number>, months: number): number[];
+      };
+    const totals = new Map([
+      ["2026-02", 20],
+      ["2026-03", 30],
+    ]);
+    // Last full month of the analysis is the one before the user's month.
+    const peakAmounts = [100, 100, 100, 100, 100, 1000];
+
+    it("ends the analysis window on the user's day ahead of UTC", async () => {
+      // 20:00Z on 03-31 is already 2026-04-01 in Auckland.
+      const result = await atZone(
+        "2026-03-31T20:00:00Z",
+        "Pacific/Auckland",
+        () => service.generate("user-1", { analysisMonths: 3 }),
+      );
+      expect(result.analysisWindow.endDate).toBe("2026-04-01");
+      expect(result.analysisWindow.startDate).toBe("2026-01-01");
+    });
+
+    it("ends the analysis window on the UTC day when no zone is set", async () => {
+      const result = await atZone("2026-06-15T12:00:00Z", undefined, () =>
+        service.generate("user-1", { analysisMonths: 3 }),
+      );
+      expect(result.analysisWindow.endDate).toBe("2026-06-15");
+      expect(result.analysisWindow.startDate).toBe("2026-03-15");
+    });
+
+    it("keys the monthly array from the user's month ahead of UTC", async () => {
+      const arr = await atZone("2026-03-31T20:00:00Z", "Pacific/Auckland", () =>
+        priv().buildMonthlyArray(totals, 2),
+      );
+      // April is current for the user: February and March are the last two.
+      expect(arr).toEqual([20, 30]);
+    });
+
+    it("keys the monthly array from the user's month behind UTC", async () => {
+      const arr = await atZone(
+        "2026-04-01T03:00:00Z",
+        "America/Los_Angeles",
+        () => priv().buildMonthlyArray(totals, 2),
+      );
+      // Still March for the user: January and February.
+      expect(arr).toEqual([0, 20]);
+    });
+
+    it("keys the monthly array from the UTC month when no zone is set", async () => {
+      const arr = await atZone("2026-04-15T12:00:00Z", undefined, () =>
+        priv().buildMonthlyArray(totals, 2),
+      );
+      expect(arr).toEqual([20, 30]);
+    });
+
+    it("names the seasonal peak month on the user's calendar", async () => {
+      const auckland = await atZone(
+        "2026-03-31T20:00:00Z",
+        "Pacific/Auckland",
+        () => service.detectSeasonalPeaks(peakAmounts),
+      );
+      expect(auckland).toEqual([3]);
+      const la = await atZone(
+        "2026-04-01T03:00:00Z",
+        "America/Los_Angeles",
+        () => service.detectSeasonalPeaks(peakAmounts),
+      );
+      expect(la).toEqual([2]);
+      const control = await atZone("2026-06-15T12:00:00Z", undefined, () =>
+        service.detectSeasonalPeaks(peakAmounts),
+      );
+      expect(control).toEqual([5]);
     });
   });
 

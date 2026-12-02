@@ -66,7 +66,12 @@ import {
   projectBudgetSpending,
   type BudgetPaceInput,
 } from "./budget-velocity";
-import { formatDateYMD, todayYMD } from "../common/date-utils";
+import {
+  addDaysYMD,
+  daysBetweenYMD,
+  formatDateYMD,
+  todayYMD,
+} from "../common/date-utils";
 import { overdueCarryFrom } from "../common/scheduled-occurrences";
 import { roundMoney, sumMoney } from "../common/round.util";
 import {
@@ -1189,14 +1194,10 @@ export class BudgetsService {
       m.getRepository(UserPreference).findOne({ where: { userId } }),
     );
     const n = numberFormatterFor(prefs?.numberFormat, prefs?.language);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
     const todayStr = todayYMD();
 
     // Use a 30-day cap, then filter per-bill by reminderDaysBefore
-    const horizon = new Date(today);
-    horizon.setDate(horizon.getDate() + 30);
-    const horizonStr = formatDateYMD(horizon);
+    const horizonStr = addDaysYMD(todayStr, 30);
 
     // Occurrences, not schedules (issue #1247). The alert is about one occurrence
     // -- what it will cost and when it falls -- and both answers come from the one
@@ -1214,10 +1215,7 @@ export class BudgetsService {
     // time. Measured from the date the occurrence actually falls on.
     const eligible = manualOccurrences.filter((occurrence) => {
       const bill = occurrence.schedule;
-      const daysUntilDue = Math.ceil(
-        (new Date(occurrence.dueDate).getTime() - today.getTime()) /
-          (1000 * 60 * 60 * 24),
-      );
+      const daysUntilDue = daysBetweenYMD(todayStr, occurrence.dueDate);
       if (daysUntilDue > bill.reminderDaysBefore) return false;
 
       // Skip bills already posted for this cycle
@@ -1228,9 +1226,9 @@ export class BudgetsService {
             : formatDateYMD(bill.lastPostedDate as Date);
         // If lastPostedDate is within reminderDaysBefore of the due date,
         // the bill was already paid ahead of time
-        const daysSincePosted = Math.ceil(
-          (today.getTime() - new Date(lastPosted).getTime()) /
-            (1000 * 60 * 60 * 24),
+        const daysSincePosted = daysBetweenYMD(
+          lastPosted.slice(0, 10),
+          todayStr,
         );
         if (daysSincePosted <= bill.reminderDaysBefore) return false;
       }
@@ -1286,9 +1284,7 @@ export class BudgetsService {
       // alert entirely would hide a payment that is genuinely due.
       const amount =
         occurrence.amount === null ? null : Math.abs(occurrence.amount);
-      const daysUntilDue = Math.ceil(
-        (new Date(dueDate).getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
-      );
+      const daysUntilDue = daysBetweenYMD(todayStr, dueDate);
       const severity =
         daysUntilDue <= 1
           ? NotificationSeverity.WARNING

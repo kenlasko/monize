@@ -27,6 +27,7 @@ import { ReportCurrencyService } from "../built-in-reports/report-currency.servi
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { rateIndexOf } from "../test-helpers/report-rate-testing";
 import { FxAggregate } from "../common/fx-aggregate";
+import { requestContextStorage } from "../common/request-context";
 import {
   createScopedDbMocks,
   DataSourceMock,
@@ -4735,6 +4736,70 @@ describe("ReportsService", () => {
     });
 
     describe("timeframe calculation", () => {
+      // Run execute() on a pinned instant in a request zone (#2365).
+      const timeframeAt = async (
+        now: string,
+        timezone: string | undefined,
+        timeframeType: TimeframeType,
+      ) => {
+        jest.useFakeTimers({ now: new Date(now) });
+        try {
+          setupExecuteMocks({ timeframeType, config: { ...defaultConfig } });
+          const result = await requestContextStorage.run(
+            { userId: "user-1", timezone },
+            () => service.execute("user-1", "report-1"),
+          );
+          return result.timeframe;
+        } finally {
+          jest.useRealTimers();
+        }
+      };
+
+      it("ends THIS-day windows on the user's day ahead of UTC (#2365)", async () => {
+        // 20:00Z on 03-31 is already 2026-04-01 in Auckland.
+        const tf = await timeframeAt(
+          "2026-03-31T20:00:00Z",
+          "Pacific/Auckland",
+          TimeframeType.LAST_30_DAYS,
+        );
+        expect(tf.endDate).toBe("2026-04-01");
+        expect(tf.startDate).toBe("2026-03-02");
+      });
+
+      it("uses the user's month for YEAR_TO_DATE ahead of UTC (#2365)", async () => {
+        const tf = await timeframeAt(
+          "2026-12-31T20:00:00Z",
+          "Pacific/Auckland",
+          TimeframeType.YEAR_TO_DATE,
+        );
+        expect(tf.startDate).toBe("2027-01-01");
+        expect(tf.endDate).toBe("2027-01-01");
+      });
+
+      it("keeps LAST_MONTH on the user's month behind UTC (#2365)", async () => {
+        // 03:00Z on 04-01 is still 2026-03-31 in Los Angeles: last month is February.
+        const tf = await timeframeAt(
+          "2026-04-01T03:00:00Z",
+          "America/Los_Angeles",
+          TimeframeType.LAST_MONTH,
+        );
+        expect(tf).toEqual({
+          startDate: "2026-02-01",
+          endDate: "2026-02-28",
+          label: "February 2026",
+        });
+      });
+
+      it("ends on the UTC day when no zone is in context", async () => {
+        const tf = await timeframeAt(
+          "2026-06-15T12:00:00Z",
+          undefined,
+          TimeframeType.LAST_7_DAYS,
+        );
+        expect(tf.endDate).toBe("2026-06-15");
+        expect(tf.startDate).toBe("2026-06-08");
+      });
+
       it("handles CUSTOM timeframe with start and end dates from report config", async () => {
         setupExecuteMocks({
           timeframeType: TimeframeType.CUSTOM,

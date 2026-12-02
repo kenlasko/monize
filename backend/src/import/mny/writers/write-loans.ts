@@ -124,7 +124,7 @@ export async function writeLoans(
       patch.paymentFrequency = loan.paymentFrequency;
     }
     if (loan.paymentStartDate !== null && account.paymentStartDate === null) {
-      patch.paymentStartDate = loan.paymentStartDate as unknown as Date;
+      patch.paymentStartDate = loan.paymentStartDate;
     }
 
     const rates = loan.rates ?? [];

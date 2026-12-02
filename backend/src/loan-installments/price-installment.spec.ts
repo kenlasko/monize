@@ -1023,7 +1023,7 @@ describe("priceInstallment", () => {
         interestRate: 5,
         paymentAmount: 584.59,
         extraPaymentAmount: null,
-        paymentStartDate: "2023-02-03" as unknown as Date,
+        paymentStartDate: "2023-02-03",
         amortizationMonths: 300,
         originalPrincipal: 100000,
         openingBalance: -100000,
