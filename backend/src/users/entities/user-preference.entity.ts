@@ -235,6 +235,12 @@ export class UserPreference {
   @Column({ name: "payee_contact_lookup_enabled", default: false })
   payeeContactLookupEnabled: boolean;
 
+  // Opt-in: the linked cash row of an investment transaction takes the
+  // transaction's description as its payee (the generated label moves to the
+  // cash row's description). Applies to rows written after it is set.
+  @Column({ name: "investment_description_as_cash_payee", default: false })
+  investmentDescriptionAsCashPayee: boolean;
+
   @Column({ length: 10, default: "en" })
   language: string;
 

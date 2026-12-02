@@ -67,6 +67,34 @@ export function formatInvestmentActionLabel(action: string): string {
     .join(" ");
 }
 
+export interface InvestmentCashLegText {
+  readonly payeeName: string;
+  readonly description: string | null;
+}
+
+/**
+ * The payee and description of a linked cash row: the one place the
+ * "description as payee" preference (#2663) is applied, for every writer.
+ *
+ * Off, or no description: the generated label is the payee and the
+ * investment row's description is the cash row's description. On with a
+ * description: the description is the payee and the generated label moves to
+ * the description, so nothing is lost.
+ */
+export function resolveInvestmentCashLegText(
+  input: InvestmentCashPayeeInput,
+  description: string | null | undefined,
+  descriptionAsPayee: boolean,
+): InvestmentCashLegText {
+  const label = formatInvestmentCashPayeeName(input);
+  const trimmed = description?.trim();
+  if (descriptionAsPayee && trimmed) {
+    // payee_name is varchar(255); a longer description is cut, not refused.
+    return { payeeName: trimmed.slice(0, 255), description: label };
+  }
+  return { payeeName: label, description: description ?? null };
+}
+
 export function formatInvestmentCashPayeeName(
   input: InvestmentCashPayeeInput,
 ): string {

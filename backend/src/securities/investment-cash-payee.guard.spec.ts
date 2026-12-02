@@ -83,7 +83,7 @@ describe("the investment cash payee label is written once", () => {
     const callers = files
       .filter((file) => rel(file) !== OWNER)
       .filter((file) =>
-        readFileSync(file, "utf8").includes("formatInvestmentCashPayeeName"),
+        readFileSync(file, "utf8").includes("resolveInvestmentCashLegText"),
       )
       .map(rel)
       .sort();

@@ -1707,6 +1707,7 @@ CREATE TABLE user_preferences (
     ai_trivia_enabled BOOLEAN DEFAULT true, -- the trivia line beside the dashboard greeting
     lock_reconciled_transactions BOOLEAN NOT NULL DEFAULT false, -- strict mode: refuse any alteration of a RECONCILED transaction
     payee_contact_lookup_enabled BOOLEAN NOT NULL DEFAULT false, -- opt-in: look up a new payee's website/address/email/phone through the user's AI provider
+    investment_description_as_cash_payee BOOLEAN NOT NULL DEFAULT false, -- opt-in: a linked investment cash row's payee is the investment row's description
     language VARCHAR(10) NOT NULL DEFAULT 'en', -- UI language; ISO 639-1 or BCP 47 tag matched against SUPPORTED_LOCALES
     last_client_timezone VARCHAR(64), -- Most recently reported X-Client-Timezone, used by cron jobs when timezone='browser'
     default_map_provider VARCHAR(20) NOT NULL DEFAULT 'device', -- which map service an address link opens; 'device' means decide from the platform
