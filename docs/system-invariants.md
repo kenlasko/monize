@@ -9954,10 +9954,10 @@ Enforcement         investment-amount.util.ts and cash-impact.util.ts hold the
                     for, and KMyMoney stores the net beside its net cash
                     row. The client's copies (investmentIncomeAmount,
                     computeInvestmentCashImpact, the form's total) match.
-                    Not yet: a QIF or Money row that states an amount is
-                    stored as given, and whether that amount was the gross
-                    or the net is the file's own statement (phase 7 reads
-                    the tax column); a schedule's template still carries
+                    A QIF, CSV, Money or KMyMoney row that states an amount
+                    is stored as given and read as the net (phase 7: the CSV
+                    tax column and the commission add to it to give the
+                    gross). Not yet: a schedule's template still carries
                     one commission (phase 6).
 Concurrency scope   -- (arithmetic; the write's own locks)
 Retry semantics     --
@@ -10000,8 +10000,9 @@ Enforcement         The two predicates and one resolver of the legacy scalar
                     those methods (bulk create, a scheduled posting, the
                     assistant, MCP, an email receipt) gets the same
                     refusals. Not yet: the file importers insert their rows
-                    directly and write a file's one commission as one FEE
-                    line without asking the resolver; a schedule's template
+                    directly and write a file's commission as one FEE line
+                    (a CSV tax column as one TAX line, a KMyMoney expense
+                    split as one line each) without asking the resolver; a schedule's template
                     (phase 6) and the tool inputs (phase 8) carry only the
                     scalar; the source scan listing every writer is not
                     written. The split line's DTO
