@@ -52,11 +52,11 @@ Phase 6, scheduled trades (#2660)
 
 Phase 7, imports (#2661)
 
-- [ ] QIF and CSV: one FEE line, the optional CSV tax column, a distribution's total as the net.
-- [ ] Money: the same derivation, the income category on the investment row.
-- [ ] KMyMoney: one line per expense split with its category, the income category.
-- [ ] No category on a linked cash row; the summary lists what could not be held.
-- [ ] The import documents under `docs/`.
+- [x] QIF and CSV: one FEE line, the optional CSV tax column, a distribution's total as the net.
+- [x] Money: the same derivation, the income category on the investment row.
+- [x] KMyMoney: one line per expense split with its category, the income category.
+- [x] No category on a linked cash row; the summary lists what could not be held.
+- [x] The import documents under `docs/`.
 
 Phase 8, assistant, MCP and email receipts (#2662)
 

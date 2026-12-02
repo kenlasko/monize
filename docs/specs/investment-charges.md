@@ -510,9 +510,13 @@ SELL and RETURN_OF_CAPITAL. A preview (the assistant's card, an MCP dry run,
 an import preview, a schedule's projection) resolves its figures through the
 same functions as the commit.
 
-An importer that reads a file row with more lines than the limit, or a
-category it cannot place, refuses that row and lists it; it does not merge
-lines or drop one.
+An importer that reads a file row with more lines than the limit refuses that
+row and lists it; it does not merge lines or drop one (a KMyMoney trade of more
+than 20 lines imports as cash only). A category it cannot place (a trade's
+category, a second income category, an income split read as a fee, a
+category of the wrong type after the import merges it into the person's own)
+is left off the row and listed (`investmentCategoryNotHeld`); the row and its
+amounts import unchanged.
 
 ### 7.5 Transaction and locks
 
@@ -987,6 +991,19 @@ line (11.2); a commission resent at four places is the stored one (7.2); the
 split-line half of 11.5 ships with phase 2; the commit check's triggers ship a
 release after the writers (2.3); and the cash-row category move of 11.4 ships
 with its reader in phase 3.
+
+Phase 7 (the importers, issue #2661) added these points, each reported in its
+pull request: a category an importer cannot place is left off and listed, not
+the row refused (7.4), because refusing a trade drops its shares and its basis
+and the database's type check would otherwise roll a whole import back for a
+merge the person did not choose row by row; a KMyMoney fee split of a negative
+amount (a refund) leaves its row with its one summed commission and no
+categories, listed, since no line states a negative amount (11.2); a CSV
+distribution's amount is the net deposit, and its commission and tax columns
+add to it to give the gross; the cash row an importer writes holds no category
+from this phase on, so until phase 3 ships an imported distribution's income
+counts in no category figure, as a distribution entered in the form already
+does.
 
 One finding is reported rather than chosen: INV-REPORT-001's entry says the
 consumers that select by category id cannot admit a generated cash row because
