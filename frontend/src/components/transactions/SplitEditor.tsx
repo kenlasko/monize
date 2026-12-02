@@ -33,7 +33,11 @@ import { useLocalizedAmount } from '@/hooks/useLocalizedAmount';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
 import { InvestmentSplitFields } from './InvestmentSplitFields';
-import { RemoveSplitLineButton } from './SplitLineButtons';
+import {
+  AddLineFooterButton,
+  AddRemainingToLineButton,
+  RemoveSplitLineButton,
+} from './SplitLineButtons';
 import {
   useSplitTransferFxAutofill,
   currentTransferTargetAmount,
@@ -720,17 +724,11 @@ export function SplitEditor({
                     {t('splitEditor.splitLabel', { number: index + 1 })}
                   </span>
                   <div className="flex space-x-1">
-                    <button
-                      type="button"
+                    <AddRemainingToLineButton
                       onClick={() => addRemainingToSplit(index)}
                       disabled={disabled || isBalanced}
-                      className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 disabled:opacity-50 disabled:cursor-not-allowed"
                       title={isBalanced ? t('splitEditor.noUnassigned') : t('splitEditor.addRemaining')}
-                    >
-                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                      </svg>
-                    </button>
+                    />
                     <RemoveSplitLineButton
                       onClick={() => removeSplit(index)}
                       disabled={disabled || !canRemoveRow(index)}
@@ -832,17 +830,7 @@ export function SplitEditor({
         </div>
         {/* Add Split + Total */}
         <div className="bg-gray-50 dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
-          <button
-            type="button"
-            onClick={addSplit}
-            disabled={disabled}
-            className="w-full px-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-1"
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
-            <span>{t('splitEditor.addSplit')}</span>
-          </button>
+          <AddLineFooterButton onClick={addSplit} disabled={disabled} label={t('splitEditor.addSplit')} />
           <div className="px-3 py-2 border-t border-gray-200 dark:border-gray-700">
             <div className="flex items-center justify-between flex-wrap gap-1">
               <div className="flex items-center gap-2">
@@ -1007,22 +995,11 @@ export function SplitEditor({
                 )}
                 <td className="px-1 py-2">
                   <div className="flex space-x-1 justify-end">
-                    <button
-                      type="button"
+                    <AddRemainingToLineButton
                       onClick={() => addRemainingToSplit(index)}
                       disabled={disabled || isBalanced}
-                      className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 disabled:opacity-50 disabled:cursor-not-allowed"
                       title={isBalanced ? t('splitEditor.noUnassigned') : t('splitEditor.addRemaining')}
-                    >
-                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                        />
-                      </svg>
-                    </button>
+                    />
                     <RemoveSplitLineButton
                       onClick={() => removeSplit(index)}
                       disabled={disabled || !canRemoveRow(index)}
@@ -1038,17 +1015,7 @@ export function SplitEditor({
             {/* Add Split Button Row */}
             <tr className="border-t border-gray-200 dark:border-gray-700">
               <td colSpan={(supportsTransfers ? 5 : 4) + (tagOptions.length > 0 ? 1 : 0)} className="p-0">
-                <button
-                  type="button"
-                  onClick={addSplit}
-                  disabled={disabled}
-                  className="w-full px-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-1"
-                >
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                  </svg>
-                  <span>{t('splitEditor.addSplit')}</span>
-                </button>
+                <AddLineFooterButton onClick={addSplit} disabled={disabled} label={t('splitEditor.addSplit')} />
               </td>
             </tr>
             {/* Total Row */}

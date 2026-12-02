@@ -31,6 +31,7 @@ import { useLongPress, type LongPressRowHandlers } from '@/hooks/useLongPress';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useUiStyle } from '@/hooks/useUiStyle';
 import { InvestmentDayHeading } from '@/components/investments/variants/InvestmentDayHeading';
+import { InvestmentChargePills } from '@/components/investments/InvestmentChargePills';
 import { InvestmentPebbleRegister } from '@/components/investments/variants/InvestmentPebbleRegister';
 import { RowActions } from '@/components/ui/row-actions/RowActions';
 import { RowActionSheet } from '@/components/ui/row-actions/RowActionSheet';
@@ -308,6 +309,9 @@ const InvestmentTransactionRow = memo(function InvestmentTransactionRow({
           <div className="text-xs text-gray-500 dark:text-gray-400">
             {tx.security?.name || ''}
           </div>
+        )}
+        {density === 'normal' && (
+          <InvestmentChargePills tx={tx} formatCurrency={formatCurrency} className="mt-1" />
         )}
       </td>
       {isVisible('shares') && (

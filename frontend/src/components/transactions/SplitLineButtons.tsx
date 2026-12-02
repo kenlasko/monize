@@ -32,3 +32,61 @@ export function RemoveSplitLineButton({ onClick, disabled, title }: RemoveSplitL
     </button>
   );
 }
+
+const PLUS_PATH = 'M12 6v6m0 0v6m0-6h6m-6 0H6';
+
+const ADD_REMAINING_CLASS =
+  'text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 disabled:opacity-50 disabled:cursor-not-allowed';
+
+interface AddRemainingToLineButtonProps {
+  onClick: () => void;
+  disabled?: boolean;
+  /** The accessible name (`aria-label`), repeated as the hover tooltip. */
+  title: string;
+}
+
+/**
+ * The plus button beside a line's trash button that puts the unassigned
+ * remainder on that line. The split editor and the investment form's fees and
+ * taxes editor both draw it.
+ */
+export function AddRemainingToLineButton({ onClick, disabled, title }: AddRemainingToLineButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={ADD_REMAINING_CLASS}
+      aria-label={title}
+      title={title}
+    >
+      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={PLUS_PATH} />
+      </svg>
+    </button>
+  );
+}
+
+const ADD_LINE_CLASS =
+  'w-full px-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-1';
+
+interface AddLineFooterButtonProps {
+  onClick: () => void;
+  disabled?: boolean;
+  label: string;
+}
+
+/**
+ * The full-width "+ Add ..." row under a list of lines, on the desktop table's
+ * footer and under the phone cards alike.
+ */
+export function AddLineFooterButton({ onClick, disabled, label }: AddLineFooterButtonProps) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className={ADD_LINE_CLASS}>
+      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={PLUS_PATH} />
+      </svg>
+      <span>{label}</span>
+    </button>
+  );
+}

@@ -79,6 +79,18 @@ import { accountSelectOption } from '@/lib/account-utils';
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 import { useForeignCurrencyLabel } from '@/hooks/useMainAccountName';
 import { RecentInvestmentTransactionsPopover } from './RecentInvestmentTransactionsPopover';
+import { InvestmentChargesEditor } from './InvestmentChargesEditor';
+import { useInvestmentChargeLines } from './useInvestmentChargeLines';
+import { useInvestmentCategories } from './useInvestmentCategories';
+import { buildCategoryPickerOptions } from '@/lib/categoryUtils';
+import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
+import {
+  chargeTotals,
+  statedChargesTotal,
+  withRemainderLine,
+  withoutRemainderLine,
+  type ChargeLineDraft,
+} from '@/lib/investment-charges';
 
 const logger = createLogger('InvestmentTxForm');
 
@@ -109,7 +121,6 @@ export const buildInvestmentTransactionSchema = (t: (key: string) => string) => 
   destinationAccountId: z.string().optional(),
   quantity: z.coerce.number().min(0).optional(),
   price: z.coerce.number().min(0).optional(),
-  commission: z.coerce.number().min(0).optional(),
   accruedInterest: z.coerce.number().min(0).optional(),
   exchangeRate: z.coerce.number().gt(0).optional(),
   description: z.string().optional(),
@@ -295,12 +306,11 @@ function copiedFieldsFrom(source: InvestmentTransaction) {
     securityId: source.securityId || source.security?.id || '',
     fundingAccountId: isTransferLeg ? '' : source.fundingAccountId || '',
     quantity: amountOnly ? undefined : (source.quantity ?? undefined),
-    // An amount-only action keeps its amount in the price field. A copy takes
-    // what its source deposited, the net: the source's fees and taxes are its
-    // own lines, which a new entry does not inherit and no field here shows,
-    // so copying the gross would deposit more than the source did.
-    price: amountOnly ? (source.totalAmount ?? undefined) : (source.price ?? undefined),
-    commission: amountOnly ? undefined : (source.commission ?? undefined),
+    // An amount-only action keeps its gross in the price field. A copy takes
+    // its source's fees and taxes as lines of its own
+    // (`useInvestmentChargeLines`), so it copies the gross too and deposits
+    // what the source did.
+    price: amountOnly ? cashDistributionGross(source) : (source.price ?? undefined),
     accruedInterest: supportsAccruedInterest(source.action)
       ? source.accruedInterest
       : undefined,
@@ -470,7 +480,6 @@ function InvestmentTransactionFormFields({
           price: actionIn(transaction.action, amountOnlyActions)
             ? cashDistributionGross(transaction)
             : (transaction.price ?? 0),
-          commission: transaction.commission ?? 0,
           accruedInterest: transaction.accruedInterest ?? 0,
           exchangeRate: transaction.exchangeRate ?? 1,
           description: transaction.description || '',
@@ -516,7 +525,6 @@ function InvestmentTransactionFormFields({
             destinationAccountId: '',
             quantity: undefined,
             price: undefined,
-            commission: undefined,
             exchangeRate: undefined,
             description: '',
             status: TransactionStatus.UNRECONCILED,
@@ -525,7 +533,15 @@ function InvestmentTransactionFormFields({
           },
   });
 
-  useFormDirtyNotify(isDirty, onDirtyChange);
+  // The fees and taxes, the income category and the categories their pickers
+  // offer. Kept beside the form's fields rather than in them: a list of lines
+  // is not a field, and what the request states about it is decided by value
+  // against the row (`useInvestmentChargeLines`).
+  const charges = useInvestmentChargeLines({ transaction, duplicateFrom });
+  const { categories: categoryList, createCategory } = useInvestmentCategories();
+  const chargesTotal = charges.totals.total;
+
+  useFormDirtyNotify(isDirty || charges.changed, onDirtyChange);
 
   const watchedAccountId = useWatch({ control, name: 'accountId' });
   const watchedAction = useWatch({ control, name: 'action' }) as InvestmentAction;
@@ -556,7 +572,6 @@ function InvestmentTransactionFormFields({
   const watchedFundingAccountId = useWatch({ control, name: 'fundingAccountId' });
   const watchedQuantity = Number(useWatch({ control, name: 'quantity' })) || 0;
   const watchedPrice = Number(useWatch({ control, name: 'price' })) || 0;
-  const watchedCommission = Number(useWatch({ control, name: 'commission' })) || 0;
   const watchedAccruedInterest = Number(useWatch({ control, name: 'accruedInterest' })) || 0;
   const watchedExchangeRate = Number(useWatch({ control, name: 'exchangeRate' })) || 0;
   const watchedTransactionDate = useWatch({ control, name: 'transactionDate' });
@@ -693,6 +708,11 @@ function InvestmentTransactionFormFields({
   // The opened row's own answer is suppressed once (it seeds the ref); every
   // later answer, including a return to the opened quantity, fills.
   const lastFilledKey = useRef<string | null>(openRedemptionKey);
+  // The charges as last rendered, for an answer that arrives between renders.
+  const chargesTotalRef = useRef(chargesTotal);
+  useEffect(() => {
+    chargesTotalRef.current = chargesTotal;
+  });
   useEffect(() => {
     const { key, split } = redemption;
     if (key === null || split === null) return;
@@ -711,7 +731,7 @@ function InvestmentTransactionFormFields({
       // the interest being added on top. A typed price means qty x price in cash.
       const basis = typedPriceBasis.current;
       if (!basis) return;
-      const commission = Number(getValues('commission') ?? 0);
+      const commission = chargesTotalRef.current;
       const gross =
         basis.kind === 'price'
           ? quantity * basis.value - Number(split.interest)
@@ -737,39 +757,29 @@ function InvestmentTransactionFormFields({
     onConversionStateChange?.(needsConversion);
   }, [needsConversion, onConversionStateChange]);
 
-  // The fees and taxes a stored distribution carries. No field shows them yet,
-  // so they are the row's own and never the hidden commission field's, which
-  // may still hold what was typed for another action.
-  const storedDistributionCharges =
-    transaction && actionIn(transaction.action, amountOnlyActions)
-      ? Number(transaction.commission) || 0
-      : 0;
-
   // Calculate total amount
   const totalAmount = useMemo(() => {
     if (actionIn(watchedAction, quantityPriceActions)) {
       const subtotal = roundToDecimals(watchedQuantity * watchedPrice, 4);
       if (baseInvestmentAction(watchedAction) === 'BUY' || baseInvestmentAction(watchedAction) === 'REINVEST') {
-        return roundToDecimals(subtotal + watchedCommission, 4);
+        return roundToDecimals(subtotal + chargesTotal, 4);
       }
-      const proceeds = roundToDecimals(subtotal - watchedCommission, 4);
+      const proceeds = roundToDecimals(subtotal - chargesTotal, 4);
       // The accrued interest arrives with the proceeds, so the figure the user
       // approves is what the cash account will actually receive.
       return supportsAccruedInterest(watchedAction)
         ? redemptionTotalWithInterest(proceeds, watchedAccruedInterest)
         : proceeds;
     }
-    // An amount-only action: the amount typed is what the distribution paid,
-    // and the total is what arrives, that amount less the fees and taxes the
-    // row already carries (none on a new one).
-    return roundToDecimals(watchedPrice - storedDistributionCharges, 4);
+    // An amount-only action: the gross is what the distribution paid, and
+    // the total is the net that arrives, the gross less the fees and taxes.
+    return roundToDecimals(watchedPrice - chargesTotal, 4);
   }, [
     watchedAction,
     watchedQuantity,
     watchedPrice,
-    watchedCommission,
+    chargesTotal,
     watchedAccruedInterest,
-    storedDistributionCharges,
   ]);
 
   // Set when the person types the rate (or the converted total it derives
@@ -882,30 +892,26 @@ function InvestmentTransactionFormFields({
   );
 
   /**
-   * Set while the commission on screen is one `handleTotalAmountChange` wrote
-   * as the remainder of a typed total, so a later total that no longer leaves
-   * a remainder takes it back out instead of treating it as the person's fee.
-   */
-  const commissionFromTotal = useRef(false);
-
-  /**
    * The user typed the total, so the total is the fact (INV-TRADE-001).
    *
    * When the person typed the price as well, quantity x price is what the
-   * shares cost and the remainder is the commission, the way a broker's
-   * confirmation reads (#2267): 10 x 100 for a total of 1,005 is a 5 fee, not
-   * a price of 100.50. A buy's total above the shares, or a sale's below
-   * them, is that remainder; the typed price is kept as typed, so a keystroke
-   * that passed through a smaller total does not lose it.
+   * shares cost and the remainder is a charge, the way a broker's confirmation
+   * reads (#2267): 10 x 100 for a total of 1,005 is a 5 fee, not a price of
+   * 100.50. What the person's own fees and taxes do not account for is held by
+   * one Fee line the form writes itself (`docs/specs/investment-charges.md`
+   * section 5.2): created, resized as the total changes, and removed when the
+   * remainder reaches zero. A line the person typed is never changed, and the
+   * typed price is kept as typed, so a keystroke that passed through a smaller
+   * total does not lose it.
    *
-   * Otherwise (no typed price, a total that leaves no remainder, or a
-   * redemption whose total carries the engine's accrued interest) the price
-   * follows the total -- the inverse of the `totalAmount` memo above, at the
-   * price column's own ten decimals.
+   * Otherwise (no typed price, a total the person's lines already exceed, or
+   * a redemption whose total carries the engine's accrued interest) the price
+   * follows the total, net of the person's own lines -- the inverse of the
+   * `totalAmount` memo above, at the price column's own ten decimals.
    *
    * Nothing to derive without shares to divide by, and a total smaller than
-   * the commission would imply a negative price, which is not a price; both
-   * leave the fields as they are rather than writing a figure nobody meant.
+   * the charges would imply a negative price, which is not a price; both leave
+   * the fields as they are rather than writing a figure nobody meant.
    */
   const handleTotalAmountChange = (value: number | undefined) => {
     if (value === undefined || value === null) return;
@@ -917,31 +923,60 @@ function InvestmentTransactionFormFields({
       basis?.kind === 'price' && basis.value > 0 && !supportsAccruedInterest(watchedAction)
         ? basis.value
         : null;
+    const stated = statedChargesTotal(charges.lines);
     if (typedPrice !== null) {
       const subtotal = roundToDecimals(watchedQuantity * typedPrice, 4);
-      const remainder = roundToDecimals(buySide ? value - subtotal : subtotal - value, 4);
+      const remainder = roundToDecimals(
+        (buySide ? value - subtotal : subtotal - value) - stated,
+        4,
+      );
       if (remainder >= 0) {
-        commissionFromTotal.current = true;
         if (watchedPrice !== typedPrice) {
           setValue('price', typedPrice, { shouldDirty: true, shouldValidate: true });
         }
-        setValue('commission', remainder, { shouldDirty: true, shouldValidate: true });
+        charges.setLines(withRemainderLine(charges.lines, remainder));
         return;
       }
     }
-    const commission = commissionFromTotal.current ? 0 : watchedCommission;
     const proceeds = supportsAccruedInterest(watchedAction)
       ? value - watchedAccruedInterest
       : value;
-    const gross = buySide ? proceeds - commission : proceeds + commission;
+    const gross = buySide ? proceeds - stated : proceeds + stated;
     if (!(gross > 0)) return;
-    if (commissionFromTotal.current) {
-      commissionFromTotal.current = false;
-      setValue('commission', 0, { shouldDirty: true, shouldValidate: true });
-    }
+    charges.setLines(withoutRemainderLine(charges.lines));
     priceEditedByPerson.current = true;
     if (typedPrice === null) typedPriceBasis.current = { kind: 'total', value };
     setValue('price', roundToDecimals(gross / watchedQuantity, 10), {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  };
+
+  /**
+   * Which of a cash distribution's two figures the person typed last: the
+   * gross (the amount field) or the net (the summary's Net deposited). The
+   * other follows the charges (spec 5.2): with the gross fixed the net is the
+   * gross less the charges; with the net fixed the gross is the net plus them.
+   */
+  const distributionAnchor = useRef<'gross' | 'net'>('gross');
+
+  /** Replace the lines, keeping a typed net where it was. */
+  const applyChargeLines = (next: ChargeLineDraft[]) => {
+    if (actionIn(watchedAction, amountOnlyActions) && distributionAnchor.current === 'net') {
+      const net = roundToDecimals(watchedPrice - chargesTotal, 4);
+      setValue('price', roundToDecimals(net + chargeTotals(next).total, 4), {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    }
+    charges.setLines(next);
+  };
+
+  /** The person typed the net a distribution deposited: the gross follows. */
+  const handleNetAmountChange = (value: number | undefined) => {
+    if (value === undefined || value === null) return;
+    distributionAnchor.current = 'net';
+    setValue('price', roundToDecimals(value + chargesTotal, 4), {
       shouldDirty: true,
       shouldValidate: true,
     });
@@ -1223,7 +1258,7 @@ function InvestmentTransactionFormFields({
     setValue('fundingAccountId', copied.fundingAccountId, { shouldDirty: true });
     setValue('quantity', copied.quantity, dirty);
     setValue('price', copied.price, dirty);
-    setValue('commission', copied.commission, dirty);
+    charges.copyFrom(source);
     setValue('accruedInterest', copied.accruedInterest, dirty);
     setValue('splitNewShares', copied.splitNewShares, dirty);
     setValue('splitOldShares', copied.splitOldShares, dirty);
@@ -1235,7 +1270,7 @@ function InvestmentTransactionFormFields({
     priceEditedByPerson.current = false;
     interestEditedByPerson.current = false;
     typedPriceBasis.current = null;
-    commissionFromTotal.current = false;
+    distributionAnchor.current = 'gross';
   };
 
   const handleSecurityCreated = async (data: CreateSecurityData) => {
@@ -1479,33 +1514,19 @@ function InvestmentTransactionFormFields({
           : isSplit
             ? (data.price && data.price > 0 ? data.price : undefined)
             : data.price,
-        commission: actionIn(action, quantityOnlyActions) || isSplit
-          ? undefined
-          : actionIn(action, amountOnlyActions)
-            // The server takes a distribution's charges off the amount. No
-            // field shows them, so a stored distribution resends its own and
-            // anything else sends none: a commission typed for another action
-            // must not come off this deposit unseen.
-            ? storedDistributionCharges
-            : data.commission,
-        // A row edited into an action that takes no fees or taxes, or no
-        // income category, gives up the ones it held; the server refuses the
-        // change otherwise, and no field here could remove them. Only for a
-        // row that holds some: a field with nothing to remove is not sent, so
-        // a server of the previous release, which knows neither field and
-        // refuses an unknown one, still takes the edit during a rollout.
-        ...(transaction?.charges?.length && !actionTakesChargeLines(action)
-          ? { charges: [] }
-          : {}),
-        ...(transaction?.incomeCategoryId && !actionTakesIncomeCategory(action)
-          ? { incomeCategoryId: null }
-          : {}),
+        // The fees and taxes as lines, and the income category, each sent
+        // only when it says something the row does not: an unedited save
+        // states neither, and no `commission` is ever sent beside them, so
+        // the server keeps the lines exactly as stored (spec 7.2). A row
+        // edited into an action that takes none gives them up.
+        ...charges.payloadFor(action),
         // What the trade came to, sent as the fact it is: the server stores it
         // as given and derives the price from it, so the figure the user
-        // approved on screen is the figure in the ledger. Only the actions
-        // whose total is a quantity times a price have one.
+        // approved on screen is the figure in the ledger. A cash distribution
+        // sends its net, the gross on screen less its charges (spec 5.2).
         totalAmount:
-          actionIn(action, quantityPriceActions) && !isSplit
+          (actionIn(action, quantityPriceActions) && !isSplit) ||
+          actionIn(action, amountOnlyActions)
             ? storedTotalAmount
             : undefined,
         // Always sent for a redemption, including as 0: an omitted field means
@@ -1615,6 +1636,69 @@ function InvestmentTransactionFormFields({
       newAvg: splitRatio > 0 ? currentAvg / splitRatio : 0,
     };
   }, [isSplit, splitHoldingAt, splitRatio]);
+
+  // Fees and taxes on every action that takes them; a transfer takes none.
+  const showsCharges = !transferMode && !isTransfer && actionTakesChargeLines(watchedAction);
+  const takesIncomeCategory = !transferMode && actionTakesIncomeCategory(watchedAction);
+  const incomeCategoryOptions = buildCategoryPickerOptions(
+    categoryList ?? [],
+    'investmentIncome',
+    (category, label) => ({ value: category.id, label, icon: categoryPickerIcon(category) }),
+  );
+  const incomeCategoryPicker = (
+    <Combobox
+      label={t('transactionForm.incomeCategory')}
+      aria-label={t('transactionForm.incomeCategory')}
+      placeholder={t('transactionForm.incomeCategoryPlaceholder')}
+      options={incomeCategoryOptions}
+      value={charges.incomeCategoryId ?? ''}
+      initialDisplayValue={
+        (charges.incomeCategoryId &&
+          (categoryList?.find((c) => c.id === charges.incomeCategoryId)?.name ??
+            (initSource?.incomeCategoryId === charges.incomeCategoryId
+              ? initSource?.incomeCategory?.name
+              : undefined))) ||
+        ''
+      }
+      onChange={(id) => charges.setIncomeCategoryId(id || null)}
+      onCreateNew={async (name) => {
+        const created = await createCategory(name, 'investmentIncome');
+        if (created) charges.setIncomeCategoryId(created.id);
+      }}
+      allowCustomValue
+      valueIsId
+      usePortal
+    />
+  );
+
+  // What a trade's total is made of: the shares at their price, then the fees
+  // and the taxes (taken off a sale's proceeds, added to a purchase's cost),
+  // then a redemption's accrued interest.
+  const chargeSign = baseInvestmentAction(watchedAction) === 'SELL' ? '-' : '+';
+  const tradeCaption = [
+    t('transactionForm.sharesAtPrice', {
+      shares: formatShareQuantity(watchedQuantity),
+      symbol: currencySymbol,
+      price: formatPrice(watchedPrice),
+    }),
+    charges.totals.fees > 0 &&
+      t('transactionForm.summaryFeesSuffix', {
+        sign: chargeSign,
+        amount: formatCurrency(charges.totals.fees, transactionCurrency),
+      }),
+    charges.totals.taxes > 0 &&
+      t('transactionForm.summaryTaxesSuffix', {
+        sign: chargeSign,
+        amount: formatCurrency(charges.totals.taxes, transactionCurrency),
+      }),
+    supportsAccruedInterest(watchedAction) &&
+      watchedAccruedInterest > 0 &&
+      t('transactionForm.summaryAccruedInterestSuffix', {
+        amount: formatCurrency(watchedAccruedInterest, transactionCurrency),
+      }),
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <>
@@ -1882,10 +1966,11 @@ function InvestmentTransactionFormFields({
           </div>
         )}
 
-      {/* Quantity, Price and Commission on one line - for buy/sell/reinvest
-          and every refinement of them (a redemption is a SELL) */}
+      {/* Quantity and Price on one line - for buy/sell/reinvest and every
+          refinement of them (a redemption is a SELL); the fees and taxes are
+          their own editor below */}
       {needsQuantityPrice && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <NumericInput
             label={t('transactionForm.quantityShares')}
             value={watchedQuantity || undefined}
@@ -1907,19 +1992,11 @@ function InvestmentTransactionFormFields({
             min={0}
             error={errors.price?.message}
           />
-          <CurrencyInput
-            label={t('transactionForm.commissionFees')}
-            prefix={currencySymbol}
-            value={watchedCommission || undefined}
-            onChange={(value) => {
-              commissionFromTotal.current = false;
-              setValue('commission', value, { shouldValidate: true });
-            }}
-            error={errors.commission?.message}
-            allowNegative={false}
-          />
         </div>
       )}
+
+      {/* A reinvestment's income category, under its shares */}
+      {needsQuantityPrice && takesIncomeCategory && incomeCategoryPicker}
 
       {/* Quantity only - for add/remove shares (no price, no cost basis impact) */}
       {isQuantityOnly && (
@@ -2026,16 +2103,77 @@ function InvestmentTransactionFormFields({
         </div>
       )}
 
-      {/* Amount - for dividend/interest/capital gain/return of capital */}
+      {/* Gross amount - for dividend/interest/capital gain/return of capital,
+          with the income category beside it on an income action */}
       {isAmountOnly && (
-        <CurrencyInput
-          label={t('transactionForm.amount')}
-          prefix={currencySymbol}
-          value={watchedPrice || undefined}
-          onChange={(value) => setValue('price', value, { shouldValidate: true })}
-          error={errors.price?.message}
-          allowNegative={false}
-        />
+        <div className={`grid grid-cols-1 gap-4 ${takesIncomeCategory ? 'sm:grid-cols-2' : ''}`}>
+          <CurrencyInput
+            label={t('transactionForm.grossAmount')}
+            prefix={currencySymbol}
+            value={watchedPrice || undefined}
+            onChange={(value) => {
+              distributionAnchor.current = 'gross';
+              setValue('price', value, { shouldValidate: true });
+            }}
+            error={errors.price?.message}
+            allowNegative={false}
+          />
+          {takesIncomeCategory && incomeCategoryPicker}
+        </div>
+      )}
+
+      {/* A distribution whose charge was recorded before charges reduced a
+          distribution's amount (spec 11.3): what happened, and the repairs */}
+      {isAmountOnly && charges.awaitingReview && (
+        <div
+          role="note"
+          data-testid="charge-review-note"
+          className="space-y-2 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200"
+        >
+          <p>
+            {t('charges.reviewNote', {
+              charge: formatCurrency(chargesTotal, transactionCurrency),
+              net: formatCurrency(totalAmount, transactionCurrency),
+            })}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={charges.markReviewed}>
+              {t('charges.reviewKeep')}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                // The stored amount was the gross: the net falls by the charge.
+                distributionAnchor.current = 'gross';
+                setValue('price', roundToDecimals(watchedPrice - chargesTotal, 4), {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+                charges.markReviewed();
+              }}
+            >
+              {t('charges.reviewLowerNet')}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                // No charge was paid: the gross falls to the deposit.
+                distributionAnchor.current = 'net';
+                setValue('price', roundToDecimals(totalAmount, 4), {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+                charges.setLines(charges.lines.filter((line) => !line.needsReview));
+              }}
+            >
+              {t('charges.reviewRemove')}
+            </Button>
+          </div>
+        </div>
       )}
 
       {/* A return of capital is not income; say what it does instead. */}
@@ -2043,6 +2181,17 @@ function InvestmentTransactionFormFields({
         <div className="rounded border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-200">
           {t('transactionForm.returnOfCapitalNote')}
         </div>
+      )}
+
+      {/* Fees and taxes - every action that takes them */}
+      {showsCharges && (
+        <InvestmentChargesEditor
+          lines={charges.lines}
+          onChange={applyChargeLines}
+          categories={categoryList ?? []}
+          onCreateCategory={(name) => createCategory(name, 'investmentCharge')}
+          currencyCode={transactionCurrency}
+        />
       )}
 
       {/* Quantity and cost basis - for a transfer between accounts */}
@@ -2247,21 +2396,50 @@ function InvestmentTransactionFormFields({
               />
             </div>
           ) : (
-            <div className="flex justify-between items-center">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                {t('transactionForm.totalAmount')}
-              </span>
-              <span className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                {formatCurrency(totalAmount, transactionCurrency)}
-              </span>
+            // A cash distribution: what it paid, what came off it, and what
+            // arrived. The net is editable and authoritative when typed: the
+            // gross then follows the charges (spec 5.2).
+            <div data-testid="distribution-summary" className="space-y-1">
+              <div className="flex justify-between items-center text-sm text-gray-700 dark:text-gray-300">
+                <span>{t('transactionForm.summaryGross')}</span>
+                <span>{formatCurrency(watchedPrice, transactionCurrency)}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm text-gray-700 dark:text-gray-300">
+                <span>{t('transactionForm.summaryTaxes')}</span>
+                <span>{formatCurrency(-charges.totals.taxes, transactionCurrency)}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm text-gray-700 dark:text-gray-300">
+                <span>{t('transactionForm.summaryFees')}</span>
+                <span>{formatCurrency(-charges.totals.fees, transactionCurrency)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4 border-t border-gray-200 pt-1 dark:border-gray-600">
+                <label
+                  htmlFor="investment-net-amount"
+                  className="text-sm font-medium text-gray-700 dark:text-gray-300"
+                >
+                  {t('transactionForm.netDeposited')}
+                </label>
+                <div className="w-40">
+                  <NumericInput
+                    id="investment-net-amount"
+                    prefix={currencySymbol}
+                    value={totalAmount}
+                    onChange={handleNetAmountChange}
+                    decimalPlaces={4}
+                    min={0}
+                  />
+                </div>
+              </div>
+              {totalAmount < 0 && (
+                <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+                  {t('charges.exceedGross')}
+                </p>
+              )}
             </div>
           )}
           {needsQuantityPrice && (
             <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              {t('transactionForm.sharesAtPrice', { shares: formatShareQuantity(watchedQuantity), symbol: currencySymbol, price: formatPrice(watchedPrice) })}
-              {watchedCommission > 0 && ` ${baseInvestmentAction(watchedAction) === 'SELL' ? '-' : '+'} ${formatCurrency(watchedCommission, transactionCurrency)} ${t('transactionForm.commissionSuffix')}`}
-              {supportsAccruedInterest(watchedAction) && watchedAccruedInterest > 0 &&
-                ` + ${formatCurrency(watchedAccruedInterest, transactionCurrency)} ${t('transactionForm.accruedInterestSuffix')}`}
+              {tradeCaption}
             </div>
           )}
           {needsConversion && (

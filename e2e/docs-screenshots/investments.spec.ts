@@ -135,7 +135,12 @@ test("investment-transaction-form", async () => {
   await page.locator("[data-option-index]").nth(3).click();
   await dialog.getByLabel("Quantity (Shares)").fill("10");
   await dialog.getByLabel("Price per Share").fill("186.72");
-  await dialog.getByLabel("Commission / Fees").fill("9.99");
+  // The fees and taxes editor draws a table from md and a card per line
+  // below it; the role query reaches only the one on screen.
+  await dialog.getByRole("button", { name: "Add Fee or Tax" }).click();
+  await dialog
+    .getByRole("textbox", { name: "Amount of fee or tax 1" })
+    .fill("9.99");
   await dialog.getByLabel("Quantity (Shares)").click();
   await docShot(page, "investment-transaction-form", dialog);
   await dialog.getByRole("button", { name: "Cancel" }).click();
