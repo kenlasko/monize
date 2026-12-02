@@ -223,11 +223,14 @@ export function IncomeVsExpensesReport() {
   const balanceView = showFlows && includeTransfersPref === true;
   const stackFlows = balanceView;
   const withheldText = useSavingsRateWithheldText();
-  const ratesWithheld = !isComplete({
-    value: 0,
-    missingCurrencies: response?.missingCurrencies ?? [],
-    excludedCount: response?.excludedCount ?? 0,
-  });
+  const rateCompleteness = useMemo(
+    () => ({
+      missingCurrencies: response?.missingCurrencies ?? [],
+      excludedCount: response?.excludedCount ?? 0,
+    }),
+    [response],
+  );
+  const ratesWithheld = !isComplete({ value: 0, ...rateCompleteness });
 
   // Map response to chart data. `name` must be unique across the dataset
   // (used as the XAxis category key); a non-unique value like "May" causes
@@ -244,9 +247,8 @@ export function IncomeVsExpensesReport() {
         const savings = item.net;
         // A period's rate is withheld while the window's valuation is
         // incomplete: the server names the gap for the window, not per period.
-        const savingsRate = ratesWithheld
-          ? null
-          : item.income > 0 ? Math.round((savings / item.income) * 100) : 0;
+        const exactRate = savingsRateOf(item.income, savings, rateCompleteness);
+        const savingsRate = exactRate === null ? null : Math.round(exactRate);
         // Flows ride beside the bars and never enter income, expenses or the
         // savings above (INV-REPORT-003). A period the bucket has no row for
         // had no tagged transfer in it, which is a known zero.
@@ -271,7 +273,7 @@ export function IncomeVsExpensesReport() {
           monthEnd: item.periodEnd,
         };
       }),
-    [response, formatChartDate, flowBucket, flowsByPeriod, balanceView, ratesWithheld],
+    [response, formatChartDate, flowBucket, flowsByPeriod, balanceView, rateCompleteness],
   );
 
   /**
@@ -288,20 +290,11 @@ export function IncomeVsExpensesReport() {
     const totalExpenses = response?.totals.knownExpenses ?? 0;
     const totalSavings = response?.totals.knownNet ?? 0;
     // Withheld, not computed over the known parts, while a component is left out.
-    const savingsRate = savingsRateOf(totalIncome, totalSavings, {
-      missingCurrencies: response?.missingCurrencies ?? [],
-      excludedCount: response?.excludedCount ?? 0,
-    });
+    const savingsRate = savingsRateOf(totalIncome, totalSavings, rateCompleteness);
     return { totalIncome, totalExpenses, totalSavings, savingsRate };
-  }, [response]);
+  }, [response, rateCompleteness]);
 
-  const completeness = useMemo(
-    () => ({
-      missingCurrencies: response?.missingCurrencies ?? [],
-      excludedCount: response?.excludedCount ?? 0,
-    }),
-    [response],
-  );
+  const completeness = rateCompleteness;
   // The window's Balance: a total only when the All totals are known and the
   // active bucket is complete; otherwise a subtotal that says so.
   const balanceWindow = useMemo(
@@ -435,14 +428,15 @@ export function IncomeVsExpensesReport() {
       return;
     }
     const headers = [t('incomeVsExpenses.colMonth'), t('incomeVsExpenses.colIncome'), t('incomeVsExpenses.colExpenses'), t('incomeVsExpenses.colSavings'), t('incomeVsExpenses.colSavingsRate'), ...(showFlows ? [t('tagBreakdown.inflows'), t('tagBreakdown.outflows')] : []), ...(ratesWithheld ? [t('incomeVsExpenses.colNote')] : [])];
-    const rows = sortedTableData.map((d) => [
+    // The reason is one fact about the export: it goes on the first row only.
+    const rows = sortedTableData.map((d, i) => [
       d.fullName,
       d.Income,
       d.Expenses,
       d.Savings,
       d.SavingsRate === null ? null : formatPercentTrimmed(d.SavingsRate),
       ...(showFlows ? [d.TaggedInflows ?? null, d.TaggedOutflows ?? null] : []),
-      ...(ratesWithheld ? [withheldText(completeness)] : []),
+      ...(ratesWithheld ? [i === 0 ? withheldText(completeness) : null] : []),
     ]);
     exportToCsv('income-vs-expenses', headers, rows);
   };

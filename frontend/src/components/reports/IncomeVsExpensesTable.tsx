@@ -311,7 +311,8 @@ export function IncomeVsExpensesTable({
                           className={`col-start-1 col-span-2 row-start-2 font-medium ${(row.SavingsRate ?? 0) >= 0 ? 'text-purple-600 dark:text-purple-400' : 'text-orange-600 dark:text-orange-400'} ${MONEY_CELL}`}
                         >
                           <CellLabel className={CAPTION_CLASS}>{t('incomeVsExpenses.colSavingsRate')}</CellLabel>
-                          <SavingsRateFigure rate={row.SavingsRate} completeness={completeness} format={formatPercentTrimmed} />
+                          {/* The footer total carries the reason once; a marker per row would repeat it. */}
+                          {row.SavingsRate === null ? '\u2014' : formatPercentTrimmed(row.SavingsRate)}
                         </td>
                         {/* Tagged transfer flows: indigo, never the green/red of
                             income and expenses, and third in the phone grid so
