@@ -524,6 +524,18 @@ describe("IncomeBySourceReport", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
+  it("marks the CSV partial when a row was left out", async () => {
+    mockGetIncomeBySource.mockResolvedValue({
+      data: [{ categoryId: "cat-1", categoryName: "Salary", total: 50, color: "" }],
+      totalIncome: null, knownIncome: 50, currency: "CAD", missingCurrencies: ["JPY"], excludedCount: 1,
+    });
+    render(<IncomeBySourceReport />);
+    await screen.findByTestId("partial-total");
+    fireEvent.click(screen.getByTestId("export-csv"));
+    const rows = vi.mocked(exportToCsv).mock.calls.at(-1)![2] as unknown[][];
+    expect(rows.at(-1)![0]).toEqual(expect.stringContaining("JPY"));
+  });
+
   it("marks the total a subtotal and shows no 0.00 when an income row was left out", async () => {
     mockGetIncomeBySource.mockResolvedValue({
       data: [{ categoryId: "cat-1", categoryName: "Salary", total: 50, color: "" }],

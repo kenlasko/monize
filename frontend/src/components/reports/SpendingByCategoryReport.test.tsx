@@ -472,6 +472,17 @@ describe("SpendingByCategoryReport", () => {
     expect(screen.queryAllByText(/%/)).toHaveLength(0);
   });
 
+  it("marks the CSV as partial when a rate is missing", async () => {
+    mockGetSpendingByCategory.mockResolvedValue({
+      ...completeReport([{ categoryId: "a", categoryName: "Food", total: 30, color: null }], 30),
+      totalSpending: null, missingCurrencies: ["JPY"], excludedCount: 1,
+    });
+    await act(async () => { render(<SpendingByCategoryReport />); });
+    fireEvent.click(screen.getByTestId("export-csv"));
+    const rows = mockExportToCsv.mock.calls.at(-1)![2] as unknown[][];
+    expect(rows.at(-1)![0]).toEqual(expect.stringContaining("JPY"));
+  });
+
   it("uses shares from before monetary rounding throughout a positive composition", async () => {
     // The two category amounts round to the same dollar. Their server shares differ.
     mockGetSpendingByCategory.mockResolvedValue({
