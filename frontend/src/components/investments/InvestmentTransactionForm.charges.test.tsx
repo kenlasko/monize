@@ -90,7 +90,7 @@ const categories = [
   category('cat-wht', 'Withholding Tax', 'expense'),
 ];
 
-const charge = (over: Record<string, unknown>) => ({
+const charge = (over: Record<string, unknown>): any => ({
   id: 'line',
   kind: 'TAX',
   amount: 0,

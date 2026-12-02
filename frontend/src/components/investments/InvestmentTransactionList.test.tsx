@@ -11,6 +11,7 @@ import { useHiddenColumnsStore } from '@/store/hiddenColumnsStore';
 vi.mock('@/lib/investments', () => ({
   investmentsApi: {
     updateStatus: vi.fn().mockResolvedValue({}),
+    getTransactions: vi.fn(),
   },
 }));
 
@@ -64,6 +65,96 @@ describe('InvestmentTransactionList', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe('the charge review notice (spec 11.3)', () => {
+    const answerCount = (total: number) =>
+      vi.mocked(investmentsApi.getTransactions).mockResolvedValue({
+        data: [],
+        pagination: { page: 1, limit: 1, total, totalPages: total, hasMore: total > 1 },
+      } as any);
+
+    it('counts the rows left for review in the register\'s accounts and lists them on request', async () => {
+      answerCount(2);
+      const onFiltersChange = vi.fn();
+      await act(async () => {
+        render(
+          <InvestmentTransactionList
+            transactions={[makeTx()] as any}
+            isLoading={false}
+            filters={{ symbol: 'AAPL' }}
+            onFiltersChange={onFiltersChange}
+            chargeReviewScope={{ accountIds: 'acc-1' }}
+          />,
+        );
+      });
+      expect(investmentsApi.getTransactions).toHaveBeenCalledWith({
+        accountIds: 'acc-1',
+        needsChargeReview: true,
+        page: 1,
+        limit: 1,
+      });
+      const notice = screen.getByTestId('charge-review-notice');
+      expect(notice).toHaveTextContent('2 distributions have a charge recorded before');
+      await act(async () => {
+        fireEvent.click(within(notice).getByRole('button', { name: 'Show them' }));
+      });
+      expect(onFiltersChange).toHaveBeenCalledWith({ symbol: 'AAPL', needsChargeReview: true });
+    });
+
+    it('draws nothing while nothing is left to review, or when the count failed', async () => {
+      answerCount(0);
+      await act(async () => {
+        render(
+          <InvestmentTransactionList
+            transactions={[makeTx()] as any}
+            isLoading={false}
+            filters={{}}
+            onFiltersChange={vi.fn()}
+            chargeReviewScope={{}}
+          />,
+        );
+      });
+      expect(screen.queryByTestId('charge-review-notice')).not.toBeInTheDocument();
+      cleanup();
+
+      vi.mocked(investmentsApi.getTransactions).mockRejectedValue(new Error('offline'));
+      await act(async () => {
+        render(
+          <InvestmentTransactionList
+            transactions={[makeTx()] as any}
+            isLoading={false}
+            filters={{}}
+            onFiltersChange={vi.fn()}
+            chargeReviewScope={{}}
+          />,
+        );
+      });
+      expect(screen.queryByTestId('charge-review-notice')).not.toBeInTheDocument();
+    });
+
+    it('says the list is narrowed and offers the way back, counting the filter as active', async () => {
+      answerCount(1);
+      const onFiltersChange = vi.fn();
+      await act(async () => {
+        render(
+          <InvestmentTransactionList
+            transactions={[makeTx()] as any}
+            isLoading={false}
+            filters={{ needsChargeReview: true }}
+            onFiltersChange={onFiltersChange}
+            chargeReviewScope={{}}
+          />,
+        );
+      });
+      const notice = screen.getByTestId('charge-review-notice');
+      expect(notice).toHaveTextContent('Showing the 1 distribution whose charge needs review.');
+      expect(screen.getByText('(filtered)', { exact: false })).toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(within(notice).getByRole('button', { name: 'Show all transactions' }));
+      });
+      expect(onFiltersChange).toHaveBeenCalledWith({ needsChargeReview: undefined });
+    });
   });
 
   it('shows a row\'s fees, taxes and income category under its security at Normal density', () => {

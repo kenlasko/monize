@@ -79,7 +79,14 @@ function rememberAccounts(update: InvestmentAccountsSnapshot): void {
 }
 /** Only the view a return lands on: page 1 with no filter. */
 function isLandingView(page: number, filters: TransactionFilters): boolean {
-  return page === 1 && !filters.symbol && !filters.action && !filters.startDate && !filters.endDate;
+  return (
+    page === 1 &&
+    !filters.symbol &&
+    !filters.action &&
+    !filters.startDate &&
+    !filters.endDate &&
+    !filters.needsChargeReview
+  );
 }
 
 export function useInvestmentData() {
@@ -268,6 +275,7 @@ export function useInvestmentData() {
           action: filters.action,
           startDate: filters.startDate,
           endDate: filters.endDate,
+          needsChargeReview: filters.needsChargeReview || undefined,
         }),
       ]);
       if (summarySeqRef.current === summarySeq) {
@@ -370,6 +378,7 @@ export function useInvestmentData() {
           action: filters.action,
           startDate: filters.startDate,
           endDate: filters.endDate,
+          needsChargeReview: filters.needsChargeReview || undefined,
         });
         if (transactionsSeqRef.current !== seq) return;
         setTransactions(txResponse.data || []);
