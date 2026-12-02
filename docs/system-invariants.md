@@ -9954,6 +9954,11 @@ Enforcement         investment-amount.util.ts and cash-impact.util.ts hold the
                     for, and KMyMoney stores the net beside its net cash
                     row. The client's copies (investmentIncomeAmount,
                     computeInvestmentCashImpact, the form's total) match.
+                    A QIF, CSV, Money or KMyMoney row that states an amount
+                    is stored as given and read as the net (phase 7: the CSV
+                    tax column and the commission add to it to give the
+                    gross). Not yet: a schedule's template still carries
+                    one commission (phase 6).
                     A scheduled trade's total is the deposit: its posting
                     states the template's lines and that total, so the
                     posted price is the gross, and the projection
@@ -10005,6 +10010,13 @@ Enforcement         The two predicates and one resolver of the legacy scalar
                     before the first write. Every path that writes through
                     those methods (bulk create, a scheduled posting, the
                     assistant, MCP, an email receipt) gets the same
+                    refusals. Not yet: the file importers insert their rows
+                    directly and write a file's commission as one FEE line
+                    (a CSV tax column as one TAX line, a KMyMoney expense
+                    split as one line each) without asking the resolver; a schedule's template
+                    (phase 6) and the tool inputs (phase 8) carry only the
+                    scalar; the source scan listing every writer is not
+                    written. The split line's DTO
                     refusals. A schedule's template lines and income
                     category are resolved by the same two functions inside
                     the schedule write's transaction

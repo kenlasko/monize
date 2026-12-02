@@ -228,6 +228,21 @@ export function createSplitTransaction(
       categoryId?: string;
       transferAccountId?: string;
       tagIds?: string[];
+      /** An investment line (cash account of an investment pair only): its amount is the cash impact. */
+      investment?: {
+        action: InvestmentAction;
+        securityId?: string;
+        quantity?: number;
+        price?: number;
+        commission?: number;
+        charges?: {
+          kind: 'FEE' | 'TAX';
+          amount: number;
+          categoryId?: string | null;
+          memo?: string | null;
+        }[];
+        incomeCategoryId?: string | null;
+      };
     }[];
     payeeName?: string;
     transactionDate?: string;

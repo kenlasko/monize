@@ -108,6 +108,8 @@ Each category has one of three types:
 
 Income and Expense determine how transactions are counted in reports (income vs. expenses charts). A Transfer category is neither: a transfer is not income or spending, so it never enters those totals. A Transfer category goes **only on a transfer**; Monize does not offer it on an ordinary transaction or on a split's category line, and refuses it there. The **Import Default Categories** set includes a short **Transfers** group (it applies only while you have no categories; nothing is added to an existing set); you can rename, recolour or delete it like any other, and **Create Your Own** works for Transfer categories too. A subcategory takes its parent's type, so a Transfer category's children are Transfer categories.
 
+An Expense category is also what a fee or a tax on an [investment transaction](investments.md#fees-and-taxes) takes, and an Income category is what a dividend, interest or other distribution takes. A category an investment transaction uses keeps that type: change its type only after moving those fees, taxes or distributions elsewhere. Deleting a category leaves the fees, taxes and distributions that used it uncategorized, with their amounts unchanged; choosing another category under **Reassign to:** moves them to it, provided it is an Expense category for fees and taxes and an Income category for distributions (otherwise nothing is moved and the dialog says why). The dialog counts them with the transactions it moves.
+
 Nothing about your existing data changes: your Income and Expense categories, and the categories your transfers already carry, stay as they are.
 
 ### Automatic Sign

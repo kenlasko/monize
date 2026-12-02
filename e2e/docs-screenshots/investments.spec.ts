@@ -152,6 +152,51 @@ test("investment-transaction-form", async () => {
   }).toPass({ timeout: 15_000 });
 });
 
+test("investment-dividend-charges", async () => {
+  await openInvestments();
+  await page.getByRole("button", { name: "+ New Transaction" }).click();
+  await page.getByRole("button", { name: "Investment Transaction" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "New Investment Transaction",
+  });
+  await expect(dialog).toBeVisible();
+  await chooseIconSelectOption(dialog.getByLabel("Brokerage Account"), {
+    label: "TFSA - Tax Free - Brokerage",
+  });
+  await dialog.getByLabel("Transaction Type").selectOption("DIVIDEND");
+  await dialog.getByRole("textbox", { name: "Security", exact: true }).click();
+  await page.locator("[data-option-index]").nth(3).click();
+  await dialog.getByLabel("Gross Amount").fill("100");
+  // The picker's list renders at the page root.
+  await dialog.getByRole("textbox", { name: "Income Category" }).click();
+  await page
+    .locator("[data-option-index]", { hasText: "Investment Income" })
+    .first()
+    .click();
+  // Three taxes withheld from the one dividend, as a foreign broker reports them.
+  const taxes = [
+    ["15.00", "Foreign withholding tax"],
+    ["9.40", "Capital gains tax"],
+    ["0.60", "Solidarity surcharge"],
+  ];
+  for (const [index, [amount, memo]] of taxes.entries()) {
+    await dialog.getByRole("button", { name: "Add Fee or Tax" }).click();
+    await dialog
+      .getByRole("combobox", { name: `Type of fee or tax ${index + 1}` })
+      .selectOption("TAX");
+    await dialog
+      .getByRole("textbox", { name: `Amount of fee or tax ${index + 1}` })
+      .fill(amount);
+    await dialog
+      .getByRole("textbox", { name: `Memo of fee or tax ${index + 1}` })
+      .fill(memo);
+  }
+  await expect(dialog.getByLabel("Net deposited")).toHaveValue(/^75(\.0+)?$/);
+  await dialog.getByLabel("Gross Amount").click();
+  await docShot(page, "investment-dividend-charges", dialog);
+  await discard(dialog);
+});
+
 /** Cancel a dialog, discarding what was filled in when the form asks. */
 async function discard(dialog: Locator): Promise<void> {
   await dialog.getByRole("button", { name: "Cancel" }).click();
