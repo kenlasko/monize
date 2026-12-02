@@ -15,7 +15,8 @@ function minusMonthsUTC(date: Date, months: number): Date {
  * to from `to`. One definition for every provider that turns a range into a
  * date window, so a new range string is handled in one place: `max` is thirty
  * years, and a string this does not read is one year.
- */ export function rangeToStartDate(range: string, to: Date): Date {
+ */
+export function rangeToStartDate(range: string, to: Date): Date {
   const normalized = range.trim().toLowerCase();
   if (normalized === "max") return minusMonthsUTC(to, 12 * 30);
   const m = /^(\d+)(d|mo|y)$/.exec(normalized);
