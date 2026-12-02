@@ -354,10 +354,10 @@ export class CsvUnreadableAmountRowDto {
   rawAmount: string;
 
   @ApiPropertyOptional({
-    enum: ["amount", "quantity", "price", "commission"],
+    enum: ["amount", "quantity", "price", "commission", "tax"],
     description: "The CSV column the text is in; absent for QIF and OFX",
   })
-  field?: "amount" | "quantity" | "price" | "commission";
+  field?: "amount" | "quantity" | "price" | "commission" | "tax";
 }
 
 export class CsvUnreadableAmountsDto {
@@ -521,11 +521,11 @@ export class ImportSkippedRowDto {
   rawAmount?: string;
 
   @ApiPropertyOptional({
-    enum: ["amount", "quantity", "price", "commission"],
+    enum: ["amount", "quantity", "price", "commission", "tax"],
     description:
       "The CSV column `rawAmount` is in; set for a CSV `unreadableAmount` row",
   })
-  field?: "amount" | "quantity" | "price" | "commission";
+  field?: "amount" | "quantity" | "price" | "commission" | "tax";
 }
 
 /**
@@ -1238,6 +1238,16 @@ export class CsvColumnMappingConfigDto {
   @Min(0)
   @Max(100)
   commissionColumn?: number;
+
+  @ApiPropertyOptional({
+    description:
+      "Column index for taxes on the row (withholding, transaction tax); one TAX charge line",
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  taxColumn?: number;
 
   @ApiPropertyOptional({
     description:

@@ -12,6 +12,7 @@ import {
   ChargeLineWrite,
   ChargePlan,
   ChargeRefusalFormat,
+  INVESTMENT_CHARGE_MEMO_MAX_LENGTH,
   investmentGrossAmount,
   isCashDistribution,
   resolveChargePlan,
@@ -380,20 +381,72 @@ export async function writeLegacyCommissionLines(
     readonly commission?: number | string | null;
   }[],
 ): Promise<void> {
+  await writeImportedChargeLines(manager, userId, rows);
+}
+
+/** A charge line a file states for a row, with its category already fitted. */
+export interface ImportedChargeLine {
+  readonly kind: InvestmentChargeKind;
+  /** Non-negative, in the security's currency, at money precision. */
+  readonly amount: number;
+  /** An Expense category the caller has already checked (INV-CHARGE-004). */
+  readonly categoryId: string | null;
+  readonly memo: string | null;
+}
+
+/**
+ * The lines of rows a file importer has just inserted, in one bulk insert
+ * (spec 7.4). A row that states `charges` gets exactly those lines, in order;
+ * their sum is its `commission`, which the caller computed from the same lines
+ * (INV-CHARGE-001). A row that states none gets the legacy rule of spec 7.2:
+ * one uncategorized FEE line of its `commission`, none when that is zero or a
+ * negative rebate (spec 11.2). A row of an action that takes no lines gets
+ * none either way.
+ */
+export async function writeImportedChargeLines(
+  manager: EntityManager,
+  userId: string,
+  rows: readonly {
+    readonly id: string;
+    readonly action: string;
+    readonly commission?: number | string | null;
+    readonly charges?: readonly ImportedChargeLine[];
+  }[],
+): Promise<void> {
   const lines = rows
-    .filter(
-      (row) => actionTakesChargeLines(row.action) && Number(row.commission) > 0,
-    )
-    .map((row) => ({
-      userId,
-      investmentTransactionId: row.id,
-      kind: InvestmentChargeKind.FEE,
-      amount: Number(row.commission),
-      categoryId: null,
-      memo: null,
-      sortOrder: 0,
-      needsReview: false,
-    }));
+    .filter((row) => actionTakesChargeLines(row.action))
+    .flatMap((row) => {
+      const stated: readonly ImportedChargeLine[] =
+        row.charges ??
+        (Number(row.commission) > 0
+          ? [
+              {
+                kind: InvestmentChargeKind.FEE,
+                amount: Number(row.commission),
+                categoryId: null,
+                memo: null,
+              },
+            ]
+          : []);
+      return stated.map((line, index) => ({
+        userId,
+        investmentTransactionId: row.id,
+        kind: line.kind,
+        amount: line.amount,
+        categoryId: line.categoryId,
+        memo: trimmedMemo(line.memo),
+        sortOrder: index,
+        needsReview: false,
+      }));
+    });
   if (lines.length === 0) return;
   await manager.getRepository(InvestmentTransactionCharge).insert(lines);
+}
+
+/** A memo as a line stores it: trimmed, at most its column's length, or none. */
+function trimmedMemo(memo: string | null): string | null {
+  const text = typeof memo === "string" ? memo.trim() : "";
+  return text.length > 0
+    ? text.slice(0, INVESTMENT_CHARGE_MEMO_MAX_LENGTH)
+    : null;
 }

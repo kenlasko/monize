@@ -257,6 +257,12 @@ describe('autoMatchInvestmentColumns', () => {
     expect(result.commissionColumn).toBe(5);
   });
 
+  it('matches a tax or withholding column, beside the commission', () => {
+    const result = autoMatchInvestmentColumns(['Action', 'Symbol', 'Quantity', 'Commission', 'Tax Withheld']);
+    expect(result.commissionColumn).toBe(3);
+    expect(result.taxColumn).toBe(4);
+  });
+
   it('matches case-insensitively and via substrings', () => {
     const result = autoMatchInvestmentColumns(['ACTIVITY', 'Ticker Symbol', 'No. of Shares']);
     expect(result.actionColumn).toBe(0);

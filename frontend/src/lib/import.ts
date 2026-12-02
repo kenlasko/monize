@@ -171,7 +171,7 @@ export interface CsvUnreadableAmountRow {
   /** The cell named by `field`, as the file gave it. */
   rawAmount: string;
   /** CSV only: the column the text is in (an investment import also reads quantity, price and commission). */
-  field?: 'amount' | 'quantity' | 'price' | 'commission';
+  field?: 'amount' | 'quantity' | 'price' | 'commission' | 'tax';
 }
 
 export interface CsvUnreadableAmounts {
@@ -283,6 +283,7 @@ export interface CsvColumnMappingConfig {
   quantityColumn?: number;
   priceColumn?: number;
   commissionColumn?: number;
+  taxColumn?: number;
   actionKeywords?: CsvActionKeywords;
 }
 
@@ -342,6 +343,7 @@ const INVESTMENT_COLUMN_PATTERNS: Record<string, string[]> = {
   quantityColumn: ['quantity', 'shares', 'units', 'qty', 'no. of shares'],
   priceColumn: ['price', 'share price', 'unit price', 'price per share'],
   commissionColumn: ['commission', 'fees', 'fee', 'commission & fees'],
+  taxColumn: ['tax', 'taxes', 'withholding', 'withholding tax', 'tax withheld'],
 };
 
 /**
@@ -463,7 +465,7 @@ export interface ImportSkippedRow {
   /** The cell named by `field` (the amount when `field` is absent), as the file gave it; set for `unreadableAmount`, and for an `unreadableDate` whose amount cannot be read either; `amount` is then 0. */
   rawAmount?: string;
   /** CSV only: the column `rawAmount` is in. */
-  field?: 'amount' | 'quantity' | 'price' | 'commission';
+  field?: 'amount' | 'quantity' | 'price' | 'commission' | 'tax';
 }
 
 export interface ImportResult {
