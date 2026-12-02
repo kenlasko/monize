@@ -1,4 +1,5 @@
 import type { CreateInvestmentTransactionData, InvestmentTransaction } from '@/types/investment';
+import { isCashDistribution } from '@/lib/investment-actions';
 import type {
   CreateScheduledTransactionData,
   ScheduledTransaction,
@@ -21,9 +22,18 @@ export function scheduleChargeSource(
   schedule: ScheduledTransaction | null | undefined,
 ): Pick<InvestmentTransaction, 'charges' | 'commission' | 'incomeCategoryId'> | undefined {
   if (!schedule?.isInvestment) return undefined;
+  const charges = schedule.investmentCharges?.map((line) => ({ ...line, needsReview: false }));
+  // A commission with no line on a cash distribution (one a previous release
+  // or a Money import stored) was never applied by posting, and posting still
+  // states no charge for it (`chargesToPost` on the server): it opens as no
+  // line, so the form shows what the schedule posts.
+  const unappliedDistributionCommission =
+    !charges?.length &&
+    schedule.investmentAction != null &&
+    isCashDistribution(schedule.investmentAction);
   return {
-    charges: schedule.investmentCharges?.map((line) => ({ ...line, needsReview: false })),
-    commission: Number(schedule.investmentCommission ?? 0),
+    charges,
+    commission: unappliedDistributionCommission ? 0 : Number(schedule.investmentCommission ?? 0),
     incomeCategoryId: schedule.investmentIncomeCategoryId ?? null,
   };
 }
