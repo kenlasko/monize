@@ -3048,6 +3048,53 @@ describe("InvestmentTransactionsService", () => {
       );
     });
 
+    it("rewrites the cash row's payee and description in place when the preference is on (#2663)", async () => {
+      accountsService.findOne.mockImplementation((uid: string, aid: string) => {
+        if (aid === accountId) return Promise.resolve(mockInvestmentAccount);
+        if (aid === cashAccountId) return Promise.resolve(mockCashAccount);
+        if (aid === fundingAccountId)
+          return Promise.resolve(mockFundingAccount);
+        return Promise.reject(new NotFoundException("Account not found"));
+      });
+      userPreferenceRepository.findOne.mockResolvedValue({
+        investmentDescriptionAsCashPayee: true,
+      });
+
+      const existingTx = {
+        ...mockBuyTransaction,
+        fundingAccountId,
+        fundingAccount: mockFundingAccount as any,
+        description: "Vanguard S&P 500",
+      };
+      investmentTransactionsRepository.createQueryBuilder
+        .mockReturnValueOnce(createMockQueryBuilder(existingTx))
+        .mockReturnValueOnce(createMockQueryBuilder(existingTx));
+
+      // The cash row was written with the preference off.
+      transactionRepository.findOne.mockResolvedValue({
+        id: cashTransactionId,
+        userId,
+        accountId: fundingAccountId,
+        transactionDate: existingTx.transactionDate,
+        amount: -1509.99,
+        payeeName: "Buy: AAPL 10 @ $150.00",
+        description: "Vanguard S&P 500",
+      });
+
+      await service.update(userId, transactionId, {
+        description: "Vanguard S&P 500",
+      });
+
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        Transaction,
+        { id: cashTransactionId, userId },
+        expect.objectContaining({
+          payeeName: "Vanguard S&P 500",
+          description: expect.stringMatching(/^Buy: /),
+        }),
+      );
+    });
+
     it("debits the new funding account and refunds the old one when fundingAccountId changes", async () => {
       const newFundingAccountId = "funding-account-2";
       const newCashTxId = "cash-tx-new-funding";
@@ -5801,6 +5848,73 @@ describe("InvestmentTransactionsService", () => {
       expect(transactionRepository.create).toHaveBeenCalledWith(
         expect.objectContaining({
           payeeName: expect.stringContaining("AAPL"),
+        }),
+      );
+    });
+
+    it("uses the description as the cash payee when the preference is on (#2663)", async () => {
+      const savedTx = {
+        ...mockDividendTransaction,
+        securityId,
+        quantity: 1,
+        price: 25,
+        totalAmount: 25,
+        description: "GE Vernova LLC - US36828A1016",
+      };
+      investmentTransactionsRepository.save.mockResolvedValue(savedTx);
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder(savedTx),
+      );
+      userPreferenceRepository.findOne.mockResolvedValue({
+        investmentDescriptionAsCashPayee: true,
+      });
+
+      await service.create(userId, {
+        accountId,
+        securityId,
+        action: InvestmentAction.DIVIDEND,
+        transactionDate: "2025-03-15",
+        price: 25,
+        description: "GE Vernova LLC - US36828A1016",
+      });
+
+      expect(transactionRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payeeName: "GE Vernova LLC - US36828A1016",
+          description: expect.stringContaining("Dividend: AAPL"),
+        }),
+      );
+    });
+
+    it("keeps the generated payee when the preference is on but there is no description (#2663)", async () => {
+      const savedTx = {
+        ...mockDividendTransaction,
+        securityId,
+        quantity: 1,
+        price: 25,
+        totalAmount: 25,
+        description: null,
+      };
+      investmentTransactionsRepository.save.mockResolvedValue(savedTx);
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder(savedTx),
+      );
+      userPreferenceRepository.findOne.mockResolvedValue({
+        investmentDescriptionAsCashPayee: true,
+      });
+
+      await service.create(userId, {
+        accountId,
+        securityId,
+        action: InvestmentAction.DIVIDEND,
+        transactionDate: "2025-03-15",
+        price: 25,
+      });
+
+      expect(transactionRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payeeName: expect.stringContaining("Dividend: AAPL"),
+          description: null,
         }),
       );
     });

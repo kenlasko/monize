@@ -2,6 +2,7 @@ import { InvestmentAction } from "./entities/investment-transaction.entity";
 import {
   formatInvestmentActionLabel,
   formatInvestmentCashPayeeName,
+  resolveInvestmentCashLegText,
 } from "./investment-cash-payee.util";
 
 /**
@@ -206,5 +207,49 @@ describe("formatInvestmentActionLabel", () => {
     expect(
       formatInvestmentActionLabel(InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT),
     ).toBe("Reinvest Capital Gain Short");
+  });
+});
+
+describe("resolveInvestmentCashLegText", () => {
+  const dividend = {
+    action: InvestmentAction.DIVIDEND,
+    symbol: "Y5C.HM",
+    quantity: null,
+    price: null,
+    totalAmount: 10,
+    currencyCode: "USD",
+  };
+  const label = "Dividend: Y5C.HM $10.00";
+
+  it("keeps the generated payee and the description when off", () => {
+    expect(
+      resolveInvestmentCashLegText(dividend, "GE Vernova LLC", false),
+    ).toEqual({ payeeName: label, description: "GE Vernova LLC" });
+  });
+
+  it("makes the description the payee and keeps the label when on", () => {
+    expect(
+      resolveInvestmentCashLegText(dividend, "GE Vernova LLC", true),
+    ).toEqual({ payeeName: "GE Vernova LLC", description: label });
+  });
+
+  it("is unchanged from off when on with no description", () => {
+    for (const blank of [null, undefined, "", "   "]) {
+      expect(resolveInvestmentCashLegText(dividend, blank, true)).toEqual({
+        payeeName: label,
+        description: blank ?? null,
+      });
+    }
+  });
+
+  it("cuts on a code point, never inside a surrogate pair", () => {
+    const out = resolveInvestmentCashLegText(dividend, "😀".repeat(300), true);
+    expect(Array.from(out.payeeName)).toHaveLength(255);
+    expect(out.payeeName.endsWith("😀")).toBe(true);
+  });
+
+  it("cuts a description longer than the payee column", () => {
+    const out = resolveInvestmentCashLegText(dividend, "x".repeat(300), true);
+    expect(out.payeeName).toHaveLength(255);
   });
 });

@@ -21,7 +21,8 @@ import { assertSecurityCurrencyIsFiatIn } from "../../../securities/security-cur
 import { InvestmentTransaction } from "../../../securities/entities/investment-transaction.entity";
 import { Transaction } from "../../../transactions/entities/transaction.entity";
 import { FIAT_MONEY_DECIMALS, roundMoney } from "../../../common/round.util";
-import { formatInvestmentCashPayeeName } from "../../../securities/investment-cash-payee.util";
+import { resolveInvestmentCashLegText } from "../../../securities/investment-cash-payee.util";
+import { isDescriptionCashPayeeEnabled } from "../../../securities/investment-cash-payee-preference";
 import {
   MappedInvestmentTransaction,
   MappedSecurity,
@@ -252,6 +253,10 @@ export async function writeInvestments(
   // as rows so the record survives, and every effects reader excludes them.
   const investmentRepo = manager.getRepository(InvestmentTransaction);
   const transactionRepo = manager.getRepository(Transaction);
+  const descriptionAsPayee = await isDescriptionCashPayeeEnabled(
+    manager,
+    userId,
+  );
   const affectedAccountIds = new Set<string>();
   const brokerageAccountIds = new Set<string>();
 
@@ -343,14 +348,18 @@ export async function writeInvestments(
         // The label prints the price and total, which are in the security's
         // currency (`securityCurrencyCode`); the cash amount beside it is in
         // the account's (`currencyCode`, `exchangeRate: 1`).
-        const activityPayeeName = formatInvestmentCashPayeeName({
-          action: transaction.action,
-          symbol,
-          quantity: transaction.quantity,
-          price: transaction.price,
-          totalAmount: transaction.totalAmount,
-          currencyCode: transaction.securityCurrencyCode,
-        });
+        const activityText = resolveInvestmentCashLegText(
+          {
+            action: transaction.action,
+            symbol,
+            quantity: transaction.quantity,
+            price: transaction.price,
+            totalAmount: transaction.totalAmount,
+            currencyCode: transaction.securityCurrencyCode,
+          },
+          transaction.description,
+          descriptionAsPayee,
+        );
         cashRows.push({
           id: newCashTransactionId,
           userId,
@@ -369,11 +378,14 @@ export async function writeInvestments(
           // so nothing the file carried is replaced by generated text; and it
           // is an unlinked name, exactly as the native and QIF paths write it.
           payeeId: hasMoneyPayee ? moneyPayeeId : null,
-          payeeName: hasMoneyPayee ? moneyPayeeName : activityPayeeName,
+          payeeName: hasMoneyPayee ? moneyPayeeName : activityText.payeeName,
           // A trade's cash row holds no category: what the file's category
           // says is on the investment row and its lines (spec 11.4).
           categoryId: null,
-          description,
+          // Only an unlabelled row takes the swap: Money's own payee stays.
+          description: hasMoneyPayee
+            ? description
+            : (activityText.description ?? description),
           isSplit: false,
           isTransfer: false,
           linkedTransactionId: null,

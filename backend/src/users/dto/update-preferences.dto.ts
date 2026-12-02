@@ -182,6 +182,14 @@ export class UpdatePreferencesDto {
 
   @ApiPropertyOptional({
     description:
+      "Show an investment transaction's description as the payee of its linked cash row (applies to rows written afterwards)",
+  })
+  @IsOptional()
+  @IsBoolean()
+  investmentDescriptionAsCashPayee?: boolean;
+
+  @ApiPropertyOptional({
+    description:
       "Look up a new payee's website, address, email and phone through the configured AI provider",
   })
   @IsOptional()

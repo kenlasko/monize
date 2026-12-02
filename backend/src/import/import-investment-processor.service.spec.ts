@@ -79,6 +79,8 @@ describe("ImportInvestmentProcessorService", () => {
     // Also the charge-line repository: a row's commission is written as one
     // FEE line (`writeLegacyCommissionLines`, INV-CHARGE-001).
     getRepository: jest.fn().mockReturnValue({
+      // The user_preferences read: no row means every preference is off.
+      findOne: jest.fn().mockResolvedValue(null),
       find: jest.fn().mockResolvedValue([]),
       query: jest.fn().mockResolvedValue([]),
       insert: chargeInsert,
@@ -1470,6 +1472,44 @@ describe("ImportInvestmentProcessorService", () => {
       // broke nothing (issue #1204).
       expect(cashTx).toBeDefined();
       expect(cashTx[0].payeeName).toBe("Buy: TST 10 @ $100.00");
+    });
+
+    it("uses the description as the cash payee when the preference is on (#2663)", async () => {
+      const securityMap = new Map<string, string | null>();
+      securityMap.set("Test Stock", "sec-1");
+      const ctx = makeContext({ securityMap });
+
+      managerOf(ctx).findOne.mockImplementation((entity: any, opts: any) => {
+        if (entity === Security && opts?.where?.id === "sec-1") {
+          return Promise.resolve({ id: "sec-1", symbol: "TST" });
+        }
+        return Promise.resolve(null);
+      });
+      managerOf(ctx).getRepository.mockReturnValue({
+        findOne: jest
+          .fn()
+          .mockResolvedValue({ investmentDescriptionAsCashPayee: true }),
+        find: jest.fn().mockResolvedValue([]),
+        query: jest.fn().mockResolvedValue([]),
+        insert: chargeInsert,
+      });
+
+      await service.processTransaction(ctx, {
+        action: "Buy",
+        security: "Test Stock",
+        quantity: 10,
+        price: 100,
+        commission: 0,
+        date: "2025-01-15",
+        memo: "Vanguard S&P 500",
+      });
+
+      const cashTx = managerOf(ctx).save.mock.calls.find(
+        (call: any) => call[0]?.payeeName,
+      );
+      expect(cashTx).toBeDefined();
+      expect(cashTx[0].payeeName).toBe("Vanguard S&P 500");
+      expect(cashTx[0].description).toBe("Buy: TST 10 @ $100.00");
     });
 
     it("quotes the label in the security's currency, not a hard-coded dollar", async () => {
