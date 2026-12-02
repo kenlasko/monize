@@ -177,6 +177,23 @@ describe('scheduledKind', () => {
       ).toBe('transfer');
     });
 
+    it('lets an override re-split a plain transfer into a bill, or keep it a transfer', () => {
+      const occ = { amount: -100, directionAmount: -100 };
+      const plain = { amount: -100, isTransfer: true };
+      expect(
+        occurrenceKind(occ, {
+          ...plain,
+          nextOverride: { isSplit: true, splits: [{ transferAccountId: null }] },
+        }),
+      ).toBe('bill');
+      expect(
+        occurrenceKind(occ, {
+          ...plain,
+          nextOverride: { isSplit: true, splits: [{ transferAccountId: 'acc-2' }] },
+        }),
+      ).toBe('transfer');
+    });
+
     it('still calls a transfer a transfer, whatever the direction says', () => {
       expect(
         occurrenceKind(

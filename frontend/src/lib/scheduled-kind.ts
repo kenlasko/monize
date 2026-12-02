@@ -63,19 +63,21 @@ export function occurrenceKind(
     nextOverride?: KindOverride;
   },
 ): ScheduledKind {
-  if (schedule.isTransfer) return 'transfer';
   // A split made only of transfer lines moves money between the user's own
   // accounts: a transfer, never a reminder of 0. The lines are the occurrence's
   // EFFECTIVE ones, as the server's `classifyScheduledKind` reads them: an
   // override's own splits, none when it says `isSplit === false`, else the
   // template's.
   const override = 'override' in occurrence ? occurrence.override : schedule.nextOverride;
-  const lines =
-    override?.isSplit === true && override.splits?.length
-      ? override.splits
-      : override?.isSplit === false || !schedule.isSplit
-        ? null
-        : schedule.splits;
+  const overriddenToSplit = override?.isSplit === true && !!override.splits?.length;
+  // A plain transfer stays one unless the occurrence's override re-splits it
+  // (the same rule as `effectiveScheduledAmount`); its lines then decide below.
+  if (schedule.isTransfer && !overriddenToSplit) return 'transfer';
+  const lines = overriddenToSplit
+    ? override.splits
+    : override?.isSplit === false || !schedule.isSplit
+      ? null
+      : schedule.splits;
   if (lines?.length && lines.every((line) => !!line.transferAccountId)) {
     return 'transfer';
   }

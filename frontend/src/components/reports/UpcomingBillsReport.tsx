@@ -232,7 +232,7 @@ export function UpcomingBillsReport() {
       occurrencesUnavailable
         ? { value: 0, missingCurrencies: [], excludedCount: 1 }
         : sumEffectiveOccurrences(
-            bills.filter((b) => !b.scheduledTransaction.isTransfer),
+            bills.filter((b) => occurrenceKind(b, b.scheduledTransaction) !== 'transfer'),
             (b) => ({
               amount: b.amount,
               currencyCode: b.currencyCode,
