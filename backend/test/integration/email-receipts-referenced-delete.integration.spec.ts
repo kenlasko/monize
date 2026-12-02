@@ -255,9 +255,8 @@ describe("confirming a receipt proposal whose category is gone (integration)", (
       // nothing refused the delete and only the apply path is left.
       await settlePendingHistoryWrites();
       const historyBefore = await db.query(`SELECT id FROM action_history`);
-      await db.query(`DELETE FROM categories WHERE id = $1`, [
-        gone === "books" ? booksId : shippingId,
-      ]);
+      const goneId = gone === "books" ? booksId : shippingId;
+      await db.query(`DELETE FROM categories WHERE id = $1`, [goneId]);
 
       await expect(
         asAlice(() =>
@@ -269,7 +268,7 @@ describe("confirming a receipt proposal whose category is gone (integration)", (
         ),
       ).rejects.toMatchObject({
         status: 404,
-        message: expect.stringMatching(/categor.* not found/i),
+        message: `Categories not found: ${goneId}`,
       });
 
       expect(await splitCount()).toBe(0);
