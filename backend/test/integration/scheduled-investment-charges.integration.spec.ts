@@ -448,6 +448,111 @@ describe("Scheduled investment charge lines (integration)", () => {
     ).rejects.toMatchObject({ constraint: "category_type_held" });
   });
 
+  /**
+   * Two connections (spec section 15, INV-CHARGE-004): `first` runs and stays
+   * open, `second` must wait for it and is judged on what `first` committed.
+   * The owner's advisory lock the triggers take is what makes it wait, as for
+   * a posted row's holders (`investment-charges.integration.spec.ts`).
+   */
+  const raced = async (
+    first: [string, unknown[]],
+    second: [string, unknown[]],
+  ): Promise<string | undefined> => {
+    const a = db.createQueryRunner();
+    const b = db.createQueryRunner();
+    await a.connect();
+    await b.connect();
+    try {
+      await a.startTransaction();
+      await a.query(first[0], first[1]);
+      await b.startTransaction();
+      let settled = false;
+      const blocked = b.query(second[0], second[1]).then(
+        () => "accepted",
+        (e: { driverError?: { constraint?: string } }) =>
+          e.driverError?.constraint,
+      );
+      void blocked.then(() => {
+        settled = true;
+      });
+      await new Promise((r) => setTimeout(r, 500));
+      // Still waiting on the first transaction's lock.
+      expect(settled).toBe(false);
+      await a.commitTransaction();
+      const outcome = await blocked;
+      await b.rollbackTransaction();
+      return outcome;
+    } finally {
+      await a.release();
+      await b.release();
+    }
+  };
+
+  it("races a template line's category against a type change, in both orders (two connections)", async () => {
+    const schedule = await scheduleBuy();
+    const setLine: [string, unknown[]] = [
+      `UPDATE scheduled_investment_charges SET category_id = $1
+        WHERE scheduled_transaction_id = $2 AND sort_order = 1`,
+      [feeCategoryId, schedule.id],
+    ];
+    const retype: [string, unknown[]] = [
+      `UPDATE categories SET category_type = 'income' WHERE id = $1`,
+      [feeCategoryId],
+    ];
+    // The template's first line already holds it, so clear the holders first.
+    await db.query(
+      `UPDATE scheduled_investment_charges SET category_id = NULL
+        WHERE scheduled_transaction_id = $1`,
+      [schedule.id],
+    );
+    expect(await raced(retype, setLine)).toBe("category_type_fits_investment");
+    await db.query(
+      `UPDATE categories SET category_type = 'expense' WHERE id = $1`,
+      [feeCategoryId],
+    );
+    expect(await raced(setLine, retype)).toBe("category_type_held");
+  });
+
+  it("races a schedule's and a split line's income category against a type change (two connections)", async () => {
+    const schedule = await scheduleDividend({
+      investmentIncomeCategoryId: undefined,
+    });
+    const retype: [string, unknown[]] = [
+      `UPDATE categories SET category_type = 'expense' WHERE id = $1`,
+      [incomeCategoryId],
+    ];
+    expect(
+      await raced(
+        [
+          `UPDATE scheduled_transactions SET investment_income_category_id = $1
+            WHERE id = $2`,
+          [incomeCategoryId, schedule.id],
+        ],
+        retype,
+      ),
+    ).toBe("category_type_held");
+
+    await db.query(
+      `UPDATE scheduled_transactions SET investment_income_category_id = NULL
+        WHERE id = $1`,
+      [schedule.id],
+    );
+    const [{ id: splitId }] = await db.query(
+      `INSERT INTO scheduled_transaction_splits
+         (scheduled_transaction_id, kind, amount, investment_action,
+          investment_security_id)
+       VALUES ($1, 'investment', 8, 'DIVIDEND', $2) RETURNING id`,
+      [schedule.id, securityId],
+    );
+    expect(
+      await raced(retype, [
+        `UPDATE scheduled_transaction_splits
+            SET investment_income_category_id = $1 WHERE id = $2`,
+        [incomeCategoryId, splitId],
+      ]),
+    ).toBe("category_type_fits_investment");
+  });
+
   it("clears a deleted category from a template line and keeps the line", async () => {
     const schedule = await scheduleBuy();
     await db.query("DELETE FROM categories WHERE id = $1", [feeCategoryId]);

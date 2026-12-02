@@ -10067,10 +10067,10 @@ Enforcement         assert_category_has_type, called by BEFORE row triggers
                     investment_income_category_id on scheduled_transactions
                     and scheduled_transaction_splits (income), and both
                     held_as functions read them
-                    (scheduled-investment-charges.integration.spec.ts). Not
-                    yet: the race of a type change against a schedule's
-                    line write is not tested on its own; it takes the same
-                    function and lock as a posted line's.
+                    (scheduled-investment-charges.integration.spec.ts,
+                    with the two-connection races of a template line's
+                    category in both orders and of a schedule's and a split
+                    line's income category).
 Concurrency scope   category owner: a line or income-category write takes
                     the owner's advisory lock shared, a type change takes it
                     exclusive.
