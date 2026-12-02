@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, within } from '@/test/render';
-import { ScheduledChargeLinesSummary } from './ScheduledChargeLinesSummary';
+import {
+  ScheduledChargeLinesSummary,
+  ScheduledSplitChargeLinesSummary,
+} from './ScheduledChargeLinesSummary';
 import type { ScheduledInvestmentCharge } from '@/types/scheduled-transaction';
 
 const line = (over: Partial<ScheduledInvestmentCharge>): ScheduledInvestmentCharge => ({
@@ -69,5 +72,64 @@ describe('ScheduledChargeLinesSummary (docs/specs/investment-charges.md 2.4)', (
       />,
     );
     expect(screen.queryByTestId('scheduled-charges-summary')).not.toBeInTheDocument();
+  });
+});
+
+describe('ScheduledSplitChargeLinesSummary', () => {
+  const split = (over: Record<string, unknown>) =>
+    ({
+      id: 'sp',
+      scheduledTransactionId: 's1',
+      categoryId: null,
+      category: null,
+      transferAccountId: null,
+      transferAccount: null,
+      amount: 0,
+      memo: null,
+      createdAt: '',
+      ...over,
+    }) as never;
+
+  it("shows each investment line's template under its security, in that security's currency", () => {
+    render(
+      <ScheduledSplitChargeLinesSummary
+        schedule={{
+          currencyCode: 'EUR',
+          splits: [
+            split({ id: 'cat', categoryId: 'cat-1' }),
+            split({
+              id: 'inv',
+              investmentAction: 'DIVIDEND',
+              investmentSecurity: { symbol: 'GEV', name: 'GE Vernova', currencyCode: 'USD' },
+              investmentCharges: [line({ kind: 'TAX', amount: 1.5 })],
+              investmentIncomeCategory: { id: 'cat-div', name: 'Dividends' },
+            }),
+          ],
+        }}
+      />,
+    );
+    const summaries = screen.getAllByTestId('scheduled-charges-summary');
+    expect(summaries).toHaveLength(1);
+    expect(within(summaries[0]).getByText('GEV')).toBeInTheDocument();
+    expect(within(summaries[0]).getByText('Dividends')).toBeInTheDocument();
+    // In the security's US dollars, not the schedule's euros.
+    const amount = within(summaries[0]).getByRole('listitem').textContent;
+    expect(amount).toContain('$1.50');
+    expect(amount).not.toContain('€');
+  });
+
+  it('shows nothing for a split with no investment line, or one holding neither', () => {
+    const { container } = render(
+      <ScheduledSplitChargeLinesSummary
+        schedule={{
+          currencyCode: 'CAD',
+          splits: [
+            split({ id: 'cat', categoryId: 'cat-1' }),
+            split({ id: 'inv', investmentAction: 'BUY', investmentCharges: [] }),
+          ],
+        }}
+      />,
+    );
+    expect(container.querySelector('[data-testid="scheduled-charges-summary"]')).toBeNull();
   });
 });

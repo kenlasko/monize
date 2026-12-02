@@ -1032,6 +1032,34 @@ describe('PostTransactionDialog', () => {
     });
   });
 
+  it("shows a split investment line's template fees, taxes and income category read-only (docs/specs/investment-charges.md 2.4)", () => {
+    const splitTx = {
+      ...scheduledTransaction,
+      isSplit: true,
+      splits: [
+        { id: 'sp1', categoryId: 'c1', amount: -8, memo: '' },
+        {
+          id: 'sp2',
+          kind: 'investment',
+          amount: -7.99,
+          memo: '',
+          investmentAction: 'DIVIDEND',
+          investmentSecurity: { symbol: 'GEV', name: 'GE Vernova', currencyCode: 'USD' },
+          investmentCharges: [
+            { id: 'l1', kind: 'TAX', amount: 1.5, categoryId: null, category: null, memo: 'US withholding', sortOrder: 0 },
+          ],
+          investmentIncomeCategory: { id: 'cat-div', name: 'Dividends' },
+        },
+      ],
+    } as any;
+
+    render(<PostTransactionDialog {...defaultProps} scheduledTransaction={splitTx} />);
+    const summary = screen.getByTestId('scheduled-charges-summary');
+    expect(summary.textContent).toContain('GEV');
+    expect(summary.textContent).toContain('US withholding');
+    expect(summary.textContent).toContain('Dividends');
+  });
+
   // --- Split payload in POST ---
   it('sends split data in payload when isSplit is true', async () => {
     const onPosted = vi.fn();

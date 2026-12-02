@@ -11,6 +11,8 @@ interface ScheduledChargeLinesSummaryProps {
     ScheduledTransaction,
     'investmentCharges' | 'investmentIncomeCategory' | 'currencyCode'
   >;
+  /** What the summary belongs to, for a split's investment line: its security. */
+  title?: string | null;
 }
 
 /**
@@ -20,7 +22,7 @@ interface ScheduledChargeLinesSummaryProps {
  * occurrence's dialogs do not edit them. Nothing when the schedule holds
  * neither.
  */
-export function ScheduledChargeLinesSummary({ schedule }: ScheduledChargeLinesSummaryProps) {
+export function ScheduledChargeLinesSummary({ schedule, title }: ScheduledChargeLinesSummaryProps) {
   const t = useTranslations('scheduledTransactions');
   const tInv = useTranslations('investments');
   const { formatCurrency } = useNumberFormat();
@@ -37,6 +39,7 @@ export function ScheduledChargeLinesSummary({ schedule }: ScheduledChargeLinesSu
       data-testid="scheduled-charges-summary"
       className="space-y-1 rounded border border-gray-200 px-3 py-2 text-sm dark:border-gray-700"
     >
+      {title && <div className="font-semibold text-gray-900 dark:text-gray-100">{title}</div>}
       {lines.length > 0 && (
         <>
           <div className="font-medium text-gray-700 dark:text-gray-300">{tInv('charges.heading')}</div>
@@ -68,6 +71,36 @@ export function ScheduledChargeLinesSummary({ schedule }: ScheduledChargeLinesSu
         </div>
       )}
       <p className="text-xs text-gray-500 dark:text-gray-400">{t('chargesFromSchedule')}</p>
+    </div>
+  );
+}
+
+/**
+ * The same, for each investment line of a split schedule
+ * (`docs/specs/investment-charges.md` section 2.4): its template lines and
+ * income category, in the currency of its security, under that security's
+ * symbol. Nothing for a line that holds neither.
+ */
+export function ScheduledSplitChargeLinesSummary({
+  schedule,
+}: {
+  schedule: Pick<ScheduledTransaction, 'splits' | 'currencyCode'>;
+}) {
+  const lines = (schedule.splits ?? []).filter((split) => split.investmentAction);
+  if (lines.length === 0) return null;
+  return (
+    <div className="space-y-2">
+      {lines.map((split) => (
+        <ScheduledChargeLinesSummary
+          key={split.id}
+          title={split.investmentSecurity?.symbol ?? split.investmentSecurity?.name ?? null}
+          schedule={{
+            investmentCharges: split.investmentCharges,
+            investmentIncomeCategory: split.investmentIncomeCategory,
+            currencyCode: split.investmentSecurity?.currencyCode ?? schedule.currencyCode,
+          }}
+        />
+      ))}
     </div>
   );
 }

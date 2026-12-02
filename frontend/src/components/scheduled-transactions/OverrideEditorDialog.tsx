@@ -51,7 +51,10 @@ import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
-import { ScheduledChargeLinesSummary } from './ScheduledChargeLinesSummary';
+import {
+  ScheduledChargeLinesSummary,
+  ScheduledSplitChargeLinesSummary,
+} from './ScheduledChargeLinesSummary';
 
 const logger = createLogger('OverrideEditorDialog');
 interface OverrideEditorDialogProps {
@@ -980,22 +983,26 @@ export function OverrideEditorDialog({
 
             {/* Category or Splits */}
             {isSplit ? (
-              <SplitEditor
-                splits={splits}
-                onChange={setSplits}
-                categories={categories}
-                accounts={accounts}
-                sourceAccountId={scheduledTransaction.accountId}
-                parentAccountSubType={
-                  accounts.find((a) => a.id === scheduledTransaction.accountId)
-                    ?.accountSubType ?? null
-                }
-                transactionAmount={amount}
-                onTransactionAmountChange={handleAmountChange}
-                currencyCode={scheduledTransaction.currencyCode}
-                onCreateCategory={onCreateCategory}
-                transactionDate={selectedDate}
-              />
+              <>
+                <SplitEditor
+                  splits={splits}
+                  onChange={setSplits}
+                  categories={categories}
+                  accounts={accounts}
+                  sourceAccountId={scheduledTransaction.accountId}
+                  parentAccountSubType={
+                    accounts.find((a) => a.id === scheduledTransaction.accountId)
+                      ?.accountSubType ?? null
+                  }
+                  transactionAmount={amount}
+                  onTransactionAmountChange={handleAmountChange}
+                  currencyCode={scheduledTransaction.currencyCode}
+                  onCreateCategory={onCreateCategory}
+                  transactionDate={selectedDate}
+                />
+                {/* Each investment line posts its template's lines (spec 2.4). */}
+                <ScheduledSplitChargeLinesSummary schedule={scheduledTransaction} />
+              </>
             ) : (
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
