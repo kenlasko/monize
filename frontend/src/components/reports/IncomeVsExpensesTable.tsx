@@ -135,6 +135,7 @@ export function IncomeVsExpensesTable({
   onOpenMonth: openMonth,
 }: IncomeVsExpensesTableProps) {
   const t = useTranslations('reports');
+  const tCommon = useTranslations('common');
   const { formatCurrencyCompact: formatCurrency, formatPercent, formatPercentTrimmed } =
     useNumberFormat();
   const showFlows = flowBucket !== undefined;
@@ -312,7 +313,14 @@ export function IncomeVsExpensesTable({
                         >
                           <CellLabel className={CAPTION_CLASS}>{t('incomeVsExpenses.colSavingsRate')}</CellLabel>
                           {/* The footer total carries the reason once; a marker per row would repeat it. */}
-                          {row.SavingsRate === null ? '\u2014' : formatPercentTrimmed(row.SavingsRate)}
+                          {row.SavingsRate === null ? (
+                            <>
+                              <span aria-hidden="true">{'\u2014'}</span>
+                              <span className="sr-only">{tCommon('unknownAmount.srLabel')}</span>
+                            </>
+                          ) : (
+                            formatPercentTrimmed(row.SavingsRate)
+                          )}
                         </td>
                         {/* Tagged transfer flows: indigo, never the green/red of
                             income and expenses, and third in the phone grid so

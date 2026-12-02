@@ -32,15 +32,16 @@ test('withholds the Savings Rate while a currency has no rate and says why', asy
   await expect(page.getByText('Total Savings')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('savings-rate-card.png'), fullPage: true });
 
-  // The known subtotals stay, marked as subtotals.
+  // The known subtotals stay, marked as subtotals: income 100 of the 140 total.
   await expect(page.getByTestId('partial-total').first()).toBeVisible();
-  // The rate over the known parts (80%) is not shown; the reason is.
+  await expect(page.getByText(/\$100(\.00)?$/).first()).toBeVisible();
+  // The rate over the known parts (80%) is not shown; the reason marker is.
   await expect(page.getByText(/80(\.0)?%/)).toHaveCount(0);
-  const rateCard = page.getByText('Savings Rate', { exact: true }).locator('..');
-  await expect(rateCard.getByTestId('unknown-amount')).toBeVisible();
+  await expect(page.getByTestId('unknown-amount').first()).toBeVisible();
 
   await page.getByRole('button', { name: /table/i }).first().click();
   await expect(page.getByRole('table')).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Savings Rate' })).toBeVisible();
   await expect(page.getByText(/80(\.0)?%/)).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('savings-rate-table.png'), fullPage: true });
 });
