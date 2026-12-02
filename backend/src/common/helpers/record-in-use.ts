@@ -189,7 +189,8 @@ export function receiptParserIdCounts(
  * (`OPEN_AI_REVIEW_STATUSES`: pending, claimed, proposed). Approving it would
  * write the id it names, so a delete is refused now rather than failing at
  * confirm with a 404 and a raw id; an applied, rejected or expired request
- * writes nothing and does not block. `paths` are the fixed JSON paths the
+ * (or one past `expires_at` that the sweep has not marked yet, which
+ * approval refuses) writes nothing and does not block. `paths` are the fixed JSON paths the
  * proposal holds ids at (`AI_REVIEW_PROPOSAL_CATEGORY_ID_PATHS`).
  */
 export function aiReviewProposalIdCounts(
@@ -200,7 +201,7 @@ export function aiReviewProposalIdCounts(
   return jsonPathIdCounts(
     "ai_review_requests",
     "proposal",
-    `AND r.status IN (${open})`,
+    `AND r.status IN (${open}) AND r.expires_at > CURRENT_TIMESTAMP`,
     paths,
     target,
   );

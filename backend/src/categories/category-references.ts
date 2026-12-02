@@ -10,10 +10,8 @@ import {
   countReferencesById,
   jsonIdListSql,
 } from "../common/helpers/record-in-use";
-import {
-  AI_REVIEW_PROPOSAL_CATEGORY_ID_PATHS,
-  PARSER_CATEGORY_ID_PATHS,
-} from "../email-receipts/parsing/receipt-parser.validation";
+import { PARSER_CATEGORY_ID_PATHS } from "../email-receipts/parsing/receipt-parser.validation";
+import { AI_REVIEW_PROPOSAL_CATEGORY_ID_PATHS } from "../ai-review/ai-review-proposal-paths";
 
 /**
  * How deleting a category treats each column with a foreign key to

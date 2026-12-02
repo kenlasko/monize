@@ -414,6 +414,16 @@ describe("usage counts agree with the delete guard (integration)", () => {
       },
     );
 
+    it("does not refuse for a proposed request past its expiry the sweep has not marked", async () => {
+      const category = await createTestCategory(db, userId);
+      await seedRequest("proposed", update(category.id));
+      await db.query(
+        `UPDATE ai_review_requests SET expires_at = now() - interval '1 minute'`,
+      );
+      expect(await categoryRefs(category.id)).toEqual([]);
+      expect((await listedCategory(category.id))?.usageCount).toBe(0);
+    });
+
     it("does not refuse for an id only in the proposal's free text", async () => {
       const category = await createTestCategory(db, userId);
       await seedRequest("proposed", {

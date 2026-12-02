@@ -6,10 +6,8 @@ import {
   aiReviewProposalIdCounts,
   receiptParserIdCounts,
 } from "../common/helpers/record-in-use";
-import {
-  AI_REVIEW_PROPOSAL_ACCOUNT_ID_PATHS,
-  PARSER_ACCOUNT_ID_PATHS,
-} from "../email-receipts/parsing/receipt-parser.validation";
+import { PARSER_ACCOUNT_ID_PATHS } from "../email-receipts/parsing/receipt-parser.validation";
+import { AI_REVIEW_PROPOSAL_ACCOUNT_ID_PATHS } from "../ai-review/ai-review-proposal-paths";
 import { countSchedulesReferencingAccounts } from "./account-schedule-references";
 
 /** What blocks deleting an account: one entry per kind of row still using it. */

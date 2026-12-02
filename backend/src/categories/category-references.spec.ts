@@ -161,6 +161,7 @@ describe("findCategoryReferences and AI review proposals", () => {
     expect(sql).toContain("$.action.descriptor.categoryId");
     expect(sql).toContain("$.action.descriptor.splits[*].categoryId");
     expect(sql).toContain("r.status IN ('pending', 'claimed', 'proposed')");
+    expect(sql).toContain("r.expires_at > CURRENT_TIMESTAMP");
     expect(sql).not.toContain("proposal::text");
     expect(m.query).toHaveBeenCalledWith(sql, ["u", "abc"]);
   });
