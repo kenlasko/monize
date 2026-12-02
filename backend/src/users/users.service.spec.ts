@@ -906,6 +906,16 @@ describe("UsersService", () => {
       expect(savedData.showWhatsNew).toBe(false);
     });
 
+    it("updates the investmentDescriptionAsCashPayee preference", async () => {
+      preferencesRow.seed(mockPreferences);
+
+      await service.updatePreferences("user-1", {
+        investmentDescriptionAsCashPayee: true,
+      });
+
+      expect(preferencesRow.row()!.investmentDescriptionAsCashPayee).toBe(true);
+    });
+
     it("updates favouriteReportIds", async () => {
       preferencesRow.seed(mockPreferences);
 

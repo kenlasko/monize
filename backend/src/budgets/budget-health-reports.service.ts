@@ -663,8 +663,16 @@ export class BudgetHealthReportsService {
       const savings = FxAggregate.difference(income, expenses);
       // A ratio of the unrounded figures, rounded once (rule 8), over an
       // income that reads as money: dust that shows as 0 has no rate.
-      const savingsRate =
-        income.knownSubtotalAt(places) > 0
+      const valuationComplete =
+        !foreignIncomeMonths.has(monthKey) &&
+        (spending?.incompleteCategoryIds.size ?? 0) === 0 &&
+        (spending?.incompleteTransferIncomeAccountIds.size ?? 0) === 0 &&
+        spending?.outsideTransferIncomeComplete !== false;
+      // A ratio has no subtotal form: over the known parts it reads as the
+      // real rate, so an incomplete month carries `null` (#2365).
+      const savingsRate = !valuationComplete
+        ? null
+        : income.knownSubtotalAt(places) > 0
           ? roundToDecimals(
               (savings.unroundedSubtotal / income.unroundedSubtotal) * 100,
               2,
@@ -677,11 +685,7 @@ export class BudgetHealthReportsService {
         expenses: expenses.knownSubtotalAt(places),
         savings: savings.knownSubtotalAt(places),
         savingsRate,
-        valuationComplete:
-          !foreignIncomeMonths.has(monthKey) &&
-          (spending?.incompleteCategoryIds.size ?? 0) === 0 &&
-          (spending?.incompleteTransferIncomeAccountIds.size ?? 0) === 0 &&
-          spending?.outsideTransferIncomeComplete !== false,
+        valuationComplete,
       });
     }
 

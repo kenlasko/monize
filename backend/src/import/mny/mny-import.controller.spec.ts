@@ -82,6 +82,7 @@ describe("MnyImportController", () => {
       expect(staging.stage).toHaveBeenCalledWith("user-1", {
         filename: "money2008.mny",
         data: expect.any(Buffer),
+        stagedAt: expect.any(Date),
       });
       expect(preview).toMatchObject({
         stagedFileId: "staged-1",
@@ -99,7 +100,13 @@ describe("MnyImportController", () => {
           uploadedFile("money2008.mny", readMnyFixture("money2008")),
           {},
         );
-        expect(importService.importAsOf).toHaveBeenCalledWith("user-1");
+        const stagedAt = importService.importAsOf.mock.calls[0][1];
+        expect(stagedAt).toBeInstanceOf(Date);
+        // The day is computed from, and the row stamped with, one instant.
+        expect(staging.stage).toHaveBeenCalledWith(
+          "user-1",
+          expect.objectContaining({ stagedAt }),
+        );
         expect(parse).toHaveBeenCalledWith(
           expect.objectContaining({ asOf: "2026-04-01" }),
         );

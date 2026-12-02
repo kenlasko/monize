@@ -30,6 +30,33 @@ import {
 } from "../categories/category-fit";
 import { clearTransferCategoriesFromOverrides } from "./scheduled-category-fit";
 import {
+  chargesToPost,
+  clearScheduledInvestmentCharges,
+  loadScheduledChargeLines,
+  namesInvestmentCategory,
+  resolveScheduledInvestmentCharges,
+  ScheduledChargeResolution,
+  writeScheduledInvestmentCharges,
+  attachScheduledInvestmentCharges,
+  writeScheduledSplitCharges,
+} from "./scheduled-investment-charges";
+import {
+  attachScheduledSplitCharges,
+  loadScheduledSplitTemplates,
+  matchSplitTemplates,
+  OccurrenceSplitLine,
+  occurrenceSplitCharges,
+  rekeyOverrideSplits,
+  resolveScheduledSplitCharges,
+  ScheduledSplitTemplate,
+  splitsNameInvestmentCategory,
+  templateChargesToPost,
+  templatesOfSplits,
+  withPostedCharges,
+} from "./scheduled-split-investment-charges";
+import { actionTakesIncomeCategory } from "../securities/investment-charges.util";
+import { chargeRefusalFormatFor } from "../securities/investment-charge-lines";
+import {
   CreateScheduledTransactionOverrideDto,
   UpdateScheduledTransactionOverrideDto,
   OverrideSplitDto,
@@ -1205,6 +1232,10 @@ export class ScheduledTransactionsService {
       isTransfer,
       transferAccountId,
       isInvestment,
+      // Written by `writeScheduledInvestmentCharges` and resolved below, never
+      // spread onto the row.
+      investmentCharges: _investmentCharges,
+      investmentIncomeCategoryId: _investmentIncomeCategoryId,
       ...transactionData
     } = createDto;
     const hasSplits = !isInvestment && splits && splits.length > 0;
@@ -1306,7 +1337,9 @@ export class ScheduledTransactionsService {
       // taken first, before any row lock (`common/db/locks.ts`).
       if (
         transactionData.categoryId ||
-        (hasSplits && splits.some((split) => split.categoryId))
+        (hasSplits && splits.some((split) => split.categoryId)) ||
+        (hasSplits && splitsNameInvestmentCategory(splits)) ||
+        (isInvestment && namesInvestmentCategory(createDto))
       ) {
         await lockCategoryOwnerShared(m, userId);
       }
@@ -1347,6 +1380,21 @@ export class ScheduledTransactionsService {
           isTransfer ? "transfer" : "category",
         );
       }
+      // The trade's template lines, the commission they come to and its income
+      // category, or the refusal a manual entry of the same request would get
+      // (docs/specs/investment-charges.md 2.4 and 7.2).
+      const investmentCharges: ScheduledChargeResolution | null =
+        isInvestment && transactionData.investmentAction
+          ? await resolveScheduledInvestmentCharges(m, userId, {
+              action: transactionData.investmentAction as InvestmentAction,
+              scheduledTransactionId: null,
+              storedCommission: 0,
+              storedIncomeCategoryId: null,
+              charges: createDto.investmentCharges,
+              commission: createDto.investmentCommission,
+              incomeCategoryId: createDto.investmentIncomeCategoryId,
+            })
+          : null;
       const repo = m.getRepository(ScheduledTransaction);
       const scheduledTransaction = repo.create({
         ...transactionData,
@@ -1396,10 +1444,10 @@ export class ScheduledTransactionsService {
           isInvestment && transactionData.investmentPrice !== undefined
             ? transactionData.investmentPrice
             : null,
-        investmentCommission:
-          isInvestment && transactionData.investmentCommission !== undefined
-            ? transactionData.investmentCommission
-            : null,
+        investmentCommission: investmentCharges
+          ? investmentCharges.plan.commission
+          : null,
+        investmentIncomeCategoryId: investmentCharges?.incomeCategoryId ?? null,
         investmentTotalAmount:
           isInvestment && transactionData.investmentTotalAmount !== undefined
             ? transactionData.investmentTotalAmount
@@ -1413,6 +1461,15 @@ export class ScheduledTransactionsService {
       });
 
       const savedRow = await repo.save(scheduledTransaction);
+
+      if (investmentCharges) {
+        await writeScheduledInvestmentCharges(
+          m,
+          userId,
+          savedRow.id,
+          investmentCharges.plan,
+        );
+      }
 
       if (hasSplits && !isTransfer) {
         // Create: the split rates are freshly supplied, so stamp their pair.
@@ -2001,12 +2058,58 @@ export class ScheduledTransactionsService {
           >;
           byKey: Map<string, { from: string; to: string }>;
         },
+    // The investment lines' templates the split lines being replaced held
+    // (docs/specs/investment-charges.md 2.4); none for a new schedule.
+    templates: readonly ScheduledSplitTemplate[] = [],
   ): Promise<ScheduledTransactionSplit[]> {
     const savedSplits: ScheduledTransactionSplit[] = [];
 
     // The callers fit the lines before their first write; again here, for
     // the lines this writes (re-entrant, and what the category-fit guard reads).
     await fitScheduledSplitCategories(manager, userId, splits);
+
+    // Each investment line's template lines, commission and income category,
+    // or the refusal a manual entry of the line would get, before the first
+    // split row is written. A line that states neither keeps the template of
+    // the split it continues.
+    const investmentLine = (split: CreateScheduledTransactionSplitDto) =>
+      scheduledSplitKind(split) === SplitKind.INVESTMENT && split.investment
+        ? split.investment
+        : null;
+    const matched = matchSplitTemplates(
+      templates,
+      splits.map((split) => {
+        const investment = investmentLine(split);
+        return investment
+          ? {
+              sourceId: split.sourceSplitId,
+              action: investment.action,
+              securityId: investment.securityId || null,
+            }
+          : null;
+      }),
+    );
+    const chargeResolutions: (Awaited<
+      ReturnType<typeof resolveScheduledSplitCharges>
+    > | null)[] = [];
+    for (const [index, split] of splits.entries()) {
+      const investment = investmentLine(split);
+      chargeResolutions.push(
+        investment
+          ? await resolveScheduledSplitCharges(
+              manager,
+              userId,
+              {
+                action: investment.action,
+                charges: investment.charges,
+                commission: investment.commission,
+                incomeCategoryId: investment.incomeCategoryId,
+              },
+              matched[index],
+            )
+          : null,
+      );
+    }
 
     // Batch-fetch every tag referenced across all splits so the per-split
     // tag assignment doesn't trigger one `findBy(Tag, ...)` query per row
@@ -2024,8 +2127,9 @@ export class ScheduledTransactionsService {
           )
         : new Map<string, Tag>();
 
-    for (const split of splits) {
+    for (const [splitIndex, split] of splits.entries()) {
       const inferredKind = scheduledSplitKind(split);
+      const charges = chargeResolutions[splitIndex];
 
       const isInvestmentSplit =
         inferredKind === SplitKind.INVESTMENT && !!split.investment;
@@ -2097,10 +2201,8 @@ export class ScheduledTransactionsService {
           inferredKind === SplitKind.INVESTMENT && split.investment
             ? (split.investment.price ?? null)
             : null,
-        investmentCommission:
-          inferredKind === SplitKind.INVESTMENT && split.investment
-            ? (split.investment.commission ?? null)
-            : null,
+        investmentCommission: charges ? charges.plan.commission : null,
+        investmentIncomeCategoryId: charges?.incomeCategoryId ?? null,
         investmentExchangeRate:
           inferredKind === SplitKind.INVESTMENT && split.investment
             ? (split.investment.exchangeRate ?? null)
@@ -2110,6 +2212,15 @@ export class ScheduledTransactionsService {
       });
 
       const saved = await manager.save(entity);
+      if (charges) {
+        await writeScheduledSplitCharges(
+          manager,
+          userId,
+          scheduledTransactionId,
+          saved.id,
+          charges.lines,
+        );
+      }
 
       if (split.tagIds && split.tagIds.length > 0) {
         saved.tags = split.tagIds
@@ -2153,6 +2264,12 @@ export class ScheduledTransactionsService {
       if (transactions.length === 0) {
         return [];
       }
+      await attachScheduledInvestmentCharges(m, userId, transactions);
+      await attachScheduledSplitCharges(
+        m,
+        userId,
+        transactions.flatMap((row) => row.splits ?? []),
+      );
 
       const txDueDates = new Map<string, string>();
       const txIds = transactions.map((t) => {
@@ -2405,12 +2522,18 @@ export class ScheduledTransactionsService {
   }
 
   async findOne(userId: string, id: string): Promise<ScheduledTransaction> {
-    const scheduled = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(ScheduledTransaction).findOne({
+    const scheduled = await withScopedDb(this.dataSource, async (m) => {
+      const row = await m.getRepository(ScheduledTransaction).findOne({
         where: { id, userId },
         relations: INVESTMENT_RELATIONS,
-      }),
-    );
+      });
+      // The trade's template lines and income category travel with it.
+      if (row) {
+        await attachScheduledInvestmentCharges(m, userId, [row]);
+        await attachScheduledSplitCharges(m, userId, row.splits ?? []);
+      }
+      return row;
+    });
 
     if (!scheduled) {
       throw new NotFoundException(
@@ -3196,6 +3319,7 @@ export class ScheduledTransactionsService {
         fieldsToUpdate.investmentQuantity = null;
         fieldsToUpdate.investmentPrice = null;
         fieldsToUpdate.investmentCommission = null;
+        fieldsToUpdate.investmentIncomeCategoryId = null;
         fieldsToUpdate.investmentTotalAmount = null;
         fieldsToUpdate.investmentExchangeRate = null;
         // The rate's currency pair travels with the rate (issue #1167).
@@ -3223,6 +3347,7 @@ export class ScheduledTransactionsService {
         fieldsToUpdate.investmentQuantity = null;
         fieldsToUpdate.investmentPrice = null;
         fieldsToUpdate.investmentCommission = null;
+        fieldsToUpdate.investmentIncomeCategoryId = null;
         fieldsToUpdate.investmentTotalAmount = null;
         fieldsToUpdate.investmentExchangeRate = null;
         // The rate's currency pair travels with the rate (issue #1167).
@@ -3244,9 +3369,9 @@ export class ScheduledTransactionsService {
           updateData.investmentQuantity ?? null;
       if (updateData.investmentPrice !== undefined)
         fieldsToUpdate.investmentPrice = updateData.investmentPrice ?? null;
-      if (updateData.investmentCommission !== undefined)
-        fieldsToUpdate.investmentCommission =
-          updateData.investmentCommission ?? null;
+      // `investmentCommission` is the sum of the template lines and is written
+      // with them (`writeScheduledInvestmentCharges`), inside the transaction
+      // below.
       if (updateData.investmentTotalAmount !== undefined)
         fieldsToUpdate.investmentTotalAmount =
           updateData.investmentTotalAmount ?? null;
@@ -3289,10 +3414,10 @@ export class ScheduledTransactionsService {
         !!effectiveInvestmentAction &&
         AMOUNT_ONLY_ACTIONS.has(effectiveInvestmentAction);
       if (!usesQuantity) fieldsToUpdate.investmentQuantity = null;
-      if (!usesPrice) {
-        fieldsToUpdate.investmentPrice = null;
-        fieldsToUpdate.investmentCommission = null;
-      }
+      // The commission is not cleared with the price: a distribution's charges
+      // are its template lines too, and an action that takes none refuses to
+      // keep them (spec 7.3) where the lines are resolved below.
+      if (!usesPrice) fieldsToUpdate.investmentPrice = null;
       if (!usesTotalAmount) fieldsToUpdate.investmentTotalAmount = null;
 
       const actionChanged =
@@ -3416,7 +3541,9 @@ export class ScheduledTransactionsService {
       if (
         updateData.categoryId ||
         isTransfer === false ||
-        (Array.isArray(splits) && splits.some((split) => split.categoryId))
+        (Array.isArray(splits) && splits.some((split) => split.categoryId)) ||
+        splitsNameInvestmentCategory(splits) ||
+        (effectiveIsInvestment && namesInvestmentCategory(updateData))
       ) {
         await lockCategoryOwnerShared(m, userId);
       }
@@ -3588,6 +3715,39 @@ export class ScheduledTransactionsService {
       if (Array.isArray(splits) && splits.length > 0) {
         await fitScheduledSplitCategories(m, userId, splits);
       }
+      // The trade's template lines and income category, resolved against the
+      // locked row and the action it will have, before the first write: a
+      // request a manual entry would refuse is refused here too
+      // (docs/specs/investment-charges.md 2.4, 7.2 and 7.3).
+      const willBeInvestment =
+        (fieldsToUpdate.isInvestment as boolean | undefined) ??
+        current.isInvestment === true;
+      const willHoldAction = willBeInvestment
+        ? ((fieldsToUpdate.investmentAction as InvestmentAction | undefined) ??
+          (current.investmentAction as InvestmentAction | null))
+        : null;
+      const heldTrade = current.isInvestment === true;
+      const investmentCharges = willHoldAction
+        ? await resolveScheduledInvestmentCharges(m, userId, {
+            action: willHoldAction,
+            scheduledTransactionId: heldTrade ? id : null,
+            storedCommission: heldTrade ? current.investmentCommission : 0,
+            storedIncomeCategoryId: heldTrade
+              ? current.investmentIncomeCategoryId
+              : null,
+            charges: updateData.investmentCharges,
+            commission: updateData.investmentCommission,
+            incomeCategoryId: updateData.investmentIncomeCategoryId,
+          })
+        : null;
+      if (
+        investmentCharges &&
+        investmentCharges.incomeCategoryId !==
+          (current.investmentIncomeCategoryId ?? null)
+      ) {
+        fieldsToUpdate.investmentIncomeCategoryId =
+          investmentCharges.incomeCategoryId;
+      }
       if (switchesToOrdinary) {
         await clearTransferCategoriesFromOverrides(m, userId, id);
       }
@@ -3605,16 +3765,41 @@ export class ScheduledTransactionsService {
           });
           const oldProvenanceBySecurityId =
             this.buildSplitProvenanceSource(oldSplits);
+          // The investment lines' templates go with their rows (the cascade),
+          // so they are read first, for the lines that continue them.
+          const oldTemplates = await loadScheduledSplitTemplates(
+            m,
+            userId,
+            oldSplits,
+          );
           await m.delete(ScheduledTransactionSplit, {
             scheduledTransactionId: id,
           });
-          await this.createSplits(
+          const newSplits = await this.createSplits(
             id,
             splits,
             m,
             userId,
             updateData.accountId ?? current.accountId,
             oldProvenanceBySecurityId,
+            oldTemplates,
+          );
+          // The overrides that name the rewritten rows follow them, so an
+          // occurrence keeps posting its line's template.
+          const oldIds = new Set(oldSplits.map((split) => split.id));
+          const renames = new Map<string, string>();
+          for (const [index, split] of splits.entries()) {
+            if (split.sourceSplitId && oldIds.has(split.sourceSplitId)) {
+              renames.set(split.sourceSplitId, newSplits[index].id);
+            }
+          }
+          await rekeyOverrideSplits(
+            m,
+            userId,
+            id,
+            renames,
+            oldTemplates,
+            await loadScheduledSplitTemplates(m, userId, newSplits),
           );
           await m.update(ScheduledTransaction, id, {
             isSplit: true,
@@ -3634,6 +3819,18 @@ export class ScheduledTransactionsService {
         await m.delete(ScheduledTransactionSplit, {
           scheduledTransactionId: id,
         });
+      }
+
+      if (investmentCharges) {
+        await writeScheduledInvestmentCharges(
+          m,
+          userId,
+          id,
+          investmentCharges.plan,
+        );
+      } else if (heldTrade && !willBeInvestment) {
+        // No longer a trade: its template lines go with the investment fields.
+        await clearScheduledInvestmentCharges(m, userId, id);
       }
 
       if (Object.keys(fieldsToUpdate).length > 0) {
@@ -4355,6 +4552,20 @@ export class ScheduledTransactionsService {
         : scheduled.isSplit;
 
     if (useSplits) {
+      // Each investment line posts its template's charge lines and income
+      // category (docs/specs/investment-charges.md 2.4). A line the Post
+      // dialog or an override carries states a commission alone, judged
+      // against the template of the split it continues (spec 7.2), here,
+      // before anything is written.
+      const splitTemplates = templatesOfSplits(scheduled.splits ?? []);
+      const chargeFormat =
+        splitTemplates.length > 0
+          ? await withScopedDb(this.dataSource, (m) =>
+              chargeRefusalFormatFor(m, userId),
+            )
+          : null;
+      const occurrenceCharges = (lines: readonly OccurrenceSplitLine[]) =>
+        occurrenceSplitCharges(splitTemplates, lines, chargeFormat);
       if (hasInlineSplits && postDto?.splits) {
         // Inline splits come from the client (the manual Post dialog resends the
         // scheduled/override splits verbatim). An investment line's stored FX
@@ -4391,9 +4602,16 @@ export class ScheduledTransactionsService {
             postSourceRate.set(s.id, Number(s.investment.exchangeRate));
           }
         }
+        const inlineCharges = occurrenceCharges(
+          postDto.splits.map((split) => ({
+            sourceId: split.sourceSplitId,
+            investment: split.investment,
+          })),
+        );
         transactionPayload.splits = await Promise.all(
-          postDto.splits.map(async (split) => {
+          postDto.splits.map(async (split, splitIndex) => {
             if (split.investment) {
+              const posted = inlineCharges[splitIndex];
               let fromCur = split.investment.exchangeRateFromCurrency;
               let toCur = split.investment.exchangeRateToCurrency;
               const incomingRate =
@@ -4438,7 +4656,7 @@ export class ScheduledTransactionsService {
                 split.investment.action,
                 Number(split.investment.quantity ?? 0),
                 Number(split.investment.price ?? 0),
-                Number(split.investment.commission ?? 0),
+                posted?.commission ?? Number(split.investment.commission ?? 0),
                 split.investment.exchangeRate,
                 fromCur,
                 toCur,
@@ -4448,7 +4666,10 @@ export class ScheduledTransactionsService {
                 splitKind: split.splitKind,
                 categoryId: split.categoryId || undefined,
                 transferAccountId: split.transferAccountId || undefined,
-                investment: { ...split.investment, exchangeRate: eff.rate },
+                investment: withPostedCharges(
+                  { ...split.investment, exchangeRate: eff.rate },
+                  posted,
+                ),
                 amount: eff.amount,
                 memo: split.memo || undefined,
               };
@@ -4464,9 +4685,22 @@ export class ScheduledTransactionsService {
           }),
         );
       } else if (storedOverride?.splits && storedOverride.splits.length > 0) {
+        const overrideCharges = occurrenceCharges(
+          storedOverride.splits.map((split) => ({
+            sourceId: split.id,
+            investment: split.investment as
+              | {
+                  action: InvestmentAction;
+                  securityId?: string | null;
+                  commission?: number | null;
+                }
+              | undefined,
+          })),
+        );
         transactionPayload.splits = await Promise.all(
-          storedOverride.splits.map(async (split: any) => {
+          storedOverride.splits.map(async (split: any, splitIndex: number) => {
             if (split.investment) {
+              const posted = overrideCharges[splitIndex];
               // Recompute the override split's effective rate AND cash amount so
               // a re-resolved rate never disagrees with a stale stored amount
               // (issue #1167).
@@ -4477,7 +4711,7 @@ export class ScheduledTransactionsService {
                 split.investment.action,
                 Number(split.investment.quantity ?? 0),
                 Number(split.investment.price ?? 0),
-                Number(split.investment.commission ?? 0),
+                posted?.commission ?? Number(split.investment.commission ?? 0),
                 split.investment.exchangeRate,
                 split.investment.exchangeRateFromCurrency,
                 split.investment.exchangeRateToCurrency,
@@ -4487,7 +4721,10 @@ export class ScheduledTransactionsService {
                 splitKind: split.splitKind,
                 categoryId: split.categoryId || undefined,
                 transferAccountId: split.transferAccountId || undefined,
-                investment: { ...split.investment, exchangeRate: eff.rate },
+                investment: withPostedCharges(
+                  { ...split.investment, exchangeRate: eff.rate },
+                  posted,
+                ),
                 amount: eff.amount,
                 memo: split.memo || undefined,
               };
@@ -4516,11 +4753,19 @@ export class ScheduledTransactionsService {
                 split.investmentPrice !== undefined
                   ? Number(split.investmentPrice)
                   : 0;
+              // The template's lines, and the commission they come to.
+              const template = splitTemplates.find(
+                (candidate) => candidate.id === split.id,
+              );
+              const posted = template
+                ? templateChargesToPost(template)
+                : undefined;
               const commission =
-                split.investmentCommission !== null &&
+                posted?.commission ??
+                (split.investmentCommission !== null &&
                 split.investmentCommission !== undefined
                   ? Number(split.investmentCommission)
-                  : 0;
+                  : 0);
               // Recompute the split's rate AND cash amount from the effective
               // (stored-if-valid, else re-resolved) rate so the two agree at
               // posting (issue #1167). Otherwise a re-resolved rate beside a
@@ -4542,14 +4787,17 @@ export class ScheduledTransactionsService {
                 splitKind: split.kind,
                 categoryId: split.categoryId || undefined,
                 transferAccountId: split.transferAccountId || undefined,
-                investment: {
-                  action: split.investmentAction,
-                  securityId: split.investmentSecurityId || undefined,
-                  quantity,
-                  price,
-                  commission,
-                  exchangeRate: eff.rate,
-                },
+                investment: withPostedCharges(
+                  {
+                    action: split.investmentAction,
+                    securityId: split.investmentSecurityId || undefined,
+                    quantity,
+                    price,
+                    commission,
+                    exchangeRate: eff.rate,
+                  },
+                  posted,
+                ),
                 amount: eff.amount,
                 memo: split.memo || undefined,
                 tagIds:
@@ -5503,10 +5751,22 @@ export class ScheduledTransactionsService {
       scheduled.investmentTotalAmount,
     );
 
-    const commission =
-      scheduled.investmentCommission !== null &&
-      scheduled.investmentCommission !== undefined
-        ? Number(scheduled.investmentCommission)
+    // The template's charge lines, read under the schedule's row lock the
+    // posting holds, posted through the same `create` a manual entry goes
+    // through (docs/specs/investment-charges.md 2.4): what the projection
+    // reads as `investmentCommission` is their sum. An occurrence's dialogs
+    // and overrides do not edit them (spec 7.4).
+    const templateLines = await withScopedDb(this.dataSource, (m) =>
+      loadScheduledChargeLines(m, userId, scheduled.id),
+    );
+    const charges = chargesToPost(
+      action,
+      templateLines,
+      scheduled.investmentCommission,
+    );
+    const incomeCategoryId =
+      actionTakesIncomeCategory(action) && scheduled.investmentIncomeCategoryId
+        ? scheduled.investmentIncomeCategoryId
         : undefined;
 
     let exchangeRate =
@@ -5581,11 +5841,12 @@ export class ScheduledTransactionsService {
         : undefined,
       description,
     };
+    if (charges !== undefined) dto.charges = charges;
+    if (incomeCategoryId !== undefined) dto.incomeCategoryId = incomeCategoryId;
 
     if (QUANTITY_PRICE_ACTIONS.has(action)) {
       dto.quantity = quantity;
       dto.price = price;
-      if (commission !== undefined) dto.commission = commission;
       if (figures) dto.totalAmount = figures.totalAmount;
     } else if (QUANTITY_ONLY_ACTIONS.has(action)) {
       dto.quantity = quantity;
@@ -5601,8 +5862,13 @@ export class ScheduledTransactionsService {
         dto.quantity = quantity;
         dto.price = price;
       } else if (totalAmount !== undefined) {
+        // The schedule's total is the deposit (spec 2.4): stated as the
+        // executed total, so a distribution with charges posts that deposit
+        // and its price becomes the gross, the total plus the charges
+        // (`resolveInvestmentAmounts`). With no charges the two are the same.
         dto.quantity = 1;
         dto.price = totalAmount;
+        dto.totalAmount = totalAmount;
       }
     }
 

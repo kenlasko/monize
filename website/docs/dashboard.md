@@ -163,7 +163,7 @@ The **Upcoming Bills & Deposits** widget shows your scheduled transactions that 
 - A **Manual** badge on schedules that are not posted automatically
 - **Amount** of the occurrence, flagged when posting it would take its account below zero
 
-The flag counts scheduled transfers into the account, and other schedules due before the listed bill, even when they are not on the list. On one day, money coming in (a deposit or a transfer in) counts before that day's bills.
+The flag counts scheduled transfers into the account, and other schedules due before the listed bill, even when they are not on the list. A schedule that repeats before that bill, such as a weekly transfer or bill, counts at every occurrence, but the flag shows only on the occurrence the list shows. On one day, money coming in (a deposit or a transfer in) counts before that day's bills.
 
 ![The Upcoming Bills & Deposits widget](images/dashboard-upcoming-bills.png)
 

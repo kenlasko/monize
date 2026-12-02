@@ -347,6 +347,9 @@ export function scopeToAccounts(
   out.scheduled_transaction_split_tags = (
     tables.scheduled_transaction_split_tags ?? []
   ).filter((x) => scheduledSplitIds.has(str(x.scheduled_transaction_split_id)));
+  out.scheduled_investment_charges = (
+    tables.scheduled_investment_charges ?? []
+  ).filter((line) => scheduledIds.has(str(line.scheduled_transaction_id)));
   out.loan_scenarios = (tables.loan_scenarios ?? []).filter((s) =>
     inScope(s.account_id),
   );

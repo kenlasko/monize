@@ -430,5 +430,6 @@
     "missingRate": "No exchange rate from {from} to {to} to convert a past payment, so the amount is unknown. Add the rate on the Currencies page.",
     "noBasis": "Choose a payee and a category to estimate the amount from their payment history.",
     "pending": "The amount is worked out from the payee and category's payment history."
-  }
+  },
+  "chargesFromSchedule": "Every occurrence posts the schedule's fees, taxes and income category. Edit the schedule to change them."
 }

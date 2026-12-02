@@ -430,5 +430,6 @@
     "missingRate": "Brak kursu wymiany z {from} na {to} do przeliczenia wcześniejszej płatności, więc kwota jest nieznana. Dodaj kurs na stronie Waluty.",
     "noBasis": "Wybierz odbiorcę i kategorię, aby oszacować kwotę na podstawie ich historii płatności.",
     "pending": "Kwota jest obliczana na podstawie historii płatności odbiorcy i kategorii."
-  }
+  },
+  "chargesFromSchedule": "Każde wystąpienie księguje opłaty, podatki i kategorię przychodu z harmonogramu. Edytuj harmonogram, aby je zmienić."
 }

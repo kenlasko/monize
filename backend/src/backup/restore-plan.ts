@@ -152,6 +152,13 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     countKey: "scheduledTransactionSplitTags",
     scopeToUser: false,
   },
+  {
+    // After `scheduled_transactions`, `scheduled_transaction_splits` (both
+    // NOT NULL or nullable, ON DELETE CASCADE) and `categories`.
+    table: "scheduled_investment_charges",
+    countKey: "scheduledInvestmentCharges",
+    scopeToUser: true,
+  },
   { table: "securities", countKey: "securities", scopeToUser: true },
   { table: "security_prices", countKey: "securityPrices", scopeToUser: false },
   {

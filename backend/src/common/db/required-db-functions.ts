@@ -134,6 +134,13 @@ export const REQUIRED_DB_FUNCTIONS: readonly RequiredDbFunction[] = [
       "the Money and KMyMoney investment writer and the restore of an older backup, which move a distribution's Income category from its cash row to the investment row the category postings read (INV-CHARGE-005)",
   },
   {
+    name: "backfill_scheduled_investment_charge_lines",
+    identity: "public.backfill_scheduled_investment_charge_lines(uuid)",
+    migration: "20261202105349_scheduled_investment_charges.sql",
+    usedBy:
+      "the restore of a backup written before scheduled trades held charge lines, which gives each restored trade's commission its template line (docs/specs/investment-charges.md 11.5)",
+  },
+  {
     name: "category_held_as_investment_charge",
     identity: "public.category_held_as_investment_charge(uuid)",
     migration: "20261201213205_investment_charges.sql",

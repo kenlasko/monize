@@ -227,6 +227,11 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
       refTable: "accounts",
       onMissing: "null",
     },
+    {
+      column: "investment_income_category_id",
+      refTable: "categories",
+      onMissing: "null",
+    },
   ],
   scheduled_transaction_splits: [
     {
@@ -243,6 +248,11 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
     {
       column: "investment_security_id",
       refTable: "securities",
+      onMissing: "null",
+    },
+    {
+      column: "investment_income_category_id",
+      refTable: "categories",
       onMissing: "null",
     },
   ],
@@ -279,6 +289,21 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
       onMissing: "dropRow",
     },
     { column: "tag_id", refTable: "tags", onMissing: "dropRow" },
+  ],
+  // A template line cannot outlive its schedule or its split line (CASCADE);
+  // it can outlive its category (ON DELETE SET NULL).
+  scheduled_investment_charges: [
+    {
+      column: "scheduled_transaction_id",
+      refTable: "scheduled_transactions",
+      onMissing: "dropRow",
+    },
+    {
+      column: "scheduled_transaction_split_id",
+      refTable: "scheduled_transaction_splits",
+      onMissing: "dropRow",
+    },
+    { column: "category_id", refTable: "categories", onMissing: "null" },
   ],
   security_prices: [
     { column: "security_id", refTable: "securities", onMissing: "dropRow" },

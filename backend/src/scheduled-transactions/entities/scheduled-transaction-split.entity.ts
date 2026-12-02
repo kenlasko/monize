@@ -15,6 +15,7 @@ import { Tag } from "../../tags/entities/tag.entity";
 import { Security } from "../../securities/entities/security.entity";
 import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
 import { SplitKind } from "../../transactions/entities/split-kind.enum";
+import type { ScheduledInvestmentChargeView } from "../scheduled-investment-charges";
 
 @Entity("scheduled_transaction_splits")
 export class ScheduledTransactionSplit {
@@ -123,6 +124,30 @@ export class ScheduledTransactionSplit {
     nullable: true,
   })
   investmentExchangeRateToCurrency: string | null;
+
+  // The Income category an investment line's gross is reported under once
+  // posted (`docs/specs/investment-charges.md` section 2.4). Stored for the
+  // split line's own writer; see the matching field on ScheduledTransaction.
+  @Column({
+    type: "uuid",
+    name: "investment_income_category_id",
+    nullable: true,
+  })
+  investmentIncomeCategoryId: string | null;
+
+  @ManyToOne(() => Category, { onDelete: "SET NULL", nullable: true })
+  @JoinColumn({ name: "investment_income_category_id" })
+  investmentIncomeCategoryRelation?: Category | null;
+
+  /**
+   * An investment line's template charge lines, stamped by
+   * `attachScheduledInvestmentCharges`; not a relation. `investmentCommission`
+   * is their sum.
+   */
+  investmentCharges?: ScheduledInvestmentChargeView[];
+
+  /** The income category's name beside its id; null when it has none. */
+  investmentIncomeCategory?: { id: string; name: string } | null;
 
   @ManyToMany(() => Tag)
   @JoinTable({

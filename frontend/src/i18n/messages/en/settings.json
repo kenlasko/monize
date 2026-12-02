@@ -159,6 +159,8 @@
     "showWhatsNewTooltip": "Shows a summary of the release notes the first time you sign in after Monize updates to a new version. You can always reopen it by clicking the version number at the bottom of this page or on the login screen.",
     "lockReconciledLabel": "Lock reconciled transactions",
     "lockReconciledTooltip": "While this is off, Monize warns you before an edit that would change a reconciled transaction's date or amount and then lets it through. While it is on, reconciled transactions cannot be edited, deleted or unreconciled at all. Turn it off again to make a correction.",
+    "investmentDescriptionAsCashPayeeLabel": "Show investment description as cash payee",
+    "investmentDescriptionAsCashPayeeTooltip": "When on, the linked cash row of an investment transaction shows the transaction's description as its payee (for example the security's name), and the generated text such as \"Dividend: ABC 10.00\" moves to the cash row's description. Transactions without a description keep the generated payee. This applies to transactions you save after turning it on; existing cash rows are not changed.",
     "timeFormatLabel": "Time Format",
     "timeFormatOptions": {
       "h24": "24-hour (14:30)",
@@ -945,6 +947,7 @@
         "budgetBuckets": "Budget buckets",
         "budgetPeriodBuckets": "Budget period buckets",
         "investmentTransactionCharges": "Investment fees and taxes",
+        "scheduledInvestmentCharges": "Scheduled investment fees and taxes",
         "deletedTransactions": "Deleted transactions"
       }
     },

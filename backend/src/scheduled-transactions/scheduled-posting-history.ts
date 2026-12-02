@@ -60,6 +60,11 @@ export interface RemovedScheduleSnapshot {
   readonly payrollRules: readonly Record<string, unknown>[];
   readonly payrollRulePeriods: readonly Record<string, unknown>[];
   readonly linkedAccountIds: readonly string[];
+  /**
+   * A scheduled trade's template charge lines (docs/specs/investment-charges.md
+   * 2.4). Absent from a snapshot taken before they existed.
+   */
+  readonly investmentCharges?: readonly Record<string, unknown>[];
 }
 
 /** `afterData` of a `scheduled_posting` entry. */
@@ -184,7 +189,11 @@ export async function snapshotRemovedSchedule(
               COALESCE((SELECT jsonb_agg(a.id)
                           FROM accounts a
                          WHERE a.scheduled_transaction_id = s.id), '[]')
-                AS "linkedAccountIds"
+                AS "linkedAccountIds",
+              COALESCE((SELECT jsonb_agg(to_jsonb(ic) ORDER BY ic.sort_order)
+                          FROM scheduled_investment_charges ic
+                         WHERE ic.scheduled_transaction_id = s.id), '[]')
+                AS "investmentCharges"
          FROM scheduled_transactions s
         WHERE s.id = $1`,
       [scheduleId],
@@ -244,6 +253,7 @@ const RESTORED_TABLES = [
   "scheduled_transaction_overrides",
   "payroll_deduction_rules",
   "payroll_deduction_rule_periods",
+  "scheduled_investment_charges",
 ] as const;
 type RestoredTable = (typeof RESTORED_TABLES)[number];
 
@@ -306,7 +316,12 @@ async function restoreRows(
              'payee_id', (SELECT p.id FROM payees p
                            WHERE p.id = ($1::jsonb ->> 'payee_id')::uuid),
              'transfer_account_id', (SELECT a.id FROM accounts a
-                                      WHERE a.id = ($1::jsonb ->> 'transfer_account_id')::uuid)
+                                      WHERE a.id = ($1::jsonb ->> 'transfer_account_id')::uuid),
+             -- Cleared, as a category delete would, when it is gone or no
+             -- longer an Income category (INV-CHARGE-004).
+             'investment_income_category_id', (SELECT c.id FROM categories c
+                                                WHERE c.id = ($1::jsonb ->> 'investment_income_category_id')::uuid
+                                                  AND c.category_type = 'income')
            )
          ) r
        ON CONFLICT (id) DO NOTHING
@@ -337,7 +352,10 @@ async function restoreRows(
          NULL::scheduled_transaction_splits,
          e.value || jsonb_build_object(
            'category_id', (SELECT c.id FROM categories c
-                            WHERE c.id = (e.value ->> 'category_id')::uuid)
+                            WHERE c.id = (e.value ->> 'category_id')::uuid),
+           'investment_income_category_id', (SELECT c.id FROM categories c
+                                              WHERE c.id = (e.value ->> 'investment_income_category_id')::uuid
+                                                AND c.category_type = 'income')
          )
        ) r
       WHERE r.scheduled_transaction_id = $2
@@ -393,6 +411,29 @@ async function restoreRows(
          ON pr.id = r.rule_id AND pr.scheduled_transaction_id = $2
       WHERE r.user_id = $3
      ON CONFLICT DO NOTHING`,
+    [scheduleId, userId],
+  );
+  // The trade's template charge lines, after the split lines an investment
+  // line's template may name. A line's category gone since, or no longer an
+  // Expense category, is cleared as a delete would have cleared it.
+  await insert(
+    "scheduled_investment_charges",
+    snapshot.investmentCharges,
+    `FROM jsonb_array_elements($1::jsonb) e,
+       LATERAL jsonb_populate_record(
+         NULL::scheduled_investment_charges,
+         e.value || jsonb_build_object(
+           'category_id', (SELECT c.id FROM categories c
+                            WHERE c.id = (e.value ->> 'category_id')::uuid
+                              AND c.category_type = 'expense')
+         )
+       ) r
+      WHERE r.scheduled_transaction_id = $2 AND r.user_id = $3
+        AND (r.scheduled_transaction_split_id IS NULL
+             OR EXISTS (SELECT 1 FROM scheduled_transaction_splits sp
+                         WHERE sp.id = r.scheduled_transaction_split_id
+                           AND sp.scheduled_transaction_id = $2))
+     ON CONFLICT (id) DO NOTHING`,
     [scheduleId, userId],
   );
   if (snapshot.linkedAccountIds && snapshot.linkedAccountIds.length > 0) {

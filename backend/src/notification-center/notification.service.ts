@@ -4,6 +4,7 @@ import { DataSource, EntityManager, In, IsNull, Not } from "typeorm";
 
 import { withScopedDb } from "../common/db/scoped-db";
 import { withSystemContext } from "../common/db/with-context";
+import { userTodayYMD } from "../common/users-by-timezone.util";
 import { affectedRowCount, returnedRows } from "../common/db/query-result";
 import { tr } from "../i18n/translate";
 import {
@@ -86,11 +87,6 @@ function withCategory(row: Notification): NotificationView {
   return { ...row, category: notificationCategoryOf(row.type) };
 }
 
-/** Today as the DATE the NOT NULL period_start column requires. */
-function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 /**
  * The notification table's one door, in both directions: every producer writes
  * through `create`, and every reader -- the bell, the list, the dismiss-all --
@@ -139,6 +135,11 @@ export class NotificationService {
     input: CreateNotificationInput,
   ): Promise<Notification | null> {
     return withScopedDb(this.dataSource, async (manager) => {
+      // The NOT NULL period_start default is the recipient's own day, not the
+      // server's UTC day, so a late-evening event lands in the period the
+      // reader is living in.
+      const periodStart =
+        input.periodStart ?? (await userTodayYMD(manager, userId));
       const rows = returnedRows<{ id: string }>(
         await manager.query(
           `INSERT INTO notifications
@@ -157,7 +158,7 @@ export class NotificationService {
             input.message,
             JSON.stringify(input.data ?? {}),
             boundedTarget(input.type, input.target, this.logger),
-            input.periodStart ?? todayIsoDate(),
+            periodStart,
             boundedDedupeKey(input.type, input.dedupeKey, this.logger),
           ],
         ),

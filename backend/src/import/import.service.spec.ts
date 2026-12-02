@@ -1,5 +1,6 @@
 import { InvestmentTransactionCharge } from "../securities/entities/investment-transaction-charge.entity";
 import { Currency } from "../currencies/entities/currency.entity";
+import { UserPreference } from "../users/entities/user-preference.entity";
 import { Test, TestingModule } from "@nestjs/testing";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { DataSource, QueryFailedError } from "typeorm";
@@ -324,6 +325,8 @@ describe("ImportService", () => {
       ],
       [Holding, holdingsRepository],
       [ImportColumnMapping, columnMappingRepository],
+      // The description-as-cash-payee read: no row means the preference is off.
+      [UserPreference, { findOne: jest.fn().mockResolvedValue(null) }],
     ]);
     Object.assign(scoped.manager, mockQueryRunner.manager, {
       query: mockQueryRunner.query,

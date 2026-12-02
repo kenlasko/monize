@@ -197,6 +197,8 @@ export interface UserPreferences {
    * RECONCILED -- so the way to make one is to turn this off in Settings.
    */
   lockReconciledTransactions: boolean;
+  /** Opt-in: a linked investment cash row takes the transaction's description as its payee. */
+  investmentDescriptionAsCashPayee: boolean;
   /**
    * Opt-in: look up a new payee's website, address, email and phone through
    * the configured AI provider (prefilled for review in the payee form;
@@ -344,6 +346,7 @@ export interface UpdatePreferencesData {
   aiTriviaEnabled?: boolean;
   showWhatsNew?: boolean;
   lockReconciledTransactions?: boolean;
+  investmentDescriptionAsCashPayee?: boolean;
   payeeContactLookupEnabled?: boolean;
   language?: string;
 }

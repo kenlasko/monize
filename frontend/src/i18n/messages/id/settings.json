@@ -159,6 +159,8 @@
     "showWhatsNewTooltip": "Menampilkan ringkasan catatan rilis saat pertama kali Anda masuk setelah Monize diperbarui ke versi baru. Anda selalu dapat membukanya kembali dengan mengeklik nomor versi di bagian bawah halaman ini atau di layar masuk.",
     "lockReconciledLabel": "Kunci transaksi yang direkonsiliasi",
     "lockReconciledTooltip": "Saat ini nonaktif, Monize memperingatkan Anda sebelum perubahan yang akan menggeser tanggal atau jumlah transaksi yang direkonsiliasi, lalu mengizinkannya. Saat aktif, transaksi yang direkonsiliasi sama sekali tidak dapat diedit, dihapus, atau dibatalkan rekonsiliasinya. Nonaktifkan lagi untuk melakukan koreksi.",
+    "investmentDescriptionAsCashPayeeLabel": "Tampilkan deskripsi investasi sebagai penerima baris kas",
+    "investmentDescriptionAsCashPayeeTooltip": "Jika aktif, baris kas yang terhubung dengan transaksi investasi menampilkan deskripsi transaksi sebagai penerima (misalnya nama sekuritas), dan teks yang dihasilkan seperti \"Dividend: ABC 10.00\" pindah ke deskripsi baris kas. Transaksi tanpa deskripsi tetap memakai penerima yang dihasilkan. Berlaku untuk transaksi yang Anda simpan setelah opsi ini diaktifkan; baris kas yang sudah ada tidak diubah.",
     "timeFormatLabel": "Format Waktu",
     "timeFormatOptions": {
       "h24": "24 jam (14:30)",
@@ -936,6 +938,7 @@
         "budgetBuckets": "Kantong anggaran",
         "budgetPeriodBuckets": "Kantong periode anggaran",
         "investmentTransactionCharges": "Biaya dan pajak investasi",
+        "scheduledInvestmentCharges": "Biaya dan pajak investasi terjadwal",
         "deletedTransactions": "Transaksi yang dihapus"
       },
       "delegationRowsLost": "Entri akses bersama yang tidak dapat dipulihkan: {count}. Entri ini adalah izin, atau favorit atau pengecualian kekayaan bersih yang diatur pengguna lain pada salah satu akun Anda. Akun tidak ada di cadangan, atau berbagi telah dihapus. Bagikan lagi akun itu kepada pengguna tersebut.",

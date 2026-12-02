@@ -430,5 +430,6 @@
     "missingRate": "Geen wisselkoers van {from} naar {to} om een eerdere betaling om te rekenen, dus het bedrag is onbekend. Voeg de koers toe op de pagina Valuta's.",
     "noBasis": "Kies een begunstigde en een categorie om het bedrag uit hun betalingsgeschiedenis te schatten.",
     "pending": "Het bedrag wordt berekend uit de betalingsgeschiedenis van de begunstigde en de categorie."
-  }
+  },
+  "chargesFromSchedule": "Elke keer worden de kosten, belastingen en inkomstencategorie van de planning geboekt. Bewerk de planning om ze te wijzigen."
 }

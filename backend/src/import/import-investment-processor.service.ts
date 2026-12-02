@@ -40,8 +40,9 @@ import {
 } from "../securities/investment-amount.util";
 import {
   formatInvestmentActionLabel,
-  formatInvestmentCashPayeeName,
+  resolveInvestmentCashLegText,
 } from "../securities/investment-cash-payee.util";
+import { isDescriptionCashPayeeEnabled } from "../securities/investment-cash-payee-preference";
 import { isQifCashTransfer } from "./qif-cash-transfer-action";
 import { assertSecuritiesActiveIn } from "../securities/inactive-security.util";
 
@@ -707,14 +708,19 @@ export class ImportInvestmentProcessorService {
     // The label is rendered in the security's currency, because the price and
     // total it quotes are denominated there -- this used to hard-code a `$`
     // over an amount the very next block converts out of that currency.
-    const payeeName = formatInvestmentCashPayeeName({
-      action,
-      symbol: securitySymbol,
-      quantity,
-      price,
-      totalAmount,
-      currencyCode: securityCurrency ?? cashAccountCurrency,
-    });
+    const { payeeName, description: cashDescription } =
+      resolveInvestmentCashLegText(
+        {
+          action,
+          symbol: securitySymbol,
+          quantity,
+          price,
+          totalAmount,
+          currencyCode: securityCurrency ?? cashAccountCurrency,
+        },
+        investmentTx.description,
+        await isDescriptionCashPayeeEnabled(ctx.manager, ctx.userId),
+      );
     const actionLabel = formatInvestmentActionLabel(action);
 
     // The cash leg lives in the cash account, so it is denominated there.
@@ -756,7 +762,7 @@ export class ImportInvestmentProcessorService {
     cashTx.exchangeRate = converted.exchangeRate;
     cashTx.payeeName = payeeName;
     cashTx.payeeId = null;
-    cashTx.description = investmentTx.description;
+    cashTx.description = cashDescription;
     // The cash leg is the same event as the investment row, so it carries the
     // row's own parsed status rather than a hard-coded CLEARED.
     cashTx.status = investmentTx.status ?? TransactionStatus.UNRECONCILED;

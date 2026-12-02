@@ -754,6 +754,9 @@
     "totalSavings": "総貯蓄",
     "savingsRate": "貯蓄率",
     "savingsRateTooltip": "貯蓄率：{rate}%",
+    "savingsRateWithheld": "貯蓄率は利用できません：{currencies} の為替レートがありません。通貨ページで追加してください。",
+    "savingsRateWithheldExcluded": "貯蓄率は利用できません：{count, plural, other {# 件の金額を算出できず、除外されています}}。",
+    "colNote": "備考",
     "seriesIncome": "収入",
     "seriesExpenses": "支出",
     "seriesSavings": "貯蓄"
@@ -1456,6 +1459,7 @@
     "pdfSubtitle": "{count} 件の定期支払先を特定しました"
   },
   "savingsRate": {
+    "rateWithheld": "貯蓄率は表示できません。この月のある通貨に為替レートがありません。通貨ページで追加してください。",
     "noBudgets": "予算が見つかりません。貯蓄率を確認するには予算を作成してください。",
     "noData": "貯蓄率データがまだありません。",
     "targetLabel": "目標：",

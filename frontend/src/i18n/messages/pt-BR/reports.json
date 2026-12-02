@@ -754,6 +754,9 @@
     "totalSavings": "Total de Poupanças",
     "savingsRate": "Taxa de Poupança",
     "savingsRateTooltip": "Taxa de Poupança: {rate}%",
+    "savingsRateWithheld": "Taxa de Poupança indisponível: não há taxa de câmbio para {currencies}. Adicione uma na página Moedas.",
+    "savingsRateWithheldExcluded": "Taxa de Poupança indisponível: {count, plural, one {# valor não pôde ser calculado e foi omitido} other {# valores não puderam ser calculados e foram omitidos}}.",
+    "colNote": "Observação",
     "seriesIncome": "Receitas",
     "seriesExpenses": "Despesas",
     "seriesSavings": "Poupanças"
@@ -1456,6 +1459,7 @@
     "pdfSubtitle": "{count} beneficiários recorrentes identificados"
   },
   "savingsRate": {
+    "rateWithheld": "Taxa de poupança indisponível: falta a taxa de câmbio de uma moeda neste mês. Adicione uma na página Moedas.",
     "noBudgets": "Nenhum orçamento encontrado. Crie um orçamento para ver a sua taxa de poupança.",
     "noData": "Ainda não há dados de taxa de poupança disponíveis.",
     "targetLabel": "Objetivo:",
