@@ -32,9 +32,10 @@ const seed = async (api: ApiClient, foreignCode?: string) => {
 };
 
 const exportCsv = async (page: Page, report: (typeof REPORTS)[number], name: string, testInfo: TestInfo) => {
+  const loaded = page.waitForResponse((r) => r.url().includes('/built-in-reports/') && r.ok());
   await page.goto(`/reports/${report.slug}`);
+  await loaded;
   await expect(page.getByRole('heading', { name: report.heading })).toBeVisible();
-  await expect(page.getByText(/Streamly|Subscriptions|\$/).first()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath(`${name}.png`), fullPage: true });
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: /Export/i }).click();
@@ -56,7 +57,7 @@ test.describe('Report CSV exports under an incomplete valuation', () => {
     test(`${report.slug}: writes no partial note when every row converts`, async ({ authedPage: page, api }, testInfo) => {
       await seed(api);
       const csv = await exportCsv(page, report, `${report.slug}-complete`, testInfo);
-      expect(csv.trim().split("\n").length).toBeGreaterThan(1);
+      expect(csv.trim().split('\n').length).toBeGreaterThan(1);
       expect(csv).not.toMatch(/Some figures are partial/);
     });
   }
