@@ -227,6 +227,11 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
       refTable: "accounts",
       onMissing: "null",
     },
+    {
+      column: "investment_income_category_id",
+      refTable: "categories",
+      onMissing: "null",
+    },
   ],
   scheduled_transaction_splits: [
     {
@@ -243,6 +248,11 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
     {
       column: "investment_security_id",
       refTable: "securities",
+      onMissing: "null",
+    },
+    {
+      column: "investment_income_category_id",
+      refTable: "categories",
       onMissing: "null",
     },
   ],
