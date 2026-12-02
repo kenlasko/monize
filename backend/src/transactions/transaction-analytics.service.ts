@@ -70,6 +70,10 @@ import {
 } from "../common/time-series/rate-index.util";
 import { isNetSpending } from "../built-in-reports/spending-reports.service";
 import {
+  investmentCategoryPostingsSql,
+  postingFilterSql,
+} from "../common/investment-category-postings";
+import {
   convertDatedRowAggregates,
   convertDatedRows,
   convertRateBasis,
@@ -1183,12 +1187,10 @@ export class TransactionAnalyticsService {
     return withScopedDb(this.dataSource, async (m) => {
       const { groupBy, limit, ...filters } = params;
 
-      const queryBuilder = await this.createFilteredAnalyticsQuery(
-        m,
+      const reporting = await resolveUserDefaultCurrency(
+        this.dataSource,
         userId,
-        filters,
       );
-
       const amountExpr = "COALESCE(splits.amount, transaction.amount)";
       // A split row's own category wins over the parent transaction's.
       const categoryIdExpr =
@@ -1220,47 +1222,101 @@ export class TransactionAnalyticsService {
         groupBy === "category"
           ? "COALESCE(groupSplitCat.categoryType, groupCat.categoryType)"
           : "NULL";
-      if (groupBy === "category") {
-        queryBuilder
-          .leftJoin("transaction.category", "groupCat")
-          .leftJoin("splits.category", "groupSplitCat")
-          .andWhere(categorizedOrNotTransfer());
-      } else {
-        queryBuilder.leftJoin("transaction.payee", "groupPayee");
-      }
-      queryBuilder
-        .select(idExpr, "id")
-        .addSelect(nameExpr, "name")
-        .addSelect(typeExpr, "categoryType")
-        .groupBy(idExpr)
-        .addGroupBy(nameExpr);
-      if (groupBy === "category") queryBuilder.addGroupBy(typeExpr);
+      const build = async () => {
+        const queryBuilder = await this.createFilteredAnalyticsQuery(
+          m,
+          userId,
+          filters,
+        );
 
-      queryBuilder
-        .addSelect("transaction.currencyCode", "currencyCode")
-        .addSelect(`SUM(${amountExpr})`, "total")
-        .addSelect(`SUM(ABS(${amountExpr}))`, "magnitude")
-        .addSelect(WHOLE_ROW_COUNT_SQL, "count")
-        .addSelect(SPLIT_IDS_SQL, "splitIds")
-        .addSelect(PROVISIONAL_COUNT_SQL, "provisionalCount")
-        .addGroupBy("transaction.currencyCode");
-      const reporting = await resolveUserDefaultCurrency(
-        this.dataSource,
-        userId,
-      );
-      splitByRateBasis(queryBuilder, TRANSACTION_RATE_BASIS, reporting);
+        if (groupBy === "category") {
+          queryBuilder
+            .leftJoin("transaction.category", "groupCat")
+            .leftJoin("splits.category", "groupSplitCat")
+            .andWhere(categorizedOrNotTransfer());
+        } else {
+          queryBuilder.leftJoin("transaction.payee", "groupPayee");
+        }
+        queryBuilder
+          .select(idExpr, "id")
+          .addSelect(nameExpr, "name")
+          .addSelect(typeExpr, "categoryType")
+          .groupBy(idExpr)
+          .addGroupBy(nameExpr);
+        if (groupBy === "category") queryBuilder.addGroupBy(typeExpr);
+
+        queryBuilder
+          .addSelect("transaction.currencyCode", "currencyCode")
+          .addSelect(`SUM(${amountExpr})`, "total")
+          .addSelect(`SUM(ABS(${amountExpr}))`, "magnitude")
+          .addSelect(WHOLE_ROW_COUNT_SQL, "count")
+          .addSelect(SPLIT_IDS_SQL, "splitIds")
+          .addSelect(PROVISIONAL_COUNT_SQL, "provisionalCount")
+          .addGroupBy("transaction.currencyCode");
+        if (groupBy === "category") {
+          // A generated investment cash row is no category's row, whatever an
+          // import stored on it: the investment row's own categories are the
+          // postings read below (docs/specs/investment-charges.md section 9.3).
+          queryBuilder.andWhere(
+            investmentLinkedTransactionExclusion("transaction"),
+          );
+        }
+        splitByRateBasis(queryBuilder, TRANSACTION_RATE_BASIS, reporting);
+        return queryBuilder;
+      };
+      const groupKeySql = `CONCAT(COALESCE(CAST(${idExpr} AS text), ''), '#', COALESCE(${nameExpr}, ''), '|', transaction.currencyCode)`;
       // A row is keyed by id AND name, as the read groups it: free-text payees
       // share a null id, and keying on the id alone gave every one of them the
       // converted total of them all.
-      const parts = await readTopGroupParts(
+      const groupLimit = clampGroupLimit(limit);
+      const parts: RawGroupRow[] = await readTopGroupParts(
         m,
-        queryBuilder,
-        `CONCAT(COALESCE(CAST(${idExpr} AS text), ''), '#', COALESCE(${nameExpr}, ''), '|', transaction.currencyCode)`,
+        await build(),
+        groupKeySql,
         "magnitude",
-        clampGroupLimit(limit),
+        groupLimit,
       );
 
-      return this.groupsWithConvertedTotals(
+      // The categorized charges and distributions of investment transactions
+      // (spec 9.4), keyed as the ledger groups are. A category they reach
+      // that the top read left out has its ledger parts read too, so its
+      // group is whole before the groups are ranked again.
+      const postingParts =
+        groupBy === "category"
+          ? await this.readPostingRows(
+              m,
+              userId,
+              reporting,
+              filters,
+              `p.category_id::text AS id, c.name AS name,
+               c.category_type AS "categoryType",
+               SUM(p.amount) AS total, SUM(ABS(p.amount)) AS magnitude,
+               0 AS count,
+               ARRAY_AGG(DISTINCT p.investment_transaction_id::text) AS "splitIds",
+               0 AS "provisionalCount",
+               CONCAT(p.category_id::text, '#', COALESCE(c.name, ''), '|', p.currency_code) AS group_key`,
+              "true",
+              "p.category_id, c.name, c.category_type",
+            )
+          : [];
+      if (postingParts.length > 0) {
+        const read = new Set(parts.map((part) => String(part.group_key)));
+        const postingCategoryIds = [
+          ...new Set(postingParts.map((part) => String(part.id))),
+        ];
+        const rest = (await build())
+          .andWhere(`${categoryIdExpr} IN (:...postingCategoryIds)`, {
+            postingCategoryIds,
+          })
+          .addSelect(groupKeySql, "group_key");
+        const restParts: RawGroupRow[] = await rest.getRawMany();
+        parts.push(
+          ...restParts.filter((part) => !read.has(String(part.group_key))),
+          ...postingParts,
+        );
+      }
+
+      const groups = await this.groupsWithConvertedTotals(
         m,
         parts,
         reporting,
@@ -1273,6 +1329,7 @@ export class TransactionAnalyticsService {
             : null,
         }),
       );
+      return groups.slice(0, groupLimit);
     });
   }
 
@@ -2378,6 +2435,95 @@ export class TransactionAnalyticsService {
     return [...groups.values()];
   }
 
+  /**
+   * The categorized charges and distributions of investment transactions
+   * (`docs/specs/investment-charges.md` section 9.4) as rows of an analytics
+   * read, with the columns a part carries beside `select`: `currencyCode`,
+   * `txDate` and the own-rate columns of `splitByRateBasis` (`fx_day`,
+   * `fx_original_currency`, `fx_exchange_rate`, `fx_transfer_rate`). The
+   * filters are the ones a posting can answer: the owner, the date window,
+   * the accounts and the categories, a category with its descendants. A
+   * request for a pseudo-category alone ("uncategorized", "transfer") reaches
+   * no posting, and a filter a posting has no field for (a payee, a tag,
+   * search text, an amount range, a joint account) leaves them all out.
+   */
+  private async readPostingRows(
+    m: EntityManager,
+    userId: string,
+    reporting: string,
+    filters: {
+      startDate?: string;
+      endDate?: string;
+      accountIds?: string[];
+      categoryIds?: string[];
+      payeeIds?: string[];
+      tagIds?: string[];
+      search?: string;
+      amountFrom?: number;
+      amountTo?: number;
+      jointAccountIds?: string[];
+    },
+    select: string,
+    where: string,
+    groupExpr: string,
+  ): Promise<RawGroupRow[]> {
+    if (
+      (filters.payeeIds?.length ?? 0) > 0 ||
+      (filters.tagIds?.length ?? 0) > 0 ||
+      (filters.jointAccountIds?.length ?? 0) > 0 ||
+      filters.search ||
+      filters.amountFrom !== undefined ||
+      filters.amountTo !== undefined
+    ) {
+      return [];
+    }
+    const params: unknown[] = [userId, reporting];
+    const bind = (value: unknown) => {
+      params.push(value);
+      return `$${params.length}`;
+    };
+    let categoryClause = "";
+    if (filters.categoryIds && filters.categoryIds.length > 0) {
+      const regular = filters.categoryIds.filter(
+        (id) => id !== "uncategorized" && id !== "transfer",
+      );
+      if (regular.length === 0) return [];
+      const subtree = await getAllCategoryIdsWithChildren(
+        m.getRepository(Category),
+        userId,
+        regular,
+      );
+      categoryClause = `AND p.category_id = ANY(${bind(subtree)}::uuid[])`;
+    }
+    const filterSql = postingFilterSql("p", {
+      user: "$1",
+      ...(filters.startDate ? { from: bind(filters.startDate) } : {}),
+      ...(filters.endDate ? { to: bind(filters.endDate) } : {}),
+      ...(filters.accountIds && filters.accountIds.length > 0
+        ? { accountIds: bind(filters.accountIds) }
+        : {}),
+    });
+    const foreign = "p.currency_code <> $2";
+    return m.query(
+      `SELECT ${select},
+              p.currency_code AS "currencyCode",
+              TO_CHAR(p.transaction_date, 'YYYY-MM-DD') AS "txDate",
+              CASE WHEN ${foreign} THEN TO_CHAR(p.transaction_date, 'YYYY-MM-DD') END AS fx_day,
+              CASE WHEN ${foreign} THEN p.original_currency_code END AS fx_original_currency,
+              CASE WHEN ${foreign} THEN p.exchange_rate END AS fx_exchange_rate,
+              NULL::numeric AS fx_transfer_rate
+         FROM ${investmentCategoryPostingsSql()} p
+         JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
+        WHERE ${filterSql}
+          AND p.amount IS NOT NULL
+          AND ${where}
+          ${categoryClause}
+        GROUP BY ${groupExpr}, p.currency_code, p.transaction_date,
+                 fx_original_currency, fx_exchange_rate`,
+      params,
+    );
+  }
+
   private async getLlmGroupedBreakdown(
     userId: string,
     startDate: string,
@@ -2491,6 +2637,46 @@ export class TransactionAnalyticsService {
       const finish = (groups: FoldedGroup[]) => {
         for (const g of groups) fx.merge(g.agg);
       };
+      // The categorized charges and distributions of investment transactions,
+      // in the same population and with the same sign as the ledger rows
+      // (docs/specs/investment-charges.md section 9.4). A posting has no
+      // payee and matches no search text or amount filter of a row.
+      const postingRows = (select: string, groupExpr: string) => {
+        if (
+          (payeeIds && payeeIds.length > 0) ||
+          searchText ||
+          minAmount !== undefined ||
+          maxAmount !== undefined
+        ) {
+          return Promise.resolve([] as RawGroupRow[]);
+        }
+        const signed =
+          direction === "expenses" || direction === "outgoing"
+            ? "-p.amount"
+            : groupBy === "category"
+              ? "p.amount"
+              : "ABS(p.amount)";
+        const where =
+          direction === "expenses"
+            ? `${categoryTypeIs("c", "expense")} AND p.amount <> 0`
+            : direction === "outgoing"
+              ? "p.amount < 0"
+              : direction === "income"
+                ? groupBy === "category"
+                  ? "p.amount <> 0"
+                  : "p.amount > 0"
+                : "true";
+        return this.readPostingRows(
+          m,
+          userId,
+          reporting,
+          { startDate, endDate, accountIds, categoryIds },
+          `${select}, SUM(${signed}) AS total,
+           COUNT(DISTINCT p.investment_transaction_id) AS count`,
+          where,
+          groupExpr,
+        );
+      };
 
       switch (groupBy) {
         case "category": {
@@ -2507,7 +2693,13 @@ export class TransactionAnalyticsService {
             .groupBy(`${SPLIT_CATEGORY_ID}::text`);
           byCurrencyAndDay();
 
-          const rows = await qb.getRawMany();
+          const rows = [
+            ...(await qb.getRawMany()),
+            ...(await postingRows(
+              `p.category_id::text AS "categoryId"`,
+              "p.category_id",
+            )),
+          ];
           const rates = await this.loadRateIndex(
             m,
             rows,
@@ -2614,7 +2806,14 @@ export class TransactionAnalyticsService {
             .groupBy(periodExpr);
           byCurrencyAndDay();
 
-          const rows = await qb.getRawMany();
+          const postingPeriod = periodExpr.replace(
+            /t\.transactionDate/g,
+            "p.transaction_date",
+          );
+          const rows = [
+            ...(await qb.getRawMany()),
+            ...(await postingRows(`${postingPeriod} AS period`, postingPeriod)),
+          ];
           const rates = await this.loadRateIndex(
             m,
             rows,
@@ -2876,7 +3075,37 @@ export class TransactionAnalyticsService {
         .addGroupBy(DAY_SQL);
       byOwnRate(qb, "t", reporting);
 
-      const rows = await qb.getRawMany();
+      const rows: RawGroupRow[] = await qb.getRawMany();
+      if (groupBy === "category") {
+        // The categorized charges and distributions of investment
+        // transactions, signed as the ledger rows are (spec 9.4).
+        const postingAmount =
+          direction === "expenses"
+            ? "-p.amount"
+            : direction === "income"
+              ? "p.amount"
+              : "ABS(p.amount)";
+        const postingWhere =
+          direction === "expenses"
+            ? "p.amount <> 0"
+            : direction === "income"
+              ? "p.amount > 0"
+              : "true";
+        rows.push(
+          ...(await this.readPostingRows(
+            m,
+            userId,
+            reporting,
+            { startDate, endDate },
+            `p.category_id::text AS "categoryId",
+             SUM(${postingAmount}) AS total,
+             COUNT(DISTINCT p.investment_transaction_id) AS count,
+             0 AS "provisionalCount"`,
+            postingWhere,
+            "p.category_id",
+          )),
+        );
+      }
       const rates = await this.loadRateIndex(
         m,
         rows,

@@ -46,6 +46,8 @@ describe("TransactionAnalyticsService", () => {
   let categoriesRepository: Record<string, jest.Mock>;
   let userPreferenceRepository: Record<string, jest.Mock>;
   let accountsRepository: Record<string, jest.Mock>;
+  let postingReads: Record<string, unknown>[][] = [];
+  let postingQuery: jest.Mock;
   let managerMock: Record<string, jest.Mock>;
 
   const userId = "user-1";
@@ -171,7 +173,18 @@ describe("TransactionAnalyticsService", () => {
     );
     // The exchange-rate history `buildRateIndex` loads: none unless a case
     // supplies rows.
-    managerMock = manager;
+    // The investment category postings (spec 9.4) are read on the same
+    // manager; a case states them in `postingReads`, one answer per read, and
+    // `managerMock.query` answers every other statement as before.
+    const otherReads = manager.query;
+    manager.query = jest.fn((sql: string, params?: unknown[]) =>
+      String(sql).includes("investment_transaction_charges")
+        ? Promise.resolve(postingReads.shift() ?? [])
+        : otherReads(sql, params),
+    );
+    postingQuery = manager.query;
+    managerMock = { ...manager, query: otherReads };
+    postingReads = [];
     managerMock.query.mockResolvedValue([]);
   });
 
@@ -4971,6 +4984,86 @@ describe("TransactionAnalyticsService", () => {
     };
 
     beforeEach(routeGroupedRead);
+
+    it("adds the investment category postings to their categories, whole, and leaves linked cash rows out (spec 9.4)", async () => {
+      userPreferenceRepository.findOne.mockResolvedValue({
+        defaultCurrency: "CAD",
+      });
+      const ledger = (id: string, name: string, total: string) => ({
+        id,
+        name,
+        currencyCode: "CAD",
+        total,
+        magnitude: total.replace("-", ""),
+        count: "1",
+        group_key: `${id}#${name}|CAD`,
+      });
+      mockQueryBuilder.getRawMany
+        // The top read: Taxes is outside the top one.
+        .mockResolvedValueOnce([
+          ledger("cat-1", "Groceries", "-100"),
+          ledger("cat-2", "Taxes", "-5"),
+        ])
+        // The ledger parts of the categories the postings reach.
+        .mockResolvedValueOnce([
+          ledger("cat-1", "Groceries", "-100"),
+          ledger("cat-2", "Taxes", "-5"),
+        ]);
+      const posting = (
+        id: string,
+        name: string,
+        total: string,
+        inv: string,
+      ) => ({
+        id,
+        name,
+        categoryType: "expense",
+        currencyCode: "CAD",
+        total,
+        magnitude: total.replace("-", ""),
+        count: 0,
+        splitIds: [inv],
+        provisionalCount: 0,
+        group_key: `${id}#${name}|CAD`,
+      });
+      postingReads = [
+        [
+          posting("cat-1", "Groceries", "-20.3", "inv-1"),
+          posting("cat-2", "Taxes", "-100", "inv-2"),
+        ],
+      ];
+
+      const result = await service.getGroupedTotals(userId, {
+        groupBy: "category",
+        limit: 1,
+      });
+
+      // Taxes comes to 105 with its posting and Groceries to 120.3, so
+      // Groceries keeps the one place, counted with its posting's transaction.
+      expect(result).toEqual([
+        expect.objectContaining({ id: "cat-1", total: -120.3, count: 2 }),
+      ]);
+      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+        "NOT EXISTS (SELECT 1 FROM investment_transactions it WHERE it.transaction_id = transaction.id)",
+      );
+      const [sql, params] = postingQuery.mock.calls.find(([text]) =>
+        String(text).includes("investment_transaction_charges"),
+      )!;
+      expect(String(sql)).toContain("p.user_id = $1");
+      expect(params).toEqual([userId, "CAD"]);
+    });
+
+    it("reads no posting for a filter a posting has no field for", async () => {
+      await service.getGroupedTotals(userId, {
+        groupBy: "category",
+        payeeIds: ["payee-1"],
+      });
+      expect(
+        postingQuery.mock.calls.filter(([text]) =>
+          String(text).includes("investment_transaction_charges"),
+        ),
+      ).toEqual([]);
+    });
 
     it("widens the ownership predicate by the authorized joint ids", async () => {
       await service.getGroupedTotals(userId, {
