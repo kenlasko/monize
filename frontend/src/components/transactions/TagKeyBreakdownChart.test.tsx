@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, waitFor } from '@/test/render';
+import { act, fireEvent, render, screen, waitFor } from '@/test/render';
 import { TagKeyBreakdownChart } from './TagKeyBreakdownChart';
 
 vi.mock('recharts', async () => (await import('@/test/recharts-mock')).rechartsMock());
@@ -89,5 +89,24 @@ describe('TagKeyBreakdownChart', () => {
         screen.getByText('No tagged spending to break down for this key.'),
       ).toBeInTheDocument();
     });
+  });
+
+  it('shows a retryable error, not the empty state, when the request fails', async () => {
+    mocked.getTagKeyBreakdown.mockRejectedValueOnce(new Error('500'));
+    mocked.getTagKeyBreakdown.mockResolvedValue([]);
+
+    await act(async () => {
+      render(<TagKeyBreakdownChart tagKey="country" params={{}} />);
+    });
+
+    await waitFor(() => expect(screen.getByText(/Failed to load report data/)).toBeInTheDocument());
+    expect(screen.queryByText('No tagged spending to break down for this key.')).not.toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    });
+    await waitFor(() =>
+      expect(screen.getByText('No tagged spending to break down for this key.')).toBeInTheDocument(),
+    );
   });
 });

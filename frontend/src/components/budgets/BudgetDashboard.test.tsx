@@ -350,4 +350,29 @@ describe('BudgetDashboard', () => {
       expect(screen.queryByTestId('bucket-summary')).toBeNull();
     }
   });
+
+  it('says a failed daily-spending or trend read failed, and retries, rather than drawing empty widgets', () => {
+    const onRetry = vi.fn();
+    render(
+      <BudgetDashboard
+        summary={mockSummary}
+        velocity={mockVelocity}
+        dailySpending={[]}
+        trendData={[]}
+        dailyFailed
+        trendFailed
+        onRetry={onRetry}
+        healthScore={85}
+        displayCurrency="USD"
+        formatCurrency={mockFormat}
+      />,
+    );
+
+    expect(screen.queryByTestId('heatmap')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('trend-chart')).not.toBeInTheDocument();
+    const retries = screen.getAllByRole('button', { name: /try again/i });
+    expect(retries).toHaveLength(2);
+    retries[0].click();
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
 });

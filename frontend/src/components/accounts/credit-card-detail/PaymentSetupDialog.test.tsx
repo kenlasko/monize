@@ -121,4 +121,17 @@ describe('PaymentSetupDialog', () => {
     );
     expect(screen.queryByRole('button', { name: 'Record Payment' })).not.toBeInTheDocument();
   });
+
+  // A failed accounts read is not "no funding account": say so and retry.
+  it('shows a retryable error, not the no-funding hint, when the accounts request fails', async () => {
+    mockGetAll.mockRejectedValueOnce(new Error('500'));
+    await open();
+    await waitFor(() => expect(screen.getByText(/Failed to load report data/)).toBeInTheDocument());
+    expect(screen.queryByText(/No same-currency chequing/)).not.toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Record Payment' })).toBeInTheDocument());
+  });
 });

@@ -141,7 +141,12 @@ let capturedOnCategoryClick: ((budgetCategoryId: string) => void) | undefined;
 vi.mock('@/components/budgets/BudgetDashboard', () => ({
   BudgetDashboard: (props: any) => {
     capturedOnCategoryClick = props.onCategoryClick;
-    return <div data-testid="budget-dashboard">Dashboard</div>;
+    return (
+      <div data-testid="budget-dashboard">
+        Dashboard{props.dailyFailed ? ' daily-failed' : ''}
+        {props.trendFailed ? ' trend-failed' : ''}
+      </div>
+    );
   },
 }));
 
@@ -552,5 +557,13 @@ describe('BudgetDetailPage', () => {
         expect(toast.error).toHaveBeenCalled();
       });
     });
+  });
+
+  it('tells the dashboard a failed daily-spending or trend read failed', async () => {
+    mockGetDailySpending.mockRejectedValue(new Error('500'));
+    mockGetTrend.mockRejectedValue(new Error('500'));
+    render(<BudgetDetailPage />);
+
+    await waitFor(() => expect(screen.getByTestId('budget-dashboard')).toHaveTextContent('daily-failed trend-failed'));
   });
 });

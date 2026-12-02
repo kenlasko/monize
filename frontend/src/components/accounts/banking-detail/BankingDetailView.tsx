@@ -86,10 +86,14 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
   const [monthly, setMonthly] = useState<MonthlyTotal[]>([]);
   const [topCategories, setTopCategories] = useState<GroupedTotal[]>([]);
   const [topPayees, setTopPayees] = useState<GroupedTotal[]>([]);
-  const [interestEarnedYtd, setInterestEarnedYtd] = useState(0);
+  const [interestEarnedYtd, setInterestEarnedYtd] = useState<number | null>(0);
+  // A failed request is not an empty answer: each panel says so and retries.
+  const [failed, setFailed] = useState({ monthly: false, categories: false, payees: false });
+  const [reloadKey, setReloadKey] = useState(0);
   const [interestCategoryIds, setInterestCategoryIds] = useState<string[]>([]);
   const [loadedForId, setLoadedForId] = useState<string | null>(null);
   const isLoading = loadedForId !== account.id;
+  const retry = () => setReloadKey((k) => k + 1);
 
   useEffect(() => {
     let cancelled = false;
@@ -100,6 +104,7 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
       const yearStart = `${now.getFullYear()}-01-01`;
       const twelveMonthsAgo = format(subMonths(now, 11), 'yyyy-MM-dd');
 
+      const fail = { monthly: false, categories: false, payees: false, interest: false };
       const [balances, forecastResponse, summary, monthlyTotals, categories, payees, ytdCategories] =
         await Promise.all([
           // Cap history at today so the forecast owns everything after it (the
@@ -119,7 +124,10 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
             .catch(() => null),
           transactionsApi
             .getMonthlyTotals({ accountIds: [account.id], startDate: twelveMonthsAgo, endDate: today })
-            .catch(() => [] as MonthlyTotal[]),
+            .catch(() => {
+              fail.monthly = true;
+              return [] as MonthlyTotal[];
+            }),
           transactionsApi
             .getGroupedTotals({
               groupBy: 'category',
@@ -127,7 +135,10 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
               startDate: monthStart,
               endDate: today,
             })
-            .catch(() => [] as GroupedTotal[]),
+            .catch(() => {
+              fail.categories = true;
+              return [] as GroupedTotal[];
+            }),
           transactionsApi
             .getGroupedTotals({
               groupBy: 'payee',
@@ -135,7 +146,10 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
               startDate: monthStart,
               endDate: today,
             })
-            .catch(() => [] as GroupedTotal[]),
+            .catch(() => {
+              fail.payees = true;
+              return [] as GroupedTotal[];
+            }),
           transactionsApi
             .getGroupedTotals({
               groupBy: 'category',
@@ -143,7 +157,10 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
               startDate: yearStart,
               endDate: today,
             })
-            .catch(() => [] as GroupedTotal[]),
+            .catch(() => {
+              fail.interest = true;
+              return [] as GroupedTotal[];
+            }),
         ]);
 
       if (cancelled) return;
@@ -159,14 +176,15 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
       setTopCategories(categories);
       setTopPayees(payees);
       const interest = matchInterestIncome(ytdCategories);
-      setInterestEarnedYtd(interest.amount);
+      setFailed({ monthly: fail.monthly, categories: fail.categories, payees: fail.payees });
+      setInterestEarnedYtd(fail.interest ? null : interest.amount);
       setInterestCategoryIds(interest.categoryIds);
       setLoadedForId(account.id);
     })();
     return () => {
       cancelled = true;
     };
-  }, [account.id]);
+  }, [account.id, reloadKey]);
 
   // One chart series: history up to today, then the projected forecast. The
   // forecast's first point is today (== the last history point), so drop it.
@@ -254,7 +272,13 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
         </div>
       </section>
 
-      <CashFlowMiniReport monthly={monthly} currencyCode={currency} isLoading={isLoading} />
+      <CashFlowMiniReport
+        monthly={monthly}
+        currencyCode={currency}
+        isLoading={isLoading}
+        loadFailed={failed.monthly}
+        onRetry={retry}
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <TopGroupsPanel
@@ -263,6 +287,8 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
           emptyLabel={t('topCategories.empty')}
           fallbackLabel={t('uncategorised')}
           totals={topCategories}
+          loadFailed={failed.categories}
+          onRetry={retry}
           currencyCode={currency}
           isLoading={isLoading}
           selectableWhenUnidentified
@@ -278,6 +304,8 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
           emptyLabel={t('topPayees.empty')}
           fallbackLabel={t('uncategorised')}
           totals={topPayees}
+          loadFailed={failed.payees}
+          onRetry={retry}
           currencyCode={currency}
           isLoading={isLoading}
           // A payee row opens the payee's own page; the account+month-scoped

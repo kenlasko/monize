@@ -101,6 +101,8 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
   // `null` when a sale's gain is unknown; `realizedGainsKnownYtd` is the rest.
   const [realizedGainsYtd, setRealizedGainsYtd] = useState<number | null>(0);
   const [realizedGainsKnownYtd, setRealizedGainsKnownYtd] = useState(0);
+  // A failed income or gains request is not a year with no income.
+  const [incomeFailed, setIncomeFailed] = useState(false);
   const [loadedForId, setLoadedForId] = useState<string | null>(null);
   // Bumped by the register panel after any write on either ledger. The figures
   // above it -- the summary card, the allocation and the holdings list, cash row
@@ -169,6 +171,7 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
       // A single unfiltered request capped the year at one page, and asking for
       // a bigger page is what the server refuses outright -- the 400 landed in
       // the catch below and reported the year's dividends as 0.00.
+      let failed = false;
       const [summaryData, fetchedIncome, realized] = await Promise.all([
         investmentsApi.getPortfolioSummary(ids).catch(() => null),
         Promise.all(
@@ -182,16 +185,23 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
           ),
         )
           .then((perAction) => perAction.flat())
-          .catch(() => [] as InvestmentTransaction[]),
+          .catch(() => {
+            failed = true;
+            return [] as InvestmentTransaction[];
+          }),
         investmentsApi
           .getRealizedGains({ accountIds: idsStr, startDate: yearStart, endDate: today })
-          .catch(() => [] as RealizedGainEntry[]),
+          .catch(() => {
+            failed = true;
+            return [] as RealizedGainEntry[];
+          }),
       ]);
 
       if (cancelled) return;
       setBrokerage(resolvedBrokerage);
       setCash(resolvedCash);
       setSummary(summaryData);
+      setIncomeFailed(failed);
       // A VOID row is listed by the endpoint as a record; it paid nothing.
       setIncomeTx(fetchedIncome.filter(investmentRowHasEffect));
       const knownGains = realized.flatMap((r) => (r.realizedGain === null ? [] : [Number(r.realizedGain) || 0]));
@@ -243,6 +253,8 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
         dividendInterestUnknownReason={dividendInterestYtd.unknownReason}
         realizedGainsYtd={realizedGainsYtd}
         realizedGainsKnownYtd={realizedGainsKnownYtd}
+        loadFailed={incomeFailed}
+        onRetry={handleRegisterWrite}
         currencyCode={currency}
         isLoading={isLoading}
       />

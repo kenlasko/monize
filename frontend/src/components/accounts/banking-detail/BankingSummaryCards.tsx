@@ -29,7 +29,8 @@ interface BankingSummaryCardsProps {
   /** `null` is unknown (a failed read, a withheld total), not zero. */
   moneyIn: number | null;
   moneyOut: number | null;
-  interestEarnedYtd: number;
+  /** `null` when the year's categories could not be loaded. */
+  interestEarnedYtd: number | null;
   averageBalance: number;
   onMoneyInClick?: () => void;
   onMoneyOutClick?: () => void;
@@ -114,10 +115,10 @@ export function BankingSummaryCards({
     });
   }
 
-  if (interestEarnedYtd > 0) {
+  if (interestEarnedYtd === null || interestEarnedYtd > 0) {
     cards.push({
       label: t('summary.interestEarnedYtd'),
-      value: formatCurrency(interestEarnedYtd, currency),
+      value: interestEarnedYtd === null ? unavailable : formatCurrency(interestEarnedYtd, currency),
       valueClass: 'text-green-600 dark:text-green-400',
       note: t('summary.ytd'),
       onClick: onInterestClick,

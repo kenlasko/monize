@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { chartColors } from '@/lib/chart-colors';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { GroupedTotal } from '@/types/transaction';
+import { ReportError } from '@/components/reports/ReportError';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { ProvisionalMark } from '@/components/ui/ProvisionalMark';
@@ -19,6 +20,9 @@ interface TopGroupsPanelProps {
   totals: GroupedTotal[];
   currencyCode: string;
   isLoading: boolean;
+  /** The request failed: say so, never the empty label. */
+  loadFailed?: boolean;
+  onRetry?: () => void;
   limit?: number;
   /**
    * How many rows were dropped upstream for want of a rate. When set, a note
@@ -50,6 +54,8 @@ export function TopGroupsPanel({
   totals,
   currencyCode,
   isLoading,
+  loadFailed = false,
+  onRetry,
   limit = 6,
   onSelect,
   selectableWhenUnidentified = false,
@@ -80,6 +86,8 @@ export function TopGroupsPanel({
       <div className={`${CARD_CLASS} p-4`}>
         {isLoading ? (
           <div className="h-24 rounded bg-gray-100 dark:bg-gray-700 animate-pulse skeleton-shimmer" />
+        ) : loadFailed ? (
+          <ReportError inline onRetry={onRetry} />
         ) : rows.ranked.length === 0 ? (
           <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">{emptyLabel}</p>
         ) : (

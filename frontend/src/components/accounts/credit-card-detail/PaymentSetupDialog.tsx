@@ -17,6 +17,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { createLogger } from '@/lib/logger';
 import type { Account } from '@/types/account';
 import type { StatementCycle } from '@/types/credit-card-detail';
+import { ReportError } from '@/components/reports/ReportError';
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 
 const logger = createLogger('PaymentSetupDialog');
@@ -54,6 +55,9 @@ export function PaymentSetupDialog({
   const currency = account.currencyCode;
 
   const [accounts, setAccounts] = useState<Account[]>([]);
+  // A failed read is not "no funding accounts": say so and offer a retry.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [fundingAccountId, setFundingAccountId] = useState('');
   const [amountType, setAmountType] = useState<AmountType>('full');
   const [customAmount, setCustomAmount] = useState<number>(0);
@@ -81,6 +85,7 @@ export function PaymentSetupDialog({
       try {
         const all = await accountsApi.getAll();
         setAccounts(all);
+        setLoadFailed(false);
         const options = buildAccountDropdownOptions(
           all,
           (a) =>
@@ -94,6 +99,7 @@ export function PaymentSetupDialog({
       } catch (error) {
         logger.error('Failed to load funding accounts:', error);
         setAccounts([]);
+        setLoadFailed(true);
         setFundingAccountId('');
       }
       setAmountType(statementAmount != null ? 'statement' : 'full');
@@ -102,7 +108,7 @@ export function PaymentSetupDialog({
       setMode('now');
     };
     load();
-  }, [isOpen, account.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isOpen, account.id, reloadKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const amount =
     amountType === 'statement'
@@ -176,7 +182,9 @@ export function PaymentSetupDialog({
       <div>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">{account.name}</p>
 
-        {fundingOptions.length === 0 ? (
+        {loadFailed ? (
+          <ReportError inline onRetry={() => setReloadKey((k) => k + 1)} />
+        ) : fundingOptions.length === 0 ? (
           <p className="text-sm text-gray-500 dark:text-gray-400">
             {t('payment.noFundingAccounts')}
           </p>

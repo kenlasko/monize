@@ -82,6 +82,11 @@ function BudgetDetailContent() {
   const [trendData, setTrendData] = useState<
     BudgetTrendPoint[]
   >([]);
+  // A failed daily-spending or trend read is not a budget with nothing spent.
+  const [supportingFailed, setSupportingFailed] = useState({
+    daily: false,
+    trend: false,
+  });
   const [bucketStatus, setBucketStatus] = useState<BudgetBucketStatusState>({
     state: 'loading',
   });
@@ -139,13 +144,20 @@ function BudgetDetailContent() {
           // The summary's own failure is reported by the page load below.
           .catch(() => undefined);
 
+        const failedReads = { daily: false, trend: false };
         const [summaryData, velocityData, periodsData, dailyData, trend] =
           await Promise.all([
             summaryRequest,
             budgetsApi.getVelocity(budgetId),
             budgetsApi.getPeriods(budgetId),
-            budgetsApi.getDailySpending(budgetId).catch(() => []),
-            budgetsApi.getTrend(budgetId).catch(() => []),
+            budgetsApi.getDailySpending(budgetId).catch(() => {
+              failedReads.daily = true;
+              return [];
+            }),
+            budgetsApi.getTrend(budgetId).catch(() => {
+              failedReads.trend = true;
+              return [];
+            }),
           ]);
         if (!isCurrentLoad()) return;
 
@@ -154,6 +166,7 @@ function BudgetDetailContent() {
         setPeriods(periodsData);
         setDailySpending(dailyData);
         setTrendData(trend);
+        setSupportingFailed(failedReads);
       } catch (err) {
         if (!isCurrentLoad()) return;
         const message = getErrorMessage(err, t('pages.detail.toasts.loadFailed'));
@@ -338,6 +351,9 @@ function BudgetDetailContent() {
             velocity={velocity}
             dailySpending={dailySpending}
             trendData={trendData}
+            dailyFailed={supportingFailed.daily}
+            trendFailed={supportingFailed.trend}
+            onRetry={loadData}
             healthScore={healthScore}
             bucketStatus={bucketStatus}
             displayCurrency={currencyCode}

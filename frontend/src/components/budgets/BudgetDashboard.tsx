@@ -1,5 +1,6 @@
 'use client';
 
+import { ReportError } from '@/components/reports/ReportError';
 import { useBudgetPartialReason } from '@/hooks/useBudgetPartialReason';
 import { BudgetSummaryCards } from './BudgetSummaryCards';
 import { BudgetHealthGauge } from './BudgetHealthGauge';
@@ -27,6 +28,10 @@ interface BudgetDashboardProps {
   velocity: BudgetVelocity;
   dailySpending: DailySpending[];
   trendData: BudgetTrendPoint[];
+  /** The read failed: say so rather than draw an empty heatmap or trend. */
+  dailyFailed?: boolean;
+  trendFailed?: boolean;
+  onRetry?: () => void;
   /** `null` while spending is partial (a row had no exchange rate). */
   healthScore: number | null;
   /** The bucket-status request's state; read only for a Bucket budget. */
@@ -44,6 +49,9 @@ export function BudgetDashboard({
   velocity,
   dailySpending,
   trendData,
+  dailyFailed = false,
+  trendFailed = false,
+  onRetry,
   healthScore,
   bucketStatus,
   displayCurrency,
@@ -156,16 +164,24 @@ export function BudgetDashboard({
       {/* Upcoming Bills + Heatmap */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <BudgetUpcomingBills velocity={velocity} formatCurrency={formatCurrency} />
-        <BudgetHeatmap
-          dailySpending={dailySpending}
-          periodStart={periodStart}
-          periodEnd={periodEnd}
-          formatCurrency={formatCurrency}
-        />
+        {dailyFailed ? (
+          <ReportError onRetry={onRetry} />
+        ) : (
+          <BudgetHeatmap
+            dailySpending={dailySpending}
+            periodStart={periodStart}
+            periodEnd={periodEnd}
+            formatCurrency={formatCurrency}
+          />
+        )}
       </div>
 
       {/* Trend Chart */}
-      <BudgetTrendChart data={trendData} formatCurrency={formatCurrency} />
+      {trendFailed ? (
+        <ReportError onRetry={onRetry} />
+      ) : (
+        <BudgetTrendChart data={trendData} formatCurrency={formatCurrency} />
+      )}
 
       {/* What-If Scenario Planner */}
       <BudgetScenarioPlanner
