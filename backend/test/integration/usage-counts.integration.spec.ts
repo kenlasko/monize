@@ -1,5 +1,10 @@
 import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
+import type {
+  SplitRowDescriptor,
+  UpdateTransactionDescriptor,
+} from "@/ai/actions/ai-action.types";
+import type { AiReviewTradeInput } from "@/ai-review/ai-review-work.types";
 import { CategoriesModule } from "@/categories/categories.module";
 import { CategoriesService } from "@/categories/categories.service";
 import { findAccountReferences } from "@/accounts/account-references";
@@ -376,7 +381,19 @@ describe("usage counts agree with the delete guard (integration)", () => {
       withUserContext(userId, () =>
         withScopedDb(db, (m) => findAccountReferences(m, userId, id)),
       );
-    const update = (categoryId: string | null, splitId?: string) => ({
+    // Typed on the real descriptor and trade shapes, so renaming a field the
+    // guard's JSON paths read breaks this file's compile, not only the guard.
+    const update = (
+      categoryId: string | null,
+      splitId?: string,
+    ): {
+      action: {
+        descriptor: Pick<UpdateTransactionDescriptor, "type" | "categoryId"> &
+          Partial<{
+            splits: Pick<SplitRowDescriptor, "categoryId" | "amount">[];
+          }>;
+      };
+    } => ({
       action: {
         descriptor: {
           type: "update_transaction",
@@ -384,6 +401,11 @@ describe("usage counts agree with the delete guard (integration)", () => {
           splits: splitId ? [{ categoryId: splitId, amount: -5 }] : undefined,
         },
       },
+    });
+    const tradeFor = (
+      accountId: string,
+    ): { trade: Pick<AiReviewTradeInput, "accountId"> } => ({
+      trade: { accountId },
     });
 
     it.each(["pending", "claimed", "proposed"])(
@@ -436,16 +458,8 @@ describe("usage counts agree with the delete guard (integration)", () => {
     it("refuses an account named by a waiting trade proposal, not a final one", async () => {
       const waiting = await createTestAccount(db, userId);
       const done = await createTestAccount(db, userId);
-      await seedRequest(
-        "proposed",
-        { trade: { accountId: waiting.id } },
-        "email_trade",
-      );
-      await seedRequest(
-        "applied",
-        { trade: { accountId: done.id } },
-        "email_trade",
-      );
+      await seedRequest("proposed", tradeFor(waiting.id), "email_trade");
+      await seedRequest("applied", tradeFor(done.id), "email_trade");
       expect(await accountRefs(waiting.id)).toEqual([
         { kind: "aiReviewProposals", count: 1 },
       ]);

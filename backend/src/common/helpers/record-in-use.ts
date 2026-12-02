@@ -201,7 +201,7 @@ export function aiReviewProposalIdCounts(
   return jsonPathIdCounts(
     "ai_review_requests",
     "proposal",
-    `AND r.status IN (${open}) AND r.expires_at > CURRENT_TIMESTAMP`,
+    `AND r.status IN (${open}) AND r.expires_at > clock_timestamp()`,
     paths,
     target,
   );

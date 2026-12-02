@@ -14,3 +14,7 @@ export const AI_REVIEW_PROPOSAL_CATEGORY_ID_PATHS = [
 export const AI_REVIEW_PROPOSAL_ACCOUNT_ID_PATHS = [
   "$.trade.accountId",
 ] as const;
+// shortcut: a `proposed` request is rebuilt from its category NAMES at approval
+// (`AiReviewWorkService.rebuiltCard`), so the ids above are what the names
+// resolved to when the card was signed; a rename that makes a name land on
+// another category is not seen. Upgrade if the inbox ever stores resolved ids.
