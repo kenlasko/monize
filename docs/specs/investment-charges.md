@@ -83,8 +83,21 @@ by nothing else. Every replay, report and export that reads `commission` today
 keeps reading it and keeps its answer: the lines are a breakdown of the figure,
 not a second figure.
 
-Two mechanisms hold the equality. The service writes lines and `commission`
-through one function, and no other code assigns either. Behind it, a
+Two mechanisms hold the equality, and they ship in two releases. The service
+writes lines and `commission` through one function, and no other code assigns
+either: that ships with the writers. The database check ships one release
+later. A pod of the previous release writes a commission without a line, and
+a rolling deployment runs that pod against the new schema, so a check
+installed with the writers would fail its writes for the length of the
+rollout and after a rollback (`docs/database-migrations.md`, "expand first,
+contract in a later release"). The first release therefore defines the
+check's function and installs no trigger for it; the integration harness
+installs the triggers, so every suite holds the writers to the check; and the
+writers take a row a previous-release pod wrote as they find it (a commission
+with no line gets its line on the next write, one changed beside a single line
+resizes it, one changed beside several lines is left for the later release to
+settle). The later release reconciles those rows and installs the triggers.
+The check itself: a
 `DEFERRABLE INITIALLY DEFERRED` constraint trigger on both tables checks at
 commit that a row of a line action has `commission` equal to the sum of its
 lines, and that a row of any other action owns none; it raises SQLSTATE 23514
@@ -776,7 +789,11 @@ How the reader is told:
   and a split line states only one `commission` until phase 5. The recreated
   row resolves it against the lines of the row it replaces
   (`readEmbeddedSeriesCarry`), by the rule of 7.2, so a commission resent
-  unchanged puts the lines back as they were, review marker included.
+  unchanged puts the lines back as they were, review marker included. The row
+  it replaces is the same security, action, quantity and date, or failing
+  that the first remaining row of the same security and action
+  (`takeCarriedCharges`), so an edit of the parent's date or of the line's
+  quantity keeps the lines too.
 - An embedded split line of this shape is recomputed from its price and
   commission whenever its parent is saved. The split editor therefore loads it
   at the gross its stored total and commission come to
@@ -796,8 +813,13 @@ id (budgets, the category page, grouped totals), which contradicts the note in
 INV-REPORT-001 that those consumers cannot admit a cash leg.
 
 - **Moved when it can be stated in the new model:** the cash row of an income
-  action whose category is of type `income`. The migration copies it to
-  `income_category_id` and clears it on the cash row.
+  action whose category is of type `income`. A migration copies it to
+  `income_category_id` and clears it on the cash row. That migration ships
+  with the posting query of section 9, in phase 3, and not with the column in
+  phase 2: until the query exists nothing reads `income_category_id`, and the
+  consumers that select by category id count the cash row today, so moving it
+  earlier would drop those distributions from budgets and the category page
+  for the releases in between.
 - **Left stored otherwise** (a category on a trade's cash row, or one of
   another type): not rewritten, and inert, because 9.3 excludes every linked
   cash row from every category consumer by linkage.
@@ -959,10 +981,12 @@ maintainer decision to confirm.
 16. **A posting's drill-down opens the investment transaction, not its cash
     row (9.4).**
 
-Phase 2 added three points while it was built, each reported in its pull
+Phase 2 added these points while it was built, each reported in its pull
 request: a negative `commission` is outside the equality of 2.3 and owns no
-line (11.2); a commission resent at four places is the stored one (7.2); and
-the split-line half of 11.5 ships with phase 2.
+line (11.2); a commission resent at four places is the stored one (7.2); the
+split-line half of 11.5 ships with phase 2; the commit check's triggers ship a
+release after the writers (2.3); and the cash-row category move of 11.4 ships
+with its reader in phase 3.
 
 One finding is reported rather than chosen: INV-REPORT-001's entry says the
 consumers that select by category id cannot admit a generated cash row because

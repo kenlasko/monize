@@ -1236,6 +1236,101 @@ describe("Investment charge lines and income categories (integration)", () => {
       });
     });
 
+    /**
+     * Two connections: `first` runs and stays open, `second` must wait for it
+     * and is judged on what `first` committed. The owner's advisory lock is
+     * what makes it wait: shared for a holder's write, exclusive for a type
+     * change (spec section 8).
+     */
+    const raced = async (
+      first: [string, unknown[]],
+      second: [string, unknown[]],
+    ): Promise<string | undefined> => {
+      const a = dataSource.createQueryRunner();
+      const b = dataSource.createQueryRunner();
+      await a.connect();
+      await b.connect();
+      try {
+        await a.startTransaction();
+        await a.query(first[0], first[1]);
+        await b.startTransaction();
+        let settled = false;
+        const blocked = b.query(second[0], second[1]).then(
+          () => "accepted",
+          (e: { driverError?: { constraint?: string } }) =>
+            e.driverError?.constraint,
+        );
+        void blocked.then(() => {
+          settled = true;
+        });
+        await new Promise((r) => setTimeout(r, 500));
+        // Still waiting on the first transaction's lock.
+        expect(settled).toBe(false);
+        await a.commitTransaction();
+        const outcome = await blocked;
+        await b.rollbackTransaction();
+        return outcome;
+      } finally {
+        await a.release();
+        await b.release();
+      }
+    };
+
+    it("a line's category write waits for a pending type change and is then refused (two connections)", async () => {
+      const row = await buy();
+      expect(
+        await raced(
+          [
+            `UPDATE categories SET category_type = 'income' WHERE id = $1`,
+            [feeCategoryId],
+          ],
+          [
+            `UPDATE investment_transaction_charges SET category_id = $1
+              WHERE investment_transaction_id = $2 AND sort_order = 0`,
+            [feeCategoryId, row.id],
+          ],
+        ),
+      ).toBe("category_type_fits_investment");
+    });
+
+    it("a type change waits for an open line write and then sees the line that holds the category (two connections)", async () => {
+      const row = await buy();
+      expect(
+        await raced(
+          [
+            `UPDATE investment_transaction_charges SET category_id = $1
+              WHERE investment_transaction_id = $2 AND sort_order = 0`,
+            [feeCategoryId, row.id],
+          ],
+          [
+            `UPDATE categories SET category_type = 'income' WHERE id = $1`,
+            [feeCategoryId],
+          ],
+        ),
+      ).toBe("category_type_held");
+    });
+
+    it("a distribution's income category races a type change the same way, in both orders (two connections)", async () => {
+      const row = await dividend({ incomeCategoryId: undefined });
+      const setIncome: [string, unknown[]] = [
+        `UPDATE investment_transactions SET income_category_id = $1 WHERE id = $2`,
+        [incomeCategoryId, row.id],
+      ];
+      const retype: [string, unknown[]] = [
+        `UPDATE categories SET category_type = 'expense' WHERE id = $1`,
+        [incomeCategoryId],
+      ];
+      expect(await raced(setIncome, retype)).toBe("category_type_held");
+      // `setIncome` committed above; clear it, then the other order.
+      await dataSource.query(
+        `UPDATE investment_transactions SET income_category_id = NULL WHERE id = $1`,
+        [row.id],
+      );
+      expect(await raced(retype, setIncome)).toBe(
+        "category_type_fits_investment",
+      );
+    });
+
     it("clears the reference when the category is deleted, and keeps the line and its amount", async () => {
       const row = await dividend();
       await asUser(() => categories.remove(userId, taxCategoryId));

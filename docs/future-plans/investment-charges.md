@@ -77,10 +77,13 @@ readers of it in the same pull request.
 - Migration `*_investment_charges.sql` with `database/schema.sql`:
   `investment_transaction_charges`, `investment_transactions.income_category_id`,
   the RLS policy and enable, the indexes, the `updated_at` trigger, the
-  deferred `investment_commission_is_charge_sum` trigger with
-  `investment_action_takes_charges`, `assert_category_has_type` and its
-  triggers, the two `category_held_as_investment_*` functions and their use in
-  `categories_sync_type`, and the data migration of spec sections 11.2 to 11.4.
+  function of the deferred `investment_commission_is_charge_sum` check with
+  `investment_action_takes_charges` (its two triggers are installed by a later
+  release, spec 2.3, and by the integration harness until then),
+  `assert_category_has_type` and its triggers, the two
+  `category_held_as_investment_*` functions and their use in
+  `categories_sync_type`, and the data migration of spec sections 11.2 and
+  11.3 with the split-line half of 11.5.
   The schedule tables of spec 2.4 belong to phase 6.
 - `backend/src/securities/entities/investment-transaction-charge.entity.ts`;
   the charges DTO in `backend/src/securities/dto/`; `charges`,
@@ -113,6 +116,10 @@ readers of it in the same pull request.
 
 - `backend/src/common/investment-category-postings.ts`:
   `investmentCategoryPostingsSql` (spec section 9).
+- A migration that moves an Income category from the linked cash row of an
+  income action to `income_category_id` (spec 11.4), in the same pull request
+  as the query that reads the column, and as a `LEGACY_NORMALIZATIONS` entry
+  for a restore of an older backup.
 - Every consumer of spec 9.4 unions it, and the consumers that select by
   category id gain the linkage exclusion. Grep every reader first; the list in
   the spec is the starting point, not the proof.

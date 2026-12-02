@@ -230,7 +230,7 @@ implied.
 | INV-CATEGORY-002 | A category write on a transfer sets both of its legs, the writer's leg only across two owners | enforced |
 | INV-CATEGORY-003 | A category's type is its parent's, and `category_type` is the only statement of it | partial |
 | INV-CATEGORY-004 | An expense is a category of type expense, never one that is merely not income | enforced |
-| INV-CHARGE-001 | `commission` equals the sum of the row's charge lines, and only an action that takes lines owns any | enforced |
+| INV-CHARGE-001 | `commission` equals the sum of the row's charge lines, and only an action that takes lines owns any | partial |
 | INV-CHARGE-002 | A cash distribution's total and deposit are its gross less its charges; its reported income is the gross and a return counts the net | partial |
 | INV-CHARGE-003 | Charge lines and the income category are accepted or refused per action on every entry point, and a legacy `commission` never guesses between lines | partial |
 | INV-CHARGE-004 | A charge line holds an expense category and a distribution an income category | partial |
@@ -9852,43 +9852,60 @@ Statement           For an action that takes charge lines (BUY, SELL,
                     breakdown of one figure and never a second figure.
 Source of truth     investment_transaction_charges; commission is a stored
                     sum written in the same transaction.
-Enforcement         A DEFERRABLE INITIALLY DEFERRED constraint trigger on
-                    both tables (constraint name
-                    investment_commission_is_charge_sum, migration
-                    20261201213205_investment_charges.sql) checks the
-                    equality at commit and refuses a line on an action that
-                    takes none; a negative commission passes it only with no
-                    line. It reads the action list from the SQL
-                    function investment_action_takes_charges, which
-                    investment-charges.guard.spec.ts compares with
-                    actionTakesChargeLines in both directions. In the
-                    service, writeInvestmentCharges
+Enforcement         In the service, writeInvestmentCharges
                     (securities/investment-charge-lines.ts) writes the lines
-                    and commission together, and the same guard spec fails
-                    any other file that inserts or updates the lines table.
-                    The backfill gives every commission written before the
-                    table its line, and a restore of an older artifact runs
-                    the same SQL function
-                    (backfill_investment_charge_lines).
+                    and commission together, from one plan
+                    (resolveChargePlan), and investment-charges.guard.spec.ts
+                    fails any other file that inserts or updates the lines
+                    table. The backfill gives every commission written before
+                    the table its line, and a restore of an artifact without
+                    the table runs the same SQL function
+                    (backfill_investment_charge_lines). The database check is
+                    written and not yet installed in production: migration
+                    20261201213205_investment_charges.sql defines the function
+                    of a DEFERRABLE INITIALLY DEFERRED constraint check
+                    (constraint name investment_commission_is_charge_sum),
+                    which refuses at commit a commission that is not the sum
+                    of the lines, admits a negative commission only with no
+                    line, and refuses a line on an action that takes none. It
+                    reads the action list from the SQL function
+                    investment_action_takes_charges, which the guard spec
+                    compares with actionTakesChargeLines in both directions.
+                    No trigger calls it in this release, because a pod of the
+                    previous release writes a commission without a line and
+                    the check would fail that pod's writes for the length of
+                    a rollout (docs/database-migrations.md). The integration
+                    harness installs the two triggers
+                    (test/helpers/investment-commission-check.ts), so every
+                    integration suite holds this release's writers to the
+                    check. Not yet: the migration of a later release that
+                    reconciles what a previous-release pod wrote during the
+                    rollout and installs the triggers. Until then a row that
+                    pod wrote can hold a commission its lines do not come
+                    to; resolveChargePlan takes such a row as it finds it
+                    and settles it on the next write.
 Concurrency scope   holding: the write holds lockHoldingScope and the row
                     lock it already takes.
 Retry semantics     A replace of the same set of lines is idempotent.
 Crash semantics     One withScopedDb transaction: lines, commission, total,
                     cash row and holdings commit together or not at all.
-Failure response    23514 from the trigger (a 500: it is a defect in a
-                    writer, never a user error); 400 from the service for a
-                    line on an action that takes none.
-Required tests      Unit for the action list; PG integration for the sum
-                    after create, update, replace, undo and restore, and for
-                    the trigger refusing a direct write and admitting a
-                    negative commission only with no line; the source scan
-                    of the SQL function against the constant.
+Failure response    400 from the service for a line on an action that takes
+                    none. Once installed, 23514 from the check (a 500: it is
+                    a defect in a writer, never a user error).
+Required tests      Unit for the action list and for the plan over a row a
+                    previous-release pod wrote; PG integration for the sum
+                    after create, update, replace, undo and restore, for the
+                    check refusing a direct write and admitting a negative
+                    commission only with no line, and for a previous-release
+                    write settled on the next write; the source scan of the
+                    SQL function against the constant.
                     (investment-charges.util.spec.ts,
                     investment-charge-plan.spec.ts,
                     investment-charges.guard.spec.ts,
                     investment-charges.integration.spec.ts,
+                    migration-path.integration.spec.ts,
                     backup-restore.integration.spec.ts)
-Status              enforced
+Status              partial
 ```
 
 A legacy non-zero `commission` on SPLIT, ADD_SHARES, REMOVE_SHARES or a
@@ -10038,8 +10055,9 @@ Required tests      Unit for the fit helper; PG integration for each trigger
                     and for a type change refused while held, through a
                     parent too; a two-connection race of a type change
                     against a line write; the source scan of the constant.
-                    (the race is not yet written;
-                    investment-charges.integration.spec.ts holds the rest)
+                    (investment-charges.integration.spec.ts, the races
+                    included, for a line and for a distribution, in both
+                    orders)
 Status              partial
 ```
 
