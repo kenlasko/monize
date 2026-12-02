@@ -31,6 +31,7 @@ Phase 3, category reports and budgets (#2657)
 - [ ] `tradingCharges` on category figures and their LLM shapes. Done for Spending by Category (response, report component, assistant summary); the other figures of spec section 10 remain.
 - [ ] A posting's drill-down opens its investment transaction. The category page's largest row and the custom report's rows name the investment transaction; the client has no route that opens one yet (phase 4).
 - [x] The source scan and the nothing-twice integration fixture.
+- [x] The investment report's Commissions column and the security detail's Fees row read Fees and taxes (spec section 13). Reported on #2657: the issue asks for fees and taxes as separate figures and for charges and income by category in the investment reports; the spec asks only for the relabel, and the spec was followed (confirmed by the maintainer). The register's category filters, its Uncategorized view and exports, which the issue lists, are not consumers by spec 9.4, also confirmed.
 
 Phase 4, transaction form and register (#2658)
 
