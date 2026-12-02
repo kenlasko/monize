@@ -138,7 +138,7 @@ const MONEY_CELL = 'p-0 text-right text-xs whitespace-nowrap sm:table-cell sm:te
 export function SavingsRateReport() {
   const t = useTranslations('reports');
   const { formatCurrencyCompact: formatCurrency, formatPercent, formatPercentTrimmed } = useNumberFormat();
-  const { noteFor } = usePartialTotalNote();
+  const { noteFor, cellFor } = usePartialTotalNote();
   // Two month formatters, because a month column and a month axis are not the
   // same surface: the column follows the user's date-format preference like
   // every other date in the table, the axis localizes the month name like every
@@ -273,6 +273,11 @@ export function SavingsRateReport() {
     missingCurrencies: [],
     excludedCount: data.filter((p) => p.valuationComplete === false).length,
   };
+  const subtotalOf = (point: SavingsRatePoint, value: number) => ({
+    value,
+    missingCurrencies: [],
+    excludedCount: point.valuationComplete === false ? 1 : 0,
+  });
   const meetsTarget = currentRate !== null && currentRate >= targetRate;
 
   const handleExportPdf = async () => {
@@ -297,9 +302,9 @@ export function SavingsRateReport() {
         ],
         rows: data.map((point) => [
           formatMonth(point.monthKey),
-          formatCurrency(point.income),
-          formatCurrency(point.expenses),
-          formatCurrency(point.savings),
+          cellFor(formatCurrency(point.income), subtotalOf(point, point.income)),
+          cellFor(formatCurrency(point.expenses), subtotalOf(point, point.expenses)),
+          cellFor(formatCurrency(point.savings), subtotalOf(point, point.savings)),
           point.savingsRate === null ? `\u2014 (${withheldText})` : formatPercent(point.savingsRate, 1),
         ]),
       }] : undefined,
@@ -444,9 +449,9 @@ export function SavingsRateReport() {
                         return (
                           <div className={CHART_TOOLTIP_CLASS}>
                             <p className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">{formatChartMonth(String(label))}</p>
-                            <p className="text-sm text-gray-600 dark:text-gray-400">{t('savingsRate.tooltipIncome', { amount: formatCurrency(point.income) })}</p>
-                            <p className="text-sm text-gray-600 dark:text-gray-400">{t('savingsRate.tooltipExpenses', { amount: formatCurrency(point.expenses) })}</p>
-                            <p className="text-sm text-gray-600 dark:text-gray-400">{t('savingsRate.tooltipSavings', { amount: formatCurrency(point.savings) })}</p>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">{t('savingsRate.tooltipIncome', { amount: cellFor(formatCurrency(point.income), subtotalOf(point, point.income)) })}</p>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">{t('savingsRate.tooltipExpenses', { amount: cellFor(formatCurrency(point.expenses), subtotalOf(point, point.expenses)) })}</p>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">{t('savingsRate.tooltipSavings', { amount: cellFor(formatCurrency(point.savings), subtotalOf(point, point.savings)) })}</p>
                             {point.savingsRate === null ? (
                               <p className="text-sm text-gray-600 dark:text-gray-400">{withheldText}</p>
                             ) : (
@@ -556,17 +561,17 @@ export function SavingsRateReport() {
                         <td role="cell" className={`col-start-1 row-start-1 p-0 text-gray-900 dark:text-gray-100 sm:table-cell ${cellPadding(columns.month)}`}>{formatMonth(point.monthKey)}</td>
                         <td role="cell" className={`col-start-3 row-start-1 text-gray-600 dark:text-gray-400 ${cellPadding(columns.income)} ${MONEY_CELL}`}>
                           <CellLabel className={CAPTION_CLASS}>{t('savingsRate.colIncome')}</CellLabel>
-                          {formatCurrency(point.income)}
+                          <PartialTotal total={subtotalOf(point, point.income)} displayCurrency={budgetCurrency ?? ''}>{formatCurrency(point.income)}</PartialTotal>
                         </td>
                         <td role="cell" className={`col-start-3 row-start-2 text-gray-600 dark:text-gray-400 ${cellPadding(columns.expenses)} ${MONEY_CELL}`}>
                           <CellLabel className={CAPTION_CLASS}>{t('savingsRate.colExpenses')}</CellLabel>
-                          {formatCurrency(point.expenses)}
+                          <PartialTotal total={subtotalOf(point, point.expenses)} displayCurrency={budgetCurrency ?? ''}>{formatCurrency(point.expenses)}</PartialTotal>
                         </td>
                         {/* Savings takes the middle of line 1 beside the month:
                             it is the figure the row is read for. */}
                         <td role="cell" className={`col-start-2 row-start-1 font-medium ${gainLossColor(point.savings)} ${cellPadding(columns.savings)} ${MONEY_CELL}`}>
                           <CellLabel className={CAPTION_CLASS}>{t('savingsRate.colSavings')}</CellLabel>
-                          {formatCurrency(point.savings)}
+                          <PartialTotal total={subtotalOf(point, point.savings)} displayCurrency={budgetCurrency ?? ''}>{formatCurrency(point.savings)}</PartialTotal>
                         </td>
                         {/* The rate spans the first two tracks so it has room
                             beneath the savings it is derived from; right-aligned,

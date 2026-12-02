@@ -193,7 +193,9 @@ describe('SavingsRateReport', () => {
     expect(args.summaryCards[0].note).toEqual(expect.stringContaining('exchange rate'));
     // Total Saved adds up the incomplete month's subtotal: marked, not a bare total.
     expect(args.summaryCards[3].note).toBeTruthy();
-    expect(screen.getByTestId('partial-total')).toBeInTheDocument();
+    // Total Saved and the incomplete month's three money cells.
+    expect(screen.getAllByTestId('partial-total').length).toBeGreaterThanOrEqual(4);
+    expect(args.additionalTables[0].rows[1][1]).not.toBe(args.additionalTables[0].rows[0][1]);
   });
 
   it('renders summary, chart, and breakdown table covering positive/negative savings', async () => {
