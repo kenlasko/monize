@@ -426,3 +426,149 @@ export function buildTransactionSearchWhere(
   if (conditions.length === 0) return null;
   return { sql: `(${conditions.join(" AND ")})`, params: ctx.params };
 }
+
+/**
+ * Where an investment search is applied: the investment transaction's alias
+ * and the prefix of its bound parameters.
+ */
+export interface InvestmentSearchClauseOptions {
+  /** Alias of `investment_transactions` in the surrounding query. */
+  investment: string;
+  /** Prefix of every bound parameter; unique per call within one query. */
+  paramPrefix: string;
+}
+
+/** A security's symbol or name, the two ways a trade's security is written. */
+function securityArms(ctx: ClauseContext, match: TextMatch): string {
+  return `EXISTS (SELECT 1 FROM securities search_s WHERE search_s.id = ${ctx.t}.security_id AND (${match("search_s.symbol")} OR ${match("search_s.name")}))`;
+}
+
+/**
+ * A charge line of the given kinds with a non-zero amount: the Fees/Taxes the
+ * register shows (`docs/specs/investment-charges.md`). A zero line charges
+ * nothing, so it does not make a row one "with fees".
+ */
+function chargeLineSql(t: string, kinds: readonly string[]): string {
+  const kindList = kinds.map((kind) => `'${kind}'`).join(", ");
+  return `EXISTS (SELECT 1 FROM investment_transaction_charges search_ch WHERE search_ch.investment_transaction_id = ${t}.id AND search_ch.user_id = ${t}.user_id AND search_ch.kind IN (${kindList}) AND search_ch.amount > 0)`;
+}
+
+/**
+ * A bare term on the investment register: the security's symbol and name,
+ * the action, the memo; read as an amount, the total, the quantity or the
+ * price; read as a date, the trade date. The account name is not an arm, for
+ * the reason it is not one on the Transactions register (section 4.2): it
+ * would return the whole account.
+ */
+function investmentAnyCondition(ctx: ClauseContext, term: SearchTerm): string {
+  const t = ctx.t;
+  const p = ctx.bind(`%${escapeLikePattern(term.value.trim())}%`);
+  const arms = [
+    `${t}.description ILIKE ${p}`,
+    `${t}.action ILIKE ${p}`,
+    `EXISTS (SELECT 1 FROM securities search_s WHERE search_s.id = ${t}.security_id AND (search_s.symbol ILIKE ${p} OR search_s.name ILIKE ${p}))`,
+  ];
+  const amount = term.interpreted?.amount ?? null;
+  if (amount !== null) {
+    const ap = `CAST(${ctx.bind(Math.abs(amount))} AS numeric)`;
+    arms.push(
+      `ABS(${t}.total_amount) = ${ap}`,
+      `ABS(${t}.quantity) = ${ap}`,
+      `${t}.price = ${ap}`,
+    );
+  }
+  const date = term.interpreted?.date ?? null;
+  if (date !== null) {
+    arms.push(`${t}.transaction_date = CAST(${ctx.bind(date)} AS date)`);
+  }
+  return `(${arms.join(" OR ")})`;
+}
+
+function investmentEnumCondition(ctx: ClauseContext, term: SearchTerm): string {
+  const t = ctx.t;
+  if (term.field === "status") {
+    return `${t}.status = ${ctx.bind(STATUS_VALUES[term.value])}`;
+  }
+  switch (term.value) {
+    case "fees":
+      return chargeLineSql(t, ["FEE"]);
+    case "taxes":
+      return chargeLineSql(t, ["TAX"]);
+    case "charges":
+      return chargeLineSql(t, ["FEE", "TAX"]);
+    default:
+      return `NULLIF(btrim(${t}.description), '') IS NOT NULL`;
+  }
+}
+
+/** The column each investment value field compares, as a magnitude. */
+const INVESTMENT_VALUE_COLUMNS: Readonly<
+  Record<string, (t: string) => string>
+> = {
+  amount: (t) => `ABS(${t}.total_amount)`,
+  quantity: (t) => `ABS(${t}.quantity)`,
+  price: (t) => `${t}.price`,
+  date: (t) => `${t}.transaction_date`,
+};
+
+function investmentValueCondition(
+  ctx: ClauseContext,
+  term: SearchTerm,
+): string {
+  const isDate = term.field === "date";
+  const column = INVESTMENT_VALUE_COLUMNS[term.field](ctx.t);
+  const value = (v: string) =>
+    `CAST(${ctx.bind(isDate ? v : Number(v))} AS ${isDate ? "date" : "numeric"})`;
+  if (term.op === "eq") return `${column} = ${value(term.value)}`;
+  if (term.op === "between") {
+    return `${column} BETWEEN ${value(term.value)} AND ${value(term.valueTo as string)}`;
+  }
+  return `${column} ${COMPARATORS[term.op]} ${value(term.value)}`;
+}
+
+function investmentTermCondition(ctx: ClauseContext, term: SearchTerm): string {
+  switch (term.field) {
+    case "any":
+      return investmentAnyCondition(ctx, term);
+    case "symbol":
+      return securityArms(ctx, textMatch(ctx, term));
+    case "action":
+      return textMatch(ctx, term)(`${ctx.t}.action`);
+    case "memo":
+      return textMatch(ctx, term)(`${ctx.t}.description`);
+    case "account":
+      return accountArms(ctx, textMatch(ctx, term));
+    case "status":
+    case "has":
+      return investmentEnumCondition(ctx, term);
+    default:
+      return investmentValueCondition(ctx, term);
+  }
+}
+
+/**
+ * The WHERE condition of a parsed investment register search
+ * (`parseInvestmentSearch`), every applicable term AND-ed and each wrapped in
+ * `COALESCE(..., FALSE)` before any `NOT`, as `buildTransactionSearchWhere`
+ * does: a row with no security, quantity or memo reads as "no match", and a
+ * negated term keeps it. Every relational arm is an EXISTS, so a term never
+ * multiplies a counted row. Null when no term applies.
+ */
+export function buildInvestmentSearchWhere(
+  terms: readonly SearchTerm[],
+  options: InvestmentSearchClauseOptions,
+): SearchClause | null {
+  const ctx = new ClauseContext({
+    transaction: options.investment,
+    grain: "transaction",
+    paramPrefix: options.paramPrefix,
+  });
+  const conditions = terms
+    .filter((term) => term.ignored !== "empty")
+    .map((term) => {
+      const condition = `COALESCE(${investmentTermCondition(ctx, term)}, FALSE)`;
+      return term.negated ? `NOT ${condition}` : condition;
+    });
+  if (conditions.length === 0) return null;
+  return { sql: `(${conditions.join(" AND ")})`, params: ctx.params };
+}

@@ -42,6 +42,19 @@ jest.mock("../common/date-utils", () => ({
 const mockedIsTransactionInFuture =
   isTransactionInFuture as jest.MockedFunction<typeof isTransactionInFuture>;
 
+/** The nine positional filters before the ones a case sets, all unset. */
+const NINE_UNSET = [
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+] as const;
+
 describe("InvestmentTransactionsService", () => {
   let service: InvestmentTransactionsService;
   let investmentTransactionsRepository: Record<string, jest.Mock>;
@@ -1704,10 +1717,20 @@ describe("InvestmentTransactionsService", () => {
   describe("getRegisterFilterOptions", () => {
     /** The distinct (action, symbol) pairs the register's rows hold. */
     const optionsFor = (
-      rows: Array<{ action: InvestmentAction; symbol?: string | null }>,
+      rows: Array<{
+        action: InvestmentAction;
+        symbol?: string | null;
+        securityId?: string | null;
+        name?: string | null;
+      }>,
     ) => {
       const qb = createMockQueryBuilder(
-        rows.map((r) => ({ action: r.action, symbol: r.symbol ?? null })),
+        rows.map((r) => ({
+          action: r.action,
+          symbol: r.symbol ?? null,
+          securityId: r.securityId ?? null,
+          name: r.name ?? null,
+        })),
       );
       investmentTransactionsRepository.createQueryBuilder.mockReturnValue(qb);
       return qb;
@@ -1770,6 +1793,46 @@ describe("InvestmentTransactionsService", () => {
       const result = await service.getRegisterFilterOptions(userId);
 
       expect(result.symbols).toEqual(["VTI"]);
+    });
+
+    it("offers each security once with its name, by symbol and then name", async () => {
+      // A symbol can name two securities on two exchanges; the picker filters
+      // by id, so it lists both, told apart by name.
+      optionsFor([
+        {
+          action: InvestmentAction.BUY,
+          symbol: "XEQT",
+          securityId: "s-xeqt",
+          name: "iShares Core Equity",
+        },
+        {
+          action: InvestmentAction.SELL,
+          symbol: "XEQT",
+          securityId: "s-xeqt",
+          name: "iShares Core Equity",
+        },
+        {
+          action: InvestmentAction.BUY,
+          symbol: "SHOP",
+          securityId: "s-shop-us",
+          name: "Shopify Inc (NYSE)",
+        },
+        {
+          action: InvestmentAction.BUY,
+          symbol: "SHOP",
+          securityId: "s-shop-ca",
+          name: "Shopify Inc (TSX)",
+        },
+        { action: InvestmentAction.INTEREST, securityId: null },
+      ]);
+
+      const result = await service.getRegisterFilterOptions(userId);
+
+      expect(result.securities).toEqual([
+        { id: "s-shop-us", symbol: "SHOP", name: "Shopify Inc (NYSE)" },
+        { id: "s-shop-ca", symbol: "SHOP", name: "Shopify Inc (TSX)" },
+        { id: "s-xeqt", symbol: "XEQT", name: "iShares Core Equity" },
+      ]);
     });
 
     it("offers nothing for an account with no trades", async () => {
@@ -1902,6 +1965,77 @@ describe("InvestmentTransactionsService", () => {
       expect(reviewFilter?.[0]).toContain("needs_review");
       // The count and the page share the filter: it is applied before either.
       expect(mockQB.getCount).toHaveBeenCalled();
+    });
+
+    it("narrows to any of several securities", async () => {
+      const mockQB = createMockQueryBuilder(mockTransactions, 2);
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        mockQB,
+      );
+
+      await service.findAll(userId, ...NINE_UNSET, {
+        securityIds: ["sec-1", "sec-2"],
+      });
+
+      expect(mockQB.andWhere).toHaveBeenCalledWith(
+        "it.securityId IN (:...securityIds)",
+        { securityIds: ["sec-1", "sec-2"] },
+      );
+    });
+
+    it("applies the search before the count and echoes how it was read", async () => {
+      const mockQB = createMockQueryBuilder(mockTransactions, 2);
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        mockQB,
+      );
+      userPreferenceRepository.findOne.mockResolvedValue({
+        numberFormat: "en-US",
+        dateFormat: "YYYY-MM-DD",
+      });
+
+      const result = await service.findAll(userId, ...NINE_UNSET, {
+        search: "has:fees",
+      });
+
+      const searchCall = mockQB.andWhere.mock.calls.find(
+        ([sql]: [string]) =>
+          typeof sql === "string" && sql.includes("search_ch.kind IN ('FEE')"),
+      );
+      expect(searchCall).toBeDefined();
+      const searchIndex = mockQB.andWhere.mock.calls.indexOf(searchCall);
+      expect(
+        mockQB.andWhere.mock.invocationCallOrder[searchIndex],
+      ).toBeLessThan(mockQB.getCount.mock.invocationCallOrder[0]);
+      expect(result.searchInterpretation).toEqual({
+        terms: [
+          {
+            field: "has",
+            op: "eq",
+            value: "fees",
+            negated: false,
+            raw: "has:fees",
+          },
+        ],
+      });
+    });
+
+    it("adds no search and no echo for a blank search", async () => {
+      const mockQB = createMockQueryBuilder(mockTransactions, 2);
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        mockQB,
+      );
+
+      const result = await service.findAll(userId, ...NINE_UNSET, {
+        search: "   ",
+      });
+
+      expect(result.searchInterpretation).toBeUndefined();
+      expect(
+        mockQB.andWhere.mock.calls.some(
+          ([sql]: [string]) =>
+            typeof sql === "string" && sql.includes("COALESCE("),
+        ),
+      ).toBe(false);
     });
 
     it("adds no review filter unless asked", async () => {

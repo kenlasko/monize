@@ -39,6 +39,25 @@ import {
 } from "../delegation/decorators/delegate-access.decorator";
 import { DelegationService } from "../delegation/delegation.service";
 import { AllowPat, NoPat } from "../auth/pat-access/pat-access.decorator";
+import { assertStringParam } from "../common/query-param-utils";
+import {
+  INVESTMENT_SEARCH_ENUM_VALUES,
+  MAX_SEARCH_LENGTH,
+  MAX_SEARCH_TERMS,
+} from "../transactions/transaction-search-query.util";
+
+/** The register's `search` parameter, for Swagger. */
+const INVESTMENT_SEARCH_PARAM_DESCRIPTION =
+  `Search text, at most ${MAX_SEARCH_LENGTH} characters and ` +
+  `${MAX_SEARCH_TERMS} terms, in the Transactions search grammar. A bare ` +
+  "word matches the security's symbol and name, the action and the memo, " +
+  "and as a number the total, quantity or price; words are ANDed, " +
+  '"quotes" make a phrase and -word excludes. field:text is contains, ' +
+  "field:=text exact, * a wildcard, over symbol (alias security), action, " +
+  "memo, account, amount, quantity (alias qty, shares), price, date, " +
+  `status (${INVESTMENT_SEARCH_ENUM_VALUES.status.join("|")}) and has ` +
+  `(${INVESTMENT_SEARCH_ENUM_VALUES.has.join("|")}). Numbers and dates ` +
+  "take >, >=, <, <= and a..b (date:2026-03 is that month).";
 
 // A UUID that cannot match any real account: forces a naturally-empty,
 // correctly-shaped result for an acting delegate with no readable accounts
@@ -236,6 +255,16 @@ export class InvestmentTransactionsController {
     description:
       "true: only the rows whose fees and taxes the charge lines migration left for review",
   })
+  @ApiQuery({
+    name: "securityIds",
+    required: false,
+    description: "Comma-separated security IDs: the rows of any of them",
+  })
+  @ApiQuery({
+    name: "search",
+    required: false,
+    description: INVESTMENT_SEARCH_PARAM_DESCRIPTION,
+  })
   @ApiResponse({
     status: 200,
     description: "List of investment transactions with pagination",
@@ -255,10 +284,33 @@ export class InvestmentTransactionsController {
     securityId?: string,
     @Query("needsChargeReview", new ParseBoolPipe({ optional: true }))
     needsChargeReview?: boolean,
+    @Query("securityIds") securityIdsParam?: unknown,
+    @Query("search") searchParam?: unknown,
   ) {
     const uuidRegex =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+
+    // A repeated key arrives as an array: refused, as on every search surface.
+    const search = assertStringParam(searchParam, "search")?.slice(
+      0,
+      MAX_SEARCH_LENGTH,
+    );
+    const securityIdsRaw = assertStringParam(securityIdsParam, "securityIds");
+    const securityIds = securityIdsRaw
+      ? securityIdsRaw.split(",").filter(Boolean)
+      : undefined;
+    for (const id of securityIds ?? []) {
+      if (!uuidRegex.test(id)) {
+        throw new BadRequestException(
+          tr(
+            "errors.params.mustBeCsvUuids",
+            'The value of "securityIds" must be a comma-separated list of UUIDs',
+            { param: "securityIds" },
+          ),
+        );
+      }
+    }
 
     const ids = accountIds ? accountIds.split(",").filter(Boolean) : undefined;
     if (ids) {
@@ -347,6 +399,7 @@ export class InvestmentTransactionsController {
       action,
       securityId,
       needsChargeReview,
+      { securityIds, search: search || undefined },
     );
   }
 

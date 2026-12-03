@@ -10967,9 +10967,13 @@ Statement           Every surface that takes a transaction search string reads
                     exactly once, inside the builder.
 Source of truth     backend/src/transactions/apply-transaction-search.ts
                     (applyTransactionSearch, or resolveTransactionSearch plus
-                    applyParsedSearch where one parse feeds several queries).
+                    applyParsedSearch where one parse feeds several queries;
+                    applyInvestmentSearch for the investment register, the
+                    same parser with the investment vocabulary,
+                    docs/specs/advanced-search.md section 15).
 Enforcement         transaction-search.guard.spec.ts fails an import of the
-                    parser or the builder outside the door's three files, and a
+                    parser or the builder (either vocabulary's) outside the
+                    door's three files, and a
                     hand-built `%${...search...}%` pattern in the
                     transactions and reports modules. The custom report's text
                     filters (the legacy searchText and the filter-group `text`

@@ -4,6 +4,20 @@ import { InvestmentTransactionsController } from "./investment-transactions.cont
 import { InvestmentTransactionsService } from "./investment-transactions.service";
 import { DelegationService } from "../delegation/delegation.service";
 import { TransferPairLinkService } from "./transfer-pair-link.service";
+import { MAX_SEARCH_LENGTH } from "../transactions/transaction-search-query.util";
+
+/** The nine positional filters before the ones a case sets, all unset. */
+const NINE_UNSET = [
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+] as const;
 
 describe("InvestmentTransactionsController", () => {
   let controller: InvestmentTransactionsController;
@@ -209,7 +223,61 @@ describe("InvestmentTransactionsController", () => {
         undefined,
         UUID2,
         undefined,
+        { securityIds: undefined, search: undefined },
       );
+    });
+
+    it("passes several securities and the search string through to the service", async () => {
+      service.findAll.mockResolvedValue({ data: [], total: 0 });
+
+      await controller.findAll(
+        req,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        `${UUID1},${UUID2}`,
+        "has:fees",
+      );
+
+      expect(service.findAll).toHaveBeenCalledWith(
+        "user-1",
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { securityIds: [UUID1, UUID2], search: "has:fees" },
+      );
+    });
+
+    it("cuts the search string at the parser's length cap", async () => {
+      service.findAll.mockResolvedValue({ data: [], total: 0 });
+      const long = "x".repeat(MAX_SEARCH_LENGTH + 50);
+
+      await controller.findAll(req, ...NINE_UNSET, undefined, long);
+
+      const narrowing = service.findAll.mock.calls[0][10];
+      expect(narrowing.search).toHaveLength(MAX_SEARCH_LENGTH);
+    });
+
+    it("refuses a repeated search key and a non-UUID security", async () => {
+      await expect(
+        controller.findAll(req, ...NINE_UNSET, undefined, ["a", "b"]),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        controller.findAll(req, ...NINE_UNSET, `${UUID1},not-a-uuid`),
+      ).rejects.toThrow(BadRequestException);
+      expect(service.findAll).not.toHaveBeenCalled();
     });
 
     it("passes the charge review filter through to the service", async () => {
@@ -239,6 +307,7 @@ describe("InvestmentTransactionsController", () => {
         undefined,
         undefined,
         true,
+        { securityIds: undefined, search: undefined },
       );
     });
 
@@ -264,6 +333,7 @@ describe("InvestmentTransactionsController", () => {
         undefined,
         undefined,
         undefined,
+        { securityIds: undefined, search: undefined },
       );
       expect(result).toEqual(response);
     });
@@ -284,6 +354,7 @@ describe("InvestmentTransactionsController", () => {
         undefined,
         undefined,
         undefined,
+        { securityIds: undefined, search: undefined },
       );
     });
 
@@ -343,6 +414,7 @@ describe("InvestmentTransactionsController", () => {
         "BUY",
         undefined,
         undefined,
+        { securityIds: undefined, search: undefined },
       );
     });
 
@@ -366,6 +438,7 @@ describe("InvestmentTransactionsController", () => {
         undefined,
         undefined,
         undefined,
+        { securityIds: undefined, search: undefined },
       );
     });
 
@@ -389,6 +462,7 @@ describe("InvestmentTransactionsController", () => {
         undefined,
         undefined,
         undefined,
+        { securityIds: undefined, search: undefined },
       );
     });
   });
