@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { format, startOfMonth } from 'date-fns';
@@ -26,8 +26,11 @@ import { useOverdueForecastMarkers } from '@/components/accounts/shared/useOverd
 import type { GroupedTotal } from '@/types/transaction';
 import type { StatementCycle, InterestPaid } from '@/types/credit-card-detail';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { ReportError } from '@/components/reports/ReportError';
 
 const logger = createLogger('CreditCardDetailView');
+
+const NO_FAILURES = { cycle: false, spending: false, interest: false, balances: false };
 
 interface CreditCardDetailViewProps {
   account: Account;
@@ -58,20 +61,39 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
   // Deriving loading from the last-resolved id avoids a synchronous setState in
   // the effect (matching LineOfCreditView).
   const [loadedForId, setLoadedForId] = useState<string | null>(null);
+  // Which legs failed, set in the same batch as their data: a failed request is
+  // not "no spending" / "no interest" / "no history".
+  const [failed, setFailed] = useState(NO_FAILURES);
+  const [reloadTick, setReloadTick] = useState(0);
   const isLoading = loadedForId !== account.id;
+  const retry = useCallback(() => {
+    setLoadedForId(null);
+    setFailed(NO_FAILURES);
+    setReloadTick((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       // The statement cycle 400s when no settlement day is set -- treat that as
       // "unavailable" rather than an error.
-      const cycleData = await accountsApi.getStatementCycle(account.id).catch(() => null);
+      let cycleFailed = false;
+      const cycleData = await accountsApi.getStatementCycle(account.id).catch((error) => {
+        if ((error as { response?: { status?: number } })?.response?.status !== 400) {
+          logger.error('Failed to load statement cycle:', error);
+          cycleFailed = true;
+        }
+        return null;
+      });
       const now = new Date();
       const today = format(now, 'yyyy-MM-dd');
       const spendStart = cycleData ? cycleData.cycleStart : format(startOfMonth(now), 'yyyy-MM-dd');
       const spendEnd = cycleData ? cycleData.cycleEnd : today;
       const yearStart = `${now.getFullYear()}-01-01`;
 
+      // Without the cycle the spending read falls back to the calendar month, which
+      // is not the period the panel is titled for: it is unknown too.
+      const legFailed = { cycle: cycleFailed, spending: cycleFailed, interest: false, balances: false };
       const [totalsData, interestData, balancesData, forecastData] = await Promise.all([
         transactionsApi
           .getGroupedTotals({
@@ -86,13 +108,19 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
           })
           .catch((error) => {
             logger.error('Failed to load spending breakdown:', error);
+            legFailed.spending = true;
             return [] as GroupedTotal[];
           }),
-        accountsApi.getInterestPaid(account.id, yearStart, today).catch(() => null),
+        accountsApi.getInterestPaid(account.id, yearStart, today).catch((error) => {
+          logger.error('Failed to load interest paid:', error);
+          legFailed.interest = true;
+          return null;
+        }),
         // Cap history at today so the forecast owns everything after it (the
         // forecast already includes any future-dated real transactions).
         accountsApi.getDailyBalances({ accountIds: account.id, endDate: today }).catch((error) => {
           logger.error('Failed to load balance history:', error);
+          legFailed.balances = true;
           return [] as { date: string; balance: number }[];
         }),
         // 90-day forward projection from scheduled transactions (same horizon
@@ -104,6 +132,7 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
       ]);
 
       if (cancelled) return;
+      setFailed(legFailed);
       setCycle(cycleData);
       setSpending(totalsData);
       setInterest(interestData);
@@ -115,7 +144,7 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
     return () => {
       cancelled = true;
     };
-  }, [account.id]);
+  }, [account.id, reloadTick]);
 
   // One chart series: history up to today, then the projected forecast. The
   // forecast's first point is today (== the last history point), so drop it.
@@ -150,7 +179,7 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
     <div className="space-y-6">
       <CreditCardSummaryCards account={account} />
 
-      <StatementPanel cycle={cycle} isLoading={isLoading} />
+      <StatementPanel cycle={cycle} isLoading={isLoading} loadFailed={failed.cycle} onRetry={retry} />
 
       <section>
         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
@@ -163,7 +192,9 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
               reason={forecast.unavailable ? 'requestFailed' : 'withheld'}
             />
           )}
-          {!isLoading && dailyBalances.length === 0 ? (
+          {!isLoading && failed.balances ? (
+            <ReportError inline onRetry={retry} />
+          ) : !isLoading && dailyBalances.length === 0 ? (
             <p className="text-gray-500 dark:text-gray-400 text-center py-8">{t('chart.empty')}</p>
           ) : (
             <BalanceHistoryChart
@@ -185,10 +216,18 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
           totals={spending}
           currencyCode={currency}
           isLoading={isLoading}
+          loadFailed={failed.spending}
+          onRetry={retry}
           onSelect={handleCategorySelect}
         />
         <RecurringChargesPanel accountId={account.id} currencyCode={currency} />
-        <InterestAndFeesPanel interest={interest} currencyCode={currency} isLoading={isLoading} />
+        <InterestAndFeesPanel
+          interest={interest}
+          currencyCode={currency}
+          isLoading={isLoading}
+          loadFailed={failed.interest}
+          onRetry={retry}
+        />
         <PayoffCalculator
           balance={Math.abs(Number(account.currentBalance) || 0)}
           interestRate={account.interestRate}

@@ -68,4 +68,12 @@ describe('SpendingBreakdown', () => {
     fireEvent.click(screen.getByText('Uncategorized'));
     expect(onSelect).toHaveBeenCalledWith(null);
   });
+
+  it('shows a retry error, not the empty text, when the load failed', () => {
+    const onRetry = vi.fn();
+    render(<SpendingBreakdown totals={[]} currencyCode="CAD" isLoading={false} loadFailed onRetry={onRetry} />);
+    expect(screen.queryByText('No spending recorded this cycle')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(onRetry).toHaveBeenCalled();
+  });
 });

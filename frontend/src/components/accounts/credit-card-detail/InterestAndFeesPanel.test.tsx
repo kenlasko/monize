@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@/test/render';
+import { render, screen, fireEvent } from '@/test/render';
 import { InterestAndFeesPanel } from './InterestAndFeesPanel';
 
 vi.mock('@/hooks/useNumberFormat', async () => {
@@ -25,5 +25,13 @@ describe('InterestAndFeesPanel', () => {
   it('shows an empty state when the data failed to load', () => {
     render(<InterestAndFeesPanel interest={null} currencyCode="CAD" isLoading={false} />);
     expect(screen.getByText('No interest or fees charged this year')).toBeInTheDocument();
+  });
+
+  it('shows a retry error, not "none", when the load failed', () => {
+    const onRetry = vi.fn();
+    render(<InterestAndFeesPanel interest={null} currencyCode="CAD" isLoading={false} loadFailed onRetry={onRetry} />);
+    expect(screen.queryByText('No interest or fees charged this year')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(onRetry).toHaveBeenCalled();
   });
 });

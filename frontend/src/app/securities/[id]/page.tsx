@@ -1,7 +1,14 @@
 'use client';
 
 import { CARD_CLASS } from '@/components/ui/Card';
-import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react';
 import dynamic from 'next/dynamic';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -25,6 +32,7 @@ import { SecurityAccountsTable } from '@/components/securities/detail/SecurityAc
 import { SecurityBondBreakdownCard } from '@/components/securities/detail/SecurityBondBreakdownCard';
 import { SecurityBreakdownCard } from '@/components/securities/detail/SecurityBreakdownCard';
 import { SecurityBondCard } from '@/components/securities/detail/SecurityBondCard';
+import { ReportError } from '@/components/reports/ReportError';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useOnAiAction } from '@/hooks/useOnAiAction';
@@ -141,6 +149,11 @@ function SecurityDetailContent() {
   const [detail, setDetail] = useState<SecurityDetail | null>(null);
   const [prices, setPrices] = useState<SecurityPrice[]>([]);
   const [trades, setTrades] = useState<SecurityHistoryTransaction[]>([]);
+  // A failed prices or trades read is kept apart from the data: an empty array
+  // would read as "no price history" / "no trades". The page stays up, and each
+  // panel fed by the read says it failed and offers a retry.
+  const [pricesFailed, setPricesFailed] = useState(false);
+  const [tradesFailed, setTradesFailed] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Read once, from the link that opened the page: the dashboard's price
@@ -193,16 +206,20 @@ function SecurityDetailContent() {
         const detailData = await investmentsApi.getSecurityDetail(requestedId);
         const [priceData, historyData] = await Promise.all([
           investmentsApi
-            .getSecurityPrices(requestedId, { limit: SECURITY_PRICE_HISTORY_LIMIT })
-            .catch(() => []),
+            .getSecurityPrices(requestedId, {
+              limit: SECURITY_PRICE_HISTORY_LIMIT,
+            })
+            .catch(() => null),
           investmentsApi
             .getSecurityTransactionHistory(requestedId)
             .catch(() => null),
         ]);
         if (isStale()) return;
         setDetail(detailData);
-        setPrices(priceData);
+        setPrices(priceData ?? []);
+        setPricesFailed(priceData === null);
         setTrades(historyData?.transactions ?? []);
+        setTradesFailed(historyData === null);
       } catch (err) {
         if (isStale()) return;
         const message = getErrorMessage(err, t('loadFailed'));
@@ -230,14 +247,19 @@ function SecurityDetailContent() {
       const [detailData, priceData] = await Promise.all([
         investmentsApi.getSecurityDetail(requestedId),
         investmentsApi
-          .getSecurityPrices(requestedId, { limit: SECURITY_PRICE_HISTORY_LIMIT })
+          .getSecurityPrices(requestedId, {
+            limit: SECURITY_PRICE_HISTORY_LIMIT,
+          })
           .catch(() => null),
       ]);
       // Same guard as loadData: a refresh that resolves after the reader moved
       // on must not write the old security's quote onto the new page.
       if (shownIdRef.current !== requestedId) return;
       setDetail(detailData);
-      if (priceData) setPrices(priceData);
+      if (priceData) {
+        setPrices(priceData);
+        setPricesFailed(false);
+      }
     } catch {
       // The refresh itself already reported its own outcome; a failed re-read
       // leaves the previous figures up, which is better than an error page.
@@ -247,7 +269,9 @@ function SecurityDetailContent() {
   const {
     isRefreshing: isRefreshingPrice,
     triggerManualRefresh: refreshPrices,
-  } = usePriceRefresh({ onRefreshComplete: reloadAfterPriceRefresh });
+  } = usePriceRefresh({
+    onRefreshComplete: reloadAfterPriceRefresh,
+  });
   // The automatic refresh (every 15 minutes while the site is open, while this
   // security's market trades) re-reads the quote and the history in place.
   useOnAutoPriceRefresh(reloadAfterPriceRefresh);
@@ -372,10 +396,7 @@ function SecurityDetailContent() {
     return (
       <PageLayout>
         <main className="px-4 sm:px-6 lg:px-12 pt-6 pb-8">
-          <div
-            role="alert"
-            className={`${CARD_CLASS} p-12 text-center`}
-          >
+          <div role="alert" className={`${CARD_CLASS} p-12 text-center`}>
             <h3 className="mb-2 text-lg font-medium text-gray-900 dark:text-gray-100">
               {error || t('notFound')}
             </h3>
@@ -454,15 +475,22 @@ function SecurityDetailContent() {
               className="lg:col-span-2"
               {...tourAnchor(TOUR_ANCHORS.securityDetailChart)}
             >
-              <SecurityChartSection
-                security={security}
-                prices={priceSeries}
-                quantitySteps={quantitySteps}
-                trades={trades}
-                isLoading={false}
-                mode={chartMode}
-                onModeChange={setChartMode}
-              />
+              {/* The chart reads the prices and, for its markers and the value
+                  series, the trades; with either missing it would draw a
+                  history that is not the security's. */}
+              {pricesFailed || tradesFailed ? (
+                <ReportError onRetry={loadData} />
+              ) : (
+                <SecurityChartSection
+                  security={security}
+                  prices={priceSeries}
+                  quantitySteps={quantitySteps}
+                  trades={trades}
+                  isLoading={false}
+                  mode={chartMode}
+                  onModeChange={setChartMode}
+                />
+              )}
             </div>
             {/* A column the height of the chart: Key information takes what it
                 needs and Breakdown fills the rest, so the two end level with the
@@ -524,7 +552,13 @@ function SecurityDetailContent() {
                     <SecurityAboutCard security={security} />
                   </div>
                   <div className="lg:col-span-1 h-full">
-                    <SecurityPerformanceCard prices={priceSeries} />
+                    {pricesFailed ? (
+                      <div className={`${CARD_CLASS} h-full p-4`}>
+                        <ReportError inline onRetry={loadData} />
+                      </div>
+                    ) : (
+                      <SecurityPerformanceCard prices={priceSeries} />
+                    )}
                   </div>
                   <div className="lg:col-span-2 h-full">
                     <SecurityPositionInfoCard detail={detail} />
@@ -552,7 +586,10 @@ function SecurityDetailContent() {
                 className="mt-6"
               >
                 <div className={`${CARD_CLASS} p-4`}>
-                  <SecurityTransactionHistory security={security} onChanged={loadData} />
+                  <SecurityTransactionHistory
+                    security={security}
+                    onChanged={loadData}
+                  />
                 </div>
               </TabPanel>
 

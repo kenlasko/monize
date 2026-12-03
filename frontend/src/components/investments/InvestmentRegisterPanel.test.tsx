@@ -369,6 +369,73 @@ describe('InvestmentRegisterPanel', () => {
     });
   });
 
+  describe('a failed read', () => {
+    const LOAD_FAILED = 'Failed to load report data. Please try again.';
+
+    it('says so, with a retry, when the first brokerage read fails', async () => {
+      (investmentsApi.getTransactions as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+        new Error('network'),
+      );
+      await renderPanel(brokerage, cash);
+
+      expect(screen.getByText(LOAD_FAILED)).toBeInTheDocument();
+      expect(screen.queryByText(/no transactions/i)).not.toBeInTheDocument();
+      // The toggle stays, so the cash ledger is still one click away.
+      expect(screen.getByText('Cash')).toBeInTheDocument();
+
+      (investmentsApi.getTransactions as ReturnType<typeof vi.fn>).mockResolvedValue({
+        data: [
+          {
+            id: 'tx-1',
+            accountId: 'brok',
+            action: 'BUY',
+            transactionDate: '2026-01-05',
+            quantity: 1,
+            price: 10,
+            totalAmount: 10,
+            security: { symbol: 'VTI', name: 'Vanguard', currencyCode: 'CAD' },
+          },
+        ],
+        pagination: { total: 1, page: 1, limit: 25, totalPages: 1 },
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+      });
+
+      expect(screen.queryByText(LOAD_FAILED)).not.toBeInTheDocument();
+      expect(screen.getByText('VTI')).toBeInTheDocument();
+    });
+
+    it('says so, with a retry, when the first cash read fails', async () => {
+      (transactionsApi.getAll as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+        new Error('network'),
+      );
+      await renderPanel(brokerage, cash);
+      await switchToCash();
+
+      expect(screen.getByText(LOAD_FAILED)).toBeInTheDocument();
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+      });
+      expect(screen.getByText('Contribution')).toBeInTheDocument();
+      expect(screen.queryByText(LOAD_FAILED)).not.toBeInTheDocument();
+    });
+
+    it('shows the error above the rows it keeps when a later read fails', async () => {
+      await renderPanel(brokerage, cash);
+      await switchToCash();
+      (transactionsApi.getAll as ReturnType<typeof vi.fn>).mockRejectedValue(
+        new Error('network'),
+      );
+      await deleteFirstCashRow();
+      await act(async () => {});
+
+      expect(screen.getByText(LOAD_FAILED)).toBeInTheDocument();
+      expect(screen.getByText('Contribution')).toBeInTheDocument();
+    });
+  });
+
   describe('writes', () => {
     // A trade settles into the cash ledger and a cash row can carry an
     // investment split, so either side moves balances that the cached account

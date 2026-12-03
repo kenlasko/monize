@@ -5,11 +5,14 @@ import { useTranslations } from 'next-intl';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { GroupedTotal } from '@/types/transaction';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { ReportError } from '@/components/reports/ReportError';
 
 interface SpendingBreakdownProps {
   totals: GroupedTotal[];
   currencyCode: string;
   isLoading: boolean;
+  loadFailed?: boolean;
+  onRetry?: () => void;
   /** Maximum rows to show. */
   limit?: number;
   /**
@@ -23,7 +26,7 @@ interface SpendingBreakdownProps {
  * Spending on this card for the current cycle, grouped by category. Only
  * charges (negative totals) are shown, largest first, with a proportional bar.
  */
-export function SpendingBreakdown({ totals, currencyCode, isLoading, limit = 8, onSelect }: SpendingBreakdownProps) {
+export function SpendingBreakdown({ totals, currencyCode, isLoading, loadFailed = false, onRetry, limit = 8, onSelect }: SpendingBreakdownProps) {
   const t = useTranslations('accountDetail-creditCard');
   const { formatCurrency } = useNumberFormat();
 
@@ -45,6 +48,8 @@ export function SpendingBreakdown({ totals, currencyCode, isLoading, limit = 8, 
       <div className={`${CARD_CLASS} p-4`}>
         {isLoading ? (
           <div className="h-24 rounded bg-gray-100 dark:bg-gray-700 animate-pulse skeleton-shimmer" />
+        ) : loadFailed ? (
+          <ReportError inline onRetry={onRetry} />
         ) : rows.spend.length === 0 ? (
           <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
             {t('spending.empty')}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, waitFor } from '@/test/render';
+import { render, screen, act, waitFor, fireEvent } from '@/test/render';
 import { CreditCardDetailView } from './CreditCardDetailView';
 import type { Account } from '@/types/account';
 
@@ -211,7 +211,7 @@ describe('CreditCardDetailView', () => {
   });
 
   it('shows the unavailable hint when no settlement day is configured', async () => {
-    mockGetStatementCycle.mockRejectedValue(new Error('400'));
+    mockGetStatementCycle.mockRejectedValue({ response: { status: 400 } });
     await renderView();
     await waitFor(() =>
       expect(screen.getByText('Statement cycle unavailable')).toBeInTheDocument(),
@@ -239,6 +239,35 @@ describe('CreditCardDetailView', () => {
       expect(markers).toEqual([
         { date: '2026-06-02', direction: 'out', label: 'Includes 1 overdue scheduled transaction' },
       ]);
+    });
+  });
+
+  describe('a failed leg is not an empty answer', () => {
+    const retryButtons = () => screen.getAllByRole('button', { name: 'Try Again' });
+
+    it.each([
+      ['statement cycle', () => mockGetStatementCycle.mockRejectedValue({ response: { status: 500 } }), 'Statement cycle unavailable'],
+      ['spending', () => mockGetGroupedTotals.mockRejectedValue(new Error('x')), 'No spending recorded this cycle'],
+      ['interest', () => mockGetInterestPaid.mockRejectedValue(new Error('x')), 'No interest or fees charged this year'],
+      ['balances', () => mockGetDailyBalances.mockRejectedValue(new Error('x')), 'No balance history yet'],
+    ])('%s shows the retry error instead of the empty text', async (_leg, fail, emptyText) => {
+      fail();
+      await renderView();
+      // A failed cycle also withholds the spending, which fell back to a month.
+      expect(retryButtons()).toHaveLength(_leg === 'statement cycle' ? 2 : 1);
+      expect(screen.queryByText(emptyText)).not.toBeInTheDocument();
+    });
+
+    it('retry reloads the account and shows the data', async () => {
+      mockGetGroupedTotals.mockRejectedValueOnce(new Error('x'));
+      await renderView();
+      expect(screen.queryByText('Groceries')).not.toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(retryButtons()[0]);
+      });
+      await waitFor(() => expect(screen.getByText('Groceries')).toBeInTheDocument());
+      expect(screen.queryByRole('button', { name: 'Try Again' })).not.toBeInTheDocument();
+      expect(mockGetStatementCycle).toHaveBeenCalledTimes(2);
     });
   });
 });

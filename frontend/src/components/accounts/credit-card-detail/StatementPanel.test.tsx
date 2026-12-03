@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@/test/render';
+import { render, screen, fireEvent } from '@/test/render';
 import { StatementPanel } from './StatementPanel';
 import type { StatementCycle } from '@/types/credit-card-detail';
 
@@ -60,5 +60,13 @@ describe('StatementPanel', () => {
       />,
     );
     expect(screen.getByText('No due date set')).toBeInTheDocument();
+  });
+
+  it('shows a retry error, not the settlement hint, when the load failed', () => {
+    const onRetry = vi.fn();
+    render(<StatementPanel cycle={null} isLoading={false} loadFailed onRetry={onRetry} />);
+    expect(screen.queryByText('Statement cycle unavailable')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(onRetry).toHaveBeenCalled();
   });
 });

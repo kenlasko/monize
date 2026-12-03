@@ -4,15 +4,18 @@ import { useTranslations } from 'next-intl';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { InterestPaid } from '@/types/credit-card-detail';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { ReportError } from '@/components/reports/ReportError';
 
 interface InterestAndFeesPanelProps {
   interest: InterestPaid | null;
   currencyCode: string;
   isLoading: boolean;
+  loadFailed?: boolean;
+  onRetry?: () => void;
 }
 
 /** Year-to-date interest and fees charged to the card. */
-export function InterestAndFeesPanel({ interest, currencyCode, isLoading }: InterestAndFeesPanelProps) {
+export function InterestAndFeesPanel({ interest, currencyCode, isLoading, loadFailed = false, onRetry }: InterestAndFeesPanelProps) {
   const t = useTranslations('accountDetail-creditCard');
   const { formatCurrency } = useNumberFormat();
 
@@ -24,6 +27,8 @@ export function InterestAndFeesPanel({ interest, currencyCode, isLoading }: Inte
       <div className={`${CARD_CLASS} p-4`}>
         {isLoading ? (
           <div className="h-12 rounded bg-gray-100 dark:bg-gray-700 animate-pulse skeleton-shimmer" />
+        ) : loadFailed ? (
+          <ReportError inline onRetry={onRetry} />
         ) : !interest || interest.count === 0 ? (
           <p className="text-sm text-gray-500 dark:text-gray-400">{t('interestAndFees.none')}</p>
         ) : (
