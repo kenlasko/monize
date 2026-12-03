@@ -708,6 +708,7 @@
     "open": "Синтаксис поиска",
     "title": "Синтаксис поиска",
     "fields": "Поля: payee, memo, cat, tag, account, ref, amount, date, status, is, has. Выберите пример, чтобы вставить его в поле поиска.",
+    "investmentFields": "Поля: symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo). Выберите пример, чтобы вставить его в поле поиска.",
     "examples": {
       "allWords": "Каждое слово где-то встречается",
       "phrase": "Именно эта фраза",
@@ -722,6 +723,19 @@
       "isSplit": "Разделённые операции",
       "hasAttachment": "Есть вложение",
       "hasWarranty": "Есть гарантия"
+    },
+    "investmentExamples": {
+      "anywhere": "Символ, название бумаги, операция или заметка содержит apple",
+      "hasFees": "Есть комиссия",
+      "hasTaxes": "Есть налог",
+      "noCharges": "Нет комиссий и налогов",
+      "symbol": "Символ или название бумаги содержит aapl",
+      "action": "Любое реинвестирование",
+      "quantity": "100 акций или больше",
+      "priceRange": "Цена от 10 до 20",
+      "amountOver": "Итого больше 1000",
+      "datePeriod": "Любой день марта 2026",
+      "memo": "Заметка содержит year end"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "Дата",
       "status": "Статус",
       "is": "Тип",
-      "has": "Есть"
+      "has": "Есть",
+      "symbol": "Символ",
+      "action": "Операция",
+      "quantity": "Количество",
+      "price": "Цена"
     },
     "ops": {
       "contains": "{field} содержит «{value}»",
@@ -767,7 +785,10 @@
         "warranty": "Есть гарантия",
         "ref": "Есть номер ссылки",
         "memo": "Есть заметка",
-        "tag": "Есть метка"
+        "tag": "Есть метка",
+        "fees": "Есть комиссии",
+        "taxes": "Есть налоги",
+        "charges": "Есть комиссии или налоги"
       }
     }
   },

@@ -401,6 +401,13 @@ export const investmentsApi = {
     action?: string;
     /** One security's rows, where a symbol can name two. */
     securityId?: string;
+    /** The rows of any of these securities (the Symbol picker). */
+    securityIds?: string[];
+    /**
+     * The register's search box, in the Transactions search grammar over a
+     * trade's own fields (advanced-search spec section 15).
+     */
+    search?: string;
     /**
      * Only the rows whose fees and taxes the charge lines migration left for
      * review (`docs/specs/investment-charges.md` section 11.3).
@@ -410,9 +417,15 @@ export const investmentsApi = {
     sortBy?: InvestmentTransactionSortField;
     sortDirection?: 'asc' | 'desc';
   }): Promise<PaginatedInvestmentTransactions> => {
+    const { securityIds, ...rest } = params ?? {};
     const response = await apiClient.get<PaginatedInvestmentTransactions>(
       '/investment-transactions',
-      { params },
+      {
+        params: {
+          ...rest,
+          ...(securityIds?.length ? { securityIds: securityIds.join(',') } : {}),
+        },
+      },
     );
     return response.data;
   },

@@ -380,7 +380,8 @@ task Q.
   syntax.
 - A trigram index on `reference_number` or `transaction_splits.memo`. Add
   one only if `EXPLAIN` on a realistic account shows a regression.
-- Searching scheduled transactions, payees or the investment register.
+- Searching scheduled transactions or payees. (The investment register was
+  cut here and added later by issue #2724; section 15.)
 - Folding the category filter's three inline `uncategorized` predicates
   (`transactions.service.ts`, `transaction-analytics.service.ts`,
   `transaction-bulk-update.service.ts`) and the inline attachment-presence
@@ -434,3 +435,48 @@ task Q.
 ## 14. Follow-ups
 
 None.
+
+## 15. The investment register (issue #2724)
+
+The brokerage register on the Investments page and on an investment
+account's detail page has its own search box, in the same grammar
+(section 4.1), parsed by the same parser with a second vocabulary
+(`INVESTMENT_SEARCH_VOCABULARY` in
+`backend/src/transactions/transaction-search-query.util.ts`) and applied by
+`applyInvestmentSearch`, the door's investment half in
+`backend/src/transactions/apply-transaction-search.ts`, through
+`buildInvestmentSearchWhere`. The cash register beside it is the Transactions
+register and takes the Transactions search unchanged.
+
+| Field | Kind | Reads |
+| --- | --- | --- |
+| bare term | text, number, date | the security's symbol and name, the action code (`BUY`, `REINVEST`), the memo; read as an amount, `ABS(total_amount)`, `ABS(quantity)` or `price`; read as a date, `transaction_date`. The account name is not a bare arm, for the reason given in section 4.2. |
+| `symbol:`, alias `security:` | text | the security's symbol or its name |
+| `action:` | text | the action code (`investment_action`, an enum, read as `action::text`), and the same code with its underscores as spaces, so `action:reinvest` finds every reinvestment, `action:=buy` buys only and `action:"capital gain"` the `CAPITAL_GAIN` rows. It matches the English code, not the translated label the register shows |
+| `memo:`, alias `desc:` | text | `investment_transactions.description` |
+| `account:` | text | the row's own account name |
+| `amount:` | number | `ABS(total_amount)` |
+| `quantity:`, aliases `qty:`, `shares:` | number | `ABS(quantity)` |
+| `price:` | number | `price` |
+| `date:` | date | `transaction_date` |
+| `status:` | enum | as on the Transactions register |
+| `has:` | enum | `fees` (a `FEE` charge line with a non-zero amount), `taxes` (a `TAX` line likewise), `charges` (either), `memo` (a non-blank memo) |
+
+A trade has no payee, category, tag or reference, so `payee:`, `cat:`,
+`tag:`, `ref:` and `is:` are plain words there and `#10` is a malformed term.
+Every relational arm is an `EXISTS`, so a row with two fee lines is listed
+and counted once (INV-SEARCH-004). The response carries
+`searchInterpretation` exactly as `GET /transactions` does, and the client
+draws it with the same `SearchInterpretationLine`.
+
+The same change lets the register narrow to several securities at once
+(`securityIds`, a comma-separated list of ids), offered by the filter-options
+endpoint's `securities` list (id, symbol, name; sorted by symbol, then name).
+`symbol` and `symbols` stay for older clients.
+
+Tests: `backend/src/transactions/investment-search.spec.ts` (parser and
+builder), `backend/test/integration/investment-register-search.integration.spec.ts`
+(real PostgreSQL; its `beforeAll` turns `action` into the `investment_action`
+enum of `database/schema.sql`, which the entity-built schema declares as a
+varchar), and the controller and service specs of
+`backend/src/securities/investment-transactions.*`.

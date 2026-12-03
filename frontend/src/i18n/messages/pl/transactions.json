@@ -708,6 +708,7 @@
     "open": "Składnia wyszukiwania",
     "title": "Składnia wyszukiwania",
     "fields": "Pola: payee, memo, cat, tag, account, ref, amount, date, status, is, has. Wybierz przykład, aby wstawić go do pola wyszukiwania.",
+    "investmentFields": "Pola: symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo). Wybierz przykład, aby wstawić go do pola wyszukiwania.",
     "examples": {
       "allWords": "Każde słowo występuje gdzieś",
       "phrase": "Dokładnie ta fraza",
@@ -722,6 +723,19 @@
       "isSplit": "Transakcje podzielone",
       "hasAttachment": "Ma załącznik",
       "hasWarranty": "Ma gwarancję"
+    },
+    "investmentExamples": {
+      "anywhere": "Symbol, nazwa papieru, akcja lub notatka zawiera apple",
+      "hasFees": "Ma opłatę",
+      "hasTaxes": "Ma podatek",
+      "noCharges": "Bez opłat i podatków",
+      "symbol": "Symbol lub nazwa papieru zawiera aapl",
+      "action": "Każde reinwestowanie",
+      "quantity": "100 udziałów lub więcej",
+      "priceRange": "Cena od 10 do 20",
+      "amountOver": "Suma powyżej 1000",
+      "datePeriod": "Dowolny dzień marca 2026",
+      "memo": "Notatka zawiera year end"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "Data",
       "status": "Status",
       "is": "Typ",
-      "has": "Ma"
+      "has": "Ma",
+      "symbol": "Symbol",
+      "action": "Akcja",
+      "quantity": "Ilość",
+      "price": "Cena"
     },
     "ops": {
       "contains": "{field} zawiera „{value}”",
@@ -767,7 +785,10 @@
         "warranty": "Ma gwarancję",
         "ref": "Ma numer referencyjny",
         "memo": "Ma notatkę",
-        "tag": "Ma tag"
+        "tag": "Ma tag",
+        "fees": "Ma opłaty",
+        "taxes": "Ma podatki",
+        "charges": "Ma opłaty lub podatki"
       }
     }
   },

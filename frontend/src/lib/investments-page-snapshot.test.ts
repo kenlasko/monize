@@ -31,7 +31,13 @@ describe('the brokerage register snapshot', () => {
   it('remembers only the landing view: page 1 with no filter', () => {
     rememberTransactionsLanding(['a1'], 2, {}, { ...page, sort: byDate });
     expect(readTransactionsSnapshot(['a1'], byDate)).toBeUndefined();
-    rememberTransactionsLanding(['a1'], 1, { symbol: 'AAPL' }, { ...page, sort: byDate });
+    rememberTransactionsLanding(['a1'], 1, { securityIds: ['sec-aapl'] }, { ...page, sort: byDate });
     expect(readTransactionsSnapshot(['a1'], byDate)).toBeUndefined();
+    // A search narrows the register too, so its page 1 is not the landing view.
+    rememberTransactionsLanding(['a1'], 1, { search: 'has:fees' }, { ...page, sort: byDate });
+    expect(readTransactionsSnapshot(['a1'], byDate)).toBeUndefined();
+    // A blank search narrows nothing.
+    rememberTransactionsLanding(['a1'], 1, { search: '  ' }, { ...page, sort: byDate });
+    expect(readTransactionsSnapshot(['a1'], byDate)).toBeDefined();
   });
 });

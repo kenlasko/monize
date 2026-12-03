@@ -708,6 +708,7 @@
     "open": "Sintaks pencarian",
     "title": "Sintaks pencarian",
     "fields": "Kolom: payee, memo, cat, tag, account, ref, amount, date, status, is, has. Pilih contoh untuk memasukkannya ke kotak pencarian.",
+    "investmentFields": "Kolom: symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo). Pilih contoh untuk memasukkannya ke kotak pencarian.",
     "examples": {
       "allWords": "Setiap kata cocok di suatu tempat",
       "phrase": "Frasa persis ini",
@@ -722,6 +723,19 @@
       "isSplit": "Transaksi terpisah",
       "hasAttachment": "Memiliki lampiran",
       "hasWarranty": "Memiliki garansi"
+    },
+    "investmentExamples": {
+      "anywhere": "Simbol, nama sekuritas, tindakan, atau catatan berisi apple",
+      "hasFees": "Memiliki biaya",
+      "hasTaxes": "Memiliki pajak",
+      "noCharges": "Tanpa biaya atau pajak",
+      "symbol": "Simbol atau nama sekuritas berisi aapl",
+      "action": "Setiap reinvestasi",
+      "quantity": "100 lembar atau lebih",
+      "priceRange": "Harga dari 10 hingga 20",
+      "amountOver": "Total di atas 1000",
+      "datePeriod": "Hari apa pun di Maret 2026",
+      "memo": "Catatan berisi year end"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "Tanggal",
       "status": "Status",
       "is": "Jenis",
-      "has": "Memiliki"
+      "has": "Memiliki",
+      "symbol": "Simbol",
+      "action": "Tindakan",
+      "quantity": "Jumlah",
+      "price": "Harga"
     },
     "ops": {
       "contains": "{field} mengandung “{value}”",
@@ -767,7 +785,10 @@
         "warranty": "Memiliki garansi",
         "ref": "Memiliki nomor referensi",
         "memo": "Memiliki catatan",
-        "tag": "Memiliki tag"
+        "tag": "Memiliki tag",
+        "fees": "Memiliki biaya",
+        "taxes": "Memiliki pajak",
+        "charges": "Memiliki biaya atau pajak"
       }
     }
   },

@@ -38,7 +38,7 @@ import {
   InvestmentTransaction,
   InvestmentTransactionPaginationInfo,
 } from '@/types/investment';
-import { Transaction } from '@/types/transaction';
+import { Transaction, type SearchInterpretation } from '@/types/transaction';
 import { Category } from '@/types/category';
 import { Payee } from '@/types/payee';
 import { usePriceRefresh } from '@/hooks/usePriceRefresh';
@@ -106,6 +106,12 @@ export function useInvestmentData() {
   >(undefined);
   const [lastPriceUpdate, setLastPriceUpdate] = useState<string | null>(null);
   const [transactionFilters, setTransactionFilters] = useState<TransactionFilters>({});
+  // How the server read each register's applied search, adopted with the rows
+  // of the response that carried it.
+  const [transactionsSearchInterpretation, setTransactionsSearchInterpretation] =
+    useState<SearchInterpretation | undefined>(undefined);
+  const [cashSearchInterpretation, setCashSearchInterpretation] =
+    useState<SearchInterpretation | undefined>(undefined);
   // Bumped by every write on either register and by a price refresh that
   // updated a quote. The sections this hook fetches are reloaded directly; the
   // Portfolio Value chart and the performance card fetch their own figures and
@@ -251,8 +257,9 @@ export function useInvestmentData() {
           accountIds: ids ? ids.join(',') : undefined,
           page,
           limit: PAGE_SIZE,
-          symbol: filters.symbol,
+          securityIds: filters.securityIds?.length ? filters.securityIds : undefined,
           action: filters.action,
+          search: filters.search?.trim() ? filters.search : undefined,
           startDate: filters.startDate,
           endDate: filters.endDate,
           needsChargeReview: filters.needsChargeReview || undefined,
@@ -268,6 +275,7 @@ export function useInvestmentData() {
       if (transactionsSeqRef.current === txSeq) {
         setTransactions(txResponse.data || []);
         setPagination(txResponse.pagination);
+        setTransactionsSearchInterpretation(txResponse.searchInterpretation);
         setTransactionsSort(adoptSort(sort));
         rememberTransactionsLanding(accountIds, page, filters, {
           data: txResponse.data || [],
@@ -358,8 +366,9 @@ export function useInvestmentData() {
           accountIds: ids ? ids.join(',') : undefined,
           page,
           limit: PAGE_SIZE,
-          symbol: filters.symbol,
+          securityIds: filters.securityIds?.length ? filters.securityIds : undefined,
           action: filters.action,
+          search: filters.search?.trim() ? filters.search : undefined,
           startDate: filters.startDate,
           endDate: filters.endDate,
           needsChargeReview: filters.needsChargeReview || undefined,
@@ -369,6 +378,7 @@ export function useInvestmentData() {
         if (transactionsSeqRef.current !== seq) return;
         setTransactions(txResponse.data || []);
         setPagination(txResponse.pagination);
+        setTransactionsSearchInterpretation(txResponse.searchInterpretation);
         setTransactionsSort(adoptSort(sort));
         rememberTransactionsLanding(accountIds, page, filters, {
           data: txResponse.data || [],
@@ -410,7 +420,13 @@ export function useInvestmentData() {
   const loadCashTransactions = useCallback(async (
     accountIds: string[],
     page: number = 1,
-    filters: { payeeIds?: string[]; categoryIds?: string[]; startDate?: string; endDate?: string } = {},
+    filters: {
+      payeeIds?: string[];
+      categoryIds?: string[];
+      startDate?: string;
+      endDate?: string;
+      search?: string;
+    } = {},
     sort?: TransactionSort,
   ) => {
     const seq = ++cashSeqRef.current;
@@ -431,12 +447,14 @@ export function useInvestmentData() {
         categoryIds: filters.categoryIds?.length ? filters.categoryIds : undefined,
         startDate: filters.startDate || undefined,
         endDate: filters.endDate || undefined,
+        search: filters.search?.trim() ? filters.search : undefined,
         sortBy: sort?.field,
         sortDirection: sort?.direction,
       });
       if (cashSeqRef.current !== seq) return;
       // The rows, the balance seed and the order they came in are one answer.
       setCashTransactions(response.data || []);
+      setCashSearchInterpretation(response.searchInterpretation);
       setCashStartingBalance(response.startingBalance);
       setCashStartingBalanceWithheld(response.startingBalanceWithheld);
       setCashRowsSort(sort && adoptSort(sort));
@@ -761,6 +779,7 @@ export function useInvestmentData() {
     // Brokerage transactions
     transactions, pagination, currentPage,
     transactionFilters, handleFiltersChange,
+    transactionsSearchInterpretation, cashSearchInterpretation,
     brokerageSort, transactionsSort, handleBrokerageSortChange,
     handleDeleteTransaction, handleNewTransaction, handleEditTransaction, handleFormSuccess,
     handleDuplicateTransaction,

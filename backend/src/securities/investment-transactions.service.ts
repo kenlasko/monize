@@ -66,6 +66,11 @@ import { UpdateInvestmentTransactionDto } from "./dto/update-investment-transact
 import { TransferSecurityDto } from "./dto/transfer-security.dto";
 import { AccountsService } from "../accounts/accounts.service";
 import { TransactionsService } from "../transactions/transactions.service";
+import {
+  applyInvestmentSearch,
+  SearchInterpretation,
+  searchInterpretation,
+} from "../transactions/apply-transaction-search";
 import { HoldingsService, HoldingScope } from "./holdings.service";
 import {
   PortfolioCalculationService,
@@ -162,6 +167,29 @@ import {
 } from "./investment-register-order";
 
 export type LlmInvestmentTxGroupBy = "account" | "date" | "security" | "action";
+
+/** A security the register's Symbol picker offers. */
+export interface RegisterFilterSecurity {
+  id: string;
+  symbol: string;
+  name: string;
+}
+
+/** What the investment register's filter can be narrowed by. */
+export interface RegisterFilterOptions {
+  actions: InvestmentAction[];
+  /** Kept for a client that predates `securities`. */
+  symbols: string[];
+  securities: RegisterFilterSecurity[];
+}
+
+/** The register's filters beyond the positional ones of `findAll`. */
+export interface RegisterNarrowing {
+  /** Rows of any of these securities. */
+  securityIds?: string[];
+  /** The search box's string, read by `applyInvestmentSearch`. */
+  search?: string;
+}
 
 export type LlmCapitalGainsGroupBy = "month" | "security" | "account";
 
@@ -4042,7 +4070,8 @@ export class InvestmentTransactionsService {
   }
 
   /**
-   * The actions and symbols the register's rows actually use, for its filter.
+   * The actions, symbols and securities the register's rows actually use, for
+   * its filter.
    *
    * The action vocabulary is twenty-odd wide -- reinvested short-term capital
    * gains, redemptions, share transfers -- and a household brokerage uses four
@@ -4058,11 +4087,16 @@ export class InvestmentTransactionsService {
    * Actions are returned in the enum's own order, so the picker's order is a
    * property of the vocabulary rather than of whichever action happened to be
    * traded first; symbols are alphabetical, having no such order of their own.
+   *
+   * `securities` is what the Symbol picker offers: each security once, with
+   * its name, sorted by symbol and then name (a symbol can name two, on two
+   * exchanges), so the register can be narrowed to several by id. `symbols`
+   * stays for a client that predates it.
    */
   async getRegisterFilterOptions(
     userId: string,
     accountIds?: string[],
-  ): Promise<{ actions: InvestmentAction[]; symbols: string[] }> {
+  ): Promise<RegisterFilterOptions> {
     return withScopedDb(this.dataSource, async (m) => {
       // includes VOID rows: the register lists them, struck through, so the
       // picker has to offer the action and symbol of a voided row or the filter
@@ -4072,7 +4106,9 @@ export class InvestmentTransactionsService {
         .createQueryBuilder("it")
         .leftJoin("it.security", "security")
         .select("it.action", "action")
+        .addSelect("security.id", "securityId")
         .addSelect("security.symbol", "symbol")
+        .addSelect("security.name", "name")
         .distinct(true)
         .where("it.userId = :userId", { userId });
 
@@ -4083,7 +4119,9 @@ export class InvestmentTransactionsService {
 
       const rows = await query.getRawMany<{
         action: InvestmentAction;
+        securityId: string | null;
         symbol: string | null;
+        name: string | null;
       }>();
       const usedActions = new Set(rows.map((r) => r.action));
       // A row can have no security at all -- an interest posting against the
@@ -4091,11 +4129,24 @@ export class InvestmentTransactionsService {
       const usedSymbols = new Set(
         rows.map((r) => r.symbol).filter((s): s is string => !!s),
       );
+      const securities = new Map<string, RegisterFilterSecurity>();
+      for (const row of rows) {
+        if (!row.securityId || securities.has(row.securityId)) continue;
+        securities.set(row.securityId, {
+          id: row.securityId,
+          symbol: row.symbol ?? "",
+          name: row.name ?? "",
+        });
+      }
       return {
         actions: Object.values(InvestmentAction).filter((a) =>
           usedActions.has(a),
         ),
         symbols: [...usedSymbols].sort(),
+        securities: [...securities.values()].sort(
+          (a, b) =>
+            a.symbol.localeCompare(b.symbol) || a.name.localeCompare(b.name),
+        ),
       };
     });
   }
@@ -4112,7 +4163,12 @@ export class InvestmentTransactionsService {
     securityId?: string,
     needsChargeReview?: boolean,
     sort: InvestmentTransactionSort = DEFAULT_INVESTMENT_TRANSACTION_SORT,
-  ): Promise<PaginatedResult<InvestmentTransaction>> {
+    narrowing: RegisterNarrowing = {},
+  ): Promise<
+    PaginatedResult<InvestmentTransaction> & {
+      searchInterpretation?: SearchInterpretation;
+    }
+  > {
     const {
       page: pageNum,
       limit: pageSize,
@@ -4173,6 +4229,22 @@ export class InvestmentTransactionsService {
         query.andWhere("it.securityId = :securityId", { securityId });
       }
 
+      // Several securities at once, from the register's Symbol picker.
+      if (narrowing.securityIds?.length) {
+        query.andWhere("it.securityId IN (:...securityIds)", {
+          securityIds: narrowing.securityIds,
+        });
+      }
+
+      // The register's search box: the Transactions search grammar over a
+      // trade's own fields (`docs/specs/advanced-search.md` section 15).
+      const parsedSearch = await applyInvestmentSearch(
+        m,
+        query,
+        narrowing.search,
+        { userId, investment: "it", paramPrefix: "itSearch" },
+      );
+
       // The rows the charge lines migration left for a person to review
       // (`docs/specs/investment-charges.md` section 11.3): a line still marked.
       if (needsChargeReview) {
@@ -4208,6 +4280,9 @@ export class InvestmentTransactionsService {
       return {
         data,
         pagination: buildPaginationMeta(pageNum, pageSize, total),
+        ...(parsedSearch
+          ? { searchInterpretation: searchInterpretation(parsedSearch) }
+          : {}),
       };
     });
   }

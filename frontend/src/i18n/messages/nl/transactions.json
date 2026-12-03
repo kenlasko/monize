@@ -708,6 +708,7 @@
     "open": "Zoeksyntaxis",
     "title": "Zoeksyntaxis",
     "fields": "Velden: payee, memo, cat, tag, account, ref, amount, date, status, is, has. Kies een voorbeeld om het in het zoekvak te zetten.",
+    "investmentFields": "Velden: symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo). Kies een voorbeeld om het in het zoekvak te zetten.",
     "examples": {
       "allWords": "Elk woord komt ergens voor",
       "phrase": "Precies deze woordgroep",
@@ -722,6 +723,19 @@
       "isSplit": "Gesplitste transacties",
       "hasAttachment": "Heeft een bijlage",
       "hasWarranty": "Heeft een garantie"
+    },
+    "investmentExamples": {
+      "anywhere": "Symbool, effectnaam, actie of notitie bevat apple",
+      "hasFees": "Heeft kosten",
+      "hasTaxes": "Heeft belasting",
+      "noCharges": "Heeft geen kosten of belasting",
+      "symbol": "Symbool of effectnaam bevat aapl",
+      "action": "Elke herbelegging",
+      "quantity": "100 aandelen of meer",
+      "priceRange": "Koers van 10 tot 20",
+      "amountOver": "Totaal boven 1000",
+      "datePeriod": "Elke dag in maart 2026",
+      "memo": "Notitie bevat year end"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "Datum",
       "status": "Status",
       "is": "Soort",
-      "has": "Heeft"
+      "has": "Heeft",
+      "symbol": "Symbool",
+      "action": "Actie",
+      "quantity": "Aantal",
+      "price": "Koers"
     },
     "ops": {
       "contains": "{field} bevat ‘{value}’",
@@ -767,7 +785,10 @@
         "warranty": "Heeft een garantie",
         "ref": "Heeft een referentienummer",
         "memo": "Heeft een notitie",
-        "tag": "Heeft een tag"
+        "tag": "Heeft een tag",
+        "fees": "Heeft kosten",
+        "taxes": "Heeft belasting",
+        "charges": "Heeft kosten of belasting"
       }
     }
   },

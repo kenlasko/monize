@@ -302,7 +302,7 @@ describe('the brokerage register in Pebble on a desktop width (issue #2510)', ()
         transactions={[]}
         accounts={ACCOUNTS}
         isLoading={false}
-        filters={{ symbol: 'ZZZ' }}
+        filters={{ securityIds: ['sec-zzz'] }}
         onFiltersChange={vi.fn()}
       />,
     );

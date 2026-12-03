@@ -47,7 +47,17 @@ export type SearchField =
   | "date"
   | "status"
   | "is"
-  | "has";
+  | "has"
+  // The investment register's own fields (`docs/specs/advanced-search.md`
+  // section 15); the Transactions vocabulary does not recognise them.
+  | "symbol"
+  | "action"
+  | "quantity"
+  | "price";
+
+/** The fields that compare a number or a date rather than match text. */
+type ValueField = "amount" | "quantity" | "price" | "date";
+type EnumField = "status" | "is" | "has";
 
 export type SearchOp =
   | "contains"
@@ -91,31 +101,20 @@ export interface ParsedSearch {
 
 export type SearchFormats = SearchTermPreferences;
 
-/** Reserved field names, aliases included, keyed lower-case. */
-const FIELD_NAMES: Readonly<Record<string, SearchField>> = {
-  payee: "payee",
-  memo: "memo",
-  desc: "memo",
-  cat: "cat",
-  category: "cat",
-  tag: "tag",
-  account: "account",
-  ref: "ref",
-  amount: "amount",
-  date: "date",
-  status: "status",
-  is: "is",
-  has: "has",
-};
-
-const TEXT_FIELDS: ReadonlySet<SearchField> = new Set([
-  "payee",
-  "memo",
-  "cat",
-  "tag",
-  "account",
-  "ref",
-]);
+/**
+ * What one search surface understands: its field names (aliases included,
+ * keyed lower-case), which of them are text, which compare numbers, the
+ * accepted values of its enum fields, and whether `#value` is a reference.
+ * The grammar (section 4.1) is the same on every surface; only this differs.
+ */
+export interface SearchVocabulary {
+  readonly fieldNames: Readonly<Record<string, SearchField>>;
+  readonly textFields: ReadonlySet<SearchField>;
+  readonly numberFields: ReadonlySet<SearchField>;
+  readonly enumValues: Readonly<Partial<Record<EnumField, readonly string[]>>>;
+  /** `#10` reads as `ref:=10`; without it `#10` is a bare term, malformed. */
+  readonly hashReference: boolean;
+}
 
 /** The accepted values of each enum field, lower-case. */
 export const SEARCH_ENUM_VALUES: Readonly<
@@ -124,6 +123,64 @@ export const SEARCH_ENUM_VALUES: Readonly<
   status: ["cleared", "reconciled", "unreconciled", "void"],
   is: ["transfer", "split", "uncategorized", "provisional"],
   has: ["attachment", "warranty", "ref", "memo", "tag"],
+};
+
+/** The Transactions register's vocabulary (sections 4.1 and 4.2). */
+export const TRANSACTION_SEARCH_VOCABULARY: SearchVocabulary = {
+  fieldNames: {
+    payee: "payee",
+    memo: "memo",
+    desc: "memo",
+    cat: "cat",
+    category: "cat",
+    tag: "tag",
+    account: "account",
+    ref: "ref",
+    amount: "amount",
+    date: "date",
+    status: "status",
+    is: "is",
+    has: "has",
+  },
+  textFields: new Set(["payee", "memo", "cat", "tag", "account", "ref"]),
+  numberFields: new Set(["amount"]),
+  enumValues: SEARCH_ENUM_VALUES,
+  hashReference: true,
+};
+
+/** The accepted values of the investment register's enum fields. */
+export const INVESTMENT_SEARCH_ENUM_VALUES: Readonly<
+  Record<"status" | "has", readonly string[]>
+> = {
+  status: SEARCH_ENUM_VALUES.status,
+  has: ["fees", "taxes", "charges", "memo"],
+};
+
+/**
+ * The investment register's vocabulary (section 15): the same grammar over a
+ * trade's own fields. A trade has no payee, category, tag or reference.
+ */
+export const INVESTMENT_SEARCH_VOCABULARY: SearchVocabulary = {
+  fieldNames: {
+    symbol: "symbol",
+    security: "symbol",
+    action: "action",
+    memo: "memo",
+    desc: "memo",
+    account: "account",
+    amount: "amount",
+    quantity: "quantity",
+    qty: "quantity",
+    shares: "quantity",
+    price: "price",
+    date: "date",
+    status: "status",
+    has: "has",
+  },
+  textFields: new Set(["symbol", "action", "memo", "account"]),
+  numberFields: new Set(["amount", "quantity", "price"]),
+  enumValues: INVESTMENT_SEARCH_ENUM_VALUES,
+  hashReference: false,
 };
 
 type Comparator = "gt" | "gte" | "lt" | "lte";
@@ -212,6 +269,7 @@ function readValue(
 function readFieldPrefix(
   input: string,
   start: number,
+  vocabulary: SearchVocabulary,
 ): { field: SearchField; end: number } | null {
   let i = start;
   while (i < input.length && /[A-Za-z]/.test(input[i])) i += 1;
@@ -219,8 +277,9 @@ function readFieldPrefix(
   // An own-property lookup: `constructor:` must not resolve through the
   // prototype of a plain object and be read as a field.
   const name = input.slice(start, i).toLowerCase();
-  const field = Object.prototype.hasOwnProperty.call(FIELD_NAMES, name)
-    ? FIELD_NAMES[name]
+  const names = vocabulary.fieldNames;
+  const field = Object.prototype.hasOwnProperty.call(names, name)
+    ? names[name]
     : undefined;
   return field ? { field, end: i + 1 } : null;
 }
@@ -240,7 +299,7 @@ function readOperator(
 }
 
 /** Splits the input into raw terms (plan section 4.1). */
-function tokenize(input: string): RawToken[] {
+function tokenize(input: string, vocabulary: SearchVocabulary): RawToken[] {
   const tokens: RawToken[] = [];
   let i = 0;
   while (i < input.length) {
@@ -266,7 +325,7 @@ function tokenize(input: string): RawToken[] {
     let token: Omit<RawToken, "raw" | "negated">;
     let end: number;
 
-    const fieldPrefix = readFieldPrefix(input, i);
+    const fieldPrefix = readFieldPrefix(input, i, vocabulary);
     if (input[i] === '"') {
       const read = readQuoted(input, i + 1);
       token = { value: read.value, quoted: true };
@@ -351,11 +410,12 @@ function textTerm(token: RawToken, field: SearchField): SearchTerm | null {
 
 function enumTerm(
   token: RawToken,
-  field: "status" | "is" | "has",
+  field: EnumField,
+  vocabulary: SearchVocabulary,
 ): SearchTerm | null {
   if (token.operator && token.operator !== "=") return null;
   const value = token.value.trim().toLowerCase();
-  if (!SEARCH_ENUM_VALUES[field].includes(value)) return null;
+  if (!(vocabulary.enumValues[field] ?? []).includes(value)) return null;
   return { field, op: "eq", value, negated: token.negated, raw: token.raw };
 }
 
@@ -410,7 +470,7 @@ function splitRange(value: string): { from: string; to: string } | null {
  */
 function valueTerm(
   token: RawToken,
-  field: "amount" | "date",
+  field: ValueField,
   read: (text: string) => { start: string; end: string } | null,
   compare: (a: string, b: string) => number,
 ): SearchTerm | null {
@@ -423,7 +483,7 @@ function valueTerm(
     // An amount is a magnitude, so a range of two negatives written in
     // natural order (`-100..-50`) names its larger magnitude first.
     const bothNegative =
-      field === "amount" &&
+      field !== "date" &&
       range.from.startsWith("-") &&
       range.to.startsWith("-");
     const fromText = bothNegative ? range.to : range.from;
@@ -457,8 +517,14 @@ function valueTerm(
   }
 }
 
-function toTerm(token: RawToken, formats: SearchFormats): SearchTerm {
+function toTerm(
+  token: RawToken,
+  formats: SearchFormats,
+  vocabulary: SearchVocabulary,
+): SearchTerm {
   if (token.hash) {
+    // A surface with no reference reads `#10` as the text it is, flagged.
+    if (!vocabulary.hashReference) return malformed(token, formats);
     if (token.value.trim() === "") return emptyTerm(token, "ref");
     return {
       field: "ref",
@@ -474,14 +540,14 @@ function toTerm(token: RawToken, formats: SearchFormats): SearchTerm {
   if (token.value.trim() === "") return emptyTerm(token, field);
 
   let term: SearchTerm | null;
-  if (TEXT_FIELDS.has(field)) {
+  if (vocabulary.textFields.has(field)) {
     term = textTerm(token, field);
   } else if (field === "status" || field === "is" || field === "has") {
-    term = enumTerm(token, field);
-  } else if (field === "amount") {
+    term = enumTerm(token, field, vocabulary);
+  } else if (vocabulary.numberFields.has(field)) {
     term = valueTerm(
       token,
-      "amount",
+      field as ValueField,
       (text) => {
         const amount = readAmount(text, formats);
         if (amount === null) return null;
@@ -509,9 +575,10 @@ function toTerm(token: RawToken, formats: SearchFormats): SearchTerm {
 export function parseTransactionSearch(
   raw: string,
   formats: SearchFormats = {},
+  vocabulary: SearchVocabulary = TRANSACTION_SEARCH_VOCABULARY,
 ): ParsedSearch {
   const input = (raw ?? "").slice(0, MAX_SEARCH_LENGTH);
-  const tokens = tokenize(input);
+  const tokens = tokenize(input, vocabulary);
   if (tokens.length > MAX_SEARCH_TERMS) {
     throw new BadRequestException(
       tr(
@@ -521,5 +588,18 @@ export function parseTransactionSearch(
       ),
     );
   }
-  return { terms: tokens.map((token) => toTerm(token, formats)) };
+  return {
+    terms: tokens.map((token) => toTerm(token, formats, vocabulary)),
+  };
+}
+
+/**
+ * The investment register's search string, read with the same grammar and
+ * the investment vocabulary (section 15).
+ */
+export function parseInvestmentSearch(
+  raw: string,
+  formats: SearchFormats = {},
+): ParsedSearch {
+  return parseTransactionSearch(raw, formats, INVESTMENT_SEARCH_VOCABULARY);
 }

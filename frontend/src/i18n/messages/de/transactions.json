@@ -708,6 +708,7 @@
     "open": "Suchsyntax",
     "title": "Suchsyntax",
     "fields": "Felder: payee, memo, cat, tag, account, ref, amount, date, status, is, has. Wählen Sie ein Beispiel, um es in das Suchfeld zu übernehmen.",
+    "investmentFields": "Felder: symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo). Wählen Sie ein Beispiel, um es in das Suchfeld zu übernehmen.",
     "examples": {
       "allWords": "Jedes Wort kommt irgendwo vor",
       "phrase": "Genau diese Wortfolge",
@@ -722,6 +723,19 @@
       "isSplit": "Aufgeteilte Buchungen",
       "hasAttachment": "Hat einen Anhang",
       "hasWarranty": "Hat eine Garantie"
+    },
+    "investmentExamples": {
+      "anywhere": "Symbol, Wertpapiername, Aktion oder Notiz enthält apple",
+      "hasFees": "Hat eine Gebühr",
+      "hasTaxes": "Hat eine Steuer",
+      "noCharges": "Hat keine Gebühren oder Steuern",
+      "symbol": "Symbol oder Wertpapiername enthält aapl",
+      "action": "Jede Wiederanlage",
+      "quantity": "100 Anteile oder mehr",
+      "priceRange": "Kurs von 10 bis 20",
+      "amountOver": "Gesamtbetrag über 1000",
+      "datePeriod": "Jeder Tag im März 2026",
+      "memo": "Notiz enthält year end"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "Datum",
       "status": "Status",
       "is": "Typ",
-      "has": "Hat"
+      "has": "Hat",
+      "symbol": "Symbol",
+      "action": "Aktion",
+      "quantity": "Anzahl",
+      "price": "Kurs"
     },
     "ops": {
       "contains": "{field} enthält „{value}“",
@@ -767,7 +785,10 @@
         "warranty": "Hat eine Garantie",
         "ref": "Hat eine Referenznummer",
         "memo": "Hat eine Notiz",
-        "tag": "Hat einen Tag"
+        "tag": "Hat einen Tag",
+        "fees": "Hat Gebühren",
+        "taxes": "Hat Steuern",
+        "charges": "Hat Gebühren oder Steuern"
       }
     }
   },

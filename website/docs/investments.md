@@ -155,11 +155,29 @@ The **Transactions** section at the bottom of the page is the investment registe
 - **Brokerage** / **Cash** -- the security transactions, or the transactions in the investment accounts' cash
 - **Table** / **Calendar** -- a list, or a month calendar (see below)
 
-In the table, the **Filter** button filters by **Symbol**, **Action**, and date range (**From** / **To**); the Cash register filters by **Payees**, **Categories**, and dates. Each row shows its date, account, action, symbol, shares, price, **Fees/Taxes** (the transaction's fees and taxes together, or a dash when it has none), total, and reconciliation status, with **Edit**, **Duplicate** and **Delete** buttons (see [Duplicating a Transaction](#duplicating-a-transaction)). **+ New Brokerage Transaction** (or **+ New Cash Transaction**) adds a transaction.
+In the table, the **Filter** button filters by **Symbol**, **Action**, **Search**, and date range (**From** / **To**); the Cash register filters by **Payees**, **Categories**, **Search**, and dates. The **Symbol** list shows each security with its name, sorted by symbol, and you can tick several at once. The Cash register's **Search** box works exactly like the one on the [Transactions](transactions.md#search-syntax) page; the Brokerage one is described under [Searching the Brokerage Register](#searching-the-brokerage-register). Each row shows its date, account, action, symbol, shares, price, **Fees/Taxes** (the transaction's fees and taxes together, or a dash when it has none), total, and reconciliation status, with **Edit**, **Duplicate** and **Delete** buttons (see [Duplicating a Transaction](#duplicating-a-transaction)). **+ New Brokerage Transaction** (or **+ New Cash Transaction**) adds a transaction.
 
 Click a column heading to sort the register by that column, and click it again to reverse the order, the same way as on the [Transactions](transactions.md) page. Both tabs can be sorted: the Brokerage register by date, account, action, symbol, shares, price, Fees/Taxes, total or status, and the Cash register by the same columns as the Transactions page. On a phone the columns appear as a row of buttons above the list. Each tab remembers its own sort in this browser. The cash balance beside each row is shown only while the Cash register is sorted by date; sorted by any other column, a note above the list says so.
 
 In the Folio and Pebble [UI styles](settings-and-security.md#theme-and-colour-theme), the Brokerage register takes the same look as the Cash register. In Folio it is a ledger: each day's transactions sit under a row naming the date, in place of the Date column, and the status shows as a letter, **C** for cleared or **R** for reconciled, with a key under the table. In Pebble it is a list of day blocks headed Today, Yesterday, then the date, and clicking a transaction opens it for editing. Both styles look the same on a phone, where you press and hold a transaction for Edit, Duplicate and Delete. In the Cash register, the figure beside each day is the cash balance at the end of that day when one cash account is in view, the same balance as the [Transactions](transactions.md) register shows, and the day's net amount when several are. The Brokerage register shows the date on its own, because security transactions have no running balance.
+
+### Searching the Brokerage Register
+
+The Brokerage register's **Search** box uses the same syntax as the [Transactions search](transactions.md#search-syntax), over a security transaction's own fields. A word finds the transactions whose symbol, security name, action or memo contains it; a word that reads as a number also matches that exact total, number of shares or price, and one that reads as a date matches that date. A line under the box shows how Monize read your search, and the **?** button lists the syntax; choose an example to put it in the box.
+
+| Type | To find |
+|------|---------|
+| `has:fees` | Transactions with any fee (also `has:taxes`, `has:charges` for either, `has:memo`) |
+| `-has:charges` | Transactions with no fees or taxes |
+| `symbol:aapl` | Symbol or security name contains aapl |
+| `action:reinvest` | Any reinvestment; `action:=buy` finds buys only. The action is matched by its English name as Monize stores it (`buy`, `dividend`, `capital gain`, `reinvest interest`), in any language |
+| `qty:>=100` | 100 shares or more |
+| `price:10..20` | Price from 10 to 20 |
+| `amount:>1000` | Total over 1000 |
+| `date:2026-03` | Any day in March 2026 |
+| `memo:"year end"` | Memo contains year end |
+
+The fields are `symbol` (or `security`), `action`, `memo`, `account`, `amount` (the total), `quantity` (or `qty`, `shares`), `price`, `date`, `status`, and `has`. A security transaction has no payee, category, tag or reference number, so those fields are not offered here.
 
 ### Investments Calendar
 

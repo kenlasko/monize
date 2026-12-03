@@ -79,8 +79,9 @@ export function rememberTransactionsLanding(
 ): void {
   const landing =
     page === 1 &&
-    !filters.symbol &&
+    !filters.securityIds?.length &&
     !filters.action &&
+    !filters.search?.trim() &&
     !filters.startDate &&
     !filters.endDate &&
     !filters.needsChargeReview;

@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@/test/render';
-import { SEARCH_SYNTAX_EXAMPLES, SearchSyntaxHelp } from './SearchSyntaxHelp';
+import {
+  INVESTMENT_SEARCH_SYNTAX_EXAMPLES,
+  SEARCH_SYNTAX_EXAMPLES,
+  SearchSyntaxHelp,
+} from './SearchSyntaxHelp';
 
 describe('SearchSyntaxHelp', () => {
   it('opens on a click and lists every example as a button', () => {
@@ -17,6 +21,19 @@ describe('SearchSyntaxHelp', () => {
       expect(screen.getByRole('button', { name: example })).toBeInTheDocument();
     }
     expect(screen.getByText('Cheque or reference number 10 exactly')).toBeInTheDocument();
+  });
+
+  it("explains the investment register's syntax when asked for it", () => {
+    render(<SearchSyntaxHelp onExample={vi.fn()} variant="investments" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Search syntax' }));
+
+    for (const { example } of INVESTMENT_SEARCH_SYNTAX_EXAMPLES) {
+      expect(screen.getByRole('button', { name: example })).toBeInTheDocument();
+    }
+    expect(screen.getByText('Has a fee')).toBeInTheDocument();
+    expect(screen.getByText(/Fields: symbol, action/)).toBeInTheDocument();
+    // None of the Transactions register's own fields.
+    expect(screen.queryByRole('button', { name: '#10' })).not.toBeInTheDocument();
   });
 
   it('moves focus into the panel, so the keyboard can reach the examples', () => {

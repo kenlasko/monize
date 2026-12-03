@@ -708,6 +708,7 @@
     "open": "搜索语法",
     "title": "搜索语法",
     "fields": "字段：payee, memo, cat, tag, account, ref, amount, date, status, is, has。选择一个示例即可放入搜索框。",
+    "investmentFields": "字段：symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo)。选择一个示例即可放入搜索框。",
     "examples": {
       "allWords": "每个词都在某处匹配",
       "phrase": "完全匹配此短语",
@@ -722,6 +723,19 @@
       "isSplit": "拆分交易",
       "hasAttachment": "有附件",
       "hasWarranty": "有保修"
+    },
+    "investmentExamples": {
+      "anywhere": "代码、证券名称、操作或备注包含 apple",
+      "hasFees": "有手续费",
+      "hasTaxes": "有税费",
+      "noCharges": "没有手续费或税费",
+      "symbol": "代码或证券名称包含 aapl",
+      "action": "任何再投资",
+      "quantity": "100 股或以上",
+      "priceRange": "价格在 10 到 20 之间",
+      "amountOver": "总额超过 1000",
+      "datePeriod": "2026 年 3 月的任意一天",
+      "memo": "备注包含 year end"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "日期",
       "status": "状态",
       "is": "类型",
-      "has": "有"
+      "has": "有",
+      "symbol": "代码",
+      "action": "操作",
+      "quantity": "数量",
+      "price": "价格"
     },
     "ops": {
       "contains": "{field}包含“{value}”",
@@ -767,7 +785,10 @@
         "warranty": "有保修",
         "ref": "有参考号",
         "memo": "有备注",
-        "tag": "有标签"
+        "tag": "有标签",
+        "fees": "有手续费",
+        "taxes": "有税费",
+        "charges": "有手续费或税费"
       }
     }
   },

@@ -708,6 +708,7 @@
     "open": "Cú pháp tìm kiếm",
     "title": "Cú pháp tìm kiếm",
     "fields": "Trường: payee, memo, cat, tag, account, ref, amount, date, status, is, has. Chọn một ví dụ để đưa vào ô tìm kiếm.",
+    "investmentFields": "Trường: symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo). Chọn một ví dụ để đưa vào ô tìm kiếm.",
     "examples": {
       "allWords": "Mỗi từ khớp ở đâu đó",
       "phrase": "Đúng cụm từ này",
@@ -722,6 +723,19 @@
       "isSplit": "Giao dịch tách",
       "hasAttachment": "Có tệp đính kèm",
       "hasWarranty": "Có bảo hành"
+    },
+    "investmentExamples": {
+      "anywhere": "Ký hiệu, tên chứng khoán, hành động hoặc ghi chú chứa apple",
+      "hasFees": "Có phí",
+      "hasTaxes": "Có thuế",
+      "noCharges": "Không có phí hay thuế",
+      "symbol": "Ký hiệu hoặc tên chứng khoán chứa aapl",
+      "action": "Mọi lần tái đầu tư",
+      "quantity": "Từ 100 cổ phiếu trở lên",
+      "priceRange": "Giá từ 10 đến 20",
+      "amountOver": "Tổng trên 1000",
+      "datePeriod": "Bất kỳ ngày nào trong tháng 3 năm 2026",
+      "memo": "Ghi chú chứa year end"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "Ngày",
       "status": "Trạng thái",
       "is": "Loại",
-      "has": "Có"
+      "has": "Có",
+      "symbol": "Ký hiệu",
+      "action": "Hành động",
+      "quantity": "Số lượng",
+      "price": "Giá"
     },
     "ops": {
       "contains": "{field} chứa “{value}”",
@@ -767,7 +785,10 @@
         "warranty": "Có bảo hành",
         "ref": "Có số tham chiếu",
         "memo": "Có ghi chú",
-        "tag": "Có thẻ"
+        "tag": "Có thẻ",
+        "fees": "Có phí",
+        "taxes": "Có thuế",
+        "charges": "Có phí hoặc thuế"
       }
     }
   },

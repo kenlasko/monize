@@ -4,9 +4,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MultiSelect, type MultiSelectOption } from '@/components/ui/MultiSelect';
 import { DateInput } from '@/components/ui/DateInput';
+import { RegisterSearchField } from '@/components/investments/RegisterSearchField';
 import { transactionsApi } from '@/lib/transactions';
 import { createLogger } from '@/lib/logger';
-import type { RegisterFilterOptions } from '@/types/transaction';
+import type { RegisterFilterOptions, SearchInterpretation } from '@/types/transaction';
 import { FunnelIcon } from '@heroicons/react/24/outline';
 
 const logger = createLogger('CashRegisterFilters');
@@ -63,9 +64,10 @@ export function useCashFilterOptions(
 }
 
 /**
- * What a cash register can be narrowed by: who, what for, and when.
+ * What a cash register can be narrowed by: who, what for, when, and a search
+ * in the Transactions page's syntax.
  *
- * One object rather than four loose values, because every caller sets them
+ * One object rather than five loose values, because every caller sets them
  * together, counts them together and clears them together -- and a register
  * that reloads on a filter change has to be able to ask "did this change?" of
  * one thing.
@@ -75,6 +77,8 @@ export interface CashFilterValues {
   categoryIds: string[];
   startDate: string;
   endDate: string;
+  /** The search box, sent to `GET /transactions` as its `search`. */
+  search: string;
 }
 
 export const EMPTY_CASH_FILTERS: CashFilterValues = {
@@ -82,13 +86,15 @@ export const EMPTY_CASH_FILTERS: CashFilterValues = {
   categoryIds: [],
   startDate: '',
   endDate: '',
+  search: '',
 };
 
-/** How many of the four are narrowing the list -- the number on the badge. */
+/** How many of the five are narrowing the list -- the number on the badge. */
 export function countActiveCashFilters(value: CashFilterValues): number {
   return (
     (value.payeeIds.length > 0 ? 1 : 0) +
     (value.categoryIds.length > 0 ? 1 : 0) +
+    (value.search.trim() ? 1 : 0) +
     (value.startDate ? 1 : 0) +
     (value.endDate ? 1 : 0)
   );
@@ -140,6 +146,8 @@ interface CashFilterBarProps {
   options: RegisterFilterOptions;
   value: CashFilterValues;
   onChange: (next: CashFilterValues) => void;
+  /** How the server read the applied search, from the register's response. */
+  searchInterpretation?: SearchInterpretation;
 }
 
 /**
@@ -161,8 +169,10 @@ export function CashFilterBar({
   options,
   value,
   onChange,
+  searchInterpretation,
 }: CashFilterBarProps) {
   const t = useTranslations('investments');
+  const tTx = useTranslations('transactions');
   const { payees, categories } = options;
 
   const categoryOptions = useMemo((): MultiSelectOption[] => {
@@ -194,21 +204,40 @@ export function CashFilterBar({
 
   return (
     <div className="px-3 sm:px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-b border-gray-200 dark:border-gray-700">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MultiSelect
-          label={t('page.cashFilterPayees')}
-          options={payeeOptions}
-          value={value.payeeIds}
-          onChange={(payeeIds) => onChange({ ...value, payeeIds })}
-          placeholder={t('page.allPayees')}
-        />
-        <MultiSelect
-          label={t('page.cashFilterCategories')}
-          options={categoryOptions}
-          value={value.categoryIds}
-          onChange={(categoryIds) => onChange({ ...value, categoryIds })}
-          placeholder={t('page.allCategories')}
-        />
+      {/* One line at lg, laid out as the brokerage bar is: the pickers and the
+          search two columns each, the two dates one each. */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-4">
+        <div className="lg:col-span-2">
+          <MultiSelect
+            label={t('page.cashFilterPayees')}
+            options={payeeOptions}
+            value={value.payeeIds}
+            onChange={(payeeIds) => onChange({ ...value, payeeIds })}
+            placeholder={t('page.allPayees')}
+          />
+        </div>
+        <div className="lg:col-span-2">
+          <MultiSelect
+            label={t('page.cashFilterCategories')}
+            options={categoryOptions}
+            value={value.categoryIds}
+            onChange={(categoryIds) => onChange({ ...value, categoryIds })}
+            placeholder={t('page.allCategories')}
+          />
+        </div>
+        {/* The cash register is the Transactions register, so its search is
+            that page's, syntax help and all. */}
+        <div className="sm:col-span-2">
+          <RegisterSearchField
+            id="cash-register-filter-search"
+            label={t('page.cashFilterSearch')}
+            placeholder={tTx('filter.placeholders.search')}
+            value={value.search}
+            onChange={(search) => onChange({ ...value, search })}
+            interpretation={searchInterpretation}
+            variant="transactions"
+          />
+        </div>
         {/* `onDateChange` alone: it emits an ISO date, while a raw `onChange`
             beside it reports whatever is typed and so ignores the user's date
             format (#1201). */}

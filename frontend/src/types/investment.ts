@@ -1,5 +1,5 @@
 import { Tag } from './tag';
-import { TransactionStatus } from './transaction';
+import { TransactionStatus, type SearchInterpretation } from './transaction';
 import type { PeriodResultReason } from './net-worth';
 import type { AssetClassKey } from '@/lib/asset-classes';
 
@@ -1090,6 +1090,11 @@ export interface InvestmentTransactionPaginationInfo {
 export interface PaginatedInvestmentTransactions {
   data: InvestmentTransaction[];
   pagination: InvestmentTransactionPaginationInfo;
+  /**
+   * How the server read the search string, term by term; present only when a
+   * search was sent. Optional, so an older backend reads as "nothing to show".
+   */
+  searchInterpretation?: SearchInterpretation;
 }
 
 /**
@@ -1106,6 +1111,19 @@ export interface PaginatedInvestmentTransactions {
 export interface InvestmentRegisterFilterOptions {
   actions: string[];
   symbols: string[];
+  /**
+   * Each security the rows trade, with its name, sorted by symbol and then
+   * name: what the Symbol picker offers and narrows by id. Absent from an
+   * older backend.
+   */
+  securities?: InvestmentRegisterFilterSecurity[];
+}
+
+/** A security the brokerage register's Symbol picker offers. */
+export interface InvestmentRegisterFilterSecurity {
+  id: string;
+  symbol: string;
+  name: string;
 }
 
 export interface RealizedGainEntry {

@@ -708,6 +708,7 @@
     "open": "搜尋語法",
     "title": "搜尋語法",
     "fields": "欄位：payee, memo, cat, tag, account, ref, amount, date, status, is, has。選擇一個範例即可放入搜尋框。",
+    "investmentFields": "欄位：symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo)。選擇一個範例即可放入搜尋框。",
     "examples": {
       "allWords": "每個詞都在某處相符",
       "phrase": "完全相符此詞組",
@@ -722,6 +723,19 @@
       "isSplit": "分割交易",
       "hasAttachment": "有附件",
       "hasWarranty": "有保固"
+    },
+    "investmentExamples": {
+      "anywhere": "代號、證券名稱、操作或備註包含 apple",
+      "hasFees": "有手續費",
+      "hasTaxes": "有稅費",
+      "noCharges": "沒有手續費或稅費",
+      "symbol": "代號或證券名稱包含 aapl",
+      "action": "任何再投資",
+      "quantity": "100 股或以上",
+      "priceRange": "價格介於 10 到 20",
+      "amountOver": "總額超過 1000",
+      "datePeriod": "2026 年 3 月的任何一天",
+      "memo": "備註包含 year end"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "日期",
       "status": "狀態",
       "is": "類型",
-      "has": "有"
+      "has": "有",
+      "symbol": "代號",
+      "action": "操作",
+      "quantity": "數量",
+      "price": "價格"
     },
     "ops": {
       "contains": "{field}包含「{value}」",
@@ -767,7 +785,10 @@
         "warranty": "有保固",
         "ref": "有參考號碼",
         "memo": "有備註",
-        "tag": "有標籤"
+        "tag": "有標籤",
+        "fees": "有手續費",
+        "taxes": "有稅費",
+        "charges": "有手續費或稅費"
       }
     }
   },

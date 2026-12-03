@@ -24,7 +24,7 @@ const DOOR = new Set([
 ]);
 
 const BUILDER_IMPORT =
-  /\b(?:parseTransactionSearch|buildTransactionSearchWhere)\b/;
+  /\b(?:parseTransactionSearch|buildTransactionSearchWhere|parseInvestmentSearch|buildInvestmentSearchWhere)\b/;
 
 /** A hand-built LIKE pattern around a search-like value. */
 const HAND_PATTERN = /`%\$\{[^}]*search[^}]*\}%?`/i;
@@ -163,6 +163,11 @@ describe("transaction search has one door (INV-SEARCH-001)", () => {
     it("catches the shapes it bans", () => {
       expect(
         BUILDER_IMPORT.test('import { parseTransactionSearch } from "./x";'),
+      ).toBe(true);
+      expect(
+        BUILDER_IMPORT.test(
+          'import { buildInvestmentSearchWhere } from "./transaction-search.util";',
+        ),
       ).toBe(true);
       expect(HAND_PATTERN.test("const p = `%${filters.search.trim()}%`;")).toBe(
         true,

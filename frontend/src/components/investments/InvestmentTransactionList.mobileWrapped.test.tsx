@@ -342,7 +342,7 @@ describe('the investment register on a phone', () => {
 
     const { container: filtered } = renderList({
       transactions: [],
-      filters: { symbol: 'AAPL' },
+      filters: { securityIds: ['sec-aapl'] },
       onFiltersChange: vi.fn(),
     });
     const [empty] = bodyRows(filtered);

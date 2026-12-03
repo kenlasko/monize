@@ -5,6 +5,7 @@ import {
   Optional,
   forwardRef,
 } from "@nestjs/common";
+import { AsyncResource } from "async_hooks";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { DataSource, In, LessThanOrEqual } from "typeorm";
 import { BalanceThresholdAlertService } from "../notification-center/balance-threshold-alert.service";
@@ -359,15 +360,37 @@ export type MonthlyNetWorthWithAggregate = Awaited<
 const pendingAccountRecalcs = new Set<Promise<unknown>>();
 
 /**
- * Resolves once every account recompute started so far has finished. Call it
- * before truncating the tables a recompute reads. Settled, not successful: a
- * failed recompute has also stopped touching the database.
+ * Debounced recomputes scheduled by `triggerDebouncedRecalc` whose timer has
+ * not fired yet, each as the function that fires it now. A teardown that only
+ * waited for started recomputes missed these: the timer fired two seconds after
+ * the write, inside the next test's TRUNCATE, and the two deadlocked
+ * (transaction-rules-run, "deadlock detected" in cleanTables).
+ */
+const pendingDebouncedRecalcs = new Set<() => void>();
+
+/**
+ * Resolves once every account recompute started so far has finished, and once
+ * every debounced one still waiting on its timer has been run and finished.
+ * Call it before truncating the tables a recompute reads. Settled, not
+ * successful: a failed recompute has also stopped touching the database.
+ *
+ * A waiting recompute is fired at once rather than waited out, in the context
+ * it was scheduled from, so a teardown costs no debounce window.
  */
 export async function settlePendingAccountRecalcs(): Promise<void> {
-  // Snapshotted because a settling promise removes itself from the set.
-  while (pendingAccountRecalcs.size > 0) {
+  // Snapshotted because a settling promise removes itself from the set, and a
+  // fired recompute may schedule another.
+  while (pendingDebouncedRecalcs.size > 0 || pendingAccountRecalcs.size > 0) {
+    for (const fire of [...pendingDebouncedRecalcs]) fire();
     await Promise.allSettled([...pendingAccountRecalcs]);
   }
+}
+
+/** Register background work so `settlePendingAccountRecalcs` waits for it. */
+function trackAccountRecalc<T>(work: Promise<T>): Promise<T> {
+  pendingAccountRecalcs.add(work);
+  // `finally` keeps the returned promise's own settlement untouched.
+  return work.finally(() => pendingAccountRecalcs.delete(work));
 }
 
 /** Account rebuilds a bulk caller (restore, import) runs at once. */
@@ -405,9 +428,10 @@ export function recalculateAccountsInBackground(
 @Injectable()
 export class NetWorthService {
   private readonly logger = new Logger(NetWorthService.name);
+  /** Each account's waiting debounced recompute: its timer and its trigger. */
   private readonly recalcTimers = new Map<
     string,
-    ReturnType<typeof setTimeout>
+    { handle: ReturnType<typeof setTimeout>; fire: () => void }
   >();
   private static readonly RECALC_DEBOUNCE_MS = 2000;
 
@@ -549,7 +573,10 @@ export class NetWorthService {
 
     const key = `${userId}:${accountId}`;
     const existing = this.recalcTimers.get(key);
-    if (existing) clearTimeout(existing);
+    if (existing) {
+      clearTimeout(existing.handle);
+      pendingDebouncedRecalcs.delete(existing.fire);
+    }
 
     // Several callers trigger this from *inside* a `withScopedDb` block (see
     // TransactionSplitService.createSplits). A timer created there would
@@ -560,30 +587,46 @@ export class NetWorthService {
     // makes the recalc open its own transaction, which is what it wants
     // anyway: it is a background job, not part of the caller's write. The
     // identity context (userId) lives in a different ALS and is preserved.
-    runOutsideActiveScopedManager(() =>
-      this.recalcTimers.set(
-        key,
-        setTimeout(() => {
+    runOutsideActiveScopedManager(() => {
+      // Bound to this context, so a teardown that fires it early
+      // (`settlePendingAccountRecalcs`) runs it with the identity and the
+      // escaped manager the timer would have had.
+      const fire = AsyncResource.bind(() => {
+        clearTimeout(handle);
+        if (this.recalcTimers.get(key)?.fire === fire) {
           this.recalcTimers.delete(key);
-          this.recalculateAccount(userId, accountId).catch((err) =>
-            this.logger.warn(
-              `Net worth recalc failed for account ${accountId}: ${err.message}`,
-            ),
-          );
-          // The same post-commit seam drives balance-threshold crossings
-          // (docs/specs/balance-threshold-notifications.md). Independent of the
-          // recalc -- it reads the account's committed balance directly -- and
-          // isolated so a notification failure never affects the recalc.
-          this.balanceAlerts
-            ?.evaluateAccounts(userId, [accountId])
-            .catch((err) =>
-              this.logger.warn(
-                `Balance-threshold evaluation failed for account ${accountId}: ${err.message}`,
-              ),
-            );
-        }, NetWorthService.RECALC_DEBOUNCE_MS),
+        }
+        pendingDebouncedRecalcs.delete(fire);
+        this.runDebouncedRecalc(userId, accountId);
+      });
+      const handle = setTimeout(fire, NetWorthService.RECALC_DEBOUNCE_MS);
+      this.recalcTimers.set(key, { handle, fire });
+      pendingDebouncedRecalcs.add(fire);
+    });
+  }
+
+  /** The work a debounced trigger does once its window has passed. */
+  private runDebouncedRecalc(userId: string, accountId: string): void {
+    this.recalculateAccount(userId, accountId).catch((err) =>
+      this.logger.warn(
+        `Net worth recalc failed for account ${accountId}: ${err.message}`,
       ),
     );
+    // The same post-commit seam drives balance-threshold crossings
+    // (docs/specs/balance-threshold-notifications.md). Independent of the
+    // recalc -- it reads the account's committed balance directly -- and
+    // isolated so a notification failure never affects the recalc. Tracked
+    // with the recomputes: it reads `accounts` and writes `notifications`.
+    const alerts = this.balanceAlerts?.evaluateAccounts(userId, [accountId]);
+    if (alerts) {
+      void trackAccountRecalc(
+        alerts.catch((err) =>
+          this.logger.warn(
+            `Balance-threshold evaluation failed for account ${accountId}: ${err.message}`,
+          ),
+        ),
+      );
+    }
   }
 
   /**
@@ -591,10 +634,7 @@ export class NetWorthService {
    * teardown can tell a recompute nobody awaited is still running.
    */
   recalculateAccount(userId: string, accountId: string): Promise<void> {
-    const work = this.recalculateAccountNow(userId, accountId);
-    pendingAccountRecalcs.add(work);
-    // `finally` keeps the returned promise's own settlement untouched.
-    return work.finally(() => pendingAccountRecalcs.delete(work));
+    return trackAccountRecalc(this.recalculateAccountNow(userId, accountId));
   }
 
   private async recalculateAccountNow(

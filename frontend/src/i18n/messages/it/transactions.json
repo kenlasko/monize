@@ -708,6 +708,7 @@
     "open": "Sintassi di ricerca",
     "title": "Sintassi di ricerca",
     "fields": "Campi: payee, memo, cat, tag, account, ref, amount, date, status, is, has. Scegli un esempio per inserirlo nella casella di ricerca.",
+    "investmentFields": "Campi: symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo). Scegli un esempio per inserirlo nella casella di ricerca.",
     "examples": {
       "allWords": "Ogni parola compare da qualche parte",
       "phrase": "Questa frase esatta",
@@ -722,6 +723,19 @@
       "isSplit": "Transazioni suddivise",
       "hasAttachment": "Ha un allegato",
       "hasWarranty": "Ha una garanzia"
+    },
+    "investmentExamples": {
+      "anywhere": "Il simbolo, il nome del titolo, l’azione o la nota contiene apple",
+      "hasFees": "Ha una commissione",
+      "hasTaxes": "Ha un’imposta",
+      "noCharges": "Senza commissioni né imposte",
+      "symbol": "Il simbolo o il nome del titolo contiene aapl",
+      "action": "Qualsiasi reinvestimento",
+      "quantity": "100 azioni o più",
+      "priceRange": "Prezzo da 10 a 20",
+      "amountOver": "Totale oltre 1000",
+      "datePeriod": "Qualsiasi giorno di marzo 2026",
+      "memo": "La nota contiene year end"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "Data",
       "status": "Stato",
       "is": "Tipo",
-      "has": "Ha"
+      "has": "Ha",
+      "symbol": "Simbolo",
+      "action": "Azione",
+      "quantity": "Quantità",
+      "price": "Prezzo"
     },
     "ops": {
       "contains": "{field} contiene «{value}»",
@@ -767,7 +785,10 @@
         "warranty": "Ha una garanzia",
         "ref": "Ha un numero di riferimento",
         "memo": "Ha una nota",
-        "tag": "Ha un tag"
+        "tag": "Ha un tag",
+        "fees": "Ha commissioni",
+        "taxes": "Ha imposte",
+        "charges": "Ha commissioni o imposte"
       }
     }
   },

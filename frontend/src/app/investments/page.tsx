@@ -587,7 +587,8 @@ function InvestmentsContent() {
                         ? data.selectedAccountIds.join(',')
                         : undefined,
                   }}
-                  availableSymbols={brokerageOptions.symbols}
+                  availableSecurities={brokerageOptions.securities}
+                  searchInterpretation={data.transactionsSearchInterpretation}
                   availableActions={brokerageOptions.actions}
                   viewToggle={
                     <InvestmentViewToggle
@@ -652,6 +653,7 @@ function InvestmentsContent() {
                   options={cashFilterOptions}
                   value={data.cashFilters}
                   onChange={data.setCashFilters}
+                  searchInterpretation={data.cashSearchInterpretation}
                 />
               )}
 

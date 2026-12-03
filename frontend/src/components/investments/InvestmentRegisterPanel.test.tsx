@@ -600,6 +600,10 @@ describe('InvestmentRegisterPanel', () => {
         // are exactly what somebody filtering by symbol tends to be after.
         actions: ['BUY', 'SELL'],
         symbols: ['VTI', 'XEQT'],
+        securities: [
+          { id: 'sec-vti', symbol: 'VTI', name: 'Vanguard Total Market' },
+          { id: 'sec-xeqt', symbol: 'XEQT', name: 'iShares Core Equity' },
+        ],
       });
     });
 
@@ -614,35 +618,56 @@ describe('InvestmentRegisterPanel', () => {
       await renderPanel(brokerage, cash);
       await openFilters();
 
-      expect(screen.getByLabelText('Symbol')).toBeInTheDocument();
+      expect(screen.getByText('Symbol', { selector: 'label' })).toBeInTheDocument();
       expect(screen.getByLabelText('Action')).toBeInTheDocument();
+      expect(screen.getByLabelText('Search')).toBeInTheDocument();
     });
 
     it('offers the symbols the rows use, sold-out positions included', async () => {
       await renderPanel(brokerage, cash);
       await openFilters();
 
-      const symbolPicker = screen.getByLabelText('Symbol');
-      const offered = Array.from(symbolPicker.querySelectorAll('option')).map(
-        (o) => o.textContent,
-      );
-      expect(offered).toContain('VTI');
-      expect(offered).toContain('XEQT');
+      await act(async () => {
+        fireEvent.click(screen.getByText('All Symbols'));
+      });
+      expect(screen.getByText('VTI - Vanguard Total Market')).toBeInTheDocument();
+      expect(screen.getByText('XEQT - iShares Core Equity')).toBeInTheDocument();
     });
 
-    it('narrows the trades to the chosen symbol', async () => {
+    it('narrows the trades to the chosen symbols', async () => {
       await renderPanel(brokerage, cash);
       await openFilters();
 
       await act(async () => {
-        fireEvent.change(screen.getByLabelText('Symbol'), {
-          target: { value: 'VTI' },
+        fireEvent.click(screen.getByText('All Symbols'));
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByText('VTI - Vanguard Total Market'));
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByText('XEQT - iShares Core Equity'));
+      });
+
+      await waitFor(() => {
+        expect(investmentsApi.getTransactions).toHaveBeenLastCalledWith(
+          expect.objectContaining({ securityIds: ['sec-vti', 'sec-xeqt'], page: 1 }),
+        );
+      });
+    });
+
+    it('sends a typed search with the trades request', async () => {
+      await renderPanel(brokerage, cash);
+      await openFilters();
+
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Search'), {
+          target: { value: 'has:fees' },
         });
       });
 
       await waitFor(() => {
         expect(investmentsApi.getTransactions).toHaveBeenLastCalledWith(
-          expect.objectContaining({ symbol: 'VTI', page: 1 }),
+          expect.objectContaining({ search: 'has:fees', page: 1 }),
         );
       });
     });
@@ -656,7 +681,7 @@ describe('InvestmentRegisterPanel', () => {
       // brokerage side's symbol and action mean nothing here.
       expect(screen.getByText('Payees')).toBeInTheDocument();
       expect(screen.getByText('Categories')).toBeInTheDocument();
-      expect(screen.queryByLabelText('Symbol')).not.toBeInTheDocument();
+      expect(screen.queryByText('All Symbols')).not.toBeInTheDocument();
     });
 
     it("asks for the filter options of this account's cash ledger", async () => {
@@ -689,8 +714,8 @@ describe('InvestmentRegisterPanel', () => {
       );
       await openFilters();
       await act(async () => {
-        fireEvent.change(screen.getByLabelText('Symbol'), {
-          target: { value: 'VTI' },
+        fireEvent.change(screen.getByLabelText('Action'), {
+          target: { value: 'BUY' },
         });
       });
 
@@ -721,6 +746,24 @@ describe('InvestmentRegisterPanel', () => {
       await waitFor(() => {
         expect(transactionsApi.getAll).toHaveBeenLastCalledWith(
           expect.objectContaining({ payeeIds: ['payee-1'], page: 1 }),
+        );
+      });
+    });
+
+    it('sends a typed search with the cash rows request', async () => {
+      await renderPanel(brokerage, cash);
+      await switchToCash();
+      await openFilters();
+
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('Search'), {
+          target: { value: 'payee:costco' },
+        });
+      });
+
+      await waitFor(() => {
+        expect(transactionsApi.getAll).toHaveBeenLastCalledWith(
+          expect.objectContaining({ search: 'payee:costco', page: 1 }),
         );
       });
     });
