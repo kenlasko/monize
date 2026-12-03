@@ -14,11 +14,7 @@ import {
   assertMirrorLegVoidTransitionMutable,
 } from "./void-status-transition.util";
 import { AccountsService } from "../accounts/accounts.service";
-import {
-  isTransactionInFuture,
-  formatDateYMDLocal,
-  todayYMD,
-} from "../common/date-utils";
+import { isTransactionInFuture, todayYMD } from "../common/date-utils";
 import {
   RECONCILED_THROUGH_SQL,
   STALE_UNRECONCILED_DAYS,
@@ -212,7 +208,7 @@ export class TransactionReconciliationService {
         status === TransactionStatus.RECONCILED &&
         oldStatus !== TransactionStatus.RECONCILED
       ) {
-        fields.reconciledDate = formatDateYMDLocal(new Date());
+        fields.reconciledDate = todayYMD();
       } else if (clearReconciledDate) {
         fields.reconciledDate = null;
       }

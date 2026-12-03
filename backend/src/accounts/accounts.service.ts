@@ -75,13 +75,8 @@ import {
   stripBrokerageSuffix,
   stripPairSuffix,
 } from "./account-name.util";
-import {
-  formatDateYMD,
-  formatDateYMDLocal,
-  todayInTimezone,
-  todayYMD,
-} from "../common/date-utils";
-import { ensureYMD } from "../common/recurrence";
+import { todayInTimezone, todayYMD } from "../common/date-utils";
+import { addMonthsClamped, ensureYMD } from "../common/recurrence";
 import { getUsersByEffectiveTimezone } from "../common/users-by-timezone.util";
 import { stripAccountIdsFromWidgetConfig } from "../users/widget-config-merge";
 import { didYouMean } from "../common/name-suggestions.util";
@@ -1862,7 +1857,7 @@ export class AccountsService {
         }
       }
 
-      const closedDate = formatDateYMDLocal(new Date());
+      const closedDate = todayYMD();
       account.isClosed = true;
       account.closedDate = closedDate;
 
@@ -2793,11 +2788,7 @@ export class AccountsService {
       }
     }
 
-    const oneYearAgo = () => {
-      const d = new Date();
-      d.setFullYear(d.getFullYear() - 1);
-      return formatDateYMD(d);
-    };
+    const oneYearAgo = () => addMonthsClamped(todayYMD(), -12);
 
     let start: string;
     if (startDate) {
