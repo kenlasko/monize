@@ -1295,6 +1295,29 @@ describe('InvestmentTransactionList', () => {
       expect(onStatusChanged).toHaveBeenCalledTimes(1);
     });
 
+    it('does not cycle a row in a closed account and says why (#2681)', async () => {
+      const tx = makeTx({
+        status: TransactionStatus.UNRECONCILED,
+        account: { id: 'acc-1', name: 'Old brokerage', isClosed: true },
+      });
+      render(
+        <InvestmentTransactionList
+          transactions={[tx] as any[]}
+          isLoading={false}
+        />
+      );
+
+      const button = screen.getByTitle(
+        "This account is closed. Reopen it to change a transaction's status.",
+      );
+      await act(async () => {
+        fireEvent.click(button);
+      });
+
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      expect(investmentsApi.updateStatus).not.toHaveBeenCalled();
+    });
+
     it('does not call the API for a VOID row -- it explains via a toast instead', async () => {
       // Adversarial: a naive implementation PATCHes the "next" status for a
       // VOID row too. VOID is only reachable through the form, so a click must

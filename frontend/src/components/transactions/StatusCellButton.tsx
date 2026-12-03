@@ -13,6 +13,12 @@ interface StatusCellButtonProps {
    * vanish on that fill, so it takes the steps that read on it.
    */
   onInk?: boolean;
+  /**
+   * The row is in a closed account, whose rows keep the status they were
+   * closed with: the server refuses the change (issue #2681), so the cell
+   * shows the status and says why it cannot be cycled.
+   */
+  disabled?: boolean;
 }
 
 const INK_TONE = {
@@ -40,21 +46,26 @@ export function StatusCellButton({
   dense,
   onCycle,
   onInk = false,
+  disabled = false,
 }: StatusCellButtonProps) {
   const t = useTranslations('transactions');
   const tone = onInk ? INK_TONE : PLAIN_TONE;
   return (
     <button
+      type="button"
       onClick={(e) => {
         e.stopPropagation();
-        onCycle();
+        if (!disabled) onCycle();
       }}
+      aria-disabled={disabled || undefined}
       className={`text-sm px-3 py-1.5 -my-1 rounded-md transition-colors ${
-        onInk
-          ? 'hover:bg-white/10 dark:hover:bg-gray-900/10'
-          : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+        disabled
+          ? 'cursor-not-allowed'
+          : onInk
+            ? 'hover:bg-white/10 dark:hover:bg-gray-900/10'
+            : 'hover:bg-gray-100 dark:hover:bg-gray-700'
       }`}
-      title={t('list.status.cycleTitle')}
+      title={disabled ? t('list.status.closedAccountTitle') : t('list.status.cycleTitle')}
     >
       {status === TransactionStatus.RECONCILED ? (
         <span className={tone.reconciled}>

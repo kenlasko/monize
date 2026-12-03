@@ -178,7 +178,8 @@
       "voidDense": "X",
       "pendingDense": "○",
       "pending": "Ausstehend",
-      "cycleTitle": "Klicken, um Status zu wechseln"
+      "cycleTitle": "Klicken, um Status zu wechseln",
+      "closedAccountTitle": "Dieses Konto ist geschlossen. Öffnen Sie es wieder, um den Status einer Buchung zu ändern."
     },
     "row": {
       "viewPayeeTitle": "Details zu {name} anzeigen",

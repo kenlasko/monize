@@ -123,7 +123,7 @@ function PebbleTradeRow({ tx, actionInfo, accountName, isFuture, p, actionLabels
             Pebble row does: the same tappable control, never the row's click. */}
         {isVisible('status') && (
           <span className="sm:hidden block -ml-1 [&>button]:text-xs [&>button]:px-2">
-            <StatusCellButton status={tx.status} dense={false} onCycle={() => p.onCycleStatus(tx)} />
+            <StatusCellButton status={tx.status} dense={false} onCycle={() => p.onCycleStatus(tx)} disabled={tx.account?.isClosed === true} />
           </span>
         )}
       </span>
@@ -146,7 +146,7 @@ function PebbleTradeRow({ tx, actionInfo, accountName, isFuture, p, actionLabels
       </span>
       {isVisible('status') && (
         <span className="hidden sm:flex shrink-0 w-24 justify-start">
-          <StatusCellButton status={tx.status} dense={false} onCycle={() => p.onCycleStatus(tx)} />
+          <StatusCellButton status={tx.status} dense={false} onCycle={() => p.onCycleStatus(tx)} disabled={tx.account?.isClosed === true} />
         </span>
       )}
       <span className={`shrink-0 text-right font-semibold text-[15px] sm:min-w-28 whitespace-nowrap text-gray-900 dark:text-gray-100 ${voidText}`}>

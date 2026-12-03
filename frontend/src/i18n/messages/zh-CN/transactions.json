@@ -178,7 +178,8 @@
       "voidDense": "废",
       "pendingDense": "○",
       "pending": "待处理",
-      "cycleTitle": "点击切换状态"
+      "cycleTitle": "点击切换状态",
+      "closedAccountTitle": "此账户已关闭。请重新打开账户以更改交易状态。"
     },
     "row": {
       "viewPayeeTitle": "查看 {name} 的详情",

@@ -178,7 +178,8 @@
       "voidDense": "र",
       "pendingDense": "○",
       "pending": "लंबित",
-      "cycleTitle": "स्थिति बदलने के लिए क्लिक करें"
+      "cycleTitle": "स्थिति बदलने के लिए क्लिक करें",
+      "closedAccountTitle": "यह खाता बंद है। किसी लेन-देन की स्थिति बदलने के लिए इसे फिर से खोलें।"
     },
     "row": {
       "viewPayeeTitle": "{name} का विवरण देखें",

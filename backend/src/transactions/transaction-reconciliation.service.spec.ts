@@ -1948,7 +1948,12 @@ describe("TransactionReconciliationService", () => {
 
       it("records nothing for a split-transfer counterpart leg", async () => {
         mockQueryBuilder.getMany.mockResolvedValue([leg()]);
-        managerQuery.mockResolvedValue([{ id: "leg-1" }]);
+        // Only the split-line lookup names the leg; the account is open.
+        managerQuery.mockImplementation((sql: string) =>
+          Promise.resolve(
+            sql.includes("transaction_splits") ? [{ id: "leg-1" }] : [],
+          ),
+        );
 
         await service.bulkReconcile(userId, accountId, ["leg-1"], "2026-01-31");
 
@@ -2156,6 +2161,134 @@ describe("TransactionReconciliationService", () => {
       });
       expect(accountsService.updateBalance).not.toHaveBeenCalled();
       expect(result).toEqual(updatedTx);
+    });
+  });
+
+  /**
+   * Issue #2681: the register's status cell cycled a closed account's rows
+   * through Unreconciled / Cleared / Reconciled. Every status write refuses a
+   * row in a closed account, under its lock and before anything is written.
+   */
+  describe("closed account", () => {
+    const closedAccountQuery = () =>
+      managerQuery.mockImplementation((sql: string) =>
+        Promise.resolve(
+          sql.includes("FROM accounts") && sql.includes("is_closed = true")
+            ? [{ "?column?": 1 }]
+            : [],
+        ),
+      );
+
+    it.each([
+      [
+        "updateStatus",
+        TransactionStatus.UNRECONCILED,
+        () =>
+          service.updateStatus(
+            userId,
+            "tx-1",
+            TransactionStatus.CLEARED,
+            mockTriggerNetWorthRecalc,
+            mockFindOne,
+          ),
+      ],
+      [
+        "markCleared",
+        TransactionStatus.CLEARED,
+        () =>
+          service.markCleared(
+            userId,
+            "tx-1",
+            false,
+            mockTriggerNetWorthRecalc,
+            mockFindOne,
+          ),
+      ],
+      [
+        "reconcile",
+        TransactionStatus.CLEARED,
+        () =>
+          service.reconcile(
+            userId,
+            "tx-1",
+            mockTriggerNetWorthRecalc,
+            mockFindOne,
+          ),
+      ],
+      [
+        "unreconcile",
+        TransactionStatus.RECONCILED,
+        () => service.unreconcile(userId, "tx-1", mockFindOne),
+      ],
+    ])(
+      "%s refuses a row in a closed account and writes nothing",
+      async (_name, current, call) => {
+        stageTransaction({ status: current });
+        closedAccountQuery();
+
+        await expect(call()).rejects.toThrow(
+          "Cannot change the status of a transaction in a closed account",
+        );
+        expect(transactionsRepository.update).not.toHaveBeenCalled();
+        expect(accountsService.updateBalance).not.toHaveBeenCalled();
+      },
+    );
+
+    it("asks the account of the locked row", async () => {
+      stageTransaction({ status: TransactionStatus.UNRECONCILED });
+      mockFindOne.mockResolvedValue(makeTransaction());
+
+      await service.updateStatus(
+        userId,
+        "tx-1",
+        TransactionStatus.CLEARED,
+        mockTriggerNetWorthRecalc,
+        mockFindOne,
+      );
+
+      expect(managerQuery).toHaveBeenCalledWith(
+        expect.stringContaining("is_closed = true"),
+        [[accountId]],
+      );
+    });
+
+    it("does not ask when the status does not change", async () => {
+      stageTransaction({ status: TransactionStatus.CLEARED });
+      closedAccountQuery();
+      mockFindOne.mockResolvedValue(makeTransaction());
+
+      await service.updateStatus(
+        userId,
+        "tx-1",
+        TransactionStatus.CLEARED,
+        mockTriggerNetWorthRecalc,
+        mockFindOne,
+      );
+
+      expect(managerQuery).not.toHaveBeenCalledWith(
+        expect.stringContaining("is_closed = true"),
+        expect.anything(),
+      );
+    });
+
+    it("bulkReconcile refuses rows in a closed account and writes nothing", async () => {
+      const execute = jest.fn();
+      transactionsRepository.createQueryBuilder.mockReturnValue({
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        update: jest.fn().mockReturnThis(),
+        set: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        setLock: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([makeTransaction({ id: "tx-1" })]),
+        execute,
+      });
+      closedAccountQuery();
+
+      await expect(
+        service.bulkReconcile(userId, accountId, ["tx-1"], "2026-01-31"),
+      ).rejects.toThrow(BadRequestException);
+      expect(execute).not.toHaveBeenCalled();
     });
   });
 });

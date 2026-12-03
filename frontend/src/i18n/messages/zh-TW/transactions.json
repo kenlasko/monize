@@ -178,7 +178,8 @@
       "voidDense": "廢",
       "pendingDense": "○",
       "pending": "待處理",
-      "cycleTitle": "點擊以循環切換狀態"
+      "cycleTitle": "點擊以循環切換狀態",
+      "closedAccountTitle": "此帳戶已關閉。請重新開啟帳戶以變更交易狀態。"
     },
     "row": {
       "viewPayeeTitle": "檢視 {name} 的詳細資料",

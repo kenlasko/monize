@@ -38,6 +38,7 @@ import {
   applyVoidTransitionToMirrorLeg,
   assertMirrorLegVoidTransitionMutable,
 } from "../transactions/void-status-transition.util";
+import { assertStatusChangeAccountsOpen } from "../transactions/closed-account-status.util";
 import { assertReconciledRowsMutable } from "../transactions/reconciled-lock.util";
 import { investmentRowHasEffect } from "./investment-row-effects.util";
 import { resolveInvestmentCashLegText } from "./investment-cash-payee.util";
@@ -4749,6 +4750,23 @@ export class InvestmentTransactionsService {
       )) {
         await lockUnchangedInvestmentRow(manager, userId, leg);
       }
+      // A closed account's rows keep their status (issue #2681): the edited
+      // leg's, and the linked leg's when the change crosses VOID. Value
+      // compare, because the form resends the status.
+      if (
+        updateDto.status !== undefined &&
+        updateDto.status !== editedLeg.status
+      ) {
+        const crossesVoid =
+          (editedLeg.status === TransactionStatus.VOID) !==
+          (updateDto.status === TransactionStatus.VOID);
+        await assertStatusChangeAccountsOpen(
+          manager,
+          crossesVoid
+            ? [editedLeg.accountId, linkedLeg.accountId]
+            : [editedLeg.accountId],
+        );
+      }
 
       // A transfer leg takes no charge lines and no income category: lines, a
       // changed non-zero `commission` and an income category are refused before
@@ -5106,6 +5124,12 @@ export class InvestmentTransactionsService {
           ),
         );
       }
+
+      // A closed account's rows keep their status (issue #2681). After the
+      // split refusal, so an embedded row is told where its status lives. A
+      // VOID crossing that reaches a closed funding account is also refused
+      // by its balance write.
+      await assertStatusChangeAccountsOpen(manager, [locked.accountId]);
 
       const wasVoid = locked.status === TransactionStatus.VOID;
       const isVoid = newStatus === TransactionStatus.VOID;
@@ -5465,6 +5489,14 @@ export class InvestmentTransactionsService {
       // so it has to still be the row as it is now: a concurrent edit or delete
       // is refused before anything is written (A26-H04).
       await lockUnchangedInvestmentRow(manager, userId, transaction);
+      // A closed account's rows keep their status (issue #2681), before the
+      // first write. Value compare, because the form resends the status.
+      if (
+        updateDto.status !== undefined &&
+        updateDto.status !== transaction.status
+      ) {
+        await assertStatusChangeAccountsOpen(manager, [transaction.accountId]);
+      }
 
       // The row's lines after this edit and the commission they come to, read
       // under the row lock every writer of the lines holds, and refused before

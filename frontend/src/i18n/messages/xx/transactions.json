@@ -178,7 +178,8 @@
       "voidDense": "[XX-V-XX]",
       "pendingDense": "[XX-○-XX]",
       "pending": "[XX-Pending-XX]",
-      "cycleTitle": "[XX-Click to cycle status-XX]"
+      "cycleTitle": "[XX-Click to cycle status-XX]",
+      "closedAccountTitle": "[XX-This account is closed. Reopen it to change a transaction's status.-XX]"
     },
     "row": {
       "viewPayeeTitle": "[XX-View {name} details-XX]",

@@ -2262,6 +2262,47 @@ describe("InvestmentTransactionsService", () => {
       expect(accountsService.updateBalance).not.toHaveBeenCalled();
     });
 
+    it("refuses a status change on a row in a closed account and writes nothing (#2681)", async () => {
+      const staged = mockQueryRunner.manager.query.getMockImplementation();
+      mockQueryRunner.manager.query.mockImplementation(
+        (sql: string, params?: unknown[]) =>
+          String(sql).includes("is_closed = true")
+            ? Promise.resolve([{ "?column?": 1 }])
+            : staged
+              ? staged(sql, params)
+              : Promise.resolve([]),
+      );
+
+      await expect(
+        service.update(userId, transactionId, {
+          status: TransactionStatus.UNRECONCILED,
+        }),
+      ).rejects.toThrow(
+        "Cannot change the status of a transaction in a closed account",
+      );
+      expect(mockQueryRunner.manager.query).toHaveBeenCalledWith(
+        expect.stringContaining("is_closed = true"),
+        [[accountId]],
+      );
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      expect(mockQueryRunner.manager.delete).not.toHaveBeenCalled();
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
+    });
+
+    it("does not ask about the account when the resent status is unchanged", async () => {
+      await service.update(userId, transactionId, {
+        status: mockBuyTransaction.status,
+        description: "note",
+      });
+
+      expect(mockQueryRunner.manager.save).toHaveBeenCalled();
+
+      expect(mockQueryRunner.manager.query).not.toHaveBeenCalledWith(
+        expect.stringContaining("is_closed = true"),
+        expect.anything(),
+      );
+    });
+
     it("refuses to price an existing BUY at zero", async () => {
       await expect(
         service.update(userId, transactionId, { price: 0 }),
@@ -3879,6 +3920,32 @@ describe("InvestmentTransactionsService", () => {
       expect(
         holdingsService.rebuildScopesFromTransactions,
       ).not.toHaveBeenCalled();
+    });
+
+    it("refuses a status change on a row in a closed account and writes nothing (#2681)", async () => {
+      stageLocks([invLockRow()], [cashLockRow()]);
+      const staged = mockQueryRunner.manager.query.getMockImplementation()!;
+      mockQueryRunner.manager.query.mockImplementation(
+        async (sql: string, params?: unknown[]) =>
+          String(sql).includes("is_closed = true")
+            ? [{ "?column?": 1 }]
+            : staged(sql, params),
+      );
+
+      await expect(
+        service.updateStatus(
+          userId,
+          transactionId,
+          TransactionStatus.RECONCILED,
+        ),
+      ).rejects.toThrow(
+        "Cannot change the status of a transaction in a closed account",
+      );
+      expect(mockQueryRunner.manager.query).toHaveBeenCalledWith(
+        expect.stringContaining("is_closed = true"),
+        [[accountId]],
+      );
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
     });
 
     it("still reconciles a deactivated security's row: no shares move (#2323)", async () => {
@@ -8369,6 +8436,50 @@ describe("InvestmentTransactionsService", () => {
       );
       expect(dataSource.transaction).toHaveBeenCalled();
     });
+
+    it.each([
+      [
+        "a reconciliation change asks the edited leg's account",
+        TransactionStatus.CLEARED,
+        [accountId],
+      ],
+      [
+        "a VOID crossing asks both legs' accounts",
+        TransactionStatus.VOID,
+        [accountId, toAccountId],
+      ],
+    ])(
+      "update refuses a status change on a closed account's leg: %s (#2681)",
+      async (_name, status, asked) => {
+        const { outLeg, inLeg } = makeLegs();
+        outLeg.status = TransactionStatus.UNRECONCILED;
+        inLeg.status = TransactionStatus.UNRECONCILED;
+        investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+          createMockQueryBuilder(outLeg),
+        );
+        investmentTransactionsRepository.findOne.mockResolvedValue(inLeg);
+        const staged = mockQueryRunner.manager.query.getMockImplementation();
+        mockQueryRunner.manager.query.mockImplementation(
+          (sql: string, params?: unknown[]) =>
+            String(sql).includes("is_closed = true")
+              ? Promise.resolve([{ "?column?": 1 }])
+              : staged
+                ? staged(sql, params)
+                : Promise.resolve([]),
+        );
+
+        await expect(
+          service.update(userId, "leg-out", { status }),
+        ).rejects.toThrow(
+          "Cannot change the status of a transaction in a closed account",
+        );
+        expect(mockQueryRunner.manager.query).toHaveBeenCalledWith(
+          expect.stringContaining("is_closed = true"),
+          [asked],
+        );
+        expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      },
+    );
 
     it("update propagates the edit to both legs and keeps them linked", async () => {
       const { outLeg, inLeg } = makeLegs();

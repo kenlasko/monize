@@ -35,6 +35,7 @@ import {
   reconciledLockedError,
 } from "./reconciled-lock.util";
 import { roundMoney } from "../common/round.util";
+import { assertStatusChangeAccountsOpen } from "./closed-account-status.util";
 import {
   loadCurrencyPlacesForRead,
   moneyDecimalsForCode,
@@ -158,6 +159,13 @@ export class TransactionReconciliationService {
       // again to take the reconcile back" asked for.
       if (undoWindowOpen && !isReconciledUndo(oldStatus, status)) {
         throw reconciledLockedError();
+      }
+
+      // A closed account's rows keep the status they were closed with: the
+      // register's status cell reaches this path, so the refusal lives here
+      // rather than in any one caller (issue #2681).
+      if (status !== oldStatus) {
+        await assertStatusChangeAccountsOpen(m, [locked.accountId]);
       }
 
       const wasVoid = oldStatus === TransactionStatus.VOID;
@@ -672,6 +680,15 @@ export class TransactionReconciliationService {
       // reconciled_date. A refusal that only holds for the ids the UI happens
       // to send is not a refusal.
       await assertReconciledRowsMutable(m, userId, transactions);
+
+      // A closed account's rows keep their status (issue #2681). Asked of the
+      // rows this statement is about to write, inside its transaction.
+      await assertStatusChangeAccountsOpen(
+        m,
+        transactions
+          .filter((t) => t.status !== TransactionStatus.RECONCILED)
+          .map((t) => t.accountId),
+      );
 
       const voidTransactions = transactions.filter(
         (t) => t.status === TransactionStatus.VOID,

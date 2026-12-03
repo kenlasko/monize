@@ -178,7 +178,8 @@
       "voidDense": "V",
       "pendingDense": "○",
       "pending": "Tertunda",
-      "cycleTitle": "Klik untuk mengubah status"
+      "cycleTitle": "Klik untuk mengubah status",
+      "closedAccountTitle": "Akun ini ditutup. Buka kembali untuk mengubah status transaksi."
     },
     "row": {
       "viewPayeeTitle": "Lihat detail {name}",

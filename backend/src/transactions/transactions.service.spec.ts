@@ -2896,6 +2896,49 @@ describe("TransactionsService", () => {
       );
     });
 
+    it("refuses a status change on a row in a closed account and writes nothing (#2681)", async () => {
+      transactionsRepository.findOne.mockResolvedValueOnce({ ...mockTx });
+      const staged = mockQueryRunner.manager.query.getMockImplementation();
+      mockQueryRunner.manager.query.mockImplementation(
+        (sql: string, params?: unknown[]) =>
+          String(sql).includes("is_closed = true")
+            ? Promise.resolve([{ "?column?": 1 }])
+            : staged
+              ? staged(sql, params)
+              : Promise.resolve([]),
+      );
+
+      await expect(
+        service.update("user-1", "tx-1", {
+          status: TransactionStatus.CLEARED,
+        } as any),
+      ).rejects.toThrow(
+        "Cannot change the status of a transaction in a closed account",
+      );
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
+    });
+
+    it("lets an edit that resends the unchanged status through", async () => {
+      transactionsRepository.findOne
+        .mockResolvedValueOnce({ ...mockTx })
+        .mockResolvedValueOnce({ ...mockTx, description: "x" });
+      mockQueryRunner.manager.findOne.mockResolvedValueOnce({
+        ...mockTx,
+        description: "x",
+      });
+
+      await service.update("user-1", "tx-1", {
+        status: mockTx.status,
+        description: "x",
+      } as any);
+
+      expect(mockQueryRunner.manager.query).not.toHaveBeenCalledWith(
+        expect.stringContaining("is_closed = true"),
+        expect.anything(),
+      );
+    });
+
     describe("moving a row to an account in another currency (INV-MONEY-001)", () => {
       const btcWallet = {
         ...mockAccount,

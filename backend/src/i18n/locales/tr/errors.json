@@ -919,6 +919,7 @@
     "transferAmountNegative": "Transfer tutarı negatif olmamalıdır",
     "notATransfer": "İşlem bir transfer değil",
     "amountNotProvisional": "Bu işlemin tutarı bir tahmin değil, bu yüzden onaylanacak bir şey yok.",
+    "statusClosedAccount": "Kapatılmış bir hesaptaki işlemin durumu değiştirilemez. Önce hesabı yeniden açın.",
     "splitTransferLegAccountLocked": "Bu transfer, bölünmüş bir işlemin parçasıdır. Hesaplarını değiştirmek için kaynak işlemdeki bölümü düzenleyin.",
     "splitTransferLegStatusLocked": "Bu transfer, bölünmüş bir işlemin parçasıdır. İki tarafın birlikte değişmesi için, ait olduğu bölünmüş işlemi düzenleyerek iptal edin veya geri yükleyin.",
     "splitTransferLegAmountIsParentTotal": "Bu tutar, bu aktarım satırının değil, bölmenin tamamının toplamıdır. Satırın tutarını değiştirmek için kaynak işlemdeki bölmeyi düzenleyin.",
