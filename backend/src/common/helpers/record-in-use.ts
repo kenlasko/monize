@@ -3,6 +3,9 @@ import { EntityManager } from "typeorm";
 import { tr } from "../../i18n/translate";
 import { OPEN_AI_REVIEW_STATUSES } from "../../ai-review/ai-review-request.entity";
 
+/** The records whose ids a JSON path count can match. */
+type IdTarget = "categories" | "accounts" | "payees" | "securities";
+
 /**
  * One kind of row that still points at a record, for a refusal of the form
  * "this record is used elsewhere". `ids` names the rows when the client needs
@@ -173,7 +176,7 @@ export const RULES_JSON = {
  */
 export function receiptParserIdCounts(
   paths: readonly string[],
-  target: "categories" | "accounts",
+  target: IdTarget,
 ): { sql: string; listSql: string } {
   return jsonPathIdCounts(
     "email_receipt_parsers",
@@ -195,7 +198,7 @@ export function receiptParserIdCounts(
  */
 export function aiReviewProposalIdCounts(
   paths: readonly string[],
-  target: "categories" | "accounts",
+  target: IdTarget,
 ): { sql: string; listSql: string } {
   const open = OPEN_AI_REVIEW_STATUSES.map((s) => `'${s}'`).join(", ");
   return jsonPathIdCounts(
@@ -212,7 +215,7 @@ function jsonPathIdCounts(
   column: string,
   extraWhere: string,
   paths: readonly string[],
-  target: "categories" | "accounts",
+  target: IdTarget,
 ): { sql: string; listSql: string } {
   const refs = paths
     .map(

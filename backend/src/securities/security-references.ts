@@ -2,8 +2,10 @@ import { EntityManager } from "typeorm";
 import {
   RecordInUseEntry,
   ReferenceCount,
+  aiReviewProposalIdCounts,
   countReferences,
 } from "../common/helpers/record-in-use";
+import { AI_REVIEW_PROPOSAL_SECURITY_ID_PATHS } from "../ai-review/ai-review-proposal-paths";
 
 /** What blocks deleting a security: one entry per kind of row still using it. */
 export type SecurityReferenceKind =
@@ -11,7 +13,8 @@ export type SecurityReferenceKind =
   | "investmentTransactions"
   | "scheduledTransactions"
   | "gemStrategies"
-  | "securityDocuments";
+  | "securityDocuments"
+  | "aiReviewProposals";
 
 /**
  * How deleting a security treats each column with a foreign key to
@@ -103,6 +106,14 @@ export function findSecurityReferences(
  * the 409 does not count it twice.
  */
 const JSON_REFERENCES: readonly ReferenceCount[] = [
+  // A trade proposal still waiting for approval names its security.
+  {
+    kind: "aiReviewProposals",
+    sql: aiReviewProposalIdCounts(
+      AI_REVIEW_PROPOSAL_SECURITY_ID_PATHS,
+      "securities",
+    ).sql,
+  },
   {
     kind: "scheduledTransactions",
     sql: `SELECT count(DISTINCT st.id)::int AS count

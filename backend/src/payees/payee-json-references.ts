@@ -12,8 +12,10 @@ import { RULE_CONDITION_FIELDS } from "../transaction-rules/rule-condition.types
  *
  * Not moved on purpose: `action_history` snapshots (a record of what happened,
  * undo restores them), `transaction_rule_applications.changes` (the trace) and
- * `ai_review_requests.proposal` (expires in 30 days; confirming it checks
- * ownership and refuses a deleted payee).
+ * `ai_review_requests.proposal` (expires in 30 days; the card is rebuilt from
+ * the payee's NAME at approval, which the merge's alias resolves; a plain
+ * delete is refused while a waiting proposal names the payee, see
+ * `findPayeeReferences`).
  */
 export const PAYEE_JSON_REFERENCES = [
   "transaction_rules.condition",

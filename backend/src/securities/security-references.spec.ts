@@ -57,10 +57,10 @@ describe("findSecurityReferences", () => {
   it("counts every refuse column once, scoped to the user", async () => {
     const m = makeManager();
     await findSecurityReferences(m as unknown as EntityManager, "u", "s");
-    // The refuse columns plus the override JSON entry.
+    // The refuse columns plus the override and AI review proposal JSON entries.
     expect(m.query).toHaveBeenCalledTimes(
       Object.values(SECURITY_REFERENCES).filter((r) => r.policy === "refuse")
-        .length + 1,
+        .length + 2,
     );
     for (const [, params] of m.query.mock.calls) {
       expect(params).toEqual(["u", "s"]);
@@ -116,5 +116,20 @@ describe("findSecurityReferences", () => {
     expect(sql).toContain("FROM scheduled_transaction_splits sts");
     // JSON keeps ids lowercase.
     expect(m.query).toHaveBeenLastCalledWith(expect.any(String), ["u", "s"]);
+  });
+});
+
+describe("findSecurityReferences and AI review proposals", () => {
+  it("reads the proposal's security path for a request still waiting, never its text", async () => {
+    const m = { query: jest.fn().mockResolvedValue([{ count: 0 }]) };
+    await findSecurityReferences(m as unknown as EntityManager, "u", "ABC");
+    const sql = m.query.mock.calls
+      .map(([s]) => s as string)
+      .find((s) => s.includes("FROM ai_review_requests"));
+    expect(sql).toContain("$.action.descriptor.securityId");
+    expect(sql).toContain("r.status IN ('pending', 'claimed', 'proposed')");
+    expect(sql).toContain("r.expires_at > clock_timestamp()");
+    expect(sql).not.toContain("proposal::text");
+    expect(m.query).toHaveBeenCalledWith(sql, ["u", "abc"]);
   });
 });

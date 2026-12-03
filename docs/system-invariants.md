@@ -1191,7 +1191,9 @@ Enforcement         AccountsService.delete runs one transaction: the account's
                     read from $.trade.accountId, so an approval is not left
                     to fail at confirm with a 404; the category delete reads
                     the proposal's category paths the same way, in
-                    ai-review/ai-review-proposal-paths.ts), and
+                    ai-review/ai-review-proposal-paths.ts; the payee and
+                    security deletes read $.action.descriptor.payeeId and
+                    .securityId of the same waiting requests), and
                     monte_carlo_scenarios.account_ids (a UUID[], matched with
                     ANY). Nothing locks the account row
                     for a save of one of these, so a save that names the account

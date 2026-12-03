@@ -183,3 +183,18 @@ describe("findPayeeReferences with an uppercase id", () => {
     );
   });
 });
+
+describe("findPayeeReferences and AI review proposals", () => {
+  it("reads the proposal's payee path for a request still waiting, never its text", async () => {
+    const m = { query: jest.fn().mockResolvedValue([{ count: 0 }]) };
+    await findPayeeReferences(m as unknown as EntityManager, "u", "ABC");
+    const sql = m.query.mock.calls
+      .map(([s]) => s as string)
+      .find((s) => s.includes("FROM ai_review_requests"));
+    expect(sql).toContain("$.action.descriptor.payeeId");
+    expect(sql).toContain("r.status IN ('pending', 'claimed', 'proposed')");
+    expect(sql).toContain("r.expires_at > clock_timestamp()");
+    expect(sql).not.toContain("proposal::text");
+    expect(m.query).toHaveBeenCalledWith(sql, ["u", "abc"]);
+  });
+});

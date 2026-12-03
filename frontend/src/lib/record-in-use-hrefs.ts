@@ -93,6 +93,8 @@ export function securityInUseHref(securityId: string, entry: RecordInUseEntry): 
       return '/bills';
     case 'gemStrategies':
       return '/reports/gem-strategy';
+    case 'aiReviewProposals':
+      return '/ai-reviews';
     default:
       return undefined;
   }
