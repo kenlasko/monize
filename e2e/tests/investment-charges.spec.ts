@@ -209,12 +209,14 @@ test.describe('Investment charges', () => {
       50000 - 1008.45,
     );
 
-    // The register row says it, after a reload.
+    // The register row says it, after a reload: in the Normal view the
+    // Fees/Taxes column carries the lines' sum (the per-line pills under the
+    // symbol were dropped as a repeat of it); the lines themselves were read
+    // back above.
     await page.reload();
     const row = page.getByRole('row', { name: new RegExp(security.symbol) });
-    await expect(row.first()).toContainText('2 fees', { timeout: 15000 });
-    await expect(row.first()).toContainText('$7.45');
-    await expect(row.first()).toContainText('$1.00');
+    await expect(row.first()).toContainText('$8.45', { timeout: 15000 });
+    await expect(row.first()).toContainText('$1,008.45');
 
     // The categorized charges are category expenses (the uncategorized 2.50 is
     // counted nowhere new), and the report discloses that they are also inside
@@ -311,7 +313,8 @@ test.describe('Investment charges', () => {
       .first();
     await expect(row).toContainText('Gross $100.00', { timeout: 15000 });
     await expect(row).toContainText(incomeCategory.name);
-    await expect(row).toContainText('3 taxes');
+    // The Fees/Taxes column: the three taxes' sum.
+    await expect(row).toContainText('$25.00');
 
     // The category report: the taxes are a 25.00 expense under their category,
     // and the gross is 100.00 of income under the income category. A dividend's
