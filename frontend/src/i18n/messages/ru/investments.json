@@ -183,6 +183,7 @@
     "symbolColumn": "Символ",
     "sharesColumn": "Акции",
     "priceColumn": "Цена",
+    "chargesColumn": "Комиссии/Налоги",
     "totalColumn": "Итого",
     "actionsColumn": "Действия",
     "editButton": "Изменить",

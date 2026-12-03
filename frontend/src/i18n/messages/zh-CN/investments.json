@@ -183,6 +183,7 @@
     "symbolColumn": "代码",
     "sharesColumn": "股数",
     "priceColumn": "价格",
+    "chargesColumn": "费用/税款",
     "totalColumn": "合计",
     "actionsColumn": "操作",
     "editButton": "编辑",

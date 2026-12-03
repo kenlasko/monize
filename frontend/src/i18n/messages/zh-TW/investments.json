@@ -183,6 +183,7 @@
     "symbolColumn": "代號",
     "sharesColumn": "股數",
     "priceColumn": "價格",
+    "chargesColumn": "費用/稅款",
     "totalColumn": "總計",
     "actionsColumn": "動作",
     "editButton": "編輯",

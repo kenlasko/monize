@@ -183,6 +183,7 @@
     "symbolColumn": "प्रतीक",
     "sharesColumn": "शेयर",
     "priceColumn": "मूल्य",
+    "chargesColumn": "शुल्क/कर",
     "totalColumn": "कुल",
     "actionsColumn": "क्रियाएं",
     "editButton": "संपादित करें",

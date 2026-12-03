@@ -9,7 +9,11 @@ import {
   redemptionTotalWithInterest,
   supportsAccruedInterest,
 } from '@/lib/investment-actions';
-import { rowAmountCurrency, rowPriceCurrency } from '@/lib/investment-row-currency';
+import {
+  rowAmountCurrency,
+  rowCommissionCurrency,
+  rowPriceCurrency,
+} from '@/lib/investment-row-currency';
 import { priceDecimals, TRADE_PRICE_DISPLAY_DECIMALS } from '@/lib/security-detail';
 import type { RowAction } from '@/components/ui/row-actions/rowAction';
 import type { HideableColumn } from '@/lib/hidden-columns';
@@ -268,6 +272,35 @@ export function InvestmentTotalValue({
       {amountCurrency && amountCurrency !== defaultCurrency && (
         <span className="ml-1 font-normal">{amountCurrency}</span>
       )}
+    </>
+  );
+}
+
+/**
+ * The Fees/Taxes column's figure: the row's fees and taxes together, which is
+ * its stored `commission` (the sum of its charge lines, INV-CHARGE-001), in the
+ * row's own commission currency. A row that recorded none is a dash, as the
+ * charge pills draw nothing for it; a negative commission (an imported rebate)
+ * is a figure like any other. A row whose currency is unknown names that cause
+ * rather than borrowing the reader's currency.
+ */
+export function InvestmentChargesValue({
+  tx,
+  formatCurrency,
+  defaultCurrency,
+}: {
+  tx: InvestmentTransaction;
+  formatCurrency: FormatCurrency;
+  defaultCurrency: string;
+}) {
+  const commission = tx.commission == null ? 0 : Number(tx.commission);
+  if (commission === 0) return <>-</>;
+  const currencyCode = rowCommissionCurrency(tx);
+  if (!currencyCode) return <UnknownAmount reason="unknownCurrency" />;
+  return (
+    <>
+      {formatCurrency(commission, currencyCode)}
+      {currencyCode !== defaultCurrency && <span className="ml-1">{currencyCode}</span>}
     </>
   );
 }

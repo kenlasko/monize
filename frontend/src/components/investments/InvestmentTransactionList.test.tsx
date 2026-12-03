@@ -524,6 +524,82 @@ describe('InvestmentTransactionList', () => {
     });
   });
 
+  describe('the Fees/Taxes column', () => {
+    // The column's cell in the one data row, found by the header's position.
+    const chargesCell = (container: HTMLElement) => {
+      const headers = Array.from(container.querySelectorAll('thead th')).map((th) =>
+        th.textContent?.trim(),
+      );
+      const index = headers.indexOf('Fees/Taxes');
+      expect(index).toBeGreaterThan(-1);
+      return container.querySelectorAll('tbody tr')[0].querySelectorAll('td')[index];
+    };
+
+    it('shows the fees and taxes together, which is the stored commission', () => {
+      const transactions = [
+        makeTx({
+          commission: 12.5,
+          charges: [
+            { id: 'c1', kind: 'FEE', amount: 9.99, sortOrder: 0, needsReview: false },
+            { id: 'c2', kind: 'TAX', amount: 2.51, sortOrder: 1, needsReview: false },
+          ],
+        }),
+      ] as any[];
+      const { container } = render(
+        <InvestmentTransactionList transactions={transactions} isLoading={false} />,
+      );
+      expect(chargesCell(container).textContent).toBe('$12.50');
+    });
+
+    it('draws a dash for a row that recorded no fees or taxes, not a zero', () => {
+      for (const commission of [0, null]) {
+        const { container, unmount } = render(
+          <InvestmentTransactionList transactions={[makeTx({ commission })] as any[]} isLoading={false} />,
+        );
+        expect(chargesCell(container).textContent).toBe('-');
+        unmount();
+      }
+    });
+
+    it('names a foreign commission currency and keeps a rebate negative', () => {
+      const transactions = [
+        makeTx({ commission: -3, commissionCurrencyCode: 'USD' }),
+      ] as any[];
+      const { container } = render(
+        <InvestmentTransactionList transactions={transactions} isLoading={false} />,
+      );
+      expect(chargesCell(container).textContent).toBe('$-3.00USD');
+    });
+
+    it('draws a commission whose currency is unknown as unknown', () => {
+      const transactions = [makeTx({ commission: 5, security: null })] as any[];
+      const { container } = render(
+        <InvestmentTransactionList transactions={transactions} isLoading={false} />,
+      );
+      expect(
+        chargesCell(container).querySelector('[data-testid="unknown-amount"]'),
+      ).not.toBeNull();
+    });
+
+    it('leaves the column out when it is hidden', () => {
+      usePreferencesStore.setState({
+        preferences: { hiddenTableColumns: { investmentRegister: ['charges'] } } as any,
+      });
+      try {
+        render(
+          <InvestmentTransactionList
+            transactions={[makeTx({ commission: 5 })] as any[]}
+            isLoading={false}
+          />,
+        );
+        expect(screen.queryByRole('columnheader', { name: 'Fees/Taxes' })).not.toBeInTheDocument();
+      } finally {
+        cleanup();
+        usePreferencesStore.setState({ preferences: null });
+      }
+    });
+  });
+
   it('shows foreign currency indicator for non-default currencies', () => {
     const transactions = [makeTx({
       security: { symbol: 'AAPL', name: 'Apple', currencyCode: 'USD' },
@@ -1489,10 +1565,11 @@ describe('InvestmentTransactionList hidden columns', () => {
     seed(undefined);
     renderList();
     expect(headerLabels()).toEqual([
-      'Date', 'Account', 'Action', 'Symbol', 'Shares', 'Price', 'Total', 'Status', 'Actions',
+      'Date', 'Account', 'Action', 'Symbol', 'Shares', 'Price', 'Fees/Taxes', 'Total', 'Status',
+      'Actions',
     ]);
     expect(screen.getAllByTitle('Click to cycle status')).toHaveLength(2);
-    expect(dividerSpan()).toBe(9);
+    expect(dividerSpan()).toBe(10);
     expect(screen.getByRole('button', { name: 'Columns' })).toBeInTheDocument();
   });
 
@@ -1501,12 +1578,12 @@ describe('InvestmentTransactionList hidden columns', () => {
     renderList();
     expect(screen.queryByRole('columnheader', { name: 'Status' })).not.toBeInTheDocument();
     expect(screen.queryByTitle('Click to cycle status')).not.toBeInTheDocument();
-    expect(dividerSpan()).toBe(8);
+    expect(dividerSpan()).toBe(9);
     expect(screen.getByRole('button', { name: 'Columns, 1 hidden' })).toBeInTheDocument();
   });
 
-  it('hides all three and keeps the structural columns', () => {
-    seed(['shares', 'price', 'status']);
+  it('hides all four and keeps the structural columns', () => {
+    seed(['shares', 'price', 'charges', 'status']);
     const { container } = renderList();
     expect(headerLabels()).toEqual(['Date', 'Account', 'Action', 'Symbol', 'Total', 'Actions']);
     const pastRow = Array.from(container.querySelectorAll('tbody tr')).find((row) =>
@@ -1520,14 +1597,14 @@ describe('InvestmentTransactionList hidden columns', () => {
     seed(['shares', 'price']);
     renderList({ transactions: [], filters: { symbol: 'AAPL' }, onFiltersChange: vi.fn() });
     const empty = screen.getByText('No transactions match your filters.').closest('td')!;
-    expect(empty.getAttribute('colspan')).toBe('7');
+    expect(empty.getAttribute('colspan')).toBe('8');
   });
 
   it('spans the empty filtered row over every column with nothing hidden', () => {
     seed(undefined);
     renderList({ transactions: [], filters: { symbol: 'AAPL' }, onFiltersChange: vi.fn() });
     const empty = screen.getByText('No transactions match your filters.').closest('td')!;
-    expect(empty.getAttribute('colspan')).toBe('9');
+    expect(empty.getAttribute('colspan')).toBe('10');
   });
 
   it('hides a column from the menu and shows it again from there', async () => {

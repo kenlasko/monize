@@ -360,8 +360,8 @@ describe('the investment register on a phone', () => {
     });
 
     const divider = bodyRows(container).find((row) => row.textContent?.includes('Today'))!;
-    // Eight data columns plus Actions, which this surface offers.
-    expect(divider.querySelector('td')!.getAttribute('colspan')).toBe('9');
+    // Nine data columns plus Actions, which this surface offers.
+    expect(divider.querySelector('td')!.getAttribute('colspan')).toBe('10');
   });
 
   it('lets the symbol, the security name and the account truncate rather than widen the table', () => {

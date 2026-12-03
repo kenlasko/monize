@@ -183,6 +183,7 @@
     "symbolColumn": "종목 코드",
     "sharesColumn": "주식수",
     "priceColumn": "가격",
+    "chargesColumn": "수수료/세금",
     "totalColumn": "합계",
     "actionsColumn": "작업",
     "editButton": "편집",

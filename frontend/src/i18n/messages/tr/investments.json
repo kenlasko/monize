@@ -183,6 +183,7 @@
     "symbolColumn": "Sembol",
     "sharesColumn": "Hisse",
     "priceColumn": "Fiyat",
+    "chargesColumn": "Ücretler/Vergiler",
     "totalColumn": "Toplam",
     "actionsColumn": "İşlemler",
     "editButton": "Düzenle",

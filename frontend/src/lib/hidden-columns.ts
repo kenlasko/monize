@@ -33,7 +33,7 @@ export const HIDEABLE_COLUMNS = {
     'gainLoss',
     'portfolioPercent',
   ],
-  investmentRegister: ['shares', 'price', 'status'],
+  investmentRegister: ['shares', 'price', 'charges', 'status'],
 } as const satisfies Record<HiddenColumnTable, readonly string[]> & {
   transactions: readonly RegisterColumnId[];
 };
