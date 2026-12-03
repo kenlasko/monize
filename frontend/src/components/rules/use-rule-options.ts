@@ -48,6 +48,7 @@ export interface RuleOptions {
 
 export function useRuleOptions(lookups: RuleLookups): RuleOptions {
   const accountLabel = useAccountOptionLabel();
+  const conditionAccountLabel = useAccountOptionLabel({ distinguishInvestmentHalves: true });
   const institutionLogos = useInstitutionLogos();
   return useMemo(() => {
     const accountsById = new Map(lookups.accounts.map((account) => [account.id, account]));
@@ -64,7 +65,7 @@ export function useRuleOptions(lookups: RuleLookups): RuleOptions {
       };
     };
     return {
-      accounts: buildAccountDropdownOptions([...lookups.accounts], () => true, accountLabel)
+      accounts: buildAccountDropdownOptions([...lookups.accounts], () => true, conditionAccountLabel)
         .filter((option) => option.value !== SEPARATOR_VALUE)
         .map(withAccountIcon),
       transferAccounts: buildAccountDropdownOptions(
@@ -100,5 +101,5 @@ export function useRuleOptions(lookups: RuleLookups): RuleOptions {
       tags: lookups.tags.map((t) => ({ value: t.id, label: t.name })),
       currencyCodes: lookups.currencyCodes,
     };
-  }, [lookups, accountLabel, institutionLogos]);
+  }, [lookups, accountLabel, conditionAccountLabel, institutionLogos]);
 }

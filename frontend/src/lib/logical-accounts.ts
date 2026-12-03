@@ -356,10 +356,26 @@ export function formatAccountOptionLabel(
   account: Account,
   stripName: (name: string) => string,
   closedLabel = 'Closed',
-  options: { withCurrency?: boolean; defaultCurrency?: string } = {},
+  options: {
+    withCurrency?: boolean;
+    defaultCurrency?: string;
+    /**
+     * The localized words that name each half of an investment pair. Given, a
+     * half reads "TFSA - Brokerage" / "TFSA - Cash" so the two rows of one
+     * pair stay distinguishable in a picker that offers both.
+     */
+    halfSuffixes?: { brokerage: string; cash: string };
+  } = {},
 ): string {
-  const { withCurrency = true, defaultCurrency } = options;
-  const name = stripName(account.name);
+  const { withCurrency = true, defaultCurrency, halfSuffixes } = options;
+  const half =
+    halfSuffixes && account.accountSubType === 'INVESTMENT_BROKERAGE'
+      ? halfSuffixes.brokerage
+      : halfSuffixes && account.accountSubType === 'INVESTMENT_CASH'
+        ? halfSuffixes.cash
+        : null;
+  const stripped = stripName(account.name);
+  const name = half ? `${stripped} - ${half}` : stripped;
   const withCode = withCurrency
     ? labelWithForeignCurrency(name, account.currencyCode, defaultCurrency)
     : name;

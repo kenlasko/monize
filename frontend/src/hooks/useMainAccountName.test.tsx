@@ -61,6 +61,27 @@ describe('useAccountOptionLabel', () => {
     expect(result.current(cashHalf)).toBe('TFSA (CAD)');
   });
 
+  // A rule's account condition offers both halves of an investment pair, and
+  // with the suffix stripped each pair showed up twice under one name.
+  it('keeps the half of an investment pair when asked to distinguish them', () => {
+    const { result } = renderHook(() =>
+      useAccountOptionLabel({ distinguishInvestmentHalves: true }),
+    );
+    const cash = { ...cashHalf, accountSubType: 'INVESTMENT_CASH' } as Account;
+    const brokerage = {
+      ...cashHalf,
+      id: 'brokerage',
+      name: 'TFSA - Brokerage',
+      accountSubType: 'INVESTMENT_BROKERAGE',
+    } as Account;
+
+    expect(result.current(cash)).toBe('TFSA - Cash (CAD)');
+    expect(result.current(brokerage)).toBe('TFSA - Brokerage (CAD)');
+    expect(result.current({ ...cashHalf, id: 'plain', name: 'Chequing' } as Account)).toBe(
+      'Chequing (CAD)',
+    );
+  });
+
   it('marks a closed account with the translated status word', () => {
     const { result } = renderHook(() => useAccountOptionLabel());
 

@@ -68,18 +68,30 @@ export function useAccountOptionLabel(options: {
    * an account outside the user's default currency.
    */
   withCurrency?: boolean;
+  /**
+   * Keep the half of an investment pair in the label ("TFSA - Brokerage",
+   * "TFSA - Cash"). For a picker that offers both halves as separate choices
+   * (a rule's account condition), where the bare name appeared twice.
+   */
+  distinguishInvestmentHalves?: boolean;
 } = {}): (account: Account) => string {
   const stripName = useMainAccountName();
   const t = useTranslations('accounts');
   const closedLabel = t('row.statusClosed');
   const withCurrency = options.withCurrency ?? true;
+  const distinguishHalves = options.distinguishInvestmentHalves ?? false;
+  const brokerageSuffix = t('nameSuffix.brokerage');
+  const cashSuffix = t('nameSuffix.cash');
   const defaultCurrency = useDefaultCurrency();
   return useCallback(
     (account: Account) =>
       formatAccountOptionLabel(account, stripName, closedLabel, {
         withCurrency,
         defaultCurrency,
+        halfSuffixes: distinguishHalves
+          ? { brokerage: brokerageSuffix, cash: cashSuffix }
+          : undefined,
       }),
-    [stripName, closedLabel, withCurrency, defaultCurrency],
+    [stripName, closedLabel, withCurrency, defaultCurrency, distinguishHalves, brokerageSuffix, cashSuffix],
   );
 }
