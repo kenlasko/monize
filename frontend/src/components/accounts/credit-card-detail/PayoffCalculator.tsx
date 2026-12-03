@@ -7,6 +7,8 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { getCurrencySymbol } from '@/lib/format';
 import { computePayoffScenario } from '@/lib/credit-card-payoff';
+import { rangeAnchor } from '@/lib/date-range';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { CARD_CLASS } from '@/components/ui/Card';
 
 interface PayoffCalculatorProps {
@@ -35,14 +37,15 @@ export function PayoffCalculator({ balance, interestRate, currencyCode }: Payoff
   const t = useTranslations('accountDetail-creditCard');
   const { formatCurrency } = useNumberFormat();
   const { formatDate } = useDateFormat();
+  const today = useFinancialToday();
 
   const owed = Math.max(0, balance);
   const [payment, setPayment] = useState<number | undefined>(() => defaultPayment(owed));
   const paymentValue = payment ?? 0;
 
   const scenario = useMemo(
-    () => computePayoffScenario(owed, interestRate, paymentValue),
-    [owed, interestRate, paymentValue],
+    () => computePayoffScenario(owed, interestRate, paymentValue, rangeAnchor({ today })),
+    [owed, interestRate, paymentValue, today],
   );
 
   if (owed <= 0) {

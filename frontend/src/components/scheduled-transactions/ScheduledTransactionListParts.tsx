@@ -1,6 +1,8 @@
 'use client';
 
-import { isPast, isToday, addDays, isBefore } from 'date-fns';
+import { addDays, isBefore, isSameDay, startOfDay } from 'date-fns';
+import { rangeAnchor } from '@/lib/date-range';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useTranslations } from 'next-intl';
 import { useCallback, type JSX } from 'react';
 import { AxiosError } from 'axios';
@@ -128,6 +130,7 @@ export interface DueDateStatus {
  */
 export function useDueDateStatus(): (nextDueDate: string | undefined | null) => DueDateStatus | null {
   const t = useTranslations('scheduledTransactions');
+  const financialToday = useFinancialToday();
   return useCallback(
     (nextDueDate: string | undefined | null) => {
       if (!nextDueDate) return null;
@@ -136,13 +139,12 @@ export function useDueDateStatus(): (nextDueDate: string | undefined | null) => 
         const date = parseLocalDate(nextDueDate);
         if (!date || isNaN(date.getTime())) return null;
 
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
+        const today = startOfDay(rangeAnchor({ today: financialToday }));
 
-        if (isPast(date) && !isToday(date)) {
+        if (isBefore(date, today)) {
           return { label: t('list.dueDateStatus.overdue'), className: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' };
         }
-        if (isToday(date)) {
+        if (isSameDay(date, today)) {
           return { label: t('list.dueDateStatus.dueToday'), className: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' };
         }
         if (isBefore(date, addDays(today, 7))) {
@@ -153,7 +155,7 @@ export function useDueDateStatus(): (nextDueDate: string | undefined | null) => 
         return null;
       }
     },
-    [t],
+    [t, financialToday],
   );
 }
 

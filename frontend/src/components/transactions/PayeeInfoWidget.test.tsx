@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@/test/render';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import { PayeeInfoWidget } from './PayeeInfoWidget';
 import { Payee } from '@/types/payee';
 import { Category } from '@/types/category';
@@ -317,5 +318,35 @@ describe('PayeeInfoWidget', () => {
     expect(onEdit).toHaveBeenCalled();
     fireEvent.click(screen.getByLabelText('Hide payee info'));
     expect(onCollapse).toHaveBeenCalled();
+  });
+});
+
+describe('PayeeInfoWidget: the user day', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedTransactions.getSummary.mockResolvedValue(null as never);
+    mockedTransactions.getGroupedTotals.mockResolvedValue([]);
+    mockedTransactions.getRecurringCharges.mockResolvedValue([]);
+    mockedPayees.getAliases.mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-01', '2025-04-01'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-03-31', '2025-03-31'],
+    ['UTC', '2026-03-31T20:00:00Z', '2026-03-31', '2025-03-31'],
+  ])('%s looks back a year from the user today', async (timezone, instant, endDate, startDate) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    await renderWidget();
+    expect(mockedTransactions.getRecurringCharges).toHaveBeenCalledWith(
+      expect.objectContaining({ startDate, endDate }),
+    );
   });
 });

@@ -204,3 +204,22 @@ describe('averageDailyBalance', () => {
     ).toBeNull();
   });
 });
+
+describe('computeBalanceSummary: the user day', () => {
+  afterEach(() => vi.useRealTimers());
+
+  const series = [
+    { date: '2026-03-31', balance: 10 },
+    { date: '2026-04-01', balance: 20 },
+    { date: '2026-04-02', balance: 30 },
+  ];
+
+  it.each([
+    ['2026-04-01', 20],
+    ['2026-03-31', 10],
+  ])('anchors current at the supplied user day %s', (today, current) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-04-02T12:00:00Z'));
+    expect(computeBalanceSummary(series, 2, today)?.currentBalance).toBe(current);
+  });
+});

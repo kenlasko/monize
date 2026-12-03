@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@/test/render';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, act, cleanup } from '@/test/render';
 import toast from 'react-hot-toast';
 import { SecurityShareAdjustmentForm } from './SecurityShareAdjustmentForm';
 import { investmentsApi } from '@/lib/investments';
+import { usePreferencesStore } from '@/store/preferencesStore';
 
 vi.mock('@/lib/investments', () => ({
   investmentsApi: {
@@ -116,5 +117,32 @@ describe('SecurityShareAdjustmentForm', () => {
       expect(toast.error).toHaveBeenCalled();
     });
     expect(onSubmitted).not.toHaveBeenCalled();
+  });
+});
+
+describe('SecurityShareAdjustmentForm: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-01'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-03-31'],
+    ['UTC', '2026-03-31T20:00:00Z', '2026-03-31'],
+  ])('%s defaults the date to the user today', (timezone, instant, day) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    render(
+      <SecurityShareAdjustmentForm
+        securityId="sec-1"
+        accounts={[{ accountId: 'a1', accountName: 'Brokerage A', isClosed: false, currentQuantity: 1 }] as never}
+        onSubmitted={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText('Date')).toHaveValue(day.replace(/(\d+)-(\d+)-(\d+)/, '$2/$3/$1')); // DateInput shows MM/DD/YYYY
   });
 });

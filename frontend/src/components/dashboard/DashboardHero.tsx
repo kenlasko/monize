@@ -2,7 +2,8 @@
 
 import { type ReactNode, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { differenceInDays, startOfDay } from 'date-fns';
+import { differenceInDays } from 'date-fns';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { renderForStyle, useUiStyle, type StyleVariants } from '@/hooks/useUiStyle';
 import { parseLocalDate } from '@/lib/utils';
 import {
@@ -98,9 +99,10 @@ export function DashboardHero({
     hasInvestments: hasInvestments || accountsFailed,
     settled: !isLoading && !investmentSummaryLoading,
   });
+  const financialToday = useFinancialToday();
   const nextUp = useMemo(
-    () => (scheduledTransactions ? heroNextUp(scheduledTransactions, startOfDay(new Date())) : null),
-    [scheduledTransactions],
+    () => (scheduledTransactions ? heroNextUp(scheduledTransactions, parseLocalDate(financialToday)) : null),
+    [scheduledTransactions, financialToday],
   );
 
   if (!config.enabled) return <>{header}</>;

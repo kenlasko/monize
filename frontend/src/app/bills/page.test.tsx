@@ -63,16 +63,17 @@ vi.mock('@/store/authStore', () => ({
 }));
 
 // Mock preferences store
-vi.mock('@/store/preferencesStore', () => ({
-  usePreferencesStore: (selector?: any) => {
-    const state = {
-      preferences: { twoFactorEnabled: true, theme: 'system', defaultCurrency: 'USD', dateFormat: 'YYYY-MM-DD' },
-      isLoaded: true,
-      _hasHydrated: true,
-    };
-    return selector ? selector(state) : state;
-  },
-}));
+const mockTimezone = vi.hoisted(() => ({ current: undefined as string | undefined }));
+vi.mock('@/store/preferencesStore', () => {
+  const read = () => ({
+    preferences: { twoFactorEnabled: true, theme: 'system', defaultCurrency: 'USD', dateFormat: 'YYYY-MM-DD', timezone: mockTimezone.current },
+    isLoaded: true,
+    _hasHydrated: true,
+  });
+  const usePreferencesStore = (selector?: any) => (selector ? selector(read()) : read());
+  usePreferencesStore.getState = read;
+  return { usePreferencesStore };
+});
 
 // Mock auth API
 vi.mock('@/lib/auth', () => ({
@@ -374,6 +375,7 @@ describe('BillsPage', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    mockTimezone.current = undefined;
   });
 
   describe('Rendering', () => {
@@ -431,6 +433,24 @@ describe('BillsPage', () => {
         // Salary(5000) is only active non-transfer deposit = 1
         expect(screen.getByTestId('summary-Active Deposits')).toHaveTextContent('1');
       });
+    });
+
+    it.each([
+      ['Pacific/Auckland', '2026-03-31T20:00:00Z', '1'],
+      ['America/Los_Angeles', '2026-04-01T03:00:00Z', '0'],
+      ['UTC', '2026-03-31T20:00:00Z', '0'],
+    ])('%s counts a bill due 2026-04-01 as due now: %s', async (timezone, instant, dueNow) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(instant));
+      mockTimezone.current = timezone;
+      mockGetAll.mockResolvedValue([
+        { id: 'st-9', currencyCode: 'USD', name: 'Gym', amount: -30, frequency: 'MONTHLY', nextDueDate: '2026-04-01', isActive: true, isTransfer: false, startDate: '2026-01-01', endDate: null },
+      ]);
+      render(<BillsPage />);
+      await waitFor(() => {
+        expect(screen.getByTestId('summary-Active Bills')).toHaveTextContent('1');
+      });
+      expect(screen.getByTestId('summary-Due Now')).toHaveTextContent(dueNow);
     });
 
     it('counts due now correctly', async () => {

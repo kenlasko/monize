@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import { BalanceHistoryChart } from './BalanceHistoryChart';
 import { computeBalanceGradient } from '@/lib/balance-history';
 import { parseLocalDate } from '@/lib/utils';
@@ -946,5 +947,39 @@ describe('BalanceHistoryChart with a single point', () => {
     expect(
       screen.getByTestId('x-axis').getAttribute('data-ticks')!.split(','),
     ).toHaveLength(1);
+  });
+});
+
+describe('BalanceHistoryChart: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-01'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-03-31'],
+    ['UTC', '2026-03-31T20:00:00Z', '2026-03-31'],
+  ])('%s draws the history/projection divider at the user today', (timezone, instant, day) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    render(
+      <BalanceHistoryChart
+        data={[
+          { date: '2026-03-30', balance: 10 },
+          { date: '2026-03-31', balance: 20 },
+          { date: '2026-04-01', balance: 30 },
+          { date: '2026-04-02', balance: 40 },
+        ]}
+        isLoading={false}
+      />,
+    );
+    const xs = screen
+      .getAllByTestId('reference-line')
+      .map((l) => l.getAttribute('data-x'))
+      .filter(Boolean);
+    expect(xs).toEqual([at(day)]);
   });
 });

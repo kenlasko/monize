@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@/test/render';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { cleanup, render, screen, fireEvent, within } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import { CashFlowForecastChart } from './CashFlowForecastChart';
 
 // The recharts mock invokes the Area `dot` render-prop and the Tooltip
@@ -376,6 +377,28 @@ describe('CashFlowForecastChart', () => {
     expect(screen.queryByText('House')).not.toBeInTheDocument();
   });
 
+  describe('the user day', () => {
+    afterEach(() => {
+      cleanup();
+      vi.useRealTimers();
+      usePreferencesStore.setState({ preferences: null });
+    });
+
+    it.each([
+      ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-01'],
+      ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-03-31'],
+      ['UTC', '2026-03-31T20:00:00Z', '2026-03-31'],
+    ])('%s builds the forecast from the user today', (timezone, instant, day) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(instant));
+      usePreferencesStore.setState({ preferences: { timezone } as never });
+      render(
+        <CashFlowForecastChart scheduledTransactions={[]} accounts={[makeAccount()]} isLoading={false} />
+      );
+      expect(mockBuildForecast.mock.calls.at(-1)?.[6]).toBe(day);
+    });
+  });
+
   it('passes futureTransactions to buildForecast', () => {
     const accounts = [makeAccount()];
     const futureTransactions = [
@@ -398,6 +421,7 @@ describe('CashFlowForecastChart', () => {
       expect.anything(),
       futureTransactions,
       undefined, // no conversion needed for single-currency
+      expect.any(String), // the user's day
     );
   });
 
@@ -415,6 +439,7 @@ describe('CashFlowForecastChart', () => {
       expect.anything(),
       [],
       undefined, // no conversion needed for single-currency
+      expect.any(String), // the user's day
     );
   });
 
@@ -494,6 +519,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         expect.anything(),
         mockConvertToDefault,
+        expect.any(String), // the user's day
       );
     });
 
@@ -515,6 +541,7 @@ describe('CashFlowForecastChart', () => {
         expect.anything(),
         expect.anything(),
         undefined,
+        expect.any(String), // the user's day
       );
     });
   });
@@ -974,6 +1001,7 @@ describe('CashFlowForecastChart', () => {
         ['a1', 'a2'],
         expect.anything(),
         undefined,
+        expect.any(String),
       );
     });
 
@@ -1023,6 +1051,7 @@ describe('CashFlowForecastChart', () => {
         'a1',
         expect.anything(),
         undefined,
+        expect.any(String),
       );
     });
   });
@@ -1050,6 +1079,7 @@ describe('CashFlowForecastChart', () => {
         ['a1', 'a2'],
         expect.anything(),
         undefined,
+        expect.any(String), // the user's day
       );
     });
 
@@ -1072,6 +1102,7 @@ describe('CashFlowForecastChart', () => {
         'a2',
         expect.anything(),
         undefined,
+        expect.any(String), // the user's day
       );
     });
 
@@ -1092,6 +1123,7 @@ describe('CashFlowForecastChart', () => {
         'all',
         expect.anything(),
         undefined,
+        expect.any(String), // the user's day
       );
     });
 
@@ -1113,6 +1145,7 @@ describe('CashFlowForecastChart', () => {
         'a1',
         expect.anything(),
         undefined,
+        expect.any(String), // the user's day
       );
     });
 
@@ -1151,6 +1184,7 @@ describe('CashFlowForecastChart', () => {
         'all',
         expect.anything(),
         undefined,
+        expect.any(String), // the user's day
       );
     });
   });

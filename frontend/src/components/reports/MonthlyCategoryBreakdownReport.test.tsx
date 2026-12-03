@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, act, within } from '@/test/render';
+import { cleanup, render, screen, waitFor, fireEvent, act, within } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import { MonthlyCategoryBreakdownReport } from './MonthlyCategoryBreakdownReport';
 
 const mockPush = vi.fn();
@@ -158,6 +159,32 @@ describe('MonthlyCategoryBreakdownReport', () => {
       startDate: '2025-03-01',
       endDate: '2025-06-30',
       period: 'month',
+    });
+  });
+
+  describe('the user day', () => {
+    afterEach(() => {
+      cleanup();
+      vi.useRealTimers();
+      usePreferencesStore.setState({ preferences: null });
+    });
+
+    it.each([
+      ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-03-31'],
+      ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-02-28'],
+      ['UTC', '2026-03-31T20:00:00Z', '2026-02-28'],
+    ])('%s leaves out the month in progress of the user today', async (timezone, instant, endDate) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(instant));
+      usePreferencesStore.setState({ preferences: { timezone } as never });
+      mockResolvedRange.end = '2026-12-31';
+      mockGetMonthlyCategoryBreakdown.mockResolvedValue(sampleResponse);
+      render(<MonthlyCategoryBreakdownReport />);
+      await waitFor(() => {
+        expect(mockGetMonthlyCategoryBreakdown).toHaveBeenCalledWith(
+          expect.objectContaining({ endDate }),
+        );
+      });
     });
   });
 

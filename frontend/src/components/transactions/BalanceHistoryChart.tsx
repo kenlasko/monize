@@ -17,6 +17,7 @@ import {
 } from 'recharts';
 import { chartColors } from '@/lib/chart-colors';
 import { parseLocalDate, type ChartDatePattern } from '@/lib/utils';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { computeBalanceGradient, computeBalanceSummary } from '@/lib/balance-history';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
@@ -428,9 +429,10 @@ export function BalanceHistoryChart({
     return byDate;
   }, [pinnedMarkers]);
 
+  const financialToday = useFinancialToday();
   const summary = useMemo(
-    () => computeBalanceSummary(chartData, balanceDecimals),
-    [chartData, balanceDecimals],
+    () => computeBalanceSummary(chartData, balanceDecimals, financialToday),
+    [chartData, balanceDecimals, financialToday],
   );
   /** Footer figure colour: by sign, unless the sign means nothing here. */
   const valueColor = (value: number) =>
@@ -440,8 +442,7 @@ export function BalanceHistoryChart({
   // follow it -- used to draw the "history vs projection" divider line.
   const futureDivider = useMemo(() => {
     if (chartData.length === 0) return null;
-    const now = new Date();
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const todayStr = financialToday;
     let anchor: number | null = null;
     let hasFuture = false;
     for (const point of chartData) {
@@ -451,7 +452,7 @@ export function BalanceHistoryChart({
       else hasFuture = true;
     }
     return hasFuture ? anchor : null;
-  }, [chartData]);
+  }, [chartData, financialToday]);
 
   const areaGradient = useMemo(
     () =>

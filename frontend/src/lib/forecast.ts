@@ -475,6 +475,13 @@ function spendPayrollDeductions(
   }
 }
 
+/** Local midnight of the user's day (`todayYmd`); the browser's day when omitted. */
+function startOfUserDay(todayYmd?: string): Date {
+  const day = todayYmd ? parseLocalDate(todayYmd) : new Date();
+  day.setHours(0, 0, 0, 0);
+  return day;
+}
+
 /**
  * What each ruled category deducts on one occurrence of `billId` falling on
  * `dateKey`, as a map of category id to magnitude, with every bill's earlier
@@ -486,11 +493,11 @@ export function projectPayrollOccurrence(
   transactions: ScheduledTransaction[],
   billId: string,
   dateKey: string,
+  todayYmd?: string,
 ): Record<string, number> | null {
   const bill = transactions.find(t => t.id === billId);
   if (!bill || spendableRules(bill).length === 0) return null;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = startOfUserDay(todayYmd);
   const endDate = parseLocalDate(dateKey);
   endDate.setHours(0, 0, 0, 0);
   const occurrences = generateAllOccurrences(transactions, today, endDate, { carryOverdue: true });
@@ -1067,14 +1074,14 @@ export function buildForecast(
    * unconverted amount would project a balance in a currency it was never in.
    */
   convertAmount?: (amount: number, currencyCode: string) => number | null,
+  todayYmd?: string,
 ): ForecastResult {
   // Remap scheduled investment transactions onto their funding cash account so
   // BUY/SELL/etc. show up in the cash flow forecast for INVESTMENT_CASH accounts.
   const accountsById = new Map(accounts.map(a => [a.id, a]));
   transactions = transactions.map(t => normalizeInvestmentForForecast(t, accountsById));
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = startOfUserDay(todayYmd);
   const todayKey = formatDateKey(today);
 
   const days = FORECAST_PERIOD_DAYS[period];
@@ -1318,12 +1325,12 @@ export function buildMultiAccountForecast(
   accountIds: string[],
   futureTransactions: FutureTransaction[] = [],
   convertAmount?: (amount: number, currencyCode: string) => number | null,
+  todayYmd?: string,
 ): MultiAccountForecastResult {
   const accountsById = new Map(accounts.map(a => [a.id, a]));
   const normalized = transactions.map(t => normalizeInvestmentForForecast(t, accountsById));
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = startOfUserDay(todayYmd);
   const todayKey = formatDateKey(today);
 
   const days = FORECAST_PERIOD_DAYS[period];
@@ -1527,6 +1534,7 @@ export function getProjectedBalanceAtDate(
   futureTransactions: FutureTransaction[] = [],
   excludeScheduledId?: string,
   allAccounts?: Account[],
+  todayYmd?: string,
 ): number | null {
   const accountsById = new Map<string, Account>();
   accountsById.set(account.id, account);
@@ -1537,8 +1545,7 @@ export function getProjectedBalanceAtDate(
     normalizeInvestmentForForecast(t, accountsById),
   );
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = startOfUserDay(todayYmd);
   const todayKey = formatDateKey(today);
 
   const endDate = parseLocalDate(targetDate);

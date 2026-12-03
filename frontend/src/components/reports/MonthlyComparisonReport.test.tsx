@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, act, within } from '@/test/render';
+import { cleanup, render, screen, waitFor, fireEvent, act, within } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { afterEach } from 'vitest';
 import { MonthlyComparisonReport } from './MonthlyComparisonReport';
 
 vi.mock('@/lib/pdf-export', () => ({
@@ -764,5 +766,28 @@ describe('MonthlyComparisonReport', () => {
       expect(within(section).queryByTestId('partial-total')).not.toBeInTheDocument();
       expect(section).toHaveTextContent('+$2000.00');
     });
+  });
+});
+
+describe('MonthlyComparisonReport: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-03'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-02'],
+    ['UTC', '2026-03-31T20:00:00Z', '2026-02'],
+  ])('%s opens on the month before the user today', async (timezone, instant, month) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    mockGetMonthlyComparison.mockReturnValue(new Promise(() => {}));
+    await act(async () => {
+      render(<MonthlyComparisonReport />);
+    });
+    expect(mockGetMonthlyComparison).toHaveBeenCalledWith(month);
   });
 });

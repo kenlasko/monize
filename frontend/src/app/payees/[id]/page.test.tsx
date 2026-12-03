@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, fireEvent, waitFor, within } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { render, screen, act, fireEvent, waitFor, within, cleanup } from '@/test/render';
 import toast from 'react-hot-toast';
 import PayeeDetailPage from './page';
 import { notifyUndoRedo } from '@/lib/undoRedoSignal';
@@ -209,6 +210,26 @@ describe('PayeeDetailPage', () => {
       data: [],
       pagination: { page: 1, limit: 10, total: 0, totalPages: 0, hasMore: false },
     });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-01', '2025-04-01'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-03-31', '2025-03-31'],
+    ['UTC', '2026-03-31T20:00:00Z', '2026-03-31', '2025-03-31'],
+  ])('%s takes the trailing year from the user today', async (timezone, instant, endDate, startDate) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    try {
+      await renderPage();
+      expect(mockGetGroupedTotals).toHaveBeenCalledWith(
+        expect.objectContaining({ groupBy: 'category', startDate, endDate }),
+      );
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+      usePreferencesStore.setState({ preferences: null });
+    }
   });
 
   it('renders the header, cards and overview panels', async () => {

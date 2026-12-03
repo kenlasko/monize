@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { rangeAnchor } from '@/lib/date-range';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { accountsApi } from '@/lib/accounts';
@@ -96,6 +98,7 @@ const DIVIDEND_INTEREST_ACTIONS = INCOME_ACTIONS.filter((action) => {
  */
 export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDetailViewProps) {
   const router = useRouter();
+  const financialToday = useFinancialToday();
   const [brokerage, setBrokerage] = useState<Account>(account);
   const [cash, setCash] = useState<Account | null>(null);
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
@@ -172,7 +175,7 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
       }
       const ids = resolvedCash ? [resolvedBrokerage.id, resolvedCash.id] : [resolvedBrokerage.id];
       const idsStr = ids.join(',');
-      const now = new Date();
+      const now = rangeAnchor({ today: financialToday });
       const today = format(now, 'yyyy-MM-dd');
       const yearStart = `${now.getFullYear()}-01-01`;
 
@@ -227,7 +230,7 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
     return () => {
       cancelled = true;
     };
-  }, [account, refreshKey, writeKey, retryKey]);
+  }, [account, refreshKey, writeKey, retryKey, financialToday]);
 
   const accountIds = cash ? [brokerage.id, cash.id] : [brokerage.id];
   const currency = brokerage.currencyCode;

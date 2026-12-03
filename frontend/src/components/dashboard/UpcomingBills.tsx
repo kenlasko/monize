@@ -6,10 +6,6 @@ import { useTranslations } from 'next-intl';
 import {
   addMonths,
   differenceInDays,
-  isPast,
-  isToday,
-  isTomorrow,
-  startOfDay,
   startOfMonth,
   subMonths,
 } from 'date-fns';
@@ -18,6 +14,7 @@ import { ScheduledTransaction, ScheduledTransactionOverride } from '@/types/sche
 import { scheduleOccurrenceSlots } from '@/lib/forecast';
 import { Account } from '@/types/account';
 import { parseLocalDate } from '@/lib/utils';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import {
@@ -103,12 +100,13 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
   // Which month the calendar is showing. A view position rather than a setting:
   // reopening the dashboard should land on the current month, not on whichever
   // month was last paged to.
-  const [calendarMonth, setCalendarMonth] = useState(() => startOfMonth(new Date()));
+  const financialToday = useFinancialToday();
+  const [calendarMonth, setCalendarMonth] = useState(() => startOfMonth(parseLocalDate(financialToday)));
 
   // Active bills, deposits, transfers and reminders. Under `dueSoon` the list is
   // what is overdue plus what has entered its own reminder window; under `all`
   // it is every active schedule's next occurrence, however far off.
-  const today = useMemo(() => startOfDay(new Date()), []);
+  const today = useMemo(() => parseLocalDate(financialToday), [financialToday]);
   const showAll = config.scope === 'all';
   const upcomingItems = useMemo(
     () => upcomingOccurrences(scheduledTransactions, today, showAll),
@@ -288,15 +286,15 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
 
   const isOverdue = (dateStr: string) => {
     const date = parseLocalDate(dateStr);
-    return isPast(date) && !isToday(date);
+    return date < today;
   };
 
   const getDueDateLabel = (dateStr: string) => {
     const date = parseLocalDate(dateStr);
-    if (isPast(date) && !isToday(date)) return t('upcomingBills.overdue');
-    if (isToday(date)) return t('upcomingBills.today');
-    if (isTomorrow(date)) return t('upcomingBills.tomorrow');
     const days = differenceInDays(date, today);
+    if (days < 0) return t('upcomingBills.overdue');
+    if (days === 0) return t('upcomingBills.today');
+    if (days === 1) return t('upcomingBills.tomorrow');
     if (days <= 14) return t('upcomingBills.daysUntil', { count: days });
     return formatDate(dateStr);
   };

@@ -25,7 +25,7 @@ import {
 } from '@/components/reconcile/reconcile-rows';
 import { transactionsApi } from '@/lib/transactions';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
-import { getLocalDateString } from '@/lib/utils';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { accountsApi } from '@/lib/accounts';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import { Account } from '@/types/account';
@@ -130,11 +130,12 @@ function ReconcileContent() {
     (s) => s.preferences?.lockReconciledTransactions ?? false,
   );
 
+  const financialToday = useFinancialToday();
   const [step, setStep] = useState<ReconcileStep>('setup');
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState<string>(preselectedAccountId || '');
   const [statementDate, setStatementDate] = useState<string>(
-    getLocalDateString()
+    financialToday
   );
   const [statementBalance, setStatementBalance] = useState<number | undefined>(undefined);
   const [reconciliationData, setReconciliationData] = useState<ReconciliationData | null>(null);
@@ -204,10 +205,11 @@ function ReconcileContent() {
     if (!preselectedAccountId) return;
     const ticket = ++balanceTicketRef.current;
     const prefill = async () => {
-      const balance = await fetchLedgerBalance(preselectedAccountId, getLocalDateString());
+      const balance = await fetchLedgerBalance(preselectedAccountId, financialToday);
       if (balance !== null && balanceTicketRef.current === ticket) setStatementBalance(balance);
     };
     prefill();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seeds once, at the initial statement date
   }, [preselectedAccountId]);
 
   /** Pre-fill the statement ending balance for a newly chosen account or date. */

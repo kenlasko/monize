@@ -1942,6 +1942,15 @@ describe('getProjectedBalanceAtDate', () => {
     vi.useRealTimers();
   });
 
+  it("reads 'today' from the user's day when it is given", () => {
+    vi.setSystemTime(new Date('2026-03-31T20:00:00Z'));
+    const account = makeAccount({ currentBalance: 5000 });
+    const scheduled = [makeScheduled({ nextDueDate: '2026-03-31', amount: -500, frequency: 'ONCE' })];
+    // Browser day Mar 31: due today, so it is counted. User day Apr 1: overdue, not carried.
+    expect(getProjectedBalanceAtDate(account, '2026-04-03', scheduled, [])).toBe(4500);
+    expect(getProjectedBalanceAtDate(account, '2026-04-03', scheduled, [], undefined, undefined, '2026-04-01')).toBe(5000);
+  });
+
   it('returns current balance when no transactions affect the account', () => {
     const account = makeAccount({ currentBalance: 5000 });
     const result = getProjectedBalanceAtDate(account, '2025-01-20', [], []);

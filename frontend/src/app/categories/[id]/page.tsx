@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { format, subDays } from 'date-fns';
+import { rangeAnchor } from '@/lib/date-range';
 import dynamic from 'next/dynamic';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -95,11 +98,9 @@ function tabFromQuery(value: string | null): TabKey {
   return TAB_KEYS.includes(value as TabKey) ? (value as TabKey) : 'overview';
 }
 
-/** Local `yyyy-MM-dd` for an offset in days from today. */
-function isoDaysAgo(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  return date.toISOString().split('T')[0];
+/** `yyyy-MM-dd` for an offset in days before the user's `today`. */
+function isoDaysAgo(today: string, days: number): string {
+  return format(subDays(rangeAnchor({ today }), days), 'yyyy-MM-dd');
 }
 
 /** How many upcoming scheduled items the panel lists. */
@@ -132,6 +133,7 @@ export default function CategoryDetailPage() {
 }
 
 function CategoryDetailContent() {
+  const financialToday = useFinancialToday();
   const t = useTranslations('categoryDetail');
   // The edit modal and delete dialog reuse the categories list's form and toasts.
   const tc = useTranslations('categories');
@@ -216,8 +218,8 @@ function CategoryDetailContent() {
         // failure in any of them costs its panel, never the page.
         const detailData = await categoriesApi.getDetail(requestedId);
 
-        const today = isoDaysAgo(0);
-        const yearAgo = isoDaysAgo(365);
+        const today = financialToday;
+        const yearAgo = isoDaysAgo(today, 365);
         const thisYearStart = `${today.slice(0, 4)}-01-01`;
         const lastYearStart = `${Number(today.slice(0, 4)) - 1}-01-01`;
         const lastYearSameDate = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
@@ -311,7 +313,7 @@ function CategoryDetailContent() {
       }
     };
     return run();
-  }, [categoryId, t]);
+  }, [categoryId, t, financialToday]);
 
   const loadData = useCallback(() => {
     setIsLoading(true);
@@ -696,7 +698,7 @@ function CategoryDetailContent() {
                               // showing, so the figure clicked is the figure
                               // the list adds up to.
                               ...(payeeRange === 'year'
-                                ? { startDate: isoDaysAgo(365), endDate: isoDaysAgo(0) }
+                                ? { startDate: isoDaysAgo(financialToday, 365), endDate: financialToday }
                                 : {}),
                             }
                           : {},

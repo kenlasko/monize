@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, waitFor, fireEvent } from '@/test/render';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { render, screen, act, waitFor, fireEvent, cleanup } from '@/test/render';
 import { InvestmentDetailView } from './InvestmentDetailView';
 import type { Account } from '@/types/account';
 
@@ -420,5 +421,28 @@ describe('InvestmentDetailView', () => {
     });
     await waitFor(() => expect(screen.getByText('$120.00')).toBeInTheDocument());
     expect(screen.queryByText(/Failed to load report data/)).not.toBeInTheDocument();
+  });
+});
+
+describe('InvestmentDetailView: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-12-31T20:00:00Z', '2027-01-01', '2027-01-01'],
+    ['America/Los_Angeles', '2027-01-01T03:00:00Z', '2026-12-31', '2026-01-01'],
+    ['UTC', '2026-12-31T20:00:00Z', '2026-12-31', '2026-01-01'],
+  ])('%s reads the year to the user today', async (timezone, instant, today, yearStart) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    await renderView();
+    await waitFor(() => expect(mockGetAllTransactionPages).toHaveBeenCalled());
+    expect(mockGetAllTransactionPages).toHaveBeenCalledWith(
+      expect.objectContaining({ startDate: yearStart, endDate: today }),
+    );
   });
 });

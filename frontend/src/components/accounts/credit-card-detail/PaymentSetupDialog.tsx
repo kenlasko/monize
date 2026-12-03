@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { financialTodayYmd } from '@/lib/financial-today';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
-import { format } from 'date-fns';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { DateInput } from '@/components/ui/DateInput';
@@ -107,7 +108,9 @@ export function PaymentSetupDialog({
       }
       setAmountType(statementAmount != null ? 'statement' : 'full');
       setCustomAmount(fullAmount);
-      setPaymentDate(format(new Date(), 'yyyy-MM-dd'));
+      setPaymentDate(
+        financialTodayYmd(usePreferencesStore.getState().preferences?.timezone),
+      );
       setMode('now');
     };
     load();

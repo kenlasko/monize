@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
-import { render, screen, fireEvent, waitFor, act, within } from '@/test/render';
+import { render, screen, fireEvent, waitFor, act, within, cleanup } from '@/test/render';
 import { ScheduledTransactionForm } from './ScheduledTransactionForm';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '@/store/authStore';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import { getLocalDateString } from '@/lib/utils';
 import { getSelectByLabel, nativeSelectOf, querySelectByLabel } from '@/test/icon-select';
 
@@ -4374,5 +4375,52 @@ describe('ScheduledTransactionForm: Estimate', () => {
         expect((screen.getByLabelText('Transfer Amount') as HTMLInputElement).value).toBe(''),
       );
     });
+  });
+});
+
+describe('ScheduledTransactionForm: the user day', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAccountsGetAll.mockResolvedValue(mockAccounts);
+    mockCategoriesGetAll.mockResolvedValue(mockCategories);
+    mockPayeesGetAll.mockResolvedValue(mockPayees);
+    mockGetSecurities.mockResolvedValue([]);
+    mockGetRateForDate.mockResolvedValue(1.365234);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  const setNow = (timezone: string, instant: string) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+  };
+
+  const cases = [
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-01'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-03-31'],
+    ['UTC', '2026-03-31T20:00:00Z', '2026-03-31'],
+  ];
+
+  it.each(cases)('%s defaults a new schedule Next Due Date to the user today', async (timezone, instant, day) => {
+    setNow(timezone, instant);
+    render(<ScheduledTransactionForm />);
+    await waitFor(() => expect(mockAccountsGetAll).toHaveBeenCalled());
+    expect(screen.getByLabelText('Next Due Date')).toHaveValue(day);
+  });
+
+  it.each(cases)('%s asks for the foreign rate on the user today', async (timezone, instant, day) => {
+    setNow(timezone, instant);
+    render(<ScheduledTransactionForm />);
+    await waitFor(() => expect(mockAccountsGetAll).toHaveBeenCalled());
+    fireEvent.change(getSelectByLabel('Account'), { target: { value: 'acc-1' } });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('pick-usd'));
+    });
+    await waitFor(() => expect(mockGetRateForDate).toHaveBeenCalledWith('USD', 'CAD', day));
   });
 });

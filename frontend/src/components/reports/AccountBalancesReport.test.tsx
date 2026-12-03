@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent, act, within } from "@/test/render";
+import { cleanup, render, screen, waitFor, fireEvent, act, within } from "@/test/render";
+import { usePreferencesStore } from "@/store/preferencesStore";
+import { afterEach } from "vitest";
 import { AccountBalancesReport } from "./AccountBalancesReport";
 
 vi.mock("@/lib/pdf-export", () => ({
@@ -1455,3 +1457,27 @@ function rowNames(): string[] {
     (button) => button.querySelector("div.font-medium")?.textContent?.trim() ?? "",
   );
 }
+
+describe("AccountBalancesReport: the user day", () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ["Pacific/Auckland", "2026-03-31T20:00:00Z", "2026-04-01"],
+    ["America/Los_Angeles", "2026-04-01T03:00:00Z", "2026-03-31"],
+    ["UTC", "2026-03-31T20:00:00Z", "2026-03-31"],
+  ])("%s measures balances as of the user today", async (timezone, instant, day) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    mockGetAll.mockReturnValue(new Promise(() => {}));
+    mockGetBalancesAsOf.mockReturnValue(new Promise(() => {}));
+    await act(async () => {
+      render(<AccountBalancesReport />);
+    });
+    expect(mockGetBalancesAsOf).toHaveBeenCalledWith(day);
+  });
+});

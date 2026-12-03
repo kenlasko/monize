@@ -54,6 +54,7 @@ import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { TourBanner } from '@/components/dashboard/TourBanner';
 import { DashboardHero } from '@/components/dashboard/DashboardHero';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { rangeAnchor } from '@/lib/date-range';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { greetingPeriod } from '@/lib/greeting';
 
@@ -217,8 +218,8 @@ function DashboardContent() {
       // failed reload keeps what is on screen rather than calling it missing.
       const netWorthPromise = netWorthApi
         .getMonthly({
-          startDate: format(subMonths(new Date(), 12), 'yyyy-MM-dd'),
-          endDate: format(new Date(), 'yyyy-MM-dd'),
+          startDate: format(subMonths(rangeAnchor({ today }), 12), 'yyyy-MM-dd'),
+          endDate: today,
         })
         .then((netWorth) => {
           setNetWorthData(netWorth);
@@ -243,7 +244,7 @@ function DashboardContent() {
       await netWorthPromise;
     }
     await favouritesPromise;
-  }, [hasInvestments]);
+  }, [hasInvestments, today]);
 
   const { isRefreshing, triggerManualRefresh, triggerAutoRefresh } = usePriceRefresh({
     onRefreshComplete: reloadInvestmentWidgets,
@@ -304,10 +305,7 @@ function DashboardContent() {
           return;
         }
 
-        const now = new Date();
-        const today = format(now, 'yyyy-MM-dd');
-
-        const twelveMonthsAgo = format(subMonths(new Date(), 12), 'yyyy-MM-dd');
+        const twelveMonthsAgo = format(subMonths(rangeAnchor({ today }), 12), 'yyyy-MM-dd');
 
         const [accountsData, scheduledData, netWorth, favouriteSecs, securitiesList, institutionsData] = await Promise.all([
           // Each source fails on its own: a lost accounts call must not blank
@@ -380,7 +378,7 @@ function DashboardContent() {
       }
     };
     return run();
-  }, [authHydrated, isDelegateView, delegateBills]);
+  }, [authHydrated, isDelegateView, delegateBills, today]);
 
   const loadDashboardData = useCallback(() => {
     if (authHydrated) setIsLoading(true);

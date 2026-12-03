@@ -36,7 +36,7 @@ import { Account } from '@/types/account';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { investmentsApi } from '@/lib/investments';
 import { totalFromQuantity, quantityFromTotal, priceFromTotal, roundPrice, usableClose } from '@/lib/investmentFold';
-import { getLocalDateString } from '@/lib/utils';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { buildCategoryPickerOptions } from '@/lib/categoryUtils';
 import type { CategoryHolder } from '@/lib/category-type';
 import {
@@ -213,7 +213,7 @@ export function PostTransactionDialog({
     investmentAction != null &&
     ['DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'RETURN_OF_CAPITAL'].includes(baseInvestmentAction(investmentAction));
 
-  const todayStr = useMemo(() => getLocalDateString(), []);
+  const todayStr = useFinancialToday();
 
   const sourceAccount = useMemo(() => {
     // For investment-kind rows, the cash side -- not the brokerage -- is what
@@ -474,10 +474,10 @@ export function PostTransactionDialog({
   const projectedBalances = useMemo(() => {
     if (!transactionDate) return null;
     const sourceBefore = sourceAccount
-      ? getProjectedBalanceAtDate(sourceAccount, transactionDate, scheduledTransactions, futureTransactions, scheduledTransaction.id, accounts)
+      ? getProjectedBalanceAtDate(sourceAccount, transactionDate, scheduledTransactions, futureTransactions, scheduledTransaction.id, accounts, todayStr)
       : null;
     const transferBefore = transferAccount
-      ? getProjectedBalanceAtDate(transferAccount, transactionDate, scheduledTransactions, futureTransactions, scheduledTransaction.id, accounts)
+      ? getProjectedBalanceAtDate(transferAccount, transactionDate, scheduledTransactions, futureTransactions, scheduledTransaction.id, accounts, todayStr)
       : null;
     return {
       sourceBefore,
@@ -493,7 +493,7 @@ export function PostTransactionDialog({
     };
     // Both balances round at their account's places, read from the registry.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the registry version re-runs the read
-  }, [sourceAccount, transferAccount, transactionDate, effectivePostAmount, scheduledTransactions, futureTransactions, scheduledTransaction.id, accounts, registryVersion]);
+  }, [sourceAccount, transferAccount, transactionDate, effectivePostAmount, scheduledTransactions, futureTransactions, scheduledTransaction.id, accounts, registryVersion, todayStr]);
 
   // Initialize form with transaction values (including override if exists)
   // Initialize the form whenever the dialog opens or the occurrence it posts

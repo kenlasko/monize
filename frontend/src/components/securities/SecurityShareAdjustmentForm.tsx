@@ -9,7 +9,7 @@ import { NumericInput } from '@/components/ui/NumericInput';
 import { DateInput } from '@/components/ui/DateInput';
 import { Input } from '@/components/ui/Input';
 import { investmentsApi } from '@/lib/investments';
-import { getLocalDateString } from '@/lib/utils';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { getErrorMessage } from '@/lib/errors';
 import type { InvestmentAction, SecurityHistoryAccount } from '@/types/investment';
 import { historyAccountOption } from './history-account-option';
@@ -48,9 +48,10 @@ export function SecurityShareAdjustmentForm({
   const [accountId, setAccountId] = useState(
     defaultAccountId || accounts[0]?.accountId || '',
   );
+  const financialToday = useFinancialToday();
   const [action, setAction] = useState<InvestmentAction>('REMOVE_SHARES');
   const [quantity, setQuantity] = useState<number | undefined>(undefined);
-  const [transactionDate, setTransactionDate] = useState(getLocalDateString());
+  const [transactionDate, setTransactionDate] = useState(financialToday);
   const [description, setDescription] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const t = useTranslations('securities');

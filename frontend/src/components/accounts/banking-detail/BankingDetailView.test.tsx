@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, waitFor, fireEvent, within } from '@/test/render';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, act, waitFor, fireEvent, within, cleanup } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import { BankingDetailView } from './BankingDetailView';
 import type { Account } from '@/types/account';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
@@ -453,5 +454,32 @@ describe('BankingDetailView', () => {
     mockGetGroupedTotals.mockRejectedValue(new Error('500'));
     await renderView();
     await waitFor(() => expect(screen.getByText('Interest Earned')).toBeInTheDocument());
+  });
+});
+
+describe('BankingDetailView: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-01', '2026-04-01'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-03-31', '2026-03-01'],
+    ['UTC', '2026-03-31T20:00:00Z', '2026-03-31', '2026-03-01'],
+  ])('%s reads the month to the user today', async (timezone, instant, today, monthStart) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    await renderView();
+    await waitFor(() =>
+      expect(mockGetSummary).toHaveBeenCalledWith(
+        expect.objectContaining({ startDate: monthStart, endDate: today }),
+      ),
+    );
+    expect(mockGetDailyBalances).toHaveBeenCalledWith(
+      expect.objectContaining({ endDate: today }),
+    );
   });
 });

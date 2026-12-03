@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { chartSeriesColorAsidePrimary } from '@/lib/chart-colors';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import {
@@ -97,6 +98,7 @@ export function useCashFlowForecast({
   accountIds,
 }: UseCashFlowForecastArgs): CashFlowForecast {
   const { convertToDefault, defaultCurrency } = useExchangeRates();
+  const today = useFinancialToday();
 
   const accountOptions = useMemo(() => forecastAccountOptions(accounts), [accounts]);
 
@@ -138,7 +140,7 @@ export function useCashFlowForecast({
     if (isMultiAccount) {
       return buildMultiAccountForecast(
         accounts, scheduledTransactions, period, orderedAccountIds, futureTransactions,
-        convert,
+        convert, today,
       );
     }
     // One account (or none, meaning all of them) is a single line, and that
@@ -146,7 +148,7 @@ export function useCashFlowForecast({
     // unchanged.
     const single = buildForecast(
       accounts, scheduledTransactions, period, orderedAccountIds[0] ?? 'all',
-      futureTransactions, convert,
+      futureTransactions, convert, today,
     );
     return {
       points: single.points as CashFlowForecastPoint[],
@@ -156,7 +158,7 @@ export function useCashFlowForecast({
       unknownLoanCredits: single.unknownLoanCredits,
       crossCurrencyCredits: single.crossCurrencyCredits,
     };
-  }, [accounts, scheduledTransactions, period, orderedAccountIds, isMultiAccount, futureTransactions, needsConversion, convertToDefault]);
+  }, [accounts, scheduledTransactions, period, orderedAccountIds, isMultiAccount, futureTransactions, needsConversion, convertToDefault, today]);
 
   const accountLines: CashFlowForecastAccountLine[] = useMemo(
     () => forecast.series.map((s, i) => ({

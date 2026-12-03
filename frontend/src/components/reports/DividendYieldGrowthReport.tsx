@@ -15,6 +15,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { subYears } from 'date-fns';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { investmentsApi } from '@/lib/investments';
 import { investmentIncomeAmount, investmentRowHasEffect } from '@/lib/investment-actions';
 import { convertRowAmount, rowAmountCurrency } from '@/lib/investment-row-currency';
@@ -269,16 +270,17 @@ export function DividendYieldGrowthReport() {
   // never their readings (`docs/specs/report-rounding-and-aggregation.md`
   // section 7).
   const places = getDecimalPlacesForCurrency(displayCurrency);
+  const today = useFinancialToday();
 
   // Trailing 12-month portfolio yield
   const trailing12mSum = useMemo(() => {
-    const cutoff = subYears(new Date(), 1);
+    const cutoff = subYears(parseLocalDate(today), 1);
     const amounts = transactions
       .filter((tx) => parseLocalDate(tx.transactionDate) >= cutoff)
       .map(getTxAmount)
       .filter((amount): amount is number => amount !== null);
     return pageSum(amounts, places);
-  }, [transactions, getTxAmount, places]);
+  }, [transactions, getTxAmount, places, today]);
 
   const portfolioValueSum = useMemo(() => {
     // An unpriced holding and an unconvertible one both leave the
@@ -314,7 +316,7 @@ export function DividendYieldGrowthReport() {
         excludedCount += 1;
       }
     }
-    const cutoff = subYears(new Date(), 1);
+    const cutoff = subYears(parseLocalDate(today), 1);
     for (const tx of transactions) {
       if (parseLocalDate(tx.transactionDate) < cutoff) continue;
       if (getTxAmount(tx) === null) {
@@ -326,11 +328,11 @@ export function DividendYieldGrowthReport() {
       }
     }
     return { missingCurrencies: [...missing], excludedCount };
-  }, [holdings, transactions, getTxAmount, toDisplay]);
+  }, [holdings, transactions, getTxAmount, toDisplay, today]);
 
   // Per-security yield
   const securityYields = useMemo((): SecurityYield[] => {
-    const cutoff = subYears(new Date(), 1);
+    const cutoff = subYears(parseLocalDate(today), 1);
     const recentTx = transactions.filter((tx) => parseLocalDate(tx.transactionDate) >= cutoff);
 
     // Aggregate dividends by security (skip transactions without a security)
@@ -381,7 +383,7 @@ export function DividendYieldGrowthReport() {
 
     return results;
      
-  }, [transactions, holdings, getTxAmount, toDisplay, detectFrequency, places]);
+  }, [transactions, holdings, getTxAmount, toDisplay, detectFrequency, places, today]);
 
   const sortedSecurityYields = useMemo(() => {
     const sorted = [...securityYields];

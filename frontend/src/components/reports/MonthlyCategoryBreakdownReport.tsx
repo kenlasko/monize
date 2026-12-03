@@ -23,6 +23,7 @@ import {
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useReportPeriod } from '@/hooks/useReportPeriod';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useReportData } from '@/hooks/useReportData';
 import { useIsMobile } from '@/hooks/useIsMobile';
@@ -715,12 +716,13 @@ export function MonthlyCategoryBreakdownReport() {
   // The window asked for: the column in progress is left out by ending it the
   // day before, so every server total is over the columns shown. `null` when
   // only the column in progress is in the window: nothing to ask for.
+  const financialToday = useFinancialToday();
   const requestEnd = breakdownRequestEnd(
     rangeEnd,
     reportStart,
     period,
     includeCurrentPeriod,
-    new Date(),
+    rangeAnchor({ today: financialToday }),
   );
 
   // Account filter, tag controls and the funding fetch (spec section 11.5).

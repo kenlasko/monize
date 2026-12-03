@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@/test/render';
+import { render, screen, fireEvent, act, cleanup } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import { BudgetWizard } from './BudgetWizard';
 
 /** What a step sees of the wizard's buckets and of Groceries' assignment. */
@@ -106,6 +107,7 @@ vi.mock('./BudgetWizardReview', () => ({
   BudgetWizardReview: ({ state, onComplete, onBack }: any) => (
     <div data-testid="step-review">
       <WizardBucketProbe state={state} />
+      <output data-testid="period">{state.periodStart}|{state.budgetName}</output>
       <button data-testid="review-create" onClick={onComplete}>Create</button>
       <button data-testid="review-back" onClick={onBack}>Back</button>
     </div>
@@ -473,5 +475,28 @@ describe('BudgetWizard', () => {
       expect(screen.getByTestId('step-review')).toBeInTheDocument();
       expect(screen.getByTestId('groceries-bucket')).toHaveTextContent(firstKey);
     });
+  });
+});
+
+describe('BudgetWizard: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-01|April 2026 Budget'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-03-01|March 2026 Budget'],
+    ['UTC', '2026-03-31T20:00:00Z', '2026-03-01|March 2026 Budget'],
+  ])('%s starts the budget in the user month', (timezone, instant, expected) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    render(<BudgetWizard onComplete={vi.fn()} onCancel={vi.fn()} defaultCurrency="USD" />);
+    fireEvent.click(screen.getByTestId('analyze-btn'));
+    fireEvent.click(screen.getByTestId('categories-next'));
+    fireEvent.click(screen.getByTestId('strategy-next'));
+    expect(screen.getByTestId('period')).toHaveTextContent(expected);
   });
 });

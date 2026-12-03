@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import {
@@ -158,10 +159,10 @@ export function ScenarioComparisonChart({
     return parts.join(' + ') || t('loanDetail.scenarios.emptyScenario');
   };
 
+  const today = useFinancialToday();
   const { series, baselineIndex, chartData } = useMemo(() => {
-    const now = new Date();
-    const startYear = now.getUTCFullYear();
-    const startMonth = now.getUTCMonth();
+    const startYear = Number(today.slice(0, 4));
+    const startMonth = Number(today.slice(5, 7)) - 1;
 
     // Whole months from the start of the current month to the given date (all
     // in UTC, matching the yyyy-MM-dd DATE strings); at least 1 so an arc
@@ -255,7 +256,7 @@ export function ScenarioComparisonChart({
     });
 
     return { series: scenarioSeries, baselineIndex: baselinePayoffIndex, chartData: rows };
-  }, [outcomes, baseline.payoffDate, formatChartDate]);
+  }, [outcomes, baseline.payoffDate, formatChartDate, today]);
 
   return (
     <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">

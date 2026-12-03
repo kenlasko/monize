@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@/test/render';
+import { render, screen, fireEvent, cleanup } from '@/test/render';
 import { BudgetHeatmap } from './BudgetHeatmap';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import type { UserPreferences } from '@/types/auth';
@@ -232,5 +232,35 @@ describe('BudgetHeatmap', () => {
     const cell = screen.getByTestId('heatmap-cell-2026-02-01');
     expect(cell.tagName).toBe('BUTTON');
     expect(cell).toHaveAttribute('type', 'button');
+  });
+});
+
+describe('BudgetHeatmap: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-01'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-03-31'],
+    ['UTC', '2026-03-31T20:00:00Z', '2026-03-31'],
+  ])('%s rings the user today', (timezone, instant, day) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    render(
+      <BudgetHeatmap
+        dailySpending={[]}
+        periodStart="2026-03-25"
+        periodEnd="2026-04-05"
+        formatCurrency={mockFormat}
+      />,
+    );
+    const ringed = screen
+      .getAllByTestId(/^heatmap-cell-/)
+      .filter((c) => c.className.split(' ').includes('ring-2'));
+    expect(ringed.map((c) => c.getAttribute('data-testid'))).toEqual([`heatmap-cell-${day}`]);
   });
 });

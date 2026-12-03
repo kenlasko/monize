@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@/test/render';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { cleanup, render, screen, fireEvent, within } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import { TransactionFilterPanel } from './TransactionFilterPanel';
 import { Account } from '@/types/account';
 import { Category } from '@/types/category';
@@ -1480,6 +1481,28 @@ describe('TransactionFilterPanel', () => {
         defaultProps.setFilterEndDate,
         expect.any(String)
       );
+    });
+
+    describe('the user day', () => {
+      afterEach(() => {
+        cleanup();
+        vi.useRealTimers();
+        usePreferencesStore.setState({ preferences: null });
+      });
+
+      it.each([
+        ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-01'],
+        ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-03-31'],
+        ['UTC', '2026-03-31T20:00:00Z', '2026-03-31'],
+      ])('%s resolves Today to the user day', (timezone, instant, day) => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(instant));
+        usePreferencesStore.setState({ preferences: { timezone } as never });
+        render(<TransactionFilterPanel {...defaultProps} filtersExpanded={true} />);
+        fireEvent.change(screen.getByLabelText('Time Period'), { target: { value: 'today' } });
+        expect(defaultProps.handleFilterChange).toHaveBeenCalledWith(defaultProps.setFilterStartDate, day);
+        expect(defaultProps.handleFilterChange).toHaveBeenCalledWith(defaultProps.setFilterEndDate, day);
+      });
     });
 
     it('clears the start and end dates when All Dates is selected', () => {

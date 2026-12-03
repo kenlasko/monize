@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { rangeAnchor } from '@/lib/date-range';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { format, startOfMonth, subMonths } from 'date-fns';
@@ -63,14 +65,14 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
 
   // The panels summarise the current month; deep links carry the same window so
   // the transaction register shows the matching set.
-  const { monthStart, yearStart, today } = useMemo(() => {
-    const now = new Date();
+  const today = useFinancialToday();
+  const { monthStart, yearStart } = useMemo(() => {
+    const now = rangeAnchor({ today });
     return {
       monthStart: format(startOfMonth(now), 'yyyy-MM-dd'),
       yearStart: `${now.getFullYear()}-01-01`,
-      today: format(now, 'yyyy-MM-dd'),
     };
-  }, []);
+  }, [today]);
   const monthRangeQuery = `startDate=${monthStart}&endDate=${today}`;
 
   const [historicalBalances, setHistoricalBalances] = useState<DailyBalancePoint[]>([]);
@@ -98,8 +100,7 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const now = new Date();
-      const today = format(now, 'yyyy-MM-dd');
+      const now = rangeAnchor({ today });
       const monthStart = format(startOfMonth(now), 'yyyy-MM-dd');
       const yearStart = `${now.getFullYear()}-01-01`;
       const twelveMonthsAgo = format(subMonths(now, 11), 'yyyy-MM-dd');
@@ -184,7 +185,7 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
     return () => {
       cancelled = true;
     };
-  }, [account.id, reloadKey]);
+  }, [account.id, reloadKey, today]);
 
   // One chart series: history up to today, then the projected forecast. The
   // forecast's first point is today (== the last history point), so drop it.

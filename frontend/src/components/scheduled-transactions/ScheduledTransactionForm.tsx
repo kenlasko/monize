@@ -35,6 +35,7 @@ import { useAuthStore } from '@/store/authStore';
 import { exchangeRatesApi } from '@/lib/exchange-rates';
 import { investmentsApi } from '@/lib/investments';
 import { getLocalDateString, parseLocalDate } from '@/lib/utils';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { advanceByFrequency } from '@/lib/frequency';
 import { payeesApi } from '@/lib/payees';
 import { categoriesApi } from '@/lib/categories';
@@ -380,6 +381,8 @@ export function ScheduledTransactionForm({
           : []
   );
 
+  const financialToday = useFinancialToday();
+
   const {
     register,
     handleSubmit,
@@ -433,7 +436,7 @@ export function ScheduledTransactionForm({
             // recurrence going forward, not re-dating the transaction itself.
             nextDueDate: templateTransaction.transactionDate
               ? getLocalDateString(advanceByFrequency(parseLocalDate(templateTransaction.transactionDate), 'MONTHLY'))
-              : getLocalDateString(),
+              : financialToday,
             isActive: true,
             autoPost: false,
             reminderDaysBefore: 3,
@@ -442,7 +445,7 @@ export function ScheduledTransactionForm({
             amount: initialAmount,
             currencyCode: defaultCurrency,
             frequency: 'MONTHLY' as FrequencyType,
-            nextDueDate: getLocalDateString(),
+            nextDueDate: financialToday,
             isActive: true,
             autoPost: false,
             reminderDaysBefore: 3,
@@ -677,7 +680,7 @@ export function ScheduledTransactionForm({
     let cancelled = false;
     setFxRateLoading(true);
     exchangeRatesApi
-      .getRateForDate(entryCurrency, accountCurrency, getLocalDateString())
+      .getRateForDate(entryCurrency, accountCurrency, financialToday)
       .then((rate) => {
         if (cancelled) return;
         setFxRate(rate);

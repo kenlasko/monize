@@ -161,4 +161,19 @@ describe('time-periods', () => {
       expect(result).toEqual({ startDate: '', endDate: '' });
     });
   });
+
+  describe("the user's day", () => {
+    it('counts the period from the day it is given, not from the browser clock', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-03-31T20:00:00Z'));
+      expect(resolveTimePeriod('month_to_date', 1, '2026-04-01')).toEqual({
+        startDate: '2026-04-01',
+        endDate: '2026-04-01',
+      });
+      expect(resolveTimePeriod('yesterday', 1, '2026-01-01')).toEqual({
+        startDate: '2025-12-31',
+        endDate: '2025-12-31',
+      });
+    });
+  });
 });
