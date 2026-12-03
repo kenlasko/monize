@@ -468,6 +468,8 @@ export interface PendingActionPreview extends PendingActionForeignEntry {
   securityType?: string | null;
   exchange?: string | null;
   isFavourite?: boolean;
+  /** update_security: the active state the edit sets; absent leaves it unchanged. */
+  isActive?: boolean;
   /**
    * Per-row previews for the bulk actions (`create_transactions`,
    * `create_investment_transactions`). Every pasted row in order -- both the
@@ -624,6 +626,8 @@ export interface PendingActionPreviewRow extends PendingActionForeignEntry {
   symbol?: string | null;
   securityName?: string | null;
   securityCurrency?: string | null;
+  /** update_security: the active state the edit sets; absent leaves it unchanged. */
+  isActive?: boolean;
   quantity?: number | null;
   price?: number | null;
   commission?: number;

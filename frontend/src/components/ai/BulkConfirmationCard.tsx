@@ -302,9 +302,18 @@ export function BulkConfirmationCard({
       return { primary: row.name || '', secondary: parts.join(' · ') };
     }
     if (isSecurity) {
+      const parts = [row.securityName || ''];
+      if (row.isActive !== undefined)
+        parts.push(
+          `${t('confirmAction.activeState')}: ${
+            row.isActive
+              ? t('confirmAction.activeStateActive')
+              : t('confirmAction.activeStateInactive')
+          }`,
+        );
       return {
         primary: row.symbol || '',
-        secondary: row.securityName || '',
+        secondary: parts.filter(Boolean).join(' · '),
       };
     }
     const payee = row.payeeName || row.accountName || '';
