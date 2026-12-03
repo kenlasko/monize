@@ -618,17 +618,21 @@ describe("NotificationService", () => {
       // `gem:` too: the GEM signal-change row is the only memory that a
       // period's change was announced, and the period outlives the window
       // (A26-L24). `relay:cred:` is the memory that a credential was announced.
+      // `pdr:reset:` is the payroll reset reminder, whose two-month window
+      // outlasts the retention (#2715).
       expect(dismissedArgs[1]).toEqual([
         "bond:unbooked:",
         "bond:missing:",
         "gem:",
         "relay:cred:",
+        "pdr:reset:",
       ]);
       expect(readArgs[1]).toEqual([
         "bond:unbooked:",
         "bond:missing:",
         "gem:",
         "relay:cred:",
+        "pdr:reset:",
       ]);
     });
 

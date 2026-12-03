@@ -40,7 +40,10 @@ export interface ResetReminderTally {
  * replica fires every cron; the notification's dedupe key, one per rule per
  * reset date, is what makes the window fire once (INV-PAYROLL-004):
  * `NotificationService.create` is `INSERT ... ON CONFLICT DO NOTHING`, so the
- * insert-winner fans out and a loser gets `null` and sends nothing.
+ * insert-winner fans out and a loser gets `null` and sends nothing. The purge
+ * keeps that row past its 30 days (`pdr:reset:` is a state-keyed prefix), or a
+ * reminder read early in the window would fire again. A rule whose next
+ * period already has its own figures is not reminded at all.
  *
  * The shape is the out-of-request one: `withSystemContext` for the cross-user
  * read of every rule and every user's timezone, `withUserContext` around each
@@ -178,6 +181,10 @@ export class PayrollDeductionResetReminderService {
   private async remind(rule: RuleCandidate, today: string): Promise<boolean> {
     const resetOn = resetReminderDueFor(rule.resetDate, today);
     if (resetOn === null) return false;
+    const next = figuresForPeriod(rule, resetOn);
+    // The owner already entered the next period's figures: there is nothing
+    // left to confirm, so no reminder (issue #2715).
+    if (next.fromPeriodStart === resetOn) return false;
     const written = await this.dispatch.notify(
       rule.userId,
       buildResetReminderNotification(
@@ -187,7 +194,7 @@ export class PayrollDeductionResetReminderService {
           scheduledTransactionName: rule.scheduledTransactionName,
           resetOn,
           // The figure the period starting on the reset will cap with.
-          yearlyMaximum: figuresForPeriod(rule, resetOn).yearlyMaximum,
+          yearlyMaximum: next.yearlyMaximum,
           currencyCode: rule.currencyCode,
         },
         today,

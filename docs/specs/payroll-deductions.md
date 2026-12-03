@@ -129,7 +129,9 @@ start again at the next year's figure.
    differ, the lower maximum, the lower remaining and the earlier reset bind:
    the projection errs towards collecting, as the posting cap does.
 8. **The reminder opens two calendar months before the reset date** and is
-   keyed on the rule and that reset date, so it fires once per period.
+   keyed on the rule and that reset date, so it fires once per period. A
+   rule whose next period already has its own figures (section 11) is not
+   reminded: the owner has already answered it (issue #2715).
 9. **The page is owner-only.** The Tools entry is hidden while acting as a
    delegate, and every route is owner-only by the global delegate guard's
    default.
@@ -152,7 +154,10 @@ start again at the next year's figure.
 - **INV-PAYROLL-004 (one reminder per reset).** The notification's dedupe
   key is `pdr:reset:<ruleId>:<resetOn>`; `NotificationService.create` is
   `INSERT ... ON CONFLICT DO NOTHING`, so a second replica or a second day in
-  the window writes nothing new.
+  the window writes nothing new. `pdr:reset:` is one of
+  `STATE_KEYED_DEDUPE_PREFIXES`, so the notification purge keeps the row past
+  its 30-day retention; without that a reminder read or dismissed early in the
+  two-month window was purged and raised again.
 
 ## 5. Data contract
 
@@ -397,7 +402,8 @@ separately.
    from that reset each bill spends its `nextPeriod.expectedPerPaycheque`; a
    rule with a positive expected figure in either period is projected.
    Periods after the next carry the next period's figures. The reminder
-   (decision 8) names the next period's maximum. The report reads each
+   (decision 8) names the next period's maximum, and is not raised once the
+   next period has a row of its own. The report reads each
    period's own figures (item 2).
 5. **The form.** Editing shows "This period" (with its dates) and "Next period
    (from the reset date)" for the maximum and, where the bill has no line,

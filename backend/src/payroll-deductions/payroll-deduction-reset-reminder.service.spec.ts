@@ -6,9 +6,14 @@ import {
   type Notification,
   NotificationType,
 } from "../notification-center/entities/notification.entity";
-import type { CreateNotificationInput } from "../notification-center/notification.service";
+import {
+  type CreateNotificationInput,
+  RETENTION_DAYS,
+} from "../notification-center/notification.service";
+import { STATE_KEYED_DEDUPE_PREFIXES } from "../notification-center/notification-bounds";
 import { NotificationDispatchService } from "../notifications/notification-dispatch.service";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
+import { resetReminderDedupeKey } from "./payroll-deduction-notifications";
 import { PayrollDeductionResetReminderService } from "./payroll-deduction-reset-reminder.service";
 
 jest.mock("../common/db/scoped-db", () =>
@@ -101,18 +106,18 @@ describe("PayrollDeductionResetReminderService", () => {
     );
   });
 
-  it("names the maximum entered for the period the reset starts (spec section 11)", async () => {
+  /** Answer the rules query with `periods` stored for RULE_ID. */
+  const withPeriods = (
+    periods: { period_start: string; yearly_maximum: string }[],
+  ) =>
     manager.query.mockImplementation(async (sql: string) => {
       const text = String(sql);
       if (text.includes("FROM payroll_deduction_rule_periods")) {
-        return [
-          {
-            rule_id: RULE_ID,
-            period_start: "2027-01-01",
-            yearly_maximum: "1123.0700",
-            expected_per_paycheque: null,
-          },
-        ];
+        return periods.map((p) => ({
+          rule_id: RULE_ID,
+          expected_per_paycheque: null,
+          ...p,
+        }));
       }
       if (text.includes("FROM payroll_deduction_rules")) return rules;
       if (text.includes("FROM users u")) {
@@ -122,11 +127,49 @@ describe("PayrollDeductionResetReminderService", () => {
       }
       return [];
     });
+
+  it("names the maximum the period the reset starts carries forward (spec section 11)", async () => {
+    withPeriods([{ period_start: "2026-01-01", yearly_maximum: "1123.0700" }]);
     await service.evaluate(runAt("2026-11-10"));
     expect(dispatch.notify.mock.calls[0][1].data).toMatchObject({
       resetOn: "2027-01-01",
       yearlyMaximum: 1123.07,
     });
+  });
+
+  it("does not remind a rule whose next period already has its own figures (#2715)", async () => {
+    withPeriods([
+      { period_start: "2026-01-01", yearly_maximum: "1077.4800" },
+      { period_start: "2027-01-01", yearly_maximum: "1123.0700" },
+    ]);
+    for (const day of ["2026-11-01", "2026-12-01", "2026-12-31"]) {
+      await expect(service.evaluate(runAt(day))).resolves.toEqual({
+        written: 0,
+      });
+    }
+    expect(dispatch.notify).not.toHaveBeenCalled();
+  });
+
+  it("still reminds when only a later period's row exists", async () => {
+    // A row on a further anniversary does not answer the coming reset.
+    withPeriods([{ period_start: "2028-01-01", yearly_maximum: "1200.0000" }]);
+    await expect(service.evaluate(runAt("2026-11-10"))).resolves.toEqual({
+      written: 1,
+    });
+    expect(dispatch.notify.mock.calls[0][1].data).toMatchObject({
+      resetOn: "2027-01-01",
+      yearlyMaximum: 1077.48,
+    });
+  });
+
+  it("keys the reminder on a prefix the notification purge keeps (#2715)", () => {
+    // The window is two months and the purge forgets a read or dismissed row
+    // after 30 days; a forgotten key lets the cron raise the reminder again.
+    expect(RETENTION_DAYS).toBeLessThan(62);
+    const key = resetReminderDedupeKey(RULE_ID, "2027-01-01");
+    expect(
+      STATE_KEYED_DEDUPE_PREFIXES.some((prefix) => key.startsWith(prefix)),
+    ).toBe(true);
   });
 
   it("writes nothing before the window opens", async () => {
