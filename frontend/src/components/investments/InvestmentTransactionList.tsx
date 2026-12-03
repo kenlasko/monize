@@ -4,6 +4,7 @@ import { CARD_CLASS } from '@/components/ui/Card';
 import { useState, useMemo, useCallback, memo, Fragment } from 'react';
 import { useTranslations } from 'next-intl';
 import { useDateFormat } from '@/hooks/useDateFormat';
+import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { DateInput } from '@/components/ui/DateInput';
 import { InvestmentTransaction, type InvestmentRegisterFilterSecurity } from '@/types/investment';
 import { MultiSelect, type MultiSelectOption } from '@/components/ui/MultiSelect';
@@ -508,7 +509,13 @@ export function InvestmentTransactionList({
   const { formatCurrency, formatQuantity } = useNumberFormat();
   const { formatDate } = useDateFormat();
   const { defaultCurrency } = useExchangeRates();
-  const accountMap = useMemo(() => new Map(accounts.map(a => [a.id, a.name])), [accounts]);
+  // The tab already says which ledger this is, so a brokerage reads as the
+  // account the user knows rather than "TFSA - Brokerage".
+  const mainAccountName = useMainAccountName();
+  const accountMap = useMemo(
+    () => new Map(accounts.map(a => [a.id, mainAccountName(a.name)])),
+    [accounts, mainAccountName],
+  );
 
   // Find the index where future investments end and today/past begin.
   // Mirrors TransactionList: rows are sorted DESC by transactionDate so the

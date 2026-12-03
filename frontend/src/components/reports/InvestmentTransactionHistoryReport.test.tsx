@@ -366,6 +366,32 @@ describe('InvestmentTransactionHistoryReport', () => {
     expect(screen.getByText('2')).toBeInTheDocument();
   });
 
+  it('names a brokerage by its main account name, without the " - Brokerage" suffix', async () => {
+    mockGetTransactions.mockResolvedValue({
+      data: [
+        {
+          id: 'tx1',
+          accountId: 'acc-1',
+          security: { symbol: 'AAPL', name: 'Apple Inc.' },
+          transactionDate: '2024-01-15',
+          quantity: 10,
+          price: 150,
+          totalAmount: 1500,
+          action: 'BUY',
+        },
+      ],
+      pagination: { hasMore: false },
+    });
+    mockGetInvestmentAccounts.mockResolvedValue([
+      { id: 'acc-1', name: 'TFSA - Brokerage', accountSubType: 'INVESTMENT_BROKERAGE', currencyCode: 'CAD' },
+    ]);
+    await act(async () => {
+      render(<InvestmentTransactionHistoryReport />);
+    });
+    await waitFor(() => expect(screen.getAllByText('TFSA').length).toBeGreaterThan(0));
+    expect(screen.queryByText('TFSA - Brokerage')).not.toBeInTheDocument();
+  });
+
   it('exercises every sortable column on the transaction table', async () => {
     mockGetTransactions.mockResolvedValue({
       data: [

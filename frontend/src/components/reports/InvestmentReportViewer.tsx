@@ -29,6 +29,7 @@ import { roundToCurrencyPlaces } from '@/lib/format';
 import { createLogger } from '@/lib/logger';
 import { getErrorMessage } from '@/lib/errors';
 import { useTranslations } from 'next-intl';
+import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import type { ConvertedTotal } from '@/lib/currency-total';
@@ -53,6 +54,7 @@ interface InvestmentReportViewerProps {
 export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps) {
   const t = useTranslations('reports');
   const tc = useTranslations('common');
+  const mainAccountName = useMainAccountName();
   const router = useRouter();
   const { formatNumber, formatPercent, formatCurrency, formatQuantity } = useNumberFormat();
   const { formatDate } = useDateFormat();
@@ -333,7 +335,7 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
                 menuFitsOptions
                 ariaLabel={t('investmentReportViewer.accountsLabel')}
                 placeholder={t('investmentReportViewer.accountsPlaceholder')}
-                options={accounts.map((a) => ({ value: a.id, label: a.name, icon: accountIcon(a) }))}
+                options={accounts.map((a) => ({ value: a.id, label: mainAccountName(a.name), icon: accountIcon(a) }))}
                 value={selectedAccountIds}
                 onChange={setSelectedAccountIds}
               />

@@ -156,10 +156,10 @@ describe('InvestmentReportForm', () => {
   it('filters the account list to open non-cash investment accounts', async () => {
     const { accountsApi } = await import('@/lib/accounts');
     vi.mocked(accountsApi.getAll).mockResolvedValueOnce([
-      { id: 'a1', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', isClosed: false },
-      { id: 'a2', accountType: 'CHECKING', accountSubType: null, isClosed: false },
-      { id: 'a3', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH', isClosed: false },
-      { id: 'a4', accountType: 'INVESTMENT', accountSubType: null, isClosed: true },
+      { id: 'a1', name: 'Account a1', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', isClosed: false },
+      { id: 'a2', name: 'Account a2', accountType: 'CHECKING', accountSubType: null, isClosed: false },
+      { id: 'a3', name: 'Account a3', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH', isClosed: false },
+      { id: 'a4', name: 'Account a4', accountType: 'INVESTMENT', accountSubType: null, isClosed: true },
     ] as never);
     await renderForm();
     // The account predicate runs across all branches without throwing.
