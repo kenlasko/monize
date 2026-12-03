@@ -5,6 +5,8 @@ import { transactionsApi } from '@/lib/transactions';
 import { notifyAutoPriceRefresh } from '@/lib/autoPriceRefreshSignal';
 import { readPageSnapshot } from '@/lib/page-snapshot';
 import { useHiddenColumnsStore } from '@/store/hiddenColumnsStore';
+import { payeesApi } from '@/lib/payees';
+import { categoriesApi } from '@/lib/categories';
 
 // --- API mocks ---
 const mockDeleteTransaction = vi.fn();
@@ -12,6 +14,7 @@ const mockGetPortfolioSummary = vi.fn();
 const mockGetTransactions = vi.fn();
 const mockGetInvestmentAccounts = vi.fn();
 const mockGetAllAccounts = vi.fn();
+const mockGetSecurities = vi.fn();
 
 vi.mock('@/lib/investments', () => ({
   investmentsApi: {
@@ -20,6 +23,7 @@ vi.mock('@/lib/investments', () => ({
     getTransactions: (...args: unknown[]) => mockGetTransactions(...args),
     getInvestmentAccounts: (...args: unknown[]) => mockGetInvestmentAccounts(...args),
     getPriceStatus: vi.fn().mockResolvedValue({ lastUpdated: null }),
+    getSecurities: (...args: unknown[]) => mockGetSecurities(...args),
   },
 }));
 
@@ -219,10 +223,84 @@ describe('useInvestmentData – remembered filters (#2737)', () => {
     expect(mockStoredValues['monize-investments-cash-filters']).toEqual(values);
     first.unmount();
 
+    vi.mocked(payeesApi.getAll).mockResolvedValueOnce([{ id: 'p1' }] as never);
     const { result } = renderHook(() => useInvestmentData());
     await settle();
     expect(result.current.cashFilters).toEqual(values);
     expect(result.current.activeCashFilterCount).toBe(3);
+  });
+
+  it('reads a corrupted stored value as no filter', async () => {
+    mockStoredValues['monize-investments-brokerage-filters'] = null;
+    mockStoredValues['monize-investments-cash-filters'] = null;
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    expect(result.current.transactionFilters).toEqual({});
+    expect(result.current.activeCashFilterCount).toBe(0);
+  });
+
+  it('drops a remembered security that no longer exists, keeping the rest', async () => {
+    mockStoredValues['monize-investments-brokerage-filters'] = {
+      securityIds: ['gone', 's1'],
+      action: 'BUY',
+    };
+    mockGetSecurities.mockResolvedValue([{ id: 's1' }]);
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    // Inactive securities count as existing.
+    expect(mockGetSecurities).toHaveBeenCalledWith(true);
+    expect(result.current.transactionFilters).toEqual({ securityIds: ['s1'], action: 'BUY' });
+    expect(mockStoredValues['monize-investments-brokerage-filters']).toEqual({
+      securityIds: ['s1'],
+      action: 'BUY',
+    });
+  });
+
+  it('clears the security filter when every remembered security is gone', async () => {
+    mockStoredValues['monize-investments-brokerage-filters'] = { securityIds: ['gone'] };
+    mockGetSecurities.mockResolvedValue([{ id: 's1' }]);
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    expect(result.current.transactionFilters.securityIds).toBeUndefined();
+    expect(mockGetTransactions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ securityIds: undefined }),
+    );
+  });
+
+  it('drops remembered payees and categories that no longer exist', async () => {
+    mockStoredValues['monize-investments-cash-filters'] = {
+      payeeIds: ['deleted-payee'],
+      categoryIds: ['deleted-cat', 'cat-1', 'uncategorized'],
+      startDate: '',
+      endDate: '',
+      search: '',
+    };
+    vi.mocked(payeesApi.getAll).mockResolvedValueOnce([{ id: 'payee-1' }] as never);
+    vi.mocked(categoriesApi.getAll).mockResolvedValueOnce([{ id: 'cat-1' }] as never);
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    // Inactive payees count as existing.
+    expect(payeesApi.getAll).toHaveBeenCalledWith('all');
+    expect(result.current.cashFilters.payeeIds).toEqual([]);
+    expect(result.current.cashFilters.categoryIds).toEqual(['cat-1', 'uncategorized']);
+    expect(result.current.activeCashFilterCount).toBe(1);
+  });
+
+  it('keeps the remembered ids when the lookup fails', async () => {
+    mockStoredValues['monize-investments-brokerage-filters'] = { securityIds: ['s1'] };
+    mockGetSecurities.mockRejectedValue(new Error('offline'));
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    expect(result.current.transactionFilters).toEqual({ securityIds: ['s1'] });
+  });
+
+  it('asks for no catalog when no remembered filter names an id', async () => {
+    mockStoredValues['monize-investments-brokerage-filters'] = { action: 'BUY' };
+    renderHook(() => useInvestmentData());
+    await settle();
+    expect(mockGetSecurities).not.toHaveBeenCalled();
+    expect(payeesApi.getAll).not.toHaveBeenCalled();
+    expect(categoriesApi.getAll).not.toHaveBeenCalled();
   });
 
   it('fills the fields a stored cash filter value lacks', async () => {

@@ -4,7 +4,10 @@ import { AxiosError } from 'axios';
 import { User } from '@/types/auth';
 import { clearAllCache } from '@/lib/apiCache';
 import { endSignOut } from '@/lib/logout-state';
-import { clearIdentityScopedSessionStorage } from '@/lib/identity-session-storage';
+import {
+  clearIdentityScopedLocalStorage,
+  clearIdentityScopedSessionStorage,
+} from '@/lib/identity-session-storage';
 import { clearPageSnapshots } from '@/lib/page-snapshot';
 import { markWhatsNewPendingForLogin } from './whatsNewStore';
 import type {
@@ -103,6 +106,7 @@ export const useAuthStore = create<AuthState>()(
         // remembered entry date/currency; the next identity on this tab must
         // not be drawn them (INV-SHARE-003).
         clearIdentityScopedSessionStorage();
+        clearIdentityScopedLocalStorage();
         // SECURITY: The pages' last-drawn data (balances, account names) is
         // held in memory for a quick return; the next identity must not see it.
         clearPageSnapshots();
