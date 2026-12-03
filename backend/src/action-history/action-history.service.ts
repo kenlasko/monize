@@ -336,11 +336,13 @@ function assertSplitLegsUndoable(
 }
 
 /** null and undefined are one value; a date compares as YYYY-MM-DD. */
+const DATE_LIKE = /^\d{4}-\d{2}-\d{2}(T|$)/;
+
 function normalizedLegField(value: unknown): string | null {
   if (value == null) return null;
-  return value instanceof Date
-    ? value.toISOString().slice(0, 10)
-    : String(value);
+  const text = value instanceof Date ? value.toISOString() : String(value);
+  // Only the date keys are cut: a payee name keeps every character.
+  return DATE_LIKE.test(text) ? text.slice(0, 10) : text;
 }
 
 /**
@@ -361,6 +363,7 @@ function assertLegFollowedFieldsUnchanged(
   const moved = ["transactionDate", "payeeId", "payeeName"].some(
     (key) =>
       key in before &&
+      key in after &&
       normalizedLegField(before[key]) !== normalizedLegField(after[key]),
   );
   if (!moved) return;
