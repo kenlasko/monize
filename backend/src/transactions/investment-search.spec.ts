@@ -164,7 +164,12 @@ describe("buildInvestmentSearchWhere", () => {
   it("reads a bare word across symbol, name, action and memo, never the account", () => {
     const clause = where("apple");
     expect(clause?.sql).toContain("it.description ILIKE :itSearch0");
-    expect(clause?.sql).toContain("it.action ILIKE :itSearch0");
+    // The action is a PostgreSQL enum: it is read as text, never bare.
+    expect(clause?.sql).toContain("it.action::text ILIKE :itSearch0");
+    expect(clause?.sql).toContain(
+      "replace(it.action::text, '_', ' ') ILIKE :itSearch0",
+    );
+    expect(clause?.sql).not.toMatch(/it\.action ILIKE/);
     expect(clause?.sql).toContain("search_s.symbol ILIKE :itSearch0");
     expect(clause?.sql).toContain("search_s.name ILIKE :itSearch0");
     expect(clause?.sql).not.toContain("accounts");
@@ -207,12 +212,21 @@ describe("buildInvestmentSearchWhere", () => {
 
   it("matches action:, memo: and account: on their own columns", () => {
     const clause = where("action:reinvest* memo:x account:tfsa");
-    expect(clause?.sql).toContain("it.action ILIKE :itSearch0");
+    expect(clause?.sql).toContain("it.action::text ILIKE :itSearch0");
     expect(clause?.params.itSearch0).toBe("reinvest%");
     expect(clause?.sql).toContain("it.description ILIKE :itSearch1");
     expect(clause?.sql).toContain(
       "search_a.id = it.account_id AND search_a.name ILIKE :itSearch2",
     );
+  });
+
+  it("casts the enum action column before btrim on an exact action: term", () => {
+    const sql = where("action:=buy")?.sql ?? "";
+    expect(sql).toContain("btrim(it.action::text) ILIKE :itSearch0");
+    expect(sql).toContain(
+      "btrim(replace(it.action::text, '_', ' ')) ILIKE :itSearch0",
+    );
+    expect(sql).not.toMatch(/btrim\(it\.action\)/);
   });
 
   it("finds rows with fees, taxes or either through a non-zero charge line", () => {

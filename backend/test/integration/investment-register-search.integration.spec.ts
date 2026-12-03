@@ -1,3 +1,5 @@
+import { readFileSync } from "fs";
+import { join } from "path";
 import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import {
@@ -23,6 +25,29 @@ import {
   createTestUserDirect,
 } from "../helpers/integration-setup";
 import { createTestAccount } from "../helpers/test-factories";
+
+/**
+ * The `investment_action` enum as `database/schema.sql` declares it. The
+ * harness builds its schema from the entities, which declare `action` as a
+ * varchar; production's column is this enum, which has no `ILIKE` or `btrim`.
+ */
+function schemaInvestmentActions(): string[] {
+  const schema = readFileSync(
+    join(__dirname, "../../../database/schema.sql"),
+    "utf8",
+  );
+  const body = /CREATE TYPE investment_action AS ENUM \(([\s\S]*?)\);/.exec(
+    schema,
+  );
+  if (!body) throw new Error("investment_action not found in schema.sql");
+  return body[1]
+    .split("\n")
+    .map((line) => line.replace(/--.*$/, "").trim())
+    .join("")
+    .split(",")
+    .map((value) => value.trim().replace(/^'|'$/g, ""))
+    .filter(Boolean);
+}
 
 const FEE = InvestmentChargeKind.FEE;
 const TAX = InvestmentChargeKind.TAX;
@@ -88,6 +113,17 @@ describe("Investment register search (integration)", () => {
     ]);
     service = module.get(InvestmentTransactionsService);
     dataSource = module.get(DataSource);
+    // Production's column type, so a clause that treats the action as text
+    // without a cast fails here as it would there.
+    const labels = schemaInvestmentActions()
+      .map((value) => `'${value}'`)
+      .join(", ");
+    await dataSource.query(`CREATE TYPE investment_action AS ENUM (${labels})`);
+    await dataSource.query(
+      `ALTER TABLE investment_transactions
+         ALTER COLUMN action TYPE investment_action
+         USING action::investment_action`,
+    );
   });
 
   afterAll(async () => {
@@ -237,6 +273,18 @@ describe("Investment register search (integration)", () => {
     expect((await listed({ search: "12.5" })).rows).toEqual(["idxfBuy"]);
     expect((await listed({ search: "2026-03-10" })).rows).toEqual([
       "gevDividendWithTax",
+    ]);
+  });
+
+  it("reads the enum action column as text, bare and qualified", async () => {
+    expect((await listed({ search: "action:=dividend" })).rows).toEqual([
+      "gevDividendWithTax",
+    ]);
+    expect((await listed({ search: "-action:buy" })).rows).toEqual([
+      "gevDividendWithTax",
+    ]);
+    expect((await listed({ search: '"opening position"' })).rows).toEqual([
+      "gevBuyWithFees",
     ]);
   });
 

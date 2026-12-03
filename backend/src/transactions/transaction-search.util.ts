@@ -444,6 +444,17 @@ function securityArms(ctx: ClauseContext, match: TextMatch): string {
 }
 
 /**
+ * The action, as text: `investment_transactions.action` is the PostgreSQL enum
+ * `investment_action`, which has no `ILIKE` and no `btrim`, so it is cast.
+ * Read both as stored (`CAPITAL_GAIN`) and with its underscores as spaces
+ * (`CAPITAL GAIN`), so `action:"capital gain"` finds what the register's
+ * English label names.
+ */
+function actionArms(t: string, match: TextMatch): string {
+  return `(${match(`${t}.action::text`)} OR ${match(`replace(${t}.action::text, '_', ' ')`)})`;
+}
+
+/**
  * A charge line of the given kinds with a non-zero amount: the Fees/Taxes the
  * register shows (`docs/specs/investment-charges.md`). A zero line charges
  * nothing, so it does not make a row one "with fees".
@@ -455,7 +466,7 @@ function chargeLineSql(t: string, kinds: readonly string[]): string {
 
 /**
  * A bare term on the investment register: the security's symbol and name,
- * the action, the memo; read as an amount, the total, the quantity or the
+ * the action (its code, see `actionArms`), the memo; read as an amount, the total, the quantity or the
  * price; read as a date, the trade date. The account name is not an arm, for
  * the reason it is not one on the Transactions register (section 4.2): it
  * would return the whole account.
@@ -465,7 +476,7 @@ function investmentAnyCondition(ctx: ClauseContext, term: SearchTerm): string {
   const p = ctx.bind(`%${escapeLikePattern(term.value.trim())}%`);
   const arms = [
     `${t}.description ILIKE ${p}`,
-    `${t}.action ILIKE ${p}`,
+    actionArms(t, (column) => `${column} ILIKE ${p}`),
     `EXISTS (SELECT 1 FROM securities search_s WHERE search_s.id = ${t}.security_id AND (search_s.symbol ILIKE ${p} OR search_s.name ILIKE ${p}))`,
   ];
   const amount = term.interpreted?.amount ?? null;
@@ -533,7 +544,7 @@ function investmentTermCondition(ctx: ClauseContext, term: SearchTerm): string {
     case "symbol":
       return securityArms(ctx, textMatch(ctx, term));
     case "action":
-      return textMatch(ctx, term)(`${ctx.t}.action`);
+      return actionArms(ctx.t, textMatch(ctx, term));
     case "memo":
       return textMatch(ctx, term)(`${ctx.t}.description`);
     case "account":

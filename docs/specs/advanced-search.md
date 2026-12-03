@@ -452,7 +452,7 @@ register and takes the Transactions search unchanged.
 | --- | --- | --- |
 | bare term | text, number, date | the security's symbol and name, the action code (`BUY`, `REINVEST`), the memo; read as an amount, `ABS(total_amount)`, `ABS(quantity)` or `price`; read as a date, `transaction_date`. The account name is not a bare arm, for the reason given in section 4.2. |
 | `symbol:`, alias `security:` | text | the security's symbol or its name |
-| `action:` | text | the action code, so `action:reinvest` finds every reinvestment and `action:=buy` buys only |
+| `action:` | text | the action code (`investment_action`, an enum, read as `action::text`), and the same code with its underscores as spaces, so `action:reinvest` finds every reinvestment, `action:=buy` buys only and `action:"capital gain"` the `CAPITAL_GAIN` rows. It matches the English code, not the translated label the register shows |
 | `memo:`, alias `desc:` | text | `investment_transactions.description` |
 | `account:` | text | the row's own account name |
 | `amount:` | number | `ABS(total_amount)` |
@@ -476,5 +476,7 @@ endpoint's `securities` list (id, symbol, name; sorted by symbol, then name).
 
 Tests: `backend/src/transactions/investment-search.spec.ts` (parser and
 builder), `backend/test/integration/investment-register-search.integration.spec.ts`
-(real PostgreSQL), and the controller and service specs of
+(real PostgreSQL; its `beforeAll` turns `action` into the `investment_action`
+enum of `database/schema.sql`, which the entity-built schema declares as a
+varchar), and the controller and service specs of
 `backend/src/securities/investment-transactions.*`.
