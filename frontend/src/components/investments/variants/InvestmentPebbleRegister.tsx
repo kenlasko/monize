@@ -129,16 +129,19 @@ function PebbleTradeRow({ tx, actionInfo, accountName, isFuture, p, actionLabels
       </span>
       {(isVisible('shares') || isVisible('price')) && (
         <span className={`hidden md:flex flex-col items-end shrink-0 text-sm text-gray-500 dark:text-gray-400 ${voidText}`}>
-          {isVisible('shares') && (
-            <span className="whitespace-nowrap">
-              <InvestmentSharesValue tx={tx} formatQuantity={p.formatQuantity} />
-            </span>
-          )}
-          {isVisible('price') && (
-            <span className="whitespace-nowrap">
-              <InvestmentPriceValue tx={tx} formatCurrency={p.formatCurrency} defaultCurrency={p.defaultCurrency} />
-            </span>
-          )}
+          <span className="whitespace-nowrap">
+            {isVisible('shares') && (
+              <span>
+                <InvestmentSharesValue tx={tx} formatQuantity={p.formatQuantity} />
+              </span>
+            )}
+            {isVisible('shares') && isVisible('price') && <span className="mx-1">@</span>}
+            {isVisible('price') && (
+              <span>
+                <InvestmentPriceValue tx={tx} formatCurrency={p.formatCurrency} defaultCurrency={p.defaultCurrency} />
+              </span>
+            )}
+          </span>
         </span>
       )}
       <span className="hidden lg:block min-w-0 lg:flex-[2_1_0%] truncate text-sm text-gray-500 dark:text-gray-400" title={accountName}>
