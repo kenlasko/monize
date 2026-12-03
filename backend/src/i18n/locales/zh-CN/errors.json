@@ -1158,6 +1158,7 @@
       "scheduledTransactions": "计划交易",
       "warranties": "保修",
       "emailReceiptParsers": "邮件收据配置",
+      "aiReviewProposals": "待处理的 AI 审核提案",
       "loanOverpaymentPayee": "贷款账户（额外还款收款方）",
       "sharedPeople": "共享支出成员",
       "sharedPostings": "共享支出记录",

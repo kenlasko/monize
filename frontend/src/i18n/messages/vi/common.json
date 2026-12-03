@@ -300,6 +300,7 @@
       "scheduledTransactions": "{count, plural, other {# giao dịch đã lên lịch}}",
       "warranties": "{count, plural, other {# bảo hành}}",
       "emailReceiptParsers": "{count, plural, other {# hồ sơ biên lai email}}",
+      "aiReviewProposals": "{count, plural, other {# đề xuất xem xét AI đang chờ}}",
       "loanOverpaymentPayee": "{count, plural, other {# tài khoản vay (người nhận khoản trả thêm)}}",
       "sharedPeople": "{count, plural, other {# người chia sẻ chi tiêu}}",
       "sharedPostings": "{count, plural, other {# bút toán chi tiêu chung}}",

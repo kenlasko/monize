@@ -3,9 +3,11 @@ import {
   RecordInUseEntry,
   ReferenceCount,
   countReferences,
+  aiReviewProposalIdCounts,
   receiptParserIdCounts,
 } from "../common/helpers/record-in-use";
 import { PARSER_ACCOUNT_ID_PATHS } from "../email-receipts/parsing/receipt-parser.validation";
+import { AI_REVIEW_PROPOSAL_ACCOUNT_ID_PATHS } from "../ai-review/ai-review-proposal-paths";
 import { countSchedulesReferencingAccounts } from "./account-schedule-references";
 
 /** What blocks deleting an account: one entry per kind of row still using it. */
@@ -23,7 +25,8 @@ export type AccountReferenceKind =
   | "customReports"
   | "monteCarloScenarios"
   | "investmentReports"
-  | "emailReceiptParsers";
+  | "emailReceiptParsers"
+  | "aiReviewProposals";
 
 /**
  * How deleting an account treats each column with a foreign key to
@@ -169,6 +172,14 @@ const JSON_SQL: ReferenceCount[] = [
   {
     kind: "emailReceiptParsers",
     sql: receiptParserIdCounts(PARSER_ACCOUNT_ID_PATHS, "accounts").sql,
+  },
+  // A trade proposal still waiting for approval names its account.
+  {
+    kind: "aiReviewProposals",
+    sql: aiReviewProposalIdCounts(
+      AI_REVIEW_PROPOSAL_ACCOUNT_ID_PATHS,
+      "accounts",
+    ).sql,
   },
   // A UUID[] column, so a real array match rather than LIKE.
   {

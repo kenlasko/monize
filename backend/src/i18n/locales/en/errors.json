@@ -1158,6 +1158,7 @@
       "scheduledTransactions": "scheduled transactions",
       "warranties": "warranties",
       "emailReceiptParsers": "email receipt profiles",
+      "aiReviewProposals": "pending AI review proposals",
       "loanOverpaymentPayee": "loan accounts (overpayment payee)",
       "sharedPeople": "shared-expense people",
       "sharedPostings": "shared-expense postings",

@@ -1,5 +1,10 @@
 import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
+import type {
+  SplitRowDescriptor,
+  UpdateTransactionDescriptor,
+} from "@/ai/actions/ai-action.types";
+import type { AiReviewTradeInput } from "@/ai-review/ai-review-work.types";
 import { CategoriesModule } from "@/categories/categories.module";
 import { CategoriesService } from "@/categories/categories.service";
 import { findAccountReferences } from "@/accounts/account-references";
@@ -53,6 +58,7 @@ describe("usage counts agree with the delete guard (integration)", () => {
 
   beforeEach(async () => {
     await cleanTables(db, [
+      "ai_review_requests",
       "email_receipt_parsers",
       "transaction_rules",
       "custom_reports",
@@ -342,6 +348,133 @@ describe("usage counts agree with the delete guard (integration)", () => {
         total: [`Account ${mentioned.id}: {amount}`],
       });
       expect(await refusals(mentioned.id)).toEqual([]);
+    });
+  });
+
+  // A request still waiting for approval would write the id its proposal names
+  // (INV-ACCOUNTDELETE-001); an applied, rejected or expired one writes nothing.
+  describe("a category or an account named by an AI review proposal", () => {
+    const seedRequest = async (
+      status: string,
+      proposal: unknown,
+      kind = "transaction_review",
+    ) => {
+      let transactionId: string | null = null;
+      if (kind !== "email_trade") {
+        [{ id: transactionId }] = await db.query(
+          `INSERT INTO transactions (user_id, account_id, transaction_date, amount, currency_code)
+           VALUES ($1, $2, '2026-12-01', -5, 'USD') RETURNING id`,
+          [userId, accountId],
+        );
+      }
+      await db.query(
+        `INSERT INTO ai_review_requests (user_id, transaction_id, kind, instruction, status, proposal)
+         VALUES ($1, $2, $3, 'x', $4, $5::jsonb)`,
+        [userId, transactionId, kind, status, JSON.stringify(proposal)],
+      );
+    };
+    const categoryRefs = (id: string) =>
+      withUserContext(userId, () =>
+        withScopedDb(db, (m) => findCategoryReferences(m, userId, id)),
+      );
+    const accountRefs = (id: string) =>
+      withUserContext(userId, () =>
+        withScopedDb(db, (m) => findAccountReferences(m, userId, id)),
+      );
+    // Typed on the real descriptor and trade shapes, so renaming a field the
+    // guard's JSON paths read breaks this file's compile, not only the guard.
+    const update = (
+      categoryId: string | null,
+      splitId?: string,
+    ): {
+      action: {
+        descriptor: Pick<UpdateTransactionDescriptor, "type" | "categoryId"> &
+          Partial<{
+            splits: Pick<SplitRowDescriptor, "categoryId" | "amount">[];
+          }>;
+      };
+    } => ({
+      action: {
+        descriptor: {
+          type: "update_transaction",
+          categoryId,
+          splits: splitId ? [{ categoryId: splitId, amount: -5 }] : undefined,
+        },
+      },
+    });
+    const tradeFor = (
+      accountId: string,
+    ): { trade: Pick<AiReviewTradeInput, "accountId"> } => ({
+      trade: { accountId },
+    });
+
+    // The ids are stored together with the `proposed` status (`submitProposal`);
+    // a released request keeps only its agent note, which names no record.
+    it.each(["proposed"])(
+      "refuses a category named by a %s request, in the list count too",
+      async (status) => {
+        const category = await createTestCategory(db, userId);
+        const split = await createTestCategory(db, userId);
+        await seedRequest(status, update(null, split.id));
+        await seedRequest(status, update(category.id));
+        expect(await categoryRefs(category.id)).toEqual([
+          { kind: "aiReviewProposals", count: 1 },
+        ]);
+        expect(await categoryRefs(split.id)).toEqual([
+          { kind: "aiReviewProposals", count: 1 },
+        ]);
+        expect((await listedCategory(category.id))?.usageCount).toBe(1);
+        expect((await listedCategory(split.id))?.usageCount).toBe(1);
+      },
+    );
+
+    it.each(["applied", "rejected", "expired"])(
+      "does not refuse for a %s request",
+      async (status) => {
+        const category = await createTestCategory(db, userId);
+        await seedRequest(status, update(category.id));
+        expect(await categoryRefs(category.id)).toEqual([]);
+        expect((await listedCategory(category.id))?.usageCount).toBe(0);
+      },
+    );
+
+    it.each(["pending", "claimed"])(
+      "does not refuse for a %s request holding only an agent note",
+      async (status) => {
+        const category = await createTestCategory(db, userId);
+        await seedRequest(status, { agentNote: { note: category.id } });
+        expect(await categoryRefs(category.id)).toEqual([]);
+      },
+    );
+
+    it("does not refuse for a proposed request past its expiry the sweep has not marked", async () => {
+      const category = await createTestCategory(db, userId);
+      await seedRequest("proposed", update(category.id));
+      await db.query(
+        `UPDATE ai_review_requests SET expires_at = now() - interval '1 minute'`,
+      );
+      expect(await categoryRefs(category.id)).toEqual([]);
+      expect((await listedCategory(category.id))?.usageCount).toBe(0);
+    });
+
+    it("does not refuse for an id only in the proposal's free text", async () => {
+      const category = await createTestCategory(db, userId);
+      await seedRequest("proposed", {
+        ...update(null),
+        input: { description: category.id },
+      });
+      expect(await categoryRefs(category.id)).toEqual([]);
+    });
+
+    it("refuses an account named by a waiting trade proposal, not a final one", async () => {
+      const waiting = await createTestAccount(db, userId);
+      const done = await createTestAccount(db, userId);
+      await seedRequest("proposed", tradeFor(waiting.id), "email_trade");
+      await seedRequest("applied", tradeFor(done.id), "email_trade");
+      expect(await accountRefs(waiting.id)).toEqual([
+        { kind: "aiReviewProposals", count: 1 },
+      ]);
+      expect(await accountRefs(done.id)).toEqual([]);
     });
   });
 

@@ -1185,8 +1185,15 @@ Enforcement         AccountsService.delete runs one transaction: the account's
                     custom_reports.filters and investment_reports.config
                     (matched as text, LIKE), the trade account ids of
                     email_receipt_parsers.definition (read from their JSON
-                    paths, not text), and monte_carlo_scenarios.account_ids
-                    (a UUID[], matched with ANY). Nothing locks the account row
+                    paths, not text), the trade account of a waiting
+                    ai_review_requests.proposal (kind email_trade; status
+                    pending, claimed or proposed and not past expires_at,
+                    read from $.trade.accountId, so an approval is not left
+                    to fail at confirm with a 404; the category delete reads
+                    the proposal's category paths the same way, in
+                    ai-review/ai-review-proposal-paths.ts), and
+                    monte_carlo_scenarios.account_ids (a UUID[], matched with
+                    ANY). Nothing locks the account row
                     for a save of one of these, so a save that names the account
                     while the delete runs is not blocked: it can commit after
                     the count and leave a dangling id.

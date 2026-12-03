@@ -1158,6 +1158,7 @@
       "scheduledTransactions": "transaksi terjadwal",
       "warranties": "garansi",
       "emailReceiptParsers": "profil struk email",
+      "aiReviewProposals": "proposal tinjauan AI yang tertunda",
       "loanOverpaymentPayee": "akun pinjaman (penerima pembayaran tambahan)",
       "sharedPeople": "orang pengeluaran bersama",
       "sharedPostings": "entri pengeluaran bersama",

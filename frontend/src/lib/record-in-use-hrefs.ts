@@ -29,6 +29,8 @@ export function categoryInUseHref(categoryId: string, entry: RecordInUseEntry): 
       return '/reports';
     case 'emailReceiptParsers':
       return '/settings/email-receipts';
+    case 'aiReviewProposals':
+      return '/ai-reviews';
     case 'sharedPostings':
       return '/shared-expenses';
     default:
@@ -62,6 +64,8 @@ export function accountInUseHref(accountId: string, entry: RecordInUseEntry): st
       return '/reports';
     case 'emailReceiptParsers':
       return '/settings/email-receipts';
+    case 'aiReviewProposals':
+      return '/ai-reviews';
     default:
       return undefined;
   }

@@ -300,6 +300,7 @@
       "scheduledTransactions": "{count, plural, other {#건의 예정 거래}}",
       "warranties": "{count, plural, other {#건의 보증}}",
       "emailReceiptParsers": "{count, plural, other {#개의 이메일 영수증 프로필}}",
+      "aiReviewProposals": "{count, plural, other {#개의 대기 중인 AI 검토 제안}}",
       "loanOverpaymentPayee": "{count, plural, other {#개의 대출 계좌(추가 상환 수취인)}}",
       "sharedPeople": "{count, plural, other {#명의 공동 지출 인원}}",
       "sharedPostings": "{count, plural, other {#건의 공동 지출 항목}}",

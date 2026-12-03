@@ -1158,6 +1158,7 @@
       "scheduledTransactions": "[XX-scheduled transactions-XX]",
       "warranties": "[XX-warranties-XX]",
       "emailReceiptParsers": "[XX-email receipt profiles-XX]",
+      "aiReviewProposals": "[XX-pending AI review proposals-XX]",
       "loanOverpaymentPayee": "[XX-loan accounts (overpayment payee)-XX]",
       "sharedPeople": "[XX-shared-expense people-XX]",
       "sharedPostings": "[XX-shared-expense postings-XX]",

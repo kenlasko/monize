@@ -2,6 +2,7 @@ import { EntityManager } from "typeorm";
 import {
   CountedReference,
   RecordInUseEntry,
+  aiReviewProposalIdCounts,
   receiptParserIdCounts,
   REPORTS_JSON,
   RULES_JSON,
@@ -10,6 +11,7 @@ import {
   jsonIdListSql,
 } from "../common/helpers/record-in-use";
 import { PARSER_CATEGORY_ID_PATHS } from "../email-receipts/parsing/receipt-parser.validation";
+import { AI_REVIEW_PROPOSAL_CATEGORY_ID_PATHS } from "../ai-review/ai-review-proposal-paths";
 
 /**
  * How deleting a category treats each column with a foreign key to
@@ -162,6 +164,7 @@ export type CategoryReferenceKind =
   | "rules"
   | "customReports"
   | "emailReceiptParsers"
+  | "aiReviewProposals"
   | "subcategories";
 
 const CHILDREN_SQL =
@@ -201,6 +204,14 @@ const CATEGORY_OTHER_REFERENCES: readonly CountedReference[] = [
   {
     kind: "emailReceiptParsers",
     ...receiptParserIdCounts(PARSER_CATEGORY_ID_PATHS, "categories"),
+  },
+  // A request still waiting for approval holds the category in its proposal.
+  {
+    kind: "aiReviewProposals",
+    ...aiReviewProposalIdCounts(
+      AI_REVIEW_PROPOSAL_CATEGORY_ID_PATHS,
+      "categories",
+    ),
   },
 ];
 

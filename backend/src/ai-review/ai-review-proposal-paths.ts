@@ -1,0 +1,20 @@
+/**
+ * Where a stored AI review proposal (`ai_review_requests.proposal`) holds a
+ * category or an account id, as SQL/JSON paths. The signed card's descriptor
+ * carries the categories (`update_transaction`: `categoryId` and each split
+ * line); the account is read from the stored `trade` of an `email_trade`
+ * request, which approval rebuilds the card from. An `update_transaction`'s own
+ * `accountId` is the reviewed transaction's account, already refused by the
+ * transactions that use it, so it is not read.
+ */
+export const AI_REVIEW_PROPOSAL_CATEGORY_ID_PATHS = [
+  "$.action.descriptor.categoryId",
+  "$.action.descriptor.splits[*].categoryId",
+] as const;
+export const AI_REVIEW_PROPOSAL_ACCOUNT_ID_PATHS = [
+  "$.trade.accountId",
+] as const;
+// shortcut: a `proposed` request is rebuilt from its category NAMES at approval
+// (`AiReviewWorkService.rebuiltCard`), so the ids above are what the names
+// resolved to when the card was signed; a rename that makes a name land on
+// another category is not seen. Upgrade if the inbox ever stores resolved ids.

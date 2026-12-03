@@ -120,6 +120,17 @@ describe("findAccountReferences", () => {
     expect(sql).not.toContain("definition::text");
   });
 
+  it("reads a waiting trade proposal's account from its path, final requests excluded", async () => {
+    const m = makeManager();
+    await run(m);
+    const sql = m.query.mock.calls
+      .map(([s]) => s as string)
+      .find((s) => s.includes("FROM ai_review_requests"));
+    expect(sql).toContain("$.trade.accountId");
+    expect(sql).toContain("r.status IN ('pending', 'claimed', 'proposed')");
+    expect(sql).not.toContain("proposal::text");
+  });
+
   it("counts only a nonzero position as a holding", async () => {
     const m = makeManager();
     await run(m);

@@ -1158,6 +1158,7 @@
       "scheduledTransactions": "예정 거래",
       "warranties": "보증",
       "emailReceiptParsers": "이메일 영수증 프로필",
+      "aiReviewProposals": "대기 중인 AI 검토 제안",
       "loanOverpaymentPayee": "대출 계좌(추가 상환 수취인)",
       "sharedPeople": "공동 지출 인원",
       "sharedPostings": "공동 지출 항목",
