@@ -1,4 +1,5 @@
 import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
+import { addMonthsClamped } from "../common/recurrence";
 import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -392,9 +393,8 @@ export class TaxRecurringReportsService {
     // `all` has no lower bound: $2 is NULL and the predicate always holds.
     let startDate: string | null = null;
     if (range !== "all") {
-      const windowStart = new Date(now);
-      windowStart.setMonth(
-        windowStart.getMonth() - RECURRING_RANGE_MONTHS[range],
+      const windowStart = localDateForColumn(
+        addMonthsClamped(endDate, -RECURRING_RANGE_MONTHS[range]),
       );
       startDate = formatDateYMDLocal(windowStart);
     }

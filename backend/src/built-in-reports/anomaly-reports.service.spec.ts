@@ -188,6 +188,19 @@ describe("AnomalyReportsService", () => {
         expect(params[2]).toBe("2026-04-01");
       });
 
+      it.each([
+        ["2026-08-31T12:00:00Z", "2026-02-28"],
+        ["2028-08-31T12:00:00Z", "2028-02-29"],
+        ["2026-12-31T12:00:00Z", "2026-06-30"],
+        ["2026-06-15T12:00:00Z", "2025-12-15"],
+      ])(
+        "starts the window at a calendar-safe date: %s -> %s",
+        async (now, expected) => {
+          const params = await paramsAt(now);
+          expect(params[1]).toBe(expected);
+        },
+      );
+
       it("ends the window on the user's day behind UTC", async () => {
         // 03:00Z on 04-01 is still 2026-03-31 in Los Angeles.
         const params = await paramsAt(
@@ -537,6 +550,32 @@ describe("AnomalyReportsService", () => {
       expect(newPayee).toBeDefined();
       expect(newPayee!.payeeName).toBe("New Shop");
       expect(newPayee!.amount).toBe(150);
+    });
+
+    it("counts a payee first seen on 1 March as new on 31 March (one month back is 28 February)", async () => {
+      jest.useFakeTimers({ now: new Date("2026-03-31T12:00:00Z") });
+      try {
+        const raw = buildRawExpenses(15, 20);
+        raw.push({
+          id: "tx-new-payee-1",
+          transaction_date: new Date("2026-03-01T00:00:00Z"),
+          payee_id: null,
+          payee_name: "New Shop",
+          currency_code: "USD",
+          category_id: null,
+          amount: "150.00",
+        });
+        scopedManager.query.mockResolvedValue(raw);
+        categoriesRepository.find.mockResolvedValue([]);
+
+        const result = await service.getSpendingAnomalies(mockUserId);
+
+        expect(
+          result.anomalies.find((a) => a.payeeName === "New Shop"),
+        ).toBeDefined();
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it("skips new payees with spending under 100", async () => {
