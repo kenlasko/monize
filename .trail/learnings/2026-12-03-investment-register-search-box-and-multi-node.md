@@ -3,18 +3,18 @@ title: Investment register search box and multi-symbol picker (issue 2724)
 author: Node
 date: 2026-12-03
 branch: claude/issue-2724
-cost: { minutes: 95, tokens: 900000 }
+cost: { minutes: 42, tokens: 385784 }
 touches:
-  - backend/src/transactions/transaction-search-query.util.ts
-  - backend/src/transactions/transaction-search.util.ts
-  - backend/src/transactions/apply-transaction-search.ts
-  - backend/src/securities/investment-transactions.service.ts
-  - backend/src/securities/investment-transactions.controller.ts
-  - frontend/src/components/investments/RegisterSearchField.tsx
-  - frontend/src/components/investments/InvestmentTransactionList.tsx
-  - frontend/src/components/investments/CashRegisterFilters.tsx
-  - frontend/src/components/transactions/SearchSyntaxHelp.tsx
-  - docs/specs/advanced-search.md
+  - frontend/src/i18n/messages/de/investments.json
+  - frontend/src/i18n/messages/de/transactions.json
+  - frontend/src/i18n/messages/es/investments.json
+  - frontend/src/i18n/messages/es/transactions.json
+  - frontend/src/i18n/messages/fr/investments.json
+  - frontend/src/i18n/messages/fr/transactions.json
+  - frontend/src/i18n/messages/hi/investments.json
+  - frontend/src/i18n/messages/hi/transactions.json
+  - frontend/src/i18n/messages/id/investments.json
+  - frontend/src/i18n/messages/id/transactions.json
 ---
 
 ## Decided
