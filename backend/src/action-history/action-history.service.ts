@@ -335,6 +335,14 @@ function assertSplitLegsUndoable(
   });
 }
 
+/** null and undefined are one value; a date compares as YYYY-MM-DD. */
+function normalizedLegField(value: unknown): string | null {
+  if (value == null) return null;
+  return value instanceof Date
+    ? value.toISOString().slice(0, 10)
+    : String(value);
+}
+
 /**
  * Refuses, before anything is written, the undo of an edit that changed the
  * date or payee of a split parent whose lines carry legs while the
@@ -351,7 +359,9 @@ function assertLegFollowedFieldsUnchanged(
     : [];
   if (!lines.some(isLegSplit) || !after) return;
   const moved = ["transactionDate", "payeeId", "payeeName"].some(
-    (key) => key in before && before[key] !== after[key],
+    (key) =>
+      key in before &&
+      normalizedLegField(before[key]) !== normalizedLegField(after[key]),
   );
   if (!moved) return;
   throw new ConflictException({
@@ -1303,8 +1313,14 @@ export class ActionHistoryService {
     // An embedded investment line wrote an investment row, holdings and lots
     // that this undo does not reverse (the delete path does,
     // `reverseAndRemoveEmbedded`): refused before any write, like the redo.
+    const recordedSplits: unknown[] = Array.isArray(action.afterData?.splits)
+      ? action.afterData.splits
+      : [];
     if (
-      (transaction.splits ?? []).some((s) => s.kind === SplitKind.INVESTMENT)
+      (transaction.splits ?? []).some((s) => s.kind === SplitKind.INVESTMENT) ||
+      (recordedSplits as SplitSnapshot[]).some(
+        (s) => s.kind === SplitKind.INVESTMENT,
+      )
     ) {
       throw new ConflictException({
         message: tr(

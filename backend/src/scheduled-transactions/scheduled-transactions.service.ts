@@ -6226,7 +6226,12 @@ function matchesScheduledFilter(
   if (
     filter.accountIds &&
     filter.accountIds.length > 0 &&
-    !filter.accountIds.some((id) => accountIds.includes(id))
+    // Only a pure transfer is also the destination's row: a mixed split is a
+    // bill of its source account, whose total a destination match would
+    // overstate (its transfer line is not the destination's spending).
+    !filter.accountIds.some((id) =>
+      (item.kind === "transfer" ? accountIds : [item.accountId]).includes(id),
+    )
   ) {
     return false;
   }

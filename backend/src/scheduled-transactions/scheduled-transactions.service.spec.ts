@@ -2072,10 +2072,32 @@ describe("ScheduledTransactionsService", () => {
       expect(result.items[0].kind).toBe("transfer");
     });
 
-    it("lists a split schedule under the account its transfer line pays into", async () => {
+    it("lists a split made only of transfer lines under the destination's filter", async () => {
       const rows = [
         makeScheduled({
           id: "sp1",
+          accountId: "acc-1",
+          isSplit: true,
+          amount: -100,
+          splits: [
+            { amount: -100, transferAccountId: "acc-2", categoryId: null },
+          ] as never,
+        }),
+      ];
+      scheduledRepo.createQueryBuilder.mockReturnValue(mockQueryBuilder(rows));
+
+      const result = await service.getLlmUpcomingBillsAndDeposits(userId, {
+        accountIds: ["acc-2"],
+      });
+
+      expect(result.items.map((i) => i.id)).toEqual(["sp1"]);
+      expect(result.items[0].kind).toBe("transfer");
+    });
+
+    it("keeps a mixed split a bill of its source account only", async () => {
+      const rows = [
+        makeScheduled({
+          id: "sp2",
           accountId: "acc-1",
           isSplit: true,
           amount: -100,
@@ -2091,7 +2113,8 @@ describe("ScheduledTransactionsService", () => {
         accountIds: ["acc-2"],
       });
 
-      expect(result.items.map((i) => i.id)).toEqual(["sp1"]);
+      expect(result.items).toEqual([]);
+      expect(result.totalUpcomingBills).toBe(0);
     });
 
     it("counts overdue items (negative daysUntilDue)", async () => {
