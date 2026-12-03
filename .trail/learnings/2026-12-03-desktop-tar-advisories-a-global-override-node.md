@@ -3,9 +3,11 @@ title: "Desktop tar advisories: a global override to tar 8, safe only because no
 author: Node
 date: 2026-12-03
 branch: claude/issue-2725
+cost: { minutes: 3, tokens: 77142 }
 touches:
-  - desktop/package.json
   - desktop/package-lock.json
+  - desktop/package.json
+  - desktop/electron-builder.yml
 ---
 
 ## Decided
