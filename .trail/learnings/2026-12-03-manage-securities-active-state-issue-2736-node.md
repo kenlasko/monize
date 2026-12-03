@@ -3,11 +3,18 @@ title: "manage_securities active state (issue #2736): list filter, isActive edit
 author: Node
 date: 2026-12-03
 branch: claude/issue-2736
+cost: { minutes: 30, tokens: 294739 }
 touches:
-  - backend/src/securities/securities.service.ts
-  - backend/src/mcp/tools/investments.tool.ts
+  - backend/src/ai/query/tool-executor.service.spec.ts
   - backend/src/ai/query/tool-executor.service.ts
-  - frontend/src/components/ai/TransactionConfirmationCard.tsx
+  - backend/src/mcp/tools/investments.tool.spec.ts
+  - backend/src/mcp/tools/investments.tool.ts
+  - backend/src/securities/securities.service.spec.ts
+  - backend/src/securities/securities.service.ts
+  - docs/backend/mcp.md
+  - frontend/src/components/ai/BulkConfirmationCard.test.tsx
+  - frontend/src/components/ai/BulkConfirmationCard.tsx
+  - frontend/src/components/ai/TransactionConfirmationCard.test.tsx
 ---
 
 ## Decided
