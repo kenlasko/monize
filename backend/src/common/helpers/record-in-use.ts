@@ -194,7 +194,7 @@ export function receiptParserIdCounts(
  * confirm with a 404 and a raw id; an applied, rejected or expired request
  * (or one past `expires_at` that the sweep has not marked yet, which
  * approval refuses) writes nothing and does not block. `paths` are the fixed JSON paths the
- * proposal holds ids at (`AI_REVIEW_PROPOSAL_CATEGORY_ID_PATHS`).
+ * proposal holds ids at (`AI_REVIEW_PROPOSAL_*_ID_PATHS`).
  */
 export function aiReviewProposalIdCounts(
   paths: readonly string[],

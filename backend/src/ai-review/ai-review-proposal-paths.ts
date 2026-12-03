@@ -1,6 +1,6 @@
 /**
  * Where a stored AI review proposal (`ai_review_requests.proposal`) holds a
- * category or an account id, as SQL/JSON paths. The signed card's descriptor
+ * category, account, payee or security id, as SQL/JSON paths. The signed card's descriptor
  * carries the categories (`update_transaction`: `categoryId` and each split
  * line); the account is read from the stored `trade` of an `email_trade`
  * request, which approval rebuilds the card from. An `update_transaction`'s own
@@ -26,6 +26,9 @@ export const AI_REVIEW_PROPOSAL_PAYEE_ID_PATHS = [
 export const AI_REVIEW_PROPOSAL_SECURITY_ID_PATHS = [
   "$.action.descriptor.securityId",
 ] as const;
+// A request that is only `pending` or `claimed` holds no card yet, so it names
+// no id and blocks nothing; the undo of creating a payee or security reads these
+// paths too (undo-references.ts), as it does for a category or an account.
 // shortcut: a `proposed` request is rebuilt from its category NAMES at approval
 // (`AiReviewWorkService.rebuiltCard`), so the ids above are what the names
 // resolved to when the card was signed; a rename that makes a name land on
