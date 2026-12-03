@@ -336,6 +336,34 @@ function assertSplitLegsUndoable(
 }
 
 /**
+ * Refuses, before anything is written, the undo of an edit that changed the
+ * date or payee of a split parent whose lines carry legs while the
+ * lines themselves stayed equal. The edit resent the splits, which re-creates
+ * each counterpart from the parent's new date and payee; restoring the parent
+ * alone would leave the other account's leg on the new values.
+ */
+function assertLegFollowedFieldsUnchanged(
+  before: Record<string, any>,
+  after: Record<string, any> | null | undefined,
+): void {
+  const lines = Array.isArray(before.splits)
+    ? (before.splits as SplitSnapshot[])
+    : [];
+  if (!lines.some(isLegSplit) || !after) return;
+  const moved = ["transactionDate", "payeeId", "payeeName"].some(
+    (key) => key in before && before[key] !== after[key],
+  );
+  if (!moved) return;
+  throw new ConflictException({
+    message: tr(
+      "errors.actionHistory.undoSplitLegsChanged",
+      "This edit changed split lines that move money to other accounts, so it cannot be undone automatically. Edit the transaction to change it back.",
+    ),
+    errorCode: "UNDO_SPLIT_LEGS_CHANGED",
+  });
+}
+
+/**
  * Refuses, before anything is written, the undo of a delete whose row had a
  * counterpart that went with it and is not in history: one leg of a transfer
  * (the other leg and its link are gone) or a split with a line that moves money
@@ -391,9 +419,9 @@ function assertVoidChangeUndoable(
     (snap) =>
       (snap.isTransfer === true && !!snap.linkedTransactionId) ||
       (Array.isArray(snap.splits) &&
-        (snap.splits as SplitSnapshot[]).some(
-          (split) => !!split.linkedTransactionId || !!split.transferAccountId,
-        )),
+        // An embedded investment line is a leg too: the VOID reached its
+        // investment row, holdings and lots, which history does not hold.
+        (snap.splits as SplitSnapshot[]).some(isLegSplit)),
   );
   if (!hasLegs) return;
   throw new ConflictException({
@@ -1272,6 +1300,21 @@ export class ActionHistoryService {
     });
     if (!transaction) return;
 
+    // An embedded investment line wrote an investment row, holdings and lots
+    // that this undo does not reverse (the delete path does,
+    // `reverseAndRemoveEmbedded`): refused before any write, like the redo.
+    if (
+      (transaction.splits ?? []).some((s) => s.kind === SplitKind.INVESTMENT)
+    ) {
+      throw new ConflictException({
+        message: tr(
+          "errors.actionHistory.undoCreateWithInvestmentLine",
+          "This transaction created an investment entry, so it cannot be undone automatically. Delete the transaction instead.",
+        ),
+        errorCode: "UNDO_CREATE_WITH_INVESTMENT_LINE",
+      });
+    }
+
     const legs = new Map<string, LockedTransactionRow>();
     if (parent.linkedTransactionId) {
       const transferLeg =
@@ -1392,6 +1435,8 @@ export class ActionHistoryService {
       );
     if (restoreSplits) {
       assertSplitLegsUndoable(before.splits, action.afterData?.splits);
+    } else {
+      assertLegFollowedFieldsUnchanged(before, action.afterData);
     }
 
     // Restore transaction fields

@@ -97,6 +97,7 @@
     "undoTransferLegDeleted": "[XX-This row was one side of a transfer or of a split. Undo cannot restore it alone. Check the other account: edit the side that is still there, or enter the transaction again if nothing is left.-XX]",
     "undoTransferChangeNotSupported": "[XX-This change to a transfer (an edit, a status change or a delete) cannot be undone automatically. Edit the transfer to change it back, or enter it again if it was deleted.-XX]",
     "undoBulkDeletedSplit": "[XX-This delete included a split transaction, and undo of a bulk delete cannot restore split lines. Enter the split again.-XX]",
+    "undoCreateWithInvestmentLine": "[XX-This transaction created an investment entry, so it cannot be undone automatically. Delete the transaction instead.-XX]",
     "undoVoidWithLegs": "[XX-This change voided or restored entries in other accounts, so it cannot be undone automatically. Change the status back instead.-XX]",
     "loanEditNotUndoable": "[XX-This loan change cannot be undone automatically. Edit the loan to change it back.-XX]",
     "nothingToUndo": "[XX-Nothing to undo-XX]",
