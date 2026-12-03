@@ -1795,7 +1795,7 @@ export function PortfolioValueReport() {
       </div>
 
       {/* Portfolio Breakdown */}
-      {loadFailed && chartPoints.length > 0 && (
+      {loadFailed && (chartPoints.length > 0 || intradayUnavailable) && (
         <ReportError onRetry={() => setReloadKey((k) => k + 1)} />
       )}
       {portfolio && portfolio.holdingsByAccount.length > 0 && (() => {

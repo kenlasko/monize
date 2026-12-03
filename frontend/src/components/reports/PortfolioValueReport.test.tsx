@@ -776,6 +776,23 @@ describe('PortfolioValueReport', () => {
     });
   });
 
+  it('still reports a failed summary when the intraday chart is unavailable', async () => {
+    mockDateRangeValue = '1d';
+    mockGetIntradayValue.mockResolvedValue({
+      points: [],
+      interval: 5,
+      currency: 'CAD',
+      fallbackToDaily: true,
+      skippedSymbols: ['XYZ'],
+    });
+    mockGetPortfolioSummary.mockRejectedValue(new Error('boom'));
+    mockGetInvestmentAccounts.mockResolvedValue([]);
+    render(<PortfolioValueReport />);
+    await waitFor(() => {
+      expect(screen.getByText(/Failed to load report data/)).toBeInTheDocument();
+    });
+  });
+
   it('exports pdf with breakdown', async () => {
     const { exportToPdf } = await import('@/lib/pdf-export');
     (exportToPdf as any).mockClear();
