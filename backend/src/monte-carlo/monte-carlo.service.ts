@@ -1004,7 +1004,7 @@ export class MonteCarloService {
       }),
     );
 
-    const currentYear = new Date().getUTCFullYear();
+    const currentYear = Number(todayYMD().slice(0, 4));
     const result = new Map<string, YearEndClose[]>();
     for (const [secId, { points }] of series) {
       const lastOfYear = new Map<number, { date: string; price: number }>();

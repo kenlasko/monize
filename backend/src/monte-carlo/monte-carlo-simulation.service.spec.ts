@@ -1,3 +1,4 @@
+import { requestContextStorage } from "../common/request-context";
 import { Test, TestingModule } from "@nestjs/testing";
 import {
   MonteCarloSimulationService,
@@ -37,6 +38,24 @@ describe("MonteCarloSimulationService", () => {
       providers: [MonteCarloSimulationService],
     }).compile();
     service = module.get(MonteCarloSimulationService);
+  });
+
+  describe("year labels follow the user's year (#2365)", () => {
+    it.each([
+      ["2026-12-31T20:00:00Z", "Pacific/Auckland", "2028"],
+      ["2027-01-01T03:00:00Z", "America/Los_Angeles", "2027"],
+      ["2026-12-31T20:00:00Z", "UTC", "2027"],
+    ])("%s in %s starts at %s", (instant, timezone, first) => {
+      jest.useFakeTimers({ now: new Date(instant) });
+      try {
+        const result = requestContextStorage.run({ timezone }, () =>
+          service.run(baseParams),
+        );
+        expect(result.yearLabels[0]).toBe(first);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
   });
 
   describe("output shape", () => {

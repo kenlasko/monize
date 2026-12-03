@@ -1,3 +1,4 @@
+import { requestContextStorage } from "../common/request-context";
 import { LoanFee } from "../loan-fees/entities/loan-fee.entity";
 import {
   CURRENCY_KIND_READ,
@@ -2067,6 +2068,32 @@ describe("AccountsService", () => {
   });
 
   describe("close", () => {
+    it.each([
+      ["2026-03-31T20:00:00Z", "Pacific/Auckland", "2026-04-01"],
+      ["2026-04-01T03:00:00Z", "America/Los_Angeles", "2026-03-31"],
+      ["2026-03-31T20:00:00Z", "UTC", "2026-03-31"],
+    ])(
+      "dates the closure by the user's day: %s in %s -> %s (#2365)",
+      async (instant, timezone, expected) => {
+        jest.useFakeTimers({ now: new Date(instant) });
+        try {
+          mockQueryRunner.manager.findOne.mockResolvedValue({
+            ...mockAccount,
+            currentBalance: 0,
+          });
+
+          const result = await requestContextStorage.run(
+            { userId: "user-1", timezone },
+            () => service.close("user-1", "account-1"),
+          );
+
+          expect(result.closedDate).toBe(expected);
+        } finally {
+          jest.useRealTimers();
+        }
+      },
+    );
+
     it("closes account with zero balance", async () => {
       mockQueryRunner.manager.findOne.mockResolvedValue({
         ...mockAccount,
@@ -5921,6 +5948,45 @@ describe("AccountsService", () => {
       expect(params[2]).toMatch(/^\d{4}-\d{2}-\d{2}$/); // start = one year ago
       expect(params[3]).toMatch(/^\d{4}-\d{2}-\d{2}$/); // end = today (not clamped)
     });
+
+    it.each([
+      ["2026-03-31T20:00:00Z", "Pacific/Auckland", "2025-04-01", "2026-04-01"],
+      [
+        "2026-04-01T03:00:00Z",
+        "America/Los_Angeles",
+        "2025-03-31",
+        "2026-03-31",
+      ],
+      ["2026-03-31T20:00:00Z", "UTC", "2025-03-31", "2026-03-31"],
+    ])(
+      "the one-year default is the user's day: %s in %s (#2365)",
+      async (instant, timezone, start, end) => {
+        jest.useFakeTimers({ now: new Date(instant) });
+        try {
+          const ds = mockQueryRunner.manager as unknown as {
+            query: jest.Mock;
+          };
+          ds.query = jest
+            .fn()
+            .mockResolvedValueOnce([{ min_date: null, max_date: null }])
+            .mockResolvedValueOnce([]);
+          await requestContextStorage.run({ userId: "user-1", timezone }, () =>
+            service.getDailyBalances(
+              "user-1",
+              undefined,
+              undefined,
+              ["a1"],
+              true,
+            ),
+          );
+          const params = ds.query.mock.calls[1][1];
+          expect(params[2]).toBe(start);
+          expect(params[3]).toBe(end);
+        } finally {
+          jest.useRealTimers();
+        }
+      },
+    );
 
     it("does not probe for earliest transaction when startDate is given", async () => {
       const ds = mockQueryRunner.manager as unknown as { query: jest.Mock };

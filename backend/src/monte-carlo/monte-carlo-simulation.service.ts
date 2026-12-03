@@ -7,6 +7,7 @@ import {
   SimulationResult,
 } from "./dto/simulation-result.dto";
 import { roundMoney } from "../common/round.util";
+import { todayYMD } from "../common/date-utils";
 
 export interface CashFlowSpec {
   /** Signed amount: positive = income, negative = expense. */
@@ -386,7 +387,7 @@ export class MonteCarloSimulationService {
   }
 
   private makeYearLabels(totalYears: number): string[] {
-    const baseYear = new Date().getFullYear();
+    const baseYear = Number(todayYMD().slice(0, 4));
     const labels: string[] = [];
     for (let i = 1; i <= totalYears; i++) {
       labels.push(String(baseYear + i));
