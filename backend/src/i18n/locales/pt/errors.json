@@ -97,6 +97,7 @@
     "undoTransferLegDeleted": "Esta linha era um lado de uma transferência ou de uma divisão. Anular não consegue restaurá-la sozinha. Verifique a outra conta: edite o lado que ainda existe ou introduza a transação novamente se não restar nada.",
     "undoTransferChangeNotSupported": "Esta alteração a uma transferência (uma edição, uma mudança de estado ou uma eliminação) não pode ser anulada automaticamente. Edite a transferência para a reverter, ou introduza-a novamente se foi eliminada.",
     "undoBulkDeletedSplit": "Esta eliminação incluía uma transação dividida, e anular uma eliminação em massa não consegue restaurar as linhas de divisão. Introduza a divisão novamente.",
+    "undoCreateWithInvestmentLine": "Esta transação criou um lançamento de investimento, por isso não pode ser desfeita automaticamente. Elimine antes a transação.",
     "undoVoidWithLegs": "Esta alteração anulou ou restaurou lançamentos noutras contas, pelo que não pode ser anulada automaticamente. Altere antes o estado de volta.",
     "loanEditNotUndoable": "Esta alteração do empréstimo não pode ser anulada automaticamente. Edite o empréstimo para a reverter.",
     "nothingToUndo": "Nada para desfazer",

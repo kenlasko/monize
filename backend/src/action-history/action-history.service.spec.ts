@@ -934,6 +934,48 @@ describe("ActionHistoryService", () => {
     });
   });
 
+  describe("undo transaction create with an investment line", () => {
+    it("refuses before any write, because holdings would stay stale", async () => {
+      const txAction = {
+        ...mockAction,
+        entityType: "transaction",
+        action: "create",
+        entityId: "tx-1",
+        afterData: { id: "tx-1", accountId: "acc-1" },
+      };
+      mockRepository.findOne.mockResolvedValue(txAction);
+      const lockedRow = {
+        id: "tx-1",
+        account_id: "acc-1",
+        amount: "-100",
+        transaction_date: "2025-01-01",
+        status: "UNRECONCILED",
+        is_split: true,
+        linked_transaction_id: null,
+        parent_transaction_id: null,
+        payee_id: null,
+        payee_name: null,
+      };
+      mockQueryRunner.manager.query.mockResolvedValue([lockedRow]);
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        id: "tx-1",
+        userId,
+        accountId: "acc-1",
+        amount: -100,
+        status: "UNRECONCILED",
+        splits: [
+          { id: "s1", amount: -60, kind: "category" },
+          { id: "s2", amount: -40, kind: "investment" },
+        ],
+      });
+
+      await expect(service.undo(userId)).rejects.toMatchObject({
+        response: { errorCode: "UNDO_CREATE_WITH_INVESTMENT_LINE" },
+      });
+      expect(mockQueryRunner.manager.remove).not.toHaveBeenCalled();
+    });
+  });
+
   describe("undo transaction delete", () => {
     it("should re-insert the transaction from snapshot", async () => {
       const deleteAction = {
@@ -1777,6 +1819,43 @@ describe("ActionHistoryService", () => {
           expect(mockQueryRunner.manager.delete).not.toHaveBeenCalled();
         },
       );
+
+      it("refuses the undo of a VOID of a split with an embedded investment line", async () => {
+        const lines = [
+          { amount: -60, categoryId: "cat-1", kind: "category" },
+          { amount: -40, categoryId: null, kind: "investment" },
+        ];
+        const action = splitAction(lines as never, lines as never);
+        action.beforeData = { ...action.beforeData, status: "UNRECONCILED" };
+        action.afterData = { ...action.afterData, status: "VOID" };
+        arrange(action);
+
+        await expect(service.undo(userId)).rejects.toMatchObject({
+          response: { errorCode: "UNDO_VOID_WITH_LEGS" },
+        });
+        expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      });
+
+      it("refuses the undo of a date edit that resent equal lines, before any write", async () => {
+        const action = splitAction(
+          transferSplits("leg-1"),
+          transferSplits("leg-2"),
+        );
+        action.beforeData = {
+          ...action.beforeData,
+          transactionDate: "2025-01-01",
+        };
+        action.afterData = {
+          ...action.afterData,
+          transactionDate: "2025-01-05",
+        };
+        arrange(action);
+
+        await expect(service.undo(userId)).rejects.toMatchObject({
+          response: { errorCode: "UNDO_SPLIT_LEGS_CHANGED" },
+        });
+        expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      });
 
       it("refuses an undo of a VOID of a transfer leg", async () => {
         const action = {

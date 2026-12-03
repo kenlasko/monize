@@ -97,6 +97,7 @@
     "undoTransferLegDeleted": "Bu satır bir transferin veya bölmenin bir tarafıydı. Geri alma onu tek başına geri yükleyemez. Diğer hesabı kontrol edin: hâlâ duran tarafı düzenleyin veya hiçbir şey kalmadıysa işlemi yeniden girin.",
     "undoTransferChangeNotSupported": "Bir transferde yapılan bu değişiklik (düzenleme, durum değişikliği veya silme) otomatik olarak geri alınamaz. Eski haline getirmek için transferi düzenleyin veya silindiyse yeniden girin.",
     "undoBulkDeletedSplit": "Bu silme işlemi bölünmüş bir işlem içeriyordu ve toplu silmeyi geri alma bölme satırlarını geri yükleyemez. Bölmeyi yeniden girin.",
+    "undoCreateWithInvestmentLine": "Bu işlem bir yatırım kaydı oluşturduğu için otomatik olarak geri alınamaz. Bunun yerine işlemi silin.",
     "undoVoidWithLegs": "Bu değişiklik başka hesaplardaki kayıtları geçersiz kıldı veya geri yükledi, bu yüzden otomatik olarak geri alınamaz. Bunun yerine durumu geri değiştirin.",
     "loanEditNotUndoable": "Bu kredi değişikliği otomatik olarak geri alınamaz. Geri almak için krediyi düzenleyin.",
     "nothingToUndo": "Geri alınacak işlem yok",

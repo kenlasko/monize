@@ -97,6 +97,7 @@
     "undoTransferLegDeleted": "Esta linha era um lado de uma transferência ou de uma divisão. Desfazer não consegue restaurá-la sozinha. Verifique a outra conta: edite o lado que ainda existe ou informe a transação novamente se não restar nada.",
     "undoTransferChangeNotSupported": "Esta alteração em uma transferência (uma edição, uma mudança de status ou uma exclusão) não pode ser desfeita automaticamente. Edite a transferência para revertê-la ou insira-a novamente se foi excluída.",
     "undoBulkDeletedSplit": "Esta exclusão incluía uma transação dividida, e desfazer uma exclusão em massa não consegue restaurar as linhas de divisão. Informe a divisão novamente.",
+    "undoCreateWithInvestmentLine": "Esta transação criou um lançamento de investimento, então não pode ser desfeita automaticamente. Exclua a transação em vez disso.",
     "undoVoidWithLegs": "Esta alteração anulou ou restaurou lançamentos em outras contas, então não pode ser desfeita automaticamente. Altere o status de volta.",
     "loanEditNotUndoable": "Esta alteração do empréstimo não pode ser desfeita automaticamente. Edite o empréstimo para revertê-la.",
     "nothingToUndo": "Nada para desfazer",

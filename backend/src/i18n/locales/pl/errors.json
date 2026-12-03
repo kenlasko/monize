@@ -97,6 +97,7 @@
     "undoTransferLegDeleted": "Ten wiersz był jedną stroną przelewu lub podziału. Cofnięcie nie może go przywrócić samodzielnie. Sprawdź drugie konto: edytuj stronę, która nadal istnieje, albo wprowadź transakcję ponownie, jeśli nic nie zostało.",
     "undoTransferChangeNotSupported": "Tej zmiany przelewu (edycji, zmiany statusu lub usunięcia) nie można cofnąć automatycznie. Edytuj przelew, aby przywrócić poprzedni stan, albo wprowadź go ponownie, jeśli został usunięty.",
     "undoBulkDeletedSplit": "To usunięcie obejmowało transakcję z podziałem, a cofnięcie usunięcia zbiorczego nie może przywrócić wierszy podziału. Wprowadź podział ponownie.",
+    "undoCreateWithInvestmentLine": "Ta transakcja utworzyła wpis inwestycyjny, więc nie można jej cofnąć automatycznie. Zamiast tego usuń transakcję.",
     "undoVoidWithLegs": "Ta zmiana unieważniła lub przywróciła wpisy na innych kontach, więc nie można jej cofnąć automatycznie. Zamiast tego zmień status z powrotem.",
     "loanEditNotUndoable": "Tej zmiany pożyczki nie można cofnąć automatycznie. Aby ją wycofać, edytuj pożyczkę.",
     "nothingToUndo": "Nie ma nic do cofnięcia",

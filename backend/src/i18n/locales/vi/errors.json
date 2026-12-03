@@ -97,6 +97,7 @@
     "undoTransferLegDeleted": "Dòng này là một phía của giao dịch chuyển khoản hoặc khoản chia nhỏ. Hoàn tác không thể khôi phục riêng dòng này. Hãy kiểm tra tài khoản kia: chỉnh sửa phía còn lại, hoặc nhập lại giao dịch nếu không còn gì.",
     "undoTransferChangeNotSupported": "Thay đổi này đối với một khoản chuyển tiền (chỉnh sửa, đổi trạng thái hoặc xóa) không thể được hoàn tác tự động. Hãy chỉnh sửa khoản chuyển tiền để đổi lại, hoặc nhập lại nếu nó đã bị xóa.",
     "undoBulkDeletedSplit": "Lần xóa này gồm một giao dịch chia nhỏ, và hoàn tác xóa hàng loạt không thể khôi phục các dòng chia nhỏ. Hãy nhập lại khoản chia.",
+    "undoCreateWithInvestmentLine": "Giao dịch này đã tạo một mục đầu tư nên không thể hoàn tác tự động. Hãy xóa giao dịch thay thế.",
     "undoVoidWithLegs": "Thay đổi này đã hủy hoặc khôi phục các mục ở tài khoản khác, nên không thể tự động hoàn tác. Hãy đổi lại trạng thái.",
     "loanEditNotUndoable": "Không thể tự động hoàn tác thay đổi khoản vay này. Hãy chỉnh sửa khoản vay để đổi lại.",
     "nothingToUndo": "Không có gì để hoàn tác",
