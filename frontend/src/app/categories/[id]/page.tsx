@@ -1,9 +1,7 @@
 'use client';
 
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
-import { financialTodayYmd } from '@/lib/financial-today';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
-import { usePreferencesStore } from '@/store/preferencesStore';
 import { format, subDays } from 'date-fns';
 import { rangeAnchor } from '@/lib/date-range';
 import dynamic from 'next/dynamic';
@@ -220,7 +218,7 @@ function CategoryDetailContent() {
         // failure in any of them costs its panel, never the page.
         const detailData = await categoriesApi.getDetail(requestedId);
 
-        const today = financialTodayYmd(usePreferencesStore.getState().preferences?.timezone);
+        const today = financialToday;
         const yearAgo = isoDaysAgo(today, 365);
         const thisYearStart = `${today.slice(0, 4)}-01-01`;
         const lastYearStart = `${Number(today.slice(0, 4)) - 1}-01-01`;
@@ -315,7 +313,7 @@ function CategoryDetailContent() {
       }
     };
     return run();
-  }, [categoryId, t]);
+  }, [categoryId, t, financialToday]);
 
   const loadData = useCallback(() => {
     setIsLoading(true);

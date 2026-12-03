@@ -1,9 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { financialTodayYmd } from '@/lib/financial-today';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
-import { usePreferencesStore } from '@/store/preferencesStore';
 import { format, subDays } from 'date-fns';
 import { rangeAnchor } from '@/lib/date-range';
 import dynamic from 'next/dynamic';
@@ -208,7 +206,7 @@ function PayeeDetailContent() {
         // failure in any of them costs its panel, never the page.
         const detailData = await payeesApi.getDetail(payeeId);
 
-        const today = financialTodayYmd(usePreferencesStore.getState().preferences?.timezone);
+        const today = financialToday;
         const yearAgo = isoDaysAgo(today, 365);
         const thisYearStart = `${today.slice(0, 4)}-01-01`;
         const lastYearStart = `${Number(today.slice(0, 4)) - 1}-01-01`;
@@ -288,7 +286,7 @@ function PayeeDetailContent() {
       }
     };
     return run();
-  }, [payeeId, t]);
+  }, [payeeId, t, financialToday]);
 
   const loadData = useCallback(() => {
     setIsLoading(true);

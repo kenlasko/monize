@@ -1,8 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { usePreferencesStore } from '@/store/preferencesStore';
-import { financialTodayYmd } from '@/lib/financial-today';
 import { rangeAnchor } from '@/lib/date-range';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useRouter } from 'next/navigation';
@@ -76,6 +74,8 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
     setReloadTick((n) => n + 1);
   }, []);
 
+  const financialToday = useFinancialToday();
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -89,7 +89,7 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
         }
         return null;
       });
-      const today = financialTodayYmd(usePreferencesStore.getState().preferences?.timezone);
+      const today = financialToday;
       const now = rangeAnchor({ today });
       const spendStart = cycleData ? cycleData.cycleStart : format(startOfMonth(now), 'yyyy-MM-dd');
       const spendEnd = cycleData ? cycleData.cycleEnd : today;
@@ -148,7 +148,7 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
     return () => {
       cancelled = true;
     };
-  }, [account.id, reloadTick]);
+  }, [account.id, reloadTick, financialToday]);
 
   // One chart series: history up to today, then the projected forecast. The
   // forecast's first point is today (== the last history point), so drop it.
@@ -163,7 +163,6 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
 
   // Deep link into the register filtered to this card and category for the
   // current cycle window (uncategorised charges use the "uncategorized" token).
-  const financialToday = useFinancialToday();
   const spendingRange = useMemo(() => {
     const now = rangeAnchor({ today: financialToday });
     return {

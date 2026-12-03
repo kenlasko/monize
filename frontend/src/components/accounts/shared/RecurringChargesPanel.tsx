@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { usePreferencesStore } from '@/store/preferencesStore';
-import { financialTodayYmd } from '@/lib/financial-today';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { rangeAnchor } from '@/lib/date-range';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
@@ -117,6 +116,7 @@ export function RecurringChargesPanel({ accountId, currencyCode }: RecurringChar
   const frequencyLabel = useFrequencyLabel();
   const { formatCurrency } = useNumberFormat();
   const { formatDate } = useDateFormat();
+  const financialToday = useFinancialToday();
 
   const [scheduled, setScheduled] = useState<ScheduledTransaction[]>([]);
   const [detected, setDetected] = useState<RecurringChargeInfo[]>([]);
@@ -128,9 +128,7 @@ export function RecurringChargesPanel({ accountId, currencyCode }: RecurringChar
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const now = rangeAnchor({
-        today: financialTodayYmd(usePreferencesStore.getState().preferences?.timezone),
-      });
+      const now = rangeAnchor({ today: financialToday });
       const endDate = format(now, 'yyyy-MM-dd');
       const startDate = format(subMonths(now, 12), 'yyyy-MM-dd');
 
@@ -167,7 +165,7 @@ export function RecurringChargesPanel({ accountId, currencyCode }: RecurringChar
     };
     // reloadKey re-runs the load after a schedule is created so it moves from
     // the "possible" list into the "scheduled" list.
-  }, [accountId, reloadKey]);
+  }, [accountId, reloadKey, financialToday]);
 
   // Active bills booked against this account, most-imminent first.
   const scheduledForAccount = useMemo(

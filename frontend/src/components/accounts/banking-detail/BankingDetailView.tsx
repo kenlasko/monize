@@ -1,8 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { usePreferencesStore } from '@/store/preferencesStore';
-import { financialTodayYmd } from '@/lib/financial-today';
 import { rangeAnchor } from '@/lib/date-range';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useRouter } from 'next/navigation';
@@ -102,7 +100,6 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const today = financialTodayYmd(usePreferencesStore.getState().preferences?.timezone);
       const now = rangeAnchor({ today });
       const monthStart = format(startOfMonth(now), 'yyyy-MM-dd');
       const yearStart = `${now.getFullYear()}-01-01`;
@@ -188,7 +185,7 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
     return () => {
       cancelled = true;
     };
-  }, [account.id, reloadKey]);
+  }, [account.id, reloadKey, today]);
 
   // One chart series: history up to today, then the projected forecast. The
   // forecast's first point is today (== the last history point), so drop it.
