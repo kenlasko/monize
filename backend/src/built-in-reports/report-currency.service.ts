@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
-import { withScopedDb } from "../common/db/scoped-db";
+import { getActiveScopedManager, withScopedDb } from "../common/db/scoped-db";
+import { getRequestContext, RequestSource } from "../common/request-context";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
   buildRateIndex,
@@ -14,6 +15,13 @@ import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { preferredCurrency } from "../common/default-currency.util";
 import { reportPlacesOf } from "../common/report-figure";
 import { TransferLegs, transferRateSql } from "./transfer-rate-sql";
+import {
+  fillSeriesRates,
+  SeriesFetchOptions,
+  SeriesRateFiller,
+  SeriesRateFillLogger,
+  SeriesRateGap,
+} from "../net-worth/series-rate-fill";
 
 export interface RawCategoryAggregate extends RawRateBasis {
   category_id: string | null;
@@ -204,6 +212,95 @@ export const toOwnRate = (value: unknown): number | null => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
+/** What a report read needs to fetch a missing market rate before it withholds. */
+export interface ReportRateFill {
+  filler: SeriesRateFiller;
+  logger: SeriesRateFillLogger;
+  options?: SeriesFetchOptions;
+}
+
+/**
+ * The days and pairs `rateIndex` cannot convert, for the rows the market rate
+ * has to convert: the input of `fillSeriesRates`, so a report asks the
+ * provider for exactly what it found missing (financial-calculation-contract
+ * section 1.3 point 3).
+ */
+export function marketRateGaps(
+  rows: readonly RawRateBasis[],
+  reportingCurrency: string,
+  rateIndex: RateIndex,
+): SeriesRateGap[] {
+  const gaps: SeriesRateGap[] = [];
+  for (const row of rows) {
+    if (!row.currency_code || row.currency_code === reportingCurrency) continue;
+    if (toOwnRate(row.own_rate) !== null || !row.tx_date) continue;
+    if (
+      convertAtDate(
+        1,
+        row.currency_code,
+        reportingCurrency,
+        row.tx_date,
+        rateIndex,
+      ) === null
+    ) {
+      gaps.push({
+        date: row.tx_date,
+        missingRatePairs: [`${row.currency_code}->${reportingCurrency}`],
+      });
+    }
+  }
+  return gaps;
+}
+
+/** The request sources a person is not waiting on: an LLM tool, an import, a sync. */
+const NON_INTERACTIVE_SOURCES: ReadonlySet<RequestSource> = new Set([
+  "mcp",
+  "assistant",
+  "import",
+  "bank_sync",
+  "system",
+]);
+
+/**
+ * Whether a report read may ask the provider when the caller did not say. Not
+ * inside a caller's transaction (the fetched window would commit or roll back
+ * with it, and a pooled connection and its locks would be held for the
+ * provider's response time), and not for an LLM tool, a job or an import
+ * (financial-calculation-contract section 1.3: they read only what is stored).
+ */
+export function readMayReachProvider(): boolean {
+  if (getActiveScopedManager() !== undefined) return false;
+  // The interceptor names a source for every HTTP request, so none is a job
+  // (cron, trivia, bootstrap) that seeded its own identity.
+  const source = getRequestContext()?.source;
+  return source !== undefined && !NON_INTERACTIVE_SOURCES.has(source);
+}
+
+/**
+ * `load`, and when the rows it serves have a day with no rate, load again after
+ * asking the provider for those days (bounded by `MAX_FILL_MONTHS`, best-effort,
+ * re-read from the database, never invented). A pair the provider does not
+ * carry stays missing and the caller withholds it as before.
+ */
+export async function loadRateIndexFillingGaps(
+  load: () => Promise<RateIndex>,
+  rows: readonly RawRateBasis[],
+  reportingCurrency: string,
+  fill?: ReportRateFill,
+): Promise<RateIndex> {
+  const index = await load();
+  if (!fill) return index;
+  const fetchMissing = fill.options?.fetchMissing ?? readMayReachProvider();
+  if (!fetchMissing) return index;
+  const stored = await fillSeriesRates(
+    fill.filler,
+    marketRateGaps(rows, reportingCurrency, index),
+    { fetchMissing },
+    fill.logger,
+  );
+  return stored > 0 ? load() : index;
+}
+
 @Injectable()
 export class ReportCurrencyService {
   private readonly logger = new Logger(ReportCurrencyService.name);
@@ -252,6 +349,7 @@ export class ReportCurrencyService {
   async buildConverter(
     rows: readonly RawRateBasis[],
     defaultCurrency: string,
+    options?: SeriesFetchOptions,
   ): Promise<ReportConverter> {
     // Only rows the market rate has to convert need the history.
     const foreign = new Set<string>();
@@ -267,11 +365,21 @@ export class ReportCurrencyService {
     const rateIndex =
       start === null || end === null
         ? new Map()
-        : await this.exchangeRateService.getRateIndex(
-            foreign,
+        : await loadRateIndexFillingGaps(
+            () =>
+              this.exchangeRateService.getRateIndex(
+                foreign,
+                defaultCurrency,
+                start as string,
+                end as string,
+              ),
+            rows,
             defaultCurrency,
-            start,
-            end,
+            {
+              filler: this.exchangeRateService,
+              logger: this.logger,
+              options,
+            },
           );
 
     return (amount, row) =>
@@ -378,6 +486,7 @@ export async function convertDatedRowAggregates(
   rows: readonly DatedAmountRow[],
   reportingCurrency: string,
   logger?: RateIndexLogger,
+  fill?: ReportRateFill,
 ): Promise<Map<string, Record<string, FxAggregate | null>>> {
   const totals = new Map<string, Record<string, FxAggregate | null>>();
   if (rows.length === 0) return totals;
@@ -405,7 +514,15 @@ export async function convertDatedRowAggregates(
   const rateIndex: RateIndex =
     first === null || last === null
       ? new Map()
-      : await buildRateIndex(query, foreign, reportingCurrency, first, last);
+      : await loadRateIndexFillingGaps(
+          () => buildRateIndex(query, foreign, reportingCurrency, first, last),
+          // Zero needs no rate, so a row of zeros is no gap.
+          bases.filter((_, i) =>
+            Object.values(rows[i].amounts).some((amount) => amount !== 0),
+          ),
+          reportingCurrency,
+          fill,
+        );
 
   // The parts of each figure, accumulated unrounded; `null` once a part has
   // no rate.

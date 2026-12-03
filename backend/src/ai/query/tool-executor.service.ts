@@ -1,3 +1,4 @@
+import { withRequestSource } from "../../common/db/with-context";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../../common/db/scoped-db";
 import { userTodayYMD } from "../../common/users-by-timezone.util";
@@ -309,7 +310,23 @@ export class ToolExecutorService {
     private readonly dataSource: DataSource,
   ) {}
 
-  async execute(
+  /**
+   * Runs under the `assistant` request source, so a report a tool reads takes
+   * stored rates only (`readMayReachProvider`): an LLM tool is not a person
+   * waiting on a chart.
+   */
+  execute(
+    userId: string,
+    toolName: string,
+    input: Record<string, unknown>,
+    context?: ToolExecutionContext,
+  ): Promise<ToolResult> {
+    return withRequestSource("assistant", () =>
+      this.executeTool(userId, toolName, input, context),
+    );
+  }
+
+  private async executeTool(
     userId: string,
     toolName: string,
     input: Record<string, unknown>,

@@ -17,6 +17,7 @@ import {
   createScopedDbMocks,
   DataSourceMock,
 } from "../test-helpers/scoped-db-testing";
+import { withRequestSource, withUserContext } from "../common/db/with-context";
 import { FixtureRate, rateIndexOf } from "../test-helpers/report-rate-testing";
 
 jest.mock("../common/db/scoped-db", () =>
@@ -27,7 +28,10 @@ describe("ReportCurrencyService", () => {
   let scopedDataSource: DataSourceMock;
   let service: ReportCurrencyService;
   let userPreferenceRepository: Record<string, jest.Mock>;
-  let exchangeRateService: { getRateIndex: jest.Mock };
+  let exchangeRateService: {
+    getRateIndex: jest.Mock;
+    ensureRatesForDate: jest.Mock;
+  };
   let currencyRepository: { find: jest.Mock };
 
   const mockUserId = "user-1";
@@ -39,6 +43,7 @@ describe("ReportCurrencyService", () => {
 
     exchangeRateService = {
       getRateIndex: jest.fn().mockResolvedValue(new Map()),
+      ensureRatesForDate: jest.fn().mockResolvedValue(0),
     };
     currencyRepository = { find: jest.fn().mockResolvedValue([]) };
 
@@ -215,6 +220,92 @@ describe("ReportCurrencyService", () => {
         exchangeRateService.getRateIndex.mock.calls[0];
       expect([...currencies].sort()).toEqual(["EUR", "GBP"]);
       expect(window).toEqual(["USD", "2025-01-15", "2025-06-20"]);
+    });
+
+    describe("a missing rate is fetched before it is withheld", () => {
+      const jan = { currency_code: "EUR", tx_date: "2025-01-15" };
+      // A person's request; a job that seeded its own identity has no source.
+      const appRequest = <T>(fn: () => T): T =>
+        withUserContext("00000000-0000-4000-8000-000000000001", () =>
+          withRequestSource("app", fn),
+        );
+
+      it("fetches the pair and day, re-reads the index and converts", async () => {
+        exchangeRateService.getRateIndex
+          .mockResolvedValueOnce(rateIndexOf([]))
+          .mockResolvedValueOnce(rateIndexOf(EUR_HISTORY));
+        exchangeRateService.ensureRatesForDate.mockResolvedValue(31);
+
+        const convert = await appRequest(() =>
+          service.buildConverter([jan], "USD"),
+        );
+
+        expect(exchangeRateService.ensureRatesForDate).toHaveBeenCalledWith(
+          [{ from: "EUR", to: "USD" }],
+          "2025-01-15",
+        );
+        expect(convert(100, jan)).toBeCloseTo(105, 6);
+      });
+
+      it("fetches nothing when the stored history answers", async () => {
+        useRates(EUR_HISTORY);
+
+        await service.buildConverter([jan], "USD");
+
+        expect(exchangeRateService.ensureRatesForDate).not.toHaveBeenCalled();
+      });
+
+      it("withholds, without failing the read, when the provider throws or has nothing", async () => {
+        exchangeRateService.ensureRatesForDate.mockRejectedValueOnce(
+          new Error("provider down"),
+        );
+        const convert = await appRequest(() =>
+          service.buildConverter([jan], "USD"),
+        );
+        expect(convert(100, jan)).toBeNull();
+
+        exchangeRateService.ensureRatesForDate.mockResolvedValue(0);
+        const again = await appRequest(() =>
+          service.buildConverter([jan], "USD"),
+        );
+        expect(again(100, jan)).toBeNull();
+        // Nothing stored: the history is not read a second time.
+        expect(exchangeRateService.getRateIndex).toHaveBeenCalledTimes(2);
+      });
+
+      it("does not call the provider inside a caller's transaction or for an LLM tool or a job", async () => {
+        const scoped = jest.requireMock("../common/db/scoped-db");
+        scoped.getActiveScopedManager.mockReturnValueOnce({});
+        await service.buildConverter([jan], "USD");
+        expect(exchangeRateService.ensureRatesForDate).not.toHaveBeenCalled();
+
+        // A job seeding its own identity names no source.
+        await withUserContext("00000000-0000-4000-8000-000000000001", () =>
+          service.buildConverter([jan], "USD"),
+        );
+        for (const source of ["mcp", "assistant", "system", "import"]) {
+          await withUserContext("00000000-0000-4000-8000-000000000001", () =>
+            withRequestSource(source as never, () =>
+              service.buildConverter([jan], "USD"),
+            ),
+          );
+        }
+        expect(exchangeRateService.ensureRatesForDate).not.toHaveBeenCalled();
+
+        await withUserContext("00000000-0000-4000-8000-000000000001", () =>
+          withRequestSource("app", () => service.buildConverter([jan], "USD")),
+        );
+        expect(exchangeRateService.ensureRatesForDate).toHaveBeenCalledTimes(1);
+      });
+
+      it("does not call the provider for a caller that opts out", async () => {
+        const convert = await service.buildConverter([jan], "USD", {
+          fetchMissing: false,
+        });
+
+        expect(exchangeRateService.ensureRatesForDate).not.toHaveBeenCalled();
+        expect(convert(100, jan)).toBeNull();
+      });
     });
 
     it("answers null for a rate struck after the row's date (INV-FX-001)", async () => {
