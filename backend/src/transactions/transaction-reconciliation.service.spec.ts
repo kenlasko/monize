@@ -1,3 +1,4 @@
+import { requestContextStorage } from "../common/request-context";
 import { Test, TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import {
@@ -816,6 +817,42 @@ describe("TransactionReconciliationService", () => {
 
       jest.useRealTimers();
     });
+
+    it.each([
+      ["2026-03-31T20:00:00Z", "Pacific/Auckland", "2026-04-01"],
+      ["2026-04-01T03:00:00Z", "America/Los_Angeles", "2026-03-31"],
+      ["2026-03-31T20:00:00Z", "UTC", "2026-03-31"],
+    ])(
+      "dates the reconciliation by the user's day: %s in %s -> %s (#2365)",
+      async (instant, timezone, expected) => {
+        jest.useFakeTimers({ now: new Date(instant) });
+        try {
+          const transaction = stageTransaction({
+            status: TransactionStatus.CLEARED,
+          });
+          mockFindOne.mockResolvedValue(
+            makeTransaction({ status: TransactionStatus.RECONCILED }),
+          );
+
+          await requestContextStorage.run({ userId, timezone }, () =>
+            service.updateStatus(
+              userId,
+              transaction.id,
+              TransactionStatus.RECONCILED,
+              mockTriggerNetWorthRecalc,
+              mockFindOne,
+            ),
+          );
+
+          expect(transactionsRepository.update).toHaveBeenCalledWith("tx-1", {
+            status: TransactionStatus.RECONCILED,
+            reconciledDate: expected,
+          });
+        } finally {
+          jest.useRealTimers();
+        }
+      },
+    );
 
     it("does not set reconciledDate when already RECONCILED", async () => {
       const transaction = stageTransaction({

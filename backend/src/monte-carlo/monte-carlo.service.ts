@@ -1004,6 +1004,8 @@ export class MonteCarloService {
       }),
     );
 
+    // UTC on purpose: a year is complete once its 31 December bar has settled
+    // somewhere, so a zone ahead of UTC must not count it early (#2365).
     const currentYear = new Date().getUTCFullYear();
     const result = new Map<string, YearEndClose[]>();
     for (const [secId, { points }] of series) {
