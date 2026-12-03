@@ -32,7 +32,8 @@ export const AI_REVIEW_PROPOSAL_SECURITY_ID_PATHS = [
 // yet and blocks nothing. The undo of creating a payee or security reaches
 // these paths through `findPayeeReferences` / `findSecurityReferences`
 // (action-history/undo-references.ts), as for a category or an account.
-// shortcut: a `proposed` request is rebuilt from its category NAMES at approval
+// shortcut: a `proposed` request is rebuilt from its category, payee and ticker
+// NAMES at approval
 // (`AiReviewWorkService.rebuiltCard`), so the ids above are what the names
 // resolved to when the card was signed; a rename that makes a name land on
 // another category is not seen. Upgrade if the inbox ever stores resolved ids.

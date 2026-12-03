@@ -185,7 +185,7 @@ When you set or change the default category of a payee that already has transact
 
 #### Deleting a Payee
 
-Click **Delete** on a payee's row and confirm. Only a payee that nothing uses can be deleted. If a transaction, a scheduled transaction, a warranty, a rule, a saved report or another record still uses it, the dialog says **Cannot delete** and lists each kind with a count and a link. For a payee that is still in use, [merge](#merging-payees) it into another payee, or [deactivate](#deactivating-unused-payees) it to hide it from the payee lists while keeping its history.
+Click **Delete** on a payee's row and confirm. Only a payee that nothing uses can be deleted. If a transaction, a scheduled transaction, a warranty, a rule, a saved report, a pending AI review proposal or another record still uses it, the dialog says **Cannot delete** and lists each kind with a count and a link. For a payee that is still in use, [merge](#merging-payees) it into another payee, or [deactivate](#deactivating-unused-payees) it to hide it from the payee lists while keeping its history.
 
 ### Payee Detail Page
 

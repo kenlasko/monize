@@ -106,14 +106,6 @@ export function findSecurityReferences(
  * the 409 does not count it twice.
  */
 const JSON_REFERENCES: readonly ReferenceCount[] = [
-  // A trade proposal still waiting for approval names its security.
-  {
-    kind: "aiReviewProposals",
-    sql: aiReviewProposalIdCounts(
-      AI_REVIEW_PROPOSAL_SECURITY_ID_PATHS,
-      "securities",
-    ).sql,
-  },
   {
     kind: "scheduledTransactions",
     sql: `SELECT count(DISTINCT st.id)::int AS count
@@ -132,5 +124,13 @@ const JSON_REFERENCES: readonly ReferenceCount[] = [
                SELECT 1 FROM scheduled_transaction_splits sts
                 WHERE sts.scheduled_transaction_id = st.id
                   AND sts.investment_security_id::text = $2)`,
+  },
+  // A trade proposal still waiting for approval names its security.
+  {
+    kind: "aiReviewProposals",
+    sql: aiReviewProposalIdCounts(
+      AI_REVIEW_PROPOSAL_SECURITY_ID_PATHS,
+      "securities",
+    ).sql,
   },
 ];
