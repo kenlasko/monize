@@ -73,6 +73,7 @@ import {
 import { BudgetReportsService } from "../../budgets/budget-reports.service";
 import { PortfolioService } from "../../securities/portfolio.service";
 import { SecuritiesService } from "../../securities/securities.service";
+import { SecurityActiveFilter } from "../../securities/security-enums";
 import { SeriesFetchError } from "../../bonds/bond-adapter";
 import { seriesErrorMessage } from "../../bonds/bond-series-errors";
 import { BondSeriesService } from "../../bonds/bond-series.service";
@@ -1838,9 +1839,10 @@ export class ToolExecutorService {
     const operation = input.operation as
       "list" | "create" | "update" | "delete";
     if (operation === "list") {
-      return this.listSecuritiesInAccount(
+      return this.listSecurities(
         userId,
         input.accountName as string | undefined,
+        (input.status as SecurityActiveFilter | undefined) ?? "all",
       );
     }
     const items = (input.items as Array<Record<string, unknown>>) ?? [];
@@ -1860,12 +1862,13 @@ export class ToolExecutorService {
     return this.manageSecurityDelete(userId, items, single, approvalMode);
   }
 
-  private async listSecuritiesInAccount(
+  private async listSecurities(
     userId: string,
     accountName: string | undefined,
+    status: SecurityActiveFilter,
   ): Promise<ToolResult> {
     if (!accountName?.trim()) {
-      return this.toolError("list needs accountName.");
+      return this.listAllSecurities(userId, status);
     }
     try {
       const { match, candidates } =
@@ -1883,19 +1886,52 @@ export class ToolExecutorService {
       const securities = await this.securitiesService.listSecuritiesInAccount(
         userId,
         match.id,
+        status,
       );
       return {
         data: {
           operation: "list",
           account: match.name,
+          status,
           count: securities.length,
           securities,
         },
-        summary: `${match.name} holds ${securities.length} security${securities.length === 1 ? "" : "s"}.`,
+        summary: `${match.name} holds ${securities.length} ${securities.length === 1 ? "security" : "securities"}.`,
         sources: [
           {
             type: "account_securities",
             description: `Securities held in ${match.name}`,
+          },
+        ],
+      };
+    } catch (err) {
+      return this.toolErrorFromException(err, "Could not list securities.");
+    }
+  }
+
+  private async listAllSecurities(
+    userId: string,
+    status: SecurityActiveFilter,
+  ): Promise<ToolResult> {
+    try {
+      const securities = await this.securitiesService.listSecuritiesForLlm(
+        userId,
+        status,
+      );
+      const kind =
+        status === "all" ? "" : status === "active" ? "active " : "inactive ";
+      return {
+        data: {
+          operation: "list",
+          status,
+          count: securities.length,
+          securities,
+        },
+        summary: `The user has ${securities.length} ${kind}${securities.length === 1 ? "security" : "securities"}.`,
+        sources: [
+          {
+            type: "securities",
+            description: "The user's securities",
           },
         ],
       };
@@ -1924,6 +1960,7 @@ export class ToolExecutorService {
       securityType: item.securityType as string | undefined,
       exchange: item.exchange as string | undefined,
       isFavourite: item.isFavourite as boolean | undefined,
+      isActive: item.isActive as boolean | undefined,
       currencyCode: item.currencyCode as string | undefined,
       countryWeightings: item.countryWeightings as
         { name: string; weight: number }[] | undefined,

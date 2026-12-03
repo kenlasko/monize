@@ -409,6 +409,8 @@ export interface UpdateSecurityDescriptor extends BaseDescriptor {
   exchange: string | null;
   currencyCode: string;
   isFavourite: boolean;
+  /** The active state the edit sets; absent leaves it unchanged. */
+  isActive?: boolean;
   /** Manual country allocation (decimal 0-1 weights) resolved at preview time. */
   countryWeightings: { name: string; weight: number }[] | null;
   /** Manual asset-class allocation (decimal 0-1 weights) resolved at preview time. */
@@ -864,6 +866,8 @@ export interface BatchUpdateSecurityRow {
   exchange: string | null;
   currencyCode: string;
   isFavourite: boolean;
+  /** The active state the edit sets; absent leaves it unchanged. */
+  isActive?: boolean;
   /**
    * Manual country allocation (decimal 0-1 weights), when the edit sets it.
    * Omitted/undefined leaves the security's existing allocation untouched.
@@ -1222,6 +1226,8 @@ export interface AiActionPreview extends ForeignEntryFields {
   securityType?: string | null;
   exchange?: string | null;
   isFavourite?: boolean;
+  /** update_security: the active state the edit sets; absent leaves it unchanged. */
+  isActive?: boolean;
   // create_transfer / update_transfer display fields. The "from" leg reuses
   // accountName/amount/currencyCode; these add the destination leg.
   fromAccountName?: string;
@@ -1307,6 +1313,8 @@ export interface AiActionPreviewRow extends ForeignEntryFields {
   symbol?: string | null;
   securityName?: string | null;
   securityCurrency?: string | null;
+  /** update_security: the active state the edit sets; absent leaves it unchanged. */
+  isActive?: boolean;
   quantity?: number | null;
   price?: number | null;
   commission?: number;

@@ -77,9 +77,42 @@ describe("SecurityToolPrepService", () => {
         isFavourite: true,
       },
     ]);
+    // An edit that does not name the active state never carries one.
+    expect(result.okRows[0]).not.toHaveProperty("isActive");
+    expect(result.previewRows[0]).not.toHaveProperty("isActive");
     expect(result.previewRows[0]).toMatchObject({
       status: "ok",
       symbol: "AAPL",
+    });
+  });
+
+  it("carries a (de)activation into the batch row and the card row", async () => {
+    securities.previewUpdateSecurity.mockResolvedValue({
+      securityId: "sec-1",
+      symbol: "OLD",
+      name: "Old Fund",
+      securityType: "MUTUAL_FUND",
+      exchange: null,
+      currencyCode: "CAD",
+      isFavourite: false,
+      isActive: false,
+      countryWeightings: null,
+      assetWeightings: null,
+    });
+
+    const result = await prep.prepareUpdateSecurities(USER, [
+      { query: "OLD", isActive: false },
+    ]);
+
+    expect(securities.previewUpdateSecurity).toHaveBeenCalledWith(
+      USER,
+      expect.objectContaining({ query: "OLD", isActive: false }),
+    );
+    expect(result.okRows[0].isActive).toBe(false);
+    expect(result.previewRows[0]).toMatchObject({
+      status: "ok",
+      symbol: "OLD",
+      isActive: false,
     });
   });
 

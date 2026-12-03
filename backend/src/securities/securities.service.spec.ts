@@ -205,6 +205,7 @@ describe("SecuritiesService", () => {
               bond_program_id: security.bondProgramId ?? null,
               security_type: security.securityType ?? null,
               currency_code: security.currencyCode,
+              is_active: security.isActive,
             },
           ]
         : [];
@@ -1446,6 +1447,99 @@ describe("SecuritiesService", () => {
       expect(savedSecurity.isActive).toBe(false);
     });
 
+    describe("the active state", () => {
+      // The row as the database holds it, a snapshot apart from the entity
+      // `update()` mutates (the default `lockedRowOf` reads that same object).
+      const lockedActive = (isActive: boolean) => {
+        lockedRowOf = async () => [
+          {
+            bond_program_id: null,
+            bond_auto_fetch: false,
+            security_type: mockSecurity.securityType,
+            currency_code: mockSecurity.currencyCode,
+            is_active: isActive,
+          },
+        ];
+      };
+
+      const holdingsCount = (count: number) => {
+        const getCount = jest.fn().mockResolvedValue(count);
+        holdingsRepository.createQueryBuilder.mockReturnValue({
+          leftJoin: jest.fn().mockReturnThis(),
+          where: jest.fn().mockReturnThis(),
+          andWhere: jest.fn().mockReturnThis(),
+          getCount,
+        });
+        return getCount;
+      };
+
+      it("refuses deactivating while shares are held, writing nothing", async () => {
+        securitiesRepository.findOne.mockResolvedValue({ ...mockSecurity });
+        lockedActive(true);
+        holdingsCount(1);
+
+        await expect(
+          service.update("user-1", "sec-1", { isActive: false }),
+        ).rejects.toThrow("Cannot deactivate security with active holdings");
+        expect(queryRunnerManager.save).not.toHaveBeenCalled();
+      });
+
+      it("counts the holdings after locking the row FOR UPDATE", async () => {
+        securitiesRepository.findOne.mockResolvedValue({ ...mockSecurity });
+        lockedActive(true);
+        const getCount = holdingsCount(0);
+
+        await service.update("user-1", "sec-1", { isActive: false });
+
+        const lockIndex = (
+          scopedManager.query.mock.calls as unknown[][]
+        ).findIndex(([sql]) => /FOR UPDATE/.test(String(sql)));
+        expect(lockIndex).toBeGreaterThanOrEqual(0);
+        expect(
+          scopedManager.query.mock.invocationCallOrder[lockIndex],
+        ).toBeLessThan(getCount.mock.invocationCallOrder[0]);
+        expect(queryRunnerManager.save.mock.calls[0][1].isActive).toBe(false);
+      });
+
+      it("decides on the locked row: a resent false on an inactive security asks nothing", async () => {
+        securitiesRepository.findOne.mockResolvedValue({
+          ...mockSecurity,
+          isActive: false,
+        });
+        lockedActive(false);
+        const getCount = holdingsCount(1);
+
+        await service.update("user-1", "sec-1", { isActive: false });
+
+        expect(getCount).not.toHaveBeenCalled();
+        expect(queryRunnerManager.save).toHaveBeenCalled();
+      });
+
+      it("reactivates without asking about holdings", async () => {
+        securitiesRepository.findOne.mockResolvedValue({
+          ...mockSecurity,
+          isActive: false,
+        });
+        const getCount = holdingsCount(1);
+
+        await service.update("user-1", "sec-1", { isActive: true });
+
+        expect(getCount).not.toHaveBeenCalled();
+        expect(queryRunnerManager.save.mock.calls[0][1].isActive).toBe(true);
+      });
+
+      it("keeps the locked row's state when the edit does not name it", async () => {
+        // Read active, deactivated concurrently before the lock: an unrelated
+        // edit must not write the stale true back.
+        securitiesRepository.findOne.mockResolvedValue({ ...mockSecurity });
+        lockedActive(false);
+
+        await service.update("user-1", "sec-1", { name: "Renamed" });
+
+        expect(queryRunnerManager.save.mock.calls[0][1].isActive).toBe(false);
+      });
+    });
+
     it("persists quoteProvider and msnInstrumentId updates", async () => {
       securitiesRepository.findOne.mockResolvedValue({ ...mockSecurity });
 
@@ -2208,6 +2302,7 @@ describe("SecuritiesService", () => {
               exchange: "NASDAQ",
               currencyCode: "USD",
               isFavourite: true,
+              isActive: true,
             },
           },
           {
@@ -2220,6 +2315,7 @@ describe("SecuritiesService", () => {
               exchange: undefined,
               currencyCode: "CAD",
               isFavourite: false,
+              isActive: false,
             },
           },
         ]),
@@ -2243,6 +2339,7 @@ describe("SecuritiesService", () => {
           exchange: "NASDAQ",
           currencyCode: "USD",
           isFavourite: true,
+          isActive: true,
           quantity: 12.5,
           averageCost: 10.25,
         },
@@ -2253,11 +2350,40 @@ describe("SecuritiesService", () => {
           exchange: null,
           currencyCode: "CAD",
           isFavourite: false,
+          isActive: false,
           quantity: 3,
           averageCost: null,
         },
       ]);
+      // "all" by default: no active-state predicate.
+      expect(andWhere).not.toHaveBeenCalledWith(
+        "s.isActive = :isActive",
+        expect.anything(),
+      );
     });
+
+    it.each([
+      ["active", true],
+      ["inactive", false],
+    ] as const)(
+      "narrows the holdings to %s securities",
+      async (status, isActive) => {
+        const andWhere = jest.fn().mockReturnThis();
+        holdingsRepository.createQueryBuilder.mockReturnValue({
+          innerJoinAndSelect: jest.fn().mockReturnThis(),
+          where: jest.fn().mockReturnThis(),
+          andWhere,
+          orderBy: jest.fn().mockReturnThis(),
+          getMany: jest.fn().mockResolvedValue([]),
+        });
+
+        await service.listSecuritiesInAccount("user-1", "acc-1", status);
+
+        expect(andWhere).toHaveBeenCalledWith("s.isActive = :isActive", {
+          isActive,
+        });
+      },
+    );
 
     it("returns an empty list when the account holds nothing", async () => {
       holdingsRepository.createQueryBuilder.mockReturnValue({
@@ -2272,6 +2398,71 @@ describe("SecuritiesService", () => {
         [],
       );
     });
+  });
+
+  describe("listSecuritiesForLlm", () => {
+    const retired = {
+      ...mockSecurity,
+      id: "sec-old",
+      symbol: "OLD",
+      name: "Old Fund",
+      securityType: null,
+      exchange: null,
+      currencyCode: "CAD",
+      isFavourite: false,
+      isActive: false,
+    };
+
+    it("returns every one of the user's securities by symbol, each with its active state", async () => {
+      securitiesRepository.find.mockResolvedValue([
+        { ...mockSecurity, isFavourite: true },
+        retired,
+      ]);
+
+      const result = await service.listSecuritiesForLlm("user-1");
+
+      expect(securitiesRepository.find).toHaveBeenCalledWith({
+        where: { userId: "user-1" },
+        order: { symbol: "ASC" },
+      });
+      expect(result).toEqual([
+        {
+          symbol: mockSecurity.symbol,
+          name: mockSecurity.name,
+          securityType: mockSecurity.securityType,
+          exchange: mockSecurity.exchange,
+          currencyCode: mockSecurity.currencyCode,
+          isFavourite: true,
+          isActive: true,
+        },
+        {
+          symbol: "OLD",
+          name: "Old Fund",
+          securityType: null,
+          exchange: null,
+          currencyCode: "CAD",
+          isFavourite: false,
+          isActive: false,
+        },
+      ]);
+    });
+
+    it.each([
+      ["active", true],
+      ["inactive", false],
+    ] as const)(
+      "narrows the list to %s securities",
+      async (status, isActive) => {
+        securitiesRepository.find.mockResolvedValue([]);
+
+        await service.listSecuritiesForLlm("user-1", status);
+
+        expect(securitiesRepository.find).toHaveBeenCalledWith({
+          where: { userId: "user-1", isActive },
+          order: { symbol: "ASC" },
+        });
+      },
+    );
   });
 
   describe("search", () => {
@@ -2795,6 +2986,66 @@ describe("SecuritiesService", () => {
         countryWeightings: null,
         assetWeightings: null,
       });
+    });
+
+    it("previewUpdateSecurity carries a reactivation and asks no holdings question", async () => {
+      securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+        qb({ getOne: { ...sec, isActive: false } }),
+      );
+
+      const preview = await service.previewUpdateSecurity("user-1", {
+        query: "AAPL",
+        isActive: true,
+      });
+
+      expect(preview.isActive).toBe(true);
+      expect(holdingsRepository.createQueryBuilder).not.toHaveBeenCalled();
+    });
+
+    it("previewUpdateSecurity leaves isActive off an edit that does not name it", async () => {
+      securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+        qb({ getOne: sec }),
+      );
+
+      const preview = await service.previewUpdateSecurity("user-1", {
+        query: "AAPL",
+        isFavourite: true,
+      });
+
+      expect(preview).not.toHaveProperty("isActive");
+    });
+
+    it("previewUpdateSecurity refuses deactivating a security whose shares are held", async () => {
+      securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+        qb({ getOne: { ...sec, isActive: true } }),
+      );
+      holdingsRepository.createQueryBuilder.mockReturnValue({
+        leftJoin: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getCount: jest.fn().mockResolvedValue(1),
+      });
+
+      await expect(
+        service.previewUpdateSecurity("user-1", {
+          query: "AAPL",
+          isActive: false,
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it("previewUpdateSecurity carries a deactivation when no shares are held", async () => {
+      securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+        qb({ getOne: { ...sec, isActive: true } }),
+      );
+
+      const preview = await service.previewUpdateSecurity("user-1", {
+        query: "AAPL",
+        isActive: false,
+      });
+
+      expect(preview.isActive).toBe(false);
+      expect(holdingsRepository.createQueryBuilder).toHaveBeenCalled();
     });
 
     describe("previewUpdateSecurity of a bond-linked security (R18)", () => {

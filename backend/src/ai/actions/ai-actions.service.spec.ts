@@ -725,6 +725,31 @@ describe("AiActionsService", () => {
       expect.objectContaining({ securityType: "ETF", isFavourite: true }),
     );
     expect(result).toEqual({ type: "update_security", id: "sec-1" });
+    // The card did not name the active state, so the commit leaves it alone.
+    expect(securities.update.mock.calls[0][2]).not.toHaveProperty("isActive");
+  });
+
+  it("deactivates a security from a confirmed update that names it", async () => {
+    const descriptor = {
+      type: "update_security" as const,
+      userId: USER,
+      actionId: "act-sec-deact",
+      expiresAt: Date.now() + 60_000,
+      securityId: "sec-1",
+      securityType: "ETF",
+      exchange: "NYSE",
+      currencyCode: "USD",
+      isFavourite: false,
+      isActive: false,
+      countryWeightings: null,
+      assetWeightings: null,
+    };
+    await service.confirm(USER, dtoFor(descriptor));
+    expect(securities.update).toHaveBeenCalledWith(
+      USER,
+      "sec-1",
+      expect.objectContaining({ isActive: false }),
+    );
   });
 
   it("applies the manual asset allocation from a confirmed update", async () => {
@@ -904,6 +929,40 @@ describe("AiActionsService", () => {
       expect.any(Object),
     );
     expect(result).toMatchObject({ type: "batch_actions", count: 1 });
+  });
+
+  it("carries a batch row's (de)activation to the commit", async () => {
+    const descriptor = {
+      type: "batch_actions" as const,
+      userId: USER,
+      actionId: "act-batch-us-active",
+      expiresAt: Date.now() + 60_000,
+      operation: "update_security" as const,
+      rows: [
+        {
+          securityId: "sec-1",
+          securityType: "ETF",
+          exchange: "NYSE",
+          currencyCode: "USD",
+          isFavourite: false,
+          isActive: true,
+        },
+        {
+          securityId: "sec-2",
+          securityType: "ETF",
+          exchange: "NYSE",
+          currencyCode: "USD",
+          isFavourite: false,
+        },
+      ],
+    };
+    await service.confirm(USER, dtoFor(descriptor));
+    expect(securities.update).toHaveBeenCalledWith(
+      USER,
+      "sec-1",
+      expect.objectContaining({ isActive: true }),
+    );
+    expect(securities.update.mock.calls[1][2]).not.toHaveProperty("isActive");
   });
 
   it("executes a batch_actions delete_security envelope", async () => {

@@ -370,6 +370,28 @@ describe("AiActionBuilderService", () => {
       securityName: "Apple Inc.",
       securityType: "ETF",
     });
+    expect(action.descriptor).not.toHaveProperty("isActive");
+    expect(action.preview).not.toHaveProperty("isActive");
+  });
+
+  it("signs and shows the active state an update_security sets", () => {
+    const action = builder.buildUpdateSecurity("u1", {
+      securityId: "s9",
+      symbol: "OLD",
+      name: "Old Fund",
+      securityType: null,
+      exchange: null,
+      currencyCode: "CAD",
+      isFavourite: false,
+      isActive: false,
+      countryWeightings: null,
+      assetWeightings: null,
+    });
+
+    // Signing covers the flag, so a card cannot be flipped after approval.
+    expect(action.descriptor).toMatchObject({ isActive: false });
+    expect(signing.sign).toHaveBeenCalledWith(action.descriptor);
+    expect(action.preview).toMatchObject({ isActive: false });
   });
 
   it("builds a delete_security action", () => {

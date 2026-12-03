@@ -4311,22 +4311,84 @@ describe("ToolExecutorService", () => {
       expect(securities.listSecuritiesInAccount).toHaveBeenCalledWith(
         userId,
         "acc-3",
+        "all",
       );
       expect(result.isError).toBeUndefined();
       expect(result.pendingAction).toBeUndefined();
       expect(result.data).toMatchObject({
         operation: "list",
         account: "Brokerage",
+        status: "all",
         count: 1,
         securities: [held],
       });
     });
 
-    it("errors without an accountName", async () => {
+    it("narrows the account's holdings by active state", async () => {
+      accounts.resolveBrokerageByNameOrId = jest.fn().mockResolvedValue({
+        match: { id: "acc-3", name: "Brokerage", currencyCode: "USD" },
+        candidates: [],
+      });
+      securities.listSecuritiesInAccount = jest.fn().mockResolvedValue([]);
+
+      await service.execute(userId, "manage_securities", {
+        operation: "list",
+        accountName: "Brokerage",
+        status: "active",
+      });
+
+      expect(securities.listSecuritiesInAccount).toHaveBeenCalledWith(
+        userId,
+        "acc-3",
+        "active",
+      );
+    });
+
+    it("lists every security, by active state, without an accountName", async () => {
+      const retired = { symbol: "OLD", name: "Old Fund", isActive: false };
+      securities.listSecuritiesForLlm = jest.fn().mockResolvedValue([retired]);
+
+      const result = await service.execute(userId, "manage_securities", {
+        operation: "list",
+        status: "inactive",
+      });
+
+      expect(securities.listSecuritiesForLlm).toHaveBeenCalledWith(
+        userId,
+        "inactive",
+      );
+      expect(result.isError).toBeUndefined();
+      expect(result.data).toMatchObject({
+        operation: "list",
+        status: "inactive",
+        count: 1,
+        securities: [retired],
+      });
+      expect(result.summary).toBe("The user has 1 inactive security.");
+    });
+
+    it("lists every security, active or not, by default", async () => {
+      securities.listSecuritiesForLlm = jest.fn().mockResolvedValue([]);
+
       const result = await service.execute(userId, "manage_securities", {
         operation: "list",
       });
+
+      expect(securities.listSecuritiesForLlm).toHaveBeenCalledWith(
+        userId,
+        "all",
+      );
+      expect(result.summary).toBe("The user has 0 securities.");
+    });
+
+    it("refuses a status outside the enumerated filters", async () => {
+      securities.listSecuritiesForLlm = jest.fn();
+      const result = await service.execute(userId, "manage_securities", {
+        operation: "list",
+        status: "deleted",
+      });
       expect(result.isError).toBe(true);
+      expect(securities.listSecuritiesForLlm).not.toHaveBeenCalled();
     });
 
     it("errors on an unknown account", async () => {
@@ -4384,6 +4446,46 @@ describe("ToolExecutorService", () => {
       });
       expect(securities.previewUpdateSecurity).toHaveBeenCalled();
       expect(result.pendingAction?.type).toBe("update_security");
+    });
+
+    it("update carries a deactivation to the preview and the signed card", async () => {
+      securities.previewUpdateSecurity.mockResolvedValueOnce({
+        securityId: "sec-1",
+        symbol: "AAPL",
+        name: "Apple Inc.",
+        securityType: "STOCK",
+        exchange: "NASDAQ",
+        currencyCode: "USD",
+        isFavourite: false,
+        isActive: false,
+        countryWeightings: null,
+        assetWeightings: null,
+      });
+
+      const result = await service.execute(userId, "manage_securities", {
+        operation: "update",
+        items: [{ symbol: "AAPL", isActive: false }],
+      });
+
+      expect(securities.previewUpdateSecurity).toHaveBeenCalledWith(
+        userId,
+        expect.objectContaining({ query: "AAPL", isActive: false }),
+      );
+      expect(result.pendingAction?.descriptor).toMatchObject({
+        type: "update_security",
+        isActive: false,
+      });
+      expect(result.pendingAction?.preview).toMatchObject({ isActive: false });
+    });
+
+    it("update leaves the active state off a card that does not change it", async () => {
+      const result = await service.execute(userId, "manage_securities", {
+        operation: "update",
+        items: [{ symbol: "AAPL", isFavourite: true }],
+      });
+
+      expect(result.pendingAction?.descriptor).not.toHaveProperty("isActive");
+      expect(result.pendingAction?.preview).not.toHaveProperty("isActive");
     });
 
     it("update forwards a manual asset allocation as decimals", async () => {

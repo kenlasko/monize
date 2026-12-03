@@ -803,6 +803,7 @@ export class AiActionsService {
           exchange: r.exchange ?? undefined,
           currencyCode: r.currencyCode,
           isFavourite: r.isFavourite,
+          ...(r.isActive !== undefined ? { isActive: r.isActive } : {}),
           ...(r.countryWeightings !== undefined
             ? { countryWeightings: r.countryWeightings ?? [] }
             : {}),
@@ -1096,6 +1097,9 @@ export class AiActionsService {
       exchange: descriptor.exchange ?? undefined,
       currencyCode: descriptor.currencyCode,
       isFavourite: descriptor.isFavourite,
+      ...(descriptor.isActive !== undefined
+        ? { isActive: descriptor.isActive }
+        : {}),
       countryWeightings: descriptor.countryWeightings ?? [],
       assetWeightings: descriptor.assetWeightings ?? [],
     });
