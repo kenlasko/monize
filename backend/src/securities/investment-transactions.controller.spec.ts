@@ -209,6 +209,7 @@ describe("InvestmentTransactionsController", () => {
         undefined,
         UUID2,
         undefined,
+        { field: "date", direction: "DESC" },
       );
     });
 
@@ -239,6 +240,7 @@ describe("InvestmentTransactionsController", () => {
         undefined,
         undefined,
         true,
+        { field: "date", direction: "DESC" },
       );
     });
 
@@ -264,8 +266,65 @@ describe("InvestmentTransactionsController", () => {
         undefined,
         undefined,
         undefined,
+        { field: "date", direction: "DESC" },
       );
       expect(result).toEqual(response);
+    });
+
+    it("passes the column the register is sorted by to the service", async () => {
+      service.findAll.mockResolvedValue({ data: [], total: 0 });
+
+      await controller.findAll(
+        req,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        "symbol",
+        "asc",
+      );
+
+      expect(service.findAll).toHaveBeenCalledWith(
+        "user-1",
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { field: "symbol", direction: "ASC" },
+      );
+    });
+
+    it.each([
+      ["an unknown column", "payee", undefined],
+      ["an unknown direction", "total", "sideways"],
+    ])("refuses %s before reading anything", async (_label, sortBy, dir) => {
+      await expect(
+        controller.findAll(
+          req,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          sortBy,
+          dir,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(service.findAll).not.toHaveBeenCalled();
     });
 
     it("parses accountIds CSV into array", async () => {
@@ -284,6 +343,7 @@ describe("InvestmentTransactionsController", () => {
         undefined,
         undefined,
         undefined,
+        { field: "date", direction: "DESC" },
       );
     });
 
@@ -343,6 +403,7 @@ describe("InvestmentTransactionsController", () => {
         "BUY",
         undefined,
         undefined,
+        { field: "date", direction: "DESC" },
       );
     });
 
@@ -366,6 +427,7 @@ describe("InvestmentTransactionsController", () => {
         undefined,
         undefined,
         undefined,
+        { field: "date", direction: "DESC" },
       );
     });
 
@@ -389,6 +451,7 @@ describe("InvestmentTransactionsController", () => {
         undefined,
         undefined,
         undefined,
+        { field: "date", direction: "DESC" },
       );
     });
   });
