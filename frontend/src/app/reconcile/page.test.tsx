@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
-import { render, screen, waitFor, fireEvent, within, act } from '@/test/render';
+import { render, screen, waitFor, fireEvent, within, act, cleanup } from '@/test/render';
 import ReconcilePage from './page';
 import { TransactionStatus } from '@/types/transaction';
 import { getSelectByLabel, querySelectByLabel } from '@/test/icon-select';
@@ -59,11 +59,12 @@ vi.mock('@/store/authStore', () => ({
   ),
 }));
 
-// Mock preferences store
+// Mock preferences store; `prefsOverride.timezone` sets the user's day.
+const prefsOverride = vi.hoisted(() => ({ timezone: undefined as string | undefined }));
 vi.mock('@/store/preferencesStore', () => ({
   usePreferencesStore: (selector?: any) => {
     const state = {
-      preferences: { twoFactorEnabled: true, theme: 'system', defaultCurrency: 'USD' },
+      preferences: { twoFactorEnabled: true, theme: 'system', defaultCurrency: 'USD', timezone: prefsOverride.timezone },
       isLoaded: true,
       _hasHydrated: true,
     };
@@ -1133,5 +1134,38 @@ describe('ReconcilePage', () => {
       expect(screen.queryByText('Create Scheduled Payment')).not.toBeInTheDocument();
       expect(mockScheduledGetAll).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('ReconcilePage: the user day', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockSearchParams = new URLSearchParams();
+    mockGetAll.mockResolvedValue(mockAccounts);
+    mockGetDailyBalances.mockResolvedValue([]);
+    mockScheduledGetAll.mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    prefsOverride.timezone = undefined;
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-01'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-03-31'],
+    ['UTC', '2026-03-31T20:00:00Z', '2026-03-31'],
+  ])('%s defaults the Statement Date and the ledger prefill to the user today', async (timezone, instant, day) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    prefsOverride.timezone = timezone;
+    mockSearchParams = new URLSearchParams('accountId=acc-1');
+    render(<ReconcilePage />);
+    await waitFor(() => expect(mockGetDailyBalances).toHaveBeenCalled());
+    expect(screen.getByLabelText('Statement Date')).toHaveValue(day.replace(/(\d+)-(\d+)-(\d+)/, '$2/$3/$1')); // DateInput shows MM/DD/YYYY
+    expect(mockGetDailyBalances).toHaveBeenCalledWith(
+      expect.objectContaining({ startDate: day, endDate: day, accountIds: 'acc-1' }),
+    );
   });
 });

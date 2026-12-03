@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { useDateFormat } from '@/hooks/useDateFormat';
-import { getLocalDateString } from '@/lib/utils';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { CustomRecurrence, CustomRecurrenceUnit } from '@/lib/custom-recurrence';
 import { formatList } from '@/lib/custom-recurrence-label';
 import {
@@ -77,7 +77,8 @@ export function useCustomRecurrenceField({
       : {},
   );
 
-  const seedDate = nextDueDate || getLocalDateString();
+  const financialToday = useFinancialToday();
+  const seedDate = nextDueDate || financialToday;
 
   // Amortisation and payroll deduction pooling assume a fixed cadence, and the
   // API refuses Custom there (spec section 5): a loan's payment schedule, a
