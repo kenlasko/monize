@@ -9,10 +9,12 @@ import {
   RecordInUseEntry,
   REPORTS_JSON,
   RULES_JSON,
+  aiReviewProposalIdCounts,
   countReferences,
   countReferencesById,
   jsonIdListSql,
 } from "../common/helpers/record-in-use";
+import { AI_REVIEW_PROPOSAL_PAYEE_ID_PATHS } from "../ai-review/ai-review-proposal-paths";
 import { affectedRowCount } from "../common/db/query-result";
 import { PayeeAlias } from "./entities/payee-alias.entity";
 import {
@@ -171,7 +173,8 @@ export type PayeeReferenceKind =
   | "sharedPeople"
   | "sharedPostings"
   | "rules"
-  | "customReports";
+  | "customReports"
+  | "aiReviewProposals";
 
 const countRows = (table: string) =>
   `SELECT count(*)::int AS count FROM ${table} WHERE user_id = $1 AND payee_id = $2`;
@@ -249,6 +252,12 @@ const PAYEE_REPORTS_REFERENCE: CountedReference = {
   listSql: jsonIdListSql({ ...REPORTS_JSON, target: "payees" }),
 };
 
+/** A proposal still waiting for approval holds the payee its name resolved to. */
+const PAYEE_AI_REVIEW_REFERENCE: CountedReference = {
+  kind: "aiReviewProposals",
+  ...aiReviewProposalIdCounts(AI_REVIEW_PROPOSAL_PAYEE_ID_PATHS, "payees"),
+};
+
 /**
  * How many rows point at each of the user's payees, by the same references
  * `findPayeeReferences` refuses a delete for, so the list's count and the 409
@@ -265,6 +274,7 @@ export function countPayeeUsage(
       ...Object.values(PAYEE_REFERENCE_COUNTS),
       PAYEE_RULES_REFERENCE,
       PAYEE_REPORTS_REFERENCE,
+      PAYEE_AI_REVIEW_REFERENCE,
     ].map((c) => c.listSql),
   );
 }
@@ -283,5 +293,6 @@ export function findPayeeReferences(
     ...Object.values(PAYEE_REFERENCE_COUNTS),
     PAYEE_RULES_REFERENCE,
     PAYEE_REPORTS_REFERENCE,
+    PAYEE_AI_REVIEW_REFERENCE,
   ]);
 }

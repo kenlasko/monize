@@ -1,6 +1,7 @@
 import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import type {
+  CreateInvestmentTransactionDescriptor,
   SplitRowDescriptor,
   UpdateTransactionDescriptor,
 } from "@/ai/actions/ai-action.types";
@@ -475,6 +476,77 @@ describe("usage counts agree with the delete guard (integration)", () => {
         { kind: "aiReviewProposals", count: 1 },
       ]);
       expect(await accountRefs(done.id)).toEqual([]);
+    });
+
+    const payeeRefs = (id: string) =>
+      withUserContext(userId, () =>
+        withScopedDb(db, (m) => findPayeeReferences(m, userId, id)),
+      );
+    const securityRefs = (id: string) =>
+      withUserContext(userId, () =>
+        withScopedDb(db, (m) => findSecurityReferences(m, userId, id)),
+      );
+    const withPayee = (
+      payeeId: string,
+    ): {
+      action: {
+        descriptor: Pick<UpdateTransactionDescriptor, "type" | "payeeId">;
+      };
+    } => ({ action: { descriptor: { type: "update_transaction", payeeId } } });
+    const withSecurity = (
+      securityId: string,
+    ): {
+      action: {
+        descriptor: Pick<
+          CreateInvestmentTransactionDescriptor,
+          "type" | "securityId"
+        >;
+      };
+    } => ({
+      action: {
+        descriptor: { type: "create_investment_transaction", securityId },
+      },
+    });
+
+    it("refuses a payee named by a waiting proposal, in the list count too, not a final one", async () => {
+      const waiting = await createTestPayee(db, userId);
+      const done = await createTestPayee(db, userId);
+      await seedRequest("proposed", withPayee(waiting.id));
+      await seedRequest("rejected", withPayee(done.id));
+      expect(await payeeRefs(waiting.id)).toEqual([
+        { kind: "aiReviewProposals", count: 1 },
+      ]);
+      expect((await listedPayee(waiting.id))?.usageCount).toBe(1);
+      expect(await payeeRefs(done.id)).toEqual([]);
+      expect((await listedPayee(done.id))?.usageCount).toBe(0);
+    });
+
+    it("does not refuse a payee whose id is only in the proposal's free text", async () => {
+      const payee = await createTestPayee(db, userId);
+      await seedRequest("proposed", {
+        ...withPayee("x"),
+        input: { description: payee.id },
+      });
+      expect(await payeeRefs(payee.id)).toEqual([]);
+    });
+
+    it("refuses a security named by a waiting trade proposal, not a final one", async () => {
+      const insert = async (symbol: string) =>
+        (
+          await db.query(
+            `INSERT INTO securities (user_id, symbol, name, security_type, currency_code)
+             VALUES ($1, $2, $2, 'STOCK', 'USD') RETURNING id`,
+            [userId, symbol],
+          )
+        )[0].id as string;
+      const waiting = await insert("AIRW");
+      const done = await insert("AIRD");
+      await seedRequest("proposed", withSecurity(waiting), "email_trade");
+      await seedRequest("applied", withSecurity(done), "email_trade");
+      expect(await securityRefs(waiting)).toEqual([
+        { kind: "aiReviewProposals", count: 1 },
+      ]);
+      expect(await securityRefs(done)).toEqual([]);
     });
   });
 

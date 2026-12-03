@@ -354,6 +354,8 @@ export function payeeInUseHref(payeeId: string, entry: RecordInUseEntry): string
       return '/rules';
     case 'customReports':
       return '/reports';
+    case 'aiReviewProposals':
+      return '/ai-reviews';
     default:
       return undefined;
   }

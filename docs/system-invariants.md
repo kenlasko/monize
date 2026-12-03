@@ -1191,7 +1191,9 @@ Enforcement         AccountsService.delete runs one transaction: the account's
                     read from $.trade.accountId, so an approval is not left
                     to fail at confirm with a 404; the category delete reads
                     the proposal's category paths the same way, in
-                    ai-review/ai-review-proposal-paths.ts), and
+                    ai-review/ai-review-proposal-paths.ts; the payee and
+                    security deletes read $.action.descriptor.payeeId and
+                    .securityId of the same waiting requests), and
                     monte_carlo_scenarios.account_ids (a UUID[], matched with
                     ANY). Nothing locks the account row
                     for a save of one of these, so a save that names the account
@@ -7889,7 +7891,8 @@ Enforcement         PAYEE_REFERENCE_MOVES (backend/src/payees/payee-references.t
                     A plain delete is refused the same way: PayeesService.remove
                     locks the payee row, findPayeeReferences counts every
                     reference (aliases excepted, plus rule and saved-report
-                    JSONB) in the same
+                    JSONB and the $.action.descriptor.payeeId of a waiting
+                    ai_review_requests.proposal) in the same
                     transaction, and any count above zero is a 409 RECORD_IN_USE
                     (recordInUseException, common/helpers/record-in-use.ts) with
                     { kind, count } per kind and nothing written;
@@ -7901,7 +7904,9 @@ Enforcement         PAYEE_REFERENCE_MOVES (backend/src/payees/payee-references.t
                     (each refuse entry carries its counting sql), and
                     findCategoryReferences and findSecurityReferences count the
                     refuse ones through countReferences
-                    (common/helpers/record-in-use.ts). Deleting a schedule
+                    (common/helpers/record-in-use.ts); a security delete also
+                    counts the $.action.descriptor.securityId of a waiting
+                    ai_review_requests.proposal. Deleting a schedule
                     refuses nothing: SCHEDULED_TRANSACTION_REFERENCES has only
                     part and clear, and removeWithoutHistory unlinks a loan's
                     payment schedule (accounts.scheduled_transaction_id) first;

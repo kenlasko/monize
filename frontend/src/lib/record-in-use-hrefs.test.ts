@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { accountInUseHref, categoryInUseHref, tagInUseHref } from './record-in-use-hrefs';
+import { accountInUseHref, categoryInUseHref, securityInUseHref, tagInUseHref } from './record-in-use-hrefs';
 
 describe('accountInUseHref', () => {
   it('links Monte Carlo scenarios to the simulation report', () => {
@@ -30,6 +30,10 @@ describe('pending AI review proposals', () => {
   it('links to the AI reviews page for a category and an account', () => {
     expect(categoryInUseHref('c1', { kind: 'aiReviewProposals', count: 1 })).toBe('/ai-reviews');
     expect(accountInUseHref('a1', { kind: 'aiReviewProposals', count: 1 })).toBe('/ai-reviews');
+  });
+
+  it('links to the AI reviews page for a security', () => {
+    expect(securityInUseHref('s1', { kind: 'aiReviewProposals', count: 1 })).toBe('/ai-reviews');
   });
 });
 
