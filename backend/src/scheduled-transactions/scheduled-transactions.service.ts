@@ -2736,14 +2736,20 @@ export class ScheduledTransactionsService {
     // returned a complete-looking `totalUpcomingBills` with
     // `amountsComplete: true`, which is what the tool descriptions promise never
     // happens (issue #1247 re-audit).
-    const rollupBase = occurrences
-      .map((occurrence) => toLlmScheduledItem(occurrence, today))
-      .filter((item) =>
-        matchesScheduledFilter(item, { ...filter, kind: undefined }),
+    const rollupPairs = occurrences
+      .map((occurrence) => ({
+        item: toLlmScheduledItem(occurrence, today),
+        accounts: occurrenceAccountIds(occurrence),
+      }))
+      .filter(({ item, accounts }) =>
+        matchesScheduledFilter(item, { ...filter, kind: undefined }, accounts),
       );
-    const items = rollupBase.filter((item) =>
-      matchesScheduledFilter(item, filter),
-    );
+    const rollupBase = rollupPairs.map((p) => p.item);
+    const items = rollupPairs
+      .filter(({ item, accounts }) =>
+        matchesScheduledFilter(item, filter, accounts),
+      )
+      .map((p) => p.item);
 
     // From the ROLLUP BASE, not from the kind-filtered list.
     //
@@ -6190,9 +6196,26 @@ function toLlmScheduledItem(
   };
 }
 
+/**
+ * Every account an occurrence touches: its source and the destination of a
+ * transfer (the row's own, or a split line's). A transfer is two legs, so an
+ * account filter must match either (INV-TRANSFER-001).
+ */
+function occurrenceAccountIds(
+  occurrence: ResolvedScheduledOccurrence,
+): string[] {
+  const row = occurrence.schedule;
+  return [
+    row.accountId,
+    ...(row.isTransfer && row.transferAccountId ? [row.transferAccountId] : []),
+    ...occurrence.transferLines.map((l) => l.transferAccountId),
+  ];
+}
+
 function matchesScheduledFilter(
   item: LlmScheduledItem,
   filter: LlmScheduledFilter,
+  accountIds: readonly string[] = [item.accountId],
 ): boolean {
   if (filter.kind && filter.kind !== "all" && item.kind !== filter.kind) {
     return false;
@@ -6203,7 +6226,7 @@ function matchesScheduledFilter(
   if (
     filter.accountIds &&
     filter.accountIds.length > 0 &&
-    !filter.accountIds.includes(item.accountId)
+    !filter.accountIds.some((id) => accountIds.includes(id))
   ) {
     return false;
   }

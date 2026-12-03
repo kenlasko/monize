@@ -2051,6 +2051,49 @@ describe("ScheduledTransactionsService", () => {
       expect(result.items[0].id).toBe("s2");
     });
 
+    it("lists a transfer under the destination account's filter too", async () => {
+      const rows = [
+        makeScheduled({
+          id: "t1",
+          accountId: "acc-1",
+          isTransfer: true,
+          transferAccountId: "acc-2",
+          amount: -100,
+        }),
+        makeScheduled({ id: "s3", accountId: "acc-3", amount: -50 }),
+      ];
+      scheduledRepo.createQueryBuilder.mockReturnValue(mockQueryBuilder(rows));
+
+      const result = await service.getLlmUpcomingBillsAndDeposits(userId, {
+        accountIds: ["acc-2"],
+      });
+
+      expect(result.items.map((i) => i.id)).toEqual(["t1"]);
+      expect(result.items[0].kind).toBe("transfer");
+    });
+
+    it("lists a split schedule under the account its transfer line pays into", async () => {
+      const rows = [
+        makeScheduled({
+          id: "sp1",
+          accountId: "acc-1",
+          isSplit: true,
+          amount: -100,
+          splits: [
+            { amount: -60, transferAccountId: null, categoryId: "cat-1" },
+            { amount: -40, transferAccountId: "acc-2", categoryId: null },
+          ] as never,
+        }),
+      ];
+      scheduledRepo.createQueryBuilder.mockReturnValue(mockQueryBuilder(rows));
+
+      const result = await service.getLlmUpcomingBillsAndDeposits(userId, {
+        accountIds: ["acc-2"],
+      });
+
+      expect(result.items.map((i) => i.id)).toEqual(["sp1"]);
+    });
+
     it("counts overdue items (negative daysUntilDue)", async () => {
       const rows = [
         makeScheduled({
