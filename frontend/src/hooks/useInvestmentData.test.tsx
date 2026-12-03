@@ -1220,3 +1220,111 @@ describe('useInvestmentData – returning to the page', () => {
     expect(mockTriggerAutoRefresh).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * Both registers sort by a column (issue #2723). The sort is part of the
+ * request, so a header click re-asks the server from page 1, and the order
+ * the rows came back in travels with them.
+ */
+describe('useInvestmentData – sorting the registers', () => {
+  const broker = {
+    id: 'b1', name: 'Brk', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE',
+    linkedAccountId: 'c1', currencyCode: 'USD', currentBalance: 0,
+  };
+  const settle = () =>
+    act(async () => {
+      await new Promise((res) => setTimeout(res, 0));
+    });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockSearchParamsGet = () => null;
+    mockStoredSelection = undefined;
+    defaultSetup();
+    mockGetInvestmentAccounts.mockResolvedValue([broker]);
+    mockGetTransactions.mockResolvedValue({
+      data: [makeTx('t1')],
+      pagination: { page: 1, limit: 25, total: 60, totalPages: 3, hasMore: true },
+    });
+  });
+
+  it('asks for the brokerage register newest first until a column is chosen', async () => {
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    expect(mockGetTransactions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sortBy: 'date', sortDirection: 'desc' }),
+    );
+    expect(result.current.brokerageSort).toEqual({ field: 'date', direction: 'desc' });
+    expect(result.current.transactionsSort).toEqual({ field: 'date', direction: 'desc' });
+  });
+
+  it('re-asks from page 1 in the new order when a brokerage header is clicked', async () => {
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    await act(async () => { result.current.goToPage(3); });
+    await settle();
+    expect(mockGetTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ page: 3 }));
+
+    await act(async () => { result.current.handleBrokerageSortChange('symbol'); });
+    await settle();
+
+    expect(result.current.currentPage).toBe(1);
+    expect(mockGetTransactions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, sortBy: 'symbol', sortDirection: 'asc' }),
+    );
+    expect(result.current.brokerageSort).toEqual({ field: 'symbol', direction: 'asc' });
+    expect(result.current.transactionsSort).toEqual({ field: 'symbol', direction: 'asc' });
+
+    // The same header again reverses it.
+    await act(async () => { result.current.handleBrokerageSortChange('symbol'); });
+    await settle();
+    expect(mockGetTransactions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sortBy: 'symbol', sortDirection: 'desc' }),
+    );
+  });
+
+  it('keeps the rows\' order until the reload in the new one lands', async () => {
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    mockGetTransactions.mockReturnValue(new Promise(() => {}));
+    await act(async () => { result.current.handleBrokerageSortChange('total'); });
+    await settle();
+    expect(result.current.brokerageSort).toEqual({ field: 'total', direction: 'desc' });
+    expect(result.current.transactionsSort).toEqual({ field: 'date', direction: 'desc' });
+  });
+
+  it('sends the cash register\'s sort and adopts the rows, the order and the withheld balance together', async () => {
+    const getAll = vi.mocked(transactionsApi.getAll);
+    getAll.mockResolvedValue({
+      data: [{ id: 'c-row' }],
+      startingBalance: undefined,
+      startingBalanceWithheld: 'sort',
+      pagination: { page: 1, totalPages: 1, total: 1 },
+    } as never);
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    await act(async () => { result.current.loadCashTransactionsIfNeeded('cash'); });
+    expect(getAll).toHaveBeenLastCalledWith(
+      expect.objectContaining({ accountIds: ['c1'], sortBy: 'date', sortDirection: 'desc' }),
+    );
+
+    await act(async () => { result.current.handleCashSortChange('payee'); });
+    expect(result.current.cashSort).toEqual({ field: 'payee', direction: 'asc' });
+    expect(result.current.cashCurrentPage).toBe(1);
+    await act(async () => { result.current.loadCashTransactionsIfNeeded('cash'); });
+    expect(getAll).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sortBy: 'payee', sortDirection: 'asc' }),
+    );
+    expect(result.current.cashRowsSort).toEqual({ field: 'payee', direction: 'asc' });
+    expect(result.current.cashStartingBalanceWithheld).toBe('sort');
+  });
+
+  it('sorts the cash register by account only where it lists several accounts', async () => {
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    // One brokerage account, so one cash account: the Account column is not
+    // drawn, and a sort on it falls back to the date.
+    await act(async () => { result.current.handleCashSortChange('account'); });
+    expect(result.current.cashSort).toEqual({ field: 'date', direction: 'desc' });
+  });
+});

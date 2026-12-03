@@ -601,6 +601,9 @@ function InvestmentsContent() {
                   totalItems={data.pagination?.total ?? 0}
                   pageSize={PAGE_SIZE}
                   onPageChange={data.goToPage}
+                  sort={data.brokerageSort}
+                  rowsSort={data.transactionsSort}
+                  onSortChange={data.handleBrokerageSortChange}
                 />
               </div>
               <ListBottomPager
@@ -669,7 +672,11 @@ function InvestmentsContent() {
                   pageSize={PAGE_SIZE}
                   onPageChange={data.goToCashPage}
                   startingBalance={data.cashAccountIds.length === 1 ? (data.cashStartingBalance ?? 0) : undefined}
+                  startingBalanceWithheld={data.cashStartingBalanceWithheld}
                   isSingleAccountView={data.cashAccountIds.length === 1}
+                  sort={data.cashSort}
+                  rowsSort={data.cashRowsSort}
+                  onSortChange={data.handleCashSortChange}
                 />
               )}
             </div>

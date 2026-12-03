@@ -84,3 +84,14 @@ export function resolveInvestmentRegisterSort(
   }
   return sort;
 }
+
+/**
+ * A state updater that adopts `next` only when it names a different order, so
+ * a reload in the same order keeps the previous object and React skips the
+ * re-render, as it does for the rows themselves when a reload returns them
+ * unchanged.
+ */
+export function adoptSort<S extends SortState<string>>(next: S): (previous: S | undefined) => S {
+  return (previous) =>
+    previous && previous.field === next.field && previous.direction === next.direction ? previous : next;
+}

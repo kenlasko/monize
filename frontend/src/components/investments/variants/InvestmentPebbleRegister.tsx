@@ -27,7 +27,10 @@ import {
 type FormatCurrency = (amount: number, currencyCode?: string, fractionDigits?: number) => string;
 
 export interface InvestmentPebbleRegisterProps {
-  /** Server-ordered by date, newest first, so a change of date is a new day. */
+  /**
+   * In the server's order: by date unless the reader sorted by another column,
+   * when consecutive rows of one date still share a block.
+   */
   transactions: InvestmentTransaction[];
   /** The user's own calendar day (`useFinancialToday`). */
   today: string;
@@ -50,6 +53,8 @@ export interface InvestmentPebbleRegisterProps {
   hidden: ReadonlySet<HideableColumn<'investmentRegister'>>;
   /** Shown in place of the blocks when a filter left no rows. */
   emptyText: string;
+  /** The register's sort chips, above the blocks, where the surface sorts. */
+  sortStrip?: React.ReactNode;
 }
 
 interface PebbleTradeRowProps {
@@ -196,7 +201,11 @@ export function InvestmentPebbleRegister(p: InvestmentPebbleRegisterProps) {
 
   if (p.transactions.length === 0) {
     return (
-      <p className="px-6 py-8 text-center text-gray-500 dark:text-gray-400">{p.emptyText}</p>
+      <>
+        {/* A filter that left nothing keeps the strip, so the sort stays reachable. */}
+        {p.sortStrip && <div className="ui-pebble-register px-4">{p.sortStrip}</div>}
+        <p className="px-6 py-8 text-center text-gray-500 dark:text-gray-400">{p.emptyText}</p>
+      </>
     );
   }
 
@@ -254,5 +263,10 @@ export function InvestmentPebbleRegister(p: InvestmentPebbleRegisterProps) {
   });
   flush();
 
-  return <div className="ui-pebble-register px-4 pb-4">{nodes}</div>;
+  return (
+    <div className="ui-pebble-register px-4 pb-4">
+      {p.sortStrip}
+      {nodes}
+    </div>
+  );
 }

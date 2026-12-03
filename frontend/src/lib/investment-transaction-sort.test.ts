@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adoptSort,
   DEFAULT_INVESTMENT_TRANSACTION_SORT,
   INVESTMENT_TRANSACTION_SORT_FIELDS,
   nextInvestmentTransactionSort,
@@ -53,5 +54,15 @@ describe('resolveInvestmentRegisterSort', () => {
       DEFAULT_INVESTMENT_TRANSACTION_SORT,
     );
     expect(resolveInvestmentRegisterSort(sort, new Set(['shares'] as const))).toBe(sort);
+  });
+});
+
+describe('adoptSort', () => {
+  it('keeps the previous object for the same order and adopts a different one', () => {
+    const previous: InvestmentTransactionSort = { field: 'symbol', direction: 'asc' };
+    expect(adoptSort({ field: 'symbol', direction: 'asc' })(previous)).toBe(previous);
+    const next: InvestmentTransactionSort = { field: 'symbol', direction: 'desc' };
+    expect(adoptSort(next)(previous)).toBe(next);
+    expect(adoptSort(next)(undefined)).toBe(next);
   });
 });
