@@ -232,11 +232,13 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
   const accountIds = cash ? [brokerage.id, cash.id] : [brokerage.id];
   const currency = brokerage.currencyCode;
 
+  const showSummaryError = summaryFailed && !isLoading;
+
   const dividendInterestYtd = dividendInterestYtdOf(incomeTx, brokerage, cash);
 
   return (
     <div className="space-y-6">
-      {summaryFailed && !isLoading ? (
+      {showSummaryError ? (
         <div className={CARD_CLASS}>
           <ReportError inline onRetry={retryLoad} />
         </div>
@@ -244,8 +246,8 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
         <PortfolioSummaryCard summary={summary} isLoading={isLoading} singleAccountCurrency={currency} />
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {!(summaryFailed && !isLoading) && (
+      <div className={showSummaryError ? 'grid gap-6' : 'grid gap-6 lg:grid-cols-2'}>
+        {!showSummaryError && (
           <AssetAllocationChart
             allocation={summary ? summaryAllocation(summary) : null}
             isLoading={isLoading}
@@ -261,7 +263,7 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
         />
       </div>
 
-      {!(summaryFailed && !isLoading) && (
+      {!showSummaryError && (
         <GroupedHoldingsList
           holdingsByAccount={summary?.holdingsByAccount ?? []}
           isLoading={isLoading}
