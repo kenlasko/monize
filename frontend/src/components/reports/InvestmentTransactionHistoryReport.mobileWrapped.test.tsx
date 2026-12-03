@@ -141,6 +141,7 @@ const TRANSACTIONS = [
     totalAmount: 5000,
     quantity: 50,
     price: 100,
+    commission: 9.99,
     accountId: "acc-z",
     security: { symbol: "VWCE.DE", name: "Vanguard FTSE All-World UCITS ETF", currencyCode: "CAD" },
   },
@@ -179,6 +180,7 @@ const EXPECTED_LABELS = [
   "Account",
   "Quantity",
   "Price",
+  "Fees/Taxes",
   "Total",
 ];
 
@@ -197,9 +199,9 @@ const EXPECTED_EXPORT_LABELS = [
   "Price",
   "Amount Currency",
   "Total",
-  "Commission Currency",
+  "Fees/Taxes Currency",
   "Conversion Basis",
-  "Commission",
+  "Fees/Taxes",
 ];
 
 /** The index of each export column in that order. */
@@ -226,7 +228,8 @@ const COL = {
   account: 3,
   quantity: 4,
   price: 5,
-  total: 6,
+  charges: 6,
+  total: 7,
 } as const;
 
 const stripGlyph = (text: string | null | undefined) =>
@@ -284,7 +287,7 @@ describe("InvestmentTransactionHistoryReport (phone wrapped rows)", () => {
     localStorage.clear();
   });
 
-  it("builds both header rows from one record of all seven sort fields", async () => {
+  it("builds both header rows from one record of all eight sort fields", async () => {
     const container = await renderTable();
 
     const rows = headerRows(container);
@@ -304,7 +307,7 @@ describe("InvestmentTransactionHistoryReport (phone wrapped rows)", () => {
     // As many controls in each header row as a data row has cells: a field
     // added to the union with no control anywhere would strand a stored sort.
     const cellCount = cellsOf(bodyRows(container)[0]).length;
-    expect(cellCount).toBe(7);
+    expect(cellCount).toBe(8);
     expect(phoneRow.querySelectorAll("th")).toHaveLength(cellCount);
     expect(columnRow.querySelectorAll("th")).toHaveLength(cellCount);
   });
@@ -415,6 +418,8 @@ describe("InvestmentTransactionHistoryReport (phone wrapped rows)", () => {
     expect(row.textContent).toContain("Quantity50");
     expect(row.textContent).toContain("Price$100.00");
     expect(row.textContent).toContain("Total$5000.00");
+    // Its fees and taxes together, the stored commission, in the row's own unit.
+    expect(row.textContent).toContain("Fees/Taxes$9.99");
     // Scoped to the row: the summary cards above print the same figures.
     expect(within(row).getByText("$5000.00")).toBeInTheDocument();
 
@@ -450,7 +455,7 @@ describe("InvestmentTransactionHistoryReport (phone wrapped rows)", () => {
     }
   });
 
-  it("places every cell on the phone grid explicitly, on four lines, with the pill spanning", async () => {
+  it("places every cell on the phone grid explicitly, on five lines, with the pill spanning", async () => {
     const container = await renderTable();
 
     const placement = (cell: Element) => {
@@ -461,18 +466,18 @@ describe("InvestmentTransactionHistoryReport (phone wrapped rows)", () => {
     for (const row of bodyRows(container)) {
       expect(row.className).toContain("grid grid-cols-2");
       const cells = cellsOf(row);
-      expect(cells).toHaveLength(7);
+      expect(cells).toHaveLength(8);
       for (const cell of cells) {
         // Auto-flow placement is not deterministic once a cell is added or made
         // conditional, so each cell states its own column and line.
         expect(cell.className).toMatch(/\bcol-start-\d\b/);
         expect(cell.className).toMatch(/\brow-start-\d\b/);
-        // Nothing falls onto a fifth line.
-        expect(cell.className).not.toMatch(/\brow-start-[5-9]\b/);
+        // Nothing falls onto a sixth line.
+        expect(cell.className).not.toMatch(/\brow-start-[6-9]\b/);
       }
       // Line 1 is what the row IS beside what it cost; line 2 which ledger it
       // sits in beside the unit price; line 3 what happened, across both
-      // tracks; line 4 how many, and when.
+      // tracks; line 4 how many, and when; line 5 the fees and taxes.
       expect(placement(cells[COL.security])).toBe("c1/r1");
       expect(placement(cells[COL.total])).toBe("c2/r1");
       expect(placement(cells[COL.account])).toBe("c1/r2");
@@ -480,6 +485,7 @@ describe("InvestmentTransactionHistoryReport (phone wrapped rows)", () => {
       expect(placement(cells[COL.action])).toBe("c1/r3");
       expect(placement(cells[COL.quantity])).toBe("c1/r4");
       expect(placement(cells[COL.date])).toBe("c2/r4");
+      expect(placement(cells[COL.charges])).toBe("c2/r5");
       // The pill is the ONLY spanning cell: its longest catalogue labels are
       // 41-49 characters, which stack 52-116px tall in one 122px track.
       expect(cells[COL.action].className).toContain("col-span-2");
@@ -497,7 +503,7 @@ describe("InvestmentTransactionHistoryReport (phone wrapped rows)", () => {
 
       // A locale grouping thousands with a space would otherwise break a figure
       // in the middle, and a date is one label.
-      for (const i of [COL.date, COL.quantity, COL.price, COL.total]) {
+      for (const i of [COL.date, COL.quantity, COL.price, COL.charges, COL.total]) {
         expect(cells[i].className).toContain("whitespace-nowrap");
         expect(cells[i].className).toContain("text-xs");
         expect(cells[i].className).toContain("sm:text-sm");
@@ -505,7 +511,7 @@ describe("InvestmentTransactionHistoryReport (phone wrapped rows)", () => {
       // The three figures are right-aligned at every width, as they are today;
       // the date is LEFT-aligned from `sm` up on this table, so its phone
       // alignment is scoped and the desktop is untouched.
-      for (const i of [COL.quantity, COL.price, COL.total]) {
+      for (const i of [COL.quantity, COL.price, COL.charges, COL.total]) {
         expect(cells[i].className).toContain("text-right");
       }
       expect(cells[COL.date].className).toContain("max-sm:text-right");
@@ -627,6 +633,8 @@ describe("InvestmentTransactionHistoryReport (phone wrapped rows)", () => {
     // with no column header still knows which figure is missing.
     expect(cells[COL.quantity].textContent).toBe("Quantity-");
     expect(cells[COL.price].textContent).toBe("Price-");
+    // No fees or taxes were recorded on it, so that figure is a dash too.
+    expect(cells[COL.charges].textContent).toBe("Fees/Taxes-");
     // The total's NUMBER is known but its unit is not -- a row naming no
     // security has no security currency -- so it renders as unknown rather
     // than being labelled with the account's or the reader's money (#1394).

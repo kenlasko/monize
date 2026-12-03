@@ -216,6 +216,7 @@
     "symbolColumn": "[XX-Symbol-XX]",
     "sharesColumn": "[XX-Shares-XX]",
     "priceColumn": "[XX-Price-XX]",
+    "chargesColumn": "[XX-Fees/Taxes-XX]",
     "totalColumn": "[XX-Total-XX]",
     "actionsColumn": "[XX-Actions-XX]",
     "editButton": "[XX-Edit-XX]",

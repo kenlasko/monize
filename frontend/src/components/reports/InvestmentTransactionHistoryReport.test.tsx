@@ -417,7 +417,7 @@ describe('InvestmentTransactionHistoryReport', () => {
     const columnHeaderRow = container.querySelector('table thead tr.hidden');
     if (!columnHeaderRow) throw new Error('column header row (hidden sm:table-row) not found');
     const headerCount = columnHeaderRow.querySelectorAll('th').length;
-    expect(headerCount).toBe(7);
+    expect(headerCount).toBe(8);
     for (let pass = 0; pass < 2; pass += 1) {
       for (let i = 0; i < headerCount; i += 1) {
         const ths = columnHeaderRow.querySelectorAll('th');

@@ -216,6 +216,7 @@
     "symbolColumn": "Symbol",
     "sharesColumn": "Shares",
     "priceColumn": "Price",
+    "chargesColumn": "Fees/Taxes",
     "totalColumn": "Total",
     "actionsColumn": "Actions",
     "editButton": "Edit",

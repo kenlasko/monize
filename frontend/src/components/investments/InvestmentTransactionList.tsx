@@ -8,6 +8,7 @@ import { DateInput } from '@/components/ui/DateInput';
 import { InvestmentTransaction } from '@/types/investment';
 import {
   buildInvestmentTxActions,
+  InvestmentChargesValue,
   InvestmentPriceValue,
   InvestmentSharesValue,
   InvestmentTotalValue,
@@ -348,6 +349,15 @@ const InvestmentTransactionRow = memo(function InvestmentTransactionRow({
           />
         </td>
       )}
+      {isVisible('charges') && (
+        <td className={`${cellPadding} whitespace-nowrap text-right text-sm text-gray-900 dark:text-gray-100 hidden md:table-cell ${voidText}`}>
+          <InvestmentChargesValue
+            tx={tx}
+            formatCurrency={formatCurrency}
+            defaultCurrency={defaultCurrency}
+          />
+        </td>
+      )}
       <td className={`${cellPadding} ui-register-money whitespace-nowrap text-right text-sm font-medium text-gray-900 dark:text-gray-100 ${voidText}`}>
         <InvestmentTotalValue
           tx={tx}
@@ -564,6 +574,7 @@ export function InvestmentTransactionList({
     const labels: Record<BrokerageColumn, string> = {
       shares: t('transactionList.sharesColumn'),
       price: t('transactionList.priceColumn'),
+      charges: t('transactionList.chargesColumn'),
       status: tStatus('list.header.status'),
     };
     return hideable.map((id) => ({ id, label: labels[id] }));
@@ -585,11 +596,11 @@ export function InvestmentTransactionList({
     />
   );
 
-  // Eight data columns less the hidden ones (and the Date column a group row
+  // Nine data columns less the hidden ones (and the Date column a group row
   // replaces), plus Actions when this surface offers any. Loop invariant, so
   // it is resolved once rather than per row.
   const colCount =
-    8 - hiddenColumns.size - (groupedByDate ? 1 : 0) + (onDelete || onEdit || onDuplicate ? 1 : 0);
+    9 - hiddenColumns.size - (groupedByDate ? 1 : 0) + (onDelete || onEdit || onDuplicate ? 1 : 0);
 
   if (isLoading) {
     return (
@@ -854,7 +865,7 @@ export function InvestmentTransactionList({
               list tables, there is nothing in this header row to keep: it
               holds no sort control (this register is ordered by the server and
               offers no sortable column at any width), no select-all box and no
-              date-view toggle -- only the eight labels the card's own captions
+              date-view toggle -- only the column labels the card's own captions
               now carry. A slim header would therefore have nothing to put in
               it, and a `<th>` bearing one of those labels would misdescribe
               the single card cell below to a screen reader. */}
@@ -883,6 +894,11 @@ export function InvestmentTransactionList({
               {isVisible('price') && (
                 <th className={`${headerPadding} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden md:table-cell`} {...headerHandlers('price')}>
                   {t('transactionList.priceColumn')}
+                </th>
+              )}
+              {isVisible('charges') && (
+                <th className={`${headerPadding} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden md:table-cell`} {...headerHandlers('charges')}>
+                  {t('transactionList.chargesColumn')}
                 </th>
               )}
               <th className={`${headerPadding} ui-register-money text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider`}>

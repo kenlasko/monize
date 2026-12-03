@@ -25,7 +25,7 @@ describe('HIDEABLE_COLUMNS', () => {
         'gainLoss',
         'portfolioPercent',
       ],
-      investmentRegister: ['shares', 'price', 'status'],
+      investmentRegister: ['shares', 'price', 'charges', 'status'],
     });
   });
 

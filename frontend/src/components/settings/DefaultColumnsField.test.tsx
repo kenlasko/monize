@@ -23,7 +23,7 @@ describe('DefaultColumnsField', () => {
     }
     expect(group('Transactions').getAllByRole('checkbox')).toHaveLength(5);
     expect(group('Investment holdings').getAllByRole('checkbox')).toHaveLength(7);
-    expect(group('Investment transactions').getAllByRole('checkbox')).toHaveLength(3);
+    expect(group('Investment transactions').getAllByRole('checkbox')).toHaveLength(4);
   });
 
   it("unticks the account's hidden columns, ignoring unknown ids", () => {

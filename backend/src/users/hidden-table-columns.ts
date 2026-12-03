@@ -28,7 +28,7 @@ export const HIDEABLE_TABLE_COLUMNS: Readonly<
     "gainLoss",
     "portfolioPercent",
   ],
-  investmentRegister: ["shares", "price", "status"],
+  investmentRegister: ["shares", "price", "charges", "status"],
 };
 
 export function isHiddenColumnTable(key: string): key is HiddenColumnTable {

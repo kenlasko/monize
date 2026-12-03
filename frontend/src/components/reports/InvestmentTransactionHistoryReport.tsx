@@ -371,6 +371,14 @@ export function InvestmentTransactionHistoryReport() {
             compareValues(rowPriceCurrency(a), rowPriceCurrency(b)) ||
             compareValues(a.price, b.price);
           break;
+        case 'charges':
+          comparison =
+            compareValues(rowCommissionCurrency(a), rowCommissionCurrency(b)) ||
+            compareValues(
+              a.commission == null ? null : Number(a.commission),
+              b.commission == null ? null : Number(b.commission),
+            );
+          break;
         case 'total':
           comparison =
             compareValues(rowAmountCurrency(a), rowAmountCurrency(b)) ||
@@ -382,7 +390,7 @@ export function InvestmentTransactionHistoryReport() {
     return sorted;
   }, [filteredTransactions, sortField, sortDirection, accountNameMap]);
 
-  // The seven sortable columns, keyed by field so the record is exhaustive and
+  // The eight sortable columns, keyed by field so the record is exhaustive and
   // each entry must name its own key (see `SortColumnsByField`). One entry
   // carries a column's label, its sort field, its tier-only header classes and
   // its export cell, so the two header rows, the phone captions and both halves
@@ -438,6 +446,20 @@ export function InvestmentTransactionHistoryReport() {
             ? (fmtRowPrice(tx.price, rowPriceCurrency(tx)) ?? tCommon('unknownAmount.marker'))
             : tx.price
           : '',
+    },
+    // The row's fees and taxes together: its stored commission, the sum of
+    // its charge lines (INV-CHARGE-001), in the row's own commission currency.
+    charges: {
+      field: 'charges',
+      label: t('investmentTransactions.colCommission'),
+      align: 'right',
+      csvValue: (tx, formatted) =>
+        tx.commission == null
+          ? ''
+          : formatted
+            ? (fmtRowMoney(tx.commission, rowCommissionCurrency(tx)) ??
+              tCommon('unknownAmount.marker'))
+            : tx.commission,
     },
     total: {
       field: 'total',
@@ -497,18 +519,9 @@ export function InvestmentTransactionHistoryReport() {
             ? t('investmentTransactions.basisTransaction')
             : t('investmentTransactions.basisMarket'),
       },
-      {
-        label: t('investmentTransactions.colCommission'),
-        value: (tx: InvestmentTransaction, formatted: boolean) =>
-          tx.commission == null
-            ? ''
-            : formatted
-              ? (fmtRowMoney(tx.commission, rowCommissionCurrency(tx)) ??
-                tCommon('unknownAmount.marker'))
-              : tx.commission,
-      },
+      { label: columns.charges.label, value: columns.charges.csvValue },
     ],
-    [t, tCommon, columns, fmtRowMoney],
+    [t, columns],
   );
 
   // Their order, rendered by BOTH header rows and matched by the cells' DOM
@@ -809,7 +822,7 @@ export function InvestmentTransactionHistoryReport() {
           </div>
           {/* Below `sm` the table becomes a block and each row wraps into a
               two-column grid of EQUAL `minmax(0,1fr)` tracks (for the reason
-              `MONEY_CELL` measures), so all SEVEN columns fit a phone on FOUR
+              `MONEY_CELL` measures), so all EIGHT columns fit a phone on FIVE
               lines, with no horizontal scroll for any amount inside the budget
               that constant states -- which is every ordinary figure and, in the
               doubled-ISO form a single foreign account produces, seven figures
@@ -821,9 +834,10 @@ export function InvestmentTransactionHistoryReport() {
                 2  account                  | price
                 3  action pill (both tracks)
                 4  quantity                 | date
+                5                           | fees/taxes
 
-              Four lines because seven cells over two tracks cannot be fewer,
-              and two tracks is what this box holds. Measured before: the table
+              Four lines held the seven original cells; fees/taxes, added later,
+              takes a fifth, and two tracks is what this box holds. Measured before: the table
               is 773-868px inside a 288px wrapper at 320px (and inside 358px at
               390px), so on a phone today the quantity, the price and the total
               -- the three figures the row is read for -- sit entirely behind a
@@ -835,7 +849,7 @@ export function InvestmentTransactionHistoryReport() {
               THE ACCOUNT COLUMN IS THE ONE PLACE THIS CARD SHOWS MORE THAN THE
               TIER TABLE. Its header and its cell are `hidden md:table-cell`
               today, so no phone and no TABLET has ever seen it -- while
-              `account` is one of the seven persisted sort fields, offered by a
+              `account` is one of the eight persisted sort fields, offered by a
               column header nobody below 768px can reach. Below `sm` the cell is
               a visible grid item; from `sm` up it resolves to exactly today's
               `hidden md:table-cell` (measured at 700px: still hidden, and the
@@ -916,7 +930,7 @@ export function InvestmentTransactionHistoryReport() {
           <div className="overflow-x-auto">
             <table role="table" className="block min-w-full divide-y divide-gray-200 dark:divide-gray-700 sm:table">
               <thead role="rowgroup" className="block bg-gray-50 dark:bg-gray-900/50 sm:table-header-group">
-                {/* Phone sort strip: the same seven controls, wrapped. */}
+                {/* Phone sort strip: the same eight controls, wrapped. */}
                 <tr role="row" className="flex flex-wrap gap-x-2 gap-y-1 px-4 py-2 sm:hidden">
                   {sortColumns.map((col) => (
                     <SortableHeader<InvestmentTxSortField>
@@ -1007,6 +1021,20 @@ export function InvestmentTransactionHistoryReport() {
                       {tx.price == null
                         ? '-'
                         : (fmtRowMoney(tx.price, rowPriceCurrency(tx)) ?? (
+                            <UnknownAmount reason="unknownCurrency" />
+                          ))}
+                    </td>
+                    {/* Fees and taxes go on a line of their own under the
+                        date: the four lines above are full. A row that
+                        recorded none is a dash, as the register draws it. */}
+                    <td
+                      role="cell"
+                      className={`col-start-2 row-start-5 text-gray-900 dark:text-gray-100 ${MONEY_CELL}`}
+                    >
+                      <CellLabel className={CAPTION_CLASS}>{columns.charges.label}</CellLabel>
+                      {tx.commission == null || Number(tx.commission) === 0
+                        ? '-'
+                        : (fmtRowMoney(Number(tx.commission), rowCommissionCurrency(tx)) ?? (
                             <UnknownAmount reason="unknownCurrency" />
                           ))}
                     </td>

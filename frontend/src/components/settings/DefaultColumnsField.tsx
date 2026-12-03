@@ -66,6 +66,7 @@ export function DefaultColumnsField({ initial, commit }: DefaultColumnsFieldProp
     investmentRegister: {
       shares: tInv('transactionList.sharesColumn'),
       price: tInv('transactionList.priceColumn'),
+      charges: tInv('transactionList.chargesColumn'),
       status: tTx('list.header.status'),
     },
   };

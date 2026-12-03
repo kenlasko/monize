@@ -140,9 +140,9 @@ describe('the brokerage register in Folio on a desktop width (issue #2510)', () 
     expect(groupHeadings(container)).toEqual(['Tuesday, January 16', 'Monday, January 15']);
     expect(screen.queryByRole('columnheader', { name: 'Date' })).toBeNull();
     expect(screen.queryByText('2024-01-16')).toBeNull();
-    // Every header cell is spanned: eight data columns less Date, plus Actions.
+    // Every header cell is spanned: nine data columns less Date, plus Actions.
     const headerCells = container.querySelectorAll('thead th').length;
-    expect(headerCells).toBe(8);
+    expect(headerCells).toBe(9);
     container.querySelectorAll('tbody th[scope="colgroup"]').forEach((th) => {
       expect(th.className).toBe('ui-register-group');
       expect(th.getAttribute('colspan')).toBe(String(headerCells));
