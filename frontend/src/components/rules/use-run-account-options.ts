@@ -26,7 +26,7 @@ export function useRunAccountOptions(provided?: readonly RuleOption[]): {
   state: RunAccountOptionsState;
   reload: () => void;
 } {
-  const accountLabel = useAccountOptionLabel();
+  const accountLabel = useAccountOptionLabel({ distinguishInvestmentHalves: true });
   const [loaded, setLoaded] = useState<{ status: 'loading' } | { status: 'error' } | { status: 'ready'; accounts: Account[] }>({
     status: 'loading',
   });

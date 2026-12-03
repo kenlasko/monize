@@ -343,6 +343,21 @@ export function toLogicalAccountPortfolio(
   };
 }
 
+/** The word naming which half of an investment pair an account is, or null for any other account. */
+function halfSuffixFor(
+  account: Account,
+  suffixes: { brokerage: string; cash: string },
+): string | null {
+  switch (account.accountSubType) {
+    case 'INVESTMENT_BROKERAGE':
+      return suffixes.brokerage;
+    case 'INVESTMENT_CASH':
+      return suffixes.cash;
+    default:
+      return null;
+  }
+}
+
 /**
  * The label every account picker uses: the entity's name, its currency, and a
  * closed marker. Matches the long-standing default in
@@ -356,10 +371,21 @@ export function formatAccountOptionLabel(
   account: Account,
   stripName: (name: string) => string,
   closedLabel = 'Closed',
-  options: { withCurrency?: boolean; defaultCurrency?: string } = {},
+  options: {
+    withCurrency?: boolean;
+    defaultCurrency?: string;
+    /**
+     * The localized words that name each half of an investment pair. Given, a
+     * half reads "TFSA - Brokerage" / "TFSA - Cash" so the two rows of one
+     * pair stay distinguishable in a picker that offers both.
+     */
+    halfSuffixes?: { brokerage: string; cash: string };
+  } = {},
 ): string {
-  const { withCurrency = true, defaultCurrency } = options;
-  const name = stripName(account.name);
+  const { withCurrency = true, defaultCurrency, halfSuffixes } = options;
+  const half = halfSuffixes ? halfSuffixFor(account, halfSuffixes) : null;
+  const stripped = stripName(account.name);
+  const name = half ? `${stripped} - ${half}` : stripped;
   const withCode = withCurrency
     ? labelWithForeignCurrency(name, account.currencyCode, defaultCurrency)
     : name;
