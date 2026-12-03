@@ -1300,15 +1300,17 @@ export class McpInvestmentsTools {
     status: SecurityActiveFilter,
   ) {
     if (!accountName?.trim()) {
-      const securities = await this.securitiesService.listSecuritiesForLlm(
+      const list = await this.securitiesService.listSecuritiesForLlm(
         userId,
         status,
       );
       return toolResult({
         operation: "list",
         status,
-        count: securities.length,
-        securities,
+        count: list.securities.length,
+        totalCount: list.totalCount,
+        truncated: list.truncated,
+        securities: list.securities,
       });
     }
     const { match, candidates } =

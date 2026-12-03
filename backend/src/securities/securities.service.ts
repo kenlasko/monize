@@ -212,6 +212,19 @@ export interface LlmSecurity {
   isActive: boolean;
 }
 
+/** The most securities a `manage_securities` list without an account returns. */
+export const LLM_SECURITY_LIST_LIMIT = 200;
+
+/** The securities a `manage_securities` list without an account returns. */
+export interface LlmSecurityList {
+  /** At most `LLM_SECURITY_LIST_LIMIT`, by symbol. */
+  securities: LlmSecurity[];
+  /** Every security matching the filter, listed or not. */
+  totalCount: number;
+  /** True when `securities` is fewer than `totalCount`. */
+  truncated: boolean;
+}
+
 /** One security held in an account, as listed by `manage_securities`. */
 export interface LlmAccountSecurity extends LlmSecurity {
   quantity: number;
@@ -1546,22 +1559,29 @@ export class SecuritiesService {
   }
 
   /**
-   * Every one of the user's securities, ordered by symbol, narrowed by active
-   * state. Backs the `list` operation of `manage_securities` without an
-   * account on both tool surfaces.
+   * The user's securities, ordered by symbol, narrowed by active state, at
+   * most `LLM_SECURITY_LIST_LIMIT` of them. Backs the `list` operation of
+   * `manage_securities` without an account on both tool surfaces.
+   * `totalCount` is every match, so a cut list says it was cut rather than
+   * reading as the whole.
    */
   async listSecuritiesForLlm(
     userId: string,
     status: SecurityActiveFilter = "all",
-  ): Promise<LlmSecurity[]> {
+  ): Promise<LlmSecurityList> {
     const isActive = activeStateOf(status);
-    const securities = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Security).find({
+    const [securities, totalCount] = await withScopedDb(this.dataSource, (m) =>
+      m.getRepository(Security).findAndCount({
         where: isActive === undefined ? { userId } : { userId, isActive },
         order: { symbol: "ASC" },
+        take: LLM_SECURITY_LIST_LIMIT,
       }),
     );
-    return securities.map(llmSecurity);
+    return {
+      securities: securities.map(llmSecurity),
+      totalCount,
+      truncated: totalCount > securities.length,
+    };
   }
 
   async search(userId: string, query: string): Promise<Security[]> {

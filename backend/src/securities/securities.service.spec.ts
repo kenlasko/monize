@@ -5,7 +5,10 @@ import {
   ForbiddenException,
   ConflictException,
 } from "@nestjs/common";
-import { SecuritiesService } from "./securities.service";
+import {
+  LLM_SECURITY_LIST_LIMIT,
+  SecuritiesService,
+} from "./securities.service";
 import { Security } from "./entities/security.entity";
 import { SecurityTag } from "./entities/security-tag.entity";
 import { Holding } from "./entities/holding.entity";
@@ -2414,17 +2417,26 @@ describe("SecuritiesService", () => {
     };
 
     it("returns every one of the user's securities by symbol, each with its active state", async () => {
-      securitiesRepository.find.mockResolvedValue([
-        { ...mockSecurity, isFavourite: true },
-        retired,
-      ]);
+      securitiesRepository.findAndCount = jest
+        .fn()
+        .mockResolvedValue([
+          [{ ...mockSecurity, isFavourite: true }, retired],
+          2,
+        ]);
 
-      const result = await service.listSecuritiesForLlm("user-1");
+      const {
+        securities: result,
+        totalCount,
+        truncated,
+      } = await service.listSecuritiesForLlm("user-1");
 
-      expect(securitiesRepository.find).toHaveBeenCalledWith({
+      expect(securitiesRepository.findAndCount).toHaveBeenCalledWith({
         where: { userId: "user-1" },
         order: { symbol: "ASC" },
+        take: LLM_SECURITY_LIST_LIMIT,
       });
+      expect(totalCount).toBe(2);
+      expect(truncated).toBe(false);
       expect(result).toEqual([
         {
           symbol: mockSecurity.symbol,
@@ -2453,16 +2465,30 @@ describe("SecuritiesService", () => {
     ] as const)(
       "narrows the list to %s securities",
       async (status, isActive) => {
-        securitiesRepository.find.mockResolvedValue([]);
+        securitiesRepository.findAndCount = jest
+          .fn()
+          .mockResolvedValue([[], 0]);
 
         await service.listSecuritiesForLlm("user-1", status);
 
-        expect(securitiesRepository.find).toHaveBeenCalledWith({
+        expect(securitiesRepository.findAndCount).toHaveBeenCalledWith({
           where: { userId: "user-1", isActive },
           order: { symbol: "ASC" },
+          take: LLM_SECURITY_LIST_LIMIT,
         });
       },
     );
+
+    it("says when the list was cut at the limit", async () => {
+      securitiesRepository.findAndCount = jest
+        .fn()
+        .mockResolvedValue([[retired], LLM_SECURITY_LIST_LIMIT + 5]);
+
+      const list = await service.listSecuritiesForLlm("user-1");
+
+      expect(list.totalCount).toBe(LLM_SECURITY_LIST_LIMIT + 5);
+      expect(list.truncated).toBe(true);
+    });
   });
 
   describe("search", () => {

@@ -681,7 +681,11 @@ describe("McpInvestmentsTools", () => {
           isFavourite: false,
           isActive: false,
         };
-        securitiesService.listSecuritiesForLlm.mockResolvedValue([retired]);
+        securitiesService.listSecuritiesForLlm.mockResolvedValue({
+          securities: [retired],
+          totalCount: 1,
+          truncated: false,
+        });
 
         const result = await handlers["manage_securities"](
           { operation: "list", status: "inactive" },
@@ -700,6 +704,8 @@ describe("McpInvestmentsTools", () => {
           operation: "list",
           status: "inactive",
           count: 1,
+          totalCount: 1,
+          truncated: false,
           securities: [retired],
         });
       });
@@ -736,7 +742,11 @@ describe("McpInvestmentsTools", () => {
 
       it("lists every security, active or not, when given neither", async () => {
         ctx.setUser({ userId: "u1", scopes: "read" });
-        securitiesService.listSecuritiesForLlm.mockResolvedValue([]);
+        securitiesService.listSecuritiesForLlm.mockResolvedValue({
+          securities: [],
+          totalCount: 0,
+          truncated: false,
+        });
         const result = await handlers["manage_securities"](
           { operation: "list", accountName: "  " },
           ctx,

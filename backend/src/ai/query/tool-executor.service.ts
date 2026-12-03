@@ -245,6 +245,12 @@ function tagSummarySuffix(change: {
   );
 }
 
+/** "3 securities", "1 inactive security": a list's size in its filter's words. */
+function securityCount(count: number, status: SecurityActiveFilter): string {
+  const kind = status === "all" ? "" : `${status} `;
+  return `${count} ${kind}${count === 1 ? "security" : "securities"}`;
+}
+
 @Injectable()
 export class ToolExecutorService {
   private readonly logger = new Logger(ToolExecutorService.name);
@@ -1896,7 +1902,7 @@ export class ToolExecutorService {
           count: securities.length,
           securities,
         },
-        summary: `${match.name} holds ${securities.length} ${securities.length === 1 ? "security" : "securities"}.`,
+        summary: `${match.name} holds ${securityCount(securities.length, status)}.`,
         sources: [
           {
             type: "account_securities",
@@ -1914,20 +1920,21 @@ export class ToolExecutorService {
     status: SecurityActiveFilter,
   ): Promise<ToolResult> {
     try {
-      const securities = await this.securitiesService.listSecuritiesForLlm(
+      const list = await this.securitiesService.listSecuritiesForLlm(
         userId,
         status,
       );
-      const kind =
-        status === "all" ? "" : status === "active" ? "active " : "inactive ";
+      const shown = list.securities.length;
       return {
         data: {
           operation: "list",
           status,
-          count: securities.length,
-          securities,
+          count: shown,
+          totalCount: list.totalCount,
+          truncated: list.truncated,
+          securities: list.securities,
         },
-        summary: `The user has ${securities.length} ${kind}${securities.length === 1 ? "security" : "securities"}.`,
+        summary: `The user has ${securityCount(list.totalCount, status)}${list.truncated ? `; the first ${shown} by symbol are listed` : ""}.`,
         sources: [
           {
             type: "securities",

@@ -4331,7 +4331,7 @@ describe("ToolExecutorService", () => {
       });
       securities.listSecuritiesInAccount = jest.fn().mockResolvedValue([]);
 
-      await service.execute(userId, "manage_securities", {
+      const result = await service.execute(userId, "manage_securities", {
         operation: "list",
         accountName: "Brokerage",
         status: "active",
@@ -4342,11 +4342,16 @@ describe("ToolExecutorService", () => {
         "acc-3",
         "active",
       );
+      expect(result.summary).toBe("Brokerage holds 0 active securities.");
     });
 
     it("lists every security, by active state, without an accountName", async () => {
       const retired = { symbol: "OLD", name: "Old Fund", isActive: false };
-      securities.listSecuritiesForLlm = jest.fn().mockResolvedValue([retired]);
+      securities.listSecuritiesForLlm = jest.fn().mockResolvedValue({
+        securities: [retired],
+        totalCount: 1,
+        truncated: false,
+      });
 
       const result = await service.execute(userId, "manage_securities", {
         operation: "list",
@@ -4362,13 +4367,19 @@ describe("ToolExecutorService", () => {
         operation: "list",
         status: "inactive",
         count: 1,
+        totalCount: 1,
+        truncated: false,
         securities: [retired],
       });
       expect(result.summary).toBe("The user has 1 inactive security.");
     });
 
     it("lists every security, active or not, by default", async () => {
-      securities.listSecuritiesForLlm = jest.fn().mockResolvedValue([]);
+      securities.listSecuritiesForLlm = jest.fn().mockResolvedValue({
+        securities: [],
+        totalCount: 0,
+        truncated: false,
+      });
 
       const result = await service.execute(userId, "manage_securities", {
         operation: "list",
@@ -4379,6 +4390,23 @@ describe("ToolExecutorService", () => {
         "all",
       );
       expect(result.summary).toBe("The user has 0 securities.");
+    });
+
+    it("says in the summary when the list was cut", async () => {
+      securities.listSecuritiesForLlm = jest.fn().mockResolvedValue({
+        securities: [{ symbol: "A" }, { symbol: "B" }],
+        totalCount: 250,
+        truncated: true,
+      });
+
+      const result = await service.execute(userId, "manage_securities", {
+        operation: "list",
+      });
+
+      expect(result.summary).toBe(
+        "The user has 250 securities; the first 2 by symbol are listed.",
+      );
+      expect(result.data).toMatchObject({ totalCount: 250, truncated: true });
     });
 
     it("refuses a status outside the enumerated filters", async () => {
