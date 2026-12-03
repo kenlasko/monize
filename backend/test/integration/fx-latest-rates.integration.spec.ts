@@ -290,7 +290,9 @@ describe("latest exchange rates and the readers that take them (integration)", (
     await insertRate("CAD", "USD", addDaysYMD(past, -2), "0.8000000000");
     await insertRate("CAD", "USD", today, "0.7142857143");
 
-    const analytics = new TransactionAnalyticsService(dataSource);
+    const analytics = new TransactionAnalyticsService(dataSource, {
+      ensureRatesForDate: async () => 0,
+    } as never);
     const [summary, grouped, byTag, categoryDetail, payeeDetail] =
       await withUserContext(
         userId,
@@ -390,7 +392,9 @@ describe("latest exchange rates and the readers that take them (integration)", (
     }
     await insertRate("EUR", "USD", addDaysYMD(day, -1), "1.1750000000");
 
-    const analytics = new TransactionAnalyticsService(dataSource);
+    const analytics = new TransactionAnalyticsService(dataSource, {
+      ensureRatesForDate: async () => 0,
+    } as never);
     const window = { startDate: addDaysYMD(today, -60), endDate: today };
     const [report, assistant, summary, grouped, detail] = await withUserContext(
       userId,

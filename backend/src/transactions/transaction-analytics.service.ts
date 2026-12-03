@@ -25,6 +25,7 @@ import {
 } from "typeorm";
 import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
 import { withScopedDb } from "../common/db/scoped-db";
+import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { Transaction, TransactionStatus } from "./entities/transaction.entity";
 import { Category } from "../categories/entities/category.entity";
 import { getAllCategoryIdsWithChildren } from "../common/category-tree.util";
@@ -355,11 +356,33 @@ export interface LlmPeriodComparisonResult {
   }>;
 }
 
+interface FeeRow {
+  month: string;
+  currencyCode: string;
+  txDate: string;
+  exchangeRate: string | null;
+  feeTotal: string;
+  count: string;
+}
+
 @Injectable()
 export class TransactionAnalyticsService {
   private readonly logger = new Logger(TransactionAnalyticsService.name);
 
-  constructor(private dataSource: DataSource) {}
+  constructor(
+    private dataSource: DataSource,
+    private exchangeRates: ExchangeRateService,
+  ) {}
+
+  /** A rate-history read on its own scoped transaction (`exchange_rates` is append-only, so a later snapshot only adds days), for a conversion run after the read's transaction closed. */
+  private readonly readQuery = (sql: string, params?: unknown[]) =>
+    withScopedDb(this.dataSource, (m) => m.query(sql, params));
+
+  /** What a conversion needs to fetch a missing rate before it withholds the figure. */
+  private readonly rateFill = {
+    filler: this.exchangeRates,
+    logger: this.logger,
+  };
 
   /**
    * Per-account transfer activity between the user's own accounts for a date
@@ -660,7 +683,7 @@ export class TransactionAnalyticsService {
     >;
     converted?: SummaryInReportingCurrency;
   }> {
-    return withScopedDb(this.dataSource, async (m) => {
+    const read = await withScopedDb(this.dataSource, async (m) => {
       const filters: AnalyticsReadFilters = {
         accountIds,
         startDate,
@@ -822,30 +845,12 @@ export class TransactionAnalyticsService {
         rows,
         (row) => row.currencyCode ?? "",
       );
-      const converted = reporting
-        ? await this.summaryInReportingCurrency(
-            m,
-            rows,
-            byCurrency,
-            reporting,
-            provisional,
-          )
-        : undefined;
-      if (converted && options.withInvestmentPostings) {
-        converted.tradingCharges = await this.tradingChargesInReporting(
-          m,
-          rows.filter((row) => row.tradingCharges != null),
-          reporting as string,
-          converted.totalExpenses !== null,
-        );
-      }
-
       // Native sums mean something only inside one currency; across several the
       // answer is the `converted` block, never a raw sum of unlike units.
       const codes = Object.keys(byCurrency);
       const oneCurrency = codes.length <= 1;
       const decimals = moneyDecimalsForCode(places, codes[0] ?? "");
-      return {
+      const summary = {
         totalIncome: oneCurrency ? roundMoney(totalIncome, decimals) : null,
         totalExpenses: oneCurrency ? roundMoney(totalExpenses, decimals) : null,
         netCashFlow: oneCurrency
@@ -859,9 +864,28 @@ export class TransactionAnalyticsService {
         firstTransactionDate,
         lastTransactionDate,
         byCurrency,
-        ...(converted ? { converted } : {}),
       };
+      return { summary, rows, byCurrency, reporting, provisional };
     });
+
+    // Outside the read's transaction: a missing day's rate is fetched from the
+    // provider first, and no provider call runs with one held open.
+    const { summary, rows, byCurrency, reporting, provisional } = read;
+    if (!reporting) return summary;
+    const converted = await this.summaryInReportingCurrency(
+      rows,
+      byCurrency,
+      reporting,
+      provisional,
+    );
+    if (options.withInvestmentPostings) {
+      converted.tradingCharges = await this.tradingChargesInReporting(
+        rows.filter((row) => row.tradingCharges != null),
+        reporting,
+        converted.totalExpenses !== null,
+      );
+    }
+    return { ...summary, converted };
   }
 
   /**
@@ -873,7 +897,6 @@ export class TransactionAnalyticsService {
    * bucket's are counted (design section 8).
    */
   private async summaryInReportingCurrency(
-    m: EntityManager,
     parts: readonly RawGroupRow[],
     byCurrency: Record<
       string,
@@ -883,12 +906,13 @@ export class TransactionAnalyticsService {
     provisional: ReadonlyMap<string, number>,
   ): Promise<SummaryInReportingCurrency> {
     const foreign = await convertRatePartAggregates(
-      (sql, params) => m.query(sql, params),
+      this.readQuery,
       parts,
       reporting,
       (row) => row.currencyCode,
       { sums: ["totalIncome", "totalExpenses"], currency: "currencyCode" },
       this.logger,
+      this.rateFill,
     );
 
     // Each currency's converted figures fold as aggregates, so the totals and
@@ -947,7 +971,6 @@ export class TransactionAnalyticsService {
    * on its date. `null` while the figure is incomplete or a part has no rate.
    */
   private async tradingChargesInReporting(
-    m: EntityManager,
     parts: readonly RawGroupRow[],
     reporting: string,
     figureComplete: boolean,
@@ -960,12 +983,13 @@ export class TransactionAnalyticsService {
       }
     }
     const foreign = await convertRatePartAggregates(
-      (sql, params) => m.query(sql, params),
+      this.readQuery,
       parts,
       reporting,
       (row) => row.currencyCode,
       { sums: ["tradingCharges"], currency: "currencyCode" },
       this.logger,
+      this.rateFill,
     );
     for (const figures of foreign.values()) {
       if (figures.tradingCharges === null) return null;
@@ -1885,7 +1909,7 @@ export class TransactionAnalyticsService {
     accountIds: readonly string[],
     currencyCodes?: readonly string[],
   ): Promise<FxFeeTotals> {
-    return withScopedDb(this.dataSource, async (m) => {
+    const read = await withScopedDb(this.dataSource, async (m) => {
       const accounts =
         accountIds.length === 0
           ? []
@@ -1906,24 +1930,7 @@ export class TransactionAnalyticsService {
       ]);
       const places = await loadReportPlaces(m, currency);
 
-      const months = new Map<string, FxFeeMonthPart>();
-      const partOf = (month: string): FxFeeMonthPart => {
-        const part = months.get(month) ?? {
-          sum: new FxAggregate(),
-          count: 0,
-          partial: false,
-        };
-        months.set(month, part);
-        return part;
-      };
-      const addPart = (month: string, sum: FxAggregate, count: number) => {
-        const part = partOf(month);
-        part.sum.merge(sum);
-        part.count += count;
-      };
-      const missing = new Set<string>();
-      let excludedCount = 0;
-
+      const reads: { account: Account; rows: FeeRow[] }[] = [];
       for (const account of accounts) {
         const decimals = moneyDecimalsForCode(
           currencyPlaces,
@@ -1954,71 +1961,91 @@ export class TransactionAnalyticsService {
             { currencyCodes: [...currencyCodes] },
           );
         }
-        const rows: {
-          month: string;
-          currencyCode: string;
-          txDate: string;
-          exchangeRate: string | null;
-          feeTotal: string;
-          count: string;
-        }[] = await query
+        const rows: FeeRow[] = await query
           .groupBy("month")
           .addGroupBy("transaction.originalCurrencyCode")
           .addGroupBy(DAY_TX_SQL)
           .addGroupBy("transaction.exchangeRate")
           .getRawMany();
 
-        if (account.currencyCode === currency) {
-          for (const row of rows) {
-            const sum = new FxAggregate();
-            sum.addConverted(Number(row.feeTotal) || 0);
-            addPart(row.month, sum, Number(row.count) || 0);
-          }
-          continue;
-        }
+        reads.push({ account, rows });
+      }
+      return { currency, places, reads };
+    });
 
-        const keyOf = (row: { month: string; currencyCode: string }) =>
-          `${row.month}|${row.currencyCode}`;
-        const counts = new Map<string, number>();
+    // Outside the read's transaction: a missing day's rate is fetched from the
+    // provider first, and no provider call runs with one held open.
+    const { currency, places, reads } = read;
+    const months = new Map<string, FxFeeMonthPart>();
+    const partOf = (month: string): FxFeeMonthPart => {
+      const part = months.get(month) ?? {
+        sum: new FxAggregate(),
+        count: 0,
+        partial: false,
+      };
+      months.set(month, part);
+      return part;
+    };
+    const addPart = (month: string, sum: FxAggregate, count: number) => {
+      const part = partOf(month);
+      part.sum.merge(sum);
+      part.count += count;
+    };
+    const missing = new Set<string>();
+    let excludedCount = 0;
+
+    for (const { account, rows } of reads) {
+      if (account.currencyCode === currency) {
         for (const row of rows) {
-          counts.set(
-            keyOf(row),
-            (counts.get(keyOf(row)) ?? 0) + (Number(row.count) || 0),
-          );
+          const sum = new FxAggregate();
+          sum.addConverted(Number(row.feeTotal) || 0);
+          addPart(row.month, sum, Number(row.count) || 0);
         }
-        const converted = await convertDatedRowAggregates(
-          (sql, params) => m.query(sql, params),
-          rows.map((row) => ({
-            key: keyOf(row),
-            currencyCode: account.currencyCode,
-            txDate: row.txDate,
-            originalCurrencyCode: row.currencyCode,
-            exchangeRate: row.exchangeRate,
-            amounts: { feeTotal: Number(row.feeTotal) || 0 },
-          })),
-          currency,
-          this.logger,
-        );
-        for (const [key, count] of counts) {
-          const sum = converted.get(key)?.feeTotal ?? null;
-          if (sum === null) {
-            missing.add(account.currencyCode);
-            excludedCount += count;
-            // The month stays a column, marked: its figure is a subtotal.
-            partOf(key.split("|")[0]).partial = true;
-            continue;
-          }
-          addPart(key.split("|")[0], sum, count);
-        }
+        continue;
       }
 
-      return {
+      const keyOf = (row: { month: string; currencyCode: string }) =>
+        `${row.month}|${row.currencyCode}`;
+      const counts = new Map<string, number>();
+      for (const row of rows) {
+        counts.set(
+          keyOf(row),
+          (counts.get(keyOf(row)) ?? 0) + (Number(row.count) || 0),
+        );
+      }
+      const converted = await convertDatedRowAggregates(
+        this.readQuery,
+        rows.map((row) => ({
+          key: keyOf(row),
+          currencyCode: account.currencyCode,
+          txDate: row.txDate,
+          originalCurrencyCode: row.currencyCode,
+          exchangeRate: row.exchangeRate,
+          amounts: { feeTotal: Number(row.feeTotal) || 0 },
+        })),
         currency,
-        ...foldFxFeeTotals(months, places),
-        missingCurrencies: [...missing],
-        excludedCount,
-      };
-    });
+        this.logger,
+        this.rateFill,
+      );
+      for (const [key, count] of counts) {
+        const sum = converted.get(key)?.feeTotal ?? null;
+        if (sum === null) {
+          missing.add(account.currencyCode);
+          excludedCount += count;
+          // The month stays a column, marked: its figure is a subtotal.
+          partOf(key.split("|")[0]).partial = true;
+          continue;
+        }
+        addPart(key.split("|")[0], sum, count);
+      }
+    }
+
+    return {
+      currency,
+      ...foldFxFeeTotals(months, places),
+      missingCurrencies: [...missing],
+      excludedCount,
+    };
   }
 
   /**
