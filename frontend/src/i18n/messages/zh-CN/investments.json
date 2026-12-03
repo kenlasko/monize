@@ -13,7 +13,6 @@
     "newInvestmentTransaction": "新建投资交易",
     "duplicateInvestmentTransaction": "复制投资交易",
     "newTransaction": "新建交易",
-    "recentTransactions": "近期交易",
     "filtered": "（已筛选）",
     "newCashTransactionShort": "+ 新建",
     "newCashTransaction": "+ 新建现金交易",
@@ -163,7 +162,7 @@
   "transactionList": {
     "itemNamePlural": "笔交易",
     "totalCount": "{count, plural, one {# 笔交易} other {# 笔交易}}",
-    "title": "近期交易",
+    "title": "交易",
     "filtered": "（已筛选）",
     "newBrokerageTransaction": "+ 新建经纪交易",
     "newBrokerageTransactionShort": "+ 新建",

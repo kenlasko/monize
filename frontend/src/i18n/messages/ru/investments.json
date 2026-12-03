@@ -13,7 +13,6 @@
     "newInvestmentTransaction": "Новая инвестиционная проводка",
     "duplicateInvestmentTransaction": "Дублировать инвестиционную проводку",
     "newTransaction": "Новая проводка",
-    "recentTransactions": "Последние проводки",
     "filtered": "(отфильтровано)",
     "newCashTransactionShort": "+ Новая",
     "newCashTransaction": "+ Новая кассовая проводка",
@@ -163,7 +162,7 @@
   "transactionList": {
     "itemNamePlural": "проводки",
     "totalCount": "{count, plural, one {# проводка} other {# проводок}}",
-    "title": "Последние проводки",
+    "title": "Проводки",
     "filtered": "(отфильтровано)",
     "newBrokerageTransaction": "+ Новая брокерская проводка",
     "newBrokerageTransactionShort": "+ Новая",

@@ -13,7 +13,6 @@
     "newInvestmentTransaction": "Yeni Yatırım İşlemi",
     "duplicateInvestmentTransaction": "Yatırım İşlemini Çoğalt",
     "newTransaction": "Yeni İşlem",
-    "recentTransactions": "Son İşlemler",
     "filtered": "(filtrelenmiş)",
     "newCashTransactionShort": "+ Yeni",
     "newCashTransaction": "+ Yeni Nakit İşlemi",
@@ -163,7 +162,7 @@
   "transactionList": {
     "itemNamePlural": "işlemler",
     "totalCount": "{count, plural, one {# işlem} other {# işlem}}",
-    "title": "Son İşlemler",
+    "title": "İşlemler",
     "filtered": "(filtrelenmiş)",
     "newBrokerageTransaction": "+ Yeni Aracı Kurum İşlemi",
     "newBrokerageTransactionShort": "+ Yeni",

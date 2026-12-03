@@ -791,7 +791,7 @@ describe('InvestmentRegisterPanel', () => {
     // A toggle is a change of ledger, not a change of page: a heading that
     // renames itself, a button that gains a plus, or a gap that appears on one
     // side make the switch look like a navigation.
-    const headingText = 'Recent Transactions';
+    const headingText = 'Transactions';
 
     // Both sides hold rows, so both draw a table -- an empty register is a
     // different layout on either side, and not the one being compared here.

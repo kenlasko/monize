@@ -39,6 +39,10 @@ import {
 } from "../delegation/decorators/delegate-access.decorator";
 import { DelegationService } from "../delegation/delegation.service";
 import { AllowPat, NoPat } from "../auth/pat-access/pat-access.decorator";
+import {
+  INVESTMENT_TRANSACTION_SORT_FIELDS,
+  parseInvestmentTransactionSort,
+} from "./investment-register-order";
 
 // A UUID that cannot match any real account: forces a naturally-empty,
 // correctly-shaped result for an acting delegate with no readable accounts
@@ -236,6 +240,16 @@ export class InvestmentTransactionsController {
     description:
       "true: only the rows whose fees and taxes the charge lines migration left for review",
   })
+  @ApiQuery({
+    name: "sortBy",
+    required: false,
+    description: `Column to sort the register by (default: date). One of: ${INVESTMENT_TRANSACTION_SORT_FIELDS.join(", ")}`,
+  })
+  @ApiQuery({
+    name: "sortDirection",
+    required: false,
+    description: "Sort direction: asc or desc (default: desc)",
+  })
   @ApiResponse({
     status: 200,
     description: "List of investment transactions with pagination",
@@ -255,7 +269,10 @@ export class InvestmentTransactionsController {
     securityId?: string,
     @Query("needsChargeReview", new ParseBoolPipe({ optional: true }))
     needsChargeReview?: boolean,
+    @Query("sortBy") sortBy?: string,
+    @Query("sortDirection") sortDirection?: string,
   ) {
+    const sort = parseInvestmentTransactionSort(sortBy, sortDirection);
     const uuidRegex =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
@@ -347,6 +364,7 @@ export class InvestmentTransactionsController {
       action,
       securityId,
       needsChargeReview,
+      sort,
     );
   }
 

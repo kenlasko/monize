@@ -44,6 +44,11 @@ import { useHiddenColumns } from '@/hooks/useHiddenColumns';
 import { useColumnHeaderActions } from '@/hooks/useColumnHeaderActions';
 import type { HideableColumn } from '@/lib/hidden-columns';
 import { Button } from '@/components/ui/Button';
+import { InvestmentRegisterHead } from '@/components/investments/InvestmentRegisterHead';
+import type {
+  InvestmentTransactionSort,
+  InvestmentTransactionSortField,
+} from '@/lib/investment-transaction-sort';
 import { FunnelIcon } from '@heroicons/react/24/outline';
 
 type BrokerageColumn = HideableColumn<'investmentRegister'>;
@@ -118,6 +123,19 @@ interface InvestmentTransactionListProps {
   totalItems?: number;
   pageSize?: number;
   onPageChange?: (page: number) => void;
+  /**
+   * The column the register is sorted by, where the surface sorts (the
+   * Investments page). Absent draws plain headers in the server's own order,
+   * the date, newest first.
+   */
+  sort?: InvestmentTransactionSort;
+  /**
+   * The order the rows on screen were fetched in, which the date grouping and
+   * the today divider read: the headers show `sort` at once, the rows still
+   * belong to the previous request until the reload lands.
+   */
+  rowsSort?: InvestmentTransactionSort;
+  onSortChange?: (field: InvestmentTransactionSortField) => void;
 }
 
 interface InvestmentTransactionRowProps {
@@ -406,6 +424,9 @@ export function InvestmentTransactionList({
   totalItems,
   pageSize,
   onPageChange,
+  sort,
+  rowsSort,
+  onSortChange,
 }: InvestmentTransactionListProps) {
   const t = useTranslations('investments');
   // Whether paging is this list's to draw. All five props travel together, so
@@ -464,14 +485,18 @@ export function InvestmentTransactionList({
   // traveller whose laptop is a day ahead of their configured timezone would
   // otherwise read two TODAY dividers falling on different rows.
   const today = useFinancialToday();
+  // A row is future by its own date, never its position: running oldest-first
+  // the future rows are at the bottom, and under any order but the date
+  // "future" is not a place on the page, so no divider is drawn (-1).
+  const dataSort = rowsSort ?? sort;
+  const sortedByDate = !dataSort || dataSort.field === 'date';
   const futureBoundaryIndex = useMemo(() => {
-    for (let i = 0; i < transactions.length; i++) {
-      if (transactions[i].transactionDate <= today) {
-        return i;
-      }
-    }
-    return transactions.length;
-  }, [transactions, today]);
+    if (!sortedByDate) return -1;
+    const ascending = dataSort?.direction === 'asc';
+    return transactions.findIndex((tx) =>
+      ascending ? tx.transactionDate > today : tx.transactionDate <= today,
+    );
+  }, [transactions, today, sortedByDate, dataSort?.direction]);
   const { density } = useDensityPreference(densityView);
   const [showFilters, setShowFilters] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; transaction: InvestmentTransaction | null }>({ isOpen: false, transaction: null });
@@ -550,12 +575,13 @@ export function InvestmentTransactionList({
   // green bars and the date as a group row over each day's trades, with no
   // Date column. Pebble groups the day's trades into white blocks
   // (`InvestmentPebbleRegister`) at every width and density, phones included,
-  // as the cash register's `PebbleRegister` does. The server orders this
-  // register by date, so a change of date is a new day. Standard is unchanged.
+  // as the cash register's `PebbleRegister` does. Folio's group rows only mean
+  // something while the rows run in date order; sorted by anything else the
+  // Date column comes back. Standard is unchanged.
   const uiStyle = useUiStyle();
   const ledger = uiStyle === 'folio';
   const pebbleList = uiStyle === 'pebble';
-  const groupedByDate = ledger;
+  const groupedByDate = ledger && sortedByDate;
 
   // The stored `investmentRegister` set (one per table kind), so the
   // Investments page and the account detail page's register panel follow the
@@ -579,12 +605,13 @@ export function InvestmentTransactionList({
     };
     return hideable.map((id) => ({ id, label: labels[id] }));
   }, [hideable, t, tStatus]);
-  // The headers do not sort (the server orders this register), so a plain
-  // click on one does nothing; a long-press or right-click opens the "Hide
-  // column" sheet.
+  // A plain click on a hideable header sorts by it where the surface sorts
+  // (and does nothing where it does not); a long-press or right-click opens
+  // the "Hide column" sheet.
   const { headerHandlers, sheet: columnHeaderSheet } = useColumnHeaderActions({
     columns: hideableColumns,
     onHide: hideColumn,
+    onHeaderClick: onSortChange,
   });
   const columnChooser = (
     <ColumnChooserMenu
@@ -856,67 +883,40 @@ export function InvestmentTransactionList({
           onCycleStatus={handleCycleStatus}
           hidden={hiddenColumns}
           emptyText={t('transactionList.noTransactionsFiltered')}
+          sortStrip={
+            sort && onSortChange ? (
+              <table className="ui-pebble-sortstrip">
+                <InvestmentRegisterHead
+                  wrapped
+                  bare
+                  groupedByDate={false}
+                  headerPadding={headerPadding}
+                  isVisible={isVisible}
+                  headerHandlers={headerHandlers}
+                  hasActions={false}
+                  sort={sort}
+                  onSortChange={onSortChange}
+                />
+              </table>
+            ) : undefined
+          }
         />
       ) : (
       <div className="overflow-x-auto">
         <table className={`min-w-full divide-y divide-gray-200 dark:divide-gray-700 ${ledger ? 'ui-register' : ''}`}>
           {/* On a phone the wrapped card labels its own values, so the column
-              header goes with the columns. Unlike the cash register and the
-              list tables, there is nothing in this header row to keep: it
-              holds no sort control (this register is ordered by the server and
-              offers no sortable column at any width), no select-all box and no
-              date-view toggle -- only the column labels the card's own captions
-              now carry. A slim header would therefore have nothing to put in
-              it, and a `<th>` bearing one of those labels would misdescribe
-              the single card cell below to a screen reader. */}
-          {!wrapped && (
-          <thead className="bg-gray-50 dark:bg-gray-800">
-            <tr>
-              {!groupedByDate && (
-                <th className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider`}>
-                  {t('transactionList.dateColumn')}
-                </th>
-              )}
-              <th className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden lg:table-cell`}>
-                {t('transactionList.accountColumn')}
-              </th>
-              <th className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider`}>
-                {t('transactionList.actionColumn')}
-              </th>
-              <th className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider`}>
-                {t('transactionList.symbolColumn')}
-              </th>
-              {isVisible('shares') && (
-                <th className={`${headerPadding} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden sm:table-cell`} {...headerHandlers('shares')}>
-                  {t('transactionList.sharesColumn')}
-                </th>
-              )}
-              {isVisible('price') && (
-                <th className={`${headerPadding} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden md:table-cell`} {...headerHandlers('price')}>
-                  {t('transactionList.priceColumn')}
-                </th>
-              )}
-              {isVisible('charges') && (
-                <th className={`${headerPadding} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden md:table-cell`} {...headerHandlers('charges')}>
-                  {t('transactionList.chargesColumn')}
-                </th>
-              )}
-              <th className={`${headerPadding} ui-register-money text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider`}>
-                {t('transactionList.totalColumn')}
-              </th>
-              {isVisible('status') && (
-                <th className={`${headerPadding} text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden lg:table-cell`} {...headerHandlers('status')}>
-                  {tStatus('list.header.status')}
-                </th>
-              )}
-              {(onDelete || onEdit || onDuplicate) && (
-                <th className={`${headerPadding} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden min-[480px]:table-cell sticky right-0 bg-gray-50 dark:bg-gray-800`}>
-                  {t('transactionList.actionsColumn')}
-                </th>
-              )}
-            </tr>
-          </thead>
-          )}
+              header goes with the columns; where the register sorts, its
+              controls come back as a strip of chips. */}
+          <InvestmentRegisterHead
+            wrapped={wrapped}
+            groupedByDate={groupedByDate}
+            headerPadding={headerPadding}
+            isVisible={isVisible}
+            headerHandlers={headerHandlers}
+            hasActions={!!(onDelete || onEdit || onDuplicate)}
+            sort={sort}
+            onSortChange={onSortChange}
+          />
           <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
             {transactions.length === 0 ? (
               <tr>

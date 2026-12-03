@@ -401,7 +401,7 @@ export function InvestmentRegisterPanel({
           <div className={`${CARD_CLASS} overflow-hidden`}>
             <div className="px-3 pt-3 sm:px-4 sm:pt-4 flex flex-wrap justify-between items-center gap-2">
               <div className="flex items-center gap-3">
-                {/* Both registers are "Recent Transactions": the toggle beside it
+                {/* Both registers are "Transactions": the toggle beside it
                   says which ledger is on screen, so a second heading naming the
                   ledger only made the title jump on the way. */}
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">

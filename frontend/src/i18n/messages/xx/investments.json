@@ -13,7 +13,6 @@
     "newInvestmentTransaction": "[XX-New Investment Transaction-XX]",
     "duplicateInvestmentTransaction": "[XX-Duplicate Investment Transaction-XX]",
     "newTransaction": "[XX-New Transaction-XX]",
-    "recentTransactions": "[XX-Recent Transactions-XX]",
     "filtered": "[XX-(filtered)-XX]",
     "newCashTransactionShort": "[XX-+ New-XX]",
     "newCashTransaction": "[XX-+ New Cash Transaction-XX]",
@@ -194,7 +193,7 @@
     "portfolioLabel": "[XX-Portfolio:-XX]"
   },
   "transactionList": {
-    "title": "[XX-Recent Transactions-XX]",
+    "title": "[XX-Transactions-XX]",
     "itemNamePlural": "[XX-transactions-XX]",
     "totalCount": "[XX-{count, plural, one {# transaction} other {# transactions}}-XX]",
     "filtered": "[XX-(filtered)-XX]",

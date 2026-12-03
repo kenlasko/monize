@@ -13,7 +13,6 @@
     "newInvestmentTransaction": "नया निवेश लेनदेन",
     "duplicateInvestmentTransaction": "निवेश लेन-देन डुप्लिकेट करें",
     "newTransaction": "नया लेनदेन",
-    "recentTransactions": "हाल के लेनदेन",
     "filtered": "(फ़िल्टर किया गया)",
     "newCashTransactionShort": "+ नया",
     "newCashTransaction": "+ नया नकद लेनदेन",
@@ -163,7 +162,7 @@
   "transactionList": {
     "itemNamePlural": "लेन-देन",
     "totalCount": "{count, plural, one {# लेन-देन} other {# लेन-देन}}",
-    "title": "हाल के लेनदेन",
+    "title": "लेन-देन",
     "filtered": "(फ़िल्टर किया गया)",
     "newBrokerageTransaction": "+ नया ब्रोकरेज लेनदेन",
     "newBrokerageTransactionShort": "+ नया",

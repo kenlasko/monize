@@ -202,7 +202,7 @@ describe('InvestmentTransactionList', () => {
 
   it('renders loading state', () => {
     render(<InvestmentTransactionList transactions={[]} isLoading={true} />);
-    expect(screen.getByText('Recent Transactions')).toBeInTheDocument();
+    expect(screen.getByText('Transactions')).toBeInTheDocument();
     expect(document.querySelector('.animate-pulse')).toBeInTheDocument();
   });
 

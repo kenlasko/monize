@@ -13,7 +13,6 @@
     "newInvestmentTransaction": "New Investment Transaction",
     "duplicateInvestmentTransaction": "Duplicate Investment Transaction",
     "newTransaction": "New Transaction",
-    "recentTransactions": "Recent Transactions",
     "filtered": "(filtered)",
     "newCashTransactionShort": "+ New",
     "newCashTransaction": "+ New Cash Transaction",
@@ -194,7 +193,7 @@
     "portfolioLabel": "Portfolio:"
   },
   "transactionList": {
-    "title": "Recent Transactions",
+    "title": "Transactions",
     "itemNamePlural": "transactions",
     "totalCount": "{count, plural, one {# transaction} other {# transactions}}",
     "filtered": "(filtered)",
