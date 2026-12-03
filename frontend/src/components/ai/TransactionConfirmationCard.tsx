@@ -430,6 +430,14 @@ export function TransactionConfirmationCard({
         label: t('confirmAction.favourite'),
         value: t('confirmAction.favouriteYes'),
       });
+    // Only an edit that sets the active state names it.
+    if (preview.isActive !== undefined)
+      rows.push({
+        label: t('confirmAction.activeState'),
+        value: preview.isActive
+          ? t('confirmAction.activeStateActive')
+          : t('confirmAction.activeStateInactive'),
+      });
   } else if (
     type === 'create_tag' ||
     type === 'update_tag' ||

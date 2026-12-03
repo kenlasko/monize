@@ -725,6 +725,35 @@ describe('TransactionConfirmationCard', () => {
     expect(screen.getByText('Pinned to dashboard')).toBeInTheDocument();
   });
 
+  it('shows the active state an update_security sets', () => {
+    render(
+      <TransactionConfirmationCard
+        action={makeSecurityAction(
+          { isActive: false },
+          { type: 'update_security', descriptor: { type: 'update_security' } },
+        )}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Status')).toBeInTheDocument();
+    expect(screen.getByText('Inactive')).toBeInTheDocument();
+  });
+
+  it('shows no status row for an edit that leaves the active state alone', () => {
+    render(
+      <TransactionConfirmationCard
+        action={makeSecurityAction(
+          {},
+          { type: 'update_security', descriptor: { type: 'update_security' } },
+        )}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText('Status')).toBeNull();
+  });
+
   it('deep-links the view-securities link to the created security', () => {
     render(
       <TransactionConfirmationCard

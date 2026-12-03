@@ -2,6 +2,7 @@ import { AiToolDefinition } from "../providers/ai-provider.interface";
 import {
   SECURITY_EXCHANGES,
   SECURITY_TYPES,
+  SECURITY_ACTIVE_FILTERS,
   COUNTRY_OPTIONS,
 } from "../../securities/security-enums";
 import {
@@ -811,7 +812,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
   {
     name: "manage_securities",
     description:
-      "List, create, edit, or delete the user's securities (stocks, ETFs, mutual funds). operation = 'list' is read-only and takes { accountName } (name or id; a base name like 'RRSP' resolves to its brokerage) instead of items: it returns the securities currently held in that account. The other operations do NOT change anything immediately: they show the user one or more confirmation cards they must explicitly approve before anything is saved. operation = 'create' | 'update' | 'delete' with an items array (1-25 rows). create: { query, exchange?, securityType?, isFavourite?, currencyCode? } -- the security is looked up and validated by ticker/name against the user's configured price provider, which fills the official symbol/name/exchange/type/currency (do not invent them); pass exchange only to disambiguate a dual-listed ticker. update: { symbol, securityType?, exchange?, isFavourite?, currencyCode?, countryWeightings?, assetWeightings? } -- symbol identifies an existing security (ticker or name); provide the classification/display fields to change. countryWeightings sets a manual country (geographic) allocation for an ETF/fund as an array of { name, weight } where weight is a PERCENTAGE (0-100); the entries need not add to 100 -- the remainder is treated as 'Other'. Prefer the canonical country names listed in the countryWeightings schema below and map pasted variants to them (e.g. 'USA' -> 'United States'). assetWeightings sets a manual asset-class allocation the same way, but its names are free text (e.g. 'Equity', 'Fixed Income', 'Cash') -- reuse the spelling the user already uses on their other securities where one fits. delete: { symbol } -- fails if the security still has holdings or investment transactions. Only ever pass exchange/securityType values from the enumerated lists below. approvalMode = 'bulk' (default) one card for all; 'individual' one card per item. After calling, briefly tell the user to review and approve the card(s); never claim the change was made.",
+      "List, create, edit, or delete the user's securities (stocks, ETFs, mutual funds). operation = 'list' is read-only and takes { accountName?, status? } instead of items: with accountName (name or id; a base name like 'RRSP' resolves to its brokerage) it returns the securities currently held in that account, without it every one of the user's securities; status = 'active' | 'inactive' | 'all' (default 'all') filters by active state, and each listed security carries isActive. The other operations do NOT change anything immediately: they show the user one or more confirmation cards they must explicitly approve before anything is saved. operation = 'create' | 'update' | 'delete' with an items array (1-25 rows). create: { query, exchange?, securityType?, isFavourite?, currencyCode? } -- the security is looked up and validated by ticker/name against the user's configured price provider, which fills the official symbol/name/exchange/type/currency (do not invent them); pass exchange only to disambiguate a dual-listed ticker. update: { symbol, securityType?, exchange?, isFavourite?, isActive?, currencyCode?, countryWeightings?, assetWeightings? } -- symbol identifies an existing security (ticker or name); provide the classification/display fields to change. isActive = false deactivates the security (hides it from the active lists; refused while any account still holds its shares) and isActive = true reactivates it. countryWeightings sets a manual country (geographic) allocation for an ETF/fund as an array of { name, weight } where weight is a PERCENTAGE (0-100); the entries need not add to 100 -- the remainder is treated as 'Other'. Prefer the canonical country names listed in the countryWeightings schema below and map pasted variants to them (e.g. 'USA' -> 'United States'). assetWeightings sets a manual asset-class allocation the same way, but its names are free text (e.g. 'Equity', 'Fixed Income', 'Cash') -- reuse the spelling the user already uses on their other securities where one fits. delete: { symbol } -- fails if the security still has holdings or investment transactions. Only ever pass exchange/securityType values from the enumerated lists below. approvalMode = 'bulk' (default) one card for all; 'individual' one card per item. After calling, briefly tell the user to review and approve the card(s); never claim the change was made.",
     inputSchema: {
       type: "object",
       properties: {
@@ -819,11 +820,18 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
           type: "string",
           enum: ["list", "create", "update", "delete"],
           description:
-            "list: the securities held in accountName. create/update/delete: applied to every item.",
+            "list: the securities held in accountName, or every security without it. create/update/delete: applied to every item.",
         },
         accountName: {
           type: "string",
-          description: "list only: the account, by name or id.",
+          description:
+            "list only: the account, by name or id. Omit to list every security.",
+        },
+        status: {
+          type: "string",
+          enum: [...SECURITY_ACTIVE_FILTERS],
+          description:
+            "list only: 'active', 'inactive' (deactivated) or 'all' (default).",
         },
         items: {
           type: "array",
@@ -857,6 +865,11 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
                 type: "boolean",
                 description:
                   "create/update: pin the security to the dashboard Favourite Securities widget.",
+              },
+              isActive: {
+                type: "boolean",
+                description:
+                  "update only: false deactivates the security (refused while shares are held), true reactivates it.",
               },
               currencyCode: {
                 type: "string",

@@ -30,6 +30,8 @@ export interface ManageUpdateSecurityRow {
   exchange?: string | null;
   currencyCode?: string;
   isFavourite?: boolean;
+  /** false deactivates (refused while shares are held), true reactivates. */
+  isActive?: boolean;
   /**
    * Manual country allocation, with weights as PERCENTAGES (0-100) -- the form
    * the model receives when a user pastes a breakdown. Converted to decimal
@@ -109,6 +111,7 @@ export class SecurityToolPrepService {
       exchange: preview.exchange,
       currencyCode: preview.currencyCode,
       isFavourite: preview.isFavourite,
+      ...(preview.isActive !== undefined ? { isActive: preview.isActive } : {}),
       countryWeightings: preview.countryWeightings,
       assetWeightings: preview.assetWeightings,
     };
@@ -152,6 +155,7 @@ export class SecurityToolPrepService {
       exchange: row.exchange,
       currencyCode: row.currencyCode,
       isFavourite: row.isFavourite,
+      isActive: row.isActive,
       countryWeightings: SecurityToolPrepService.toFractionWeightings(
         row.countryWeightings,
       ),

@@ -23,6 +23,7 @@ import { assertSecurityCurrencyIsFiatIn } from "./security-currency-kind.util";
 import { returnedRows } from "../common/db/query-result";
 import { findTradeListings } from "./trade-listings";
 import { Security } from "./entities/security.entity";
+import { SecurityActiveFilter } from "./security-enums";
 import { SecurityTag } from "./entities/security-tag.entity";
 import { Holding } from "./entities/holding.entity";
 import { InvestmentTransaction } from "./entities/investment-transaction.entity";
@@ -144,6 +145,11 @@ export interface UpdateSecurityPreview {
   exchange: string | null;
   currencyCode: string;
   isFavourite: boolean;
+  /**
+   * The active state the edit sets; absent when it leaves it alone, so the
+   * commit never writes back a state read before a concurrent change.
+   */
+  isActive?: boolean;
   /** Manual country allocation (decimal 0-1 weights), when the edit sets it. */
   countryWeightings: { name: string; weight: number }[] | null;
   /** Manual asset-class allocation (decimal 0-1 weights), when the edit sets it. */
@@ -194,16 +200,54 @@ export interface LlmSecurityLookup {
   candidates: LlmSecurityLookupCandidate[];
 }
 
-/** One security held in an account, as listed by `manage_securities`. */
-export interface LlmAccountSecurity {
+/** One of the user's securities, as listed by `manage_securities`. */
+export interface LlmSecurity {
   symbol: string;
   name: string;
   securityType: string | null;
   exchange: string | null;
   currencyCode: string;
   isFavourite: boolean;
+  /** False for a deactivated security, hidden from the active lists. */
+  isActive: boolean;
+}
+
+/** The most securities a `manage_securities` list without an account returns. */
+export const LLM_SECURITY_LIST_LIMIT = 200;
+
+/** The securities a `manage_securities` list without an account returns. */
+export interface LlmSecurityList {
+  /** At most `LLM_SECURITY_LIST_LIMIT`, by symbol. */
+  securities: LlmSecurity[];
+  /** Every security matching the filter, listed or not. */
+  totalCount: number;
+  /** True when `securities` is fewer than `totalCount`. */
+  truncated: boolean;
+}
+
+/** One security held in an account, as listed by `manage_securities`. */
+export interface LlmAccountSecurity extends LlmSecurity {
   quantity: number;
   averageCost: number | null;
+}
+
+/** The `isActive` value a filter keeps, or undefined for both. */
+function activeStateOf(status: SecurityActiveFilter): boolean | undefined {
+  if (status === "active") return true;
+  if (status === "inactive") return false;
+  return undefined;
+}
+
+function llmSecurity(security: Security): LlmSecurity {
+  return {
+    symbol: security.symbol,
+    name: security.name,
+    securityType: security.securityType ?? null,
+    exchange: security.exchange ?? null,
+    currencyCode: security.currencyCode,
+    isFavourite: security.isFavourite,
+    isActive: security.isActive,
+  };
 }
 
 @Injectable()
@@ -1110,8 +1154,10 @@ export class SecuritiesService {
         bond_auto_fetch: boolean;
         security_type: string | null;
         currency_code: string;
+        is_active: boolean;
       }> = await m.query(
-        `SELECT bond_program_id, bond_auto_fetch, security_type, currency_code
+        `SELECT bond_program_id, bond_auto_fetch, security_type, currency_code,
+                is_active
            FROM securities
           WHERE id = $1 AND user_id = $2
           FOR UPDATE`,
@@ -1141,8 +1187,19 @@ export class SecuritiesService {
       if (updateSecurityDto.currencyCode === undefined) {
         security.currencyCode = current.currency_code;
       }
+      // The active state comes from the locked row too, so an edit that does
+      // not name it cannot undo a concurrent (de)activation. A deactivation is
+      // refused while shares are held, as `deactivate` refuses it: decided on
+      // the value change against the locked row, so a resent `false` on an
+      // already inactive security is not a new decision.
+      if (updateSecurityDto.isActive === undefined) {
+        security.isActive = current.is_active;
+      } else if (!security.isActive && current.is_active) {
+        await this.assertNoSharesHeld(m, userId, id);
+      }
       beforeData.bondProgramId = current.bond_program_id;
       beforeData.bondAutoFetch = current.bond_auto_fetch;
+      beforeData.isActive = current.is_active;
 
       linkChanged = security.bondProgramId !== current.bond_program_id;
       const currencyChanged = security.currencyCode !== current.currency_code;
@@ -1247,27 +1304,7 @@ export class SecuritiesService {
         [security.id, userId],
       );
 
-      // Check if security has any holdings with non-zero quantity
-      // Using ABS() to handle potential small negative values from rounding
-      const holdingsCount = await m
-        .getRepository(Holding)
-        .createQueryBuilder("holding")
-        .leftJoin("holding.account", "account")
-        .where("holding.securityId = :securityId", { securityId: id })
-        .andWhere("account.userId = :userId", { userId })
-        .andWhere("ABS(holding.quantity) > :threshold", {
-          threshold: 0.00000001,
-        })
-        .getCount();
-
-      if (holdingsCount > 0) {
-        throw new ForbiddenException(
-          tr(
-            "errors.securities.cannotDeactivateWithHoldings",
-            "Cannot deactivate security with active holdings. Please sell all shares first.",
-          ),
-        );
-      }
+      await this.assertNoSharesHeld(m, userId, id);
 
       // A targeted UPDATE, not a save of the row read above: a full save would
       // write back every column of a stale read, e.g. a bond link changed in
@@ -1276,6 +1313,39 @@ export class SecuritiesService {
       await repo.update({ id: security.id, userId }, { isActive: false });
       return repo.findOneOrFail({ where: { id: security.id, userId } });
     });
+  }
+
+  /**
+   * Refuse deactivating a security while any account still holds shares of it.
+   * Called inside the deactivating write's transaction, after the security row
+   * is locked `FOR UPDATE` (`deactivate`, `update`), so a concurrent investment
+   * write commits before the count or sees the row inactive and refuses.
+   * ABS() tolerates a rounding residue below zero.
+   */
+  private async assertNoSharesHeld(
+    m: EntityManager,
+    userId: string,
+    securityId: string,
+  ): Promise<void> {
+    const holdingsCount = await m
+      .getRepository(Holding)
+      .createQueryBuilder("holding")
+      .leftJoin("holding.account", "account")
+      .where("holding.securityId = :securityId", { securityId })
+      .andWhere("account.userId = :userId", { userId })
+      .andWhere("ABS(holding.quantity) > :threshold", {
+        threshold: 0.00000001,
+      })
+      .getCount();
+
+    if (holdingsCount > 0) {
+      throw new ForbiddenException(
+        tr(
+          "errors.securities.cannotDeactivateWithHoldings",
+          "Cannot deactivate security with active holdings. Please sell all shares first.",
+        ),
+      );
+    }
   }
 
   async activate(userId: string, id: string): Promise<Security> {
@@ -1455,37 +1525,63 @@ export class SecuritiesService {
   }
 
   /**
-   * The securities with a non-zero holding in one account, ordered by symbol.
-   * Backs the `list` operation of `manage_securities` on both tool surfaces.
-   * The caller resolves the account (and so its ownership); the user filter on
-   * the security keeps the query tenant-safe regardless.
+   * The securities with a non-zero holding in one account, ordered by symbol,
+   * narrowed by active state. Backs the `list` operation of
+   * `manage_securities` with an account on both tool surfaces. The caller
+   * resolves the account (and so its ownership); the user filter on the
+   * security keeps the query tenant-safe regardless.
    */
   async listSecuritiesInAccount(
     userId: string,
     accountId: string,
+    status: SecurityActiveFilter = "all",
   ): Promise<LlmAccountSecurity[]> {
-    const holdings = await withScopedDb(this.dataSource, (m) =>
-      m
+    const isActive = activeStateOf(status);
+    const holdings = await withScopedDb(this.dataSource, (m) => {
+      const query = m
         .getRepository(Holding)
         .createQueryBuilder("h")
         .innerJoinAndSelect("h.security", "s")
         .where("h.accountId = :accountId", { accountId })
         .andWhere("s.userId = :userId", { userId })
-        .andWhere("h.quantity <> 0")
-        .orderBy("s.symbol", "ASC")
-        .getMany(),
-    );
+        .andWhere("h.quantity <> 0");
+      if (isActive !== undefined) {
+        query.andWhere("s.isActive = :isActive", { isActive });
+      }
+      return query.orderBy("s.symbol", "ASC").getMany();
+    });
 
     return holdings.map((h) => ({
-      symbol: h.security.symbol,
-      name: h.security.name,
-      securityType: h.security.securityType ?? null,
-      exchange: h.security.exchange ?? null,
-      currencyCode: h.security.currencyCode,
-      isFavourite: h.security.isFavourite,
+      ...llmSecurity(h.security),
       quantity: Number(h.quantity),
       averageCost: h.averageCost == null ? null : Number(h.averageCost),
     }));
+  }
+
+  /**
+   * The user's securities, ordered by symbol, narrowed by active state, at
+   * most `LLM_SECURITY_LIST_LIMIT` of them. Backs the `list` operation of
+   * `manage_securities` without an account on both tool surfaces.
+   * `totalCount` is every match, so a cut list says it was cut rather than
+   * reading as the whole.
+   */
+  async listSecuritiesForLlm(
+    userId: string,
+    status: SecurityActiveFilter = "all",
+  ): Promise<LlmSecurityList> {
+    const isActive = activeStateOf(status);
+    const [securities, totalCount] = await withScopedDb(this.dataSource, (m) =>
+      m.getRepository(Security).findAndCount({
+        where: isActive === undefined ? { userId } : { userId, isActive },
+        order: { symbol: "ASC" },
+        take: LLM_SECURITY_LIST_LIMIT,
+      }),
+    );
+    return {
+      securities: securities.map(llmSecurity),
+      totalCount,
+      truncated: totalCount > securities.length,
+    };
   }
 
   async search(userId: string, query: string): Promise<Security[]> {
@@ -1693,11 +1789,20 @@ export class SecuritiesService {
       exchange?: string | null;
       currencyCode?: string;
       isFavourite?: boolean;
+      isActive?: boolean;
       countryWeightings?: AllocationWeight[];
       assetWeightings?: AllocationWeight[];
     },
   ): Promise<UpdateSecurityPreview> {
     const security = await this.resolveSecurityForManage(userId, input.query);
+
+    // The commit refuses deactivating a security whose shares are still held
+    // (`update`, as `deactivate`); the preview asks the same question first.
+    if (input.isActive === false && security.isActive) {
+      await withScopedDb(this.dataSource, (m) =>
+        this.assertNoSharesHeld(m, userId, security.id),
+      );
+    }
     const securityType =
       input.securityType !== undefined
         ? input.securityType
@@ -1745,6 +1850,7 @@ export class SecuritiesService {
           : (security.exchange ?? null),
       currencyCode,
       isFavourite: input.isFavourite ?? security.isFavourite,
+      ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
       countryWeightings:
         input.countryWeightings !== undefined
           ? this.normalizeAllocationWeightings(input.countryWeightings)

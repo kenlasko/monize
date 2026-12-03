@@ -644,6 +644,29 @@ describe('BulkConfirmationCard', () => {
       expect(screen.getByText(/2 securities created/)).toBeInTheDocument();
     });
 
+    it('shows the active state each update_security row sets', () => {
+      render(
+        <BulkConfirmationCard
+          action={makeAction({
+            type: 'batch_actions',
+            descriptor: { type: 'batch_actions', operation: 'update_security' },
+            preview: {
+              rows: [
+                { status: 'ok', symbol: 'OLD', securityName: 'Old Fund', isActive: false },
+                { status: 'ok', symbol: 'NEW', securityName: 'New Fund', isActive: true },
+                { status: 'ok', symbol: 'SAME', securityName: 'Same Fund' },
+              ],
+            },
+          })}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(screen.getByText('Old Fund · Status: Inactive')).toBeInTheDocument();
+      expect(screen.getByText('New Fund · Status: Active')).toBeInTheDocument();
+      expect(screen.getByText('Same Fund')).toBeInTheDocument();
+    });
+
     it('renders a delete batch with the delete title', () => {
       render(
         <BulkConfirmationCard

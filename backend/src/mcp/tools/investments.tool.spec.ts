@@ -53,6 +53,7 @@ describe("McpInvestmentsTools", () => {
       previewCreateSecurity: jest.fn(),
       lookupSecuritiesForLlm: jest.fn(),
       listSecuritiesInAccount: jest.fn(),
+      listSecuritiesForLlm: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       remove: jest.fn().mockResolvedValue(undefined),
@@ -609,6 +610,7 @@ describe("McpInvestmentsTools", () => {
         exchange: "TSX",
         currencyCode: "CAD",
         isFavourite: false,
+        isActive: true,
         quantity: 3728.63344325,
         averageCost: 25.5808,
       };
@@ -637,13 +639,84 @@ describe("McpInvestmentsTools", () => {
         expect(securitiesService.listSecuritiesInAccount).toHaveBeenCalledWith(
           "u1",
           "acc-1",
+          "all",
         );
         expect(result.structuredContent).toMatchObject({
           operation: "list",
           account: "CA RRSP - Brokerage",
+          status: "all",
           count: 1,
           securities: [held],
         });
+      });
+
+      it("narrows the account's holdings by active state", async () => {
+        ctx.setUser({ userId: "u1", scopes: "read" });
+        accountsService.resolveBrokerageByNameOrId.mockResolvedValue({
+          match: { id: "acc-1", name: "CA RRSP - Brokerage" },
+          candidates: [],
+        });
+        securitiesService.listSecuritiesInAccount.mockResolvedValue([]);
+
+        await handlers["manage_securities"](
+          { operation: "list", accountName: "CA RRSP", status: "inactive" },
+          ctx,
+        );
+
+        expect(securitiesService.listSecuritiesInAccount).toHaveBeenCalledWith(
+          "u1",
+          "acc-1",
+          "inactive",
+        );
+      });
+
+      it("lists every security, by active state, without an accountName", async () => {
+        ctx.setUser({ userId: "u1", scopes: "read" });
+        const retired = {
+          symbol: "OLD",
+          name: "Old Fund",
+          securityType: "MUTUAL_FUND",
+          exchange: null,
+          currencyCode: "CAD",
+          isFavourite: false,
+          isActive: false,
+        };
+        securitiesService.listSecuritiesForLlm.mockResolvedValue({
+          securities: [retired],
+          totalCount: 1,
+          truncated: false,
+        });
+
+        const result = await handlers["manage_securities"](
+          { operation: "list", status: "inactive" },
+          ctx,
+        );
+
+        expect(result.isError).toBeFalsy();
+        expect(securitiesService.listSecuritiesForLlm).toHaveBeenCalledWith(
+          "u1",
+          "inactive",
+        );
+        expect(
+          accountsService.resolveBrokerageByNameOrId,
+        ).not.toHaveBeenCalled();
+        expect(result.structuredContent).toMatchObject({
+          operation: "list",
+          status: "inactive",
+          count: 1,
+          totalCount: 1,
+          truncated: false,
+          securities: [retired],
+        });
+      });
+
+      it("refuses a status outside the enumerated filters", () => {
+        expect(
+          configs["manage_securities"].inputSchema.safeParse({
+            operation: "list",
+            status: "deleted",
+          }).success,
+        ).toBe(false);
       });
 
       it("accepts the schema with an empty items array", () => {
@@ -667,13 +740,22 @@ describe("McpInvestmentsTools", () => {
         ).toBe(true);
       });
 
-      it("errors without an accountName", async () => {
+      it("lists every security, active or not, when given neither", async () => {
         ctx.setUser({ userId: "u1", scopes: "read" });
+        securitiesService.listSecuritiesForLlm.mockResolvedValue({
+          securities: [],
+          totalCount: 0,
+          truncated: false,
+        });
         const result = await handlers["manage_securities"](
-          { operation: "list" },
+          { operation: "list", accountName: "  " },
           ctx,
         );
-        expect(result.isError).toBe(true);
+        expect(result.isError).toBeFalsy();
+        expect(securitiesService.listSecuritiesForLlm).toHaveBeenCalledWith(
+          "u1",
+          "all",
+        );
         expect(
           securitiesService.listSecuritiesInAccount,
         ).not.toHaveBeenCalled();
@@ -783,6 +865,65 @@ describe("McpInvestmentsTools", () => {
       );
       const parsed = result.structuredContent as any;
       expect(parsed.count).toBe(1);
+    });
+
+    it("deactivates a security through the update, naming the state in the confirmation", async () => {
+      server.server.getClientCapabilities.mockReturnValue({
+        elicitation: { form: {} },
+      });
+      elicitInput.mockResolvedValue({ action: "accept" });
+      ctx.setUser({ userId: "u1", scopes: "write" });
+      securityPrepService.prepareUpdateSecuritySingle.mockResolvedValue({
+        securityId: "sec-1",
+        symbol: "AAPL",
+        name: "Apple Inc.",
+        securityType: "STOCK",
+        exchange: "NASDAQ",
+        currencyCode: "USD",
+        isFavourite: false,
+        isActive: false,
+        countryWeightings: null,
+        assetWeightings: null,
+      });
+
+      await handlers["manage_securities"](
+        { operation: "update", items: [{ symbol: "AAPL", isActive: false }] },
+        ctx,
+      );
+
+      expect(String(elicitInput.mock.calls[0][0].message)).toContain(
+        "Status: Inactive",
+      );
+      expect(
+        securityPrepService.prepareUpdateSecuritySingle,
+      ).toHaveBeenCalledWith(
+        "u1",
+        expect.objectContaining({ query: "AAPL", isActive: false }),
+      );
+      expect(securitiesService.update).toHaveBeenCalledWith(
+        "u1",
+        "sec-1",
+        expect.objectContaining({ isActive: false }),
+      );
+    });
+
+    it("leaves the active state alone when the update does not name it", async () => {
+      ctx.setUser({ userId: "u1", scopes: "write" });
+      await handlers["manage_securities"](
+        { operation: "update", items: [{ symbol: "AAPL", isFavourite: true }] },
+        ctx,
+      );
+      const dto = securitiesService.update.mock.calls[0][2];
+      expect(dto).not.toHaveProperty("isActive");
+    });
+
+    it('reads a form client\'s "false" for isActive as a boolean', () => {
+      const parsed = configs["manage_securities"].inputSchema.safeParse({
+        operation: "update",
+        items: [{ symbol: "AAPL", isActive: "false" }],
+      });
+      expect(parsed.success).toBe(true);
+      expect(parsed.data.items[0].isActive).toBe(false);
     });
 
     it("forwards a manual asset allocation on update", async () => {

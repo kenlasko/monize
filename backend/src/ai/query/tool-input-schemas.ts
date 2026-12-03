@@ -16,6 +16,7 @@ import { MAX_ATTACHMENTS as MAX_CHAT_ATTACHMENTS } from "./dto/ai-query.dto";
 import {
   SECURITY_EXCHANGES,
   SECURITY_TYPES,
+  SECURITY_ACTIVE_FILTERS,
 } from "../../securities/security-enums";
 import { TRANSACTION_NOTE_MAX_LENGTH } from "../../common/transaction-note";
 import { InvestmentChargeKind } from "../../securities/entities/investment-transaction-charge.entity";
@@ -484,8 +485,10 @@ export const lookupSecuritiesSchema = z.object({
 
 export const manageSecuritiesSchema = z.object({
   operation: z.enum(["list", "create", "update", "delete"]),
-  // list only: the account whose held securities to list.
+  // list only: the account whose held securities to list; omitted lists
+  // every security. status narrows either list by active state.
   accountName: z.string().max(100).optional(),
+  status: z.enum(SECURITY_ACTIVE_FILTERS).optional(),
   items: z
     .array(
       z.object({
@@ -495,6 +498,8 @@ export const manageSecuritiesSchema = z.object({
         exchange: z.enum(SECURITY_EXCHANGES).optional(),
         securityType: z.enum(SECURITY_TYPES).optional(),
         isFavourite: booleanArg().optional(),
+        // update only: false deactivates, true reactivates.
+        isActive: booleanArg().optional(),
         // ISO 4217 alphabetic code; the confirm-time DTO re-validates it as a
         // known currency, so the schema only enforces the 3-letter shape here.
         currencyCode: z

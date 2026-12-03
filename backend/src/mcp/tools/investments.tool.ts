@@ -24,8 +24,10 @@ import {
 } from "../../securities/investment-transactions.service";
 import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
 import {
+  SECURITY_ACTIVE_FILTERS,
   SECURITY_EXCHANGES,
   SECURITY_TYPES,
+  SecurityActiveFilter,
 } from "../../securities/security-enums";
 import { AiRelayService } from "../../ai/relay/ai-relay.service";
 import { AiActionBuilderService } from "../../ai/actions/ai-action-builder.service";
@@ -90,6 +92,12 @@ import {
 import { TRANSACTION_NOTE_MAX_LENGTH } from "../../common/transaction-note";
 
 type ManageInvOperation = "create" | "update" | "delete";
+
+/** The confirmation line for an edit that (de)activates; empty when it does not. */
+function activeStateLine(isActive: boolean | undefined): string {
+  if (isActive === undefined) return "";
+  return `\nStatus: ${isActive ? "Active" : "Inactive"}`;
+}
 type ManageSecOperation = "create" | "update" | "delete" | "list";
 
 interface ManageInvItem {
@@ -119,6 +127,8 @@ interface ManageSecItem {
   securityType?: string;
   exchange?: string;
   isFavourite?: boolean;
+  // update only: false deactivates, true reactivates.
+  isActive?: boolean;
   currencyCode?: string;
   // update only: manual country allocation, weights as PERCENTAGES (0-100).
   countryWeightings?: { name: string; weight: number }[];
@@ -381,22 +391,22 @@ export class McpInvestmentsTools {
         title: "Manage securities",
         annotations: WRITE,
         description:
-          "List, create, edit or delete securities. list takes accountName " +
-          "(name or id), no items, and returns its holdings. A create is " +
-          "validated against the price provider, which supplies the official " +
-          "symbol, name, exchange, type and currency (never invent them); " +
-          "pass `exchange` only for a symbol listed in more than one place. " +
-          "An update identifies the security by symbol or name. A delete " +
-          "fails while it has holdings or transactions.",
+          "List, create, edit or delete securities. list (no items) returns " +
+          "accountName's holdings, else every security; status filters by " +
+          "active state. A create is looked up with the price provider, " +
+          "which supplies symbol, name, exchange, type and currency (never " +
+          "invent them); pass `exchange` only for a dual-listed symbol. An " +
+          "update finds it by symbol or name; isActive false deactivates, " +
+          "refused while shares are held. A delete fails while it has " +
+          "holdings or transactions.",
         inputSchema: z.object({
-          operation: z
-            .enum(["list", "create", "update", "delete"])
-            .describe("list: accountName's holdings. Others: every item."),
+          operation: z.enum(["list", "create", "update", "delete"]),
           accountName: z
             .string()
             .max(100)
             .optional()
             .describe("list: name or id."),
+          status: z.enum(SECURITY_ACTIVE_FILTERS).optional(),
           items: z
             .array(
               z.object({
@@ -420,6 +430,7 @@ export class McpInvestmentsTools {
                 isFavourite: booleanArg()
                   .optional()
                   .describe("Pin to favourites."),
+                isActive: booleanArg().optional(),
                 currencyCode: z
                   .string()
                   .regex(/^[A-Za-z]{3}$/)
@@ -433,9 +444,7 @@ export class McpInvestmentsTools {
                         .min(1)
                         .max(100)
                         .describe("Country name, canonical where possible."),
-                      weight: numberArg(z.number().min(0).max(100)).describe(
-                        "Percent, 0-100.",
-                      ),
+                      weight: numberArg(z.number().min(0).max(100)),
                     }),
                   )
                   .max(60)
@@ -451,9 +460,7 @@ export class McpInvestmentsTools {
                         .min(1)
                         .max(100)
                         .describe("Asset class name, free text."),
-                      weight: numberArg(z.number().min(0).max(100)).describe(
-                        "Percent, 0-100.",
-                      ),
+                      weight: numberArg(z.number().min(0).max(100)),
                     }),
                   )
                   .max(60)
@@ -483,9 +490,10 @@ export class McpInvestmentsTools {
 
         if (operation === "list") {
           try {
-            return await this.listSecuritiesInAccount(
+            return await this.listSecurities(
               user.userId,
               args.accountName,
+              (args.status ?? "all") as SecurityActiveFilter,
             );
           } catch (err: unknown) {
             return safeToolError(err);
@@ -1286,12 +1294,24 @@ export class McpInvestmentsTools {
   // manage_securities helpers
   // -------------------------------------------------------------------------
 
-  private async listSecuritiesInAccount(
+  private async listSecurities(
     userId: string,
     accountName: string | undefined,
+    status: SecurityActiveFilter,
   ) {
     if (!accountName?.trim()) {
-      return toolError("list needs accountName.");
+      const list = await this.securitiesService.listSecuritiesForLlm(
+        userId,
+        status,
+      );
+      return toolResult({
+        operation: "list",
+        status,
+        count: list.securities.length,
+        totalCount: list.totalCount,
+        truncated: list.truncated,
+        securities: list.securities,
+      });
     }
     const { match, candidates } =
       await this.accountsService.resolveBrokerageByNameOrId(
@@ -1308,10 +1328,12 @@ export class McpInvestmentsTools {
     const securities = await this.securitiesService.listSecuritiesInAccount(
       userId,
       match.id,
+      status,
     );
     return toolResult({
       operation: "list",
       account: match.name,
+      status,
       count: securities.length,
       securities,
     });
@@ -1333,6 +1355,7 @@ export class McpInvestmentsTools {
       securityType: item.securityType,
       exchange: item.exchange,
       isFavourite: item.isFavourite,
+      isActive: item.isActive,
       currencyCode: item.currencyCode,
       countryWeightings: item.countryWeightings,
       assetWeightings: item.assetWeightings,
@@ -1510,7 +1533,7 @@ export class McpInvestmentsTools {
         ctx,
         userId,
         action,
-        `Apply this security edit?\nSymbol: ${preview.symbol}\nType: ${preview.securityType ?? "(none)"}\nExchange: ${preview.exchange ?? "(none)"}\nCurrency: ${preview.currencyCode}`,
+        `Apply this security edit?\nSymbol: ${preview.symbol}\nType: ${preview.securityType ?? "(none)"}\nExchange: ${preview.exchange ?? "(none)"}\nCurrency: ${preview.currencyCode}${activeStateLine(preview.isActive)}`,
       );
       if (outcome === "relay") return toolResult(RELAY_PREVIEW_SHOWN);
       if (outcome === "declined")
@@ -1701,6 +1724,7 @@ export class McpInvestmentsTools {
       exchange: string | null;
       currencyCode: string;
       isFavourite: boolean;
+      isActive?: boolean;
       countryWeightings?: { name: string; weight: number }[] | null;
       assetWeightings?: { name: string; weight: number }[] | null;
     },
@@ -1713,6 +1737,9 @@ export class McpInvestmentsTools {
         exchange: preview.exchange ?? undefined,
         currencyCode: preview.currencyCode,
         isFavourite: preview.isFavourite,
+        ...(preview.isActive !== undefined
+          ? { isActive: preview.isActive }
+          : {}),
         countryWeightings: preview.countryWeightings ?? [],
         assetWeightings: preview.assetWeightings ?? [],
       },
@@ -1764,7 +1791,7 @@ export class McpInvestmentsTools {
       case "delete_security":
         return `Delete this security?\nSymbol: ${p.symbol}\nName: ${p.securityName}`;
       case "update_security":
-        return `Apply this security edit?\nSymbol: ${p.symbol}\nType: ${p.securityType ?? "(none)"}\nCurrency: ${p.securityCurrency}`;
+        return `Apply this security edit?\nSymbol: ${p.symbol}\nType: ${p.securityType ?? "(none)"}\nCurrency: ${p.securityCurrency}${activeStateLine(p.isActive)}`;
       default:
         return `Create this security?\nSymbol: ${p.symbol}\nName: ${p.securityName}\nCurrency: ${p.securityCurrency}`;
     }

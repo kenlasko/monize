@@ -168,6 +168,9 @@ export function securityPreviewRow(
     symbol: preview.symbol,
     securityName: preview.name,
     securityCurrency: preview.currencyCode,
+    ...("isActive" in preview && preview.isActive !== undefined
+      ? { isActive: preview.isActive }
+      : {}),
   };
 }
 
@@ -533,6 +536,7 @@ export class AiActionBuilderService {
       exchange: preview.exchange,
       currencyCode: preview.currencyCode,
       isFavourite: preview.isFavourite,
+      ...(preview.isActive !== undefined ? { isActive: preview.isActive } : {}),
       countryWeightings: preview.countryWeightings,
       assetWeightings: preview.assetWeightings,
     };
@@ -549,6 +553,9 @@ export class AiActionBuilderService {
         exchange: preview.exchange,
         securityCurrency: preview.currencyCode,
         isFavourite: preview.isFavourite,
+        ...(preview.isActive !== undefined
+          ? { isActive: preview.isActive }
+          : {}),
       },
     };
   }

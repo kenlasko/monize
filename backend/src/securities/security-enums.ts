@@ -409,3 +409,10 @@ export const EXCHANGE_TO_COUNTRY: Record<string, string> = {
   BSE: "India",
   NSE: "India",
 };
+
+/**
+ * Which securities a `manage_securities` list returns by their active state:
+ * the active ones, the deactivated ones, or both (the default).
+ */
+export const SECURITY_ACTIVE_FILTERS = ["active", "inactive", "all"] as const;
+export type SecurityActiveFilter = (typeof SECURITY_ACTIVE_FILTERS)[number];
