@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useReportData } from '@/hooks/useReportData';
+import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
 import { ReportError } from '@/components/reports/ReportError';
 import { WeightingPartialNote } from '@/components/reports/WeightingPartialNote';
@@ -185,6 +186,7 @@ const ACCOUNTS_STORAGE_KEY = 'monize-reports-sector-weightings-accounts';
 
 export function SectorWeightingsReport() {
   const t = useTranslations('reports');
+  const mainAccountName = useMainAccountName();
   const { formatCurrencyCompact: formatCurrency, formatCurrency: formatCurrencyFull, formatPercent } = useNumberFormat();
   const { defaultCurrency } = useExchangeRates();
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -304,7 +306,7 @@ export function SectorWeightingsReport() {
       formatPercent(item.percentage, 1),
     ]) : [];
     const accountLabel = selectedAccountIds.length > 0
-      ? accounts.filter((a) => selectedAccountIds.includes(a.id)).map((a) => a.name).join(', ')
+      ? accounts.filter((a) => selectedAccountIds.includes(a.id)).map((a) => mainAccountName(a.name)).join(', ')
       : t('sectorWeightings.pdfAllAccounts');
     await exportToPdf({
       title: t('sectorWeightings.pdfTitle'),

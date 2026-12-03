@@ -57,7 +57,7 @@ import { useMonteCarloScenarios, MAX_COMPARE_SCENARIOS } from './useMonteCarloSc
 import { useTranslations } from 'next-intl';
 import { CHART_GRID_PROPS } from '@/lib/chart-style';
 import { ChartActiveDot } from '@/components/ui/ChartActiveDot';
-import { useForeignCurrencyLabel } from '@/hooks/useMainAccountName';
+import { useForeignCurrencyLabel, useMainAccountName } from '@/hooks/useMainAccountName';
 import { CARD_CLASS } from '@/components/ui/Card';
 
 const logger = createLogger('MonteCarloReport');
@@ -66,6 +66,7 @@ export function MonteCarloReport() {
   const t = useTranslations('reports');
   const tSecurity = useTranslations('securityDetail');
   const foreignCurrencyLabel = useForeignCurrencyLabel();
+  const mainAccountName = useMainAccountName();
   const { formatCurrency, formatCurrencyLabel, formatNumber, formatPercent, defaultCurrency } = useNumberFormat();
   const { formatDate } = useDateFormat();
   // One bundle for the pure helpers below (the summary table, the holdings
@@ -224,11 +225,11 @@ export function MonteCarloReport() {
           value: a.id,
           label: a.isClosed
             ? tSecurity('accounts.closedSuffix', {
-                name: foreignCurrencyLabel(a.name, a.currencyCode),
+                name: foreignCurrencyLabel(mainAccountName(a.name), a.currencyCode),
               })
-            : foreignCurrencyLabel(a.name, a.currencyCode),
+            : foreignCurrencyLabel(mainAccountName(a.name), a.currencyCode),
         })),
-    [accounts, form.accountIds, foreignCurrencyLabel, tSecurity],
+    [accounts, form.accountIds, foreignCurrencyLabel, mainAccountName, tSecurity],
   );
 
   const chartData = useMemo(() => {

@@ -27,6 +27,7 @@ import { Account } from '@/types/account';
 import { accountsApi } from '@/lib/accounts';
 import { createLogger } from '@/lib/logger';
 import { useTranslations } from 'next-intl';
+import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { CARD_CLASS } from '@/components/ui/Card';
 
@@ -71,6 +72,7 @@ export function InvestmentReportForm({
 }: InvestmentReportFormProps) {
   const t = useTranslations('reports');
   const tSecurity = useTranslations('securityDetail');
+  const mainAccountName = useMainAccountName();
   const accountIcon = useAccountPickerIcon();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
@@ -174,7 +176,9 @@ export function InvestmentReportForm({
     .filter((a) => !a.isClosed || accountIds.includes(a.id))
     .map((a) => ({
       value: a.id,
-      label: a.isClosed ? tSecurity('accounts.closedSuffix', { name: a.name }) : a.name,
+      label: a.isClosed
+        ? tSecurity('accounts.closedSuffix', { name: mainAccountName(a.name) })
+        : mainAccountName(a.name),
       icon: accountIcon(a),
     }));
   const watchGroupBy = useWatch({ control, name: 'groupBy' });

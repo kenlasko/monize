@@ -906,6 +906,20 @@ describe('InvestmentTransactionList', () => {
       expect(screen.getByText('Brokerage Account')).toBeInTheDocument();
     });
 
+    it('drops the " - Brokerage" suffix, which the Brokerage tab already implies', () => {
+      const tx = makeTx({ id: 'tx-pair', accountId: 'acct-1' });
+      const accounts = [{ id: 'acct-1', name: 'TFSA - Brokerage' }] as any[];
+      render(
+        <InvestmentTransactionList
+          transactions={[tx] as any[]}
+          isLoading={false}
+          accounts={accounts}
+        />
+      );
+      expect(screen.getByText('TFSA')).toBeInTheDocument();
+      expect(screen.queryByText('TFSA - Brokerage')).not.toBeInTheDocument();
+    });
+
     it('shows nothing in account cell when account ID not found in accounts list', () => {
       const tx = makeTx({ id: 'tx-no-acct', accountId: 'unknown-id' });
       const accounts = [{ id: 'acct-1', name: 'Something Else' }] as any[];

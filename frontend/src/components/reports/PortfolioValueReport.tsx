@@ -1153,7 +1153,7 @@ export function PortfolioValueReport() {
     // suffixed as such. A bare subtotal in a document that leaves the application is
     // the same defect as one on screen.
     const breakdownRows = portfolio?.holdingsByAccount.map((acct) => [
-      acct.accountName,
+      mainAccountName(acct.accountName),
       cellFor(fmtFull(acct.totalMarketValue), accountPartial(acct, acct.totalMarketValue)),
       fmtFull(acct.cashBalance),
       cellFor(
@@ -1803,7 +1803,7 @@ export function PortfolioValueReport() {
           let comparison = 0;
           switch (sortField) {
             case 'account':
-              comparison = compareValues(a.accountName, b.accountName);
+              comparison = compareValues(mainAccountName(a.accountName), mainAccountName(b.accountName));
               break;
             case 'holdings':
               comparison = compareValues(a.totalMarketValue, b.totalMarketValue);
@@ -1892,7 +1892,7 @@ export function PortfolioValueReport() {
                   >
                     {/* Account: the row identity. The name wraps unclamped. */}
                     <td role="cell" className="col-start-1 row-start-1 p-0 text-xs break-words font-medium text-gray-900 dark:text-gray-100 sm:table-cell sm:px-4 sm:py-3 sm:text-base sm:break-normal">
-                      {acct.accountName}
+                      {mainAccountName(acct.accountName)}
                     </td>
                     <td role="cell" className={`col-start-1 row-start-2 text-gray-900 dark:text-gray-100 ${MONEY_CELL}`}>
                       <CellLabel className={CAPTION_CLASS}>{breakdownColumns.holdings.label}</CellLabel>

@@ -332,9 +332,9 @@ export function InvestmentTransactionHistoryReport() {
 
   const accountNameMap = useMemo(() => {
     const map = new Map<string, string>();
-    accounts.forEach((a) => map.set(a.id, a.name));
+    accounts.forEach((a) => map.set(a.id, mainAccountName(a.name)));
     return map;
-  }, [accounts]);
+  }, [accounts, mainAccountName]);
 
   const sortedTransactions = useMemo(() => {
     const sorted = [...filteredTransactions];
