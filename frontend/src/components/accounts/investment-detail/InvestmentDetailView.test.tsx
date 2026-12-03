@@ -314,6 +314,20 @@ describe('InvestmentDetailView', () => {
     expect(mockGetRealizedGains).toHaveBeenCalledTimes(1);
   });
 
+  it('says the summary failed, withholds its figures, and recovers on retry', async () => {
+    mockGetPortfolioSummary.mockRejectedValueOnce(new Error('boom'));
+    await renderView();
+    await waitFor(() => expect(screen.getByText(/Failed to load report data/)).toBeInTheDocument());
+    expect(screen.queryByTestId('portfolio-summary')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('holdings')).not.toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    });
+    await waitFor(() => expect(screen.getByTestId('portfolio-summary')).toBeInTheDocument());
+    expect(screen.queryByText(/Failed to load report data/)).not.toBeInTheDocument();
+  });
+
   // Nobody is waiting on that reload, and the figures it would replace are
   // still a valuation: "No data", no income and no gains would be invented.
   it('keeps every figure when the summary fails after a price refresh', async () => {

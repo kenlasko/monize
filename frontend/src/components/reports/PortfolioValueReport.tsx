@@ -53,6 +53,7 @@ import { useSortableTable, compareValues } from '@/hooks/useSortableTable';
 import { exportCsvSections, type CsvValue } from '@/lib/csv-export';
 import { createLogger } from '@/lib/logger';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ReportError } from './ReportError';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { usePartialTotalNote } from '@/hooks/usePartialTotalNote';
@@ -767,11 +768,16 @@ export function PortfolioValueReport() {
           setPortfolio(portfolioResult);
           setAccounts(accountsResult);
         } else {
+          // The previous selection's breakdown is not this selection's.
+          setPortfolio(null);
           setLoadFailed(true);
         }
       } catch (error) {
         logger.error('Failed to load portfolio data:', error);
-        if (loadSeqRef.current === seq) setLoadFailed(true);
+        if (loadSeqRef.current === seq) {
+          setPortfolio(null);
+          setLoadFailed(true);
+        }
       } finally {
         if (loadSeqRef.current === seq) {
           setIsLoading(false);
@@ -1567,6 +1573,8 @@ export function PortfolioValueReport() {
                 : '',
             })}
           />
+        ) : chartPoints.length === 0 && loadFailed ? (
+          <ReportError inline onRetry={() => setReloadKey((k) => k + 1)} />
         ) : chartPoints.length === 0 ? (
           <EmptyState title={t('portfolioValue.noData')} />
         ) : securitiesActive && breakdown ? (
@@ -1787,6 +1795,9 @@ export function PortfolioValueReport() {
       </div>
 
       {/* Portfolio Breakdown */}
+      {loadFailed && (chartPoints.length > 0 || intradayUnavailable) && (
+        <ReportError onRetry={() => setReloadKey((k) => k + 1)} />
+      )}
       {portfolio && portfolio.holdingsByAccount.length > 0 && (() => {
         const sortedBreakdown = [...portfolio.holdingsByAccount].sort((a, b) => {
           let comparison = 0;
