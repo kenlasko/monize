@@ -389,7 +389,12 @@ export type SearchField =
   | 'date'
   | 'status'
   | 'is'
-  | 'has';
+  | 'has'
+  // The investment register's own fields (advanced-search spec section 15).
+  | 'symbol'
+  | 'action'
+  | 'quantity'
+  | 'price';
 
 export type SearchOp =
   | 'contains'

@@ -38,6 +38,41 @@ export const SEARCH_SYNTAX_EXAMPLES = [
   { example: 'has:warranty', key: 'hasWarranty' },
 ] as const;
 
+/**
+ * The investment register's examples (spec section 15): the same grammar over
+ * a trade's own fields. Their explanations live under
+ * `searchSyntax.investmentExamples`.
+ */
+export const INVESTMENT_SEARCH_SYNTAX_EXAMPLES = [
+  { example: 'apple', key: 'anywhere' },
+  { example: 'has:fees', key: 'hasFees' },
+  { example: 'has:taxes', key: 'hasTaxes' },
+  { example: '-has:charges', key: 'noCharges' },
+  { example: 'symbol:aapl', key: 'symbol' },
+  { example: 'action:reinvest', key: 'action' },
+  { example: 'qty:>=100', key: 'quantity' },
+  { example: 'price:10..20', key: 'priceRange' },
+  { example: 'amount:>1000', key: 'amountOver' },
+  { example: 'date:2026-03', key: 'datePeriod' },
+  { example: 'memo:"year end"', key: 'memo' },
+] as const;
+
+/** Which register's syntax the popover explains. */
+export type SearchSyntaxVariant = 'transactions' | 'investments';
+
+const VARIANTS = {
+  transactions: {
+    examples: SEARCH_SYNTAX_EXAMPLES,
+    examplesKey: 'searchSyntax.examples',
+    fieldsKey: 'searchSyntax.fields',
+  },
+  investments: {
+    examples: INVESTMENT_SEARCH_SYNTAX_EXAMPLES,
+    examplesKey: 'searchSyntax.investmentExamples',
+    fieldsKey: 'searchSyntax.investmentFields',
+  },
+} as const;
+
 interface SearchSyntaxHelpProps {
   /** Writes an example into the search input, through the input's own setter. */
   onExample: (example: string) => void;
@@ -46,6 +81,8 @@ interface SearchSyntaxHelpProps {
    * must treat a press inside this portal as inside (the header's search).
    */
   popoverRef?: RefObject<HTMLDivElement | null>;
+  /** The Transactions syntax (default), or the investment register's. */
+  variant?: SearchSyntaxVariant;
 }
 
 /**
@@ -59,8 +96,13 @@ interface SearchSyntaxHelpProps {
  * reached by Tab from the trigger), and closes on Escape, on a press outside
  * it (`useClickOutside`), or when an example is chosen.
  */
-export function SearchSyntaxHelp({ onExample, popoverRef }: SearchSyntaxHelpProps) {
+export function SearchSyntaxHelp({
+  onExample,
+  popoverRef,
+  variant = 'transactions',
+}: SearchSyntaxHelpProps) {
   const t = useTranslations('transactions');
+  const { examples, examplesKey, fieldsKey } = VARIANTS[variant];
   const triggerRef = useRef<HTMLButtonElement>(null);
   const ownPopoverRef = useRef<HTMLDivElement>(null);
   const panelRef = popoverRef ?? ownPopoverRef;
@@ -165,7 +207,7 @@ export function SearchSyntaxHelp({ onExample, popoverRef }: SearchSyntaxHelpProp
               {t('searchSyntax.title')}
             </div>
             <ul className="max-h-80 overflow-y-auto py-1">
-              {SEARCH_SYNTAX_EXAMPLES.map(({ example, key }) => (
+              {examples.map(({ example, key }) => (
                 <li key={key} className="flex items-baseline gap-3 px-3 py-1">
                   <button
                     type="button"
@@ -175,13 +217,13 @@ export function SearchSyntaxHelp({ onExample, popoverRef }: SearchSyntaxHelpProp
                     {example}
                   </button>
                   <span className="text-xs text-gray-600 dark:text-gray-300">
-                    {t(`searchSyntax.examples.${key}`)}
+                    {t(`${examplesKey}.${key}`)}
                   </span>
                 </li>
               ))}
             </ul>
             <p className="border-t border-gray-200 px-3 py-2 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
-              {t('searchSyntax.fields')}
+              {t(fieldsKey)}
             </p>
           </div>,
           document.body,

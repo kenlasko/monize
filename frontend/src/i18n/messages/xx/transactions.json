@@ -708,6 +708,7 @@
     "open": "[XX-Search syntax-XX]",
     "title": "[XX-Search syntax-XX]",
     "fields": "[XX-Fields: payee, memo, cat, tag, account, ref, amount, date, status, is and has. Choose an example to put it in the search box.-XX]",
+    "investmentFields": "[XX-Fields: symbol, action, memo, account, amount, quantity (qty), price, date, status and has (fees, taxes, charges, memo). Choose an example to put it in the search box.-XX]",
     "examples": {
       "allWords": "[XX-Every word matches somewhere-XX]",
       "phrase": "[XX-This exact phrase-XX]",
@@ -722,6 +723,19 @@
       "isSplit": "[XX-Split transactions-XX]",
       "hasAttachment": "[XX-Has an attachment-XX]",
       "hasWarranty": "[XX-Has a warranty-XX]"
+    },
+    "investmentExamples": {
+      "anywhere": "[XX-Symbol, security name, action or memo contains apple-XX]",
+      "hasFees": "[XX-Has a fee-XX]",
+      "hasTaxes": "[XX-Has a tax-XX]",
+      "noCharges": "[XX-Has no fees or taxes-XX]",
+      "symbol": "[XX-Symbol or security name contains aapl-XX]",
+      "action": "[XX-Any reinvestment-XX]",
+      "quantity": "[XX-100 shares or more-XX]",
+      "priceRange": "[XX-Price from 10 to 20-XX]",
+      "amountOver": "[XX-Total over 1000-XX]",
+      "datePeriod": "[XX-Any day in March 2026-XX]",
+      "memo": "[XX-Memo contains year end-XX]"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "[XX-Date-XX]",
       "status": "[XX-Status-XX]",
       "is": "[XX-Type-XX]",
-      "has": "[XX-Has-XX]"
+      "has": "[XX-Has-XX]",
+      "symbol": "[XX-Symbol-XX]",
+      "action": "[XX-Action-XX]",
+      "quantity": "[XX-Quantity-XX]",
+      "price": "[XX-Price-XX]"
     },
     "ops": {
       "contains": "[XX-{field} contains “{value}”-XX]",
@@ -767,7 +785,10 @@
         "warranty": "[XX-Has a warranty-XX]",
         "ref": "[XX-Has a reference number-XX]",
         "memo": "[XX-Has a memo-XX]",
-        "tag": "[XX-Has a tag-XX]"
+        "tag": "[XX-Has a tag-XX]",
+        "fees": "[XX-Has fees-XX]",
+        "taxes": "[XX-Has taxes-XX]",
+        "charges": "[XX-Has fees or taxes-XX]"
       }
     }
   },

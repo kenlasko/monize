@@ -7,7 +7,11 @@ import type { InvestmentRegisterFilterOptions } from '@/types/investment';
 
 const logger = createLogger('BrokerageFilterOptions');
 
-const NO_OPTIONS: InvestmentRegisterFilterOptions = { actions: [], symbols: [] };
+const NO_OPTIONS: InvestmentRegisterFilterOptions = {
+  actions: [],
+  symbols: [],
+  securities: [],
+};
 
 /**
  * What a brokerage register can be narrowed by: the actions and symbols its own

@@ -708,6 +708,7 @@
     "open": "Search syntax",
     "title": "Search syntax",
     "fields": "Fields: payee, memo, cat, tag, account, ref, amount, date, status, is and has. Choose an example to put it in the search box.",
+    "investmentFields": "Fields: symbol, action, memo, account, amount, quantity (qty), price, date, status and has (fees, taxes, charges, memo). Choose an example to put it in the search box.",
     "examples": {
       "allWords": "Every word matches somewhere",
       "phrase": "This exact phrase",
@@ -722,6 +723,19 @@
       "isSplit": "Split transactions",
       "hasAttachment": "Has an attachment",
       "hasWarranty": "Has a warranty"
+    },
+    "investmentExamples": {
+      "anywhere": "Symbol, security name, action or memo contains apple",
+      "hasFees": "Has a fee",
+      "hasTaxes": "Has a tax",
+      "noCharges": "Has no fees or taxes",
+      "symbol": "Symbol or security name contains aapl",
+      "action": "Any reinvestment",
+      "quantity": "100 shares or more",
+      "priceRange": "Price from 10 to 20",
+      "amountOver": "Total over 1000",
+      "datePeriod": "Any day in March 2026",
+      "memo": "Memo contains year end"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "Date",
       "status": "Status",
       "is": "Type",
-      "has": "Has"
+      "has": "Has",
+      "symbol": "Symbol",
+      "action": "Action",
+      "quantity": "Quantity",
+      "price": "Price"
     },
     "ops": {
       "contains": "{field} contains “{value}”",
@@ -767,7 +785,10 @@
         "warranty": "Has a warranty",
         "ref": "Has a reference number",
         "memo": "Has a memo",
-        "tag": "Has a tag"
+        "tag": "Has a tag",
+        "fees": "Has fees",
+        "taxes": "Has taxes",
+        "charges": "Has fees or taxes"
       }
     }
   },

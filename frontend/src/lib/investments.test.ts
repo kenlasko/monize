@@ -131,6 +131,23 @@ describe('investmentsApi', () => {
     });
   });
 
+  it('getTransactions sends several securities as one comma-separated list, and the search', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { data: [], pagination: {} } });
+    await investmentsApi.getTransactions({
+      securityIds: ['sec-1', 'sec-2'],
+      search: 'has:fees',
+    });
+    expect(apiClient.get).toHaveBeenCalledWith('/investment-transactions', {
+      params: { securityIds: 'sec-1,sec-2', search: 'has:fees' },
+    });
+  });
+
+  it('getTransactions sends no securityIds for an empty list', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { data: [], pagination: {} } });
+    await investmentsApi.getTransactions({ securityIds: [] });
+    expect(apiClient.get).toHaveBeenCalledWith('/investment-transactions', { params: {} });
+  });
+
   describe('getAllTransactionPages', () => {
     /** A page of `count` rows, reporting whether another follows it. */
     function page(count: number, hasMore: boolean, idPrefix = 'it') {

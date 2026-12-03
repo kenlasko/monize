@@ -48,6 +48,15 @@ describe('SearchInterpretationLine', () => {
     [term({ field: 'date', op: 'gte', value: '2026-03-01' }), 'Date D(2026-03-01) or more'],
     [term({ field: 'status', op: 'eq', value: 'cleared' }), 'Status is Cleared'],
     [term({ field: 'is', op: 'eq', value: 'split' }), 'Split transactions'],
+    // The investment register's fields (advanced-search spec section 15).
+    [term({ field: 'symbol', op: 'contains', value: 'aapl' }), 'Symbol contains “aapl”'],
+    [term({ field: 'action', op: 'exact', value: 'buy' }), 'Action is “buy”'],
+    [term({ field: 'quantity', op: 'gte', value: '100' }), 'Quantity 100 or more'],
+    [term({ field: 'quantity', op: 'eq', value: '0.125' }), 'Quantity is 0.125'],
+    [term({ field: 'price', op: 'lt', value: '12.5' }), 'Price under 12.50'],
+    [term({ field: 'has', op: 'eq', value: 'fees' }), 'Has fees'],
+    [term({ field: 'has', op: 'eq', value: 'taxes' }), 'Has taxes'],
+    [term({ field: 'has', op: 'eq', value: 'charges' }), 'Has fees or taxes'],
     [term({ field: 'is', op: 'eq', value: 'provisional' }), 'Estimated amounts'],
     [
       term({ field: 'is', op: 'eq', value: 'provisional', negated: true }),

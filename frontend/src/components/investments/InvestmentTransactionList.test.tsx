@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, within, cleanup, waitFor } from '@/test/render';
-import { InvestmentTransactionList } from './InvestmentTransactionList';
+import { countActiveBrokerageFilters, InvestmentTransactionList } from './InvestmentTransactionList';
+import { REGISTER_SEARCH_DEBOUNCE_MS } from './RegisterSearchField';
 import { investmentsApi } from '@/lib/investments';
 import { TransactionStatus } from '@/types/transaction';
 import toast from 'react-hot-toast';
@@ -50,6 +51,12 @@ vi.mock('@/hooks/useExchangeRates', () => ({
 // come. Mocked per test so the divider can be driven without touching the
 // machine's clock.
 const mockFinancialToday = vi.fn(() => '2024-01-15');
+
+/** What the Symbol picker offers: sorted by symbol, as the server sends them. */
+const SECURITIES = [
+  { id: 'sec-aapl', symbol: 'AAPL', name: 'Apple Inc' },
+  { id: 'sec-msft', symbol: 'MSFT', name: 'Microsoft Corp' },
+];
 vi.mock('@/hooks/useFinancialToday', () => ({
   useFinancialToday: () => mockFinancialToday(),
 }));
@@ -82,7 +89,7 @@ describe('InvestmentTransactionList', () => {
           <InvestmentTransactionList
             transactions={[makeTx()] as any}
             isLoading={false}
-            filters={{ symbol: 'AAPL' }}
+            filters={{ securityIds: ['sec-aapl'] }}
             onFiltersChange={onFiltersChange}
             chargeReviewScope={{ accountIds: 'acc-1' }}
           />,
@@ -99,7 +106,10 @@ describe('InvestmentTransactionList', () => {
       await act(async () => {
         fireEvent.click(within(notice).getByRole('button', { name: 'Show them' }));
       });
-      expect(onFiltersChange).toHaveBeenCalledWith({ symbol: 'AAPL', needsChargeReview: true });
+      expect(onFiltersChange).toHaveBeenCalledWith({
+        securityIds: ['sec-aapl'],
+        needsChargeReview: true,
+      });
     });
 
     it('draws nothing while nothing is left to review, or when the count failed', async () => {
@@ -411,7 +421,7 @@ describe('InvestmentTransactionList', () => {
         transactions={transactions}
         isLoading={false}
         onFiltersChange={vi.fn()}
-        availableSymbols={['AAPL', 'MSFT']}
+        availableSecurities={SECURITIES}
       />
     );
     fireEvent.click(screen.getByText('Filter'));
@@ -427,7 +437,7 @@ describe('InvestmentTransactionList', () => {
       <InvestmentTransactionList
         transactions={[makeTx()] as any[]}
         isLoading={false}
-        filters={{ symbol: 'AAPL' }}
+        filters={{ securityIds: ['sec-aapl'] }}
         onFiltersChange={onFiltersChange}
       />
     );
@@ -444,7 +454,7 @@ describe('InvestmentTransactionList', () => {
         transactions={transactions}
         isLoading={false}
         onFiltersChange={vi.fn()}
-        filters={{ symbol: 'AAPL' }}
+        filters={{ securityIds: ['sec-aapl'] }}
       />
     );
     expect(screen.getByText('(filtered)')).toBeInTheDocument();
@@ -458,7 +468,7 @@ describe('InvestmentTransactionList', () => {
         transactions={transactions}
         isLoading={false}
         onFiltersChange={onFiltersChange}
-        filters={{ symbol: 'AAPL' }}
+        filters={{ securityIds: ['sec-aapl'] }}
       />
     );
     // Open filter bar
@@ -920,14 +930,128 @@ describe('InvestmentTransactionList', () => {
           transactions={transactions}
           isLoading={false}
           onFiltersChange={onFiltersChange}
-          availableSymbols={['AAPL', 'MSFT']}
+          availableSecurities={SECURITIES}
         />
       );
       fireEvent.click(screen.getByText('Filter'));
-      // The symbol select is the first combobox in the filter bar
-      const selects = screen.getAllByRole('combobox');
-      fireEvent.change(selects[0], { target: { value: 'AAPL' } });
-      expect(onFiltersChange).toHaveBeenCalledWith(expect.objectContaining({ symbol: 'AAPL' }));
+      fireEvent.click(screen.getByText('All Symbols'));
+      fireEvent.click(screen.getByText('MSFT - Microsoft Corp'));
+      expect(onFiltersChange).toHaveBeenCalledWith(
+        expect.objectContaining({ securityIds: ['sec-msft'] }),
+      );
+    });
+
+    it('offers each security with its name, in the order given, and several at once', () => {
+      const onFiltersChange = vi.fn();
+      render(
+        <InvestmentTransactionList
+          transactions={[makeTx()] as any[]}
+          isLoading={false}
+          filters={{ securityIds: ['sec-aapl'] }}
+          onFiltersChange={onFiltersChange}
+          availableSecurities={SECURITIES}
+        />
+      );
+      fireEvent.click(screen.getByText('Filter'));
+      fireEvent.click(screen.getByRole('button', { name: /AAPL - Apple Inc/ }));
+      const apple = screen.getAllByText('AAPL - Apple Inc').at(-1)!;
+      const microsoft = screen.getByText('MSFT - Microsoft Corp');
+      expect(
+        apple.compareDocumentPosition(microsoft) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      fireEvent.click(microsoft);
+      expect(onFiltersChange).toHaveBeenCalledWith(
+        expect.objectContaining({ securityIds: ['sec-aapl', 'sec-msft'] }),
+      );
+    });
+
+    it('sends no securityIds once the last security is unticked', () => {
+      const onFiltersChange = vi.fn();
+      render(
+        <InvestmentTransactionList
+          transactions={[makeTx()] as any[]}
+          isLoading={false}
+          filters={{ securityIds: ['sec-aapl'] }}
+          onFiltersChange={onFiltersChange}
+          availableSecurities={SECURITIES}
+        />
+      );
+      fireEvent.click(screen.getByText('Filter'));
+      fireEvent.click(screen.getByRole('button', { name: /AAPL - Apple Inc/ }));
+      fireEvent.click(screen.getAllByText('AAPL - Apple Inc').at(-1)!);
+      expect(onFiltersChange).toHaveBeenCalledWith(
+        expect.objectContaining({ securityIds: undefined }),
+      );
+    });
+
+    it('applies a typed search once typing rests, and counts it as a filter', () => {
+      vi.useFakeTimers();
+      try {
+        const onFiltersChange = vi.fn();
+        const { rerender } = render(
+          <InvestmentTransactionList
+            transactions={[makeTx()] as any[]}
+            isLoading={false}
+            filters={{}}
+            onFiltersChange={onFiltersChange}
+          />
+        );
+        fireEvent.click(screen.getByText('Filter'));
+        const box = screen.getByLabelText('Search');
+        expect(box).toHaveAttribute('placeholder', 'Search, or try has:fees or symbol:aapl');
+        fireEvent.change(box, { target: { value: 'has:fees' } });
+        expect(onFiltersChange).not.toHaveBeenCalled();
+        act(() => {
+          vi.advanceTimersByTime(REGISTER_SEARCH_DEBOUNCE_MS);
+        });
+        expect(onFiltersChange).toHaveBeenCalledWith({ search: 'has:fees' });
+
+        rerender(
+          <InvestmentTransactionList
+            transactions={[makeTx()] as any[]}
+            isLoading={false}
+            filters={{ search: 'has:fees' }}
+            onFiltersChange={onFiltersChange}
+            searchInterpretation={{
+              terms: [{ field: 'has', op: 'eq', value: 'fees', negated: false, raw: 'has:fees' }],
+            }}
+          />
+        );
+        expect(screen.getByText('Has fees')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /^Filter/ })).toHaveTextContent('1');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('offers the investment search syntax, and an example fills the box', () => {
+      render(
+        <InvestmentTransactionList
+          transactions={[makeTx()] as any[]}
+          isLoading={false}
+          onFiltersChange={vi.fn()}
+        />
+      );
+      fireEvent.click(screen.getByText('Filter'));
+      fireEvent.click(screen.getByRole('button', { name: 'Search syntax' }));
+      expect(screen.getByText('Has a fee')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'payee:costco' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'has:fees' }));
+      expect(screen.getByLabelText('Search')).toHaveValue('has:fees');
+    });
+
+    it('does not count a blank search as a filter', () => {
+      expect(countActiveBrokerageFilters({ search: '  ' })).toBe(0);
+      expect(
+        countActiveBrokerageFilters({
+          securityIds: ['a', 'b'],
+          action: 'BUY',
+          search: 'x',
+          startDate: '2026-01-01',
+          endDate: '2026-02-01',
+          needsChargeReview: true,
+        }),
+      ).toBe(6);
     });
 
     it('calls onFiltersChange when action filter changes', () => {
@@ -941,9 +1065,7 @@ describe('InvestmentTransactionList', () => {
         />
       );
       fireEvent.click(screen.getByText('Filter'));
-      // The action select is the second combobox in the filter bar
-      const selects = screen.getAllByRole('combobox');
-      fireEvent.change(selects[1], { target: { value: 'SELL' } });
+      fireEvent.change(screen.getByLabelText('Action'), { target: { value: 'SELL' } });
       expect(onFiltersChange).toHaveBeenCalledWith(expect.objectContaining({ action: 'SELL' }));
     });
 
@@ -960,7 +1082,7 @@ describe('InvestmentTransactionList', () => {
       );
       fireEvent.click(screen.getByText('Filter'));
 
-      const actionSelect = screen.getAllByRole('combobox')[1];
+      const actionSelect = screen.getByLabelText('Action');
       expect(
         within(actionSelect).getAllByRole('option').length,
       ).toBeGreaterThan(10);
@@ -977,7 +1099,7 @@ describe('InvestmentTransactionList', () => {
       );
       fireEvent.click(screen.getByText('Filter'));
 
-      const actionSelect = screen.getAllByRole('combobox')[1];
+      const actionSelect = screen.getByLabelText('Action');
       const offered = within(actionSelect)
         .getAllByRole('option')
         .map((o) => (o as HTMLOptionElement).value);
@@ -999,7 +1121,7 @@ describe('InvestmentTransactionList', () => {
       );
       fireEvent.click(screen.getByText('Filter'));
 
-      const actionSelect = screen.getAllByRole('combobox')[1];
+      const actionSelect = screen.getByLabelText('Action');
       const offered = within(actionSelect)
         .getAllByRole('option')
         .map((o) => (o as HTMLOptionElement).value);
@@ -1018,9 +1140,7 @@ describe('InvestmentTransactionList', () => {
         />
       );
       fireEvent.click(screen.getByText('Filter'));
-      // The action select is the second combobox
-      const selects = screen.getAllByRole('combobox');
-      fireEvent.change(selects[1], { target: { value: '' } });
+      fireEvent.change(screen.getByLabelText('Action'), { target: { value: '' } });
       // Empty string should produce undefined for that key
       expect(onFiltersChange).toHaveBeenCalledWith(
         expect.objectContaining({ action: undefined })
@@ -1034,7 +1154,7 @@ describe('InvestmentTransactionList', () => {
           transactions={transactions}
           isLoading={false}
           onFiltersChange={vi.fn()}
-          filters={{ symbol: 'AAPL', action: 'BUY' }}
+          filters={{ securityIds: ['sec-aapl'], action: 'BUY' }}
         />
       );
       // Two active filters should show badge with "2"
@@ -1047,7 +1167,7 @@ describe('InvestmentTransactionList', () => {
           transactions={[]}
           isLoading={false}
           onFiltersChange={vi.fn()}
-          filters={{ symbol: 'AAPL' }}
+          filters={{ securityIds: ['sec-aapl'] }}
         />
       );
       expect(screen.getByText('No transactions match your filters.')).toBeInTheDocument();
@@ -1595,14 +1715,14 @@ describe('InvestmentTransactionList hidden columns', () => {
 
   it('spans the empty filtered row over the visible columns', () => {
     seed(['shares', 'price']);
-    renderList({ transactions: [], filters: { symbol: 'AAPL' }, onFiltersChange: vi.fn() });
+    renderList({ transactions: [], filters: { securityIds: ['sec-aapl'] }, onFiltersChange: vi.fn() });
     const empty = screen.getByText('No transactions match your filters.').closest('td')!;
     expect(empty.getAttribute('colspan')).toBe('8');
   });
 
   it('spans the empty filtered row over every column with nothing hidden', () => {
     seed(undefined);
-    renderList({ transactions: [], filters: { symbol: 'AAPL' }, onFiltersChange: vi.fn() });
+    renderList({ transactions: [], filters: { securityIds: ['sec-aapl'] }, onFiltersChange: vi.fn() });
     const empty = screen.getByText('No transactions match your filters.').closest('td')!;
     expect(empty.getAttribute('colspan')).toBe('10');
   });

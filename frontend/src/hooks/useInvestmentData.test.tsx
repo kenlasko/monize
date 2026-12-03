@@ -509,10 +509,11 @@ describe('useInvestmentData – pagination, filters, handlers', () => {
         categoryIds: ['c1'],
         startDate: '2024-01-01',
         endDate: '2024-12-31',
+        search: 'has:memo',
       });
     });
     expect(result.current.hasActiveCashFilters).toBe(true);
-    expect(result.current.activeCashFilterCount).toBe(4);
+    expect(result.current.activeCashFilterCount).toBe(5);
 
     await act(async () => { result.current.clearCashFilters(); });
     expect(result.current.hasActiveCashFilters).toBe(false);

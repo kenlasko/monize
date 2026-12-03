@@ -10,6 +10,7 @@ import {
   useCashFilterOptions,
 } from './CashRegisterFilters';
 import { transactionsApi } from '@/lib/transactions';
+import { REGISTER_SEARCH_DEBOUNCE_MS } from './RegisterSearchField';
 
 vi.mock('@/lib/transactions', () => ({
   transactionsApi: { getRegisterFilterOptions: vi.fn() },
@@ -34,7 +35,7 @@ function renderWithMessages(ui: React.ReactElement) {
 }
 
 describe('countActiveCashFilters', () => {
-  it('counts each of the four that is narrowing the list', () => {
+  it('counts each of the five that is narrowing the list', () => {
     expect(countActiveCashFilters(EMPTY_CASH_FILTERS)).toBe(0);
     expect(
       countActiveCashFilters({
@@ -42,8 +43,13 @@ describe('countActiveCashFilters', () => {
         categoryIds: ['c'],
         startDate: '2026-01-01',
         endDate: '2026-12-31',
+        search: 'costco',
       }),
-    ).toBe(4);
+    ).toBe(5);
+  });
+
+  it('does not count a blank search', () => {
+    expect(countActiveCashFilters({ ...EMPTY_CASH_FILTERS, search: '   ' })).toBe(0);
   });
 
   it('counts a filled picker once, however many it holds', () => {
@@ -116,6 +122,67 @@ describe('CashFilterBar', () => {
     fireEvent.click(screen.getByText('Clear Filters'));
 
     expect(onChange).toHaveBeenCalledWith(EMPTY_CASH_FILTERS);
+  });
+
+  it('applies a typed search once typing rests, not per keystroke', () => {
+    vi.useFakeTimers();
+    try {
+      const onChange = vi.fn();
+      renderWithMessages(
+        <CashFilterBar options={OPTIONS} value={EMPTY_CASH_FILTERS} onChange={onChange} />,
+      );
+
+      const box = screen.getByLabelText('Search');
+      fireEvent.change(box, { target: { value: 'pay' } });
+      fireEvent.change(box, { target: { value: 'payee:costco' } });
+      expect(onChange).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(REGISTER_SEARCH_DEBOUNCE_MS);
+      });
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith({ ...EMPTY_CASH_FILTERS, search: 'payee:costco' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('offers the Transactions search syntax beside its search box', () => {
+    renderWithMessages(
+      <CashFilterBar options={OPTIONS} value={EMPTY_CASH_FILTERS} onChange={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Search syntax' }));
+    expect(screen.getByRole('button', { name: 'payee:costco' })).toBeInTheDocument();
+  });
+
+  it('says how the server read the applied search', () => {
+    renderWithMessages(
+      <CashFilterBar
+        options={OPTIONS}
+        value={{ ...EMPTY_CASH_FILTERS, search: 'has:memo' }}
+        onChange={vi.fn()}
+        searchInterpretation={{
+          terms: [{ field: 'has', op: 'eq', value: 'memo', negated: false, raw: 'has:memo' }],
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Has a memo')).toBeInTheDocument();
+  });
+
+  it('empties its search box when the filters are cleared from outside', () => {
+    const { rerender } = renderWithMessages(
+      <CashFilterBar
+        options={OPTIONS}
+        value={{ ...EMPTY_CASH_FILTERS, search: 'costco' }}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText('Search')).toHaveValue('costco');
+
+    rerender(<CashFilterBar options={OPTIONS} value={EMPTY_CASH_FILTERS} onChange={vi.fn()} />);
+    expect(screen.getByLabelText('Search')).toHaveValue('');
   });
 
   it('offers no clear action when nothing is applied', () => {

@@ -40,7 +40,7 @@ import {
 } from '@/components/investments/InvestmentViewToggle';
 import type { Account } from '@/types/account';
 import type { InvestmentTransaction } from '@/types/investment';
-import type { Transaction } from '@/types/transaction';
+import type { SearchInterpretation, Transaction } from '@/types/transaction';
 
 const PAGE_SIZE = 25;
 
@@ -109,6 +109,14 @@ export function InvestmentRegisterPanel({
   const [brokerageFilters, setBrokerageFilters] = useState<TransactionFilters>({});
   const [cashFilters, setCashFilters] = useState<CashFilterValues>(EMPTY_CASH_FILTERS);
   const [showCashFilters, setShowCashFilters] = useState(false);
+  // How the server read each register's applied search, adopted with the rows
+  // of the response that carried it.
+  const [brokerageSearchInterpretation, setBrokerageSearchInterpretation] = useState<
+    SearchInterpretation | undefined
+  >(undefined);
+  const [cashSearchInterpretation, setCashSearchInterpretation] = useState<
+    SearchInterpretation | undefined
+  >(undefined);
   // Whether the brokerage form is currently showing its currency-conversion
   // section, which the modal widens to fit. The Investments page's copy of this
   // modal does the same, so the same form opens at the same size on both.
@@ -171,8 +179,11 @@ export function InvestmentRegisterPanel({
             accountIds: holdingsAccountId,
             page: brokeragePage,
             limit: PAGE_SIZE,
-            symbol: brokerageFilters.symbol,
+            securityIds: brokerageFilters.securityIds?.length
+              ? brokerageFilters.securityIds
+              : undefined,
             action: brokerageFilters.action,
+            search: brokerageFilters.search?.trim() ? brokerageFilters.search : undefined,
             startDate: brokerageFilters.startDate,
             endDate: brokerageFilters.endDate,
             needsChargeReview: brokerageFilters.needsChargeReview || undefined,
@@ -188,6 +199,7 @@ export function InvestmentRegisterPanel({
                 categoryIds: cashFilters.categoryIds.length ? cashFilters.categoryIds : undefined,
                 startDate: cashFilters.startDate || undefined,
                 endDate: cashFilters.endDate || undefined,
+                search: cashFilters.search.trim() ? cashFilters.search : undefined,
               })
               .catch(() => null)
           : Promise.resolve(null),
@@ -198,12 +210,14 @@ export function InvestmentRegisterPanel({
       if (brokerage) {
         setBrokerageTx(brokerage.data);
         setBrokerageTotal(brokerage.pagination?.total ?? brokerage.data.length);
+        setBrokerageSearchInterpretation(brokerage.searchInterpretation);
       }
       setBrokerageRead(brokerage ? 'ok' : 'failed');
       if (cash) {
         setCashTx(cash.data);
         setCashTotal(cash.pagination?.total ?? cash.data.length);
         setCashStartingBalance(cash.startingBalance);
+        setCashSearchInterpretation(cash.searchInterpretation);
       }
       // No cash ledger means no read, not a failed one.
       if (cashAccountId) setCashRead(cash ? 'ok' : 'failed');
@@ -374,7 +388,8 @@ export function InvestmentRegisterPanel({
                 filters={brokerageFilters}
                 onFiltersChange={handleBrokerageFiltersChange}
                 chargeReviewScope={{ accountIds: holdingsAccountId }}
-                availableSymbols={brokerageOptions.symbols}
+                availableSecurities={brokerageOptions.securities}
+                searchInterpretation={brokerageSearchInterpretation}
                 availableActions={brokerageOptions.actions}
                 currentPage={brokeragePage}
                 totalPages={Math.ceil(brokerageTotal / PAGE_SIZE) || 1}
@@ -428,6 +443,7 @@ export function InvestmentRegisterPanel({
                 options={cashFilterOptions}
                 value={cashFilters}
                 onChange={handleCashFiltersChange}
+                searchInterpretation={cashSearchInterpretation}
               />
             )}
             {/* The same gap the brokerage list keeps between its header and the

@@ -300,13 +300,13 @@ vi.mock('@/components/investments/GroupedHoldingsList', () => ({
 vi.mock('@/components/investments/InvestmentTransactionList', () => ({
   // The pager and the density toggle live in the list's own strip now, so the
   // stub reports the paging it was handed rather than the page drawing one.
-  InvestmentTransactionList: ({ transactions, onDelete, onEdit, onDuplicate, onNewTransaction, onFiltersChange, filters, viewToggle, currentPage, totalPages, totalItems, availableActions, availableSymbols }: any) => (
+  InvestmentTransactionList: ({ transactions, onDelete, onEdit, onDuplicate, onNewTransaction, onFiltersChange, filters, viewToggle, currentPage, totalPages, totalItems, availableActions, availableSecurities }: any) => (
     <div data-testid="transaction-list">
       {viewToggle}
       <span>{transactions.length} transactions</span>
       <span data-testid="brokerage-paging">{`${currentPage ?? ''}/${totalPages ?? ''} of ${totalItems ?? ''}`}</span>
       <span data-testid="brokerage-actions">{(availableActions ?? []).join(',')}</span>
-      <span data-testid="brokerage-symbols">{(availableSymbols ?? []).join(',')}</span>
+      <span data-testid="brokerage-symbols">{(availableSecurities ?? []).map((s: any) => s.symbol).join(',')}</span>
       {transactions.map((t: any) => (
         <div key={t.id} data-testid={`itx-${t.id}`}>
           <button data-testid={`delete-${t.id}`} onClick={() => onDelete(t.id)}>Delete</button>
@@ -318,8 +318,8 @@ vi.mock('@/components/investments/InvestmentTransactionList', () => ({
       ))}
       {onNewTransaction && <button data-testid="new-tx-btn" onClick={onNewTransaction}>New</button>}
       <button data-testid="clear-filters" onClick={() => onFiltersChange({})}>Clear Filters</button>
-      <button data-testid="set-symbol-filter" onClick={() => onFiltersChange({ symbol: 'AAPL' })}>Filter AAPL</button>
-      {filters?.symbol && <span data-testid="symbol-filter">{filters.symbol}</span>}
+      <button data-testid="set-symbol-filter" onClick={() => onFiltersChange({ securityIds: ['sec-aapl'], search: 'has:fees' })}>Filter AAPL</button>
+      {filters?.securityIds?.length > 0 && <span data-testid="symbol-filter">{filters.securityIds.join(',')}</span>}
     </div>
   ),
 }));
@@ -986,10 +986,16 @@ describe('InvestmentsPage', () => {
         expect(screen.getByTestId('clear-filters')).toBeInTheDocument();
       });
 
-      // First set a symbol filter
+      // First set a symbol filter and a search
       fireEvent.click(screen.getByTestId('set-symbol-filter'));
       await waitFor(() => {
         expect(screen.getByTestId('symbol-filter')).toBeInTheDocument();
+      });
+      // Both reach the register's request.
+      await waitFor(() => {
+        expect(mockGetTransactions).toHaveBeenCalledWith(
+          expect.objectContaining({ securityIds: ['sec-aapl'], search: 'has:fees', page: 1 }),
+        );
       });
 
       // Clear filters
@@ -1036,6 +1042,7 @@ describe('InvestmentsPage', () => {
       mockGetInvestmentFilterOptions.mockResolvedValue({
         actions: ['SELL'],
         symbols: ['TSLA'],
+        securities: [{ id: 'sec-tsla', symbol: 'TSLA', name: 'Tesla Inc' }],
       });
 
       await renderPage();

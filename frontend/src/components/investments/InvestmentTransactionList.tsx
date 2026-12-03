@@ -5,7 +5,10 @@ import { useState, useMemo, useCallback, memo, Fragment } from 'react';
 import { useTranslations } from 'next-intl';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { DateInput } from '@/components/ui/DateInput';
-import { InvestmentTransaction } from '@/types/investment';
+import { InvestmentTransaction, type InvestmentRegisterFilterSecurity } from '@/types/investment';
+import { MultiSelect, type MultiSelectOption } from '@/components/ui/MultiSelect';
+import { RegisterSearchField } from '@/components/investments/RegisterSearchField';
+import type { SearchInterpretation } from '@/types/transaction';
 import {
   buildInvestmentTxActions,
   InvestmentChargesValue,
@@ -49,8 +52,14 @@ import { FunnelIcon } from '@heroicons/react/24/outline';
 type BrokerageColumn = HideableColumn<'investmentRegister'>;
 
 export interface TransactionFilters {
-  symbol?: string;
+  /** The rows of any of these securities, from the Symbol picker. */
+  securityIds?: string[];
   action?: string;
+  /**
+   * The search box: the Transactions search grammar over a trade's own fields
+   * (`docs/specs/advanced-search.md` section 15).
+   */
+  search?: string;
   startDate?: string;
   endDate?: string;
   /**
@@ -59,6 +68,22 @@ export interface TransactionFilters {
    * notice above the register.
    */
   needsChargeReview?: boolean;
+}
+
+/**
+ * How many filters are narrowing a brokerage register: the number on the
+ * Filter button's badge. A blank search narrows nothing.
+ */
+export function countActiveBrokerageFilters(filters: TransactionFilters | undefined): number {
+  if (!filters) return 0;
+  return (
+    (filters.securityIds?.length ? 1 : 0) +
+    (filters.action ? 1 : 0) +
+    (filters.search?.trim() ? 1 : 0) +
+    (filters.startDate ? 1 : 0) +
+    (filters.endDate ? 1 : 0) +
+    (filters.needsChargeReview ? 1 : 0)
+  );
 }
 
 interface InvestmentTransactionListProps {
@@ -83,7 +108,13 @@ interface InvestmentTransactionListProps {
    * for a charge review and narrows the list to them. Absent, no notice.
    */
   chargeReviewScope?: { accountIds?: string };
-  availableSymbols?: string[];
+  /**
+   * The securities the rows on this register trade, with their names, sorted
+   * by symbol: what the Symbol picker offers.
+   */
+  availableSecurities?: InvestmentRegisterFilterSecurity[];
+  /** How the server read the applied search, from the register's response. */
+  searchInterpretation?: SearchInterpretation;
   /**
    * The actions the rows on this register actually use. The Action picker
    * offers these instead of the full vocabulary, which is twenty-odd wide while
@@ -396,7 +427,8 @@ export function InvestmentTransactionList({
   filters,
   onFiltersChange,
   chargeReviewScope,
-  availableSymbols = [],
+  availableSecurities,
+  searchInterpretation,
   availableActions,
   densityView = 'investments',
   viewToggle,
@@ -527,10 +559,23 @@ export function InvestmentTransactionList({
     }
   }, [onStatusChanged, tStatus]);
 
-  // Check if any filters are active
-  const hasActiveFilters =
-    filters &&
-    (filters.symbol || filters.action || filters.startDate || filters.endDate || filters.needsChargeReview);
+  // How many filters are narrowing the list -- the number on the badge.
+  const activeFilterCount = countActiveBrokerageFilters(filters);
+  const hasActiveFilters = activeFilterCount > 0;
+
+  const securityOptions = useMemo(
+    (): MultiSelectOption[] =>
+      (availableSecurities ?? []).map((security) => ({
+        value: security.id,
+        label: security.name
+          ? t('transactionList.securityOption', {
+              symbol: security.symbol,
+              name: security.name,
+            })
+          : security.symbol,
+      })),
+    [availableSecurities, t],
+  );
 
   // Wide scale: this register carries more columns than any other table.
   const { cellPadding, headerPadding } = useTableDensity(density, 'wide');
@@ -652,7 +697,10 @@ export function InvestmentTransactionList({
     );
   }
 
-  const handleFilterChange = (key: keyof TransactionFilters, value: string) => {
+  const handleFilterChange = (
+    key: 'action' | 'startDate' | 'endDate' | 'search',
+    value: string,
+  ) => {
     if (onFiltersChange) {
       onFiltersChange({
         ...filters,
@@ -703,13 +751,7 @@ export function InvestmentTransactionList({
             {t('transactionList.filter')}
             {hasActiveFilters && (
               <span className="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-blue-600 rounded-full">
-                {[
-                  filters?.symbol,
-                  filters?.action,
-                  filters?.startDate,
-                  filters?.endDate,
-                  filters?.needsChargeReview,
-                ].filter(Boolean).length}
+                {activeFilterCount}
               </span>
             )}
           </button>
@@ -748,31 +790,27 @@ export function InvestmentTransactionList({
       {/* Filter Bar */}
       {showFilters && onFiltersChange && (
         <div className="px-3 sm:px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-b border-gray-200 dark:border-gray-700">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Symbol Filter */}
-            <div>
-              <label
-                htmlFor="investment-tx-filter-symbol"
-                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-              >
-                {t('transactionList.symbolFilterLabel')}
-              </label>
-              <select
-                id="investment-tx-filter-symbol"
-                name="investment-tx-filter-symbol"
-                value={filters?.symbol || ''}
-                onChange={(e) => handleFilterChange('symbol', e.target.value)}
-                className="w-full text-sm font-sans border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="">{t('transactionList.allSymbols')}</option>
-                {availableSymbols.map((symbol) => (
-                  <option key={symbol} value={symbol}>{symbol}</option>
-                ))}
-              </select>
+          {/* One line at lg: Symbol, Action and Search two columns each, the
+              two dates one each, since a date needs half the room. */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-4">
+            {/* Symbol Filter: several at once, each with its name */}
+            <div className="lg:col-span-2">
+              <MultiSelect
+                label={t('transactionList.symbolFilterLabel')}
+                options={securityOptions}
+                value={filters?.securityIds ?? []}
+                onChange={(securityIds) =>
+                  onFiltersChange({
+                    ...filters,
+                    securityIds: securityIds.length > 0 ? securityIds : undefined,
+                  })
+                }
+                placeholder={t('transactionList.allSymbols')}
+              />
             </div>
 
             {/* Action Filter */}
-            <div>
+            <div className="lg:col-span-2">
               <label
                 htmlFor="investment-tx-filter-action"
                 className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
@@ -790,6 +828,19 @@ export function InvestmentTransactionList({
                   <option key={opt.value} value={opt.value}>{opt.label}</option>
                 ))}
               </select>
+            </div>
+
+            {/* Search: the Transactions syntax over a trade's own fields */}
+            <div className="sm:col-span-2">
+              <RegisterSearchField
+                id="investment-tx-filter-search"
+                label={t('transactionList.searchFilterLabel')}
+                placeholder={t('transactionList.searchPlaceholder')}
+                value={filters?.search ?? ''}
+                onChange={(search) => handleFilterChange('search', search)}
+                interpretation={searchInterpretation}
+                variant="investments"
+              />
             </div>
 
             {/* Date Range — onDateChange always emits an ISO date string;
