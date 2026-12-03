@@ -751,7 +751,28 @@ describe('PortfolioValueReport', () => {
     mockGetInvestmentAccounts.mockRejectedValue(new Error('boom'));
     render(<PortfolioValueReport />);
     await waitFor(() => {
-      expect(screen.getByText(/No investment data/)).toBeInTheDocument();
+      expect(screen.getByText(/Failed to load report data/)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/No investment data/)).not.toBeInTheDocument();
+  });
+
+  it('says the breakdown failed to load when only the summary request fails, and retries', async () => {
+    mockGetInvestmentsSampled.mockResolvedValue([
+      { date: '2024-06-01', value: 50000 },
+      { date: '2024-07-01', value: 55000 },
+    ]);
+    mockGetPortfolioSummary.mockRejectedValueOnce(new Error('boom'));
+    mockGetInvestmentAccounts.mockResolvedValue([]);
+    render(<PortfolioValueReport />);
+    await waitFor(() => {
+      expect(screen.getByText(/Failed to load report data/)).toBeInTheDocument();
+    });
+    mockGetPortfolioSummary.mockResolvedValue(emptyPortfolio);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    });
+    await waitFor(() => {
+      expect(screen.queryByText(/Failed to load report data/)).not.toBeInTheDocument();
     });
   });
 

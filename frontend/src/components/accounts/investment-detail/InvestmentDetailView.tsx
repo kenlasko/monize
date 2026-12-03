@@ -14,6 +14,8 @@ import {
   investmentRowHasEffect,
 } from '@/lib/investment-actions';
 import { convertRowAmount, rowAmountCurrency } from '@/lib/investment-row-currency';
+import { CARD_CLASS } from '@/components/ui/Card';
+import { ReportError } from '@/components/reports/ReportError';
 import { PortfolioSummaryCard } from '@/components/investments/PortfolioSummaryCard';
 import { AssetAllocationChart } from '@/components/investments/AssetAllocationChart';
 import { portfolioValueForShare, summaryAllocation } from '@/lib/portfolio-headline';
@@ -103,6 +105,9 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
   const [realizedGainsKnownYtd, setRealizedGainsKnownYtd] = useState(0);
   // A failed income or gains request is not a year with no income.
   const [incomeFailed, setIncomeFailed] = useState(false);
+  // A failed summary request is not an account with nothing in it: the card,
+  // the allocation and the holdings list are withheld and say so.
+  const [summaryFailed, setSummaryFailed] = useState(false);
   // Bumped by the income panel's Try Again; no ledger write happened.
   const [retryKey, setRetryKey] = useState(0);
   const retryIncome = useCallback(() => setRetryKey((k) => k + 1), []);
@@ -145,6 +150,7 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
         .then((summaryData) => {
           if (cancelled) return;
           setSummary(summaryData);
+          setSummaryFailed(false);
           loadedRef.current = { ...loaded, refreshKey };
         })
         .catch((error) => logger.error('Failed to re-value the account after a price refresh:', error));
@@ -176,7 +182,10 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
       // the catch below and reported the year's dividends as 0.00.
       let failed = false;
       const [summaryData, fetchedIncome, realized] = await Promise.all([
-        investmentsApi.getPortfolioSummary(ids).catch(() => null),
+        investmentsApi.getPortfolioSummary(ids).catch((error) => {
+          logger.error('Failed to load the portfolio summary:', error);
+          return null;
+        }),
         Promise.all(
           DIVIDEND_INTEREST_ACTIONS.map((action) =>
             investmentsApi.getAllTransactionPages({
@@ -204,6 +213,7 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
       setBrokerage(resolvedBrokerage);
       setCash(resolvedCash);
       setSummary(summaryData);
+      setSummaryFailed(summaryData === null);
       setIncomeFailed(failed);
       // A VOID row is listed by the endpoint as a record; it paid nothing.
       setIncomeTx(fetchedIncome.filter(investmentRowHasEffect));
@@ -226,16 +236,24 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
 
   return (
     <div className="space-y-6">
-      <PortfolioSummaryCard summary={summary} isLoading={isLoading} singleAccountCurrency={currency} />
+      {summaryFailed ? (
+        <div className={CARD_CLASS}>
+          <ReportError inline onRetry={retryIncome} />
+        </div>
+      ) : (
+        <PortfolioSummaryCard summary={summary} isLoading={isLoading} singleAccountCurrency={currency} />
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <AssetAllocationChart
-          allocation={summary ? summaryAllocation(summary) : null}
-          isLoading={isLoading}
-          singleAccountCurrency={currency}
-          holdingsByAccount={summary?.holdingsByAccount}
-          accountIds={accountIds}
-        />
+        {!summaryFailed && (
+          <AssetAllocationChart
+            allocation={summary ? summaryAllocation(summary) : null}
+            isLoading={isLoading}
+            singleAccountCurrency={currency}
+            holdingsByAccount={summary?.holdingsByAccount}
+            accountIds={accountIds}
+          />
+        )}
         <InvestmentValueChart
           accountIds={accountIds}
           displayCurrency={currency}
@@ -243,13 +261,15 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
         />
       </div>
 
-      <GroupedHoldingsList
-        holdingsByAccount={summary?.holdingsByAccount ?? []}
-        isLoading={isLoading}
-        totalPortfolioValue={portfolioValueForShare(summary)}
-        onSecurityClick={(securityId) => router.push(`/securities/${securityId}`)}
-        onCashClick={(cashAccountId) => router.push(`/transactions?accountId=${cashAccountId}`)}
-      />
+      {!summaryFailed && (
+        <GroupedHoldingsList
+          holdingsByAccount={summary?.holdingsByAccount ?? []}
+          isLoading={isLoading}
+          totalPortfolioValue={portfolioValueForShare(summary)}
+          onSecurityClick={(securityId) => router.push(`/securities/${securityId}`)}
+          onCashClick={(cashAccountId) => router.push(`/transactions?accountId=${cashAccountId}`)}
+        />
+      )}
 
       <InvestmentIncomePanel
         dividendInterestYtd={dividendInterestYtd.amount}
