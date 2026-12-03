@@ -374,14 +374,15 @@ export class TransactionAnalyticsService {
     private exchangeRates: ExchangeRateService,
   ) {}
 
-  /** A rate-history read on its own scoped transaction, for a conversion run after the read's transaction closed. */
+  /** A rate-history read on its own scoped transaction (`exchange_rates` is append-only, so a later snapshot only adds days), for a conversion run after the read's transaction closed. */
   private readonly readQuery = (sql: string, params?: unknown[]) =>
     withScopedDb(this.dataSource, (m) => m.query(sql, params));
 
   /** What a conversion needs to fetch a missing rate before it withholds the figure. */
-  private get rateFill() {
-    return { filler: this.exchangeRates, logger: this.logger };
-  }
+  private readonly rateFill = {
+    filler: this.exchangeRates,
+    logger: this.logger,
+  };
 
   /**
    * Per-account transfer activity between the user's own accounts for a date
