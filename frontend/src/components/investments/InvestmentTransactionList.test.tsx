@@ -206,8 +206,8 @@ describe('InvestmentTransactionList', () => {
     const pills = screen.getByTestId('investment-charge-pills');
     expect(pills).toHaveTextContent('Dividends');
     expect(pills).toHaveTextContent('Gross $10.00');
-    expect(pills).toHaveTextContent('Fee $0.50');
-    expect(pills).toHaveTextContent('Tax $2.00');
+    expect(pills).not.toHaveTextContent('Fee');
+    expect(pills).not.toHaveTextContent('Tax');
   });
 
   it('renders loading state', () => {
