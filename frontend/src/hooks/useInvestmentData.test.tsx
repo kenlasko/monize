@@ -48,10 +48,25 @@ vi.mock('@/lib/payees', () => ({
 // What localStorage already holds for the selection when the page mounts.
 let mockStoredSelection: string[] | undefined;
 
+// What localStorage holds under every other key (the registers' filters), and
+// what the hook writes back there.
+let mockStoredValues: Record<string, unknown> = {};
+
 vi.mock('@/hooks/useLocalStorage', () => ({
-  useLocalStorage: (_key: string, initialValue: unknown) => {
-    const { useState } = require('react');
-    return useState(mockStoredSelection ?? initialValue);
+  useLocalStorage: (key: string, initialValue: unknown) => {
+    const { useState, useCallback } = require('react');
+    const [value, setValue] = useState(() => {
+      if (key === 'monize-investments-accounts') return mockStoredSelection ?? initialValue;
+      return key in mockStoredValues ? mockStoredValues[key] : initialValue;
+    });
+    const set = useCallback((next: unknown) => {
+      setValue((prev: unknown) => {
+        const resolved = typeof next === 'function' ? (next as (p: unknown) => unknown)(prev) : next;
+        if (key !== 'monize-investments-accounts') mockStoredValues[key] = resolved;
+        return resolved;
+      });
+    }, [key]);
+    return [value, set];
   },
 }));
 
@@ -130,6 +145,99 @@ const defaultSetup = () => {
   mockGetTransactions.mockResolvedValue({ data: [makeTx('t1'), makeTx('t2')], pagination: null });
   mockGetPortfolioSummary.mockResolvedValue(mockSummary);
 };
+
+beforeEach(() => {
+  mockStoredValues = {};
+});
+
+describe('useInvestmentData – remembered filters (#2737)', () => {
+  const settle = () =>
+    act(async () => {
+      await new Promise((res) => setTimeout(res, 0));
+    });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockSearchParamsGet = () => null;
+    mockStoredSelection = undefined;
+    defaultSetup();
+  });
+
+  it('writes a brokerage filter change to localStorage', async () => {
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    await act(async () => {
+      result.current.handleFiltersChange({ action: 'BUY', search: 'aapl' });
+    });
+    expect(mockStoredValues['monize-investments-brokerage-filters']).toEqual({
+      action: 'BUY',
+      search: 'aapl',
+    });
+  });
+
+  it('restores the brokerage filters and asks the server with them on mount', async () => {
+    mockStoredValues['monize-investments-brokerage-filters'] = {
+      action: 'SELL',
+      startDate: '2024-01-01',
+    };
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    expect(result.current.transactionFilters).toEqual({ action: 'SELL', startDate: '2024-01-01' });
+    expect(mockGetTransactions).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'SELL', startDate: '2024-01-01', page: 1 }),
+    );
+  });
+
+  it('does not draw the unfiltered landing snapshot under a remembered filter', async () => {
+    const first = renderHook(() => useInvestmentData());
+    await settle();
+    first.unmount();
+
+    mockStoredValues['monize-investments-brokerage-filters'] = { action: 'SELL' };
+    mockGetTransactions.mockReturnValue(new Promise(() => {}));
+    const { result } = renderHook(() => useInvestmentData());
+    expect(result.current.isLoading).toBe(true);
+    expect(result.current.transactions).toEqual([]);
+    // The summary snapshot is unaffected by the register's filters.
+    expect(result.current.portfolioSummary).toEqual(mockSummary);
+    await settle();
+  });
+
+  it('writes a cash filter change to localStorage and restores it on the next mount', async () => {
+    const values = {
+      payeeIds: ['p1'],
+      categoryIds: [],
+      startDate: '2024-01-01',
+      endDate: '',
+      search: 'rent',
+    };
+    const first = renderHook(() => useInvestmentData());
+    await settle();
+    await act(async () => {
+      first.result.current.setCashFilters(values);
+    });
+    expect(mockStoredValues['monize-investments-cash-filters']).toEqual(values);
+    first.unmount();
+
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    expect(result.current.cashFilters).toEqual(values);
+    expect(result.current.activeCashFilterCount).toBe(3);
+  });
+
+  it('fills the fields a stored cash filter value lacks', async () => {
+    mockStoredValues['monize-investments-cash-filters'] = { search: 'rent' };
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    expect(result.current.cashFilters).toEqual({
+      payeeIds: [],
+      categoryIds: [],
+      startDate: '',
+      endDate: '',
+      search: 'rent',
+    });
+  });
+});
 
 describe('useInvestmentData – handleDeleteTransaction', () => {
   beforeEach(() => {

@@ -18,6 +18,7 @@ import {
   ACCOUNTS_SNAPSHOT_KEY,
   SUMMARY_SNAPSHOT_KEY,
   readSelectionSnapshot,
+  isUnfilteredLanding,
   readTransactionsSnapshot,
   rememberAccounts,
   rememberTransactionsLanding,
@@ -55,6 +56,9 @@ import {
 
 const logger = createLogger('Investments');
 
+export const BROKERAGE_FILTERS_STORAGE_KEY = 'monize-investments-brokerage-filters';
+export const CASH_FILTERS_STORAGE_KEY = 'monize-investments-cash-filters';
+
 export function useInvestmentData() {
   const t = useTranslations('investments');
   const searchParams = useSearchParams();
@@ -65,12 +69,26 @@ export function useInvestmentData() {
   // order is a different set of rows from page 3 of another.
   const [currentPage, setCurrentPage] = useState(1);
   const { sort: brokerageSort, changeSort: handleBrokerageSortChange } = useBrokerageRegisterSort(setCurrentPage);
+  // Both registers' filters persist (#2737), so a reader who narrows the list
+  // and leaves the page, or reloads it, comes back to the same rows.
+  const [transactionFilters, setTransactionFilters] = useLocalStorage<TransactionFilters>(
+    BROKERAGE_FILTERS_STORAGE_KEY,
+    {},
+  );
   // The page's last answers, read once. A link that names an account
   // (`?accountId=`) is about to change the selection, so it draws nothing
   // from a snapshot of the remembered one.
   const [snapshot] = useState(() => {
     const accountsSnapshot = readPageSnapshot<InvestmentAccountsSnapshot>(ACCOUNTS_SNAPSHOT_KEY);
     if (searchParams.get('accountId')) return { accounts: accountsSnapshot };
+    // The snapshot holds the unfiltered landing page; a remembered filter is
+    // about to ask for other rows, so it draws none from it.
+    if (!isUnfilteredLanding(transactionFilters)) {
+      return {
+        accounts: accountsSnapshot,
+        summary: readSelectionSnapshot<PortfolioSummary>(SUMMARY_SNAPSHOT_KEY, selectedAccountIds),
+      };
+    }
     return {
       accounts: accountsSnapshot,
       summary: readSelectionSnapshot<PortfolioSummary>(SUMMARY_SNAPSHOT_KEY, selectedAccountIds),
@@ -105,7 +123,6 @@ export function useInvestmentData() {
     InvestmentTransaction | undefined
   >(undefined);
   const [lastPriceUpdate, setLastPriceUpdate] = useState<string | null>(null);
-  const [transactionFilters, setTransactionFilters] = useState<TransactionFilters>({});
   // How the server read each register's applied search, adopted with the rows
   // of the response that carried it.
   const [transactionsSearchInterpretation, setTransactionsSearchInterpretation] =
@@ -133,7 +150,15 @@ export function useInvestmentData() {
   // One object for the four cash filters: they are set, counted and cleared
   // together, and `CashFilterBar` -- shared with the account detail page's
   // register -- is controlled by exactly this shape.
-  const [cashFilters, setCashFiltersState] = useState<CashFilterValues>(EMPTY_CASH_FILTERS);
+  const [storedCashFilters, setCashFiltersState] = useLocalStorage<CashFilterValues>(
+    CASH_FILTERS_STORAGE_KEY,
+    EMPTY_CASH_FILTERS,
+  );
+  // A stored value from an older shape still yields all five fields.
+  const cashFilters = useMemo<CashFilterValues>(
+    () => ({ ...EMPTY_CASH_FILTERS, ...storedCashFilters }),
+    [storedCashFilters],
+  );
   const [cashPayees, setCashPayees] = useState<Payee[]>([]);
   const [cashCategories, setCashCategories] = useState<Category[]>([]);
   // Set once the first load has settled and the automatic price refresh has
@@ -526,7 +551,7 @@ export function useInvestmentData() {
   const setCashFilters = useCallback((next: CashFilterValues) => {
     setCashFiltersState(next);
     setCashCurrentPage(1);
-  }, []);
+  }, [setCashFiltersState]);
 
   // Load cash transactions when view switches to 'cash' or dependencies change
   // (Caller must pass transactionView to control this)

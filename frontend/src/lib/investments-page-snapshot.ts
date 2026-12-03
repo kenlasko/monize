@@ -68,6 +68,22 @@ export function readTransactionsSnapshot(
 }
 
 /**
+ * Whether the brokerage filters narrow nothing: the only filters the
+ * remembered landing page answers. A filter remembered across visits (#2737)
+ * asks for other rows, so a return under one draws nothing from the snapshot.
+ */
+export function isUnfilteredLanding(filters: TransactionFilters): boolean {
+  return (
+    !filters.securityIds?.length &&
+    !filters.action &&
+    !filters.search?.trim() &&
+    !filters.startDate &&
+    !filters.endDate &&
+    !filters.needsChargeReview
+  );
+}
+
+/**
  * Remembers the brokerage register's answer when it is the view a return
  * lands on: page 1 with no filter.
  */
@@ -77,15 +93,7 @@ export function rememberTransactionsLanding(
   filters: TransactionFilters,
   snapshot: InvestmentTransactionsSnapshot & { sort: InvestmentTransactionSort },
 ): void {
-  const landing =
-    page === 1 &&
-    !filters.securityIds?.length &&
-    !filters.action &&
-    !filters.search?.trim() &&
-    !filters.startDate &&
-    !filters.endDate &&
-    !filters.needsChargeReview;
-  if (landing) {
+  if (page === 1 && isUnfilteredLanding(filters)) {
     writeSelectionSnapshot<InvestmentTransactionsSnapshot>(TRANSACTIONS_SNAPSHOT_KEY, accountIds, snapshot);
   }
 }
