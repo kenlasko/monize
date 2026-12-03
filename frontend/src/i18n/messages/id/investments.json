@@ -183,6 +183,7 @@
     "symbolColumn": "Simbol",
     "sharesColumn": "Lembar",
     "priceColumn": "Harga",
+    "chargesColumn": "Biaya/Pajak",
     "totalColumn": "Total",
     "actionsColumn": "Tindakan",
     "editButton": "Edit",

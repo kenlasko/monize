@@ -183,6 +183,7 @@
     "symbolColumn": "Symbole",
     "sharesColumn": "Parts",
     "priceColumn": "Prix",
+    "chargesColumn": "Frais/Impôts",
     "totalColumn": "Total",
     "actionsColumn": "Actions",
     "editButton": "Modifier",

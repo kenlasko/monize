@@ -183,6 +183,7 @@
     "symbolColumn": "Ký hiệu",
     "sharesColumn": "Cổ phiếu",
     "priceColumn": "Giá",
+    "chargesColumn": "Phí/Thuế",
     "totalColumn": "Tổng",
     "actionsColumn": "Thao tác",
     "editButton": "Chỉnh sửa",

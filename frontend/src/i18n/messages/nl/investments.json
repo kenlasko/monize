@@ -183,6 +183,7 @@
     "symbolColumn": "Symbool",
     "sharesColumn": "Aandelen",
     "priceColumn": "Koers",
+    "chargesColumn": "Kosten/Belastingen",
     "totalColumn": "Totaal",
     "actionsColumn": "Acties",
     "editButton": "Bewerken",

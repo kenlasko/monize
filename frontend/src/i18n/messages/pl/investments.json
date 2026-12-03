@@ -183,6 +183,7 @@
     "symbolColumn": "Symbol",
     "sharesColumn": "Udziały",
     "priceColumn": "Cena",
+    "chargesColumn": "Opłaty/Podatki",
     "totalColumn": "Suma",
     "actionsColumn": "Akcje",
     "editButton": "Edytuj",

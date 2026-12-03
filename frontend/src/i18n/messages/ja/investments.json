@@ -183,6 +183,7 @@
     "symbolColumn": "シンボル",
     "sharesColumn": "株数",
     "priceColumn": "価格",
+    "chargesColumn": "手数料/税金",
     "totalColumn": "合計",
     "actionsColumn": "操作",
     "editButton": "編集",

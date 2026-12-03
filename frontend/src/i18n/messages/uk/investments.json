@@ -183,6 +183,7 @@
     "symbolColumn": "Символ",
     "sharesColumn": "Акції",
     "priceColumn": "Ціна",
+    "chargesColumn": "Комісії/Податки",
     "totalColumn": "Підсумок",
     "actionsColumn": "Дії",
     "editButton": "Редагувати",
