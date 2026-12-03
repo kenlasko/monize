@@ -743,5 +743,10 @@ describe("YearOverYearReport", () => {
     // The change over a year with an unknown total is not a number.
     expect(screen.getAllByTestId("unknown-amount")).toHaveLength(3);
     expect(screen.getByTestId("partial-data-notice")).toHaveTextContent("JPY");
+    await act(async () => { fireEvent.click(screen.getByTestId("export-csv")); });
+    const rows = mockExportToCsv.mock.calls.at(-1)![2] as unknown[][];
+    expect(rows.at(-1)![0]).toEqual(expect.stringContaining("JPY"));
+    await act(async () => { fireEvent.click(screen.getByTestId("export-pdf")); });
+    expect(mockExportToPdf.mock.calls.at(-1)![0].description).toEqual(expect.stringContaining("JPY"));
   });
 });

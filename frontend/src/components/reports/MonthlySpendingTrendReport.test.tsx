@@ -292,6 +292,9 @@ describe("MonthlySpendingTrendReport: totals and the CSV read the server's figur
     await act(async () => { fireEvent.click(screen.getByTestId("export-pdf")); });
     const cards = (exportToPdf as ReturnType<typeof vi.fn>).mock.calls[0][0].summaryCards as Array<{ note?: string }>;
     expect(cards.every((card) => card.note?.includes("JPY"))).toBe(true);
+    await act(async () => { fireEvent.click(screen.getByTestId("export-csv")); });
+    const rows = mockExportToCsv.mock.calls.at(-1)![2] as unknown[][];
+    expect(rows.at(-1)![0]).toEqual(expect.stringContaining("JPY"));
   });
 
   it("writes each month's server figure to the CSV, not its whole units", async () => {
