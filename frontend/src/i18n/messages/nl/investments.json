@@ -13,7 +13,6 @@
     "newInvestmentTransaction": "Nieuwe beleggingstransactie",
     "duplicateInvestmentTransaction": "Beleggingstransactie dupliceren",
     "newTransaction": "Nieuwe transactie",
-    "recentTransactions": "Recente transacties",
     "filtered": "(gefilterd)",
     "newCashTransactionShort": "+ Nieuw",
     "newCashTransaction": "+ Nieuwe kastransactie",
@@ -163,7 +162,7 @@
   "transactionList": {
     "itemNamePlural": "transacties",
     "totalCount": "{count, plural, one {# transactie} other {# transacties}}",
-    "title": "Recente transacties",
+    "title": "Transacties",
     "filtered": "(gefilterd)",
     "newBrokerageTransaction": "+ Nieuwe effectentransactie",
     "newBrokerageTransactionShort": "+ Nieuw",

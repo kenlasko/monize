@@ -13,7 +13,6 @@
     "newInvestmentTransaction": "Нова інвестиційна транзакція",
     "duplicateInvestmentTransaction": "Дублювати інвестиційну транзакцію",
     "newTransaction": "Нова транзакція",
-    "recentTransactions": "Останні транзакції",
     "filtered": "(відфільтровано)",
     "newCashTransactionShort": "+ Нова",
     "newCashTransaction": "+ Нова готівкова транзакція",
@@ -163,7 +162,7 @@
   "transactionList": {
     "itemNamePlural": "транзакцій",
     "totalCount": "{count, plural, one {# транзакція} other {# транзакцій}}",
-    "title": "Останні транзакції",
+    "title": "Транзакції",
     "filtered": "(відфільтровано)",
     "newBrokerageTransaction": "+ Нова брокерська транзакція",
     "newBrokerageTransactionShort": "+ Нова",

@@ -13,7 +13,6 @@
     "newInvestmentTransaction": "새 투자 거래",
     "duplicateInvestmentTransaction": "투자 거래 복사",
     "newTransaction": "새 거래",
-    "recentTransactions": "최근 거래",
     "filtered": "(필터됨)",
     "newCashTransactionShort": "+ 신규",
     "newCashTransaction": "+ 새 현금 거래",
@@ -163,7 +162,7 @@
   "transactionList": {
     "itemNamePlural": "거래",
     "totalCount": "{count, plural, one {# 건의 거래} other {# 건의 거래}}",
-    "title": "최근 거래",
+    "title": "거래",
     "filtered": "(필터됨)",
     "newBrokerageTransaction": "+ 새 증권사 거래",
     "newBrokerageTransactionShort": "+ 신규",

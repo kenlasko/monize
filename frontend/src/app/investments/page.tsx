@@ -543,7 +543,7 @@ function InvestmentsContent() {
             <div>
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                  {t('page.recentTransactions')}
+                  {t('transactionList.title')}
                 </h3>
               </div>
               <InvestmentCalendarView
@@ -624,7 +624,7 @@ function InvestmentsContent() {
               <div className="px-3 pt-3 sm:px-4 sm:pt-4 flex flex-wrap justify-between items-center gap-2">
                 <div className="flex items-center gap-3">
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                    {t('page.recentTransactions')}
+                    {t('transactionList.title')}
                     {data.hasActiveCashFilters && (
                       <span className="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400">{t('page.filtered')}</span>
                     )}
