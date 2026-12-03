@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, waitFor, fireEvent } from '@/test/render';
+import { render, screen, act, waitFor, fireEvent, within } from '@/test/render';
 import { BankingDetailView } from './BankingDetailView';
 import type { Account } from '@/types/account';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
@@ -428,5 +428,30 @@ describe('BankingDetailView', () => {
       screen.getByTestId('balance-history-chart').getAttribute('data-markers'),
     ).toBe('[]');
     expect(screen.queryByText(/overdue/)).not.toBeInTheDocument();
+  });
+
+  // A failed read is not a month with no cash flow or no spending.
+  it.each([
+    ['monthly totals', 'Cash Flow', () => mockGetMonthlyTotals.mockRejectedValue(new Error('500'))],
+    ['grouped totals', 'Top Categories', () => mockGetGroupedTotals.mockRejectedValue(new Error('500'))],
+  ])('shows a retryable error instead of the empty copy when the %s request fails', async (_n, heading, fail) => {
+    fail();
+    await renderView();
+    await waitFor(() => expect(screen.getAllByText(/Failed to load report data/).length).toBeGreaterThan(0));
+    expect(screen.queryByText(/No activity in the last 12 months/i)).not.toBeInTheDocument();
+    mockGetMonthlyTotals.mockResolvedValue([{ month: '2026-06', total: 500, count: 3 }]);
+    mockGetGroupedTotals.mockResolvedValue([]);
+    await act(async () => {
+      const panel = screen.getByRole('heading', { name: heading }).closest('section') as HTMLElement;
+      fireEvent.click(within(panel).getByRole('button', { name: /try again/i }));
+    });
+    expect(mockGetMonthlyTotals).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(within(screen.getByRole('heading', { name: heading }).closest('section') as HTMLElement).queryByText(/Failed to load report data/)).not.toBeInTheDocument());
+  });
+
+  it('draws the interest card as unknown when the year breakdown fails', async () => {
+    mockGetGroupedTotals.mockRejectedValue(new Error('500'));
+    await renderView();
+    await waitFor(() => expect(screen.getByText('Interest Earned')).toBeInTheDocument());
   });
 });

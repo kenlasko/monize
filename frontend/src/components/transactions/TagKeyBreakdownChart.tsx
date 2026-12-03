@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { ReportError } from '@/components/reports/ReportError';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { GroupedTotal } from '@/types/transaction';
 import { transactionsApi } from '@/lib/transactions';
@@ -75,6 +76,9 @@ export function TagKeyBreakdownChart({ tagKey, params }: TagKeyBreakdownChartPro
 
   const [rows, setRows] = useState<GroupedTotal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // A failed read is not a breakdown with no values.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const paramsKey = JSON.stringify({ tagKey, params });
 
@@ -83,12 +87,16 @@ export function TagKeyBreakdownChart({ tagKey, params }: TagKeyBreakdownChartPro
     const { tagKey: key, params: p } = JSON.parse(paramsKey);
     const load = async () => {
       setIsLoading(true);
+      setLoadFailed(false);
       try {
         const res = await transactionsApi.getTagKeyBreakdown({ key, ...p });
         if (!cancelled) setRows(res);
       } catch (error) {
         logger.error(error);
-        if (!cancelled) setRows([]);
+        if (!cancelled) {
+          setRows([]);
+          setLoadFailed(true);
+        }
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -97,7 +105,7 @@ export function TagKeyBreakdownChart({ tagKey, params }: TagKeyBreakdownChartPro
     return () => {
       cancelled = true;
     };
-  }, [paramsKey]);
+  }, [paramsKey, reloadKey]);
 
   const tCommon = useTranslations('common');
   const { chartData, displayCurrency, excludedCount } = useMemo(() => {
@@ -166,6 +174,15 @@ export function TagKeyBreakdownChart({ tagKey, params }: TagKeyBreakdownChartPro
         <div className="h-64 flex items-center justify-center">
           <div className="animate-pulse skeleton-shimmer w-48 h-48 rounded-full bg-gray-200 dark:bg-gray-700" />
         </div>
+      </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow dark:shadow-gray-700/50 p-3 sm:p-6">
+        {heading}
+        <ReportError inline onRetry={() => setReloadKey((k) => k + 1)} />
       </div>
     );
   }

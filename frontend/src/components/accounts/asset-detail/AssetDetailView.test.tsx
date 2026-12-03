@@ -103,4 +103,24 @@ describe('AssetDetailView', () => {
       ).toBeInTheDocument(),
     );
   });
+
+  // A failed accounts or balance read is not an asset with no history or no loan.
+  it.each([
+    ['accounts', () => mockGetAll.mockRejectedValue(new Error('500'))],
+    ['value history', () => mockGetDailyBalances.mockRejectedValue(new Error('500'))],
+  ])('shows a retryable error, not the empty or no-loan copy, when the %s request fails', async (_n, fail) => {
+    fail();
+    await renderView();
+    await waitFor(() => expect(screen.getAllByText(/Failed to load report data/).length).toBeGreaterThan(0));
+    expect(screen.queryByText('No value history yet')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Link a loan/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Linked to Mortgage')).not.toBeInTheDocument();
+  });
+
+  it('keeps the loan picker when only the value history fails on an asset with no loan', async () => {
+    mockGetDailyBalances.mockRejectedValue(new Error('500'));
+    await renderView({ ...asset, linkedLoanAccountId: null } as Account);
+    await waitFor(() => expect(screen.getByText(/Failed to load report data/)).toBeInTheDocument());
+    expect(screen.getByText('Link a loan or mortgage to track equity on this asset.')).toBeInTheDocument();
+  });
 });

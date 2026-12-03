@@ -385,4 +385,26 @@ describe('InvestmentDetailView', () => {
     await renderView();
     await waitFor(() => expect(mockGetPortfolioSummary).toHaveBeenCalledWith(['br-1']));
   });
+
+  // A failed income or gains read is not a year with no income: the panel says
+  // so and Try Again asks for the figures again.
+  it.each([
+    ['income', () => mockGetAllTransactionPages.mockRejectedValue(new Error('500'))],
+    ['realized gains', () => mockGetRealizedGains.mockRejectedValue(new Error('500'))],
+  ])('shows a retryable error when the %s request fails', async (_name, fail) => {
+    fail();
+    await renderView();
+    await waitFor(() => expect(screen.getByText(/Failed to load report data/)).toBeInTheDocument());
+    expect(screen.queryByText('$0.00')).not.toBeInTheDocument();
+
+    mockGetAllTransactionPages.mockClear();
+    mockGetRealizedGains.mockReset();
+    mockGetRealizedGains.mockResolvedValue([{ realizedGain: 120 }]);
+    mockGetAllTransactionPages.mockResolvedValue([]);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    });
+    await waitFor(() => expect(screen.getByText('$120.00')).toBeInTheDocument());
+    expect(screen.queryByText(/Failed to load report data/)).not.toBeInTheDocument();
+  });
 });

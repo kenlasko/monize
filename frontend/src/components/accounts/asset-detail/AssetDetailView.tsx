@@ -13,6 +13,7 @@ import { AssetSummaryCards } from './AssetSummaryCards';
 import { EquityPanel } from './EquityPanel';
 import { UpdateValueDialog } from './UpdateValueDialog';
 import type { Account, AccountType } from '@/types/account';
+import { ReportError } from '@/components/reports/ReportError';
 import { CARD_CLASS } from '@/components/ui/Card';
 
 const logger = createLogger('AssetDetailView');
@@ -41,17 +42,25 @@ export function AssetDetailView({ account, onAccountChanged }: AssetDetailViewPr
   const [loanBalances, setLoanBalances] = useState<DailyBalancePoint[]>([]);
   const [loadedForId, setLoadedForId] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  // A failed read is not an asset with no history or no loan. The chart and the
+  // equity panel fail independently.
+  const [failed, setFailed] = useState({ chart: false, equity: false });
   const [isUpdateOpen, setIsUpdateOpen] = useState(false);
   const isLoading = loadedForId !== account.id;
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      const fail = { accounts: false, asset: false, loan: false };
       const [accounts, categories, assetDaily] = await Promise.all([
-        accountsApi.getAll().catch(() => [] as Account[]),
+        accountsApi.getAll().catch(() => {
+          fail.accounts = true;
+          return [] as Account[];
+        }),
         categoriesApi.getAll().catch(() => []),
         accountsApi.getDailyBalances({ accountIds: account.id }).catch((error) => {
           logger.error('Failed to load value history:', error);
+          fail.asset = true;
           return [] as { date: string; balance: number }[];
         }),
       ]);
@@ -62,10 +71,19 @@ export function AssetDetailView({ account, onAccountChanged }: AssetDetailViewPr
       const loanDaily = loan
         ? await accountsApi
             .getDailyBalances({ accountIds: loan.id })
-            .catch(() => [] as { date: string; balance: number }[])
+            .catch(() => {
+              fail.loan = true;
+              return [] as { date: string; balance: number }[];
+            })
         : [];
 
       if (cancelled) return;
+      setFailed({
+        chart: fail.asset,
+        // The equity panel needs the accounts (to link a loan, to find the
+        // linked one) and both balance histories (when a loan is linked).
+        equity: fail.accounts || fail.loan || (fail.asset && !!account.linkedLoanAccountId),
+      });
       setLoanOptions(
         accounts.filter(
           (a) => a.id !== account.id && !a.isClosed && LOAN_ACCOUNT_TYPES.includes(a.accountType),
@@ -91,6 +109,8 @@ export function AssetDetailView({ account, onAccountChanged }: AssetDetailViewPr
     [assetBalances, loanBalances],
   );
 
+  const retry = () => setReloadKey((k) => k + 1);
+
   const handleChanged = () => {
     setReloadKey((k) => k + 1);
     onAccountChanged?.();
@@ -109,7 +129,9 @@ export function AssetDetailView({ account, onAccountChanged }: AssetDetailViewPr
           {t('chart.title')}
         </h2>
         <div className={`${CARD_CLASS} px-2 py-4 sm:p-6`}>
-          {!isLoading && assetBalances.length === 0 ? (
+          {!isLoading && failed.chart ? (
+            <ReportError inline onRetry={retry} />
+          ) : !isLoading && assetBalances.length === 0 ? (
             <p className="text-gray-500 dark:text-gray-400 text-center py-8">{t('chart.empty')}</p>
           ) : (
             <BalanceHistoryChart
@@ -123,16 +145,20 @@ export function AssetDetailView({ account, onAccountChanged }: AssetDetailViewPr
         </div>
       </section>
 
-      <EquityPanel
-        account={account}
-        linkedLoan={linkedLoan}
-        loanOptions={loanOptions}
-        assetValue={Number(account.currentBalance) || 0}
-        equitySeries={equitySeries}
-        currency={currency}
-        isLoading={isLoading}
-        onChanged={handleChanged}
-      />
+      {!isLoading && failed.equity ? (
+        <ReportError onRetry={retry} />
+      ) : (
+        <EquityPanel
+          account={account}
+          linkedLoan={linkedLoan}
+          loanOptions={loanOptions}
+          assetValue={Number(account.currentBalance) || 0}
+          equitySeries={equitySeries}
+          currency={currency}
+          isLoading={isLoading}
+          onChanged={handleChanged}
+        />
+      )}
 
       <UpdateValueDialog
         isOpen={isUpdateOpen}
