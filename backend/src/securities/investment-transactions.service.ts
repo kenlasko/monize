@@ -320,6 +320,11 @@ function chargeSubtotalsOf(rows: readonly LlmChargeRow[]): LlmChargeSubtotals {
 }
 
 export interface LlmInvestmentTxRow {
+  /**
+   * The row's id: what `manage_investment_transactions` takes back as
+   * `transactionId` to update or delete it, on both the assistant and MCP.
+   */
+  id: string;
   transactionDate: string;
   action: string;
   accountName: string | null;
@@ -6483,6 +6488,7 @@ export class InvestmentTransactionsService {
     const transactions: LlmInvestmentTxRow[] = rows
       .slice(0, MAX_LISTED)
       .map((r) => ({
+        id: r.id,
         transactionDate: r.transactionDate,
         action: r.action,
         accountName: r.account?.name ?? null,

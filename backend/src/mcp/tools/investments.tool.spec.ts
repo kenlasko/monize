@@ -2161,6 +2161,89 @@ describe("McpInvestmentsTools", () => {
       expect(parsed.deleted).toBe(true);
     });
 
+    it("deletes the row list_investment_transactions named, by the id it listed (#2732)", async () => {
+      ctx.setUser({ userId: "u1", scopes: "read,write" });
+      accountsService.resolveAccountFilter.mockResolvedValue({
+        accountIds: undefined,
+      });
+      investmentTransactionsService.getLlmInvestmentTransactions.mockResolvedValue(
+        {
+          transactionCount: 1,
+          totalAmount: 1500,
+          totalCommission: 0,
+          incomeByCurrency: {},
+          feesByCurrency: {},
+          taxesByCurrency: {},
+          totalQuantity: 10,
+          actionCounts: { BUY: 1 },
+          groupedBy: "security",
+          groups: [],
+          transactions: [
+            {
+              id: "it-listed",
+              transactionDate: "2026-01-15",
+              action: "BUY",
+              accountName: "Brokerage",
+              symbol: "AAPL",
+              securityName: "Apple Inc.",
+              quantity: 10,
+              price: 150,
+              commission: 0,
+              totalAmount: 1500,
+              incomeAmount: 0,
+              incomeCurrency: "USD",
+              currency: "USD",
+              description: null,
+              status: "CLEARED",
+              charges: [],
+              chargeCurrency: "USD",
+              incomeCategoryName: null,
+              grossAmount: null,
+            },
+          ],
+          truncatedTransactionList: false,
+        },
+      );
+      const listed = await handlers["list_investment_transactions"]({}, ctx);
+      const id = (listed.structuredContent as any).transactions[0].id;
+      expect(id).toBe("it-listed");
+
+      server.server.getClientCapabilities.mockReturnValue({
+        elicitation: { form: {} },
+      });
+      elicitInput.mockResolvedValue({ action: "accept" });
+      investmentTransactionsService.previewDeleteInvestmentTransaction.mockImplementation(
+        async (_userId: string, transactionId: string) => ({
+          transactionId,
+          accountName: "Brokerage",
+          action: "BUY",
+          transactionDate: "2026-01-15",
+          symbol: "AAPL",
+          securityName: "Apple Inc.",
+          securityCurrency: "USD",
+          quantity: 10,
+          price: 150,
+          commission: 0,
+          totalAmount: 1500,
+          description: null,
+        }),
+      );
+
+      const result = await handlers["manage_investment_transactions"](
+        { operation: "delete", items: [{ transactionId: id }] },
+        ctx,
+      );
+
+      expect(
+        investmentTransactionsService.previewDeleteInvestmentTransaction,
+      ).toHaveBeenCalledWith("u1", "it-listed");
+      expect(investmentTransactionsService.remove).toHaveBeenCalledWith(
+        "u1",
+        "it-listed",
+      );
+      expect((result.structuredContent as any).id).toBe("it-listed");
+    });
+
     it("shows one bulk delete card and removes each on confirm", async () => {
       server.server.getClientCapabilities.mockReturnValue({
         elicitation: { form: {} },
