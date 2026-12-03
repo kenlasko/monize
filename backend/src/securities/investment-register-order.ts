@@ -17,7 +17,13 @@ import { RegisterSortDirection } from "../transactions/register-order";
  *
  * One per column the register draws. The money columns order by the stored
  * figure in the row's own currency, the way the cash register's Amount column
- * does: a sort is a reading aid, never a sum, so no rate is involved.
+ * does: a sort is a reading aid, never a sum, so no rate is involved. Two
+ * consequences of ordering by a stored column rather than by what the cell
+ * draws (the paged query cannot order by a computed expression): a bond
+ * redemption orders by its stored proceeds, without the accrued interest its
+ * Total cell adds from the companion row, and Action and Status order by their
+ * stored codes, as the transaction register's Status does, not by the
+ * translated label.
  */
 export const INVESTMENT_TRANSACTION_SORT_FIELDS = [
   "date",

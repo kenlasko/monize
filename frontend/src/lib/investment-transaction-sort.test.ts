@@ -60,7 +60,7 @@ describe('resolveInvestmentRegisterSort', () => {
 describe('adoptSort', () => {
   it('keeps the previous object for the same order and adopts a different one', () => {
     const previous: InvestmentTransactionSort = { field: 'symbol', direction: 'asc' };
-    expect(adoptSort({ field: 'symbol', direction: 'asc' })(previous)).toBe(previous);
+    expect(adoptSort<InvestmentTransactionSort>({ field: 'symbol', direction: 'asc' })(previous)).toBe(previous);
     const next: InvestmentTransactionSort = { field: 'symbol', direction: 'desc' };
     expect(adoptSort(next)(previous)).toBe(next);
     expect(adoptSort(next)(undefined)).toBe(next);

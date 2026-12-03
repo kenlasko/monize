@@ -4,6 +4,7 @@ import { useInvestmentData } from './useInvestmentData';
 import { transactionsApi } from '@/lib/transactions';
 import { notifyAutoPriceRefresh } from '@/lib/autoPriceRefreshSignal';
 import { readPageSnapshot } from '@/lib/page-snapshot';
+import { useHiddenColumnsStore } from '@/store/hiddenColumnsStore';
 
 // --- API mocks ---
 const mockDeleteTransaction = vi.fn();
@@ -1317,6 +1318,30 @@ describe('useInvestmentData – sorting the registers', () => {
     );
     expect(result.current.cashRowsSort).toEqual({ field: 'payee', direction: 'asc' });
     expect(result.current.cashStartingBalanceWithheld).toBe('sort');
+  });
+
+  it('returns to page 1 when hiding the sorted column changes the order with no click', async () => {
+    const { result } = renderHook(() => useInvestmentData());
+    await settle();
+    await act(async () => { result.current.handleBrokerageSortChange('price'); });
+    await settle();
+    await act(async () => { result.current.goToPage(3); });
+    await settle();
+    expect(result.current.currentPage).toBe(3);
+
+    await act(async () => {
+      useHiddenColumnsStore.getState().setHidden('investmentRegister', ['price']);
+    });
+    await settle();
+
+    expect(result.current.brokerageSort).toEqual({ field: 'date', direction: 'desc' });
+    expect(result.current.currentPage).toBe(1);
+    expect(mockGetTransactions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, sortBy: 'date', sortDirection: 'desc' }),
+    );
+    await act(async () => {
+      useHiddenColumnsStore.getState().setHidden('investmentRegister', []);
+    });
   });
 
   it('sorts the cash register by account only where it lists several accounts', async () => {

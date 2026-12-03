@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import { useHiddenColumns } from '@/hooks/useHiddenColumns';
 import { useRegisterPhoneCard } from '@/hooks/useRegisterPhoneCard';
@@ -28,12 +28,29 @@ import {
 export const INVESTMENTS_CASH_SORT_STORAGE_KEY = 'investments.cash.sort';
 
 /**
+ * Returns the register to page 1 whenever the sort in force changes, whether
+ * from a header click or from no click at all (a column hidden, a phone card
+ * drawn, one account left in view): page 3 of one order is a different set of
+ * rows from page 3 of another. Compared with the sort this render last saw,
+ * the "information from previous renders" pattern, so no effect sets state.
+ */
+function useResetPageOnSortChange(
+  sort: { field: string; direction: string },
+  onPageReset: (page: number) => void,
+): void {
+  const [seen, setSeen] = useState(sort);
+  if (seen.field !== sort.field || seen.direction !== sort.direction) {
+    setSeen(sort);
+    onPageReset(1);
+  }
+}
+
+/**
  * The brokerage register's sort: the remembered one, resolved to the one in
  * force (`resolveInvestmentRegisterSort`), and the header click that moves it.
  * The click toggles from the sort on screen, never the stored one, so a click
- * on a column whose remembered sort was resolved away always moves the arrow,
- * and returns the register to page 1 (`onPageReset`): page 3 of one order is a
- * different set of rows from page 3 of another.
+ * on a column whose remembered sort was resolved away always moves the arrow.
+ * Any change of the sort in force returns the register to page 1.
  */
 export function useBrokerageRegisterSort(onPageReset: (page: number) => void): {
   sort: InvestmentTransactionSort;
@@ -48,12 +65,10 @@ export function useBrokerageRegisterSort(onPageReset: (page: number) => void): {
     () => resolveInvestmentRegisterSort({ field: sortField, direction: sortDirection }, hidden),
     [sortField, sortDirection, hidden],
   );
+  useResetPageOnSortChange(sort, onPageReset);
   const changeSort = useCallback(
-    (field: InvestmentTransactionSortField) => {
-      setSort(nextInvestmentTransactionSort(sort, field));
-      onPageReset(1);
-    },
-    [sort, setSort, onPageReset],
+    (field: InvestmentTransactionSortField) => setSort(nextInvestmentTransactionSort(sort, field)),
+    [sort, setSort],
   );
   return { sort, changeSort };
 }
@@ -88,12 +103,10 @@ export function useCashRegisterSort(
       ),
     [sortField, sortDirection, isSingleAccountView, hidden, phoneCard],
   );
+  useResetPageOnSortChange(sort, onPageReset);
   const changeSort = useCallback(
-    (field: TransactionSortField) => {
-      setSort(nextTransactionSort(sort, field));
-      onPageReset(1);
-    },
-    [sort, setSort, onPageReset],
+    (field: TransactionSortField) => setSort(nextTransactionSort(sort, field)),
+    [sort, setSort],
   );
   return { sort, changeSort };
 }
