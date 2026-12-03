@@ -708,6 +708,7 @@
     "open": "검색 구문",
     "title": "검색 구문",
     "fields": "필드: payee, memo, cat, tag, account, ref, amount, date, status, is, has. 예시를 선택하면 검색창에 입력됩니다.",
+    "investmentFields": "필드: symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo). 예시를 선택하면 검색창에 입력됩니다.",
     "examples": {
       "allWords": "모든 단어가 어딘가에 일치",
       "phrase": "정확히 이 구문",
@@ -722,6 +723,19 @@
       "isSplit": "분할 거래",
       "hasAttachment": "첨부 파일 있음",
       "hasWarranty": "보증 있음"
+    },
+    "investmentExamples": {
+      "anywhere": "종목 코드, 종목명, 작업 또는 메모에 apple 포함",
+      "hasFees": "수수료 있음",
+      "hasTaxes": "세금 있음",
+      "noCharges": "수수료나 세금 없음",
+      "symbol": "종목 코드 또는 종목명에 aapl 포함",
+      "action": "모든 재투자",
+      "quantity": "100주 이상",
+      "priceRange": "가격 10~20",
+      "amountOver": "합계 1000 초과",
+      "datePeriod": "2026년 3월의 모든 날",
+      "memo": "메모에 year end 포함"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "날짜",
       "status": "상태",
       "is": "유형",
-      "has": "포함"
+      "has": "포함",
+      "symbol": "종목 코드",
+      "action": "작업",
+      "quantity": "수량",
+      "price": "가격"
     },
     "ops": {
       "contains": "{field}에 “{value}” 포함",
@@ -767,7 +785,10 @@
         "warranty": "보증 있음",
         "ref": "참조 번호 있음",
         "memo": "메모 있음",
-        "tag": "태그 있음"
+        "tag": "태그 있음",
+        "fees": "수수료 있음",
+        "taxes": "세금 있음",
+        "charges": "수수료 또는 세금 있음"
       }
     }
   },

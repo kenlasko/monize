@@ -708,6 +708,7 @@
     "open": "Синтаксис пошуку",
     "title": "Синтаксис пошуку",
     "fields": "Поля: payee, memo, cat, tag, account, ref, amount, date, status, is, has. Виберіть приклад, щоб вставити його в поле пошуку.",
+    "investmentFields": "Поля: symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo). Виберіть приклад, щоб вставити його в поле пошуку.",
     "examples": {
       "allWords": "Кожне слово десь трапляється",
       "phrase": "Саме ця фраза",
@@ -722,6 +723,19 @@
       "isSplit": "Розділені операції",
       "hasAttachment": "Має вкладення",
       "hasWarranty": "Має гарантію"
+    },
+    "investmentExamples": {
+      "anywhere": "Символ, назва цінного паперу, дія або нотатка містить apple",
+      "hasFees": "Має комісію",
+      "hasTaxes": "Має податок",
+      "noCharges": "Без комісій і податків",
+      "symbol": "Символ або назва цінного паперу містить aapl",
+      "action": "Будь-яке реінвестування",
+      "quantity": "100 акцій або більше",
+      "priceRange": "Ціна від 10 до 20",
+      "amountOver": "Разом понад 1000",
+      "datePeriod": "Будь-який день березня 2026",
+      "memo": "Нотатка містить year end"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "Дата",
       "status": "Статус",
       "is": "Тип",
-      "has": "Має"
+      "has": "Має",
+      "symbol": "Символ",
+      "action": "Дія",
+      "quantity": "Кількість",
+      "price": "Ціна"
     },
     "ops": {
       "contains": "{field} містить «{value}»",
@@ -767,7 +785,10 @@
         "warranty": "Має гарантію",
         "ref": "Має номер посилання",
         "memo": "Має нотатку",
-        "tag": "Має мітку"
+        "tag": "Має мітку",
+        "fees": "Має комісії",
+        "taxes": "Має податки",
+        "charges": "Має комісії або податки"
       }
     }
   },

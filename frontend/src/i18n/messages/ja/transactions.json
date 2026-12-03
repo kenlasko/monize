@@ -708,6 +708,7 @@
     "open": "検索構文",
     "title": "検索構文",
     "fields": "フィールド: payee, memo, cat, tag, account, ref, amount, date, status, is, has。例を選ぶと検索ボックスに入力されます。",
+    "investmentFields": "フィールド: symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo)。例を選ぶと検索ボックスに入力されます。",
     "examples": {
       "allWords": "すべての語がどこかに一致",
       "phrase": "この語句に完全一致",
@@ -722,6 +723,19 @@
       "isSplit": "分割取引",
       "hasAttachment": "添付ファイルあり",
       "hasWarranty": "保証あり"
+    },
+    "investmentExamples": {
+      "anywhere": "シンボル、銘柄名、アクション、メモに apple を含む",
+      "hasFees": "手数料あり",
+      "hasTaxes": "税金あり",
+      "noCharges": "手数料も税金もなし",
+      "symbol": "シンボルまたは銘柄名に aapl を含む",
+      "action": "すべての再投資",
+      "quantity": "100 株以上",
+      "priceRange": "価格が 10 から 20",
+      "amountOver": "合計が 1000 を超える",
+      "datePeriod": "2026年3月のいずれかの日",
+      "memo": "メモに year end を含む"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "日付",
       "status": "ステータス",
       "is": "種類",
-      "has": "あり"
+      "has": "あり",
+      "symbol": "シンボル",
+      "action": "アクション",
+      "quantity": "数量",
+      "price": "価格"
     },
     "ops": {
       "contains": "{field}に「{value}」を含む",
@@ -767,7 +785,10 @@
         "warranty": "保証あり",
         "ref": "参照番号あり",
         "memo": "メモあり",
-        "tag": "タグあり"
+        "tag": "タグあり",
+        "fees": "手数料あり",
+        "taxes": "税金あり",
+        "charges": "手数料または税金あり"
       }
     }
   },

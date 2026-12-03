@@ -708,6 +708,7 @@
     "open": "खोज सिंटैक्स",
     "title": "खोज सिंटैक्स",
     "fields": "फ़ील्ड: payee, memo, cat, tag, account, ref, amount, date, status, is, has। किसी उदाहरण को खोज बॉक्स में डालने के लिए उसे चुनें।",
+    "investmentFields": "फ़ील्ड: symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo)। किसी उदाहरण को खोज बॉक्स में डालने के लिए उसे चुनें।",
     "examples": {
       "allWords": "हर शब्द कहीं न कहीं मिलता है",
       "phrase": "यही सटीक वाक्यांश",
@@ -722,6 +723,19 @@
       "isSplit": "विभाजित लेन-देन",
       "hasAttachment": "अनुलग्नक है",
       "hasWarranty": "वारंटी है"
+    },
+    "investmentExamples": {
+      "anywhere": "प्रतीक, प्रतिभूति का नाम, क्रिया या नोट में apple है",
+      "hasFees": "शुल्क है",
+      "hasTaxes": "कर है",
+      "noCharges": "कोई शुल्क या कर नहीं",
+      "symbol": "प्रतीक या प्रतिभूति के नाम में aapl है",
+      "action": "कोई भी पुनर्निवेश",
+      "quantity": "100 या अधिक शेयर",
+      "priceRange": "मूल्य 10 से 20 तक",
+      "amountOver": "कुल 1000 से अधिक",
+      "datePeriod": "मार्च 2026 का कोई भी दिन",
+      "memo": "नोट में year end है"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "तारीख",
       "status": "स्थिति",
       "is": "प्रकार",
-      "has": "में है"
+      "has": "में है",
+      "symbol": "प्रतीक",
+      "action": "क्रिया",
+      "quantity": "मात्रा",
+      "price": "मूल्य"
     },
     "ops": {
       "contains": "{field} में “{value}” है",
@@ -767,7 +785,10 @@
         "warranty": "वारंटी है",
         "ref": "संदर्भ संख्या है",
         "memo": "नोट है",
-        "tag": "टैग है"
+        "tag": "टैग है",
+        "fees": "शुल्क हैं",
+        "taxes": "कर हैं",
+        "charges": "शुल्क या कर हैं"
       }
     }
   },

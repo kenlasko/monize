@@ -708,6 +708,7 @@
     "open": "Syntaxe de recherche",
     "title": "Syntaxe de recherche",
     "fields": "Champs : payee, memo, cat, tag, account, ref, amount, date, status, is, has. Choisissez un exemple pour le placer dans la zone de recherche.",
+    "investmentFields": "Champs : symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo). Choisissez un exemple pour le placer dans la zone de recherche.",
     "examples": {
       "allWords": "Chaque mot apparaît quelque part",
       "phrase": "Cette expression exacte",
@@ -722,6 +723,19 @@
       "isSplit": "Opérations ventilées",
       "hasAttachment": "Possède une pièce jointe",
       "hasWarranty": "Possède une garantie"
+    },
+    "investmentExamples": {
+      "anywhere": "Le symbole, le nom du titre, l’action ou la note contient apple",
+      "hasFees": "A des frais",
+      "hasTaxes": "A une taxe",
+      "noCharges": "N’a ni frais ni taxes",
+      "symbol": "Le symbole ou le nom du titre contient aapl",
+      "action": "Tout réinvestissement",
+      "quantity": "100 parts ou plus",
+      "priceRange": "Prix de 10 à 20",
+      "amountOver": "Total supérieur à 1000",
+      "datePeriod": "N’importe quel jour de mars 2026",
+      "memo": "La note contient year end"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "Date",
       "status": "Statut",
       "is": "Type",
-      "has": "Possède"
+      "has": "Possède",
+      "symbol": "Symbole",
+      "action": "Action",
+      "quantity": "Quantité",
+      "price": "Prix"
     },
     "ops": {
       "contains": "{field} contient « {value} »",
@@ -767,7 +785,10 @@
         "warranty": "Possède une garantie",
         "ref": "Possède un numéro de référence",
         "memo": "Possède une note",
-        "tag": "Possède une étiquette"
+        "tag": "Possède une étiquette",
+        "fees": "A des frais",
+        "taxes": "A des taxes",
+        "charges": "A des frais ou des taxes"
       }
     }
   },

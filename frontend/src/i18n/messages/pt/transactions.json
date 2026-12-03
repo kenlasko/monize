@@ -708,6 +708,7 @@
     "open": "Sintaxe de pesquisa",
     "title": "Sintaxe de pesquisa",
     "fields": "Campos: payee, memo, cat, tag, account, ref, amount, date, status, is, has. Escolha um exemplo para o colocar na caixa de pesquisa.",
+    "investmentFields": "Campos: symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo). Escolha um exemplo para o colocar na caixa de pesquisa.",
     "examples": {
       "allWords": "Cada palavra aparece em algum lado",
       "phrase": "Esta frase exata",
@@ -722,6 +723,19 @@
       "isSplit": "Transações divididas",
       "hasAttachment": "Tem um anexo",
       "hasWarranty": "Tem uma garantia"
+    },
+    "investmentExamples": {
+      "anywhere": "O símbolo, o nome do título, a ação ou a nota contém apple",
+      "hasFees": "Tem uma comissão",
+      "hasTaxes": "Tem um imposto",
+      "noCharges": "Sem comissões nem impostos",
+      "symbol": "O símbolo ou o nome do título contém aapl",
+      "action": "Qualquer reinvestimento",
+      "quantity": "100 ações ou mais",
+      "priceRange": "Preço de 10 a 20",
+      "amountOver": "Total acima de 1000",
+      "datePeriod": "Qualquer dia de março de 2026",
+      "memo": "A nota contém year end"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "Data",
       "status": "Estado",
       "is": "Tipo",
-      "has": "Tem"
+      "has": "Tem",
+      "symbol": "Símbolo",
+      "action": "Ação",
+      "quantity": "Quantidade",
+      "price": "Preço"
     },
     "ops": {
       "contains": "{field} contém «{value}»",
@@ -767,7 +785,10 @@
         "warranty": "Tem uma garantia",
         "ref": "Tem um número de referência",
         "memo": "Tem uma nota",
-        "tag": "Tem uma etiqueta"
+        "tag": "Tem uma etiqueta",
+        "fees": "Tem comissões",
+        "taxes": "Tem impostos",
+        "charges": "Tem comissões ou impostos"
       }
     }
   },

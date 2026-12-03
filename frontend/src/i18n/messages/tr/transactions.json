@@ -708,6 +708,7 @@
     "open": "Arama söz dizimi",
     "title": "Arama söz dizimi",
     "fields": "Alanlar: payee, memo, cat, tag, account, ref, amount, date, status, is, has. Arama kutusuna koymak için bir örnek seçin.",
+    "investmentFields": "Alanlar: symbol, action, memo, account, amount, quantity (qty), price, date, status, has (fees, taxes, charges, memo). Arama kutusuna koymak için bir örnek seçin.",
     "examples": {
       "allWords": "Her sözcük bir yerde eşleşir",
       "phrase": "Tam olarak bu ifade",
@@ -722,6 +723,19 @@
       "isSplit": "Bölünmüş işlemler",
       "hasAttachment": "Eki var",
       "hasWarranty": "Garantisi var"
+    },
+    "investmentExamples": {
+      "anywhere": "Sembol, menkul kıymet adı, eylem veya not apple içeriyor",
+      "hasFees": "Ücreti var",
+      "hasTaxes": "Vergisi var",
+      "noCharges": "Ücret veya vergi yok",
+      "symbol": "Sembol veya menkul kıymet adı aapl içeriyor",
+      "action": "Her yeniden yatırım",
+      "quantity": "100 hisse veya daha fazla",
+      "priceRange": "Fiyat 10 ile 20 arası",
+      "amountOver": "Toplam 1000'in üzerinde",
+      "datePeriod": "Mart 2026'nın herhangi bir günü",
+      "memo": "Not year end içeriyor"
     }
   },
   "searchInterpretation": {
@@ -742,7 +756,11 @@
       "date": "Tarih",
       "status": "Durum",
       "is": "Tür",
-      "has": "Var"
+      "has": "Var",
+      "symbol": "Sembol",
+      "action": "Eylem",
+      "quantity": "Miktar",
+      "price": "Fiyat"
     },
     "ops": {
       "contains": "{field} “{value}” içerir",
@@ -767,7 +785,10 @@
         "warranty": "Garantisi var",
         "ref": "Referans numarası var",
         "memo": "Notu var",
-        "tag": "Etiketi var"
+        "tag": "Etiketi var",
+        "fees": "Ücreti var",
+        "taxes": "Vergisi var",
+        "charges": "Ücreti veya vergisi var"
       }
     }
   },
