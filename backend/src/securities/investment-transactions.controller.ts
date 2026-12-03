@@ -61,6 +61,10 @@ const INVESTMENT_SEARCH_PARAM_DESCRIPTION =
   `status (${INVESTMENT_SEARCH_ENUM_VALUES.status.join("|")}) and has ` +
   `(${INVESTMENT_SEARCH_ENUM_VALUES.has.join("|")}). Numbers and dates ` +
   "take >, >=, <, <= and a..b (date:2026-03 is that month).";
+import {
+  INVESTMENT_TRANSACTION_SORT_FIELDS,
+  parseInvestmentTransactionSort,
+} from "./investment-register-order";
 
 // A UUID that cannot match any real account: forces a naturally-empty,
 // correctly-shaped result for an acting delegate with no readable accounts
@@ -269,6 +273,16 @@ export class InvestmentTransactionsController {
     required: false,
     description: INVESTMENT_SEARCH_PARAM_DESCRIPTION,
   })
+  @ApiQuery({
+    name: "sortBy",
+    required: false,
+    description: `Column to sort the register by (default: date). One of: ${INVESTMENT_TRANSACTION_SORT_FIELDS.join(", ")}`,
+  })
+  @ApiQuery({
+    name: "sortDirection",
+    required: false,
+    description: "Sort direction: asc or desc (default: desc)",
+  })
   @ApiResponse({
     status: 200,
     description: "List of investment transactions with pagination",
@@ -288,9 +302,12 @@ export class InvestmentTransactionsController {
     securityId?: string,
     @Query("needsChargeReview", new ParseBoolPipe({ optional: true }))
     needsChargeReview?: boolean,
+    @Query("sortBy") sortBy?: string,
+    @Query("sortDirection") sortDirection?: string,
     @Query("securityIds") securityIdsParam?: unknown,
     @Query("search") searchParam?: unknown,
   ) {
+    const sort = parseInvestmentTransactionSort(sortBy, sortDirection);
     const uuidRegex =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
@@ -401,6 +418,7 @@ export class InvestmentTransactionsController {
       action,
       securityId,
       needsChargeReview,
+      sort,
       { securityIds, search: search || undefined },
     );
   }

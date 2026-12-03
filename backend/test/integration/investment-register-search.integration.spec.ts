@@ -93,6 +93,7 @@ describe("Investment register search (integration)", () => {
         undefined,
         undefined,
         undefined,
+        undefined,
         narrowing,
       ),
     );

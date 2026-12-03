@@ -13,7 +13,6 @@
     "newInvestmentTransaction": "新規投資取引",
     "duplicateInvestmentTransaction": "投資取引を複製",
     "newTransaction": "新規取引",
-    "recentTransactions": "最近の取引",
     "filtered": "（フィルタ済み）",
     "newCashTransactionShort": "+ 新規",
     "newCashTransaction": "+ 新規現金取引",
@@ -164,7 +163,7 @@
   "transactionList": {
     "itemNamePlural": "件の取引",
     "totalCount": "{count, plural, one {# 件の取引} other {# 件の取引}}",
-    "title": "最近の取引",
+    "title": "取引",
     "filtered": "（フィルタ済み）",
     "newBrokerageTransaction": "+ 新規証券取引",
     "newBrokerageTransactionShort": "+ 新規",

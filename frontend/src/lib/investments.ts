@@ -66,6 +66,7 @@ import {
 } from './apiCache';
 import { API_MAX_PAGE_LIMIT, REFRESH_SELECTED_MAX_IDS } from './api-page-limits';
 import { PORTFOLIO_VALUATION_TIMEOUT_MS } from './constants';
+import type { InvestmentTransactionSortField } from './investment-transaction-sort';
 
 /**
  * Two legs of one share transfer that the ledger never paired.
@@ -412,6 +413,9 @@ export const investmentsApi = {
      * review (`docs/specs/investment-charges.md` section 11.3).
      */
     needsChargeReview?: boolean;
+    /** The column the register is sorted by; absent is the date, newest first. */
+    sortBy?: InvestmentTransactionSortField;
+    sortDirection?: 'asc' | 'desc';
   }): Promise<PaginatedInvestmentTransactions> => {
     const { securityIds, ...rest } = params ?? {};
     const response = await apiClient.get<PaginatedInvestmentTransactions>(

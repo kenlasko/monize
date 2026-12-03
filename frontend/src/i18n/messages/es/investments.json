@@ -13,7 +13,6 @@
     "newInvestmentTransaction": "Nueva Transacción de Inversión",
     "duplicateInvestmentTransaction": "Duplicar transacción de inversión",
     "newTransaction": "Nueva Transacción",
-    "recentTransactions": "Transacciones Recientes",
     "filtered": "(filtrado)",
     "newCashTransactionShort": "+ Nueva",
     "newCashTransaction": "+ Nueva Transacción de Efectivo",
@@ -164,7 +163,7 @@
   "transactionList": {
     "itemNamePlural": "transacciones",
     "totalCount": "{count, plural, one {# transacción} other {# transacciones}}",
-    "title": "Transacciones Recientes",
+    "title": "Transacciones",
     "filtered": "(filtrado)",
     "newBrokerageTransaction": "+ Nueva Transacción de Corretaje",
     "newBrokerageTransactionShort": "+ Nueva",

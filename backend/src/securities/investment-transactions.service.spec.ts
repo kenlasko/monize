@@ -1973,7 +1973,7 @@ describe("InvestmentTransactionsService", () => {
         mockQB,
       );
 
-      await service.findAll(userId, ...NINE_UNSET, {
+      await service.findAll(userId, ...NINE_UNSET, undefined, {
         securityIds: ["sec-1", "sec-2"],
       });
 
@@ -1993,7 +1993,7 @@ describe("InvestmentTransactionsService", () => {
         dateFormat: "YYYY-MM-DD",
       });
 
-      const result = await service.findAll(userId, ...NINE_UNSET, {
+      const result = await service.findAll(userId, ...NINE_UNSET, undefined, {
         search: "has:fees",
       });
 
@@ -2025,7 +2025,7 @@ describe("InvestmentTransactionsService", () => {
         mockQB,
       );
 
-      const result = await service.findAll(userId, ...NINE_UNSET, {
+      const result = await service.findAll(userId, ...NINE_UNSET, undefined, {
         search: "   ",
       });
 
@@ -2271,8 +2271,44 @@ describe("InvestmentTransactionsService", () => {
 
       await service.findAll(userId);
 
-      expect(mockQB.orderBy).toHaveBeenCalledWith("it.transactionDate", "DESC");
+      expect(mockQB.orderBy).toHaveBeenCalledWith(
+        "it.transactionDate",
+        "DESC",
+        undefined,
+      );
       expect(mockQB.addOrderBy).toHaveBeenCalledWith("it.createdAt", "DESC");
+      expect(mockQB.addOrderBy).toHaveBeenCalledWith("it.id", "DESC");
+    });
+
+    it("orders by the column the reader sorted by, then by date", async () => {
+      const mockQB = createMockQueryBuilder([], 0);
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        mockQB,
+      );
+
+      await service.findAll(
+        userId,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { field: "total", direction: "ASC" },
+      );
+
+      expect(mockQB.orderBy).toHaveBeenCalledWith(
+        "it.totalAmount",
+        "ASC",
+        undefined,
+      );
+      expect(mockQB.addOrderBy).toHaveBeenCalledWith(
+        "it.transactionDate",
+        "ASC",
+      );
     });
   });
 

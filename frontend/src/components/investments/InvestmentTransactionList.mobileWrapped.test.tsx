@@ -213,12 +213,13 @@ describe('the investment register on a phone', () => {
     }
   });
 
-  it('drops the column header, which holds no control to keep', () => {
-    // Unlike the cash register (a date-view toggle and a select-all box) and
-    // the list tables (a sort control per column), this register's header row
-    // is labels only: it offers no sortable column at any width, so there is
-    // nothing a slim phone header would have to carry, and a `<th>` bearing
-    // one of the eight labels would misdescribe the single card cell below.
+  it('drops the column header where the surface does not sort, as it holds no control to keep', () => {
+    // On a surface that passes no sort (the account detail panel), this
+    // register's header row is labels only: there is nothing a slim phone
+    // header would have to carry, and a `<th>` bearing one of the labels would
+    // misdescribe the single card cell below. Where the register sorts (the
+    // Investments page) the controls come back as a chip strip, pinned in
+    // `InvestmentTransactionList.sort.test.tsx`.
     setPhoneViewport(true);
     useDensityStore.setState({ densities: { investments: 'normal' } });
 
@@ -228,12 +229,12 @@ describe('the investment register on a phone', () => {
     expect(container.querySelectorAll('table th')).toHaveLength(0);
   });
 
-  it('strands no sort order, because the tier header offers none either', () => {
+  it('strands no sort order where the surface does not sort, because the tier header offers none either', () => {
     // The parity claim that makes dropping the header safe, addressed by the
     // presence of a control rather than by position: the moment a sortable
     // `<th>` (a click handler, spelled as `cursor-pointer` on every list that
-    // has one) appears in the tier header, the phone loses the only way to
-    // reach or undo it and this fails.
+    // has one) appears in the tier header without a sort, the phone loses the
+    // only way to reach or undo it and this fails.
     setPhoneViewport(false);
     useDensityStore.setState({ densities: { investments: 'normal' } });
 

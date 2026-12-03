@@ -13,7 +13,6 @@
     "newInvestmentTransaction": "Transaksi Investasi Baru",
     "duplicateInvestmentTransaction": "Duplikat Transaksi Investasi",
     "newTransaction": "Transaksi Baru",
-    "recentTransactions": "Transaksi Terbaru",
     "filtered": "(difilter)",
     "newCashTransactionShort": "+ Baru",
     "newCashTransaction": "+ Transaksi Tunai Baru",
@@ -164,7 +163,7 @@
   "transactionList": {
     "itemNamePlural": "transaksi",
     "totalCount": "{count, plural, one {# transaksi} other {# transaksi}}",
-    "title": "Transaksi Terbaru",
+    "title": "Transaksi",
     "filtered": "(difilter)",
     "newBrokerageTransaction": "+ Transaksi Perantara Baru",
     "newBrokerageTransactionShort": "+ Baru",

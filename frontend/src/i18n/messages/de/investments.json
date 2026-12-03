@@ -13,7 +13,6 @@
     "newInvestmentTransaction": "Neue Investitionsbuchung",
     "duplicateInvestmentTransaction": "Investitionsbuchung duplizieren",
     "newTransaction": "Neue Buchung",
-    "recentTransactions": "Letzte Buchungen",
     "filtered": "(gefiltert)",
     "newCashTransactionShort": "+ Neu",
     "newCashTransaction": "+ Neue Barmittelbuchung",
@@ -164,7 +163,7 @@
   "transactionList": {
     "itemNamePlural": "Buchungen",
     "totalCount": "{count, plural, one {# Buchung} other {# Buchungen}}",
-    "title": "Letzte Buchungen",
+    "title": "Buchungen",
     "filtered": "(gefiltert)",
     "newBrokerageTransaction": "+ Neue Brokeragebuchung",
     "newBrokerageTransactionShort": "+ Neu",

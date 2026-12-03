@@ -13,7 +13,6 @@
     "newInvestmentTransaction": "Giao dịch đầu tư mới",
     "duplicateInvestmentTransaction": "Sao chép giao tác đầu tư",
     "newTransaction": "Giao dịch mới",
-    "recentTransactions": "Giao dịch gần đây",
     "filtered": "(đã lọc)",
     "newCashTransactionShort": "+ Mới",
     "newCashTransaction": "+ Giao dịch tiền mặt mới",
@@ -164,7 +163,7 @@
   "transactionList": {
     "itemNamePlural": "giao tác",
     "totalCount": "{count, plural, one {# giao tác} other {# giao tác}}",
-    "title": "Giao dịch gần đây",
+    "title": "Giao tác",
     "filtered": "(đã lọc)",
     "newBrokerageTransaction": "+ Giao dịch môi giới mới",
     "newBrokerageTransactionShort": "+ Mới",

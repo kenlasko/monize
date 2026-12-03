@@ -160,6 +160,11 @@ import {
   BatchDeleteInvestmentTransactionRow,
   BondRedemptionSplitPreview,
 } from "../ai/actions/ai-action.types";
+import {
+  applyInvestmentRegisterOrder,
+  DEFAULT_INVESTMENT_TRANSACTION_SORT,
+  InvestmentTransactionSort,
+} from "./investment-register-order";
 
 export type LlmInvestmentTxGroupBy = "account" | "date" | "security" | "action";
 
@@ -4157,6 +4162,7 @@ export class InvestmentTransactionsService {
     action?: string,
     securityId?: string,
     needsChargeReview?: boolean,
+    sort: InvestmentTransactionSort = DEFAULT_INVESTMENT_TRANSACTION_SORT,
     narrowing: RegisterNarrowing = {},
   ): Promise<
     PaginatedResult<InvestmentTransaction> & {
@@ -4253,9 +4259,9 @@ export class InvestmentTransactionsService {
 
       const total = await query.getCount();
 
-      const data = await query
-        .orderBy("it.transactionDate", "DESC")
-        .addOrderBy("it.createdAt", "DESC")
+      // The column the reader sorted by, then the date, then a unique last
+      // key, so a page boundary cannot split a tie two ways.
+      const data = await applyInvestmentRegisterOrder(query, sort)
         .skip(skip)
         .take(pageSize)
         .getMany();

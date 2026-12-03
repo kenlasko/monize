@@ -46,6 +46,7 @@
   },
   "overrides": {
     "minimatch@>=7": "^11.0.9",
+    "tar": "^8.1.0",
     "@jest/reporters": {
       "glob": "^14.0.6"
     },

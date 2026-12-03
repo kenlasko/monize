@@ -148,14 +148,16 @@ If Monize finds a share transfer that was entered twice -- once as a Transfer Ou
 
 ---
 
-## Recent Transactions
+## Transactions
 
-The **Recent Transactions** section at the bottom of the page is the investment register. Two toggles control it:
+The **Transactions** section at the bottom of the page is the investment register. It lists every transaction, a page at a time. Two toggles control it:
 
 - **Brokerage** / **Cash** -- the security transactions, or the transactions in the investment accounts' cash
 - **Table** / **Calendar** -- a list, or a month calendar (see below)
 
 In the table, the **Filter** button filters by **Symbol**, **Action**, **Search**, and date range (**From** / **To**); the Cash register filters by **Payees**, **Categories**, **Search**, and dates. The **Symbol** list shows each security with its name, sorted by symbol, and you can tick several at once. The Cash register's **Search** box works exactly like the one on the [Transactions](transactions.md#search-syntax) page; the Brokerage one is described under [Searching the Brokerage Register](#searching-the-brokerage-register). Each row shows its date, account, action, symbol, shares, price, **Fees/Taxes** (the transaction's fees and taxes together, or a dash when it has none), total, and reconciliation status, with **Edit**, **Duplicate** and **Delete** buttons (see [Duplicating a Transaction](#duplicating-a-transaction)). **+ New Brokerage Transaction** (or **+ New Cash Transaction**) adds a transaction.
+
+Click a column heading to sort the register by that column, and click it again to reverse the order, the same way as on the [Transactions](transactions.md) page. Both tabs can be sorted: the Brokerage register by date, account, action, symbol, shares, price, Fees/Taxes, total or status, and the Cash register by the same columns as the Transactions page. On a phone the columns appear as a row of buttons above the list. Each tab remembers its own sort in this browser. The cash balance beside each row is shown only while the Cash register is sorted by date; sorted by any other column, a note above the list says so.
 
 In the Folio and Pebble [UI styles](settings-and-security.md#theme-and-colour-theme), the Brokerage register takes the same look as the Cash register. In Folio it is a ledger: each day's transactions sit under a row naming the date, in place of the Date column, and the status shows as a letter, **C** for cleared or **R** for reconciled, with a key under the table. In Pebble it is a list of day blocks headed Today, Yesterday, then the date, and clicking a transaction opens it for editing. Both styles look the same on a phone, where you press and hold a transaction for Edit, Duplicate and Delete. In the Cash register, the figure beside each day is the cash balance at the end of that day when one cash account is in view, the same balance as the [Transactions](transactions.md) register shows, and the day's net amount when several are. The Brokerage register shows the date on its own, because security transactions have no running balance.
 

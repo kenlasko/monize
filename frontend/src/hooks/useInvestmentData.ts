@@ -13,7 +13,25 @@ import { accountsApi } from '@/lib/accounts';
 import { categoriesApi } from '@/lib/categories';
 import { payeesApi } from '@/lib/payees';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { readPageSnapshot, writePageSnapshot } from '@/lib/page-snapshot';
+import { readPageSnapshot } from '@/lib/page-snapshot';
+import {
+  ACCOUNTS_SNAPSHOT_KEY,
+  SUMMARY_SNAPSHOT_KEY,
+  readSelectionSnapshot,
+  readTransactionsSnapshot,
+  rememberAccounts,
+  rememberTransactionsLanding,
+  selectionKey,
+  writeSelectionSnapshot,
+  type InvestmentAccountsSnapshot,
+} from '@/lib/investments-page-snapshot';
+import { useBrokerageRegisterSort, useCashRegisterSort } from '@/hooks/useInvestmentRegisterSorts';
+import {
+  adoptSort,
+  DEFAULT_INVESTMENT_TRANSACTION_SORT,
+  type InvestmentTransactionSort,
+} from '@/lib/investment-transaction-sort';
+import type { TransactionSort } from '@/lib/transaction-sort';
 import { Account } from '@/types/account';
 import {
   PortfolioSummary,
@@ -37,64 +55,16 @@ import {
 
 const logger = createLogger('Investments');
 
-/**
- * What the page last drew, so a return draws it at once (`page-snapshot.ts`).
- * The accounts are the same whatever is selected; the summary and the first
- * page of the unfiltered register carry the selection that produced them, so
- * a return under another selection waits for its own answer. One entry each,
- * holding the latest selection's answer: a key per selection kept a full
- * portfolio summary for every selection the tab had ever seen.
- */
-const ACCOUNTS_SNAPSHOT_KEY = 'investments:accounts';
-interface InvestmentAccountsSnapshot {
-  accounts?: Account[];
-  allAccounts?: Account[];
-}
-function selectionKey(accountIds: readonly string[]): string {
-  return [...accountIds].sort().join(',');
-}
-const SUMMARY_SNAPSHOT_KEY = 'investments:summary';
-const TRANSACTIONS_SNAPSHOT_KEY = 'investments:transactions';
-interface InvestmentTransactionsSnapshot {
-  data: InvestmentTransaction[];
-  pagination: InvestmentTransactionPaginationInfo | null;
-}
-interface SelectionSnapshot<T> {
-  selection: string;
-  value: T;
-}
-/** The stored answer, only when it was produced for this selection. */
-function readSelectionSnapshot<T>(key: string, accountIds: readonly string[]): T | undefined {
-  const stored = readPageSnapshot<SelectionSnapshot<T>>(key);
-  return stored && stored.selection === selectionKey(accountIds) ? stored.value : undefined;
-}
-function writeSelectionSnapshot<T>(key: string, accountIds: readonly string[], value: T): void {
-  writePageSnapshot<SelectionSnapshot<T>>(key, { selection: selectionKey(accountIds), value });
-}
-function rememberAccounts(update: InvestmentAccountsSnapshot): void {
-  writePageSnapshot<InvestmentAccountsSnapshot>(ACCOUNTS_SNAPSHOT_KEY, {
-    ...readPageSnapshot<InvestmentAccountsSnapshot>(ACCOUNTS_SNAPSHOT_KEY),
-    ...update,
-  });
-}
-/** Only the view a return lands on: page 1 with no filter. */
-function isLandingView(page: number, filters: TransactionFilters): boolean {
-  return (
-    page === 1 &&
-    !filters.securityIds?.length &&
-    !filters.action &&
-    !filters.search?.trim() &&
-    !filters.startDate &&
-    !filters.endDate &&
-    !filters.needsChargeReview
-  );
-}
-
 export function useInvestmentData() {
   const t = useTranslations('investments');
   const searchParams = useSearchParams();
   const router = useRouter();
   const [selectedAccountIds, setSelectedAccountIds] = useLocalStorage<string[]>('monize-investments-accounts', []);
+  // The column the brokerage register is sorted by. Part of the request, not
+  // a filter: a change re-asks the server from page 1, because page 3 of one
+  // order is a different set of rows from page 3 of another.
+  const [currentPage, setCurrentPage] = useState(1);
+  const { sort: brokerageSort, changeSort: handleBrokerageSortChange } = useBrokerageRegisterSort(setCurrentPage);
   // The page's last answers, read once. A link that names an account
   // (`?accountId=`) is about to change the selection, so it draws nothing
   // from a snapshot of the remembered one.
@@ -104,10 +74,7 @@ export function useInvestmentData() {
     return {
       accounts: accountsSnapshot,
       summary: readSelectionSnapshot<PortfolioSummary>(SUMMARY_SNAPSHOT_KEY, selectedAccountIds),
-      transactions: readSelectionSnapshot<InvestmentTransactionsSnapshot>(
-        TRANSACTIONS_SNAPSHOT_KEY,
-        selectedAccountIds,
-      ),
+      transactions: readTransactionsSnapshot(selectedAccountIds, brokerageSort),
     };
   });
   const [accounts, setAccounts] = useState<Account[]>(snapshot.accounts?.accounts ?? []);
@@ -121,7 +88,11 @@ export function useInvestmentData() {
   const [pagination, setPagination] = useState<InvestmentTransactionPaginationInfo | null>(
     snapshot.transactions?.pagination ?? null,
   );
-  const [currentPage, setCurrentPage] = useState(1);
+  // The order the rows on screen were fetched in, which the register's date
+  // grouping and today divider read; the headers show `brokerageSort` at once.
+  const [transactionsSort, setTransactionsSort] = useState<InvestmentTransactionSort>(
+    snapshot.transactions?.sort ?? DEFAULT_INVESTMENT_TRANSACTION_SORT,
+  );
   const [isLoading, setIsLoading] = useState(snapshot.transactions === undefined);
   const {
     showForm: showTransactionForm, editingItem: editingTransaction,
@@ -153,6 +124,11 @@ export function useInvestmentData() {
   const [cashCurrentPage, setCashCurrentPage] = useState(1);
   const [cashTransactionsLoading, setCashTransactionsLoading] = useState(false);
   const [cashStartingBalance, setCashStartingBalance] = useState<number | undefined>();
+  const [cashStartingBalanceWithheld, setCashStartingBalanceWithheld] = useState<'sort' | undefined>();
+  // The order the cash rows on screen were fetched in (`TransactionList`'s
+  // `rowsSort`): the running balance and today divider read it, not the
+  // header's sort, while a reload is in flight.
+  const [cashRowsSort, setCashRowsSort] = useState<TransactionSort | undefined>();
   const [showCashFilters, setShowCashFilters] = useState(false);
   // One object for the four cash filters: they are set, counted and cleared
   // together, and `CashFilterBar` -- shared with the account detail page's
@@ -266,7 +242,10 @@ export function useInvestmentData() {
     accountIds: string[],
     page: number = 1,
     filters: TransactionFilters = {},
-    { keepOnFailure = false }: { keepOnFailure?: boolean } = {},
+    {
+      keepOnFailure = false,
+      sort = DEFAULT_INVESTMENT_TRANSACTION_SORT,
+    }: { keepOnFailure?: boolean; sort?: InvestmentTransactionSort } = {},
   ) => {
     const summarySeq = ++summarySeqRef.current;
     const txSeq = ++transactionsSeqRef.current;
@@ -284,6 +263,8 @@ export function useInvestmentData() {
           startDate: filters.startDate,
           endDate: filters.endDate,
           needsChargeReview: filters.needsChargeReview || undefined,
+          sortBy: sort.field,
+          sortDirection: sort.direction,
         }),
       ]);
       if (summarySeqRef.current === summarySeq) {
@@ -295,12 +276,12 @@ export function useInvestmentData() {
         setTransactions(txResponse.data || []);
         setPagination(txResponse.pagination);
         setTransactionsSearchInterpretation(txResponse.searchInterpretation);
-        if (isLandingView(page, filters)) {
-          writeSelectionSnapshot<InvestmentTransactionsSnapshot>(TRANSACTIONS_SNAPSHOT_KEY, accountIds, {
-            data: txResponse.data || [],
-            pagination: txResponse.pagination,
-          });
-        }
+        setTransactionsSort(adoptSort(sort));
+        rememberTransactionsLanding(accountIds, page, filters, {
+          data: txResponse.data || [],
+          pagination: txResponse.pagination,
+          sort,
+        });
       }
     } catch (error) {
       logger.error('Failed to load portfolio data:', error);
@@ -337,6 +318,7 @@ export function useInvestmentData() {
     // and the spinner is what says they are about to change.
     return loadAllPortfolioData(selectedAccountIds, currentPage, transactionFilters, {
       keepOnFailure: true,
+      sort: brokerageSort,
     });
   };
 
@@ -374,6 +356,7 @@ export function useInvestmentData() {
     accountIds: string[],
     page: number = 1,
     filters: TransactionFilters = {},
+    sort: InvestmentTransactionSort = DEFAULT_INVESTMENT_TRANSACTION_SORT,
   ) => {
     const fetchTransactions = async () => {
       const seq = ++transactionsSeqRef.current;
@@ -389,17 +372,19 @@ export function useInvestmentData() {
           startDate: filters.startDate,
           endDate: filters.endDate,
           needsChargeReview: filters.needsChargeReview || undefined,
+          sortBy: sort.field,
+          sortDirection: sort.direction,
         });
         if (transactionsSeqRef.current !== seq) return;
         setTransactions(txResponse.data || []);
         setPagination(txResponse.pagination);
         setTransactionsSearchInterpretation(txResponse.searchInterpretation);
-        if (isLandingView(page, filters)) {
-          writeSelectionSnapshot<InvestmentTransactionsSnapshot>(TRANSACTIONS_SNAPSHOT_KEY, accountIds, {
-            data: txResponse.data || [],
-            pagination: txResponse.pagination,
-          });
-        }
+        setTransactionsSort(adoptSort(sort));
+        rememberTransactionsLanding(accountIds, page, filters, {
+          data: txResponse.data || [],
+          pagination: txResponse.pagination,
+          sort,
+        });
       } catch (error) {
         logger.error('Failed to load transactions:', error);
         if (transactionsSeqRef.current !== seq) return;
@@ -425,6 +410,13 @@ export function useInvestmentData() {
       .map(a => a.linkedAccountId!);
   }, [selectedAccountIds, accounts]);
 
+  // The cash register's sort, resolved the way the Transactions page resolves
+  // its own; a change re-asks from page 1, as a brokerage sort change does.
+  const { sort: cashSort, changeSort: handleCashSortChange } = useCashRegisterSort(
+    cashAccountIds.length === 1,
+    setCashCurrentPage,
+  );
+
   const loadCashTransactions = useCallback(async (
     accountIds: string[],
     page: number = 1,
@@ -435,6 +427,7 @@ export function useInvestmentData() {
       endDate?: string;
       search?: string;
     } = {},
+    sort?: TransactionSort,
   ) => {
     const seq = ++cashSeqRef.current;
     if (accountIds.length === 0) {
@@ -455,11 +448,16 @@ export function useInvestmentData() {
         startDate: filters.startDate || undefined,
         endDate: filters.endDate || undefined,
         search: filters.search?.trim() ? filters.search : undefined,
+        sortBy: sort?.field,
+        sortDirection: sort?.direction,
       });
       if (cashSeqRef.current !== seq) return;
+      // The rows, the balance seed and the order they came in are one answer.
       setCashTransactions(response.data || []);
       setCashSearchInterpretation(response.searchInterpretation);
       setCashStartingBalance(response.startingBalance);
+      setCashStartingBalanceWithheld(response.startingBalanceWithheld);
+      setCashRowsSort(sort && adoptSort(sort));
       setCashPagination(response.pagination ? {
         page: response.pagination.page,
         totalPages: response.pagination.totalPages,
@@ -520,8 +518,8 @@ export function useInvestmentData() {
 
   // Load transactions when page, filters, or account selection changes
   useEffect(() => {
-    loadTransactions(selectedAccountIds, currentPage, transactionFilters);
-  }, [loadTransactions, selectedAccountIds, currentPage, transactionFilters]);
+    loadTransactions(selectedAccountIds, currentPage, transactionFilters, brokerageSort);
+  }, [loadTransactions, selectedAccountIds, currentPage, transactionFilters, brokerageSort]);
 
   // Narrowing the list changes which rows page 1 holds, so a filter change
   // always returns to it.
@@ -534,9 +532,9 @@ export function useInvestmentData() {
   // (Caller must pass transactionView to control this)
   const loadCashTransactionsIfNeeded = useCallback((transactionView: string) => {
     if (transactionView === 'cash') {
-      loadCashTransactions(cashAccountIds, cashCurrentPage, cashFilters);
+      loadCashTransactions(cashAccountIds, cashCurrentPage, cashFilters, cashSort);
     }
-  }, [loadCashTransactions, cashAccountIds, cashCurrentPage, cashFilters]);
+  }, [loadCashTransactions, cashAccountIds, cashCurrentPage, cashFilters, cashSort]);
 
   /**
    * Everything this page shows, re-fetched after a write on either register.
@@ -561,12 +559,12 @@ export function useInvestmentData() {
    */
   const refreshAfterWrite = useCallback(() => {
     invalidateBalanceCaches();
-    loadAllPortfolioData(selectedAccountIds, currentPage, transactionFilters);
-    loadCashTransactions(cashAccountIds, cashCurrentPage, cashFilters);
+    loadAllPortfolioData(selectedAccountIds, currentPage, transactionFilters, { sort: brokerageSort });
+    loadCashTransactions(cashAccountIds, cashCurrentPage, cashFilters, cashSort);
     setWriteRefreshKey((key) => key + 1);
   }, [
-    loadAllPortfolioData, selectedAccountIds, currentPage, transactionFilters,
-    loadCashTransactions, cashAccountIds, cashCurrentPage, cashFilters,
+    loadAllPortfolioData, selectedAccountIds, currentPage, transactionFilters, brokerageSort,
+    loadCashTransactions, cashAccountIds, cashCurrentPage, cashFilters, cashSort,
   ]);
 
   useEffect(() => {
@@ -657,7 +655,7 @@ export function useInvestmentData() {
       // Surface the backend's reason (e.g. "would cause holdings to go
       // negative") via toast instead of a native browser alert.
       toast.error(getErrorMessage(error, t('page.toastDeleteFailed')));
-      loadAllPortfolioData(selectedAccountIds, currentPage, transactionFilters);
+      loadAllPortfolioData(selectedAccountIds, currentPage, transactionFilters, { sort: brokerageSort });
     }
   };
 
@@ -782,6 +780,7 @@ export function useInvestmentData() {
     transactions, pagination, currentPage,
     transactionFilters, handleFiltersChange,
     transactionsSearchInterpretation, cashSearchInterpretation,
+    brokerageSort, transactionsSort, handleBrokerageSortChange,
     handleDeleteTransaction, handleNewTransaction, handleEditTransaction, handleFormSuccess,
     handleDuplicateTransaction,
     handleFormCreateAndNew,
@@ -798,6 +797,7 @@ export function useInvestmentData() {
     // Cash transactions
     cashAccountIds, cashTransactions, cashPagination, cashCurrentPage,
     cashTransactionsLoading, cashStartingBalance, cashPayees, cashCategories,
+    cashSort, cashRowsSort, cashStartingBalanceWithheld, handleCashSortChange,
     cashFilters, setCashFilters,
     showCashFilters, setShowCashFilters,
     hasActiveCashFilters, activeCashFilterCount,
