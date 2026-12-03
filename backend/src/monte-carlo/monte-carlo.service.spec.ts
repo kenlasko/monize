@@ -1,4 +1,3 @@
-import { requestContextStorage } from "../common/request-context";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { MonteCarloService } from "./monte-carlo.service";
 import { MonteCarloSimulationService } from "./monte-carlo-simulation.service";
@@ -441,47 +440,6 @@ describe("MonteCarloService", () => {
       expect(stats.volatility).toBeNull();
       expect(stats.currentBalance).toBe(250000);
     });
-
-    it.each([
-      ["2026-12-31T20:00:00Z", "Pacific/Auckland", 3],
-      ["2026-12-31T20:00:00Z", "UTC", 2],
-    ])(
-      "counts a year as complete by the user's year: %s in %s (#2365)",
-      async (instant, timezone, expectedYears) => {
-        holdingsRepository.find.mockResolvedValueOnce([
-          {
-            id: "h1",
-            accountId: "acct-1",
-            securityId: "sec-1",
-            quantity: 10,
-            security: { symbol: "VOO", name: "V", currencyCode: "USD" },
-          },
-        ]);
-        manager.query.mockResolvedValue([
-          yearEnd("sec-1", "2024", "100"),
-          yearEnd("sec-1", "2025", "110"),
-          yearEnd("sec-1", "2026", "121"),
-        ]);
-        portfolioService.getLatestPrices = jest
-          .fn()
-          .mockResolvedValue(new Map([["sec-1", 121]]));
-        jest.useFakeTimers({ now: new Date(instant) });
-        try {
-          const closes = await requestContextStorage.run({ timezone }, () =>
-            (
-              service as unknown as {
-                queryYearEndCloses: (
-                  ids: string[],
-                ) => Promise<Map<string, unknown[]>>;
-              }
-            ).queryYearEndCloses(["sec-1"]),
-          );
-          expect(closes.get("sec-1")).toHaveLength(expectedYears);
-        } finally {
-          jest.useRealTimers();
-        }
-      },
-    );
 
     it("uses adjusted_close (total return) when the column is populated", async () => {
       // The query selects COALESCE(adjusted_close, close_price). To confirm

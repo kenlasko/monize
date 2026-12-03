@@ -5958,6 +5958,7 @@ describe("AccountsService", () => {
         "2026-03-31",
       ],
       ["2026-03-31T20:00:00Z", "UTC", "2025-03-31", "2026-03-31"],
+      ["2028-02-29T12:00:00Z", "UTC", "2027-02-28", "2028-02-29"],
     ])(
       "the one-year default is the user's day: %s in %s (#2365)",
       async (instant, timezone, start, end) => {
