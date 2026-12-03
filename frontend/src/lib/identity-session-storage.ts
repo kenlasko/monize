@@ -4,6 +4,10 @@ import {
   LAST_TRANSACTION_DATE_KEY,
   LAST_INVESTMENT_TRANSACTION_DATE_KEY,
 } from '@/lib/lastTransactionDate';
+import {
+  INVESTMENTS_BROKERAGE_FILTERS_KEY,
+  INVESTMENTS_CASH_FILTERS_KEY,
+} from '@/lib/investment-register-filters-storage';
 
 const logger = createLogger('IdentitySessionStorage');
 
@@ -55,5 +59,26 @@ export function clearIdentityScopedSessionStorage(): void {
     );
   } catch (error) {
     logger.warn('Failed to clear identity-scoped session storage:', error);
+  }
+}
+
+/**
+ * localStorage keys that remember a value from one account's data: the
+ * Investments registers' filters hold that account's search text and the ids
+ * of its securities, payees and categories (#2737). localStorage outlives the
+ * session, so a sign-out or a context switch drops them too.
+ */
+export const IDENTITY_SCOPED_LOCAL_KEYS: readonly string[] = [
+  INVESTMENTS_BROKERAGE_FILTERS_KEY,
+  INVESTMENTS_CASH_FILTERS_KEY,
+];
+
+/** Drop every localStorage entry in `IDENTITY_SCOPED_LOCAL_KEYS`. */
+export function clearIdentityScopedLocalStorage(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    IDENTITY_SCOPED_LOCAL_KEYS.forEach((k) => window.localStorage.removeItem(k));
+  } catch (error) {
+    logger.warn('Failed to clear identity-scoped local storage:', error);
   }
 }

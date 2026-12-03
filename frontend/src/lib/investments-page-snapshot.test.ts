@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  isUnfilteredLanding,
   readTransactionsSnapshot,
   rememberTransactionsLanding,
   writeSelectionSnapshot,
@@ -39,5 +40,23 @@ describe('the brokerage register snapshot', () => {
     // A blank search narrows nothing.
     rememberTransactionsLanding(['a1'], 1, { search: '  ' }, { ...page, sort: byDate });
     expect(readTransactionsSnapshot(['a1'], byDate)).toBeDefined();
+  });
+});
+
+describe('isUnfilteredLanding', () => {
+  it('is true for no filter and for a blank search', () => {
+    expect(isUnfilteredLanding({})).toBe(true);
+    expect(isUnfilteredLanding({ search: '   ', securityIds: [] })).toBe(true);
+  });
+
+  it.each([
+    [{ securityIds: ['s1'] }],
+    [{ action: 'BUY' }],
+    [{ search: 'aapl' }],
+    [{ startDate: '2024-01-01' }],
+    [{ endDate: '2024-12-31' }],
+    [{ needsChargeReview: true }],
+  ])('is false when %o narrows the register', (filters) => {
+    expect(isUnfilteredLanding(filters)).toBe(false);
   });
 });
