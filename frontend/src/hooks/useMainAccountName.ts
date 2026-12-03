@@ -54,7 +54,8 @@ export function useForeignCurrencyLabel(): (
 
 /**
  * The one way an account picker labels its options: the account's name with any
- * investment pair suffix stripped, its currency when that is not the user's
+ * investment pair suffix stripped (unless `distinguishInvestmentHalves` keeps
+ * it, for a picker offering both halves), its currency when that is not the user's
  * default currency, and a closed marker.
  *
  * Every picker uses this rather than building a label from `account.name`, so a

@@ -492,6 +492,21 @@ describe('formatAccountOptionLabel', () => {
     expect(formatAccountOptionLabel(cash, strip)).toBe('TFSA (CAD)');
   });
 
+  it('keeps each half of a pair, in the supplied words, when given halfSuffixes', () => {
+    const [brokerage, cash] = pair('TFSA');
+    const halfSuffixes = { brokerage: 'Courtage', cash: 'Comptant' };
+
+    expect(formatAccountOptionLabel(brokerage, strip, 'Closed', { halfSuffixes })).toBe(
+      'TFSA - Courtage (CAD)',
+    );
+    expect(formatAccountOptionLabel(cash, strip, 'Closed', { halfSuffixes })).toBe(
+      'TFSA - Comptant (CAD)',
+    );
+    expect(
+      formatAccountOptionLabel(account('chq', { name: 'Chequing' }), strip, 'Closed', { halfSuffixes }),
+    ).toBe('Chequing (CAD)');
+  });
+
   it('marks a closed account with the caller supplied label', () => {
     const closed = account('chq', { name: 'Chequing', isClosed: true });
 

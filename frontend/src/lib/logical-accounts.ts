@@ -343,6 +343,21 @@ export function toLogicalAccountPortfolio(
   };
 }
 
+/** The word naming which half of an investment pair an account is, or null for any other account. */
+function halfSuffixFor(
+  account: Account,
+  suffixes: { brokerage: string; cash: string },
+): string | null {
+  switch (account.accountSubType) {
+    case 'INVESTMENT_BROKERAGE':
+      return suffixes.brokerage;
+    case 'INVESTMENT_CASH':
+      return suffixes.cash;
+    default:
+      return null;
+  }
+}
+
 /**
  * The label every account picker uses: the entity's name, its currency, and a
  * closed marker. Matches the long-standing default in
@@ -368,12 +383,7 @@ export function formatAccountOptionLabel(
   } = {},
 ): string {
   const { withCurrency = true, defaultCurrency, halfSuffixes } = options;
-  const half =
-    halfSuffixes && account.accountSubType === 'INVESTMENT_BROKERAGE'
-      ? halfSuffixes.brokerage
-      : halfSuffixes && account.accountSubType === 'INVESTMENT_CASH'
-        ? halfSuffixes.cash
-        : null;
+  const half = halfSuffixes ? halfSuffixFor(account, halfSuffixes) : null;
   const stripped = stripName(account.name);
   const name = half ? `${stripped} - ${half}` : stripped;
   const withCode = withCurrency
