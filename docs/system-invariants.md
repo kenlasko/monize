@@ -6579,8 +6579,12 @@ forecast projects the same reduction.
   window pass.
 - **Mechanism.** The notification's `dedupe_key` is
   `pdr:reset:<ruleId>:<resetOn>` and `NotificationService.create` is
-  `INSERT ... ON CONFLICT DO NOTHING`; `payroll-deduction-reset-reminder.service.spec.ts`
-  covers the window and the lost insert.
+  `INSERT ... ON CONFLICT DO NOTHING`; `pdr:reset:` is in
+  `STATE_KEYED_DEDUPE_PREFIXES`, so `NotificationService.purgeOld` does not
+  forget the row inside the window. A rule whose next period already has its
+  own figures is not reminded. `payroll-deduction-reset-reminder.service.spec.ts`
+  covers the window, the lost insert, the next period already entered and the
+  purge prefix.
 - **Status.** enforced.
 
 ## Authentication and authorization

@@ -29,6 +29,8 @@ export const TARGET_MAX_LENGTH = 255;
  * (`bond-notification-events.ts`, which builds its keys from these by
  * position, so a new prefix goes at the end). `relay:cred:<id>` is the memory
  * that a relay credential was already announced as first-use.
+ * `pdr:reset:<ruleId>:<resetOn>` is the payroll deduction reset reminder, whose
+ * two-month window outlasts the 30-day retention (INV-PAYROLL-004, #2715).
  */
 export const RELAY_CREDENTIAL_DEDUPE_PREFIX = "relay:cred:";
 
@@ -37,6 +39,7 @@ export const STATE_KEYED_DEDUPE_PREFIXES: readonly string[] = [
   "bond:missing:",
   "gem:",
   RELAY_CREDENTIAL_DEDUPE_PREFIX,
+  "pdr:reset:",
 ];
 
 /**
