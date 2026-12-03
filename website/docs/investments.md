@@ -168,7 +168,7 @@ The Brokerage register's **Search** box uses the same syntax as the [Transaction
 | `has:fees` | Transactions with any fee (also `has:taxes`, `has:charges` for either, `has:memo`) |
 | `-has:charges` | Transactions with no fees or taxes |
 | `symbol:aapl` | Symbol or security name contains aapl |
-| `action:reinvest` | Any reinvestment; `action:=buy` finds buys only |
+| `action:reinvest` | Any reinvestment; `action:=buy` finds buys only. The action is matched by its English name as Monize stores it (`buy`, `dividend`, `capital gain`, `reinvest interest`), in any language |
 | `qty:>=100` | 100 shares or more |
 | `price:10..20` | Price from 10 to 20 |
 | `amount:>1000` | Total over 1000 |

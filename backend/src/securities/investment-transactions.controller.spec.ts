@@ -1,6 +1,9 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { BadRequestException } from "@nestjs/common";
-import { InvestmentTransactionsController } from "./investment-transactions.controller";
+import {
+  InvestmentTransactionsController,
+  MAX_REGISTER_SECURITY_IDS,
+} from "./investment-transactions.controller";
 import { InvestmentTransactionsService } from "./investment-transactions.service";
 import { DelegationService } from "../delegation/delegation.service";
 import { TransferPairLinkService } from "./transfer-pair-link.service";
@@ -278,6 +281,24 @@ describe("InvestmentTransactionsController", () => {
         controller.findAll(req, ...NINE_UNSET, `${UUID1},not-a-uuid`),
       ).rejects.toThrow(BadRequestException);
       expect(service.findAll).not.toHaveBeenCalled();
+    });
+
+    it("trims the security ids and refuses more than the cap", async () => {
+      service.findAll.mockResolvedValue({ data: [], total: 0 });
+
+      await controller.findAll(req, ...NINE_UNSET, ` ${UUID1} , ${UUID2},`);
+      expect(service.findAll.mock.calls[0][10].securityIds).toEqual([
+        UUID1,
+        UUID2,
+      ]);
+
+      const tooMany = Array(MAX_REGISTER_SECURITY_IDS + 1)
+        .fill(UUID1)
+        .join(",");
+      await expect(
+        controller.findAll(req, ...NINE_UNSET, tooMany),
+      ).rejects.toThrow(BadRequestException);
+      expect(service.findAll).toHaveBeenCalledTimes(1);
     });
 
     it("passes the charge review filter through to the service", async () => {

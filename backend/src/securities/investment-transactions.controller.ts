@@ -39,12 +39,15 @@ import {
 } from "../delegation/decorators/delegate-access.decorator";
 import { DelegationService } from "../delegation/delegation.service";
 import { AllowPat, NoPat } from "../auth/pat-access/pat-access.decorator";
-import { assertStringParam } from "../common/query-param-utils";
+import { assertStringParam, parseUuids } from "../common/query-param-utils";
 import {
   INVESTMENT_SEARCH_ENUM_VALUES,
   MAX_SEARCH_LENGTH,
   MAX_SEARCH_TERMS,
 } from "../transactions/transaction-search-query.util";
+
+/** How many securities the register's Symbol filter can name at once. */
+export const MAX_REGISTER_SECURITY_IDS = 200;
 
 /** The register's `search` parameter, for Swagger. */
 const INVESTMENT_SEARCH_PARAM_DESCRIPTION =
@@ -258,7 +261,8 @@ export class InvestmentTransactionsController {
   @ApiQuery({
     name: "securityIds",
     required: false,
-    description: "Comma-separated security IDs: the rows of any of them",
+    description:
+      "Comma-separated security IDs (at most 200): the rows of any of them",
   })
   @ApiQuery({
     name: "search",
@@ -296,20 +300,18 @@ export class InvestmentTransactionsController {
       0,
       MAX_SEARCH_LENGTH,
     );
-    const securityIdsRaw = assertStringParam(securityIdsParam, "securityIds");
-    const securityIds = securityIdsRaw
-      ? securityIdsRaw.split(",").filter(Boolean)
-      : undefined;
-    for (const id of securityIds ?? []) {
-      if (!uuidRegex.test(id)) {
-        throw new BadRequestException(
-          tr(
-            "errors.params.mustBeCsvUuids",
-            'The value of "securityIds" must be a comma-separated list of UUIDs',
-            { param: "securityIds" },
-          ),
-        );
-      }
+    const securityIds = parseUuids(
+      assertStringParam(securityIdsParam, "securityIds"),
+    );
+    // Bounded, so a URL of thousands of ids is not a parameter list that long.
+    if (securityIds && securityIds.length > MAX_REGISTER_SECURITY_IDS) {
+      throw new BadRequestException(
+        tr(
+          "errors.params.isTooLong",
+          'The value of "securityIds" is too long',
+          { param: "securityIds" },
+        ),
+      );
     }
 
     const ids = accountIds ? accountIds.split(",").filter(Boolean) : undefined;
