@@ -11,6 +11,7 @@ import {
   parseTransactionSearch,
   SearchFormats,
 } from "./transaction-search-query.util";
+import { getActiveScopedManager } from "../common/db/scoped-db";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { Currency } from "../currencies/entities/currency.entity";
 import { currencyPlacesRepoMock } from "../test-helpers/currency-places-testing";
@@ -300,6 +301,21 @@ describe("TransactionAnalyticsService", () => {
 
       expect(exchangeRates.ensureRatesForDate).not.toHaveBeenCalled();
       expect(result.converted?.missingCurrencies).toEqual(["JPY"]);
+    });
+
+    it("summary: inside a caller's transaction only stored rates are read", async () => {
+      managerMock.query.mockResolvedValue([]);
+      const active = jest.mocked(getActiveScopedManager);
+      active.mockReturnValue({} as never);
+
+      try {
+        const result = await appRequest(summaryRead);
+
+        expect(exchangeRates.ensureRatesForDate).not.toHaveBeenCalled();
+        expect(result.converted?.missingCurrencies).toEqual(["JPY"]);
+      } finally {
+        active.mockReturnValue(undefined);
+      }
     });
 
     it("trading charges: a fetched rate completes the figure", async () => {
