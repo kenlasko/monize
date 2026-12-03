@@ -26,9 +26,12 @@ export const AI_REVIEW_PROPOSAL_PAYEE_ID_PATHS = [
 export const AI_REVIEW_PROPOSAL_SECURITY_ID_PATHS = [
   "$.action.descriptor.securityId",
 ] as const;
-// A request that is only `pending` or `claimed` holds no card yet, so it names
-// no id and blocks nothing; the undo of creating a payee or security reads these
-// paths too (undo-references.ts), as it does for a category or an account.
+// Only two descriptors are ever stored: `buildCard` (`update_transaction`) and
+// `buildTradeCard` (`create_investment_transaction`), so no other descriptor
+// kind needs a path. A request that is only `pending` or `claimed` holds no card
+// yet and blocks nothing. The undo of creating a payee or security reaches
+// these paths through `findPayeeReferences` / `findSecurityReferences`
+// (action-history/undo-references.ts), as for a category or an account.
 // shortcut: a `proposed` request is rebuilt from its category NAMES at approval
 // (`AiReviewWorkService.rebuiltCard`), so the ids above are what the names
 // resolved to when the card was signed; a rename that makes a name land on
