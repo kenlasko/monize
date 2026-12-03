@@ -4830,6 +4830,7 @@ describe("InvestmentTransactionsService", () => {
       expect(result.truncatedTransactionList).toBe(false);
       expect(result.transactions).toHaveLength(3);
       expect(result.transactions[0]).toEqual({
+        id: sell.id,
         transactionDate: "2026-03-20",
         action: "SELL",
         status: TransactionStatus.CLEARED,
@@ -4852,6 +4853,28 @@ describe("InvestmentTransactionsService", () => {
       expect(result.incomeByCurrency).toEqual({
         [mockSecurity.currencyCode]: 25,
       });
+    });
+
+    it("gives every listed row its own transaction id, the one manage_investment_transactions takes back (#2732)", async () => {
+      const voided = {
+        ...buy,
+        id: "inv-tx-void",
+        status: TransactionStatus.VOID,
+      };
+      const rows = [sell, voided, dividend, buy];
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder(rows, rows.length),
+      );
+
+      const result = await service.getLlmInvestmentTransactions(userId, {});
+
+      expect(result.transactions.map((t) => t.id)).toEqual([
+        sell.id,
+        "inv-tx-void",
+        dividend.id,
+        buy.id,
+      ]);
+      expect(new Set(result.transactions.map((t) => t.id)).size).toBe(4);
     });
 
     it("lists each row's lines and income category, and sums the fees and the taxes apart beside the commission", async () => {
