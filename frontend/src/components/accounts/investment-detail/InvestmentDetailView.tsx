@@ -110,7 +110,7 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
   const [summaryFailed, setSummaryFailed] = useState(false);
   // Bumped by the income panel's Try Again; no ledger write happened.
   const [retryKey, setRetryKey] = useState(0);
-  const retryIncome = useCallback(() => setRetryKey((k) => k + 1), []);
+  const retryLoad = useCallback(() => setRetryKey((k) => k + 1), []);
   const [loadedForId, setLoadedForId] = useState<string | null>(null);
   // Bumped by the register panel after any write on either ledger. The figures
   // above it -- the summary card, the allocation and the holdings list, cash row
@@ -236,16 +236,16 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
 
   return (
     <div className="space-y-6">
-      {summaryFailed ? (
+      {summaryFailed && !isLoading ? (
         <div className={CARD_CLASS}>
-          <ReportError inline onRetry={retryIncome} />
+          <ReportError inline onRetry={retryLoad} />
         </div>
       ) : (
         <PortfolioSummaryCard summary={summary} isLoading={isLoading} singleAccountCurrency={currency} />
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {!summaryFailed && (
+        {!(summaryFailed && !isLoading) && (
           <AssetAllocationChart
             allocation={summary ? summaryAllocation(summary) : null}
             isLoading={isLoading}
@@ -261,7 +261,7 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
         />
       </div>
 
-      {!summaryFailed && (
+      {!(summaryFailed && !isLoading) && (
         <GroupedHoldingsList
           holdingsByAccount={summary?.holdingsByAccount ?? []}
           isLoading={isLoading}
@@ -277,7 +277,7 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
         realizedGainsYtd={realizedGainsYtd}
         realizedGainsKnownYtd={realizedGainsKnownYtd}
         loadFailed={incomeFailed}
-        onRetry={retryIncome}
+        onRetry={retryLoad}
         currencyCode={currency}
         isLoading={isLoading}
       />

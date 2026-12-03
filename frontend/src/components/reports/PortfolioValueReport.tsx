@@ -774,7 +774,10 @@ export function PortfolioValueReport() {
         }
       } catch (error) {
         logger.error('Failed to load portfolio data:', error);
-        if (loadSeqRef.current === seq) setLoadFailed(true);
+        if (loadSeqRef.current === seq) {
+          setPortfolio(null);
+          setLoadFailed(true);
+        }
       } finally {
         if (loadSeqRef.current === seq) {
           setIsLoading(false);

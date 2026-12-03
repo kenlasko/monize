@@ -314,8 +314,6 @@ describe('InvestmentDetailView', () => {
     expect(mockGetRealizedGains).toHaveBeenCalledTimes(1);
   });
 
-  // Nobody is waiting on that reload, and the figures it would replace are
-  // still a valuation: "No data", no income and no gains would be invented.
   it('says the summary failed, withholds its figures, and recovers on retry', async () => {
     mockGetPortfolioSummary.mockRejectedValueOnce(new Error('boom'));
     await renderView();
@@ -330,6 +328,8 @@ describe('InvestmentDetailView', () => {
     expect(screen.queryByText(/Failed to load report data/)).not.toBeInTheDocument();
   });
 
+  // Nobody is waiting on that reload, and the figures it would replace are
+  // still a valuation: "No data", no income and no gains would be invented.
   it('keeps every figure when the summary fails after a price refresh', async () => {
     let rendered: ReturnType<typeof render>;
     await act(async () => {
