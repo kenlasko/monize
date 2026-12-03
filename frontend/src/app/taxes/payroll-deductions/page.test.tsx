@@ -201,6 +201,15 @@ describe('PayrollDeductionsPage', () => {
     await waitFor(() => expect(mockList).toHaveBeenCalledTimes(2));
   });
 
+  it('lets the dialog scroll, so the Save and Cancel buttons stay reachable on a phone', async () => {
+    await renderPage();
+    fireEvent.click(screen.getByRole('button', { name: '+ New Rule' }));
+    // overflow-visible would clip a form taller than the viewport with no way to scroll it (#2714).
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.className).toContain('overflow-y-auto');
+    expect(dialog.className).not.toContain('overflow-visible');
+  });
+
   it('edits the chosen rule', async () => {
     await renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Edit EI' }));
