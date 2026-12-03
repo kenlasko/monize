@@ -52,6 +52,7 @@ export function InvestmentChargePills({
   formatCurrency,
   className = '',
   reviewOnly = false,
+  hideCharges = false,
 }: {
   tx: InvestmentTransaction;
   formatCurrency: FormatCurrency;
@@ -61,6 +62,11 @@ export function InvestmentChargePills({
    * pills, but a row left for review is marked at every density.
    */
   reviewOnly?: boolean;
+  /**
+   * Leave out the Fee and Tax pills: the layout already has a fees/taxes
+   * column, so the pills would say the same thing twice.
+   */
+  hideCharges?: boolean;
 }) {
   const t = useTranslations('investments');
   const { fees, taxes } = investmentChargeGroups(tx);
@@ -84,7 +90,8 @@ export function InvestmentChargePills({
     ) : null;
   }
 
-  if (fees.count === 0 && taxes.count === 0 && !incomeCategory && !needsReview) return null;
+  const showCharges = !hideCharges;
+  if ((!showCharges || (fees.count === 0 && taxes.count === 0)) && !incomeCategory && !needsReview) return null;
 
   return (
     <span
@@ -99,12 +106,12 @@ export function InvestmentChargePills({
       {showsGross && (
         <Badge variant="gray">{t('transactionList.grossPill', { amount: amountText(gross) })}</Badge>
       )}
-      {fees.count > 0 && (
+      {showCharges && fees.count > 0 && (
         <Badge variant="gray">
           {t('transactionList.feePill', { count: fees.count, amount: amountText(fees.amount) })}
         </Badge>
       )}
-      {taxes.count > 0 && (
+      {showCharges && taxes.count > 0 && (
         <Badge variant="purple">
           {t('transactionList.taxPill', { count: taxes.count, amount: amountText(taxes.amount) })}
         </Badge>
