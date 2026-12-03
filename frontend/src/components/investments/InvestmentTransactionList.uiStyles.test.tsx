@@ -233,6 +233,7 @@ describe('the brokerage register in Pebble on a desktop width (issue #2510)', ()
     expect(within(row).getAllByText('Cleared').length).toBeGreaterThan(0);
     expect(within(row).getByText('$1500.00')).toBeInTheDocument();
     expect(within(row).getByText('10')).toBeInTheDocument();
+    expect(within(row).getByText('@')).toBeInTheDocument();
   });
 
   it('opens the editor on a click and on Enter, with no inspector', () => {
