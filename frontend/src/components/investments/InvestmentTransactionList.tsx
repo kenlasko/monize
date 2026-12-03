@@ -382,7 +382,7 @@ const InvestmentTransactionRow = memo(function InvestmentTransactionRow({
           </div>
         )}
         {density === 'normal' && (
-          <InvestmentChargePills tx={tx} formatCurrency={formatCurrency} className="mt-1" />
+          <InvestmentChargePills tx={tx} formatCurrency={formatCurrency} className="mt-1" hideCharges />
         )}
       </td>
       {isVisible('shares') && (

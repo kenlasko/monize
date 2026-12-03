@@ -13,11 +13,17 @@ import { accountsApi } from '@/lib/accounts';
 import { categoriesApi } from '@/lib/categories';
 import { payeesApi } from '@/lib/payees';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { usePruneStaleInvestmentFilters } from '@/hooks/usePruneStaleInvestmentFilters';
+import {
+  INVESTMENTS_BROKERAGE_FILTERS_KEY,
+  INVESTMENTS_CASH_FILTERS_KEY,
+} from '@/lib/investment-register-filters-storage';
 import { readPageSnapshot } from '@/lib/page-snapshot';
 import {
   ACCOUNTS_SNAPSHOT_KEY,
   SUMMARY_SNAPSHOT_KEY,
   readSelectionSnapshot,
+  isUnfilteredLanding,
   readTransactionsSnapshot,
   rememberAccounts,
   rememberTransactionsLanding,
@@ -55,6 +61,10 @@ import {
 
 const logger = createLogger('Investments');
 
+function isPlainObject<T extends object>(value: T | null | undefined): value is T {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export function useInvestmentData() {
   const t = useTranslations('investments');
   const searchParams = useSearchParams();
@@ -65,6 +75,17 @@ export function useInvestmentData() {
   // order is a different set of rows from page 3 of another.
   const [currentPage, setCurrentPage] = useState(1);
   const { sort: brokerageSort, changeSort: handleBrokerageSortChange } = useBrokerageRegisterSort(setCurrentPage);
+  // Both registers' filters persist (#2737), so a reader who narrows the list
+  // and leaves the page, or reloads it, comes back to the same rows.
+  const [storedTransactionFilters, setTransactionFilters] = useLocalStorage<TransactionFilters>(
+    INVESTMENTS_BROKERAGE_FILTERS_KEY,
+    {},
+  );
+  // A corrupted entry (`null`, an array) reads as no filter, not as a crash.
+  const transactionFilters = useMemo<TransactionFilters>(
+    () => (isPlainObject(storedTransactionFilters) ? storedTransactionFilters : {}),
+    [storedTransactionFilters],
+  );
   // The page's last answers, read once. A link that names an account
   // (`?accountId=`) is about to change the selection, so it draws nothing
   // from a snapshot of the remembered one.
@@ -74,7 +95,11 @@ export function useInvestmentData() {
     return {
       accounts: accountsSnapshot,
       summary: readSelectionSnapshot<PortfolioSummary>(SUMMARY_SNAPSHOT_KEY, selectedAccountIds),
-      transactions: readTransactionsSnapshot(selectedAccountIds, brokerageSort),
+      // The snapshot holds the unfiltered landing page; a remembered filter is
+      // about to ask for other rows, so it draws none from it.
+      transactions: isUnfilteredLanding(transactionFilters)
+        ? readTransactionsSnapshot(selectedAccountIds, brokerageSort)
+        : undefined,
     };
   });
   const [accounts, setAccounts] = useState<Account[]>(snapshot.accounts?.accounts ?? []);
@@ -105,7 +130,6 @@ export function useInvestmentData() {
     InvestmentTransaction | undefined
   >(undefined);
   const [lastPriceUpdate, setLastPriceUpdate] = useState<string | null>(null);
-  const [transactionFilters, setTransactionFilters] = useState<TransactionFilters>({});
   // How the server read each register's applied search, adopted with the rows
   // of the response that carried it.
   const [transactionsSearchInterpretation, setTransactionsSearchInterpretation] =
@@ -133,7 +157,32 @@ export function useInvestmentData() {
   // One object for the four cash filters: they are set, counted and cleared
   // together, and `CashFilterBar` -- shared with the account detail page's
   // register -- is controlled by exactly this shape.
-  const [cashFilters, setCashFiltersState] = useState<CashFilterValues>(EMPTY_CASH_FILTERS);
+  const [storedCashFilters, setCashFiltersState] = useLocalStorage<CashFilterValues>(
+    INVESTMENTS_CASH_FILTERS_KEY,
+    EMPTY_CASH_FILTERS,
+  );
+  // A stored value from an older shape still yields all five fields, and a
+  // corrupted one yields none.
+  const cashFilters = useMemo<CashFilterValues>(
+    () => ({ ...EMPTY_CASH_FILTERS, ...(isPlainObject(storedCashFilters) ? storedCashFilters : {}) }),
+    [storedCashFilters],
+  );
+  // Remembered ids of a since-deleted security, payee or category match no
+  // row and cannot be unticked; drop them once the catalogs answer.
+  usePruneStaleInvestmentFilters({
+    brokerage: transactionFilters,
+    cash: cashFilters,
+    setBrokerage: (update) => {
+      setTransactionFilters((prev) => update(isPlainObject(prev) ? prev : {}));
+      setCurrentPage(1);
+    },
+    setCash: (update) => {
+      setCashFiltersState((prev) =>
+        update({ ...EMPTY_CASH_FILTERS, ...(isPlainObject(prev) ? prev : {}) }),
+      );
+      setCashCurrentPage(1);
+    },
+  });
   const [cashPayees, setCashPayees] = useState<Payee[]>([]);
   const [cashCategories, setCashCategories] = useState<Category[]>([]);
   // Set once the first load has settled and the automatic price refresh has
@@ -526,7 +575,7 @@ export function useInvestmentData() {
   const setCashFilters = useCallback((next: CashFilterValues) => {
     setCashFiltersState(next);
     setCashCurrentPage(1);
-  }, []);
+  }, [setCashFiltersState]);
 
   // Load cash transactions when view switches to 'cash' or dependencies change
   // (Caller must pass transactionView to control this)

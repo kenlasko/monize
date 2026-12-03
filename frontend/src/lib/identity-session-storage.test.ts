@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
+  clearIdentityScopedLocalStorage,
   clearIdentityScopedSessionStorage,
+  IDENTITY_SCOPED_LOCAL_KEYS,
   IDENTITY_SCOPED_SESSION_KEYS,
   INTRADAY_CACHE_PREFIX,
 } from './identity-session-storage';
@@ -45,5 +47,31 @@ describe('clearIdentityScopedSessionStorage', () => {
 
     expect(window.sessionStorage.getItem('postLoginReturnTo')).toBe('/accounts');
     expect(window.sessionStorage.getItem('swipe-enter')).toBe('from-left');
+  });
+});
+
+describe('clearIdentityScopedLocalStorage', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("names the Investments registers' remembered filters", () => {
+    expect([...IDENTITY_SCOPED_LOCAL_KEYS].sort()).toEqual(
+      ['monize-investments-brokerage-filters', 'monize-investments-cash-filters'].sort(),
+    );
+  });
+
+  it('removes the remembered filters and leaves screen settings alone', () => {
+    for (const k of IDENTITY_SCOPED_LOCAL_KEYS) {
+      window.localStorage.setItem(k, '{"search":"rent"}');
+    }
+    window.localStorage.setItem('monize-density', '{"state":{}}');
+
+    clearIdentityScopedLocalStorage();
+
+    for (const k of IDENTITY_SCOPED_LOCAL_KEYS) {
+      expect(window.localStorage.getItem(k)).toBeNull();
+    }
+    expect(window.localStorage.getItem('monize-density')).toBe('{"state":{}}');
   });
 });
