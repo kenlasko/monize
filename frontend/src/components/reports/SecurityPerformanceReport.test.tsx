@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, act } from '@/test/render';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { cleanup, render, screen, waitFor, fireEvent, act } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import { SecurityPerformanceReport } from './SecurityPerformanceReport';
 
 vi.mock('@/lib/pdf-export', () => ({
@@ -751,6 +752,43 @@ describe('SecurityPerformanceReport', () => {
     });
     expect(screen.getByText('Needs 1+ year of data')).toBeInTheDocument();
     expect(screen.getAllByText('-').length).toBeGreaterThanOrEqual(1);
+  });
+
+  describe('the user day', () => {
+    afterEach(() => {
+      cleanup();
+      vi.useRealTimers();
+      usePreferencesStore.setState({ preferences: null });
+    });
+
+    it.each([
+      ['Pacific/Auckland', '2026-03-31T20:00:00Z', true],
+      ['UTC', '2026-03-31T20:00:00Z', false],
+    ])('%s ages a buy of 2025-03-31 from the user today: annualized shown %s', async (timezone, instant, shown) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(instant));
+      usePreferencesStore.setState({ preferences: { timezone } as never });
+      mockGetSecurities.mockResolvedValue(mockSecurities);
+      mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
+      mockGetSecurityPrices.mockResolvedValue([]);
+      mockGetTransactions.mockResolvedValue({
+        data: [
+          { id: 'tx-1', transactionDate: '2025-03-31', action: 'BUY', quantity: 10, price: 150, totalAmount: 1500, securityId: 's-1', security: { symbol: 'AAPL', name: 'A' }, accountId: 'acc-1' },
+        ],
+        pagination: { hasMore: false },
+      });
+
+      render(<SecurityPerformanceReport />);
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: SELECT_PLACEHOLDER })).toBeInTheDocument();
+      });
+      await selectSecurity('AAPL - Apple Inc.');
+      await waitFor(() => {
+        expect(screen.getByText('Annualized Return')).toBeInTheDocument();
+      });
+      if (shown) expect(screen.queryByText('Needs 1+ year of data')).not.toBeInTheDocument();
+      else expect(screen.getByText('Needs 1+ year of data')).toBeInTheDocument();
+    });
   });
 
   it('shows an unpriced holding as unknown, with no return or percentage', async () => {

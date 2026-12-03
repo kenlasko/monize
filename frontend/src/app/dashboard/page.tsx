@@ -54,6 +54,8 @@ import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { TourBanner } from '@/components/dashboard/TourBanner';
 import { DashboardHero } from '@/components/dashboard/DashboardHero';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { financialTodayYmd } from '@/lib/financial-today';
+import { rangeAnchor } from '@/lib/date-range';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { greetingPeriod } from '@/lib/greeting';
 
@@ -215,10 +217,11 @@ function DashboardContent() {
       // The investment accounts' share of every month is valued from the new
       // prices, so the net worth history the widgets read is asked again. A
       // failed reload keeps what is on screen rather than calling it missing.
+      const userToday = financialTodayYmd(usePreferencesStore.getState().preferences?.timezone);
       const netWorthPromise = netWorthApi
         .getMonthly({
-          startDate: format(subMonths(new Date(), 12), 'yyyy-MM-dd'),
-          endDate: format(new Date(), 'yyyy-MM-dd'),
+          startDate: format(subMonths(rangeAnchor({ today: userToday }), 12), 'yyyy-MM-dd'),
+          endDate: userToday,
         })
         .then((netWorth) => {
           setNetWorthData(netWorth);
@@ -304,10 +307,9 @@ function DashboardContent() {
           return;
         }
 
-        const now = new Date();
-        const today = format(now, 'yyyy-MM-dd');
+        const today = financialTodayYmd(usePreferencesStore.getState().preferences?.timezone);
 
-        const twelveMonthsAgo = format(subMonths(new Date(), 12), 'yyyy-MM-dd');
+        const twelveMonthsAgo = format(subMonths(rangeAnchor({ today }), 12), 'yyyy-MM-dd');
 
         const [accountsData, scheduledData, netWorth, favouriteSecs, securitiesList, institutionsData] = await Promise.all([
           // Each source fails on its own: a lost accounts call must not blank

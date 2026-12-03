@@ -9,6 +9,7 @@ import { utilizationColour } from '@/lib/credit-utilization';
 import { BalanceHistoryChart } from '@/components/transactions/BalanceHistoryChart';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { createLogger } from '@/lib/logger';
 import type { Account } from '@/types/account';
 import { CARD_CLASS } from '@/components/ui/Card';
@@ -80,10 +81,11 @@ export function LineOfCreditView({ account }: LineOfCreditViewProps) {
 
   // The registry's version is a dep: a coin's places can arrive after the series.
   const registryVersion = useCurrencyDecimalsVersion();
+  const financialToday = useFinancialToday();
   const summary = useMemo(
-    () => computeBalanceSummary(dailyBalances, getDecimalPlacesForCurrency(currency)),
+    () => computeBalanceSummary(dailyBalances, getDecimalPlacesForCurrency(currency), financialToday),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the registry version re-runs the read
-    [dailyBalances, currency, registryVersion],
+    [dailyBalances, currency, registryVersion, financialToday],
   );
   // Today's balance is a known point of the history, so the peak is the maximum
   // over the series and `used`: an empty history peaks at `used`. With rows but

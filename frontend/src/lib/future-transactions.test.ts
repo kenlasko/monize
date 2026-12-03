@@ -1,4 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { cleanup } from '@testing-library/react';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   futureTransactionsStartDate,
   loadFutureTransactions,
@@ -67,5 +69,26 @@ describe('future-transactions', () => {
       limit: 200,
     });
     expect(result).toHaveLength(1);
+  });
+});
+
+describe('loadFutureTransactions: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-02'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-04-01'],
+    ['UTC', '2026-03-31T20:00:00Z', '2026-04-01'],
+  ])('%s starts the day after the user today', async (timezone, instant, start) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    mockGetAll.mockResolvedValue({ data: [] });
+    await loadFutureTransactions('x');
+    expect(mockGetAll).toHaveBeenCalledWith(expect.objectContaining({ startDate: start }));
   });
 });

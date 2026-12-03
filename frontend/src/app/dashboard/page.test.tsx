@@ -325,6 +325,20 @@ describe('DashboardPage', () => {
     });
   });
 
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', { startDate: '2025-04-01', endDate: '2026-04-01' }],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', { startDate: '2025-03-31', endDate: '2026-03-31' }],
+    ['UTC', '2026-03-31T20:00:00Z', { startDate: '2025-03-31', endDate: '2026-03-31' }],
+  ])('%s asks for the net worth history of the 12 months to the user today', async (timezone, instant, range) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    prefsState.current.timezone = timezone;
+    render(<DashboardPage />);
+    await waitFor(() => {
+      expect(mockGetMonthly).toHaveBeenCalledWith(range);
+    });
+  });
+
   it('offers Customize as a gear beside the greeting', async () => {
     render(<DashboardPage />);
     const heading = await screen.findByRole('heading', { level: 1 });

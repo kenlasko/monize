@@ -1,6 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import type { ReactNode } from 'react';
-import { render, screen, fireEvent, act, waitFor } from '@/test/render';
+import { render, screen, fireEvent, act, waitFor, cleanup } from '@/test/render';
 import { captureSvgAsImage } from '@/lib/pdf-export-charts';
 import { ScenarioComparisonChart, ScenarioChartOutcome } from './ScenarioComparisonChart';
 
@@ -13,7 +14,11 @@ vi.mock('@/lib/pdf-export-charts', () => ({
 // exercises the formatter/click/hover contract for the first scenario series.
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  LineChart: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  LineChart: ({ children, data }: { children: ReactNode; data?: { label: string }[] }) => (
+    <div data-testid="line-chart" data-first-label={data?.[0]?.label}>
+      {children}
+    </div>
+  ),
   Line: ({
     name,
     dataKey,
@@ -217,5 +222,25 @@ describe('ScenarioComparisonChart', () => {
       );
     });
     await waitFor(() => expect(captureSvgAsImage).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe('ScenarioComparisonChart: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', 'Apr 2026'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', 'Mar 2026'],
+    ['UTC', '2026-03-31T20:00:00Z', 'Mar 2026'],
+  ])('%s starts the axis in the user month', (timezone, instant, label) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    renderChart();
+    expect(screen.getByTestId('line-chart').dataset.firstLabel).toBe(label);
   });
 });

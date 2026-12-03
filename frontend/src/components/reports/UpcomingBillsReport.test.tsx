@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, act } from '@/test/render';
+import { cleanup, render, screen, waitFor, fireEvent, act } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import { UpcomingBillsReport } from './UpcomingBillsReport';
 import { formatDate } from '@/lib/utils';
 
@@ -1065,5 +1066,31 @@ describe('UpcomingBillsReport', () => {
         expect(thisMonthCard).toHaveTextContent('$300');
       });
     });
+  });
+});
+
+describe('UpcomingBillsReport: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-07-01'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-06-30'],
+    ['UTC', '2026-03-31T20:00:00Z', '2026-06-30'],
+  ])('%s asks for occurrences through the horizon from the user today', async (timezone, instant, through) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    mockGetAll.mockReset();
+    mockGetOccurrences.mockReset();
+    mockGetAll.mockReturnValue(new Promise(() => {}));
+    mockGetOccurrences.mockReturnValue(new Promise(() => {}));
+    await act(async () => {
+      render(<UpcomingBillsReport />);
+    });
+    expect(mockGetOccurrences).toHaveBeenCalledWith({ through });
   });
 });

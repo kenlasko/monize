@@ -49,6 +49,8 @@ import { MultiSelect, MultiSelectOption } from '@/components/ui/MultiSelect';
 import { useMarketIndexPicker } from '@/hooks/useMarketIndexPicker';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
 import { useReportPeriod } from '@/hooks/useReportPeriod';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { rangeAnchor } from '@/lib/date-range';
 import { REPORT_RANGES_MARKET, isSteppablePeriod } from '@/lib/report-period';
 import { previousCalendarDay } from '@/components/investments/portfolio-change-baseline';
 import { MarketIndex } from '@/types/investment';
@@ -315,6 +317,7 @@ export function SecurityPerformanceReport() {
   }, [holdings, selectedSecurityId]);
 
   // Performance stats
+  const today = useFinancialToday();
   const stats = useMemo(() => {
     if (!selectedHolding) return null;
 
@@ -346,7 +349,7 @@ export function SecurityPerformanceReport() {
     const singleAcquisition = buyTx.length === 1 && transactions.length === 1;
     if (singleAcquisition && currentValue !== null && costBasis > 0) {
       const firstBuyDate = parseLocalDate(buyTx[0].transactionDate);
-      const daysDiff = differenceInDays(new Date(), firstBuyDate);
+      const daysDiff = differenceInDays(rangeAnchor({ today }), firstBuyDate);
       if (daysDiff > 365) {
         const years = daysDiff / 365.25;
         annualizedReturn = (Math.pow(currentValue / costBasis, 1 / years) - 1) * 100;
@@ -366,7 +369,7 @@ export function SecurityPerformanceReport() {
       symbol: selectedHolding.symbol,
       singleAcquisition,
     };
-  }, [selectedHolding, transactions]);
+  }, [selectedHolding, transactions, today]);
 
   // Price chart with buy/sell markers
   const chartData = useMemo((): PriceChartPoint[] => {

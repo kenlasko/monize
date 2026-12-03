@@ -1,4 +1,5 @@
 import { FIAT_MONEY_DECIMALS, moneyDecimalsFor, roundToDecimals, sumMoney } from './format';
+import { localYmd } from './frequency';
 
 /**
  * A single day's balance in a Balance History series. `date` must be an ISO
@@ -39,6 +40,8 @@ export interface BalanceSummary {
 export function computeBalanceSummary(
   data: ReadonlyArray<DailyBalancePoint>,
   decimalPlaces: number | null = FIAT_MONEY_DECIMALS,
+  /** The user's `YYYY-MM-DD` today; defaults to the browser's day. */
+  today: string = localYmd(new Date()),
 ): BalanceSummary | null {
   if (data.length === 0) return null;
 
@@ -60,12 +63,10 @@ export function computeBalanceSummary(
   const endBalance = points[points.length - 1].balance;
 
   // Find balance as of today (last data point on or before today)
-  const today = new Date();
-  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   let currentBalance = endBalance;
   let todayAnchorIdx = -1;
   for (let i = points.length - 1; i >= 0; i--) {
-    if (points[i].date <= todayStr) {
+    if (points[i].date <= today) {
       currentBalance = points[i].balance;
       todayAnchorIdx = i;
       break;

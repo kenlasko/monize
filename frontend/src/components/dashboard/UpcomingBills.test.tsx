@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@/test/render';
+import { cleanup, render, screen, fireEvent } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import { UpcomingBills } from './UpcomingBills';
 import dashboardMessages from '@/i18n/messages/en/dashboard.json';
 
@@ -1350,4 +1351,29 @@ describe('UpcomingBills', () => {
       expect(mockPush).toHaveBeenCalledWith('/bills?postBillId=1');
     },
   );
+});
+
+describe('UpcomingBills: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', 'Overdue'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', 'Today'],
+    ['UTC', '2026-03-31T20:00:00Z', 'Today'],
+  ])('%s labels a bill due 2026-03-31 as %s', (timezone, instant, label) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    widgetConfig.current = { scope: 'dueSoon', view: 'list' };
+    uiStyle.current = 'standard';
+    const transactions = [
+      { id: 'st-1', name: 'Rent', amount: -1200, currencyCode: 'CAD', nextDueDate: '2026-03-31', frequency: 'MONTHLY', isActive: true, autoPost: false, futureOverrides: [] },
+    ] as any[];
+    render(<UpcomingBills accounts={[]} scheduledTransactions={transactions} isLoading={false} maxItems={defaultMaxItems} />);
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
 });

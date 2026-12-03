@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@/test/render';
+import { act, cleanup, render, screen, waitFor, fireEvent } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { afterEach } from 'vitest';
 import { TaxSummaryReport } from './TaxSummaryReport';
 
 const mockExportToCsv = vi.fn();
@@ -232,5 +234,28 @@ describe('TaxSummaryReport', () => {
     const totalIncomeRow = rows.find((r) => r[0] === 'Totals' && /income/i.test(String(r[1])));
     expect(totalIncomeRow?.[1]).toMatch(/partial/i);
     expect(totalIncomeRow?.[2]).toBe(50);
+  });
+});
+
+describe('TaxSummaryReport: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-12-31T20:00:00Z', 2027],
+    ['America/Los_Angeles', '2027-01-01T03:00:00Z', 2026],
+    ['UTC', '2026-12-31T20:00:00Z', 2026],
+  ])('%s opens on the tax year of the user today', async (timezone, instant, year) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    mockGetTaxSummary.mockReturnValue(new Promise(() => {}));
+    await act(async () => {
+      render(<TaxSummaryReport />);
+    });
+    expect(mockGetTaxSummary).toHaveBeenCalledWith(year);
   });
 });

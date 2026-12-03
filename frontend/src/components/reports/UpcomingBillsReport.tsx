@@ -2,6 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { rangeAnchor } from '@/lib/date-range';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useRouter } from 'next/navigation';
 import {
@@ -10,7 +12,6 @@ import {
   endOfMonth,
   eachDayOfInterval,
   isSameMonth,
-  isToday,
   addMonths,
   subMonths,
   getDay,
@@ -101,13 +102,14 @@ export function UpcomingBillsReport() {
   // Every occurrence is priced in its own currency, so a single total needs a
   // conversion rather than an addition (issue #1247).
   const { convertToDefault, defaultCurrency } = useExchangeRates();
-  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const financialToday = useFinancialToday();
+  const [currentMonth, setCurrentMonth] = useState(() => rangeAnchor({ today: financialToday }));
   const [viewType, setViewType] = useState<'calendar' | 'list'>('calendar');
 
   // The window is fixed for the life of the mount, so the request key is stable
   // across re-renders (the month arrows move the calendar, not the horizon).
   const [through] = useState(() =>
-    format(addMonths(new Date(), HORIZON_MONTHS), 'yyyy-MM-dd'),
+    format(addMonths(rangeAnchor({ today: financialToday }), HORIZON_MONTHS), 'yyyy-MM-dd'),
   );
 
   // Schedules for their names, kinds and accounts; occurrences for the dates and
@@ -148,8 +150,7 @@ export function UpcomingBillsReport() {
   );
 
   const upcomingBills = useMemo((): UpcomingBill[] => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = parseLocalDate(financialToday);
     const byId = new Map(scheduledTransactions.map((st) => [st.id, st]));
 
     // The server orders by due date already; an occurrence whose schedule is not
@@ -176,7 +177,7 @@ export function UpcomingBillsReport() {
         },
       ];
     });
-  }, [response, scheduledTransactions]);
+  }, [response, scheduledTransactions, financialToday]);
 
   const calendarDays = useMemo((): CalendarDay[] => {
     const monthStart = startOfMonth(currentMonth);
@@ -204,14 +205,12 @@ export function UpcomingBillsReport() {
     return days.map((date) => ({
       date,
       isCurrentMonth: isSameMonth(date, currentMonth),
-      isToday: isToday(date),
+      isToday: format(date, 'yyyy-MM-dd') === financialToday,
       bills: billsByDate.get(format(date, 'yyyy-MM-dd')) || [],
     }));
-  }, [currentMonth, upcomingBills]);
+  }, [currentMonth, upcomingBills, financialToday]);
 
   const summary = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
     const monthEnd = endOfMonth(currentMonth);
 
     const overdue = upcomingBills.filter((b) => b.isOverdue);
@@ -416,7 +415,7 @@ export function UpcomingBillsReport() {
               </svg>
             </button>
             <button
-              onClick={() => setCurrentMonth(new Date())}
+              onClick={() => setCurrentMonth(rangeAnchor({ today: financialToday }))}
               className="ml-2 px-3 py-1 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-md"
             >
               {t('upcomingBills.todayButton')}

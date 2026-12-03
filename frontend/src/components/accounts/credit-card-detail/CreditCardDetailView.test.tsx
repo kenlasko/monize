@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, waitFor, fireEvent } from '@/test/render';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { render, screen, act, waitFor, fireEvent, cleanup } from '@/test/render';
 import { CreditCardDetailView } from './CreditCardDetailView';
 import type { Account } from '@/types/account';
 
@@ -269,5 +270,30 @@ describe('CreditCardDetailView', () => {
       expect(screen.queryByRole('button', { name: 'Try Again' })).not.toBeInTheDocument();
       expect(mockGetStatementCycle).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+describe('CreditCardDetailView: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-12-31T20:00:00Z', '2027-01-01', '2027-01-01'],
+    ['America/Los_Angeles', '2027-01-01T03:00:00Z', '2026-12-31', '2026-01-01'],
+    ['UTC', '2026-12-31T20:00:00Z', '2026-12-31', '2026-01-01'],
+  ])('%s reads the year to the user today', async (timezone, instant, today, yearStart) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    await renderView();
+    await waitFor(() =>
+      expect(mockGetInterestPaid).toHaveBeenCalledWith('cc-1', yearStart, today),
+    );
+    expect(mockGetDailyBalances).toHaveBeenCalledWith(
+      expect.objectContaining({ endDate: today }),
+    );
   });
 });

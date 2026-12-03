@@ -1367,10 +1367,10 @@ function TransactionsContent() {
   // so the registry's version is a dep and a late load recomputes the figure.
   const singleAccountCurrentBalance = useMemo(
     () =>
-      computeBalanceSummary(chartBalances, getDecimalPlacesForCurrency(chartCurrency))
+      computeBalanceSummary(chartBalances, getDecimalPlacesForCurrency(chartCurrency), financialToday)
         ?.currentBalance,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the registry version re-runs the read
-    [chartBalances, chartCurrency, registryVersion],
+    [chartBalances, chartCurrency, registryVersion, financialToday],
   );
 
   // When the list is narrowed to exactly one payee/category, surface it so

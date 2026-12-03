@@ -1,5 +1,7 @@
 'use client';
 
+import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { rangeAnchor } from '@/lib/date-range';
 import { useState, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
@@ -70,9 +72,8 @@ type TopMoversSortColumn = TableSortColumn<TopMoversSortField, 'right'>;
 // takes `whitespace-normal` back for itself (`CellLabel`).
 const MONEY_CELL = 'p-0 text-right text-xs whitespace-nowrap sm:table-cell sm:px-4 sm:py-3 sm:text-sm';
 
-function getDefaultMonth(): string {
-  const now = new Date();
-  const prev = subMonths(now, 1);
+function getDefaultMonth(today: string): string {
+  const prev = subMonths(rangeAnchor({ today }), 1);
   return format(prev, 'yyyy-MM');
 }
 
@@ -81,8 +82,8 @@ function parseMonth(month: string): Date {
   return new Date(y, m - 1, 1);
 }
 
-function canGoForward(month: string): boolean {
-  const next = subMonths(new Date(), 1);
+function canGoForward(month: string, today: string): boolean {
+  const next = subMonths(rangeAnchor({ today }), 1);
   const current = parseMonth(month);
   return !isAfter(startOfMonth(current), startOfMonth(next));
 }
@@ -122,7 +123,8 @@ export function MonthlyComparisonReport() {
   const { formatCurrency, formatCurrencyCompact, formatCurrencyAxis, formatSignedPercent, formatPercent } = useNumberFormat();
   const formatChartDate = useChartDateFormat();
   const chartRef = useRef<HTMLDivElement>(null);
-  const [month, setMonth] = useState(getDefaultMonth);
+  const financialToday = useFinancialToday();
+  const [month, setMonth] = useState(() => getDefaultMonth(financialToday));
   const { data, isLoading, error, reload } = useReportData(
     () => builtInReportsApi.getMonthlyComparison(month),
     [month],
@@ -204,16 +206,16 @@ export function MonthlyComparisonReport() {
   const goForward = () => {
     const d = parseMonth(month);
     const next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
-    const maxMonth = subMonths(new Date(), 1);
+    const maxMonth = subMonths(rangeAnchor({ today: financialToday }), 1);
     if (!isAfter(startOfMonth(next), startOfMonth(maxMonth))) {
       setMonth(format(next, 'yyyy-MM'));
     }
   };
 
-  const forwardDisabled = !canGoForward(month) || (() => {
+  const forwardDisabled = !canGoForward(month, financialToday) || (() => {
     const d = parseMonth(month);
     const next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
-    const maxMonth = subMonths(new Date(), 1);
+    const maxMonth = subMonths(rangeAnchor({ today: financialToday }), 1);
     return isAfter(startOfMonth(next), startOfMonth(maxMonth));
   })();
 

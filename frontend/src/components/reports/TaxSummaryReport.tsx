@@ -8,6 +8,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { exportToCsv } from '@/lib/csv-export';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
 import { useReportData } from '@/hooks/useReportData';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { ReportError } from '@/components/reports/ReportError';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { isComplete, reportTotal } from '@/lib/currency-total';
@@ -17,12 +18,13 @@ export function TaxSummaryReport() {
   const t = useTranslations('reports');
   const tCommon = useTranslations('common');
   const { formatCurrency, defaultCurrency } = useNumberFormat();
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const currentYear = Number(useFinancialToday().slice(0, 4));
+  const [selectedYear, setSelectedYear] = useState(currentYear);
 
-  const years = useMemo(() => {
-    const currentYear = new Date().getFullYear();
-    return Array.from({ length: 5 }, (_, i) => currentYear - i);
-  }, []);
+  const years = useMemo(
+    () => Array.from({ length: 5 }, (_, i) => currentYear - i),
+    [currentYear],
+  );
 
   const { data: taxData, isLoading, error, reload } = useReportData(
     () => builtInReportsApi.getTaxSummary(selectedYear),

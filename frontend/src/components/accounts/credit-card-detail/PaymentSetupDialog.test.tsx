@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, waitFor, fireEvent } from '@/test/render';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, act, waitFor, fireEvent, cleanup } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import { PaymentSetupDialog } from './PaymentSetupDialog';
 import type { Account } from '@/types/account';
 import type { StatementCycle } from '@/types/credit-card-detail';
@@ -133,5 +134,31 @@ describe('PaymentSetupDialog', () => {
       fireEvent.click(screen.getByRole('button', { name: /try again/i }));
     });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Record Payment' })).toBeInTheDocument());
+  });
+});
+
+describe('PaymentSetupDialog: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-01'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-03-31'],
+    ['UTC', '2026-03-31T20:00:00Z', '2026-03-31'],
+  ])('%s dates the payment on the user today', async (timezone, instant, day) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    await open();
+    await waitFor(() => expect(mockGetAll).toHaveBeenCalled());
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
+    });
+    expect(mockCreateTransfer).toHaveBeenCalledWith(
+      expect.objectContaining({ transactionDate: day }),
+    );
   });
 });

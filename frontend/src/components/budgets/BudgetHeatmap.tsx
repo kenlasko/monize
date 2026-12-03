@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo, useCallback, useState } from 'react';
+import { rangeAnchor } from '@/lib/date-range';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useDateFormat } from '@/hooks/useDateFormat';
@@ -110,7 +112,7 @@ export function BudgetHeatmap({
 
   const t = useTranslations('budgets');
   const router = useRouter();
-  const today = new Date();
+  const today = rangeAnchor({ today: useFinancialToday() });
 
   // The day whose figure the readout under the grid names. A day's amount
   // used to live only in a hover-only `title`, which a phone and a keyboard

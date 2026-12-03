@@ -7,9 +7,15 @@ import { HeroPanelActiveContext } from './hero-parts';
 import { HERO_CYCLE_MS, HERO_PRELOAD_MS } from './useHeroCycle';
 
 const prefs: { current: Record<string, unknown> | undefined } = { current: undefined };
+const timezone = vi.hoisted(() => ({ current: undefined as string | undefined }));
 vi.mock('@/store/preferencesStore', () => ({
   usePreferencesStore: (selector: (s: unknown) => unknown) =>
-    selector({ preferences: { dashboardWidgetConfig: prefs.current } }),
+    selector({ preferences: { dashboardWidgetConfig: prefs.current, timezone: timezone.current } }),
+}));
+const uiStyle = vi.hoisted(() => ({ current: 'standard' as 'standard' | 'pebble' }));
+vi.mock('@/hooks/useUiStyle', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useUiStyle')>()),
+  useUiStyle: () => uiStyle.current,
 }));
 
 vi.mock('./NetWorthHero', () => ({
@@ -56,6 +62,8 @@ const advance = (ms: number) => act(async () => vi.advanceTimersByTime(ms));
 describe('DashboardHero', () => {
   beforeEach(() => {
     prefs.current = undefined;
+    timezone.current = undefined;
+    uiStyle.current = 'standard';
     vi.useFakeTimers();
   });
   afterEach(() => {
@@ -196,5 +204,29 @@ describe('DashboardHero', () => {
     expect(screen.getByRole('heading', { name: 'Good evening, Ken' })).toBeInTheDocument();
     expect(screen.queryByTestId('portfolio-hero')).not.toBeInTheDocument();
     expect(screen.queryByTestId('net-worth-hero')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', 'Next up, today'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', 'Next up, tomorrow'],
+    ['UTC', '2026-03-31T20:00:00Z', 'Next up, tomorrow'],
+  ])('%s dates the next scheduled bill from the user day', (tz, instant, heading) => {
+    vi.setSystemTime(new Date(instant));
+    timezone.current = tz;
+    uiStyle.current = 'pebble';
+    render(
+      <DashboardHero
+        portfolioValuation={null}
+        investmentAccounts={[]}
+        hasInvestments={false}
+        isLoading={false}
+        investmentSummaryLoading={false}
+        header={<h1>Hi</h1>}
+        scheduledTransactions={[
+          { id: 'st-1', name: 'Rent', amount: -100, currencyCode: 'USD', nextDueDate: '2026-04-01', frequency: 'MONTHLY', isActive: true, autoPost: false, futureOverrides: [] } as never,
+        ]}
+      />,
+    );
+    expect(screen.getByText(heading)).toBeInTheDocument();
   });
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useRef, useCallback } from 'react';
-import { format } from 'date-fns';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -110,9 +110,8 @@ export function AccountBalancesReport() {
 
   // A balance is measured at an instant, so the date is a first-class input --
   // and today is the instant a report with no date chosen is about.
-  const [asOfDate, setAsOfDate] = useState<string>(() =>
-    format(new Date(), 'yyyy-MM-dd'),
-  );
+  const financialToday = useFinancialToday();
+  const [asOfDate, setAsOfDate] = useState<string>(financialToday);
   const [filters, setFilters] = useState<AccountBalanceFilters>(DEFAULT_FILTERS);
   const [groupBy, setGroupBy] = useState<GroupBy>('type');
   const [sortBy, setSortBy] = useState<SortBy>('balance');

@@ -1,6 +1,11 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { financialTodayYmd } from '@/lib/financial-today';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { format, subDays } from 'date-fns';
+import { rangeAnchor } from '@/lib/date-range';
 import dynamic from 'next/dynamic';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -108,11 +113,9 @@ function tabFromQuery(value: string | null): TabKey {
 /** Cadences the recurring detector can report that mean an actual rhythm. */
 const CADENCE_KEYS = new Set(['weekly', 'biweekly', 'monthly', 'quarterly', 'yearly']);
 
-/** Local `yyyy-MM-dd` for an offset in days from today. */
-function isoDaysAgo(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  return date.toISOString().split('T')[0];
+/** `yyyy-MM-dd` for an offset in days before the user's `today`. */
+function isoDaysAgo(today: string, days: number): string {
+  return format(subDays(rangeAnchor({ today }), days), 'yyyy-MM-dd');
 }
 
 /** The analytics the page composes from the generic, payee-filterable endpoints. */
@@ -141,6 +144,7 @@ export default function PayeeDetailPage() {
 }
 
 function PayeeDetailContent() {
+  const financialToday = useFinancialToday();
   const t = useTranslations('payeeDetail');
   // The edit modal reuses the payees list's form, heading and toasts.
   const tp = useTranslations('payees');
@@ -204,8 +208,8 @@ function PayeeDetailContent() {
         // failure in any of them costs its panel, never the page.
         const detailData = await payeesApi.getDetail(payeeId);
 
-        const today = isoDaysAgo(0);
-        const yearAgo = isoDaysAgo(365);
+        const today = financialTodayYmd(usePreferencesStore.getState().preferences?.timezone);
+        const yearAgo = isoDaysAgo(today, 365);
         const thisYearStart = `${today.slice(0, 4)}-01-01`;
         const lastYearStart = `${Number(today.slice(0, 4)) - 1}-01-01`;
         const lastYearSameDate = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
@@ -698,7 +702,7 @@ function PayeeDetailContent() {
                               // showing, so the figure clicked is the figure
                               // the list adds up to.
                               ...(categoryRange === 'year'
-                                ? { startDate: isoDaysAgo(365), endDate: isoDaysAgo(0) }
+                                ? { startDate: isoDaysAgo(financialToday, 365), endDate: financialToday }
                                 : {}),
                             }
                           : {},

@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { format, subDays } from 'date-fns';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { rangeAnchor } from '@/lib/date-range';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import {
@@ -88,6 +91,7 @@ export function PayeeInfoWidget({
   // Refetch when the payee or any surrounding filter changes; the params
   // object is rebuilt every render, so key the effect on its serialization.
   const filterKey = JSON.stringify(filterParams);
+  const today = useFinancialToday();
 
   useEffect(() => {
     let cancelled = false;
@@ -95,10 +99,7 @@ export function PayeeInfoWidget({
 
     // Cadence detection needs a long enough window to see repeats, so fall
     // back to the trailing 12 months when no date filter is active.
-    const today = new Date().toISOString().split('T')[0];
-    const yearAgo = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .split('T')[0];
+    const yearAgo = format(subDays(rangeAnchor({ today }), 365), 'yyyy-MM-dd');
 
     const load = async () => {
       setIsLoading(true);
@@ -144,7 +145,7 @@ export function PayeeInfoWidget({
     return () => {
       cancelled = true;
     };
-  }, [payee.id, filterKey, refreshKey]);
+  }, [payee.id, filterKey, refreshKey, today]);
 
   const nextBill = useMemo(
     () =>

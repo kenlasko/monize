@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, waitFor, fireEvent } from '@/test/render';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { render, screen, act, waitFor, fireEvent, cleanup } from '@/test/render';
 import { RecurringChargesPanel } from './RecurringChargesPanel';
 
 vi.mock('@/hooks/useNumberFormat', async () => {
@@ -410,6 +411,32 @@ describe('RecurringChargesPanel', () => {
     });
     await waitFor(() =>
       expect(mockGetScheduled.mock.calls.length).toBeGreaterThan(scheduledCallsBefore),
+    );
+  });
+});
+
+describe('RecurringChargesPanel: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-01', '2025-04-01'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-03-31', '2025-03-31'],
+    ['UTC', '2026-03-31T20:00:00Z', '2026-03-31', '2025-03-31'],
+  ])('%s looks back a year from the user today', async (timezone, instant, endDate, startDate) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    await renderPanel();
+    await waitFor(() =>
+      expect(mockGetRecurringCharges).toHaveBeenCalledWith({
+        accountId: 'acc-1',
+        startDate,
+        endDate,
+      }),
     );
   });
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterAll, beforeAll } from 'vitest';
-import { render, screen, waitFor, fireEvent, act } from '@/test/render';
+import { cleanup, render, screen, waitFor, fireEvent, act } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import { DividendYieldGrowthReport } from './DividendYieldGrowthReport';
 
 vi.mock('@/lib/pdf-export', () => ({
@@ -26,7 +27,8 @@ vi.mock('@/hooks/useExchangeRates', () => ({
   }),
 }));
 
-vi.mock('@/lib/utils', () => ({
+vi.mock('@/lib/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/utils')>()),
   parseLocalDate: (d: string) => new Date(d + 'T00:00:00'),
   cn: (...inputs: any[]) => inputs.flat(Infinity).filter(Boolean).join(' '),
 }));
@@ -96,7 +98,7 @@ const mockHoldings = [
 ];
 
 describe('DividendYieldGrowthReport', () => {
-  // The report uses subYears(new Date(), 1) as a trailing-12-months cutoff.
+  // The report uses subYears(<the user's day>, 1) as a trailing-12-months cutoff.
   // Test fixtures (e.g. the "annual" test that puts a payment on 2025-05-10)
   // are dated relative to a specific "today" -- so the suite needs that
   // "today" pinned, otherwise transactions land on or past the boundary on
@@ -184,6 +186,44 @@ describe('DividendYieldGrowthReport', () => {
     render(<DividendYieldGrowthReport />);
     const card = (await screen.findByText('Trailing 12M Dividends')).parentElement as HTMLElement;
     expect(card.textContent).toContain('$2.02');
+  });
+
+  it.each([
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', true],
+    ['UTC', '2026-03-31T20:00:00Z', true],
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', false],
+  ])('%s cuts the trailing 12 months at the user day', async (timezone, instant, counted) => {
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    mockGetTransactions.mockImplementation(({ action }: { action: string }) =>
+      Promise.resolve({
+        data: action === 'DIVIDEND'
+          ? [{
+              id: 'tx-1',
+              transactionDate: '2025-03-31',
+              action: 'DIVIDEND',
+              totalAmount: 5,
+              amountCurrencyCode: 'CAD',
+              accountId: 'acc-1',
+              securityId: 's-1',
+              security: { symbol: 'VFV', name: 'Vanguard S&P 500' },
+            }]
+          : [],
+        pagination: { hasMore: false },
+      }),
+    );
+    mockGetInvestmentAccounts.mockResolvedValue([]);
+    mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
+    try {
+      render(<DividendYieldGrowthReport />);
+      const card = (await screen.findByText('Trailing 12M Dividends')).parentElement as HTMLElement;
+      if (counted) expect(card.textContent).toContain('$5.00');
+      else expect(card.textContent).not.toContain('$5.00');
+    } finally {
+      cleanup();
+      usePreferencesStore.setState({ preferences: null });
+      vi.setSystemTime(new Date('2026-05-06T12:00:00Z'));
+    }
   });
 
   it('renders view type buttons', async () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { cleanup, renderHook } from '@/test/render';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { useNotificationCopy } from './useNotificationCopy';
@@ -381,5 +381,25 @@ describe('useNotificationCopy: security notifications', () => {
       expect(copy.title).toBe('stored title');
       expect(copy.message).toBe('stored message');
     }
+  });
+});
+
+describe('useNotificationCopy: bill due is counted on the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', 'Rent due today'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', 'Rent due tomorrow'],
+    ['UTC', '2026-03-31T20:00:00Z', 'Rent due tomorrow'],
+  ])('%s', (timezone, instant, title) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    const copy = copyOf(row('BILL_DUE', { dueDate: '2026-04-01', payeeName: 'Rent' }));
+    expect(copy.title).toBe(title);
   });
 });

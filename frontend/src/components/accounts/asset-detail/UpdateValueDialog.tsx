@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
-import { format } from 'date-fns';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { DateInput } from '@/components/ui/DateInput';
@@ -32,7 +32,8 @@ export function UpdateValueDialog({ isOpen, onClose, account, onComplete }: Upda
   const currentValue = Number(account.currentBalance) || 0;
 
   const [newValue, setNewValue] = useState<number>(currentValue);
-  const [date, setDate] = useState<string>(() => format(new Date(), 'yyyy-MM-dd'));
+  const today = useFinancialToday();
+  const [date, setDate] = useState<string>(today);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Reseed the form each time the dialog opens (info-from-previous-render).
   const [wasOpen, setWasOpen] = useState(isOpen);
@@ -40,7 +41,7 @@ export function UpdateValueDialog({ isOpen, onClose, account, onComplete }: Upda
     setWasOpen(isOpen);
     if (isOpen) {
       setNewValue(currentValue);
-      setDate(format(new Date(), 'yyyy-MM-dd'));
+      setDate(today);
     }
   }
 

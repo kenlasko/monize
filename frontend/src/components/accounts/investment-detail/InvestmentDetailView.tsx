@@ -1,6 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { financialTodayYmd } from '@/lib/financial-today';
+import { rangeAnchor } from '@/lib/date-range';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { accountsApi } from '@/lib/accounts';
@@ -166,7 +169,9 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
       }
       const ids = resolvedCash ? [resolvedBrokerage.id, resolvedCash.id] : [resolvedBrokerage.id];
       const idsStr = ids.join(',');
-      const now = new Date();
+      const now = rangeAnchor({
+        today: financialTodayYmd(usePreferencesStore.getState().preferences?.timezone),
+      });
       const today = format(now, 'yyyy-MM-dd');
       const yearStart = `${now.getFullYear()}-01-01`;
 

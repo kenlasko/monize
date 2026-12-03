@@ -20,6 +20,7 @@ import { ViewModeToggle } from '@/components/ui/ViewModeToggle';
 import { ListTopToolbar, LIST_TOOLBAR_BUTTON_CLASS } from '@/components/ui/ListTopToolbar';
 import { useViewMode } from '@/store/viewModeStore';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { rangeAnchor } from '@/lib/date-range';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -172,7 +173,7 @@ function BillsContent() {
   }, [highlightId, setViewMode]);
   const filters = useBillsFilters();
   const { filterType } = filters;
-  const [calendarMonth, setCalendarMonth] = useState(new Date());
+  const [calendarMonth, setCalendarMonth] = useState(() => rangeAnchor({ today: financialToday }));
   const [overrideEditor, setOverrideEditor] = useState<OverrideEditorState>({
     isOpen: false,
     transaction: null,
@@ -430,7 +431,7 @@ function BillsContent() {
         existingOverride,
         prefillAmount: null,
         loanOccurrence: loanOccurrence ?? null,
-        payrollDeductions: projectPayrollOccurrence(scheduledTransactions, transaction.id, date),
+        payrollDeductions: projectPayrollOccurrence(scheduledTransactions, transaction.id, date, financialToday),
       });
     } catch (error) {
       logger.error('Failed to check for existing override:', error);
@@ -442,7 +443,7 @@ function BillsContent() {
         existingOverride: null,
         prefillAmount: null,
         loanOccurrence: loanOccurrence ?? null,
-        payrollDeductions: projectPayrollOccurrence(scheduledTransactions, transaction.id, date),
+        payrollDeductions: projectPayrollOccurrence(scheduledTransactions, transaction.id, date, financialToday),
       });
     }
   };
@@ -612,8 +613,7 @@ function BillsContent() {
 
   // Calculate summary stats in a single pass (exclude transfers from bills/deposits)
   const summary = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = parseLocalDate(financialToday);
 
     let totalBills = 0;
     let totalDeposits = 0;

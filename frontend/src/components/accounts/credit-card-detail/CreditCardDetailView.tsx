@@ -1,6 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { financialTodayYmd } from '@/lib/financial-today';
+import { rangeAnchor } from '@/lib/date-range';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { format, startOfMonth } from 'date-fns';
@@ -85,8 +89,8 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
         }
         return null;
       });
-      const now = new Date();
-      const today = format(now, 'yyyy-MM-dd');
+      const today = financialTodayYmd(usePreferencesStore.getState().preferences?.timezone);
+      const now = rangeAnchor({ today });
       const spendStart = cycleData ? cycleData.cycleStart : format(startOfMonth(now), 'yyyy-MM-dd');
       const spendEnd = cycleData ? cycleData.cycleEnd : today;
       const yearStart = `${now.getFullYear()}-01-01`;
@@ -159,14 +163,14 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
 
   // Deep link into the register filtered to this card and category for the
   // current cycle window (uncategorised charges use the "uncategorized" token).
+  const financialToday = useFinancialToday();
   const spendingRange = useMemo(() => {
-    const now = new Date();
-    const today = format(now, 'yyyy-MM-dd');
+    const now = rangeAnchor({ today: financialToday });
     return {
       start: cycle ? cycle.cycleStart : format(startOfMonth(now), 'yyyy-MM-dd'),
-      end: cycle ? cycle.cycleEnd : today,
+      end: cycle ? cycle.cycleEnd : financialToday,
     };
-  }, [cycle]);
+  }, [cycle, financialToday]);
 
   const handleCategorySelect = (categoryId: string | null) => {
     router.push(

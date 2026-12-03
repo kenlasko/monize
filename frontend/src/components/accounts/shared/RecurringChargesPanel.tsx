@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { financialTodayYmd } from '@/lib/financial-today';
+import { rangeAnchor } from '@/lib/date-range';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useFrequencyLabel } from '@/components/scheduled-transactions/useFrequencyLabel';
@@ -125,7 +128,9 @@ export function RecurringChargesPanel({ accountId, currencyCode }: RecurringChar
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const now = new Date();
+      const now = rangeAnchor({
+        today: financialTodayYmd(usePreferencesStore.getState().preferences?.timezone),
+      });
       const endDate = format(now, 'yyyy-MM-dd');
       const startDate = format(subMonths(now, 12), 'yyyy-MM-dd');
 

@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { isoToDatetimeLocal, resolveTimezone } from '@/lib/utils';
+import { financialTodayYmd } from '@/lib/financial-today';
 import { benchmarkLabel } from '@/components/securities/detail/bond-labels';
 
 /** Shared display copy for bell rows and reminder templates, including legacy fallback. */
@@ -59,16 +60,15 @@ function billDueData(notification: Notification): BillDueAlertData | null {
 }
 
 /**
- * Whole days from today to `dueDate`, on the reader's own clock.
+ * Whole days from today to `dueDate`, on the user's own calendar day.
  *
  * Counted at render time rather than read from the row: an notification lives until it
  * is dismissed, so a stored "in 3 days" goes on saying three days for as long
  * as the notification is on screen.
  */
-function daysUntil(dueDate: string): number {
+function daysUntil(dueDate: string, todayYmd: string): number {
   const due = new Date(`${dueDate}T00:00:00`);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = new Date(`${todayYmd}T00:00:00`);
   return Math.round((due.getTime() - today.getTime()) / 86_400_000);
 }
 
@@ -119,7 +119,7 @@ export function useNotificationCopy() {
     const data = billDueData(notification);
     if (!data) return null;
     const payee = data.payeeName ?? '';
-    const days = daysUntil(data.dueDate!);
+    const days = daysUntil(data.dueDate!, financialTodayYmd(timezone));
     if (days < 0) return t('billDue.titleOverdue', { payee });
     if (days === 0) return t('billDue.titleToday', { payee });
     if (days === 1) return t('billDue.titleTomorrow', { payee });

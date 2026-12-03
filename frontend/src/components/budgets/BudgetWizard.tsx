@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
+import { rangeAnchor } from '@/lib/date-range';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useTranslations } from 'next-intl';
 import { BudgetWizardAnalysis } from './BudgetWizardAnalysis';
 import { BudgetWizardCategories } from './BudgetWizardCategories';
@@ -83,8 +85,9 @@ export function BudgetWizard({
 }: BudgetWizardProps) {
   const t = useTranslations('budgets');
   const [currentStep, setCurrentStep] = useState(0);
-  const now = new Date();
-  const defaultPeriodStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+  const financialToday = useFinancialToday();
+  const now = rangeAnchor({ today: financialToday });
+  const defaultPeriodStart = `${financialToday.slice(0, 7)}-01`;
 
   const [state, setState] = useState<WizardState>({
     analysisMonths: 6,

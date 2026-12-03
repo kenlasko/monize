@@ -1,4 +1,7 @@
 import { transactionsApi } from '@/lib/transactions';
+import { rangeAnchor } from '@/lib/date-range';
+import { financialTodayYmd } from '@/lib/financial-today';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import type { FutureTransaction } from '@/lib/forecast';
 import type { Transaction } from '@/types/transaction';
 
@@ -37,9 +40,15 @@ export function toFutureTransactions(
  * Bills & Deposits page and the dashboard widget both read them through here,
  * so the two forecasts start from the same rows.
  */
-export async function loadFutureTransactions(fallbackName: string): Promise<FutureTransaction[]> {
+export async function loadFutureTransactions(
+  fallbackName: string,
+  /** The user's day as a local-noon Date; defaults to the preferred timezone's today. */
+  now: Date = rangeAnchor({
+    today: financialTodayYmd(usePreferencesStore.getState().preferences?.timezone),
+  }),
+): Promise<FutureTransaction[]> {
   const response = await transactionsApi.getAll({
-    startDate: futureTransactionsStartDate(),
+    startDate: futureTransactionsStartDate(now),
     limit: FUTURE_TRANSACTIONS_LIMIT,
   });
   return toFutureTransactions(response.data, fallbackName);

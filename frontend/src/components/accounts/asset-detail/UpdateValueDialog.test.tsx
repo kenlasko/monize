@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, fireEvent } from '@/test/render';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, act, fireEvent, cleanup } from '@/test/render';
 import { UpdateValueDialog } from './UpdateValueDialog';
 import type { Account } from '@/types/account';
 
@@ -72,5 +73,25 @@ describe('UpdateValueDialog', () => {
     );
     expect(onComplete).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('UpdateValueDialog: the user day', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    usePreferencesStore.setState({ preferences: null });
+  });
+
+  it.each([
+    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-01'],
+    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-03-31'],
+    ['UTC', '2026-03-31T20:00:00Z', '2026-03-31'],
+  ])('%s defaults the date to the user today', (timezone, instant, day) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(instant));
+    usePreferencesStore.setState({ preferences: { timezone } as never });
+    render(<UpdateValueDialog isOpen onClose={vi.fn()} account={asset} onComplete={vi.fn()} />);
+    expect(screen.getByLabelText('date')).toHaveValue(day);
   });
 });

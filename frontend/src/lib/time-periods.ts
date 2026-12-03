@@ -1,3 +1,4 @@
+import { rangeAnchor } from '@/lib/date-range';
 import {
   format,
   startOfWeek,
@@ -44,9 +45,10 @@ export const TIME_PERIOD_OPTIONS: Array<{ value: string; labelKey: string }> = [
 
 export function resolveTimePeriod(
   period: TimePeriod,
-  weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 1
+  weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 1,
+  todayYmd?: string,
 ): { startDate: string; endDate: string } {
-  const today = new Date();
+  const today = rangeAnchor({ today: todayYmd });
   const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
 
   switch (period) {

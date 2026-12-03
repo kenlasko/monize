@@ -1,6 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { rangeAnchor } from '@/lib/date-range';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { computeAppreciation } from '@/lib/asset-equity';
@@ -28,6 +30,7 @@ export function AssetSummaryCards({ account, categoryName }: AssetSummaryCardsPr
   const { formatCurrency, formatPercent } = useNumberFormat();
   const { formatDate } = useDateFormat();
   const currency = account.currencyCode;
+  const today = useFinancialToday();
 
   const currentValue = Number(account.currentBalance) || 0;
   const purchaseValue = Number(account.openingBalance) || 0;
@@ -35,7 +38,7 @@ export function AssetSummaryCards({ account, categoryName }: AssetSummaryCardsPr
     currentValue,
     purchaseValue,
     account.dateAcquired,
-    new Date(),
+    rangeAnchor({ today }),
   );
   const gainClass =
     appreciation.total < 0
