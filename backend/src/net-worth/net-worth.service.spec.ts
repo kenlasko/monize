@@ -1,6 +1,9 @@
 import * as fs from "fs";
 import * as path from "path";
-import { NetWorthService } from "./net-worth.service";
+import {
+  NetWorthService,
+  settlePendingAccountRecalcs,
+} from "./net-worth.service";
 import { enumerateDaysYMD } from "./series-dates.util";
 import { MonthlyAccountBalance } from "./entities/monthly-account-balance.entity";
 import {
@@ -1430,6 +1433,29 @@ describe("NetWorthService", () => {
       // Still within debounce window relative to the second call
       expect(spy).not.toHaveBeenCalled();
       jest.advanceTimersByTime(1000);
+      expect(spy).toHaveBeenCalledTimes(1);
+      spy.mockRestore();
+    });
+
+    it("a teardown runs a waiting recalc at once and waits for it", async () => {
+      // The timer used to fire two seconds later, inside the next test's
+      // TRUNCATE, and deadlock against it: settling only waited for
+      // recomputes that had already started.
+      const spy = jest
+        .spyOn(service, "recalculateAccount")
+        .mockResolvedValue(undefined);
+
+      service.triggerDebouncedRecalc("acc-1", "user-1");
+      service.triggerDebouncedRecalc("acc-1", "user-1");
+      expect(spy).not.toHaveBeenCalled();
+
+      await settlePendingAccountRecalcs();
+      // Fired once, without the debounce window passing.
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenCalledWith("user-1", "acc-1");
+
+      // Nothing is left to fire when the window would have passed.
+      jest.advanceTimersByTime(2000);
       expect(spy).toHaveBeenCalledTimes(1);
       spy.mockRestore();
     });
