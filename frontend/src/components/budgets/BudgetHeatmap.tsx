@@ -112,7 +112,8 @@ export function BudgetHeatmap({
 
   const t = useTranslations('budgets');
   const router = useRouter();
-  const today = rangeAnchor({ today: useFinancialToday() });
+  const financialToday = useFinancialToday();
+  const today = rangeAnchor({ today: financialToday });
 
   // The day whose figure the readout under the grid names. A day's amount
   // used to live only in a hover-only `title`, which a phone and a keyboard
