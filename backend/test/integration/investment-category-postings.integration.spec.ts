@@ -730,7 +730,9 @@ describe("investment category postings (integration)", () => {
     });
 
     it("grouped totals and the assistant's breakdown", async () => {
-      const analytics = new TransactionAnalyticsService(dataSource);
+      const analytics = new TransactionAnalyticsService(dataSource, {
+        ensureRatesForDate: async () => 0,
+      } as never);
       const grouped = await asUser(() =>
         analytics.getGroupedTotals(userId, {
           groupBy: "category",
@@ -801,7 +803,9 @@ describe("investment category postings (integration)", () => {
     });
 
     it("the category page's totals and history, as a category figure", async () => {
-      const analytics = new TransactionAnalyticsService(dataSource);
+      const analytics = new TransactionAnalyticsService(dataSource, {
+        ensureRatesForDate: async () => 0,
+      } as never);
       const summary = await asUser(() =>
         analytics.getSummary(
           userId,
@@ -977,7 +981,9 @@ describe("investment category postings (integration)", () => {
 
       const insights = new InsightsAggregatorService(
         dataSource,
-        new TransactionAnalyticsService(dataSource),
+        new TransactionAnalyticsService(dataSource, {
+          ensureRatesForDate: async () => 0,
+        } as never),
       ) as unknown as {
         getSpending(
           userId: string,

@@ -127,7 +127,9 @@ describe("built-in reports and investment cash accounts (integration)", () => {
       {} as never,
       currency,
     );
-    analytics = new TransactionAnalyticsService(dataSource);
+    analytics = new TransactionAnalyticsService(dataSource, {
+      ensureRatesForDate: async () => 0,
+    } as never);
   });
 
   afterAll(async () => {

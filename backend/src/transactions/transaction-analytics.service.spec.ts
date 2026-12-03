@@ -1,6 +1,8 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { Brackets, DataSource } from "typeorm";
 import { TransactionAnalyticsService } from "./transaction-analytics.service";
+import { ExchangeRateService } from "../currencies/exchange-rate.service";
+import { withRequestSource, withUserContext } from "../common/db/with-context";
 import { Transaction } from "./entities/transaction.entity";
 import { Category } from "../categories/entities/category.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
@@ -42,6 +44,7 @@ jest.mock("../common/db/scoped-db", () =>
 
 describe("TransactionAnalyticsService", () => {
   let service: TransactionAnalyticsService;
+  let exchangeRates: { ensureRatesForDate: jest.Mock };
   let transactionsRepository: Record<string, jest.Mock>;
   let categoriesRepository: Record<string, jest.Mock>;
   let userPreferenceRepository: Record<string, jest.Mock>;
@@ -147,6 +150,7 @@ describe("TransactionAnalyticsService", () => {
 
     // The FX fee summary reads its account's currency; CAD unless a case
     // says otherwise.
+    exchangeRates = { ensureRatesForDate: jest.fn().mockResolvedValue(0) };
     accountsRepository = {
       findOne: jest
         .fn()
@@ -165,6 +169,7 @@ describe("TransactionAnalyticsService", () => {
       providers: [
         TransactionAnalyticsService,
         { provide: DataSource, useValue: dataSource },
+        { provide: ExchangeRateService, useValue: exchangeRates },
       ],
     }).compile();
 
@@ -199,6 +204,179 @@ describe("TransactionAnalyticsService", () => {
     to_currency: to,
     rate: String(rate),
     rate_date: date,
+  });
+
+  describe("a missing foreign rate is fetched before a figure is withheld", () => {
+    // A person's request: a job or an LLM tool reads stored rates only.
+    const appRequest = <T>(fn: () => T): T =>
+      withUserContext("00000000-0000-4000-8000-000000000001", () =>
+        withRequestSource("app", fn),
+      );
+    const jpyRate = () => [storedRate("JPY", "CAD", 0.01, "2026-01-10")];
+    const summaryRead = () =>
+      service.getSummary(
+        userId,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { inReportingCurrency: true },
+      );
+    const summaryOf = () => appRequest(summaryRead);
+    const jpyBucket = () => ({
+      currencyCode: "JPY",
+      fx_day: "2026-01-12",
+      fx_original_currency: null,
+      fx_exchange_rate: "1",
+      totalIncome: "0",
+      totalExpenses: "1000",
+      transactionCount: "1",
+    });
+
+    beforeEach(() => {
+      userPreferenceRepository.findOne.mockResolvedValue({
+        defaultCurrency: "CAD",
+      });
+      mockQueryBuilder.getRawMany.mockResolvedValueOnce([jpyBucket()]);
+    });
+
+    it("summary: fetches the pair and day, re-reads the history and completes the figure", async () => {
+      managerMock.query
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce(jpyRate());
+      exchangeRates.ensureRatesForDate.mockResolvedValue(30);
+
+      const result = await summaryOf();
+
+      expect(exchangeRates.ensureRatesForDate).toHaveBeenCalledWith(
+        [{ from: "JPY", to: "CAD" }],
+        "2026-01-12",
+      );
+      expect(result.converted).toMatchObject({
+        totalExpenses: 10,
+        missingCurrencies: [],
+      });
+    });
+
+    it("summary: a provider failure still withholds and names the currency, and the read does not fail", async () => {
+      managerMock.query.mockResolvedValue([]);
+      exchangeRates.ensureRatesForDate.mockRejectedValue(
+        new Error("provider down"),
+      );
+
+      const result = await summaryOf();
+
+      expect(exchangeRates.ensureRatesForDate).toHaveBeenCalledTimes(1);
+      expect(result.converted).toMatchObject({
+        totalExpenses: null,
+        missingCurrencies: ["JPY"],
+      });
+    });
+
+    it("summary: a pair the provider does not carry stays withheld", async () => {
+      managerMock.query.mockResolvedValue([]);
+      exchangeRates.ensureRatesForDate.mockResolvedValue(0);
+
+      const result = await summaryOf();
+
+      expect(result.converted?.missingCurrencies).toEqual(["JPY"]);
+    });
+
+    it("summary: a job or an LLM tool reads stored rates only", async () => {
+      managerMock.query.mockResolvedValue([]);
+
+      const result = await withUserContext(
+        "00000000-0000-4000-8000-000000000001",
+        () => withRequestSource("mcp", summaryRead),
+      );
+
+      expect(exchangeRates.ensureRatesForDate).not.toHaveBeenCalled();
+      expect(result.converted?.missingCurrencies).toEqual(["JPY"]);
+    });
+
+    it("trading charges: a fetched rate completes the figure", async () => {
+      mockQueryBuilder.getRawMany.mockReset();
+      mockQueryBuilder.getRawMany.mockResolvedValueOnce([
+        { ...jpyBucket(), tradingCharges: "500" },
+      ]);
+      managerMock.query
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce(jpyRate())
+        .mockResolvedValue(jpyRate());
+      exchangeRates.ensureRatesForDate.mockResolvedValue(30);
+
+      const result = await appRequest(() =>
+        service.getSummary(
+          userId,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          { inReportingCurrency: true, withInvestmentPostings: true },
+        ),
+      );
+
+      expect(exchangeRates.ensureRatesForDate).toHaveBeenCalled();
+      expect(result.converted?.tradingCharges).toBe(5);
+    });
+
+    it("fee totals: fetches the missing rate, and withholds the month when the provider fails", async () => {
+      accountsRepository.find = jest.fn().mockResolvedValue([
+        { id: "acc-jpy", currencyCode: "JPY" },
+        { id: "acc-cad", currencyCode: "CAD" },
+      ]);
+      const fees = [
+        {
+          month: "2026-01",
+          currencyCode: "EUR",
+          txDate: "2026-01-12",
+          exchangeRate: "1.5",
+          feeTotal: "300",
+          count: "1",
+        },
+      ];
+      mockQueryBuilder.getRawMany.mockReset();
+      const feeTotals = () => {
+        mockQueryBuilder.getRawMany
+          .mockResolvedValueOnce(fees)
+          .mockResolvedValueOnce([]);
+        return appRequest(() =>
+          service.getFxFeeTotals(userId, ["acc-jpy", "acc-cad"]),
+        );
+      };
+
+      // Reporting currency CAD, fee account JPY: converted at JPY->CAD.
+      managerMock.query
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce(jpyRate());
+      exchangeRates.ensureRatesForDate.mockResolvedValue(30);
+      const fetched = await feeTotals();
+      expect(fetched.missingCurrencies).toEqual([]);
+      expect(fetched.total).toBe(3);
+
+      managerMock.query.mockReset();
+      managerMock.query.mockResolvedValue([]);
+      exchangeRates.ensureRatesForDate.mockRejectedValue(new Error("down"));
+      const failed = await feeTotals();
+      expect(failed.missingCurrencies).toEqual(["JPY"]);
+      expect(failed.total).toBeNull();
+    });
   });
 
   describe("getRegisterFilterOptions", () => {

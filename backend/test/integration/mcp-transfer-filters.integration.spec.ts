@@ -49,7 +49,9 @@ describe("list_transactions transfer filters through MCP and the assistant", () 
         },
         {
           provide: TransactionAnalyticsService,
-          useValue: new TransactionAnalyticsService(db),
+          useValue: new TransactionAnalyticsService(db, {
+            ensureRatesForDate: async () => 0,
+          } as never),
         },
         { provide: SharedReviewService, useValue: new SharedReviewService(db) },
       ],
