@@ -4,7 +4,7 @@ import {
   isMinorUnitCurrency,
   convertMinorUnitToMajor,
   majorQuoteCurrency,
-} from "../common/minor-unit-currency.util";
+} from "../common/quote-minor-unit.util";
 import {
   QuoteProvider,
   QuoteProviderName,

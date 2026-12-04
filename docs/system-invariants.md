@@ -917,10 +917,12 @@ Known gap           an unpriced acquisition (acquisitionCost returns null) adds
                     no completeness flag; the surfaces that need one derive it
                     from the ledger (docs/financial-calculation-contract.md).
                     One narrower risk is open and unclosed, recorded here rather
-                    than fixed in passing: a security recorded in GBX normalizes to GBP for the provider
-                    currency check (quote-currency.util.ts) while currency_code
-                    stays GBX, so every reader of that column sees a unit the
-                    prices are not in.
+                    than fixed in passing: a security recorded in a minor quote
+                    unit (GBX, ZAC, ILA) normalizes to its major currency (GBP,
+                    ZAR, ILS) for the provider currency check
+                    (quote-currency.util.ts) while currency_code keeps the minor
+                    unit, so every reader of that column sees a unit the prices
+                    are not in.
 Required tests      Two-connection (concurrent trades on one holding, the stored
                     row compared against the replay):
                     backend/test/integration/holding-concurrent-trades.integration.spec.ts.

@@ -590,6 +590,79 @@ describe("MsnFinanceService", () => {
       expect(result!.currencyCode).toBe("CAD");
     });
 
+    // Issue #2745: a JSE listing is found through its MIC, and MSN's cents
+    // quote unit is never offered as the currency to record it in.
+    it("prefers a JSE listing through XJSE and names its currency ZAR, not ZAc", async () => {
+      global.fetch = jest.fn().mockReturnValueOnce(
+        createResponse({
+          data: {
+            stocks: [
+              {
+                Symbol: "NED",
+                SecId: "us-ned",
+                Exchange: "XNYS",
+                Name: "Another NED",
+                Currency: "USD",
+              },
+              {
+                Symbol: "NED",
+                SecId: "za-ned",
+                Exchange: "XJSE",
+                Name: "Nedbank Group Ltd",
+                Currency: "ZAc",
+              },
+            ],
+          },
+        }),
+      );
+
+      const result = await service.lookupSecurity("NED", ["JSE"]);
+      expect(result).toEqual(
+        expect.objectContaining({
+          name: "Nedbank Group Ltd",
+          exchange: "JSE",
+          currencyCode: "ZAR",
+        }),
+      );
+    });
+
+    it("names GBP for a listing MSN reports in pence", async () => {
+      global.fetch = jest.fn().mockReturnValueOnce(
+        createResponse({
+          data: {
+            stocks: [
+              {
+                Symbol: "VOD",
+                SecId: "uk-vod",
+                Exchange: "XLON",
+                Name: "Vodafone Group",
+                Currency: "GBp",
+              },
+            ],
+          },
+        }),
+      );
+
+      const result = await service.lookupSecurity("VOD");
+      expect(result!.exchange).toBe("LSE");
+      expect(result!.currencyCode).toBe("GBP");
+    });
+
+    it("infers ZAR from a South African country code when no currency is given", async () => {
+      const stockBlob = JSON.stringify({
+        OS001: "STX40",
+        OS01W: "Satrix 40 ETF",
+        RT0EC: "ZA",
+      });
+      global.fetch = jest
+        .fn()
+        .mockReturnValueOnce(createResponse({ data: { stocks: [stockBlob] } }));
+
+      const result = await service.lookupSecurity("Satrix 40");
+      expect(result!.symbol).toBe("STX40");
+      expect(result!.currencyCode).toBe("ZAR");
+    });
+
     it("returns null when MSN has no results", async () => {
       global.fetch = jest
         .fn()

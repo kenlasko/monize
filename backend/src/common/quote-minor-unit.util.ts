@@ -11,6 +11,9 @@
  * the major unit and never pass through here.
  *
  * 1 minor unit = 0.01 major unit for every entry in the table.
+ *
+ * Not to be confused with `currency-minor-unit.util.ts`, which is about how
+ * many decimal places a booked amount carries in its currency.
  */
 
 interface MinorUnitQuoteCurrency {

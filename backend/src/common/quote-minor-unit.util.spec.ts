@@ -3,9 +3,9 @@ import {
   minorUnitMajorCurrency,
   majorQuoteCurrency,
   convertMinorUnitToMajor,
-} from "./minor-unit-currency.util";
+} from "./quote-minor-unit.util";
 
-describe("minor-unit-currency.util", () => {
+describe("quote-minor-unit.util", () => {
   describe("isMinorUnitCurrency", () => {
     it("returns true for Yahoo Finance pence notation 'GBp'", () => {
       expect(isMinorUnitCurrency("GBp")).toBe(true);

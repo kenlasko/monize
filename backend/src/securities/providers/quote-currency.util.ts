@@ -1,4 +1,4 @@
-import { minorUnitMajorCurrency } from "../../common/minor-unit-currency.util";
+import { minorUnitMajorCurrency } from "../../common/quote-minor-unit.util";
 
 /**
  * Whether a provider's answer may be stored against a security, decided from

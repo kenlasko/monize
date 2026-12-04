@@ -37,7 +37,7 @@ accepted-and-verified, accepted-but-unverified, or refused.
 `SecurityPriceService.refuseForeignCurrency` is the only caller shape: it returns
 the `tr()` message to report, or `null` to proceed. Normalization is a comparison
 and not a second conversion: every provider already divides a minor-unit price
-by 100 (`convertMinorUnitToMajor`, `common/minor-unit-currency.util.ts`, the one
+by 100 (`convertMinorUnitToMajor`, `common/quote-minor-unit.util.ts`, the one
 table of minor quote units) before returning bars, so the function is idempotent
 and "GBP" in gives "GBP" out. A new minor quote unit is a row in that table,
 never a provider-local branch.
