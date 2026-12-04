@@ -25,6 +25,12 @@ import {
   isCryptoExchange,
 } from "./providers/crypto-pair.util";
 import { barDate } from "./providers/market-session.util";
+import {
+  EXCHANGE_BY_YAHOO_SUFFIX,
+  YAHOO_LISTING_CURRENCY_BY_EXCHANGE,
+  YAHOO_MATCHERS_BY_EXCHANGE,
+  YAHOO_SUFFIX_BY_EXCHANGE,
+} from "./exchange-maps";
 import { describeFetchFailure } from "../common/http/fetch-failure.util";
 import { ProviderHealthService } from "../provider-health/provider-health.service";
 import { TrackedProviderId } from "../provider-health/providers";
@@ -1215,75 +1221,9 @@ export class YahooFinanceService implements QuoteProvider {
       return symbol;
     }
 
-    const exchangeSuffixMap: Record<string, string> = {
-      TSX: ".TO",
-      TSE: ".TO",
-      TORONTO: ".TO",
-      "TORONTO STOCK EXCHANGE": ".TO",
-      "TSX-V": ".V",
-      "TSX VENTURE": ".V",
-      TSXV: ".V",
-      CSE: ".CN",
-      "CANADIAN SECURITIES EXCHANGE": ".CN",
-      NEO: ".NE",
-      NYSE: "",
-      NASDAQ: "",
-      AMEX: "",
-      ARCA: "",
-      LSE: ".L",
-      LONDON: ".L",
-      ASX: ".AX",
-      FRANKFURT: ".F",
-      XETRA: ".DE",
-      PARIS: ".PA",
-      TOKYO: ".T",
-      "HONG KONG": ".HK",
-      HKEX: ".HK",
-      JSE: ".JO",
-      JOHANNESBURG: ".JO",
-      "JOHANNESBURG STOCK EXCHANGE": ".JO",
-      // Each entry names the canonical code, Yahoo's display name (what an
-      // older lookup stored as the exchange) and the exchange's long names.
-      AMS: ".AS",
-      AMSTERDAM: ".AS",
-      "EURONEXT AMSTERDAM": ".AS",
-      MIL: ".MI",
-      MILAN: ".MI",
-      "BORSA ITALIANA": ".MI",
-      STO: ".ST",
-      STOCKHOLM: ".ST",
-      "STOCKHOLM STOCK EXCHANGE": ".ST",
-      "NASDAQ STOCKHOLM": ".ST",
-      SHA: ".SS",
-      SHANGHAI: ".SS",
-      "SHANGHAI STOCK EXCHANGE": ".SS",
-      SHE: ".SZ",
-      SHENZHEN: ".SZ",
-      "SHENZHEN STOCK EXCHANGE": ".SZ",
-      KRX: ".KS",
-      KSE: ".KS",
-      KOREA: ".KS",
-      "KOREA EXCHANGE": ".KS",
-      TAI: ".TW",
-      TAIWAN: ".TW",
-      "TAIWAN STOCK EXCHANGE": ".TW",
-      SGX: ".SI",
-      SES: ".SI",
-      SINGAPORE: ".SI",
-      "SINGAPORE EXCHANGE": ".SI",
-      // BSE and NSE list the same tickers (RELIANCE.BO, RELIANCE.NS), so the
-      // exchange alone picks the suffix; neither is inferred from the symbol.
-      BSE: ".BO",
-      BOMBAY: ".BO",
-      "BOMBAY STOCK EXCHANGE": ".BO",
-      NSE: ".NS",
-      NSI: ".NS",
-      "NATIONAL STOCK EXCHANGE OF INDIA": ".NS",
-    };
-
     if (exchange) {
       const normalizedExchange = exchange.toUpperCase().trim();
-      const suffix = exchangeSuffixMap[normalizedExchange];
+      const suffix = YAHOO_SUFFIX_BY_EXCHANGE[normalizedExchange];
       if (suffix !== undefined) {
         return `${symbol}${suffix}`;
       }
@@ -1351,32 +1291,8 @@ export class YahooFinanceService implements QuoteProvider {
     }
 
     const suffix = symbol.substring(dotIndex).toUpperCase();
-    const suffixToExchange: Record<string, string> = {
-      ".TO": "TSX",
-      ".V": "TSX-V",
-      ".CN": "CSE",
-      ".NE": "NEO",
-      ".L": "LSE",
-      ".AX": "ASX",
-      ".F": "Frankfurt",
-      ".DE": "XETRA",
-      ".PA": "Paris",
-      ".T": "Tokyo",
-      ".HK": "HKEX",
-      ".JO": "JSE",
-      ".AS": "AMS",
-      ".MI": "MIL",
-      ".ST": "STO",
-      ".SS": "SHA",
-      ".SZ": "SHE",
-      ".KS": "KRX",
-      ".TW": "TAI",
-      ".SI": "SGX",
-      ".BO": "BSE",
-      ".NS": "NSE",
-    };
 
-    return suffixToExchange[suffix] || null;
+    return EXCHANGE_BY_YAHOO_SUFFIX[suffix] || null;
   }
 
   getExchangePriority(
@@ -1433,59 +1349,7 @@ export class YahooFinanceService implements QuoteProvider {
   ): boolean {
     const pref = preferredExchange.toUpperCase().trim();
 
-    const exchangeMatchers: Record<
-      string,
-      { suffixes: string[]; displays: string[] }
-    > = {
-      TSX: { suffixes: [".TO"], displays: ["TORONTO", "TSX"] },
-      TSE: { suffixes: [".TO"], displays: ["TORONTO", "TSX"] },
-      TORONTO: { suffixes: [".TO"], displays: ["TORONTO", "TSX"] },
-      "TSX-V": { suffixes: [".V"], displays: ["TSX VENTURE", "TSXV"] },
-      TSXV: { suffixes: [".V"], displays: ["TSX VENTURE", "TSXV"] },
-      CSE: { suffixes: [".CN"], displays: ["CSE", "CANADIAN"] },
-      NEO: { suffixes: [".NE"], displays: ["NEO"] },
-      NYSE: { suffixes: [""], displays: ["NYSE", "NYQ"] },
-      NASDAQ: { suffixes: [""], displays: ["NASDAQ", "NMS", "NGM"] },
-      AMEX: { suffixes: [""], displays: ["AMEX"] },
-      ARCA: { suffixes: [""], displays: ["ARCA", "PCX"] },
-      LSE: { suffixes: [".L"], displays: ["LSE", "LONDON"] },
-      LONDON: { suffixes: [".L"], displays: ["LSE", "LONDON"] },
-      ASX: {
-        suffixes: [".AX"],
-        displays: ["ASX", "SYDNEY", "AUSTRALIAN"],
-      },
-      FRANKFURT: { suffixes: [".F"], displays: ["FRANKFURT", "FRA"] },
-      XETRA: { suffixes: [".DE"], displays: ["XETRA", "GER"] },
-      PARIS: { suffixes: [".PA"], displays: ["PARIS", "PAR", "EURONEXT"] },
-      TOKYO: { suffixes: [".T"], displays: ["TOKYO", "JPX", "TSE"] },
-      HKEX: { suffixes: [".HK"], displays: ["HKEX", "HONG KONG"] },
-      "HONG KONG": { suffixes: [".HK"], displays: ["HKEX", "HONG KONG"] },
-      JSE: { suffixes: [".JO"], displays: ["JOHANNESBURG", "JSE"] },
-      JOHANNESBURG: { suffixes: [".JO"], displays: ["JOHANNESBURG", "JSE"] },
-      AMS: { suffixes: [".AS"], displays: ["AMSTERDAM"] },
-      AMSTERDAM: { suffixes: [".AS"], displays: ["AMSTERDAM"] },
-      MIL: { suffixes: [".MI"], displays: ["MILAN"] },
-      MILAN: { suffixes: [".MI"], displays: ["MILAN"] },
-      STO: { suffixes: [".ST"], displays: ["STOCKHOLM"] },
-      STOCKHOLM: { suffixes: [".ST"], displays: ["STOCKHOLM"] },
-      SHA: { suffixes: [".SS"], displays: ["SHANGHAI"] },
-      SHANGHAI: { suffixes: [".SS"], displays: ["SHANGHAI"] },
-      SHE: { suffixes: [".SZ"], displays: ["SHENZHEN"] },
-      SHENZHEN: { suffixes: [".SZ"], displays: ["SHENZHEN"] },
-      KRX: { suffixes: [".KS"], displays: ["KSE", "KOREA"] },
-      KOREA: { suffixes: [".KS"], displays: ["KSE", "KOREA"] },
-      TAI: { suffixes: [".TW"], displays: ["TAIWAN"] },
-      TAIWAN: { suffixes: [".TW"], displays: ["TAIWAN"] },
-      SGX: { suffixes: [".SI"], displays: ["SES", "SINGAPORE"] },
-      SINGAPORE: { suffixes: [".SI"], displays: ["SES", "SINGAPORE"] },
-      // BSE and NSE list the same tickers, so neither matcher may name the
-      // other's suffix or display.
-      BSE: { suffixes: [".BO"], displays: ["BSE", "BOMBAY"] },
-      BOMBAY: { suffixes: [".BO"], displays: ["BSE", "BOMBAY"] },
-      NSE: { suffixes: [".NS"], displays: ["NSE", "NSI"] },
-    };
-
-    const matcher = exchangeMatchers[pref];
+    const matcher = YAHOO_MATCHERS_BY_EXCHANGE[pref];
     if (!matcher) {
       return exchDisp.includes(pref);
     }
@@ -1522,32 +1386,7 @@ export class YahooFinanceService implements QuoteProvider {
       return "USD";
     }
 
-    const exchangeToCurrency: Record<string, string> = {
-      TSX: "CAD",
-      "TSX-V": "CAD",
-      CSE: "CAD",
-      NEO: "CAD",
-      LSE: "GBP",
-      ASX: "AUD",
-      Frankfurt: "EUR",
-      XETRA: "EUR",
-      Paris: "EUR",
-      Tokyo: "JPY",
-      HKEX: "HKD",
-      JSE: "ZAR",
-      AMS: "EUR",
-      MIL: "EUR",
-      STO: "SEK",
-      SHA: "CNY",
-      SHE: "CNY",
-      KRX: "KRW",
-      TAI: "TWD",
-      SGX: "SGD",
-      BSE: "INR",
-      NSE: "INR",
-    };
-
-    return exchangeToCurrency[exchange] || null;
+    return YAHOO_LISTING_CURRENCY_BY_EXCHANGE[exchange] || null;
   }
 
   async fetchStockSectorInfo(

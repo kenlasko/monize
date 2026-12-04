@@ -8,44 +8,14 @@
  * arguments to these same lists so the model picks from known values instead of
  * inventing one. Keep these in sync with the frontend lists
  * (`frontend/src/lib/constants.test.ts` holds the exchange list to it).
+ *
+ * The exchanges are the codes of `EXCHANGE_TABLE` (`exchange-table.ts`), in its
+ * order: an exchange is added there, never here.
  */
 
-export const SECURITY_EXCHANGES = [
-  // North America
-  "NYSE",
-  "NASDAQ",
-  "AMEX",
-  "ARCA",
-  "BATS",
-  "TSX",
-  "TSX-V",
-  "CSE",
-  "NEO",
-  // Europe
-  "LSE",
-  "XETRA",
-  "Frankfurt",
-  "Paris",
-  "AMS",
-  "MIL",
-  "STO",
-  // Asia-Pacific
-  "Tokyo",
-  "HKEX",
-  "SHA",
-  "SHE",
-  "ASX",
-  "KRX",
-  "TAI",
-  "SGX",
-  "BSE",
-  "NSE",
-  // Africa
-  "JSE",
-  // Cryptocurrency: a Yahoo `<COIN>-<FIAT>` pair, which trades on no exchange
-  // and has no country (so it is absent from `EXCHANGE_TO_COUNTRY`).
-  "CRYPTO",
-] as const;
+import { EXCHANGE_CODES, EXCHANGE_TABLE } from "./exchange-table";
+
+export const SECURITY_EXCHANGES = EXCHANGE_CODES;
 
 export type SecurityExchange = (typeof SECURITY_EXCHANGES)[number];
 
@@ -383,35 +353,12 @@ export function countryForCurrency(
  * in. Used by the country-weightings rollup to place individual stocks (which
  * have no manual breakdown) into a country by their listing exchange.
  */
-export const EXCHANGE_TO_COUNTRY: Record<string, string> = {
-  NYSE: "United States",
-  NASDAQ: "United States",
-  AMEX: "United States",
-  ARCA: "United States",
-  BATS: "United States",
-  TSX: "Canada",
-  "TSX-V": "Canada",
-  CSE: "Canada",
-  NEO: "Canada",
-  LSE: "United Kingdom",
-  XETRA: "Germany",
-  Frankfurt: "Germany",
-  Paris: "France",
-  AMS: "Netherlands",
-  MIL: "Italy",
-  STO: "Sweden",
-  Tokyo: "Japan",
-  HKEX: "Hong Kong",
-  SHA: "China",
-  SHE: "China",
-  ASX: "Australia",
-  KRX: "South Korea",
-  TAI: "Taiwan",
-  SGX: "Singapore",
-  BSE: "India",
-  NSE: "India",
-  JSE: "South Africa",
-};
+export const EXCHANGE_TO_COUNTRY: Record<string, string> = Object.fromEntries(
+  EXCHANGE_TABLE.filter((row) => row.country).map((row) => [
+    row.code,
+    row.country!,
+  ]),
+);
 
 /**
  * Which securities a `manage_securities` list returns by their active state:
