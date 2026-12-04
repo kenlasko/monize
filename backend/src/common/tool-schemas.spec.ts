@@ -206,9 +206,13 @@ describe("securityExchangeArg()", () => {
     }
   });
 
-  it("refuses a non-string and an empty string", () => {
+  it("refuses a non-string and an empty string with the same list", () => {
     for (const junk of ["", 1, null, ["NYSE"]]) {
-      expect(securityExchangeArg().safeParse(junk).success).toBe(false);
+      const result = securityExchangeArg().safeParse(junk);
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0].message).toBe(
+        INVALID_SECURITY_EXCHANGE_MESSAGE,
+      );
     }
   });
 

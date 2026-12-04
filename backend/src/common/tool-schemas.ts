@@ -90,7 +90,8 @@ export const INVALID_SECURITY_EXCHANGE_MESSAGE = `Not a canonical exchange code.
  * rides in the model's context on every request, and the list grows with each
  * exchange the app learns to price (issue #2782). This serializes to a plain
  * `{"type": "string"}`, so adding an exchange costs no `tools/list` bytes; an
- * unknown value is refused with `INVALID_SECURITY_EXCHANGE_MESSAGE`, and the
+ * unknown value (or a non-string) is refused with
+ * `INVALID_SECURITY_EXCHANGE_MESSAGE`, and the
  * canonical spelling of a code written in another case ("nyse", "FRANKFURT")
  * is accepted, since the model no longer sees the exact spelling up front.
  */
@@ -100,9 +101,11 @@ export const securityExchangeArg = () =>
       typeof value === "string"
         ? (EXCHANGE_BY_UPPER.get(value.trim().toUpperCase()) ?? value)
         : value,
-    z.string().refine(isSecurityExchange, {
-      error: INVALID_SECURITY_EXCHANGE_MESSAGE,
-    }),
+    z
+      .string({ error: INVALID_SECURITY_EXCHANGE_MESSAGE })
+      .refine(isSecurityExchange, {
+        error: INVALID_SECURITY_EXCHANGE_MESSAGE,
+      }),
   );
 
 const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
