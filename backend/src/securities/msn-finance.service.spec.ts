@@ -626,6 +626,56 @@ describe("MsnFinanceService", () => {
       );
     });
 
+    // Issue #2750: each listed Preferred Exchange reaches its own MIC, comes
+    // back under its canonical code, and takes the exchange's currency when
+    // MSN names none, rather than the USD default of a US listing.
+    it.each([
+      ["AMS", "XAMS", "EUR"],
+      ["MIL", "XMIL", "EUR"],
+      ["STO", "XSTO", "SEK"],
+      ["SHA", "XSHG", "CNY"],
+      ["SHE", "XSHE", "CNY"],
+      ["KRX", "XKRX", "KRW"],
+      ["TAI", "XTAI", "TWD"],
+      ["SGX", "XSES", "SGD"],
+      ["BSE", "XBOM", "INR"],
+      ["NSE", "XNSE", "INR"],
+    ])(
+      "prefers a %s listing through %s and names its currency %s",
+      async (exchange, mic, currency) => {
+        global.fetch = jest.fn().mockReturnValueOnce(
+          createResponse({
+            data: {
+              stocks: [
+                {
+                  Symbol: "TICK",
+                  SecId: "us-tick",
+                  Exchange: "XNAS",
+                  Name: "US listing",
+                  Currency: "USD",
+                },
+                {
+                  Symbol: "TICK",
+                  SecId: "local-tick",
+                  Exchange: mic,
+                  Name: "Local listing",
+                },
+              ],
+            },
+          }),
+        );
+
+        const result = await service.lookupSecurity("TICK", [exchange]);
+        expect(result).toEqual(
+          expect.objectContaining({
+            name: "Local listing",
+            exchange,
+            currencyCode: currency,
+          }),
+        );
+      },
+    );
+
     it("names GBP for a listing MSN reports in pence", async () => {
       global.fetch = jest.fn().mockReturnValueOnce(
         createResponse({

@@ -1,6 +1,7 @@
 import { Logger } from "@nestjs/common";
 import { YahooFinanceService, YahooQuoteResult } from "./yahoo-finance.service";
 import { OPEN_WINDOW_MS } from "../provider-health/provider-circuit";
+import { SECURITY_EXCHANGES } from "./security-enums";
 import { ProviderHealthService } from "../provider-health/provider-health.service";
 import { createTestProviderHealth } from "../test-helpers/provider-health-testing";
 
@@ -2081,6 +2082,206 @@ describe("YahooFinanceService", () => {
           service.getExchangePriority("RELIANCE", "BOMBAY", ["BOMBAY"]),
         ).toBeLessThan(0);
       });
+    });
+  });
+
+  // Issue #2750: ten listed Preferred Exchanges had no Yahoo suffix, so the
+  // bare ticker was sent to Yahoo and priced whichever listing shares it
+  // (ASML on Amsterdam became the Nasdaq ADR, in USD).
+  describe("listed exchanges with a Yahoo suffix (issue #2750)", () => {
+    const cases: Array<{
+      code: string;
+      suffix: string;
+      ticker: string;
+      display: string;
+      currency: string;
+      longNames: string[];
+    }> = [
+      {
+        code: "AMS",
+        suffix: ".AS",
+        ticker: "ASML",
+        display: "Amsterdam",
+        currency: "EUR",
+        longNames: ["Amsterdam", "Euronext Amsterdam"],
+      },
+      {
+        code: "MIL",
+        suffix: ".MI",
+        ticker: "ENI",
+        display: "Milan",
+        currency: "EUR",
+        longNames: ["Milan", "Borsa Italiana"],
+      },
+      {
+        code: "STO",
+        suffix: ".ST",
+        ticker: "VOLV-B",
+        display: "Stockholm",
+        currency: "SEK",
+        longNames: ["Stockholm", "Stockholm Stock Exchange"],
+      },
+      {
+        code: "SHA",
+        suffix: ".SS",
+        ticker: "600519",
+        display: "Shanghai",
+        currency: "CNY",
+        longNames: ["Shanghai", "Shanghai Stock Exchange"],
+      },
+      {
+        code: "SHE",
+        suffix: ".SZ",
+        ticker: "000858",
+        display: "Shenzhen",
+        currency: "CNY",
+        longNames: ["Shenzhen", "Shenzhen Stock Exchange"],
+      },
+      {
+        code: "KRX",
+        suffix: ".KS",
+        ticker: "005930",
+        display: "KSE",
+        currency: "KRW",
+        longNames: ["KSE", "Korea", "Korea Exchange"],
+      },
+      {
+        code: "TAI",
+        suffix: ".TW",
+        ticker: "2330",
+        display: "Taiwan",
+        currency: "TWD",
+        longNames: ["Taiwan", "Taiwan Stock Exchange"],
+      },
+      {
+        code: "SGX",
+        suffix: ".SI",
+        ticker: "D05",
+        display: "SES",
+        currency: "SGD",
+        longNames: ["SES", "Singapore", "Singapore Exchange"],
+      },
+      {
+        code: "BSE",
+        suffix: ".BO",
+        ticker: "RELIANCE",
+        display: "BSE",
+        currency: "INR",
+        longNames: ["Bombay", "Bombay Stock Exchange"],
+      },
+      {
+        code: "NSE",
+        suffix: ".NS",
+        ticker: "RELIANCE",
+        display: "NSE",
+        currency: "INR",
+        longNames: ["National Stock Exchange of India"],
+      },
+    ];
+
+    describe.each(cases)("$code ($suffix)", (c) => {
+      const yahooSymbol = `${c.ticker}${c.suffix}`;
+
+      it("adds the suffix for the code and the exchange's names", () => {
+        expect(service.getYahooSymbol(c.ticker, c.code)).toBe(yahooSymbol);
+        expect(service.getYahooSymbol(c.ticker, c.code.toLowerCase())).toBe(
+          yahooSymbol,
+        );
+        for (const name of c.longNames) {
+          expect(service.getYahooSymbol(c.ticker, name)).toBe(yahooSymbol);
+        }
+      });
+
+      it("maps the suffix back to the canonical code", () => {
+        expect(service.extractExchangeFromSymbol(yahooSymbol)).toBe(c.code);
+      });
+
+      it("ranks a result first when the exchange is preferred", () => {
+        expect(
+          service.getExchangePriority(yahooSymbol, c.display, [c.code]),
+        ).toBe(-1);
+        // By the display name alone, as a result with an unknown suffix.
+        expect(
+          service.getExchangePriority(`${c.ticker}.XX`, c.display, [c.code]),
+        ).toBe(-1);
+      });
+
+      it("looks up the listing under the code and currency, and routes back to it", async () => {
+        mockFetchResponse({
+          quotes: [
+            {
+              symbol: yahooSymbol,
+              longname: "Listed company",
+              exchDisp: c.display,
+              typeDisp: "Equity",
+            },
+          ],
+        });
+
+        const result = await service.lookupSecurity(yahooSymbol);
+
+        expect(result).toEqual(
+          expect.objectContaining({
+            symbol: c.ticker,
+            exchange: c.code,
+            currencyCode: c.currency,
+          }),
+        );
+        expect(service.getYahooSymbol(result!.symbol, result!.exchange!)).toBe(
+          yahooSymbol,
+        );
+      });
+
+      it("asks Yahoo for the suffixed listing, never the bare ticker or a Canadian alternate", async () => {
+        mockFetchResponse({}, false, 404);
+
+        await service.fetchQuote(c.ticker, c.code);
+
+        const urls = (global.fetch as jest.Mock).mock.calls.map(
+          (call) => call[0] as string,
+        );
+        expect(urls).toHaveLength(1);
+        expect(urls[0]).toContain(encodeURIComponent(yahooSymbol));
+      });
+    });
+
+    // Every exchange a person can pick in Preferred Exchanges, or a tool can
+    // name, must reach its own listing on Yahoo: a new entry in
+    // SECURITY_EXCHANGES without a suffix here prices whatever listing shares
+    // the bare ticker. US venues need no suffix; a coin trades on no exchange.
+    const NO_SUFFIX_EXCHANGES = new Set([
+      "NYSE",
+      "NASDAQ",
+      "AMEX",
+      "ARCA",
+      "BATS",
+      "CRYPTO",
+    ]);
+    it.each(SECURITY_EXCHANGES.filter((e) => !NO_SUFFIX_EXCHANGES.has(e)))(
+      "routes the listed exchange %s to a suffix that maps back, with a currency",
+      (code) => {
+        const yahooSymbol = service.getYahooSymbol("TICK", code);
+        expect(yahooSymbol).toMatch(/^TICK\.[A-Z]+$/);
+        expect(service.extractExchangeFromSymbol(yahooSymbol)).toBe(code);
+        expect(
+          (service as any).getCurrencyFromExchange(code, yahooSymbol),
+        ).toMatch(/^[A-Z]{3}$/);
+        expect(service.getExchangePriority(yahooSymbol, "", [code])).toBe(-1);
+      },
+    );
+
+    it("keeps BSE and NSE apart: the same ticker, two listings", () => {
+      expect(service.getYahooSymbol("RELIANCE", "BSE")).toBe("RELIANCE.BO");
+      expect(service.getYahooSymbol("RELIANCE", "NSE")).toBe("RELIANCE.NS");
+      expect(
+        service.getExchangePriority("RELIANCE.NS", "NSE", ["BSE"]),
+      ).toBeGreaterThan(0);
+      expect(
+        service.getExchangePriority("RELIANCE.BO", "BSE", ["NSE"]),
+      ).toBeGreaterThan(0);
+      expect(
+        service.getExchangePriority("RELIANCE.BO", "BSE", ["NSE", "BSE"]),
+      ).toBe(-1);
     });
   });
 
