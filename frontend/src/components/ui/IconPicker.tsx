@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
@@ -45,6 +45,7 @@ export function IconPicker({ value, onChange, label, onClear, clearLabel, sugges
   const [placement, setPlacement] = useState<ListPlacement | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const triggerId = useId();
   const isOpen = placement !== null;
 
   const clearable = !!onClear;
@@ -81,11 +82,23 @@ export function IconPicker({ value, onChange, label, onClear, clearLabel, sugges
       close();
     };
     const handleResize = () => close();
+    // Escape closes the picker wherever focus is (the search field, an icon,
+    // or nowhere after a click), and only the picker: taken in the capture
+    // phase on window, before a host Modal's document listener, which would
+    // otherwise close the whole dialog.
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+    };
     window.addEventListener('scroll', handleScroll, true);
     window.addEventListener('resize', handleResize);
+    window.addEventListener('keydown', handleKeyDown, true);
     return () => {
       window.removeEventListener('scroll', handleScroll, true);
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [isOpen, close]);
 
@@ -97,12 +110,13 @@ export function IconPicker({ value, onChange, label, onClear, clearLabel, sugges
   return (
     <div className="relative">
       {label && (
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+        <label htmlFor={triggerId} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           {label}
         </label>
       )}
       <button
         ref={triggerRef}
+        id={triggerId}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
@@ -147,7 +161,6 @@ export function IconPicker({ value, onChange, label, onClear, clearLabel, sugges
                 close(true);
               }}
               onPick={pick}
-              onEscape={() => close(true)}
             />
           </div>
         </>,
@@ -164,14 +177,13 @@ interface IconPickerPanelProps {
   clearLabel?: string;
   onClear: () => void;
   onPick: (icon: string) => void;
-  onEscape: () => void;
 }
 
 /**
  * The dropdown's content. Its own component so the search tags load only once
  * a picker is opened, never for a page that merely draws icons.
  */
-function IconPickerPanel({ value, suggestFor, clearLabel, onClear, onPick, onEscape }: IconPickerPanelProps) {
+function IconPickerPanel({ value, suggestFor, clearLabel, onClear, onPick }: IconPickerPanelProps) {
   const t = useTranslations('common');
   const nodes = useIconNodes();
   const tags = useIconTags();
@@ -197,11 +209,7 @@ function IconPickerPanel({ value, suggestFor, clearLabel, onClear, onPick, onEsc
   const firstShown = results ? results.names[0] : (suggestions[0] ?? COMMON_ICONS[0]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      onEscape();
-    } else if (event.key === 'Enter') {
+    if (event.key === 'Enter') {
       // Never submit the form the picker sits in.
       event.preventDefault();
       if (trimmed && firstShown) onPick(firstShown);

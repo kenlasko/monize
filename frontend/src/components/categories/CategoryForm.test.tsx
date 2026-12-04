@@ -142,9 +142,10 @@ describe('CategoryForm', () => {
     expect(redSwatch.className).toContain('ring-2');
   });
 
-  it('does not render an icon field', () => {
+  it('offers the icon through the picker, never a free-text field', () => {
     render(<CategoryForm categories={categories} onSubmit={onSubmit} onCancel={onCancel} />);
-    expect(screen.queryByLabelText(/icon/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Icon' })).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(screen.queryByRole('textbox', { name: /icon/i })).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText('e.g., shopping-cart')).not.toBeInTheDocument();
   });
 

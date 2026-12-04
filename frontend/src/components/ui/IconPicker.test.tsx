@@ -22,9 +22,9 @@ describe('IconPicker', () => {
     vi.clearAllMocks();
   });
 
-  it('renders with a label', () => {
+  it('renders with a label that names the trigger', () => {
     render(<IconPicker value={null} onChange={onChange} label="Select Icon" />);
-    expect(screen.getByText('Select Icon')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Select Icon' })).toBeInTheDocument();
   });
 
   it('draws the selected icon in the trigger', () => {
@@ -121,6 +121,21 @@ describe('IconPicker', () => {
 
     expect(onChange).toHaveBeenCalledWith('fuel');
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('closes on Escape from an icon, not only from the search field, and leaves a host dialog open', () => {
+    const onHostEscape = vi.fn();
+    render(<IconPicker value={null} onChange={onChange} />);
+    document.addEventListener('keydown', onHostEscape);
+    openPicker();
+
+    const icon = within(panel()).getByRole('button', { name: 'house' });
+    icon.focus();
+    fireEvent.keyDown(icon, { key: 'Escape' });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onHostEscape).not.toHaveBeenCalled();
+    document.removeEventListener('keydown', onHostEscape);
   });
 
   it('closes on Escape without picking', () => {
