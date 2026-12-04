@@ -67,6 +67,27 @@ const EXCHANGE_TO_MSN: Record<string, string> = {
   "HONG KONG": "XHKG",
   JSE: "XJSE",
   JOHANNESBURG: "XJSE",
+  // The canonical code comes before its long name: mapMsnExchangeToMonize
+  // answers with the first key that names a MIC.
+  AMS: "XAMS",
+  AMSTERDAM: "XAMS",
+  MIL: "XMIL",
+  MILAN: "XMIL",
+  STO: "XSTO",
+  STOCKHOLM: "XSTO",
+  SHA: "XSHG",
+  SHANGHAI: "XSHG",
+  SHE: "XSHE",
+  SHENZHEN: "XSHE",
+  KRX: "XKRX",
+  KOREA: "XKRX",
+  TAI: "XTAI",
+  TAIWAN: "XTAI",
+  SGX: "XSES",
+  SINGAPORE: "XSES",
+  BSE: "XBOM",
+  BOMBAY: "XBOM",
+  NSE: "XNSE",
 };
 
 // Exchanges that are served by the Canadian MSN market.
@@ -859,6 +880,11 @@ export class MsnFinanceService implements QuoteProvider {
       NO: "NOK",
       DK: "DKK",
       ZA: "ZAR",
+      CN: "CNY",
+      KR: "KRW",
+      TW: "TWD",
+      SG: "SGD",
+      IN: "INR",
     };
     return map[country.toUpperCase()] || null;
   }
@@ -918,6 +944,25 @@ export class MsnFinanceService implements QuoteProvider {
       "HONG KONG": "HKD",
       JSE: "ZAR",
       JOHANNESBURG: "ZAR",
+      AMS: "EUR",
+      AMSTERDAM: "EUR",
+      MIL: "EUR",
+      MILAN: "EUR",
+      STO: "SEK",
+      STOCKHOLM: "SEK",
+      SHA: "CNY",
+      SHANGHAI: "CNY",
+      SHE: "CNY",
+      SHENZHEN: "CNY",
+      KRX: "KRW",
+      KOREA: "KRW",
+      TAI: "TWD",
+      TAIWAN: "TWD",
+      SGX: "SGD",
+      SINGAPORE: "SGD",
+      BSE: "INR",
+      BOMBAY: "INR",
+      NSE: "INR",
     };
     return map[exchange.toUpperCase()] || "USD";
   }

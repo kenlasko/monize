@@ -1242,6 +1242,43 @@ export class YahooFinanceService implements QuoteProvider {
       JSE: ".JO",
       JOHANNESBURG: ".JO",
       "JOHANNESBURG STOCK EXCHANGE": ".JO",
+      // Each entry names the canonical code, Yahoo's display name (what an
+      // older lookup stored as the exchange) and the exchange's long names.
+      AMS: ".AS",
+      AMSTERDAM: ".AS",
+      "EURONEXT AMSTERDAM": ".AS",
+      MIL: ".MI",
+      MILAN: ".MI",
+      "BORSA ITALIANA": ".MI",
+      STO: ".ST",
+      STOCKHOLM: ".ST",
+      "STOCKHOLM STOCK EXCHANGE": ".ST",
+      "NASDAQ STOCKHOLM": ".ST",
+      SHA: ".SS",
+      SHANGHAI: ".SS",
+      "SHANGHAI STOCK EXCHANGE": ".SS",
+      SHE: ".SZ",
+      SHENZHEN: ".SZ",
+      "SHENZHEN STOCK EXCHANGE": ".SZ",
+      KRX: ".KS",
+      KSE: ".KS",
+      KOREA: ".KS",
+      "KOREA EXCHANGE": ".KS",
+      TAI: ".TW",
+      TAIWAN: ".TW",
+      "TAIWAN STOCK EXCHANGE": ".TW",
+      SGX: ".SI",
+      SES: ".SI",
+      SINGAPORE: ".SI",
+      "SINGAPORE EXCHANGE": ".SI",
+      // BSE and NSE list the same tickers (RELIANCE.BO, RELIANCE.NS), so the
+      // exchange alone picks the suffix; neither is inferred from the symbol.
+      BSE: ".BO",
+      BOMBAY: ".BO",
+      "BOMBAY STOCK EXCHANGE": ".BO",
+      NSE: ".NS",
+      NSI: ".NS",
+      "NATIONAL STOCK EXCHANGE OF INDIA": ".NS",
     };
 
     if (exchange) {
@@ -1327,6 +1364,16 @@ export class YahooFinanceService implements QuoteProvider {
       ".T": "Tokyo",
       ".HK": "HKEX",
       ".JO": "JSE",
+      ".AS": "AMS",
+      ".MI": "MIL",
+      ".ST": "STO",
+      ".SS": "SHA",
+      ".SZ": "SHE",
+      ".KS": "KRX",
+      ".TW": "TAI",
+      ".SI": "SGX",
+      ".BO": "BSE",
+      ".NS": "NSE",
     };
 
     return suffixToExchange[suffix] || null;
@@ -1415,6 +1462,27 @@ export class YahooFinanceService implements QuoteProvider {
       "HONG KONG": { suffixes: [".HK"], displays: ["HKEX", "HONG KONG"] },
       JSE: { suffixes: [".JO"], displays: ["JOHANNESBURG", "JSE"] },
       JOHANNESBURG: { suffixes: [".JO"], displays: ["JOHANNESBURG", "JSE"] },
+      AMS: { suffixes: [".AS"], displays: ["AMSTERDAM"] },
+      AMSTERDAM: { suffixes: [".AS"], displays: ["AMSTERDAM"] },
+      MIL: { suffixes: [".MI"], displays: ["MILAN"] },
+      MILAN: { suffixes: [".MI"], displays: ["MILAN"] },
+      STO: { suffixes: [".ST"], displays: ["STOCKHOLM"] },
+      STOCKHOLM: { suffixes: [".ST"], displays: ["STOCKHOLM"] },
+      SHA: { suffixes: [".SS"], displays: ["SHANGHAI"] },
+      SHANGHAI: { suffixes: [".SS"], displays: ["SHANGHAI"] },
+      SHE: { suffixes: [".SZ"], displays: ["SHENZHEN"] },
+      SHENZHEN: { suffixes: [".SZ"], displays: ["SHENZHEN"] },
+      KRX: { suffixes: [".KS"], displays: ["KSE", "KOREA"] },
+      KOREA: { suffixes: [".KS"], displays: ["KSE", "KOREA"] },
+      TAI: { suffixes: [".TW"], displays: ["TAIWAN"] },
+      TAIWAN: { suffixes: [".TW"], displays: ["TAIWAN"] },
+      SGX: { suffixes: [".SI"], displays: ["SES", "SINGAPORE"] },
+      SINGAPORE: { suffixes: [".SI"], displays: ["SES", "SINGAPORE"] },
+      // BSE and NSE list the same tickers, so neither matcher may name the
+      // other's suffix or display.
+      BSE: { suffixes: [".BO"], displays: ["BSE", "BOMBAY"] },
+      BOMBAY: { suffixes: [".BO"], displays: ["BSE", "BOMBAY"] },
+      NSE: { suffixes: [".NS"], displays: ["NSE", "NSI"] },
     };
 
     const matcher = exchangeMatchers[pref];
@@ -1467,6 +1535,16 @@ export class YahooFinanceService implements QuoteProvider {
       Tokyo: "JPY",
       HKEX: "HKD",
       JSE: "ZAR",
+      AMS: "EUR",
+      MIL: "EUR",
+      STO: "SEK",
+      SHA: "CNY",
+      SHE: "CNY",
+      KRX: "KRW",
+      TAI: "TWD",
+      SGX: "SGD",
+      BSE: "INR",
+      NSE: "INR",
     };
 
     return exchangeToCurrency[exchange] || null;
