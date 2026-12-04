@@ -159,7 +159,7 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   list_investment_transactions: 2720,
   list_capital_gains: 2050,
   lookup_securities: 1340,
-  manage_securities: 3920,
+  manage_securities: 3912,
   manage_investment_transactions: 4917,
   list_upcoming_bills: 2510,
   calculate: 2000,
@@ -201,9 +201,10 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // with the valid ones listed. The list was about to double (#2751 to #2780),
 // so the caps were NOT raised for it; adding an exchange now costs no bytes
 // here. lookup_securities 1,503 -> 1,340 bytes measured, cap 1,550 -> 1,340;
-// manage_securities 4,075 -> 3,920, cap 4,080 -> 3,920. Total 70,231 ->
-// 69,913 (69,904 measured, the previous 9-byte margin kept).
-const TOTAL_BYTE_BUDGET = 69_913;
+// manage_securities 4,075 -> 3,912, cap 4,080 -> 3,912. Total 70,231 ->
+// 69,905 (69,896 measured; 70,222 was measured before the change, so the
+// 9-byte margin is kept).
+const TOTAL_BYTE_BUDGET = 69_905;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

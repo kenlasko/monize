@@ -426,7 +426,7 @@ export class McpInvestmentsTools {
                 exchange: securityExchangeArg()
                   .optional()
                   .describe(
-                    "Exchange code as lookup_securities returns it. create: disambiguates. update: the new one.",
+                    "An exchange code, e.g. NYSE, TSX, LSE. create: disambiguates. update: the new one.",
                   ),
                 securityType: z.enum(SECURITY_TYPES).optional(),
                 isFavourite: booleanArg()
