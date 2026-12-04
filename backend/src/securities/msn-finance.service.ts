@@ -22,6 +22,7 @@ import { normalizeQuoteCurrency } from "./providers/quote-currency.util";
 import { cryptoLookupFields } from "./providers/crypto-pair.util";
 import { ProviderHealthService } from "../provider-health/provider-health.service";
 import { TrackedProviderId } from "../provider-health/providers";
+import { SECURITY_EXCHANGES } from "./security-enums";
 
 /** This client's id in `provider_health` and in the circuit breaker. */
 const HEALTH_PROVIDER_ID: TrackedProviderId = "msn_finance";
@@ -99,6 +100,17 @@ const CANADIAN_EXCHANGES = new Set([
   "CSE",
   "NEO",
 ]);
+
+// `EXCHANGE_TO_MSN` keys are upper-cased for matching; a security's `exchange`
+// must be the canonical `SECURITY_EXCHANGES` code ("Frankfurt", not
+// "FRANKFURT") or it misses `EXCHANGE_TO_COUNTRY`.
+const CANONICAL_EXCHANGE_BY_UPPER = new Map<string, string>(
+  SECURITY_EXCHANGES.map((code) => [code.toUpperCase(), code]),
+);
+
+function canonicalExchangeCode(key: string): string {
+  return CANONICAL_EXCHANGE_BY_UPPER.get(key.toUpperCase()) ?? key;
+}
 
 interface CacheEntry {
   id: string | null;
@@ -812,7 +824,7 @@ export class MsnFinanceService implements QuoteProvider {
     if (!msnExchange) return null;
     const upper = msnExchange.toUpperCase();
     for (const [monize, msn] of Object.entries(EXCHANGE_TO_MSN)) {
-      if (msn === upper) return monize;
+      if (msn === upper) return canonicalExchangeCode(monize);
     }
     return msnExchange;
   }
