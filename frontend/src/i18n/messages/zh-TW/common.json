@@ -155,6 +155,17 @@
     "filter": "搜尋...",
     "noMatches": "無相符項目"
   },
+  "iconPicker": {
+    "searchLabel": "搜尋圖示",
+    "searchPlaceholder": "搜尋圖示，例如餐飲或汽車",
+    "suggested": "建議",
+    "common": "常用",
+    "loading": "正在載入圖示...",
+    "searchHint": "輸入以搜尋全部 {count, number} 個圖示。",
+    "results": "{count, plural, other {# 個圖示}}",
+    "resultsTruncated": "正在顯示 {count, number} 個圖示中的 {shown, number} 個。繼續輸入以縮小範圍。",
+    "noResults": "沒有符合「{query}」的圖示。"
+  },
   "passwordInput": {
     "show": "顯示輸入",
     "hide": "隱藏輸入"

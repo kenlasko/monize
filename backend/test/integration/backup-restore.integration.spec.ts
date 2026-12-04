@@ -2552,6 +2552,97 @@ describe("Backup export/restore round-trip (integration)", () => {
   });
 
   /**
+   * Stored icons became Lucide names (20261204145327_lucide_icon_names.sql,
+   * docs/future-plans/icon-library.md section 3). A backup whose marker
+   * predates that migration carries the old hand-drawn names and the seeds'
+   * emoji; the restore renames them through the migration's own function. A
+   * current backup is restored as stored, even where its value is an old name
+   * that Lucide also has (`bolt`). A file without the producedBy member was
+   * written before the export wrote it, so it is renamed too.
+   */
+  describe("legacy icon names in an older artifact", () => {
+    const BEFORE_LUCIDE = "20261204145326_before.sql";
+
+    /** Exports a user whose categories and tag carry legacy icon values. */
+    async function exportedWithLegacyIcons(): Promise<Record<string, unknown>> {
+      const user = await createTestUserDirect(dataSource, {
+        email: `legacy-icons-${randomUUID()}@example.com`,
+      });
+      const ids = await seedUserData(user.id);
+      await dataSource.query(`UPDATE categories SET icon = $2 WHERE id = $1`, [
+        ids.parentCategoryId,
+        "home",
+      ]);
+      await dataSource.query(`UPDATE categories SET icon = $2 WHERE id = $1`, [
+        ids.childCategoryId,
+        "\u2708\uFE0F",
+      ]);
+      await dataSource.query(`UPDATE tags SET icon = $2 WHERE id = $1`, [
+        ids.tagId,
+        "bolt",
+      ]);
+      const { buffer } = await withUserContext(user.id, () =>
+        service.exportToBuffer(user.id),
+      );
+      return JSON.parse(gunzipSync(buffer).toString("utf-8"));
+    }
+
+    /** Restores `doc` into a new user and reads back the icon values, sorted. */
+    async function restoredIcons(doc: Record<string, unknown>) {
+      const target = await createTestUserDirect(dataSource, {
+        email: `legacy-icons-target-${randomUUID()}@example.com`,
+      });
+      await withUserContext(target.id, () =>
+        service.restoreData(target.id, {
+          compressedData: gzipSync(Buffer.from(JSON.stringify(doc))),
+          password: PASSWORD,
+        }),
+      );
+      const rows: Array<{ icon: string }> = await dataSource.query(
+        `SELECT icon FROM categories WHERE user_id = $1 AND icon IS NOT NULL
+         UNION ALL
+         SELECT icon FROM tags WHERE user_id = $1 AND icon IS NOT NULL`,
+        [target.id],
+      );
+      return rows.map((r) => r.icon).sort();
+    }
+
+    it("renames them when the artifact predates the migration", async () => {
+      const doc = await exportedWithLegacyIcons();
+      const icons = await restoredIcons({
+        ...doc,
+        producedBy: { schemaMigration: BEFORE_LUCIDE },
+      });
+      expect(icons).toEqual(["house", "plane", "zap"]);
+    });
+
+    it("keeps them as stored in a current artifact, where bolt is Lucide's", async () => {
+      const doc = await exportedWithLegacyIcons();
+      const icons = await restoredIcons({
+        ...doc,
+        producedBy: { schemaMigration: "20261204145327_lucide_icon_names.sql" },
+      });
+      expect(icons).toEqual(["bolt", "home", "\u2708\uFE0F"]);
+    });
+
+    it("renames them in a marker-less artifact, which predates the producedBy member", async () => {
+      const doc = await exportedWithLegacyIcons();
+      const { producedBy: _p, ...markerless } = doc;
+      const icons = await restoredIcons(markerless);
+      expect(icons).toEqual(["house", "plane", "zap"]);
+    });
+
+    it("keeps them as stored when the member is present but names no migration", async () => {
+      const doc = await exportedWithLegacyIcons();
+      const icons = await restoredIcons({
+        ...doc,
+        producedBy: { schemaMigration: null },
+      });
+      expect(icons).toEqual(["bolt", "home", "\u2708\ufe0f"]);
+    });
+  });
+
+  /**
    * A26-S06-04: a migration that changes what a stored value means backfills the
    * rows it finds once; a restore of an older artifact brings the old meaning
    * back in. `skip_price_updates` used to be overridden by a provider and is now

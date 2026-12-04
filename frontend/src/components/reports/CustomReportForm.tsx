@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { DateInput } from '@/components/ui/DateInput';
 import { Select } from '@/components/ui/Select';
 import { IconPicker } from '@/components/ui/IconPicker';
+import { FALLBACK_ICON } from '@/lib/icons/icon-set';
 import { ColorPicker } from '@/components/ui/ColorPicker';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import { FilterBuilder } from '@/components/reports/FilterBuilder';
@@ -172,7 +173,7 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
       ? {
           name: report.name,
           description: report.description || '',
-          icon: report.icon || 'chart-bar',
+          icon: report.icon || FALLBACK_ICON,
           backgroundColor: report.backgroundColor || '#3b82f6',
           viewType: report.viewType,
           timeframeType: report.timeframeType,
@@ -192,7 +193,7 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
       : {
           name: '',
           description: '',
-          icon: 'chart-bar',
+          icon: FALLBACK_ICON,
           backgroundColor: '#3b82f6',
           viewType: ReportViewType.BAR_CHART,
           timeframeType: TimeframeType.LAST_3_MONTHS,
@@ -217,6 +218,7 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
   const watchViewType = useWatch({ control, name: 'viewType' });
   const watchTransferMeasure = useWatch({ control, name: 'transferMeasure' });
   const watchMetric = useWatch({ control, name: 'metric' });
+  const watchName = useWatch({ control, name: 'name' });
 
   // A Transfer category holds transfer legs only, so a filter naming one
   // matches nothing without them: choosing one turns Include transfers on
@@ -378,6 +380,7 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
                 label={t('customReport.labelIcon')}
                 value={field.value || null}
                 onChange={field.onChange}
+                suggestFor={watchName}
               />
             )}
           />

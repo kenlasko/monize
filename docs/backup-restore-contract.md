@@ -1377,8 +1377,8 @@ Known and unresolved; none of these is a bug report waiting to be filed:
   (`backend/src/backup/restore-legacy-normalizations.ts`) is a registry of those
   backfills keyed by the migration that introduced each change. It is applied
   inside the restore transaction after the rows are inserted, scoped to
-  `user_id = $1`, with the `WHERE` mirroring the migration's. Three entries
-  exist, applied in this order:
+  `user_id = $1`, with the `WHERE` mirroring the migration's. Among the
+  entries, applied in registry order:
   - `skip_price_updates` (`20261012131846`), which became the user's own switch,
     so a pre-1.19 `true` on a security with a `quote_provider` or an
     `msn_instrument_id` is cleared, as the migration did.
@@ -1393,6 +1393,13 @@ Known and unresolved; none of these is a bug report waiting to be filed:
     empty result stored as `NULL`, as the migration did; the flag is not
     touched. Both provisional entries skip shared-expense ledger rows and leave
     a non-transfer row's text alone.
+  - Stored icons as Lucide names (`20261204145327`): the old hand-drawn icon
+    names Lucide calls something else, and the seeds' emoji, are rewritten in
+    `categories`, `tags`, `custom_reports` and `investment_reports` by the
+    migration's own `rename_legacy_icon_names`. The migration adds no column;
+    a marker-less artifact is older when it lacks the `producedBy` member
+    altogether, which every export since 1.20.0 writes, and is left as stored
+    when the member is present but unusable.
 
   Whether an artifact is older is decided by `artifactPredates`. The export writes
   an optional `producedBy: { schemaMigration }` member (`readProducedBy`,

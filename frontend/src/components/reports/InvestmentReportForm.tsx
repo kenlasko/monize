@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { DateInput } from '@/components/ui/DateInput';
 import { Select } from '@/components/ui/Select';
 import { IconPicker } from '@/components/ui/IconPicker';
+import { FALLBACK_ICON } from '@/lib/icons/icon-set';
 import { ColorPicker } from '@/components/ui/ColorPicker';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
@@ -95,7 +96,7 @@ export function InvestmentReportForm({
       ? {
           name: report.name,
           description: report.description || '',
-          icon: report.icon || 'chart-bar',
+          icon: report.icon || FALLBACK_ICON,
           backgroundColor: report.backgroundColor || '#3b82f6',
           groupBy: report.groupBy,
           sortColumn: report.config.sortColumn || '',
@@ -106,7 +107,7 @@ export function InvestmentReportForm({
       : {
           name: '',
           description: '',
-          icon: 'chart-bar',
+          icon: FALLBACK_ICON,
           backgroundColor: '#3b82f6',
           groupBy: InvestmentGroupBy.NONE,
           sortColumn: 'marketValue',
@@ -182,6 +183,7 @@ export function InvestmentReportForm({
       icon: accountIcon(a),
     }));
   const watchGroupBy = useWatch({ control, name: 'groupBy' });
+  const watchName = useWatch({ control, name: 'name' });
 
   if (isLoadingData) {
     return (
@@ -218,7 +220,12 @@ export function InvestmentReportForm({
             name="icon"
             control={control}
             render={({ field }) => (
-              <IconPicker label={t('investmentReportForm.labelIcon')} value={field.value || null} onChange={field.onChange} />
+              <IconPicker
+                label={t('investmentReportForm.labelIcon')}
+                value={field.value || null}
+                onChange={field.onChange}
+                suggestFor={watchName}
+              />
             )}
           />
           <Controller

@@ -17,7 +17,10 @@ export class CreateTagDto {
   })
   color?: string;
 
-  @ApiPropertyOptional({ description: "Icon name" })
+  @ApiPropertyOptional({
+    description:
+      "Lucide icon name (https://lucide.dev/icons), e.g. shopping-cart",
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)

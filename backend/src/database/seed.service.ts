@@ -129,22 +129,32 @@ export class SeedService {
 
     // Income categories
     const incomeCategories = [
-      { name: "Salary", icon: "💰", color: "#2ECC71", isIncome: true },
-      { name: "Freelance", icon: "💼", color: "#1ABC9C", isIncome: true },
+      { name: "Salary", icon: "wallet", color: "#2ECC71", isIncome: true },
+      {
+        name: "Freelance",
+        icon: "briefcase",
+        color: "#1ABC9C",
+        isIncome: true,
+      },
       {
         name: "Investment Income",
-        icon: "📈",
+        icon: "trending-up",
         color: "#3498DB",
         isIncome: true,
       },
-      { name: "Other Income", icon: "💵", color: "#16A085", isIncome: true },
+      {
+        name: "Other Income",
+        icon: "banknote",
+        color: "#16A085",
+        isIncome: true,
+      },
     ];
 
     // Expense categories with subcategories
     const expenseCategories = [
       {
         name: "Housing",
-        icon: "🏠",
+        icon: "house",
         color: "#E74C3C",
         subcategories: [
           "Rent/Mortgage",
@@ -155,7 +165,7 @@ export class SeedService {
       },
       {
         name: "Transportation",
-        icon: "🚗",
+        icon: "car",
         color: "#3498DB",
         subcategories: [
           "Fuel",
@@ -166,43 +176,43 @@ export class SeedService {
       },
       {
         name: "Food",
-        icon: "🍽️",
+        icon: "utensils",
         color: "#E67E22",
         subcategories: ["Groceries", "Restaurants", "Coffee Shops"],
       },
       {
         name: "Shopping",
-        icon: "🛍️",
+        icon: "shopping-bag",
         color: "#9B59B6",
         subcategories: ["Clothing", "Electronics", "Home Goods"],
       },
       {
         name: "Entertainment",
-        icon: "🎬",
+        icon: "clapperboard",
         color: "#F39C12",
         subcategories: ["Movies", "Concerts", "Streaming Services", "Games"],
       },
       {
         name: "Health",
-        icon: "⚕️",
+        icon: "stethoscope",
         color: "#27AE60",
         subcategories: ["Insurance", "Doctor Visits", "Pharmacy", "Gym"],
       },
       {
         name: "Education",
-        icon: "📚",
+        icon: "book-open",
         color: "#2980B9",
         subcategories: ["Tuition", "Books", "Courses"],
       },
       {
         name: "Personal Care",
-        icon: "💇",
+        icon: "scissors",
         color: "#8E44AD",
         subcategories: ["Haircut", "Cosmetics", "Spa"],
       },
       {
         name: "Bills & Utilities",
-        icon: "📄",
+        icon: "file-text",
         color: "#C0392B",
         subcategories: [
           "Phone",
@@ -214,14 +224,14 @@ export class SeedService {
       },
       {
         name: "Gifts & Donations",
-        icon: "🎁",
+        icon: "gift",
         color: "#E91E63",
         subcategories: [],
       },
-      { name: "Travel", icon: "✈️", color: "#00BCD4", subcategories: [] },
+      { name: "Travel", icon: "plane", color: "#00BCD4", subcategories: [] },
       {
         name: "Miscellaneous",
-        icon: "📌",
+        icon: "pin",
         color: "#95A5A6",
         subcategories: [],
       },

@@ -47,7 +47,7 @@ Three cards at the top count your **Total Tags**, the **Tags with Colour** and t
 |-------|----------|-------------|
 | **Tag Name** | Yes | Tag label (1-100 characters, must be unique) |
 | **Colour** | No | **Red**, **Orange**, **Yellow**, **Green**, **Teal**, **Blue**, **Purple**, **Pink** or **Grey**, or **No colour** |
-| **Icon** | No | Choose an icon for visual identification |
+| **Icon** | No | Choose an icon for visual identification. Search the full set, or pick from the icons suggested for the tag's name ([how the picker works](categories-and-payees.md#colours-and-icons)) |
 
 3. Click **Create Tag**
 

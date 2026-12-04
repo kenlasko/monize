@@ -1537,7 +1537,8 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
               },
               icon: {
                 type: "string",
-                description: "Icon name; an empty string clears it.",
+                description:
+                  "Lucide icon name (https://lucide.dev/icons), e.g. shopping-cart; an empty string clears it.",
               },
             },
             required: ["name"],

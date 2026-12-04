@@ -16,7 +16,7 @@ export const demoReports: DemoReport[] = [
   {
     name: "Monthly Spending by Category",
     description: "Breakdown of spending across all expense categories",
-    icon: "chart-bar",
+    icon: "chart-column",
     backgroundColor: "#3B82F6",
     viewType: "BAR_CHART",
     timeframeType: "LAST_6_MONTHS",

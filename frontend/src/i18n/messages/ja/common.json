@@ -155,6 +155,17 @@
     "filter": "検索...",
     "noMatches": "一致する項目がありません"
   },
+  "iconPicker": {
+    "searchLabel": "アイコンを検索",
+    "searchPlaceholder": "アイコンを検索（例: 食事、車）",
+    "suggested": "おすすめ",
+    "common": "よく使う",
+    "loading": "アイコンを読み込み中...",
+    "searchHint": "入力すると {count, number} 個のアイコンすべてを検索できます。",
+    "results": "{count, plural, other {# 個のアイコン}}",
+    "resultsTruncated": "{count, number} 個中 {shown, number} 個のアイコンを表示しています。入力を続けて絞り込んでください。",
+    "noResults": "「{query}」に一致するアイコンはありません。"
+  },
   "passwordInput": {
     "show": "入力を表示",
     "hide": "入力を非表示"

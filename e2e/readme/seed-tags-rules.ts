@@ -17,12 +17,12 @@ import {
 
 /** The showcase tags. `key:value` names are the 1.17.0 key/value tags. */
 const TAGS = [
-  { name: 'trip:Lisbon', color: '#0EA5E9', icon: 'airplane' },
-  { name: 'project:Kitchen', color: '#F59E0B', icon: 'home' },
+  { name: 'trip:Lisbon', color: '#0EA5E9', icon: 'plane' },
+  { name: 'project:Kitchen', color: '#F59E0B', icon: 'house' },
   { name: 'Date night', color: '#EC4899', icon: 'heart' },
   { name: 'Coffee run', color: '#A16207', icon: 'shopping-bag' },
-  { name: 'Subscription', color: '#8B5CF6', icon: 'refresh' },
-  { name: 'Home office', color: '#10B981', icon: 'computer' },
+  { name: 'Subscription', color: '#8B5CF6', icon: 'refresh-cw' },
+  { name: 'Home office', color: '#10B981', icon: 'monitor' },
 ] as const;
 
 export const LISBON_TAG = 'trip:Lisbon';

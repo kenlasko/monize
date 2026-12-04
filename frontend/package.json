@@ -34,6 +34,7 @@
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "libphonenumber-js": "^1.13.17",
+    "lucide-static": "1.87.0",
     "next": "^16.4.6",
     "next-intl": "^4.15.3",
     "pdfjs-dist": "^6.5.438",
@@ -50,7 +51,7 @@
   },
   "overrides": {
     "undici": "^8.10.2",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "brace-expansion@<2": "1.1.21",
     "brace-expansion@>=3": "5.0.12",
     "minimatch@>=10": "^11.0.9",

@@ -19,6 +19,7 @@ const CASH_ROW_MIGRATION =
   "20261202054350_investment_income_category_from_cash_row.sql";
 const SCHEDULED_CHARGES_MIGRATION =
   "20261202105349_scheduled_investment_charges.sql";
+const ICONS_MIGRATION = "20261204145327_lucide_icon_names.sql";
 const entry = LEGACY_NORMALIZATIONS.find(
   (e) => e.migration === SKIP_PRICE_MIGRATION,
 )!;
@@ -158,7 +159,13 @@ describe("restore legacy normalizations", () => {
         "user-1",
         artifact({ user_preferences: preferences({}) }),
       );
-      expect(query).toHaveBeenCalledTimes(1);
+      // This marker-less file also predates the producedBy member, so the
+      // icon rename runs after it.
+      expect(query).toHaveBeenCalledTimes(2);
+      expect(query.mock.calls[1]).toEqual([
+        "SELECT rename_legacy_icon_names($1::uuid)",
+        ["user-1"],
+      ]);
       const [sql, params] = query.mock.calls[0];
       expect(params).toEqual(["user-1"]);
       expect(String(sql).replace(/\s+/g, " ")).toBe(
@@ -174,7 +181,7 @@ describe("restore legacy normalizations", () => {
         manager,
         "user-1",
         artifact({
-          producedBy: { schemaMigration: SCHEDULED_CHARGES_MIGRATION },
+          producedBy: { schemaMigration: ICONS_MIGRATION },
         }),
       );
       expect(query).not.toHaveBeenCalled();
@@ -193,7 +200,9 @@ describe("restore legacy normalizations", () => {
     const migrationsRun = (data: BackupData) =>
       legacyNormalizationsFor(data)
         .map((e) => e.migration)
-        .filter((m) => m !== SKIP_PRICE_MIGRATION);
+        // The two entries outside this sequence: the older price switch and
+        // the icon rename, which every artifact before it also gets.
+        .filter((m) => m !== SKIP_PRICE_MIGRATION && m !== ICONS_MIGRATION);
 
     const managerDouble = () => {
       const query = jest.fn().mockResolvedValue([]);
@@ -312,8 +321,9 @@ describe("restore legacy normalizations", () => {
       );
       // Newer than the skip_price_updates migration, so only these two run,
       // and the charge-line backfill, the cash row move and the template
-      // charge-line backfill every artifact this old also needs.
-      expect(query.mock.calls).toHaveLength(5);
+      // charge-line backfill and the icon rename every artifact this old
+      // also needs.
+      expect(query.mock.calls).toHaveLength(6);
       const calls = query.mock.calls.slice(0, 2);
       const [backfill, strip] = calls;
 
@@ -345,8 +355,9 @@ describe("restore legacy normalizations", () => {
     )!;
 
     it("is registered after the entries whose rows it reads", () => {
-      // The cash row move and the schedules' template backfill follow it.
-      expect(LEGACY_NORMALIZATIONS.slice(-3)).toEqual([
+      // The cash row move and the schedules' template backfill follow it;
+      // the icon rename, which reads none of their rows, is last.
+      expect(LEGACY_NORMALIZATIONS.slice(-4, -1)).toEqual([
         charges,
         LEGACY_NORMALIZATIONS.find((e) => e.migration === CASH_ROW_MIGRATION),
         LEGACY_NORMALIZATIONS.find(
@@ -470,10 +481,11 @@ describe("restore legacy normalizations", () => {
       (e) => e.migration === SCHEDULED_CHARGES_MIGRATION,
     )!;
 
-    it("is registered last, after the cash row move", () => {
-      expect(LEGACY_NORMALIZATIONS[LEGACY_NORMALIZATIONS.length - 1]).toBe(
+    it("is registered after the cash row move, followed only by the icon rename", () => {
+      expect(LEGACY_NORMALIZATIONS.slice(-2)).toEqual([
         scheduled,
-      );
+        LEGACY_NORMALIZATIONS.find((e) => e.migration === ICONS_MIGRATION),
+      ]);
     });
 
     it("treats an artifact as older only when it has no template lines table", () => {
@@ -500,6 +512,41 @@ describe("restore legacy normalizations", () => {
           "SELECT backfill_scheduled_investment_charge_lines($1::uuid)",
           ["user-1"],
         ],
+      ]);
+    });
+  });
+
+  describe("Lucide icon names (docs/future-plans/icon-library.md section 3)", () => {
+    const icons = LEGACY_NORMALIZATIONS.find(
+      (e) => e.migration === ICONS_MIGRATION,
+    )!;
+
+    it("renames an artifact whose marker predates the migration", () => {
+      const older = artifact({
+        producedBy: { schemaMigration: "20261204145326_before.sql" },
+      });
+      const current = artifact({
+        producedBy: { schemaMigration: ICONS_MIGRATION },
+      });
+      expect(legacyNormalizationsFor(older)).toContain(icons);
+      expect(legacyNormalizationsFor(current)).not.toContain(icons);
+    });
+
+    it("dates a marker-less artifact by whether it carries the producedBy member at all", () => {
+      // Written before the export wrote the member (1.19.x or earlier).
+      expect(icons.markerlessArtifactIsOlder(artifact({}))).toBe(true);
+      expect(legacyNormalizationsFor(artifact({}))).toContain(icons);
+      // Written since, by a database whose ledger could not be read.
+      const unreadable = artifact({ producedBy: { schemaMigration: null } });
+      expect(icons.markerlessArtifactIsOlder(unreadable)).toBe(false);
+      expect(legacyNormalizationsFor(unreadable)).not.toContain(icons);
+    });
+
+    it("runs the migration's own function for the restoring user", async () => {
+      const query = jest.fn().mockResolvedValue([]);
+      await icons.apply({ query } as unknown as EntityManager, "user-1");
+      expect(query.mock.calls).toEqual([
+        ["SELECT rename_legacy_icon_names($1::uuid)", ["user-1"]],
       ]);
     });
   });

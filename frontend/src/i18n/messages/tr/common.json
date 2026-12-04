@@ -155,6 +155,17 @@
     "filter": "Ara...",
     "noMatches": "Eşleşme yok"
   },
+  "iconPicker": {
+    "searchLabel": "Simge ara",
+    "searchPlaceholder": "Simge ara, ör. yemek veya araba",
+    "suggested": "Önerilen",
+    "common": "Sık kullanılan",
+    "loading": "Simgeler yükleniyor...",
+    "searchHint": "{count, number} simgenin tümünde aramak için yazın.",
+    "results": "{count, plural, one {# simge} other {# simge}}",
+    "resultsTruncated": "{count, number} simgeden {shown, number} tanesi gösteriliyor. Listeyi daraltmak için yazmaya devam edin.",
+    "noResults": "“{query}” ile eşleşen simge yok."
+  },
   "passwordInput": {
     "show": "Girdiyi göster",
     "hide": "Girdiyi gizle"

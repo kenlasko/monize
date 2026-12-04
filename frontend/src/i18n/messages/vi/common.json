@@ -155,6 +155,17 @@
     "filter": "Tìm kiếm...",
     "noMatches": "Không có kết quả phù hợp"
   },
+  "iconPicker": {
+    "searchLabel": "Tìm biểu tượng",
+    "searchPlaceholder": "Tìm biểu tượng, ví dụ đồ ăn hoặc ô tô",
+    "suggested": "Gợi ý",
+    "common": "Thông dụng",
+    "loading": "Đang tải biểu tượng...",
+    "searchHint": "Nhập để tìm trong tất cả {count, number} biểu tượng.",
+    "results": "{count, plural, other {# biểu tượng}}",
+    "resultsTruncated": "Đang hiển thị {shown, number} trên {count, number} biểu tượng. Tiếp tục nhập để thu hẹp danh sách.",
+    "noResults": "Không có biểu tượng nào khớp với “{query}”."
+  },
   "passwordInput": {
     "show": "Hiển thị mật khẩu",
     "hide": "Ẩn mật khẩu"

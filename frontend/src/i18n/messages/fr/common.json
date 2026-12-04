@@ -155,6 +155,17 @@
     "filter": "Rechercher...",
     "noMatches": "Aucun résultat"
   },
+  "iconPicker": {
+    "searchLabel": "Rechercher des icônes",
+    "searchPlaceholder": "Rechercher des icônes, p. ex. repas ou voiture",
+    "suggested": "Suggestions",
+    "common": "Courantes",
+    "loading": "Chargement des icônes...",
+    "searchHint": "Tapez pour rechercher parmi les {count, number} icônes.",
+    "results": "{count, plural, one {# icône} other {# icônes}}",
+    "resultsTruncated": "{shown, number} icônes affichées sur {count, number}. Continuez à taper pour affiner la liste.",
+    "noResults": "Aucune icône ne correspond à « {query} »."
+  },
   "passwordInput": {
     "show": "Afficher la saisie",
     "hide": "Masquer la saisie"

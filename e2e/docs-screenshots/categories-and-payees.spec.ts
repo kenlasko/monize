@@ -100,6 +100,26 @@ test("categories-edit-dialog", async () => {
   await dialog.getByRole("button", { name: "Cancel" }).click();
 });
 
+test("categories-icon-picker", async () => {
+  // The picker open on a new category's Icon field: suggestions for the
+  // name above the Common set. Nothing is saved.
+  await go(page, "/categories");
+  await page.getByRole("button", { name: "+ New Category" }).click();
+  const dialog = page
+    .getByRole("dialog")
+    .filter({ has: page.getByRole("heading", { name: "New Category" }) });
+  await dialog.getByLabel("Category Name").fill("Groceries");
+  await dialog.getByRole("button", { name: "Icon" }).click();
+  const picker = page.getByRole("dialog", { name: "Icon" });
+  await expect(picker.getByText("Suggested")).toBeVisible();
+  await expect(
+    picker.getByRole("button", { name: "shopping cart" }).first(),
+  ).toBeVisible();
+  await docShot(page, "categories-icon-picker", picker);
+  await page.keyboard.press("Escape");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+});
+
 test("categories-delete-dialog", async () => {
   await go(page, "/categories");
   await rowOf("Restaurants")

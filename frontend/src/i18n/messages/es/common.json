@@ -155,6 +155,17 @@
     "filter": "Buscar...",
     "noMatches": "Sin coincidencias"
   },
+  "iconPicker": {
+    "searchLabel": "Buscar iconos",
+    "searchPlaceholder": "Buscar iconos, p. ej. comida o coche",
+    "suggested": "Sugeridos",
+    "common": "Comunes",
+    "loading": "Cargando iconos...",
+    "searchHint": "Escribe para buscar entre los {count, number} iconos.",
+    "results": "{count, plural, one {# icono} other {# iconos}}",
+    "resultsTruncated": "Mostrando {shown, number} de {count, number} iconos. Sigue escribiendo para acotar la lista.",
+    "noResults": "Ningún icono coincide con «{query}»."
+  },
   "passwordInput": {
     "show": "Mostrar entrada",
     "hide": "Ocultar entrada"

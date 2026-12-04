@@ -155,6 +155,17 @@
     "filter": "Zoeken...",
     "noMatches": "Geen overeenkomsten"
   },
+  "iconPicker": {
+    "searchLabel": "Pictogrammen zoeken",
+    "searchPlaceholder": "Pictogrammen zoeken, bijv. eten of auto",
+    "suggested": "Voorgesteld",
+    "common": "Veelgebruikt",
+    "loading": "Pictogrammen laden...",
+    "searchHint": "Typ om alle {count, number} pictogrammen te doorzoeken.",
+    "results": "{count, plural, one {# pictogram} other {# pictogrammen}}",
+    "resultsTruncated": "{shown, number} van {count, number} pictogrammen worden getoond. Typ verder om de lijst te verkleinen.",
+    "noResults": "Geen pictogrammen komen overeen met ‘{query}’."
+  },
   "passwordInput": {
     "show": "Invoer tonen",
     "hide": "Invoer verbergen"

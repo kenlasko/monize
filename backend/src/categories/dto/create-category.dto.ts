@@ -25,7 +25,10 @@ export class CreateCategoryDto {
   @SanitizeHtml()
   description?: string;
 
-  @ApiPropertyOptional({ description: "Icon name or emoji" })
+  @ApiPropertyOptional({
+    description:
+      "Lucide icon name (https://lucide.dev/icons), e.g. shopping-cart",
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)

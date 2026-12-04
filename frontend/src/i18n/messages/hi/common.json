@@ -155,6 +155,17 @@
     "filter": "खोजें...",
     "noMatches": "कोई मिलान नहीं"
   },
+  "iconPicker": {
+    "searchLabel": "आइकन खोजें",
+    "searchPlaceholder": "आइकन खोजें, जैसे भोजन या कार",
+    "suggested": "सुझाए गए",
+    "common": "सामान्य",
+    "loading": "आइकन लोड हो रहे हैं...",
+    "searchHint": "सभी {count, number} आइकन खोजने के लिए टाइप करें।",
+    "results": "{count, plural, one {# आइकन} other {# आइकन}}",
+    "resultsTruncated": "{count, number} में से {shown, number} आइकन दिखाए जा रहे हैं। सूची छोटी करने के लिए टाइप करते रहें।",
+    "noResults": "“{query}” से कोई आइकन मेल नहीं खाता।"
+  },
   "passwordInput": {
     "show": "इनपुट दिखाएं",
     "hide": "इनपुट छुपाएं"

@@ -216,10 +216,10 @@ export class DemoSeedService {
 
     // Income categories
     const incomeCategories = [
-      { name: "Salary", icon: "💰", color: "#2ECC71" },
-      { name: "Freelance", icon: "💼", color: "#1ABC9C" },
-      { name: "Investment Income", icon: "📈", color: "#3498DB" },
-      { name: "Other Income", icon: "💵", color: "#16A085" },
+      { name: "Salary", icon: "wallet", color: "#2ECC71" },
+      { name: "Freelance", icon: "briefcase", color: "#1ABC9C" },
+      { name: "Investment Income", icon: "trending-up", color: "#3498DB" },
+      { name: "Other Income", icon: "banknote", color: "#16A085" },
     ];
 
     for (const cat of incomeCategories) {
@@ -237,7 +237,7 @@ export class DemoSeedService {
     const expenseCategories = [
       {
         name: "Housing",
-        icon: "🏠",
+        icon: "house",
         color: "#E74C3C",
         subs: [
           "Rent/Mortgage",
@@ -249,62 +249,62 @@ export class DemoSeedService {
       },
       {
         name: "Transportation",
-        icon: "🚗",
+        icon: "car",
         color: "#3498DB",
         subs: ["Fuel", "Public Transit", "Car Insurance", "Maintenance"],
       },
       {
         name: "Food",
-        icon: "🍽️",
+        icon: "utensils",
         color: "#E67E22",
         subs: ["Groceries", "Restaurants", "Coffee Shops"],
       },
       {
         name: "Shopping",
-        icon: "🛍️",
+        icon: "shopping-bag",
         color: "#9B59B6",
         subs: ["Clothing", "Electronics", "Home Goods"],
       },
       {
         name: "Entertainment",
-        icon: "🎬",
+        icon: "clapperboard",
         color: "#F39C12",
         subs: ["Movies", "Concerts", "Streaming Services", "Games"],
       },
       {
         name: "Health",
-        icon: "⚕️",
+        icon: "stethoscope",
         color: "#27AE60",
         subs: ["Insurance", "Doctor Visits", "Pharmacy", "Gym"],
       },
       {
         name: "Education",
-        icon: "📚",
+        icon: "book-open",
         color: "#2980B9",
         subs: ["Tuition", "Books", "Courses"],
       },
       {
         name: "Personal Care",
-        icon: "💇",
+        icon: "scissors",
         color: "#8E44AD",
         subs: ["Haircut", "Cosmetics", "Spa"],
       },
       {
         name: "Bills & Utilities",
-        icon: "📄",
+        icon: "file-text",
         color: "#C0392B",
         subs: ["Phone", "Internet", "Electricity", "Water", "Insurance"],
       },
       // Withheld from each paycheque; the payroll deduction rules cap CPP and EI.
       {
         name: "Payroll Taxes",
-        icon: "🧾",
+        icon: "receipt",
         color: "#6C5CE7",
         subs: ["Income Tax", "CPP", "EI"],
       },
-      { name: "Gifts & Donations", icon: "🎁", color: "#E91E63", subs: [] },
-      { name: "Travel", icon: "✈️", color: "#00BCD4", subs: [] },
-      { name: "Miscellaneous", icon: "📌", color: "#95A5A6", subs: [] },
+      { name: "Gifts & Donations", icon: "gift", color: "#E91E63", subs: [] },
+      { name: "Travel", icon: "plane", color: "#00BCD4", subs: [] },
+      { name: "Miscellaneous", icon: "pin", color: "#95A5A6", subs: [] },
       // The Bitcoin Wallet's network fee (crypto-accounts spec decision 9).
       { name: "Fees", icon: null, color: "#7F8C8D", subs: ["Network fee"] },
     ];

@@ -126,11 +126,11 @@ describe('TagForm', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it('uses "chart-bar" as default icon for new tags', () => {
+  it('defaults a new tag to the fallback chart-column icon, never the legacy chart-bar', () => {
     render(<TagForm onSubmit={onSubmit} onCancel={onCancel} />);
 
     const iconInput = screen.getByTestId('icon-picker-input');
-    expect(iconInput).toHaveValue('chart-bar');
+    expect(iconInput).toHaveValue('chart-column');
   });
 
   it('shows "Create Tag" button for new tags', () => {

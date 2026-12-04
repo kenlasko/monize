@@ -155,6 +155,17 @@
     "filter": "검색...",
     "noMatches": "일치하는 항목 없음"
   },
+  "iconPicker": {
+    "searchLabel": "아이콘 검색",
+    "searchPlaceholder": "아이콘 검색(예: 음식, 자동차)",
+    "suggested": "추천",
+    "common": "자주 쓰는 아이콘",
+    "loading": "아이콘을 불러오는 중...",
+    "searchHint": "입력하여 {count, number}개 아이콘 전체를 검색하세요.",
+    "results": "{count, plural, other {아이콘 #개}}",
+    "resultsTruncated": "아이콘 {count, number}개 중 {shown, number}개를 표시합니다. 계속 입력하여 목록을 좁히세요.",
+    "noResults": "“{query}”와 일치하는 아이콘이 없습니다."
+  },
   "passwordInput": {
     "show": "입력 표시",
     "hide": "입력 숨기기"

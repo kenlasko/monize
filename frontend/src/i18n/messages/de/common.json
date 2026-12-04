@@ -155,6 +155,17 @@
     "filter": "Suchen...",
     "noMatches": "Keine Treffer"
   },
+  "iconPicker": {
+    "searchLabel": "Symbole durchsuchen",
+    "searchPlaceholder": "Symbole suchen, z. B. Essen oder Auto",
+    "suggested": "Vorgeschlagen",
+    "common": "Häufig",
+    "loading": "Symbole werden geladen...",
+    "searchHint": "Tippen, um alle {count, number} Symbole zu durchsuchen.",
+    "results": "{count, plural, one {# Symbol} other {# Symbole}}",
+    "resultsTruncated": "{shown, number} von {count, number} Symbolen werden angezeigt. Tippen Sie weiter, um die Liste einzugrenzen.",
+    "noResults": "Keine Symbole passen zu „{query}“."
+  },
   "passwordInput": {
     "show": "Eingabe anzeigen",
     "hide": "Eingabe ausblenden"

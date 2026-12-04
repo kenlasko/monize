@@ -215,6 +215,12 @@ export const REQUIRED_DB_FUNCTIONS: readonly RequiredDbFunction[] = [
     migration: "20261025202235_shared_expense_notifications.sql",
     usedBy: "bounded shared notification delivery",
   },
+  {
+    name: "rename_legacy_icon_names",
+    identity: "public.rename_legacy_icon_names(uuid)",
+    migration: "20261204145327_lucide_icon_names.sql",
+    usedBy: "restore of an older backup's icon names",
+  },
 ] as const;
 
 /**
