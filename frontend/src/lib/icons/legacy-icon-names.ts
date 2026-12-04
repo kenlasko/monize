@@ -4,7 +4,7 @@
  *
  * Stored icon values (`categories.icon`, `tags.icon`, `custom_reports.icon`,
  * `investment_reports.icon`) are plain Lucide names from then on. Migration
- * `database/migrations/20261204160000_lucide_icon_names.sql` rewrote the rows
+ * `database/migrations/20261204145327_lucide_icon_names.sql` rewrote the rows
  * a database held, and a restore of an older backup replays it
  * (`backend/src/backup/restore-legacy-normalizations.ts`). These maps are the
  * render-time half, for a legacy value that reaches the frontend anyway (an API

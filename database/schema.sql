@@ -6662,3 +6662,112 @@ DROP POLICY IF EXISTS deleted_transactions_isolation ON deleted_transactions;
 CREATE POLICY deleted_transactions_isolation ON deleted_transactions
     USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()))
     WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+-- Legacy icon values to Lucide names (docs/future-plans/icon-library.md
+-- section 3): the 16 hand-drawn icons Lucide names differently and the
+-- seeds' emoji. Migration 20261204145327_lucide_icon_names.sql ran it over
+-- every user once; a restore of an older backup runs it for the restoring
+-- user (backend/src/backup/restore-legacy-normalizations.ts).
+CREATE OR REPLACE FUNCTION rename_legacy_icon_names(p_user_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $fn$
+DECLARE
+    -- Position i of v_old became position i of v_new.
+    v_old text[] := ARRAY[
+        -- The hand-drawn set.
+        'academic-cap',
+        'airplane',
+        'bolt',
+        'building-bank',
+        'cash',
+        'chart-bar',
+        'cog',
+        'computer',
+        'currency-dollar',
+        'device-mobile',
+        'document-chart-bar',
+        'duplicate',
+        'exclamation-triangle',
+        'home',
+        'receipt-percent',
+        'refresh',
+        -- The seeds' emoji, matched with U+FE0F removed.
+        U&'\+01F4B0',
+        U&'\+01F4BC',
+        U&'\+01F4C8',
+        U&'\+01F4B5',
+        U&'\+01F3E0',
+        U&'\+01F697',
+        U&'\+01F37D',
+        U&'\+01F6CD',
+        U&'\+01F3AC',
+        U&'\2695',
+        U&'\+01F4DA',
+        U&'\+01F487',
+        U&'\+01F4C4',
+        U&'\+01F9FE',
+        U&'\+01F381',
+        U&'\2708',
+        U&'\+01F4CC'
+    ];
+    v_new text[] := ARRAY[
+        -- The hand-drawn set.
+        'graduation-cap',
+        'plane',
+        'zap',
+        'landmark',
+        'banknote',
+        'chart-column',
+        'settings',
+        'monitor',
+        'circle-dollar-sign',
+        'smartphone',
+        'file-chart-column',
+        'copy',
+        'triangle-exclamation-point',
+        'house',
+        'receipt',
+        'refresh-cw',
+        -- The seeds' emoji, matched with U+FE0F removed.
+        'wallet',
+        'briefcase',
+        'trending-up',
+        'banknote',
+        'house',
+        'car',
+        'utensils',
+        'shopping-bag',
+        'clapperboard',
+        'stethoscope',
+        'book-open',
+        'scissors',
+        'file-text',
+        'receipt',
+        'gift',
+        'plane',
+        'pin'
+    ];
+BEGIN
+    UPDATE categories t SET icon = r.new_icon
+      FROM unnest(v_old, v_new) AS r(old_icon, new_icon)
+     WHERE replace(t.icon, U&'\FE0F', '') = r.old_icon
+       AND (p_user_id IS NULL OR t.user_id = p_user_id);
+
+    UPDATE tags t SET icon = r.new_icon
+      FROM unnest(v_old, v_new) AS r(old_icon, new_icon)
+     WHERE replace(t.icon, U&'\FE0F', '') = r.old_icon
+       AND (p_user_id IS NULL OR t.user_id = p_user_id);
+
+    UPDATE custom_reports t SET icon = r.new_icon
+      FROM unnest(v_old, v_new) AS r(old_icon, new_icon)
+     WHERE replace(t.icon, U&'\FE0F', '') = r.old_icon
+       AND (p_user_id IS NULL OR t.user_id = p_user_id);
+
+    UPDATE investment_reports t SET icon = r.new_icon
+      FROM unnest(v_old, v_new) AS r(old_icon, new_icon)
+     WHERE replace(t.icon, U&'\FE0F', '') = r.old_icon
+       AND (p_user_id IS NULL OR t.user_id = p_user_id);
+END;
+$fn$;

@@ -238,6 +238,22 @@ export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
       );
     },
   },
+  {
+    // Stored icons became Lucide names (docs/future-plans/icon-library.md
+    // section 3): the hand-drawn icons Lucide names differently and the
+    // seeds' emoji are rewritten by the migration's own function, for the
+    // categories, tags and reports this restore inserted. The migration adds
+    // no column, so a marker-less file carries no evidence of its age and is
+    // left as stored; the frontend draws a legacy value that is not a Lucide
+    // name as the icon it became (frontend/src/lib/icons/legacy-icon-names.ts).
+    migration: "20261204145327_lucide_icon_names.sql",
+    markerlessArtifactIsOlder: () => false,
+    apply: async (manager, userId) => {
+      await manager.query("SELECT rename_legacy_icon_names($1::uuid)", [
+        userId,
+      ]);
+    },
+  },
 ];
 
 /**
