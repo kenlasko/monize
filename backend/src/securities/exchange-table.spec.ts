@@ -4,10 +4,12 @@ import {
   EXCHANGE_BY_YAHOO_SUFFIX,
   EXCHANGE_TO_MSN,
   IMPORT_CURRENCY_BY_EXCHANGE,
+  MSN_CANADIAN_EXCHANGES,
   YAHOO_LISTING_CURRENCY_BY_EXCHANGE,
   YAHOO_SUFFIX_BY_EXCHANGE,
   exchangeNames,
   importExchangeName,
+  importExchangeNames,
   upperExchangeName,
 } from "./exchange-maps";
 import { EXCHANGE_TO_COUNTRY, SECURITY_EXCHANGES } from "./security-enums";
@@ -99,14 +101,17 @@ describe("EXCHANGE_TABLE", () => {
   // in another; BSE and NSE share tickers, so a shared name prices the wrong
   // listing.
   it.each([
-    ["upper-cased", upperExchangeName],
-    ["import-normalized", importExchangeName],
-  ] as const)("keeps every %s name to one exchange", (_label, normalize) => {
-    const names = EXCHANGE_TABLE.flatMap((row) =>
-      exchangeNames(row).map(normalize),
-    );
-    expect(duplicates(names)).toEqual([]);
-  });
+    ["provider", exchangeNames, upperExchangeName],
+    ["import", importExchangeNames, importExchangeName],
+  ] as const)(
+    "keeps every %s name to one exchange",
+    (_label, namesOf, normalize) => {
+      const names = EXCHANGE_TABLE.flatMap((row) =>
+        namesOf(row).map(normalize),
+      );
+      expect(duplicates(names)).toEqual([]);
+    },
+  );
 
   it("answers every name of a row in each derived map", () => {
     for (const row of listed) {
@@ -117,14 +122,64 @@ describe("EXCHANGE_TABLE", () => {
         expect(CURRENCY_BY_EXCHANGE[upperExchangeName(name)]).toBe(
           row.currency,
         );
-        expect(IMPORT_CURRENCY_BY_EXCHANGE[importExchangeName(name)]).toBe(
-          row.currency,
-        );
         if (row.msnMic) {
           expect(EXCHANGE_TO_MSN[upperExchangeName(name)]).toBe(row.msnMic);
         }
       }
     }
+  });
+
+  it("answers every import name of a row with its currency", () => {
+    for (const row of listed) {
+      for (const name of importExchangeNames(row)) {
+        expect(IMPORT_CURRENCY_BY_EXCHANGE[importExchangeName(name)]).toBe(
+          row.currency,
+        );
+      }
+    }
+  });
+
+  // An alias is a provider's name for the exchange; an imported file's
+  // currency mapping is overridden by the exchange's, so an ambiguous alias
+  // (TSE is Toronto to Yahoo and Tokyo to many files) must not reach it.
+  it("keys the import's currency map by codes and import codes only", () => {
+    expect(Object.keys(IMPORT_CURRENCY_BY_EXCHANGE).sort()).toEqual(
+      [
+        ...EXCHANGE_TABLE.filter((row) => row.currency).flatMap((row) =>
+          importExchangeNames(row).map(importExchangeName),
+        ),
+      ].sort(),
+    );
+    for (const alias of ["TSE", "TORONTO", "KSE", "HONGKONG", "LONDON"]) {
+      expect(IMPORT_CURRENCY_BY_EXCHANGE[alias]).toBeUndefined();
+    }
+  });
+
+  it("keeps an import code out of the provider maps", () => {
+    for (const row of EXCHANGE_TABLE) {
+      for (const code of row.importCodes) {
+        if (row.aliases.includes(code)) continue;
+        expect(YAHOO_SUFFIX_BY_EXCHANGE[code]).toBeUndefined();
+        expect(EXCHANGE_TO_MSN[code]).toBeUndefined();
+        expect(CURRENCY_BY_EXCHANGE[code]).toBeUndefined();
+      }
+    }
+  });
+
+  it("serves every name of a Canadian exchange from MSN's Canadian market", () => {
+    for (const name of [
+      "TSX",
+      "TSE",
+      "TORONTO",
+      "TSX-V",
+      "TSXV",
+      "CSE",
+      "NEO",
+    ]) {
+      expect(MSN_CANADIAN_EXCHANGES.has(name)).toBe(true);
+    }
+    expect(MSN_CANADIAN_EXCHANGES.has("NYSE")).toBe(false);
+    expect(MSN_CANADIAN_EXCHANGES.has("TOKYO")).toBe(false);
   });
 
   it("puts each exchange's code first among the names for its MIC", () => {

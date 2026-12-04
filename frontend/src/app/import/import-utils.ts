@@ -114,7 +114,8 @@ export const SECURITY_TYPE_OPTIONS = [
 
 /**
  * Map stock exchanges to their primary currency.
- * Mirrors the backend EXCHANGE_CURRENCY_MAP so the frontend can show
+ * Mirrors the backend IMPORT_CURRENCY_BY_EXCHANGE, derived from each
+ * exchange-table row's code and import codes, so the frontend can show
  * the derived currency before submission.
  */
 export const EXCHANGE_CURRENCY_MAP: Record<string, string> = {

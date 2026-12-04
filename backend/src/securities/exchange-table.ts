@@ -9,10 +9,14 @@
  *   order of the rows is the order of `SECURITY_EXCHANGES` and the frontend's
  *   `EXCHANGE_OPTIONS` (`frontend/src/lib/constants.test.ts` reads the codes
  *   from this file).
- * - `aliases` are the other names a stored security, a preferred-exchange
- *   setting or an import may carry for the exchange (Yahoo's display name that
- *   an older lookup stored, the long name, a Google Finance code). Every
- *   derived name map accepts the code and every alias.
+ * - `aliases` are the other names a stored security or a preferred-exchange
+ *   setting may carry for the exchange (Yahoo's display name that an older
+ *   lookup stored, the long name). Every Yahoo and MSN name map accepts the
+ *   code and every alias.
+ * - `importCodes` are the other codes an imported file may name the exchange
+ *   by (Google Finance's `LON`, `FRA`, `EPA`). Only the import's currency map
+ *   accepts them, beside the code: an alias such as `TSE` (Toronto to Yahoo,
+ *   Tokyo to many files) would otherwise override the currency a person mapped.
  * - `yahoo.suffix` is the listing suffix Yahoo quotes the exchange under (`""`
  *   for a US venue, whose listings carry none); `yahoo.displays` are the
  *   substrings of Yahoo's `exchDisp` that name it in a search result.
@@ -35,6 +39,7 @@ export interface ExchangeRow {
   readonly country: string | null;
   readonly currency: string | null;
   readonly aliases: readonly string[];
+  readonly importCodes: readonly string[];
   readonly yahoo: ExchangeYahooFacts | null;
   readonly msnMic: string | null;
 }
@@ -46,6 +51,7 @@ const ROWS = [
     country: "United States",
     currency: "USD",
     aliases: [],
+    importCodes: [],
     yahoo: { suffix: "", displays: ["NYSE", "NYQ"] },
     msnMic: "XNYS",
   },
@@ -54,6 +60,7 @@ const ROWS = [
     country: "United States",
     currency: "USD",
     aliases: [],
+    importCodes: [],
     yahoo: { suffix: "", displays: ["NASDAQ", "NMS", "NGM"] },
     msnMic: "XNAS",
   },
@@ -62,6 +69,7 @@ const ROWS = [
     country: "United States",
     currency: "USD",
     aliases: [],
+    importCodes: [],
     yahoo: { suffix: "", displays: ["AMEX"] },
     msnMic: "XASE",
   },
@@ -69,7 +77,8 @@ const ROWS = [
     code: "ARCA",
     country: "United States",
     currency: "USD",
-    aliases: ["NYSEARCA"],
+    aliases: [],
+    importCodes: ["NYSEARCA"],
     yahoo: { suffix: "", displays: ["ARCA", "PCX"] },
     msnMic: "ARCX",
   },
@@ -78,6 +87,7 @@ const ROWS = [
     country: "United States",
     currency: "USD",
     aliases: [],
+    importCodes: [],
     yahoo: { suffix: "", displays: ["BATS"] },
     msnMic: null,
   },
@@ -86,6 +96,7 @@ const ROWS = [
     country: "Canada",
     currency: "CAD",
     aliases: ["TSE", "TORONTO", "TORONTO STOCK EXCHANGE"],
+    importCodes: [],
     yahoo: { suffix: ".TO", displays: ["TORONTO", "TSX"] },
     msnMic: "XTSE",
   },
@@ -94,6 +105,7 @@ const ROWS = [
     country: "Canada",
     currency: "CAD",
     aliases: ["TSXV", "TSX VENTURE"],
+    importCodes: ["TSXV"],
     yahoo: { suffix: ".V", displays: ["TSX VENTURE", "TSXV"] },
     msnMic: "XTSX",
   },
@@ -102,6 +114,7 @@ const ROWS = [
     country: "Canada",
     currency: "CAD",
     aliases: ["CANADIAN SECURITIES EXCHANGE"],
+    importCodes: [],
     yahoo: { suffix: ".CN", displays: ["CSE", "CANADIAN"] },
     msnMic: "XCNQ",
   },
@@ -110,6 +123,7 @@ const ROWS = [
     country: "Canada",
     currency: "CAD",
     aliases: [],
+    importCodes: [],
     yahoo: { suffix: ".NE", displays: ["NEO"] },
     msnMic: "NEOE",
   },
@@ -118,7 +132,8 @@ const ROWS = [
     code: "LSE",
     country: "United Kingdom",
     currency: "GBP",
-    aliases: ["LONDON", "LON"],
+    aliases: ["LONDON"],
+    importCodes: ["LON"],
     yahoo: { suffix: ".L", displays: ["LSE", "LONDON"] },
     msnMic: "XLON",
   },
@@ -127,6 +142,7 @@ const ROWS = [
     country: "Germany",
     currency: "EUR",
     aliases: [],
+    importCodes: [],
     yahoo: { suffix: ".DE", displays: ["XETRA", "GER"] },
     msnMic: "XETR",
   },
@@ -134,7 +150,8 @@ const ROWS = [
     code: "Frankfurt",
     country: "Germany",
     currency: "EUR",
-    aliases: ["FRA"],
+    aliases: [],
+    importCodes: ["FRA"],
     yahoo: { suffix: ".F", displays: ["FRANKFURT", "FRA"] },
     msnMic: "XFRA",
   },
@@ -142,7 +159,8 @@ const ROWS = [
     code: "Paris",
     country: "France",
     currency: "EUR",
-    aliases: ["EPA"],
+    aliases: [],
+    importCodes: ["EPA"],
     yahoo: { suffix: ".PA", displays: ["PARIS", "PAR", "EURONEXT"] },
     msnMic: "XPAR",
   },
@@ -151,6 +169,7 @@ const ROWS = [
     country: "Netherlands",
     currency: "EUR",
     aliases: ["AMSTERDAM", "EURONEXT AMSTERDAM"],
+    importCodes: [],
     yahoo: { suffix: ".AS", displays: ["AMSTERDAM"] },
     msnMic: "XAMS",
   },
@@ -159,6 +178,7 @@ const ROWS = [
     country: "Italy",
     currency: "EUR",
     aliases: ["MILAN", "BORSA ITALIANA"],
+    importCodes: [],
     yahoo: { suffix: ".MI", displays: ["MILAN"] },
     msnMic: "XMIL",
   },
@@ -167,6 +187,7 @@ const ROWS = [
     country: "Sweden",
     currency: "SEK",
     aliases: ["STOCKHOLM", "STOCKHOLM STOCK EXCHANGE", "NASDAQ STOCKHOLM"],
+    importCodes: [],
     yahoo: { suffix: ".ST", displays: ["STOCKHOLM"] },
     msnMic: "XSTO",
   },
@@ -175,7 +196,8 @@ const ROWS = [
     code: "Tokyo",
     country: "Japan",
     currency: "JPY",
-    aliases: ["TYO"],
+    aliases: [],
+    importCodes: ["TYO"],
     yahoo: { suffix: ".T", displays: ["TOKYO", "JPX", "TSE"] },
     msnMic: "XTKS",
   },
@@ -183,7 +205,8 @@ const ROWS = [
     code: "HKEX",
     country: "Hong Kong",
     currency: "HKD",
-    aliases: ["HONG KONG", "HKG"],
+    aliases: ["HONG KONG"],
+    importCodes: ["HKG"],
     yahoo: { suffix: ".HK", displays: ["HKEX", "HONG KONG"] },
     msnMic: "XHKG",
   },
@@ -192,6 +215,7 @@ const ROWS = [
     country: "China",
     currency: "CNY",
     aliases: ["SHANGHAI", "SHANGHAI STOCK EXCHANGE"],
+    importCodes: [],
     yahoo: { suffix: ".SS", displays: ["SHANGHAI"] },
     msnMic: "XSHG",
   },
@@ -200,6 +224,7 @@ const ROWS = [
     country: "China",
     currency: "CNY",
     aliases: ["SHENZHEN", "SHENZHEN STOCK EXCHANGE"],
+    importCodes: [],
     yahoo: { suffix: ".SZ", displays: ["SHENZHEN"] },
     msnMic: "XSHE",
   },
@@ -208,6 +233,7 @@ const ROWS = [
     country: "Australia",
     currency: "AUD",
     aliases: [],
+    importCodes: [],
     yahoo: { suffix: ".AX", displays: ["ASX", "SYDNEY", "AUSTRALIAN"] },
     msnMic: "XASX",
   },
@@ -217,6 +243,7 @@ const ROWS = [
     country: "South Korea",
     currency: "KRW",
     aliases: ["KSE", "KOREA", "KOREA EXCHANGE"],
+    importCodes: [],
     yahoo: { suffix: ".KS", displays: ["KSE", "KOREA"] },
     msnMic: "XKRX",
   },
@@ -225,6 +252,7 @@ const ROWS = [
     country: "Taiwan",
     currency: "TWD",
     aliases: ["TAIWAN", "TAIWAN STOCK EXCHANGE"],
+    importCodes: [],
     yahoo: { suffix: ".TW", displays: ["TAIWAN"] },
     msnMic: "XTAI",
   },
@@ -233,6 +261,7 @@ const ROWS = [
     country: "Singapore",
     currency: "SGD",
     aliases: ["SES", "SINGAPORE", "SINGAPORE EXCHANGE"],
+    importCodes: [],
     yahoo: { suffix: ".SI", displays: ["SES", "SINGAPORE"] },
     msnMic: "XSES",
   },
@@ -244,6 +273,7 @@ const ROWS = [
     country: "India",
     currency: "INR",
     aliases: ["BOMBAY", "BOMBAY STOCK EXCHANGE"],
+    importCodes: [],
     yahoo: { suffix: ".BO", displays: ["BSE", "BOMBAY"] },
     msnMic: "XBOM",
   },
@@ -252,6 +282,7 @@ const ROWS = [
     country: "India",
     currency: "INR",
     aliases: ["NSI", "NATIONAL STOCK EXCHANGE OF INDIA"],
+    importCodes: [],
     yahoo: { suffix: ".NS", displays: ["NSE", "NSI"] },
     msnMic: "XNSE",
   },
@@ -260,7 +291,8 @@ const ROWS = [
     code: "JSE",
     country: "South Africa",
     currency: "ZAR",
-    aliases: ["JOHANNESBURG", "JOHANNESBURG STOCK EXCHANGE", "JNB"],
+    aliases: ["JOHANNESBURG", "JOHANNESBURG STOCK EXCHANGE"],
+    importCodes: ["JNB"],
     yahoo: { suffix: ".JO", displays: ["JOHANNESBURG", "JSE"] },
     msnMic: "XJSE",
   },
@@ -271,6 +303,7 @@ const ROWS = [
     country: null,
     currency: null,
     aliases: [],
+    importCodes: [],
     yahoo: null,
     msnMic: null,
   },

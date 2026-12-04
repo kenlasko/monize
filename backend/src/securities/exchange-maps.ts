@@ -5,9 +5,14 @@ import { EXCHANGE_TABLE, ExchangeRow } from "./exchange-table";
  * the key normalization of the lookup that reads it; none is written by hand.
  */
 
-/** The names a row answers to: its code, then its aliases. */
+/** The names a row answers to at Yahoo and MSN: its code, then its aliases. */
 export function exchangeNames(row: ExchangeRow): string[] {
   return [row.code, ...row.aliases];
+}
+
+/** The names a row answers to in an import: its code, then its import codes. */
+export function importExchangeNames(row: ExchangeRow): string[] {
+  return [row.code, ...row.importCodes];
 }
 
 /** How Yahoo and MSN normalize a stored exchange before a lookup. */
@@ -28,12 +33,13 @@ export function importExchangeName(name: string): string {
 function byName<V>(
   valueOf: (row: ExchangeRow) => V | null | undefined,
   normalize: (name: string) => string,
+  namesOf: (row: ExchangeRow) => string[] = exchangeNames,
 ): Record<string, V> {
   const map: Record<string, V> = {};
   for (const row of EXCHANGE_TABLE) {
     const value = valueOf(row);
     if (value === null || value === undefined) continue;
-    for (const name of exchangeNames(row)) {
+    for (const name of namesOf(row)) {
       map[normalize(name)] = value;
     }
   }
@@ -89,6 +95,19 @@ export const CURRENCY_BY_EXCHANGE: Readonly<Record<string, string>> = byName(
   upperExchangeName,
 );
 
-/** Import: exchange name (`importExchangeName`) to its trading currency. */
+/**
+ * MSN: the exchange names (upper-cased) the Canadian MSN market serves, which
+ * is searched first for a security on one of them.
+ */
+export const MSN_CANADIAN_EXCHANGES: ReadonlySet<string> = new Set(
+  EXCHANGE_TABLE.filter((row) => row.country === "Canada").flatMap((row) =>
+    exchangeNames(row).map(upperExchangeName),
+  ),
+);
+
+/**
+ * Import: exchange code (`importExchangeName`) to its trading currency. Keyed
+ * by each row's code and import codes only, never its provider aliases.
+ */
 export const IMPORT_CURRENCY_BY_EXCHANGE: Readonly<Record<string, string>> =
-  byName((row) => row.currency, importExchangeName);
+  byName((row) => row.currency, importExchangeName, importExchangeNames);

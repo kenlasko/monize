@@ -20,7 +20,11 @@ import {
 import { getTradingDateFromQuote } from "./providers/trading-date.util";
 import { normalizeQuoteCurrency } from "./providers/quote-currency.util";
 import { cryptoLookupFields } from "./providers/crypto-pair.util";
-import { CURRENCY_BY_EXCHANGE, EXCHANGE_TO_MSN } from "./exchange-maps";
+import {
+  CURRENCY_BY_EXCHANGE,
+  EXCHANGE_TO_MSN,
+  MSN_CANADIAN_EXCHANGES,
+} from "./exchange-maps";
 import { ProviderHealthService } from "../provider-health/provider-health.service";
 import { TrackedProviderId } from "../provider-health/providers";
 
@@ -44,16 +48,6 @@ const REFERER = "https://www.msn.com/en-us/money";
 const FETCH_TIMEOUT_MS = 10000;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const CACHE_MAX_SIZE = 500;
-
-// Exchanges that are served by the Canadian MSN market.
-const CANADIAN_EXCHANGES = new Set([
-  "TSX",
-  "TSE",
-  "TSX-V",
-  "TSXV",
-  "CSE",
-  "NEO",
-]);
 
 interface CacheEntry {
   id: string | null;
@@ -406,9 +400,11 @@ export class MsnFinanceService implements QuoteProvider {
     preferredExchanges: string[] | undefined,
   ): string[] {
     const canadianFromExchange =
-      exchange && CANADIAN_EXCHANGES.has(exchange.toUpperCase());
+      exchange && MSN_CANADIAN_EXCHANGES.has(exchange.toUpperCase());
     const topPref = preferredExchanges?.[0]?.toUpperCase();
-    const canadianFromPref = topPref ? CANADIAN_EXCHANGES.has(topPref) : false;
+    const canadianFromPref = topPref
+      ? MSN_CANADIAN_EXCHANGES.has(topPref)
+      : false;
 
     return canadianFromExchange || canadianFromPref
       ? ["en-ca", "en-us"]
