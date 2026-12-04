@@ -22,6 +22,7 @@
     "STI": "स्ट्रेट्स टाइम्स इंडेक्स",
     "SENSEX": "BSE सेंसेक्स",
     "NIFTY_50": "निफ्टी 50",
-    "JSE_TOP_40": "FTSE/JSE Top 40"
+    "JSE_TOP_40": "FTSE/JSE Top 40",
+    "TA_125": "TA-125"
   }
 }
