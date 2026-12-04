@@ -17,16 +17,18 @@ interface RemoveSplitLineButtonProps {
   disabled?: boolean;
   /** The accessible name (`aria-label`), repeated as the hover tooltip. */
   title: string;
+  /** An accessible name that differs from the tooltip, e.g. one naming the line. */
+  ariaLabel?: string;
 }
 
-export function RemoveSplitLineButton({ onClick, disabled, title }: RemoveSplitLineButtonProps) {
+export function RemoveSplitLineButton({ onClick, disabled, title, ariaLabel }: RemoveSplitLineButtonProps) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
       className={REMOVE_CLASS}
-      aria-label={title}
+      aria-label={ariaLabel ?? title}
       title={title}
     >
       <TrashIcon className="h-5 w-5" aria-hidden="true" />
