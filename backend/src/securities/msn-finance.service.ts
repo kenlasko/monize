@@ -27,6 +27,7 @@ import {
 } from "./exchange-maps";
 import { ProviderHealthService } from "../provider-health/provider-health.service";
 import { TrackedProviderId } from "../provider-health/providers";
+import { EXCHANGE_TABLE } from "./exchange-table";
 
 /** This client's id in `provider_health` and in the circuit breaker. */
 const HEALTH_PROVIDER_ID: TrackedProviderId = "msn_finance";
@@ -762,10 +763,10 @@ export class MsnFinanceService implements QuoteProvider {
   ): string | null {
     if (!msnExchange) return null;
     const upper = msnExchange.toUpperCase();
-    for (const [monize, msn] of Object.entries(EXCHANGE_TO_MSN)) {
-      if (msn === upper) return monize;
-    }
-    return msnExchange;
+    // The row's canonical code ("Frankfurt"), not the upper-cased key the
+    // lookup is matched on ("FRANKFURT"), which would miss EXCHANGE_TO_COUNTRY.
+    const row = EXCHANGE_TABLE.find((r) => r.msnMic === upper);
+    return row ? row.code : msnExchange;
   }
 
   /**
