@@ -9,12 +9,12 @@ import {
   numberArg,
   booleanArg,
   bondSeriesCodeSchema,
+  securityExchangeArg,
 } from "../../common/tool-schemas";
 import { isCalendarDate } from "../../common/validators/is-calendar-date.validator";
 import { MAX_BULK_ACTION_ROWS } from "../actions/ai-action.types";
 import { MAX_ATTACHMENTS as MAX_CHAT_ATTACHMENTS } from "./dto/ai-query.dto";
 import {
-  SECURITY_EXCHANGES,
   SECURITY_TYPES,
   SECURITY_ACTIVE_FILTERS,
 } from "../../securities/security-enums";
@@ -477,7 +477,7 @@ export const managePayeesSchema = z.object({
 
 export const lookupSecuritiesSchema = z.object({
   search: z.string().min(1).max(100),
-  exchange: z.enum(SECURITY_EXCHANGES).optional(),
+  exchange: securityExchangeArg().optional(),
   provider: z
     .enum(["yahoo", "msn", "lse", "deutsche_boerse", "auto"])
     .optional(),
@@ -495,7 +495,7 @@ export const manageSecuritiesSchema = z.object({
         // create: lookup query; update/delete: existing symbol or name.
         query: z.string().min(1).max(100).optional(),
         symbol: z.string().min(1).max(100).optional(),
-        exchange: z.enum(SECURITY_EXCHANGES).optional(),
+        exchange: securityExchangeArg().optional(),
         securityType: z.enum(SECURITY_TYPES).optional(),
         isFavourite: booleanArg().optional(),
         // update only: false deactivates, true reactivates.

@@ -158,8 +158,8 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
   get_portfolio_summary: 2880,
   list_investment_transactions: 2720,
   list_capital_gains: 2050,
-  lookup_securities: 1550,
-  manage_securities: 4080,
+  lookup_securities: 1340,
+  manage_securities: 3912,
   manage_investment_transactions: 4917,
   list_upcoming_bills: 2510,
   calculate: 2000,
@@ -193,7 +193,18 @@ const TOOL_BYTE_BUDGET: Record<string, number> = {
 // about, keyed by currency as `incomeByCurrency` is (a sum across currencies
 // would be in no currency): 2,437 -> 2,711 bytes; cap 2,450 -> 2,720. Total
 // 69,409 -> 70,231 (70,215 measured, the margin kept).
-const TOTAL_BYTE_BUDGET = 70_231;
+//
+// Lowered, as a reviewed decision approved by the maintainer on 2026-12-04
+// (issue #2782, option B): a security's `exchange` is no longer a `z.enum` of
+// every canonical code but `securityExchangeArg()`, a plain string validated
+// against `SECURITY_EXCHANGES` on the server, which refuses an unknown code
+// with the valid ones listed. The list was about to double (#2751 to #2780),
+// so the caps were NOT raised for it; adding an exchange now costs no bytes
+// here. lookup_securities 1,503 -> 1,340 bytes measured, cap 1,550 -> 1,340;
+// manage_securities 4,075 -> 3,912, cap 4,080 -> 3,912. Total 70,231 ->
+// 69,905 (69,896 measured; 70,222 was measured before the change, so the
+// 9-byte margin is kept).
+const TOTAL_BYTE_BUDGET = 69_905;
 const INSTRUCTIONS_BYTE_BUDGET = 2_600;
 
 /**

@@ -53,6 +53,48 @@ describe("tool-input-schemas", () => {
       expect(result.success).toBe(true);
     });
 
+    it("refuses a manage_securities create with an unknown exchange, listing the valid codes", () => {
+      const result = validateToolInput("manage_securities", {
+        operation: "create",
+        items: [{ query: "Shopify", exchange: "TSE" }],
+      });
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error).toContain("items.0.exchange");
+        expect(result.error).toContain("NYSE");
+        expect(result.error).toContain("TSX-V");
+      }
+    });
+
+    it("accepts a manage_securities create with a canonical exchange", () => {
+      const result = validateToolInput("manage_securities", {
+        operation: "create",
+        items: [{ query: "SAP", exchange: "xetra" }],
+      });
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        const items = result.data.items as Array<{ exchange?: string }>;
+        expect(items[0].exchange).toBe("XETRA");
+      }
+    });
+
+    it("refuses a lookup_securities exchange outside the canonical codes", () => {
+      expect(
+        validateToolInput("lookup_securities", {
+          search: "apple",
+          exchange: "NYSEE",
+        }).success,
+      ).toBe(false);
+      expect(
+        validateToolInput("lookup_securities", {
+          search: "apple",
+          exchange: "NASDAQ",
+        }).success,
+      ).toBe(true);
+    });
+
     it("rejects an asset weight outside 0-100", () => {
       const result = validateToolInput("manage_securities", {
         operation: "update",

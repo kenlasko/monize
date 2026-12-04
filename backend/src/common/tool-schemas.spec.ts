@@ -8,7 +8,10 @@ import {
   resolveComparePeriods,
   numberArg,
   booleanArg,
+  securityExchangeArg,
+  INVALID_SECURITY_EXCHANGE_MESSAGE,
 } from "./tool-schemas";
+import { SECURITY_EXCHANGES } from "../securities/security-enums";
 import { todayInTimezone } from "./date-utils";
 
 describe("tool-schemas defaults", () => {
@@ -176,5 +179,60 @@ describe("numberArg and booleanArg (what a model actually sends)", () => {
       { io: "input" },
     );
     expect(coerced).toEqual(plain);
+  });
+});
+
+describe("securityExchangeArg()", () => {
+  it("accepts every canonical code as written", () => {
+    for (const code of SECURITY_EXCHANGES) {
+      expect(securityExchangeArg().parse(code)).toBe(code);
+    }
+  });
+
+  it("canonicalizes a code written in another case or padded", () => {
+    expect(securityExchangeArg().parse("nyse")).toBe("NYSE");
+    expect(securityExchangeArg().parse("FRANKFURT")).toBe("Frankfurt");
+    expect(securityExchangeArg().parse(" tsx-v ")).toBe("TSX-V");
+  });
+
+  it("refuses an unknown code with every valid code in the message", () => {
+    const result = securityExchangeArg().safeParse("TSE");
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe(
+      INVALID_SECURITY_EXCHANGE_MESSAGE,
+    );
+    for (const code of SECURITY_EXCHANGES) {
+      expect(INVALID_SECURITY_EXCHANGE_MESSAGE).toContain(code);
+    }
+  });
+
+  it("refuses a non-string and an empty string with the same list", () => {
+    for (const junk of ["", 1, null, ["NYSE"]]) {
+      const result = securityExchangeArg().safeParse(junk);
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0].message).toBe(
+        INVALID_SECURITY_EXCHANGE_MESSAGE,
+      );
+    }
+  });
+
+  it("serializes to a plain string, so the list costs no tools/list bytes", () => {
+    const schema = z.toJSONSchema(
+      z.object({ exchange: securityExchangeArg().optional() }),
+      { io: "input" },
+    );
+    expect(schema).toEqual(
+      z.toJSONSchema(z.object({ exchange: z.string().optional() }), {
+        io: "input",
+      }),
+    );
+  });
+
+  it("has no two canonical codes that differ only by case", () => {
+    // Codes are matched case-insensitively, so a second code spelled like an
+    // existing one in another case (`PARIS` beside `Paris`) would shadow it and
+    // make the first impossible to enter.
+    const upper = SECURITY_EXCHANGES.map((code) => code.toUpperCase());
+    expect(new Set(upper).size).toBe(SECURITY_EXCHANGES.length);
   });
 });
