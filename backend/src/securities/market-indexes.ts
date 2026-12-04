@@ -241,6 +241,15 @@ export const MARKET_INDEXES: readonly MarketIndexDefinition[] = [
     region: "AFRICA_MIDDLE_EAST",
     exchanges: ["JSE"],
   },
+  {
+    // Quoted in shekels, not in the agorot Tel Aviv's shares are quoted in.
+    code: "TA_125",
+    yahooSymbol: "^TA125.TA",
+    defaultName: "TA-125",
+    currencyCode: "ILS",
+    region: "AFRICA_MIDDLE_EAST",
+    exchanges: ["TASE"],
+  },
 ];
 
 /** Every catalog key, for DTO validation. */

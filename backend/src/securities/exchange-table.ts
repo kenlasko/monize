@@ -286,7 +286,7 @@ const ROWS = [
     yahoo: { suffix: ".NS", displays: ["NSE", "NSI"] },
     msnMic: "XNSE",
   },
-  // Africa
+  // Africa and the Middle East
   {
     code: "JSE",
     country: "South Africa",
@@ -295,6 +295,52 @@ const ROWS = [
     importCodes: ["JNB"],
     yahoo: { suffix: ".JO", displays: ["JOHANNESBURG", "JSE"] },
     msnMic: "XJSE",
+  },
+  {
+    code: "TASE",
+    country: "Israel",
+    currency: "ILS",
+    aliases: ["TEL AVIV", "TEL AVIV STOCK EXCHANGE"],
+    importCodes: [],
+    yahoo: { suffix: ".TA", displays: ["TEL AVIV"] },
+    msnMic: "XTAE",
+  },
+  {
+    code: "TADAWUL",
+    country: "Saudi Arabia",
+    currency: "SAR",
+    aliases: ["SAUDI", "SAUDI STOCK EXCHANGE", "SAUDI EXCHANGE"],
+    importCodes: [],
+    yahoo: { suffix: ".SR", displays: ["SAUDI"] },
+    msnMic: "XSAU",
+  },
+  {
+    code: "QSE",
+    country: "Qatar",
+    currency: "QAR",
+    aliases: ["DOH", "QATAR", "QATAR STOCK EXCHANGE"],
+    importCodes: [],
+    yahoo: { suffix: ".QA", displays: ["QATAR", "DOH"] },
+    msnMic: "DSMD",
+  },
+  {
+    code: "DFM",
+    country: "United Arab Emirates",
+    currency: "AED",
+    aliases: ["DUBAI", "DUBAI FINANCIAL MARKET"],
+    importCodes: [],
+    yahoo: { suffix: ".AE", displays: ["DUBAI", "DFM"] },
+    msnMic: "XDFM",
+  },
+  {
+    // Egyptian Exchange. `.CA` is Cairo on Yahoo, not Canada.
+    code: "CAI",
+    country: "Egypt",
+    currency: "EGP",
+    aliases: ["EGX", "CAIRO", "CAIRO STOCK EXCHANGE", "EGYPTIAN EXCHANGE"],
+    importCodes: [],
+    yahoo: { suffix: ".CA", displays: ["EGX", "CAIRO"] },
+    msnMic: "XCAI",
   },
   // Cryptocurrency: a Yahoo `<COIN>-<FIAT>` pair, which trades on no exchange
   // and has no country (so it is absent from `EXCHANGE_TO_COUNTRY`).

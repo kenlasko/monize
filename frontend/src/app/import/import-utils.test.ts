@@ -446,6 +446,16 @@ describe('getCurrencyFromExchange', () => {
     expect(getCurrencyFromExchange('JNB')).toBe('ZAR');
   });
 
+  it.each([
+    ['TASE', 'ILS'],
+    ['TADAWUL', 'SAR'],
+    ['QSE', 'QAR'],
+    ['DFM', 'AED'],
+    ['CAI', 'EGP'],
+  ])('returns the currency of %s', (exchange, currency) => {
+    expect(getCurrencyFromExchange(exchange)).toBe(currency);
+  });
+
   it('returns null for unknown exchange', () => {
     expect(getCurrencyFromExchange('UNKNOWN')).toBeNull();
     expect(getCurrencyFromExchange('XYZ')).toBeNull();

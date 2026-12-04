@@ -1171,6 +1171,31 @@ describe("ImportEntityCreatorService", () => {
       expect(savedArg.currencyCode).toBe("ZAR");
     });
 
+    it.each([
+      ["TASE", "ILS"],
+      ["TADAWUL", "SAR"],
+      ["QSE", "QAR"],
+      ["DFM", "AED"],
+      ["CAI", "EGP"],
+    ])("should derive the currency of a %s listing", async (exchange, code) => {
+      manager.findOne.mockResolvedValue(null);
+      manager.save.mockImplementation((data: any) => ({
+        ...data,
+        id: "sec-me",
+      }));
+
+      await service.createSecurities(
+        manager as any,
+        userId,
+        [{ originalName: "Listing", createNew: "ABC", exchange }],
+        new Map<string, string | null>(),
+        account,
+        importResult,
+      );
+
+      expect(manager.save.mock.calls[0][0].currencyCode).toBe(code);
+    });
+
     it("should fall back to account currency when no exchange or currencyCode", async () => {
       manager.findOne.mockResolvedValue(null);
       manager.save.mockImplementation((data: any) => ({

@@ -22,6 +22,7 @@
     "STI": "[XX-Straits Times Index-XX]",
     "SENSEX": "[XX-BSE SENSEX-XX]",
     "NIFTY_50": "[XX-NIFTY 50-XX]",
-    "JSE_TOP_40": "[XX-FTSE/JSE Top 40-XX]"
+    "JSE_TOP_40": "[XX-FTSE/JSE Top 40-XX]",
+    "TA_125": "[XX-TA-125-XX]"
   }
 }

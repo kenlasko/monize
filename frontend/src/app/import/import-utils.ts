@@ -154,6 +154,11 @@ export const EXCHANGE_CURRENCY_MAP: Record<string, string> = {
   NSE: 'INR',
   JSE: 'ZAR',
   JNB: 'ZAR',
+  TASE: 'ILS',
+  TADAWUL: 'SAR',
+  QSE: 'QAR',
+  DFM: 'AED',
+  CAI: 'EGP',
 };
 
 /** Derive currency from an exchange code, or return null if unknown. */
