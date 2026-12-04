@@ -2136,10 +2136,11 @@ jobs:
     # Shard across 4 runners. Each shard brings up its OWN isolated stack
     # (postgres + backend + frontend, plus a second backend and a load balancer
     # on the cluster shard) below, so there is no shared database state between
-    # shards. Within a shard Playwright still runs serially
-    # (workers: 1 in playwright.config.ts), preserving the existing ordering
-    # guarantees (e.g. zz-danger-zone last). fail-fast: false lets every shard
-    # finish so we see all failures, not just the first shard to go red.
+    # shards. Within a shard Playwright runs two workers over individually
+    # scheduled tests (fullyParallel in playwright.config.ts): every test
+    # registers its own user, so none depends on another's order.
+    # fail-fast: false lets every shard finish so we see all failures, not just
+    # the first shard to go red.
     strategy:
       fail-fast: false
       matrix:
@@ -2213,9 +2214,8 @@ jobs:
           path: e2e/playwright-push-report/
           retention-days: 7
 
-      # Before the sharded run: zz-danger-zone.spec.ts deletes the shared admin
-      # account, and a cluster check that ran after it would be asserting
-      # against a stack the suite had already torn down half of.
+      # Before the sharded run, so the cluster checks see a stack no other test
+      # has loaded yet.
       #
       # The `cluster` project is Chromium only: every test in the file drives
       # the API directly and never opens a page, so a second browser would
@@ -2230,15 +2230,21 @@ jobs:
           CI: 'true'
         run: scripts/e2e-playwright.sh npx playwright test --project=cluster
 
+      # Pull requests run Chromium alone; Firefox doubled the suite's time.
+      # Pushes to main/develop (which gate the release) and manual runs run
+      # both browsers, and a pull request labelled `e2e:firefox` opts back in.
+      # A Firefox-only regression a pull request misses is caught on main.
       - name: Run E2E tests
-        timeout-minutes: 30
+        timeout-minutes: 40
         env:
           BASE_URL: http://localhost:3001
           CI: 'true'
           SHARD: ${{ matrix.shard }}
+          E2E_PROJECTS: ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'e2e:firefox')) && '--project=chromium' || '--project=chromium --project=firefox' }}
         run: |
           set -o pipefail
-          scripts/e2e-playwright.sh npx playwright test --shard="${SHARD}/4" --max-failures=5 2>&1 | tee /tmp/pw-output.txt
+          # shellcheck disable=SC2086 # E2E_PROJECTS is two words on purpose
+          scripts/e2e-playwright.sh npx playwright test $E2E_PROJECTS --shard="${SHARD}/4" --max-failures=5 2>&1 | tee /tmp/pw-output.txt
 
       - name: Upload Playwright report
         if: always()

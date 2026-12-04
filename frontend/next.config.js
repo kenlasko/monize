@@ -25,9 +25,10 @@ const nextConfig = {
     proxyClientMaxBodySize: `${PROXY_BODY_LIMIT_MB}mb`,
     // Turbopack's on-disk dev cache makes a restarted dev server fast, but it
     // writes and compacts in the background, and while it does a request for
-    // an already-compiled page can stall for tens of seconds. A throwaway
-    // container (the e2e stack) never restarts into that cache, so it sets
-    // NEXT_DEV_FILESYSTEM_CACHE=false and pays none of the cost.
+    // an already-compiled page can stall for tens of seconds. A throwaway dev
+    // container that never restarts into that cache can set
+    // NEXT_DEV_FILESYSTEM_CACHE=false and pay none of the cost. (The e2e
+    // stack no longer runs `next dev`; it uses the production image.)
     turbopackFileSystemCacheForDev:
       process.env.NEXT_DEV_FILESYSTEM_CACHE !== 'false',
   },

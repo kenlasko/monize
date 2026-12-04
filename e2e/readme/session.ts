@@ -59,12 +59,15 @@ export async function dismissNotificationPrompt(page: Page): Promise<void> {
   const me = await page.request.get('/api/v1/users/me');
   if (!me.ok()) throw new Error(`Could not read the signed-in user (${me.status()})`);
   const { id } = (await me.json()) as { id: string };
-  await page.evaluate(
-    ({ userId, kinds }) => {
-      window.localStorage.setItem('monize.push.promptDismissed', JSON.stringify({ userId, kinds }));
-    },
-    { userId: id, kinds: PUSH_PROMPT_KINDS },
-  );
+  const dismiss = ({ userId, kinds }: { userId: string; kinds: readonly string[] }) => {
+    window.localStorage.setItem('monize.push.promptDismissed', JSON.stringify({ userId, kinds }));
+  };
+  const arg = { userId: id, kinds: PUSH_PROMPT_KINDS };
+  // An init script covers a page that has not navigated yet (the `user`
+  // fixture leaves it on about:blank, whose storage is off limits); the
+  // direct write covers a page already showing the app.
+  await page.addInitScript(dismiss, arg);
+  if (page.url().startsWith('http')) await page.evaluate(dismiss, arg);
 }
 
 /** Spinners and skeletons are the two ways this app says "still loading". */

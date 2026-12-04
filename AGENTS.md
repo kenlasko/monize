@@ -32,7 +32,7 @@ npm run test -- <pattern>                                 # focused; CI runs tes
 npm run test:cov && npm run build                         # the gate; bundle size is checked on every PR
 
 # e2e/  (stack: docker compose -f docker-compose.e2e.yml up -d --wait)
-npm test -- --workers=1                                   # whole suite; a single spec file is safe without the flag
+npm test                                                  # whole suite, in parallel; every test registers its own user
 npm run test:push                                         # push suite, playwright.push.config.ts, needs no stack
 
 # repo root
