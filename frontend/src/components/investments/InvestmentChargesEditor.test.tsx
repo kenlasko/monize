@@ -99,6 +99,14 @@ describe('InvestmentChargesEditor', () => {
     expect(onLines.mock.calls.at(-1)![0]).toEqual([]);
   });
 
+  it('words the remove tooltip as "Delete fee/tax" while the button keeps a numbered name', async () => {
+    render(<Harness />);
+    await addLine();
+
+    const button = table().getByRole('button', { name: 'Remove fee or tax 1' });
+    expect(button).toHaveAttribute('title', 'Delete fee/tax');
+  });
+
   it('totals the fees, the taxes and every charge', async () => {
     render(<Harness />);
     await addLine();

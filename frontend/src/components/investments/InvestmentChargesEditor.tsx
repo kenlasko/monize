@@ -198,8 +198,10 @@ export function InvestmentChargesEditor({
     />
   );
 
-  const renderButtons = (line: ChargeLineDraft, index: number) => (
-    <div className="flex space-x-1 justify-end">
+  // In the table the buttons sit in a cell as tall as the inputs (not the row,
+  // which a remainder hint under the amount can stretch), so they centre on them.
+  const renderButtons = (line: ChargeLineDraft, index: number, centredOnInputs = false) => (
+    <div className={`flex space-x-1 justify-end${centredOnInputs ? ' h-[2.375rem] items-center' : ''}`}>
       {offersRemainder && (
         <AddRemainingToLineButton
           onClick={() => addRemaining(index)}
@@ -212,7 +214,8 @@ export function InvestmentChargesEditor({
       <RemoveSplitLineButton
         onClick={() => remove(index)}
         disabled={disabled}
-        title={t('charges.removeLine', { number: index + 1 })}
+        title={t('charges.removeLine')}
+        ariaLabel={t('charges.removeLineNumbered', { number: index + 1 })}
       />
     </div>
   );
@@ -280,13 +283,13 @@ export function InvestmentChargesEditor({
                     <Th className="px-1 py-2" style={{ width: '15%' }}>
                       {t('charges.columns.type')}
                     </Th>
-                    <Th className="px-1 py-2" style={{ width: '35%' }}>
+                    <Th className="px-1 py-2" style={{ width: '30%' }}>
                       {t('charges.columns.category')}
                     </Th>
-                    <Th className="px-1 py-2" style={{ width: '20%' }}>
+                    <Th className="px-1 py-2" style={{ width: '19%' }}>
                       {t('charges.columns.amount')}
                     </Th>
-                    <Th className="px-1 py-2" style={{ width: '22%' }}>
+                    <Th className="px-1 py-2" style={{ width: '28%' }}>
                       {t('charges.columns.memo')}
                     </Th>
                     <Th className="px-1 py-2" style={{ width: '8%' }} />
@@ -301,7 +304,7 @@ export function InvestmentChargesEditor({
                       <td className="px-1 py-2 align-top">
                         {renderMemo(line, index, t('charges.memoPlaceholder'))}
                       </td>
-                      <td className="px-1 py-2 align-top">{renderButtons(line, index)}</td>
+                      <td className="px-1 py-2 align-top">{renderButtons(line, index, true)}</td>
                     </tr>
                   ))}
                 </tbody>
