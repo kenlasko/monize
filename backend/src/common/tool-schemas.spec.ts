@@ -9,7 +9,6 @@ import {
   numberArg,
   booleanArg,
   securityExchangeArg,
-  isSecurityExchange,
   INVALID_SECURITY_EXCHANGE_MESSAGE,
 } from "./tool-schemas";
 import { SECURITY_EXCHANGES } from "../securities/security-enums";
@@ -225,9 +224,11 @@ describe("securityExchangeArg()", () => {
     );
   });
 
-  it("isSecurityExchange matches the exact canonical spelling only", () => {
-    expect(isSecurityExchange("Frankfurt")).toBe(true);
-    expect(isSecurityExchange("FRANKFURT")).toBe(false);
-    expect(isSecurityExchange(undefined)).toBe(false);
+  it("has no two canonical codes that differ only by case", () => {
+    // Codes are matched case-insensitively, so a second code spelled like an
+    // existing one in another case (`PARIS` beside `Paris`) would shadow it and
+    // make the first impossible to enter.
+    const upper = SECURITY_EXCHANGES.map((code) => code.toUpperCase());
+    expect(new Set(upper).size).toBe(SECURITY_EXCHANGES.length);
   });
 });

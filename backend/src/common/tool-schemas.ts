@@ -69,7 +69,7 @@ const EXCHANGE_BY_UPPER = new Map<string, SecurityExchange>(
 );
 
 /** True when `value` is exactly one of the canonical `SECURITY_EXCHANGES`. */
-export function isSecurityExchange(value: unknown): value is SecurityExchange {
+function isSecurityExchange(value: unknown): value is SecurityExchange {
   return (
     typeof value === "string" &&
     EXCHANGE_BY_UPPER.get(value.toUpperCase()) === value
