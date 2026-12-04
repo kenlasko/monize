@@ -8,7 +8,11 @@ import {
   resolveComparePeriods,
   numberArg,
   booleanArg,
+  securityExchangeArg,
+  isSecurityExchange,
+  INVALID_SECURITY_EXCHANGE_MESSAGE,
 } from "./tool-schemas";
+import { SECURITY_EXCHANGES } from "../securities/security-enums";
 import { todayInTimezone } from "./date-utils";
 
 describe("tool-schemas defaults", () => {
@@ -176,5 +180,54 @@ describe("numberArg and booleanArg (what a model actually sends)", () => {
       { io: "input" },
     );
     expect(coerced).toEqual(plain);
+  });
+});
+
+describe("securityExchangeArg()", () => {
+  it("accepts every canonical code as written", () => {
+    for (const code of SECURITY_EXCHANGES) {
+      expect(securityExchangeArg().parse(code)).toBe(code);
+    }
+  });
+
+  it("canonicalizes a code written in another case or padded", () => {
+    expect(securityExchangeArg().parse("nyse")).toBe("NYSE");
+    expect(securityExchangeArg().parse("FRANKFURT")).toBe("Frankfurt");
+    expect(securityExchangeArg().parse(" tsx-v ")).toBe("TSX-V");
+  });
+
+  it("refuses an unknown code with every valid code in the message", () => {
+    const result = securityExchangeArg().safeParse("TSE");
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe(
+      INVALID_SECURITY_EXCHANGE_MESSAGE,
+    );
+    for (const code of SECURITY_EXCHANGES) {
+      expect(INVALID_SECURITY_EXCHANGE_MESSAGE).toContain(code);
+    }
+  });
+
+  it("refuses a non-string and an empty string", () => {
+    for (const junk of ["", 1, null, ["NYSE"]]) {
+      expect(securityExchangeArg().safeParse(junk).success).toBe(false);
+    }
+  });
+
+  it("serializes to a plain string, so the list costs no tools/list bytes", () => {
+    const schema = z.toJSONSchema(
+      z.object({ exchange: securityExchangeArg().optional() }),
+      { io: "input" },
+    );
+    expect(schema).toEqual(
+      z.toJSONSchema(z.object({ exchange: z.string().optional() }), {
+        io: "input",
+      }),
+    );
+  });
+
+  it("isSecurityExchange matches the exact canonical spelling only", () => {
+    expect(isSecurityExchange("Frankfurt")).toBe(true);
+    expect(isSecurityExchange("FRANKFURT")).toBe(false);
+    expect(isSecurityExchange(undefined)).toBe(false);
   });
 });

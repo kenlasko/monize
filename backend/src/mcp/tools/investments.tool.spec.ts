@@ -1,4 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
+import { McpServer } from "@modelcontextprotocol/server";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { McpInvestmentsTools } from "./investments.tool";
 import { McpWriteLimiter } from "../mcp-write-limiter";
 import { AuthAttemptCounterService } from "../../auth/auth-attempt-counter.service";
@@ -556,6 +558,79 @@ describe("McpInvestmentsTools", () => {
         { query: "apple", exchange: undefined, provider: undefined },
       );
     });
+
+    describe("exchange (validated, not enumerated: issue #2782)", () => {
+      /**
+       * Calls the real `lookup_securities` schema through the SDK, as a client
+       * would, with a handler that echoes the arguments it was given.
+       */
+      async function callThroughSdk(args: Record<string, unknown>) {
+        const sdkServer = new McpServer(
+          { name: "exchange-test", version: "0.0.0" },
+          { capabilities: { tools: {} } },
+        );
+        const received: Array<Record<string, unknown>> = [];
+        const { outputSchema: _omitted, ...config } =
+          configs["lookup_securities"];
+        sdkServer.registerTool("lookup_securities", config, (parsed: any) => {
+          received.push(parsed);
+          return { content: [{ type: "text" as const, text: "ok" }] };
+        });
+        const client = new Client(
+          { name: "exchange-client", version: "0.0.0" },
+          { capabilities: {} },
+        );
+        const [clientTransport, serverTransport] =
+          InMemoryTransport.createLinkedPair();
+        await sdkServer.connect(serverTransport);
+        await client.connect(clientTransport);
+        try {
+          const listed = await client.listTools();
+          const result = await client.callTool({
+            name: "lookup_securities",
+            arguments: args,
+          });
+          return { listed, result, received };
+        } finally {
+          await client.close();
+          await sdkServer.close();
+        }
+      }
+
+      it("lists no exchange codes in tools/list", async () => {
+        const { listed } = await callThroughSdk({ search: "apple" });
+        const exchange = (listed.tools[0].inputSchema as any).properties
+          .exchange;
+        expect(exchange.type).toBe("string");
+        expect(exchange).not.toHaveProperty("enum");
+      });
+
+      it("refuses an unknown exchange with a tool error naming every valid code", async () => {
+        const { result, received } = await callThroughSdk({
+          search: "apple",
+          exchange: "NYSEE",
+        });
+        expect(result.isError).toBe(true);
+        const text = (result.content as Array<{ text: string }>)[0].text;
+        for (const code of ["NYSE", "TSX", "LSE", "Frankfurt", "JSE"]) {
+          expect(text).toContain(code);
+        }
+        expect(received).toEqual([]);
+      });
+
+      it("passes a canonical code, and canonicalizes one written in another case", async () => {
+        const exact = await callThroughSdk({ search: "sap", exchange: "XETRA" });
+        expect(exact.result.isError).toBeFalsy();
+        expect(exact.received[0].exchange).toBe("XETRA");
+
+        const cased = await callThroughSdk({
+          search: "sap",
+          exchange: "frankfurt",
+        });
+        expect(cased.result.isError).toBeFalsy();
+        expect(cased.received[0].exchange).toBe("Frankfurt");
+      });
+    });
   });
 
   describe("manage_securities", () => {
@@ -600,6 +675,27 @@ describe("McpInvestmentsTools", () => {
         symbol: "AAPL",
         name: "Apple Inc.",
       });
+    });
+
+    it("refuses an unknown exchange on a create item, listing the valid codes", () => {
+      const parsed = configs["manage_securities"].inputSchema.safeParse({
+        operation: "create",
+        items: [{ query: "Shopify", exchange: "TSE" }],
+      });
+      expect(parsed.success).toBe(false);
+      const issue = parsed.error.issues[0];
+      expect(issue.path).toEqual(["items", 0, "exchange"]);
+      expect(issue.message).toContain("NYSE");
+      expect(issue.message).toContain("TSX-V");
+    });
+
+    it("accepts a canonical exchange on a create item", () => {
+      const parsed = configs["manage_securities"].inputSchema.safeParse({
+        operation: "create",
+        items: [{ query: "Shopify", exchange: "tsx" }],
+      });
+      expect(parsed.success).toBe(true);
+      expect(parsed.data.items[0].exchange).toBe("TSX");
     });
 
     describe("list", () => {

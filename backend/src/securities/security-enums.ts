@@ -4,9 +4,10 @@
  * Both columns are free-text on the entity, but the user-facing pickers offer a
  * fixed list (frontend `EXCHANGE_OPTIONS` in `lib/constants.ts` and
  * `SECURITY_TYPE_OPTIONS` in `app/import/import-utils.ts`). The AI Assistant and
- * MCP `create_security` tools constrain their `exchange`/`securityType`
- * arguments to these same lists so the model picks from known values instead of
- * inventing one. Keep these in sync with the frontend lists
+ * MCP security tools accept only these values, so the model never invents one:
+ * `securityType` as an enum in the schema, `exchange` validated on the server by
+ * `securityExchangeArg` (`common/tool-schemas.ts`), which keeps this growing
+ * list out of every request's `tools/list`. Keep these in sync with the frontend lists
  * (`frontend/src/lib/constants.test.ts` holds the exchange list to it).
  */
 

@@ -25,7 +25,6 @@ import {
 import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
 import {
   SECURITY_ACTIVE_FILTERS,
-  SECURITY_EXCHANGES,
   SECURITY_TYPES,
   SecurityActiveFilter,
 } from "../../securities/security-enums";
@@ -88,6 +87,7 @@ import {
   numberArg,
   booleanArg,
   bondSeriesCodeSchema,
+  securityExchangeArg,
 } from "../../common/tool-schemas";
 import { TRANSACTION_NOTE_MAX_LENGTH } from "../../common/transaction-note";
 
@@ -352,10 +352,11 @@ export class McpInvestmentsTools {
             .min(1)
             .max(100)
             .describe("Ticker symbol or company name to look up."),
-          exchange: z
-            .enum(SECURITY_EXCHANGES)
+          exchange: securityExchangeArg()
             .optional()
-            .describe("Narrows the search. Omit to search everywhere."),
+            .describe(
+              "An exchange code, e.g. NYSE, TSX, LSE; narrows the search. Omit to search everywhere.",
+            ),
           provider: z
             .enum(["yahoo", "msn", "auto"])
             .optional()
@@ -422,10 +423,11 @@ export class McpInvestmentsTools {
                   .max(100)
                   .optional()
                   .describe("update/delete: ticker or name."),
-                exchange: z
-                  .enum(SECURITY_EXCHANGES)
+                exchange: securityExchangeArg()
                   .optional()
-                  .describe("create: disambiguates. update: the new one."),
+                  .describe(
+                    "Exchange code as lookup_securities returns it. create: disambiguates. update: the new one.",
+                  ),
                 securityType: z.enum(SECURITY_TYPES).optional(),
                 isFavourite: booleanArg()
                   .optional()

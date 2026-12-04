@@ -1,6 +1,5 @@
 import { AiToolDefinition } from "../providers/ai-provider.interface";
 import {
-  SECURITY_EXCHANGES,
   SECURITY_TYPES,
   SECURITY_ACTIVE_FILTERS,
   COUNTRY_OPTIONS,
@@ -795,9 +794,8 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
         },
         exchange: {
           type: "string",
-          enum: [...SECURITY_EXCHANGES],
           description:
-            "Optional exchange to narrow the search when a symbol trades on more than one exchange. MUST be exactly one of the listed values; omit to search across exchanges.",
+            "Optional exchange code (e.g. 'NYSE', 'TSX', 'LSE') to narrow the search when a symbol trades on more than one exchange; an unknown code is refused with the list of valid ones. Omit to search across exchanges.",
         },
         provider: {
           type: "string",
@@ -812,7 +810,7 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
   {
     name: "manage_securities",
     description:
-      "List, create, edit, or delete the user's securities (stocks, ETFs, mutual funds). operation = 'list' is read-only and takes { accountName?, status? } instead of items: with accountName (name or id; a base name like 'RRSP' resolves to its brokerage) it returns the securities currently held in that account, without it every one of the user's securities; status = 'active' | 'inactive' | 'all' (default 'all') filters by active state, and each listed security carries isActive. The other operations do NOT change anything immediately: they show the user one or more confirmation cards they must explicitly approve before anything is saved. operation = 'create' | 'update' | 'delete' with an items array (1-25 rows). create: { query, exchange?, securityType?, isFavourite?, currencyCode? } -- the security is looked up and validated by ticker/name against the user's configured price provider, which fills the official symbol/name/exchange/type/currency (do not invent them); pass exchange only to disambiguate a dual-listed ticker. update: { symbol, securityType?, exchange?, isFavourite?, isActive?, currencyCode?, countryWeightings?, assetWeightings? } -- symbol identifies an existing security (ticker or name); provide the classification/display fields to change. isActive = false deactivates the security (hides it from the active lists; refused while any account still holds its shares) and isActive = true reactivates it. countryWeightings sets a manual country (geographic) allocation for an ETF/fund as an array of { name, weight } where weight is a PERCENTAGE (0-100); the entries need not add to 100 -- the remainder is treated as 'Other'. Prefer the canonical country names listed in the countryWeightings schema below and map pasted variants to them (e.g. 'USA' -> 'United States'). assetWeightings sets a manual asset-class allocation the same way, but its names are free text (e.g. 'Equity', 'Fixed Income', 'Cash') -- reuse the spelling the user already uses on their other securities where one fits. delete: { symbol } -- fails if the security still has holdings or investment transactions. Only ever pass exchange/securityType values from the enumerated lists below. approvalMode = 'bulk' (default) one card for all; 'individual' one card per item. After calling, briefly tell the user to review and approve the card(s); never claim the change was made.",
+      "List, create, edit, or delete the user's securities (stocks, ETFs, mutual funds). operation = 'list' is read-only and takes { accountName?, status? } instead of items: with accountName (name or id; a base name like 'RRSP' resolves to its brokerage) it returns the securities currently held in that account, without it every one of the user's securities; status = 'active' | 'inactive' | 'all' (default 'all') filters by active state, and each listed security carries isActive. The other operations do NOT change anything immediately: they show the user one or more confirmation cards they must explicitly approve before anything is saved. operation = 'create' | 'update' | 'delete' with an items array (1-25 rows). create: { query, exchange?, securityType?, isFavourite?, currencyCode? } -- the security is looked up and validated by ticker/name against the user's configured price provider, which fills the official symbol/name/exchange/type/currency (do not invent them); pass exchange only to disambiguate a dual-listed ticker. update: { symbol, securityType?, exchange?, isFavourite?, isActive?, currencyCode?, countryWeightings?, assetWeightings? } -- symbol identifies an existing security (ticker or name); provide the classification/display fields to change. isActive = false deactivates the security (hides it from the active lists; refused while any account still holds its shares) and isActive = true reactivates it. countryWeightings sets a manual country (geographic) allocation for an ETF/fund as an array of { name, weight } where weight is a PERCENTAGE (0-100); the entries need not add to 100 -- the remainder is treated as 'Other'. Prefer the canonical country names listed in the countryWeightings schema below and map pasted variants to them (e.g. 'USA' -> 'United States'). assetWeightings sets a manual asset-class allocation the same way, but its names are free text (e.g. 'Equity', 'Fixed Income', 'Cash') -- reuse the spelling the user already uses on their other securities where one fits. delete: { symbol } -- fails if the security still has holdings or investment transactions. Only ever pass securityType values from the enumerated list below, and exchange as a code lookup_securities returns. approvalMode = 'bulk' (default) one card for all; 'individual' one card per item. After calling, briefly tell the user to review and approve the card(s); never claim the change was made.",
     inputSchema: {
       type: "object",
       properties: {
@@ -851,9 +849,8 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
               },
               exchange: {
                 type: "string",
-                enum: [...SECURITY_EXCHANGES],
                 description:
-                  "create: exchange to disambiguate the lookup. update: new exchange. MUST be exactly one of the listed values.",
+                  "create: exchange to disambiguate the lookup. update: new exchange. An exchange code as lookup_securities returns it (e.g. 'NYSE', 'TSX', 'LSE'); an unknown code is refused with the list of valid ones.",
               },
               securityType: {
                 type: "string",

@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { addDaysYMD } from "./date-utils";
+import {
+  SECURITY_EXCHANGES,
+  SecurityExchange,
+} from "../securities/security-enums";
 
 /**
  * Shared Zod primitives for tool inputs exposed to LLMs, used by both
@@ -58,6 +62,47 @@ export const booleanArg = () =>
  * and the MCP server.
  */
 export const bondSeriesCodeSchema = z.string().trim().min(1).max(40);
+
+/** Canonical exchange codes keyed by their upper-case spelling. */
+const EXCHANGE_BY_UPPER = new Map<string, SecurityExchange>(
+  SECURITY_EXCHANGES.map((code) => [code.toUpperCase(), code]),
+);
+
+/** True when `value` is exactly one of the canonical `SECURITY_EXCHANGES`. */
+export function isSecurityExchange(value: unknown): value is SecurityExchange {
+  return (
+    typeof value === "string" && EXCHANGE_BY_UPPER.get(value.toUpperCase()) === value
+  );
+}
+
+/**
+ * The tool error a model gets for an exchange that is not canonical. It lists
+ * every valid code, so the model corrects itself in one round trip.
+ */
+export const INVALID_SECURITY_EXCHANGE_MESSAGE = `Not a canonical exchange code. Use one of: ${SECURITY_EXCHANGES.join(", ")}.`;
+
+/**
+ * A security exchange a model names on a tool call, validated against
+ * `SECURITY_EXCHANGES` on the server rather than listed in the tool schema.
+ *
+ * Spelling the list out as a `z.enum` put every code in `tools/list`, which
+ * rides in the model's context on every request, and the list grows with each
+ * exchange the app learns to price (issue #2782). This serializes to a plain
+ * `{"type": "string"}`, so adding an exchange costs no `tools/list` bytes; an
+ * unknown value is refused with `INVALID_SECURITY_EXCHANGE_MESSAGE`, and the
+ * canonical spelling of a code written in another case ("nyse", "FRANKFURT")
+ * is accepted, since the model no longer sees the exact spelling up front.
+ */
+export const securityExchangeArg = () =>
+  z.preprocess(
+    (value) =>
+      typeof value === "string"
+        ? (EXCHANGE_BY_UPPER.get(value.trim().toUpperCase()) ?? value)
+        : value,
+    z.string().refine(isSecurityExchange, {
+      error: INVALID_SECURITY_EXCHANGE_MESSAGE,
+    }),
+  );
 
 const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
 

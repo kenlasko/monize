@@ -390,6 +390,29 @@ describe("FINANCIAL_TOOLS", () => {
     });
   });
 
+  describe("security exchange fields (issue #2782)", () => {
+    // The exchange list grows with every exchange the app prices, so it is
+    // validated on the server (tool-input-schemas) instead of shipped as an
+    // enum in every request's tool definitions.
+    it("describes exchange as a string code, not an enum, on both tools", () => {
+      const lookup = FINANCIAL_TOOLS.find(
+        (t) => t.name === "lookup_securities",
+      )!;
+      const manage = FINANCIAL_TOOLS.find(
+        (t) => t.name === "manage_securities",
+      )!;
+      const fields = [
+        (lookup.inputSchema.properties as any).exchange,
+        (manage.inputSchema.properties as any).items.items.properties.exchange,
+      ];
+      for (const field of fields) {
+        expect(field.type).toBe("string");
+        expect(field).not.toHaveProperty("enum");
+        expect(field.description).toContain("NYSE");
+      }
+    });
+  });
+
   describe("get_budget_status", () => {
     it("has no required fields", () => {
       const tool = FINANCIAL_TOOLS.find((t) => t.name === "get_budget_status")!;
