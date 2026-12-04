@@ -67,15 +67,16 @@ describe('getExportDateFormatOptions', () => {
  * The backend constrains the AI assistant's and MCP's `exchange` argument to
  * `SECURITY_EXCHANGES`; an exchange the picker offers and the server does not
  * know (or the reverse) is a value one surface can store and the other refuses.
+ * `SECURITY_EXCHANGES` is the `code` of each `EXCHANGE_TABLE` row, in order.
  */
 describe('EXCHANGE_OPTIONS', () => {
   it('matches the backend SECURITY_EXCHANGES list', () => {
     const source = withoutComments(
-      readFileSync(join(REPO_ROOT, 'backend/src/securities/security-enums.ts'), 'utf8'),
+      readFileSync(join(REPO_ROOT, 'backend/src/securities/exchange-table.ts'), 'utf8'),
     );
-    const match = /SECURITY_EXCHANGES\s*=\s*\[([\s\S]*?)\]\s*as const/.exec(source);
-    expect(match, 'SECURITY_EXCHANGES declaration not found').toBeTruthy();
-    const backend = [...match![1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    const match = /const ROWS\s*=\s*\[([\s\S]*?)\]\s*as const/.exec(source);
+    expect(match, 'EXCHANGE_TABLE rows not found').toBeTruthy();
+    const backend = [...match![1].matchAll(/\bcode:\s*"([^"]+)"/g)].map((m) => m[1]);
     expect(backend.length).toBeGreaterThan(0);
     expect(EXCHANGE_OPTIONS.map((option) => option.value)).toEqual(backend);
   });
