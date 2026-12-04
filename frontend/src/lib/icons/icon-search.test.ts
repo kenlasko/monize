@@ -93,6 +93,11 @@ describe('singularVariants', () => {
     expect(singularVariants('bonuses')).toEqual(['bonuses', 'bonuse', 'bonus']);
     expect(singularVariants('licenses')).toContain('license');
   });
+
+  it('tries both strips for a -ies plural', () => {
+    expect(singularVariants('movies')).toContain('movie');
+    expect(singularVariants('utilities')).toContain('utility');
+  });
 });
 
 describe('singular', () => {

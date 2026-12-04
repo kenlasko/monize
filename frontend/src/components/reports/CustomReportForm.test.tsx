@@ -799,8 +799,8 @@ describe('CustomReportForm', () => {
     const submitData = mockOnSubmit.mock.calls[0][0];
     // Empty description converts to undefined
     expect(submitData.description).toBeUndefined();
-    // Null icon defaults to 'chart-bar' (the form default)
-    expect(submitData.icon).toBe('chart-bar');
+    // Null icon defaults to 'chart-column' (FALLBACK_ICON, the form default)
+    expect(submitData.icon).toBe('chart-column');
     // Null backgroundColor defaults to '#3b82f6' (the form default)
     expect(submitData.backgroundColor).toBe('#3b82f6');
   });

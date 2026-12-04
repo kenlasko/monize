@@ -9,6 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Input } from '@/components/ui/Input';
 import { IconPicker } from '@/components/ui/IconPicker';
+import { FALLBACK_ICON } from '@/lib/icons/icon-set';
 import { useFormSubmitRef } from '@/hooks/useFormSubmitRef';
 import { useFormDirtyNotify } from '@/hooks/useFormDirtyNotify';
 import { FormActions } from '@/components/ui/FormActions';
@@ -65,7 +66,7 @@ export function TagForm({ tag, onSubmit, onCancel, onDirtyChange, submitRef }: T
       : {
           name: '',
           color: '',
-          icon: 'chart-bar',
+          icon: FALLBACK_ICON,
         },
   });
 
