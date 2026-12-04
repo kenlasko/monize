@@ -1609,7 +1609,8 @@
     "indexRegions": {
       "NORTH_AMERICA": "Amerika Utara",
       "EUROPE": "Eropa",
-      "ASIA_PACIFIC": "Asia-Pasifik"
+      "ASIA_PACIFIC": "Asia-Pasifik",
+      "AFRICA_MIDDLE_EAST": "Afrika dan Timur Tengah"
     }
   },
   "securityTypeAllocation": {

@@ -1482,6 +1482,38 @@ describe('SecurityPerformanceReport', () => {
     expect(screen.getByText('FTSE 100')).toBeInTheDocument();
   });
 
+  // Issue #2745: a region the picker does not list is a benchmark nobody can
+  // pick, however the catalog names it.
+  it('offers the FTSE/JSE Top 40 under its own Africa & Middle East heading', async () => {
+    mockGetSecurities.mockResolvedValue(mockSecurities);
+    mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
+    mockGetMarketIndexes.mockResolvedValue([
+      ...mockMarketIndexes,
+      {
+        code: 'JSE_TOP_40',
+        yahooSymbol: '^J200.JO',
+        defaultName: 'FTSE/JSE Top 40',
+        currencyCode: 'ZAR',
+        region: 'AFRICA_MIDDLE_EAST',
+        exchanges: ['JSE'],
+        coverage: { earliestDate: null, latestDate: null },
+      },
+    ]);
+
+    render(<SecurityPerformanceReport />);
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Add a market index...' }),
+      ).toBeInTheDocument();
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Add a market index...' }));
+    });
+
+    expect(screen.getByText('Africa & Middle East')).toBeInTheDocument();
+    expect(screen.getByText('FTSE/JSE Top 40')).toBeInTheDocument();
+  });
+
   it('is not empty when nothing has been fetched for any index', async () => {
     mockGetSecurities.mockResolvedValue(mockSecurities);
     mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });

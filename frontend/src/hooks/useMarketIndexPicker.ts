@@ -6,7 +6,7 @@ import type { MultiSelectOption } from '@/components/ui/MultiSelect';
 import type { MarketIndex } from '@/types/investment';
 
 /** Regions in the order the index picker groups them. */
-const INDEX_REGIONS = ['NORTH_AMERICA', 'EUROPE', 'ASIA_PACIFIC'] as const;
+const INDEX_REGIONS = ['NORTH_AMERICA', 'EUROPE', 'ASIA_PACIFIC', 'AFRICA_MIDDLE_EAST'] as const;
 
 /**
  * Marks a picker row as a region heading rather than an index. `MultiSelect`

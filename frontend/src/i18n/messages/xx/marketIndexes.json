@@ -21,6 +21,7 @@
     "TAIEX": "[XX-TAIEX-XX]",
     "STI": "[XX-Straits Times Index-XX]",
     "SENSEX": "[XX-BSE SENSEX-XX]",
-    "NIFTY_50": "[XX-NIFTY 50-XX]"
+    "NIFTY_50": "[XX-NIFTY 50-XX]",
+    "JSE_TOP_40": "[XX-FTSE/JSE Top 40-XX]"
   }
 }

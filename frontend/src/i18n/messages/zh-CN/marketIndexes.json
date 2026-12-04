@@ -21,6 +21,7 @@
     "TAIEX": "台湾加权指数",
     "STI": "海峡时报指数",
     "SENSEX": "孟买SENSEX指数",
-    "NIFTY_50": "NIFTY 50指数"
+    "NIFTY_50": "NIFTY 50指数",
+    "JSE_TOP_40": "富时/JSE 40指数"
   }
 }

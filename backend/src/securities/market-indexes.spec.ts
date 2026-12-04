@@ -18,7 +18,12 @@ describe("market index catalog", () => {
   it("is not empty and covers every region", () => {
     expect(MARKET_INDEXES.length).toBeGreaterThan(0);
     expect(new Set(MARKET_INDEXES.map((index) => index.region))).toEqual(
-      new Set(["NORTH_AMERICA", "EUROPE", "ASIA_PACIFIC"]),
+      new Set([
+        "NORTH_AMERICA",
+        "EUROPE",
+        "ASIA_PACIFIC",
+        "AFRICA_MIDDLE_EAST",
+      ]),
     );
   });
 

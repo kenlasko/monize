@@ -21,6 +21,7 @@
     "TAIEX": "臺灣加權指數",
     "STI": "海峽時報指數",
     "SENSEX": "孟買SENSEX指數",
-    "NIFTY_50": "NIFTY 50指數"
+    "NIFTY_50": "NIFTY 50指數",
+    "JSE_TOP_40": "富時/JSE 40指數"
   }
 }
