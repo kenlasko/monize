@@ -1,6 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { ConfigService } from "@nestjs/config";
 import { MsnFinanceService, msnInternals } from "./msn-finance.service";
+import { EXCHANGE_TO_COUNTRY } from "./security-enums";
 import { ProviderHealthService } from "../provider-health/provider-health.service";
 import { createTestProviderHealth } from "../test-helpers/provider-health-testing";
 
@@ -673,6 +674,37 @@ describe("MsnFinanceService", () => {
             currencyCode: currency,
           }),
         );
+      },
+    );
+
+    // Issue #2791: the mixed-case canonical codes come back as such, so the
+    // security lands in EXCHANGE_TO_COUNTRY rather than under "FRANKFURT".
+    it.each([
+      ["XFRA", "Frankfurt", "EUR"],
+      ["XPAR", "Paris", "EUR"],
+      ["XTKS", "Tokyo", "JPY"],
+    ])(
+      "returns the canonical code for a listing on %s",
+      async (mic, canonical, currency) => {
+        global.fetch = jest.fn().mockReturnValueOnce(
+          createResponse({
+            data: {
+              stocks: [
+                {
+                  Symbol: "TICK",
+                  SecId: "local-tick",
+                  Exchange: mic,
+                  Name: "Local listing",
+                },
+              ],
+            },
+          }),
+        );
+
+        const result = await service.lookupSecurity("TICK");
+        expect(result!.exchange).toBe(canonical);
+        expect(result!.exchange! in EXCHANGE_TO_COUNTRY).toBe(true);
+        expect(result!.currencyCode).toBe(currency);
       },
     );
 
