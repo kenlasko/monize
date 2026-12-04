@@ -2124,6 +2124,38 @@ jobs:
 
   # Runs the Playwright suite against a full stack (postgres + backend +
   # frontend) brought up via docker-compose.e2e.yml. Runs chromium + firefox.
+  # Builds the E2E stack's two application images once, for every shard to
+  # load. Each shard used to build both itself, and the frontend is a full
+  # `next build`. It needs nothing, so it runs beside the unit tests that the
+  # shards wait for anyway and stays off the critical path. The third-party
+  # images (postgres, nginx) are small and each shard still pulls them.
+  e2e-images:
+    name: E2E Images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+        with:
+          persist-credentials: false
+      # Builds monize-e2e-backend:local and monize-e2e-frontend:local, the names
+      # docker-compose.e2e.yml pins; backend-2 reuses the backend image.
+      - name: Build application images
+        run: docker compose -f docker-compose.e2e.yml build
+      - name: Save application images
+        run: |
+          docker save monize-e2e-backend:local monize-e2e-frontend:local \
+            | zstd -T0 -3 -o "$RUNNER_TEMP/e2e-images.tar.zst"
+          ls -lh "$RUNNER_TEMP/e2e-images.tar.zst"
+      - name: Upload application images
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: e2e-images
+          path: ${{ runner.temp }}/e2e-images.tar.zst
+          # Already zstd-compressed; a second pass would only cost time.
+          compression-level: 0
+          retention-days: 1
+
   # Gates releases: build-and-push lists this job in its needs, so a red E2E
   # run blocks the container build/push. Retries (2 in CI) absorb flakiness.
   e2e-tests:
@@ -2132,7 +2164,7 @@ jobs:
     # The backend/frontend unit-test gate. The browsers come from the pinned
     # Playwright image (scripts/e2e-playwright.sh), so no job has to warm a
     # browser cache first.
-    needs: [backend-unit-tests, frontend-unit-tests, frontend-coverage]
+    needs: [backend-unit-tests, frontend-unit-tests, frontend-coverage, e2e-images]
     # Shard across 4 runners. Each shard brings up its OWN isolated stack
     # (postgres + backend + frontend, plus a second backend and a load balancer
     # on the cluster shard) below, so there is no shared database state between
@@ -2175,11 +2207,19 @@ jobs:
         with:
           node-version: 24
 
+      # Built once by the e2e-images job; loaded here under the names
+      # docker-compose.e2e.yml pins, so `up --no-build` below starts them as is.
+      - name: Download application images
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-images
+          path: ${{ runner.temp }}
+
+      - name: Load application images
+        run: zstd -d -c "$RUNNER_TEMP/e2e-images.tar.zst" | docker load
+
       # No Docker Hub login: the images come from mirror.gcr.io, Google's mirror
       # of the official images (Dockerfiles, docker-compose.e2e.yml).
-      - name: Build application images
-        run: docker compose -f docker-compose.e2e.yml build
-
       - name: Pull third-party images
         # One image at a time with a back-off: compose pulls in parallel and fails
         # the job on the first 429 (scripts/pull-ci-images.sh).
@@ -2191,7 +2231,7 @@ jobs:
         run: scripts/e2e-playwright.sh pull
 
       - name: Start application stack
-        run: docker compose -f docker-compose.e2e.yml up -d --wait --wait-timeout "$E2E_WAIT_TIMEOUT"
+        run: docker compose -f docker-compose.e2e.yml up -d --no-build --wait --wait-timeout "$E2E_WAIT_TIMEOUT"
 
       - name: Install E2E dependencies
         working-directory: e2e

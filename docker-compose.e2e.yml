@@ -185,6 +185,9 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       target: production
+    # Pinned like the backend's, so CI can build it once, `docker save` it and
+    # load it in every E2E shard under the name this file expects.
+    image: monize-e2e-frontend:local
     depends_on:
       backend:
         condition: service_healthy
