@@ -155,6 +155,17 @@
     "filter": "Szukaj...",
     "noMatches": "Brak wyników"
   },
+  "iconPicker": {
+    "searchLabel": "Szukaj ikon",
+    "searchPlaceholder": "Szukaj ikon, np. jedzenie lub samochód",
+    "suggested": "Sugerowane",
+    "common": "Popularne",
+    "loading": "Wczytywanie ikon...",
+    "searchHint": "Wpisz, aby przeszukać wszystkie ikony ({count, number}).",
+    "results": "{count, plural, one {# ikona} few {# ikony} many {# ikon} other {# ikony}}",
+    "resultsTruncated": "Wyświetlono {shown, number} z {count, number} ikon. Pisz dalej, aby zawęzić listę.",
+    "noResults": "Żadna ikona nie pasuje do „{query}”."
+  },
   "passwordInput": {
     "show": "Pokaż treść",
     "hide": "Ukryj treść"

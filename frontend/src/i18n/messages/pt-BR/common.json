@@ -155,6 +155,17 @@
     "filter": "Pesquisar...",
     "noMatches": "Nenhuma correspondência"
   },
+  "iconPicker": {
+    "searchLabel": "Pesquisar ícones",
+    "searchPlaceholder": "Pesquisar ícones, ex.: comida ou carro",
+    "suggested": "Sugeridos",
+    "common": "Comuns",
+    "loading": "Carregando ícones...",
+    "searchHint": "Digite para pesquisar entre os {count, number} ícones.",
+    "results": "{count, plural, one {# ícone} other {# ícones}}",
+    "resultsTruncated": "Mostrando {shown, number} de {count, number} ícones. Continue digitando para restringir a lista.",
+    "noResults": "Nenhum ícone corresponde a “{query}”."
+  },
   "passwordInput": {
     "show": "Mostrar campo",
     "hide": "Ocultar campo"

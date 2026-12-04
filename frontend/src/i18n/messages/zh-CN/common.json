@@ -155,6 +155,17 @@
     "filter": "搜索...",
     "noMatches": "无匹配项"
   },
+  "iconPicker": {
+    "searchLabel": "搜索图标",
+    "searchPlaceholder": "搜索图标，例如餐饮或汽车",
+    "suggested": "推荐",
+    "common": "常用",
+    "loading": "正在加载图标...",
+    "searchHint": "输入以搜索全部 {count, number} 个图标。",
+    "results": "{count, plural, other {# 个图标}}",
+    "resultsTruncated": "正在显示 {count, number} 个图标中的 {shown, number} 个。继续输入以缩小范围。",
+    "noResults": "没有与“{query}”匹配的图标。"
+  },
   "passwordInput": {
     "show": "显示输入",
     "hide": "隐藏输入"

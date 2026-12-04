@@ -155,6 +155,17 @@
     "filter": "Cari...",
     "noMatches": "Tidak ada yang cocok"
   },
+  "iconPicker": {
+    "searchLabel": "Cari ikon",
+    "searchPlaceholder": "Cari ikon, mis. makanan atau mobil",
+    "suggested": "Disarankan",
+    "common": "Umum",
+    "loading": "Memuat ikon...",
+    "searchHint": "Ketik untuk mencari di antara {count, number} ikon.",
+    "results": "{count, plural, other {# ikon}}",
+    "resultsTruncated": "Menampilkan {shown, number} dari {count, number} ikon. Teruslah mengetik untuk mempersempit daftar.",
+    "noResults": "Tidak ada ikon yang cocok dengan “{query}”."
+  },
   "passwordInput": {
     "show": "Tampilkan input",
     "hide": "Sembunyikan input"

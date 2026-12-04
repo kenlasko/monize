@@ -155,6 +155,17 @@
     "filter": "Поиск...",
     "noMatches": "Нет совпадений"
   },
+  "iconPicker": {
+    "searchLabel": "Поиск значков",
+    "searchPlaceholder": "Поиск значков, например еда или машина",
+    "suggested": "Рекомендуемые",
+    "common": "Часто используемые",
+    "loading": "Загрузка значков...",
+    "searchHint": "Введите текст, чтобы искать среди всех значков ({count, number}).",
+    "results": "{count, plural, one {# значок} few {# значка} many {# значков} other {# значка}}",
+    "resultsTruncated": "Показано {shown, number} из {count, number} значков. Продолжайте вводить, чтобы сузить список.",
+    "noResults": "Нет значков, соответствующих «{query}»."
+  },
   "passwordInput": {
     "show": "Показать поле",
     "hide": "Скрыть поле"

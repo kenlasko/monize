@@ -155,6 +155,17 @@
     "filter": "Пошук...",
     "noMatches": "Немає збігів"
   },
+  "iconPicker": {
+    "searchLabel": "Пошук значків",
+    "searchPlaceholder": "Пошук значків, наприклад їжа або авто",
+    "suggested": "Рекомендовані",
+    "common": "Часто вживані",
+    "loading": "Завантаження значків...",
+    "searchHint": "Введіть текст, щоб шукати серед усіх значків ({count, number}).",
+    "results": "{count, plural, one {# значок} few {# значки} many {# значків} other {# значка}}",
+    "resultsTruncated": "Показано {shown, number} з {count, number} значків. Продовжуйте вводити, щоб звузити список.",
+    "noResults": "Немає значків, що відповідають «{query}»."
+  },
   "passwordInput": {
     "show": "Показати введення",
     "hide": "Приховати введення"

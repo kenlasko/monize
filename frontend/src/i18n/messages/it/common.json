@@ -155,6 +155,17 @@
     "filter": "Cerca...",
     "noMatches": "Nessuna corrispondenza"
   },
+  "iconPicker": {
+    "searchLabel": "Cerca icone",
+    "searchPlaceholder": "Cerca icone, ad es. cibo o auto",
+    "suggested": "Suggerite",
+    "common": "Comuni",
+    "loading": "Caricamento icone...",
+    "searchHint": "Digita per cercare tra tutte le {count, number} icone.",
+    "results": "{count, plural, one {# icona} other {# icone}}",
+    "resultsTruncated": "Visualizzate {shown, number} di {count, number} icone. Continua a digitare per restringere l’elenco.",
+    "noResults": "Nessuna icona corrisponde a “{query}”."
+  },
   "passwordInput": {
     "show": "Mostra input",
     "hide": "Nascondi input"
