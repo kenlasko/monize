@@ -619,7 +619,10 @@ describe("McpInvestmentsTools", () => {
       });
 
       it("passes a canonical code, and canonicalizes one written in another case", async () => {
-        const exact = await callThroughSdk({ search: "sap", exchange: "XETRA" });
+        const exact = await callThroughSdk({
+          search: "sap",
+          exchange: "XETRA",
+        });
         expect(exact.result.isError).toBeFalsy();
         expect(exact.received[0].exchange).toBe("XETRA");
 
