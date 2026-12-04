@@ -37,7 +37,7 @@ describe('CategoryPill', () => {
   });
 
   describe('ledger (Folio)', () => {
-    it('draws a colour marker and plain text, with no filled capsule or icon', () => {
+    it('draws the icon when the category has one, with no filled capsule or marker', () => {
       const { container } = render(
         <CategoryPill name="Groceries" color="#22c55e" icon="shopping-cart" density="normal" ledger />,
       );
@@ -45,6 +45,14 @@ describe('CategoryPill', () => {
       expect(root).toHaveClass('ui-register-cat');
       expect(root).not.toHaveClass('rounded-full');
       expect(root.style.backgroundColor).toBe('');
+      expect(container.querySelector('svg')).not.toBeNull();
+      expect(container.querySelector('.ui-register-cat-mark')).toBeNull();
+    });
+
+    it('keeps the colour marker for a category without an icon', () => {
+      const { container } = render(
+        <CategoryPill name="Groceries" color="#22c55e" density="normal" ledger />,
+      );
       expect(container.querySelector('svg')).toBeNull();
       const mark = container.querySelector('.ui-register-cat-mark') as HTMLElement;
       expect(mark.style.backgroundColor).toBe('rgb(34, 197, 94)');
