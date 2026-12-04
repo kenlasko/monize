@@ -208,7 +208,10 @@ export class CreateCustomReportDto {
   @SanitizeHtml()
   description?: string;
 
-  @ApiPropertyOptional({ description: "Icon identifier (emoji or icon name)" })
+  @ApiPropertyOptional({
+    description:
+      "Lucide icon name (https://lucide.dev/icons), e.g. shopping-cart",
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
