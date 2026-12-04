@@ -78,16 +78,17 @@ export function placeList(
   rect: Pick<DOMRect, 'left' | 'top' | 'bottom' | 'width'>,
   viewportWidth: number,
   viewportHeight: number,
+  { minWidth = MENU_MIN_WIDTH, maxListHeight = MENU_MAX_HEIGHT }: { minWidth?: number; maxListHeight?: number } = {},
 ): ListPlacement {
   const width = Math.max(
     0,
-    Math.min(Math.max(rect.width, MENU_MIN_WIDTH), viewportWidth - 2 * VIEWPORT_MARGIN),
+    Math.min(Math.max(rect.width, minWidth), viewportWidth - 2 * VIEWPORT_MARGIN),
   );
   const left = Math.min(Math.max(VIEWPORT_MARGIN, rect.left), viewportWidth - width - VIEWPORT_MARGIN);
   const spaceBelow = viewportHeight - rect.bottom - MENU_GAP - VIEWPORT_MARGIN;
   const spaceAbove = rect.top - MENU_GAP - VIEWPORT_MARGIN;
   const openUp = spaceBelow < FLIP_THRESHOLD && spaceAbove > spaceBelow;
-  const maxHeight = Math.min(MENU_MAX_HEIGHT, Math.max(0, openUp ? spaceAbove : spaceBelow));
+  const maxHeight = Math.min(maxListHeight, Math.max(0, openUp ? spaceAbove : spaceBelow));
   return openUp
     ? { left, width, maxHeight, bottom: viewportHeight - rect.top + MENU_GAP }
     : { left, width, maxHeight, top: rect.bottom + MENU_GAP };

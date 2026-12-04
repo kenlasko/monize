@@ -1,9 +1,19 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterAll, afterEach, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 
 import { failOnActWarnings, recordIfActWarning } from './act-guard';
 import { failOnIntlErrors, recordIfIntlError } from './intl-guard';
+
+// Stored icons are drawn from Lucide data the app loads in its own chunk on
+// first use (`src/lib/icons/icon-set.ts`). Loading it before every file keeps
+// a rendered icon synchronous in tests, as it is in the app after the first
+// page that draws one; without it every render would flip from a placeholder
+// to the drawing outside act().
+beforeAll(async () => {
+  const { loadIconNodes } = await import('@/lib/icons/icon-set');
+  await loadIconNodes();
+});
 
 afterEach(async () => {
   cleanup();

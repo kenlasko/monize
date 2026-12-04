@@ -217,6 +217,7 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
   const watchViewType = useWatch({ control, name: 'viewType' });
   const watchTransferMeasure = useWatch({ control, name: 'transferMeasure' });
   const watchMetric = useWatch({ control, name: 'metric' });
+  const watchName = useWatch({ control, name: 'name' });
 
   // A Transfer category holds transfer legs only, so a filter naming one
   // matches nothing without them: choosing one turns Include transfers on
@@ -378,6 +379,7 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
                 label={t('customReport.labelIcon')}
                 value={field.value || null}
                 onChange={field.onChange}
+                suggestFor={watchName}
               />
             )}
           />

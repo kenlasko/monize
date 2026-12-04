@@ -155,6 +155,17 @@
     "filter": "Search...",
     "noMatches": "No matches"
   },
+  "iconPicker": {
+    "searchLabel": "Search icons",
+    "searchPlaceholder": "Search icons, e.g. food or car",
+    "suggested": "Suggested",
+    "common": "Common",
+    "loading": "Loading icons...",
+    "searchHint": "Type to search all {count, number} icons.",
+    "results": "{count, plural, one {# icon} other {# icons}}",
+    "resultsTruncated": "Showing {shown, number} of {count, number} icons. Keep typing to narrow the list.",
+    "noResults": "No icons match “{query}”."
+  },
   "passwordInput": {
     "show": "Show input",
     "hide": "Hide input"

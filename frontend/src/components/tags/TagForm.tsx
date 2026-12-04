@@ -75,6 +75,7 @@ export function TagForm({ tag, onSubmit, onCancel, onDirtyChange, submitRef }: T
 
   const watchedColor = useWatch({ control, name: 'color' });
   const watchedIcon = useWatch({ control, name: 'icon' });
+  const watchedName = useWatch({ control, name: 'name' });
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -150,6 +151,7 @@ export function TagForm({ tag, onSubmit, onCancel, onDirtyChange, submitRef }: T
             label={t('form.iconLabel')}
             value={watchedIcon || null}
             onChange={(icon) => setValue('icon', icon, { shouldDirty: true })}
+            suggestFor={watchedName}
           />
         </div>
       </div>

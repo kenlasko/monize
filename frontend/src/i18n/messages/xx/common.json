@@ -155,6 +155,17 @@
     "filter": "[XX-Search...-XX]",
     "noMatches": "[XX-No matches-XX]"
   },
+  "iconPicker": {
+    "searchLabel": "[XX-Search icons-XX]",
+    "searchPlaceholder": "[XX-Search icons, e.g. food or car-XX]",
+    "suggested": "[XX-Suggested-XX]",
+    "common": "[XX-Common-XX]",
+    "loading": "[XX-Loading icons...-XX]",
+    "searchHint": "[XX-Type to search all {count, number} icons.-XX]",
+    "results": "[XX-{count, plural, one {# icon} other {# icons}}-XX]",
+    "resultsTruncated": "[XX-Showing {shown, number} of {count, number} icons. Keep typing to narrow the list.-XX]",
+    "noResults": "[XX-No icons match “{query}”.-XX]"
+  },
   "passwordInput": {
     "show": "[XX-Show input-XX]",
     "hide": "[XX-Hide input-XX]"

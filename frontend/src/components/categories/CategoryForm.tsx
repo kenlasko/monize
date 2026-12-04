@@ -85,6 +85,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
 
   const watchedColor = useWatch({ control, name: 'color' });
   const watchedIcon = useWatch({ control, name: 'icon' });
+  const watchedName = useWatch({ control, name: 'name' });
   const watchedParentId = useWatch({ control, name: 'parentId' });
   const watchedType = useWatch({ control, name: 'type' });
   const watchedAutoSign = useWatch({ control, name: 'autoSign' });
@@ -322,6 +323,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
           onChange={(icon) => setValue('icon', icon, { shouldDirty: true })}
           onClear={() => setValue('icon', '', { shouldDirty: true })}
           clearLabel={t('form.iconNone')}
+          suggestFor={watchedName}
         />
       </div>
 

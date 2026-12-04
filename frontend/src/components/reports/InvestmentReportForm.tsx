@@ -182,6 +182,7 @@ export function InvestmentReportForm({
       icon: accountIcon(a),
     }));
   const watchGroupBy = useWatch({ control, name: 'groupBy' });
+  const watchName = useWatch({ control, name: 'name' });
 
   if (isLoadingData) {
     return (
@@ -218,7 +219,12 @@ export function InvestmentReportForm({
             name="icon"
             control={control}
             render={({ field }) => (
-              <IconPicker label={t('investmentReportForm.labelIcon')} value={field.value || null} onChange={field.onChange} />
+              <IconPicker
+                label={t('investmentReportForm.labelIcon')}
+                value={field.value || null}
+                onChange={field.onChange}
+                suggestFor={watchName}
+              />
             )}
           />
           <Controller
