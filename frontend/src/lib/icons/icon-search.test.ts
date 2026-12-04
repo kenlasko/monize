@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { loadIconNodes } from './icon-set';
-import { loadIconTags, searchIcons, singular, suggestIcons, type IconTags } from './icon-search';
+import { loadIconTags, searchIcons, singular, singularVariants, suggestIcons, type IconTags } from './icon-search';
 
 let names: string[];
 let tags: IconTags;
@@ -68,6 +68,15 @@ describe('suggestIcons', () => {
     expect(suggestIcons('Boat', names, tags, 8)).toContain('sailboat');
   });
 
+  it('never reaches Object.prototype through the keyword map', () => {
+    expect(() => suggestIcons('Constructor', names, tags, 8)).not.toThrow();
+    expect(() => suggestIcons('Constructors toString', names, tags, 8)).not.toThrow();
+  });
+
+  it('matches a keyword through an -es plural after a single s', () => {
+    expect(suggestIcons('Bonuses', names, tags, 8)[0]).toBe('award');
+  });
+
   it('suggests nothing for an empty or stop-word-only name', () => {
     expect(suggestIcons('', names, tags, 8)).toEqual([]);
     expect(suggestIcons('Other Misc', names, tags, 8)).toEqual([]);
@@ -76,6 +85,13 @@ describe('suggestIcons', () => {
   it('never suggests an icon that does not exist', () => {
     const suggested = suggestIcons('Groceries Rent Salary Pets', names.slice(0, 50), tags, 8);
     expect(suggested.every((n) => names.slice(0, 50).includes(n))).toBe(true);
+  });
+});
+
+describe('singularVariants', () => {
+  it('tries both strips for a -ses plural', () => {
+    expect(singularVariants('bonuses')).toEqual(['bonuses', 'bonuse', 'bonus']);
+    expect(singularVariants('licenses')).toContain('license');
   });
 });
 

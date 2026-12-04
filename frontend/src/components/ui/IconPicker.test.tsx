@@ -94,7 +94,7 @@ describe('IconPicker', () => {
 
     fireEvent.change(search(), { target: { value: 'zzqqxx' } });
 
-    expect(within(panel()).getByText('No icons match “zzqqxx”.')).toBeInTheDocument();
+    expect(within(panel()).getByText('No icons match \u201Czzqqxx\u201D.')).toBeInTheDocument();
   });
 
   it('caps a broad search and says how many matched', () => {
@@ -148,15 +148,31 @@ describe('IconPicker', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('stays open while the panel itself scrolls, and closes on a page scroll', () => {
+  it('stays open through a scroll or resize, following the field', () => {
+    // A phone's keyboard opening for the search field resizes the viewport
+    // and can scroll the page; the picker must survive both.
     render(<IconPicker value={null} onChange={onChange} />);
     openPicker();
+    const trigger = screen.getAllByRole('button')[0];
+    const rect = (top: number) =>
+      ({ left: 20, top, bottom: top + 40, right: 220, width: 200, height: 40, x: 20, y: top, toJSON: () => ({}) }) as DOMRect;
 
     fireEvent.scroll(panel().querySelector('.overflow-y-auto') as Element);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(rect(100));
     fireEvent.scroll(window);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(panel()).toHaveStyle({ top: '144px' });
+
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(rect(60));
+    fireEvent(window, new Event('resize'));
+    expect(panel()).toHaveStyle({ top: '104px' });
+  });
+
+  it('names its panel even without a field label', () => {
+    render(<IconPicker value={null} onChange={onChange} />);
+    openPicker();
+    expect(screen.getByRole('dialog', { name: 'Search icons' })).toBeInTheDocument();
   });
 
   it('closes when clicking the backdrop', () => {

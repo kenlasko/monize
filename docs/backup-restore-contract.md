@@ -1396,10 +1396,10 @@ Known and unresolved; none of these is a bug report waiting to be filed:
   - Stored icons as Lucide names (`20261204145327`): the old hand-drawn icon
     names Lucide calls something else, and the seeds' emoji, are rewritten in
     `categories`, `tags`, `custom_reports` and `investment_reports` by the
-    migration's own `rename_legacy_icon_names`. The migration adds no column,
-    so a marker-less artifact is never normalized; the frontend draws a legacy
-    value that is not a Lucide name as the icon it became
-    (`frontend/src/lib/icons/legacy-icon-names.ts`).
+    migration's own `rename_legacy_icon_names`. The migration adds no column;
+    a marker-less artifact is older when it lacks the `producedBy` member
+    altogether, which every export since 1.20.0 writes, and is left as stored
+    when the member is present but unusable.
 
   Whether an artifact is older is decided by `artifactPredates`. The export writes
   an optional `producedBy: { schemaMigration }` member (`readProducedBy`,

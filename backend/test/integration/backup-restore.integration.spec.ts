@@ -2557,7 +2557,8 @@ describe("Backup export/restore round-trip (integration)", () => {
    * predates that migration carries the old hand-drawn names and the seeds'
    * emoji; the restore renames them through the migration's own function. A
    * current backup is restored as stored, even where its value is an old name
-   * that Lucide also has (`bolt`), and so is a marker-less one.
+   * that Lucide also has (`bolt`). A file without the producedBy member was
+   * written before the export wrote it, so it is renamed too.
    */
   describe("legacy icon names in an older artifact", () => {
     const BEFORE_LUCIDE = "20261204145326_before.sql";
@@ -2574,7 +2575,7 @@ describe("Backup export/restore round-trip (integration)", () => {
       ]);
       await dataSource.query(`UPDATE categories SET icon = $2 WHERE id = $1`, [
         ids.childCategoryId,
-        "✈️",
+        "\u2708\uFE0F",
       ]);
       await dataSource.query(`UPDATE tags SET icon = $2 WHERE id = $1`, [
         ids.tagId,
@@ -2621,14 +2622,23 @@ describe("Backup export/restore round-trip (integration)", () => {
         ...doc,
         producedBy: { schemaMigration: "20261204145327_lucide_icon_names.sql" },
       });
-      expect(icons).toEqual(["bolt", "home", "✈️"]);
+      expect(icons).toEqual(["bolt", "home", "\u2708\uFE0F"]);
     });
 
-    it("keeps them as stored in a marker-less artifact", async () => {
+    it("renames them in a marker-less artifact, which predates the producedBy member", async () => {
       const doc = await exportedWithLegacyIcons();
       const { producedBy: _p, ...markerless } = doc;
       const icons = await restoredIcons(markerless);
-      expect(icons).toEqual(["bolt", "home", "✈️"]);
+      expect(icons).toEqual(["house", "plane", "zap"]);
+    });
+
+    it("keeps them as stored when the member is present but names no migration", async () => {
+      const doc = await exportedWithLegacyIcons();
+      const icons = await restoredIcons({
+        ...doc,
+        producedBy: { schemaMigration: null },
+      });
+      expect(icons).toEqual(["bolt", "home", "\u2708\ufe0f"]);
     });
   });
 

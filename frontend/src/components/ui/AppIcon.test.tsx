@@ -28,8 +28,8 @@ describe('AppIcon', () => {
   });
 
   it('draws a seeded emoji as its Lucide icon, with or without the variation selector', () => {
-    const plain = render(<AppIcon name={'✈'} />).container;
-    const selector = render(<AppIcon name={'✈️'} />).container;
+    const plain = render(<AppIcon name={'\u2708'} />).container;
+    const selector = render(<AppIcon name={'\u2708\uFE0F'} />).container;
     const plane = render(<AppIcon name="plane" />).container;
     expect(drawing(plain)).toBe(drawing(plane));
     expect(drawing(selector)).toBe(drawing(plane));

@@ -65,6 +65,16 @@ export function singular(word: string): string {
   return word;
 }
 
+/**
+ * The word and its candidate singulars. "-ses" is ambiguous ("bonuses" drops
+ * "es", "licenses" drops "s"), so both strips are tried.
+ */
+export function singularVariants(word: string): string[] {
+  const variants = [word, singular(word)];
+  if (word.length > 4 && word.endsWith('ses')) variants.push(word.slice(0, -2));
+  return [...new Set(variants)];
+}
+
 function scoreWord(word: string, name: string, nameParts: readonly string[], iconTags: readonly string[]): number {
   if (name === word) return 100;
   if (name.startsWith(word)) return 80;
@@ -175,8 +185,11 @@ export function suggestIcons(
   };
 
   for (const raw of nameWords) {
-    const variants = [...new Set([raw, singular(raw)])];
-    const keywordIcons = variants.map((v) => ICON_KEYWORDS[v]).find(Boolean) ?? [];
+    const variants = singularVariants(raw);
+    // Own keys only: a name word such as "constructor" must not reach
+    // Object.prototype through the map.
+    const keywordIcons =
+      variants.map((v) => (Object.hasOwn(ICON_KEYWORDS, v) ? ICON_KEYWORDS[v] : undefined)).find(Boolean) ?? [];
     keywordIcons.forEach((icon, rank) => add(icon, KEYWORD_WEIGHT - rank * 10));
 
     for (const name of names) {

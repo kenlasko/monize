@@ -48,6 +48,6 @@ describe('rename_legacy_icon_names matches the frontend maps', () => {
   });
 
   it('names no source with its variation selector, which the SQL strips before comparing', () => {
-    expect(Object.keys(SEEDED_EMOJI_ICONS).filter((emoji) => emoji.includes('️'))).toEqual([]);
+    expect(Object.keys(SEEDED_EMOJI_ICONS).filter((emoji) => emoji.includes('\uFE0F'))).toEqual([]);
   });
 });

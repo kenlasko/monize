@@ -23,8 +23,8 @@ describe('resolveIconName', () => {
   });
 
   it('maps a seeded emoji, with or without U+FE0F', () => {
-    expect(resolveIconName('✈', available)).toBe('plane');
-    expect(resolveIconName('✈️', available)).toBe('plane');
+    expect(resolveIconName('\u2708', available)).toBe('plane');
+    expect(resolveIconName('\u2708\uFE0F', available)).toBe('plane');
   });
 
   it('ignores surrounding whitespace', () => {
@@ -35,6 +35,8 @@ describe('resolveIconName', () => {
     expect(resolveIconName('nope', available)).toBe(FALLBACK_ICON);
     expect(resolveIconName('cash', available)).toBe(FALLBACK_ICON);
     expect(resolveIconName('toString', available)).toBe(FALLBACK_ICON);
+    expect(resolveIconName('constructor', available)).toBe(FALLBACK_ICON);
+    expect(resolveIconName('__proto__', available)).toBe(FALLBACK_ICON);
   });
 });
 

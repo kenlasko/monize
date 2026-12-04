@@ -72,8 +72,12 @@ export function useIconNodes(): IconNodes | null {
 export function resolveIconName(value: string, available: IconNodes): string {
   const name = value.trim();
   if (Object.hasOwn(available, name)) return name;
-  const renamed =
-    LEGACY_ICON_RENAMES[name] ?? SEEDED_EMOJI_ICONS[name.replace(/️/g, '')];
+  const emoji = name.replace(/\uFE0F/g, '');
+  const renamed = Object.hasOwn(LEGACY_ICON_RENAMES, name)
+    ? LEGACY_ICON_RENAMES[name]
+    : Object.hasOwn(SEEDED_EMOJI_ICONS, emoji)
+      ? SEEDED_EMOJI_ICONS[emoji]
+      : undefined;
   if (renamed && Object.hasOwn(available, renamed)) return renamed;
   return FALLBACK_ICON;
 }

@@ -129,6 +129,17 @@ function lacksScheduledInvestmentCharges(data: BackupData): boolean {
   return !Array.isArray(backupTables(data).scheduled_investment_charges);
 }
 
+/**
+ * Evidence that a marker-less artifact predates a migration authored after the
+ * export began writing `producedBy` (export-produced-by.ts, first released in
+ * 1.20.0): every export since writes the member, `null` when it cannot read
+ * the ledger, so a file without the key at all was written by 1.19.x or
+ * earlier. A member that is present but unusable is no evidence either way.
+ */
+function lacksProducedByMember(data: BackupData): boolean {
+  return !Object.prototype.hasOwnProperty.call(data, "producedBy");
+}
+
 export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
   {
     // `skip_price_updates` became the user's own "disable price updates" switch:
@@ -243,11 +254,10 @@ export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
     // section 3): the hand-drawn icons Lucide names differently and the
     // seeds' emoji are rewritten by the migration's own function, for the
     // categories, tags and reports this restore inserted. The migration adds
-    // no column, so a marker-less file carries no evidence of its age and is
-    // left as stored; the frontend draws a legacy value that is not a Lucide
-    // name as the icon it became (frontend/src/lib/icons/legacy-icon-names.ts).
+    // no column, but the file's shape still dates it: see
+    // lacksProducedByMember.
     migration: "20261204145327_lucide_icon_names.sql",
-    markerlessArtifactIsOlder: () => false,
+    markerlessArtifactIsOlder: lacksProducedByMember,
     apply: async (manager, userId) => {
       await manager.query("SELECT rename_legacy_icon_names($1::uuid)", [
         userId,

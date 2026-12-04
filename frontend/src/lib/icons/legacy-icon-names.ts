@@ -8,8 +8,8 @@
  * a database held, and a restore of an older backup replays it
  * (`backend/src/backup/restore-legacy-normalizations.ts`). These maps are the
  * render-time half, for a legacy value that reaches the frontend anyway (an API
- * or MCP client still sending an old name, an artifact restored without a
- * version marker): `resolveIconName` applies them only when the value is not
+ * or MCP client still sending an old name, an artifact restored with an
+ * unusable version marker): `resolveIconName` applies them only when the value is not
  * itself a Lucide name, so a Lucide icon that shares an old name (`bolt`,
  * `cog`, `computer`, `chart-bar`) is never re-mapped once picked.
  *
@@ -75,12 +75,12 @@ export const SEEDED_EMOJI_ICONS: Readonly<Record<string, string>> = {
   '\u{1F37D}': 'utensils', // fork and knife with plate
   '\u{1F6CD}': 'shopping-bag',
   '\u{1F3AC}': 'clapperboard',
-  '⚕': 'stethoscope', // medical symbol
+  '\u2695': 'stethoscope', // medical symbol
   '\u{1F4DA}': 'book-open',
   '\u{1F487}': 'scissors', // haircut
   '\u{1F4C4}': 'file-text',
   '\u{1F9FE}': 'receipt',
   '\u{1F381}': 'gift',
-  '✈': 'plane',
+  '\u2708': 'plane',
   '\u{1F4CC}': 'pin',
 };

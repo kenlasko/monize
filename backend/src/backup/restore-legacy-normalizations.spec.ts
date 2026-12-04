@@ -159,7 +159,13 @@ describe("restore legacy normalizations", () => {
         "user-1",
         artifact({ user_preferences: preferences({}) }),
       );
-      expect(query).toHaveBeenCalledTimes(1);
+      // This marker-less file also predates the producedBy member, so the
+      // icon rename runs after it.
+      expect(query).toHaveBeenCalledTimes(2);
+      expect(query.mock.calls[1]).toEqual([
+        "SELECT rename_legacy_icon_names($1::uuid)",
+        ["user-1"],
+      ]);
       const [sql, params] = query.mock.calls[0];
       expect(params).toEqual(["user-1"]);
       expect(String(sql).replace(/\s+/g, " ")).toBe(
@@ -526,13 +532,14 @@ describe("restore legacy normalizations", () => {
       expect(legacyNormalizationsFor(current)).not.toContain(icons);
     });
 
-    it("leaves a marker-less artifact as stored, having no evidence of its age", () => {
-      expect(icons.markerlessArtifactIsOlder(artifact({}))).toBe(false);
-      expect(
-        icons.markerlessArtifactIsOlder(
-          artifact({ categories: [{ id: "c1", icon: "home" }] }),
-        ),
-      ).toBe(false);
+    it("dates a marker-less artifact by whether it carries the producedBy member at all", () => {
+      // Written before the export wrote the member (1.19.x or earlier).
+      expect(icons.markerlessArtifactIsOlder(artifact({}))).toBe(true);
+      expect(legacyNormalizationsFor(artifact({}))).toContain(icons);
+      // Written since, by a database whose ledger could not be read.
+      const unreadable = artifact({ producedBy: { schemaMigration: null } });
+      expect(icons.markerlessArtifactIsOlder(unreadable)).toBe(false);
+      expect(legacyNormalizationsFor(unreadable)).not.toContain(icons);
     });
 
     it("runs the migration's own function for the restoring user", async () => {

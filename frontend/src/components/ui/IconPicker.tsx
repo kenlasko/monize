@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import { AppIcon } from '@/components/ui/AppIcon';
-import { placeList, type ListPlacement } from '@/components/ui/IconSelect';
+import { placeList, samePlacement, type ListPlacement } from '@/components/ui/IconSelect';
 import { MENU_ENTER_CLASS, MENU_ORIGIN_LEFT } from '@/components/ui/menu-motion';
 import { COMMON_ICONS } from '@/lib/icons/icon-lists';
 import { searchIcons, suggestIcons, useIconTags } from '@/lib/icons/icon-search';
@@ -42,6 +42,7 @@ const PANEL_MAX_HEIGHT = 420;
 const iconLabel = (name: string) => name.replace(/-/g, ' ');
 
 export function IconPicker({ value, onChange, label, onClear, clearLabel, suggestFor }: IconPickerProps) {
+  const t = useTranslations('common');
   const [placement, setPlacement] = useState<ListPlacement | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -62,26 +63,29 @@ export function IconPicker({ value, onChange, label, onClear, clearLabel, sugges
   // modal's overflow bounds instead of being clipped by it; it is placed from
   // the trigger's own rect, slid inside the viewport and flipped above the
   // field when the room below is cramped, as IconSelect's list is.
-  const open = () => {
+  const open = useCallback(() => {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    setPlacement(
-      placeList(rect, window.innerWidth, window.innerHeight, {
-        minWidth: PANEL_MIN_WIDTH,
-        maxListHeight: PANEL_MAX_HEIGHT,
-      }),
-    );
-  };
+    const next = placeList(rect, window.innerWidth, window.innerHeight, {
+      minWidth: PANEL_MIN_WIDTH,
+      maxListHeight: PANEL_MAX_HEIGHT,
+    });
+    // Keep the same object when nothing moved, so a scroll frame that leaves
+    // the field in place does not re-render the panel.
+    setPlacement((prev) => (prev && samePlacement(prev, next) ? prev : next));
+  }, []);
 
-  // Close on a page scroll or a resize (the portaled panel would otherwise
-  // be misaligned with the trigger); a scroll inside the panel is its own.
+  // Follow the trigger on a page scroll or a resize, as IconSelect's list
+  // does, rather than closing: a phone's keyboard opening for the search
+  // field resizes the viewport and can scroll the page. A scroll inside the
+  // panel is its own.
   useEffect(() => {
     if (!isOpen) return;
     const handleScroll = (event: Event) => {
       if (event.target instanceof Node && panelRef.current?.contains(event.target)) return;
-      close();
+      open();
     };
-    const handleResize = () => close();
+    const handleResize = () => open();
     // Escape closes the picker wherever focus is (the search field, an icon,
     // or nowhere after a click), and only the picker: taken in the capture
     // phase on window, before a host Modal's document listener, which would
@@ -100,7 +104,7 @@ export function IconPicker({ value, onChange, label, onClear, clearLabel, sugges
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [isOpen, close]);
+  }, [isOpen, close, open]);
 
   const pick = (icon: string) => {
     onChange(icon);
@@ -142,7 +146,7 @@ export function IconPicker({ value, onChange, label, onClear, clearLabel, sugges
           <div
             ref={panelRef}
             role="dialog"
-            aria-label={label}
+            aria-label={label ?? t('iconPicker.searchLabel')}
             className={`fixed z-[101] flex flex-col overflow-hidden bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg ${MENU_ENTER_CLASS} ${MENU_ORIGIN_LEFT}`}
             style={{
               left: placement.left,

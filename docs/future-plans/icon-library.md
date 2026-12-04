@@ -61,10 +61,10 @@ From now on, a stored value is a bare Lucide name (`shopping-cart`, `utensils`).
 The migration happens on three layers:
 
 1. **Database migration.** `<timestamp>_lucide_icon_names.sql` defines `rename_legacy_icon_names(p_user_id uuid)`, which rewrites the 16 renamed values in all four tables (every user when the argument is `NULL`), and calls it once with `NULL`. The function also goes into `schema.sql`.
-2. **Backup restore.** A new `LEGACY_NORMALIZATIONS` entry keyed by that migration calls the function for the restoring user. An artifact with a `producedBy` marker older than the migration is normalized. A marker-less artifact has no positive evidence (the migration adds no column), so it is not normalized. Layer 3 covers it.
+2. **Backup restore.** A new `LEGACY_NORMALIZATIONS` entry keyed by that migration calls the function for the restoring user. An artifact with a `producedBy` marker older than the migration is normalized, and so is one without the `producedBy` member at all: every export since 1.20.0 writes it, so its absence dates the file before this migration. A member that is present but names no migration is left as stored, and layer 3 covers it.
 3. **Render-time alias.** `resolveIconName(value)` uses the value itself when it is a Lucide name, and otherwise `LEGACY_ICON_RENAMES[value]`. API and MCP clients that send an old name, and marker-less restores, therefore still draw correctly. Because a real Lucide name always wins, an icon picked later that shares an old name (`bolt`, `cog`) is never re-mapped.
 
-What layer 3 cannot fix is a marker-less restore that holds one of the four colliding names (`bolt`, `cog`, `computer`, `chart-bar`). Such a backup draws Lucide's version of that name until the user re-picks the icon. Marker-less artifacts come from releases before 1.19.0, so this case is accepted.
+What layer 3 cannot fix is a restore whose `producedBy` member is present but unusable and that holds one of the four colliding names (`bolt`, `cog`, `computer`, `chart-bar`). Such a backup draws Lucide's version of that name until the user re-picks the icon; an export writes an unusable member only when it cannot read its own migration ledger, so this case is accepted.
 
 The emoji in the dev and demo seeds become Lucide names in the seed files, and the same function also rewrites the seeds' emoji in existing rows (approved 2026-12-04), with and without the U+FE0F variation selector:
 
