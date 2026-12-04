@@ -1,5 +1,6 @@
 'use client';
 
+import { CategoryGlyph } from '@/components/categories/CategoryGlyph';
 import { getIconComponent } from '@/components/ui/IconPicker';
 import { DensityLevel } from '@/hooks/useTableDensity';
 
@@ -19,7 +20,8 @@ interface CategoryPillProps {
    * category's colour ahead of plain ledger text. Folio is a printed ledger
    * (rules, small caps, no rounded chips), and a coloured pill is the one
    * element in a row that reads as an app widget rather than a line of print.
-   * The icon is left out: the marker carries the colour, the name carries the rest.
+   * A category with an icon shows it, tinted in the category's colour, in the
+   * marker's place; one without keeps the square marker.
    */
   ledger?: boolean;
 }
@@ -47,11 +49,15 @@ export function CategoryPill({
     }`;
     const ledgerBody = (
       <>
-        <span
-          aria-hidden
-          className="ui-register-cat-mark"
-          style={color ? { backgroundColor: color } : undefined}
-        />
+        {icon ? (
+          <CategoryGlyph icon={icon} color={color} size={14} />
+        ) : (
+          <span
+            aria-hidden
+            className="ui-register-cat-mark"
+            style={color ? { backgroundColor: color } : undefined}
+          />
+        )}
         <span className="truncate">{name}</span>
       </>
     );
