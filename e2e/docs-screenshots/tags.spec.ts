@@ -90,6 +90,11 @@ test("tags-form", async () => {
   await expect(dialog.getByRole("heading", { name: "New Tag" })).toBeVisible();
   await dialog.getByLabel("Tag Name").fill("trip:Banff");
   await dialog.getByRole("button", { name: "Teal" }).click();
+  // Choose the icon through the picker's search, as a reader would.
+  await dialog.getByRole("button", { name: "Icon" }).click();
+  await page.getByRole("searchbox", { name: "Search icons" }).fill("mountain");
+  await page.getByRole("searchbox", { name: "Search icons" }).press("Enter");
+  await expect(page.getByRole("dialog", { name: "Icon" })).toBeHidden();
   await docShot(page, "tags-form", dialog);
   await dialog.getByRole("button", { name: "Cancel" }).click();
 });
