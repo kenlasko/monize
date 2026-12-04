@@ -357,6 +357,27 @@ describe("MsnFinanceService", () => {
       expect(quote!.regularMarketOpen).toBeCloseTo(120, 2);
     });
 
+    it("converts ZAc cents to ZAR when MSN reports JSE cents (issue #2745)", async () => {
+      global.fetch = jest.fn().mockReturnValueOnce(
+        createResponse([
+          {
+            SecId: "nedza1",
+            price: 26600, // cents
+            priceDayOpen: 26500,
+            currency: "ZAc",
+          },
+        ]),
+      );
+
+      const quote = await service.fetchQuote("NED", "JSE", {
+        instrumentId: "nedza1",
+      });
+
+      expect(quote!.regularMarketPrice).toBe(266);
+      expect(quote!.regularMarketOpen).toBe(265);
+      expect(quote!.currencyCode).toBe("ZAR");
+    });
+
     it("re-resolves to SecId via autosuggest when stored ID is the FullInstrument form", async () => {
       // Existing user data may carry FullInstrument-style IDs (e.g.
       // "F0CAN05MQP") because earlier versions extracted that field. The

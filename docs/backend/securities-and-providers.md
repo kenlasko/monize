@@ -31,13 +31,16 @@ on the LSE is exactly the case an exchange guess gets wrong, which is why
 
 **The comparison is one function.** `verifyProviderCurrency`
 (`providers/quote-currency.util.ts`) normalizes both sides with
-`normalizeQuoteCurrency` -- trim, upper-case, GBX/GBp to GBP -- and returns
+`normalizeQuoteCurrency` -- trim, upper-case, a minor quote unit to its major
+currency (GBX/GBp to GBP, ZAc to ZAR, ILA to ILS) -- and returns
 accepted-and-verified, accepted-but-unverified, or refused.
 `SecurityPriceService.refuseForeignCurrency` is the only caller shape: it returns
 the `tr()` message to report, or `null` to proceed. Normalization is a comparison
-and not a second conversion: both providers already divide pence into pounds
-(`convertGbxToGbp`) before returning bars, so the function is idempotent and
-"GBP" in gives "GBP" out.
+and not a second conversion: every provider already divides a minor-unit price
+by 100 (`convertMinorUnitToMajor`, `common/minor-unit-currency.util.ts`, the one
+table of minor quote units) before returning bars, so the function is idempotent
+and "GBP" in gives "GBP" out. A new minor quote unit is a row in that table,
+never a provider-local branch.
 
 **A historical payload carries its own metadata, because an array cannot.**
 `fetchHistoricalSeries` (and the optional `fetchHistoricalWindowSeries`) return a

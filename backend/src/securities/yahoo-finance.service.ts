@@ -1,6 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
 import * as https from "https";
-import { isGbxCurrency, convertGbxToGbp } from "../common/gbx-currency.util";
+import {
+  isMinorUnitCurrency,
+  convertMinorUnitToMajor,
+  majorQuoteCurrency,
+} from "../common/minor-unit-currency.util";
 import {
   QuoteProvider,
   QuoteProviderName,
@@ -612,10 +616,10 @@ export class YahooFinanceService implements QuoteProvider {
       if (data.chart?.result?.[0]?.meta) {
         const result = data.chart.result[0];
         const meta = result.meta;
-        const gbx = isGbxCurrency(meta.currency);
+        const minorUnit = isMinorUnitCurrency(meta.currency);
         // null (JSON) must stay "no value": null / 100 is 0, a bogus price.
         const convert = (v: number | null | undefined) =>
-          v == null ? undefined : gbx ? convertGbxToGbp(v) : v;
+          v == null ? undefined : minorUnit ? convertMinorUnitToMajor(v) : v;
 
         // The chart-endpoint meta omits regularMarketOpen, so fall back to
         // the first non-null open in the indicators series (today's open
@@ -645,11 +649,14 @@ export class YahooFinanceService implements QuoteProvider {
                   end: meta.currentTradingPeriod.regular.end,
                 }
               : null,
-          // Authoritative currency from the instrument itself. GBX/GBp (pence,
-          // the LSE quote unit) maps to GBP since prices above are converted to
-          // pounds; otherwise pass the reported currency (e.g. USD for a
-          // USD-denominated LSE ETF, where guessing from the exchange is wrong).
-          currencyCode: meta.currency ? (gbx ? "GBP" : meta.currency) : null,
+          // Authoritative currency from the instrument itself. A minor quote
+          // unit (GBp pence on the LSE, ZAc cents on the JSE) maps to its major
+          // currency since prices above are divided by 100; otherwise pass the
+          // reported currency (e.g. USD for a USD-denominated LSE ETF, where
+          // guessing from the exchange is wrong).
+          currencyCode: meta.currency
+            ? majorQuoteCurrency(meta.currency)
+            : null,
           provider: "yahoo",
         };
       }
@@ -872,16 +879,15 @@ export class YahooFinanceService implements QuoteProvider {
       // "answered with nothing" and "no usable answer" indistinguishable, and
       // the market-index chunking read every refused window as "the index did
       // not exist yet" -- storing one year as if it were the whole history.
-      const gbx = isGbxCurrency(result.meta?.currency);
+      const minorUnit = isMinorUnitCurrency(result.meta?.currency);
       // The currency this whole answer is in, carried on the bundle: the bars
-      // below are already in it (pence divided into pounds where the listing
-      // is quoted in GBX), and the acceptance point needs to know which
-      // listing produced them before it stores the numbers against a security.
+      // below are already in it (pence or cents divided into pounds or rand
+      // where the listing is quoted in a minor unit), and the acceptance
+      // point needs to know which listing produced them before it stores the
+      // numbers against a security.
       const seriesMeta = {
         currencyCode: result.meta?.currency
-          ? gbx
-            ? "GBP"
-            : String(result.meta.currency)
+          ? majorQuoteCurrency(String(result.meta.currency))
           : null,
         symbol: (result.meta?.symbol as string | undefined) ?? yahooSymbol,
         exchange: (result.meta?.fullExchangeName ??
@@ -895,7 +901,7 @@ export class YahooFinanceService implements QuoteProvider {
 
       const convertPrice = (v: number | null | undefined): number | null => {
         if (v == null) return null;
-        return gbx ? convertGbxToGbp(v) : v;
+        return minorUnit ? convertMinorUnitToMajor(v) : v;
       };
 
       const timestamps: number[] = result.timestamp;
@@ -923,8 +929,8 @@ export class YahooFinanceService implements QuoteProvider {
         const adjClose =
           adjRaw == null || isNaN(adjRaw)
             ? null
-            : gbx
-              ? convertGbxToGbp(adjRaw)
+            : minorUnit
+              ? convertMinorUnitToMajor(adjRaw)
               : adjRaw;
 
         prices.push({
@@ -932,7 +938,7 @@ export class YahooFinanceService implements QuoteProvider {
           open: convertPrice(quote.open?.[i]) ?? null,
           high: convertPrice(quote.high?.[i]) ?? null,
           low: convertPrice(quote.low?.[i]) ?? null,
-          close: gbx ? convertGbxToGbp(close) : close,
+          close: minorUnit ? convertMinorUnitToMajor(close) : close,
           adjClose,
           volume: quote.volume?.[i] ?? null,
         });
@@ -1015,7 +1021,7 @@ export class YahooFinanceService implements QuoteProvider {
         return null;
       }
 
-      const gbx = isGbxCurrency(result.meta?.currency);
+      const minorUnit = isMinorUnitCurrency(result.meta?.currency);
       const timestamps: number[] = result.timestamp;
       const closes: (number | null | undefined)[] =
         result.indicators.quote[0].close ?? [];
@@ -1028,14 +1034,14 @@ export class YahooFinanceService implements QuoteProvider {
       for (let i = 0; i < timestamps.length; i++) {
         const rawClose = closes[i];
         if (rawClose != null && !isNaN(rawClose)) {
-          lastClose = gbx ? convertGbxToGbp(rawClose) : rawClose;
+          lastClose = minorUnit ? convertMinorUnitToMajor(rawClose) : rawClose;
         }
         if (lastClose === null) continue;
         const rawOpen = opens[i];
         const open =
           rawOpen != null && !isNaN(rawOpen)
-            ? gbx
-              ? convertGbxToGbp(rawOpen)
+            ? minorUnit
+              ? convertMinorUnitToMajor(rawOpen)
               : rawOpen
             : null;
         points.push({
@@ -1233,6 +1239,9 @@ export class YahooFinanceService implements QuoteProvider {
       TOKYO: ".T",
       "HONG KONG": ".HK",
       HKEX: ".HK",
+      JSE: ".JO",
+      JOHANNESBURG: ".JO",
+      "JOHANNESBURG STOCK EXCHANGE": ".JO",
     };
 
     if (exchange) {
@@ -1317,6 +1326,7 @@ export class YahooFinanceService implements QuoteProvider {
       ".PA": "Paris",
       ".T": "Tokyo",
       ".HK": "HKEX",
+      ".JO": "JSE",
     };
 
     return suffixToExchange[suffix] || null;
@@ -1403,6 +1413,8 @@ export class YahooFinanceService implements QuoteProvider {
       TOKYO: { suffixes: [".T"], displays: ["TOKYO", "JPX", "TSE"] },
       HKEX: { suffixes: [".HK"], displays: ["HKEX", "HONG KONG"] },
       "HONG KONG": { suffixes: [".HK"], displays: ["HKEX", "HONG KONG"] },
+      JSE: { suffixes: [".JO"], displays: ["JOHANNESBURG", "JSE"] },
+      JOHANNESBURG: { suffixes: [".JO"], displays: ["JOHANNESBURG", "JSE"] },
     };
 
     const matcher = exchangeMatchers[pref];
@@ -1454,6 +1466,7 @@ export class YahooFinanceService implements QuoteProvider {
       Paris: "EUR",
       Tokyo: "JPY",
       HKEX: "HKD",
+      JSE: "ZAR",
     };
 
     return exchangeToCurrency[exchange] || null;

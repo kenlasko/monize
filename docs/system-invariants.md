@@ -2665,7 +2665,8 @@ Statement           A row in security_prices is a bare number, and the currency 
                     is read in is securities.currency_code. So a provider answer
                     may be stored against a security only when the currency the
                     provider reports for that answer is the security's own, after
-                    one normalization of both sides (GBX/GBp is GBP).
+                    one normalization of both sides (a minor quote unit is its
+                    major currency: GBX/GBp is GBP, ZAc is ZAR, ILA is ILS).
 Source of truth     The provider's own metadata: Yahoo's chart `meta.currency`,
                     MSN's chart `currency`. It, not the exchange, is what says
                     which listing answered -- a USD-denominated ETF on the LSE is

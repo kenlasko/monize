@@ -441,9 +441,14 @@ describe('getCurrencyFromExchange', () => {
     expect(getCurrencyFromExchange('tsx')).toBe('CAD');
   });
 
+  it('returns ZAR for the Johannesburg Stock Exchange', () => {
+    expect(getCurrencyFromExchange('JSE')).toBe('ZAR');
+    expect(getCurrencyFromExchange('JNB')).toBe('ZAR');
+  });
+
   it('returns null for unknown exchange', () => {
     expect(getCurrencyFromExchange('UNKNOWN')).toBeNull();
-    expect(getCurrencyFromExchange('JSE')).toBeNull();
+    expect(getCurrencyFromExchange('XYZ')).toBeNull();
   });
 
   it('returns null for null or undefined', () => {

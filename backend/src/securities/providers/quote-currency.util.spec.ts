@@ -10,6 +10,12 @@ describe("normalizeQuoteCurrency", () => {
     expect(normalizeQuoteCurrency("gbx")).toBe("GBP");
   });
 
+  it("maps the JSE cents quote unit onto rand (issue #2745)", () => {
+    expect(normalizeQuoteCurrency("ZAc")).toBe("ZAR");
+    expect(normalizeQuoteCurrency("ZAC")).toBe("ZAR");
+    expect(normalizeQuoteCurrency("ZAR")).toBe("ZAR");
+  });
+
   it("is idempotent, so an already normalized code is not converted twice", () => {
     const once = normalizeQuoteCurrency("GBp");
     expect(normalizeQuoteCurrency(once)).toBe("GBP");
@@ -46,6 +52,22 @@ describe("verifyProviderCurrency", () => {
       accepted: true,
       verified: true,
       currency: "GBP",
+    });
+  });
+
+  it("accepts ZAc for a ZAR security, as one currency in two units (issue #2745)", () => {
+    expect(verifyProviderCurrency("ZAR", "ZAc")).toEqual({
+      accepted: true,
+      verified: true,
+      currency: "ZAR",
+    });
+  });
+
+  it("refuses a ZAc listing for a security configured in another currency", () => {
+    expect(verifyProviderCurrency("CAD", "ZAc")).toEqual({
+      accepted: false,
+      configured: "CAD",
+      reported: "ZAR",
     });
   });
 

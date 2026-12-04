@@ -1,7 +1,11 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { randomUUID } from "node:crypto";
-import { isGbxCurrency, convertGbxToGbp } from "../common/gbx-currency.util";
+import {
+  isMinorUnitCurrency,
+  convertMinorUnitToMajor,
+  majorQuoteCurrency,
+} from "../common/minor-unit-currency.util";
 import {
   QuoteProvider,
   QuoteProviderName,
@@ -61,6 +65,8 @@ const EXCHANGE_TO_MSN: Record<string, string> = {
   TOKYO: "XTKS",
   HKEX: "XHKG",
   "HONG KONG": "XHKG",
+  JSE: "XJSE",
+  JOHANNESBURG: "XJSE",
 };
 
 // Exchanges that are served by the Canadian MSN market.
@@ -746,7 +752,10 @@ export class MsnFinanceService implements QuoteProvider {
     }
 
     const currency =
-      reportedCurrency ||
+      // A minor quote unit (GBp, ZAc) is not a currency a security can be
+      // recorded in; the prices this provider returns are divided into the
+      // major unit, so the lookup names that.
+      (reportedCurrency ? majorQuoteCurrency(reportedCurrency) : null) ||
       // Fund entries often lack an explicit currency field but mark the
       // country with RT0EC / LS01Z / ExMicCode / locale. Infer from there.
       this.currencyFromCountryCode(item);
@@ -849,6 +858,7 @@ export class MsnFinanceService implements QuoteProvider {
       SE: "SEK",
       NO: "NOK",
       DK: "DKK",
+      ZA: "ZAR",
     };
     return map[country.toUpperCase()] || null;
   }
@@ -906,6 +916,8 @@ export class MsnFinanceService implements QuoteProvider {
       TOKYO: "JPY",
       HKEX: "HKD",
       "HONG KONG": "HKD",
+      JSE: "ZAR",
+      JOHANNESBURG: "ZAR",
     };
     return map[exchange.toUpperCase()] || "USD";
   }
@@ -1060,11 +1072,14 @@ export class MsnFinanceService implements QuoteProvider {
           ? Math.floor(Date.parse(item.timeLastUpdated) / 1000)
           : undefined;
 
-    const shouldConvertGbx =
-      isGbxCurrency(currency) ||
-      (currency == null && isGbxCurrency(opts?.currencyCode ?? undefined));
+    const shouldConvertMinorUnit =
+      isMinorUnitCurrency(currency) ||
+      (currency == null &&
+        isMinorUnitCurrency(opts?.currencyCode ?? undefined));
     const convert = (v: number | undefined): number | undefined =>
-      v !== undefined && shouldConvertGbx ? convertGbxToGbp(v) : v;
+      v !== undefined && shouldConvertMinorUnit
+        ? convertMinorUnitToMajor(v)
+        : v;
 
     this.logger.log(
       `MSN Quotes ${symbol} (id=${instrumentId}): price=${price} currency=${currency ?? "(none)"}`,
@@ -1079,9 +1094,9 @@ export class MsnFinanceService implements QuoteProvider {
       regularMarketVolume: volume,
       regularMarketTime: time,
       // The instrument's own trading currency where MSN names one, normalized
-      // the way the GBX conversion above already treats it. Reported rather
-      // than discarded so the acceptance point can tell a quote about this
-      // listing from a quote about another listing of the same ticker.
+      // the way the minor-unit conversion above already treats it. Reported
+      // rather than discarded so the acceptance point can tell a quote about
+      // this listing from a quote about another listing of the same ticker.
       currencyCode: normalizeQuoteCurrency(currency),
       provider: "msn",
     };
@@ -1175,12 +1190,13 @@ export class MsnFinanceService implements QuoteProvider {
     );
 
     const currency = data?.currency || data?.Currency;
-    const shouldConvertGbx =
-      isGbxCurrency(currency) ||
-      (currency == null && isGbxCurrency(opts?.currencyCode ?? undefined));
+    const shouldConvertMinorUnit =
+      isMinorUnitCurrency(currency) ||
+      (currency == null &&
+        isMinorUnitCurrency(opts?.currencyCode ?? undefined));
     const convert = (v: number | null | undefined): number | null => {
       if (v == null) return null;
-      return shouldConvertGbx ? convertGbxToGbp(v) : v;
+      return shouldConvertMinorUnit ? convertMinorUnitToMajor(v) : v;
     };
 
     const prices: HistoricalPrice[] = [];
@@ -1195,7 +1211,7 @@ export class MsnFinanceService implements QuoteProvider {
         open: convert(pt.open ?? pt.Open),
         high: convert(pt.high ?? pt.High),
         low: convert(pt.low ?? pt.Low),
-        close: shouldConvertGbx ? convertGbxToGbp(close) : close,
+        close: shouldConvertMinorUnit ? convertMinorUnitToMajor(close) : close,
         // MSN doesn't expose a dividend-adjusted close in the chart series.
         adjClose: null,
         volume: pt.volume ?? pt.Volume ?? null,
@@ -1205,9 +1221,9 @@ export class MsnFinanceService implements QuoteProvider {
     prices.sort((a, b) => a.date.getTime() - b.date.getTime());
     if (prices.length === 0) return null;
     // The currency the chart answer is in, when MSN names one. It is the same
-    // field the GBX conversion above reads, carried on the bundle rather than
-    // discarded, so the acceptance point can refuse a series that belongs to
-    // another listing of this ticker. MSN frequently omits it, which is
+    // field the minor-unit conversion above reads, carried on the bundle
+    // rather than discarded, so the acceptance point can refuse a series that
+    // belongs to another listing of this ticker. MSN frequently omits it, which is
     // "unverifiable" rather than "matching".
     return {
       prices,
