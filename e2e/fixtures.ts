@@ -1,7 +1,15 @@
 import { test as base, expect, type Page } from '@playwright/test';
-import { registerUser, loginUser } from './helpers/auth';
-import { createApiClient, type ApiClient, type TestUser } from './helpers/api';
+import { loginUser } from './helpers/auth';
+import {
+  createApiClient,
+  registerViaApi,
+  type ApiClient,
+  type TestUser,
+} from './helpers/api';
 import { ADMIN_CREDS } from './helpers/admin-creds';
+
+// The zustand persist key of frontend/src/store/authStore.ts.
+const AUTH_STORAGE_KEY = 'auth-storage';
 
 type Fixtures = {
   /** A fresh user (unique email per test), authenticated in the browser. */
@@ -17,13 +25,26 @@ type Fixtures = {
 };
 
 export const test = base.extend<Fixtures>({
-  // Authenticate through the UI: the auth store only persists `isAuthenticated`
-  // to localStorage (it re-fetches the profile via cookie on rehydrate), so an
-  // API-only login would NOT make the browser page authenticated. UI
-  // registration populates both the store and the cookies; the api fixture then
-  // reuses those same context cookies for fast data seeding.
+  // Register over the API, which sets the auth cookies on the context the page
+  // shares, then hand the page the one thing an API login leaves out: the
+  // persisted `isAuthenticated` flag (authStore persists only that, under
+  // `auth-storage`, and re-fetches the profile through the cookie when it sees
+  // it). Driving /register and its two onboarding steps in every test cost a
+  // few seconds each; tests/auth.spec.ts still registers through the UI.
+  //
+  // The flag is written only while the key is absent, so once the store has
+  // persisted its own state (a logout writes `false`) the script stays out of
+  // the way. The page is left unnavigated: every test opens its own route.
   user: async ({ page }, use) => {
-    const user = await registerUser(page);
+    await page.addInitScript((key) => {
+      if (window.localStorage.getItem(key) === null) {
+        window.localStorage.setItem(
+          key,
+          JSON.stringify({ state: { isAuthenticated: true }, version: 0 }),
+        );
+      }
+    }, AUTH_STORAGE_KEY);
+    const user = await registerViaApi(page.request);
     await use(user);
   },
   api: async ({ page, user }, use) => {

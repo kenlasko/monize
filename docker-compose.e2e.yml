@@ -104,6 +104,20 @@ services:
       POSTGRES_USER: monize_user
       POSTGRES_PASSWORD: monize_password
       POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.UTF-8"
+    # Throwaway data, as in the integration jobs (.github/workflows/ci.yml): the
+    # data directory lives in memory and nothing waits on a disk flush. From
+    # PostgreSQL 18 PGDATA is /var/lib/postgresql/18/docker, so the tmpfs is the
+    # parent directory.
+    tmpfs:
+      - /var/lib/postgresql
+    command:
+      - postgres
+      - -c
+      - fsync=off
+      - -c
+      - synchronous_commit=off
+      - -c
+      - full_page_writes=off
     networks:
       - e2e-network
     healthcheck:
@@ -160,16 +174,24 @@ services:
       timeout: 5s
       retries: 20
 
+  # The production image the release ships (standalone `next build` output),
+  # not `next dev`. Under the dev server every shard compiled each page on its
+  # first visit and ran React's development checks on every render, so test
+  # time went to the compiler: its stalls were the suite's first-attempt
+  # failures, and the 10s service-worker fallback fired against pages still
+  # compiling. The build costs about two minutes once per stack.
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-      target: development
+      target: production
+    # Pinned like the backend's, so CI can build it once, `docker save` it and
+    # load it in every E2E shard under the name this file expects.
+    image: monize-e2e-frontend:local
     depends_on:
       backend:
         condition: service_healthy
     environment:
-      NODE_ENV: development
       # The single backend by default; the load balancer in the cluster shard.
       # Not a `depends_on` on api-lb: that service lives in a profile, and a
       # dependency across a profile boundary is a startup-order hazard for the
@@ -177,19 +199,15 @@ services:
       # healthy, which covers it.
       INTERNAL_API_URL: ${E2E_INTERNAL_API_URL:-http://backend:3000}
       PUBLIC_APP_URL: http://localhost:3001
-      # Turbopack's on-disk dev cache (frontend/next.config.js) stalls requests
-      # for 10-50s while it writes and compacts, and a throwaway container
-      # never restarts into it. Off, a cold run of the specs that used to fail
-      # their first attempt went from 6 of 18 failing in 8.9 min to all 18
-      # passing in 4.5 min.
-      NEXT_DEV_FILESYSTEM_CACHE: "false"
     ports:
       - "3001:3000"
     networks:
       - e2e-network
+    # 127.0.0.1 for the reason api-lb gives: the standalone server binds
+    # HOSTNAME=0.0.0.0, IPv4 only, and `localhost` resolves to ::1 first here.
     healthcheck:
       test:
-        ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3000/login || exit 1"]
+        ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/login || exit 1"]
       interval: 10s
       timeout: 10s
       retries: 50

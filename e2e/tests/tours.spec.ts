@@ -22,6 +22,9 @@ test.describe('Guided tours', () => {
     await expect(page.getByText('Welcome to Monize')).toBeVisible();
 
     const next = page.getByRole('button', { name: 'Next', exact: true });
+    // The coach mark is the dialog with a step counter ("4 of 17"); an
+    // interactive step has no Next, so the counter is what identifies it.
+    const coachMark = page.getByRole('dialog').filter({ hasText: /\d+ of \d+/ });
     // Click Next until the given step copy is on screen (the engine navigates
     // between screens as it goes).
     const advanceUntil = async (text: string) => {
@@ -32,8 +35,12 @@ test.describe('Guided tours', () => {
         // that never comes.
         await expect(page.getByText(text).or(next).first()).toBeVisible();
         if (await page.getByText(text).isVisible()) return;
+        // Wait for the click to land on the next step rather than sleeping:
+        // the coach mark's copy changes (or the card remounts on another
+        // screen) once the engine has advanced.
+        const before = await coachMark.innerText();
         await next.click();
-        await page.waitForTimeout(500);
+        await expect(coachMark).not.toHaveText(before);
       }
       await expect(page.getByText(text)).toBeVisible();
     };

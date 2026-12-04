@@ -1,10 +1,9 @@
 import { test, expect } from '../fixtures';
 
-// The poetic finale: this is the one suite that actually destroys an account.
-// It is named to sort last so it runs after everything else (the CI runner is
-// sequential, single-worker). Each test still uses its own fresh, disposable
-// user, so the deletion only ever removes data this test created.
-test.describe('Danger zone -- account deletion (runs last)', () => {
+// The one suite that actually destroys an account. Its test uses its own fresh,
+// disposable user, so the deletion only ever removes data this test created
+// and the suite may run at any point, in parallel with anything else.
+test.describe('Danger zone -- account deletion', () => {
   test('deletes the account and blocks re-login', async ({
     authedPage: page,
     user,

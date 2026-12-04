@@ -597,10 +597,10 @@ a time, with a back-off, never compose's parallel pull.
   coverage threshold, because a threshold over a subset means nothing. The full
   `test:cov` gate stays CI's, which runs it before merge. The rule is held by
   `backend/src/common/test-changed.guard.spec.ts`.
-- `--workers=1` for the whole E2E suite. `playwright.config.ts` sets one worker
-  only when `CI` is set, and `e2e/tests/zz-danger-zone.spec.ts` deletes the
-  shared account -- the `zz-` prefix orders it last, which only means anything
-  serially. A single spec file is safe without the flag.
+- The E2E suite runs `fullyParallel` (two workers in CI, half the cores
+  locally): every test registers its own user, and
+  `e2e/tests/zz-danger-zone.spec.ts` deletes only that user, so no test depends
+  on another's order.
 - `scripts/verify-schema.sh` reproduces the drift job locally and needs only
   Docker.
 

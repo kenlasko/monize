@@ -101,7 +101,7 @@ generated with `otplib` via `helpers/totp.ts`.
 | Settings | `settings.spec.ts` | Sections render; profile-name + default-currency persistence; password change happy + wrong-current + weak-new (incl. re-login) | — |
 | 2FA + reset | `security.spec.ts` | 2FA enable (API) reflected in UI; 2FA *enforced* at login; successful TOTP verify via the disable flow; forgot-password SMTP-redirect; reset missing/invalid-token guards | Completing 2FA-verify-to-dashboard in-test (session/cookie issue after verify in the e2e env); forgot→reset happy path (infra-blocked, below) |
 | Authorization | `authorization.spec.ts` | Unauthenticated visits to every protected route redirect to /login | Cross-user denial (needs the Phase 3 multi-user fixture) |
-| Danger zone | `zz-danger-zone.spec.ts` | Account deletion + re-login blocked; named to run **last** (sequential CI), the suite's destructive finale | — |
+| Danger zone | `zz-danger-zone.spec.ts` | Account deletion + re-login blocked, on the test's own fresh user | — |
 
 **Infra blocker for the forgot/reset happy path (2.4):** the e2e stack
 configures no SMTP and does not expose the Postgres port to the host, so the raw
@@ -254,8 +254,7 @@ infra-heavy item — schedule last.
 
 ## Scaling the runner
 
-Per-test unique users make most of the suite parallel-safe, but not all of it:
-`tests/zz-danger-zone.spec.ts` deletes the shared account and relies on running
-last, so the suite runs with one worker (`e2e/CLAUDE.md`). Raising `workers` or
-enabling `fullyParallel` first needs that spec isolated onto its own account and
-a check that no test depends on the seeded global catalog ordering.
+Per-test unique users make the suite parallel-safe: `tests/zz-danger-zone.spec.ts`
+deletes only its own user. The suite runs `fullyParallel` with two workers per
+CI shard; global catalogs (currencies) take random codes so concurrent tests do
+not collide.

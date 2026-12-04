@@ -62,14 +62,19 @@ export async function registerViaApi(
     firstName: opts.firstName ?? 'E2E',
     lastName: opts.lastName ?? 'Tester',
   };
-  const res = await request.post(`${API_PREFIX}/auth/register`, {
-    data: {
-      email: user.email,
-      password: user.password,
-      firstName: user.firstName,
-      lastName: user.lastName,
-    },
-  });
+  const data = {
+    email: user.email,
+    password: user.password,
+    firstName: user.firstName,
+    lastName: user.lastName,
+  };
+  // Registration runs SERIALIZABLE (AuthService), and two registrations at
+  // once can fail the commit with a serialization error that surfaces as a
+  // 500. Parallel workers register at once all the time; retry that case.
+  let res = await request.post(`${API_PREFIX}/auth/register`, { data });
+  for (let attempt = 1; attempt < 4 && res.status() === 500; attempt++) {
+    res = await request.post(`${API_PREFIX}/auth/register`, { data });
+  }
   expect(
     res.ok(),
     `register failed (${res.status()}): ${await res.text()}`,

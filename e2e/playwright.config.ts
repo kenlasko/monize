@@ -7,12 +7,17 @@ export default defineConfig({
   // Registers a known admin as the very first user (first user => admin role)
   // before any test runs; the admin fixture logs in with these credentials.
   globalSetup: './global-setup.ts',
-  fullyParallel: false,
+  // Every test registers its own user, so no test depends on another's order or
+  // state. Per-test scheduling also lets `--shard` split by test rather than by
+  // file, which kept one CI shard running twice as long as another.
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   // Retry in CI to absorb occasional flakiness (network, animation timing);
   // keep 0 locally for a fast, honest signal while authoring.
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  // Two per CI runner (4 vCPUs, shared with postgres, the backend and the
+  // production frontend server).
+  workers: process.env.CI ? 2 : undefined,
   reporter: process.env.CI
     ? [['list'], ['html', { open: 'never' }], ['github']]
     : [['html', { open: 'on-failure' }]],
@@ -29,9 +34,9 @@ export default defineConfig({
     locale: 'en',
     // The app's service worker answers a navigation that hangs for 10s with
     // its "Unable to connect" offline page (frontend/public/sw.js,
-    // NAVIGATION_TIMEOUT_MS). Against `next dev`, a page the compiler is busy
-    // with routinely takes that long, so the fallback replaced the page under
-    // test. Only the share-target spec exercises the worker; it opts back in.
+    // NAVIGATION_TIMEOUT_MS), which would replace the page under test on a
+    // slow runner. Only the share-target spec exercises the worker; it opts
+    // back in.
     serviceWorkers: 'block',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

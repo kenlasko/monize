@@ -126,8 +126,14 @@ test.describe('Failed load follow-ups', () => {
       fullPage: true,
     });
 
+    // The register and the Investment Income panel both read this endpoint,
+    // and how many of them asked while it was failing depends on render
+    // timing, so retry each failed panel until none is left.
     register.recover();
-    await main.getByRole('button', { name: 'Try Again' }).first().click();
-    await expect(main.getByText(FAILED)).toHaveCount(0);
+    const tryAgain = main.getByRole('button', { name: 'Try Again' });
+    await expect(async () => {
+      if ((await tryAgain.count()) > 0) await tryAgain.first().click();
+      await expect(main.getByText(FAILED)).toHaveCount(0, { timeout: 2000 });
+    }).toPass({ timeout: 20000 });
   });
 });
