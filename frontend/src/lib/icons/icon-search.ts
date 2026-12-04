@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { createListenerSet } from '@/lib/helpers/create-listener-set';
 import { ICON_KEYWORDS } from './icon-keywords';
 
 /** Lucide's search tags by icon name (`lucide-static/tags.json`). */
@@ -6,7 +7,7 @@ export type IconTags = Readonly<Record<string, readonly string[]>>;
 
 let tags: IconTags | null = null;
 let pending: Promise<IconTags> | null = null;
-const listeners = new Set<() => void>();
+const listeners = createListenerSet();
 
 /**
  * Load the search tags once per page, in their own chunk. Only the picker
@@ -18,7 +19,7 @@ export function loadIconTags(): Promise<IconTags> {
     pending = import('lucide-static/tags.json')
       .then((mod) => {
         tags = (mod.default ?? mod) as unknown as IconTags;
-        listeners.forEach((notify) => notify());
+        listeners.notify();
         return tags;
       })
       .catch((error: unknown) => {
@@ -29,17 +30,11 @@ export function loadIconTags(): Promise<IconTags> {
   return pending;
 }
 
-function subscribe(notify: () => void): () => void {
-  listeners.add(notify);
-  return () => {
-    listeners.delete(notify);
-  };
-}
 
 /** The search tags, or `null` until loaded; starts the load on first use. */
 export function useIconTags(): IconTags | null {
   const current = useSyncExternalStore(
-    subscribe,
+    listeners.subscribe,
     () => tags,
     () => null,
   );
@@ -67,11 +62,13 @@ export function singular(word: string): string {
 
 /**
  * The word and its candidate singulars. "-ses" is ambiguous ("bonuses" drops
- * "es", "licenses" drops "s"), so both strips are tried.
+ * "es", "licenses" drops "s"), and so is "-ies" ("utilities" becomes "-y",
+ * "movies" drops only the "s"), so both strips are tried.
  */
 export function singularVariants(word: string): string[] {
   const variants = [word, singular(word)];
   if (word.length > 4 && word.endsWith('ses')) variants.push(word.slice(0, -2));
+  if (word.length > 4 && word.endsWith('ies')) variants.push(word.slice(0, -1));
   return [...new Set(variants)];
 }
 

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { createListenerSet } from '@/lib/helpers/create-listener-set';
 import { LEGACY_ICON_RENAMES, SEEDED_EMOJI_ICONS } from './legacy-icon-names';
 
 /**
@@ -14,7 +15,7 @@ export const FALLBACK_ICON = 'chart-column';
 
 let nodes: IconNodes | null = null;
 let pending: Promise<IconNodes> | null = null;
-const listeners = new Set<() => void>();
+const listeners = createListenerSet();
 
 /**
  * Load every icon's drawing once per page. A dynamic import, so the bundler
@@ -27,7 +28,7 @@ export function loadIconNodes(): Promise<IconNodes> {
     pending = import('lucide-static/icon-nodes.json')
       .then((mod) => {
         nodes = (mod.default ?? mod) as unknown as IconNodes;
-        listeners.forEach((notify) => notify());
+        listeners.notify();
         return nodes;
       })
       .catch((error: unknown) => {
@@ -39,12 +40,6 @@ export function loadIconNodes(): Promise<IconNodes> {
   return pending;
 }
 
-function subscribe(notify: () => void): () => void {
-  listeners.add(notify);
-  return () => {
-    listeners.delete(notify);
-  };
-}
 
 const getSnapshot = () => nodes;
 const getServerSnapshot = () => null;
@@ -54,7 +49,7 @@ const getServerSnapshot = () => null;
  * first use; the component re-renders when it lands.
  */
 export function useIconNodes(): IconNodes | null {
-  const current = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const current = useSyncExternalStore(listeners.subscribe, getSnapshot, getServerSnapshot);
   if (!current && typeof window !== 'undefined') {
     // Fire-and-forget: a failure leaves the placeholder drawn, and the next
     // mount retries.

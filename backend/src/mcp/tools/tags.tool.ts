@@ -140,13 +140,7 @@ export class McpTagsTools {
                 .optional()
                 .describe("update: rename to this."),
               color: z.string().max(7).optional().describe("#RRGGBB."),
-              icon: z
-                .string()
-                .max(50)
-                .optional()
-                .describe(
-                  "Lucide icon name (https://lucide.dev/icons), e.g. shopping-cart.",
-                ),
+              icon: z.string().max(50).optional().describe("Lucide name."),
             }),
           ),
           approvalMode: approvalMode(),
