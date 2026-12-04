@@ -151,6 +151,8 @@ export const EXCHANGE_CURRENCY_MAP: Record<string, string> = {
   SGX: 'SGD',
   BSE: 'INR',
   NSE: 'INR',
+  JSE: 'ZAR',
+  JNB: 'ZAR',
 };
 
 /** Derive currency from an exchange code, or return null if unknown. */

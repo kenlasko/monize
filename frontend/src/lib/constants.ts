@@ -106,6 +106,8 @@ export const EXCHANGE_OPTIONS = [
   { value: 'SGX', label: 'SGX', subtitle: 'Singapore Exchange (Singapore)' },
   { value: 'BSE', label: 'BSE', subtitle: 'Bombay Stock Exchange (India)' },
   { value: 'NSE', label: 'NSE', subtitle: 'National Stock Exchange (India)' },
+  // Africa
+  { value: 'JSE', label: 'JSE', subtitle: 'Johannesburg Stock Exchange (South Africa)' },
   // Cryptocurrency
   { value: 'CRYPTO', label: 'Crypto', subtitle: 'Cryptocurrency (Yahoo)' },
 ];

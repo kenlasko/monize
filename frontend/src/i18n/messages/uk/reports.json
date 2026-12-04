@@ -1609,7 +1609,8 @@
     "indexRegions": {
       "NORTH_AMERICA": "Північна Америка",
       "EUROPE": "Європа",
-      "ASIA_PACIFIC": "Азійсько-Тихоокеанський регіон"
+      "ASIA_PACIFIC": "Азійсько-Тихоокеанський регіон",
+      "AFRICA_MIDDLE_EAST": "Африка та Близький Схід"
     }
   },
   "securityTypeAllocation": {

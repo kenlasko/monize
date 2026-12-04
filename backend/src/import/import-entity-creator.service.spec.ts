@@ -1142,6 +1142,35 @@ describe("ImportEntityCreatorService", () => {
       expect(savedArg.currencyCode).toBe("CAD");
     });
 
+    it("should derive ZAR for a Johannesburg (JSE) listing (issue #2745)", async () => {
+      manager.findOne.mockResolvedValue(null);
+      manager.save.mockImplementation((data: any) => ({
+        ...data,
+        id: "sec-jse",
+      }));
+
+      const securityMap = new Map<string, string | null>();
+      const securitiesToCreate = [
+        {
+          originalName: "Nedbank Group",
+          createNew: "NED",
+          exchange: "JSE",
+        },
+      ];
+
+      await service.createSecurities(
+        manager as any,
+        userId,
+        securitiesToCreate,
+        securityMap,
+        account,
+        importResult,
+      );
+
+      const savedArg = manager.save.mock.calls[0][0];
+      expect(savedArg.currencyCode).toBe("ZAR");
+    });
+
     it("should fall back to account currency when no exchange or currencyCode", async () => {
       manager.findOne.mockResolvedValue(null);
       manager.save.mockImplementation((data: any) => ({

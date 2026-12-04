@@ -1294,10 +1294,11 @@ export class SecurityPriceService {
 
   /**
    * Fetch the instrument's authoritative trading currency from a live quote
-   * (provider `meta.currency`, GBX-normalized to GBP). Used at security-create
-   * time to correct the exchange-guessed currency from the lookup, which is
-   * wrong for non-local-currency listings (e.g. a USD ETF on the LSE). Returns
-   * null if no provider reports a currency, so callers keep their fallback.
+   * (provider `meta.currency`, a minor quote unit normalized to its major
+   * currency). Used at security-create time to correct the exchange-guessed
+   * currency from the lookup, which is wrong for non-local-currency listings
+   * (e.g. a USD ETF on the LSE). Returns null if no provider reports a
+   * currency, so callers keep their fallback.
    */
   async fetchAuthoritativeCurrency(
     userId: string,

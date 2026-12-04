@@ -1,4 +1,4 @@
-import { isGbxCurrency } from "../../common/gbx-currency.util";
+import { minorUnitMajorCurrency } from "../../common/quote-minor-unit.util";
 
 /**
  * Whether a provider's answer may be stored against a security, decided from
@@ -29,14 +29,16 @@ export type ProviderCurrencyVerdict =
   | { accepted: false; configured: string; reported: string };
 
 /**
- * The comparable form of a currency code: trimmed, upper-cased, and with the
- * LSE's pence quote unit mapped to pounds.
+ * The comparable form of a currency code: trimmed, upper-cased, and with a
+ * minor quote unit (the LSE's pence, the JSE's cents) mapped to its major
+ * currency.
  *
- * GBX/GBp is a unit of GBP, not another currency, and both providers already
- * divide their pence *prices* by 100 before returning them (`convertGbxToGbp`),
- * so by the time an answer reaches an acceptance point the numbers are pounds.
- * Mapping the code here is therefore a comparison, not a second conversion:
- * the function is idempotent, and "GBP" in gives "GBP" out.
+ * GBX/GBp is a unit of GBP and ZAc a unit of ZAR, not other currencies, and the
+ * providers already divide their minor-unit *prices* by 100 before returning
+ * them (`convertMinorUnitToMajor`), so by the time an answer reaches an
+ * acceptance point the numbers are in the major unit. Mapping the code here is
+ * therefore a comparison, not a second conversion: the function is idempotent,
+ * and "GBP" in gives "GBP" out.
  */
 export function normalizeQuoteCurrency(
   code: string | null | undefined,
@@ -44,7 +46,7 @@ export function normalizeQuoteCurrency(
   if (!code) return null;
   const trimmed = code.trim();
   if (!trimmed) return null;
-  return isGbxCurrency(trimmed) ? "GBP" : trimmed.toUpperCase();
+  return minorUnitMajorCurrency(trimmed) ?? trimmed.toUpperCase();
 }
 
 /**

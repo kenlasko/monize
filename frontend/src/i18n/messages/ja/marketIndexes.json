@@ -21,6 +21,7 @@
     "TAIEX": "台湾加権指数",
     "STI": "ストレーツ・タイムズ指数",
     "SENSEX": "BSE センセックス",
-    "NIFTY_50": "NIFTY 50"
+    "NIFTY_50": "NIFTY 50",
+    "JSE_TOP_40": "FTSE/JSE Top 40"
   }
 }

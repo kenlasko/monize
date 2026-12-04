@@ -40,6 +40,8 @@ export const SECURITY_EXCHANGES = [
   "SGX",
   "BSE",
   "NSE",
+  // Africa
+  "JSE",
   // Cryptocurrency: a Yahoo `<COIN>-<FIAT>` pair, which trades on no exchange
   // and has no country (so it is absent from `EXCHANGE_TO_COUNTRY`).
   "CRYPTO",
@@ -408,6 +410,7 @@ export const EXCHANGE_TO_COUNTRY: Record<string, string> = {
   SGX: "Singapore",
   BSE: "India",
   NSE: "India",
+  JSE: "South Africa",
 };
 
 /**

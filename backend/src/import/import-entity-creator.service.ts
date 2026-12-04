@@ -59,6 +59,9 @@ const EXCHANGE_CURRENCY_MAP: Record<string, string> = {
   SGX: "SGD",
   BSE: "INR",
   NSE: "INR",
+  // Africa
+  JSE: "ZAR",
+  JNB: "ZAR",
 };
 
 function getCurrencyFromExchange(

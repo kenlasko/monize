@@ -392,8 +392,8 @@ export class McpInvestmentsTools {
         annotations: WRITE,
         description:
           "List, create, edit or delete securities. list (no items) returns " +
-          "accountName's holdings, else every security; status filters by " +
-          "active state. A create is looked up with the price provider, " +
+          "accountName's holdings, else every security; status filters by state. " +
+          "A create is looked up with the price provider, " +
           "which supplies symbol, name, exchange, type and currency (never " +
           "invent them); pass `exchange` only for a dual-listed symbol. An " +
           "update finds it by symbol or name; isActive false deactivates, " +

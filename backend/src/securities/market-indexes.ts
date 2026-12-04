@@ -38,7 +38,7 @@ export interface MarketIndexDefinition {
   /** The currency the index level is quoted in. */
   currencyCode: string;
   /** Grouping for the picker. */
-  region: "NORTH_AMERICA" | "EUROPE" | "ASIA_PACIFIC";
+  region: "NORTH_AMERICA" | "EUROPE" | "ASIA_PACIFIC" | "AFRICA_MIDDLE_EAST";
   /** Exchanges this index is the natural benchmark for. */
   exchanges: readonly SecurityExchange[];
 }
@@ -231,6 +231,15 @@ export const MARKET_INDEXES: readonly MarketIndexDefinition[] = [
     currencyCode: "INR",
     region: "ASIA_PACIFIC",
     exchanges: ["NSE"],
+  },
+  {
+    // Quoted in rand, not in the cents the JSE's shares are quoted in.
+    code: "JSE_TOP_40",
+    yahooSymbol: "^J200.JO",
+    defaultName: "FTSE/JSE Top 40",
+    currencyCode: "ZAR",
+    region: "AFRICA_MIDDLE_EAST",
+    exchanges: ["JSE"],
   },
 ];
 

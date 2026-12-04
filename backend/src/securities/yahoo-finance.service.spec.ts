@@ -464,6 +464,35 @@ describe("YahooFinanceService", () => {
 
       expect(result!.currencyCode).toBe("GBP");
     });
+
+    // Issue #2745: the JSE quotes in South African cents. A ZAR security must
+    // receive rand, not a price 100 times too high, and not a ZAC code it
+    // cannot be recorded in.
+    it("divides a ZAc (JSE cents) quote into rand and reports ZAR", async () => {
+      mockFetchResponse({
+        chart: {
+          result: [
+            {
+              meta: {
+                symbol: "NED.JO",
+                currency: "ZAc",
+                regularMarketPrice: 26600,
+                regularMarketDayHigh: 26850,
+                regularMarketDayLow: 26400,
+              },
+            },
+          ],
+        },
+      });
+
+      const result = await service.fetchQuote("NED", "JSE");
+
+      expect((global.fetch as jest.Mock).mock.calls[0][0]).toContain("NED.JO");
+      expect(result!.currencyCode).toBe("ZAR");
+      expect(result!.regularMarketPrice).toBe(266);
+      expect(result!.regularMarketDayHigh).toBe(268.5);
+      expect(result!.regularMarketDayLow).toBe(264);
+    });
   });
 
   describe("fetchQuotes", () => {
@@ -567,6 +596,45 @@ describe("YahooFinanceService", () => {
       // Pence divided into pounds exactly once, by the same read of the same
       // field that named the currency.
       expect(series!.prices[0].close).toBe(51.5);
+    });
+
+    it("divides a ZAc series into rand and names ZAR (issue #2745)", async () => {
+      mockFetchResponse({
+        chart: {
+          result: [
+            {
+              meta: { currency: "ZAc", symbol: "NED.JO" },
+              timestamp: [1700000000],
+              indicators: {
+                quote: [
+                  {
+                    open: [26500],
+                    high: [26700],
+                    low: [26300],
+                    close: [26600],
+                    volume: [1000000],
+                  },
+                ],
+                adjclose: [{ adjclose: [26000] }],
+              },
+            },
+          ],
+        },
+      });
+
+      const series = await service.fetchHistoricalSeries("NED", "JSE");
+
+      expect(series!.currencyCode).toBe("ZAR");
+      expect(series!.symbol).toBe("NED.JO");
+      expect(series!.prices[0]).toEqual(
+        expect.objectContaining({
+          open: 265,
+          high: 267,
+          low: 263,
+          close: 266,
+          adjClose: 260,
+        }),
+      );
     });
 
     it("reports no currency rather than guessing when the payload omits one", async () => {
@@ -1136,6 +1204,35 @@ describe("YahooFinanceService", () => {
   });
 
   describe("lookupSecurity", () => {
+    // Issue #2745: the result named the exchange by Yahoo's display text and no
+    // currency, and the stored bare `NED` was then priced as another company.
+    it("names a JSE listing's exchange JSE and its currency ZAR", async () => {
+      mockFetchResponse({
+        quotes: [
+          {
+            symbol: "NED.JO",
+            longname: "Nedbank Group Limited",
+            exchDisp: "Johannesburg",
+            typeDisp: "Equity",
+          },
+        ],
+      });
+
+      const result = await service.lookupSecurity("NED.JO");
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          symbol: "NED",
+          exchange: "JSE",
+          currencyCode: "ZAR",
+        }),
+      );
+      // The stored symbol and exchange route back to the same listing.
+      expect(service.getYahooSymbol(result!.symbol, result!.exchange!)).toBe(
+        "NED.JO",
+      );
+    });
+
     it("should return the best matching security from search results", async () => {
       mockFetchResponse({
         quotes: [
@@ -1608,6 +1705,16 @@ describe("YahooFinanceService", () => {
       expect(service.getYahooSymbol("WEED", "CSE")).toBe("WEED.CN");
     });
 
+    // Issue #2745: without a Johannesburg entry the bare ticker went to Yahoo
+    // and priced a different company that happens to share it.
+    it("should return symbol with .JO suffix for the Johannesburg Stock Exchange", () => {
+      expect(service.getYahooSymbol("NED", "JSE")).toBe("NED.JO");
+      expect(service.getYahooSymbol("NED", "Johannesburg")).toBe("NED.JO");
+      expect(service.getYahooSymbol("NED", "Johannesburg Stock Exchange")).toBe(
+        "NED.JO",
+      );
+    });
+
     it("should return symbol with no suffix for NYSE", () => {
       expect(service.getYahooSymbol("AAPL", "NYSE")).toBe("AAPL");
     });
@@ -1827,6 +1934,10 @@ describe("YahooFinanceService", () => {
       expect(service.extractExchangeFromSymbol("CBA.AX")).toBe("ASX");
     });
 
+    it("should extract JSE from .JO suffix", () => {
+      expect(service.extractExchangeFromSymbol("NED.JO")).toBe("JSE");
+    });
+
     it("should return null for symbols without dot", () => {
       expect(service.extractExchangeFromSymbol("AAPL")).toBeNull();
     });
@@ -1894,6 +2005,12 @@ describe("YahooFinanceService", () => {
         // LSE preferred, LSE result should get priority < 1 (the default CA priority)
         expect(
           service.getExchangePriority("VOD.L", "LSE", ["LSE"]),
+        ).toBeLessThan(0);
+      });
+
+      it("should match a preferred JSE against a .JO result", () => {
+        expect(
+          service.getExchangePriority("NED.JO", "Johannesburg", ["JSE"]),
         ).toBeLessThan(0);
       });
 

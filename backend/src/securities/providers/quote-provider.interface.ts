@@ -56,9 +56,10 @@ export interface QuoteResult {
   provider?: QuoteProviderName;
   /**
    * The instrument's actual trading currency as reported by the provider
-   * (GBX/GBp normalized to GBP). Authoritative — unlike a currency guessed from
-   * the exchange, this is correct for non-local-currency listings (e.g. a
-   * USD-denominated ETF on the LSE). May be absent if the provider doesn't
+   * (a minor quote unit such as GBp or ZAc normalized to GBP or ZAR).
+   * Authoritative — unlike a currency guessed from the exchange, this is
+   * correct for non-local-currency listings (e.g. a USD-denominated ETF on
+   * the LSE). May be absent if the provider doesn't
    * report it.
    */
   currencyCode?: string | null;
@@ -79,14 +80,14 @@ export interface IntradayPoint {
   /** Timestamp of the bar (UTC). */
   timestamp: Date;
   /**
-   * Open price at the bar (in the security's currency, GBX-converted to GBP).
+   * Open price at the bar (in the security's currency, minor units converted to the major unit).
    * Optional / null when the provider doesn't expose per-bar opens. Consumers
    * use this for the first bar of the day so the chart's starting value
    * matches the day's official opening price rather than the first bar's
    * close.
    */
   open?: number | null;
-  /** Close price at the bar (in the security's currency, GBX-converted to GBP). */
+  /** Close price at the bar (in the security's currency, minor units converted to the major unit). */
   close: number;
 }
 
@@ -117,8 +118,8 @@ export interface HistoricalSeries {
   prices: HistoricalPrice[];
   /**
    * The instrument's trading currency as the provider reports it for this
-   * series, GBX/GBp normalized to GBP (the bars are converted to pounds with
-   * it). `null` when the provider does not report one, which is a different
+   * series, a minor quote unit (GBX/GBp, ZAc) normalized to its major
+   * currency (the bars are divided into that unit with it). `null` when the provider does not report one, which is a different
    * fact from a currency that disagrees: see `quote-currency.util.ts`.
    */
   currencyCode: string | null;

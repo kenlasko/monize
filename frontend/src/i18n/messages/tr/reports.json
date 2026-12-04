@@ -1609,7 +1609,8 @@
     "indexRegions": {
       "NORTH_AMERICA": "Kuzey Amerika",
       "EUROPE": "Avrupa",
-      "ASIA_PACIFIC": "Asya-Pasifik"
+      "ASIA_PACIFIC": "Asya-Pasifik",
+      "AFRICA_MIDDLE_EAST": "Afrika ve Orta Doğu"
     }
   },
   "securityTypeAllocation": {

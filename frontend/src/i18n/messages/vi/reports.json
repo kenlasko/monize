@@ -1609,7 +1609,8 @@
     "indexRegions": {
       "NORTH_AMERICA": "Bắc Mỹ",
       "EUROPE": "Châu Âu",
-      "ASIA_PACIFIC": "Châu Á - Thái Bình Dương"
+      "ASIA_PACIFIC": "Châu Á - Thái Bình Dương",
+      "AFRICA_MIDDLE_EAST": "Châu Phi và Trung Đông"
     }
   },
   "securityTypeAllocation": {
