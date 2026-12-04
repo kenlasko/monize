@@ -20,9 +20,14 @@ import {
 import { getTradingDateFromQuote } from "./providers/trading-date.util";
 import { normalizeQuoteCurrency } from "./providers/quote-currency.util";
 import { cryptoLookupFields } from "./providers/crypto-pair.util";
+import {
+  CURRENCY_BY_EXCHANGE,
+  EXCHANGE_TO_MSN,
+  MSN_CANADIAN_EXCHANGES,
+} from "./exchange-maps";
 import { ProviderHealthService } from "../provider-health/provider-health.service";
 import { TrackedProviderId } from "../provider-health/providers";
-import { SECURITY_EXCHANGES } from "./security-enums";
+import { EXCHANGE_TABLE } from "./exchange-table";
 
 /** This client's id in `provider_health` and in the circuit breaker. */
 const HEALTH_PROVIDER_ID: TrackedProviderId = "msn_finance";
@@ -44,73 +49,6 @@ const REFERER = "https://www.msn.com/en-us/money";
 const FETCH_TIMEOUT_MS = 10000;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const CACHE_MAX_SIZE = 500;
-
-// Monize exchange name → MSN ISO MIC / exchange code.
-const EXCHANGE_TO_MSN: Record<string, string> = {
-  NASDAQ: "XNAS",
-  NYSE: "XNYS",
-  AMEX: "XASE",
-  ARCA: "ARCX",
-  TSX: "XTSE",
-  TSE: "XTSE",
-  "TSX-V": "XTSX",
-  TSXV: "XTSX",
-  CSE: "XCNQ",
-  NEO: "NEOE",
-  LSE: "XLON",
-  LONDON: "XLON",
-  ASX: "XASX",
-  FRANKFURT: "XFRA",
-  XETRA: "XETR",
-  PARIS: "XPAR",
-  TOKYO: "XTKS",
-  HKEX: "XHKG",
-  "HONG KONG": "XHKG",
-  JSE: "XJSE",
-  JOHANNESBURG: "XJSE",
-  // The canonical code comes before its long name: mapMsnExchangeToMonize
-  // answers with the first key that names a MIC.
-  AMS: "XAMS",
-  AMSTERDAM: "XAMS",
-  MIL: "XMIL",
-  MILAN: "XMIL",
-  STO: "XSTO",
-  STOCKHOLM: "XSTO",
-  SHA: "XSHG",
-  SHANGHAI: "XSHG",
-  SHE: "XSHE",
-  SHENZHEN: "XSHE",
-  KRX: "XKRX",
-  KOREA: "XKRX",
-  TAI: "XTAI",
-  TAIWAN: "XTAI",
-  SGX: "XSES",
-  SINGAPORE: "XSES",
-  BSE: "XBOM",
-  BOMBAY: "XBOM",
-  NSE: "XNSE",
-};
-
-// Exchanges that are served by the Canadian MSN market.
-const CANADIAN_EXCHANGES = new Set([
-  "TSX",
-  "TSE",
-  "TSX-V",
-  "TSXV",
-  "CSE",
-  "NEO",
-]);
-
-// `EXCHANGE_TO_MSN` keys are upper-cased for matching; a security's `exchange`
-// must be the canonical `SECURITY_EXCHANGES` code ("Frankfurt", not
-// "FRANKFURT") or it misses `EXCHANGE_TO_COUNTRY`.
-const CANONICAL_EXCHANGE_BY_UPPER = new Map<string, string>(
-  SECURITY_EXCHANGES.map((code) => [code.toUpperCase(), code]),
-);
-
-function canonicalExchangeCode(key: string): string {
-  return CANONICAL_EXCHANGE_BY_UPPER.get(key.toUpperCase()) ?? key;
-}
 
 interface CacheEntry {
   id: string | null;
@@ -463,9 +401,11 @@ export class MsnFinanceService implements QuoteProvider {
     preferredExchanges: string[] | undefined,
   ): string[] {
     const canadianFromExchange =
-      exchange && CANADIAN_EXCHANGES.has(exchange.toUpperCase());
+      exchange && MSN_CANADIAN_EXCHANGES.has(exchange.toUpperCase());
     const topPref = preferredExchanges?.[0]?.toUpperCase();
-    const canadianFromPref = topPref ? CANADIAN_EXCHANGES.has(topPref) : false;
+    const canadianFromPref = topPref
+      ? MSN_CANADIAN_EXCHANGES.has(topPref)
+      : false;
 
     return canadianFromExchange || canadianFromPref
       ? ["en-ca", "en-us"]
@@ -823,10 +763,10 @@ export class MsnFinanceService implements QuoteProvider {
   ): string | null {
     if (!msnExchange) return null;
     const upper = msnExchange.toUpperCase();
-    for (const [monize, msn] of Object.entries(EXCHANGE_TO_MSN)) {
-      if (msn === upper) return canonicalExchangeCode(monize);
-    }
-    return msnExchange;
+    // The row's canonical code ("Frankfurt"), not the upper-cased key the
+    // lookup is matched on ("FRANKFURT"), which would miss EXCHANGE_TO_COUNTRY.
+    const row = EXCHANGE_TABLE.find((r) => r.msnMic === upper);
+    return row ? row.code : msnExchange;
   }
 
   /**
@@ -939,44 +879,7 @@ export class MsnFinanceService implements QuoteProvider {
 
   private currencyFromExchange(exchange: string | null): string | null {
     if (!exchange) return null;
-    const map: Record<string, string> = {
-      TSX: "CAD",
-      "TSX-V": "CAD",
-      TSXV: "CAD",
-      CSE: "CAD",
-      NEO: "CAD",
-      LSE: "GBP",
-      LONDON: "GBP",
-      ASX: "AUD",
-      FRANKFURT: "EUR",
-      XETRA: "EUR",
-      PARIS: "EUR",
-      TOKYO: "JPY",
-      HKEX: "HKD",
-      "HONG KONG": "HKD",
-      JSE: "ZAR",
-      JOHANNESBURG: "ZAR",
-      AMS: "EUR",
-      AMSTERDAM: "EUR",
-      MIL: "EUR",
-      MILAN: "EUR",
-      STO: "SEK",
-      STOCKHOLM: "SEK",
-      SHA: "CNY",
-      SHANGHAI: "CNY",
-      SHE: "CNY",
-      SHENZHEN: "CNY",
-      KRX: "KRW",
-      KOREA: "KRW",
-      TAI: "TWD",
-      TAIWAN: "TWD",
-      SGX: "SGD",
-      SINGAPORE: "SGD",
-      BSE: "INR",
-      BOMBAY: "INR",
-      NSE: "INR",
-    };
-    return map[exchange.toUpperCase()] || "USD";
+    return CURRENCY_BY_EXCHANGE[exchange.toUpperCase()] || "USD";
   }
 
   // ─── Quote fetch ─────────────────────────────────────────────────────────

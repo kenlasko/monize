@@ -18,58 +18,17 @@ import {
 import { splitCategoryPath } from "./category-path.util";
 import { assertAccountCurrencyKindIn } from "../accounts/account-currency-kind.util";
 import { assertSecurityCurrencyIsFiatIn } from "../securities/security-currency-kind.util";
+import {
+  IMPORT_CURRENCY_BY_EXCHANGE,
+  importExchangeName,
+} from "../securities/exchange-maps";
 
-/**
- * Map stock exchanges to their primary currency.
- */
-const EXCHANGE_CURRENCY_MAP: Record<string, string> = {
-  // North America
-  NYSE: "USD",
-  NASDAQ: "USD",
-  AMEX: "USD",
-  NYSEARCA: "USD",
-  ARCA: "USD",
-  BATS: "USD",
-  TSX: "CAD",
-  "TSX-V": "CAD",
-  TSXV: "CAD",
-  NEO: "CAD",
-  CSE: "CAD",
-  // Europe
-  LSE: "GBP",
-  LON: "GBP",
-  XETRA: "EUR",
-  FRA: "EUR",
-  FRANKFURT: "EUR",
-  EPA: "EUR",
-  PARIS: "EUR",
-  AMS: "EUR",
-  MIL: "EUR",
-  STO: "SEK",
-  // Asia-Pacific
-  TYO: "JPY",
-  TOKYO: "JPY",
-  HKG: "HKD",
-  HKEX: "HKD",
-  SHA: "CNY",
-  SHE: "CNY",
-  ASX: "AUD",
-  KRX: "KRW",
-  TAI: "TWD",
-  SGX: "SGD",
-  BSE: "INR",
-  NSE: "INR",
-  // Africa
-  JSE: "ZAR",
-  JNB: "ZAR",
-};
-
+/** The trading currency of a mapped security's exchange (`EXCHANGE_TABLE`). */
 function getCurrencyFromExchange(
   exchange: string | null | undefined,
 ): string | null {
   if (!exchange) return null;
-  const normalized = exchange.toUpperCase().replace(/[^A-Z0-9-]/g, "");
-  return EXCHANGE_CURRENCY_MAP[normalized] || null;
+  return IMPORT_CURRENCY_BY_EXCHANGE[importExchangeName(exchange)] || null;
 }
 
 @Injectable()
