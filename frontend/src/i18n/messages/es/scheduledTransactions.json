@@ -421,6 +421,7 @@
     "basisWithheld": "Estimado a partir del historial de pagos del beneficiario y la categoría.",
     "basisWithheldTransfer": "Estimado a partir del historial de transferencias a {account}.",
     "raisedToBalance": "Aumentado para cubrir lo que {account} adeuda en este pago.",
+    "raisedToProjected": "Aumentado para cubrir lo que {account} ha cargado en este ciclo más el gasto previsto antes del cierre del extracto.",
     "basisAndRaise": "{basis} {raised}",
     "noHistoryTransfer": "No hay transferencias de esta cuenta a {account} en los últimos {months} meses, así que se desconoce el importe. Introduzca el importe de cada ocurrencia o registre una transferencia.",
     "missingRateTransfer": "No hay tipo de cambio de {from} a {to} para convertir una transferencia anterior o lo que adeuda {account}, así que se desconoce el importe. Añada el tipo en la página Monedas.",

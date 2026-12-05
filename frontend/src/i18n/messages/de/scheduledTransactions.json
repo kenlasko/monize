@@ -421,6 +421,7 @@
     "basisWithheld": "Geschätzt aus dem Zahlungsverlauf des Zahlungsempfängers und der Kategorie.",
     "basisWithheldTransfer": "Geschätzt aus dem Verlauf der Überweisungen auf {account}.",
     "raisedToBalance": "Erhöht, um zu decken, was {account} für diese Zahlung schuldet.",
+    "raisedToProjected": "Erhöht, um die Ausgaben von {account} in diesem Zyklus und die bis zum Abschluss der Abrechnung erwarteten Ausgaben zu decken.",
     "basisAndRaise": "{basis} {raised}",
     "noHistoryTransfer": "Keine Überweisungen von diesem Konto auf {account} in den letzten {months} Monaten, daher ist der Betrag unbekannt. Geben Sie den Betrag jedes Termins ein oder erfassen Sie eine Überweisung.",
     "missingRateTransfer": "Kein Wechselkurs von {from} zu {to}, um eine frühere Überweisung oder den Schuldbetrag von {account} umzurechnen, daher ist der Betrag unbekannt. Fügen Sie den Kurs auf der Seite Währungen hinzu.",

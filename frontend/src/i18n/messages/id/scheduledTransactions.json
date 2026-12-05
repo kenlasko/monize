@@ -421,6 +421,7 @@
     "basisWithheld": "Diperkirakan dari riwayat pembayaran penerima dan kategori.",
     "basisWithheldTransfer": "Diperkirakan dari riwayat transfer ke {account}.",
     "raisedToBalance": "Dinaikkan untuk menutup tagihan {account} pada pembayaran ini.",
+    "raisedToProjected": "Dinaikkan untuk menutup pemakaian {account} pada siklus ini ditambah pengeluaran yang diperkirakan sebelum tagihan ditutup.",
     "basisAndRaise": "{basis} {raised}",
     "noHistoryTransfer": "Tidak ada transfer dari akun ini ke {account} dalam {months} bulan terakhir, jadi jumlahnya tidak diketahui. Masukkan jumlah setiap kejadian, atau catat sebuah transfer.",
     "missingRateTransfer": "Tidak ada kurs dari {from} ke {to} untuk mengonversi transfer sebelumnya atau tagihan {account}, jadi jumlahnya tidak diketahui. Tambahkan kurs di halaman Mata Uang.",

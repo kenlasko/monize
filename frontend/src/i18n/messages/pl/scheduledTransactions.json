@@ -421,6 +421,7 @@
     "basisWithheld": "Oszacowano na podstawie historii płatności odbiorcy i kategorii.",
     "basisWithheldTransfer": "Oszacowano na podstawie historii przelewów na {account}.",
     "raisedToBalance": "Podwyższono, aby pokryć to, co {account} jest winne za tę płatność.",
+    "raisedToProjected": "Podwyższono, aby pokryć wydatki z {account} w tym cyklu oraz wydatki spodziewane przed zamknięciem wyciągu.",
     "basisAndRaise": "{basis} {raised}",
     "noHistoryTransfer": "Brak przelewów z tego konta na {account} w ciągu ostatnich {months} miesięcy, więc kwota jest nieznana. Wprowadź kwotę każdego wystąpienia lub zapisz przelew.",
     "missingRateTransfer": "Brak kursu wymiany z {from} na {to} do przeliczenia wcześniejszego przelewu lub zadłużenia {account}, więc kwota jest nieznana. Dodaj kurs na stronie Waluty.",

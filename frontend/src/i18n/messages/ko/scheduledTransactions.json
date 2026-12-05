@@ -421,6 +421,7 @@
     "basisWithheld": "수취인과 카테고리의 결제 내역을 기준으로 예상했습니다.",
     "basisWithheldTransfer": "{account}(으)로의 이체 내역을 기준으로 예상했습니다.",
     "raisedToBalance": "이번 결제에서 {account}의 미결제액을 충당하도록 올렸습니다.",
+    "raisedToProjected": "{account}의 이번 주기 사용액과 명세서 마감 전까지 예상되는 사용액을 충당하도록 올렸습니다.",
     "basisAndRaise": "{basis} {raised}",
     "noHistoryTransfer": "지난 {months}개월 동안 이 계정에서 {account}(으)로 이체가 없어 금액을 알 수 없습니다. 각 회차의 금액을 입력하거나 이체를 기록하세요.",
     "missingRateTransfer": "이전 이체나 {account}의 미결제액을 환산할 {from}에서 {to}로의 환율이 없어 금액을 알 수 없습니다. 통화 페이지에서 환율을 추가하세요.",

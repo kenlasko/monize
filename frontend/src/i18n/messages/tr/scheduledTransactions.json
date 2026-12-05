@@ -421,6 +421,7 @@
     "basisWithheld": "Alıcının ve kategorinin ödeme geçmişinden tahmin edildi.",
     "basisWithheldTransfer": "{account} hesabına yapılan transferlerin geçmişinden tahmin edildi.",
     "raisedToBalance": "Bu ödemede {account} hesabının borcunu karşılayacak şekilde artırıldı.",
+    "raisedToProjected": "{account} hesabının bu dönemdeki harcamalarını ve ekstre kesilene kadar beklenen harcamaları karşılayacak şekilde artırıldı.",
     "basisAndRaise": "{basis} {raised}",
     "noHistoryTransfer": "Son {months} ayda bu hesaptan {account} hesabına transfer yok, bu yüzden tutar bilinmiyor. Her tekrarın tutarını girin veya bir transfer kaydedin.",
     "missingRateTransfer": "Geçmiş bir transferi veya {account} hesabının borcunu çevirmek için {from} - {to} döviz kuru yok, bu yüzden tutar bilinmiyor. Kuru Para Birimleri sayfasından ekleyin.",
