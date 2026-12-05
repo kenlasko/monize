@@ -77,7 +77,9 @@ describe("market index catalog", () => {
     // The exchanges deliberately left without one, so adding an exchange is a
     // decision about its benchmark rather than a silent omission. CRYPTO has
     // none: the catalog is equity indexes, and a coin is benchmarked against
-    // whichever of them the reader picks, as any other holding can be. QSE has
+    // whichever of them the reader picks, as any other holding can be. PRA and
+    // BUD have no index symbol on Yahoo, and WSE's (WIG20.WA) answers only its
+    // latest bar. QSE has
     // no index symbol on Yahoo; TADAWUL (^TASI.SR), DFM (DFMGI.AE) and CAI
     // (^CASE30) have one that answers only its latest bar, with no daily
     // history to draw.
@@ -85,6 +87,9 @@ describe("market index catalog", () => {
       (exchange) => !covered.has(exchange),
     );
     expect(withoutBenchmark).toEqual([
+      "WSE",
+      "PRA",
+      "BUD",
       "TADAWUL",
       "QSE",
       "DFM",
@@ -92,6 +97,30 @@ describe("market index catalog", () => {
       "CRYPTO",
     ]);
   });
+
+  it.each([
+    ["SMI", "^SSMI", "CHF", "SIX"],
+    ["IBEX_35", "^IBEX", "EUR", "BME"],
+    ["BEL_20", "^BFX", "EUR", "BRU"],
+    ["PSI", "PSI20.LS", "EUR", "LIS"],
+    ["ISEQ_ALL_SHARE", "^ISEQ", "EUR", "DUB"],
+    ["OSEBX", "OSEBX.OL", "NOK", "OSL"],
+    ["OMXC25", "^OMXC25", "DKK", "CPH"],
+    ["OMXH25", "^OMXH25", "EUR", "HEL"],
+    ["ATX", "^ATX", "EUR", "VIE"],
+    ["BIST_100", "XU100.IS", "TRY", "IST"],
+    ["ATHENS_GENERAL", "GD.AT", "EUR", "ATH"],
+  ])(
+    "offers %s as a European benchmark",
+    (code, symbol, currency, exchange) => {
+      expect(marketIndexByCode(code)).toMatchObject({
+        yahooSymbol: symbol,
+        currencyCode: currency,
+        region: "EUROPE",
+        exchanges: [exchange],
+      });
+    },
+  );
 
   it("resolves a code and refuses one it does not know", () => {
     expect(marketIndexByCode("SP500")?.yahooSymbol).toBe("^GSPC");

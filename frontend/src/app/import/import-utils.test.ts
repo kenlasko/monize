@@ -447,6 +447,20 @@ describe('getCurrencyFromExchange', () => {
   });
 
   it.each([
+    ['SIX', 'CHF'],
+    ['BME', 'EUR'],
+    ['BRU', 'EUR'],
+    ['LIS', 'EUR'],
+    ['DUB', 'EUR'],
+    ['OSL', 'NOK'],
+    ['CPH', 'DKK'],
+    ['HEL', 'EUR'],
+    ['VIE', 'EUR'],
+    ['WSE', 'PLN'],
+    ['IST', 'TRY'],
+    ['ATH', 'EUR'],
+    ['PRA', 'CZK'],
+    ['BUD', 'HUF'],
     ['TASE', 'ILS'],
     ['TADAWUL', 'SAR'],
     ['QSE', 'QAR'],
