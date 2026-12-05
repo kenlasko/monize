@@ -1,3 +1,4 @@
+import { canonicalExchangeName } from '@/lib/exchange-aliases';
 import { HoldingWithMarketValue } from '@/types/investment';
 import { chartColors, CHART_SERIES } from '@/lib/chart-colors';
 import type { ConvertedTotal } from '@/lib/currency-total';
@@ -131,7 +132,29 @@ export const EXCHANGE_TO_REGION: Record<string, { country: string; region: strin
   ADX: { country: 'United Arab Emirates', region: 'Africa & Middle East' },
   DFM: { country: 'United Arab Emirates', region: 'Africa & Middle East' },
   QSE: { country: 'Qatar', region: 'Africa & Middle East' },
+  // Canonical picker codes with no short form above.
+  ARCA: { country: 'United States', region: 'North America' },
+  'TSX-V': { country: 'Canada', region: 'North America' },
+  Frankfurt: { country: 'Germany', region: 'Europe' },
+  Paris: { country: 'France', region: 'Europe' },
+  Tokyo: { country: 'Japan', region: 'Asia-Pacific' },
+  HKEX: { country: 'Hong Kong', region: 'Asia-Pacific' },
 };
+
+/**
+ * The country and region a stored exchange lists in. A security saved under a
+ * Yahoo display name (`Jakarta`) is placed through its canonical code, so it
+ * does not fall into Other; null when the exchange is unknown.
+ */
+export function placeExchange(
+  exchange: string,
+): { country: string; region: string } | null {
+  return (
+    EXCHANGE_TO_REGION[exchange] ??
+    EXCHANGE_TO_REGION[canonicalExchangeName(exchange)] ??
+    null
+  );
+}
 
 export const REGION_COLOURS: Record<string, string> = {
   'North America': CHART_SERIES[0],
@@ -181,7 +204,7 @@ export function computeGeographicAllocation(
 
   holdings.forEach((h) => {
     const exchange = securityExchangeMap.get(h.securityId) || 'Unknown';
-    const info = EXCHANGE_TO_REGION[exchange] || { country: 'Other', region: 'Other' };
+    const info = placeExchange(exchange) ?? { country: 'Other', region: 'Other' };
     // Two ways this holding cannot be placed: the server could not price it
     // (`marketValue` null) or there is no rate into the display currency. `?? 0`
     // used to include it as a zero, which re-weighted every other region.
