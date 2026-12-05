@@ -38,7 +38,12 @@ export interface MarketIndexDefinition {
   /** The currency the index level is quoted in. */
   currencyCode: string;
   /** Grouping for the picker. */
-  region: "NORTH_AMERICA" | "EUROPE" | "ASIA_PACIFIC" | "AFRICA_MIDDLE_EAST";
+  region:
+    | "NORTH_AMERICA"
+    | "EUROPE"
+    | "ASIA_PACIFIC"
+    | "AFRICA_MIDDLE_EAST"
+    | "LATIN_AMERICA";
   /** Exchanges this index is the natural benchmark for. */
   exchanges: readonly SecurityExchange[];
 }
@@ -369,6 +374,22 @@ export const MARKET_INDEXES: readonly MarketIndexDefinition[] = [
     currencyCode: "ILS",
     region: "AFRICA_MIDDLE_EAST",
     exchanges: ["TASE"],
+  },
+  {
+    code: "IBOVESPA",
+    yahooSymbol: "^BVSP",
+    defaultName: "Ibovespa",
+    currencyCode: "BRL",
+    region: "LATIN_AMERICA",
+    exchanges: ["BVMF"],
+  },
+  {
+    code: "IPC_MEXICO",
+    yahooSymbol: "^MXX",
+    defaultName: "S&P/BMV IPC",
+    currencyCode: "MXN",
+    region: "LATIN_AMERICA",
+    exchanges: ["BMV"],
   },
 ];
 

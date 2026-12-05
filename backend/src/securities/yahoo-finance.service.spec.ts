@@ -708,6 +708,57 @@ describe("YahooFinanceService", () => {
     });
   });
 
+  // Issues #2776-#2779.
+  describe("Latin American exchanges", () => {
+    const listings = [
+      ["BVMF", "PETR4", "PETR4.SA", "São Paulo", "BRL"],
+      ["BMV", "WALMEX", "WALMEX.MX", "Mexico", "MXN"],
+      ["BUE", "GGAL", "GGAL.BA", "Buenos Aires", "ARS"],
+      ["SGO", "SQM-B", "SQM-B.SN", "Santiago Stock Exchange", "CLP"],
+    ] as const;
+
+    it.each(listings)(
+      "maps %s both ways and matches it as a preferred exchange",
+      (code, base, symbol, exchDisp) => {
+        expect(service.getYahooSymbol(base, code)).toBe(symbol);
+        expect(service.extractExchangeFromSymbol(symbol)).toBe(code);
+        // The display alone matches, and matches no other exchange here.
+        const matched = listings
+          .map(([other]) => other)
+          .filter(
+            (other) => service.getExchangePriority("X", exchDisp, [other]) < 0,
+          );
+        expect(matched).toEqual([code]);
+      },
+    );
+
+    it.each(listings)(
+      "routes a %s lookup back to its listing",
+      async (code, base, symbol, exchDisp, currency) => {
+        mockFetchResponse({
+          quotes: [{ symbol, exchDisp, longname: base, typeDisp: "Equity" }],
+        });
+
+        const result = await service.lookupSecurity(base, [code]);
+
+        expect(result).toMatchObject({
+          symbol: base,
+          exchange: code,
+          currencyCode: currency,
+        });
+        expect(service.getYahooSymbol(result!.symbol, result!.exchange)).toBe(
+          symbol,
+        );
+      },
+    );
+
+    it("does not let a preferred BMV claim an AMEX listing", () => {
+      expect(service.getExchangePriority("X", "AMEX", ["BMV"])).toBeGreaterThan(
+        0,
+      );
+    });
+  });
+
   describe("fetchQuotes", () => {
     it("should return an empty map for empty symbols array", async () => {
       const results = await service.fetchQuotes([]);
