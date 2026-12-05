@@ -24,6 +24,10 @@ describe('EXCHANGE_TO_REGION', () => {
     expect(EXCHANGE_TO_REGION.LSE.region).toBe('Europe');
     expect(EXCHANGE_TO_REGION.TYO.region).toBe('Asia-Pacific');
   });
+
+  it('spells the Czech exchange country as the backend does', () => {
+    expect(EXCHANGE_TO_REGION.PRA.country).toBe('Czech Republic');
+  });
 });
 
 describe('computeGeographicAllocation', () => {

@@ -96,7 +96,7 @@ export const EXCHANGE_TO_REGION: Record<string, { country: string; region: strin
   ICE: { country: 'Iceland', region: 'Europe' },
   WSE: { country: 'Poland', region: 'Europe' },
   GPW: { country: 'Poland', region: 'Europe' },
-  PRA: { country: 'Czechia', region: 'Europe' },
+  PRA: { country: 'Czech Republic', region: 'Europe' },
   BUD: { country: 'Hungary', region: 'Europe' },
   IST: { country: 'Turkey', region: 'Europe' },
   MOEX: { country: 'Russia', region: 'Europe' },
