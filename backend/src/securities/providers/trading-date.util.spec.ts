@@ -58,3 +58,19 @@ describe("getTradingDateFromQuote", () => {
     }
   });
 });
+
+describe("getTradingDateFromQuote Sunday-Thursday exchanges", () => {
+  afterEach(() => jest.useRealTimers());
+  it.each([
+    ["2026-12-06", "2026-12-06"], // Sunday stays
+    ["2026-12-04", "2026-12-03"], // Friday -> Thursday
+    ["2026-12-05", "2026-12-03"], // Saturday -> Thursday
+  ])("%s -> %s on TADAWUL", (now, want) => {
+    jest.useFakeTimers().setSystemTime(new Date(`${now}T12:00:00Z`));
+    expect(
+      getTradingDateFromQuote({ symbol: "X" }, "TADAWUL")
+        .toISOString()
+        .slice(0, 10),
+    ).toBe(want);
+  });
+});

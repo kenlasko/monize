@@ -858,7 +858,8 @@ export class SecurityPriceService {
         }
       }
 
-      const tradingDate = formatDateYMD(getTradingDateFromQuote(quote));
+      const tradingDate = formatDateYMD(getTradingDateFromQuote(quote, group[0]?.exchange),
+      );
       for (const security of group) {
         // Per security, although the quote was fetched once for the group: the
         // group is keyed on symbol and exchange, not on currency, so two users
@@ -1000,7 +1001,9 @@ export class SecurityPriceService {
       }
 
       try {
-        const tradingDate = formatDateYMD(getTradingDateFromQuote(quote));
+        const tradingDate = formatDateYMD(
+          getTradingDateFromQuote(quote, security.exchange),
+        );
         await this.savePriceData(security, tradingDate, quote);
         await this.persistMarketSession(security, quote);
         results.push({
