@@ -1,19 +1,19 @@
 name: CI Pipeline
 
 on:
-  push:
-    branches: [main, develop]
   pull_request:
     branches: [main, develop]
-  # Two publish paths share this file:
+  # Nothing runs on a push: a merge does not start this pipeline. Both publish
+  # paths below are manual (Actions tab, or `gh workflow run "CI Pipeline"
+  # --ref main -f run_type=...`) and share this file:
   #
-  #   * Preview (push to main): builds a lightweight image so merged work is
+  #   * Preview (workflow_dispatch, run_type=post-merge): builds a lightweight image so merged work is
   #     pullable before a formal release (issue #727), moving a single
   #     multi-arch `:beta` tag. No version bump, no GitHub release, no
   #     cosign/SBOM. Per-PR `:pr-<number>` images were published here too until
   #     they were retired -- see the preview section below for why.
   #
-  #   * Release (workflow_dispatch): the formal release. Trigger from the
+  #   * Release (workflow_dispatch, run_type=release): the formal release. Trigger from the
   #     Actions tab (or `gh workflow run "CI Pipeline" --ref main`) when you
   #     actually want a release: it bumps the version, builds/signs/scans/pushes
   #     the versioned + `:latest` images, and cuts a GitHub release. The inputs
@@ -21,6 +21,13 @@ on:
   #     (see docs/release-notes/README.md).
   workflow_dispatch:
     inputs:
+      run_type:
+        description: 'release = formal release; post-merge = full test run (chromium + firefox E2E) plus the :beta preview'
+        type: choice
+        default: release
+        options:
+          - release
+          - post-merge
       release_type:
         description: 'Version bump (ignored when an explicit "version" is given)'
         type: choice
@@ -118,7 +125,7 @@ jobs:
           restore-keys: jest-unit-${{ hashFiles('backend/package-lock.json', 'backend/scripts/esm-interop-transformer.cjs') }}-
       - run: npm run test:unit -- --coverage --cacheDirectory="$RUNNER_TEMP/jest-cache"
       - name: Save the Jest transform cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/jest-cache
@@ -221,7 +228,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: npm run test:integration -- --shard="$SHARD/3" --cacheDirectory="$RUNNER_TEMP/jest-cache"
       - name: Save the Jest transform cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/jest-cache
@@ -1418,7 +1425,7 @@ jobs:
     # Manual-only: this is the release step (version bump, tag, signed images,
     # SBOM/provenance attestations, Trivy scan). Triggered from the Actions tab
     # rather than on every push, so merges to main don't auto-publish.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_type == 'release'
     needs:
       [
         backend-lint,
@@ -1682,7 +1689,7 @@ jobs:
     needs: [prepare-release, build-and-push, desktop-windows]
     if: >-
       !cancelled() &&
-      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_type == 'release' &&
       needs.prepare-release.result == 'success' &&
       needs.build-and-push.result == 'success' &&
       needs.desktop-windows.result == 'success'
@@ -1861,9 +1868,9 @@ jobs:
   prepare-preview:
     name: Prepare Preview
     runs-on: ubuntu-latest
-    # Runs on a push to main (a merge) only. The manual release dispatch is
-    # handled by prepare-release instead, and a PR publishes nothing.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Runs on a manual post-merge dispatch from main only. The release dispatch
+    # is handled by prepare-release instead, and a PR publishes nothing.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_type == 'post-merge'
     needs:
       [
         backend-lint,
@@ -2057,7 +2064,7 @@ jobs:
     needs: [prepare-preview, desktop-windows]
     if: >-
       !cancelled() &&
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_type == 'post-merge' &&
       needs.prepare-preview.result == 'success' &&
       needs.desktop-windows.result == 'success'
     permissions:
@@ -2262,9 +2269,8 @@ jobs:
         run: scripts/e2e-playwright.sh npx playwright test --project=cluster
 
       # Pull requests run Chromium alone; Firefox doubled the suite's time.
-      # Pushes to main/develop (which gate the release) and manual runs run
-      # both browsers, and a pull request labelled `e2e:firefox` opts back in.
-      # A Firefox-only regression a pull request misses is caught on main.
+      # Manual runs (post-merge and release) run both browsers, and a pull request labelled `e2e:firefox` opts back in.
+      # A Firefox-only regression a pull request misses is caught on the manual run.
       - name: Run E2E tests
         timeout-minutes: 40
         env:
