@@ -22,6 +22,7 @@
     "STI": "스트레이츠 타임스 지수",
     "SENSEX": "BSE 센섹스",
     "NIFTY_50": "NIFTY 50",
-    "JSE_TOP_40": "FTSE/JSE Top 40"
+    "JSE_TOP_40": "FTSE/JSE Top 40",
+    "TA_125": "TA-125 지수"
   }
 }

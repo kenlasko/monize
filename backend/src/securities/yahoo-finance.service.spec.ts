@@ -496,6 +496,107 @@ describe("YahooFinanceService", () => {
     });
   });
 
+  // Issues #2751 and #2772-#2775.
+  describe("Middle East exchanges", () => {
+    const listings = [
+      ["TASE", "TEVA", "TEVA.TA", "Tel Aviv", "ILS"],
+      ["TADAWUL", "2222", "2222.SR", "Saudi Stock Exchange", "SAR"],
+      ["QSE", "QNBK", "QNBK.QA", "DOH", "QAR"],
+      ["DFM", "EMAAR", "EMAAR.AE", "DFM", "AED"],
+      ["CAI", "COMI", "COMI.CA", "Cairo Stock Exchange", "EGP"],
+    ] as const;
+
+    it.each(listings)(
+      "maps %s both ways and matches it as a preferred exchange",
+      (code, base, symbol, exchDisp) => {
+        expect(service.getYahooSymbol(base, code)).toBe(symbol);
+        expect(service.extractExchangeFromSymbol(symbol)).toBe(code);
+        expect(
+          service.getExchangePriority(symbol, exchDisp, [code]),
+        ).toBeLessThan(0);
+      },
+    );
+
+    it.each(listings)(
+      "routes a %s lookup back to its listing",
+      async (code, base, symbol, exchDisp, currency) => {
+        mockFetchResponse({
+          quotes: [{ symbol, exchDisp, longname: base, typeDisp: "Equity" }],
+        });
+
+        const result = await service.lookupSecurity(base, [code]);
+
+        expect(result).toMatchObject({
+          symbol: base,
+          exchange: code,
+          currencyCode: currency,
+        });
+        expect(service.getYahooSymbol(result!.symbol, result!.exchange)).toBe(
+          symbol,
+        );
+      },
+    );
+
+    it("does not treat Cairo's .CA as a Canadian listing", () => {
+      expect(service.getExchangePriority("COMI.CA", "EGX")).toBe(3);
+      expect(service.getAlternateSymbols("COMI.CA", "CAI")).toEqual([]);
+    });
+
+    it("divides an agorot (ILA) quote into shekels and reports ILS", async () => {
+      mockFetchResponse({
+        chart: {
+          result: [
+            {
+              meta: {
+                symbol: "TEVA.TA",
+                currency: "ILA",
+                regularMarketPrice: 13070,
+              },
+            },
+          ],
+        },
+      });
+
+      const result = await service.fetchQuote("TEVA", "TASE");
+
+      expect((global.fetch as jest.Mock).mock.calls[0][0]).toContain("TEVA.TA");
+      expect(result!.currencyCode).toBe("ILS");
+      expect(result!.regularMarketPrice).toBe(130.7);
+    });
+
+    it("divides an agorot series into shekels and names ILS", async () => {
+      mockFetchResponse({
+        chart: {
+          result: [
+            {
+              meta: { currency: "ILA", symbol: "TEVA.TA" },
+              timestamp: [1700000000],
+              indicators: {
+                quote: [
+                  {
+                    open: [13000],
+                    high: [13100],
+                    low: [12900],
+                    close: [13070],
+                    volume: [1000],
+                  },
+                ],
+                adjclose: [{ adjclose: [13000] }],
+              },
+            },
+          ],
+        },
+      });
+
+      const series = await service.fetchHistoricalSeries("TEVA", "TASE");
+
+      expect(series!.currencyCode).toBe("ILS");
+      expect(series!.prices[0]).toEqual(
+        expect.objectContaining({ close: 130.7, adjClose: 130 }),
+      );
+    });
+  });
+
   describe("fetchQuotes", () => {
     it("should return an empty map for empty symbols array", async () => {
       const results = await service.fetchQuotes([]);

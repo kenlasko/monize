@@ -1498,6 +1498,15 @@ describe('SecurityPerformanceReport', () => {
         exchanges: ['JSE'],
         coverage: { earliestDate: null, latestDate: null },
       },
+      {
+        code: 'TA_125',
+        yahooSymbol: '^TA125.TA',
+        defaultName: 'TA-125',
+        currencyCode: 'ILS',
+        region: 'AFRICA_MIDDLE_EAST',
+        exchanges: ['TASE'],
+        coverage: { earliestDate: null, latestDate: null },
+      },
     ]);
 
     render(<SecurityPerformanceReport />);
@@ -1512,6 +1521,7 @@ describe('SecurityPerformanceReport', () => {
 
     expect(screen.getByText('Africa & Middle East')).toBeInTheDocument();
     expect(screen.getByText('FTSE/JSE Top 40')).toBeInTheDocument();
+    expect(screen.getByText('TA-125')).toBeInTheDocument();
   });
 
   it('is not empty when nothing has been fetched for any index', async () => {

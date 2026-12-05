@@ -106,8 +106,13 @@ export const EXCHANGE_OPTIONS = [
   { value: 'SGX', label: 'SGX', subtitle: 'Singapore Exchange (Singapore)' },
   { value: 'BSE', label: 'BSE', subtitle: 'Bombay Stock Exchange (India)' },
   { value: 'NSE', label: 'NSE', subtitle: 'National Stock Exchange (India)' },
-  // Africa
+  // Africa and the Middle East
   { value: 'JSE', label: 'JSE', subtitle: 'Johannesburg Stock Exchange (South Africa)' },
+  { value: 'TASE', label: 'TASE', subtitle: 'Tel Aviv Stock Exchange (Israel)' },
+  { value: 'TADAWUL', label: 'TADAWUL', subtitle: 'Saudi Exchange (Tadawul) (Saudi Arabia)' },
+  { value: 'QSE', label: 'QSE', subtitle: 'Qatar Stock Exchange (Qatar)' },
+  { value: 'DFM', label: 'DFM', subtitle: 'Dubai Financial Market (United Arab Emirates)' },
+  { value: 'CAI', label: 'CAI', subtitle: 'Egyptian Exchange (EGX) (Egypt)' },
   // Cryptocurrency
   { value: 'CRYPTO', label: 'Crypto', subtitle: 'Cryptocurrency (Yahoo)' },
 ];

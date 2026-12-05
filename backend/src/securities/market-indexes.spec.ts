@@ -77,11 +77,20 @@ describe("market index catalog", () => {
     // The exchanges deliberately left without one, so adding an exchange is a
     // decision about its benchmark rather than a silent omission. CRYPTO has
     // none: the catalog is equity indexes, and a coin is benchmarked against
-    // whichever of them the reader picks, as any other holding can be.
+    // whichever of them the reader picks, as any other holding can be. QSE has
+    // no index symbol on Yahoo; TADAWUL (^TASI.SR), DFM (DFMGI.AE) and CAI
+    // (^CASE30) have one that answers only its latest bar, with no daily
+    // history to draw.
     const withoutBenchmark = SECURITY_EXCHANGES.filter(
       (exchange) => !covered.has(exchange),
     );
-    expect(withoutBenchmark).toEqual(["CRYPTO"]);
+    expect(withoutBenchmark).toEqual([
+      "TADAWUL",
+      "QSE",
+      "DFM",
+      "CAI",
+      "CRYPTO",
+    ]);
   });
 
   it("resolves a code and refuses one it does not know", () => {
