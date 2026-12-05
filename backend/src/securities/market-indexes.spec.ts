@@ -83,6 +83,8 @@ describe("market index catalog", () => {
     // no index symbol on Yahoo; TADAWUL (^TASI.SR), DFM (DFMGI.AE) and CAI
     // (^CASE30) have one that answers only its latest bar, with no daily
     // history to draw.
+    // Also left out, for want of daily history: SET, HOSE: ^SET.BK and
+    // ^VNINDEX.VN answer only their latest bar. TWO has no index symbol.
     const withoutBenchmark = SECURITY_EXCHANGES.filter(
       (exchange) => !covered.has(exchange),
     );
@@ -90,6 +92,9 @@ describe("market index catalog", () => {
       "WSE",
       "PRA",
       "BUD",
+      "SET",
+      "TWO",
+      "HOSE",
       "TADAWUL",
       "QSE",
       "DFM",
@@ -121,6 +126,20 @@ describe("market index catalog", () => {
       });
     },
   );
+
+  it.each([
+    ["NZX_50", "^NZ50", "NZD", "NZX"],
+    ["JAKARTA_COMPOSITE", "^JKSE", "IDR", "IDX"],
+    ["KLCI", "^KLSE", "MYR", "KLS"],
+    ["KOSDAQ_COMPOSITE", "^KQ11", "KRW", "KOSDAQ"],
+  ])("offers %s under ASIA_PACIFIC", (code, symbol, currency, exchange) => {
+    expect(marketIndexByCode(code)).toMatchObject({
+      yahooSymbol: symbol,
+      currencyCode: currency,
+      region: "ASIA_PACIFIC",
+      exchanges: [exchange],
+    });
+  });
 
   it("resolves a code and refuses one it does not know", () => {
     expect(marketIndexByCode("SP500")?.yahooSymbol).toBe("^GSPC");

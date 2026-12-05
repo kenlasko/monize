@@ -120,6 +120,13 @@ export const EXCHANGE_OPTIONS = [
   { value: 'SGX', label: 'SGX', subtitle: 'Singapore Exchange (Singapore)' },
   { value: 'BSE', label: 'BSE', subtitle: 'Bombay Stock Exchange (India)' },
   { value: 'NSE', label: 'NSE', subtitle: 'National Stock Exchange (India)' },
+  { value: 'NZX', label: 'NZX', subtitle: 'New Zealand Exchange (New Zealand)' },
+  { value: 'IDX', label: 'IDX', subtitle: 'Indonesia Stock Exchange (Indonesia)' },
+  { value: 'KLS', label: 'KLS', subtitle: 'Bursa Malaysia (Malaysia)' },
+  { value: 'SET', label: 'SET', subtitle: 'Stock Exchange of Thailand (Thailand)' },
+  { value: 'KOSDAQ', label: 'KOSDAQ', subtitle: 'KOSDAQ (South Korea)' },
+  { value: 'TWO', label: 'TWO', subtitle: 'Taipei Exchange (TPEx) (Taiwan)' },
+  { value: 'HOSE', label: 'HOSE', subtitle: 'Ho Chi Minh City Stock Exchange (Vietnam)' },
   // Africa and the Middle East
   { value: 'JSE', label: 'JSE', subtitle: 'Johannesburg Stock Exchange (South Africa)' },
   { value: 'TASE', label: 'TASE', subtitle: 'Tel Aviv Stock Exchange (Israel)' },

@@ -74,8 +74,8 @@ describe("SeedService", () => {
       const currencyInserts = calls.filter((sql: string) =>
         sql.includes("INSERT INTO currencies"),
       );
-      // Thirty fiat currencies and the demo coin.
-      expect(currencyInserts.length).toBe(31);
+      // Thirty-one fiat currencies and the demo coin.
+      expect(currencyInserts.length).toBe(32);
 
       // Verify demo user check
       const userSelect = calls.filter((sql: string) =>
@@ -133,14 +133,14 @@ describe("SeedService", () => {
       expect(userInsert.length).toBe(0);
     });
 
-    it("seeds 30 fiat currencies and the demo coin, each ON CONFLICT DO UPDATE", async () => {
+    it("seeds 31 fiat currencies and the demo coin, each ON CONFLICT DO UPDATE", async () => {
       await service.seedAll();
 
       const currencyCalls = dataSource.query.mock.calls.filter(
         (call: string[]) => call[0].includes("INSERT INTO currencies"),
       );
 
-      expect(currencyCalls.length).toBe(31);
+      expect(currencyCalls.length).toBe(32);
 
       // Verify ON CONFLICT clause
       for (const call of currencyCalls) {
