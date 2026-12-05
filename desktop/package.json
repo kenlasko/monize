@@ -45,7 +45,7 @@
     "typescript-eslint": "^8.73.0"
   },
   "overrides": {
-    "minimatch@>=7": "^11.0.9",
+    "minimatch@>=7": "^11.0.10",
     "tar": "^8.1.0",
     "@jest/reporters": {
       "glob": "^14.0.6"
