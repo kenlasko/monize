@@ -9,7 +9,8 @@ import {
   estimatedAmountFor,
 } from "@/scheduled-transactions/scheduled-amount-estimate.service";
 import { addMonthsClamped } from "@/common/recurrence";
-import { addDaysYMD } from "@/common/date-utils";
+import { addDaysYMD, daysBetweenYMD } from "@/common/date-utils";
+import { roundMoney } from "@/common/round.util";
 import { computeStatementCycle } from "@/accounts/statement-cycle.util";
 import {
   cleanTables,
@@ -300,10 +301,88 @@ describe("Scheduled amount estimate (integration)", () => {
       expect(estimatedAmountFor(estimate, cycle.nextSettlementDate)).toBe(
         -2700,
       );
-      expect(estimatedAmountFor(estimate, following)).toBe(-2100);
+      // The 2100 charged since, plus the baseline's share of the days the
+      // open cycle has left.
+      const remaining =
+        daysBetweenYMD(today, cycle.nextSettlementDate) /
+        daysBetweenYMD(lastSettlement, cycle.nextSettlementDate);
+      expect(estimatedAmountFor(estimate, following)).toBe(
+        -roundMoney(2100 + 2000 * remaining, 2),
+      );
       expect(estimatedAmountFor(estimate, addMonthsClamped(following, 1))).toBe(
         -2000,
       );
+    });
+
+    it("closes a statement reconciled on its settlement day and leaves what was entered afterwards to the next cycle", async () => {
+      // The card settles today.
+      const settlementDay = Number(today.slice(8, 10));
+      const card = await createTestAccount(db, userId, {
+        name: "Card settling today",
+        accountType: "CREDIT_CARD",
+        openingBalance: 0,
+        currentBalance: 0,
+        statementSettlementDay: settlementDay,
+        statementDueDay: 26,
+      } as never);
+      const open = computeStatementCycle(
+        settlementDay,
+        null,
+        addDaysYMD(today, 1),
+      );
+      expect(open.lastSettlementDate).toBe(today);
+      const following = computeStatementCycle(
+        settlementDay,
+        null,
+        addDaysYMD(open.nextSettlementDate, 1),
+      ).nextSettlementDate;
+
+      // History: three 2000 payments, all on earlier, reconciled statements.
+      await insertTransfer(monthsAgo(4), 2000, card.id, {
+        status: "RECONCILED",
+      });
+      await insertTransfer(monthsAgo(3), 2000, card.id, {
+        status: "RECONCILED",
+      });
+      await insertTransfer(monthsAgo(2), 2000, card.id, {
+        status: "RECONCILED",
+      });
+      await insertTransaction(monthsAgo(5), -8700, {
+        account_id: card.id,
+        status: "RECONCILED",
+      });
+      // Today's statement, reconciled today: 1500 more, 4200 owed in all.
+      await insertTransaction(addDaysYMD(today, -3), -1500, {
+        account_id: card.id,
+        status: "RECONCILED",
+        reconciled_date: today,
+      });
+      // Entered after reconciling: a refund the statement does not hold, and
+      // a 5000 charge dated today. Neither is on the statement.
+      await insertTransaction(addDaysYMD(today, -1), 200, {
+        account_id: card.id,
+      });
+      await insertTransaction(today, -5000, { account_id: card.id });
+
+      const estimate = await withUserContext(userId, () =>
+        estimates.estimateFor(userId, {
+          payeeId: null,
+          categoryId: null,
+          currencyCode: "USD",
+          transfer: {
+            accountId,
+            transferAccountId: card.id,
+            frequency: "MONTHLY",
+            nextOccurrenceDueDate: open.nextSettlementDate,
+          },
+        }),
+      );
+
+      expect(estimate.status).toBe("estimated");
+      // The reconciled statement's 4200 less the 200 refunded since.
+      expect(estimatedAmountFor(estimate, open.nextSettlementDate)).toBe(-4000);
+      // The 5000 charged since plus a whole baseline: every day is left.
+      expect(estimatedAmountFor(estimate, following)).toBe(-7000);
     });
 
     it("raises the next occurrence of a transfer into an account with no statement days to what it owes", async () => {

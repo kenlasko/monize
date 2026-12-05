@@ -59,8 +59,16 @@ export const STALE_UNRECONCILED_DAYS = 45;
  * The MAX of this per account is the `lastReconciledDate` the classifier takes.
  * Columns are unqualified: the callers select from `transactions` unaliased.
  */
-export const RECONCILED_THROUGH_SQL =
-  "LEAST(transaction_date, COALESCE(reconciled_date, transaction_date))";
+export const RECONCILED_THROUGH_SQL = reconciledThroughSql("");
+
+/**
+ * `RECONCILED_THROUGH_SQL` for a query that aliases `transactions` (`"t"`),
+ * so an aliased reader states the same date and cannot drift from it.
+ */
+export function reconciledThroughSql(alias: string): string {
+  const col = alias ? `${alias}.` : "";
+  return `LEAST(${col}transaction_date, COALESCE(${col}reconciled_date, ${col}transaction_date))`;
+}
 
 /** Why one account's rows are being reported. */
 export type StaleUnreconciledReason = "missed" | "overdue";

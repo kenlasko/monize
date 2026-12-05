@@ -58,10 +58,10 @@ export function useAmountEstimateText(): (
       const category = subject.categoryName ?? t('estimate.theCategory');
       switch (estimate?.status) {
         case 'estimated': {
-          const raised =
-            dueDate !== undefined && estimateEntryOn(estimate, dueDate)?.basis === 'balance'
-              ? t('estimate.raisedToBalance', { account })
-              : null;
+          const raisedBy = dueDate !== undefined ? estimateEntryOn(estimate, dueDate)?.basis : undefined;
+          let raised: string | null = null;
+          if (raisedBy === 'balance') raised = t('estimate.raisedToBalance', { account });
+          else if (raisedBy === 'projected') raised = t('estimate.raisedToProjected', { account });
           const date = estimate.latestPaymentDate ? formatDate(estimate.latestPaymentDate) : '';
           const growth =
             estimate.growthRate !== null && estimate.growthRate !== 0

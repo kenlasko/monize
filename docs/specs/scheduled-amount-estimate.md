@@ -239,7 +239,8 @@ marker.
 | A foreign-currency bill: the entry basis, a payment at its charged amount, the conversion with the fee, no rate into the account's currency | `scheduled-amount-estimate.service.spec.ts`, "a foreign-currency bill"; `test/integration/scheduled-amount-estimate.integration.spec.ts` |
 | A foreign-currency bill: create and update store both figures, an unchanged edit writes neither, posting at the posting date's rate, the refresh after posting | `scheduled-transactions.service.spec.ts`, "a foreign-currency bill (issue #2458)" |
 | A foreign-currency bill on the client: the toggle, the preview's currency, the saved figures, the Post dialog's seed | `ScheduledTransactionForm.test.tsx`, `PostTransactionDialog.test.tsx`, `lib/scheduled-effective-amount.test.ts` |
-| A transfer's floor: statement and balance modes, the worked example of section 10.3, rounding and sign | `transfer-estimate-floor.spec.ts` |
+| A transfer's floor: statement and balance modes, the worked example of section 10.3, the open cycle's run-rate, a statement reconciled on its settlement day, rounding and sign | `transfer-estimate-floor.spec.ts` |
+| A reconciled statement read from its reconciled rows; a row entered afterwards left to the open cycle | `scheduled-amount-estimate.service.spec.ts`, "an estimated transfer"; `test/integration/scheduled-amount-estimate.integration.spec.ts` |
 | A transfer's history and ledger reads, FX of the debt, the read model's raised months | `scheduled-amount-estimate.service.spec.ts`, "an estimated transfer"; `test/integration/scheduled-amount-estimate.integration.spec.ts` |
 | A transfer's refusals, basis, snapshot and delegate rule; the expansion through the floor | `scheduled-transactions.service.spec.ts`, "estimated amounts"; `scheduled-occurrence.service.spec.ts` |
 | The client floor reader, the Transfer tab's toggle, the raised note | `lib/scheduled-effective-amount.test.ts`, `ScheduledTransactionForm.test.tsx`, `ScheduledTransactionList.test.tsx` |
@@ -300,8 +301,42 @@ one after:
 | Occurrence due | Pays | Raised to |
 | --- | --- | --- |
 | after `S`, on or before `S'` | the closed statement | its remainder: owed at `S` less the credits (payments, refunds) dated after `S`, later dates included |
-| after `S'`, on or before `S''` | the open cycle | owed today less that remainder |
+| after `S'`, on or before `S''` | the open cycle | its run-rate: owed today less that remainder, plus the baseline times the share of the cycle still to run |
 | any other | | not raised |
+
+**The open cycle's run-rate.** What the card has charged in the open cycle is
+not what it will owe when the cycle closes: the rest of the month's spending
+is still to come. So the open cycle's occurrence is
+`-max(|baseline|, accrued + |baseline| x remaining)`, with `accrued` the
+owed-today-less-remainder figure above and `remaining` the share of the cycle
+`(S, S']` after today, `days(today, S') / days(S, S')`, from 1 on the day the
+statement closed to 0 on the day the cycle closes. A large charge early in
+the cycle is added to a normal month instead of standing in for it; spending
+at the baseline's pace leaves the estimate at the baseline; on the closing day
+the figure is the debt alone. Spending behind the baseline's pace never lowers
+the estimate. A raised figure that holds expected spending carries
+`basis: "projected"`, the debt alone `basis: "balance"`. Known limit: a large
+charge that recurs early in every cycle is in both `accrued` and the baseline,
+so the estimate runs high until the cycle closes.
+
+**A reconciled statement.** When the card holds a RECONCILED row whose
+`reconciled_date` is a settlement date (the person reconciled the statement
+with that statement date), that statement is read from the reconciliation
+instead of from the calendar (`loadTransferDestinations`):
+
+- its balance is the opening balance plus the RECONCILED rows reconciled
+  through `S` (`reconciledThroughSql`), the balance the reconcile screen
+  zeroed against the statement, and the credits "since" are the credits not
+  among those rows. A row entered after reconciling is the open cycle's,
+  whatever its date: a charge dated on the settlement day, or one dated
+  earlier that the statement did not hold.
+- reconciling the statement that settles **today** closes it today
+  (`statementClosedToday`): `S` is today, `S'` the next settlement and
+  `remaining` is 1. Without the reconciliation the cycle closing today stays
+  open until tomorrow, as above.
+
+A statement reconciled under another date (the 4th for a card settling on the
+5th) is not recognised and is read from the calendar.
 
 The settlement day is read as the account form describes it, the last day of
 the cycle: a row dated on it is on the statement that closes that day, as in
@@ -325,8 +360,9 @@ asset holding money owes nothing and never raises anything.
 **None**: a transfer into a `LOAN` or a `MORTGAGE`. A payment into one is an
 installment, and the whole principal is not the next bill.
 
-An occurrence is `-max(|baseline|, owed)`, the owed figure rounded to the
-currency's entry places (`applyBalanceFloor`). A destination in another currency
+An occurrence is `-max(|baseline|, owed)`, or the run-rate above for the open
+cycle, the figure rounded to the currency's entry places
+(`applyBalanceFloor`). A destination in another currency
 has its owed figures converted at the current stored rate, as a payment is
 (section 3); with no rate the estimate is `missing-rate`, naming the pair,
 since whether it is raised cannot be told. An account the user does not own
@@ -339,16 +375,23 @@ is a case of `transfer-estimate-floor.spec.ts`:
 
 | Date | Card owes | Nov 26 payment | Dec 26 payment | Why |
 | --- | --- | --- | --- | --- |
-| Oct 26 | 1200 (Oct statement paid) | 2000 | | the baseline |
-| Nov 02 | 2100 | 2100 | | the balance passes the baseline |
-| Nov 05 | 2700 | 2700 | | the cycle closes at the end of the day |
-| Nov 10 | 3000 | 2700 | 2000 | the closed statement; the new cycle starts at the baseline |
-| Nov 19 | 4800 | 2700 | 2100 | owed less the pending 2700 |
-| Nov 26 | 2300 (paid 2700) | posted | 2300 | the statement's remainder is zero |
-| Nov 28 | 2500 | | 2500 | |
+| Oct 26 | 1200 (Oct statement paid) | 2000 | | 1200 + 2000 x 10/31 = 1845.16, under the baseline |
+| Nov 02 | 2100 | 2293.55 | | 2100 + 2000 x 3/31 |
+| Nov 05 | 2700 | 2700 | | the cycle closes at the end of the day: nothing left to project |
+| Nov 10 | 3000 | 2700 | 2000 | the closed statement; 300 + 2000 x 25/30 = 1966.67, under the baseline |
+| Nov 19 | 4800 | 2700 | 3166.67 | 2100 beyond the pending 2700, plus 2000 x 16/30 |
+| Nov 26 | 2300 (paid 2700) | posted | 2900 | the statement's remainder is zero; 2300 + 2000 x 9/30 |
+| Nov 28 | 2500 | | 2966.67 | 2500 + 2000 x 7/30 |
 
 A payment made by hand after the close counts against the closed statement: on
-Nov 19 with 1000 paid, Nov 26 is the baseline (1700 left) and Dec 26 is 3100.
+Nov 19 with 1000 paid, Nov 26 is the baseline (1700 left) and Dec 26 is
+3100 + 2000 x 16/30 = 4166.67.
+
+Reconciled on the settlement day: on Dec 5 the statement settling that day
+(4429.42) is reconciled and an 11423.76 charge is entered afterwards, dated
+Dec 5. The Dec 28 payment is 4429.42, the reconciled statement; the Jan 26
+payment is 11423.76 + 2000 x 31/31 = 13423.76. Without the reconciliation
+the Dec 28 payment is the whole 15853.18 and Jan 26 the baseline.
 
 ### 10.4 Where it is read
 
@@ -365,7 +408,9 @@ destination. `estimateEntryOn`
 from the floor before the plain month, and a raised month carries
 `basis: "balance"`, which the estimate text reports as "Raised to cover what
 the account owes for this payment" (in statement mode that is the statement's
-remainder or the open cycle's spending, not the whole balance). A delegate cannot change an estimated transfer's accounts
+remainder, not the whole balance), or `basis: "projected"` for the open
+cycle's run-rate, reported as "Raised to cover what the account has charged
+this cycle plus the spending expected before its statement closes". A delegate cannot change an estimated transfer's accounts
 (`estimateBasisOwnerOnly`); its category is not the basis and stays editable.
 Estimated transfers are never auto-posted, as section 2.
 
@@ -388,6 +433,13 @@ Estimated transfers are never auto-posted, as section 2.
    enters the amount, as for a bill with no payments (section 5).
 7. A frequency change moves an estimated transfer's snapshot (it decides the
    mode); it is not a change of the basis, so a delegate may make it.
+8. The open cycle's payment is a run-rate, not the debt so far: the debt
+   alone assumed the card would not be used again before the close, and the
+   debt plus a whole baseline double-counted a normal month by the close.
+9. A statement reconciled on its settlement date is closed, and is what was
+   reconciled: the reconciliation, not the calendar, says which rows it
+   holds. Only a reconciliation stamped with the settlement date counts; a
+   register row marked reconciled on that day reads the same way.
 
 ## 11. Bills entered in another currency (issue #2458)
 

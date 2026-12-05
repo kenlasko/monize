@@ -256,8 +256,16 @@ describe("ScheduledAmountEstimateService", () => {
       credits?: number;
       creditsAhead?: number;
       history?: ReturnType<typeof transferRow>[];
+      /** The settlement dates a reconciliation of the card is stamped with. */
+      reconciledOn?: string[];
     }) => {
       manager.query.mockImplementation(async (sql: string) => {
+        if (sql.includes("t.reconciled_date = d.settled_on")) {
+          return (opts.reconciledOn ?? []).map((settled_on) => ({
+            account_id: "acc-card",
+            settled_on,
+          }));
+        }
         if (sql.includes("statement_settlement_day")) {
           return opts.account === null ? [] : [opts.account ?? cardRow];
         }
@@ -313,7 +321,12 @@ describe("ScheduledAmountEstimateService", () => {
         amount: -2700,
         basis: "balance",
       });
-      expect(estimatedAmountFor(estimate, "2026-12-26")).toBe(-2100);
+      // 2100 beyond the statement, plus 2000 x 16/30 for the days the cycle
+      // closing Dec 5 has left.
+      expect(estimatedOccurrenceFor(estimate, "2026-12-26")).toEqual({
+        amount: -3166.67,
+        basis: "projected",
+      });
       expect(estimatedOccurrenceFor(estimate, "2027-01-26")).toEqual({
         amount: -2000,
         basis: "recent",
@@ -344,6 +357,8 @@ describe("ScheduledAmountEstimateService", () => {
         ["acc-card"],
         NOV_19,
         ["2026-11-05"],
+        [false],
+        "RECONCILED",
       ]);
       expect(balanceSql).toContain("GREATEST($3::date, d.settled_on)");
       expect(balanceSql).toContain(
@@ -358,6 +373,8 @@ describe("ScheduledAmountEstimateService", () => {
         ["acc-card"],
         ["2026-11-05"],
         NOV_19,
+        [false],
+        "RECONCILED",
       ]);
       // No payee history is read for a transfer.
       expect(
@@ -390,7 +407,14 @@ describe("ScheduledAmountEstimateService", () => {
       const credits = manager.query.mock.calls.find(([sql]) =>
         String(sql).includes("AS credits_since"),
       )!;
-      expect(credits[1]).toEqual(["user-1", ["acc-card"], [NOV_19], NOV_19]);
+      expect(credits[1]).toEqual([
+        "user-1",
+        ["acc-card"],
+        [NOV_19],
+        NOV_19,
+        [false],
+        "RECONCILED",
+      ]);
     });
 
     it("counts a payment posted ahead of its date against the debt", async () => {
@@ -515,11 +539,93 @@ describe("ScheduledAmountEstimateService", () => {
           after: "2026-12-05",
           through: "2027-01-05",
           months: {
-            "2026-12": { amount: -3300, basis: "balance" },
-            "2027-01": { amount: -3300, basis: "balance" },
+            // 3300 beyond the statement plus 2000 x 16/30.
+            "2026-12": { amount: -4366.67, basis: "projected" },
+            "2027-01": { amount: -4366.67, basis: "projected" },
           },
         },
       ]);
+    });
+
+    it("reads a statement reconciled on its settlement date from the reconciliation", async () => {
+      ledger({
+        balances: { [NOV_19]: -4800, "2026-11-05": -2700 },
+        reconciledOn: ["2026-11-05"],
+      });
+
+      await service.estimateFor("user-1", transferBasis(), NOV_19);
+
+      const balances = manager.query.mock.calls.find(([sql]) =>
+        String(sql).includes("AS balance_today"),
+      )!;
+      // The statement's balance is its reconciled rows, not every row dated
+      // on or before the settlement.
+      expect(balances[0]).toContain("WHEN d.reconciled THEN");
+      expect(balances[0]).toContain("t.status = $6");
+      expect(balances[1]).toEqual([
+        "user-1",
+        ["acc-card"],
+        NOV_19,
+        ["2026-11-05"],
+        [true],
+        "RECONCILED",
+      ]);
+      const credits = manager.query.mock.calls.find(([sql]) =>
+        String(sql).includes("AS credits_since"),
+      )!;
+      expect(credits[1]).toEqual([
+        "user-1",
+        ["acc-card"],
+        ["2026-11-05"],
+        NOV_19,
+        [true],
+        "RECONCILED",
+      ]);
+    });
+
+    it("closes the statement settling today once it is reconciled, and projects the next cycle", async () => {
+      // Nov 5, the settlement day: the statement owes 2700 and is reconciled;
+      // 5000 was charged afterwards, dated today.
+      ledger({
+        balances: { [NOV_19]: -7700, "2026-11-05": -2700 },
+        reconciledOn: ["2026-11-05"],
+      });
+
+      const estimate = await service.estimateFor(
+        "user-1",
+        transferBasis(),
+        "2026-11-05",
+      );
+
+      expect(estimatedOccurrenceFor(estimate, "2026-11-26")).toEqual({
+        amount: -2700,
+        basis: "balance",
+      });
+      // The new charge plus a whole baseline: the cycle has every day left.
+      expect(estimatedOccurrenceFor(estimate, "2026-12-26")).toEqual({
+        amount: -7000,
+        basis: "projected",
+      });
+      const balances = manager.query.mock.calls.find(([sql]) =>
+        String(sql).includes("AS balance_today"),
+      )!;
+      expect(balances[1][3]).toEqual(["2026-11-05"]);
+    });
+
+    it("leaves the cycle settling today open while its statement is not reconciled", async () => {
+      ledger({
+        balances: { [NOV_19]: -7700, "2026-10-05": -1000 },
+        credits: 1000,
+      });
+
+      const estimate = await service.estimateFor(
+        "user-1",
+        transferBasis(),
+        "2026-11-05",
+      );
+
+      expect(estimatedAmountFor(estimate, "2026-11-26")).toBe(-7700);
+      expect(estimatedAmountFor(estimate, "2026-12-26")).toBe(-2000);
     });
 
     it("builds a transfer's basis from the schedule, at where an override moved its next occurrence", () => {

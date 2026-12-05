@@ -1,5 +1,5 @@
 import { computeStatementCycle } from "../accounts/statement-cycle.util";
-import { addDaysYMD } from "../common/date-utils";
+import { addDaysYMD, daysBetweenYMD } from "../common/date-utils";
 import type { FrequencyType } from "../common/recurrence";
 import { roundMoney } from "../common/round.util";
 
@@ -15,8 +15,13 @@ import { roundMoney } from "../common/round.util";
  *  - STATEMENT mode, a monthly transfer into a credit card whose statement
  *    settlement and due days are both set. The occurrence paying the statement
  *    that last closed is raised to what that statement still owes; the one
- *    paying the open cycle is raised to what the card owes beyond it. Later
- *    occurrences stay at the baseline.
+ *    paying the open cycle is raised to what the card owes beyond it plus the
+ *    baseline's share of the days the cycle still has to run (a run-rate: a
+ *    large charge early in the cycle does not stand in for the rest of the
+ *    month's spending). Later occurrences stay at the baseline. A statement
+ *    reconciled on its settlement date is closed from that moment, and holds
+ *    the reconciled rows only: a charge entered afterwards is the open
+ *    cycle's, whatever its date.
  *  - BALANCE mode, any other transfer. The next occurrence is raised to what
  *    the destination owes today; later occurrences stay at the baseline. A
  *    destination holding money (an asset with a positive balance) owes nothing,
@@ -51,6 +56,12 @@ export type TransferFloorPlan =
       openSettlement: string;
       /** The settlement after the open one. */
       followingSettlement: string;
+      /**
+       * The share of the open cycle (`lastSettlement`, `openSettlement`]
+       * still ahead of today, from 1 on the day the statement closed to 0 on
+       * the day the cycle closes.
+       */
+      openCycleRemaining: number;
     }
   | { mode: "balance" }
   | { mode: "none" };
@@ -63,13 +74,17 @@ export interface TransferDestinationLedger {
   /** The balance as of today: every movement dated on or before today. */
   balanceToday: number;
   /**
-   * The balance as of `lastSettlement` (statement mode), or `null` when the
-   * plan does not read one.
+   * The balance the closed statement settled at (statement mode), or `null`
+   * when the plan does not read one: the reconciled rows when the statement
+   * was reconciled on `lastSettlement`, every row dated on or before it
+   * otherwise.
    */
   balanceAtLastSettlement: number | null;
   /**
-   * The sum of the credits (payments, refunds) dated after `lastSettlement`,
-   * a later date than today's included, >= 0; 0 when the plan reads none.
+   * The sum of the credits (payments, refunds) the closed statement does not
+   * hold, a later date than today's included, >= 0; 0 when the plan reads
+   * none. Those dated after `lastSettlement`, or, when the statement was
+   * reconciled, those not reconciled on it.
    */
   creditsSinceLastSettlement: number;
   /**
@@ -89,6 +104,12 @@ export interface EstimateBalanceFloor {
   through: string;
   /** What the destination is owed for these occurrences, >= 0, in the schedule's currency. */
   owed: number;
+  /**
+   * Set on the open cycle's floor: the share of the cycle still to run. The
+   * occurrence is priced at `owed` plus this share of its baseline, the
+   * spending the history expects over the days left. Absent: `owed` alone.
+   */
+  cycleRemaining?: number;
 }
 
 /** Whether `destination` is a credit card with both statement days set. */
@@ -107,17 +128,24 @@ export function hasStatementCycle(
 /**
  * The settlement dates around `today` for a card settling on `settlementDay`.
  * The settlement day is the last day of its cycle, so a cycle closing today is
- * still open: its rows are dated on or before today.
+ * still open: its rows are dated on or before today. Unless
+ * `statementClosedToday`: the person has reconciled the statement settling
+ * today, so it is the closed one and the next cycle is open.
  */
 export function settlementDatesAround(
   settlementDay: number,
   today: string,
+  statementClosedToday = false,
 ): {
   lastSettlement: string;
   openSettlement: string;
   followingSettlement: string;
 } {
-  const current = computeStatementCycle(settlementDay, null, today);
+  const around = computeStatementCycle(settlementDay, null, today);
+  const current =
+    statementClosedToday && around.nextSettlementDate === today
+      ? computeStatementCycle(settlementDay, null, addDaysYMD(today, 1))
+      : around;
   const following = computeStatementCycle(
     settlementDay,
     null,
@@ -141,6 +169,7 @@ export function transferFloorPlan(
   destination: TransferDestinationFacts | null,
   frequency: FrequencyType,
   today: string,
+  statementClosedToday = false,
 ): TransferFloorPlan {
   if (destination && INSTALLMENT_DEBT_TYPES.has(destination.accountType)) {
     return { mode: "none" };
@@ -150,9 +179,21 @@ export function transferFloorPlan(
     hasStatementCycle(destination) &&
     frequency === "MONTHLY"
   ) {
+    const dates = settlementDatesAround(
+      destination.statementSettlementDay,
+      today,
+      statementClosedToday,
+    );
+    const cycleDays = daysBetweenYMD(
+      dates.lastSettlement,
+      dates.openSettlement,
+    );
+    const daysLeft = daysBetweenYMD(today, dates.openSettlement);
     return {
       mode: "statement",
-      ...settlementDatesAround(destination.statementSettlementDay, today),
+      ...dates,
+      openCycleRemaining:
+        cycleDays > 0 ? Math.min(1, Math.max(0, daysLeft / cycleDays)) : 0,
     };
   }
   return { mode: "balance" };
@@ -168,7 +209,8 @@ export function transferFloorPlan(
  *  - an occurrence due after S through the open settlement pays the closed
  *    statement: what it still owes, the debt at S less the credits since;
  *  - an occurrence due in the cycle after pays the open cycle: what is owed
- *    less what the closed statement still owes.
+ *    less what the closed statement still owes, plus the baseline's share of
+ *    the days the cycle has left (`cycleRemaining`, `applyBalanceFloor`).
  *
  * Balance mode: the next occurrence, the one due on `nextOccurrenceDueDate`
  * (where an override moved it, if one did), is raised to what is owed.
@@ -212,6 +254,7 @@ export function transferBalanceFloors(
       after: plan.openSettlement,
       through: plan.followingSettlement,
       owed: Math.max(0, roundMoney(owedToday - statementOwed, decimals)),
+      cycleRemaining: plan.openCycleRemaining,
     },
   ];
 }
@@ -225,17 +268,28 @@ export function floorFor(
 }
 
 /**
- * `amount` (an estimate, signed) raised to `floor`'s debt when that is more,
- * keeping the estimate's sign, rounded to `decimals` (the entry places every
- * estimate is rounded to). `raised` says which of the two it is.
+ * `amount` (an estimate, signed) raised to what `floor` asks for when that is
+ * more, keeping the estimate's sign, rounded to `decimals` (the entry places
+ * every estimate is rounded to). The floor asks for its debt; the open
+ * cycle's also for `cycleRemaining` of the estimate itself, the spending
+ * still expected before the cycle closes, so on the day a statement closes it
+ * is the new charges plus a whole baseline and on the day the cycle closes it
+ * is the debt alone. `raised` says whether the floor's figure is the answer,
+ * `projected` whether that figure holds expected spending.
  */
 export function applyBalanceFloor(
   amount: number,
   floor: EstimateBalanceFloor | null,
   decimals: number,
-): { amount: number; raised: boolean } {
-  if (!floor) return { amount, raised: false };
-  const owed = roundMoney(floor.owed, decimals);
-  if (owed <= Math.abs(amount)) return { amount, raised: false };
-  return { amount: amount > 0 ? owed : -owed, raised: true };
+): { amount: number; raised: boolean; projected: boolean } {
+  if (!floor) return { amount, raised: false, projected: false };
+  const baseline = Math.abs(amount);
+  const expected = baseline * (floor.cycleRemaining ?? 0);
+  const target = roundMoney(floor.owed + expected, decimals);
+  if (target <= baseline) return { amount, raised: false, projected: false };
+  return {
+    amount: amount > 0 ? target : -target,
+    raised: true,
+    projected: expected > 0,
+  };
 }
