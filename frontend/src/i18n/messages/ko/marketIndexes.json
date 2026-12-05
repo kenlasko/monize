@@ -38,6 +38,8 @@
     "KLCI": "FTSE 부르사 말레이시아 KLCI",
     "KOSDAQ_COMPOSITE": "코스닥 종합지수",
     "JSE_TOP_40": "FTSE/JSE Top 40",
+    "IBOVESPA": "보베스파 지수",
+    "IPC_MEXICO": "S&P/BMV IPC",
     "TA_125": "TA-125 지수"
   }
 }

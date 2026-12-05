@@ -38,6 +38,8 @@
     "KLCI": "FTSE Bursa Malaysia KLCI",
     "KOSDAQ_COMPOSITE": "KOSDAQ Composite",
     "JSE_TOP_40": "FTSE/JSE Top 40",
+    "IBOVESPA": "Ibovespa",
+    "IPC_MEXICO": "S&P/BMV IPC",
     "TA_125": "TA-125"
   }
 }

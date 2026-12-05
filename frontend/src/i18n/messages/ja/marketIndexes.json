@@ -38,6 +38,8 @@
     "KLCI": "FTSEブルサ・マレーシアKLCI",
     "KOSDAQ_COMPOSITE": "KOSDAQ総合指数",
     "JSE_TOP_40": "FTSE/JSE Top 40",
+    "IBOVESPA": "ボベスパ指数",
+    "IPC_MEXICO": "S&P/BMV IPC",
     "TA_125": "TA-125指数"
   }
 }

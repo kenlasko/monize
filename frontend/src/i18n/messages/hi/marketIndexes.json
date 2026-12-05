@@ -38,6 +38,8 @@
     "KLCI": "FTSE बुर्सा मलेशिया KLCI",
     "KOSDAQ_COMPOSITE": "KOSDAQ कंपोजिट",
     "JSE_TOP_40": "FTSE/JSE Top 40",
+    "IBOVESPA": "इबोवेस्पा",
+    "IPC_MEXICO": "S&P/BMV IPC",
     "TA_125": "TA-125"
   }
 }

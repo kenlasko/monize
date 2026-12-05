@@ -38,6 +38,8 @@
     "KLCI": "富時大馬交易所綜合指數",
     "KOSDAQ_COMPOSITE": "韓國KOSDAQ綜合指數",
     "JSE_TOP_40": "富時/JSE 40指數",
+    "IBOVESPA": "巴西IBOVESPA指數",
+    "IPC_MEXICO": "墨西哥IPC指數",
     "TA_125": "特拉維夫125指數"
   }
 }
