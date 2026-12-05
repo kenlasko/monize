@@ -364,7 +364,7 @@ const ROWS = [
     msnMic: "XASX",
   },
   {
-    // KOSPI listings (.KS); a KOSDAQ listing is .KQ and is not covered.
+    // KOSPI listings (.KS); a KOSDAQ listing (.KQ) belongs to the KOSDAQ row.
     code: "KRX",
     country: "South Korea",
     currency: "KRW",
