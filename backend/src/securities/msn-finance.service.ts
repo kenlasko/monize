@@ -5,6 +5,7 @@ import {
   isMinorUnitCurrency,
   convertMinorUnitToMajor,
   majorQuoteCurrency,
+  hasMinorUnitQuote,
 } from "../common/quote-minor-unit.util";
 import {
   QuoteProvider,
@@ -962,7 +963,12 @@ export class MsnFinanceService implements QuoteProvider {
 
     // Strategy 1 — direct quote endpoint. May or may not work depending on
     // MSN's surface; if it does, prefer it because it carries open/high/low.
-    const direct = await this.tryDirectQuote(instrumentId, symbol, opts);
+    const direct = await this.tryDirectQuote(
+      instrumentId,
+      symbol,
+      opts,
+      exchange,
+    );
     if (direct) {
       // Stamp the resolved id on the result so the caller can persist any
       // upgrade (FullInstrument → SecId) back to the Security row.
@@ -974,7 +980,12 @@ export class MsnFinanceService implements QuoteProvider {
     // range and use the most recent point. The chart endpoint is the same
     // one used by fetchHistorical, so if backfill works for an instrument,
     // on-demand refresh works too.
-    const fromChart = await this.quoteFromChart(instrumentId, symbol, opts);
+    const fromChart = await this.quoteFromChart(
+      instrumentId,
+      symbol,
+      opts,
+      exchange,
+    );
     if (fromChart) return fromChart;
 
     this.logger.warn(
@@ -987,6 +998,7 @@ export class MsnFinanceService implements QuoteProvider {
     instrumentId: string,
     symbol: string,
     opts: QuoteProviderOptions | undefined,
+    exchange: string | null = null,
   ): Promise<QuoteResult | null> {
     if (!this.apiKey) {
       // MSN_API_KEY absence is already logged once at startup; skip silently
@@ -1056,10 +1068,13 @@ export class MsnFinanceService implements QuoteProvider {
           ? Math.floor(Date.parse(item.timeLastUpdated) / 1000)
           : undefined;
 
-    const shouldConvertMinorUnit =
-      isMinorUnitCurrency(currency) ||
-      (currency == null &&
-        isMinorUnitCurrency(opts?.currencyCode ?? undefined));
+    if (currency == null && this.exchangeQuotesInMinorUnit(exchange)) {
+      this.logger.warn(
+        `MSN Quotes ${symbol} (id=${instrumentId}): no currency on a ${exchange} listing, which may be quoted in a minor unit; refusing the answer`,
+      );
+      return null;
+    }
+    const shouldConvertMinorUnit = isMinorUnitCurrency(currency);
     const convert = (v: number | undefined): number | undefined =>
       v !== undefined && shouldConvertMinorUnit
         ? convertMinorUnitToMajor(v)
@@ -1091,12 +1106,33 @@ export class MsnFinanceService implements QuoteProvider {
    * and reading the most recent OHLCV row. Same endpoint as fetchHistorical
    * so any instrument that backfills correctly also refreshes correctly.
    */
+  /**
+   * Whether the exchange prices in a currency whose shares may be quoted in
+   * its minor unit (pence, cents, agorot). The security's own currency cannot
+   * answer this: it is the major one (GBP, ZAR, ILS) whichever unit MSN used,
+   * so an answer with no currency on such an exchange is refused rather than
+   * stored possibly 100 times too high.
+   */
+  private exchangeQuotesInMinorUnit(exchange: string | null): boolean {
+    if (!exchange) return false;
+    const upper = exchange.trim().toUpperCase();
+    const row = EXCHANGE_TABLE.find(
+      (r) =>
+        r.code === upper ||
+        r.msnMic === upper ||
+        r.aliases.includes(upper) ||
+        r.importCodes.includes(upper),
+    );
+    return hasMinorUnitQuote(row?.currency);
+  }
+
   private async quoteFromChart(
     instrumentId: string,
     symbol: string,
     opts: QuoteProviderOptions | undefined,
+    exchange: string | null = null,
   ): Promise<QuoteResult | null> {
-    const series = await this.fetchHistoricalSeries(symbol, null, "5d", {
+    const series = await this.fetchHistoricalSeries(symbol, exchange, "5d", {
       ...opts,
       instrumentId,
     });
@@ -1174,10 +1210,13 @@ export class MsnFinanceService implements QuoteProvider {
     );
 
     const currency = data?.currency || data?.Currency;
-    const shouldConvertMinorUnit =
-      isMinorUnitCurrency(currency) ||
-      (currency == null &&
-        isMinorUnitCurrency(opts?.currencyCode ?? undefined));
+    if (currency == null && this.exchangeQuotesInMinorUnit(exchange)) {
+      this.logger.warn(
+        `MSN fetchHistorical: no currency on a ${exchange} listing for ${symbol}, which may be quoted in a minor unit; refusing the series`,
+      );
+      return null;
+    }
+    const shouldConvertMinorUnit = isMinorUnitCurrency(currency);
     const convert = (v: number | null | undefined): number | null => {
       if (v == null) return null;
       return shouldConvertMinorUnit ? convertMinorUnitToMajor(v) : v;

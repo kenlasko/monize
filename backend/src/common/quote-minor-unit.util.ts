@@ -55,6 +55,17 @@ export function minorUnitMajorCurrency(
   return entry ? entry.major : null;
 }
 
+/**
+ * Whether listings priced in this major currency may be quoted in its minor
+ * unit ("GBP" for London pence, "ZAR" for JSE cents, "ILS" for Tel Aviv
+ * agorot). An answer that omits its currency cannot tell the two apart.
+ */
+export function hasMinorUnitQuote(major: string | null | undefined): boolean {
+  if (!major) return false;
+  const upper = major.trim().toUpperCase();
+  return MINOR_UNIT_QUOTE_CURRENCIES.some((e) => e.major === upper);
+}
+
 /** Whether the code names a minor quote unit whose prices must be divided by 100. */
 export function isMinorUnitCurrency(
   currency: string | null | undefined,
