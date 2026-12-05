@@ -358,6 +358,23 @@ describe("MsnFinanceService", () => {
       expect(quote!.regularMarketOpen).toBeCloseTo(120, 2);
     });
 
+    it.each(["LSE", "JSE", "TASE"])(
+      "refuses a %s answer that names no currency (issue #2800)",
+      async (exchange) => {
+        global.fetch = jest
+          .fn()
+          .mockReturnValueOnce(
+            createResponse([{ SecId: "tick1", price: 12050 }]),
+          )
+          .mockReturnValueOnce(createResponse({ series: [] }));
+        const quote = await service.fetchQuote("TICK", exchange, {
+          instrumentId: "tick1",
+          currencyCode: "ILS",
+        });
+        expect(quote).toBeNull();
+      },
+    );
+
     it("converts ZAc cents to ZAR when MSN reports JSE cents (issue #2745)", async () => {
       global.fetch = jest.fn().mockReturnValueOnce(
         createResponse([
@@ -545,6 +562,19 @@ describe("MsnFinanceService", () => {
       });
       expect(prices![0].close).toBeCloseTo(100, 2);
       expect(prices![0].high).toBeCloseTo(101, 2);
+    });
+
+    it("refuses a TASE series that names no currency (issue #2800)", async () => {
+      global.fetch = jest.fn().mockReturnValueOnce(
+        createResponse({
+          series: [{ Time: "2024-06-15", Close: 10000 }],
+        }),
+      );
+      const prices = await service.fetchHistorical("TICK", "TASE", "1y", {
+        instrumentId: "tick-tase",
+        currencyCode: "ILS",
+      });
+      expect(prices).toBeNull();
     });
 
     it("returns null when MSN has no series", async () => {
