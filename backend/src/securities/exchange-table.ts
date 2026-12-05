@@ -127,6 +127,43 @@ const ROWS = [
     yahoo: { suffix: ".NE", displays: ["NEO"] },
     msnMic: "NEOE",
   },
+  // Latin America (and Mexico)
+  {
+    code: "BVMF",
+    country: "Brazil",
+    currency: "BRL",
+    aliases: ["SAO", "SÃO PAULO", "SAO PAULO", "B3"],
+    importCodes: [],
+    yahoo: { suffix: ".SA", displays: ["SÃO PAULO", "SAO PAULO"] },
+    msnMic: "BVMF",
+  },
+  {
+    code: "BMV",
+    country: "Mexico",
+    currency: "MXN",
+    aliases: ["MEXICO", "MEX", "MEXICAN STOCK EXCHANGE"],
+    importCodes: [],
+    yahoo: { suffix: ".MX", displays: ["MEXICO"] },
+    msnMic: "XMEX",
+  },
+  {
+    code: "BUE",
+    country: "Argentina",
+    currency: "ARS",
+    aliases: ["BUENOS AIRES", "BYMA"],
+    importCodes: [],
+    yahoo: { suffix: ".BA", displays: ["BUENOS AIRES"] },
+    msnMic: "XBUE",
+  },
+  {
+    code: "SGO",
+    country: "Chile",
+    currency: "CLP",
+    aliases: ["SANTIAGO", "SANTIAGO STOCK EXCHANGE"],
+    importCodes: [],
+    yahoo: { suffix: ".SN", displays: ["SANTIAGO"] },
+    msnMic: "XSGO",
+  },
   // Europe
   {
     code: "LSE",

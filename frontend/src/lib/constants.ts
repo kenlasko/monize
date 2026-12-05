@@ -87,6 +87,11 @@ export const EXCHANGE_OPTIONS = [
   { value: 'TSX-V', label: 'TSX-V', subtitle: 'TSX Venture Exchange (Canada)' },
   { value: 'CSE', label: 'CSE', subtitle: 'Canadian Securities Exchange (Canada)' },
   { value: 'NEO', label: 'NEO', subtitle: 'NEO Exchange (Canada)' },
+  // Latin America (and Mexico)
+  { value: 'BVMF', label: 'BVMF', subtitle: 'B3 (Brasil Bolsa Balcão) (Brazil)' },
+  { value: 'BMV', label: 'BMV', subtitle: 'Bolsa Mexicana de Valores (Mexico)' },
+  { value: 'BUE', label: 'BUE', subtitle: 'Bolsas y Mercados Argentinos (BYMA) (Argentina)' },
+  { value: 'SGO', label: 'SGO', subtitle: 'Santiago Stock Exchange (Chile)' },
   // Europe
   { value: 'LSE', label: 'LSE', subtitle: 'London Stock Exchange (UK)' },
   { value: 'XETRA', label: 'XETRA', subtitle: 'XETRA (Germany)' },

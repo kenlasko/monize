@@ -1507,6 +1507,15 @@ describe('SecurityPerformanceReport', () => {
         exchanges: ['TASE'],
         coverage: { earliestDate: null, latestDate: null },
       },
+      {
+        code: 'IBOVESPA',
+        yahooSymbol: '^BVSP',
+        defaultName: 'Ibovespa',
+        currencyCode: 'BRL',
+        region: 'LATIN_AMERICA',
+        exchanges: ['BVMF'],
+        coverage: { earliestDate: null, latestDate: null },
+      },
     ]);
 
     render(<SecurityPerformanceReport />);
@@ -1522,6 +1531,8 @@ describe('SecurityPerformanceReport', () => {
     expect(screen.getByText('Africa & Middle East')).toBeInTheDocument();
     expect(screen.getByText('FTSE/JSE Top 40')).toBeInTheDocument();
     expect(screen.getByText('TA-125')).toBeInTheDocument();
+    expect(screen.getByText('Latin America')).toBeInTheDocument();
+    expect(screen.getByText('Ibovespa')).toBeInTheDocument();
   });
 
   it('is not empty when nothing has been fetched for any index', async () => {

@@ -23,6 +23,7 @@ describe("market index catalog", () => {
         "EUROPE",
         "ASIA_PACIFIC",
         "AFRICA_MIDDLE_EAST",
+        "LATIN_AMERICA",
       ]),
     );
   });
@@ -85,10 +86,14 @@ describe("market index catalog", () => {
     // history to draw.
     // Also left out, for want of daily history: SET, HOSE: ^SET.BK and
     // ^VNINDEX.VN answer only their latest bar. TWO has no index symbol.
+    // Also left out, for want of daily history: BUE, SGO: ^MERV and
+    // SPIPSA.SN answer one stale bar.
     const withoutBenchmark = SECURITY_EXCHANGES.filter(
       (exchange) => !covered.has(exchange),
     );
     expect(withoutBenchmark).toEqual([
+      "BUE",
+      "SGO",
       "WSE",
       "PRA",
       "BUD",
@@ -137,6 +142,18 @@ describe("market index catalog", () => {
       yahooSymbol: symbol,
       currencyCode: currency,
       region: "ASIA_PACIFIC",
+      exchanges: [exchange],
+    });
+  });
+
+  it.each([
+    ["IBOVESPA", "^BVSP", "BRL", "BVMF"],
+    ["IPC_MEXICO", "^MXX", "MXN", "BMV"],
+  ])("offers %s under LATIN_AMERICA", (code, symbol, currency, exchange) => {
+    expect(marketIndexByCode(code)).toMatchObject({
+      yahooSymbol: symbol,
+      currencyCode: currency,
+      region: "LATIN_AMERICA",
       exchanges: [exchange],
     });
   });

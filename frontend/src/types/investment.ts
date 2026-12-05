@@ -1311,7 +1311,7 @@ export interface MarketIndex {
   yahooSymbol: string;
   defaultName: string;
   currencyCode: string;
-  region: 'NORTH_AMERICA' | 'EUROPE' | 'ASIA_PACIFIC' | 'AFRICA_MIDDLE_EAST';
+  region: 'NORTH_AMERICA' | 'EUROPE' | 'ASIA_PACIFIC' | 'AFRICA_MIDDLE_EAST' | 'LATIN_AMERICA';
   /** Exchanges this index is the natural benchmark for. */
   exchanges: string[];
   coverage: MarketIndexCoverage;
