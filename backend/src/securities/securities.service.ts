@@ -20,6 +20,7 @@ import {
 import { findSecurityReferences } from "./security-references";
 import { roundToDecimals } from "../common/round.util";
 import { assertSecurityCurrencyIsFiatIn } from "./security-currency-kind.util";
+import { CurrenciesService } from "../currencies/currencies.service";
 import { returnedRows } from "../common/db/query-result";
 import { findTradeListings } from "./trade-listings";
 import { Security } from "./entities/security.entity";
@@ -265,6 +266,9 @@ export class SecuritiesService {
     private bondPriceService: BondPriceService,
     @Inject(forwardRef(() => BondSeriesService))
     private bondSeriesService: BondSeriesService,
+    // forwardRef: CurrenciesModule and this module import each other.
+    @Inject(forwardRef(() => CurrenciesService))
+    private currenciesService: CurrenciesService,
   ) {}
 
   /**
@@ -854,6 +858,13 @@ export class SecuritiesService {
 
       // A security is priced in fiat (INV-CRYPTO-001), refused before the write.
       await assertSecurityCurrencyIsFiatIn(m, securityData.currencyCode);
+      // The currency may have no row yet (an exchange's currency nobody on
+      // this deployment added, e.g. from an AI or MCP lookup): create it for
+      // this user in this transaction, before the save needs its foreign key.
+      await this.currenciesService.ensureCurrencyForUser(
+        userId,
+        securityData.currencyCode,
+      );
 
       if (!securityData.bondProgramId) securityData.bondAutoFetch = false;
       if (securityData.bondProgramId) {
@@ -1209,6 +1220,10 @@ export class SecuritiesService {
       // moved is checked, so a resent stored code is not a new decision.
       if (currencyChanged) {
         await assertSecurityCurrencyIsFiatIn(m, security.currencyCode);
+        await this.currenciesService.ensureCurrencyForUser(
+          userId,
+          security.currencyCode,
+        );
       }
 
       // A link the instrument cannot honour is refused here, in the write's own

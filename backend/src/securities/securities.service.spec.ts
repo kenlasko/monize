@@ -52,6 +52,7 @@ describe("SecuritiesService", () => {
   let mockYahooFinanceService: Record<string, jest.Mock>;
   let mockBondPriceService: Record<string, jest.Mock>;
   let mockBondSeriesService: { fetchProgramOffer: jest.Mock };
+  let mockCurrenciesService: { ensureCurrencyForUser: jest.Mock };
   let queryRunnerManager: Record<string, jest.Mock>;
   let scopedRepository: Record<string, any>;
   let scopedManager: Record<string, jest.Mock>;
@@ -144,6 +145,9 @@ describe("SecuritiesService", () => {
       publishClearedPrices: jest.fn(),
     };
 
+    mockCurrenciesService = {
+      ensureCurrencyForUser: jest.fn().mockResolvedValue(undefined),
+    };
     mockBondSeriesService = {
       fetchProgramOffer: jest.fn().mockResolvedValue({
         listed: 1,
@@ -224,6 +228,7 @@ describe("SecuritiesService", () => {
       dataSource as never,
       mockBondPriceService as never,
       mockBondSeriesService as never,
+      mockCurrenciesService as never,
     );
   });
 
@@ -238,6 +243,57 @@ describe("SecuritiesService", () => {
         }),
       ).rejects.toThrow(/BTC is a cryptocurrency/);
       expect(queryRunnerManager.save).not.toHaveBeenCalled();
+    });
+
+    it("create ensures the currency for the user before saving the security (#2797)", async () => {
+      queryRunnerManager.findOne.mockResolvedValue(null);
+      await service.create("user-1", {
+        symbol: "2222",
+        name: "Saudi Aramco",
+        exchange: "TADAWUL",
+        currencyCode: "SAR",
+      });
+      expect(mockCurrenciesService.ensureCurrencyForUser).toHaveBeenCalledWith(
+        "user-1",
+        "SAR",
+      );
+      expect(
+        mockCurrenciesService.ensureCurrencyForUser.mock.invocationCallOrder[0],
+      ).toBeLessThan(queryRunnerManager.save.mock.invocationCallOrder[0]);
+    });
+
+    it("create does not ensure a CRYPTO currency it refuses", async () => {
+      queryRunnerManager.findOne.mockResolvedValue(null);
+      await expect(
+        service.create("user-1", {
+          symbol: "XBT",
+          name: "Bitcoin",
+          currencyCode: "BTC",
+        }),
+      ).rejects.toThrow(/BTC is a cryptocurrency/);
+      expect(
+        mockCurrenciesService.ensureCurrencyForUser,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("update ensures a moved-to currency before saving (#2797)", async () => {
+      securitiesRepository.findOne.mockResolvedValue({ ...mockSecurity });
+      lockedRowOf = async () => [
+        {
+          bond_program_id: null,
+          bond_auto_fetch: false,
+          security_type: "STOCK",
+          currency_code: "USD",
+        },
+      ];
+      await service.update("user-1", "sec-1", { currencyCode: "MYR" });
+      expect(mockCurrenciesService.ensureCurrencyForUser).toHaveBeenCalledWith(
+        "user-1",
+        "MYR",
+      );
+      expect(
+        mockCurrenciesService.ensureCurrencyForUser.mock.invocationCallOrder[0],
+      ).toBeLessThan(queryRunnerManager.save.mock.invocationCallOrder[0]);
     });
 
     it("update refuses a move to a CRYPTO currency, writing nothing", async () => {
@@ -267,6 +323,9 @@ describe("SecuritiesService", () => {
           isCurrencyKindRead(sql),
         ),
       ).toBe(false);
+      expect(
+        mockCurrenciesService.ensureCurrencyForUser,
+      ).not.toHaveBeenCalled();
     });
 
     it("previewCreateSecurity refuses a lookup that resolves to a CRYPTO currency", async () => {

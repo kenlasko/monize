@@ -16,6 +16,7 @@ describe("ImportEntityCreatorService", () => {
   let categoryIdQueue: string[];
   let service: ImportEntityCreatorService;
   let manager: Record<string, jest.Mock>;
+  let currencies: { ensureCurrencyForUser: jest.Mock };
   let importResult: ImportResultDto;
 
   const userId = "user-123";
@@ -92,7 +93,10 @@ describe("ImportEntityCreatorService", () => {
     insertedCategories = [];
     categoryIdQueue = [];
     importResult = makeImportResult();
-    service = new ImportEntityCreatorService();
+    currencies = {
+      ensureCurrencyForUser: jest.fn().mockResolvedValue(undefined),
+    };
+    service = new ImportEntityCreatorService(currencies as never);
   });
 
   describe("createCategories", () => {
@@ -1014,6 +1018,54 @@ describe("ImportEntityCreatorService", () => {
         ),
       ).rejects.toThrow(/BTC is a cryptocurrency/);
       expect(manager.save).not.toHaveBeenCalled();
+      expect(currencies.ensureCurrencyForUser).not.toHaveBeenCalled();
+    });
+
+    it("creates the exchange's currency for the user before saving the security (#2797)", async () => {
+      manager.findOne.mockResolvedValue(null);
+      manager.save.mockImplementation((data: any) => ({ ...data, id: "s" }));
+
+      await service.createSecurities(
+        manager as any,
+        userId,
+        [
+          {
+            originalName: "Maybank",
+            createNew: "1155",
+            exchange: "KLS",
+            currencyCode: "USD",
+          },
+        ],
+        new Map(),
+        account,
+        importResult,
+      );
+
+      // The exchange's currency wins over the supplied one, and a deployment
+      // holding only USD has no MYR row: the ensure must come first.
+      expect(currencies.ensureCurrencyForUser).toHaveBeenCalledWith(
+        userId,
+        "MYR",
+      );
+      expect(manager.save.mock.calls[0][0].currencyCode).toBe("MYR");
+      expect(
+        currencies.ensureCurrencyForUser.mock.invocationCallOrder[0],
+      ).toBeLessThan(manager.save.mock.invocationCallOrder[0]);
+    });
+
+    it("does not ensure a currency for a security that already exists", async () => {
+      manager.findOne.mockResolvedValue({ id: "sec-existing" });
+
+      await service.createSecurities(
+        manager as any,
+        userId,
+        [{ originalName: "Old", createNew: "OLD", exchange: "LSE" }],
+        new Map(),
+        account,
+        importResult,
+      );
+
+      expect(currencies.ensureCurrencyForUser).not.toHaveBeenCalled();
     });
 
     it("should create a new security", async () => {

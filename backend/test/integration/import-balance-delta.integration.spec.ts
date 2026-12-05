@@ -4,6 +4,7 @@ import { AccountsModule } from "@/accounts/accounts.module";
 import { Account } from "@/accounts/entities/account.entity";
 import { updateAccountBalance } from "@/import/import-context";
 import { ImportEntityCreatorService } from "@/import/import-entity-creator.service";
+import { CurrenciesService } from "@/currencies/currencies.service";
 import { withScopedDb } from "@/common/db/scoped-db";
 import { withUserContext } from "@/common/db/with-context";
 import {
@@ -154,12 +155,9 @@ describe("import balance writes (integration, CONC-001)", () => {
 
     await withUserContext(userId, () =>
       withScopedDb(dataSource, (m) =>
-        new ImportEntityCreatorService().applyOpeningBalance(
-          m,
-          accountId,
-          snapshot,
-          100.1234,
-        ),
+        new ImportEntityCreatorService(
+          {} as CurrenciesService,
+        ).applyOpeningBalance(m, accountId, snapshot, 100.1234),
       ),
     );
 
