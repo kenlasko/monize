@@ -13,6 +13,7 @@ import {
 } from "../common/dto/pagination-query.dto";
 import { getEffectiveTimezoneOfUser } from "../common/users-by-timezone.util";
 import { primaryAttachmentSql } from "../attachments/primary-attachment.util";
+import { warrantyReachesAttachmentJoinSql } from "../attachments/attachment-parent";
 import { Currency } from "../currencies/entities/currency.entity";
 import { tr } from "../i18n/translate";
 import { Payee } from "../payees/entities/payee.entity";
@@ -669,15 +670,23 @@ export class WarrantiesService {
     const ids = rows.map((row) => row.id);
 
     // `warranty_id` is the attachment's second parent (design 6.3); a scan
-    // pair counts once, as the register's paperclip does.
+    // pair counts once, as the register's paperclip does. The owner's count
+    // is what the owner's Documents section lists: the warranty's own rows
+    // plus the linked purchase's attachments (issue 2818). A delegate's list
+    // is the own rows alone, and so is its count.
+    const reach =
+      accountScope === undefined
+        ? warrantyReachesAttachmentJoinSql("ta", "w")
+        : "ta.warranty_id = w.id";
     const documentRows: Array<{ warranty_id: string; count: string }> =
       await m.query(
-        `SELECT ta.warranty_id, COUNT(*) AS count
-           FROM transaction_attachments ta
-          WHERE ta.warranty_id = ANY($1::uuid[])
+        `SELECT w.id AS warranty_id, COUNT(*) AS count
+           FROM warranties w
+           JOIN transaction_attachments ta ON ${reach}
+          WHERE w.id = ANY($1::uuid[])
             AND ta.user_id = $2
             AND ${primaryAttachmentSql("ta")}
-          GROUP BY ta.warranty_id`,
+          GROUP BY w.id`,
         [ids, userId],
       );
     const documentCounts = new Map(

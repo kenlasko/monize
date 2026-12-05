@@ -41,6 +41,7 @@ import {
 import {
   AttachmentParent,
   attachmentParentColumns,
+  attachmentReachableFromWarrantySql,
   attachmentParentWhere,
   DEFAULT_DOCUMENT_KIND,
   DocumentKind,
@@ -488,7 +489,11 @@ export class AttachmentsService {
    * A transaction's list is its own attachments followed by the documents of
    * every warranty linked to it, archived or not (the maintainer's ruling,
    * `attachment-parent.ts`); each row names its warranty. A warranty's list is
-   * its own documents alone.
+   * its own documents followed, for its owner, by the own attachments of the
+   * purchase it links to (`attachmentReachableFromWarrantySql`): the receipt
+   * on the purchase is reached, never copied (issue 2818). A delegate's list is
+   * the warranty's own documents alone, since a transaction's attachment keeps
+   * its owner-only download rule.
    *
    * Primaries only: a scan pair is one attachment, and its original is reached
    * through `originalAttachmentId` rather than listed beside the row it belongs
@@ -498,23 +503,34 @@ export class AttachmentsService {
   async findAllFor(
     userId: string,
     parent: AttachmentParent,
+    reader: AttachmentReader = {},
   ): Promise<AttachmentListItem[]> {
     return withScopedDb(this.dataSource, async (m) => {
       const shared = isSharedAttachmentParent(parent);
       if (shared)
         await authorizeSharedAttachmentParent(m, userId, parent, false);
+      const reachesPurchase =
+        parent.kind === "warranty" && reader.isDelegate !== true;
+      let where = `ta.${parentColumn(parent)} = :parentId`;
+      if (parent.kind === "transaction") {
+        where = `${reachedTransactionIdSql("ta", "w")} = :parentId`;
+      } else if (reachesPurchase) {
+        where = attachmentReachableFromWarrantySql("ta", ":parentId");
+      }
       const rows = await this.listQuery(m)
-        .where(
-          parent.kind === "transaction"
-            ? `${reachedTransactionIdSql("ta", "w")} = :parentId`
-            : `ta.${parentColumn(parent)} = :parentId`,
-          { parentId: parent.id },
-        )
+        .where(where, { parentId: parent.id })
         .andWhere(shared ? "TRUE" : "ta.user_id = :userId", { userId })
         .andWhere(primaryAttachmentSql("ta"))
-        // Own rows first (their warranty_id is NULL, and FALSE sorts before
-        // TRUE), then the warranties' documents; upload order within each.
-        .orderBy("ta.warranty_id IS NOT NULL", "ASC")
+        // Own rows first, then the rows reached through the link: on a
+        // transaction its warranties' documents (warranty_id set), on a
+        // warranty its purchase's attachments (transaction_id set). FALSE
+        // sorts before TRUE; upload order within each.
+        .orderBy(
+          parent.kind === "warranty"
+            ? "ta.transaction_id IS NOT NULL"
+            : "ta.warranty_id IS NOT NULL",
+          "ASC",
+        )
         .addOrderBy("ta.created_at", "ASC")
         .getRawAndEntities();
 

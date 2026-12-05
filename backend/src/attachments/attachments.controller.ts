@@ -144,7 +144,10 @@ export class AttachmentsController {
   @Get("warranties/:warrantyId/attachments")
   @AllowDelegate()
   @DelegateRequiresSection("warranties")
-  @ApiOperation({ summary: "List a warranty's documents" })
+  @ApiOperation({
+    summary:
+      "List a warranty's documents: its own, then (for its owner) the attachments of the purchase it links to",
+  })
   @ApiResponse({
     status: 200,
     description: "Attachment metadata list",
@@ -154,10 +157,11 @@ export class AttachmentsController {
     @Request() req,
     @Param("warrantyId", ParseUUIDPipe) warrantyId: string,
   ): Promise<AttachmentListItem[]> {
-    return this.attachmentsService.findAllFor(req.user.id, {
-      kind: "warranty",
-      id: warrantyId,
-    });
+    return this.attachmentsService.findAllFor(
+      req.user.id,
+      { kind: "warranty", id: warrantyId },
+      { isDelegate: req.user.isActing === true },
+    );
   }
 
   @Get("attachments/:id/download")

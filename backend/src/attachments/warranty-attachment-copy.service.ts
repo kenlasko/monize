@@ -12,8 +12,9 @@ import { authorizedAttachment } from "./shared-attachment-access";
 import {
   attachmentOriginalSql,
   isPrimaryAttachment,
-  PRIMARY_ATTACHMENT_SQL,
+  primaryAttachmentSql,
 } from "./primary-attachment.util";
+import { attachmentReachableFromWarrantySql } from "./attachment-parent";
 import type { CopyAttachmentToWarrantyDto } from "./dto/copy-attachment-to-warranty.dto";
 import type { UploadedAttachmentFile } from "./attachment-upload";
 
@@ -94,8 +95,9 @@ export class WarrantyAttachmentCopyService {
 
   /**
    * Refuses anything but one of the reader's own private documents, and one
-   * this warranty already holds: by its own row, or by the same file already
-   * copied here (a copy is a new row, so only the content says it is the same).
+   * this warranty already lists: its own row, an attachment of its linked
+   * purchase (reached, never copied), or the same file already on either
+   * (a copy is a new row, so only the content says it is the same).
    */
   private async checkSource(
     manager: EntityManager,
@@ -123,14 +125,17 @@ export class WarrantyAttachmentCopyService {
         ),
       );
     }
-    const sameFile: { id: string }[] = await manager.query(
-      `SELECT id FROM transaction_attachments
-        WHERE warranty_id = $1 AND user_id = $2 AND sha256 = $3
-          AND ${PRIMARY_ATTACHMENT_SQL}
+    // What the warranty already lists: its own rows and its linked
+    // purchase's attachments, which it reaches without a copy (issue 2818).
+    const reached: { id: string }[] = await manager.query(
+      `SELECT ta.id FROM transaction_attachments ta
+        WHERE ${attachmentReachableFromWarrantySql("ta", "$1")}
+          AND ta.user_id = $2 AND (ta.id = $3 OR ta.sha256 = $4)
+          AND ${primaryAttachmentSql("ta")}
         LIMIT 1`,
-      [warrantyId, userId, row.sha256],
+      [warrantyId, userId, row.id, row.sha256],
     );
-    if (row.warrantyId === warrantyId || sameFile.length > 0) {
+    if (row.warrantyId === warrantyId || reached.length > 0) {
       throw new BadRequestException(
         tr(
           "errors.attachments.copyAlreadyOnWarranty",

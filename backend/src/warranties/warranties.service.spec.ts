@@ -7,6 +7,7 @@ import { Currency } from "../currencies/entities/currency.entity";
 import { Payee } from "../payees/entities/payee.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
+import { warrantyReachesAttachmentJoinSql } from "../attachments/attachment-parent";
 import { CreateWarrantyDto } from "./dto/create-warranty.dto";
 import { UpdateWarrantyDto } from "./dto/update-warranty.dto";
 import { WarrantyClaim } from "./entities/warranty-claim.entity";
@@ -236,13 +237,35 @@ describe("WarrantiesService", () => {
       await service.findAll(USER, {}, { today: TODAY });
 
       const [sql, params] = mocks.manager.query.mock.calls[0];
-      expect(sql).toContain("ta.warranty_id = ANY($1::uuid[])");
+      expect(sql).toContain("w.id = ANY($1::uuid[])");
       expect(sql).toContain("ta.original_of_attachment_id IS NULL");
-      expect(sql).toContain("GROUP BY ta.warranty_id");
+      expect(sql).toContain("GROUP BY w.id");
+      // The owner's count is what the owner's Documents section lists: the
+      // warranty's own rows and its linked purchase's (issue 2818).
+      expect(sql).toContain(warrantyReachesAttachmentJoinSql("ta", "w"));
       expect(params).toEqual([[W1], USER]);
       expect(claimQb.andWhere).toHaveBeenCalledWith("c.status = :open", {
         open: "open",
       });
+    });
+
+    it("counts a delegate's documents as the warranty's own rows alone", async () => {
+      listQb = qbMock({ manyAndCount: [[warranty()], 1] });
+
+      await service.findAll(
+        USER,
+        {},
+        {
+          today: TODAY,
+          accountScope: ["44444444-4444-4444-8444-444444444444"],
+        },
+      );
+
+      const [sql] = mocks.manager.query.mock.calls[0];
+      expect(sql).toContain(
+        "JOIN transaction_attachments ta ON ta.warranty_id = w.id",
+      );
+      expect(sql).not.toContain(warrantyReachesAttachmentJoinSql("ta", "w"));
     });
 
     it("loads the page's vendor payees in one read over the distinct ids", async () => {

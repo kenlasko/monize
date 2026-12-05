@@ -11188,7 +11188,10 @@ Statement           Every transaction_attachments row belongs to exactly one
                     transaction, warranty, shared-group or shared-entry parent; a transaction's
                     attachments are its own rows plus the documents of every
                     warranty linked to it, archived or not, reached through
-                    warranties.transaction_id by one fragment.
+                    warranties.transaction_id by one fragment; and, to its
+                    owner, a warranty's documents are its own rows plus its
+                    linked purchase's own attachments, reached the same way
+                    and never copied (issue 2818).
 Source of truth     transaction_attachments.transaction_id, warranty_id,
                     shared_group_id and shared_entry_id
 Enforcement         chk_attachment_one_parent requires num_nonnulls of the four
@@ -11214,6 +11217,14 @@ Enforcement         chk_attachment_one_parent requires num_nonnulls of the four
                     of own rows alone, or a reach into warranty_id that skips
                     warranties.transaction_id, cannot come back; its failure
                     message names WTY-003 and the maintainer's ruling.
+                    The warranty-side reach is written once too,
+                    attachmentReachableFromWarrantySql and
+                    warrantyReachesAttachmentJoinSql, used by the warranty's
+                    document list (owner only: a delegate's list is the own
+                    rows, since a transaction's attachment keeps its
+                    owner-only download), the warranty's documentCount, the
+                    Add Existing candidates read and the copy's "already on
+                    this warranty" refusal.
 Concurrency scope   the parent row (the cap)
 Retry semantics     --
 Crash semantics     --
@@ -11231,7 +11242,11 @@ Required tests      Present: warranty-attachments.integration.spec.ts (no
                     change reaching both halves of a scan pair),
                     attachments.service.spec.ts (both parents, the cap per
                     parent, the list's reach and order, the kind change),
-                    the guard.
+                    the guard; for the warranty side,
+                    warranty-attachments.integration.spec.ts (the purchase's
+                    attachment listed and counted for the owner and not the
+                    delegate, gone on unlink, never offered or copied by Add
+                    Existing).
 Status              enforced
 ```
 

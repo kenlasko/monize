@@ -164,7 +164,31 @@ describe("WarrantyAttachmentCopyService", () => {
         sourceAttachmentId: "receipt",
       }),
     ).rejects.toThrow("already on this warranty");
-    expect(query.mock.calls[0][1]).toEqual(["warranty", "owner", "abc"]);
+    expect(query.mock.calls[0][1]).toEqual([
+      "warranty",
+      "owner",
+      "receipt",
+      "abc",
+    ]);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("refuses an attachment of the linked purchase, which the warranty already lists", async () => {
+    // The purchase's receipt is reached through warranties.transaction_id,
+    // so the lookup matches it by its own id (issue 2818: never a copy).
+    query.mockImplementation((sql: string, params: unknown[]) =>
+      Promise.resolve(
+        sql.includes("reach_p.transaction_id") && params[2] === "receipt"
+          ? [{ id: "receipt" }]
+          : [],
+      ),
+    );
+    await expect(
+      service.copyToWarranty("owner", "warranty", {
+        sourceAttachmentId: "receipt",
+      }),
+    ).rejects.toThrow("already on this warranty");
+    expect(getForDownload).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();
   });
 

@@ -178,6 +178,42 @@ export function reachedTransactionIdSql(
   return `COALESCE(${taAlias}.transaction_id, ${wAlias}.transaction_id)`;
 }
 
+/**
+ * A warranty's documents, as its owner reads them: its own rows plus the own
+ * attachments of the purchase it links to (issue 2818, the mirror of the
+ * ruling above). The purchase's receipt is the proof the warranty needs, so
+ * the warranty reaches it through `warranties.transaction_id` instead of
+ * holding a copy; the row keeps its one parent, the transaction, and deleting
+ * it, unlinking the purchase or deleting the purchase takes it out of the
+ * warranty's list with nothing left behind.
+ *
+ * Owner only. A delegate's warranty list stays the warranty's own rows: a
+ * transaction's attachment keeps its owner-only download rule
+ * (`AttachmentsService.getForDownload`), so listing one to a delegate would
+ * offer a preview the server then refuses.
+ *
+ * Two dialects, as for a transaction: a predicate about one warranty
+ * (`warrantyIdExpr` is a bound parameter or a column), and a join condition
+ * for a grouped read over a page of warranties aliased `wAlias`.
+ */
+export function attachmentReachableFromWarrantySql(
+  taAlias: string,
+  warrantyIdExpr: string,
+): string {
+  return (
+    `(${taAlias}.warranty_id = ${warrantyIdExpr} OR ${taAlias}.transaction_id = ` +
+    `(SELECT reach_p.transaction_id FROM warranties reach_p WHERE reach_p.id = ${warrantyIdExpr}))`
+  );
+}
+
+/** The join form of `attachmentReachableFromWarrantySql`, per warranty row. */
+export function warrantyReachesAttachmentJoinSql(
+  taAlias: string,
+  wAlias: string,
+): string {
+  return `(${taAlias}.warranty_id = ${wAlias}.id OR ${taAlias}.transaction_id = ${wAlias}.transaction_id)`;
+}
+
 function unreachableParent(parent: never): never {
   throw new Error(`Unknown attachment parent kind: ${JSON.stringify(parent)}`);
 }
