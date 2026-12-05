@@ -37,6 +37,7 @@ import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { RateHistoryCatchUpService } from "../currencies/rate-history-catch-up.service";
 import { HoldingsService } from "../securities/holdings.service";
 import { ImportEntityCreatorService } from "./import-entity-creator.service";
+import { CurrenciesService } from "../currencies/currencies.service";
 import { ImportPostProcessingService } from "./import-post-processing.service";
 import { ImportInvestmentProcessorService } from "./import-investment-processor.service";
 import { ImportRegularProcessorService } from "./import-regular-processor.service";
@@ -382,6 +383,12 @@ describe("ImportService", () => {
         },
         { provide: ExchangeRateService, useValue: mockExchangeRateService },
         { provide: RateHistoryCatchUpService, useValue: { start: jest.fn() } },
+        {
+          provide: CurrenciesService,
+          useValue: {
+            ensureCurrencyForUser: jest.fn().mockResolvedValue(undefined),
+          },
+        },
         { provide: HoldingsService, useValue: mockHoldingsService },
         { provide: TransactionsService, useValue: mockTransactionsService },
         ImportPostProcessingService,

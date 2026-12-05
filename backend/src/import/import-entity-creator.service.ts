@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable, forwardRef } from "@nestjs/common";
 import { EntityManager, IsNull } from "typeorm";
 import { applyOpeningBalanceChange } from "../accounts/accounts.service";
 import {
@@ -7,6 +7,7 @@ import {
   AccountSubType,
 } from "../accounts/entities/account.entity";
 import { Category } from "../categories/entities/category.entity";
+import { CurrenciesService } from "../currencies/currencies.service";
 import { returnedRows } from "../common/db/query-result";
 import { Security } from "../securities/entities/security.entity";
 import {
@@ -33,6 +34,11 @@ function getCurrencyFromExchange(
 
 @Injectable()
 export class ImportEntityCreatorService {
+  constructor(
+    @Inject(forwardRef(() => CurrenciesService))
+    private readonly currencies: CurrenciesService,
+  ) {}
+
   async createCategories(
     manager: EntityManager,
     userId: string,
@@ -364,6 +370,11 @@ export class ImportEntityCreatorService {
           account.currencyCode;
         // A security is priced in fiat (INV-CRYPTO-001).
         await assertSecurityCurrencyIsFiatIn(manager, currencyCode);
+        // A deployment holds only the currencies its users added, and the
+        // exchange may name one nobody has (KLS -> MYR, LSE -> GBP): create it
+        // for this user before the save so the foreign key holds. It joins the
+        // import's transaction (scoped-db re-entrancy), as the .mny import does.
+        await this.currencies.ensureCurrencyForUser(userId, currencyCode);
 
         const newSecurity = new Security();
         newSecurity.userId = userId;
