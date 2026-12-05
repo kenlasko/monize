@@ -94,9 +94,11 @@ export interface EstimatedMonth {
   amount: number;
   /**
    * `seasonal`: the same calendar month's payments; `recent`: the newest
-   * three; `balance`: what a transfer's destination owes raised it (issue #2164).
+   * three; `balance`: what a transfer's destination owes raised it (issue #2164);
+   * `projected`: that, plus the spending still expected before the card's
+   * open statement cycle closes.
    */
-  basis: 'seasonal' | 'recent' | 'balance';
+  basis: 'seasonal' | 'recent' | 'balance' | 'projected';
   /**
    * A foreign-currency bill's estimate in the biller's currency, the figure
    * `amount` (in the account's) is converted from (issue #2458); absent

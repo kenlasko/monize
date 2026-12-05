@@ -421,6 +421,7 @@
     "basisWithheld": "支払先とカテゴリの支払い履歴から見積もり。",
     "basisWithheldTransfer": "{account}への振替履歴から見積もり。",
     "raisedToBalance": "この支払いで{account}の未払い分をまかなうよう引き上げました。",
+    "raisedToProjected": "{account}の今期の利用額と、明細の締め日までに見込まれる利用額をまかなうよう引き上げました。",
     "basisAndRaise": "{basis}{raised}",
     "noHistoryTransfer": "過去{months}か月にこの口座から{account}への振替がないため、金額は不明です。各回の金額を入力するか、振替を記録してください。",
     "missingRateTransfer": "過去の振替または{account}の未払い額を換算する{from}から{to}への為替レートがないため、金額は不明です。通貨ページでレートを追加してください。",

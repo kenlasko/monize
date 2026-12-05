@@ -421,6 +421,7 @@
     "basisWithheld": "根据收款方和类别的付款记录估算。",
     "basisWithheldTransfer": "根据转入 {account} 的转账记录估算。",
     "raisedToBalance": "已上调以覆盖 {account} 在本次付款中的欠款。",
+    "raisedToProjected": "已上调以覆盖 {account} 本账期已发生的消费以及账单结算前预计的消费。",
     "basisAndRaise": "{basis}{raised}",
     "noHistoryTransfer": "过去 {months} 个月内没有从此账户转入 {account} 的转账，因此金额未知。请输入每次的金额，或记录一笔转账。",
     "missingRateTransfer": "没有从 {from} 到 {to} 的汇率来换算以往的转账或 {account} 的欠款，因此金额未知。请在“货币”页面添加汇率。",

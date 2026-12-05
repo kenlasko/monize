@@ -183,13 +183,17 @@ export function estimateBasisOf(
 }
 
 /** Which rule produced one occurrence's estimate, as a client reads it. */
-export type EstimatedAmountBasis = EstimateBasis | "balance";
+export type EstimatedAmountBasis = EstimateBasis | "balance" | "projected";
 
 /** One month of an estimate, as a client reads it. */
 export interface EstimatedMonthReadModel {
   /** In the schedule's (account's) currency. */
   amount: number;
-  /** `balance` when what a transfer's destination owes raised the estimate. */
+  /**
+   * `balance` when what a transfer's destination owes raised the estimate;
+   * `projected` when that figure also holds the spending still expected
+   * before the card's open cycle closes.
+   */
   basis: EstimatedAmountBasis;
   /**
    * A foreign-currency bill's estimate in the biller's currency, the figure
@@ -351,7 +355,10 @@ function raisedMonth(
   }
   const raised = applyBalanceFloor(base.amount, floor, profile.decimals);
   return raised.raised
-    ? { amount: raised.amount, basis: "balance" }
+    ? {
+        amount: raised.amount,
+        basis: raised.projected ? "projected" : "balance",
+      }
     : { amount: base.amount, basis: base.basis };
 }
 
@@ -626,6 +633,7 @@ export class ScheduledAmountEstimateService {
             destination.facts,
             basis.transfer.frequency,
             today,
+            destination.statementClosedToday,
           );
           const owedIn = moneyDecimalsForCode(places, destination.currencyCode);
           for (const raw of transferBalanceFloors(

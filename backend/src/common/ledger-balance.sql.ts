@@ -76,7 +76,16 @@ export const LEDGER_BALANCE_EXPRESSION = `COALESCE(a.opening_balance, 0) + COALE
  * pass over its rows, each keeping only those on or before its own date.
  */
 export function ledgerBalanceAsOfExpression(asOfDate: string): string {
-  return `COALESCE(a.opening_balance, 0) + COALESCE(SUM(t.amount) FILTER (WHERE t.transaction_date <= ${asOfDate}), 0)`;
+  return ledgerBalanceWhereExpression(`t.transaction_date <= ${asOfDate}`);
+}
+
+/**
+ * `LEDGER_BALANCE_EXPRESSION` over only the joined rows meeting `condition`:
+ * the as-of balance above, or the balance a reconciled statement closed at
+ * (its reconciled rows, `transfer-estimate-ledger.ts`).
+ */
+export function ledgerBalanceWhereExpression(condition: string): string {
+  return `COALESCE(a.opening_balance, 0) + COALESCE(SUM(t.amount) FILTER (WHERE ${condition}), 0)`;
 }
 
 /**

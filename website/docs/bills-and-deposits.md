@@ -66,12 +66,13 @@ You still decide every occurrence: the bills list labels the amount **Estimated*
 
 A transfer, such as the monthly payment of a credit card from your chequing account, has an **Estimate** toggle beside its **Transfer Amount** too. Its starting point is the same estimate, worked out from the last 24 months of transfers from the schedule's account to the **To Account** (no payee or category needed). When the account you pay into owes more than that, the payment is raised to match, and never lowered:
 
-- For a credit card with a **Settlement Date** and a **Due Date** in its account settings, and a monthly schedule, the payment for the statement that last closed is raised to what that statement still owes, and the payment after it to what the card owes beyond that statement. Between the statement's close and its due date, the closed statement's payment is still pending, so the next one counts only the spending since. Once a payment posts, the next cycle starts again from the estimate.
+- For a credit card with a **Settlement Date** and a **Due Date** in its account settings, and a monthly schedule, the payment for the statement that last closed is raised to what that statement still owes, and the payment after it to what the card has charged since plus the spending still expected before the open cycle closes: the estimate's share of the days the cycle has left. A large charge early in the cycle is therefore added to a normal month rather than standing in for it, and the figure settles on the actual balance as the cycle runs out. Between the statement's close and its due date, the closed statement's payment is still pending, so the next one counts only the spending since.
+- Reconciling the card with the statement's date equal to its **Settlement Date** closes that statement straight away, even on the settlement day itself. The statement is then what you reconciled: a charge you enter afterwards counts toward the next payment, whatever its date.
 - For any other account, or a card without both statement days, the next payment is raised to what the account owes today, until you post it or change that occurrence. A payment into a loan or a mortgage is an installment, so it is never raised to the whole balance.
 
 For example, with a statement closing on the 5th, payment due on the 26th and an estimate of $2,000: on November 2 with $2,100 owed, the November 26 payment is $2,100. On November 19 with $4,800 owed and the $2,700 November statement not yet paid, November 26 is $2,700 and December 26 is $2,100. Once the $2,700 posts, December 26 follows the card's balance.
 
-The note under the **Transfer Amount**, and the **Estimated** label's tooltip in the bills list, say when a payment was raised to cover what the account owes.
+The note under the **Transfer Amount**, and the **Estimated** label's tooltip in the bills list, say when a payment was raised to cover what the account owes, or what it has charged this cycle plus the spending still expected.
 
 ### Split Scheduled Transactions
 
