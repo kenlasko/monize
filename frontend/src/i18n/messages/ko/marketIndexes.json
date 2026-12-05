@@ -33,6 +33,10 @@
     "STI": "스트레이츠 타임스 지수",
     "SENSEX": "BSE 센섹스",
     "NIFTY_50": "NIFTY 50",
+    "NZX_50": "S&P/NZX 50",
+    "JAKARTA_COMPOSITE": "자카르타 종합지수",
+    "KLCI": "FTSE 부르사 말레이시아 KLCI",
+    "KOSDAQ_COMPOSITE": "코스닥 종합지수",
     "JSE_TOP_40": "FTSE/JSE Top 40",
     "TA_125": "TA-125 지수"
   }

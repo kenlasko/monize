@@ -33,6 +33,10 @@
     "STI": "海峡时报指数",
     "SENSEX": "孟买SENSEX指数",
     "NIFTY_50": "NIFTY 50指数",
+    "NZX_50": "新西兰NZX 50指数",
+    "JAKARTA_COMPOSITE": "雅加达综合指数",
+    "KLCI": "富时大马交易所综合指数",
+    "KOSDAQ_COMPOSITE": "韩国KOSDAQ综合指数",
     "JSE_TOP_40": "富时/JSE 40指数",
     "TA_125": "特拉维夫125指数"
   }
