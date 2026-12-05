@@ -321,6 +321,38 @@ export const MARKET_INDEXES: readonly MarketIndexDefinition[] = [
     exchanges: ["NSE"],
   },
   {
+    code: "NZX_50",
+    yahooSymbol: "^NZ50",
+    defaultName: "S&P/NZX 50",
+    currencyCode: "NZD",
+    region: "ASIA_PACIFIC",
+    exchanges: ["NZX"],
+  },
+  {
+    code: "JAKARTA_COMPOSITE",
+    yahooSymbol: "^JKSE",
+    defaultName: "Jakarta Composite",
+    currencyCode: "IDR",
+    region: "ASIA_PACIFIC",
+    exchanges: ["IDX"],
+  },
+  {
+    code: "KLCI",
+    yahooSymbol: "^KLSE",
+    defaultName: "FTSE Bursa Malaysia KLCI",
+    currencyCode: "MYR",
+    region: "ASIA_PACIFIC",
+    exchanges: ["KLS"],
+  },
+  {
+    code: "KOSDAQ_COMPOSITE",
+    yahooSymbol: "^KQ11",
+    defaultName: "KOSDAQ Composite",
+    currencyCode: "KRW",
+    region: "ASIA_PACIFIC",
+    exchanges: ["KOSDAQ"],
+  },
+  {
     // Quoted in rand, not in the cents the JSE's shares are quoted in.
     code: "JSE_TOP_40",
     yahooSymbol: "^J200.JO",

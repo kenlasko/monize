@@ -655,6 +655,59 @@ describe("YahooFinanceService", () => {
     );
   });
 
+  // Issues #2766-#2771 and #2780.
+  describe("Asia-Pacific exchanges", () => {
+    const listings = [
+      ["NZX", "FPH", "FPH.NZ", "New Zealand", "NZD"],
+      ["IDX", "BBCA", "BBCA.JK", "Jakarta", "IDR"],
+      ["KLS", "1155", "1155.KL", "Kuala Lumpur Stock Exchange", "MYR"],
+      ["SET", "PTT", "PTT.BK", "SET", "THB"],
+      ["KOSDAQ", "247540", "247540.KQ", "KOSDAQ", "KRW"],
+      ["TWO", "6488", "6488.TWO", "Taipei", "TWD"],
+      ["HOSE", "VNM", "VNM.VN", "VSE", "VND"],
+    ] as const;
+
+    it.each(listings)(
+      "maps %s both ways and matches it as a preferred exchange",
+      (code, base, symbol, exchDisp) => {
+        expect(service.getYahooSymbol(base, code)).toBe(symbol);
+        expect(service.extractExchangeFromSymbol(symbol)).toBe(code);
+        // The display alone matches, and matches no other exchange here.
+        const matched = listings
+          .map(([other]) => other)
+          .filter(
+            (other) => service.getExchangePriority("X", exchDisp, [other]) < 0,
+          );
+        expect(matched).toEqual([code]);
+      },
+    );
+
+    it.each(listings)(
+      "routes a %s lookup back to its listing",
+      async (code, base, symbol, exchDisp, currency) => {
+        mockFetchResponse({
+          quotes: [{ symbol, exchDisp, longname: base, typeDisp: "Equity" }],
+        });
+
+        const result = await service.lookupSecurity(base, [code]);
+
+        expect(result).toMatchObject({
+          symbol: base,
+          exchange: code,
+          currencyCode: currency,
+        });
+        expect(service.getYahooSymbol(result!.symbol, result!.exchange)).toBe(
+          symbol,
+        );
+      },
+    );
+
+    it("tells Taipei's .TWO from the Taiwan exchange's .TW", () => {
+      expect(service.extractExchangeFromSymbol("6488.TWO")).toBe("TWO");
+      expect(service.extractExchangeFromSymbol("2330.TW")).toBe("TAI");
+    });
+  });
+
   describe("fetchQuotes", () => {
     it("should return an empty map for empty symbols array", async () => {
       const results = await service.fetchQuotes([]);

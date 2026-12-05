@@ -65,6 +65,7 @@ export class SeedService {
       { code: "CZK", name: "Czech Koruna", symbol: "Kč", decimals: 2 },
       { code: "ILS", name: "Israeli Shekel", symbol: "₪", decimals: 2 },
       { code: "CLP", name: "Chilean Peso", symbol: "CL$", decimals: 0 },
+      { code: "MYR", name: "Malaysian Ringgit", symbol: "RM", decimals: 2 },
       { code: "PHP", name: "Philippine Peso", symbol: "₱", decimals: 2 },
     ];
 

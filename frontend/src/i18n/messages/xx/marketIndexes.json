@@ -33,6 +33,10 @@
     "STI": "[XX-Straits Times Index-XX]",
     "SENSEX": "[XX-BSE SENSEX-XX]",
     "NIFTY_50": "[XX-NIFTY 50-XX]",
+    "NZX_50": "[XX-S&P/NZX 50-XX]",
+    "JAKARTA_COMPOSITE": "[XX-Jakarta Composite-XX]",
+    "KLCI": "[XX-FTSE Bursa Malaysia KLCI-XX]",
+    "KOSDAQ_COMPOSITE": "[XX-KOSDAQ Composite-XX]",
     "JSE_TOP_40": "[XX-FTSE/JSE Top 40-XX]",
     "TA_125": "[XX-TA-125-XX]"
   }
