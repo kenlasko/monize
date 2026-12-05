@@ -15,7 +15,7 @@ import { FxAggregate } from "../common/fx-aggregate";
 import {
   ASSET_CLASS_LABELS,
   AssetClassKey,
-  EXCHANGE_TO_COUNTRY,
+  countryForExchange,
   assetClassForSecurityType,
   canonicalAssetClassKey,
   isOtherAllocationName,
@@ -569,7 +569,7 @@ export class SectorWeightingService {
    * Unlike sector data, country exposure is entered manually on each ETF/fund
    * (`security.countryWeightings`, decimal 0-1) because the providers don't
    * supply it. Individual stocks are placed by their listing exchange via
-   * `EXCHANGE_TO_COUNTRY`. ETF/fund value beyond the manual weightings, and
+   * `countryForExchange`. ETF/fund value beyond the manual weightings, and
    * stocks we can't map, fall into `unclassifiedValue` ("Other").
    */
   async getCountryWeightings(
@@ -589,8 +589,11 @@ export class SectorWeightingService {
         if (isFund && sec.countryWeightings?.length) {
           return { slices: sec.countryWeightings };
         }
-        if (isStock && sec.exchange && EXCHANGE_TO_COUNTRY[sec.exchange]) {
-          return { direct: EXCHANGE_TO_COUNTRY[sec.exchange] };
+        const listingCountry = isStock
+          ? countryForExchange(sec.exchange)
+          : null;
+        if (listingCountry) {
+          return { direct: listingCountry };
         }
         return {};
       },
