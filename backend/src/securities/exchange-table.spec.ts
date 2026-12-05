@@ -1,4 +1,5 @@
 import { EXCHANGE_TABLE } from "./exchange-table";
+import { canonicalExchangeCode, countryForExchange } from "./security-enums";
 import {
   CURRENCY_BY_EXCHANGE,
   EXCHANGE_BY_YAHOO_SUFFIX,
@@ -218,5 +219,29 @@ describe("EXCHANGE_TABLE", () => {
       HKG: "HKD",
       JNB: "ZAR",
     });
+  });
+});
+
+describe("canonicalExchangeCode / countryForExchange", () => {
+  it("resolves every row's code and aliases, case-insensitively, to the row", () => {
+    for (const row of EXCHANGE_TABLE) {
+      for (const name of [row.code, ...row.aliases]) {
+        expect(canonicalExchangeCode(name)).toBe(row.code);
+        expect(canonicalExchangeCode(` ${name.toLowerCase()} `)).toBe(row.code);
+        expect(countryForExchange(name)).toBe(row.country);
+      }
+    }
+  });
+
+  it("knows the display names Yahoo stored before the exchanges were supported", () => {
+    expect(canonicalExchangeCode("Jakarta")).toBe("IDX");
+    expect(countryForExchange("Kuala Lumpur Stock Exchange")).toBe("Malaysia");
+    expect(canonicalExchangeCode("São Paulo")).toBe("BVMF");
+  });
+
+  it("returns null for an unknown or empty name", () => {
+    expect(canonicalExchangeCode("Nowhere")).toBeNull();
+    expect(canonicalExchangeCode(null)).toBeNull();
+    expect(countryForExchange("")).toBeNull();
   });
 });

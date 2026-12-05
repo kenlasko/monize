@@ -985,6 +985,28 @@ describe("SectorWeightingService", () => {
       expect(result.unclassifiedValue).toBe(0);
     });
 
+    it("places a stock stored under an exchange display name by its alias", async () => {
+      withAccount();
+      holdingsRepo.find.mockResolvedValue([
+        {
+          id: "h1",
+          accountId: "acct-1",
+          securityId: "sec-stock-1",
+          quantity: 100,
+          security: { ...mockStockSecurity, exchange: "Tel Aviv" },
+        },
+      ]);
+      manager.query.mockResolvedValue([
+        { security_id: "sec-stock-1", close_price: "180" },
+      ]);
+
+      const result = await service.getCountryWeightings("user-1");
+
+      const il = result.items.find((i) => i.country === "Israel");
+      expect(il?.directValue).toBe(18000);
+      expect(result.unclassifiedValue).toBe(0);
+    });
+
     it("folds a provider 'Other' slice into the unclassified remainder", async () => {
       withAccount();
       holdingsRepo.find.mockResolvedValue([

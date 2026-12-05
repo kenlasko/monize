@@ -362,6 +362,33 @@ export const EXCHANGE_TO_COUNTRY: Record<string, string> = Object.fromEntries(
 );
 
 /**
+ * The canonical `SECURITY_EXCHANGES` code a stored exchange name stands for, or
+ * null. A security saved from a Yahoo lookup before its exchange was supported
+ * holds the display name (`Jakarta`, `Tel Aviv`); that is a row alias, so it
+ * resolves here, case-insensitively, to the code the code-keyed lookups use.
+ */
+export function canonicalExchangeCode(
+  name: string | null | undefined,
+): string | null {
+  if (!name) return null;
+  return EXCHANGE_CODE_BY_NAME.get(name.trim().toUpperCase()) ?? null;
+}
+
+const EXCHANGE_CODE_BY_NAME: ReadonlyMap<string, string> = new Map(
+  EXCHANGE_TABLE.flatMap((row) =>
+    [row.code, ...row.aliases].map((n) => [n.toUpperCase(), row.code] as const),
+  ),
+);
+
+/** The country a stored exchange name lists in (code or alias), or null. */
+export function countryForExchange(
+  name: string | null | undefined,
+): string | null {
+  const code = canonicalExchangeCode(name);
+  return code ? (EXCHANGE_TO_COUNTRY[code] ?? null) : null;
+}
+
+/**
  * Which securities a `manage_securities` list returns by their active state:
  * the active ones, the deactivated ones, or both (the default).
  */
