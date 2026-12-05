@@ -597,6 +597,64 @@ describe("YahooFinanceService", () => {
     });
   });
 
+  // Issues #2752-#2765.
+  describe("European exchanges", () => {
+    const listings = [
+      ["SIX", "NESN", "NESN.SW", "Swiss", "CHF"],
+      ["BME", "SAN", "SAN.MC", "Madrid Stock Exchange CATS", "EUR"],
+      ["BRU", "ABI", "ABI.BR", "Brussels Stock Exchange", "EUR"],
+      ["LIS", "EDP", "EDP.LS", "Lisbon Stock Exchange", "EUR"],
+      ["DUB", "RYA", "RYA.IR", "Irish", "EUR"],
+      ["OSL", "EQNR", "EQNR.OL", "Oslo", "NOK"],
+      ["CPH", "NOVO-B", "NOVO-B.CO", "Copenhagen", "DKK"],
+      ["HEL", "NOKIA", "NOKIA.HE", "HEL", "EUR"],
+      ["VIE", "OMV", "OMV.VI", "Vienna", "EUR"],
+      ["WSE", "PKO", "PKO.WA", "WSE", "PLN"],
+      ["IST", "THYAO", "THYAO.IS", "IST", "TRY"],
+      ["ATH", "ETE", "ETE.AT", "Athens", "EUR"],
+      ["PRA", "CEZ", "CEZ.PR", "Prague Stock Exchange", "CZK"],
+      ["BUD", "OTP", "OTP.BD", "BUD", "HUF"],
+    ] as const;
+
+    it.each(listings)(
+      "maps %s both ways and matches it as a preferred exchange",
+      (code, base, symbol, exchDisp) => {
+        expect(service.getYahooSymbol(base, code)).toBe(symbol);
+        expect(service.extractExchangeFromSymbol(symbol)).toBe(code);
+        expect(
+          service.getExchangePriority(symbol, exchDisp, [code]),
+        ).toBeLessThan(0);
+        // The display alone matches, and matches no other exchange here.
+        const matched = listings
+          .map(([other]) => other)
+          .filter(
+            (other) => service.getExchangePriority("X", exchDisp, [other]) < 0,
+          );
+        expect(matched).toEqual([code]);
+      },
+    );
+
+    it.each(listings)(
+      "routes a %s lookup back to its listing",
+      async (code, base, symbol, exchDisp, currency) => {
+        mockFetchResponse({
+          quotes: [{ symbol, exchDisp, longname: base, typeDisp: "Equity" }],
+        });
+
+        const result = await service.lookupSecurity(base, [code]);
+
+        expect(result).toMatchObject({
+          symbol: base,
+          exchange: code,
+          currencyCode: currency,
+        });
+        expect(service.getYahooSymbol(result!.symbol, result!.exchange)).toBe(
+          symbol,
+        );
+      },
+    );
+  });
+
   describe("fetchQuotes", () => {
     it("should return an empty map for empty symbols array", async () => {
       const results = await service.fetchQuotes([]);
