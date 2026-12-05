@@ -200,14 +200,21 @@ interface WarrantyDocumentGroup {
 
 /**
  * Splits a transaction's list into its own rows and the documents of each
- * linked warranty, in the order the server sent them. A warranty's own list
- * is all its own rows.
+ * linked warranty, in the order the server sent them. A warranty's list
+ * splits into its own documents and the attachments of the purchase it links
+ * to, which the server lists after them (issue 2818): reached, never copied.
  */
 function splitByOwner(
   list: Attachment[],
   isWarranty: boolean,
-): { own: Attachment[]; groups: WarrantyDocumentGroup[] } {
-  if (isWarranty) return { own: list, groups: [] };
+): { own: Attachment[]; groups: WarrantyDocumentGroup[]; purchase: Attachment[] } {
+  if (isWarranty) {
+    return {
+      own: list.filter((attachment) => attachment.transactionId === null),
+      groups: [],
+      purchase: list.filter((attachment) => attachment.transactionId !== null),
+    };
+  }
   const own: Attachment[] = [];
   const groups: WarrantyDocumentGroup[] = [];
   for (const attachment of list) {
@@ -226,7 +233,7 @@ function splitByOwner(
     }
     group.attachments.push(attachment);
   }
-  return { own, groups };
+  return { own, groups, purchase: [] };
 }
 
 /**
@@ -240,6 +247,12 @@ function splitByOwner(
  * warranty page's), and never counted against the per-transaction cap, which
  * is the transaction's own rows only. The register's paperclip count comes
  * from the same server rule, so the two agree.
+ *
+ * A warranty's list carries its linked purchase's attachments the same way,
+ * after its own documents under "From the linked purchase": previewed here,
+ * but with no kind picker (a transaction's attachment has no kind) and no
+ * Delete (the file is the transaction's; it is managed there), and never
+ * counted against the warranty's cap.
  */
 function SavedAttachments({
   parentKind,
@@ -319,7 +332,10 @@ function SavedAttachments({
     () => (known === null ? null : splitByOwner(known, isWarranty)),
     [known, isWarranty],
   );
-  /** The rows the cap counts: this parent's own, never a warranty's documents. */
+  /**
+   * The rows the cap counts: this parent's own, never a warranty's documents
+   * on a transaction or a purchase's attachments on a warranty.
+   */
   const ownCount = split === null ? null : split.own.length;
 
   const handleFileSelected = async (file: File) => {
@@ -439,8 +455,12 @@ function SavedAttachments({
   const renderRow = (attachment: Attachment) => {
     const isImage = attachment.contentType.startsWith('image/');
     const showThumb = isImage && !erroredImages[attachment.id];
-    const isWarrantyDocument = isWarranty || attachment.warrantyId !== null;
-    const kindEditable = isWarranty && !readOnly;
+    // A purchase's attachment listed on its warranty: the transaction's file,
+    // so it has no kind and is deleted on the transaction, not here.
+    const isPurchaseAttachment = isWarranty && attachment.transactionId !== null;
+    const isWarrantyDocument =
+      !isPurchaseAttachment && (isWarranty || attachment.warrantyId !== null);
+    const kindEditable = isWarranty && !readOnly && !isPurchaseAttachment;
     // With the kind picker beside it the name had little room on a phone, so
     // there the name takes its own line and the picker and Delete wrap below.
     return (
@@ -523,7 +543,7 @@ function SavedAttachments({
             {tw(`documents.kinds.${attachment.documentKind}`)}
           </Badge>
         )}
-        {!readOnly && (
+        {!readOnly && !isPurchaseAttachment && (
           <Button
             type="button"
             variant="ghost"
@@ -620,6 +640,31 @@ function SavedAttachments({
             <ul className="space-y-2">
               {split.own.map((attachment) => renderRow(attachment))}
             </ul>
+          )}
+          {/* A warranty with none of its own still says so, above the
+              purchase attachments it reaches. */}
+          {split !== null && split.own.length === 0 && split.purchase.length > 0 && (
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {tw('documents.emptyOwn')}
+            </p>
+          )}
+          {split !== null && split.purchase.length > 0 && (
+            <div
+              role="group"
+              aria-labelledby={`${groupIdPrefix}-purchase`}
+              data-testid="purchase-attachments"
+              className="space-y-2"
+            >
+              <h3
+                id={`${groupIdPrefix}-purchase`}
+                className="pt-1 text-xs font-medium text-gray-500 dark:text-gray-400"
+              >
+                {tw('documents.fromLinkedPurchase')}
+              </h3>
+              <ul className="space-y-2">
+                {split.purchase.map((attachment) => renderRow(attachment))}
+              </ul>
+            </div>
           )}
           {split?.groups.map((group) => {
             const headingId = `${groupIdPrefix}-warranty-${group.warrantyId}`;

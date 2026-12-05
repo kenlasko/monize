@@ -1,6 +1,11 @@
 import { isAxiosError } from 'axios';
 import apiClient from './api';
-import type { Attachment, AttachmentParent, DocumentKind } from '@/types/attachment';
+import type {
+  Attachment,
+  AttachmentParent,
+  DocumentKind,
+  WarrantyDocumentCandidatePage,
+} from '@/types/attachment';
 import { invalidateCache } from './apiCache';
 
 /**
@@ -147,6 +152,22 @@ export const attachmentsApi = {
     invalidateCache('attachments:');
     // A warranty carries its `documentCount`, so its cached view moved too.
     if ('warrantyId' in parent) invalidateCache('warranties:');
+    return response.data;
+  },
+
+  /**
+   * One page of the reader's own documents that "Add Existing" can put on a
+   * warranty, newest purchase first. Read fresh each time: the list changes
+   * with every upload and copy, and the picker pages through it.
+   */
+  listWarrantyCandidates: async (
+    warrantyId: string,
+    params: { q?: string; offset?: number; limit?: number },
+  ): Promise<WarrantyDocumentCandidatePage> => {
+    const response = await apiClient.get<WarrantyDocumentCandidatePage>(
+      `/warranties/${warrantyId}/attachments/candidates`,
+      { params },
+    );
     return response.data;
   },
 
