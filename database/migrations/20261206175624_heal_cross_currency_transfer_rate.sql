@@ -34,6 +34,8 @@
 --     positive rate can be derived from them;
 --   * a derived rate that rounds to exactly 1 (a genuine 1:1 pair) or that the
 --     column cannot hold (at or above 1e10);
+--   * a leg carrying a foreign entry (original_currency_code): its rate is
+--     the one to that original currency, not the transfer's;
 --   * a leg with amount_is_provisional: the importer's estimate, not what
 --     moved, so the rate it implies is an estimate too;
 --   * a shared-expense ledger row (shared_expense_posting_id, or an account in
@@ -67,6 +69,8 @@ BEGIN
       AND o.amount < 0
       AND NOT t.amount_is_provisional
       AND NOT o.amount_is_provisional
+      AND t.original_currency_code IS NULL
+      AND o.original_currency_code IS NULL
       AND t.shared_expense_posting_id IS NULL
       AND o.shared_expense_posting_id IS NULL
       AND ta.shared_expense_group_id IS NULL
@@ -93,6 +97,7 @@ BEGIN
       AND SIGN(c.amount) <> SIGN(s.amount)
       AND NOT c.amount_is_provisional
       AND NOT p.amount_is_provisional
+      AND c.original_currency_code IS NULL
       AND c.shared_expense_posting_id IS NULL
       AND p.shared_expense_posting_id IS NULL
       AND ca.shared_expense_group_id IS NULL
