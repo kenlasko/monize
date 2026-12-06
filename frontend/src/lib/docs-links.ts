@@ -20,6 +20,7 @@ interface DocsTarget {
 export const DOCS_LINKS = {
   home: { page: '' },
   accounts: { page: 'accounts' },
+  loanPaymentMatching: { page: 'accounts', section: 'payment-matching' },
   institutions: { page: 'accounts', section: 'financial-institutions' },
   aiAssistant: { page: 'ai' },
   aiInsights: { page: 'ai', section: 'financial-insights' },

@@ -85,7 +85,14 @@ export function LoanSettlementsTable({ settlements, currencyCode, onRetry }: Loa
       </div>
     );
   } else if (settlements.rows.length === 0) {
-    body = <EmptyState className="py-6" title={t('empty.title')} description={t('empty.body')} />;
+    body = (
+      <EmptyState
+        className="py-6"
+        title={t('empty.title')}
+        description={t('empty.body')}
+        help='loanPaymentMatching'
+      />
+    );
   } else {
     body = (
       <div className="max-h-96 overflow-auto">

@@ -51,6 +51,35 @@ describe("Shared group overview", () => {
     );
   });
 
+  it("leaves the guide link off a list a search or the Archived tab emptied", async () => {
+    vi.mocked(sharedExpensesApi.overview).mockResolvedValue({
+      groups: [sharedGroupFixture({ id: "group-1", name: "Trip" })],
+      totals: [],
+    });
+    await act(async () => render(<SharedExpensesPage />));
+    await act(async () =>
+      fireEvent.change(screen.getByLabelText("Search groups"), {
+        target: { value: "Nothing matches" },
+      }),
+    );
+    expect(screen.queryByText("Trip", { exact: true })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "How this works" }),
+    ).not.toBeInTheDocument();
+    await act(async () =>
+      fireEvent.change(screen.getByLabelText("Search groups"), {
+        target: { value: "" },
+      }),
+    );
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: /^Archived/ })),
+    );
+    expect(screen.queryByText("Trip", { exact: true })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "How this works" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("returns to an existing page when a refresh removes the last page", async () => {
     const groups = Array.from({ length: 26 }, (_, i) =>
       sharedGroupFixture({

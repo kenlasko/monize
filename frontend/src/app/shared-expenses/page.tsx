@@ -197,7 +197,11 @@ function GroupsContent() {
                   icon={<UsersIcon />}
                   title={t("emptyGroups")}
                   description={t("emptyGroupsHelp")}
-                  help="sharedExpenseGroups"
+                  help={
+                    groups.data.groups.length === 0
+                      ? "sharedExpenseGroups"
+                      : undefined
+                  }
                   action={
                     <Button onClick={() => setForm(true)}>
                       {t("newGroup")}
