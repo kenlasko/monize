@@ -103,5 +103,5 @@ project's own images in the user-facing compose files and the Helm chart,
 where `:latest` is a convenience for self-hosters, and pinning them is a
 separate decision (issue #1837, item 5).
 
-- `docker-compose.dev.yml`, `docker-compose.prod.yml`, `docker-compose.ha.yml`: `postgres:18-alpine` (dev) and `postgres:16-alpine` (prod, ha), `caddy:2-alpine`, and the project's own `ghcr.io/kenlasko/monize-*:latest`
+- `docker-compose.dev.yml`: `postgres:18-alpine`. monizeAUD removed the production, demo and multi-replica compose files: it runs on a Windows PC only (`desktop/`).
 - `helm/values.yaml`: the project's own images, by tag
