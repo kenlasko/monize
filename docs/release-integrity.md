@@ -72,11 +72,13 @@ to one the pipeline enforces. No runner carries such a flag today either:
 `test:unit` and the frontend's `vitest run --coverage` have none, and Playwright
 fails by default when it discovers no spec files.
 
-REL-002 is still owed. The same guard asserts that the 35 suites tracked under
-`backend/test/integration/` are all discoverable by `test/jest-integration.json`, which
+REL-002 is still owed. The same guard asserts that every suite tracked under
+`backend/test/integration/` is discoverable by `test/jest-integration.json`, which
 catches a config that stops matching a class of specs; it does not assert what
 the runner actually executed. The script carries no `--testPathPatterns` any
-more, so no filter sits outside the model. A shrinking suite that is genuinely deleted still passes.
+more, so no filter sits outside the model. Its only count is a floor of more
+than 30 spec files, far below the number tracked today, so the integration
+suite can lose most of its files, genuinely deleted, and still pass.
 
 ## 2. The tested revision and the released revision must be the same
 
