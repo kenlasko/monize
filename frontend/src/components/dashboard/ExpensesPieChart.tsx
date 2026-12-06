@@ -8,6 +8,7 @@ import { chartColors } from '@/lib/chart-colors';
 import { Account } from '@/types/account';
 import { builtInReportsApi } from '@/lib/built-in-reports';
 import { categorySpendingShare } from '@/lib/category-spending';
+import { sumMoney } from '@/lib/format';
 import { ChartLegend } from '@/components/ui/ChartLegend';
 import { useNumberFormat, type NumberFormatters } from '@/hooks/useNumberFormat';
 import { PartialTotal } from '@/components/ui/PartialTotal';
@@ -74,6 +75,44 @@ function ExpensesPieTooltip({ slice, formatCurrency, formatPercent }: ExpensesPi
   );
 }
 
+interface CategoryRowsProps {
+  heading: string;
+  items: readonly CategorySlice[];
+  formatValue: (value: number) => string;
+  onOpen: (categoryId: string) => void;
+}
+
+/** Categories listed under the donut: the ones inside Other, or the net refunds. */
+function CategoryRows({ heading, items, formatValue, onOpen }: CategoryRowsProps) {
+  return (
+    <div className="mt-3 border-t border-gray-200 dark:border-gray-700 pt-3">
+      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">{heading}</p>
+      <ul className="space-y-1">
+        {items.map((item) => (
+          <li key={item.id || item.name}>
+            <button
+              type="button"
+              onClick={() => onOpen(item.id)}
+              disabled={!item.id}
+              className={`flex w-full items-center gap-2 rounded-sm px-1 py-0.5 text-sm text-left ${HOVER_ROW_ON_CARD} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-default disabled:hover:bg-transparent dark:disabled:hover:bg-transparent`}
+            >
+              <span
+                aria-hidden
+                className="h-2.5 w-2.5 flex-shrink-0 rounded-sm"
+                style={{ backgroundColor: item.colour }}
+              />
+              <span className="truncate text-gray-600 dark:text-gray-300">{item.name}</span>
+              <span className="ml-auto flex-shrink-0 text-gray-900 dark:text-gray-100">
+                {formatValue(item.value)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function ExpensesPieChart({ accounts, isLoading }: ExpensesPieChartProps) {
   const t = useTranslations('dashboard');
   const router = useRouter();
@@ -121,7 +160,7 @@ export function ExpensesPieChart({ accounts, isLoading }: ExpensesPieChartProps)
 
   const breakdown = useMemo(() => {
     // Keep the categories in the order selected by the report.
-    if (!response) return { data: [], inOther: [], showPie: false };
+    if (!response) return { data: [], inOther: [], refunds: [], showPie: false };
     let colourIndex = 0;
     const slices: CategorySlice[] = response.data.map((item) => ({
       id: item.categoryId ?? '',
@@ -131,28 +170,36 @@ export function ExpensesPieChart({ accounts, isLoading }: ExpensesPieChartProps)
       colour: item.color || CHART_COLOURS[colourIndex++ % CHART_COLOURS.length],
     }));
 
-    // A net refund or zero net total cannot be drawn as a composition. Check all
-    // categories before folding the tail: an offset in Other could conceal a refund.
-    const showPie = slices.every((slice): slice is CategorySlice & { percentage: number } => slice.percentage !== undefined);
-    if (!showPie) return { data: slices, inOther: [], showPie };
-    const inOther = slices.slice(maxSlices);
-    const otherTotal = inOther.reduce((sum, item) => sum + item.value, 0);
+    // A period whose refunds match or exceed its spending has no composition to
+    // draw: every category is listed with its signed amount instead.
+    if (!(response.knownSpending > 0)) return { data: slices, inOther: [], refunds: [], showPie: false };
+
+    // A category whose refunds exceed its purchases nets below zero and has no
+    // slice of its own. It is listed beside the donut, never folded into Other
+    // where it would quietly shrink the slice. The rest still make a donut: one
+    // net refund in the period must not cost the widget its chart (#2844).
+    const drawn = slices.filter((slice) => slice.value >= 0);
+    const refunds = slices.filter((slice) => slice.value < 0);
+    const inOther = drawn.slice(maxSlices);
     const data =
       inOther.length > 0
         ? [
-            ...slices.slice(0, maxSlices),
+            ...drawn.slice(0, maxSlices),
             {
               id: '',
               name: t('expensesPieChart.other'),
-              value: otherTotal,
-              percentage: inOther.reduce((sum, item) => sum + item.percentage, 0),
+              value: sumMoney(inOther.map((item) => item.value)),
+              // The server gives every category a share or none of them.
+              percentage: inOther.every((item) => item.percentage !== undefined)
+                ? inOther.reduce((sum, item) => sum + (item.percentage ?? 0), 0)
+                : undefined,
               colour: chartColors.neutral,
               isOther: true,
             },
           ]
-        : slices;
+        : drawn;
 
-    return { data, inOther, showPie };
+    return { data, inOther, refunds, showPie: true };
   }, [response, t, maxSlices]);
 
   const chartData = breakdown.data;
@@ -342,35 +389,22 @@ export function ExpensesPieChart({ accounts, isLoading }: ExpensesPieChartProps)
             // The chart keeps eleven slices whatever happens here: turning a
             // long tail into twenty slivers would make the chart unreadable and
             // answer a different question from the one the user asked.
-            <div className="mt-3 border-t border-gray-200 dark:border-gray-700 pt-3">
-              <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">
-                {t('expensesPieChart.insideOther', { count: otherCategories.length })}
-              </p>
-              <ul className="space-y-1">
-                {otherCategories.map((item) => (
-                  <li key={item.id || item.name}>
-                    <button
-                      type="button"
-                      onClick={() => handleCategoryClick(item.id)}
-                      disabled={!item.id}
-                      className={`flex w-full items-center gap-2 rounded-sm px-1 py-0.5 text-sm text-left ${HOVER_ROW_ON_CARD} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-default disabled:hover:bg-transparent dark:disabled:hover:bg-transparent`}
-                    >
-                      <span
-                        aria-hidden
-                        className="h-2.5 w-2.5 flex-shrink-0 rounded-sm"
-                        style={{ backgroundColor: item.colour }}
-                      />
-                      <span className="truncate text-gray-600 dark:text-gray-300">
-                        {item.name}
-                      </span>
-                      <span className="ml-auto flex-shrink-0 text-gray-900 dark:text-gray-100">
-                        {formatCurrency(item.value)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <CategoryRows
+              heading={t('expensesPieChart.insideOther', { count: otherCategories.length })}
+              items={otherCategories}
+              formatValue={(value) => formatCurrency(value)}
+              onOpen={handleCategoryClick}
+            />
+          )}
+          {breakdown.refunds.length > 0 && (
+            // A category that netted to a refund has no slice to draw; it is
+            // listed here so the slices plus these rows reconcile to the total.
+            <CategoryRows
+              heading={t('expensesPieChart.netRefunds')}
+              items={breakdown.refunds}
+              formatValue={(value) => formatCurrency(value)}
+              onOpen={handleCategoryClick}
+            />
           )}
         </>
       )}

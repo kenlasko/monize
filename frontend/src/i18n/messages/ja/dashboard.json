@@ -520,6 +520,7 @@
     "uncategorized": "未分類",
     "other": "その他",
     "insideOther": "{count, plural, other {その他に# カテゴリ}}",
+    "netRefunds": "純払い戻し",
     "topLevelOnly": "最上位カテゴリ",
     "topLevelOnlyHint": "サブカテゴリを親カテゴリに集計します",
     "viewCallouts": "ラベル",

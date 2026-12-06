@@ -520,6 +520,7 @@
     "uncategorized": "[XX-Uncategorized-XX]",
     "other": "[XX-Other-XX]",
     "insideOther": "[XX-{count, plural, one {# category in Other} other {# categories in Other}}-XX]",
+    "netRefunds": "[XX-Net refunds-XX]",
     "topLevelOnly": "[XX-Top level categories-XX]",
     "topLevelOnlyHint": "[XX-Count subcategories against their parent-XX]",
     "viewCallouts": "[XX-Labels-XX]",

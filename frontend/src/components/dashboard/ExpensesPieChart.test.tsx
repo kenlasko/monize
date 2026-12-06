@@ -179,14 +179,41 @@ describe('ExpensesPieChart', () => {
     expect(screen.queryAllByText(/%/)).toHaveLength(0);
   });
 
+  it('still draws the donut when one category nets to a refund (#2844)', async () => {
+    // The server withholds every share once any category is negative; the
+    // categories that are spending still make a chart.
+    await renderChart(report([
+      category('food', 'Food', 60), category('fuel', 'Fuel', 40),
+      category('travel', 'Travel', 0), category('clothes', 'Clothes', -25),
+    ], { netSpending: true }));
+
+    expect(screen.getByTestId('pie-slice-Food')).toHaveAttribute('data-weight', '60');
+    expect(screen.getByTestId('pie-slice-Fuel')).toHaveAttribute('data-weight', '40');
+    expect(screen.getByTestId('pie-slice-Travel')).toBeInTheDocument();
+    expect(screen.queryByTestId('pie-slice-Clothes')).not.toBeInTheDocument();
+    // Listed beneath, so the slices and the refunds reconcile to the net total.
+    expect(screen.getByText('Net refunds')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Clothes/ })).toHaveTextContent('$-25.00');
+    expect(screen.getByText('$75.00')).toBeInTheDocument();
+    expect(screen.queryAllByText(/%/)).toHaveLength(0);
+  });
+
+  it('opens the transactions for a category listed as a net refund', async () => {
+    await renderChart(report([category('food', 'Food', 60), category('clothes', 'Clothes', -25)], { netSpending: true }));
+    fireEvent.click(screen.getByRole('button', { name: /Clothes/ }));
+    expect(mockPush).toHaveBeenCalledWith(expect.stringContaining('categoryIds=clothes'));
+  });
+
   it('does not let the Other slice conceal a refund in an otherwise positive period', async () => {
     const positive = Array.from({ length: 12 }, (_, i) => category(String(i), `Category ${i}`, 10));
     await renderChart(report([...positive, category('credit', 'Clothes', -1)], { netSpending: true }));
 
-    expect(screen.queryByTestId('pie-chart')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pie-chart')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Clothes/ })).toHaveTextContent('$-1.00');
+    expect(screen.queryByTestId('pie-slice-Clothes')).not.toBeInTheDocument();
+    // Other holds the positive tail alone: one category at 10, not 10 - 1.
+    expect(screen.getByTestId('pie-slice-Other')).toHaveAttribute('data-weight', '10');
     expect(screen.getByText('$119.00')).toBeInTheDocument();
-    expect(screen.queryByText('Other')).not.toBeInTheDocument();
   });
 
   it('shows each category total beside its legend row', async () => {

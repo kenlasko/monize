@@ -520,6 +520,7 @@
     "uncategorized": "Chưa phân loại",
     "other": "Khác",
     "insideOther": "{count, plural, other {# danh mục trong Khác}}",
+    "netRefunds": "Hoàn tiền ròng",
     "topLevelOnly": "Danh mục cấp cao nhất",
     "topLevelOnlyHint": "Tính danh mục con vào danh mục cha",
     "viewCallouts": "Nhãn",

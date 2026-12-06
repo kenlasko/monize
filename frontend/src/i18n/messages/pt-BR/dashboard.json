@@ -520,6 +520,7 @@
     "uncategorized": "Sem categoria",
     "other": "Outros",
     "insideOther": "{count, plural, one {# categoria em Outros} other {# categorias em Outros}}",
+    "netRefunds": "Reembolsos líquidos",
     "topLevelOnly": "Categorias principais",
     "topLevelOnlyHint": "Contar as subcategorias na categoria principal",
     "viewCallouts": "Rótulos",

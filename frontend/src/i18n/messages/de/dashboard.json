@@ -520,6 +520,7 @@
     "uncategorized": "Nicht kategorisiert",
     "other": "Sonstiges",
     "insideOther": "{count, plural, one {# Kategorie unter Sonstige} other {# Kategorien unter Sonstige}}",
+    "netRefunds": "Nettoerstattungen",
     "topLevelOnly": "Oberkategorien",
     "topLevelOnlyHint": "Unterkategorien der Oberkategorie zurechnen",
     "viewCallouts": "Beschriftungen",

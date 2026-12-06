@@ -272,6 +272,7 @@ The **Expenses by Category** widget is a donut chart of your spending by categor
 - Click a segment to open its transactions for the same period and the accounts selected in the widget
 - Small categories are grouped into **Other**; click it to see what it contains
 - Refunds reduce the category they were filed under, so the figures agree with the Spending by Category report
+- A category whose refunds exceed its purchases in the period has no segment; it is listed under **Net refunds** below the donut with its negative amount, and the total inside the donut is net of it. When refunds match or exceed all spending in the period, the widget lists every category with its amount instead of drawing the donut
 - In the gear settings, **Top level categories** counts subcategories against their parent, and the **View** choice names the categories in **Labels** beside the donut or in a **Legend** under it
 
 ![The Expenses by Category widget](images/dashboard-expenses-pie.png)
