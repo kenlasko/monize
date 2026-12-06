@@ -466,50 +466,22 @@ function undoStatusChangedSince(): ConflictException {
  * Balances are recomputed from the ledger after the restore, so skipping a
  * status leaves them right.
  *
- * `derivedRow` is for a bulk row the batch wrote the VOID-ness of its pair
- * (VOID or UNRECONCILED) rather than the recorded status: a transfer mirror or
- * a propagated counterpart. It is restored while its VOID-ness is still the
- * one the edit wrote.
+ * A bulk update records the status it actually wrote to every row, including
+ * a transfer leg dragged in by its pair (its pair's VOID-ness, not the status
+ * the user chose). Entries recorded before that held the user's status for a
+ * dragged leg, so their undo is refused with `UNDO_STATUS_CHANGED_SINCE`
+ * (nothing written) rather than guessed.
  */
 function shouldRestoreStatus(
   before: Record<string, any>,
   after: Record<string, any>,
   currentStatus: string | null | undefined,
-  derivedRow = false,
 ): boolean {
   if (!("status" in before)) return false;
   if (after.status == null || before.status === after.status) return false;
   if (currentStatus === after.status) return true;
   if (currentStatus === before.status) return false;
-  const isVoid = (status: unknown) => status === "VOID";
-  if (derivedRow && isVoid(currentStatus) === isVoid(after.status)) return true;
   throw undoStatusChangedSince();
-}
-
-/**
- * `shouldRestoreStatus` for one row of a bulk update, whose after snapshot can
- * hold several entries per id (the recorder appends the category-partner
- * writes after the selected rows): they are merged in order. An entry carrying
- * only `{ id, accountId, status }` is either a selected row of a status-only
- * update or a derived row (see `derivedRow`); the shape cannot tell them
- * apart, so the exact compare runs first and the VOID-ness one only after it.
- */
-function shouldRestoreBulkStatus(
-  before: Record<string, any>,
-  afterEntries: readonly Record<string, any>[],
-  currentStatus: string | null | undefined,
-): boolean {
-  const carrier = [...afterEntries].reverse().find((e) => "status" in e);
-  if (!carrier) return false;
-  const statusOnly = Object.keys(carrier).every((k) =>
-    ["id", "accountId", "status"].includes(k),
-  );
-  return shouldRestoreStatus(
-    before,
-    Object.assign({}, ...afterEntries),
-    currentStatus,
-    statusOnly,
-  );
 }
 
 /**
@@ -997,6 +969,8 @@ export class ActionHistoryService {
       // (`recordHistory: false`) and records its own entry after the commit
       // (issue #2165); a new nested caller of a recording create does the same.
       const saved = await withScopedDb(this.dataSource, async (manager) => {
+        // One history: record, undo, redo and prune queue on the same lock.
+        await acquireAdvisoryLock(manager, LockScope.ActionHistory, userId);
         const repo = manager.getRepository(ActionHistory);
 
         // Clear redo stack when a new action is recorded
@@ -2624,9 +2598,10 @@ export class ActionHistoryService {
       const row = locked.get(txData.id);
       if (!row) continue;
       if (
-        !shouldRestoreBulkStatus(
+        !shouldRestoreStatus(
           txData,
-          afterById.get(txData.id) ?? [],
+          // The recorder may append partner entries after the selected rows.
+          Object.assign({}, ...(afterById.get(txData.id) ?? [])),
           row.status,
         )
       ) {
@@ -3326,6 +3301,7 @@ export class ActionHistoryService {
   private async pruneUserHistory(userId: string): Promise<void> {
     try {
       await withScopedDb(this.dataSource, async (manager) => {
+        await acquireAdvisoryLock(manager, LockScope.ActionHistory, userId);
         const repo = manager.getRepository(ActionHistory);
 
         // Keep only the most recent MAX_HISTORY_PER_USER records

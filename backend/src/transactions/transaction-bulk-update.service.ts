@@ -1620,7 +1620,18 @@ export class TransactionBulkUpdateService {
 
       const beforeRow: Record<string, unknown> = { ...row };
       const afterRow: Record<string, unknown> = statusOnly
-        ? { id, accountId: row.accountId, status: updateFields.status }
+        ? {
+            id,
+            accountId: row.accountId,
+            // What the batch wrote the row: its pair's VOID-ness, never the
+            // status the user picked for the selected leg (INV-TRANSFER-001).
+            status:
+              updateFields.status === undefined
+                ? undefined
+                : updateFields.status === TransactionStatus.VOID
+                  ? TransactionStatus.VOID
+                  : TransactionStatus.UNRECONCILED,
+          }
         : {
             id,
             accountId: row.accountId,

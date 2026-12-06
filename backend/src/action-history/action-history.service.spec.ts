@@ -293,6 +293,33 @@ describe("ActionHistoryService", () => {
       expect(settled).toBe(true);
     });
 
+    it("takes the history lock as the first query of the recording transaction, and of the prune", async () => {
+      const order: string[] = [];
+      mockQueryRunner.query.mockImplementation(async (sql: string) => {
+        order.push(/pg_advisory_xact_lock/.test(sql) ? "lock" : "query");
+        return [];
+      });
+      mockRepository.delete.mockImplementation(async () => {
+        order.push("delete");
+        return {};
+      });
+      mockRepository.create.mockReturnValue(mockAction);
+      mockRepository.save.mockResolvedValue(mockAction);
+      mockRepository.count.mockResolvedValue(0);
+
+      await service.record(userId, {
+        entityType: "tag",
+        entityId: "entity-1",
+        action: "create",
+        description: "x",
+      });
+
+      // Record's transaction, then the prune's: each opens with the lock.
+      expect(order).toEqual(["lock", "delete", "lock"]);
+      expect(mockDataSource.transaction).toHaveBeenCalledTimes(2);
+      expect(mockQueryRunner.query.mock.calls[0][1]).toEqual([11, userId]);
+    });
+
     it("reports a failed recording as an error naming what cannot be undone", async () => {
       // Recording is best-effort so it cannot fail the user's operation, but the
       // operation succeeded and its undo entry did not -- the user will look for
@@ -1090,8 +1117,7 @@ describe("ActionHistoryService", () => {
 
       describe("a status-only row (a leg dragged in by its pair)", () => {
         // Leg A was selected and set to CLEARED; its VOID pair B was dragged
-        // in and the batch wrote it UNRECONCILED, though the snapshot says
-        // CLEARED.
+        // in and the batch wrote it UNRECONCILED, which the entry records.
         const draggedPair = (bStatusNow: string) =>
           arrangeBulk(
             bulk(
@@ -1101,7 +1127,7 @@ describe("ActionHistoryService", () => {
               ],
               [
                 { id: "a", accountId: "acc-1", status: "CLEARED" },
-                { id: "b", accountId: "acc-2", status: "CLEARED" },
+                { id: "b", accountId: "acc-2", status: "UNRECONCILED" },
               ],
             ),
             {
@@ -1110,7 +1136,7 @@ describe("ActionHistoryService", () => {
             },
           );
 
-        it("restores both legs to VOID though the dragged leg holds another status than the snapshot", async () => {
+        it("restores both legs to VOID, the dragged leg from the status the batch wrote it", async () => {
           draggedPair("UNRECONCILED");
           await service.undo(userId);
           for (const id of ["a", "b"]) {
@@ -1169,15 +1195,18 @@ describe("ActionHistoryService", () => {
           ).not.toContain("status");
         });
 
-        it("refuses a third status of the other VOID-ness, before any write", async () => {
-          statusOnly("VOID");
-          await expect(service.undo(userId)).rejects.toMatchObject({
-            response: expect.objectContaining({
-              errorCode: "UNDO_STATUS_CHANGED_SINCE",
-            }),
-          });
-          expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
-        });
+        it.each(["VOID"])(
+          "refuses a row changed to %s since, before any write",
+          async (current) => {
+            statusOnly(current);
+            await expect(service.undo(userId)).rejects.toMatchObject({
+              response: expect.objectContaining({
+                errorCode: "UNDO_STATUS_CHANGED_SINCE",
+              }),
+            });
+            expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+          },
+        );
       });
     });
   });
