@@ -44,16 +44,6 @@ function transferAccountIdOf(
 }
 
 /**
- * The split-linked counter keys of a line: the shared one every line bumps
- * (the unscoped count of a line naming no known account sees every parent's
- * rows), then the one scoped by the split parent's account the line names.
- */
-function splitSignatureKeys(qifTx: any, transferAccountId?: string): string[] {
-  const base = `split|${qifTx.date}|${qifTx.amount}`;
-  return transferAccountId ? [base, `${base}|${transferAccountId}`] : [base];
-}
-
-/**
  * The counter keys of a transfer line: one per kind of recorded transfer it is
  * matched against (a linked leg, a split-linked row).
  */
@@ -63,10 +53,12 @@ function transferSignatureKeys(ctx: ImportContext, qifTx: any): string[] {
   const transferAccountId = qifTx.transferAccount
     ? transferAccountIdOf(ctx, qifTx.transferAccount)
     : undefined;
-  if (transferAccountId) {
-    keys.push(`linked|${qifTx.date}|${qifTx.amount}|${transferAccountId}`);
-  }
-  keys.push(...splitSignatureKeys(qifTx, transferAccountId));
+  // A line naming a known account is matched only as a linked transfer.
+  keys.push(
+    transferAccountId
+      ? `linked|${qifTx.date}|${qifTx.amount}|${transferAccountId}`
+      : `split|${qifTx.date}|${qifTx.amount}`,
+  );
   return keys;
 }
 
@@ -137,58 +129,41 @@ export async function isDuplicateTransfer(
         `linked|${qifTx.date}|${qifTx.amount}|${mappedTransferAccountId}`,
       );
       if (existingCount > 0 && seenSoFar + 1 <= existingCount) {
-        // A split-linked row is also a linked one (its leg points at the
-        // split's parent), so the row this line takes is gone from the
-        // split-linked counts too.
-        for (const key of splitSignatureKeys(qifTx, mappedTransferAccountId)) {
-          bumpSignature(ctx, key);
-        }
         return true;
       }
     }
   }
 
-  // Check for split-linked transfers (same counting approach). A split-linked
-  // row's other account is its split's parent: when the line names an account,
-  // only a split from that account is this transfer.
-  if (qifTx.isTransfer) {
-    const splitTransferAccountId = qifTx.transferAccount
-      ? transferAccountIdOf(ctx, qifTx.transferAccount)
-      : undefined;
-    const splitRows = () =>
-      ctx.manager
-        .createQueryBuilder(Transaction, "t")
-        .innerJoin(
-          TransactionSplit,
-          "split",
-          "split.linked_transaction_id = t.id",
-        )
-        .where("t.user_id = :userId", { userId: ctx.userId })
-        .andWhere("t.account_id = :accountId", {
-          accountId: ctx.accountId,
-        })
-        .andWhere("t.is_transfer = true")
-        .andWhere("t.transaction_date = :date", { date: qifTx.date })
-        .andWhere("t.amount = :amount", { amount: qifTx.amount })
-        .andWhere(CONFIRMED_AMOUNT_SQL);
+  // Check for split-linked transfers (same counting approach). A line naming
+  // a known account is matched by the linked check above alone: a
+  // split-linked row's leg points at its split's parent, so every split-linked
+  // row from that account is already in the linked count, and one from any
+  // other account is a different transfer, never this line's duplicate.
+  if (
+    qifTx.isTransfer &&
+    !(qifTx.transferAccount && transferAccountIdOf(ctx, qifTx.transferAccount))
+  ) {
+    const existingCount = await ctx.manager
+      .createQueryBuilder(Transaction, "t")
+      .innerJoin(
+        TransactionSplit,
+        "split",
+        "split.linked_transaction_id = t.id",
+      )
+      .where("t.user_id = :userId", { userId: ctx.userId })
+      .andWhere("t.account_id = :accountId", {
+        accountId: ctx.accountId,
+      })
+      .andWhere("t.is_transfer = true")
+      .andWhere("t.transaction_date = :date", { date: qifTx.date })
+      .andWhere("t.amount = :amount", { amount: qifTx.amount })
+      .andWhere(CONFIRMED_AMOUNT_SQL)
+      .getCount();
 
-    // Always count (same rationale as linked transfers above). The line is a
-    // duplicate only while every count still has a row it has not matched:
-    // the shared one over every parent's rows, which a line naming no known
-    // account also takes, and the one of the parent account the line names.
-    const [sharedSeen, scopedSeen] = splitSignatureKeys(
-      qifTx,
-      splitTransferAccountId,
-    ).map((key) => bumpSignature(ctx, key));
-    if (sharedSeen + 1 <= (await splitRows().getCount())) {
-      if (splitTransferAccountId === undefined) return true;
-      const scopedCount = await splitRows()
-        .innerJoin(Transaction, "parent", "split.transaction_id = parent.id")
-        .andWhere("parent.account_id = :transferAccountId", {
-          transferAccountId: splitTransferAccountId,
-        })
-        .getCount();
-      if (scopedSeen + 1 <= scopedCount) return true;
+    // Always count (same rationale as linked transfers above)
+    const seenSoFar = bumpSignature(ctx, `split|${qifTx.date}|${qifTx.amount}`);
+    if (existingCount > 0 && seenSoFar + 1 <= existingCount) {
+      return true;
     }
   }
 

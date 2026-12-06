@@ -937,9 +937,8 @@ describe("ImportRegularProcessorService", () => {
       expect(
         ctx.transferDupCounts.get("linked|2026-01-15|-200|acc-savings"),
       ).toBe(1);
-      expect(
-        ctx.transferDupCounts.get("split|2026-01-15|-200|acc-savings"),
-      ).toBe(1);
+      // A line naming a known account is matched as a linked transfer only.
+      expect(ctx.transferDupCounts.has("split|2026-01-15|-200")).toBe(false);
       expect(managerOf(ctx).createQueryBuilder).not.toHaveBeenCalled();
     });
 
@@ -1086,6 +1085,49 @@ describe("ImportRegularProcessorService", () => {
       expect(ctx.importResult.skipped).toBe(1);
     });
 
+    it("should not run the split-linked count for a line naming a known account", async () => {
+      // A split-linked row from another account would count 1 in an
+      // unscoped split-linked query; the linked count (0) decides alone.
+      const accountMap = new Map<string, string | null>();
+      accountMap.set("Other", "acc-other");
+      const ctx = makeContext({ accountMap });
+      const counts: Array<{ count: number }> = [];
+      managerOf(ctx).createQueryBuilder.mockImplementation(() => {
+        const qb = makeMockQueryBuilder(null);
+        // Linked count 0 (first call); any later getCount would be 1.
+        qb.getCount.mockResolvedValue(counts.length === 0 ? 0 : 1);
+        counts.push({ count: 0 });
+        return qb;
+      });
+
+      await service.processTransaction(ctx, {
+        date: "2025-01-15",
+        amount: -100,
+        isTransfer: true,
+        transferAccount: "Other",
+      });
+
+      expect(ctx.importResult.skipped).toBe(0);
+      expect(ctx.importResult.imported).toBe(1);
+      expect(ctx.transferDupCounts.has("split|2025-01-15|-100")).toBe(false);
+    });
+
+    it("should still run the split-linked count for a line naming no known account", async () => {
+      const ctx = makeContext();
+      managerOf(ctx).createQueryBuilder.mockReturnValue(
+        makeMockQueryBuilder({ id: "tx-split-linked" }),
+      );
+
+      await service.processTransaction(ctx, {
+        date: "2025-01-15",
+        amount: -100,
+        isTransfer: true,
+        transferAccount: "Unknown",
+      });
+
+      expect(ctx.transferDupCounts.get("split|2025-01-15|-100")).toBe(1);
+    });
+
     it("should not skip non-transfer transactions", async () => {
       const ctx = makeContext();
       const qifTx = {
@@ -1112,15 +1154,15 @@ describe("ImportRegularProcessorService", () => {
       // transfer matching the signature. The counting logic should let the
       // second QIF entry through because seenCount (2) > existingCount (1).
       // QB call sequence per processTransaction:
-      //   1. isDuplicateTransfer linked check
-      //   2. isDuplicateTransfer split-linked check
-      //   3. matchPendingTransfer
-      // So for tx2, the linked check is call 4.
+      //   1. isDuplicateTransfer linked check (a mapped line runs no
+      //      split-linked count)
+      //   2. matchPendingTransfer
+      // So for tx2, the linked check is call 3.
       let qbCallCount = 0;
       managerOf(ctx).createQueryBuilder.mockImplementation(() => {
         qbCallCount++;
         const qb = makeMockQueryBuilder(null);
-        if (qbCallCount === 4) {
+        if (qbCallCount === 3) {
           // 2nd tx's linked-transfer check: 1 existing match in DB
           qb.getCount.mockResolvedValue(1);
         }
@@ -1207,15 +1249,15 @@ describe("ImportRegularProcessorService", () => {
       accountMap.set("Source Account", "acc-source");
       const ctx = makeContext({ accountMap });
 
-      // QB call sequence for isDuplicateTransfer:
+      // QB call sequence for isDuplicateTransfer (a mapped line skips the
+      // split-linked count):
       //   1. linked-transfer check (getCount)
-      //   2. split-linked check (getCount)
-      //   3. merged split check (getRawMany)
+      //   2. merged split check (getRawMany)
       let qbCallCount = 0;
       managerOf(ctx).createQueryBuilder.mockImplementation(() => {
         qbCallCount++;
         const qb = makeMockQueryBuilder(null);
-        if (qbCallCount === 3) {
+        if (qbCallCount === 2) {
           // Merged split check: return a group where 2 splits sum to 90
           qb.select = jest.fn().mockReturnValue(qb);
           qb.addSelect = jest.fn().mockReturnValue(qb);
@@ -1253,7 +1295,7 @@ describe("ImportRegularProcessorService", () => {
       managerOf(ctx).createQueryBuilder.mockImplementation(() => {
         qbCallCount++;
         const qb = makeMockQueryBuilder(null);
-        if (qbCallCount === 3) {
+        if (qbCallCount === 2) {
           // Merged split check: splits sum to 80, not 90
           qb.select = jest.fn().mockReturnValue(qb);
           qb.addSelect = jest.fn().mockReturnValue(qb);
@@ -1301,7 +1343,7 @@ describe("ImportRegularProcessorService", () => {
       managerOf(ctx).createQueryBuilder.mockImplementation(() => {
         qbCallCount++;
         const qb = makeMockQueryBuilder(null);
-        if (qbCallCount === 3) {
+        if (qbCallCount === 2) {
           // Merged split check: only 1 split, so count < 2
           qb.select = jest.fn().mockReturnValue(qb);
           qb.addSelect = jest.fn().mockReturnValue(qb);
@@ -1348,7 +1390,7 @@ describe("ImportRegularProcessorService", () => {
       managerOf(ctx).createQueryBuilder.mockImplementation(() => {
         qbCallCount++;
         const qb = makeMockQueryBuilder(null);
-        if (qbCallCount === 3) {
+        if (qbCallCount === 2) {
           qb.select = jest.fn().mockReturnValue(qb);
           qb.addSelect = jest.fn().mockReturnValue(qb);
           qb.groupBy = jest.fn().mockReturnValue(qb);
@@ -1400,7 +1442,7 @@ describe("ImportRegularProcessorService", () => {
       managerOf(ctx).createQueryBuilder.mockImplementation(() => {
         qbCallCount++;
         const qb = makeMockQueryBuilder(null);
-        if (qbCallCount === 3) {
+        if (qbCallCount === 2) {
           qb.select = jest.fn().mockReturnValue(qb);
           qb.addSelect = jest.fn().mockReturnValue(qb);
           qb.groupBy = jest.fn().mockReturnValue(qb);
@@ -1439,7 +1481,7 @@ describe("ImportRegularProcessorService", () => {
       managerOf(ctx).createQueryBuilder.mockImplementation(() => {
         qbCallCount++;
         const qb = makeMockQueryBuilder(null);
-        if (qbCallCount === 3) {
+        if (qbCallCount === 2) {
           qb.select = jest.fn().mockReturnValue(qb);
           qb.addSelect = jest.fn().mockReturnValue(qb);
           qb.groupBy = jest.fn().mockReturnValue(qb);
@@ -2223,11 +2265,11 @@ describe("ImportRegularProcessorService", () => {
       let qbCallCount = 0;
       managerOf(ctx).createQueryBuilder.mockImplementation(() => {
         qbCallCount++;
-        if (qbCallCount <= 2) {
+        if (qbCallCount <= 1) {
           // isDuplicateTransfer checks return null (no duplicates)
           return makeMockQueryBuilder(null);
         }
-        if (qbCallCount === 3) {
+        if (qbCallCount === 2) {
           // matchPendingTransfer returns null
           return makeMockQueryBuilder(null);
         }
@@ -2533,7 +2575,7 @@ describe("ImportRegularProcessorService", () => {
       let qbCallCount = 0;
       managerOf(ctx).createQueryBuilder.mockImplementation(() => {
         qbCallCount++;
-        if (qbCallCount <= 2) {
+        if (qbCallCount <= 1) {
           return makeMockQueryBuilder(null);
         }
         return makeMockQueryBuilder(existingLinkedTx);
@@ -2579,7 +2621,7 @@ describe("ImportRegularProcessorService", () => {
       let qbCallCount = 0;
       managerOf(ctx).createQueryBuilder.mockImplementation(() => {
         qbCallCount++;
-        if (qbCallCount <= 2) {
+        if (qbCallCount <= 1) {
           return makeMockQueryBuilder(null);
         }
         return makeMockQueryBuilder(pendingTransfer);
@@ -2626,7 +2668,7 @@ describe("ImportRegularProcessorService", () => {
       let qbCallCount = 0;
       managerOf(ctx).createQueryBuilder.mockImplementation(() => {
         qbCallCount++;
-        if (qbCallCount <= 2) {
+        if (qbCallCount <= 1) {
           return makeMockQueryBuilder(null);
         }
         return makeMockQueryBuilder(pendingTransfer);
@@ -2831,7 +2873,7 @@ describe("ImportRegularProcessorService", () => {
       let qbCallCount = 0;
       managerOf(ctx).createQueryBuilder.mockImplementation(() => {
         qbCallCount++;
-        if (qbCallCount <= 2) {
+        if (qbCallCount <= 1) {
           return makeMockQueryBuilder(null);
         }
         return makeMockQueryBuilder(pendingTransfer);
@@ -2878,8 +2920,7 @@ describe("ImportRegularProcessorService", () => {
 
       // QB calls sequence:
       // 1. isDuplicateTransfer (regular) -> null
-      // 2. isDuplicateTransfer (split-linked) -> null
-      // 3. matchPendingTransfer -> returns false (not a transfer at top level)
+      // 2. matchPendingTransfer -> returns false (not a transfer at top level)
       // Then for S1's processSplitTransfer:
       // 4. existingLinkedTx query -> null (no existing, so it creates a new linked tx)
       // 5. pendingTransfer query -> null

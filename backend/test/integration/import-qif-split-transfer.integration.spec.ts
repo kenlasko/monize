@@ -272,12 +272,25 @@ describe("QIF split transfer across currencies (integration)", () => {
       expect(result.skipped).toBe(0);
     });
 
-    it("imports a line naming an unmapped account after the parent's line took the row", async () => {
-      const result = await withUserContext(aliceId, () =>
+    it("imports a fourth line from the parent when the parent recorded three", async () => {
+      // A second payment from Checking with two 60.00 split lines into
+      // Target: Target now holds three split-linked rows from Checking.
+      await withUserContext(aliceId, () =>
         importer.importQifFile(aliceId, {
           content:
-            "!Type:Bank\nD01/15/2025\nT60.00\nL[Checking]\n^\n" +
-            "D01/15/2025\nT60.00\nL[Unmapped]\n^\n",
+            "!Type:Bank\nD01/15/2025\nT-120.00\nPShop again\n" +
+            "S[Target]\n$-60.00\nS[Target]\n$-60.00\n^\n",
+          accountId: checkingId,
+          categoryMappings: [],
+          accountMappings: [{ originalName: "Target", accountId: targetId }],
+          dateFormat: "MM/DD/YYYY",
+        } as never),
+      );
+      const line = "D01/15/2025\nT60.00\nL[Checking]\n^\n";
+
+      const result = await withUserContext(aliceId, () =>
+        importer.importQifFile(aliceId, {
+          content: `!Type:Bank\n${line}${line}${line}${line}`,
           accountId: targetId,
           categoryMappings: [],
           accountMappings: [
@@ -287,7 +300,7 @@ describe("QIF split transfer across currencies (integration)", () => {
         } as never),
       );
 
-      expect(result.skipped).toBe(1);
+      expect(result.skipped).toBe(3);
       expect(result.imported).toBe(1);
     });
 
