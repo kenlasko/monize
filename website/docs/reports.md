@@ -203,7 +203,7 @@ The Monte Carlo report projects how a portfolio could grow (and be drawn down) b
    - **Starting value**, or tick **Use current balance on each run** to start from the accounts' value
    - **Contribution phase** -- **Years**, **Annual contribution**, and **Contribution growth**
    - **Withdrawal phase** -- **Years**, **Annual withdrawal** (in today's money, grown with inflation), and an optional **Target (today's value)**
-   - **Additional cash flows** -- **+ Add cash flow** for one-time or recurring inflows and outflows, such as a pension or a home purchase, optionally adjusted for inflation
+   - **Additional cash flows** -- **+ Add cash flow** for one-time or recurring inflows and outflows, such as a pension or a home purchase, where a recurring flow can be adjusted for inflation (a one-time flow is in the money of its year)
    - **Return assumptions** -- **Specify expected return** (with **Expected return** and **Volatility**), or **Use historical returns from selected accounts**; plus **Inflation** and the number of **Simulations**
 3. Click **Run simulation**
 

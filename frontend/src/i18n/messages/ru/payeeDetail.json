@@ -93,6 +93,7 @@
     "aliases": "Псевдонимы",
     "largestTransaction": "Крупнейшая проводка",
     "largestValue": "{amount} — {date}",
+    "largestUnknownRates": "Неизвестно: нет курса обмена из {currencies} в {reportingCurrency}. Добавьте или обновите курсы на странице «Валюты».",
     "overpaymentFor": "Получатель досрочных платежей для",
     "website": "Сайт",
     "address": "Адрес",

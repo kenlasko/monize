@@ -93,6 +93,7 @@
     "aliases": "别名",
     "largestTransaction": "最大交易",
     "largestValue": "{date} 的 {amount}",
+    "largestUnknownRates": "未知：没有从 {currencies} 到 {reportingCurrency} 的汇率。请在“货币”页面添加或刷新汇率。",
     "overpaymentFor": "作为以下账户的额外还款收款人",
     "website": "网站",
     "address": "地址",

@@ -81,6 +81,7 @@
     "firstTransaction": "Перша транзакція",
     "largestTransaction": "Найбільша транзакція",
     "largestValue": "{amount} — {date}",
+    "largestUnknownRates": "Невідомо: немає курсу обміну з {currencies} у {reportingCurrency}. Додайте або оновіть курси на сторінці «Валюти».",
     "defaultFor": "Категорія за замовчуванням для",
     "defaultForMore": "+ще {count}",
     "description": "Опис",

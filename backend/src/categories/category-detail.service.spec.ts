@@ -58,6 +58,7 @@ describe("CategoryDetailService", () => {
       addOrderBy: jest.fn().mockReturnThis(),
       setParameter: jest.fn().mockReturnThis(),
       limit: jest.fn().mockReturnThis(),
+      distinctOn: jest.fn().mockReturnThis(),
       getRawOne: jest.fn().mockResolvedValue(undefined),
       getRawMany: jest.fn().mockResolvedValue([]),
       ...overrides,
@@ -94,7 +95,9 @@ describe("CategoryDetailService", () => {
       );
     txManager.createQueryBuilder.mockImplementationOnce(() =>
       queryBuilder({
-        getRawOne: jest.fn().mockResolvedValue(options.largestRow),
+        getRawMany: jest
+          .fn()
+          .mockResolvedValue(options.largestRow ? [options.largestRow] : []),
       }),
     );
     // getAllCategoryIdsWithChildren reads every category of the user.

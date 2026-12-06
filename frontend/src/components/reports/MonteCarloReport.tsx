@@ -272,7 +272,7 @@ export function MonteCarloReport() {
         flowType: cf.flowType,
         startYear: start,
         endYear: cf.endYear ?? null,
-        inflationAdjust: cf.inflationAdjust,
+        inflationAdjust: cf.flowType === 'RECURRING' && cf.inflationAdjust,
       };
       markers.push({ ...base, role: 'start', year: startLabel, yValue: startY });
       if (cf.flowType === 'RECURRING') {
@@ -899,23 +899,28 @@ export function MonteCarloReport() {
                           toggle / trash row sits at the same vertical
                           position as the input fields when items-end on
                           the parent aligns the cell bottoms. */}
-                      <div
-                        aria-hidden="true"
-                        className="block text-xs font-medium mb-1 select-none invisible"
-                      >
-                        {t('monteCarlo.cashFlowInflate')}
-                      </div>
-                      <div className="flex items-center gap-2 h-[2.375rem]">
-                        <label className="inline-flex items-center gap-1.5 text-xs text-gray-700 dark:text-gray-300 cursor-pointer">
-                          <ToggleSwitch
-                            checked={cf.inflationAdjust}
-                            onChange={(v) =>
-                              updateCashFlow(idx, { inflationAdjust: v })
-                            }
-                            label={t('monteCarlo.cashFlowInflate')}
-                          />
+                      {cf.flowType === 'RECURRING' && (
+                        <div
+                          aria-hidden="true"
+                          className="block text-xs font-medium mb-1 select-none invisible"
+                        >
                           {t('monteCarlo.cashFlowInflate')}
-                        </label>
+                        </div>
+                      )}
+                      <div className="flex items-center gap-2 h-[2.375rem]">
+                        {/* A one-time flow is nominal in its own year, so inflation has nothing to adjust. */}
+                        {cf.flowType === 'RECURRING' && (
+                          <label className="inline-flex items-center gap-1.5 text-xs text-gray-700 dark:text-gray-300 cursor-pointer">
+                            <ToggleSwitch
+                              checked={cf.inflationAdjust}
+                              onChange={(v) =>
+                                updateCashFlow(idx, { inflationAdjust: v })
+                              }
+                              label={t('monteCarlo.cashFlowInflate')}
+                            />
+                            {t('monteCarlo.cashFlowInflate')}
+                          </label>
+                        )}
                         <button
                           type="button"
                           onClick={() => removeCashFlow(idx)}

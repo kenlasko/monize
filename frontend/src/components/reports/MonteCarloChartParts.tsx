@@ -110,7 +110,7 @@ export function FanChartTooltip({
                   {e.income ? '+' : ''}
                   {fmt(e.amount)}
                   {e.flowType === 'RECURRING' ? ` ${t('monteCarlo.cashFlowPerYear')}` : ''}
-                  {e.inflationAdjust ? t('monteCarlo.tooltipInflated') : ''}
+                  {e.flowType === 'RECURRING' && e.inflationAdjust ? t('monteCarlo.tooltipInflated') : ''}
                 </div>
                 <div className="text-xs text-gray-500 dark:text-gray-400">
                   {e.flowType === 'ONE_TIME'

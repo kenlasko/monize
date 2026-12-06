@@ -81,6 +81,7 @@
     "firstTransaction": "첫 거래",
     "largestTransaction": "최대 거래",
     "largestValue": "{date}에 {amount}",
+    "largestUnknownRates": "알 수 없음: {currencies}에서 {reportingCurrency}(으)로의 환율이 없습니다. 통화 페이지에서 환율을 추가하거나 새로 고치세요.",
     "defaultFor": "기본 카테고리로 지정된 수취인",
     "defaultForMore": "+{count}개 더",
     "description": "설명",

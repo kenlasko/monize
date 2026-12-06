@@ -1,11 +1,11 @@
-import { Category } from './category';
+import { Category } from "./category";
 
 /** Where a looked-up contact detail came from. Mirrors the backend's list. */
 export type ContactLookupSource =
-  | 'ai-web-search'
-  | 'ai-knowledge'
-  | 'ai-relay'
-  | 'google-places';
+  | "ai-web-search"
+  | "ai-knowledge"
+  | "ai-relay"
+  | "google-places";
 
 export interface Payee {
   id: string;
@@ -108,6 +108,11 @@ export interface PayeeDetail {
   stats: PayeeDetailStats;
   accounts: PayeeAccountBreakdownRow[];
   largestTransaction: PayeeLargestTransaction | null;
+  /** Set when the largest is unknown: the currencies with no rate into the reporting currency. */
+  largestTransactionMissingRates: {
+    currencies: string[];
+    reportingCurrency: string;
+  } | null;
   overpaymentForAccounts: { accountId: string; accountName: string }[];
 }
 
@@ -129,19 +134,19 @@ export interface PayeeAlias {
  * behind it, and `disabled` means the automatic lookup is switched off.
  */
 export type ContactLookupReason =
-  | 'ok'
-  | 'none'
-  | 'disabled'
-  | 'no_provider'
-  | 'quota_exceeded'
-  | 'failed';
+  | "ok"
+  | "none"
+  | "disabled"
+  | "no_provider"
+  | "quota_exceeded"
+  | "failed";
 
-export type ContactLookupField = 'website' | 'address' | 'email' | 'phone';
+export type ContactLookupField = "website" | "address" | "email" | "phone";
 export const CONTACT_LOOKUP_FIELDS: readonly ContactLookupField[] = [
-  'website',
-  'address',
-  'email',
-  'phone',
+  "website",
+  "address",
+  "email",
+  "phone",
 ];
 
 export interface PayeeContactSuggestion {
@@ -166,7 +171,7 @@ export interface PayeeContactSuggestion {
    */
   phone: string | null;
   source: ContactLookupSource;
-  confidence: 'high' | 'medium' | 'low' | null;
+  confidence: "high" | "medium" | "low" | null;
   notes: string | null;
   /**
    * Fields whose value here refines one the caller already had -- the full
@@ -227,7 +232,7 @@ export interface CreatePayeeData {
   deferContactLookup?: boolean;
 }
 
-export type ApplyCategoryToTransactions = 'none' | 'uncategorized' | 'all';
+export type ApplyCategoryToTransactions = "none" | "uncategorized" | "all";
 
 export interface UpdatePayeeData extends Partial<CreatePayeeData> {
   isActive?: boolean;
@@ -251,7 +256,7 @@ export interface MergePayeeResult {
   sourcePayeeDeleted: boolean;
 }
 
-export type CategoryMatchMode = 'off' | 'category' | 'subcategory';
+export type CategoryMatchMode = "off" | "category" | "subcategory";
 
 export interface AutoMergePreviewParams {
   minGroupSize: number;
@@ -360,6 +365,9 @@ export interface DeactivationCandidate {
   defaultCategoryName: string | null;
 }
 
-export type PayeeStatusFilter = 'active' | 'inactive' | 'all';
+export type PayeeStatusFilter = "active" | "inactive" | "all";
 
-export type PayeeCategoryFilter = 'all' | 'noDefaultCategory' | 'uncategorizedTransactions';
+export type PayeeCategoryFilter =
+  | "all"
+  | "noDefaultCategory"
+  | "uncategorizedTransactions";

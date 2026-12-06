@@ -93,6 +93,7 @@
     "aliases": "Aliassen",
     "largestTransaction": "Grootste transactie",
     "largestValue": "{amount} op {date}",
+    "largestUnknownRates": "Onbekend: geen wisselkoers van {currencies} naar {reportingCurrency}. Voeg koersen toe of vernieuw ze op de pagina Valuta.",
     "overpaymentFor": "Begunstigde voor extra aflossing van",
     "website": "Website",
     "address": "Adres",

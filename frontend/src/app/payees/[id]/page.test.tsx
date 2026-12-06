@@ -167,6 +167,7 @@ function detailFixture(overrides: Partial<PayeeDetail> = {}): PayeeDetail {
       accountName: 'Chequing',
       description: null,
     },
+    largestTransactionMissingRates: null,
     overpaymentForAccounts: [],
     ...overrides,
   };

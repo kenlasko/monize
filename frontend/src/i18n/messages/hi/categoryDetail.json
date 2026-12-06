@@ -81,6 +81,7 @@
     "firstTransaction": "पहला लेन-देन",
     "largestTransaction": "सबसे बड़ा लेन-देन",
     "largestValue": "{date} को {amount}",
+    "largestUnknownRates": "अज्ञात: {currencies} से {reportingCurrency} का कोई विनिमय दर नहीं है। मुद्राएँ पृष्ठ पर दरें जोड़ें या ताज़ा करें।",
     "defaultFor": "इनकी डिफ़ॉल्ट श्रेणी",
     "defaultForMore": "+{count} और",
     "description": "विवरण",

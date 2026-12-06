@@ -26,6 +26,7 @@ import {
 import { MONEY_SCALE, toMoneyNumber } from "../common/round.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import { reportFigure } from "../common/report-figure";
+import { NET_SPEND_AMOUNT, isNetSpending } from "./spending-reports.service";
 import { investmentExclusionSql } from "../common/investment-filter.util";
 import {
   investmentCategoryPostingsSql,
@@ -113,15 +114,24 @@ export class AnomalyReportsService {
         t.currency_code,
         ${rateBasisColumnsSql("$4")},
         COALESCE(ts.category_id, t.category_id) as category_id,
-        ABS(COALESCE(ts.amount, t.amount)) as amount,
+        ${NET_SPEND_AMOUNT} as amount,
         false AS is_posting
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
+      LEFT JOIN categories c ON c.id = COALESCE(ts.category_id, t.category_id) AND c.user_id = t.user_id
       WHERE t.user_id = $1
         AND t.transaction_date >= $2
         AND t.transaction_date <= $3
-        AND COALESCE(ts.amount, t.amount) < 0
+        -- An outflow of any category, and a refund only of an expense category
+        -- or none, so the month nets as Spending by Category does (INV-REPORT-004).
+        AND (
+          COALESCE(ts.amount, t.amount) < 0
+          OR (
+            COALESCE(ts.amount, t.amount) > 0
+            AND (c.id IS NULL OR ${categoryTypeIs("c", "expense")})
+          )
+        )
         AND t.is_transfer = false
         AND (t.status IS NULL OR t.status != 'VOID')
         AND t.parent_transaction_id IS NULL
@@ -141,12 +151,12 @@ export class AnomalyReportsService {
         p.currency_code,
         ${rateBasisColumnsSql("$4", "p")},
         p.category_id,
-        ABS(p.amount) as amount,
+        -p.amount as amount,
         true AS is_posting
       FROM ${investmentCategoryPostingsSql()} p
       JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
       WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
-        AND p.amount < 0
+        AND p.amount <> 0
         AND ${categoryTypeIs("c", "expense")}
       ORDER BY transaction_date
     `;
@@ -187,9 +197,12 @@ export class AnomalyReportsService {
       excludedCount: gaps.excludedCount,
     };
 
-    // A transaction is judged against the transactions; a posting adds to its
-    // category's month only.
-    const transactions = converted.filter((row) => row.is_posting !== true);
+    // `amount` is the signed net spend: a refund is negative. Only the category
+    // spike nets it; a transaction is judged against the outflows, and a posting
+    // adds to its category's month only.
+    const transactions = converted.filter(
+      (row) => row.is_posting !== true && row.converted > 0,
+    );
     if (transactions.length < 10) {
       return {
         statistics: { mean: 0, stdDev: 0 },
@@ -364,7 +377,7 @@ export class AnomalyReportsService {
       const previousMonth = previousMonthByCategory.get(categoryId);
       const currentAmount = currentMonth.unroundedSubtotal;
       const previousAmount = previousMonth?.unroundedSubtotal ?? 0;
-      if (previousAmount < 50) return;
+      if (previousAmount < 50 || !isNetSpending(currentAmount)) return;
 
       const percentChange =
         ((currentAmount - previousAmount) / previousAmount) * 100;

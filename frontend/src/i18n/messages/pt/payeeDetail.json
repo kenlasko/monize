@@ -93,6 +93,7 @@
     "aliases": "Alias",
     "largestTransaction": "Maior transação",
     "largestValue": "{amount} em {date}",
+    "largestUnknownRates": "Desconhecido: não existe taxa de câmbio de {currencies} para {reportingCurrency}. Adicione ou atualize as taxas na página Moedas.",
     "overpaymentFor": "Beneficiário de amortização extra de",
     "website": "Site",
     "address": "Morada",
