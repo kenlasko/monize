@@ -228,7 +228,12 @@ export class ImportInvestmentProcessorService {
     await assertSecuritiesActiveIn(ctx.manager, ctx.userId, [securityId]);
 
     // Calculate amounts
-    const quantity = qifTx.quantity || 0;
+    // The action carries the direction; a stock split's Q is a ratio.
+    const rawQuantity = qifTx.quantity || 0;
+    const quantity =
+      baseInvestmentAction(action) === InvestmentAction.SPLIT
+        ? rawQuantity
+        : Math.abs(rawQuantity);
     let price = qifTx.price || 0;
     const commission = qifTx.commission || 0;
     // A QIF `T`/`$` amount is what the trade actually came to.
@@ -575,12 +580,14 @@ export class ImportInvestmentProcessorService {
       isTransfer: !!transferAccountId,
     });
     const savedCashTx = await ctx.manager.save(cashTx);
-    await updateAccountBalance(
-      ctx.manager,
-      cashAccountId,
-      cashAmount,
-      cashDecimals,
-    );
+    if (status !== TransactionStatus.VOID) {
+      await updateAccountBalance(
+        ctx.manager,
+        cashAccountId,
+        cashAmount,
+        cashDecimals,
+      );
+    }
 
     if (transferAccountId) {
       ctx.affectedAccountIds.add(transferAccountId);
@@ -633,12 +640,14 @@ export class ImportInvestmentProcessorService {
         await ctx.manager.update(Transaction, savedCashTx.id, {
           linkedTransactionId: savedLinkedTx.id,
         });
-        await updateAccountBalance(
-          ctx.manager,
-          transferAccountId,
-          counterpart.amount,
-          await currencyMoneyDecimals(ctx, targetCurrency),
-        );
+        if (status !== TransactionStatus.VOID) {
+          await updateAccountBalance(
+            ctx.manager,
+            transferAccountId,
+            counterpart.amount,
+            await currencyMoneyDecimals(ctx, targetCurrency),
+          );
+        }
       }
     }
 
@@ -777,11 +786,13 @@ export class ImportInvestmentProcessorService {
     investmentTx.exchangeRate = converted.exchangeRate;
     await ctx.manager.save(investmentTx);
 
-    await updateAccountBalance(
-      ctx.manager,
-      cashAccountId,
-      cashAmount,
-      await currencyMoneyDecimals(ctx, cashAccountCurrency),
-    );
+    if (cashTx.status !== TransactionStatus.VOID) {
+      await updateAccountBalance(
+        ctx.manager,
+        cashAccountId,
+        cashAmount,
+        await currencyMoneyDecimals(ctx, cashAccountCurrency),
+      );
+    }
   }
 }

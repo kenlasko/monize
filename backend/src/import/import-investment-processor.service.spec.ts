@@ -935,6 +935,69 @@ describe("ImportInvestmentProcessorService", () => {
     });
   });
 
+  describe("negative quantity and VOID rows (#2708)", () => {
+    const run = async (qifTx: Record<string, unknown>) => {
+      const ctx = makeContext({
+        securityMap: new Map<string, string | null>([["Apple Inc", "sec-1"]]),
+      });
+      managerOf(ctx).findOne.mockImplementation((entity: any) =>
+        Promise.resolve(
+          entity === Holding
+            ? { accountId, securityId: "sec-1", quantity: 20, averageCost: 140 }
+            : null,
+        ),
+      );
+      await service.processTransaction(ctx, {
+        security: "Apple Inc",
+        price: 150,
+        date: "2025-01-15",
+        ...qifTx,
+      });
+      return ctx;
+    };
+    const tradeOf = (ctx: ImportContext) =>
+      managerOf(ctx).save.mock.calls[0][0] as InvestmentTransaction;
+    const deltas = (ctx: ImportContext) =>
+      (managerOf(ctx).query.mock.calls as unknown[][]).filter(([sql]) =>
+        String(sql).includes("SET current_balance"),
+      );
+
+    it.each(["Buy", "Sell"])(
+      "stores a %s of quantity -10 exactly as +10",
+      async (action) => {
+        const negative = tradeOf(await run({ action, quantity: -10 }));
+        const positive = tradeOf(await run({ action, quantity: 10 }));
+
+        expect(negative.quantity).toBe(10);
+        expect(negative.totalAmount).toBeGreaterThan(0);
+        expect(negative.price).toBe(positive.price);
+        expect(negative.totalAmount).toBe(positive.totalAmount);
+      },
+    );
+
+    it("leaves a stock split ratio as written", async () => {
+      expect(
+        tradeOf(await run({ action: "StkSplit", quantity: 0.5 })).quantity,
+      ).toBe(0.5);
+    });
+
+    it("moves no cash balance for a VOID trade, and moves it when not void", async () => {
+      const voided = await run({ action: "Buy", quantity: 10, void: true });
+      expect(voided.importResult.imported).toBe(1);
+      expect(deltas(voided)).toHaveLength(0);
+
+      expect(deltas(await run({ action: "Buy", quantity: 10 }))).toHaveLength(
+        1,
+      );
+    });
+
+    it("moves no balance for a VOID cash-only row, and moves it when not void", async () => {
+      const cash = { action: "IntInc", amount: 12 };
+      expect(deltas(await run({ ...cash, void: true }))).toHaveLength(0);
+      expect(deltas(await run(cash))).toHaveLength(1);
+    });
+  });
+
   describe("autoCreateSecurity (via processTransaction)", () => {
     it("should auto-create a security when not found in securityMap", async () => {
       const ctx = makeContext();

@@ -39,6 +39,7 @@ import {
 } from "../common/fx-entry.util";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { tr } from "../i18n/translate";
+import { validateSplitAmountSum } from "../common/split-amount.util";
 import { TransactionRulesApplierService } from "../transaction-rules/transaction-rules-applier.service";
 
 /**
@@ -63,6 +64,15 @@ export class ImportRegularProcessorService {
     assertImportAmountPrecision(ctx, qifTx.amount, "amount");
     for (const split of qifTx.splits ?? []) {
       assertImportAmountPrecision(ctx, split.amount, "split amount");
+    }
+    // A split whose lines do not sum to the parent is refused, never written
+    // (the row's savepoint rolls back); a one-line QIF split stays accepted.
+    if (qifTx.splits?.length) {
+      validateSplitAmountSum(qifTx.splits, qifTx.amount, {
+        decimals: importMoneyDecimals(ctx),
+        allowSinglePassthrough: true,
+        isPassthrough: () => true,
+      });
     }
 
     // A row whose bank id the account already holds, on a row of the same date
@@ -184,13 +194,15 @@ export class ImportRegularProcessorService {
       await this.processSplits(ctx, qifTx, savedTx, status, baseTime);
     }
 
-    // Update account balance
-    await updateAccountBalance(
-      ctx.manager,
-      ctx.accountId,
-      qifTx.amount,
-      importMoneyDecimals(ctx),
-    );
+    // Update account balance; a VOID row moves none (INV-TRANSFER-001).
+    if (status !== TransactionStatus.VOID) {
+      await updateAccountBalance(
+        ctx.manager,
+        ctx.accountId,
+        qifTx.amount,
+        importMoneyDecimals(ctx),
+      );
+    }
 
     // Handle non-split transfers
     if (isTransfer && transferAccountId) {
@@ -789,12 +801,14 @@ export class ImportRegularProcessorService {
       linkedTransactionId: savedTx.id,
     });
 
-    await updateAccountBalance(
-      ctx.manager,
-      splitTransferAccountId,
-      linkedAmount,
-      leg.decimals,
-    );
+    if (status !== TransactionStatus.VOID) {
+      await updateAccountBalance(
+        ctx.manager,
+        splitTransferAccountId,
+        linkedAmount,
+        leg.decimals,
+      );
+    }
   }
 
   /**
@@ -1104,11 +1118,13 @@ export class ImportRegularProcessorService {
       linkedTransactionId: savedLinkedTx.id,
     });
 
-    await updateAccountBalance(
-      ctx.manager,
-      transferAccountId,
-      leg.amount,
-      leg.decimals,
-    );
+    if (status !== TransactionStatus.VOID) {
+      await updateAccountBalance(
+        ctx.manager,
+        transferAccountId,
+        leg.amount,
+        leg.decimals,
+      );
+    }
   }
 }
