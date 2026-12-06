@@ -56,7 +56,11 @@ import {
   countryForCurrency,
   COUNTRY_OPTIONS,
 } from "./security-enums";
-import { todayYMD } from "../common/date-utils";
+import {
+  notAfterTodaySql,
+  readerToday,
+  USER_DATED_PRICE_SOURCES,
+} from "./latest-price.util";
 import {
   DailyPriceChange,
   PricePoint,
@@ -953,13 +957,13 @@ export class SecuritiesService {
       security_id: string;
       source: string | null;
       close_price: string | number | null;
-    }> = await withScopedDb(this.dataSource, (m) =>
+    }> = await withScopedDb(this.dataSource, async (m) =>
       m.query(
         `SELECT DISTINCT ON (security_id) security_id, source, close_price
          FROM security_prices
-         WHERE security_id = ANY($1::uuid[])
+         WHERE security_id = ANY($1::uuid[]) AND ${notAfterTodaySql("$2", "$3")}
          ORDER BY security_id, price_date DESC, created_at DESC`,
-        [ids],
+        [ids, await readerToday(m), USER_DATED_PRICE_SOURCES],
       ),
     );
     const latestById = new Map(rows.map((r) => [r.security_id, r]));
@@ -1446,6 +1450,7 @@ export class SecuritiesService {
     if (securities.length === 0) return [];
 
     const ids = securities.map((s) => s.id);
+    const today = await withScopedDb(this.dataSource, readerToday);
     // Two most recent prices per security in a single pass. The dates come with
     // them: whether the pair is a daily move at all is a question about when
     // the two closes are, not only what they are.
@@ -1460,11 +1465,11 @@ export class SecuritiesService {
          SELECT security_id, close_price, price_date,
                 ROW_NUMBER() OVER (PARTITION BY security_id ORDER BY price_date DESC) as rn
          FROM security_prices
-         WHERE security_id = ANY($1::uuid[])
+         WHERE security_id = ANY($1::uuid[]) AND ${notAfterTodaySql("$2", "$3")}
        ) sub
        WHERE rn <= 2
        ORDER BY security_id, rn`,
-        [ids],
+        [ids, today, USER_DATED_PRICE_SOURCES],
       ),
     );
 
@@ -1475,7 +1480,6 @@ export class SecuritiesService {
       priceMap.set(row.security_id, existing);
     }
 
-    const today = todayYMD();
     return securities.map((s) => {
       const prices = priceMap.get(s.id) || [];
       // The price shown is the latest close there is, even when it is too old
@@ -1507,20 +1511,21 @@ export class SecuritiesService {
   async getDailyPriceChange(
     securityId: string,
   ): Promise<DailyPriceChange | null> {
+    const today = await withScopedDb(this.dataSource, readerToday);
     const rows: Array<{ close_price: string; price_date: string }> =
       await withScopedDb(this.dataSource, (m) =>
         m.query(
           `SELECT close_price, TO_CHAR(price_date, 'YYYY-MM-DD') AS price_date
              FROM security_prices
-           WHERE security_id = $1
+           WHERE security_id = $1 AND ${notAfterTodaySql("$2", "$3")}
            ORDER BY price_date DESC
            LIMIT 2`,
-          [securityId],
+          [securityId, today, USER_DATED_PRICE_SOURCES],
         ),
       );
     return resolveDailyPriceChange(
       rows.map((r) => ({ price: Number(r.close_price), date: r.price_date })),
-      todayYMD(),
+      today,
     );
   }
 

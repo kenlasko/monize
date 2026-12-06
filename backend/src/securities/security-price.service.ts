@@ -48,6 +48,7 @@ import { getMarketSessionFromQuote } from "./providers/market-session.util";
 import { isSessionSettled } from "./providers/settled-bar.util";
 import { assertDailySeries } from "./providers/daily-spacing.util";
 import { MARKET_PRICED_TRADE_ACTIONS } from "./investment-replay.util";
+import { TRANSACTION_SOURCES } from "./latest-price.util";
 import {
   invalidateAllPortfolioSummaries,
   invalidatePortfolioSummary,
@@ -71,22 +72,6 @@ import { assertManualPriceIsCashPrice } from "../bonds/bond-write-guard";
 import { SecurityType } from "./security-enums";
 
 export { SecurityLookupResult } from "./providers/quote-provider.interface";
-
-// Lowercased action names a transaction-derived price row is stored under.
-// Derived from the shared trade list so a new Money-vocabulary action cannot
-// write a source this guard list does not recognize (an unlisted source would
-// never be overwritten or cleaned up again). It is also the whole list of rows
-// a transaction-derived price may replace: another transaction price, and
-// nothing else. A bond-engine row is not among them (INV-BOND-005): a
-// transaction price is one lot's trade price, not the holding's value, so for a
-// linked security the engine's row replaces a transaction-derived one and never
-// the reverse; the engine's own upsert replaces every non-manual row, so the
-// two orders end the same.
-const TRANSACTION_SOURCES = [
-  ...MARKET_PRICED_TRADE_ACTIONS.map((action) => action.toLowerCase()),
-  "transfer_in",
-  "transfer_out",
-];
 
 /**
  * A provider write is re-checked against the link at the moment of the write,
@@ -858,7 +843,8 @@ export class SecurityPriceService {
         }
       }
 
-      const tradingDate = formatDateYMD(getTradingDateFromQuote(quote, group[0]?.exchange),
+      const tradingDate = formatDateYMD(
+        getTradingDateFromQuote(quote, group[0]?.exchange),
       );
       for (const security of group) {
         // Per security, although the quote was fetched once for the group: the
