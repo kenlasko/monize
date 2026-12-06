@@ -332,8 +332,8 @@ export interface CreateScheduledTransactionData {
   customRecurrence?: CustomRecurrence | null;
   nextDueDate: string;
   startDate?: string;
-  endDate?: string;
-  occurrencesRemaining?: number;
+  endDate?: string | null;
+  occurrencesRemaining?: number | null;
   isActive?: boolean;
   autoPost?: boolean;
   amountIsEstimated?: boolean;

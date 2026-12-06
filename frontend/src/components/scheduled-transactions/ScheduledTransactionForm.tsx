@@ -1448,8 +1448,8 @@ export function ScheduledTransactionForm({
         description: data.description || null,
         referenceNumber: data.referenceNumber || null,
         paymentWebsite: data.paymentWebsite?.trim() || null,
-        endDate: useEndDate ? data.endDate : null,
-        occurrencesRemaining: useOccurrences ? data.occurrencesRemaining : null,
+        endDate: useEndDate ? data.endDate || null : null,
+        occurrencesRemaining: useOccurrences ? (data.occurrencesRemaining ?? null) : null,
         tagIds: selectedTagIds.length > 0 ? selectedTagIds : [],
         // The canonical rule while Custom; null otherwise, which clears it.
         customRecurrence: data.frequency === 'CUSTOM' ? canonicalCustomRecurrence(data.customRecurrence) : null,

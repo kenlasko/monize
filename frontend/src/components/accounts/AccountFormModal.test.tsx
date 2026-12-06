@@ -425,6 +425,27 @@ describe('AccountFormModal', () => {
     }
   });
 
+  it('keeps a stored number the form did not submit (issue #2712 M-2)', async () => {
+    mockUpdate.mockResolvedValue({});
+    render(
+      <AccountFormModal
+        formModal={buildFormModal({
+          editingItem: { id: 'a-1', accountType: 'CHEQUING', statementDueDay: 15 } as Account,
+          isEditing: true,
+        })}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(capturedOnSubmit).not.toBeNull());
+    await act(async () => {
+      await capturedOnSubmit!({ name: 'Chq', accountType: 'CHEQUING' });
+    });
+
+    const [, payload] = mockUpdate.mock.calls[0];
+    expect(payload).not.toHaveProperty('statementDueDay');
+  });
+
   // A pair is one account with two ledgers, so the form can carry edits to
   // both. The account's own update goes first, since a rename is what the
   // server propagates to the partner.

@@ -138,14 +138,16 @@ export function AccountFormModal({
           cleanedData.fxFeePercent = null;
         }
 
-        // Same rule for the other optional numbers: null only when the row
-        // stored a value, so a field hidden for this type is never nulled.
+        // Same rule for the other optional numbers: null only when the form
+        // submitted the key and the row stored a value. A form branch that
+        // omits the key (a settlement account) leaves the stored value alone.
         for (const key of [
           'creditLimit',
           'interestRate',
           'statementDueDay',
           'statementSettlementDay',
         ] as const) {
+          if (!(key in data)) continue;
           const v = cleanedData[key];
           const empty =
             v === undefined || v === '' || (typeof v === 'number' && isNaN(v));

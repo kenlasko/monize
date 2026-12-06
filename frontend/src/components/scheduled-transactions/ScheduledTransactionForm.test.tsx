@@ -926,6 +926,31 @@ describe('ScheduledTransactionForm', () => {
     expect(payload).toHaveProperty('occurrencesRemaining', null);
   });
 
+  it('sends null occurrencesRemaining when the count is emptied with its toggle on (issue #2712 M-2)', async () => {
+    const existingSt = {
+      id: 's1', accountId: 'acc-1', name: 'Installments', amount: -200,
+      currencyCode: 'CAD', frequency: 'MONTHLY' as const,
+      nextDueDate: '2024-03-01T00:00:00Z', endDate: null,
+      occurrencesRemaining: 5,
+      isActive: true, autoPost: false, reminderDaysBefore: 3,
+      isTransfer: false, isSplit: false,
+    } as any;
+    mockUpdate.mockClear();
+
+    render(<ScheduledTransactionForm scheduledTransaction={existingSt} />);
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText('# remaining')).toBeInTheDocument();
+    });
+    fireEvent.change(screen.getByPlaceholderText('# remaining'), { target: { value: '' } });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Update'));
+    });
+
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+    const [, payload] = mockUpdate.mock.calls[0];
+    expect(payload).toHaveProperty('occurrencesRemaining', null);
+  });
+
   it('pre-fills occurrences remaining from existing scheduled transaction', async () => {
     const existingSt = {
       id: 's1', accountId: 'acc-1', name: 'Installments', amount: -200,

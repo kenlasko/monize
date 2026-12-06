@@ -455,7 +455,7 @@ export function AccountForm({
               ? Math.round(Math.abs(Number(account.openingBalance)) * 100) / 100
               : loadedEntryAmount(Number(account.openingBalance), account.currencyCode))
             : undefined,
-          creditLimit: account.creditLimit
+          creditLimit: account.creditLimit != null
             ? Math.round(Number(account.creditLimit) * 100) / 100
             : undefined,
           lowBalanceThreshold:
