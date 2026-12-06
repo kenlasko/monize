@@ -1934,6 +1934,34 @@ describe("TransactionSplitService", () => {
       expect(result.linkedTransactionId).toBe("linked-tx-new");
     });
 
+    it("refuses a transfer line into a closed account before writing anything", async () => {
+      const transaction = {
+        ...mockTransaction,
+        isSplit: true,
+        amount: -100,
+      } as Transaction;
+      lockParent(transaction);
+      splitsRepository.find.mockResolvedValue([{ ...mockSplit, amount: -60 }]);
+      accountsService.findOne.mockResolvedValue({
+        id: "account-2",
+        name: "Old savings",
+        currencyCode: "CAD",
+        isClosed: true,
+      });
+
+      await expect(
+        service.addSplit(
+          transaction,
+          { amount: -40, transferAccountId: "account-2" },
+          "user-1",
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(splitsRepository.save).not.toHaveBeenCalled();
+      expect(transactionsRepository.save).not.toHaveBeenCalled();
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
+      expect(accountsService.recalculateCurrentBalance).not.toHaveBeenCalled();
+    });
+
     it("throws NotFoundException when saved split cannot be found with relations", async () => {
       const transaction = {
         ...mockTransaction,
@@ -3002,6 +3030,34 @@ describe("TransactionSplitService", () => {
 
   describe("future-dated transactions", () => {
     describe("createSplits", () => {
+      it("refuses a transfer line into a closed account for a future-dated parent, writing nothing", async () => {
+        mockedIsTransactionInFuture.mockReturnValue(true);
+        accountsService.findOne.mockResolvedValueOnce({
+          id: "account-2",
+          name: "Old savings",
+          currencyCode: "USD",
+          isClosed: true,
+        });
+
+        await expect(
+          service.createSplits(
+            "tx-1",
+            [{ amount: -50, transferAccountId: "account-2" }],
+            "user-1",
+            "account-1",
+            new Date("2027-06-15"),
+            "Store",
+          ),
+        ).rejects.toThrow(BadRequestException);
+
+        expect(splitsRepository.save).not.toHaveBeenCalled();
+        expect(transactionsRepository.save).not.toHaveBeenCalled();
+        expect(
+          accountsService.recalculateCurrentBalance,
+        ).not.toHaveBeenCalled();
+        expect(accountsService.updateBalance).not.toHaveBeenCalled();
+      });
+
       it("does NOT call updateBalance on the transfer account for future-dated transactions", async () => {
         mockedIsTransactionInFuture.mockReturnValue(true);
 

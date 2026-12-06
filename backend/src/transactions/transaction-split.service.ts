@@ -554,6 +554,22 @@ export class TransactionSplitService {
     );
   }
 
+  /**
+   * A closed account takes no new counterpart row, whatever the parent's date
+   * or status (a future date reaches it later through the due-balance cron).
+   * Same refusal as `TransactionsService.assertAccountOpen`.
+   */
+  private assertTransferTargetOpen(account: { isClosed?: boolean }): void {
+    if (account.isClosed) {
+      throw new BadRequestException(
+        tr(
+          "errors.accounts.modifyBalanceClosed",
+          "Cannot modify balance of a closed account",
+        ),
+      );
+    }
+  }
+
   private async createSplitsInternal(
     m: EntityManager,
     transactionId: string,
@@ -695,12 +711,13 @@ export class TransactionSplitService {
         memo: split.memo || null,
       });
 
-      const savedSplit = await m.save(splitEntity);
-
       const targetAccount = await this.accountsService.findOne(
         userId!,
         split.transferAccountId!,
       );
+      this.assertTransferTargetOpen(targetAccount);
+      const savedSplit = await m.save(splitEntity);
+
       const sourceAccount = await this.accountsService.findOne(
         userId!,
         sourceAccountId!,
@@ -1577,13 +1594,15 @@ export class TransactionSplitService {
         memo: splitDto.memo || null,
       });
 
+      // The target is loaded and checked before the line is saved.
+      const targetAccount = splitDto.transferAccountId
+        ? await this.accountsService.findOne(userId, splitDto.transferAccountId)
+        : null;
+      if (targetAccount) this.assertTransferTargetOpen(targetAccount);
+
       const savedSplit = await m.save(split);
 
-      if (splitDto.transferAccountId) {
-        const targetAccount = await this.accountsService.findOne(
-          userId,
-          splitDto.transferAccountId,
-        );
+      if (splitDto.transferAccountId && targetAccount) {
         // Built from the locked parent, not the caller's snapshot: see the note
         // in `updateSplits` (audit FV4-002).
         const sourceAccount = await this.accountsService.findOne(
