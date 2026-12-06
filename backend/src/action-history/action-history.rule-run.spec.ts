@@ -5,6 +5,7 @@ import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { ActionHistoryService } from "./action-history.service";
 import { ActionHistory } from "./entities/action-history.entity";
 import { repriceSettledLoanTemplates } from "../loan-installments/reprice-template";
+import { NetWorthService } from "../net-worth/net-worth.service";
 import {
   RULE_RUN_ENTITY_TYPE,
   assertRuleRunRedoable,
@@ -29,6 +30,7 @@ describe("ActionHistoryService: transaction rule run entries", () => {
   let service: ActionHistoryService;
   let repo: Record<string, jest.Mock>;
   let manager: Record<string, jest.Mock>;
+  let netWorth: { triggerDebouncedRecalc: jest.Mock };
 
   const entry = {
     id: "h1",
@@ -53,10 +55,12 @@ describe("ActionHistoryService: transaction rule run entries", () => {
     const scoped = createScopedDbMocks([[ActionHistory, repo]]);
     manager = scoped.manager;
     manager.update.mockResolvedValue({ affected: 1 });
+    netWorth = { triggerDebouncedRecalc: jest.fn() };
     const module = await Test.createTestingModule({
       providers: [
         ActionHistoryService,
         { provide: DataSource, useValue: scoped.dataSource },
+        { provide: NetWorthService, useValue: netWorth },
       ],
     }).compile();
     service = module.get(ActionHistoryService);
@@ -111,6 +115,56 @@ describe("ActionHistoryService: transaction rule run entries", () => {
       expect.anything(),
       [],
     );
+  });
+
+  it("recomputes the net worth of every account the undo moved, after the commit (INV-CACHE-001)", async () => {
+    repo.findOne.mockResolvedValue(entry);
+    const order: string[] = [];
+    (undoRuleRun as jest.Mock).mockResolvedValue({
+      affectedAccountIds: new Set(["acct-loan", "acct-savings"]),
+      settledScheduleIds: new Set<string>(),
+    });
+    manager.update.mockImplementation(async () => {
+      order.push("mark-undone");
+      return { affected: 1 };
+    });
+    netWorth.triggerDebouncedRecalc.mockImplementation((accountId: string) => {
+      order.push(`recompute:${accountId}`);
+    });
+
+    await service.undo(userId);
+
+    expect(netWorth.triggerDebouncedRecalc).toHaveBeenCalledTimes(2);
+    expect(netWorth.triggerDebouncedRecalc).toHaveBeenCalledWith(
+      "acct-loan",
+      userId,
+    );
+    expect(netWorth.triggerDebouncedRecalc).toHaveBeenCalledWith(
+      "acct-savings",
+      userId,
+    );
+    // After the entry is marked undone inside the transaction, never inside it.
+    expect(order[0]).toBe("mark-undone");
+  });
+
+  it("recomputes no net worth for an undo that moved no balance", async () => {
+    repo.findOne.mockResolvedValue(entry);
+    await service.undo(userId);
+    expect(netWorth.triggerDebouncedRecalc).not.toHaveBeenCalled();
+  });
+
+  it("recomputes no net worth for an undo that was refused", async () => {
+    repo.findOne.mockResolvedValue(entry);
+    (undoRuleRun as jest.Mock).mockImplementation(async () => {
+      throw new ConflictException({
+        errorCode: "RULE_RUN_UNDO_STRUCTURE_CHANGED",
+      });
+    });
+
+    await expect(service.undo(userId)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(netWorth.triggerDebouncedRecalc).not.toHaveBeenCalled();
   });
 
   it("redo replays the after side: before and after are swapped", async () => {
