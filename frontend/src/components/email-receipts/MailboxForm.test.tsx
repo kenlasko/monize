@@ -188,7 +188,7 @@ describe('MailboxForm', () => {
 
     it('states the gate of auto-apply in its tooltip, so the switch is never a blind one', async () => {
       await renderForm(makeMailbox());
-      const help = screen.getByRole('button', { name: /^Off by default\. A proposal is applied without asking only when all of these hold/ });
+      const help = screen.getByRole('button', { name: /^Off by default\. A proposal whose item categories the AI chose always waits for your approval\. A proposal is applied without asking only when all of these hold/ });
       expect(help).toHaveAccessibleName(/an approved profile read the whole email/);
       expect(help).toHaveAccessibleName(/by an order number or a reference, or by exact amount and payee, with a single candidate/);
       expect(help).toHaveAccessibleName(/adds up to the cent/);

@@ -1090,6 +1090,7 @@ export class EmailReceiptPipelineService {
       cardBuilt: true,
       linked: hasJoinedPart(parsed),
       forwarded: isForwardedReceipt(receipt),
+      aiCategorized: parsed.items.some((item) => item.categorySource === "ai"),
     };
     const committed = await this.finish(m, userId, receipt, {
       status: "review",
