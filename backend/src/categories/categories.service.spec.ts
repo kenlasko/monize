@@ -224,7 +224,9 @@ describe("CategoriesService", () => {
 
       await service.create("user-1", { name: "Food" }, { beforeWrite });
       expect(order).toEqual(["beforeWrite", "save"]);
-      expect(beforeWrite).toHaveBeenCalledWith(expect.anything());
+      // The INSERT's own manager: a hook run on any other transaction would
+      // take its FOR SHARE locks where the write cannot see them.
+      expect(beforeWrite).toHaveBeenCalledWith(txManager);
 
       categoriesRepository.save.mockClear();
       const refusal = new Error("revoked");

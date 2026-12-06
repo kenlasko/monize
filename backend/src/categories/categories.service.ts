@@ -89,6 +89,8 @@ export class CategoriesService {
    * a caller that authorized the create in another transaction (the joint
    * grantee path) re-asserts that authority there, so a revoke that committed
    * in between refuses the create instead of landing it (INV-DELEGATION-001).
+   * The parent is read after it, in the same transaction, so a caller whose
+   * authority is gone learns nothing about the parent it named.
    */
   async create(
     userId: string,
@@ -96,17 +98,17 @@ export class CategoriesService {
     options?: { beforeWrite?: (m: EntityManager) => Promise<void> },
   ): Promise<Category> {
     const { type: requestedType, ...rest } = createCategoryDto;
-    let type: CategoryType = requestedType ?? "expense";
-
-    if (createCategoryDto.parentId) {
-      const parent = await this.findOne(userId, createCategoryDto.parentId);
-      const parentType = categoryTypeOf(parent);
-      this.assertChildTypeMatches(requestedType, parentType, parent.name);
-      type = parentType;
-    }
 
     const saved = await withScopedDb(this.dataSource, async (m) => {
       if (options?.beforeWrite) await options.beforeWrite(m);
+      let type: CategoryType = requestedType ?? "expense";
+      if (createCategoryDto.parentId) {
+        // Joins this transaction: `findOne`'s own withScopedDb is nested.
+        const parent = await this.findOne(userId, createCategoryDto.parentId);
+        const parentType = categoryTypeOf(parent);
+        this.assertChildTypeMatches(requestedType, parentType, parent.name);
+        type = parentType;
+      }
       const repo = m.getRepository(Category);
       const category = repo.create({
         ...rest,
