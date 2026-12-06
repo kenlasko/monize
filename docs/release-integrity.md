@@ -77,8 +77,8 @@ REL-002 is still owed. The same guard asserts that every suite tracked under
 catches a config that stops matching a class of specs; it does not assert what
 the runner actually executed. The script carries no `--testPathPatterns` any
 more, so no filter sits outside the model. Its only count is a floor of more
-than 30 suites, far below the number tracked today, so a suite that loses most
-of its files, genuinely deleted, still passes.
+than 30 spec files, far below the number tracked today, so the integration
+suite can lose most of its files, genuinely deleted, and still pass.
 
 ## 2. The tested revision and the released revision must be the same
 

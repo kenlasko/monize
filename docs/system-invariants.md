@@ -8242,10 +8242,10 @@ Crash semantics     local: a crash leaves a temp file the next run's
 Failure response    The run is recorded failed and alerted; nothing is published.
                     A promotion or retention failure is a BACKUP_PARTIAL admin
                     alert with the run still reflecting what the export found.
-Required tests      Unit, both targets: local-backup-storage.target.spec.ts and
-                    s3-backup-storage.target.spec.ts ("leaves the previous
-                    artifact complete when a publish fails"; the declared length
-                    and checksum; the absent IfNoneMatch). Integration against
+Required tests      Unit: local-backup-storage.target.spec.ts ("leaves the
+                    previous artifact complete when a publish fails") and
+                    s3-backup-storage.target.spec.ts (the declared length and
+                    checksum; the absent IfNoneMatch). Integration against
                     MinIO: test/integration/backup-store-s3.integration.spec.ts
                     (a checksum that does not match the bytes is refused by the
                     destination and leaves the key absent; an aborted publish
