@@ -103,7 +103,14 @@ vi.mock('./AttachmentPreviewDialog', () => ({
 // other export for the whole tree under test.
 vi.mock('@/lib/attachments', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/attachments')>()),
-  attachmentsApi: { list: vi.fn(), upload: vi.fn(), delete: vi.fn(), updateDocumentKind: vi.fn() },
+  attachmentsApi: {
+    list: vi.fn(),
+    upload: vi.fn(),
+    delete: vi.fn(),
+    updateDocumentKind: vi.fn(),
+    // The Add Existing dialog's own read; its tests are its own.
+    listWarrantyCandidates: vi.fn(() => Promise.resolve({ data: [], hasMore: false })),
+  },
 }));
 
 const mockList = attachmentsApi.list as ReturnType<typeof vi.fn>;
@@ -709,6 +716,43 @@ describe('AttachmentsSection', () => {
       expect(parent).toEqual({ warrantyId: 'w-1' });
       expect((file as File).name).toBe('receipt-scan.jpg');
       expect(original).toBeInstanceOf(File);
+    });
+
+    // Issue 2818: the purchase's receipt is reached by the warranty, never
+    // copied; it is the transaction's file, so it is previewed here and
+    // managed on the transaction.
+    it("lists the linked purchase's attachments after its own documents, preview only and outside the cap", async () => {
+      const purchaseFile = makeAttachment({ id: 'p-1', filename: 'till-receipt.png' });
+      mockList.mockResolvedValue([warrantyDoc(), purchaseFile]);
+      await renderWarranty();
+
+      const group = screen.getByRole('group', { name: 'From the linked purchase' });
+      expect(within(group).getByRole('button', { name: 'Preview till-receipt.png' })).toBeInTheDocument();
+      // No kind (a transaction's attachment has none) and no Delete.
+      expect(within(group).queryByRole('combobox')).not.toBeInTheDocument();
+      expect(within(group).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+      expect(screen.queryByTestId('document-kind-p-1')).not.toBeInTheDocument();
+      // The warranty's own document keeps its picker and its Delete.
+      expect(screen.getByRole('combobox', { name: 'Document type for manual.pdf' })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(1);
+      expect(screen.queryByText('No documents yet')).not.toBeInTheDocument();
+    });
+
+    it('says the warranty has none of its own when only the purchase has files', async () => {
+      mockList.mockResolvedValue([makeAttachment({ id: 'p-1', filename: 'till-receipt.png' })]);
+      await renderWarranty();
+      expect(screen.getByText('No documents of its own yet')).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'From the linked purchase' })).toBeInTheDocument();
+    });
+
+    it("does not count the purchase's attachments against the warranty's cap", async () => {
+      mockList.mockResolvedValue(
+        Array.from({ length: 10 }, (_, index) =>
+          makeAttachment({ id: `p-${index}`, filename: `p-${index}.png` }),
+        ),
+      );
+      await renderWarranty();
+      expect(screen.getByRole('button', { name: 'Add Existing' })).toBeEnabled();
     });
 
     it('previews a document rather than downloading it', async () => {

@@ -126,7 +126,14 @@ and never contributes to a balance, a report or a total.
    (`attachmentReachableFromTransactionSql` / `reachedTransactionIdSql` in
    `backend/src/attachments/attachment-parent.ts`); each listed row names its
    warranty (`warrantyName`). The row still has one parent, the warranty, and
-   the cap is still counted per parent.
+   the cap is still counted per parent. **The mirror holds for the warranty**
+   (issue 2818): to its owner, a warranty's documents are its own rows plus
+   the linked purchase's own attachments, reached through the same column
+   (`attachmentReachableFromWarrantySql` / `warrantyReachesAttachmentJoinSql`)
+   and never copied; its `documentCount` counts them, Add Existing neither
+   offers nor copies them, and unlinking the purchase takes them out of the
+   list. A delegate's list stays the warranty's own rows, because a
+   transaction's attachment keeps its owner-only download.
 8. **Claims are a child table.** `warranty_claims` carries `claim_date`,
    `status` (`open | approved | denied | resolved`), `description`,
    `resolution` and `resolved_on`. A claim never changes the warranty's status.

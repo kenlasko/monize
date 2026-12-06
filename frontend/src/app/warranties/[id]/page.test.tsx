@@ -570,6 +570,21 @@ describe('WarrantyDetailPage', () => {
       expect(toast.success).toHaveBeenCalledWith('Transaction unlinked');
     });
 
+    // Issue 2818: the Documents section lists the linked purchase's
+    // attachments, so unlinking reads its list again.
+    it("reads the documents again once the purchase is unlinked", async () => {
+      await renderPage();
+      const reads = mockListAttachments.mock.calls.length;
+      mockGetById.mockResolvedValue(warranty({ transactionId: undefined, linkedTransaction: null }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Unlink' }));
+      });
+      await act(async () => {
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Unlink' }));
+      });
+      expect(mockListAttachments.mock.calls.length).toBeGreaterThan(reads);
+    });
+
     it('says an unlink failed', async () => {
       mockUpdate.mockRejectedValue(new Error('down'));
       await renderPage();

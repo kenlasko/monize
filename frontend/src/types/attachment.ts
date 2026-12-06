@@ -55,6 +55,44 @@ export interface Attachment {
   warrantyName?: string | null;
 }
 
+/**
+ * Where a document "Add Existing" offers is now: a transaction (labelled by
+ * its purchase) or another warranty. A transaction's fields are `null` when
+ * the reader cannot see the row; an unknown amount is unknown, never zero.
+ */
+export type DocumentCandidateSource =
+  | {
+      kind: 'transaction';
+      transactionId: string;
+      date: string | null;
+      payeeName: string | null;
+      description: string | null;
+      amount: number | null;
+      currencyCode: string | null;
+    }
+  | {
+      kind: 'warranty';
+      warrantyId: string;
+      name: string | null;
+      purchaseDate: string | null;
+    };
+
+/**
+ * One of the reader's own documents that can be added to a warranty
+ * (`GET /warranties/:id/attachments/candidates`). Never one the warranty
+ * already lists, its linked purchase's attachments included.
+ */
+export interface WarrantyDocumentCandidate
+  extends Omit<Attachment, 'sha256' | 'warrantyName' | 'originalAttachmentId'> {
+  originalAttachmentId: string | null;
+  source: DocumentCandidateSource;
+}
+
+export interface WarrantyDocumentCandidatePage {
+  data: WarrantyDocumentCandidate[];
+  hasMore: boolean;
+}
+
 /** Client-side limits mirroring the server (server remains authoritative). */
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
 export const MAX_ATTACHMENTS_PER_TRANSACTION = 10;

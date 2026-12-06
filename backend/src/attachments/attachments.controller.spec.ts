@@ -160,10 +160,26 @@ describe("AttachmentsController", () => {
       const result = await controller.findAllForWarranty(req, "wty-1");
 
       expect(result).toBe(rows);
-      expect(service.findAllFor).toHaveBeenCalledWith("user-1", {
-        kind: "warranty",
-        id: "wty-1",
-      });
+      expect(service.findAllFor).toHaveBeenCalledWith(
+        "user-1",
+        { kind: "warranty", id: "wty-1" },
+        { isDelegate: false },
+      );
+    });
+
+    it("tells the service an acting delegate is reading, so the purchase's attachments stay the owner's", async () => {
+      service.findAllFor.mockResolvedValue([]);
+
+      await controller.findAllForWarranty(
+        { user: { id: "user-1", isActing: true } },
+        "wty-1",
+      );
+
+      expect(service.findAllFor).toHaveBeenCalledWith(
+        "user-1",
+        { kind: "warranty", id: "wty-1" },
+        { isDelegate: true },
+      );
     });
   });
 

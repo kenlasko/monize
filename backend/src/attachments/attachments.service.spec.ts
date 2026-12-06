@@ -30,6 +30,7 @@ import { AttachmentOrphanSweeper } from "./attachment-orphan-sweeper.service";
 import { lockTransactionRow, lockWarrantyRow } from "../common/db/locks";
 import {
   AttachmentParent,
+  attachmentReachableFromWarrantySql,
   reachedTransactionIdSql,
   reachingWarrantyJoinSql,
 } from "./attachment-parent";
@@ -891,24 +892,51 @@ describe("AttachmentsService", () => {
   });
 
   describe("findAllFor a warranty", () => {
-    it("lists under the warranty column alone, scoped to the user", async () => {
+    // Issue 2818: the purchase's receipt is the warranty's proof, reached
+    // through warranties.transaction_id rather than copied.
+    it("lists the warranty's own documents and its linked purchase's attachments to the owner, scoped to the user", async () => {
       qb.getRawAndEntities.mockResolvedValue({
-        entities: [{ id: "a1" }] as TransactionAttachment[],
-        raw: [{ orig_id: null, warranty_name: "Dishwasher" }],
+        entities: [{ id: "a1" }, { id: "r1" }] as TransactionAttachment[],
+        raw: [
+          { orig_id: null, warranty_name: "Dishwasher" },
+          { orig_id: null, warranty_name: null },
+        ],
       });
 
       const result = await service.findAllFor("user-1", WTY);
 
       expect(result).toEqual([
         { id: "a1", originalAttachmentId: null, warrantyName: "Dishwasher" },
+        { id: "r1", originalAttachmentId: null, warrantyName: null },
       ]);
-      expect(qb.where).toHaveBeenCalledWith("ta.warranty_id = :parentId", {
-        parentId: "wty-1",
-      });
+      expect(qb.where).toHaveBeenCalledWith(
+        attachmentReachableFromWarrantySql("ta", ":parentId"),
+        { parentId: "wty-1" },
+      );
       expect(qb.andWhere).toHaveBeenCalledWith("ta.user_id = :userId", {
         userId: "user-1",
       });
       expect(qbConditions).toContain("ta.original_of_attachment_id IS NULL");
+    });
+
+    it("orders the warranty's own documents before its purchase's attachments", async () => {
+      await service.findAllFor("user-1", WTY);
+
+      expect(qb.orderBy).toHaveBeenCalledWith(
+        "ta.transaction_id IS NOT NULL",
+        "ASC",
+      );
+      expect(qb.addOrderBy).toHaveBeenCalledWith("ta.created_at", "ASC");
+    });
+
+    // A transaction's attachment keeps its owner-only download rule, so a
+    // delegate is never listed one they could not preview.
+    it("lists the warranty column alone to an acting delegate", async () => {
+      await service.findAllFor("user-1", WTY, { isDelegate: true });
+
+      expect(qb.where).toHaveBeenCalledWith("ta.warranty_id = :parentId", {
+        parentId: "wty-1",
+      });
     });
   });
 
