@@ -683,6 +683,34 @@ describe('ReconcilePage', () => {
       expect(changed).not.toHaveBeenCalled();
     });
 
+    it('keeps the newest of two overlapping reloads when the older answers last', async () => {
+      await advanceToReconcileStep();
+      let resolveOlder!: (value: unknown) => void;
+      let resolveNewer!: (value: unknown) => void;
+      mockGetReconciliationData
+        .mockReturnValueOnce(new Promise((resolve) => { resolveOlder = resolve; }))
+        .mockReturnValueOnce(new Promise((resolve) => { resolveNewer = resolve; }));
+      await act(async () => {
+        notifyUndoRedo();
+      });
+      await act(async () => {
+        notifyUndoRedo();
+      });
+      await act(async () => {
+        resolveNewer({
+          ...mockReconciliationData,
+          transactions: [
+            { id: 'tx-9', transactionDate: '2026-02-01', payee: null, payeeName: 'Newest Row', category: null, amount: -5, status: TransactionStatus.CLEARED },
+          ],
+        });
+      });
+      await act(async () => {
+        resolveOlder(mockReconciliationData);
+      });
+      expect(screen.getByText('Newest Row')).toBeInTheDocument();
+      expect(screen.queryByText('Salary')).not.toBeInTheDocument();
+    });
+
     const coinReconcile = async (statementBalance: string) => {
       mockGetAll.mockResolvedValue([
         ...mockAccounts,

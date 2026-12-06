@@ -299,16 +299,19 @@ function ReconcileContent() {
    * Refetch the list after a write from inside the reconcile step. Selection
    * is carried across by id (`carryReconcileSelection`).
    */
+  const reloadSeqRef = useRef(0);
   const reloadReconciliationData = useCallback(async () => {
     if (statementBalance === undefined) return;
     const originKey = reconciliationKey(selectedAccountId, statementDate, statementBalance);
+    // Two reloads can overlap (a save, then an undo): only the newest one lands.
+    const seq = ++reloadSeqRef.current;
     try {
       const data = await transactionsApi.getReconciliationData(
         selectedAccountId,
         statementDate,
         statementBalance,
       );
-      if (activeKeyRef.current !== originKey) return;
+      if (activeKeyRef.current !== originKey || seq !== reloadSeqRef.current) return;
       const previouslyListed = new Set(listedIdsRef.current);
       setReconciliationData(data);
       // The header reminder counts outstanding rows across every account, and
@@ -321,11 +324,10 @@ function ReconcileContent() {
       toast.error(getErrorMessage(error, t('toasts.loadDataFailed')));
     }
   }, [selectedAccountId, statementDate, statementBalance, t]);
-  // Only the reconcile step shows the list; setup and complete fetch their own.
+  // Only the reconcile step shows the list.
   const reloadAfterUndoRedo = useCallback(() => {
-    // Not while Finish is in flight: it is reconciling the selection on screen.
-    if (step === 'reconcile' && !isReconciling) void reloadReconciliationData();
-  }, [step, isReconciling, reloadReconciliationData]);
+    if (step === 'reconcile') void reloadReconciliationData();
+  }, [step, reloadReconciliationData]);
   useOnUndoRedo(reloadAfterUndoRedo);
 
   const handleFormSuccess = useCallback(async () => {
