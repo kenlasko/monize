@@ -460,7 +460,7 @@ describe('InvestmentTransactionForm', () => {
     await act(async () => {
       fireEvent.click(screen.getByText('Update Transaction'));
     });
-        await waitFor(() => {
+    await waitFor(() => {
       expect(investmentsApi.updateTransaction).toHaveBeenCalled();
     });
     const payload = vi.mocked(investmentsApi.updateTransaction).mock.calls[0][1] as any;

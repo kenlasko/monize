@@ -152,7 +152,10 @@ export function AccountFormModal({
           const v = cleanedData[key];
           const empty =
             v === undefined || v === '' || (typeof v === 'number' && isNaN(v));
-          if (empty && editingItem[key] != null) {
+          // AccountForm loads a stored 0 credit limit as empty (the DTO
+          // refuses 0), so a 0 that comes back empty was not emptied.
+          const stored = editingItem[key];
+          if (empty && stored != null && Number(stored) !== 0) {
             cleanedData[key] = null;
           }
         }

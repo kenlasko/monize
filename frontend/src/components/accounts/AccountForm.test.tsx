@@ -1756,23 +1756,6 @@ describe('AccountForm', () => {
     });
   });
 
-  it('loads a stored credit limit of 0 as 0, so an unedited save keeps it (issue #2712 M-2)', async () => {
-    const account = createExistingAccount({ accountType: 'CREDIT_CARD', creditLimit: 0 });
-    render(<AccountForm account={account} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Update Account/i })).toBeInTheDocument();
-    });
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /Update Account/i }));
-    });
-
-    await waitFor(() => {
-      expect(mockOnSubmit).toHaveBeenCalled();
-    });
-    expect(mockOnSubmit.mock.calls[0][0].creditLimit).toBe(0);
-  });
-
   it('submits the credit limit key when the field is emptied, so the modal can clear it (issue #2712 M-2)', async () => {
     const account = createExistingAccount({ accountType: 'CREDIT_CARD', creditLimit: 5000 });
     render(<AccountForm account={account} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);

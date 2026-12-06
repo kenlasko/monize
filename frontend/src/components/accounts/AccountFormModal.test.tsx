@@ -425,6 +425,27 @@ describe('AccountFormModal', () => {
     }
   });
 
+  it('does not null a stored 0 credit limit that the form loaded as empty (issue #2712 M-2)', async () => {
+    mockUpdate.mockResolvedValue({});
+    render(
+      <AccountFormModal
+        formModal={buildFormModal({
+          editingItem: { id: 'a-1', accountType: 'CREDIT_CARD', creditLimit: 0 } as Account,
+          isEditing: true,
+        })}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(capturedOnSubmit).not.toBeNull());
+    await act(async () => {
+      await capturedOnSubmit!({ name: 'Card', accountType: 'CREDIT_CARD', creditLimit: undefined });
+    });
+
+    const [, payload] = mockUpdate.mock.calls[0];
+    expect(payload).not.toHaveProperty('creditLimit');
+  });
+
   it('keeps a stored number the form did not submit (issue #2712 M-2)', async () => {
     mockUpdate.mockResolvedValue({});
     render(
