@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, EntityManager } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { withSystemContext } from "../common/db/with-context";
 import { tr } from "../i18n/translate";
@@ -7,6 +7,7 @@ import { Category } from "./entities/category.entity";
 import { CategoriesService } from "./categories.service";
 import { CreateCategoryDto } from "./dto/create-category.dto";
 import { JointAccountsService } from "../delegation/joint-accounts.service";
+import { CrossOwnerAccessService } from "../delegation/cross-owner-access.service";
 import { AccountDelegate } from "../delegation/entities/account-delegate.entity";
 
 /**
@@ -26,6 +27,10 @@ import { AccountDelegate } from "../delegation/entities/account-delegate.entity"
  * before the audited `withSystemContext` bypass opens, and the write itself
  * reuses `CategoriesService.create` as the owner so parent validation, the
  * income-flag inheritance and the action-history entry are the owner's own.
+ * The decision was read in the grantee's own transactions, so it is asserted
+ * once more inside the write's (`stillAuthorized`): a revoke, a withdrawn
+ * capability or an un-shared account that committed in between refuses the
+ * create instead of landing it (INV-DELEGATION-001).
  */
 @Injectable()
 export class JointCategoriesService {
@@ -33,6 +38,7 @@ export class JointCategoriesService {
     private dataSource: DataSource,
     private jointAccounts: JointAccountsService,
     private categoriesService: CategoriesService,
+    private crossOwnerAccess: CrossOwnerAccessService,
   ) {}
 
   /**
@@ -60,8 +66,50 @@ export class JointCategoriesService {
     );
     await this.assertCategoryCreateGranted(realUserId, access.ownerUserId);
     return withSystemContext(() =>
-      this.categoriesService.create(access.ownerUserId, dto),
+      this.categoriesService.create(access.ownerUserId, dto, {
+        beforeWrite: this.stillAuthorized(
+          realUserId,
+          accountId,
+          access.ownerUserId,
+        ),
+      }),
     );
+  }
+
+  /**
+   * The re-check run on the create's own manager, before its INSERT: the
+   * joint READ grant on the account still held, and the delegation still
+   * carrying `categories_can_create`. `FOR SHARE` on the delegation (taken by
+   * `assertAccessStillHeld` and again here) makes a revoke or a capability
+   * save wait for this write to commit, or makes this read see the change.
+   * Refuses with the same 404 / 403 the first check answers.
+   */
+  private stillAuthorized(
+    realUserId: string,
+    accountId: string,
+    ownerUserId: string,
+  ): (m: EntityManager) => Promise<void> {
+    return async (m) => {
+      await this.crossOwnerAccess.assertAccessStillHeld(
+        m,
+        realUserId,
+        accountId,
+        "read",
+        { joint: true },
+      );
+      const rows: { categories_can_create: boolean }[] = await m.query(
+        `SELECT categories_can_create
+           FROM account_delegates
+          WHERE owner_user_id = $1
+            AND delegate_user_id = $2
+            AND status = 'active'
+            FOR SHARE`,
+        [ownerUserId, realUserId],
+      );
+      if (!rows[0]?.categories_can_create) {
+        throw this.categoryCreateNotGranted();
+      }
+    };
   }
 
   /**
@@ -84,12 +132,16 @@ export class JointCategoriesService {
       }),
     );
     if (!delegation?.categoriesCanCreate) {
-      throw new ForbiddenException(
-        tr(
-          "errors.delegation.jointCategoryCreateNotGranted",
-          "The account owner has not granted you permission to create categories. Pick one of their existing categories instead.",
-        ),
-      );
+      throw this.categoryCreateNotGranted();
     }
+  }
+
+  private categoryCreateNotGranted(): ForbiddenException {
+    return new ForbiddenException(
+      tr(
+        "errors.delegation.jointCategoryCreateNotGranted",
+        "The account owner has not granted you permission to create categories. Pick one of their existing categories instead.",
+      ),
+    );
   }
 }

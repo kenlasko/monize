@@ -84,9 +84,16 @@ export class CategoriesService {
     }
   }
 
+  /**
+   * `options.beforeWrite` runs on the write's own manager before the INSERT:
+   * a caller that authorized the create in another transaction (the joint
+   * grantee path) re-asserts that authority there, so a revoke that committed
+   * in between refuses the create instead of landing it (INV-DELEGATION-001).
+   */
   async create(
     userId: string,
     createCategoryDto: CreateCategoryDto,
+    options?: { beforeWrite?: (m: EntityManager) => Promise<void> },
   ): Promise<Category> {
     const { type: requestedType, ...rest } = createCategoryDto;
     let type: CategoryType = requestedType ?? "expense";
@@ -98,7 +105,8 @@ export class CategoriesService {
       type = parentType;
     }
 
-    const saved = await withScopedDb(this.dataSource, (m) => {
+    const saved = await withScopedDb(this.dataSource, async (m) => {
+      if (options?.beforeWrite) await options.beforeWrite(m);
       const repo = m.getRepository(Category);
       const category = repo.create({
         ...rest,
