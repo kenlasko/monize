@@ -5,10 +5,11 @@ Companion files: [`email-receipt-attachments-tasks.md`](./email-receipt-attachme
 extends, section 10a names this follow-up) and
 [`email-receipts-tasks.md`](./email-receipts-tasks.md) (task F4).
 
-Status: **proposal**, written 2026-12-06 against `main` at `b3a2066f7` for issue
-#2858. Nothing here is built. It needs the maintainer's sign-off on the
-decisions in section 9 before any task starts, because it adds a migration and
-a new path that writes attachment bytes.
+Status: **approved**, written 2026-12-06 against `main` at `b3a2066f7` for issue
+#2858. The maintainer accepted every recommendation in section 9 on the issue
+("Go with the recommended actions", 2026-12-06): A, a mailbox toggle on by
+default, the link as a field of the attachment list, nothing for receipts
+approved before it ships, and every linked email's PDFs, settlement first.
 
 ## 1. Goal
 
@@ -203,7 +204,7 @@ attachment panel shows "From email: <subject>" linking to the receipts page
 filtered to that receipt. When the receipt has been deleted the link is simply
 absent; the attached PDFs stay.
 
-## 9. Decisions for the maintainer
+## 9. Decisions (answered: every recommendation accepted)
 
 - **Q1. Re-read after approval (A) or stage at ingestion (B)?** Recommended: A,
   for the reasons in section 3.

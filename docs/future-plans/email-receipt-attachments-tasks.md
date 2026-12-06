@@ -28,7 +28,7 @@
 
 | ID | Task | Depends on | Status |
 |----|------|-----------|--------|
-| S1 | Q1 to Q5 answered and recorded in the proposal | -- | [ ] |
+| S1 | Q1 to Q5 answered and recorded in the proposal | -- | [x] every recommendation accepted on #2858 |
 | D1 | Migration + `schema.sql`: the four `email_receipts` columns, their CHECKs and partial index (plus `attach_pdfs` on the mailbox if Q2 says so); entity and frontend type | S1 | [ ] |
 | A1 | Manifest at ingestion: PDF parts from the `simpleParser` pass, sniffed, capped, hashed; stored as `pdf_parts` | D1 | [ ] |
 | A2 | `ImapMailboxClient.fetchByUid` (read-only, UIDVALIDITY checked, size cap) and its source-scan coverage | S1 | [ ] |
