@@ -33,13 +33,35 @@ merged. Check a box only when its gate passes and is quoted in the commit or PR.
 - [x] 5. Budgets (issue #2054): `learnMore` on Rollover Rules (wizard and
   per-category), Excluded Accounts, and the Spending Velocity heading, plus
   a new "Excluded Accounts" guide section.
-- [ ] 6. Rules
-- [ ] 7. Import wizard errors
-- [ ] 8. Backups and security
-- [ ] 9. Empty first-run screens
+- [x] 6. Rules (issue #2055): `learnMore` on group negation and Stop
+  processing, the test panel's section heading and the run-on-existing
+  dialog; `help` on the rules list; a rule's history empty state links to
+  "A Rule's History" (issue #2850).
+- [x] 7. Import wizard errors (issue #2055): each Money and KMyMoney error
+  code chooses its section through one map
+  (`frontend/src/lib/import-mny-error-docs.ts`,
+  `frontend/src/lib/import-kmy-error-docs.ts`) used wherever the failure
+  renders; CSV column
+  mapping and the Sign field; the OFX/QFX and QIF quirks sections from the
+  upload step.
+- [x] 8. Backups and security (issue #2055): encrypted backups, restore and
+  2FA backup codes.
+- [x] 9. Empty first-run screens (issue #2055): every feature's unfiltered
+  empty list takes `help`; a filtered or failed variant does not. Issue
+  #2850 covered the lists added since: shared expense groups and a group's
+  expenses, payroll deduction rules, connected apps, warranty claims, budget
+  buckets, the AI review inbox and the insights list. Bonds and loan
+  settlements have no guide section to link yet; their empty states wait
+  for one.
 
 ## Verification (each PR)
 
+- [x] Frontend gates green, quoted (batch 9 completion, issue #2850):
+  `eslint --max-warnings=0` on the changed files clean; `tsc --noEmit`
+  clean; `npx vitest run src/lib/docs-links.test.ts
+  src/test/ui-conventions.test.ts` plus the nine touched components' specs
+  -- `Test Files 11 passed (11)`, `Tests 454 passed (454)`. No catalog
+  string changed (`help.howThisWorks` already existed).
 - [x] Frontend gates green, quoted (batches 3-5, issue #2054): `npm run
   lint` -- `eslint .` clean; `tsc --noEmit` clean; `npm run i18n:check` --
   pseudo-locale up to date; `npm run docs:build` -- `0 written, 0 removed,
