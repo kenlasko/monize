@@ -11208,22 +11208,31 @@ Enforcement         On the server, warrantyStatus holds the only date
                     WarrantiesExpiringWidget print status and daysLeft, and
                     their unit tests pin that.
                     frontend/src/components/warranties/warranty-status.guard.test.ts
-                    scans every non-test source under
-                    frontend/src/components/warranties/ and
-                    WarrantiesExpiringWidget.tsx, comments blanked, and fails
-                    a comparison of expiresOn (a relational operator on
-                    either side, localeCompare, or an equality against
-                    anything but null, undefined or an empty string), a
-                    new Date, Date.now, Date.parse or Date.UTC, a read of
-                    today (useFinancialToday, financialTodayYmd,
-                    getLocalDateString, getDateStringInTimezone) and a
-                    date-library comparison (isBefore, isAfter,
-                    differenceIn..., daysBetween and the like). A date a
-                    component starts from is Warranty.today, the server's.
-                    The form's helpers in frontend/src/lib/warranties.ts
-                    (warrantyTermEndDate, expiresBeforePurchase) work on two
-                    input dates and decide no status; they are outside the
-                    scan.
+                    scans every warranty surface, comments blanked: every
+                    non-test source under frontend/src/components/warranties/
+                    and frontend/src/app/warranties/, and every component
+                    file named for a warranty (WarrantiesExpiringWidget,
+                    TransactionWarrantiesLine, TransactionLinkWarrantyDialog,
+                    WarrantyBadge, SharedWarrantyPicker). It fails a
+                    relational or equality comparison with expiresOn or any
+                    `today` on either side, the operands read out to the
+                    expression boundary through brackets, `??` and `?.` (an
+                    equality against null, undefined or an empty string, or a
+                    typeof check, is presence and passes); localeCompare on
+                    expiresOn; new Date, Date(), Date.now, Date.parse,
+                    Date.UTC or Temporal.Now; a read of today
+                    (useFinancialToday, financialTodayYmd,
+                    getLocalDateString, getDateStringInTimezone); an import of
+                    date-fns, dayjs, moment or luxon; and a call of a named
+                    date comparison or clock helper (isBefore, isAfter,
+                    differenceInDays, startOfToday, formatDistanceToNow and
+                    the rest of its list). The scan is lexical: an alias of
+                    expiresOn is caught when it meets a today, not when it
+                    meets another local name. A date a surface starts from
+                    is Warranty.today, the server's. The form's helpers in
+                    frontend/src/lib/warranties.ts (warrantyTermEndDate,
+                    expiresBeforePurchase) work on two input dates and decide
+                    no status; they are outside the scan.
 Concurrency scope   --
 Retry semantics     --
 Crash semantics     --
@@ -11234,8 +11243,9 @@ Required tests      warranty-status.util.spec.ts (truth table A, example 1,
                     the bounds agreement), WarrantyStatusBadge.test.tsx,
                     WarrantiesExpiringWidget.test.tsx, and the source scan
                     warranty-status.guard.test.ts with a planted fixture per
-                    banned spelling and the components' own null and empty
-                    checks as its positive control.
+                    banned name and per comparison spelling, and the
+                    surfaces' own presence checks, JSX and generics as its
+                    positive control.
 Status              enforced
 ```
 
