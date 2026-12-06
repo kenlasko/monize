@@ -115,6 +115,11 @@ export class WarrantyDocumentCandidatesService {
       }
 
       const params: unknown[] = [userId, warrantyId, limit + 1, offset];
+      // A document search, not a transaction search: one plain substring over
+      // the file name and the labels the picker shows (payee, description,
+      // warranty name), on attachment rows. `applyTransactionSearch` is the
+      // register's query language over transaction rows and their splits,
+      // and filters transactions, not documents on warranties.
       let searchSql = "";
       if (search.length > 0) {
         params.push(`%${escapeLikePattern(search)}%`);

@@ -18,6 +18,8 @@ export const DOCUMENT_CANDIDATES_PAGE_SIZE = 20;
 interface Answer {
   search: string;
   offset: number;
+  /** The attempt it answered: a retry is in flight until its own answer lands. */
+  nonce: number;
   items: WarrantyDocumentCandidate[];
   hasMore: boolean;
   failed: boolean;
@@ -80,6 +82,7 @@ export function useWarrantyDocumentCandidates(warrantyId: string, search: string
           return {
             search,
             offset,
+            nonce,
             items: [...earlier, ...page.data.filter((item) => !seen.has(item.id))],
             hasMore: page.hasMore,
             failed: false,
@@ -94,6 +97,7 @@ export function useWarrantyDocumentCandidates(warrantyId: string, search: string
           return {
             search,
             offset,
+            nonce,
             items: kept ? previous.items : [],
             hasMore: kept ? previous.hasMore : false,
             failed: true,
@@ -106,7 +110,7 @@ export function useWarrantyDocumentCandidates(warrantyId: string, search: string
   }, [warrantyId, search, offset, nonce]);
 
   const current = answer !== null && answer.search === search ? answer : null;
-  const answered = current !== null && current.offset === offset;
+  const answered = current !== null && current.offset === offset && current.nonce === nonce;
   const loading = !answered;
   const failed = answered && current.failed;
   const hasMore = current?.hasMore ?? false;
@@ -123,7 +127,9 @@ export function useWarrantyDocumentCandidates(warrantyId: string, search: string
   }, [search, offset, nonce]);
 
   return {
-    items: current === null || (failed && offset === 0) ? null : current.items,
+    // A first page that failed has no rows, not an empty list: `null` while
+    // it is retried as well, so a retry in flight never reads as "nothing".
+    items: current === null || (current.failed && current.offset === 0) ? null : current.items,
     hasMore,
     loading,
     failed,

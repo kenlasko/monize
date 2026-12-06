@@ -132,6 +132,9 @@ function WarrantyDetailContent({ warrantyId }: { warrantyId: string }) {
   }, [warrantyId, reloadToken]);
 
   const reload = useCallback(() => setReloadToken((n) => n + 1), []);
+  // Bumped when the purchase is saved: its attachments, which the Documents
+  // section lists under "From the linked purchase", may have changed with it.
+  const [purchaseVersion, setPurchaseVersion] = useState(0);
   useOnUndoRedo(reload);
   useOnAiAction(reload);
 
@@ -245,6 +248,7 @@ function WarrantyDetailContent({ warrantyId }: { warrantyId: string }) {
   const handlePurchaseSaved = () => {
     purchaseModal.close();
     invalidateCache('warranties:');
+    setPurchaseVersion((n) => n + 1);
     reload();
     releasePurchaseNavigation();
   };
@@ -372,7 +376,14 @@ function WarrantyDetailContent({ warrantyId }: { warrantyId: string }) {
             onLinkPurchase={readOnly || busy ? undefined : () => setLinkingPurchase(true)}
             onUnlinkPurchase={readOnly || busy ? undefined : () => setConfirmUnlink(true)}
           />
-          <WarrantyDocumentsSection warrantyId={warranty.id} readOnly={readOnly} />
+          {/* Keyed on the purchase as well: the section lists the linked
+              purchase's attachments (issue 2818), so a link, an unlink or a
+              saved purchase reads the list again. */}
+          <WarrantyDocumentsSection
+            key={`${warranty.id}:${warranty.transactionId ?? 'none'}:${purchaseVersion}`}
+            warrantyId={warranty.id}
+            readOnly={readOnly}
+          />
           <WarrantyClaimList warrantyId={warranty.id} today={warranty.today} onChanged={reload} readOnly={readOnly} />
         </div>
 

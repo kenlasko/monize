@@ -231,6 +231,24 @@ describe('WarrantyAddExistingDocument', () => {
     expect(row(/receipt\.pdf/)).toBeInTheDocument();
   });
 
+  it('shows a retry as loading while it is in flight, never as the old error or as no documents', async () => {
+    let answer: (value: WarrantyDocumentCandidatePage) => void = () => {};
+    listWarrantyCandidates
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    await open();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    });
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(screen.queryByText('You have no other documents to add.')).not.toBeInTheDocument();
+    expect(screen.getByText('Loading documents...')).toBeInTheDocument();
+    await act(async () => {
+      answer(page([receipt()]));
+    });
+    expect(row(/receipt\.pdf/)).toBeInTheDocument();
+  });
+
   it('keeps the rows it has when a later page fails, and retries that page', async () => {
     listWarrantyCandidates
       .mockResolvedValueOnce(page([receipt()], true))
