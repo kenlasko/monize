@@ -101,6 +101,21 @@ describe('WarrantyAddExistingDocument', () => {
     expect(screen.getByLabelText('Document type on this warranty')).toHaveValue('receipt');
   });
 
+  // Issue 2840: a purchase's attachment can carry a type, set on a warranty
+  // that links the purchase; the copy starts from it.
+  it("takes a transaction's file with the type a linked warranty gave it", async () => {
+    listWarrantyCandidates.mockResolvedValue(
+      page([receipt({ id: 'typed', filename: 'guide.pdf', documentKind: 'manual' }), receipt()]),
+    );
+    await open();
+    fireEvent.click(row(/guide\.pdf/));
+    expect(screen.getByLabelText('Document type on this warranty')).toHaveValue('manual');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Add Document' }));
+    });
+    expect(copyToWarranty).toHaveBeenCalledWith('this-warranty', 'typed', 'manual', expect.any(String));
+  });
+
   it('names a transaction without a payee by its description, and one with neither as a transaction', async () => {
     listWarrantyCandidates.mockResolvedValue(
       page([

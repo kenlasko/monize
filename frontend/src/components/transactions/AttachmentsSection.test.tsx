@@ -861,6 +861,22 @@ describe('AttachmentsSection', () => {
         expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
       });
+
+      // The server lists a delegate only the warranty's own rows, but a
+      // read-only list that does carry a purchase attachment shows its kind as
+      // a badge, the same as the owner's picker reads (issue 2840).
+      it("shows a read-only view a linked purchase attachment's kind as a badge", async () => {
+        mockList.mockResolvedValue([
+          makeAttachment({ id: 'p-1', filename: 'till-receipt.png', documentKind: 'receipt' }),
+        ]);
+        await act(async () => {
+          render(<AttachmentsSection warrantyId="w-1" readOnly />);
+        });
+        const group = screen.getByRole('group', { name: 'From the linked purchase' });
+        expect(within(group).getByTestId('document-kind-p-1')).toHaveTextContent('Receipt');
+        expect(within(group).queryByRole('combobox')).not.toBeInTheDocument();
+        expect(within(group).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+      });
     });
   });
 

@@ -1,8 +1,9 @@
 /**
  * What a document is. A warranty's new document is stored as `other` and the
  * reader sets its kind on its row (`warranty` is the warranty certificate
- * itself); a transaction's attachments are always `other`
- * (docs/specs/warranty-tracker.md decision 7).
+ * itself); a transaction's attachments are `other` unless a warranty linked to
+ * the transaction lists them and its owner set their kind there
+ * (docs/specs/warranty-tracker.md decision 7, issue 2840).
  */
 export type DocumentKind = 'receipt' | 'manual' | 'photo' | 'warranty' | 'other';
 

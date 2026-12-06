@@ -4,8 +4,9 @@ import { DOCUMENT_KINDS, DocumentKind } from "../attachment-parent";
 
 /**
  * `PATCH attachments/:id`: what a warranty's document is, changed after
- * upload. The one field is required; a transaction's attachment has no kind
- * to change, which the service refuses.
+ * upload. The one field is required. A transaction's attachment has a kind
+ * to change only when a warranty linked to it lists it (issue 2840); the
+ * service refuses any other.
  */
 export class UpdateDocumentKindDto {
   @ApiProperty({
