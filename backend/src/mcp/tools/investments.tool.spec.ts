@@ -2393,7 +2393,9 @@ describe("McpInvestmentsTools", () => {
       );
       investmentTransactionsService.update
         .mockResolvedValueOnce({ id: "it1" })
-        .mockRejectedValueOnce(new Error("Holding would go negative"))
+        .mockRejectedValueOnce(
+          new BadRequestException("Holding would go negative"),
+        )
         .mockResolvedValueOnce({ id: "it4" });
       const record = jest.spyOn(McpWriteLimiter.prototype, "record");
 

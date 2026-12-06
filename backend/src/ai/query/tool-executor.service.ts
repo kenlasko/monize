@@ -3106,7 +3106,7 @@ export class ToolExecutorService {
         ? `Budget "${data.budgetName}": total spent unknown (no exchange rate for ${data.missingRatePairs.join(", ")}); ${money(data.knownTotalSpent)} of ${money(data.totalBudgeted)} converted so far`
         : data.percentUsed === null
           ? `Budget "${data.budgetName}": ${money(data.totalSpent)} spent, but the budget derives from income with no exchange rate for ${data.budgetedMissingRatePairs.join(", ")}; percent used and remaining unknown`
-          : `Budget "${data.budgetName}": ${data.percentUsed.toFixed(1)}% used (${money(data.totalSpent)} of ${money(data.totalBudgeted)})`,
+          : `Budget "${data.budgetName}": ${n.formatPercent(data.percentUsed, 1)} used (${money(data.totalSpent)} of ${money(data.totalBudgeted)})`,
     ];
 
     if (data.velocity) {

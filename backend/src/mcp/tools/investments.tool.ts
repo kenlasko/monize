@@ -1,5 +1,8 @@
 import { Injectable } from "@nestjs/common";
-import { describeSkippedRows } from "../../common/bulk-create.types";
+import {
+  bulkSkipReason,
+  describeSkippedRows,
+} from "../../common/bulk-create.types";
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/server";
 import type {
@@ -964,17 +967,20 @@ export class McpInvestmentsTools {
     const skipped = [...bulk.skipped];
     for (let i = 0; i < bulk.okRows.length; i++) {
       const row = bulk.okRows[i];
+      let txId: string;
       try {
         const tx = await this.investmentTransactionsService.update(
           userId,
           row.transactionId,
           updateInvestmentCommitArgs(row),
         );
-        ids.push(tx.id);
-        await this.writeLimiter.record(userId, "update_investment_transaction");
+        txId = tx.id;
       } catch (err) {
-        skipped.push({ index: bulk.okIndex[i], reason: this.reason(err) });
+        skipped.push({ index: bulk.okIndex[i], reason: bulkSkipReason(err) });
+        continue;
       }
+      ids.push(txId);
+      await this.writeLimiter.record(userId, "update_investment_transaction");
     }
     return toolResult({ ids, count: ids.length, skipped });
   }

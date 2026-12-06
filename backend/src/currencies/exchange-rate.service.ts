@@ -12,7 +12,11 @@ import { ExchangeRate } from "./entities/exchange-rate.entity";
 import { Currency, CurrencyKind } from "./entities/currency.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { mapWithConcurrency } from "../common/concurrency.util";
-import { resolveFxRateOrNull, roundFxRate } from "../common/fx-entry.util";
+import {
+  applyFxConversion,
+  resolveFxRateOrNull,
+  roundFxRate,
+} from "../common/fx-entry.util";
 import { decimalPlacesFor } from "../common/format-currency.util";
 import { moneyDecimalsFor, roundMoney } from "../common/round.util";
 import { addDaysYMD, todayYMD } from "../common/date-utils";
@@ -1520,10 +1524,9 @@ export class ExchangeRateService implements OnModuleInit {
       toCurrency: to,
       date: effectiveDate,
       rate,
-      convertedAmount: roundMoney(
-        amount * rate,
-        moneyDecimalsFor(decimalPlaces),
-      ),
+      convertedAmount: applyFxConversion(amount, rate, null, {
+        toDecimals: moneyDecimalsFor(decimalPlaces),
+      }).amount,
       decimalPlaces,
     };
   }

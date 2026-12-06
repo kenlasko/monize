@@ -1429,6 +1429,65 @@ describe("McpTransactionsTools", () => {
       expect(second.splits).toBeUndefined();
     });
 
+    it("a confirmed bulk create names a skipped row by the caller's item index and never leaks an internal error", async () => {
+      relayService.emitPendingAction.mockResolvedValue(false);
+      acceptingClient();
+      // Items: [transfer, standard x5]. The transfer fails preparation (index 0
+      // of its own sub-list); the second standard row (index 1 of the standard
+      // sub-list, item 2 of the call) fails at commit with a database error.
+      prepService.prepareCreate.mockResolvedValue(
+        okStd(Array.from({ length: 5 }, () => stdPreview)),
+      );
+      prepService.prepareCreateTransfer.mockResolvedValue({
+        okPreviews: [],
+        okIndex: [],
+        previewRows: [{ status: "error" }],
+        skipped: [{ index: 0, reason: "Unknown account: Savings" }],
+      });
+      transactionsService.create
+        .mockResolvedValueOnce({ id: "t1", transactionDate: "2025-01-15" })
+        .mockRejectedValueOnce(
+          new Error('duplicate key value violates unique constraint "x"'),
+        )
+        .mockResolvedValueOnce({ id: "t3", transactionDate: "2025-01-15" })
+        .mockResolvedValueOnce({ id: "t4", transactionDate: "2025-01-15" })
+        .mockResolvedValueOnce({ id: "t5", transactionDate: "2025-01-15" });
+      const record = jest.spyOn(McpWriteLimiter.prototype, "record");
+
+      try {
+        const result = await handlers["manage_transactions"](
+          {
+            operation: "create",
+            items: [
+              {
+                fromAccountName: "Checking",
+                toAccountName: "Savings",
+                amount: 10,
+                date: "2025-01-15",
+              },
+              ...Array.from({ length: 5 }, () => ({
+                accountName: "Checking",
+                amount: -50,
+                date: "2025-01-15",
+              })),
+            ],
+          },
+          ctx,
+        );
+
+        expect(result.isError).toBeFalsy();
+        const parsed = result.structuredContent as any;
+        expect(parsed.ids).toEqual(["t1", "t3", "t4", "t5"]);
+        expect(parsed.skipped).toEqual([
+          { index: 0, reason: "Unknown account: Savings" },
+          { index: 2, reason: "Could not be saved." },
+        ]);
+        expect(record).toHaveBeenCalledTimes(4);
+      } finally {
+        record.mockRestore();
+      }
+    });
+
     it("a confirmed bulk update skips the row that throws and commits the others", async () => {
       relayService.emitPendingAction.mockResolvedValue(false);
       acceptingClient();
@@ -1453,7 +1512,9 @@ describe("McpTransactionsTools", () => {
       });
       transactionsService.update
         .mockResolvedValueOnce({ id: "t1" })
-        .mockRejectedValueOnce(new Error("Transaction is reconciled"))
+        .mockRejectedValueOnce(
+          new BadRequestException("Transaction is reconciled"),
+        )
         .mockResolvedValueOnce({ id: "t4" });
       const record = jest.spyOn(McpWriteLimiter.prototype, "record");
 

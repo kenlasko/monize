@@ -1,7 +1,10 @@
 import { todayYMD } from "../../common/date-utils";
 import { SharedReviewService } from "../../shared-expenses/shared-review.service";
 import { Injectable } from "@nestjs/common";
-import { describeSkippedRows } from "../../common/bulk-create.types";
+import {
+  bulkSkipReason,
+  describeSkippedRows,
+} from "../../common/bulk-create.types";
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/server";
 import type {
@@ -1359,6 +1362,14 @@ export class McpTransactionsTools {
 
     const standardItems = items.filter((i) => !this.isTransferItem(i));
     const transferItems = items.filter((i) => this.isTransferItem(i));
+    // Each sub-list's position back to the caller's item index, so a skip
+    // names the item the caller sent, not its place among one kind.
+    const standardAt = items.flatMap((item, at) =>
+      this.isTransferItem(item) ? [] : [at],
+    );
+    const transferAt = items.flatMap((item, at) =>
+      this.isTransferItem(item) ? [at] : [],
+    );
 
     const std = await this.prepService.prepareCreate(
       userId,
@@ -1368,12 +1379,16 @@ export class McpTransactionsTools {
       userId,
       transferItems.map((i) => this.toTransferRow(i)),
     );
+    const prepSkipped = [
+      ...std.skipped.map((s) => ({ ...s, index: standardAt[s.index] })),
+      ...xfer.skipped.map((s) => ({ ...s, index: transferAt[s.index] })),
+    ];
 
     const okCount = std.okPreviews.length + xfer.okPreviews.length;
     if (okCount === 0) {
       return toolError(
         `None of the transactions could be prepared.${describeSkippedRows(
-          [...std.skipped, ...xfer.skipped],
+          prepSkipped,
           items.length,
         )}`,
       );
@@ -1489,10 +1504,7 @@ export class McpTransactionsTools {
           this.actionBuilder.buildCreateTransfer(userId, p),
         ),
       ];
-      return this.runIndividual(server, ctx, userId, cards, [
-        ...std.skipped,
-        ...xfer.skipped,
-      ]);
+      return this.runIndividual(server, ctx, userId, cards, prepSkipped);
     }
 
     // bulk mode: one card per kind that has ok rows.
@@ -1527,7 +1539,7 @@ export class McpTransactionsTools {
       }
       return toolResult(RELAY_PREVIEW_SHOWN);
     }
-    const skipped = [...std.skipped, ...xfer.skipped];
+    const skipped = [...prepSkipped];
     const confirmation = await confirmWrite(
       server,
       ctx,
@@ -1541,11 +1553,12 @@ export class McpTransactionsTools {
       );
     }
     // Best-effort per row, as the assistant's confirm is: a row that throws is
-    // skipped by its index and the rows before it stay committed.
+    // skipped by its item index and the other rows stay committed.
     const ids: string[] = [];
     for (let i = 0; i < std.okPreviews.length; i++) {
       const preview = std.okPreviews[i];
       const splits = std.okSplits[i];
+      let txId: string;
       try {
         const tx = await this.transactionsService.create(
           userId,
@@ -1564,14 +1577,20 @@ export class McpTransactionsTools {
           },
           { createPayeeIfMissing: std.okCreatePayee[i] },
         );
-        ids.push(tx.id);
-        await this.writeLimiter.record(userId, "create_transaction");
+        txId = tx.id;
       } catch (err) {
-        skipped.push({ index: std.okIndex[i], reason: this.reason(err) });
+        skipped.push({
+          index: standardAt[std.okIndex[i]],
+          reason: bulkSkipReason(err),
+        });
+        continue;
       }
+      ids.push(txId);
+      await this.writeLimiter.record(userId, "create_transaction");
     }
     for (let i = 0; i < xfer.okPreviews.length; i++) {
       const preview = xfer.okPreviews[i];
+      let txId: string;
       try {
         const payeeId = await this.resolveTransferPayeeId(userId, preview);
         const result = await this.transactionsService.createTransfer(userId, {
@@ -1588,11 +1607,16 @@ export class McpTransactionsTools {
           payeeName: preview.payeeName ?? undefined,
           categoryId: preview.categoryId ?? undefined,
         });
-        ids.push(result.fromTransaction.id);
-        await this.writeLimiter.record(userId, "create_transfer");
+        txId = result.fromTransaction.id;
       } catch (err) {
-        skipped.push({ index: xfer.okIndex[i], reason: this.reason(err) });
+        skipped.push({
+          index: transferAt[xfer.okIndex[i]],
+          reason: bulkSkipReason(err),
+        });
+        continue;
       }
+      ids.push(txId);
+      await this.writeLimiter.record(userId, "create_transfer");
     }
     return toolResult({ ids, count: ids.length, skipped });
   }
@@ -1794,6 +1818,7 @@ export class McpTransactionsTools {
     const skipped = [...bulk.skipped];
     for (let i = 0; i < bulk.okRows.length; i++) {
       const row = bulk.okRows[i];
+      let txId: string;
       try {
         const args = updateTransactionCommitArgs(row);
         const tx = await this.transactionsService.update(
@@ -1802,11 +1827,13 @@ export class McpTransactionsTools {
           args.dto,
           args.options,
         );
-        ids.push(tx.id);
-        await this.writeLimiter.record(userId, "update_transaction");
+        txId = tx.id;
       } catch (err) {
-        skipped.push({ index: bulk.okIndex[i], reason: this.reason(err) });
+        skipped.push({ index: bulk.okIndex[i], reason: bulkSkipReason(err) });
+        continue;
       }
+      ids.push(txId);
+      await this.writeLimiter.record(userId, "update_transaction");
     }
     return toolResult({ ids, count: ids.length, skipped });
   }
