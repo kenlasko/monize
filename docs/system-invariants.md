@@ -6553,6 +6553,9 @@ forecast projects the same reduction.
   runs after the lock and before the occurrence claim;
   `payroll-deduction-cap.spec.ts` pins the period and the query shape, and
   the posting spec pins the call site.
+  `test/integration/payroll-deduction-cap-race.integration.spec.ts` posts two
+  bills against one maximum on two connections and books -100 and -50, never
+  -200.
 - **Status.** enforced.
 
 ### INV-PAYROLL-003 -- one definition of paid, remaining and capped
@@ -6610,9 +6613,11 @@ Retry semantics     Safe: the second complete finds the token consumed and is
                     refused.
 Failure response    the loser gets 404, having written nothing --
                     docs/financial-calculation-contract.md section 7.
-Required tests      Present: emergency-access-claim.controller.spec.ts asserts the
-                    loser (a zero-row consume) is refused. A two-connection test is
-                    the gold-standard proof still owed.
+Required tests      emergency-access-claim.controller.spec.ts asserts the loser (a
+                    zero-row consume) is refused;
+                    test/integration/emergency-access-claim-race.integration.spec.ts
+                    races two completes of one link on two connections: one wins,
+                    the other is a 404, and the password is the winner's.
 Status              enforced
 ```
 
@@ -9027,7 +9032,10 @@ Enforcement         The lock is held across the write and the decision, so the
 Concurrency scope   per (user, category), across replicas
 Failure response    A suppressed fan-out is a skipped send; the row is already
                     committed.
-Required tests      notification-dispatch.service.spec.ts.
+Required tests      notification-dispatch.service.spec.ts;
+                    test/integration/notification-dispatch-throttle-race.integration.spec.ts
+                    (two same-category events on two connections: both rows,
+                    one send; a strict escalation is still sent).
 Status              enforced
 ```
 

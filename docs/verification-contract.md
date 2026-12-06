@@ -210,7 +210,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-NOTIFY-001 one notification writer | supporting | **required** | -- | -- | -- | -- | -- | -- |
 | INV-DISPATCH-001 seam never writes | supporting | **required** | -- | -- | -- | -- | -- | -- |
 | INV-DISPATCH-002 in-app row always written | **required** | -- | optional | -- | -- | -- | -- | -- |
-| INV-DISPATCH-003 throttle gates fan-out only | **required** | -- | optional | required (not yet met) | optional | -- | -- | -- |
+| INV-DISPATCH-003 throttle gates fan-out only | **required** | -- | optional | required | optional | -- | -- | -- |
 | INV-DISPATCH-004 delivery failure never surfaces | **required** | -- | -- | -- | -- | required | -- | -- |
 | INV-PORTMOVE-007 flow priced on its own date | **required** | supporting | **required** | -- | -- | -- | -- | optional |
 | INV-PORTMOVE-008 late close restates the baseline | **required** | supporting | optional | -- | -- | -- | -- | optional |
@@ -266,7 +266,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-BUDGET-002 a line's bucket is its own budget's | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-BUDGET-003 a closed period's buckets are frozen and carry once | required | -- | **required** | supporting | -- | -- | -- | -- |
 | INV-PAYROLL-001 a deduction rule never writes the ledger | -- | **required** | -- | -- | -- | -- | -- | -- |
-| INV-PAYROLL-002 a post caps a ruled line and re-sums | **required** | -- | required (not yet met) | -- | -- | -- | -- | -- |
+| INV-PAYROLL-002 a post caps a ruled line and re-sums | **required** | -- | required | -- | -- | -- | -- | -- |
 | INV-PAYROLL-003 posting and projection cap alike | **required** | -- | required (not yet met) | -- | -- | -- | -- | optional |
 | INV-PAYROLL-004 one reset reminder per rule and date | required | -- | required (not yet met) | **required (not yet met)** | -- | -- | -- | -- |
 | SE-001 allocation conservation | **required** | -- | **required** | supporting | -- | -- | -- | required |
