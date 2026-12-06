@@ -721,6 +721,7 @@ export class AiActionsService {
           payeeName: r.payeeName ?? undefined,
           categoryId: r.splits ? undefined : (r.categoryId ?? undefined),
           description: r.description ?? undefined,
+          ...foreignEntryWriteFields(r),
           splits: r.splits ? toSplitDtoRows(r.splits) : undefined,
         });
         const transaction = await this.transactionsService.create(userId, dto, {

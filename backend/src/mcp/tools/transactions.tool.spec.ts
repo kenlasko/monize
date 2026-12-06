@@ -1488,6 +1488,48 @@ describe("McpTransactionsTools", () => {
       }
     });
 
+    it("a confirmed bulk update whose every row fails at commit is a tool error", async () => {
+      relayService.emitPendingAction.mockResolvedValue(false);
+      acceptingClient();
+      const row = (id: string) => ({
+        transactionId: id,
+        accountId: "a1",
+        amount: -5,
+        transactionDate: "2025-01-01",
+        payeeId: null,
+        payeeName: null,
+        createPayee: false,
+        categoryId: "c1",
+        description: null,
+        currencyCode: "USD",
+      });
+      prepService.prepareUpdateBulk.mockResolvedValue({
+        okRows: Array.from({ length: 6 }, (_r, i) => row(`t${i}`)),
+        previewRows: Array.from({ length: 6 }, () => ({ status: "ok" })),
+        okIndex: [0, 1, 2, 3, 4, 5],
+        skipped: [],
+      });
+      transactionsService.update.mockRejectedValue(
+        new BadRequestException("Transaction is reconciled"),
+      );
+
+      const result = await handlers["manage_transactions"](
+        {
+          operation: "update",
+          items: Array.from({ length: 6 }, (_r, i) => ({
+            transactionId: `t${i}`,
+            description: "x",
+          })),
+        },
+        ctx,
+      );
+
+      expect(result.isError).toBe(true);
+      expect(JSON.stringify(result.content)).toContain(
+        "None of the transaction edits could be saved",
+      );
+    });
+
     it("a confirmed bulk update skips the row that throws and commits the others", async () => {
       relayService.emitPendingAction.mockResolvedValue(false);
       acceptingClient();

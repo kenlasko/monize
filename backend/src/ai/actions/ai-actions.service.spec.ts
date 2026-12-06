@@ -2734,6 +2734,43 @@ describe("AiActionsService", () => {
       expect(result).toMatchObject({ type: "batch_actions", count: 1 });
     });
 
+    it("writes a batch_actions(create) row's foreign entry", async () => {
+      const descriptor: import("./ai-action.types").BatchActionsDescriptor = {
+        type: "batch_actions",
+        userId: USER,
+        actionId: "act-batch-create-fx",
+        expiresAt: Date.now() + 60_000,
+        operation: "create",
+        rows: [
+          {
+            accountId: ACC,
+            amount: -110,
+            transactionDate: "2026-01-15",
+            payeeId: null,
+            payeeName: null,
+            createPayee: false,
+            categoryId: CAT,
+            description: null,
+            currencyCode: "USD",
+            originalAmount: -100,
+            originalCurrencyCode: "EUR",
+            exchangeRate: 1.1,
+          },
+        ],
+      };
+      await service.confirm(USER, dtoFor(descriptor));
+      expect(transactions.create).toHaveBeenCalledWith(
+        USER,
+        expect.objectContaining({
+          amount: -110,
+          originalAmount: -100,
+          originalCurrencyCode: "EUR",
+          exchangeRate: 1.1,
+        }),
+        expect.anything(),
+      );
+    });
+
     it("executes batch_actions(create_transfer) for each row", async () => {
       const descriptor: import("./ai-action.types").BatchActionsDescriptor = {
         type: "batch_actions",

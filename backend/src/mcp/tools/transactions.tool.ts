@@ -1,7 +1,8 @@
 import { todayYMD } from "../../common/date-utils";
 import { SharedReviewService } from "../../shared-expenses/shared-review.service";
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import {
+  atCallerIndex,
   bulkSkipReason,
   describeSkippedRows,
 } from "../../common/bulk-create.types";
@@ -234,6 +235,8 @@ interface ManageItem {
 
 @Injectable()
 export class McpTransactionsTools {
+  private readonly logger = new Logger(McpTransactionsTools.name);
+
   constructor(
     private readonly sharedReview: SharedReviewService,
     private readonly transactionsService: TransactionsService,
@@ -1031,11 +1034,18 @@ export class McpTransactionsTools {
           .filter((i) => this.isTransferItem(i))
           .map((i) => this.toTransferRow(i)),
       );
+      const at = (transfer: boolean) =>
+        items.flatMap((item, index) =>
+          this.isTransferItem(item) === transfer ? [index] : [],
+        );
       return toolResult({
         dryRun: true,
         operation,
         previews: [...std.previewRows, ...xfer.previewRows],
-        skipped: [...std.skipped, ...xfer.skipped],
+        skipped: [
+          ...atCallerIndex(std.skipped, at(false)),
+          ...atCallerIndex(xfer.skipped, at(true)),
+        ],
         message:
           "This is a preview. Call again with dryRun=false to apply the changes.",
       });
@@ -1380,8 +1390,8 @@ export class McpTransactionsTools {
       transferItems.map((i) => this.toTransferRow(i)),
     );
     const prepSkipped = [
-      ...std.skipped.map((s) => ({ ...s, index: standardAt[s.index] })),
-      ...xfer.skipped.map((s) => ({ ...s, index: transferAt[s.index] })),
+      ...atCallerIndex(std.skipped, standardAt),
+      ...atCallerIndex(xfer.skipped, transferAt),
     ];
 
     const okCount = std.okPreviews.length + xfer.okPreviews.length;
@@ -1579,6 +1589,7 @@ export class McpTransactionsTools {
         );
         txId = tx.id;
       } catch (err) {
+        this.logSkippedCommit(standardAt[std.okIndex[i]], err);
         skipped.push({
           index: standardAt[std.okIndex[i]],
           reason: bulkSkipReason(err),
@@ -1609,6 +1620,7 @@ export class McpTransactionsTools {
         });
         txId = result.fromTransaction.id;
       } catch (err) {
+        this.logSkippedCommit(transferAt[xfer.okIndex[i]], err);
         skipped.push({
           index: transferAt[xfer.okIndex[i]],
           reason: bulkSkipReason(err),
@@ -1617,6 +1629,11 @@ export class McpTransactionsTools {
       }
       ids.push(txId);
       await this.writeLimiter.record(userId, "create_transfer");
+    }
+    if (ids.length === 0) {
+      return toolError(
+        `None of the transactions could be saved.${describeSkippedRows(skipped, items.length)}`,
+      );
     }
     return toolResult({ ids, count: ids.length, skipped });
   }
@@ -1829,11 +1846,17 @@ export class McpTransactionsTools {
         );
         txId = tx.id;
       } catch (err) {
+        this.logSkippedCommit(bulk.okIndex[i], err);
         skipped.push({ index: bulk.okIndex[i], reason: bulkSkipReason(err) });
         continue;
       }
       ids.push(txId);
       await this.writeLimiter.record(userId, "update_transaction");
+    }
+    if (ids.length === 0) {
+      return toolError(
+        `None of the transaction edits could be saved.${describeSkippedRows(skipped, items.length)}`,
+      );
     }
     return toolResult({ ids, count: ids.length, skipped });
   }
@@ -2136,6 +2159,13 @@ export class McpTransactionsTools {
       default:
         return null;
     }
+  }
+
+  /** A confirmed bulk row the commit refused: the reader gets a safe reason, the log the cause. */
+  private logSkippedCommit(index: number, err: unknown): void {
+    this.logger.warn(
+      `Bulk row ${index} skipped at commit: ${err instanceof Error ? err.message : String(err)}`,
+    );
   }
 
   private reason(err: unknown): string {

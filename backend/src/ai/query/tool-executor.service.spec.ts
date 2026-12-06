@@ -336,6 +336,7 @@ describe("ToolExecutorService", () => {
     budgetReports = {
       getLlmBudgetStatus: jest.fn().mockResolvedValue({
         budgetName: "Default",
+        currencyCode: "USD",
         strategy: "zero_based",
         period: { start: "2026-04-01", end: "2026-04-30" },
         totalBudgeted: 3000,
@@ -2017,6 +2018,33 @@ describe("ToolExecutorService", () => {
       },
     );
 
+    it("get_budget_status prints a coin budget at the coin's own places", async () => {
+      exchangeRates.getCurrencyDecimalPlaces.mockResolvedValueOnce(
+        new Map([["BTC", 8]]),
+      );
+      budgetReports.getLlmBudgetStatus.mockResolvedValueOnce({
+        budgetName: "Sats",
+        currencyCode: "BTC",
+        strategy: "zero_based",
+        period: { start: "2026-04-01", end: "2026-04-30" },
+        totalBudgeted: 0.05,
+        totalSpent: 0.01254321,
+        knownTotalSpent: 0.01254321,
+        percentUsed: 25.1,
+        remaining: 0.03745679,
+        valuationComplete: true,
+        missingRatePairs: [],
+        overBudgetCategories: [],
+        nearLimitCategories: [],
+        incompleteCategories: [],
+        velocity: null,
+      } as never);
+
+      const result = await service.execute(userId, "get_budget_status", {});
+
+      expect(result.summary).toContain("(0.01254321 BTC of 0.05000000 BTC)");
+    });
+
     it("get_budget_status follows the reader's number locale", async () => {
       userPreferences.findOne.mockResolvedValueOnce({
         userId,
@@ -2049,6 +2077,7 @@ describe("ToolExecutorService", () => {
     it("get_budget_status says the total is unknown when a rate is missing", async () => {
       budgetReports.getLlmBudgetStatus.mockResolvedValueOnce({
         budgetName: "Home",
+        currencyCode: "USD",
         period: { start: "2026-02-01", end: "2026-02-28" },
         totalBudgeted: 1000,
         totalSpent: null,
@@ -2085,6 +2114,7 @@ describe("ToolExecutorService", () => {
     it("get_budget_status names both causes of an unknown safe daily spend", async () => {
       budgetReports.getLlmBudgetStatus.mockResolvedValueOnce({
         budgetName: "Home",
+        currencyCode: "USD",
         period: { start: "2026-02-01", end: "2026-02-28" },
         totalBudgeted: 1000,
         totalSpent: 20,

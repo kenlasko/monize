@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import {
   bulkSkipReason,
   describeSkippedRows,
@@ -142,6 +142,8 @@ interface ManageSecItem {
 
 @Injectable()
 export class McpInvestmentsTools {
+  private readonly logger = new Logger(McpInvestmentsTools.name);
+
   constructor(
     private readonly portfolioService: PortfolioService,
     private readonly investmentTransactionsService: InvestmentTransactionsService,
@@ -976,11 +978,19 @@ export class McpInvestmentsTools {
         );
         txId = tx.id;
       } catch (err) {
+        this.logger.warn(
+          `Bulk row ${bulk.okIndex[i]} skipped at commit: ${err instanceof Error ? err.message : String(err)}`,
+        );
         skipped.push({ index: bulk.okIndex[i], reason: bulkSkipReason(err) });
         continue;
       }
       ids.push(txId);
       await this.writeLimiter.record(userId, "update_investment_transaction");
+    }
+    if (ids.length === 0) {
+      return toolError(
+        `None of the investment transaction edits could be saved.${describeSkippedRows(skipped, items.length)}`,
+      );
     }
     return toolResult({ ids, count: ids.length, skipped });
   }
