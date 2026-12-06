@@ -1398,6 +1398,8 @@ export class AccountsService {
           // rather than re-deriving it from a stale relation object.
           account.institutionRef = null;
         }
+        if (updateAccountDto.icon !== undefined)
+          account.icon = updateAccountDto.icon || null;
         if (updateAccountDto.creditLimit !== undefined)
           account.creditLimit = updateAccountDto.creditLimit;
         if (updateAccountDto.interestRate !== undefined)
@@ -1626,12 +1628,17 @@ export class AccountsService {
 
         // Keep a linked investment pair (cash <-> brokerage) in sync. Both halves
         // represent one real-world account, so shared attributes -- currency,
-        // institution and the name -- propagate to the partner automatically.
+        // institution, icon and the name -- propagate to the partner
+        // automatically.
         const currencyChanged = updateAccountDto.currencyCode !== undefined;
         const institutionChanged = updateAccountDto.institutionId !== undefined;
+        const iconChanged = updateAccountDto.icon !== undefined;
         const nameChanged = updateAccountDto.name !== undefined;
         const linkedAccount =
-          (currencyChanged || institutionChanged || nameChanged) &&
+          (currencyChanged ||
+            institutionChanged ||
+            iconChanged ||
+            nameChanged) &&
           account.linkedAccountId &&
           account.accountType === AccountType.INVESTMENT
             ? await m.findOne(Account, {
@@ -1691,6 +1698,10 @@ export class AccountsService {
             linkedAccount.institutionId = updateAccountDto.institutionId;
             linkedChanged = true;
           }
+          if (iconChanged) {
+            linkedAccount.icon = account.icon;
+            linkedChanged = true;
+          }
           if (linkedChanged) {
             // The changed columns only. The other half was read without a lock,
             // and `save` writes every column that differs from a fresh read --
@@ -1701,6 +1712,7 @@ export class AccountsService {
               name: linkedAccount.name,
               currencyCode: linkedAccount.currencyCode,
               institutionId: linkedAccount.institutionId,
+              icon: linkedAccount.icon,
             });
           }
         }

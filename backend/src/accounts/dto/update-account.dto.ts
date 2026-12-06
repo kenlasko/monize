@@ -109,6 +109,17 @@ export class UpdateAccountDto {
   institutionId?: string | null;
 
   @ApiPropertyOptional({
+    description:
+      "Lucide icon name (https://lucide.dev/icons), e.g. piggy-bank; shown instead of the institution's logo. Pass null or an empty string to clear.",
+  })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @IsString()
+  @MaxLength(50)
+  @SanitizeHtml()
+  icon?: string | null;
+
+  @ApiPropertyOptional({
     example: 10000.0,
     description: "Credit limit (for credit cards)",
   })

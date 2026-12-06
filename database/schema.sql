@@ -183,6 +183,7 @@ CREATE TABLE accounts (
     account_number VARCHAR(100), -- masked/encrypted
     institution VARCHAR(255), -- legacy free-text institution name (superseded by institution_id)
     institution_id UUID, -- structured financial institution (FK added after institutions table)
+    icon VARCHAR(50), -- Lucide icon name; drawn instead of the institution's logo when set
     opening_balance NUMERIC(24, 8) DEFAULT 0,
     current_balance NUMERIC(24, 8) DEFAULT 0,
     credit_limit NUMERIC(24, 8), -- for credit cards
