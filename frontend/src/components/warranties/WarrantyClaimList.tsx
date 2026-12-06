@@ -154,7 +154,7 @@ export function WarrantyClaimList({ warrantyId, today, onChanged, readOnly = fal
   } else if (claims === null) {
     body = <LoadingSpinner text={t('claims.loading')} />;
   } else if (claims.length === 0) {
-    body = <EmptyState title={t('claims.empty')} className="py-6" />;
+    body = <EmptyState title={t('claims.empty')} className="py-6" help='warrantyClaims' />;
   } else {
     body = (
       <ul className={TABLE_BODY_CLASS}>

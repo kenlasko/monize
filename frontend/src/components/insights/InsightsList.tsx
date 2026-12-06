@@ -311,6 +311,7 @@ export function InsightsList() {
       {visibleInsights.length === 0 ? (
         <EmptyState
           title={total === 0 ? t('list.emptyNoInsights') : t('list.emptyFiltered')}
+          help={total === 0 ? 'aiInsights' : undefined}
           action={
             total === 0 && !aiNotConfigured ? (
               <Button onClick={handleGenerate} isLoading={isGenerating}>

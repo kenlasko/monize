@@ -257,7 +257,11 @@ export function BudgetBucketEditor(props: BudgetBucketEditorProps) {
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState title={t('bucketEditor.empty.title')} description={t('bucketEditor.empty.description')} />
+        <EmptyState
+          title={t('bucketEditor.empty.title')}
+          description={t('bucketEditor.empty.description')}
+          help='budgetBuckets'
+        />
       ) : (
         <ul className="space-y-2" aria-label={t('bucketEditor.listLabel')}>
           {rows.map((row) => (

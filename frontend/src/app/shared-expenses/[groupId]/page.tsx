@@ -511,6 +511,7 @@ function GroupContent({ groupId }: { groupId: string }) {
                       icon={<UsersIcon />}
                       title={t("emptyEntries")}
                       description={t("emptyEntriesHelp")}
+                      help="sharedExpenseRecording"
                     />
                   ) : undefined
                 }

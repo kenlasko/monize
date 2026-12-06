@@ -153,6 +153,12 @@ describe("Shared group live filters", () => {
       name: "No expenses yet",
     });
     expect(emptyHeading).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "How this works" }),
+    ).toHaveAttribute(
+      "href",
+      "https://www.monize.net/docs/shared-expenses#recording-an-expense",
+    );
     await act(async () =>
       fireEvent.change(screen.getByLabelText("Search descriptions and notes"), {
         target: { value: "Coffee" },

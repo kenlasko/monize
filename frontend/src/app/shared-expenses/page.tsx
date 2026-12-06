@@ -197,6 +197,7 @@ function GroupsContent() {
                   icon={<UsersIcon />}
                   title={t("emptyGroups")}
                   description={t("emptyGroupsHelp")}
+                  help="sharedExpenseGroups"
                   action={
                     <Button onClick={() => setForm(true)}>
                       {t("newGroup")}

@@ -78,6 +78,10 @@ describe('InsightsList', () => {
         screen.getByText(/No insights generated yet/),
       ).toBeInTheDocument();
     });
+    expect(screen.getByRole('link', { name: 'How this works' })).toHaveAttribute(
+      'href',
+      'https://www.monize.net/docs/ai#financial-insights',
+    );
   });
 
   it('shows generate button in empty state', async () => {
