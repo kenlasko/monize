@@ -85,6 +85,15 @@ const BASE_READ = /(?<!\.)\.base\b/;
 const STORED_SIGN = /Number\(\s*\w+\??\.amount\s*\)[\s)]*[<>]/;
 
 /**
+ * An override's amount defaulted to another row's amount:
+ * `nextOverride?.amount ?? st.amount`. `?? null` is the correct "unknown" and
+ * does not match. Unlike the scans above this one reads every source file, so a
+ * new surface that never imports the resolver cannot fall back to the snapshot.
+ */
+const OVERRIDE_FALLBACK =
+  /[Oo]verride\w*\??\.amount\s*(\?\?|\|\|)\s*(Number\(\s*)?\w+\??\.amount\b/;
+
+/**
  * The files that hold a resolved occurrence or the resolver's own result -- the
  * only ones these two scans are about. Scoping by import is what lets the
  * matchers be shape-based rather than name-based.
@@ -302,6 +311,57 @@ describe("occurrence selection stays in one place", () => {
     expect(offenders).toEqual([]);
   });
 
+  // Wider than the resolver's consumers: a file that holds schedule rows
+  // without importing the resolver can still read the snapshot's sign.
+  it("decides direction from the occurrence in every file that holds a schedule", () => {
+    const DECIDERS = ["scheduled-transactions/scheduled-occurrence.service.ts"];
+    // Counted, reviewed exceptions: a hit per line.
+    const ALLOWED_STORED_SIGN = new Map([
+      // `Number(override.amount) > 0` is the sign of a loan-managed override's
+      // own principal line. The override IS the occurrence there, not the
+      // schedule's snapshot.
+      ["loan-installments/project-loan-occurrences.ts", 1],
+    ]);
+    const HOLDS_SCHEDULE =
+      /scheduled-(effective-amount|occurrence)\.service|scheduled-transaction\.entity/;
+
+    const counts = new Map<string, number>();
+    for (const file of files) {
+      if (DECIDERS.includes(file.path)) continue;
+      if (!file.lines.some((l) => HOLDS_SCHEDULE.test(l))) continue;
+      file.lines.forEach((line) => {
+        if (isComment(line)) return;
+        if (STORED_SIGN.test(line)) {
+          counts.set(file.path, (counts.get(file.path) ?? 0) + 1);
+        }
+      });
+    }
+
+    const offenders = [...counts.entries()]
+      .filter(([path, n]) => n > (ALLOWED_STORED_SIGN.get(path) ?? 0))
+      .map(([path, n]) => `${path}: ${n} stored-sign reads`);
+    expect(offenders).toEqual([]);
+    for (const [path, allowed] of ALLOWED_STORED_SIGN) {
+      expect({ path, reads: counts.get(path) ?? 0 }).toEqual({
+        path,
+        reads: allowed,
+      });
+    }
+  });
+
+  it("never defaults an override's amount to another row's amount", () => {
+    const offenders: string[] = [];
+    for (const file of files) {
+      file.lines.forEach((line, i) => {
+        if (isComment(line)) return;
+        if (OVERRIDE_FALLBACK.test(line)) {
+          offenders.push(`${file.path}:${i + 1}`);
+        }
+      });
+    }
+    expect(offenders).toEqual([]);
+  });
+
   /**
    * The candidate prefilter is an optimization over a semantic question, so it has
    * to be provably complete: it may narrow on the stored sign only while keeping
@@ -413,6 +473,24 @@ describe("occurrence selection stays in one place", () => {
       // And the shapes that are the correct answer, so it does not ban them.
       expect(STORED_SIGN.test("occurrence.directionAmount < 0")).toBe(false);
       expect(STORED_SIGN.test("roundMoney(Number(row.amount))")).toBe(false);
+    });
+
+    it("recognises an override-to-base fallback and not an unknown", () => {
+      for (const bad of [
+        "const a = nextOverride?.amount ?? st.amount;",
+        "const a = nextOverride?.amount || st.amount;",
+        "const a = Number(override.amount ?? schedule.amount);",
+        "const a = override?.amount ?? Number(scheduled.amount);",
+      ]) {
+        expect(OVERRIDE_FALLBACK.test(bad)).toBe(true);
+      }
+      for (const ok of [
+        "const a = storedOverride?.amount ?? null;",
+        "const a = override.amount ?? null;",
+        "amount: override.amount ?? null,",
+      ]) {
+        expect(OVERRIDE_FALLBACK.test(ok)).toBe(false);
+      }
     });
 
     it("does not fire on the prose that describes them", () => {
