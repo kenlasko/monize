@@ -23,6 +23,7 @@ import { assertSecurityCurrencyIsFiatIn } from "./security-currency-kind.util";
 import { CurrenciesService } from "../currencies/currencies.service";
 import { returnedRows } from "../common/db/query-result";
 import { findTradeListings } from "./trade-listings";
+import { escapeLikePattern } from "../transactions/transaction-search.util";
 import { Security } from "./entities/security.entity";
 import { SecurityActiveFilter } from "./security-enums";
 import { SecurityTag } from "./entities/security-tag.entity";
@@ -1613,7 +1614,7 @@ export class SecuritiesService {
         .andWhere("security.isActive = :isActive", { isActive: true })
         .andWhere(
           "(LOWER(security.symbol) LIKE LOWER(:query) OR LOWER(security.name) LIKE LOWER(:query))",
-          { query: `%${query}%` },
+          { query: `%${escapeLikePattern(query)}%` },
         )
         .orderBy("security.symbol", "ASC")
         .take(20)
@@ -1684,7 +1685,7 @@ export class SecuritiesService {
         .andWhere("security.isActive = :isActive", { isActive: true })
         .andWhere(
           "(LOWER(security.symbol) LIKE LOWER(:like) OR LOWER(security.name) LIKE LOWER(:like))",
-          { like: `%${trimmed}%` },
+          { like: `%${escapeLikePattern(trimmed)}%` },
         )
         .orderBy("security.symbol", "ASC")
         .take(10)
