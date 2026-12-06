@@ -99,6 +99,7 @@
     "undoBulkDeletedSplit": "Bu silme işlemi bölünmüş bir işlem içeriyordu ve toplu silmeyi geri alma bölme satırlarını geri yükleyemez. Bölmeyi yeniden girin.",
     "undoCreateWithInvestmentLine": "Bu işlem bir yatırım kaydı oluşturduğu için otomatik olarak geri alınamaz. Bunun yerine işlemi silin.",
     "undoVoidWithLegs": "Bu değişiklik başka hesaplardaki kayıtları geçersiz kıldı veya geri yükledi, bu yüzden otomatik olarak geri alınamaz. Bunun yerine durumu geri değiştirin.",
+    "undoStatusChangedSince": "Bu işlemin durumu bu düzenlemeden sonra değiştirildi, bu yüzden düzenleme otomatik olarak geri alınamaz. Bunun yerine işlemi düzenleyin.",
     "loanEditNotUndoable": "Bu kredi değişikliği otomatik olarak geri alınamaz. Geri almak için krediyi düzenleyin.",
     "nothingToUndo": "Geri alınacak işlem yok",
     "nothingToRedo": "Yeniden yapılacak işlem yok",

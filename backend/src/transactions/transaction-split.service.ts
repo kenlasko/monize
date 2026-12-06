@@ -1664,6 +1664,9 @@ export class TransactionSplitService {
         await m.update(TransactionSplit, savedSplit.id, {
           linkedTransactionId: savedLinkedTransaction.id,
         });
+        await m.update(Transaction, savedLinkedTransaction.id, {
+          linkedTransactionId: transaction.id,
+        });
 
         // Same two rules as the bulk creation path above: a VOID parent's
         // counterpart moves no balance, and the amount is the converted one.

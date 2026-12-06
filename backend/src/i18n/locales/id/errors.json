@@ -99,6 +99,7 @@
     "undoBulkDeletedSplit": "Penghapusan ini mencakup transaksi pecahan, dan pembatalan penghapusan massal tidak dapat memulihkan baris pecahan. Masukkan pecahan itu lagi.",
     "undoCreateWithInvestmentLine": "Transaksi ini membuat entri investasi, sehingga tidak dapat dibatalkan secara otomatis. Hapus transaksi tersebut sebagai gantinya.",
     "undoVoidWithLegs": "Perubahan ini membatalkan atau memulihkan entri di akun lain, sehingga tidak dapat dibatalkan secara otomatis. Ubah kembali statusnya.",
+    "undoStatusChangedSince": "Status transaksi ini diubah setelah pengeditan ini, sehingga pengeditan tidak dapat dibatalkan secara otomatis. Edit transaksinya.",
     "loanEditNotUndoable": "Perubahan pinjaman ini tidak dapat dibatalkan secara otomatis. Edit pinjaman untuk mengembalikannya.",
     "nothingToUndo": "Tidak ada yang dapat dibatalkan",
     "nothingToRedo": "Tidak ada yang dapat diulang",
