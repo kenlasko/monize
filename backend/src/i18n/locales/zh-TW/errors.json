@@ -99,6 +99,7 @@
     "undoBulkDeletedSplit": "此次刪除包含拆分交易，批次刪除的復原無法還原拆分列。請重新輸入該拆分。",
     "undoCreateWithInvestmentLine": "此交易建立了一筆投資紀錄，因此無法自動復原。請改為刪除該交易。",
     "undoVoidWithLegs": "此變更作廢或恢復了其他帳戶中的項目，因此無法自動復原。請改為把狀態改回。",
+    "undoStatusChangedSince": "此交易的狀態在本次編輯之後被變更，因此無法自動復原該編輯。請改為編輯該交易。",
     "loanEditNotUndoable": "此貸款變更無法自動復原。請編輯貸款以改回。",
     "nothingToUndo": "沒有可復原的操作",
     "nothingToRedo": "沒有可重做的操作",
