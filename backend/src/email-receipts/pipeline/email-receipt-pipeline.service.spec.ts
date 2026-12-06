@@ -2314,11 +2314,14 @@ describe("autoApplyAllowed", () => {
     cardBuilt: true,
     linked: false,
     forwarded: false,
+    aiCategorized: false,
     ...over,
   });
 
   it("holds when every condition does", () => {
     expect(autoApplyAllowed(facts())).toBe(true);
+    // An AI-chosen category is display-only (design 5.6): a person approves it.
+    expect(autoApplyAllowed(facts({ aiCategorized: true }))).toBe(false);
     expect(autoApplyAllowed(facts({ linked: true }))).toBe(false);
     // A forward's sender is a claim of its text: a person looks (A26-H02).
     expect(autoApplyAllowed(facts({ forwarded: true }))).toBe(false);

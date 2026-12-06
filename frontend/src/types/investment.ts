@@ -915,7 +915,7 @@ export interface SecurityDetail {
 export interface CreateInvestmentTransactionData {
   accountId: string;
   securityId?: string;
-  fundingAccountId?: string;
+  fundingAccountId?: string | null;
   action: InvestmentAction;
   transactionDate: string;
   quantity?: number;

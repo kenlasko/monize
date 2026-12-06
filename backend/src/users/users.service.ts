@@ -47,6 +47,7 @@ import { ModuleRef } from "@nestjs/core";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { CurrenciesService } from "../currencies/currencies.service";
 import { BackupEncryptionService } from "../backup/backup-encryption.service";
+import { AutoBackupService } from "../backup/auto-backup.service";
 import { DemoModeService } from "../common/demo-mode.service";
 import {
   OidcReauthService,
@@ -684,6 +685,9 @@ export class UsersService {
       ),
     );
 
+    // Looked up before the revocations, so a wiring failure logs nobody out.
+    const autoBackup = this.moduleRef.get(AutoBackupService, { strict: false });
+
     // Revoke all refresh tokens and PATs (forces re-login either way).
     await this.scoped(RefreshToken, (repo) =>
       repo.update({ userId, isRevoked: false }, { isRevoked: true }),
@@ -704,6 +708,10 @@ export class UsersService {
       await revokeOAuthGrantsAfterCommit(this.moduleRef, userId, this.logger);
       return { downgraded: true };
     }
+
+    // The backup location is read from a settings row that cascades with the
+    // user, so it is resolved before the delete and erased after the commit.
+    const backupLocation = await autoBackup.resolveLocationForErasure(userId);
 
     // Clear the rows that point at the user before removing it. Databases
     // predating migration 108 can carry TypeORM-generated foreign keys with no
@@ -759,6 +767,10 @@ export class UsersService {
     // findAccount and validateAccessToken both reject any remaining token
     // ("not_found"), and a 500 would misreport a done delete.
     await this.revokeOAuthAfterDelete(userId);
+    // After the revoke: erasing can take many store calls.
+    if (backupLocation) {
+      await autoBackup.eraseStoredBackups(userId, backupLocation);
+    }
     return { downgraded: false };
   }
 

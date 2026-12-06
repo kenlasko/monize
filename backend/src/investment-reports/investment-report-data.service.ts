@@ -12,6 +12,8 @@ import {
   acquisitionCost,
   applyActionToQuantity,
   baseInvestmentAction,
+  HELD_QUANTITY_THRESHOLD,
+  HOLDING_QUANTITY_EPSILON,
   investedFlowKind,
   CASH_INCOME_ACTIONS,
   applyReturnOfCapital,
@@ -29,6 +31,10 @@ import { roundToDecimals, sumMoney } from "../common/round.util";
 import { daysBetween } from "../common/time-series/price-boundary.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import { todayYMD } from "../common/date-utils";
+import {
+  notAfterTodaySql,
+  USER_DATED_PRICE_SOURCES,
+} from "../securities/latest-price.util";
 import { addMonthsClamped } from "../common/recurrence";
 import { resolveDailyPriceChange } from "../securities/daily-change.util";
 
@@ -116,6 +122,15 @@ interface GroupRecord {
   securityId: string;
   txs: InvestmentTransaction[];
   state: ReplayState;
+}
+
+/** A TRANSFER_OUT or TRANSFER_IN leg (base action, so a refinement counts). */
+function isTransferLeg(action: InvestmentAction | string): boolean {
+  const base = baseInvestmentAction(action);
+  return (
+    base === InvestmentAction.TRANSFER_OUT ||
+    base === InvestmentAction.TRANSFER_IN
+  );
 }
 
 function isoAddDays(iso: string, days: number): string {
@@ -217,16 +232,16 @@ export class InvestmentReportDataService {
       this.dataSource,
       (m) =>
         m.query(
-          `SELECT MAX(sp.price_date)::text AS d
+          `SELECT LEAST(MAX(sp.price_date), $3::date)::text AS d
          FROM security_prices sp
-        WHERE sp.security_id IN (
+        WHERE ${notAfterTodaySql("$3", "$4", "sp")} AND sp.security_id IN (
           SELECT security_id FROM holdings WHERE account_id = ANY($1)
           UNION
           SELECT security_id FROM investment_transactions
             WHERE user_id = $2 AND account_id = ANY($1) AND security_id IS NOT NULL
               AND status != 'VOID'
         )`,
-          [accountIds, userId],
+          [accountIds, userId, today, USER_DATED_PRICE_SOURCES],
         ),
     );
     return rows[0]?.d || today;
@@ -369,21 +384,23 @@ export class InvestmentReportDataService {
       if (reflectsPresent) {
         if (mergeAccounts) {
           const current = summedHoldings.get(group.securityId);
-          if (!current || Math.abs(current.quantity) < 0.0001) continue;
+          if (!current || Math.abs(current.quantity) < HELD_QUANTITY_THRESHOLD)
+            continue;
           quantity = roundToDecimals(current.quantity, 8);
           costBasis = roundToDecimals(current.costBasis, 4);
         } else {
           const current = holdingsMap.get(
             `${group.accountId}:${group.securityId}`,
           );
-          if (!current || Math.abs(current.quantity) < 0.0001) continue;
+          if (!current || Math.abs(current.quantity) < HELD_QUANTITY_THRESHOLD)
+            continue;
           quantity = roundToDecimals(current.quantity, 8);
           costBasis = roundToDecimals(
             current.quantity * current.averageCost,
             4,
           );
         }
-      } else if (Math.abs(quantity) < 0.0001) {
+      } else if (Math.abs(quantity) < HELD_QUANTITY_THRESHOLD) {
         continue;
       }
 
@@ -671,8 +688,20 @@ export class InvestmentReportDataService {
           new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
         );
       });
+      // A transfer whose partner leg is in this group moves no merged
+      // quantity or basis; a leg whose partner is outside stays a disposal or
+      // an acquisition. The link is also a REDEEM's accrued-interest
+      // companion, so both legs must be transfer actions.
+      const transferLegs = new Set(
+        m.txs.filter((tx) => isTransferLeg(tx.action)).map((tx) => tx.id),
+      );
       for (const tx of m.txs) {
-        if (tx.transactionDate <= asOfDate) this.applyToState(m.state, tx);
+        if (tx.transactionDate > asOfDate) continue;
+        const internal =
+          transferLegs.has(tx.id) &&
+          !!tx.linkedTransactionId &&
+          transferLegs.has(tx.linkedTransactionId);
+        this.applyToState(m.state, tx, internal);
       }
     }
     return merged;
@@ -696,12 +725,17 @@ export class InvestmentReportDataService {
   }
 
   /** Apply one transaction to the cumulative state (native security currency). */
-  private applyToState(state: ReplayState, tx: InvestmentTransaction): void {
+  private applyToState(
+    state: ReplayState,
+    tx: InvestmentTransaction,
+    internalTransfer = false,
+  ): void {
     const quantity = Number(tx.quantity) || 0;
     const totalAmount = Number(tx.totalAmount) || 0;
     const commission = Number(tx.commission) || 0;
     state.commissions += commission;
     state.lastTransactionDate = tx.transactionDate;
+    if (internalTransfer) return;
 
     switch (baseInvestmentAction(tx.action)) {
       case InvestmentAction.BUY:
@@ -743,7 +777,8 @@ export class InvestmentReportDataService {
         state.costBasis -= costSold;
         // The whole sale comes off, as in the holdings rebuild (INV-HOLDING-002);
         // the part the position did not hold has no known cost.
-        if (sellQty < quantity - 0.0001) state.basisKnown = false;
+        if (sellQty < quantity - HOLDING_QUANTITY_EPSILON)
+          state.basisKnown = false;
         state.quantity = applyActionToQuantity(
           state.quantity,
           tx.action,
@@ -794,7 +829,7 @@ export class InvestmentReportDataService {
         break;
     }
 
-    if (Math.abs(state.quantity) < 0.0001) {
+    if (Math.abs(state.quantity) <= HOLDING_QUANTITY_EPSILON) {
       state.quantity = 0;
       state.costBasis = 0;
       state.basisKnown = true;
@@ -813,7 +848,7 @@ export class InvestmentReportDataService {
       const key = `${h.accountId}:${h.securityId}`;
       if (groups.has(key)) continue;
       const quantity = Number(h.quantity) || 0;
-      if (Math.abs(quantity) < 0.0001) continue;
+      if (Math.abs(quantity) < HELD_QUANTITY_THRESHOLD) continue;
       const averageCost = Number(h.averageCost) || 0;
       const state = this.emptyState();
       state.quantity = quantity;

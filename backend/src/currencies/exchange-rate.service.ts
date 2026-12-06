@@ -12,8 +12,13 @@ import { ExchangeRate } from "./entities/exchange-rate.entity";
 import { Currency, CurrencyKind } from "./entities/currency.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { mapWithConcurrency } from "../common/concurrency.util";
-import { resolveFxRateOrNull, roundFxRate } from "../common/fx-entry.util";
-import { roundMoney } from "../common/round.util";
+import {
+  applyFxConversion,
+  resolveFxRateOrNull,
+  roundFxRate,
+} from "../common/fx-entry.util";
+import { decimalPlacesFor } from "../common/format-currency.util";
+import { moneyDecimalsFor, roundMoney } from "../common/round.util";
 import { addDaysYMD, todayYMD } from "../common/date-utils";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
@@ -121,6 +126,8 @@ export interface DatedConversion {
   date: string;
   rate: number;
   convertedAmount: number;
+  /** The target currency's display places (a coin's `decimal_places`, else the ISO minor unit). */
+  decimalPlaces: number;
 }
 
 /** A currency in use, as the refresh reads it. */
@@ -1485,9 +1492,15 @@ export class ExchangeRateService implements OnModuleInit {
     // The same clamp `getRateForDate` applies, surfaced so the caller learns
     // which day's rate it actually received.
     const effectiveDate = requested > today ? today : requested;
+    // The target's places: a coin keeps its own, which 4dp would cut.
+    const decimalPlaces = decimalPlacesFor(
+      to,
+      await this.getCurrencyDecimalPlaces([to]),
+    );
 
     if (from === to) {
       return {
+        decimalPlaces,
         amount,
         fromCurrency: from,
         toCurrency: to,
@@ -1511,7 +1524,10 @@ export class ExchangeRateService implements OnModuleInit {
       toCurrency: to,
       date: effectiveDate,
       rate,
-      convertedAmount: roundMoney(amount * rate),
+      convertedAmount: applyFxConversion(amount, rate, null, {
+        toDecimals: moneyDecimalsFor(decimalPlaces),
+      }).amount,
+      decimalPlaces,
     };
   }
 

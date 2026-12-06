@@ -150,6 +150,8 @@ interface World {
   aiMode: "off" | "on_demand" | "automatic";
   definition: Record<string, unknown>;
   candidates: Array<Record<string, unknown>>;
+  /** The mailbox's `autoApply` opt-in. */
+  autoApply: boolean;
 }
 
 function setup(over: Partial<World> = {}) {
@@ -159,6 +161,7 @@ function setup(over: Partial<World> = {}) {
     aiMode: "off",
     definition: BASE,
     candidates: [candidate()],
+    autoApply: false,
     ...over,
   };
   const receiptRepo = {
@@ -171,7 +174,7 @@ function setup(over: Partial<World> = {}) {
         id: "mb-1",
         userId: USER,
         aiMode: world.aiMode,
-        autoApply: false,
+        autoApply: world.autoApply,
       }),
     ),
   };
@@ -723,6 +726,43 @@ describe("the AI's categories for the items no rule matched (design 5.6)", () =>
     expect(h.categoryAi.categorize).not.toHaveBeenCalled();
     expect(result.status).toBe("review");
     expect(submittedInput(h).splits).toHaveLength(3);
+  });
+
+  it("never auto-applies a receipt whose categories the AI chose (INV-RECEIPT-003)", async () => {
+    const h = answering({ autoApply: true });
+    const result = await run(h, {
+      categoryHints: [
+        { index: 0, name: "Widget", categoryId: CAT_TOYS },
+        { index: 1, name: "Gadget", categoryId: CAT_BOOKS },
+      ],
+    });
+    expect(result.status).toBe("review");
+    expect(h.actions.confirm).not.toHaveBeenCalled();
+  });
+
+  it("never auto-applies when the pipeline asked the AI itself (the poll's route)", async () => {
+    const h = answering({ autoApply: true });
+    h.categoryAi.categorize.mockResolvedValue(
+      new Map([
+        [0, CAT_TOYS],
+        [1, CAT_BOOKS],
+      ]),
+    );
+    const result = await run(h);
+    expect(h.categoryAi.categorize).toHaveBeenCalledTimes(1);
+    expect(result.status).toBe("review");
+    expect(h.actions.confirm).not.toHaveBeenCalled();
+  });
+
+  it("still auto-applies the same receipt when the profile's rules chose the categories", async () => {
+    const h = setup({
+      definition: BASE,
+      receipt: receiptRow({ bodyText: TWO_ITEMS }),
+      autoApply: true,
+    });
+    const result = await run(h);
+    expect(result.autoApplied).toBe(true);
+    expect(h.actions.confirm).toHaveBeenCalledTimes(1);
   });
 });
 

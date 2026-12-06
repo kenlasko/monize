@@ -99,6 +99,7 @@
     "undoBulkDeletedSplit": "此次删除包含拆分交易，批量删除的撤销无法恢复拆分行。请重新输入该拆分。",
     "undoCreateWithInvestmentLine": "此交易创建了一条投资记录，因此无法自动撤销。请改为删除该交易。",
     "undoVoidWithLegs": "此更改作废或恢复了其他账户中的条目，因此无法自动撤销。请改为把状态改回。",
+    "undoStatusChangedSince": "此交易的状态在本次编辑之后被更改，因此无法自动撤销该编辑。请改为编辑该交易。",
     "loanEditNotUndoable": "此贷款更改无法自动撤销。请编辑贷款以改回。",
     "nothingToUndo": "没有可撤销的操作",
     "nothingToRedo": "没有可重做的操作",

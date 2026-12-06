@@ -107,7 +107,17 @@ vi.mock('next/dynamic', () => ({
         );
       }
       if (props.payee !== undefined) {
-        return <div data-testid="dynamic-payee-form">PayeeForm</div>;
+        return (
+          <div data-testid="dynamic-payee-form">
+            PayeeForm
+            <button
+              data-testid="submit-payee-form"
+              onClick={() => props.onSubmit({ name: 'Store', defaultCategoryId: '', notes: '' })}
+            >
+              Submit payee
+            </button>
+          </div>
+        );
       }
       if (props.initialData && props.action) {
         return <button data-testid="confirm-report-review"
@@ -2607,6 +2617,27 @@ describe('TransactionsPage', () => {
       });
       // No longer fetches the payee to open a form.
       expect(mockGetPayeeById).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Payee edit from the info widget', () => {
+    it('sends null notes and default category when they are cleared (issue #2712 M-2)', async () => {
+      mockGetAllPayees.mockResolvedValue(mockPayees);
+      mockGetPayeeById.mockResolvedValue({
+        id: 'payee-1', name: 'Store', defaultCategoryId: 'cat-1', notes: 'Old note',
+      });
+      mockUpdatePayee.mockResolvedValue({ id: 'payee-1', name: 'Store' });
+
+      render(<TransactionsPage />);
+      await waitFor(() => expect(screen.getByTestId('filter-panel')).toBeInTheDocument());
+      fireEvent.click(screen.getByTestId('set-payee-filter'));
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit payee' }));
+      fireEvent.click(await screen.findByTestId('submit-payee-form'));
+
+      await waitFor(() => expect(mockUpdatePayee).toHaveBeenCalled());
+      const payload = mockUpdatePayee.mock.calls[0][1];
+      expect(payload).toHaveProperty('notes', null);
+      expect(payload).toHaveProperty('defaultCategoryId', null);
     });
   });
 

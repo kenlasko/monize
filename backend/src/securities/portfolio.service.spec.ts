@@ -45,6 +45,7 @@ describe("PortfolioService", () => {
   let investmentTransactionRepository: Record<string, jest.Mock>;
   let accountsRepository: Record<string, jest.Mock>;
   let prefRepository: Record<string, jest.Mock>;
+  let storedZone: string;
   let exchangeRateService: Record<string, jest.Mock>;
   let yahooFinanceService: Record<string, jest.Mock>;
   let quoteProviderRegistry: { resolveForSecurity: jest.Mock };
@@ -333,9 +334,12 @@ describe("PortfolioService", () => {
     // Every raw statement now runs through the transaction manager. Route it
     // back to the two mocks the assertions already use -- price history vs.
     // everything else -- so each test's fixtures stay independent.
+    storedZone = "UTC";
     manager.query.mockImplementation((sql: string, params?: unknown[]) =>
       /FROM user_preferences/.test(sql) && /last_client_timezone/.test(sql)
-        ? Promise.resolve([{ timezone: "UTC", last_client_timezone: null }])
+        ? Promise.resolve([
+            { timezone: storedZone, last_client_timezone: null },
+          ])
         : /security_prices/.test(sql)
           ? securityPriceRepository.query(sql, params)
           : accountsRepository.query(sql, params),
@@ -390,6 +394,24 @@ describe("PortfolioService", () => {
       expect(securityPriceRepository.query).not.toHaveBeenCalled();
     });
 
+    it("bounds a background caller by the user's stored-zone today, not the server date", async () => {
+      jest.useFakeTimers({ now: new Date("2026-12-06T12:00:00.000Z") });
+      try {
+        storedZone = "Pacific/Kiritimati";
+        securityPriceRepository.query.mockResolvedValue([]);
+
+        await requestContextStorage.run({ userId: "u1" }, () =>
+          service.getLatestPrices(["sec-1"]),
+        );
+
+        const [sql, params] = securityPriceRepository.query.mock.calls[0];
+        expect(sql).toContain("DISTINCT ON");
+        expect(params[1]).toBe("2026-12-07");
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it("returns a map of securityId to close price", async () => {
       securityPriceRepository.query.mockResolvedValue([
         {
@@ -411,7 +433,11 @@ describe("PortfolioService", () => {
       expect(result.size).toBe(2);
       expect(securityPriceRepository.query).toHaveBeenCalledWith(
         expect.stringContaining("DISTINCT ON"),
-        [["sec-1", "sec-2"]],
+        [
+          ["sec-1", "sec-2"],
+          expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+          expect.arrayContaining(["manual", "buy"]),
+        ],
       );
     });
 

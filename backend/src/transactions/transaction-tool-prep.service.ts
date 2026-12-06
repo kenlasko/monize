@@ -29,6 +29,7 @@ import {
   BatchDeleteTransactionRow,
   BatchCreateTransferRow,
   ResolvedSplitLine,
+  toSplitPreview,
   toSplitRowDescriptor,
 } from "../ai/actions/ai-action.types";
 import {
@@ -163,6 +164,8 @@ export interface UpdateRowInput extends ForeignEntryRequest {
 export interface PrepareCreateResult {
   okPreviews: CreateTransactionPreview[];
   okCreatePayee: boolean[];
+  /** Aligned with `okPreviews`: the row's resolved split lines, absent on a single-category row. */
+  okSplits: (ResolvedSplitLine[] | undefined)[];
   okIndex: number[];
   previewRows: AiActionPreviewRow[];
   skipped: { index: number; reason: string }[];
@@ -388,6 +391,7 @@ export class TransactionToolPrepService {
   ): Promise<PrepareCreateResult> {
     const okPreviews: CreateTransactionPreview[] = [];
     const okCreatePayee: boolean[] = [];
+    const okSplits: (ResolvedSplitLine[] | undefined)[] = [];
     const okIndex: number[] = [];
     const previewRows: AiActionPreviewRow[] = [];
     const skipped: { index: number; reason: string }[] = [];
@@ -418,8 +422,9 @@ export class TransactionToolPrepService {
         continue;
       }
 
+      // A split row carries its categories in `splits`; the parent has none.
       let categoryId: string | undefined;
-      if (row.categoryName) {
+      if (!row.splits && row.categoryName) {
         const resolved = await this.resolveRowCategory(
           userId,
           row.categoryName,
@@ -443,12 +448,29 @@ export class TransactionToolPrepService {
           categoryId,
           description: row.description,
           createPayeeIfMissing,
+          hasSplits: !!row.splits,
           foreignEntry: this.foreignEntryOf(row),
         });
+        // The lines sum to the amount the row will store (a foreign entry may
+        // have worked it out); a bad sum skips the row.
+        const splits = row.splits
+          ? await this.resolveSplits(
+              userId,
+              row.splits,
+              preview.amount,
+              account.currencyCode,
+            )
+          : undefined;
         okPreviews.push(preview);
         okCreatePayee.push(createPayeeIfMissing);
+        okSplits.push(splits);
         okIndex.push(i);
-        previewRows.push(transactionPreviewRow(preview));
+        previewRows.push({
+          ...transactionPreviewRow(preview),
+          ...(splits
+            ? { categoryName: null, splits: splits.map(toSplitPreview) }
+            : {}),
+        });
       } catch (err) {
         const reason = bulkSkipReason(err);
         skipped.push({ index: i, reason });
@@ -456,7 +478,14 @@ export class TransactionToolPrepService {
       }
     }
 
-    return { okPreviews, okCreatePayee, okIndex, previewRows, skipped };
+    return {
+      okPreviews,
+      okCreatePayee,
+      okSplits,
+      okIndex,
+      previewRows,
+      skipped,
+    };
   }
 
   /** Resolve + preview each transfer create row best-effort. */

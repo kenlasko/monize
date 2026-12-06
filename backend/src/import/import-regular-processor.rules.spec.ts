@@ -201,6 +201,7 @@ describe("ImportRegularProcessorService import rules", () => {
       ctx.manager as never as { createQueryBuilder: jest.Mock }
     ).createQueryBuilder.mockReturnValue({
       innerJoin: jest.fn().mockReturnThis(),
+      leftJoin: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
       andWhere: jest.fn().mockReturnThis(),
       getCount: jest.fn().mockResolvedValue(1),

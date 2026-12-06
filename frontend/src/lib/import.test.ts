@@ -6,6 +6,8 @@ import {
   autoMatchInvestmentColumns,
   looksLikeInvestmentCsv,
   classifyCsvActionValue,
+  remapCsvMappingByHeaders,
+  type CsvColumnMappingConfig,
 } from './import';
 import { setCache, getCached, clearAllCache } from './apiCache';
 
@@ -366,5 +368,30 @@ describe('importApi creates reference data (INV-CACHE-001)', () => {
     await (importApi[method] as (d: any) => Promise<unknown>)({} as any);
     expect(getCached('categories:all')).toBeUndefined();
     expect(getCached('payees:all')).toBeUndefined();
+  });
+});
+
+describe('remapCsvMappingByHeaders', () => {
+  const mapping: CsvColumnMappingConfig = {
+    date: 0, amount: 1, payee: 2, dateFormat: 'YYYY-MM-DD', hasHeader: true, delimiter: ',',
+  };
+  const from = ['Date', 'Amount', 'Description', 'Balance'];
+
+  it('follows reordered headers, trimmed and case-insensitive', () => {
+    expect(remapCsvMappingByHeaders(mapping, from, ['date', ' DESCRIPTION', 'Balance', 'amount'])).toEqual({
+      ...mapping, date: 0, amount: 3, payee: 1,
+    });
+  });
+
+  it('returns null when a mapped header is missing', () => {
+    expect(remapCsvMappingByHeaders(mapping, from, ['Date', 'Description', 'Balance'])).toBeNull();
+  });
+
+  it('returns null when a mapped header appears twice', () => {
+    expect(remapCsvMappingByHeaders(mapping, from, ['Date', 'Amount', 'Amount', 'Description'])).toBeNull();
+  });
+
+  it('returns null without a header row', () => {
+    expect(remapCsvMappingByHeaders({ ...mapping, hasHeader: false }, from, from)).toBeNull();
   });
 });

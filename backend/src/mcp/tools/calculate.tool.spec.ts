@@ -16,6 +16,7 @@ describe("McpCalculateTools", () => {
         date: "2026-09-01",
         rate: 0.7325,
         convertedAmount: 1098.75,
+        decimalPlaces: 2,
       }),
     };
     tools = new McpCalculateTools(rates as unknown as ExchangeRateService);

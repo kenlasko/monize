@@ -425,6 +425,102 @@ export class AutoBackupService {
   }
 
   /**
+   * Where an account's stored backups live, for `eraseStoredBackups`. Called
+   * BEFORE the user row is deleted: the `auto_backup_settings` row whose
+   * `folderPath` it reads cascades with the user. `null` when the location
+   * cannot be resolved; the files are then left for the operator.
+   */
+  async resolveLocationForErasure(
+    userId: string,
+  ): Promise<BackupStoreLocation | null> {
+    try {
+      return await this.resolveStoredBackupLocation(userId);
+    } catch (error) {
+      this.logger.warn(
+        `Cannot locate the stored backups of user ${userId}; they are left for the operator to remove: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    }
+  }
+
+  /**
+   * Removes everything in a deleted account's own namespace. Runs AFTER the
+   * user row's delete committed (bytes after the commit): a failure leaves
+   * files nobody references, logged for the operator, and never throws.
+   * Legacy flat-folder files carry no owner and stay (INV-BACKUP-001);
+   * off-machine copies are never touched (INV-BACKUP-004).
+   */
+  async eraseStoredBackups(
+    userId: string,
+    location: BackupStoreLocation,
+  ): Promise<void> {
+    let entries: StoredArtifactEntry[] = [];
+    try {
+      entries = await this.store.list(location);
+    } catch (error) {
+      this.logger.error(
+        `Cannot list the stored backups of deleted user ${userId}; remove them by hand: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    for (const entry of entries) {
+      if (entry.legacy) continue;
+      try {
+        await this.store.remove(location, entry);
+      } catch (error) {
+        this.logger.error(
+          `Cannot remove ${entry.name} of deleted user ${userId}; remove it by hand: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+    try {
+      // Infinity: every leftover is stale, since no run will ever sweep this
+      // namespace again, including one cut short by the deletion itself.
+      await this.store.sweepIncomplete(location, Number.POSITIVE_INFINITY);
+    } catch (error) {
+      this.logger.error(
+        `Cannot sweep incomplete backup writes of deleted user ${userId}; remove them by hand: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * The fence for an account deleted while this run was writing, read after the
+   * run's last store write. If the delete committed before this read, its own
+   * erasure may have listed the namespace before this run published, so this
+   * run erases what it wrote. If it commits after, its erasure lists after
+   * every write here. True when the owner is gone; the run then stops before
+   * offering an off-machine copy. Read as late as that offer allows: a delete
+   * committing during the upload itself still gets one more off-machine copy,
+   * which, like every earlier one, the application never deletes
+   * (INV-BACKUP-004). A failed read counts as present: the fence must not turn
+   * a written backup into a failed run.
+   */
+  private async eraseIfOwnerDeleted(
+    userId: string,
+    location: BackupStoreLocation,
+  ): Promise<boolean> {
+    let owner: User | null;
+    try {
+      owner = await withUserContext(userId, () =>
+        this.scoped(User, (repo) =>
+          repo.findOne({ where: { id: userId }, select: { id: true } }),
+        ),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Could not check whether user ${userId} still exists after a backup run: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return false;
+    }
+    if (owner) return false;
+    this.logger.warn(
+      `User ${userId} was deleted while a backup run was writing; erasing what it wrote`,
+    );
+    await this.eraseStoredBackups(userId, location);
+    return true;
+  }
+
+  /**
    * The automatic backups this deployment is holding for one user.
    *
    * Only the caller's own namespace is read. The store's `legacy` artifacts --
@@ -1366,6 +1462,9 @@ export class AutoBackupService {
       settings.lastBackupError,
     );
 
+    if (await this.eraseIfOwnerDeleted(userId, location)) {
+      return { filename, complete: report.complete };
+    }
     // After the local artifact exists and this run's own bookkeeping is durable,
     // and outside every transaction above (INV-BACKUP-003).
     await this.dispatchOffsiteCopy(userId, location, artifact, "manual");
@@ -1790,6 +1889,7 @@ export class AutoBackupService {
       settings.lastBackupError,
     );
 
+    if (await this.eraseIfOwnerDeleted(settings.userId, location)) return;
     // Last, and only now: the local copy is written and the run is recorded, so
     // the off-machine copy can neither precede it nor take it down with it
     // (INV-BACKUP-003, and the push-after-commit shape of

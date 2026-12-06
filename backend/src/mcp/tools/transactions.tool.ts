@@ -1,7 +1,11 @@
 import { todayYMD } from "../../common/date-utils";
 import { SharedReviewService } from "../../shared-expenses/shared-review.service";
-import { Injectable } from "@nestjs/common";
-import { describeSkippedRows } from "../../common/bulk-create.types";
+import { Injectable, Logger } from "@nestjs/common";
+import {
+  atCallerIndex,
+  bulkSkipReason,
+  describeSkippedRows,
+} from "../../common/bulk-create.types";
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/server";
 import type {
@@ -231,6 +235,8 @@ interface ManageItem {
 
 @Injectable()
 export class McpTransactionsTools {
+  private readonly logger = new Logger(McpTransactionsTools.name);
+
   constructor(
     private readonly sharedReview: SharedReviewService,
     private readonly transactionsService: TransactionsService,
@@ -1006,8 +1012,8 @@ export class McpTransactionsTools {
     items: ManageItem[],
     approvalMode: ApprovalMode,
   ) {
-    // A single split create/update is its own rich unit; the bulk preview
-    // helpers do not carry splits.
+    // A single split create/update is its own rich unit; a bulk create's rows
+    // carry their lines in `previewRows`.
     if (
       items.length === 1 &&
       items[0].splits &&
@@ -1028,11 +1034,18 @@ export class McpTransactionsTools {
           .filter((i) => this.isTransferItem(i))
           .map((i) => this.toTransferRow(i)),
       );
+      const at = (transfer: boolean) =>
+        items.flatMap((item, index) =>
+          this.isTransferItem(item) === transfer ? [index] : [],
+        );
       return toolResult({
         dryRun: true,
         operation,
         previews: [...std.previewRows, ...xfer.previewRows],
-        skipped: [...std.skipped, ...xfer.skipped],
+        skipped: [
+          ...atCallerIndex(std.skipped, at(false)),
+          ...atCallerIndex(xfer.skipped, at(true)),
+        ],
         message:
           "This is a preview. Call again with dryRun=false to apply the changes.",
       });
@@ -1345,8 +1358,8 @@ export class McpTransactionsTools {
   ) {
     const single = items.length === 1;
 
-    // A single split transaction is its own rich unit; handle it on a dedicated
-    // path (the bulk prepare/preview helpers do not carry splits).
+    // A single split transaction is its own rich unit, handled on a dedicated
+    // path; bulk rows carry their lines through prepareCreate's okSplits.
     if (single && items[0].splits) {
       return this.manageCreateSplit(
         server,
@@ -1359,6 +1372,14 @@ export class McpTransactionsTools {
 
     const standardItems = items.filter((i) => !this.isTransferItem(i));
     const transferItems = items.filter((i) => this.isTransferItem(i));
+    // Each sub-list's position back to the caller's item index, so a skip
+    // names the item the caller sent, not its place among one kind.
+    const standardAt = items.flatMap((item, at) =>
+      this.isTransferItem(item) ? [] : [at],
+    );
+    const transferAt = items.flatMap((item, at) =>
+      this.isTransferItem(item) ? [at] : [],
+    );
 
     const std = await this.prepService.prepareCreate(
       userId,
@@ -1368,12 +1389,16 @@ export class McpTransactionsTools {
       userId,
       transferItems.map((i) => this.toTransferRow(i)),
     );
+    const prepSkipped = [
+      ...atCallerIndex(std.skipped, standardAt),
+      ...atCallerIndex(xfer.skipped, transferAt),
+    ];
 
     const okCount = std.okPreviews.length + xfer.okPreviews.length;
     if (okCount === 0) {
       return toolError(
         `None of the transactions could be prepared.${describeSkippedRows(
-          [...std.skipped, ...xfer.skipped],
+          prepSkipped,
           items.length,
         )}`,
       );
@@ -1482,16 +1507,16 @@ export class McpTransactionsTools {
 
     if (approvalMode === "individual") {
       const cards: PendingAiAction[] = [
-        ...std.okPreviews.map((p) =>
-          this.actionBuilder.buildCreateTransaction(userId, p),
+        ...std.okPreviews.map((p, i) =>
+          this.actionBuilder.buildCreateTransaction(userId, p, std.okSplits[i]),
         ),
         ...xfer.okPreviews.map((p) =>
           this.actionBuilder.buildCreateTransfer(userId, p),
         ),
       ];
-      return this.runIndividual(server, ctx, userId, cards, [
-        ...std.skipped,
-        ...xfer.skipped,
+      return this.runIndividual(server, ctx, userId, cards, prepSkipped, [
+        ...std.okIndex.map((i) => standardAt[i]),
+        ...xfer.okIndex.map((i) => transferAt[i]),
       ]);
     }
 
@@ -1503,6 +1528,7 @@ export class McpTransactionsTools {
           userId,
           std.okPreviews,
           std.previewRows,
+          std.okSplits,
         ),
       );
     }
@@ -1526,7 +1552,7 @@ export class McpTransactionsTools {
       }
       return toolResult(RELAY_PREVIEW_SHOWN);
     }
-    const skipped = [...std.skipped, ...xfer.skipped];
+    const skipped = [...prepSkipped];
     const confirmation = await confirmWrite(
       server,
       ctx,
@@ -1539,45 +1565,78 @@ export class McpTransactionsTools {
         "Cancelled: the confirmation was declined, so nothing was created.",
       );
     }
+    // Best-effort per row, as the assistant's confirm is: a row that throws is
+    // skipped by its item index and the other rows stay committed.
     const ids: string[] = [];
     for (let i = 0; i < std.okPreviews.length; i++) {
       const preview = std.okPreviews[i];
-      const tx = await this.transactionsService.create(
-        userId,
-        {
-          accountId: preview.accountId,
-          amount: preview.amount,
-          transactionDate: preview.transactionDate,
-          payeeId: preview.payeeId ?? undefined,
-          payeeName: preview.payeeName ?? undefined,
-          categoryId: preview.categoryId ?? undefined,
-          description: preview.description ?? undefined,
-          currencyCode: preview.currencyCode,
-          ...foreignEntryWriteFields(preview),
-        },
-        { createPayeeIfMissing: std.okCreatePayee[i] },
-      );
-      ids.push(tx.id);
+      const splits = std.okSplits[i];
+      let txId: string;
+      try {
+        const tx = await this.transactionsService.create(
+          userId,
+          {
+            accountId: preview.accountId,
+            amount: preview.amount,
+            transactionDate: preview.transactionDate,
+            payeeId: preview.payeeId ?? undefined,
+            payeeName: preview.payeeName ?? undefined,
+            // A split row's categories live in `splits`; the parent has none.
+            categoryId: splits ? undefined : (preview.categoryId ?? undefined),
+            description: preview.description ?? undefined,
+            currencyCode: preview.currencyCode,
+            ...foreignEntryWriteFields(preview),
+            ...(splits ? { splits: toSplitDtoRows(splits) } : {}),
+          },
+          { createPayeeIfMissing: std.okCreatePayee[i] },
+        );
+        txId = tx.id;
+      } catch (err) {
+        this.logSkippedCommit(standardAt[std.okIndex[i]], err);
+        skipped.push({
+          index: standardAt[std.okIndex[i]],
+          reason: bulkSkipReason(err),
+        });
+        continue;
+      }
+      ids.push(txId);
       await this.writeLimiter.record(userId, "create_transaction");
     }
-    for (const preview of xfer.okPreviews) {
-      const payeeId = await this.resolveTransferPayeeId(userId, preview);
-      const result = await this.transactionsService.createTransfer(userId, {
-        fromAccountId: preview.fromAccountId,
-        toAccountId: preview.toAccountId,
-        transactionDate: preview.transactionDate,
-        amount: preview.amount,
-        fromCurrencyCode: preview.fromCurrencyCode,
-        toCurrencyCode: preview.toCurrencyCode,
-        exchangeRate: preview.exchangeRate,
-        toAmount: preview.toAmount,
-        description: preview.description ?? undefined,
-        payeeId,
-        payeeName: preview.payeeName ?? undefined,
-        categoryId: preview.categoryId ?? undefined,
-      });
-      ids.push(result.fromTransaction.id);
+    for (let i = 0; i < xfer.okPreviews.length; i++) {
+      const preview = xfer.okPreviews[i];
+      let txId: string;
+      try {
+        const payeeId = await this.resolveTransferPayeeId(userId, preview);
+        const result = await this.transactionsService.createTransfer(userId, {
+          fromAccountId: preview.fromAccountId,
+          toAccountId: preview.toAccountId,
+          transactionDate: preview.transactionDate,
+          amount: preview.amount,
+          fromCurrencyCode: preview.fromCurrencyCode,
+          toCurrencyCode: preview.toCurrencyCode,
+          exchangeRate: preview.exchangeRate,
+          toAmount: preview.toAmount,
+          description: preview.description ?? undefined,
+          payeeId,
+          payeeName: preview.payeeName ?? undefined,
+          categoryId: preview.categoryId ?? undefined,
+        });
+        txId = result.fromTransaction.id;
+      } catch (err) {
+        this.logSkippedCommit(transferAt[xfer.okIndex[i]], err);
+        skipped.push({
+          index: transferAt[xfer.okIndex[i]],
+          reason: bulkSkipReason(err),
+        });
+        continue;
+      }
+      ids.push(txId);
       await this.writeLimiter.record(userId, "create_transfer");
+    }
+    if (ids.length === 0) {
+      return toolError(
+        `None of the transactions could be saved.${describeSkippedRows(skipped, items.length)}`,
+      );
     }
     return toolResult({ ids, count: ids.length, skipped });
   }
@@ -1707,6 +1766,7 @@ export class McpTransactionsTools {
 
     if (approvalMode === "individual") {
       const cards: PendingAiAction[] = [];
+      const cardItemIndex: number[] = [];
       const skipped: { index: number; reason: string }[] = [];
       for (let i = 0; i < items.length; i++) {
         try {
@@ -1714,6 +1774,7 @@ export class McpTransactionsTools {
             userId,
             this.toUpdateRow(items[i]),
           );
+          cardItemIndex.push(i);
           cards.push(
             result.kind === "transfer"
               ? this.actionBuilder.buildUpdateTransfer(userId, result.preview)
@@ -1736,7 +1797,14 @@ export class McpTransactionsTools {
         );
       const budget = await this.writeLimiter.reserve(userId, cards.length);
       if (budget) return budget;
-      return this.runIndividual(server, ctx, userId, cards, skipped);
+      return this.runIndividual(
+        server,
+        ctx,
+        userId,
+        cards,
+        skipped,
+        cardItemIndex,
+      );
     }
 
     // bulk mode
@@ -1773,19 +1841,36 @@ export class McpTransactionsTools {
       return toolError(
         "Cancelled: the confirmation was declined, so nothing was changed.",
       );
+    // Best-effort per row, as the assistant's confirm is: a row that throws is
+    // skipped by its original item index and the other rows stay committed.
     const ids: string[] = [];
-    for (const row of bulk.okRows) {
-      const args = updateTransactionCommitArgs(row);
-      const tx = await this.transactionsService.update(
-        userId,
-        row.transactionId,
-        args.dto,
-        args.options,
-      );
-      ids.push(tx.id);
+    const skipped = [...bulk.skipped];
+    for (let i = 0; i < bulk.okRows.length; i++) {
+      const row = bulk.okRows[i];
+      let txId: string;
+      try {
+        const args = updateTransactionCommitArgs(row);
+        const tx = await this.transactionsService.update(
+          userId,
+          row.transactionId,
+          args.dto,
+          args.options,
+        );
+        txId = tx.id;
+      } catch (err) {
+        this.logSkippedCommit(bulk.okIndex[i], err);
+        skipped.push({ index: bulk.okIndex[i], reason: bulkSkipReason(err) });
+        continue;
+      }
+      ids.push(txId);
       await this.writeLimiter.record(userId, "update_transaction");
     }
-    return toolResult({ ids, count: ids.length, skipped: bulk.skipped });
+    if (ids.length === 0) {
+      return toolError(
+        `None of the transaction edits could be saved.${describeSkippedRows(skipped, items.length)}`,
+      );
+    }
+    return toolResult({ ids, count: ids.length, skipped });
   }
 
   private async manageDelete(
@@ -1930,6 +2015,8 @@ export class McpTransactionsTools {
     userId: string,
     cards: PendingAiAction[],
     skipped: { index: number; reason: string }[],
+    /** Each card's item index in the call; absent, a card is named by its place in this run. */
+    cardItemIndex?: readonly number[],
   ) {
     // Relay path: emit each card; the browser confirms+commits each. Only the
     // round that asks may do this -- see emitOrConfirm.
@@ -1967,8 +2054,12 @@ export class McpTransactionsTools {
         id = await this.commitCard(userId, card, removedIds);
       } catch (err) {
         // Best-effort per card, like the bulk loop: the ids already committed
-        // stay in the result. The index is the card's place in this run.
-        skipped.push({ index, reason: safeErrorMessage(err) });
+        // stay in the result. The index is the card's item in the call when
+        // the caller mapped it, else the card's place in this run.
+        skipped.push({
+          index: cardItemIndex?.[index] ?? index,
+          reason: safeErrorMessage(err),
+        });
         continue;
       }
       // A delete card for a row id listed twice counts once.
@@ -2086,6 +2177,13 @@ export class McpTransactionsTools {
       default:
         return null;
     }
+  }
+
+  /** A confirmed bulk row the commit refused: the reader gets a safe reason, the log the cause. */
+  private logSkippedCommit(index: number, err: unknown): void {
+    this.logger.warn(
+      `Bulk row ${index} skipped at commit: ${err instanceof Error ? err.message : String(err)}`,
+    );
   }
 
   private reason(err: unknown): string {

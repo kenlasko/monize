@@ -214,4 +214,143 @@ describe("QIF split transfer across currencies (integration)", () => {
     expect(await balanceOf(savingsId)).toBe(0);
     expect(await balanceOf(checkingId)).toBe(1000);
   });
+
+  describe("a split-linked row is a duplicate only of its own parent's account", () => {
+    // Checking pays 60.00 into Target as a split; Target then holds a
+    // split-linked row of 60.00 on the date, whose split parent is Checking.
+    const SAME_CURRENCY_QIF =
+      "!Type:Bank\nD01/15/2025\nT-100.00\nPShop\n" +
+      "SGroceries\n$-40.00\nS[Target]\n$-60.00\n^\n";
+    const TARGET_LINE = (from: string) =>
+      `!Type:Bank\nD01/15/2025\nT60.00\nMFrom ${from}\nL[${from}]\n^\n`;
+    let targetId: string;
+    let otherId: string;
+
+    const importIntoTarget = (from: string, fromId: string) =>
+      withUserContext(aliceId, () =>
+        importer.importQifFile(aliceId, {
+          content: TARGET_LINE(from),
+          accountId: targetId,
+          categoryMappings: [],
+          accountMappings: [{ originalName: from, accountId: fromId }],
+          dateFormat: "MM/DD/YYYY",
+        } as never),
+      );
+
+    beforeEach(async () => {
+      targetId = (
+        await createTestAccount(db, aliceId, {
+          name: "Target",
+          currencyCode: "USD",
+          openingBalance: 0,
+          currentBalance: 0,
+        })
+      ).id;
+      otherId = (
+        await createTestAccount(db, aliceId, {
+          name: "Other",
+          currencyCode: "USD",
+          openingBalance: 0,
+          currentBalance: 0,
+        })
+      ).id;
+      await withUserContext(aliceId, () =>
+        importer.importQifFile(aliceId, {
+          content: SAME_CURRENCY_QIF,
+          accountId: checkingId,
+          categoryMappings: [],
+          accountMappings: [{ originalName: "Target", accountId: targetId }],
+          dateFormat: "MM/DD/YYYY",
+        } as never),
+      );
+    });
+
+    it("imports a transfer from another account with the same date and amount", async () => {
+      const result = await importIntoTarget("Other", otherId);
+
+      expect(result.imported).toBe(1);
+      expect(result.skipped).toBe(0);
+    });
+
+    it("imports a fourth line from the parent when the parent recorded three", async () => {
+      // A second payment from Checking with two 60.00 split lines into
+      // Target: Target now holds three split-linked rows from Checking.
+      await withUserContext(aliceId, () =>
+        importer.importQifFile(aliceId, {
+          content:
+            "!Type:Bank\nD01/15/2025\nT-120.00\nPShop again\n" +
+            "S[Target]\n$-60.00\nS[Target]\n$-60.00\n^\n",
+          accountId: checkingId,
+          categoryMappings: [],
+          accountMappings: [{ originalName: "Target", accountId: targetId }],
+          dateFormat: "MM/DD/YYYY",
+        } as never),
+      );
+      const line = "D01/15/2025\nT60.00\nL[Checking]\n^\n";
+
+      const result = await withUserContext(aliceId, () =>
+        importer.importQifFile(aliceId, {
+          content: `!Type:Bank\n${line}${line}${line}${line}`,
+          accountId: targetId,
+          categoryMappings: [],
+          accountMappings: [
+            { originalName: "Checking", accountId: checkingId },
+          ],
+          dateFormat: "MM/DD/YYYY",
+        } as never),
+      );
+
+      expect(result.skipped).toBe(3);
+      expect(result.imported).toBe(1);
+    });
+
+    it("skips a re-imported line whose recorded leg was relinked from a placeholder", async () => {
+      const targetLine = "!Type:Bank\nD02/01/2025\nT25.00\nL[Checking]\n^\n";
+      const importTarget = () =>
+        withUserContext(aliceId, () =>
+          importer.importQifFile(aliceId, {
+            content: targetLine,
+            accountId: targetId,
+            categoryMappings: [],
+            accountMappings: [
+              { originalName: "Checking", accountId: checkingId },
+            ],
+            dateFormat: "MM/DD/YYYY",
+          } as never),
+        );
+      // Target's line writes its row and a placeholder in Checking; Checking's
+      // split then takes the row over, deletes the placeholder and leaves the
+      // row with no link back to the split's parent.
+      expect((await importTarget()).imported).toBe(1);
+      await withUserContext(aliceId, () =>
+        importer.importQifFile(aliceId, {
+          content:
+            "!Type:Bank\nD02/01/2025\nT-50.00\nPShop\n" +
+            "SGroceries\n$-25.00\nS[Target]\n$-25.00\n^\n",
+          accountId: checkingId,
+          categoryMappings: [],
+          accountMappings: [{ originalName: "Target", accountId: targetId }],
+          dateFormat: "MM/DD/YYYY",
+        } as never),
+      );
+      const [leg] = await db.query(
+        `SELECT linked_transaction_id FROM transactions
+          WHERE account_id = $1 AND transaction_date = '2025-02-01'`,
+        [targetId],
+      );
+      expect(leg.linked_transaction_id).toBeNull();
+
+      const again = await importTarget();
+
+      expect(again.imported).toBe(0);
+      expect(again.skipped).toBe(1);
+    });
+
+    it("still skips the line that names the split's own parent account", async () => {
+      const result = await importIntoTarget("Checking", checkingId);
+
+      expect(result.imported).toBe(0);
+      expect(result.skipped).toBe(1);
+    });
+  });
 });

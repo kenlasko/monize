@@ -7,6 +7,7 @@ import { SharedExpensesModule } from "@/shared-expenses/shared-expenses.module";
 import { SharedGroupsService } from "@/shared-expenses/shared-groups.service";
 import { SharedInvitationsService } from "@/shared-expenses/shared-invitations.service";
 import { UsersService } from "@/users/users.service";
+import { AutoBackupService } from "@/backup/auto-backup.service";
 import {
   EnforcedIntegrationHarness,
   cleanTables,
@@ -58,6 +59,10 @@ describe("self-service account deletion with shared expenses under enforced RLS"
           };
         }
         if (token === OAUTH_GRANT_REVOKER) return { revokeAllForUser };
+        // Account deletion erases the user's stored backups; none here.
+        if (token === AutoBackupService) {
+          return { resolveLocationForErasure: () => Promise.resolve(null) };
+        }
         throw new Error("unexpected module lookup");
       },
     };

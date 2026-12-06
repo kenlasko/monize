@@ -99,6 +99,7 @@
     "undoBulkDeletedSplit": "[XX-This delete included a split transaction, and undo of a bulk delete cannot restore split lines. Enter the split again.-XX]",
     "undoCreateWithInvestmentLine": "[XX-This transaction created an investment entry, so it cannot be undone automatically. Delete the transaction instead.-XX]",
     "undoVoidWithLegs": "[XX-This change voided or restored entries in other accounts, so it cannot be undone automatically. Change the status back instead.-XX]",
+    "undoStatusChangedSince": "[XX-This transaction's status was changed after this edit, so the edit cannot be undone automatically. Edit the transaction instead.-XX]",
     "loanEditNotUndoable": "[XX-This loan change cannot be undone automatically. Edit the loan to change it back.-XX]",
     "nothingToUndo": "[XX-Nothing to undo-XX]",
     "nothingToRedo": "[XX-Nothing to redo-XX]",

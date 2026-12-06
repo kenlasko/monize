@@ -99,6 +99,7 @@
     "undoBulkDeletedSplit": "Diese Löschung enthielt eine aufgeteilte Transaktion, und Rückgängig einer Massenlöschung kann Aufteilungszeilen nicht wiederherstellen. Geben Sie die Aufteilung erneut ein.",
     "undoCreateWithInvestmentLine": "Diese Transaktion hat einen Anlageeintrag erstellt und kann daher nicht automatisch rückgängig gemacht werden. Löschen Sie stattdessen die Transaktion.",
     "undoVoidWithLegs": "Diese Änderung hat Einträge in anderen Konten annulliert oder wiederhergestellt, daher kann sie nicht automatisch rückgängig gemacht werden. Setzen Sie stattdessen den Status zurück.",
+    "undoStatusChangedSince": "Der Status dieser Transaktion wurde nach dieser Änderung geändert, daher kann die Änderung nicht automatisch rückgängig gemacht werden. Bearbeiten Sie stattdessen die Transaktion.",
     "loanEditNotUndoable": "Diese Kreditänderung kann nicht automatisch rückgängig gemacht werden. Bearbeiten Sie den Kredit, um sie zurückzusetzen.",
     "nothingToUndo": "Nichts rückgängig zu machen",
     "nothingToRedo": "Nichts zu wiederholen",

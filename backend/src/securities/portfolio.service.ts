@@ -64,6 +64,11 @@ import {
   type DailyPositions,
 } from "../net-worth/net-worth.service";
 import {
+  notAfterTodaySql,
+  readerToday,
+  USER_DATED_PRICE_SOURCES,
+} from "./latest-price.util";
+import {
   keepNewestSession,
   priceDateYmd,
   resolveDailyPriceChange,
@@ -891,8 +896,14 @@ export class PortfolioService {
    * Get the latest prices for a list of security IDs
    * Uses DISTINCT ON for efficient single-pass query instead of correlated subquery
    */
-  async getLatestPrices(securityIds: string[]): Promise<Map<string, number>> {
-    const observations = await this.getLatestPriceObservations(securityIds);
+  async getLatestPrices(
+    securityIds: string[],
+    asOf?: string,
+  ): Promise<Map<string, number>> {
+    const observations = await this.getLatestPriceObservations(
+      securityIds,
+      asOf,
+    );
     return new Map(
       [...observations].map(([securityId, point]) => [securityId, point.close]),
     );
@@ -910,35 +921,31 @@ export class PortfolioService {
    */
   async getLatestPriceObservations(
     securityIds: string[],
+    asOf?: string,
   ): Promise<Map<string, { close: number; date: string }>> {
-    if (securityIds.length === 0) {
-      return new Map();
-    }
-
-    // Use DISTINCT ON (PostgreSQL) for efficient single-pass latest price lookup
-    const latestPrices = await withScopedDb(this.dataSource, (m) =>
-      m.query(
+    if (securityIds.length === 0) return new Map();
+    return withScopedDb(this.dataSource, async (m) => {
+      const day = asOf ?? (await readerToday(m));
+      const rows = await m.query(
         `SELECT DISTINCT ON (security_id) security_id, close_price, price_date
          FROM security_prices
-         WHERE security_id = ANY($1)
+         WHERE security_id = ANY($1) AND ${notAfterTodaySql("$2", "$3")}
          ORDER BY security_id, price_date DESC`,
-        [securityIds],
-      ),
-    );
-
-    const observations = new Map<string, { close: number; date: string }>();
-    for (const price of returnedRows<{
-      security_id: string;
-      close_price: string;
-      price_date: string | Date;
-    }>(latestPrices)) {
-      observations.set(price.security_id, {
-        close: Number(price.close_price),
-        date: priceDateYmd(price.price_date),
-      });
-    }
-
-    return observations;
+        [securityIds, day, USER_DATED_PRICE_SOURCES],
+      );
+      const observations = new Map<string, { close: number; date: string }>();
+      for (const price of returnedRows<{
+        security_id: string;
+        close_price: string;
+        price_date: string | Date;
+      }>(rows)) {
+        observations.set(price.security_id, {
+          close: Number(price.close_price),
+          date: priceDateYmd(price.price_date),
+        });
+      }
+      return observations;
+    });
   }
 
   /**
@@ -1695,6 +1702,10 @@ export class PortfolioService {
     // Get unique security IDs
     const securityIds = [...new Set(activeHoldings.map((h) => h.securityId))];
 
+    // The reader's own day bounds "latest" and decides whether a stored close
+    // is the current session, so it is read once for the whole sweep.
+    const today = await withScopedDb(this.dataSource, readerToday);
+
     // Query the two most recent prices for each security.
     // No weekday filter: crypto and other 24/7 assets can have weekend prices,
     // and the investments page (getLatestPrices) also returns any-day prices.
@@ -1711,11 +1722,11 @@ export class PortfolioService {
          SELECT security_id, close_price, price_date,
                 ROW_NUMBER() OVER (PARTITION BY security_id ORDER BY price_date DESC) as rn
          FROM security_prices
-         WHERE security_id = ANY($1)
+         WHERE security_id = ANY($1) AND ${notAfterTodaySql("$2", "$3")}
        ) sub
        WHERE rn <= 2
        ORDER BY security_id, rn`,
-        [securityIds],
+        [securityIds, today, USER_DATED_PRICE_SOURCES],
       ),
     );
 
@@ -1739,10 +1750,6 @@ export class PortfolioService {
     const securityLookup = new Map(
       activeHoldings.map((h) => [h.securityId, h.security]),
     );
-
-    // The reader's own day decides whether a stored close is the current
-    // session, so it is read once for the whole sweep rather than per security.
-    const today = todayYMD();
 
     for (const securityId of securityIds) {
       // Two closes are a daily move only while they are adjacent sessions and

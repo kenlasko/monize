@@ -458,7 +458,7 @@ export function replayPositionBasis(
     // clears the gap -- what the history could not price was disposed of, and
     // the next purchase is priced by the rows that buy it -- and the currency,
     // since the next position may settle somewhere else.
-    if (Math.abs(position.quantity) < 0.0001) {
+    if (Math.abs(position.quantity) <= HOLDING_QUANTITY_EPSILON) {
       position.quantity = 0;
       position.costBasis = 0;
       position.basisGap = null;

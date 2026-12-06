@@ -1,6 +1,9 @@
 import { LessThanOrEqual } from "typeorm";
 import { NotFoundException, ForbiddenException } from "@nestjs/common";
-import { HoldingsService } from "./holdings.service";
+import {
+  HoldingsService,
+  MATURED_HOLDINGS_LOOKBACK_DAYS,
+} from "./holdings.service";
 import { Holding } from "./entities/holding.entity";
 import {
   InvestmentTransaction,
@@ -1188,6 +1191,7 @@ describe("HoldingsService", () => {
         quantity: 100,
         averageCost: 150,
         costBasis: 15000,
+        currencyCode: "USD",
       });
       expect(result.holdings[1]).toEqual({
         id: "hold-2",
@@ -1196,7 +1200,56 @@ describe("HoldingsService", () => {
         quantity: 50,
         averageCost: 300,
         costBasis: 15000,
+        currencyCode: "USD",
       });
+      expect(result.currencyCode).toBe("USD");
+      expect(result.currenciesMixed).toBe(false);
+      expect(result.knownCostBasis).toBe(30000);
+      expect(result.costBasisByCurrency).toEqual([
+        {
+          currencyCode: "USD",
+          costBasis: 30000,
+          knownCostBasis: 30000,
+          complete: true,
+        },
+      ]);
+    });
+
+    it("does not add holdings in different currencies into one total (L-6)", async () => {
+      const usd = { ...mockHolding, quantity: 10, averageCost: 100 };
+      const eur = {
+        ...mockHolding2,
+        quantity: 5,
+        averageCost: 200,
+        security: { ...mockSecurity2, currencyCode: "EUR" },
+      };
+      holdingsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder([usd, eur]),
+      );
+
+      const result = await service.getHoldingsSummary(
+        "11111111-1111-1111-1111-111111111111",
+        "acc-1",
+      );
+
+      expect(result.totalCostBasis).toBeNull();
+      expect(result.knownCostBasis).toBeNull();
+      expect(result.currencyCode).toBeNull();
+      expect(result.currenciesMixed).toBe(true);
+      expect(result.costBasisByCurrency).toEqual([
+        {
+          currencyCode: "EUR",
+          costBasis: 1000,
+          knownCostBasis: 1000,
+          complete: true,
+        },
+        {
+          currencyCode: "USD",
+          costBasis: 1000,
+          knownCostBasis: 1000,
+          complete: true,
+        },
+      ]);
     });
 
     it("returns empty summary when no holdings exist", async () => {
@@ -1211,6 +1264,8 @@ describe("HoldingsService", () => {
       expect(result.totalHoldings).toBe(0);
       expect(result.totalQuantity).toBe(0);
       expect(result.totalCostBasis).toBe(0);
+      expect(result.currencyCode).toBeNull();
+      expect(result.costBasisByCurrency).toEqual([]);
       expect(result.holdings).toHaveLength(0);
     });
 
@@ -2684,6 +2739,64 @@ describe("HoldingsService", () => {
         "11111111-1111-1111-1111-111111111111",
         expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       );
+    });
+
+    it("keeps rebuilding the later users when one user's rebuild fails", async () => {
+      mockQueryRunner.manager.query.mockResolvedValueOnce([
+        {
+          user_id: "11111111-1111-1111-1111-111111111111",
+          timezone: "UTC",
+          last_client_timezone: null,
+        },
+        {
+          user_id: "22222222-2222-2222-2222-222222222222",
+          timezone: "UTC",
+          last_client_timezone: null,
+        },
+      ]);
+      mockQueryRunner.manager.query.mockResolvedValueOnce([
+        { user_id: "11111111-1111-1111-1111-111111111111" },
+        { user_id: "22222222-2222-2222-2222-222222222222" },
+      ]);
+      const done = {
+        holdingsCreated: 0,
+        holdingsUpdated: 0,
+        holdingsDeleted: 0,
+      };
+      const rebuildSpy = jest
+        .spyOn(service, "rebuildFromTransactions")
+        .mockRejectedValueOnce(new Error("boom"))
+        .mockResolvedValueOnce(done);
+
+      await service.applyMaturedInvestmentHoldings();
+
+      expect(rebuildSpy).toHaveBeenCalledTimes(2);
+      expect(rebuildSpy).toHaveBeenLastCalledWith(
+        "22222222-2222-2222-2222-222222222222",
+        expect.any(String),
+      );
+    });
+
+    it("selects rows dated in the look-back window up to the user's today", async () => {
+      mockQueryRunner.manager.query.mockResolvedValueOnce([
+        {
+          user_id: "11111111-1111-1111-1111-111111111111",
+          timezone: "UTC",
+          last_client_timezone: null,
+        },
+      ]);
+      mockQueryRunner.manager.query.mockResolvedValueOnce([]);
+
+      await service.applyMaturedInvestmentHoldings();
+
+      const [sql, params] = mockQueryRunner.manager.query.mock.calls[1];
+      expect(sql).not.toMatch(/transaction_date\s*=\s*\$2/);
+      expect(params).toEqual([
+        ["11111111-1111-1111-1111-111111111111"],
+        expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        MATURED_HOLDINGS_LOOKBACK_DAYS,
+      ]);
+      expect(sql).toContain("AT TIME ZONE 'Etc/GMT+12'");
     });
 
     it("does nothing when there are no users", async () => {

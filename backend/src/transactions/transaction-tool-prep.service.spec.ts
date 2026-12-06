@@ -224,6 +224,74 @@ describe("TransactionToolPrepService", () => {
       );
     });
 
+    it("resolves a split row's lines and carries them beside its preview", async () => {
+      transactions.previewCreate.mockImplementationOnce(
+        async (_u: string, input: { amount: number }) => ({
+          ...createPreview,
+          amount: input.amount,
+        }),
+      );
+      const result = await service.prepareCreate(userId, [
+        {
+          accountName: "Checking",
+          amount: -100,
+          date: "2026-01-15",
+          categoryName: "Ignored",
+          splits: [
+            { categoryName: "Dining", amount: -60 },
+            { categoryName: "Dining", amount: -40, memo: "tip" },
+          ],
+        },
+        { accountName: "Checking", amount: -10, date: "2026-01-15" },
+      ]);
+      expect(result.okSplits).toEqual([
+        [
+          { categoryId: "c1", categoryName: "Dining", amount: -60, memo: null },
+          {
+            categoryId: "c1",
+            categoryName: "Dining",
+            amount: -40,
+            memo: "tip",
+          },
+        ],
+        undefined,
+      ]);
+      // A split parent carries no single category.
+      expect(transactions.previewCreate).toHaveBeenNthCalledWith(
+        1,
+        userId,
+        expect.objectContaining({ categoryId: undefined, hasSplits: true }),
+      );
+      expect(result.previewRows[0]).toMatchObject({
+        categoryName: null,
+        splits: [
+          expect.objectContaining({ categoryName: "Dining", amount: -60 }),
+          expect.objectContaining({ categoryName: "Dining", amount: -40 }),
+        ],
+      });
+      expect(result.previewRows[1].splits).toBeUndefined();
+    });
+
+    it("skips a split row whose lines do not sum, and keeps the others", async () => {
+      splitService.validateSplitsInCurrency.mockRejectedValueOnce(
+        new BadRequestException("Splits must sum to the amount"),
+      );
+      const result = await service.prepareCreate(userId, [
+        {
+          accountName: "Checking",
+          amount: -100,
+          date: "2026-01-15",
+          splits: [{ categoryName: "Dining", amount: -10 }],
+        },
+        { accountName: "Checking", amount: -10, date: "2026-01-15" },
+      ]);
+      expect(result.okIndex).toEqual([1]);
+      expect(result.okSplits).toEqual([undefined]);
+      expect(result.skipped).toEqual([
+        { index: 0, reason: expect.stringContaining("sum") },
+      ]);
+    });
+
     it("skips a row when previewCreate throws (best-effort catch)", async () => {
       transactions.previewCreate.mockRejectedValueOnce(
         new BadRequestException("Amount out of range"),

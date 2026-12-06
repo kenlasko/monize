@@ -10789,7 +10789,8 @@ Enforcement         The proposal is AiReviewProposalInput (splits, category,
                     (exact split sum, owned categories, no transfer) and signs the
                     card; confirm marks the request applied in the write's own
                     transaction (markApplied). The auto-apply gate is a pure
-                    function with a table test (email-receipt-pipeline.service.spec.ts).
+                    function with a table test (email-receipt-pipeline.service.spec.ts);
+                    it refuses a reading with an AI-chosen category (aiCategorized).
                     A parser draft (kind email_parser_draft) never reaches a
                     transaction: submit refuses the kind, and the only write is a
                     disabled parser through EmailReceiptParserToolsService.
@@ -10803,7 +10804,9 @@ Required tests      Present: email-receipts-pipeline.integration.spec.ts (a
                     proposal applied end to end), ai-review-requests integration,
                     email-receipts-forwarded-sender.integration.spec.ts (an
                     outside sender's pasted forward block is not the shop's;
-                    the owner's forward is never auto-applied).
+                    the owner's forward is never auto-applied),
+                    email-receipt-pipeline.profile.spec.ts ("never auto-applies a
+                    receipt whose categories the AI chose").
 Status              enforced
 ```
 

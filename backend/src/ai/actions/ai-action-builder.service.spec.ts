@@ -605,6 +605,44 @@ describe("AiActionBuilderService", () => {
     expect(signing.sign).toHaveBeenCalledWith(action.descriptor);
   });
 
+  it("signs a bulk row's split lines and drops its parent category", () => {
+    const base: CreateTransactionPreview = {
+      accountId: "a1",
+      accountName: "Checking",
+      amount: -100,
+      transactionDate: "2025-01-15",
+      payeeId: null,
+      payeeName: null,
+      payeeMatched: false,
+      payeeWillBeCreated: false,
+      categoryId: "c-parent",
+      categoryName: "Parent",
+      description: null,
+      currencyCode: "USD",
+    };
+    const lines = [
+      { categoryId: "c1", categoryName: "Dining", amount: -60, memo: null },
+      { categoryId: "c2", categoryName: "Fuel", amount: -40, memo: "tip" },
+    ];
+
+    const action = builder.buildCreateTransactions(
+      "u1",
+      [base, base],
+      [],
+      [lines, undefined],
+    );
+
+    if (action.descriptor.type !== "create_transactions") throw new Error();
+    const [split, plain] = action.descriptor.rows;
+    expect(split.categoryId).toBeNull();
+    expect(split.splits).toEqual([
+      { categoryId: "c1", amount: -60, memo: null },
+      { categoryId: "c2", amount: -40, memo: "tip" },
+    ]);
+    expect(plain.categoryId).toBe("c-parent");
+    expect(plain.splits).toBeUndefined();
+  });
+
   it("carries the resolved series into the signed descriptor and its code onto the card (INV-BOND-007)", () => {
     const preview: CreateInvestmentTransactionPreview = {
       accountId: "acc1",

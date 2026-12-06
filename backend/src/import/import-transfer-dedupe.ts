@@ -44,8 +44,9 @@ function transferAccountIdOf(
 }
 
 /**
- * The counter keys of a transfer line: one per kind of recorded transfer it is
- * matched against (a linked leg, a split-linked row).
+ * The counter key of a transfer line: the linked one for a line naming a known
+ * account (matched against that account's linked and split-linked rows), the
+ * split-linked one for a line naming none.
  */
 function transferSignatureKeys(ctx: ImportContext, qifTx: any): string[] {
   if (!qifTx.isTransfer) return [];
@@ -53,10 +54,12 @@ function transferSignatureKeys(ctx: ImportContext, qifTx: any): string[] {
   const transferAccountId = qifTx.transferAccount
     ? transferAccountIdOf(ctx, qifTx.transferAccount)
     : undefined;
-  if (transferAccountId) {
-    keys.push(`linked|${qifTx.date}|${qifTx.amount}|${transferAccountId}`);
-  }
-  keys.push(`split|${qifTx.date}|${qifTx.amount}`);
+  // A line naming a known account is matched only as a linked transfer.
+  keys.push(
+    transferAccountId
+      ? `linked|${qifTx.date}|${qifTx.amount}|${transferAccountId}`
+      : `split|${qifTx.date}|${qifTx.amount}`,
+  );
   return keys;
 }
 
@@ -101,7 +104,7 @@ export async function isDuplicateTransfer(
       qifTx.transferAccount,
     );
     if (mappedTransferAccountId) {
-      const existingCount = await ctx.manager
+      const linkedCount = await ctx.manager
         .createQueryBuilder(Transaction, "t")
         .innerJoin(Transaction, "linked", "t.linked_transaction_id = linked.id")
         .where("t.user_id = :userId", { userId: ctx.userId })
@@ -116,6 +119,35 @@ export async function isDuplicateTransfer(
           linkedAccountId: mappedTransferAccountId,
         })
         .getCount();
+      // A split-linked leg from that account is in the linked count when its
+      // link points into that account (at its split's parent); one whose link
+      // does not (cleared when the import relinked it from a placeholder, or
+      // never set by a line added to an existing split) is counted here, once.
+      const unlinkedSplitCount = await ctx.manager
+        .createQueryBuilder(Transaction, "t")
+        .innerJoin(
+          TransactionSplit,
+          "split",
+          "split.linked_transaction_id = t.id",
+        )
+        .innerJoin(Transaction, "parent", "split.transaction_id = parent.id")
+        .leftJoin(Transaction, "linked", "linked.id = t.linked_transaction_id")
+        .where("t.user_id = :userId", { userId: ctx.userId })
+        .andWhere("t.account_id = :accountId", {
+          accountId: ctx.accountId,
+        })
+        .andWhere("t.is_transfer = true")
+        .andWhere("t.transaction_date = :date", { date: qifTx.date })
+        .andWhere("t.amount = :amount", { amount: qifTx.amount })
+        .andWhere(CONFIRMED_AMOUNT_SQL)
+        .andWhere("parent.account_id = :transferAccountId", {
+          transferAccountId: mappedTransferAccountId,
+        })
+        .andWhere(
+          "(linked.id IS NULL OR linked.account_id <> :transferAccountId)",
+        )
+        .getCount();
+      const existingCount = linkedCount + unlinkedSplitCount;
 
       // Always count every QIF entry with this signature, even when
       // existingCount is zero (fresh import). This ensures that when the
@@ -132,8 +164,14 @@ export async function isDuplicateTransfer(
     }
   }
 
-  // Check for split-linked transfers (same counting approach)
-  if (qifTx.isTransfer) {
+  // Check for split-linked transfers (same counting approach), for a line
+  // naming no known account. A line naming one was matched above against that
+  // account's linked and split-linked rows; a split-linked row from any other
+  // account is a different transfer, never this line's duplicate.
+  if (
+    qifTx.isTransfer &&
+    !(qifTx.transferAccount && transferAccountIdOf(ctx, qifTx.transferAccount))
+  ) {
     const existingCount = await ctx.manager
       .createQueryBuilder(Transaction, "t")
       .innerJoin(

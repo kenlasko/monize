@@ -99,6 +99,7 @@
     "undoBulkDeletedSplit": "Esta eliminação incluía uma transação dividida, e anular uma eliminação em massa não consegue restaurar as linhas de divisão. Introduza a divisão novamente.",
     "undoCreateWithInvestmentLine": "Esta transação criou um lançamento de investimento, por isso não pode ser desfeita automaticamente. Elimine antes a transação.",
     "undoVoidWithLegs": "Esta alteração anulou ou restaurou lançamentos noutras contas, pelo que não pode ser anulada automaticamente. Altere antes o estado de volta.",
+    "undoStatusChangedSince": "O estado desta transação foi alterado depois desta edição, pelo que a edição não pode ser anulada automaticamente. Edite antes a transação.",
     "loanEditNotUndoable": "Esta alteração do empréstimo não pode ser anulada automaticamente. Edite o empréstimo para a reverter.",
     "nothingToUndo": "Nada para desfazer",
     "nothingToRedo": "Nada para refazer",

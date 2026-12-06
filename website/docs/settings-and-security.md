@@ -1072,7 +1072,7 @@ The operation runs inside a database transaction -- if an error occurs, no data 
 
 ### Delete Account
 
-**Delete Account** permanently deletes your entire user account and all associated data. After deletion, you are logged out and redirected to the login page.
+**Delete Account** permanently deletes your entire user account and all associated data. After deletion, you are logged out and redirected to the login page. The automatic backups the server holds for your account in its current backup location are deleted too. Copies already sent to an off-machine destination, and backups left in a location the administrator has since moved away from, are not deleted; the administrator removes those.
 
 Navigate to **Settings**, scroll to **Danger Zone**, and click **Delete Account**.
 

@@ -99,6 +99,7 @@
     "undoBulkDeletedSplit": "Deze verwijdering bevatte een gesplitste transactie en het ongedaan maken van een bulkverwijdering kan splitsregels niet herstellen. Voer de splitsing opnieuw in.",
     "undoCreateWithInvestmentLine": "Deze transactie heeft een beleggingsregel aangemaakt en kan daarom niet automatisch ongedaan worden gemaakt. Verwijder in plaats daarvan de transactie.",
     "undoVoidWithLegs": "Deze wijziging heeft boekingen op andere rekeningen geannuleerd of hersteld, dus ze kan niet automatisch ongedaan worden gemaakt. Zet in plaats daarvan de status terug.",
+    "undoStatusChangedSince": "De status van deze transactie is na deze bewerking gewijzigd, dus de bewerking kan niet automatisch ongedaan worden gemaakt. Bewerk in plaats daarvan de transactie.",
     "loanEditNotUndoable": "Deze leningwijziging kan niet automatisch ongedaan worden gemaakt. Bewerk de lening om haar terug te zetten.",
     "nothingToUndo": "Niets om ongedaan te maken",
     "nothingToRedo": "Niets om opnieuw te doen",

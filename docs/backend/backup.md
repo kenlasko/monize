@@ -49,6 +49,8 @@ Issue #1092 split the 2,600-line original into `BackupExportService`, `BackupRes
 
 Auto-backup endpoints live on `AutoBackupController`, whose class-level `@Roles("admin")` is the whole access rule -- a new endpoint there is admin-only automatically. Manual export/restore (caller's own data) stays on `BackupController` for everyone.
 
+Account deletion erases the user's namespace after the commit: see "Deleting an account removes that user's namespace contents" in `docs/external-side-effects.md`.
+
 **The files are the user's even though the schedule is not.** `listStoredBackups`
 and `openStoredBackup` live on `AutoBackupService` (it owns the naming and the
 per-user namespace) but are reached through `BackupController`, which has no role

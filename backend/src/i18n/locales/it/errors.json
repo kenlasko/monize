@@ -99,6 +99,7 @@
     "undoBulkDeletedSplit": "Questa eliminazione includeva una transazione suddivisa, e l'annullamento di un'eliminazione multipla non può ripristinare le righe di suddivisione. Inserisci di nuovo la suddivisione.",
     "undoCreateWithInvestmentLine": "Questa transazione ha creato una voce di investimento, quindi non può essere annullata automaticamente. Elimina invece la transazione.",
     "undoVoidWithLegs": "Questa modifica ha annullato o ripristinato voci in altri conti, quindi non può essere annullata automaticamente. Ripristina invece lo stato.",
+    "undoStatusChangedSince": "Lo stato di questa transazione è cambiato dopo questa modifica, quindi la modifica non può essere annullata automaticamente. Modifica invece la transazione.",
     "loanEditNotUndoable": "Questa modifica al prestito non può essere annullata automaticamente. Modifica il prestito per ripristinarla.",
     "nothingToUndo": "Niente da annullare",
     "nothingToRedo": "Niente da ripristinare",

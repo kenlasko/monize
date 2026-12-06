@@ -134,8 +134,8 @@ section 10.5).
    approves it in the parser settings, which marks the request `applied`.
 7. **Auto-apply** (off by default) applies a proposal without asking only when
    all of: an approved parser read the email completely, the match is by order
-   number or by exact amount plus payee with a single candidate, and the
-   proposal balances to the cent. It applies through the same signed card and
+   number or by exact amount plus payee with a single candidate, the proposal
+   balances to the cent, and the AI chose none of its categories (5.6). It applies through the same signed card and
    the same `/ai/actions/confirm` path a person's approval uses, so what is
    applied is what the card would have shown. Everything else waits for a
    person.
@@ -758,10 +758,11 @@ unit test holds that). With it, in the order below:
    per transaction, so it replaces the description-only proposal that would otherwise be
    stored (a deliberate deviation from "a proposal is never replaced by a question": a
    description-only proposal would have hidden the fact that categories were asked for).
-4. The poll's automatic step never takes this path (INV-RECEIPT-003 holds either way,
-   because the result is a proposal), and a poll asks at most 10 such questions, a bulk
-   call at most 25; the rest are queued. The AI call sits between two transactions of the
-   pipeline, never inside a database transaction (`docs/external-side-effects.md`).
+4. The poll's processing of stored emails may ask, and an AI-chosen category never
+   auto-applies (`autoApplyAllowed` refuses `aiCategorized`), so INV-RECEIPT-003 holds.
+   A poll asks at most 10 such questions, a bulk call at most 25; the rest are queued.
+   The AI call sits between two transactions of the pipeline, never inside a database
+   transaction (`docs/external-side-effects.md`).
 
 ## 6. Pipeline and receipt states
 

@@ -35,6 +35,7 @@ import {
 import {
   BulkCreateSkip,
   bulkSkipReason,
+  atCallerIndex,
   describeSkippedRows,
 } from "../../common/bulk-create.types";
 import {
@@ -131,6 +132,8 @@ import {
   decimalPlacesFor,
   isIsoCurrencyCode,
 } from "../../common/format-currency.util";
+import { numberFormatterForUser } from "../../users/user-number-format";
+import { roundToDecimals } from "../../common/round.util";
 import { reportPlacesFor } from "../../common/report-figure";
 import { sanitizePromptValue } from "../../common/sanitization.util";
 import { formatDidYouMean } from "../../common/name-suggestions.util";
@@ -982,9 +985,17 @@ export class ToolExecutorService {
 
     const okCount = std.okPreviews.length + xfer.okPreviews.length;
     if (okCount === 0) {
+      // Each kind's skips by the caller's item index, not its place in its kind.
+      const at = (transfer: boolean) =>
+        items.flatMap((item, index) =>
+          this.isTransferRow(item) === transfer ? [index] : [],
+        );
       return this.toolError(
         `None of the transactions could be prepared.${describeSkippedRows(
-          [...std.skipped, ...xfer.skipped],
+          [
+            ...atCallerIndex(std.skipped, at(false)),
+            ...atCallerIndex(xfer.skipped, at(true)),
+          ],
           items.length,
         )}`,
       );
@@ -992,8 +1003,8 @@ export class ToolExecutorService {
 
     if (approvalMode === "individual") {
       const pendingActions: PendingAiAction[] = [
-        ...std.okPreviews.map((p) =>
-          this.actionBuilder.buildCreateTransaction(userId, p),
+        ...std.okPreviews.map((p, i) =>
+          this.actionBuilder.buildCreateTransaction(userId, p, std.okSplits[i]),
         ),
         ...xfer.okPreviews.map((p) =>
           this.actionBuilder.buildCreateTransfer(userId, p),
@@ -1016,6 +1027,7 @@ export class ToolExecutorService {
           userId,
           std.okPreviews,
           std.previewRows,
+          std.okSplits,
         ),
       );
     }
@@ -3092,12 +3104,26 @@ export class ToolExecutorService {
       };
     }
 
+    // The summary is the reader's tools-used line, so its figures follow the
+    // reader's number locale (issue #1316), each with the budget's currency code.
+    const n = await withScopedDb(this.dataSource, (m) =>
+      numberFormatterForUser(m, userId),
+    );
+    // A coin's own places, which the ISO lookup would print at 2.
+    const places = decimalPlacesFor(
+      data.currencyCode,
+      await this.exchangeRateService.getCurrencyDecimalPlaces([
+        data.currencyCode,
+      ]),
+    );
+    const money = (value: number) =>
+      `${n.formatNumber(roundToDecimals(value, places), places)} ${data.currencyCode}`;
     const summaryParts = [
       data.totalSpent === null
-        ? `Budget "${data.budgetName}": total spent unknown (no exchange rate for ${data.missingRatePairs.join(", ")}); $${data.knownTotalSpent.toFixed(2)} of $${data.totalBudgeted.toFixed(2)} converted so far`
+        ? `Budget "${data.budgetName}": total spent unknown (no exchange rate for ${data.missingRatePairs.join(", ")}); ${money(data.knownTotalSpent)} of ${money(data.totalBudgeted)} converted so far`
         : data.percentUsed === null
-          ? `Budget "${data.budgetName}": $${data.totalSpent.toFixed(2)} spent, but the budget derives from income with no exchange rate for ${data.budgetedMissingRatePairs.join(", ")}; percent used and remaining unknown`
-          : `Budget "${data.budgetName}": ${data.percentUsed.toFixed(1)}% used ($${data.totalSpent.toFixed(2)} of $${data.totalBudgeted.toFixed(2)})`,
+          ? `Budget "${data.budgetName}": ${money(data.totalSpent)} spent, but the budget derives from income with no exchange rate for ${data.budgetedMissingRatePairs.join(", ")}; percent used and remaining unknown`
+          : `Budget "${data.budgetName}": ${n.formatPercent(data.percentUsed, 1)} used (${money(data.totalSpent)} of ${money(data.totalBudgeted)})`,
     ];
 
     if (data.velocity) {
@@ -3123,7 +3149,7 @@ export class ToolExecutorService {
                     "an upcoming bill's current amount could not be determined",
                   ]),
             ].join(" and ")}), ${data.velocity.daysRemaining} days remaining`
-          : `Safe daily spend: $${data.velocity.safeDailySpend.toFixed(2)}, ${data.velocity.daysRemaining} days remaining`,
+          : `Safe daily spend: ${money(data.velocity.safeDailySpend)}, ${data.velocity.daysRemaining} days remaining`,
       );
     }
 

@@ -151,6 +151,40 @@ describe('CompleteStep', () => {
     expect(screen.getByText(/2 transactions/)).toBeInTheDocument();
   });
 
+  it('shows imported minus merged transfers and the server warnings (#2708)', () => {
+    render(<CompleteStep {...defaultProps} importResult={{ ...defaultProps.importResult, imported: 10, mergedTransfersDeleted: 3, warnings: ['No exchange rate for USD -> CAD'] }} />);
+    expect(screen.getByText(/7 transactions/)).toBeInTheDocument();
+    expect(screen.getByText('Check these rows')).toBeInTheDocument();
+    expect(screen.getByText('No exchange rate for USD -> CAD')).toBeInTheDocument();
+  });
+
+  it('shows no warnings block without warnings', () => {
+    render(<CompleteStep {...defaultProps} />);
+    expect(screen.queryByText('Check these rows')).not.toBeInTheDocument();
+  });
+
+  it('shows merged transfers and warnings per file in a bulk result', () => {
+    render(
+      <CompleteStep
+        {...defaultProps}
+        isBulkImport
+        importResult={null}
+        bulkImportResult={{
+          totalImported: 4, totalSkipped: 0, totalErrors: 0, categoriesCreated: 0, accountsCreated: 0,
+          payeesCreated: 0, securitiesCreated: 0,
+          fileResults: [{
+            fileName: 'a.qif', accountName: 'My Chequing', imported: 6, mergedTransfersDeleted: 2, skipped: 0,
+            errors: 0, errorMessages: [], warnings: ['w1', 'w2', 'w3', 'w4'],
+          }],
+        }}
+      />,
+    );
+    expect(screen.getByText(/My Chequing: 4 transactions/)).toBeInTheDocument();
+    expect(screen.getByText('Check these rows')).toBeInTheDocument();
+    expect(screen.getByText('w3')).toBeInTheDocument();
+    expect(screen.getByText('...and 1 more warning')).toBeInTheDocument();
+  });
+
   it('shows error messages when present in single import', () => {
     const result = {
       ...defaultProps.importResult!,

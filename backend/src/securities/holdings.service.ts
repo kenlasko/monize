@@ -95,6 +95,12 @@ function acquiredBasis(
   );
 }
 
+/**
+ * How many days back the hourly matured-holdings cron looks for a row dated in
+ * the past, so a run missed on the row's day (outage, restart) still applies it.
+ */
+export const MATURED_HOLDINGS_LOOKBACK_DAYS = 3;
+
 @Injectable()
 export class HoldingsService {
   private readonly logger = new Logger(HoldingsService.name);
@@ -305,16 +311,48 @@ export class HoldingsService {
       return { h, quantity, averageCost, costBasis };
     });
     const costBasisComplete = rows.every((r) => r.costBasis !== null);
-    const knownCostBasis = sumMoney(rows.map((r) => r.costBasis ?? 0));
+
+    // An average cost is in the security's own currency, so costs are summed
+    // per currency; one total exists only while every holding shares one.
+    const byCurrency = new Map<string, typeof rows>();
+    for (const r of rows) {
+      const code = r.h.security.currencyCode;
+      byCurrency.set(code, [...(byCurrency.get(code) ?? []), r]);
+    }
+    const costBasisByCurrency = [...byCurrency.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([currencyCode, group]) => {
+        const known = sumMoney(group.map((r) => r.costBasis ?? 0));
+        const complete = group.every((r) => r.costBasis !== null);
+        return {
+          currencyCode,
+          costBasis: complete ? known : null,
+          knownCostBasis: known,
+          complete,
+        };
+      });
+    const mixed = costBasisByCurrency.length > 1;
+    const knownCostBasis = mixed
+      ? null
+      : sumMoney(rows.map((r) => r.costBasis ?? 0));
 
     const summary = {
       totalHoldings: holdings.length,
       totalQuantity: holdings.reduce((sum, h) => sum + Number(h.quantity), 0),
-      // Null while any holding's basis is unknown; the priced part is in
-      // `knownCostBasis`.
+      // The single currency of every holding; null when they are mixed (see
+      // `currenciesMixed`) or there are none.
+      currencyCode: mixed
+        ? null
+        : (costBasisByCurrency[0]?.currencyCode ?? null),
+      // With mixed currencies both totals are null and the per-currency sums are
+      // in `costBasisByCurrency`. With one currency, `totalCostBasis` is also
+      // null while any basis is unknown; the priced part is `knownCostBasis`.
       totalCostBasis: costBasisComplete ? knownCostBasis : null,
       knownCostBasis,
+      // Whether every basis is known, independent of the currencies.
       costBasisComplete,
+      currenciesMixed: mixed,
+      costBasisByCurrency,
       holdings: rows.map(({ h, quantity, averageCost, costBasis }) => ({
         id: h.id,
         symbol: h.security.symbol,
@@ -322,6 +360,7 @@ export class HoldingsService {
         quantity,
         averageCost,
         costBasis,
+        currencyCode: h.security.currencyCode,
       })),
     };
 
@@ -1076,8 +1115,10 @@ export class HoldingsService {
    * arrives, but it never touches holdings -- and a security transfer has no
    * cash side at all, so without this nothing would ever move the shares.
    * Once per hour we rebuild holdings for any user with an investment
-   * transaction dated "today" (per their timezone). The rebuild is idempotent,
-   * so re-running it for users who also traded normally today is harmless.
+   * transaction that was future-dated when written and matured in the last
+   * `MATURED_HOLDINGS_LOOKBACK_DAYS` days up to
+   * "today" (per their timezone), so a run missed on the row's day is caught
+   * up. The rebuild is idempotent, so re-running it is harmless.
    */
   @Cron("30 * * * *")
   async applyMaturedInvestmentHoldings(): Promise<void> {
@@ -1099,6 +1140,9 @@ export class HoldingsService {
         const today = todayInTimezone(tz);
         if (!today) continue;
 
+        // Future-dated when written, in every zone: compare with the creation
+        // date in UTC-12, which is never after it in any other zone.
+        // `created_at` is a UTC wall clock (see UTC_INSTANT_TEXT_FORMAT).
         const maturedRows: { user_id: string }[] = await withScopedDb(
           this.dataSource,
           (m) =>
@@ -1106,9 +1150,10 @@ export class HoldingsService {
               `SELECT DISTINCT user_id
              FROM investment_transactions
              WHERE user_id = ANY($1)
-               AND transaction_date = $2
+               AND transaction_date BETWEEN ($2::date - $3::int) AND $2::date
+               AND transaction_date > ((created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Etc/GMT+12')::date
                AND status != 'VOID'`,
-              [userIds, today],
+              [userIds, today, MATURED_HOLDINGS_LOOKBACK_DAYS],
             ),
         );
 
@@ -1117,10 +1162,17 @@ export class HoldingsService {
           // includes the transaction that just matured -- without it the rebuild
           // would re-filter against the server's local date and could exclude a
           // transfer dated today in a timezone ahead of the server.
-          await withUserContext(user_id, () =>
-            this.rebuildFromTransactions(user_id, today),
-          );
-          rebuilt += 1;
+          try {
+            await withUserContext(user_id, () =>
+              this.rebuildFromTransactions(user_id, today),
+            );
+            rebuilt += 1;
+          } catch (error) {
+            // One user's failure must not stop every later user.
+            this.logger.error(
+              `Failed to rebuild holdings for user ${user_id}: ${(error as Error).message}`,
+            );
+          }
         }
       }
 

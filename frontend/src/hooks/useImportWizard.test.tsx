@@ -26,7 +26,8 @@ const mockAutoMatchCsvColumns = vi.fn();
 const mockAutoMatchInvestmentColumns = vi.fn();
 const mockLooksLikeInvestmentCsv = vi.fn();
 
-vi.mock('@/lib/import', () => ({
+vi.mock('@/lib/import', async (importOriginal) => ({
+  remapCsvMappingByHeaders: (await importOriginal<typeof import('@/lib/import')>()).remapCsvMappingByHeaders,
   importApi: {
     parseQif: (...args: any[]) => mockParseQif(...args),
     importQif: (...args: any[]) => mockImportQif(...args),
@@ -643,6 +644,49 @@ describe('useImportWizard - CSV upload', () => {
     });
 
     expect(result.current.step).toBe('selectAccount');
+  });
+
+  describe('bulk CSV with differing headers (#2708 M-18)', () => {
+    const headersByContent: Record<string, string[]> = {
+      first: ['Date', 'Amount', 'Description', 'Balance'],
+      reordered: ['Date', 'Description', 'Balance', 'Amount'],
+      unmappable: ['Date', 'Description', 'Balance'],
+    };
+
+    async function selectTwo(secondContent: string) {
+      mockParseCsvHeaders.mockReset(); // drop once-values an earlier test left queued
+      mockParseCsvHeaders.mockImplementation(async (content: string) => ({
+        headers: headersByContent[content], sampleRows: [], rowCount: 0, columnDateFormats: [],
+      }));
+      mockAutoMatchCsvColumns.mockReturnValue({ date: 0, amount: 1, payee: 2, hasHeader: true });
+      mockParseCsv.mockResolvedValue(baseParsedQif({ categories: [] }));
+      const hook = renderHook(() => useImportWizard());
+      await waitFor(() => expect(mockGetCurrencies).toHaveBeenCalled());
+      await act(async () => {
+        await hook.result.current.handleFileSelect(fileEvent([makeFile('a.csv', 'first'), makeFile('b.csv', secondContent)]));
+      });
+      return hook;
+    }
+
+    it('parses and imports the second file with indexes remapped by header name', async () => {
+      const { result } = await selectTwo('reordered');
+      await act(async () => { await result.current.handleCsvMappingComplete(); });
+
+      expect(mockParseCsv.mock.calls[0][1]).toMatchObject({ date: 0, amount: 1, payee: 2 });
+      expect(mockParseCsv.mock.calls[1][1]).toMatchObject({ date: 0, amount: 3, payee: 1 });
+      expect(result.current.importFiles[0].columnMapping).toBeUndefined();
+      expect(result.current.importFiles[1].columnMapping).toMatchObject({ amount: 3, payee: 1 });
+    });
+
+    it('stops with an error naming the file when its headers cannot be matched', async () => {
+      const { result } = await selectTwo('unmappable');
+      await act(async () => { await result.current.handleCsvMappingComplete(); });
+
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('b.csv'));
+      expect(mockParseCsv).toHaveBeenCalledTimes(1);
+      expect(result.current.step).toBe('csvColumnMapping');
+      expect(result.current.isLoading).toBe(false);
+    });
   });
 
   it('CSV mapping complete with no files is a no-op', async () => {
@@ -1732,6 +1776,30 @@ describe('useImportWizard - import handlers', () => {
       await result.current.handleImport();
     });
     expect(result.current.bulkImportResult?.totalImported).toBe(2);
+  });
+
+  it('sums the created counts and removes merged transfers across a bulk import (#2708)', async () => {
+    mockGetAllAccounts.mockResolvedValue([baseAccount()]);
+    mockParseQif.mockResolvedValue(baseParsedQif({ categories: [] }));
+    mockImportQif
+      .mockResolvedValueOnce(importResult({ imported: 4, mergedTransfersDeleted: 1, warnings: ['No rate'], categoriesCreated: 1, accountsCreated: 1, payeesCreated: 2, securitiesCreated: 1 }))
+      .mockResolvedValueOnce(importResult({ imported: 3, categoriesCreated: 2, accountsCreated: 0, payeesCreated: 3, securitiesCreated: 4 }));
+
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(result.current.accounts).toHaveLength(1));
+    await act(async () => {
+      await result.current.handleFileSelect(fileEvent([makeFile('a.qif', '1'), makeFile('b.qif', '2')]));
+    });
+    act(() => {
+      result.current.setFileAccountId(0, 'acc-1');
+      result.current.setFileAccountId(1, 'acc-1');
+    });
+    await act(async () => {
+      await result.current.handleImport();
+    });
+    const bulk = result.current.bulkImportResult;
+    expect(bulk).toMatchObject({ totalImported: 6, categoriesCreated: 3, accountsCreated: 1, payeesCreated: 5, securitiesCreated: 5 });
+    expect(bulk?.fileResults[0]).toMatchObject({ warnings: ['No rate'], mergedTransfersDeleted: 1 });
   });
 
   it('bulk import aggregates loanAccountsNeedingSetup', async () => {

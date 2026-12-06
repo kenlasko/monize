@@ -1,5 +1,8 @@
-import { Injectable } from "@nestjs/common";
-import { describeSkippedRows } from "../../common/bulk-create.types";
+import { Injectable, Logger } from "@nestjs/common";
+import {
+  bulkSkipReason,
+  describeSkippedRows,
+} from "../../common/bulk-create.types";
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/server";
 import type {
@@ -139,6 +142,8 @@ interface ManageSecItem {
 
 @Injectable()
 export class McpInvestmentsTools {
+  private readonly logger = new Logger(McpInvestmentsTools.name);
+
   constructor(
     private readonly portfolioService: PortfolioService,
     private readonly investmentTransactionsService: InvestmentTransactionsService,
@@ -958,17 +963,36 @@ export class McpInvestmentsTools {
       return toolError(
         "Cancelled: the confirmation was declined, so nothing was changed.",
       );
+    // Best-effort per row, as the assistant's confirm is: a row that throws is
+    // skipped by its original item index and the other rows stay committed.
     const ids: string[] = [];
-    for (const row of bulk.okRows) {
-      const tx = await this.investmentTransactionsService.update(
-        userId,
-        row.transactionId,
-        updateInvestmentCommitArgs(row),
-      );
-      ids.push(tx.id);
+    const skipped = [...bulk.skipped];
+    for (let i = 0; i < bulk.okRows.length; i++) {
+      const row = bulk.okRows[i];
+      let txId: string;
+      try {
+        const tx = await this.investmentTransactionsService.update(
+          userId,
+          row.transactionId,
+          updateInvestmentCommitArgs(row),
+        );
+        txId = tx.id;
+      } catch (err) {
+        this.logger.warn(
+          `Bulk row ${bulk.okIndex[i]} skipped at commit: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        skipped.push({ index: bulk.okIndex[i], reason: bulkSkipReason(err) });
+        continue;
+      }
+      ids.push(txId);
       await this.writeLimiter.record(userId, "update_investment_transaction");
     }
-    return toolResult({ ids, count: ids.length, skipped: bulk.skipped });
+    if (ids.length === 0) {
+      return toolError(
+        `None of the investment transaction edits could be saved.${describeSkippedRows(skipped, items.length)}`,
+      );
+    }
+    return toolResult({ ids, count: ids.length, skipped });
   }
 
   private async manageInvDelete(

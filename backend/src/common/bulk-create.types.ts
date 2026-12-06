@@ -15,6 +15,26 @@ export interface BulkCreateSkip {
   reason: string;
 }
 
+/**
+ * Skips of rows prepared as one sub-list of a mixed batch (standard rows apart
+ * from transfers), renamed by the caller's item index: `positions[i]` is the
+ * item index of sub-list row `i`.
+ */
+export function atCallerIndex(
+  skipped: readonly BulkCreateSkip[],
+  positions: readonly number[],
+): BulkCreateSkip[] {
+  return skipped.map((skip) => {
+    const index = positions[skip.index];
+    // A skip outside its sub-list is a caller's misaligned positions: fail
+    // loudly rather than name a plausible wrong item.
+    if (index === undefined) {
+      throw new Error(`Skip index ${skip.index} has no caller position`);
+    }
+    return { ...skip, index };
+  });
+}
+
 export interface BulkCreateResult<T> {
   created: T[];
   skipped: BulkCreateSkip[];
