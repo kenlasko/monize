@@ -255,7 +255,7 @@ implied.
 | INV-SEARCH-004 | Matching a search never multiplies a counted row | enforced |
 | INV-SEARCH-005 | The assistant's totals and rows read the search string alike | enforced |
 | INV-WTY-001 | A warranty never writes a ledger row, a balance or a holding | partial |
-| INV-WTY-002 | Every warranty status a surface prints is the server's, from one function | partial |
+| INV-WTY-002 | Every warranty status a surface prints is the server's, from one function | enforced |
 | INV-WTY-003 | An attachment has exactly one transaction, warranty, shared-group or shared-entry parent; a transaction's attachments include linked warranty documents through one fragment | enforced |
 | INV-WTY-004 | Each warranty reminder threshold notifies once per (warranty, expiry date, threshold), across replicas | enforced |
 | INV-WTY-005 | A warranty or claim write naming a row the caller does not own is refused before the write | enforced |
@@ -11206,30 +11206,38 @@ Enforcement         On the server, warrantyStatus holds the only date
                     today, status and daysLeft. On the client,
                     WarrantyStatusBadge, WarrantyList, WarrantyDetailCard and
                     WarrantiesExpiringWidget print status and daysLeft, and
-                    their unit tests pin that. No source scan forbids a date
-                    comparison in those components.
+                    their unit tests pin that.
+                    frontend/src/components/warranties/warranty-status.guard.test.ts
+                    scans every non-test source under
+                    frontend/src/components/warranties/ and
+                    WarrantiesExpiringWidget.tsx, comments blanked, and fails
+                    a comparison of expiresOn (a relational operator on
+                    either side, localeCompare, or an equality against
+                    anything but null, undefined or an empty string), a
+                    new Date, Date.now, Date.parse or Date.UTC, a read of
+                    today (useFinancialToday, financialTodayYmd,
+                    getLocalDateString, getDateStringInTimezone) and a
+                    date-library comparison (isBefore, isAfter,
+                    differenceIn..., daysBetween and the like). A date a
+                    component starts from is Warranty.today, the server's.
+                    The form's helpers in frontend/src/lib/warranties.ts
+                    (warrantyTermEndDate, expiresBeforePurchase) work on two
+                    input dates and decide no status; they are outside the
+                    scan.
 Concurrency scope   --
 Retry semantics     --
 Crash semantics     --
 Failure response    A dated warranty without expires_on (which
                     chk_warranty_expiry makes impossible) throws rather than
                     being given a status.
-Required tests      Present: warranty-status.util.spec.ts (truth table A,
-                    example 1, the bounds agreement),
-                    WarrantyStatusBadge.test.tsx,
-                    WarrantiesExpiringWidget.test.tsx. Missing: a source scan
-                    over the warranty components and the widget.
-Status              partial
+Required tests      warranty-status.util.spec.ts (truth table A, example 1,
+                    the bounds agreement), WarrantyStatusBadge.test.tsx,
+                    WarrantiesExpiringWidget.test.tsx, and the source scan
+                    warranty-status.guard.test.ts with a planted fixture per
+                    banned spelling and the components' own null and empty
+                    checks as its positive control.
+Status              enforced
 ```
-
-Status is `partial` because the client half holds by unit tests and review, not
-by a scan: a component that compared `expiresOn` with today to pick a colour or
-a sort group would pass every test above. A read on 2026-10-21 found no `Date`
-built in those components; the form's duration helper (`warrantyTermEndDate`
-in `frontend/src/lib/warranties.ts`) turns a term into a date and decides no
-status. It becomes `enforced` when a scan fails a comparison of `expiresOn`, a
-`new Date` or a financial-today read in `frontend/src/components/warranties/`
-and the widget.
 
 ### INV-WTY-003 -- an attachment has exactly one parent
 
