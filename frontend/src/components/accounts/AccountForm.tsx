@@ -580,13 +580,13 @@ export function AccountForm({
           descriptionPattern: paymentMatchingDescriptionPattern?.trim() || undefined,
         };
       }
-      // A new mortgage's fees, checked here as the server checks them. The
-      // server refuses fees with payment matching, so neither is sent while
-      // both are set; the form says why beside the fees.
+      // A new mortgage's fees, checked here as the server checks them.
+      // Payment matching settles them as lines of each bank debit
+      // (docs/specs/mortgage-fees.md section 8), so the two combine.
       if (!account && data.accountType === 'MORTGAGE' && loanFees.length > 0) {
         const feeErrors = loanFeeDraftErrors(loanFees, selectedInterestCategoryId);
         setLoanFeeErrors(feeErrors);
-        if (feeErrors.some((e) => Object.keys(e).length > 0) || paymentMatchingEnabled) {
+        if (feeErrors.some((e) => Object.keys(e).length > 0)) {
           return;
         }
         payload.loanFees = loanFeeDraftsToInputs(loanFees);
