@@ -212,7 +212,8 @@ export class AttachmentsController {
   })
   @ApiResponse({
     status: 400,
-    description: "The attachment is a transaction's, which has no kind",
+    description:
+      "The attachment is a transaction's that none of the caller's warranties lists, so it has no kind",
   })
   @ApiResponse({ status: 404, description: "Attachment not found" })
   updateDocumentKind(

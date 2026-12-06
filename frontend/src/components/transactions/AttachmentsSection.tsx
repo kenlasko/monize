@@ -250,9 +250,10 @@ function splitByOwner(
  *
  * A warranty's list carries its linked purchase's attachments the same way,
  * after its own documents under "From the linked purchase": previewed here,
- * but with no kind picker (a transaction's attachment has no kind) and no
- * Delete (the file is the transaction's; it is managed there), and never
- * counted against the warranty's cap.
+ * with the same kind picker as the warranty's own documents (issue 2840; the
+ * kind is stored on the purchase's attachment row), but no Delete (the file is
+ * the transaction's; it is managed there), and never counted against the
+ * warranty's cap.
  */
 function SavedAttachments({
   parentKind,
@@ -449,18 +450,19 @@ function SavedAttachments({
 
   /**
    * One saved row. The kind is a picker on the owner's view of a warranty's
-   * documents, a badge on the delegate's and on a warranty document seen from
-   * its transaction, and absent on a transaction's own row (always `other`).
+   * documents (its linked purchase's attachments included), a badge on the
+   * delegate's and on a warranty document seen from its transaction, and
+   * absent on a transaction's own row in the transaction's list.
    */
   const renderRow = (attachment: Attachment) => {
     const isImage = attachment.contentType.startsWith('image/');
     const showThumb = isImage && !erroredImages[attachment.id];
     // A purchase's attachment listed on its warranty: the transaction's file,
-    // so it has no kind and is deleted on the transaction, not here.
+    // so it is deleted on the transaction, not here, but its kind is set here
+    // like any of the warranty's documents (issue 2840).
     const isPurchaseAttachment = isWarranty && attachment.transactionId !== null;
-    const isWarrantyDocument =
-      !isPurchaseAttachment && (isWarranty || attachment.warrantyId !== null);
-    const kindEditable = isWarranty && !readOnly && !isPurchaseAttachment;
+    const isWarrantyDocument = isWarranty || attachment.warrantyId !== null;
+    const kindEditable = isWarranty && !readOnly;
     // With the kind picker beside it the name had little room on a phone, so
     // there the name takes its own line and the picker and Delete wrap below.
     return (

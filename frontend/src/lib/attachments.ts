@@ -227,8 +227,10 @@ export const attachmentsApi = {
   },
 
   /**
-   * Change what kind of document a warranty's document is. A transaction's
-   * own attachment has no kind to change (the server answers 400).
+   * Change what kind of document a warranty's document is, a linked
+   * purchase's attachment listed on the warranty included (issue 2840). Any
+   * other transaction attachment has no kind to change (the server answers
+   * 400).
    */
   updateDocumentKind: async (
     id: string,

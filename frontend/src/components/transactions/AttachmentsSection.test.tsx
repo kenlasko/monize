@@ -720,22 +720,42 @@ describe('AttachmentsSection', () => {
 
     // Issue 2818: the purchase's receipt is reached by the warranty, never
     // copied; it is the transaction's file, so it is previewed here and
-    // managed on the transaction.
-    it("lists the linked purchase's attachments after its own documents, preview only and outside the cap", async () => {
+    // deleted on the transaction. Issue 2840: its kind is set here.
+    it("lists the linked purchase's attachments after its own documents, with a kind picker but no Delete, outside the cap", async () => {
       const purchaseFile = makeAttachment({ id: 'p-1', filename: 'till-receipt.png' });
       mockList.mockResolvedValue([warrantyDoc(), purchaseFile]);
       await renderWarranty();
 
       const group = screen.getByRole('group', { name: 'From the linked purchase' });
       expect(within(group).getByRole('button', { name: 'Preview till-receipt.png' })).toBeInTheDocument();
-      // No kind (a transaction's attachment has none) and no Delete.
-      expect(within(group).queryByRole('combobox')).not.toBeInTheDocument();
+      expect(
+        within(group).getByRole('combobox', { name: 'Document type for till-receipt.png' }),
+      ).toHaveValue('other');
       expect(within(group).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
       expect(screen.queryByTestId('document-kind-p-1')).not.toBeInTheDocument();
       // The warranty's own document keeps its picker and its Delete.
       expect(screen.getByRole('combobox', { name: 'Document type for manual.pdf' })).toBeInTheDocument();
       expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(1);
       expect(screen.queryByText('No documents yet')).not.toBeInTheDocument();
+    });
+
+    it("sets the kind of a linked purchase's attachment from the warranty", async () => {
+      const purchaseFile = makeAttachment({ id: 'p-1', filename: 'till-receipt.png' });
+      mockList.mockResolvedValue([purchaseFile]);
+      mockUpdateKind.mockResolvedValue({ ...purchaseFile, documentKind: 'receipt' });
+      await renderWarranty();
+
+      await act(async () => {
+        fireEvent.change(
+          screen.getByRole('combobox', { name: 'Document type for till-receipt.png' }),
+          { target: { value: 'receipt' } },
+        );
+      });
+      expect(mockUpdateKind).toHaveBeenCalledWith('p-1', 'receipt');
+      expect(
+        screen.getByRole('combobox', { name: 'Document type for till-receipt.png' }),
+      ).toHaveValue('receipt');
+      expect(toast.error).not.toHaveBeenCalled();
     });
 
     it('says the warranty has none of its own when only the purchase has files', async () => {
@@ -840,6 +860,22 @@ describe('AttachmentsSection', () => {
         expect(screen.queryByLabelText('Document type')).not.toBeInTheDocument();
         expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+      });
+
+      // The server lists a delegate only the warranty's own rows, but a
+      // read-only list that does carry a purchase attachment shows its kind as
+      // a badge, the same as the owner's picker reads (issue 2840).
+      it("shows a read-only view a linked purchase attachment's kind as a badge", async () => {
+        mockList.mockResolvedValue([
+          makeAttachment({ id: 'p-1', filename: 'till-receipt.png', documentKind: 'receipt' }),
+        ]);
+        await act(async () => {
+          render(<AttachmentsSection warrantyId="w-1" readOnly />);
+        });
+        const group = screen.getByRole('group', { name: 'From the linked purchase' });
+        expect(within(group).getByTestId('document-kind-p-1')).toHaveTextContent('Receipt');
+        expect(within(group).queryByRole('combobox')).not.toBeInTheDocument();
+        expect(within(group).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
       });
     });
   });

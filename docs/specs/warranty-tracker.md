@@ -226,6 +226,23 @@ specific than the text above or than sections 6 and 10:
   a new document is stored as `other`, and the owner changes it with the
   row's picker. The upload route and `attachmentsApi.upload` still accept a
   `documentKind` for a caller that knows it.
+- **A linked purchase's attachment takes its kind on the warranty page**
+  (issue 2840): the rows under "From the linked purchase" carry the same
+  picker as the warranty's own documents, and `updateDocumentKind` accepts a
+  transaction's attachment when one of the caller's warranties reaches it
+  through `warrantyReachesAttachmentJoinSql`, the join the warranty's list
+  reads. The kind is stored on the attachment's own row (it keeps its one
+  parent, the transaction), so every warranty linked to that purchase reads
+  the same kind; a copy made by Add Existing starts from it (the dialog's
+  type picker opens at it when it is not `other`, and at `receipt` when it
+  is), and publishing the attachment to a shared group carries it into the
+  shared document (`SharedDocumentsService`, `dto.documentKind ?? source.kind`,
+  the publish dialog sending none); unlinking the purchase leaves the kind on
+  the row. The reaching warranty is read
+  `FOR SHARE`, so an unlink racing the change waits for it or refuses it. A
+  transaction's attachment no warranty of the caller's reaches is still
+  refused, the hidden original of a scan pair is not found on its own, and the
+  register still offers no picker (W4).
 
 ## 4. Definitions
 
@@ -584,7 +601,7 @@ tick (the smallest mark at or above 20 is 30), then the 7-day one.
 | Expiry helper | term in years, months, days; month-end clamping (example 2); zero term refused |
 | Status (WTY-002) | truth table A, one test per row; `today` from the user's timezone at a day boundary |
 | Ownership (WTY-005) | foreign transaction id and foreign payee id are 404 inside the transaction; integration test asserts no row written |
-| Attachments (WTY-003) | CHECK refuses zero and two parents; create with a warranty parent stores both halves of a scan pair under it; the cap counts per parent; a linked warranty's document is in the transaction's list (with `warrantyName`), the register count, `has:attachment` and `loadAttachmentPresence`, archived or not, and an unlinked warranty's in none of them; deleting the warranty drops it from the count; a kind change reaches both halves of a scan pair and refuses a transaction's attachment; download by a delegate without the section is refused; delete cascades with the warranty and tombstones the bytes |
+| Attachments (WTY-003) | CHECK refuses zero and two parents; create with a warranty parent stores both halves of a scan pair under it; the cap counts per parent; a linked warranty's document is in the transaction's list (with `warrantyName`), the register count, `has:attachment` and `loadAttachmentPresence`, archived or not, and an unlinked warranty's in none of them; deleting the warranty drops it from the count; a kind change reaches both halves of a scan pair, sets the kind of a purchase attachment its warranty reaches, and refuses a transaction's attachment no warranty reaches; download by a delegate without the section is refused; delete cascades with the warranty and tombstones the bytes |
 | Claims | CRUD under the parent's ownership; a claim on a foreign warranty is 404 |
 | Delegation (WTY-007) | truth table C, one test per row; write routes refuse a delegate; the Tools link appears only with the section |
 | Reminders (WTY-004) | truth table B; two concurrent ticks produce one row (the two-connection test `docs/verification-contract.md` asks for); a changed `expires_on` re-fires (example 4); archived and lifetime skipped; category `WARRANTIES` resolves in-app on and email per preference |
@@ -606,7 +623,9 @@ tick (the smallest mark at or above 20 is 30), then the 7-day one.
 - No write tool on the AI surfaces (decision 11).
 - No warranty on a split line; the link is to the parent row (decision 5).
 - No automatic warranty from an email receipt (W3).
-- `document_kind` is not offered on a transaction's attachments (W4).
+- `document_kind` is not offered on a transaction's attachments in the register
+  (W4); a linked warranty's page offers it on the purchase's attachments it
+  lists (issue 2840).
 
 ## 13. Open questions
 

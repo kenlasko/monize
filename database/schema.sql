@@ -484,8 +484,9 @@ CREATE TABLE transaction_attachments (
     upload_request_id VARCHAR(36),
     upload_fingerprint VARCHAR(64),
     document_revision INTEGER NOT NULL DEFAULT 1,
-    -- What a warranty's document is; a transaction's attachments are always
-    -- 'other' (the register offers no picker).
+    -- What a warranty's document is; a transaction's attachments are 'other'
+    -- (the register offers no picker) unless a linked warranty lists them and
+    -- its owner set the kind there (issue 2840).
     document_kind VARCHAR(20) NOT NULL DEFAULT 'other', -- 'receipt' | 'manual' | 'photo' | 'warranty' | 'other'
     filename VARCHAR(255) NOT NULL,
     content_type VARCHAR(100) NOT NULL, -- server-sniffed MIME, not the client's claim

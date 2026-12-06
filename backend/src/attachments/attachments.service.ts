@@ -48,6 +48,7 @@ import {
   parentColumn,
   reachedTransactionIdSql,
   reachingWarrantyJoinSql,
+  warrantyReachesAttachmentJoinSql,
 } from "./attachment-parent";
 import { Warranty } from "../warranties/entities/warranty.entity";
 import { AttachmentListItemDto } from "./dto/attachment-list-item.dto";
@@ -564,12 +565,17 @@ export class AttachmentsService {
   /**
    * Change what a warranty's document is, after upload.
    *
-   * A transaction's attachment has no kind to change (W4), so the refusal is
-   * the same 400 `create` gives a kind on a transaction parent. A scan pair is
-   * one document, so the hidden original takes the kind in the same statement
-   * as its visible row; a pair that disagreed would be two documents to the
-   * next read. The load, the refusal and the write share one transaction, so a
-   * refused request has written nothing.
+   * A warranty's documents include the attachments of the purchase it links
+   * to (issue 2818), and the owner sets their kind on the warranty page the
+   * same way (issue 2840): the kind is stored on the purchase's attachment
+   * row, so every warranty reaching that file reads the same kind. A
+   * transaction's attachment that no warranty of the caller's reaches has no
+   * kind to change (W4), so the refusal is the same 400 `create` gives a kind
+   * on a transaction parent. A scan pair is one document, so the hidden
+   * original takes the kind in the same statement as its visible row; a pair
+   * that disagreed would be two documents to the next read. The load, the
+   * refusal and the write share one transaction, so a refused request has
+   * written nothing.
    */
   async updateDocumentKind(
     userId: string,
@@ -579,12 +585,18 @@ export class AttachmentsService {
     return withScopedDb(this.dataSource, async (m) => {
       const repo = m.getRepository(TransactionAttachment);
       const row = await repo.findOne({ where: { id, userId } });
-      if (!row) {
+      // The hidden original of a scan pair is no list's row: it takes its
+      // kind with its visible half, and named on its own it would be written
+      // alone, which the pair trigger refuses at commit.
+      if (!row || row.originalOfAttachmentId !== null) {
         throw new NotFoundException(
           tr("errors.attachments.notFound", "Attachment not found"),
         );
       }
-      if (row.warrantyId === null) {
+      if (
+        row.warrantyId === null &&
+        !(await this.reachedByOwnWarranty(m, userId, id))
+      ) {
         throw new BadRequestException(
           tr(
             "errors.attachments.documentKindNotForTransaction",
@@ -611,6 +623,31 @@ export class AttachmentsService {
       }
       return toListItem(entity, updated.raw[0] as ListRawRow | undefined);
     });
+  }
+
+  /**
+   * Whether a warranty of the caller's lists this attachment as one of its
+   * documents: the same reach `findAllFor` lists a warranty's documents by
+   * (`warrantyReachesAttachmentJoinSql`), so the kind picker the warranty page
+   * draws on a purchase attachment is exactly the set this accepts. The
+   * reaching warranty is held `FOR SHARE` until the kind is written, so a
+   * concurrent unlink either waits for this write or is seen here as no
+   * reach at all.
+   */
+  private async reachedByOwnWarranty(
+    m: EntityManager,
+    userId: string,
+    attachmentId: string,
+  ): Promise<boolean> {
+    const rows: unknown[] = await m.query(
+      `SELECT 1 FROM transaction_attachments ta
+         JOIN warranties w ON ${warrantyReachesAttachmentJoinSql("ta", "w")}
+        WHERE ta.id = $1 AND ta.user_id = $2 AND w.user_id = $2
+        LIMIT 1
+          FOR SHARE OF w`,
+      [attachmentId, userId],
+    );
+    return rows.length > 0;
   }
 
   /**

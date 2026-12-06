@@ -79,10 +79,15 @@ export function WarrantyAddExistingDocument({ warrantyId, onClose, onAdded }: Wa
     setChosen(candidate);
     setError(null);
     setOperationId(newClientId());
-    // A warranty's document says what it is; a transaction's is always
-    // "other", so it starts as a receipt, never as the type an earlier
-    // choice left behind.
-    setKind(candidate.source.kind === 'warranty' ? candidate.documentKind : 'receipt');
+    // A warranty's document says what it is, and so does a purchase's
+    // attachment whose type was set on a linked warranty (issue 2840). A
+    // transaction's attachment still at "other" starts as a receipt, never as
+    // the type an earlier choice left behind.
+    setKind(
+      candidate.source.kind === 'warranty' || candidate.documentKind !== 'other'
+        ? candidate.documentKind
+        : 'receipt',
+    );
   };
 
   const add = async () => {

@@ -455,12 +455,15 @@ describe("A warranty's documents under RLS enforcement (WTY-003)", () => {
       ).toEqual([linkedTxId, otherTxId].sort());
     });
 
-    it("changes a document's kind on both halves of its scan pair, never on a transaction's attachment", async () => {
+    it("changes a document's kind on both halves of its scan pair, never on an attachment of a transaction no warranty links", async () => {
       const visibleId = await uploadWarrantyScanPair();
+      // The unlinked purchase: no warranty reaches its attachment, so it has
+      // no kind to change (W4). The linked purchase's attachment is one of
+      // the warranty's documents (issue 2840), covered below.
       const own = await asAlice(() =>
         attachments.create(
           aliceId,
-          { kind: "transaction", id: linkedTxId },
+          { kind: "transaction", id: otherTxId },
           upload("invoice.png", PNG),
         ),
       );
@@ -479,6 +482,21 @@ describe("A warranty's documents under RLS enforcement (WTY-003)", () => {
       );
       expect(kinds).toEqual(["manual", "manual"]);
 
+      // The hidden original is no list's row: named alone it is not found,
+      // and the pair keeps one kind.
+      await expect(
+        asAlice(() =>
+          attachments.updateDocumentKind(
+            aliceId,
+            updated.originalAttachmentId as string,
+            "photo",
+          ),
+        ),
+      ).rejects.toThrow(/Attachment not found/);
+      expect(
+        (await rowsOf("warranty_id", warrantyId)).map((r) => r.document_kind),
+      ).toEqual(["manual", "manual"]);
+
       // The warranty certificate is a kind the database accepts too
       // (chk_attachment_document_kind).
       await asAlice(() =>
@@ -494,9 +512,7 @@ describe("A warranty's documents under RLS enforcement (WTY-003)", () => {
         ),
       ).rejects.toThrow(/document kind applies only to a warranty/);
       expect(
-        (await rowsOf("transaction_id", linkedTxId)).map(
-          (r) => r.document_kind,
-        ),
+        (await rowsOf("transaction_id", otherTxId)).map((r) => r.document_kind),
       ).toEqual(["other"]);
     });
   });
@@ -567,6 +583,57 @@ describe("A warranty's documents under RLS enforcement (WTY-003)", () => {
         ),
       );
       expect(delegateList.map((a) => a.id)).toEqual([own.id]);
+    });
+
+    it("sets the kind of the purchase's attachment from the warranty, on the purchase's own row (issue 2840)", async () => {
+      const receipt = await asAlice(() =>
+        attachments.create(
+          aliceId,
+          { kind: "transaction", id: linkedTxId },
+          upload("receipt.png", png(5)),
+        ),
+      );
+
+      const updated = await asAlice(() =>
+        attachments.updateDocumentKind(aliceId, receipt.id, "receipt"),
+      );
+      expect(updated).toMatchObject({
+        id: receipt.id,
+        transactionId: linkedTxId,
+        warrantyId: null,
+        documentKind: "receipt",
+      });
+      // The row keeps its one parent, the transaction; only the kind moved.
+      expect(await rowsOf("transaction_id", linkedTxId)).toEqual([
+        expect.objectContaining({
+          id: receipt.id,
+          warranty_id: null,
+          document_kind: "receipt",
+        }),
+      ]);
+      const list = await asAlice(() =>
+        attachments.findAllFor(aliceId, { kind: "warranty", id: warrantyId }),
+      );
+      expect(list.map((a) => [a.id, a.documentKind])).toEqual([
+        [receipt.id, "receipt"],
+      ]);
+
+      // Unlinked, the purchase's attachment is no warranty's document again,
+      // and its kind is refused.
+      await db.query(
+        `UPDATE warranties SET transaction_id = NULL WHERE id = $1`,
+        [warrantyId],
+      );
+      await expect(
+        asAlice(() =>
+          attachments.updateDocumentKind(aliceId, receipt.id, "manual"),
+        ),
+      ).rejects.toThrow(/document kind applies only to a warranty/);
+      expect(
+        (await rowsOf("transaction_id", linkedTxId)).map(
+          (r) => r.document_kind,
+        ),
+      ).toEqual(["receipt"]);
     });
 
     it("lists and counts once a purchase receipt the warranty already holds a copy of", async () => {
