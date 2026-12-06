@@ -150,8 +150,10 @@ export const attachmentsApi = {
       { headers: { 'Content-Type': 'multipart/form-data' } },
     );
     invalidateCache('attachments:');
-    // A warranty carries its `documentCount`, so its cached view moved too.
-    if ('warrantyId' in parent) invalidateCache('warranties:');
+    // A warranty carries its `documentCount`, so its cached view moved too:
+    // on a warranty upload, and on a transaction upload, which a warranty
+    // linked to that purchase counts among its documents.
+    invalidateCache('warranties:');
     return response.data;
   },
 

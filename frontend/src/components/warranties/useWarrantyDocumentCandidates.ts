@@ -53,9 +53,15 @@ export interface WarrantyDocumentCandidates {
 export function useWarrantyDocumentCandidates(warrantyId: string, search: string): WarrantyDocumentCandidates {
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [requested, setRequested] = useState<PageRequest>({ search, offset: 0, nonce: 0 });
-  // A new search starts from its first page; the request for the old one is
-  // simply not this search's.
-  const request: PageRequest = requested.search === search ? requested : { search, offset: 0, nonce: 0 };
+  // A new search starts from its first page, and so does a return to an
+  // earlier one: the old request is replaced, not set aside, or clearing a
+  // search would resume at the page it had reached with none of the rows
+  // before it (the "info from previous render" reset).
+  let request = requested;
+  if (requested.search !== search) {
+    request = { search, offset: 0, nonce: 0 };
+    setRequested(request);
+  }
   const { offset, nonce } = request;
 
   useEffect(() => {

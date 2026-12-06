@@ -56,13 +56,14 @@ describe('attachmentsApi.upload', () => {
   const file = new File(['x'], 'receipt.png', { type: 'image/png' });
   const original = new File(['y'], 'photo.jpg', { type: 'image/jpeg' });
 
-  it('posts a transaction attachment with no document kind, even when one is passed', async () => {
+  it('posts a transaction attachment with no document kind, and drops the cached warranty views', async () => {
     await attachmentsApi.upload({ transactionId: 'tx-1' }, file, original, 'receipt');
 
     expect(mockPost.mock.calls[0][0]).toBe('/transactions/tx-1/attachments');
     expect(postedFields().map(([name]) => name)).toEqual(['file', 'original']);
     expect(mockInvalidate).toHaveBeenCalledWith('attachments:');
-    expect(mockInvalidate).not.toHaveBeenCalledWith('warranties:');
+    // A warranty linked to this purchase counts its attachments (issue 2818).
+    expect(mockInvalidate).toHaveBeenCalledWith('warranties:');
   });
 
   it('posts a warranty document with its kind and drops the cached warranty views', async () => {

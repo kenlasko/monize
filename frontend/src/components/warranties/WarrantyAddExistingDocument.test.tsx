@@ -185,6 +185,35 @@ describe('WarrantyAddExistingDocument', () => {
     expect(screen.getByText('No documents match your search.')).toBeInTheDocument();
   });
 
+  it('starts again from the first page when a search is cleared after paging', async () => {
+    listWarrantyCandidates.mockImplementation((_id: string, params: { offset: number; q?: string }) =>
+      Promise.resolve(
+        params.q
+          ? page([])
+          : params.offset === 0
+            ? page([receipt()], true)
+            : page([manual()]),
+      ),
+    );
+    await open();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Load More' }));
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'abc' } });
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    });
+    expect(listWarrantyCandidates).toHaveBeenLastCalledWith('this-warranty', {
+      offset: 0,
+      limit: DOCUMENT_CANDIDATES_PAGE_SIZE,
+    });
+    // The newest documents are back, and the next page can be asked for again.
+    expect(row(/receipt\.pdf/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Load More' })).toBeEnabled();
+  });
+
   it('says there is nothing to add when the reader has no other documents', async () => {
     listWarrantyCandidates.mockResolvedValue(page([]));
     await open();
