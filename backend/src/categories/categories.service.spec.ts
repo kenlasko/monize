@@ -2166,6 +2166,73 @@ describe("CategoriesService", () => {
       );
     });
 
+    it("refuses a reassign that would rewrite a reconciled row under the strict lock, writing nothing", async () => {
+      categoriesRepository.findOne.mockResolvedValue(mockCategory);
+      const mockManager = {
+        getRepository: jest.fn((entity: unknown) =>
+          entity === UserPreference
+            ? {
+                findOne: jest
+                  .fn()
+                  .mockResolvedValue({ lockReconciledTransactions: true }),
+              }
+            : categoriesRepository,
+        ),
+        query: jest
+          .fn()
+          .mockImplementation((sql: string) =>
+            Promise.resolve(
+              sql.includes("bool_or") ? [{ reconciled: true }] : [[], 0],
+            ),
+          ),
+      };
+      mockDataSource.transaction.mockImplementation(
+        async (fn: (m: unknown) => unknown) => fn(mockManager),
+      );
+
+      await expect(
+        service.reassignTransactions("user-1", "cat-1", "cat-2"),
+      ).rejects.toThrow(ConflictException);
+
+      expect(
+        mockManager.query.mock.calls.filter(([sql]) =>
+          String(sql).trimStart().startsWith("UPDATE"),
+        ),
+      ).toHaveLength(0);
+    });
+
+    it("reassigns when the reconciled row is not under the strict lock", async () => {
+      categoriesRepository.findOne.mockResolvedValue(mockCategory);
+      const mockManager = {
+        getRepository: jest.fn((entity: unknown) =>
+          entity === UserPreference
+            ? {
+                findOne: jest
+                  .fn()
+                  .mockResolvedValue({ lockReconciledTransactions: false }),
+              }
+            : categoriesRepository,
+        ),
+        query: jest
+          .fn()
+          .mockImplementation((sql: string) =>
+            Promise.resolve(
+              sql.includes("bool_or") ? [{ reconciled: true }] : [[], 0],
+            ),
+          ),
+      };
+      mockDataSource.transaction.mockImplementation(
+        async (fn: (m: unknown) => unknown) => fn(mockManager),
+      );
+
+      await service.reassignTransactions("user-1", "cat-1", "cat-2");
+
+      expect(mockManager.query).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE transactions SET category_id = $1"),
+        ["cat-2", "user-1", "cat-1"],
+      );
+    });
+
     it("reassigns to null category", async () => {
       categoriesRepository.findOne.mockResolvedValue(mockCategory);
       const mockManager = {

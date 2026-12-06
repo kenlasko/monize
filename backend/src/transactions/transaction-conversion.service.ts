@@ -40,6 +40,10 @@ import {
 } from "./transaction-transfer.service";
 import { TransactionsService } from "./transactions.service";
 import { transferLegColumns } from "./transfer-leg-columns";
+import {
+  investmentCashLegLockedError,
+  isInvestmentCashLeg,
+} from "./void-status-transition.util";
 
 /**
  * Converts an existing row between a transaction (plain or split) and one leg
@@ -117,6 +121,10 @@ export class TransactionConversionService {
       const locked = await lockTransactionRow(m, transactionId, userId);
       if (!locked) throw notFound(transactionId);
       await assertReconciledRowsMutable(m, userId, [locked]);
+      // The trade owns its cash leg; a conversion would detach it from it.
+      if (await isInvestmentCashLeg(m, transactionId)) {
+        throw investmentCashLegLockedError();
+      }
       // Re-judged on the locked row: a concurrent conversion may have won.
       const row = await m.findOne(Transaction, {
         where: { id: transactionId, userId },
@@ -383,6 +391,12 @@ export class TransactionConversionService {
           (leg): leg is LockedTransactionRow => leg !== undefined,
         ),
       );
+      // The counterpart is deleted here, so a trade's cash leg is refused. The
+      // own leg may be a cash leg: it returns to a plain row in its own account,
+      // the repair of one an older version converted to a transfer.
+      if (counterpart && (await isInvestmentCashLeg(m, counterpart.id))) {
+        throw investmentCashLegLockedError();
+      }
 
       if (counterpart) {
         counterpartAccountIds.add(counterpart.accountId);

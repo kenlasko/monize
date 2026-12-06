@@ -1394,7 +1394,8 @@ Statement           While user_preferences.lock_reconciled_transactions is true,
 Source of truth     transactions.status, read from the row locked by the writing
                     transaction; user_preferences.lock_reconciled_transactions
                     for whether the lock applies.
-Enforcement         assertReconciledRowsMutable / assertReconciledIdsMutable
+Enforcement         assertReconciledRowsMutable / assertReconciledIdsMutable /
+                    assertReconciledRowsMatchingMutable
                     (backend/src/transactions/reconciled-lock.util.ts), called
                     inside each mutation's own withScopedDb, after the row lock
                     and before the first write.
@@ -1432,10 +1433,16 @@ Enforcement         assertReconciledRowsMutable / assertReconciledIdsMutable
                     ActionHistoryService.undoTransactionUpdate (undo
                     and redo of a transaction edit), ActionHistoryService.undoBulkUpdate
                     (undo and redo of a bulk update, every row of the snapshot
-                    locked first) and
+                    locked first),
                     InvestmentTransactionsService.updateEmbeddedSplitParent (the
                     split parent's amount recomputed when an embedded investment
-                    row changes). The last three receive an ambient EntityManager
+                    row changes), CategoriesService.reassignCategoryRows (a
+                    category delete with reassign and the reassign route),
+                    PayeesService.mergePayees and
+                    PayeeAutoMergeService.applyGroup (issue #2709).
+                    undoTransactionUpdate, undoBulkUpdate,
+                    updateEmbeddedSplitParent and reassignCategoryRows
+                    receive an ambient EntityManager
                     rather than opening their own withScopedDb, so the guard scans
                     them with a `beforeWrite` marker -- the assertion must precede
                     the method's first write. The AI assistant, the MCP tools and

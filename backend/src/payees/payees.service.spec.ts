@@ -2966,6 +2966,39 @@ describe("PayeesService", () => {
       expect(mockDataSource.transaction).toHaveBeenCalled();
     });
 
+    it("refuses a merge that would rewrite a reconciled transaction under the strict lock, writing nothing", async () => {
+      payeesRepository.findOne
+        .mockResolvedValueOnce(mockPayee)
+        .mockResolvedValueOnce(mockPayeeNoCategory);
+      preferencesRepository.findOne.mockResolvedValue({
+        userId,
+        lockReconciledTransactions: true,
+      });
+      txManager.query.mockImplementation(async (sql: string) =>
+        sql.includes("bool_or") ? [{ reconciled: true }] : [],
+      );
+
+      await expect(
+        service.mergePayees(userId, {
+          targetPayeeId: "payee-1",
+          sourcePayeeId: "payee-2",
+        }),
+      ).rejects.toThrow(ConflictException);
+
+      expect(txManager.query).toHaveBeenCalledWith(
+        expect.stringContaining("FOR UPDATE"),
+        [userId, "payee-2", "RECONCILED"],
+      );
+      expect(txManager.update).not.toHaveBeenCalled();
+      expect(txManager.save).not.toHaveBeenCalled();
+      expect(txManager.delete).not.toHaveBeenCalled();
+      expect(
+        txManager.query.mock.calls.filter(([sql]) =>
+          String(sql).trimStart().startsWith("UPDATE"),
+        ),
+      ).toHaveLength(0);
+    });
+
     it("should throw BadRequestException when merging payee into itself", async () => {
       await expect(
         service.mergePayees(userId, {

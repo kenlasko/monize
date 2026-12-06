@@ -608,6 +608,52 @@ describe("TransactionSplitService", () => {
       expect(accountsService.recalculateCurrentBalance).not.toHaveBeenCalled();
     });
 
+    it("does not refuse a closed target account for a VOID parent: the counterpart moves nothing", async () => {
+      accountsService.findOne
+        .mockResolvedValueOnce({
+          id: "account-2",
+          name: "Old savings",
+          currencyCode: "USD",
+          isClosed: true,
+        })
+        .mockResolvedValueOnce({
+          id: "account-1",
+          name: "Checking",
+          currencyCode: "USD",
+        });
+      transactionsRepository.save.mockResolvedValueOnce({
+        id: "linked-tx-1",
+        accountId: "account-2",
+        amount: 50,
+      });
+      splitsRepository.save.mockResolvedValueOnce({
+        id: "split-new",
+        transactionId: "tx-1",
+        transferAccountId: "account-2",
+        amount: -50,
+      });
+
+      await service.createSplits(
+        "tx-1",
+        [{ amount: -50, transferAccountId: "account-2" }],
+        "user-1",
+        "account-1",
+        new Date("2026-01-15"),
+        "Store",
+        "payee-uuid-1",
+        { parentStatus: TransactionStatus.VOID },
+      );
+
+      expect(transactionsRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          accountId: "account-2",
+          status: TransactionStatus.VOID,
+        }),
+      );
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
+      expect(accountsService.recalculateCurrentBalance).not.toHaveBeenCalled();
+    });
+
     it("converts a transfer child into the target account's currency", async () => {
       // Split amounts are in the PARENT account's currency. The counterpart used
       // to be created at exactly `-split.amount` with `exchangeRate: 1` while
@@ -1934,6 +1980,86 @@ describe("TransactionSplitService", () => {
       expect(result.linkedTransactionId).toBe("linked-tx-new");
     });
 
+    it("does not refuse a closed target account for a VOID parent", async () => {
+      const transaction = {
+        ...mockTransaction,
+        isSplit: true,
+        amount: -100,
+        status: TransactionStatus.VOID,
+      } as Transaction;
+      lockParent(transaction);
+      splitsRepository.find.mockResolvedValue([{ ...mockSplit, amount: -60 }]);
+      accountsService.findOne.mockResolvedValue({
+        id: "account-2",
+        name: "Old savings",
+        currencyCode: "CAD",
+        isClosed: true,
+      });
+      splitsRepository.save.mockResolvedValue({
+        id: "new-split-id",
+        transactionId: "tx-1",
+        transferAccountId: "account-2",
+        amount: -40,
+      });
+      transactionsRepository.save.mockResolvedValue({
+        id: "linked-tx-new",
+        accountId: "account-2",
+        amount: 40,
+      });
+      splitsRepository.findOne.mockResolvedValue({
+        id: "new-split-id",
+        transactionId: "tx-1",
+        amount: -40,
+        transferAccountId: "account-2",
+        linkedTransactionId: "linked-tx-new",
+        category: null,
+        transferAccount: { id: "account-2", name: "Old savings" },
+      });
+
+      await service.addSplit(
+        transaction,
+        { amount: -40, transferAccountId: "account-2" },
+        "user-1",
+      );
+
+      expect(transactionsRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          accountId: "account-2",
+          status: TransactionStatus.VOID,
+        }),
+      );
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
+      expect(accountsService.recalculateCurrentBalance).not.toHaveBeenCalled();
+    });
+
+    it("refuses a transfer line into a closed account before writing anything", async () => {
+      const transaction = {
+        ...mockTransaction,
+        isSplit: true,
+        amount: -100,
+      } as Transaction;
+      lockParent(transaction);
+      splitsRepository.find.mockResolvedValue([{ ...mockSplit, amount: -60 }]);
+      accountsService.findOne.mockResolvedValue({
+        id: "account-2",
+        name: "Old savings",
+        currencyCode: "CAD",
+        isClosed: true,
+      });
+
+      await expect(
+        service.addSplit(
+          transaction,
+          { amount: -40, transferAccountId: "account-2" },
+          "user-1",
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(splitsRepository.save).not.toHaveBeenCalled();
+      expect(transactionsRepository.save).not.toHaveBeenCalled();
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
+      expect(accountsService.recalculateCurrentBalance).not.toHaveBeenCalled();
+    });
+
     it("throws NotFoundException when saved split cannot be found with relations", async () => {
       const transaction = {
         ...mockTransaction,
@@ -3002,6 +3128,34 @@ describe("TransactionSplitService", () => {
 
   describe("future-dated transactions", () => {
     describe("createSplits", () => {
+      it("refuses a transfer line into a closed account for a future-dated parent, writing nothing", async () => {
+        mockedIsTransactionInFuture.mockReturnValue(true);
+        accountsService.findOne.mockResolvedValueOnce({
+          id: "account-2",
+          name: "Old savings",
+          currencyCode: "USD",
+          isClosed: true,
+        });
+
+        await expect(
+          service.createSplits(
+            "tx-1",
+            [{ amount: -50, transferAccountId: "account-2" }],
+            "user-1",
+            "account-1",
+            new Date("2027-06-15"),
+            "Store",
+          ),
+        ).rejects.toThrow(BadRequestException);
+
+        expect(splitsRepository.save).not.toHaveBeenCalled();
+        expect(transactionsRepository.save).not.toHaveBeenCalled();
+        expect(
+          accountsService.recalculateCurrentBalance,
+        ).not.toHaveBeenCalled();
+        expect(accountsService.updateBalance).not.toHaveBeenCalled();
+      });
+
       it("does NOT call updateBalance on the transfer account for future-dated transactions", async () => {
         mockedIsTransactionInFuture.mockReturnValue(true);
 

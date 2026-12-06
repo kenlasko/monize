@@ -160,9 +160,25 @@ const ENFORCEMENT_SITES: {
     fn: "async removeAll(",
     why: "DELETE /investment-transactions removes every linked cash row",
   },
+  {
+    file: "../categories/categories.service.ts",
+    fn: "private async reassignCategoryRows(",
+    why: "a category delete with reassign, and the reassign route, rewrite every row holding it",
+    beforeWrite: "UPDATE transactions SET category_id",
+  },
+  {
+    file: "../payees/payees.service.ts",
+    fn: "async mergePayees(",
+    why: "a payee merge rewrites every row of the source payee",
+  },
+  {
+    file: "../payees/payee-auto-merge.service.ts",
+    fn: "private async applyGroup(",
+    why: "an auto-merge group rewrites every row of each source payee",
+  },
 ];
 
-const ASSERTION = /assertReconciled(?:Rows|Ids)Mutable\s*\(/;
+const ASSERTION = /assertReconciled(?:Rows|Ids|RowsMatching)Mutable\s*\(/;
 
 /**
  * The text of `fn` in `source`, from its signature to the start of the next
@@ -212,6 +228,9 @@ describe("the strict reconciled lock is asked on every write path", () => {
       "export async function assertReconciledRowsMutable(",
     );
     expect(util).toContain("export async function assertReconciledIdsMutable(");
+    expect(util).toContain(
+      "export async function assertReconciledRowsMatchingMutable(",
+    );
   });
 
   /**

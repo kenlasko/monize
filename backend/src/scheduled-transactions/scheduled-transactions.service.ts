@@ -137,6 +137,10 @@ import {
   lockAccountsForBalanceWrite,
 } from "../common/db/locks";
 import { withScopedDb } from "../common/db/scoped-db";
+import {
+  assertPayeeOwned,
+  assertSecurityOwned,
+} from "../common/owned-references.util";
 import { returnedRows } from "../common/db/query-result";
 import { validateSplitAmountSum } from "../common/split-amount.util";
 import { roundMoney, sumMoney } from "../common/round.util";
@@ -1395,6 +1399,13 @@ export class ScheduledTransactionsService {
               incomeCategoryId: createDto.investmentIncomeCategoryId,
             })
           : null;
+      // A payee or security id the FK would accept from another user.
+      await assertPayeeOwned(m, userId, transactionData.payeeId);
+      await assertSecurityOwned(
+        m,
+        userId,
+        isInvestment ? transactionData.investmentSecurityId : null,
+      );
       const repo = m.getRepository(ScheduledTransaction);
       const scheduledTransaction = repo.create({
         ...transactionData,
@@ -2168,6 +2179,16 @@ export class ScheduledTransactionsService {
                   stampCurrent,
                 );
         }
+      }
+
+      // A security id the FK would accept from another user; the one writer of
+      // a schedule's split rows, on create and on update.
+      if (inferredKind === SplitKind.INVESTMENT) {
+        await assertSecurityOwned(
+          manager,
+          userId,
+          split.investment?.securityId,
+        );
       }
 
       const entity = manager.create(ScheduledTransactionSplit, {
@@ -3579,6 +3600,21 @@ export class ScheduledTransactionsService {
             "The scheduled transaction changed during the operation. Reload it and retry.",
           ),
         );
+      }
+      // Ownership of a payee or security this write stores; a value the row
+      // already holds is not re-judged (forms resend it unchanged).
+      const writtenPayeeId = fieldsToUpdate.payeeId as
+        string | null | undefined;
+      if (writtenPayeeId && writtenPayeeId !== current.payeeId) {
+        await assertPayeeOwned(m, userId, writtenPayeeId);
+      }
+      const writtenSecurityId = fieldsToUpdate.investmentSecurityId as
+        string | null | undefined;
+      if (
+        writtenSecurityId &&
+        writtenSecurityId !== current.investmentSecurityId
+      ) {
+        await assertSecurityOwned(m, userId, writtenSecurityId);
       }
 
       // The pattern columns, decided again from the locked row: the read
