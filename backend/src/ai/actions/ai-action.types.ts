@@ -507,6 +507,8 @@ export interface TransactionRowDescriptor extends ForeignEntryWrite {
   categoryId: string | null;
   description: string | null;
   currencyCode: string;
+  /** Category split lines, signed with the row; a split row has `categoryId: null`. */
+  splits?: SplitRowDescriptor[];
 }
 
 export interface CreateTransactionsDescriptor extends BaseDescriptor {

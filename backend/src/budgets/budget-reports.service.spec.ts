@@ -2344,6 +2344,7 @@ describe("BudgetReportsService", () => {
       userId: "user-1",
       name: "Monthly Household",
       strategy: BudgetStrategy.FIXED,
+      currencyCode: "EUR",
       isActive: true,
     } as unknown as Budget;
 
@@ -2435,6 +2436,14 @@ describe("BudgetReportsService", () => {
       (
         service as unknown as { healthReports: { getHealthScore: jest.Mock } }
       ).healthReports.getHealthScore = jest.fn().mockResolvedValue(healthScore);
+    });
+
+    it("names the budget's currency on the live result", async () => {
+      const result = await service.getLlmBudgetStatus("user-1");
+      expect(result).toMatchObject({
+        budgetName: "Monthly Household",
+        currencyCode: "EUR",
+      });
     });
 
     it("reads an explicitly requested closed current month and preserves the unknown funding split in an older snapshot", async () => {

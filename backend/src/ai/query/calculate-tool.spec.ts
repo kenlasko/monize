@@ -434,6 +434,7 @@ describe("executeConversion", () => {
         date: "2026-09-01",
         rate: 0.7325,
         convertedAmount: 1098.75,
+        decimalPlaces: 2,
       }),
     };
   });
@@ -468,6 +469,33 @@ describe("executeConversion", () => {
       rate: 0.7325,
     });
   });
+
+  it.each([
+    ["XBT", 8, 0.00001235, "0.00001235 XBT"],
+    ["JPY", 0, 1099, "1099 JPY"],
+    ["USD", 2, 1098.75, "1098.75 USD"],
+  ])(
+    "prints %s with its own %i places",
+    async (toCurrency, decimalPlaces, convertedAmount, formatted) => {
+      rates.convertOnDate.mockResolvedValueOnce({
+        amount: 1,
+        fromCurrency: "CAD",
+        toCurrency,
+        date: "2026-09-01",
+        rate: 1,
+        convertedAmount,
+        decimalPlaces,
+      });
+      const result = await executeConversion(
+        { values: [1], fromCurrency: "CAD", toCurrency },
+        rates,
+      );
+      expect(result).toMatchObject({
+        result: convertedAmount,
+        formattedResult: formatted,
+      });
+    },
+  );
 
   it("defaults the date to today", async () => {
     await executeConversion(

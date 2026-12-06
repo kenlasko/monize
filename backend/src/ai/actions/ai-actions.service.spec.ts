@@ -2130,6 +2130,31 @@ describe("AiActionsService", () => {
       });
     });
 
+    it("writes a split row's lines and no parent category on confirm", async () => {
+      transactions.createBulk.mockResolvedValue({
+        created: [{ id: "tx-1" }, { id: "tx-2" }],
+        skipped: [],
+      });
+      const descriptor = bulkTxDescriptor();
+      descriptor.rows[0] = {
+        ...descriptor.rows[0],
+        amount: -100,
+        categoryId: null,
+        splits: [
+          { categoryId: CAT, amount: -60, memo: null },
+          { categoryId: CAT, amount: -40, memo: "tip" },
+        ],
+      };
+      await service.confirm(USER, dtoFor(descriptor));
+      const passedRows = transactions.createBulk.mock.calls[0][1];
+      expect(passedRows[0].dto.categoryId).toBeUndefined();
+      expect(passedRows[0].dto.splits).toEqual([
+        expect.objectContaining({ categoryId: CAT, amount: -60 }),
+        expect.objectContaining({ categoryId: CAT, amount: -40, memo: "tip" }),
+      ]);
+      expect(passedRows[1].dto.splits).toBeUndefined();
+    });
+
     it("carries a row's foreign-currency entry to the bulk create", async () => {
       transactions.createBulk.mockResolvedValue({
         created: [{ id: "tx-1" }, { id: "tx-2" }],

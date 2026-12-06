@@ -719,8 +719,9 @@ export class AiActionsService {
           currencyCode: r.currencyCode,
           payeeId: r.payeeId ?? undefined,
           payeeName: r.payeeName ?? undefined,
-          categoryId: r.categoryId ?? undefined,
+          categoryId: r.splits ? undefined : (r.categoryId ?? undefined),
           description: r.description ?? undefined,
+          splits: r.splits ? toSplitDtoRows(r.splits) : undefined,
         });
         const transaction = await this.transactionsService.create(userId, dto, {
           createPayeeIfMissing: r.createPayee === true,
@@ -1264,9 +1265,11 @@ export class AiActionsService {
         currencyCode: row.currencyCode,
         payeeId: row.payeeId ?? undefined,
         payeeName: row.payeeName ?? undefined,
-        categoryId: row.categoryId ?? undefined,
+        // A split row's categories live in `splits`; the parent has none.
+        categoryId: row.splits ? undefined : (row.categoryId ?? undefined),
         description: row.description ?? undefined,
         ...foreignEntryWriteFields(row),
+        splits: row.splits ? toSplitDtoRows(row.splits) : undefined,
       });
       if (validated) {
         toCreate.push({

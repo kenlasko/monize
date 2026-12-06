@@ -2364,6 +2364,60 @@ describe("McpInvestmentsTools", () => {
       expect(parsed.skipped).toEqual([{ index: 1, reason: "not found" }]);
     });
 
+    it("a confirmed bulk update skips the row that throws by its item index and commits the others", async () => {
+      server.server.getClientCapabilities.mockReturnValue({
+        elicitation: { form: {} },
+      });
+      elicitInput.mockResolvedValue({ action: "accept" });
+      ctx.setUser({ userId: "u1", scopes: "write" });
+      const row = (transactionId: string) => ({
+        transactionId,
+        accountId: "a1",
+        action: "SELL",
+        transactionDate: "2026-02-01",
+        securityId: "s1",
+        fundingAccountId: null,
+        quantity: 5,
+        price: 160,
+        commission: 0,
+        exchangeRate: 1,
+        description: null,
+      });
+      investmentTransactionsService.prepareUpdateInvestmentBulk.mockResolvedValue(
+        {
+          okRows: [row("it1"), row("it3"), row("it4")],
+          okIndex: [0, 2, 3],
+          previewRows: [{ status: "ok" }, { status: "ok" }, { status: "ok" }],
+          skipped: [],
+        },
+      );
+      investmentTransactionsService.update
+        .mockResolvedValueOnce({ id: "it1" })
+        .mockRejectedValueOnce(new Error("Holding would go negative"))
+        .mockResolvedValueOnce({ id: "it4" });
+      const record = jest.spyOn(McpWriteLimiter.prototype, "record");
+
+      const result = await handlers["manage_investment_transactions"](
+        {
+          operation: "update",
+          items: Array.from({ length: 6 }, (_, i) => ({
+            transactionId: `it${i + 1}`,
+            action: "SELL",
+          })),
+        },
+        ctx,
+      );
+
+      expect(result.isError).toBeFalsy();
+      const parsed = result.structuredContent as any;
+      expect(parsed.ids).toEqual(["it1", "it4"]);
+      expect(parsed.skipped).toEqual([
+        { index: 2, reason: expect.stringContaining("negative") },
+      ]);
+      expect(record).toHaveBeenCalledTimes(2);
+      record.mockRestore();
+    });
+
     it("deletes a single investment transaction", async () => {
       server.server.getClientCapabilities.mockReturnValue({
         elicitation: { form: {} },

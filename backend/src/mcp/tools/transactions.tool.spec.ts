@@ -713,6 +713,7 @@ describe("McpTransactionsTools", () => {
       prepService.prepareCreate.mockResolvedValue({
         okPreviews: [stdPreview],
         okCreatePayee: [true],
+        okSplits: [undefined],
         okIndex: [0],
         previewRows: [{ status: "ok", accountName: "Checking" }],
         skipped: [],
@@ -738,6 +739,7 @@ describe("McpTransactionsTools", () => {
       prepService.prepareCreate.mockResolvedValue({
         okPreviews: [stdPreview],
         okCreatePayee: [true],
+        okSplits: [undefined],
         okIndex: [0],
         previewRows: [{ status: "ok" }],
         skipped: [],
@@ -780,6 +782,7 @@ describe("McpTransactionsTools", () => {
       prepService.prepareCreate.mockResolvedValue({
         okPreviews: [],
         okCreatePayee: [],
+        okSplits: [],
         okIndex: [],
         previewRows: [],
         skipped: [],
@@ -848,6 +851,7 @@ describe("McpTransactionsTools", () => {
       prepService.prepareCreate.mockResolvedValue({
         okPreviews: [],
         okCreatePayee: [],
+        okSplits: [],
         okIndex: [],
         previewRows: [],
         skipped: [],
@@ -895,6 +899,7 @@ describe("McpTransactionsTools", () => {
       prepService.prepareCreate.mockResolvedValue({
         okPreviews: [stdPreview, stdPreview],
         okCreatePayee: [true, true],
+        okSplits: [undefined, undefined],
         okIndex: [0, 1],
         previewRows: [{ status: "ok" }, { status: "ok" }],
         skipped: [],
@@ -925,6 +930,7 @@ describe("McpTransactionsTools", () => {
       prepService.prepareCreate.mockResolvedValue({
         okPreviews: [stdPreview, stdPreview],
         okCreatePayee: [true, true],
+        okSplits: [undefined, undefined],
         okIndex: [0, 1],
         previewRows: [{ status: "ok" }, { status: "ok" }],
         skipped: [],
@@ -1175,6 +1181,7 @@ describe("McpTransactionsTools", () => {
     const okStd = (previews = [stdPreview]) => ({
       okPreviews: previews,
       okCreatePayee: previews.map(() => true),
+      okSplits: previews.map(() => undefined),
       okIndex: previews.map((_p, i) => i),
       previewRows: previews.map(() => ({ status: "ok" })),
       skipped: [],
@@ -1182,6 +1189,7 @@ describe("McpTransactionsTools", () => {
     const emptyStd = () => ({
       okPreviews: [],
       okCreatePayee: [],
+      okSplits: [],
       okIndex: [],
       previewRows: [],
       skipped: [],
@@ -1374,6 +1382,103 @@ describe("McpTransactionsTools", () => {
       expect(transactionsService.create).toHaveBeenCalledTimes(2);
       const parsed = result.structuredContent as any;
       expect(parsed.ids).toEqual(["t1", "t2"]);
+    });
+
+    it("a confirmed bulk create writes a split row's lines and no parent category", async () => {
+      relayService.emitPendingAction.mockResolvedValue(false);
+      acceptingClient();
+      const lines = [
+        { categoryId: "c1", categoryName: "Dining", amount: -30, memo: null },
+        { categoryId: "c2", categoryName: "Fuel", amount: -20, memo: "tip" },
+      ];
+      const splitPreview = { ...stdPreview, categoryId: "c-parent" as never };
+      prepService.prepareCreate.mockResolvedValue({
+        ...okStd([splitPreview, stdPreview]),
+        okSplits: [lines, undefined],
+      });
+      transactionsService.create
+        .mockResolvedValueOnce({ id: "t1", transactionDate: "2025-01-15" })
+        .mockResolvedValueOnce({ id: "t2", transactionDate: "2025-01-15" });
+
+      await handlers["manage_transactions"](
+        {
+          operation: "create",
+          items: Array.from({ length: 6 }, () => ({
+            accountName: "Checking",
+            amount: -50,
+            date: "2025-01-15",
+          })),
+        },
+        ctx,
+      );
+
+      expect(actionBuilder.buildCreateTransactions).toHaveBeenCalledWith(
+        "u1",
+        expect.any(Array),
+        expect.any(Array),
+        [lines, undefined],
+      );
+      const [first, second] = transactionsService.create.mock.calls.map(
+        (c: any[]) => c[1],
+      );
+      expect(first.categoryId).toBeUndefined();
+      expect(first.splits).toEqual([
+        expect.objectContaining({ categoryId: "c1", amount: -30 }),
+        expect.objectContaining({ categoryId: "c2", amount: -20, memo: "tip" }),
+      ]);
+      expect(second.splits).toBeUndefined();
+    });
+
+    it("a confirmed bulk update skips the row that throws and commits the others", async () => {
+      relayService.emitPendingAction.mockResolvedValue(false);
+      acceptingClient();
+      const row = (id: string) => ({
+        transactionId: id,
+        accountId: "a1",
+        amount: -5,
+        transactionDate: "2025-01-01",
+        payeeId: null,
+        payeeName: null,
+        createPayee: false,
+        categoryId: "c1",
+        description: null,
+        currencyCode: "USD",
+      });
+      // Item 1 of the call was skipped in preparation; the okRows map to 0, 2, 3.
+      prepService.prepareUpdateBulk.mockResolvedValue({
+        okRows: [row("t1"), row("t3"), row("t4")],
+        previewRows: [{ status: "ok" }, { status: "ok" }, { status: "ok" }],
+        okIndex: [0, 2, 3],
+        skipped: [{ index: 1, reason: "bad" }],
+      });
+      transactionsService.update
+        .mockResolvedValueOnce({ id: "t1" })
+        .mockRejectedValueOnce(new Error("Transaction is reconciled"))
+        .mockResolvedValueOnce({ id: "t4" });
+      const record = jest.spyOn(McpWriteLimiter.prototype, "record");
+
+      const result = await handlers["manage_transactions"](
+        {
+          operation: "update",
+          items: Array.from({ length: 6 }, (_, i) => ({
+            transactionId: `t${i + 1}`,
+            amount: -5 - i,
+          })),
+        },
+        ctx,
+      );
+
+      expect(result.isError).toBeFalsy();
+      expect(transactionsService.update).toHaveBeenCalledTimes(3);
+      const parsed = result.structuredContent as any;
+      expect(parsed.ids).toEqual(["t1", "t4"]);
+      expect(parsed.count).toBe(2);
+      expect(parsed.skipped).toEqual([
+        { index: 1, reason: "bad" },
+        { index: 2, reason: expect.stringContaining("reconciled") },
+      ]);
+      expect(record).toHaveBeenCalledTimes(2);
+      record.mockRestore();
     });
 
     // On 2026-07-28 the tool answers with the question and the client calls it
@@ -3205,6 +3310,7 @@ describe("McpTransactionsTools", () => {
       prepService.prepareCreate.mockResolvedValue({
         okPreviews: [stdPreview],
         okCreatePayee: [false],
+        okSplits: [undefined],
         okIndex: [0],
         previewRows: [{ status: "ok" }],
         skipped: [],

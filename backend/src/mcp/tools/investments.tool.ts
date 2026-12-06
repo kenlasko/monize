@@ -958,17 +958,25 @@ export class McpInvestmentsTools {
       return toolError(
         "Cancelled: the confirmation was declined, so nothing was changed.",
       );
+    // Best-effort per row, as the assistant's confirm is: a row that throws is
+    // skipped by its original item index and the other rows stay committed.
     const ids: string[] = [];
-    for (const row of bulk.okRows) {
-      const tx = await this.investmentTransactionsService.update(
-        userId,
-        row.transactionId,
-        updateInvestmentCommitArgs(row),
-      );
-      ids.push(tx.id);
-      await this.writeLimiter.record(userId, "update_investment_transaction");
+    const skipped = [...bulk.skipped];
+    for (let i = 0; i < bulk.okRows.length; i++) {
+      const row = bulk.okRows[i];
+      try {
+        const tx = await this.investmentTransactionsService.update(
+          userId,
+          row.transactionId,
+          updateInvestmentCommitArgs(row),
+        );
+        ids.push(tx.id);
+        await this.writeLimiter.record(userId, "update_investment_transaction");
+      } catch (err) {
+        skipped.push({ index: bulk.okIndex[i], reason: this.reason(err) });
+      }
     }
-    return toolResult({ ids, count: ids.length, skipped: bulk.skipped });
+    return toolResult({ ids, count: ids.length, skipped });
   }
 
   private async manageInvDelete(

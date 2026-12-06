@@ -1,6 +1,7 @@
 import { DataSource } from "typeorm";
 import { requestContextStorage } from "../../common/request-context";
 import { createScopedDbMocks } from "../../test-helpers/scoped-db-testing";
+import { UserPreference } from "../../users/entities/user-preference.entity";
 import {
   SharedReviewService,
   SHARED_LEDGER_TOOLS,
@@ -55,6 +56,8 @@ jest.mock("../../common/db/scoped-db", () =>
 
 describe("ToolExecutorService", () => {
   let service: ToolExecutorService;
+  /** The reader's number-format preferences (none: the default locale). */
+  let userPreferences: { findOne: jest.Mock };
   let sharedReview: jest.Mocked<Pick<SharedReviewService, "annotate">>;
   let analytics: Record<string, jest.Mock>;
   let accounts: Record<string, jest.Mock>;
@@ -757,6 +760,7 @@ describe("ToolExecutorService", () => {
         date: "2026-09-01",
         rate: 0.7325,
         convertedAmount: 1098.75,
+        decimalPlaces: 2,
       }),
     };
     builtInReports = {
@@ -811,7 +815,8 @@ describe("ToolExecutorService", () => {
     };
 
     // The user's timezone lookup behind "today": no row, so UTC.
-    const scopedDb = createScopedDbMocks();
+    userPreferences = { findOne: jest.fn().mockResolvedValue(null) };
+    const scopedDb = createScopedDbMocks([[UserPreference, userPreferences]]);
     scopedDb.manager.query.mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
@@ -1976,6 +1981,71 @@ describe("ToolExecutorService", () => {
       expect(result.sources[0].type).toBe("budget");
     });
 
+    it.each([
+      ["EUR", 2, "1200.00 EUR of 3,000.00 EUR"],
+      ["JPY", 0, "1200 JPY of 3,000 JPY"],
+    ])(
+      "get_budget_status prints a %s budget in its own code and %i places, never $",
+      async (currencyCode, _places, expected) => {
+        budgetReports.getLlmBudgetStatus.mockResolvedValueOnce({
+          budgetName: "Home",
+          currencyCode,
+          strategy: "zero_based",
+          period: { start: "2026-04-01", end: "2026-04-30" },
+          totalBudgeted: 3000,
+          totalSpent: 1200,
+          knownTotalSpent: 1200,
+          percentUsed: 40,
+          remaining: 1800,
+          valuationComplete: true,
+          missingRatePairs: [],
+          overBudgetCategories: [],
+          nearLimitCategories: [],
+          incompleteCategories: [],
+          velocity: {
+            safeDailySpend: 50.5,
+            daysRemaining: 10,
+            upcomingBillsComplete: true,
+          },
+        } as never);
+
+        const result = await service.execute(userId, "get_budget_status", {});
+
+        expect(result.summary).not.toContain("$");
+        expect(result.summary).toContain(expected.replace("1200", "1,200"));
+        expect(result.summary).toContain(`${currencyCode}, 10 days remaining`);
+      },
+    );
+
+    it("get_budget_status follows the reader's number locale", async () => {
+      userPreferences.findOne.mockResolvedValueOnce({
+        userId,
+        numberFormat: "de-DE",
+        language: "en",
+      });
+      budgetReports.getLlmBudgetStatus.mockResolvedValueOnce({
+        budgetName: "Home",
+        currencyCode: "EUR",
+        strategy: "zero_based",
+        period: { start: "2026-04-01", end: "2026-04-30" },
+        totalBudgeted: 3000,
+        totalSpent: 1200.5,
+        knownTotalSpent: 1200.5,
+        percentUsed: 40,
+        remaining: 1799.5,
+        valuationComplete: true,
+        missingRatePairs: [],
+        overBudgetCategories: [],
+        nearLimitCategories: [],
+        incompleteCategories: [],
+        velocity: null,
+      } as never);
+
+      const result = await service.execute(userId, "get_budget_status", {});
+
+      expect(result.summary).toContain("(1.200,50 EUR of 3.000,00 EUR)");
+    });
+
     it("get_budget_status says the total is unknown when a rate is missing", async () => {
       budgetReports.getLlmBudgetStatus.mockResolvedValueOnce({
         budgetName: "Home",
@@ -2823,6 +2893,69 @@ describe("ToolExecutorService", () => {
       });
       expect(result.pendingActions).toHaveLength(1);
       expect(result.pendingActions?.[0].type).toBe("create_transactions");
+    });
+
+    it("bulk create carries a split row's lines into the signed card and its preview row", async () => {
+      const splitRow = {
+        accountName: "Checking",
+        amount: -100,
+        date: "2026-01-15",
+        splits: [
+          { categoryName: "Groceries", amount: -60 },
+          { categoryName: "Household", amount: -40, memo: "soap" },
+        ],
+      };
+      const result = await service.execute(userId, "manage_transactions", {
+        operation: "create",
+        approvalMode: "bulk",
+        items: [
+          splitRow,
+          ...Array.from({ length: 5 }, (_, i) => ({
+            accountName: "Checking",
+            amount: -10 - i,
+            date: "2026-01-15",
+          })),
+        ],
+      });
+      const action = result.pendingActions?.[0];
+      expect(action?.type).toBe("create_transactions");
+      const descriptor = action?.descriptor as {
+        rows: Array<{ categoryId: string | null; splits?: unknown[] }>;
+      };
+      expect(descriptor.rows).toHaveLength(6);
+      expect(descriptor.rows[0].categoryId).toBeNull();
+      expect(descriptor.rows[0].splits).toEqual([
+        { categoryId: "cat-1", amount: -60, memo: null },
+        { categoryId: "cat-1", amount: -40, memo: "soap" },
+      ]);
+      expect(descriptor.rows[1].splits).toBeUndefined();
+      expect(action?.preview.rows?.[0].splits).toHaveLength(2);
+    });
+
+    it("individual create carries a split row's lines into its own card", async () => {
+      const result = await service.execute(userId, "manage_transactions", {
+        operation: "create",
+        approvalMode: "individual",
+        items: [
+          {
+            accountName: "Checking",
+            amount: -100,
+            date: "2026-01-15",
+            splits: [
+              { categoryName: "Groceries", amount: -60 },
+              { categoryName: "Household", amount: -40 },
+            ],
+          },
+          { accountName: "Checking", amount: -10, date: "2026-01-15" },
+        ],
+      });
+      const [split, plain] = result.pendingActions ?? [];
+      expect((split.descriptor as { splits?: unknown[] }).splits).toHaveLength(
+        2,
+      );
+      expect(
+        (plain.descriptor as { splits?: unknown[] }).splits,
+      ).toBeUndefined();
     });
 
     it("create of 2-5 items stays per-item by default", async () => {

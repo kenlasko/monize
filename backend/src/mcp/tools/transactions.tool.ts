@@ -1006,8 +1006,8 @@ export class McpTransactionsTools {
     items: ManageItem[],
     approvalMode: ApprovalMode,
   ) {
-    // A single split create/update is its own rich unit; the bulk preview
-    // helpers do not carry splits.
+    // A single split create/update is its own rich unit; a bulk create's rows
+    // carry their lines in `previewRows`.
     if (
       items.length === 1 &&
       items[0].splits &&
@@ -1482,8 +1482,8 @@ export class McpTransactionsTools {
 
     if (approvalMode === "individual") {
       const cards: PendingAiAction[] = [
-        ...std.okPreviews.map((p) =>
-          this.actionBuilder.buildCreateTransaction(userId, p),
+        ...std.okPreviews.map((p, i) =>
+          this.actionBuilder.buildCreateTransaction(userId, p, std.okSplits[i]),
         ),
         ...xfer.okPreviews.map((p) =>
           this.actionBuilder.buildCreateTransfer(userId, p),
@@ -1503,6 +1503,7 @@ export class McpTransactionsTools {
           userId,
           std.okPreviews,
           std.previewRows,
+          std.okSplits,
         ),
       );
     }
@@ -1539,45 +1540,59 @@ export class McpTransactionsTools {
         "Cancelled: the confirmation was declined, so nothing was created.",
       );
     }
+    // Best-effort per row, as the assistant's confirm is: a row that throws is
+    // skipped by its index and the rows before it stay committed.
     const ids: string[] = [];
     for (let i = 0; i < std.okPreviews.length; i++) {
       const preview = std.okPreviews[i];
-      const tx = await this.transactionsService.create(
-        userId,
-        {
-          accountId: preview.accountId,
-          amount: preview.amount,
+      const splits = std.okSplits[i];
+      try {
+        const tx = await this.transactionsService.create(
+          userId,
+          {
+            accountId: preview.accountId,
+            amount: preview.amount,
+            transactionDate: preview.transactionDate,
+            payeeId: preview.payeeId ?? undefined,
+            payeeName: preview.payeeName ?? undefined,
+            // A split row's categories live in `splits`; the parent has none.
+            categoryId: splits ? undefined : (preview.categoryId ?? undefined),
+            description: preview.description ?? undefined,
+            currencyCode: preview.currencyCode,
+            ...foreignEntryWriteFields(preview),
+            ...(splits ? { splits: toSplitDtoRows(splits) } : {}),
+          },
+          { createPayeeIfMissing: std.okCreatePayee[i] },
+        );
+        ids.push(tx.id);
+        await this.writeLimiter.record(userId, "create_transaction");
+      } catch (err) {
+        skipped.push({ index: std.okIndex[i], reason: this.reason(err) });
+      }
+    }
+    for (let i = 0; i < xfer.okPreviews.length; i++) {
+      const preview = xfer.okPreviews[i];
+      try {
+        const payeeId = await this.resolveTransferPayeeId(userId, preview);
+        const result = await this.transactionsService.createTransfer(userId, {
+          fromAccountId: preview.fromAccountId,
+          toAccountId: preview.toAccountId,
           transactionDate: preview.transactionDate,
-          payeeId: preview.payeeId ?? undefined,
+          amount: preview.amount,
+          fromCurrencyCode: preview.fromCurrencyCode,
+          toCurrencyCode: preview.toCurrencyCode,
+          exchangeRate: preview.exchangeRate,
+          toAmount: preview.toAmount,
+          description: preview.description ?? undefined,
+          payeeId,
           payeeName: preview.payeeName ?? undefined,
           categoryId: preview.categoryId ?? undefined,
-          description: preview.description ?? undefined,
-          currencyCode: preview.currencyCode,
-          ...foreignEntryWriteFields(preview),
-        },
-        { createPayeeIfMissing: std.okCreatePayee[i] },
-      );
-      ids.push(tx.id);
-      await this.writeLimiter.record(userId, "create_transaction");
-    }
-    for (const preview of xfer.okPreviews) {
-      const payeeId = await this.resolveTransferPayeeId(userId, preview);
-      const result = await this.transactionsService.createTransfer(userId, {
-        fromAccountId: preview.fromAccountId,
-        toAccountId: preview.toAccountId,
-        transactionDate: preview.transactionDate,
-        amount: preview.amount,
-        fromCurrencyCode: preview.fromCurrencyCode,
-        toCurrencyCode: preview.toCurrencyCode,
-        exchangeRate: preview.exchangeRate,
-        toAmount: preview.toAmount,
-        description: preview.description ?? undefined,
-        payeeId,
-        payeeName: preview.payeeName ?? undefined,
-        categoryId: preview.categoryId ?? undefined,
-      });
-      ids.push(result.fromTransaction.id);
-      await this.writeLimiter.record(userId, "create_transfer");
+        });
+        ids.push(result.fromTransaction.id);
+        await this.writeLimiter.record(userId, "create_transfer");
+      } catch (err) {
+        skipped.push({ index: xfer.okIndex[i], reason: this.reason(err) });
+      }
     }
     return toolResult({ ids, count: ids.length, skipped });
   }
@@ -1773,19 +1788,27 @@ export class McpTransactionsTools {
       return toolError(
         "Cancelled: the confirmation was declined, so nothing was changed.",
       );
+    // Best-effort per row, as the assistant's confirm is: a row that throws is
+    // skipped by its original item index and the other rows stay committed.
     const ids: string[] = [];
-    for (const row of bulk.okRows) {
-      const args = updateTransactionCommitArgs(row);
-      const tx = await this.transactionsService.update(
-        userId,
-        row.transactionId,
-        args.dto,
-        args.options,
-      );
-      ids.push(tx.id);
-      await this.writeLimiter.record(userId, "update_transaction");
+    const skipped = [...bulk.skipped];
+    for (let i = 0; i < bulk.okRows.length; i++) {
+      const row = bulk.okRows[i];
+      try {
+        const args = updateTransactionCommitArgs(row);
+        const tx = await this.transactionsService.update(
+          userId,
+          row.transactionId,
+          args.dto,
+          args.options,
+        );
+        ids.push(tx.id);
+        await this.writeLimiter.record(userId, "update_transaction");
+      } catch (err) {
+        skipped.push({ index: bulk.okIndex[i], reason: this.reason(err) });
+      }
     }
-    return toolResult({ ids, count: ids.length, skipped: bulk.skipped });
+    return toolResult({ ids, count: ids.length, skipped });
   }
 
   private async manageDelete(
