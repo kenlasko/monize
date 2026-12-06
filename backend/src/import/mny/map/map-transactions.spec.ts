@@ -478,6 +478,90 @@ describe("mapTransactions", () => {
       ]);
     });
 
+    describe("the exchange rate (issue #2708)", () => {
+      const rates = (amounts: [number, number], currencies: [string, string]) =>
+        mapTransactions(
+          input({
+            transactions: transactionData({
+              transactions: [
+                mnyTransaction({ handle: 1, account: 1, amount: amounts[0] }),
+                mnyTransaction({ handle: 2, account: 2, amount: amounts[1] }),
+              ],
+              transfers: [mnyTransfer({ from: 1, to: 2 })],
+            }),
+            currencyByHandle: new Map([
+              [1, currencies[0]],
+              [2, currencies[1]],
+            ]),
+          }),
+        ).transactions.map((t) => t.exchangeRate);
+
+      it("puts received / sent on the receiving leg and 1 on the sending leg", () => {
+        expect(rates([-120, 94.08], ["USD", "GBP"])).toEqual([1, 0.784]);
+      });
+
+      it("keeps both legs at 1 within one currency", () => {
+        expect(rates([-120, 120], ["USD", "USD"])).toEqual([1, 1]);
+      });
+
+      it("keeps both legs at 1 when one side is zero", () => {
+        expect(rates([-120, 0], ["USD", "GBP"])).toEqual([1, 1]);
+        expect(rates([0, 94.08], ["USD", "GBP"])).toEqual([1, 1]);
+      });
+
+      it("keeps both legs at 1 when one account's currency is unknown", () => {
+        expect(rates([-120, 94.08], ["USD", ""])).toEqual([1, 1]);
+      });
+
+      it("puts the line's received rate on the counterpart of an incoming split line", () => {
+        const result = mapTransactions(
+          input({
+            transactions: transactionData({
+              transactions: [
+                mnyTransaction({ handle: 1, account: 1, amount: 100 }),
+                mnyTransaction({ handle: 2, account: null, amount: 100 }),
+                mnyTransaction({ handle: 3, account: 2, amount: -78.4 }),
+              ],
+              splits: [mnySplit({ parent: 1, child: 2, position: 0 })],
+              transfers: [mnyTransfer({ from: 3, to: 2 })],
+            }),
+            currencyByHandle: new Map([
+              [1, "USD"],
+              [2, "GBP"],
+            ]),
+          }),
+        );
+
+        const counterpart = result.transactions.find((t) => t.handle === 3)!;
+        expect(counterpart.exchangeRate).toBe(0.784);
+      });
+
+      it("puts the line's received rate on a split transfer line's counterpart", () => {
+        const result = mapTransactions(
+          input({
+            transactions: transactionData({
+              transactions: [
+                mnyTransaction({ handle: 1, account: 1, amount: -100 }),
+                mnyTransaction({ handle: 2, account: null, amount: -100 }),
+                mnyTransaction({ handle: 3, account: 2, amount: 78.4 }),
+              ],
+              splits: [mnySplit({ parent: 1, child: 2, position: 0 })],
+              transfers: [mnyTransfer({ from: 2, to: 3 })],
+            }),
+            currencyByHandle: new Map([
+              [1, "USD"],
+              [2, "GBP"],
+            ]),
+          }),
+        );
+
+        const parent = result.transactions.find((t) => t.handle === 1)!;
+        const counterpart = result.transactions.find((t) => t.handle === 3)!;
+        expect(parent.exchangeRate).toBe(1);
+        expect(counterpart.exchangeRate).toBe(0.784);
+      });
+    });
+
     it("imports a side whose counterpart account was left out as a plain row", () => {
       const result = mapTransactions(
         input({
