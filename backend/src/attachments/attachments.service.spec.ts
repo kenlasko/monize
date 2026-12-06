@@ -948,6 +948,7 @@ describe("AttachmentsService", () => {
       transactionId: null,
       warrantyId: "wty-1",
       documentKind: "other",
+      originalOfAttachmentId: null,
     } as TransactionAttachment;
 
     it("changes the kind of the row and its scan original in one statement, and answers the list row", async () => {
@@ -1058,12 +1059,31 @@ describe("AttachmentsService", () => {
       expect(reachSql).toContain(
         "WHERE ta.id = $1 AND ta.user_id = $2 AND w.user_id = $2",
       );
+      // The link is held until the kind is written: an unlink waits.
+      expect(reachSql).toContain("FOR SHARE OF w");
       expect(reach?.[1]).toEqual(["doc-1", "user-1"]);
       const update = managerQuery.mock.calls.find(([sql]) =>
         String(sql).includes("UPDATE transaction_attachments"),
       );
       expect(update?.[1]).toEqual(["receipt", "doc-1", "user-1"]);
       expect(result.documentKind).toBe("receipt");
+    });
+
+    // The hidden original of a scan pair takes its kind with its visible
+    // half; named alone it would be written alone and fail the pair trigger.
+    it("refuses the hidden original of a scan pair as not found, writing nothing", async () => {
+      attRepo.findOne.mockResolvedValue({
+        ...document,
+        transactionId: "txn-1",
+        warrantyId: null,
+        originalOfAttachmentId: "visible-1",
+      });
+
+      await expect(
+        service.updateDocumentKind("user-1", "doc-1", "receipt"),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(managerQuery).not.toHaveBeenCalled();
     });
 
     it("does not look for a reaching warranty when the row is a warranty's own", async () => {

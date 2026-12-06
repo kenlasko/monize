@@ -482,6 +482,21 @@ describe("A warranty's documents under RLS enforcement (WTY-003)", () => {
       );
       expect(kinds).toEqual(["manual", "manual"]);
 
+      // The hidden original is no list's row: named alone it is not found,
+      // and the pair keeps one kind.
+      await expect(
+        asAlice(() =>
+          attachments.updateDocumentKind(
+            aliceId,
+            updated.originalAttachmentId as string,
+            "photo",
+          ),
+        ),
+      ).rejects.toThrow(/Attachment not found/);
+      expect(
+        (await rowsOf("warranty_id", warrantyId)).map((r) => r.document_kind),
+      ).toEqual(["manual", "manual"]);
+
       // The warranty certificate is a kind the database accepts too
       // (chk_attachment_document_kind).
       await asAlice(() =>

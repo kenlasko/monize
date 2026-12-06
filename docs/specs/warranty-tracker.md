@@ -233,9 +233,12 @@ specific than the text above or than sections 6 and 10:
   through `warrantyReachesAttachmentJoinSql`, the join the warranty's list
   reads. The kind is stored on the attachment's own row (it keeps its one
   parent, the transaction), so every warranty linked to that purchase reads
-  the same kind and a copy made by Add Existing starts from it. A
+  the same kind and a copy made by Add Existing starts from it; unlinking the
+  purchase leaves the kind on the row. The reaching warranty is read
+  `FOR SHARE`, so an unlink racing the change waits for it or refuses it. A
   transaction's attachment no warranty of the caller's reaches is still
-  refused, and the register still offers no picker (W4).
+  refused, the hidden original of a scan pair is not found on its own, and the
+  register still offers no picker (W4).
 
 ## 4. Definitions
 

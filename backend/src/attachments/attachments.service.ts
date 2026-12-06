@@ -585,7 +585,10 @@ export class AttachmentsService {
     return withScopedDb(this.dataSource, async (m) => {
       const repo = m.getRepository(TransactionAttachment);
       const row = await repo.findOne({ where: { id, userId } });
-      if (!row) {
+      // The hidden original of a scan pair is no list's row: it takes its
+      // kind with its visible half, and named on its own it would be written
+      // alone, which the pair trigger refuses at commit.
+      if (!row || row.originalOfAttachmentId !== null) {
         throw new NotFoundException(
           tr("errors.attachments.notFound", "Attachment not found"),
         );
@@ -626,7 +629,10 @@ export class AttachmentsService {
    * Whether a warranty of the caller's lists this attachment as one of its
    * documents: the same reach `findAllFor` lists a warranty's documents by
    * (`warrantyReachesAttachmentJoinSql`), so the kind picker the warranty page
-   * draws on a purchase attachment is exactly the set this accepts.
+   * draws on a purchase attachment is exactly the set this accepts. The
+   * reaching warranty is held `FOR SHARE` until the kind is written, so a
+   * concurrent unlink either waits for this write or is seen here as no
+   * reach at all.
    */
   private async reachedByOwnWarranty(
     m: EntityManager,
@@ -637,7 +643,8 @@ export class AttachmentsService {
       `SELECT 1 FROM transaction_attachments ta
          JOIN warranties w ON ${warrantyReachesAttachmentJoinSql("ta", "w")}
         WHERE ta.id = $1 AND ta.user_id = $2 AND w.user_id = $2
-        LIMIT 1`,
+        LIMIT 1
+          FOR SHARE OF w`,
       [attachmentId, userId],
     );
     return rows.length > 0;
