@@ -2723,6 +2723,23 @@ Enforcement         securities/providers/quote-currency.util.ts decides it once:
                     failed, was refused, or answered about another currency
                     (refuseForeignCurrency) leaves the month to be asked again
                     (A26-L20).
+                    The transaction-derived writers (upsertTransactionPrice,
+                    backfillTransactionPrices) and the valuation fallback that
+                    reproduces them (NetWorthService.loadTxPriceSeries) average
+                    only rows passing tradePriceInSecurityCurrencySql
+                    (securities/trade-price-currency.util.ts): a row whose own
+                    exchange_rate converts it (positive, not 1), or whose
+                    settlement currency (the linked cash row's, the split
+                    parent's for an embedded line, the row's own account's when
+                    it moved no cash) is the security's. Such a price is used
+                    as stored: every writer already holds it in the security's
+                    currency and the rate is for its cash leg, so applying the
+                    rate again would convert it twice. A cross-currency row at
+                    rate 1 (an import's crossCurrencyTradeUnconverted trade,
+                    its price still in the account's currency) contributes
+                    nothing; a date left with no such row gets no
+                    transaction-derived price, and upsertTransactionPrice
+                    deletes the one it had.
 Known gap           **Unverifiable is accepted, not refused.** A provider that
                     reports no currency (MSN's chart series routinely does not,
                     and its Quotes endpoint only sometimes does), or a security
@@ -2734,6 +2751,17 @@ Known gap           **Unverifiable is accepted, not refused.** A provider that
                     from the database. Closing that is a column on
                     security_prices plus a migration, which this entry does not
                     claim.
+                    **A transaction-derived row written before the filter
+                    stays** until something rewrites its day:
+                    backfillTransactionPrices writes only the days that have a
+                    qualifying row and deletes nothing, so a day whose only
+                    trades are unconverted keeps the account-currency row an
+                    earlier backfill stored until an edit of that day's trades
+                    runs upsertTransactionPrice. And the filter is conservative
+                    where the row cannot say: a converted import row whose cash
+                    leg needed no rate (a KMyMoney trade with no cash split)
+                    stores 1 across two currencies and is left out with the
+                    unconverted ones.
 Concurrency scope   security
 Retry semantics     A refusal is deterministic for a given provider answer, so a
                     retry refuses again until the security's currency, symbol or
@@ -2759,7 +2787,19 @@ Required tests      Present: providers/quote-currency.util.spec.ts (the table:
                     that a group whose representative refuses still prices the
                     members the answer fits (refresh and backfill); and
                     frontend usePriceRefresh.test.tsx, that the refusal reason
-                    reaches the toast.
+                    reaches the toast. For the transaction-derived path,
+                    trade-price-currency.util.spec.ts, the two
+                    security-price.service.spec.ts cases that both reads (the
+                    average and the source action) carry the predicate, and
+                    backend/test/integration/
+                    transaction-price-currency.integration.spec.ts against
+                    PostgreSQL: a USD security in a CAD brokerage, where the
+                    converted row, the row settled in USD at rate 1 and a CAD
+                    security at rate 1 are stored, the unconverted rate-1 row
+                    (with and without a cash row) is not, a mixed day averages
+                    only its converted row, upsertTransactionPrice deletes an
+                    old row on an unconverted day, and loadValuationSeries'
+                    fallback (window and pre-window boundary) agrees.
                     Owed: an integration test that a refused refresh leaves the
                     previous row intact.
 Status              partial
@@ -2781,9 +2821,12 @@ date (`resolveFxRate` over the file's `CRNC_EXCHG` rows) and carries the rate as
 that date is used (`MnyMarketRateService`: stored history, then the rate provider)
 with a `crossCurrencyTradeMarketRate` warning; with neither, the row is still
 stored in the account's currency at rate 1, with a `crossCurrencyTradeUnconverted`
-warning. The guard that would keep such a row out of `security_prices` (average
-only rows whose rate is not 1 or whose account currency is the security's) belongs
-in `security-price.service.ts` and is left to the securities stream.
+warning. Such a row is now kept out of `security_prices`: the transaction-derived
+writers average only rows whose own rate converts them or whose settlement
+currency is the security's (`tradePriceInSecurityCurrencySql`), and use the price
+as stored rather than converting it again. The entry stays partial for the
+unverifiable-provider gap, the rows an earlier backfill wrote before that filter,
+and the owed refused-refresh integration test above.
 
 ### INV-PORTRESULT-001 -- a period change is not a return
 
