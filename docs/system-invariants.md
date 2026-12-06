@@ -11147,18 +11147,30 @@ Enforcement         warranties.guard.spec.ts walks every non-spec source under
                     HoldingsService, InvestmentTransactionsService or
                     SecuritiesModule, and any mention of those four service
                     names. Its ledgerEntityWriteOffences fails the same
-                    offence through an entity the module may import: a write
-                    call (save, insert, update, upsert, delete, remove, soft
-                    delete, restore, increment, decrement, clear) on a
-                    getRepository of Transaction, TransactionSplit, Account,
-                    Holding or InvestmentTransaction, directly, through its
-                    query builder or through a variable bound to it; an
-                    EntityManager or query-builder write naming one of them
-                    or its table (update(X), insert().into(X),
-                    delete().from(X)); and raw SQL whose INSERT INTO, UPDATE,
-                    DELETE FROM, MERGE INTO or TRUNCATE target is
-                    transactions, transaction_splits, accounts, holdings or
-                    investment_transactions, in any case, quoting or schema.
+                    offence through an entity the module may import
+                    (Transaction, TransactionSplit, Account, Holding,
+                    InvestmentTransaction, or an import alias of one): a
+                    write call (save, insert, update, upsert, delete, remove,
+                    softDelete, softRemove, restore, recover, increment,
+                    decrement, clear) on a getRepository of one (as argument
+                    or generic) or a createQueryBuilder over one, directly,
+                    through a name whose nearest binding is one, or through
+                    a parameter typed Repository or a query builder of one;
+                    such a repository handed to another call or returned;
+                    an EntityManager or query-builder write naming one or its
+                    quoted table, public. prefix or not (update(X),
+                    insert().into(X), delete(), softDelete() or restore()
+                    then from(X)); create, preload or merge of one, or new
+                    of one; and raw SQL INSERT INTO, DELETE FROM, MERGE INTO,
+                    TRUNCATE or UPDATE ... SET on transactions,
+                    transaction_splits, accounts, holdings or
+                    investment_transactions, in any case, double-quoted or
+                    public-qualified. The scan reads the module's own source;
+                    a ledger repository bound to a name and passed to a
+                    helper outside the module is not followed (the import
+                    ban and review hold that). Warranty surfaces outside the
+                    module (the MCP and assistant warranty tools) read
+                    through WarrantiesService.
                     The failure message names WTY-001. The service
                     reaches a purchase and a payee through their entities, by
                     read only (assertOwnedTransaction in
