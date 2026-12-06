@@ -26,8 +26,30 @@ const DOOR = new Set([
 const BUILDER_IMPORT =
   /\b(?:parseTransactionSearch|buildTransactionSearchWhere|parseInvestmentSearch|buildInvestmentSearchWhere)\b/;
 
-/** A hand-built LIKE pattern around a search-like value. */
-const HAND_PATTERN = /`%\$\{[^}]*search[^}]*\}%?`/i;
+/**
+ * A hand-built LIKE pattern: a `%` wrapped around a non-literal, in every
+ * spelling a query parameter or a SQL fragment takes. Outside the door no
+ * file in the scanned modules builds one; the builder binds its own.
+ */
+const HAND_PATTERNS: readonly RegExp[] = [
+  // `%${q}%`, `%${q}`, `${q}%`: a % beside an interpolation
+  /%\$\{|\$\{(?:[^{}`]|\{[^{}`]*\})*\}%/,
+  // '%' + q, q + '%' (the other operand not a literal)
+  /(['"`])%\1\s*\+\s*(?!['"`])\S/,
+  /(?<!['"`]\s*)\+\s*(['"`])%\1/,
+  // '%'.concat(q), q.concat('%'), CONCAT('%', $1, '%')
+  /(['"`])%\1\s*\.\s*concat\s*\(/,
+  /\bconcat\s*\([^)]*(['"`])%\1/i,
+  // ['%', q, '%'].join(''), [q].join('%')
+  /\[\s*(['"`])%\1\s*,/,
+  /\.\s*join\s*\(\s*(['"`])%\1\s*\)/,
+  // '%' || :q || '%' in SQL
+  /'%'\s*\|\||\|\|\s*'%'/,
+];
+
+function isHandPattern(line: string): boolean {
+  return HAND_PATTERNS.some((pattern) => pattern.test(line));
+}
 
 /**
  * Blanks line and block comments, keeping line count and length, so prose
@@ -147,7 +169,7 @@ describe("transaction search has one door (INV-SEARCH-001)", () => {
       .flatMap((file) =>
         file.lines
           .map((line, index) => ({ line, index }))
-          .filter(({ line }) => HAND_PATTERN.test(line))
+          .filter(({ line }) => isHandPattern(line))
           .map(({ index }) => `${file.rel}:${index + 1}`),
       );
     if (offenders.length > 0) {
@@ -169,26 +191,47 @@ describe("transaction search has one door (INV-SEARCH-001)", () => {
           'import { buildInvestmentSearchWhere } from "./transaction-search.util";',
         ),
       ).toBe(true);
-      expect(HAND_PATTERN.test("const p = `%${filters.search.trim()}%`;")).toBe(
-        true,
-      );
-      expect(HAND_PATTERN.test("search: `%${safeSearchText}%`,")).toBe(true);
     });
 
-    it("leaves unrelated LIKE patterns alone", () => {
-      expect(HAND_PATTERN.test("`%${escapeLikePattern(domain)}`")).toBe(false);
-      expect(HAND_PATTERN.test("`%${escapeLikePattern(filter.value)}%`")).toBe(
-        false,
-      );
+    it.each([
+      ["const p = `%${filters.search.trim()}%`;"],
+      ["search: `%${safeSearchText}%`,"],
+      ["const p = `%${q}%`;"],
+      ["params.term = `${term}%`;"],
+      ["const like = `%${escapeLikePattern(text)}`;"],
+      ["const like = `%${escapeLikePattern(fn({ a }))}%`;"],
+      ["const p = '%' + q + '%';"],
+      ['const p = "%" + filters.text;'],
+      ["const p = q + '%';"],
+      ["const p = '%'.concat(q, '%');"],
+      ["const p = q.concat('%');"],
+      ["const p = ['%', q, '%'].join('');"],
+      ["const p = ['', q, ''].join('%');"],
+      ["qb.andWhere(\"t.payee_name ILIKE '%' || :q || '%'\", { q });"],
+      ["qb.andWhere(`t.memo LIKE CONCAT('%', :q, '%')`, { q });"],
+      ["const sql = `WHERE description ILIKE $1 || '%'`;"],
+    ])("catches a hand-built pattern: %s", (line) => {
+      expect(isHandPattern(line)).toBe(true);
+    });
+
+    it.each([
+      ["const sql = `SELECT 1 FROM t WHERE name ILIKE $1`;"],
+      ["const label = `${a} ${b}`;"],
+      ["const literal = '%abc%';"],
+      ["const both = '%' + '%';"],
+      ["const week = (day + 7) % 7;"],
+      ["const tpl = `${a}-${b}`;"],
+    ])("leaves what is not a pattern around a value alone: %s", (line) => {
+      expect(isHandPattern(line)).toBe(false);
     });
 
     it("ignores prose but keeps code, line for line", () => {
       const prose =
         "// never write `%${search}%` by hand\n/* parseTransactionSearch */";
       const code = "const p = `%${search}%`;";
-      expect(HAND_PATTERN.test(blankComments(prose))).toBe(false);
+      expect(isHandPattern(blankComments(prose))).toBe(false);
       expect(BUILDER_IMPORT.test(blankComments(prose))).toBe(false);
-      expect(HAND_PATTERN.test(blankComments(code))).toBe(true);
+      expect(isHandPattern(blankComments(code))).toBe(true);
       expect(blankComments(prose).split("\n")).toHaveLength(
         prose.split("\n").length,
       );
