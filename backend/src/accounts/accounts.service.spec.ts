@@ -27,6 +27,7 @@ import { InvestmentTransaction } from "../securities/entities/investment-transac
 import { HELD_QUANTITY_THRESHOLD } from "../securities/investment-replay.util";
 import { Institution } from "../institutions/entities/institution.entity";
 import { Category } from "../categories/entities/category.entity";
+import { Payee } from "../payees/entities/payee.entity";
 import { ScheduledTransactionsService } from "../scheduled-transactions/scheduled-transactions.service";
 import { NetWorthService } from "../net-worth/net-worth.service";
 import {
@@ -119,6 +120,7 @@ describe("AccountsService", () => {
   let institutionsRepository: Record<string, jest.Mock>;
   let scheduledTransactionsService: Record<string, jest.Mock>;
   let categoriesRepository: Record<string, jest.Mock>;
+  let payeesRepository: Record<string, jest.Mock>;
   let netWorthService: Record<string, jest.Mock>;
   let mockQueryRunner: Record<string, any>;
   let mockDataSource: DataSourceMock;
@@ -227,7 +229,10 @@ describe("AccountsService", () => {
         .mockImplementation(({ where }: any) =>
           Promise.resolve({ id: where.id, userId: where.userId }),
         ),
+      // The ownership count: the caller's category unless a case says otherwise.
+      count: jest.fn().mockResolvedValue(1),
     };
+    payeesRepository = { count: jest.fn().mockResolvedValue(1) };
 
     netWorthService = {
       recalculateAccount: jest.fn().mockResolvedValue(undefined),
@@ -273,6 +278,7 @@ describe("AccountsService", () => {
       [ScheduledTransaction, scheduleRepository],
       [LoanRateChange, rateChangeRepository],
       [Category, categoriesRepository],
+      [Payee, payeesRepository],
       [ScheduledTransactionSplit, splitRepository],
     ]);
     mockDataSource = dataSource;
@@ -372,6 +378,30 @@ describe("AccountsService", () => {
   });
 
   describe("create", () => {
+    it.each([
+      ["interestCategoryId", "category"],
+      ["overpaymentCategoryId", "category"],
+      ["overpaymentPayeeId", "payee"],
+    ] as const)("refuses a foreign %s before writing", async (field, kind) => {
+      if (kind === "payee") payeesRepository.count.mockResolvedValue(0);
+      else {
+        categoriesRepository.count.mockResolvedValue(0);
+        categoriesRepository.findOne.mockResolvedValue(null);
+      }
+
+      await expect(
+        service.create("user-1", {
+          name: "Debt",
+          accountType: AccountType.LOAN,
+          currencyCode: "CAD",
+          openingBalance: -1000,
+          [field]: "foreign",
+        } as any),
+      ).rejects.toThrow();
+      expect(accountsRepository.save).not.toHaveBeenCalled();
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+    });
+
     it.each([
       ["a loan", { accountType: AccountType.LOAN }],
       [
@@ -1336,6 +1366,49 @@ describe("AccountsService", () => {
 
         expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
         expect(mockQueryRunner.manager.findOne).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    describe("stored loan reference ids belong to the caller", () => {
+      it.each([
+        ["principalCategoryId", "category"],
+        ["overpaymentCategoryId", "category"],
+        ["overpaymentPayeeId", "payee"],
+      ] as const)(
+        "refuses a foreign %s before writing",
+        async (field, kind) => {
+          mockQueryRunner.manager.findOne.mockResolvedValue({
+            ...mockAccount,
+            openingBalance: 0,
+            linkedAccountId: null,
+          });
+          (kind === "payee"
+            ? payeesRepository
+            : categoriesRepository
+          ).count.mockResolvedValue(0);
+
+          await expect(
+            service.update("user-1", "account-1", { [field]: "foreign" }),
+          ).rejects.toThrow(NotFoundException);
+          expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+        },
+      );
+
+      it("does not re-check an id the row already holds", async () => {
+        mockQueryRunner.manager.findOne.mockResolvedValue({
+          ...mockAccount,
+          openingBalance: 0,
+          linkedAccountId: null,
+          overpaymentPayeeId: "payee-1",
+        });
+        payeesRepository.count.mockResolvedValue(0);
+
+        await service.update("user-1", "account-1", {
+          overpaymentPayeeId: "payee-1",
+        });
+
+        expect(payeesRepository.count).not.toHaveBeenCalled();
+        expect(mockQueryRunner.manager.save).toHaveBeenCalled();
       });
     });
 
@@ -2715,6 +2788,31 @@ describe("AccountsService", () => {
   });
 
   describe("createInvestmentAccountPair", () => {
+    it.each([
+      ["overpaymentPayeeId", "payee"],
+      ["overpaymentCategoryId", "category"],
+    ] as const)(
+      "refuses a foreign %s before creating either half",
+      async (field, kind) => {
+        (kind === "payee"
+          ? payeesRepository
+          : categoriesRepository
+        ).count.mockResolvedValue(0);
+
+        await expect(
+          service.createInvestmentAccountPair("user-1", {
+            name: "My Investment",
+            accountType: AccountType.INVESTMENT,
+            currencyCode: "USD",
+            openingBalance: 5000,
+            [field]: "foreign",
+          } as any),
+        ).rejects.toThrow(NotFoundException);
+        expect(accountsRepository.create).not.toHaveBeenCalled();
+        expect(accountsRepository.save).not.toHaveBeenCalled();
+      },
+    );
+
     it("creates cash and brokerage accounts linked together", async () => {
       let saveCallCount = 0;
       accountsRepository.save.mockImplementation((data) => {
@@ -2948,6 +3046,28 @@ describe("AccountsService", () => {
       accountsRepository.save.mockImplementation((data) => data);
     });
 
+    it.each([
+      ["overpaymentPayeeId", "payee"],
+      ["overpaymentCategoryId", "category"],
+    ] as const)(
+      "refuses a foreign %s before the account is written",
+      async (field, kind) => {
+        (kind === "payee"
+          ? payeesRepository
+          : categoriesRepository
+        ).count.mockResolvedValue(0);
+
+        await expect(
+          service.createLoanAccount("user-1", {
+            ...baseLoanDto,
+            [field]: "foreign",
+          } as any),
+        ).rejects.toThrow(NotFoundException);
+        expect(accountsRepository.create).not.toHaveBeenCalled();
+        expect(accountsRepository.save).not.toHaveBeenCalled();
+      },
+    );
+
     it("refuses a loan in a CRYPTO currency before the account is written (INV-CRYPTO-001)", async () => {
       // The payment account is in BTC too, so the source-currency check passes
       // and the kind check is the one that refuses.
@@ -3132,6 +3252,28 @@ describe("AccountsService", () => {
       }));
       accountsRepository.save.mockImplementation((data) => data);
     });
+
+    it.each([
+      ["overpaymentPayeeId", "payee"],
+      ["overpaymentCategoryId", "category"],
+    ] as const)(
+      "refuses a foreign %s before the account is written",
+      async (field, kind) => {
+        (kind === "payee"
+          ? payeesRepository
+          : categoriesRepository
+        ).count.mockResolvedValue(0);
+
+        await expect(
+          service.createMortgageAccount("user-1", {
+            ...baseMortgageDto,
+            [field]: "foreign",
+          } as any),
+        ).rejects.toThrow(NotFoundException);
+        expect(accountsRepository.create).not.toHaveBeenCalled();
+        expect(accountsRepository.save).not.toHaveBeenCalled();
+      },
+    );
 
     it("throws BadRequestException when mortgagePaymentFrequency is missing", async () => {
       await expect(

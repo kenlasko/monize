@@ -1,5 +1,5 @@
 import { cloneElement, type ReactElement } from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, fireEvent, act } from "@/test/render";
 import { YearOverYearReport, monthClickRange } from "./YearOverYearReport";
 
@@ -326,7 +326,14 @@ describe("YearOverYearReport", () => {
   });
 
   describe("the year window", () => {
-    const thisYear = new Date().getFullYear();
+    const thisYear = 2026;
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(thisYear, 4, 15, 12));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
     const renderLoaded = async () => {
       mockGetYearOverYear.mockResolvedValue({ data: [] });
       render(<YearOverYearReport />);

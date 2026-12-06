@@ -83,6 +83,10 @@ import { didYouMean } from "../common/name-suggestions.util";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { withSystemContext } from "../common/db/with-context";
 import { withScopedDb } from "../common/db/scoped-db";
+import {
+  assertCategoryOwned,
+  assertPayeeOwned,
+} from "../common/owned-references.util";
 import { lockAccountsForBalanceWrite } from "../common/db/locks";
 import { affectedRowCount } from "../common/db/query-result";
 import {
@@ -566,6 +570,7 @@ export class AccountsService {
         userId,
         accountData.assetCategoryId,
       );
+      await this.assertCreatedReferencesOwned(m, userId, accountData);
       const repo = m.getRepository(Account);
       const account = repo.create({
         ...accountData,
@@ -588,6 +593,27 @@ export class AccountsService {
     });
 
     return saved;
+  }
+
+  /**
+   * The loan reference ids a create stores from the request: the foreign key
+   * accepts another user's id, so each is checked to be the user's own in the
+   * writing transaction, before the write.
+   */
+  private async assertCreatedReferencesOwned(
+    m: EntityManager,
+    userId: string,
+    data: {
+      interestCategoryId?: string | null;
+      overpaymentCategoryId?: string | null;
+      overpaymentPayeeId?: string | null;
+    },
+  ): Promise<void> {
+    if (data.interestCategoryId) {
+      await assertLoanInterestCategory(m, userId, data.interestCategoryId);
+    }
+    await assertCategoryOwned(m, userId, data.overpaymentCategoryId);
+    await assertPayeeOwned(m, userId, data.overpaymentPayeeId);
   }
 
   /**
@@ -617,6 +643,8 @@ export class AccountsService {
       await assertAccountAmountsPrecision(m, accountData.currencyCode, {
         openingBalance,
       });
+      // Both halves are built from the same request fields.
+      await this.assertCreatedReferencesOwned(m, userId, accountData);
       const repo = m.getRepository(Account);
 
       // Suffixes are localized to the requester's language so the generated
@@ -1443,6 +1471,39 @@ export class AccountsService {
             account.currencyCode,
           );
           account.sourceAccountId = nextSourceId;
+        }
+        // Ownership of an id this write stores, checked only when it differs
+        // from the stored one (the form resends it) and before the save.
+        if (
+          updateAccountDto.principalCategoryId &&
+          updateAccountDto.principalCategoryId !== account.principalCategoryId
+        ) {
+          await assertCategoryOwned(
+            m,
+            userId,
+            updateAccountDto.principalCategoryId,
+          );
+        }
+        if (
+          updateAccountDto.overpaymentCategoryId &&
+          updateAccountDto.overpaymentCategoryId !==
+            account.overpaymentCategoryId
+        ) {
+          await assertCategoryOwned(
+            m,
+            userId,
+            updateAccountDto.overpaymentCategoryId,
+          );
+        }
+        if (
+          updateAccountDto.overpaymentPayeeId &&
+          updateAccountDto.overpaymentPayeeId !== account.overpaymentPayeeId
+        ) {
+          await assertPayeeOwned(
+            m,
+            userId,
+            updateAccountDto.overpaymentPayeeId,
+          );
         }
         if (updateAccountDto.principalCategoryId !== undefined)
           account.principalCategoryId = updateAccountDto.principalCategoryId;

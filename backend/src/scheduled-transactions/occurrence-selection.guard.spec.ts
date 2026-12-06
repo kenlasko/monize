@@ -85,6 +85,37 @@ const BASE_READ = /(?<!\.)\.base\b/;
 const STORED_SIGN = /Number\(\s*\w+\??\.amount\s*\)[\s)]*[<>]/;
 
 /**
+ * An override's amount defaulted to something other than "unknown":
+ * `nextOverride?.amount ?? st.amount` (or `||`, `!.`, a `Number(...)` wrapper,
+ * a bare `amount`, a literal `0`, a parenthesized or unary right-hand side),
+ * `(nextOverride ?? st).amount`, and the ternary `nextOverride ?
+ * nextOverride.amount : st.amount`. `?? null` is the correct answer and does
+ * not match. Run over a whole file with comment lines blanked, so a fallback
+ * that prettier wraps after `??` is still one match. Unlike the scans above
+ * this one reads every source file, so a new surface that never imports the
+ * resolver cannot write these shapes; a fallback spelled another way (an `if`
+ * around two assignments) is outside what it checks.
+ */
+const OVERRIDE_FALLBACKS = [
+  /[Oo]verride\w*[?!]?\.amount\s*\)?\s*(\?\?|\|\|)\s*[(+]*\s*(Number\(\s*)?(?!null\b|undefined\b)([A-Za-z_$][\w$]*([?!]?\.\w+)*\b|-?\d)/g,
+  /\(\s*\w*[Oo]verride\w*\s*(\?\?|\|\|)\s*[\w$.]+\s*\)[?!]?\.amount\b/g,
+  /\b(\w*[Oo]verride\w*)\s*\?\s*\1[?!]?\.amount\s*:\s*(?!null\b|undefined\b)[\w$(+-]/g,
+];
+
+/** `path:line` of every override fallback in `lines`, comment lines blanked. */
+function overrideFallbacks(path: string, lines: string[]): string[] {
+  const text = lines.map((l) => (isComment(l) ? "" : l)).join("\n");
+  const found: string[] = [];
+  for (const pattern of OVERRIDE_FALLBACKS) {
+    for (const match of text.matchAll(pattern)) {
+      const line = text.slice(0, match.index).split("\n").length;
+      found.push(`${path}:${line}`);
+    }
+  }
+  return found;
+}
+
+/**
  * The files that hold a resolved occurrence or the resolver's own result -- the
  * only ones these two scans are about. Scoping by import is what lets the
  * matchers be shape-based rather than name-based.
@@ -302,6 +333,52 @@ describe("occurrence selection stays in one place", () => {
     expect(offenders).toEqual([]);
   });
 
+  // Wider than the resolver's consumers: a file that imports the schedule
+  // entity without the resolver can still read the snapshot's sign. A file that
+  // reaches schedule rows only through raw SQL or a DTO is not selected.
+  it("decides direction from the occurrence in every file that imports a schedule", () => {
+    const DECIDERS = ["scheduled-transactions/scheduled-occurrence.service.ts"];
+    // Counted, reviewed exceptions: a hit per line.
+    const ALLOWED_STORED_SIGN = new Map([
+      // `Number(override.amount) > 0` is the sign of a loan-managed override's
+      // own principal line. The override IS the occurrence there, not the
+      // schedule's snapshot.
+      ["loan-installments/project-loan-occurrences.ts", 1],
+    ]);
+    const HOLDS_SCHEDULE =
+      /scheduled-(effective-amount|occurrence)\.service|scheduled-transaction\.entity/;
+
+    const counts = new Map<string, number>();
+    for (const file of files) {
+      if (DECIDERS.includes(file.path)) continue;
+      if (!file.lines.some((l) => HOLDS_SCHEDULE.test(l))) continue;
+      file.lines.forEach((line) => {
+        if (isComment(line)) return;
+        if (STORED_SIGN.test(line)) {
+          counts.set(file.path, (counts.get(file.path) ?? 0) + 1);
+        }
+      });
+    }
+
+    const offenders = [...counts.entries()]
+      .filter(([path, n]) => n > (ALLOWED_STORED_SIGN.get(path) ?? 0))
+      .map(([path, n]) => `${path}: ${n} stored-sign reads`);
+    expect(offenders).toEqual([]);
+    for (const [path, allowed] of ALLOWED_STORED_SIGN) {
+      expect({ path, reads: counts.get(path) ?? 0 }).toEqual({
+        path,
+        reads: allowed,
+      });
+    }
+  });
+
+  it("never defaults an override's amount to another row's amount", () => {
+    const offenders = files.flatMap((file) =>
+      overrideFallbacks(file.path, file.lines),
+    );
+    expect(offenders).toEqual([]);
+  });
+
   /**
    * The candidate prefilter is an optimization over a semantic question, so it has
    * to be provably complete: it may narrow on the stored sign only while keeping
@@ -413,6 +490,38 @@ describe("occurrence selection stays in one place", () => {
       // And the shapes that are the correct answer, so it does not ban them.
       expect(STORED_SIGN.test("occurrence.directionAmount < 0")).toBe(false);
       expect(STORED_SIGN.test("roundMoney(Number(row.amount))")).toBe(false);
+    });
+
+    it("recognises an override-to-base fallback and not an unknown", () => {
+      for (const bad of [
+        "const a = nextOverride?.amount ?? st.amount;",
+        "const a = nextOverride?.amount || st.amount;",
+        "const a = Number(override.amount ?? schedule.amount);",
+        "const a = override?.amount ?? Number(scheduled.amount);",
+        "return nextOverride?.amount ?? amount;",
+        "const due = Number(nextOverride?.amount ?? 0);",
+        "const a = (nextOverride ?? st).amount;",
+        "const amount =\n  nextOverride?.amount ??\n  schedule.amount;",
+        "const a = nextOverride ? nextOverride.amount : st.amount;",
+        "const a = nextOverride!.amount ?? st.amount;",
+        "const a = Number(nextOverride?.amount) || Number(st.amount);",
+        "const a = nextOverride?.amount ?? (st.amount);",
+        "const a = nextOverride?.amount ?? +st.amount;",
+        "const a = (nextOverride ?? this.schedule).amount;",
+      ]) {
+        expect(overrideFallbacks("x.ts", bad.split("\n"))).toHaveLength(1);
+      }
+      for (const ok of [
+        "const a = storedOverride?.amount ?? null;",
+        "const a = override.amount ?? null;",
+        "amount: override.amount ?? null,",
+        "const a = override?.amount ?? undefined;",
+        "// never nextOverride?.amount ?? st.amount",
+        "const a = override ? override.amount : null;",
+        "const a = Number(override?.amount) ?? null;",
+      ]) {
+        expect(overrideFallbacks("x.ts", [ok])).toEqual([]);
+      }
     });
 
     it("does not fire on the prose that describes them", () => {

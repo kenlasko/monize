@@ -47,6 +47,10 @@ import {
   refuseStatedPayment,
 } from "../loan-rate-changes/loan-rate-changes.service";
 import { withScopedDb } from "../common/db/scoped-db";
+import {
+  assertCategoryOwned,
+  assertPayeeOwned,
+} from "../common/owned-references.util";
 import { loanFeeFactsFor } from "../loan-installments/loan-fees";
 import { LoanFee } from "../loan-fees/entities/loan-fee.entity";
 import {
@@ -300,6 +304,9 @@ export class LoanMortgageAccountService {
         accountData.accountType,
         accountData.currencyCode,
       );
+      // Stored ids the FK would accept from another user.
+      await assertCategoryOwned(m, userId, accountData.overpaymentCategoryId);
+      await assertPayeeOwned(m, userId, accountData.overpaymentPayeeId);
       const repo = m.getRepository(Account);
       const account = repo.create({
         ...accountData,
@@ -579,6 +586,9 @@ export class LoanMortgageAccountService {
         accountData.accountType,
         accountData.currencyCode,
       );
+      // Stored ids the FK would accept from another user.
+      await assertCategoryOwned(m, userId, accountData.overpaymentCategoryId);
+      await assertPayeeOwned(m, userId, accountData.overpaymentPayeeId);
       const repo = m.getRepository(Account);
       const account = repo.create({
         ...accountData,

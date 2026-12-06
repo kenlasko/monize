@@ -25,6 +25,7 @@ import { isSupportedLocale } from "../i18n/config";
 import { ImportDefaultsDto } from "./dto/import-defaults.dto";
 import { withScopedDb } from "../common/db/scoped-db";
 import { returnedRows } from "../common/db/query-result";
+import { assertReconciledRowsMatchingMutable } from "../transactions/reconciled-lock.util";
 import { hasMovedRows, MovedCategoryRows } from "./category-moved-rows";
 import {
   investmentCategoryHolders,
@@ -1154,6 +1155,15 @@ export class CategoriesService {
   }> {
     fromCategoryId = fromCategoryId.toLowerCase();
     toCategoryId = toCategoryId?.toLowerCase() ?? null;
+    // The rewrite changes reconciled rows too (the row's own category and a
+    // split line's parent): refused under the strict lock, before any UPDATE.
+    await assertReconciledRowsMatchingMutable(
+      m,
+      userId,
+      `category_id = $2 OR id IN (
+         SELECT transaction_id FROM transaction_splits WHERE category_id = $2)`,
+      [fromCategoryId],
+    );
     const ids = async (sql: string) =>
       returnedRows<{ id: string }>(
         await m.query(sql, [toCategoryId, userId, fromCategoryId]),
