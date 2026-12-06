@@ -616,6 +616,16 @@ export function buildExportTableQueries(
       sql: "SELECT * FROM loan_fees WHERE user_id = $1 ORDER BY created_at, id",
     },
     {
+      // After the accounts it references (docs/specs/superannuation.md).
+      key: "superannuation_funds",
+      sql: "SELECT * FROM superannuation_funds WHERE user_id = $1 ORDER BY created_at, id",
+    },
+    {
+      // After the categories and currencies it references.
+      key: "superannuation_settings",
+      sql: "SELECT * FROM superannuation_settings WHERE user_id = $1",
+    },
+    {
       key: "loan_scenarios",
       sql: "SELECT * FROM loan_scenarios WHERE user_id = $1",
     },

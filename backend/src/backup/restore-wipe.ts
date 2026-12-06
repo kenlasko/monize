@@ -334,6 +334,15 @@ export async function deleteAllUserData(
   // Mortgage fees cascade from accounts and categories; a backup that
   // carries none must not leave the destination's fees behind.
   await manager.query("DELETE FROM loan_fees WHERE user_id = $1", [userId]);
+  // Superannuation funds cascade from accounts; the settings name categories.
+  // A backup that carries neither must not leave the destination's behind.
+  await manager.query("DELETE FROM superannuation_funds WHERE user_id = $1", [
+    userId,
+  ]);
+  await manager.query(
+    "DELETE FROM superannuation_settings WHERE user_id = $1",
+    [userId],
+  );
   await manager.query("DELETE FROM loan_scenarios WHERE user_id = $1", [
     userId,
   ]);
