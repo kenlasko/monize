@@ -22,6 +22,10 @@ import { writeJournal } from "./records";
 import { stagingFor } from "./target";
 
 describe("the launch after a move", () => {
+  // Every case copies a data folder on the real disk with an fsync per file;
+  // on the Windows runner one case can take several seconds.
+  jest.setTimeout(20_000);
+
   let fixture: MoveFixture;
   let events: string[];
   let original: Record<string, string>;
