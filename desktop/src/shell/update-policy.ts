@@ -5,8 +5,9 @@ import { decideOffer } from "./version-policy";
  * ports so the order of things is unit-tested (plan task D8).
  *
  * Rules:
- * - One automatic check, after the stack first reaches `ready`; every other
- *   check is the person's (the tray). Never a check while one is running, a
+ * - At most one automatic check, after the stack first reaches `ready`, and
+ *   only when `checkOnLaunch` is set; every other check is the person's (the
+ *   tray). Never a check while one is running, a
  *   download is in flight or an install has begun.
  * - The download runs in the background (`autoDownload` is off and this module
  *   starts it, after `decideOffer` has accepted the version).
@@ -79,6 +80,11 @@ export interface UpdatePolicyDeps {
   /** Null when updates are off (development without a dev update config). */
   readonly updater: UpdaterPort | null;
   readonly currentVersion: string;
+  /**
+   * Whether the first `ready` starts a check of its own. False means the app
+   * reaches the update feed only when the person chooses Check for updates.
+   */
+  readonly checkOnLaunch: boolean;
   readonly ui: UpdateUi;
   /** The controller's `shutdown()`: memoized, never rejects. */
   readonly stopStack: () => Promise<void>;
@@ -97,7 +103,7 @@ export interface UpdatePolicyDeps {
 export interface UpdatePolicy {
   readonly state: UpdateState;
   onChange(listener: (state: UpdateState) => void): void;
-  /** The supervisor reached `ready`; only the first call checks. */
+  /** The supervisor reached `ready`; only the first call checks, if any. */
   stackReady(): void;
   /** The tray item: check, or offer the restart once a download is ready. */
   menuAction(): void;
@@ -181,7 +187,7 @@ export function createUpdatePolicy(deps: UpdatePolicyDeps): UpdatePolicy {
     },
 
     stackReady() {
-      if (autoChecked) return;
+      if (!deps.checkOnLaunch || autoChecked) return;
       autoChecked = true;
       void policy.check(false);
     },
