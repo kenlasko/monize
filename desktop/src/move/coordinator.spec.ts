@@ -20,6 +20,10 @@ import { stagingFor } from "./target";
 import { withFault } from "./test-faults";
 
 describe("the move coordinator", () => {
+  // Every case copies a data folder on the real disk with an fsync per file;
+  // on the Windows runner one case can take several seconds.
+  jest.setTimeout(20_000);
+
   let fixture: MoveFixture;
   let events: string[];
   let quitting: boolean;
