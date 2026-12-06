@@ -272,6 +272,25 @@ describe("QIF split transfer across currencies (integration)", () => {
       expect(result.skipped).toBe(0);
     });
 
+    it("imports a line naming an unmapped account after the parent's line took the row", async () => {
+      const result = await withUserContext(aliceId, () =>
+        importer.importQifFile(aliceId, {
+          content:
+            "!Type:Bank\nD01/15/2025\nT60.00\nL[Checking]\n^\n" +
+            "D01/15/2025\nT60.00\nL[Unmapped]\n^\n",
+          accountId: targetId,
+          categoryMappings: [],
+          accountMappings: [
+            { originalName: "Checking", accountId: checkingId },
+          ],
+          dateFormat: "MM/DD/YYYY",
+        } as never),
+      );
+
+      expect(result.skipped).toBe(1);
+      expect(result.imported).toBe(1);
+    });
+
     it("still skips the line that names the split's own parent account", async () => {
       const result = await importIntoTarget("Checking", checkingId);
 

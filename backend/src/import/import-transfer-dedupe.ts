@@ -43,10 +43,14 @@ function transferAccountIdOf(
   return undefined;
 }
 
-/** The split-linked counter key: scoped by the split parent's account when the line names one. */
-function splitSignatureKey(qifTx: any, transferAccountId?: string): string {
+/**
+ * The split-linked counter keys of a line: the shared one every line bumps
+ * (the unscoped count of a line naming no known account sees every parent's
+ * rows), then the one scoped by the split parent's account the line names.
+ */
+function splitSignatureKeys(qifTx: any, transferAccountId?: string): string[] {
   const base = `split|${qifTx.date}|${qifTx.amount}`;
-  return transferAccountId ? `${base}|${transferAccountId}` : base;
+  return transferAccountId ? [base, `${base}|${transferAccountId}`] : [base];
 }
 
 /**
@@ -62,7 +66,7 @@ function transferSignatureKeys(ctx: ImportContext, qifTx: any): string[] {
   if (transferAccountId) {
     keys.push(`linked|${qifTx.date}|${qifTx.amount}|${transferAccountId}`);
   }
-  keys.push(splitSignatureKey(qifTx, transferAccountId));
+  keys.push(...splitSignatureKeys(qifTx, transferAccountId));
   return keys;
 }
 
@@ -133,6 +137,12 @@ export async function isDuplicateTransfer(
         `linked|${qifTx.date}|${qifTx.amount}|${mappedTransferAccountId}`,
       );
       if (existingCount > 0 && seenSoFar + 1 <= existingCount) {
+        // A split-linked row is also a linked one (its leg points at the
+        // split's parent), so the row this line takes is gone from the
+        // split-linked counts too.
+        for (const key of splitSignatureKeys(qifTx, mappedTransferAccountId)) {
+          bumpSignature(ctx, key);
+        }
         return true;
       }
     }
@@ -145,37 +155,40 @@ export async function isDuplicateTransfer(
     const splitTransferAccountId = qifTx.transferAccount
       ? transferAccountIdOf(ctx, qifTx.transferAccount)
       : undefined;
-    const splitQuery = ctx.manager
-      .createQueryBuilder(Transaction, "t")
-      .innerJoin(
-        TransactionSplit,
-        "split",
-        "split.linked_transaction_id = t.id",
-      )
-      .where("t.user_id = :userId", { userId: ctx.userId })
-      .andWhere("t.account_id = :accountId", {
-        accountId: ctx.accountId,
-      })
-      .andWhere("t.is_transfer = true")
-      .andWhere("t.transaction_date = :date", { date: qifTx.date })
-      .andWhere("t.amount = :amount", { amount: qifTx.amount })
-      .andWhere(CONFIRMED_AMOUNT_SQL);
-    if (splitTransferAccountId) {
-      splitQuery
+    const splitRows = () =>
+      ctx.manager
+        .createQueryBuilder(Transaction, "t")
+        .innerJoin(
+          TransactionSplit,
+          "split",
+          "split.linked_transaction_id = t.id",
+        )
+        .where("t.user_id = :userId", { userId: ctx.userId })
+        .andWhere("t.account_id = :accountId", {
+          accountId: ctx.accountId,
+        })
+        .andWhere("t.is_transfer = true")
+        .andWhere("t.transaction_date = :date", { date: qifTx.date })
+        .andWhere("t.amount = :amount", { amount: qifTx.amount })
+        .andWhere(CONFIRMED_AMOUNT_SQL);
+
+    // Always count (same rationale as linked transfers above). The line is a
+    // duplicate only while every count still has a row it has not matched:
+    // the shared one over every parent's rows, which a line naming no known
+    // account also takes, and the one of the parent account the line names.
+    const [sharedSeen, scopedSeen] = splitSignatureKeys(
+      qifTx,
+      splitTransferAccountId,
+    ).map((key) => bumpSignature(ctx, key));
+    if (sharedSeen + 1 <= (await splitRows().getCount())) {
+      if (splitTransferAccountId === undefined) return true;
+      const scopedCount = await splitRows()
         .innerJoin(Transaction, "parent", "split.transaction_id = parent.id")
         .andWhere("parent.account_id = :transferAccountId", {
           transferAccountId: splitTransferAccountId,
-        });
-    }
-    const existingCount = await splitQuery.getCount();
-
-    // Always count (same rationale as linked transfers above)
-    const seenSoFar = bumpSignature(
-      ctx,
-      splitSignatureKey(qifTx, splitTransferAccountId),
-    );
-    if (existingCount > 0 && seenSoFar + 1 <= existingCount) {
-      return true;
+        })
+        .getCount();
+      if (scopedSeen + 1 <= scopedCount) return true;
     }
   }
 
