@@ -17,13 +17,17 @@
 --     currencies, both at 1, the positive one is the receiving leg;
 --   * a split's transfer line: the counterpart row (its linked_transaction_id
 --     is the split parent) takes |counterpart.amount| / |line.amount|.
--- amount, original_*, every balance and every other column are left alone.
+-- amount, original_* and every balance are left alone; updated_at moves, as
+-- its trigger makes it on every update. The divisor goes through NULLIF
+-- because PostgreSQL does not promise to evaluate the zero filters first.
 --
 -- No column records which importer wrote a row, so this heals any such pair or
 -- counterpart. A 1 that the two amounts contradict is wrong whatever wrote it,
 -- and the amounts, not the rate, are the facts a transfer is made of.
 --
 -- Deliberately not healed:
+--   * a pair whose amounts an earlier 1:1 edit already made equal: it reads
+--     as a genuine 1:1 transfer and cannot be told apart from one;
 --   * a row with a zero amount on either side, or two amounts of one sign: no
 --     positive rate can be derived from them;
 --   * a derived rate that rounds to exactly 1 (a genuine 1:1 pair) or that the
@@ -46,7 +50,7 @@ DECLARE
     healed_splits INTEGER;
 BEGIN
     UPDATE transactions t
-    SET exchange_rate = ROUND(ABS(t.amount) / ABS(o.amount), 10)
+    SET exchange_rate = ROUND(ABS(t.amount) / NULLIF(ABS(o.amount), 0), 10)
     FROM transactions o, accounts ta, accounts oa
     WHERE t.linked_transaction_id = o.id
       AND o.linked_transaction_id = t.id
@@ -65,14 +69,14 @@ BEGIN
       AND o.shared_expense_posting_id IS NULL
       AND ta.shared_expense_group_id IS NULL
       AND oa.shared_expense_group_id IS NULL
-      AND ROUND(ABS(t.amount) / ABS(o.amount), 10) > 0
-      AND ROUND(ABS(t.amount) / ABS(o.amount), 10) < 1e10
-      AND ROUND(ABS(t.amount) / ABS(o.amount), 10) <> 1;
+      AND ROUND(ABS(t.amount) / NULLIF(ABS(o.amount), 0), 10) > 0
+      AND ROUND(ABS(t.amount) / NULLIF(ABS(o.amount), 0), 10) < 1e10
+      AND ROUND(ABS(t.amount) / NULLIF(ABS(o.amount), 0), 10) <> 1;
 
     GET DIAGNOSTICS healed_pairs = ROW_COUNT;
 
     UPDATE transactions c
-    SET exchange_rate = ROUND(ABS(c.amount) / ABS(s.amount), 10)
+    SET exchange_rate = ROUND(ABS(c.amount) / NULLIF(ABS(s.amount), 0), 10)
     FROM transaction_splits s, transactions p, accounts ca, accounts pa
     WHERE s.linked_transaction_id = c.id
       AND p.id = s.transaction_id
@@ -91,9 +95,9 @@ BEGIN
       AND p.shared_expense_posting_id IS NULL
       AND ca.shared_expense_group_id IS NULL
       AND pa.shared_expense_group_id IS NULL
-      AND ROUND(ABS(c.amount) / ABS(s.amount), 10) > 0
-      AND ROUND(ABS(c.amount) / ABS(s.amount), 10) < 1e10
-      AND ROUND(ABS(c.amount) / ABS(s.amount), 10) <> 1;
+      AND ROUND(ABS(c.amount) / NULLIF(ABS(s.amount), 0), 10) > 0
+      AND ROUND(ABS(c.amount) / NULLIF(ABS(s.amount), 0), 10) < 1e10
+      AND ROUND(ABS(c.amount) / NULLIF(ABS(s.amount), 0), 10) <> 1;
 
     GET DIAGNOSTICS healed_splits = ROW_COUNT;
 

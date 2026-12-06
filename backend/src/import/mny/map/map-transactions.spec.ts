@@ -509,6 +509,33 @@ describe("mapTransactions", () => {
         expect(rates([0, 94.08], ["USD", "GBP"])).toEqual([1, 1]);
       });
 
+      it("keeps both legs at 1 when one account's currency is unknown", () => {
+        expect(rates([-120, 94.08], ["USD", ""])).toEqual([1, 1]);
+      });
+
+      it("puts the line's received rate on the counterpart of an incoming split line", () => {
+        const result = mapTransactions(
+          input({
+            transactions: transactionData({
+              transactions: [
+                mnyTransaction({ handle: 1, account: 1, amount: 100 }),
+                mnyTransaction({ handle: 2, account: null, amount: 100 }),
+                mnyTransaction({ handle: 3, account: 2, amount: -78.4 }),
+              ],
+              splits: [mnySplit({ parent: 1, child: 2, position: 0 })],
+              transfers: [mnyTransfer({ from: 3, to: 2 })],
+            }),
+            currencyByHandle: new Map([
+              [1, "USD"],
+              [2, "GBP"],
+            ]),
+          }),
+        );
+
+        const counterpart = result.transactions.find((t) => t.handle === 3)!;
+        expect(counterpart.exchangeRate).toBe(0.784);
+      });
+
       it("puts the line's received rate on a split transfer line's counterpart", () => {
         const result = mapTransactions(
           input({

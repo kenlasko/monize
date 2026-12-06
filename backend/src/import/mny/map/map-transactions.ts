@@ -1066,6 +1066,11 @@ export function withOneCategoryPerTransfer(
   });
 }
 
+/** Two currencies the file names, and not the same: an unknown one is "". */
+function differentKnownCurrencies(a: string, b: string): boolean {
+  return a !== "" && b !== "" && a !== b;
+}
+
 /**
  * The received rate on a cross-currency transfer (issue #2708, M-26).
  *
@@ -1101,7 +1106,7 @@ export function withTransferRates(
       if (
         linked === undefined ||
         linked.linkedTransactionId !== row.id ||
-        linked.currencyCode === row.currencyCode
+        !differentKnownCurrencies(linked.currencyCode, row.currencyCode)
       ) {
         continue;
       }
@@ -1120,7 +1125,7 @@ export function withTransferRates(
       partner === undefined ||
       partner.linkedTransactionId !== row.id ||
       !partner.isTransfer ||
-      partner.currencyCode === row.currencyCode
+      !differentKnownCurrencies(partner.currencyCode, row.currencyCode)
     ) {
       continue;
     }
