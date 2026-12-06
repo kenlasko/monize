@@ -1978,6 +1978,11 @@ describe("TransactionSplitService", () => {
         40,
       );
       expect(result.linkedTransactionId).toBe("linked-tx-new");
+      // The pair links both ways, as createSplitsInternal writes it.
+      expect(transactionsRepository.update).toHaveBeenCalledWith(
+        "linked-tx-new",
+        { linkedTransactionId: transaction.id },
+      );
     });
 
     it("does not refuse a closed target account for a VOID parent", async () => {
