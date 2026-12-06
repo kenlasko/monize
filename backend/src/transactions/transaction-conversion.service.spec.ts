@@ -483,6 +483,22 @@ describe("TransactionConversionService", () => {
       expect(manager.save).not.toHaveBeenCalled();
     });
 
+    it("refuses an investment transaction's cash leg, writing nothing", async () => {
+      arrangeRow();
+      manager.query.mockImplementation(async (sql: string) =>
+        String(sql).includes("investment_transactions")
+          ? [{ id: "inv-1" }]
+          : [],
+      );
+
+      await expect(
+        service.convertToTransfer(USER, ROW, transferDto),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(manager.update).not.toHaveBeenCalled();
+      expect(manager.save).not.toHaveBeenCalled();
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
+    });
+
     it("reports a row that vanished under the lock as not found", async () => {
       arrangeRow();
       stubLockedTransactions(locks, []);
