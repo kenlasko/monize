@@ -159,7 +159,8 @@ const ENFORCEMENT_SITES: {
     file: "../securities/investment-transactions.service.ts",
     fn: "async removeAll(",
     why: "DELETE /investment-transactions removes every linked cash row",
-  },  {
+  },
+  {
     file: "../categories/categories.service.ts",
     fn: "private async reassignCategoryRows(",
     why: "a category delete with reassign, and the reassign route, rewrite every row holding it",
@@ -169,6 +170,11 @@ const ENFORCEMENT_SITES: {
     file: "../payees/payees.service.ts",
     fn: "async mergePayees(",
     why: "a payee merge rewrites every row of the source payee",
+  },
+  {
+    file: "../payees/payee-auto-merge.service.ts",
+    fn: "private async applyGroup(",
+    why: "an auto-merge group rewrites every row of each source payee",
   },
 ];
 

@@ -1433,13 +1433,15 @@ Enforcement         assertReconciledRowsMutable / assertReconciledIdsMutable /
                     ActionHistoryService.undoTransactionUpdate (undo
                     and redo of a transaction edit), ActionHistoryService.undoBulkUpdate
                     (undo and redo of a bulk update, every row of the snapshot
-                    locked first) and
+                    locked first),
                     InvestmentTransactionsService.updateEmbeddedSplitParent (the
                     split parent's amount recomputed when an embedded investment
                     row changes), CategoriesService.reassignCategoryRows (a
-                    category delete with reassign and the reassign route) and
-                    PayeesService.mergePayees (issue #2709). The two undo
-                    methods, updateEmbeddedSplitParent and reassignCategoryRows
+                    category delete with reassign and the reassign route),
+                    PayeesService.mergePayees and
+                    PayeeAutoMergeService.applyGroup (issue #2709).
+                    undoTransactionUpdate, undoBulkUpdate,
+                    updateEmbeddedSplitParent and reassignCategoryRows
                     receive an ambient EntityManager
                     rather than opening their own withScopedDb, so the guard scans
                     them with a `beforeWrite` marker -- the assertion must precede

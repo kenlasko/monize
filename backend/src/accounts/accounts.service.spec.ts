@@ -2788,6 +2788,31 @@ describe("AccountsService", () => {
   });
 
   describe("createInvestmentAccountPair", () => {
+    it.each([
+      ["overpaymentPayeeId", "payee"],
+      ["overpaymentCategoryId", "category"],
+    ] as const)(
+      "refuses a foreign %s before creating either half",
+      async (field, kind) => {
+        (kind === "payee"
+          ? payeesRepository
+          : categoriesRepository
+        ).count.mockResolvedValue(0);
+
+        await expect(
+          service.createInvestmentAccountPair("user-1", {
+            name: "My Investment",
+            accountType: AccountType.INVESTMENT,
+            currencyCode: "USD",
+            openingBalance: 5000,
+            [field]: "foreign",
+          } as any),
+        ).rejects.toThrow(NotFoundException);
+        expect(accountsRepository.create).not.toHaveBeenCalled();
+        expect(accountsRepository.save).not.toHaveBeenCalled();
+      },
+    );
+
     it("creates cash and brokerage accounts linked together", async () => {
       let saveCallCount = 0;
       accountsRepository.save.mockImplementation((data) => {

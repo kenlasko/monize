@@ -391,6 +391,13 @@ export class TransactionConversionService {
           (leg): leg is LockedTransactionRow => leg !== undefined,
         ),
       );
+      // A trade's cash leg converted to a transfer before that was refused
+      // still belongs to the trade: neither leg is rewritten or deleted alone.
+      for (const leg of [ownLeg, counterpart]) {
+        if (leg && (await isInvestmentCashLeg(m, leg.id))) {
+          throw investmentCashLegLockedError();
+        }
+      }
 
       if (counterpart) {
         counterpartAccountIds.add(counterpart.accountId);

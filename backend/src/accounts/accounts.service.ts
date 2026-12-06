@@ -570,16 +570,7 @@ export class AccountsService {
         userId,
         accountData.assetCategoryId,
       );
-      // Stored ids the FK would accept from another user.
-      if (accountData.interestCategoryId) {
-        await assertLoanInterestCategory(
-          m,
-          userId,
-          accountData.interestCategoryId,
-        );
-      }
-      await assertCategoryOwned(m, userId, accountData.overpaymentCategoryId);
-      await assertPayeeOwned(m, userId, accountData.overpaymentPayeeId);
+      await this.assertCreatedReferencesOwned(m, userId, accountData);
       const repo = m.getRepository(Account);
       const account = repo.create({
         ...accountData,
@@ -602,6 +593,27 @@ export class AccountsService {
     });
 
     return saved;
+  }
+
+  /**
+   * The loan reference ids a create stores from the request: the foreign key
+   * accepts another user's id, so each is checked to be the user's own in the
+   * writing transaction, before the write.
+   */
+  private async assertCreatedReferencesOwned(
+    m: EntityManager,
+    userId: string,
+    data: {
+      interestCategoryId?: string | null;
+      overpaymentCategoryId?: string | null;
+      overpaymentPayeeId?: string | null;
+    },
+  ): Promise<void> {
+    if (data.interestCategoryId) {
+      await assertLoanInterestCategory(m, userId, data.interestCategoryId);
+    }
+    await assertCategoryOwned(m, userId, data.overpaymentCategoryId);
+    await assertPayeeOwned(m, userId, data.overpaymentPayeeId);
   }
 
   /**
@@ -631,6 +643,8 @@ export class AccountsService {
       await assertAccountAmountsPrecision(m, accountData.currencyCode, {
         openingBalance,
       });
+      // Both halves are built from the same request fields.
+      await this.assertCreatedReferencesOwned(m, userId, accountData);
       const repo = m.getRepository(Account);
 
       // Suffixes are localized to the requester's language so the generated

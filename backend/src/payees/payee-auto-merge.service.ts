@@ -28,6 +28,7 @@ import {
   countUncategorizedTransactionsByPayee,
 } from "./payee-backfill.util";
 import { withScopedDb } from "../common/db/scoped-db";
+import { assertReconciledRowsMatchingMutable } from "../transactions/reconciled-lock.util";
 
 export type CategoryMatchMode = "off" | "category" | "subcategory";
 
@@ -770,6 +771,15 @@ export class PayeeAutoMergeService {
           ),
         );
       }
+
+      // The merge rewrites every source's transactions, reconciled ones
+      // included: refused under the strict lock, before the group's first write.
+      await assertReconciledRowsMatchingMutable(
+        m,
+        userId,
+        "payee_id = ANY($2::uuid[])",
+        [sources.map((source) => source.id)],
+      );
 
       // Optional rename of the canonical payee.
       const canonicalName = await this.maybeRenameCanonical(

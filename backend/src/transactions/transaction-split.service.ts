@@ -555,12 +555,17 @@ export class TransactionSplitService {
   }
 
   /**
-   * A closed account takes no new counterpart row, whatever the parent's date
-   * or status (a future date reaches it later through the due-balance cron).
-   * Same refusal as `TransactionsService.assertAccountOpen`.
+   * A closed account takes no counterpart that moves money, whatever the
+   * parent's date: a past date is refused by `updateBalance`, a future one
+   * skipped it and reached the account later through the due-balance cron.
+   * A VOID parent's counterpart moves nothing and is left as it was. Same
+   * refusal as `TransactionsService.assertAccountOpen`.
    */
-  private assertTransferTargetOpen(account: { isClosed?: boolean }): void {
-    if (account.isClosed) {
+  private assertTransferTargetOpen(
+    account: { isClosed?: boolean },
+    parentStatus: TransactionStatus | undefined,
+  ): void {
+    if (account.isClosed && parentStatus !== TransactionStatus.VOID) {
       throw new BadRequestException(
         tr(
           "errors.accounts.modifyBalanceClosed",
@@ -715,7 +720,7 @@ export class TransactionSplitService {
         userId!,
         split.transferAccountId!,
       );
-      this.assertTransferTargetOpen(targetAccount);
+      this.assertTransferTargetOpen(targetAccount, options?.parentStatus);
       const savedSplit = await m.save(splitEntity);
 
       const sourceAccount = await this.accountsService.findOne(
@@ -1598,7 +1603,12 @@ export class TransactionSplitService {
       const targetAccount = splitDto.transferAccountId
         ? await this.accountsService.findOne(userId, splitDto.transferAccountId)
         : null;
-      if (targetAccount) this.assertTransferTargetOpen(targetAccount);
+      if (targetAccount) {
+        this.assertTransferTargetOpen(
+          targetAccount,
+          parent.status as TransactionStatus,
+        );
+      }
 
       const savedSplit = await m.save(split);
 

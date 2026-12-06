@@ -7,6 +7,7 @@ import { Payee } from "./entities/payee.entity";
 import { PayeeAlias } from "./entities/payee-alias.entity";
 import { Category } from "../categories/entities/category.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
+import { UserPreference } from "../users/entities/user-preference.entity";
 import { Warranty } from "../warranties/entities/warranty.entity";
 import { EmailReceiptParser } from "../email-receipts/entities/email-receipt-parser.entity";
 import { Account } from "../accounts/entities/account.entity";
@@ -47,10 +48,16 @@ describe("PayeeAutoMergeService", () => {
   // Rows returned by the uncategorized-count query (manager builder); per test.
   let uncategorizedRows: Array<{ payeeId: string; cnt: string }>;
   let mockQueryRunner: any;
+  let mockPreferencesRepository: Record<string, jest.Mock>;
   let mockDataSource: DataSourceMock;
 
   beforeEach(async () => {
     mockPayeesService = { findAll: jest.fn() };
+    mockPreferencesRepository = {
+      findOne: jest
+        .fn()
+        .mockResolvedValue({ userId, lockReconciledTransactions: false }),
+    };
     mockCategoriesRepository = {
       find: jest.fn().mockResolvedValue([]),
       // The default-category refusal reads the category once, after the lock.
@@ -88,6 +95,7 @@ describe("PayeeAutoMergeService", () => {
     const { manager: txManager, dataSource } = createScopedDbMocks([
       [Category, mockCategoriesRepository],
       [Transaction, mockTransactionsRepository],
+      [UserPreference, mockPreferencesRepository],
     ]);
     mockDataSource = dataSource;
     txManager.findOne.mockResolvedValue(undefined);
@@ -589,6 +597,36 @@ describe("PayeeAutoMergeService", () => {
       });
       expect(mockDataSource.transaction).toHaveBeenCalled();
       expect(mockQueryRunner.manager.save).toHaveBeenCalled();
+    });
+
+    it("refuses a group whose source holds a reconciled transaction under the strict lock, writing nothing", async () => {
+      const m = mockQueryRunner.manager;
+      mockPreferencesRepository.findOne.mockResolvedValue({
+        userId,
+        lockReconciledTransactions: true,
+      });
+      m.query.mockImplementation(async (sql: string) =>
+        sql.includes("bool_or") ? [{ reconciled: true }] : [],
+      );
+
+      const result = await service.applyAutoMerge(userId, [
+        { canonicalPayeeId: "p1", sourcePayeeIds: ["p2"], alias: "*LIDL*" },
+      ]);
+
+      expect(result.groupsMerged).toBe(0);
+      expect(result.failures).toHaveLength(1);
+      expect(m.query).toHaveBeenCalledWith(
+        expect.stringContaining("FOR UPDATE"),
+        [userId, ["p2"], "RECONCILED"],
+      );
+      expect(m.update).not.toHaveBeenCalled();
+      expect(m.save).not.toHaveBeenCalled();
+      expect(m.remove).not.toHaveBeenCalled();
+      expect(
+        m.query.mock.calls.filter(([sql]: [string]) =>
+          sql.trimStart().startsWith("UPDATE"),
+        ),
+      ).toHaveLength(0);
     });
 
     it("moves every reference to a source payee before deleting it", async () => {
