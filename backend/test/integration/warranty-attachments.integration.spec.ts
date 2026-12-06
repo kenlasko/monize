@@ -569,6 +569,34 @@ describe("A warranty's documents under RLS enforcement (WTY-003)", () => {
       expect(delegateList.map((a) => a.id)).toEqual([own.id]);
     });
 
+    it("lists and counts once a purchase receipt the warranty already holds a copy of", async () => {
+      // A copy made by Add Existing before the warranty reached its purchase.
+      const receipt = await asAlice(() =>
+        attachments.create(
+          aliceId,
+          { kind: "transaction", id: linkedTxId },
+          upload("receipt.png", png(9)),
+        ),
+      );
+      const copy = await asAlice(() =>
+        attachments.create(
+          aliceId,
+          { kind: "warranty", id: warrantyId },
+          upload("receipt.png", png(9)),
+          undefined,
+          "receipt",
+        ),
+      );
+
+      const list = await asAlice(() =>
+        attachments.findAllFor(aliceId, { kind: "warranty", id: warrantyId }),
+      );
+      expect(list.map((a) => a.id)).toEqual([copy.id]);
+      expect(list.map((a) => a.id)).not.toContain(receipt.id);
+      const view = await asAlice(() => warranties.findOne(aliceId, warrantyId));
+      expect(view.documentCount).toBe(1);
+    });
+
     it("drops the purchase's attachment from the warranty when the purchase is unlinked", async () => {
       await asAlice(() =>
         attachments.create(

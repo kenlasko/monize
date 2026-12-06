@@ -209,6 +209,9 @@ describe('WarrantyAddExistingDocument', () => {
       offset: 0,
       limit: DOCUMENT_CANDIDATES_PAGE_SIZE,
     });
+    // Only the first page: the two pages loaded before the search are not
+    // drawn again and then cut down.
+    expect(screen.queryByRole('button', { name: /manual\.pdf/ })).not.toBeInTheDocument();
     // The newest documents are back, and the next page can be asked for again.
     expect(row(/receipt\.pdf/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Load More' })).toBeEnabled();

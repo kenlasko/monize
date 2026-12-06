@@ -129,7 +129,9 @@ export function useWarrantyDocumentCandidates(warrantyId: string, search: string
   return {
     // A first page that failed has no rows, not an empty list: `null` while
     // it is retried as well, so a retry in flight never reads as "nothing".
-    items: current === null || (current.failed && current.offset === 0) ? null : current.items,
+    // Nor is a first page still on its way: an earlier answer for the same
+    // search (a search cleared and typed again) is not this request's rows.
+    items: current === null || (current.failed && current.offset === 0) || (offset === 0 && !answered) ? null : current.items,
     hasMore,
     loading,
     failed,

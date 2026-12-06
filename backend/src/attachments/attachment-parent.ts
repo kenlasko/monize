@@ -1,3 +1,5 @@
+import { primaryAttachmentSql } from "./primary-attachment.util";
+
 /**
  * Which row an attachment hangs off.
  *
@@ -192,6 +194,13 @@ export function reachedTransactionIdSql(
  * (`AttachmentsService.getForDownload`), so listing one to a delegate would
  * offer a preview the server then refuses.
  *
+ * A purchase attachment whose file the warranty already holds as its own
+ * document is not reached a second time: before issue 2818, Add Existing
+ * copied the purchase's receipt onto the warranty, and those copies stay. The
+ * file is one document, so it is listed and counted once, as the warranty's
+ * own row (and the same holds for a copy and an upload of the same file that
+ * raced each other on the two parents).
+ *
  * Two dialects, as for a transaction: a predicate about one warranty
  * (`warrantyIdExpr` is a bound parameter or a column), and a join condition
  * for a grouped read over a page of warranties aliased `wAlias`.
@@ -201,8 +210,9 @@ export function attachmentReachableFromWarrantySql(
   warrantyIdExpr: string,
 ): string {
   return (
-    `(${taAlias}.warranty_id = ${warrantyIdExpr} OR ${taAlias}.transaction_id = ` +
-    `(SELECT reach_p.transaction_id FROM warranties reach_p WHERE reach_p.id = ${warrantyIdExpr}))`
+    `(${taAlias}.warranty_id = ${warrantyIdExpr} OR (${taAlias}.transaction_id = ` +
+    `(SELECT reach_p.transaction_id FROM warranties reach_p WHERE reach_p.id = ${warrantyIdExpr})` +
+    ` AND ${notHeldByWarrantySql(taAlias, warrantyIdExpr)}))`
   );
 }
 
@@ -211,7 +221,20 @@ export function warrantyReachesAttachmentJoinSql(
   taAlias: string,
   wAlias: string,
 ): string {
-  return `(${taAlias}.warranty_id = ${wAlias}.id OR ${taAlias}.transaction_id = ${wAlias}.transaction_id)`;
+  return (
+    `(${taAlias}.warranty_id = ${wAlias}.id OR (${taAlias}.transaction_id = ${wAlias}.transaction_id` +
+    ` AND ${notHeldByWarrantySql(taAlias, `${wAlias}.id`)}))`
+  );
+}
+
+/** No document of the warranty is the same file as this purchase attachment. */
+function notHeldByWarrantySql(taAlias: string, warrantyIdExpr: string): string {
+  return (
+    `NOT EXISTS (SELECT 1 FROM transaction_attachments reach_own ` +
+    `WHERE reach_own.warranty_id = ${warrantyIdExpr} ` +
+    `AND reach_own.sha256 = ${taAlias}.sha256 ` +
+    `AND ${primaryAttachmentSql("reach_own")})`
+  );
 }
 
 function unreachableParent(parent: never): never {

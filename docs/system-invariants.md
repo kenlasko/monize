@@ -11224,7 +11224,9 @@ Enforcement         chk_attachment_one_parent requires num_nonnulls of the four
                     rows, since a transaction's attachment keeps its
                     owner-only download), the warranty's documentCount, the
                     Add Existing candidates read and the copy's "already on
-                    this warranty" refusal.
+                    this warranty" refusal. A purchase attachment whose file
+                    the warranty already holds as its own document (a copy
+                    made before the reach) is reached once, as the own row.
 Concurrency scope   the parent row (the cap)
 Retry semantics     --
 Crash semantics     --
