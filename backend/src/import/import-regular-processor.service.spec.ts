@@ -937,7 +937,8 @@ describe("ImportRegularProcessorService", () => {
       expect(
         ctx.transferDupCounts.get("linked|2026-01-15|-200|acc-savings"),
       ).toBe(1);
-      expect(ctx.transferDupCounts.get("split|2026-01-15|-200")).toBe(1);
+      // A line naming a known account is matched as a linked transfer only.
+      expect(ctx.transferDupCounts.has("split|2026-01-15|-200")).toBe(false);
       expect(managerOf(ctx).createQueryBuilder).not.toHaveBeenCalled();
     });
 
@@ -1081,6 +1082,23 @@ describe("ImportRegularProcessorService", () => {
 
       await service.processTransaction(ctx, qifTx);
 
+      expect(ctx.importResult.skipped).toBe(1);
+    });
+
+    it("should still run the split-linked count for a line naming no known account", async () => {
+      const ctx = makeContext();
+      managerOf(ctx).createQueryBuilder.mockReturnValue(
+        makeMockQueryBuilder({ id: "tx-split-linked" }),
+      );
+
+      await service.processTransaction(ctx, {
+        date: "2025-01-15",
+        amount: -100,
+        isTransfer: true,
+        transferAccount: "Unknown",
+      });
+
+      expect(ctx.transferDupCounts.get("split|2025-01-15|-100")).toBe(1);
       expect(ctx.importResult.skipped).toBe(1);
     });
 
