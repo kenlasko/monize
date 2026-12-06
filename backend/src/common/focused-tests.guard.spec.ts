@@ -4,35 +4,78 @@ import { findRepoRoot, gitListFiles, requireRepoRoot } from "./repo-tree.util";
 
 /**
  * A committed focused test (`it.only`, `fit`, ...) makes Jest silently skip every
- * other test in its file. Vitest has `allowOnly: false` and Playwright has
- * `forbidOnly`; Jest has no such option, so this scan is the backend's.
+ * other test in its file. Vitest refuses `.only` under CI by default and
+ * Playwright has `forbidOnly`; Jest has no such option, so this scan is the
+ * backend's.
  */
-
-const SELF = "backend/src/common/focused-tests.guard.spec.ts";
 
 // The fixtures below are assembled so this file does not contain a banned token.
 const BANNED =
-  /\b(it|test|describe)(\.(concurrent|failing))*\.only\b|\b(fit|fdescribe|ftest)(\.each)?\s*[(`]/;
+  /\b(it|test|describe)(\.(concurrent|failing))*\.only\b|\b(fit|fdescribe|ftest)(\.each)?\s*[(\x60]/;
 
 /**
- * The code on a line: nothing for a comment line, and string literals, block
- * comments and a trailing `//` comment removed, so a test named "best fit (x)"
- * is not a focused test. Strings go first: one may hold `//` or `*\/`.
+ * The file's code with the inside of every string, template literal and comment
+ * blanked, in one left-to-right pass so a quote inside a comment or a `*\/`
+ * inside a string cannot end the wrong thing. Delimiters and newlines are kept:
+ * a tagged `fit.each` still reads as one, and line numbers still match.
  */
-function codeOf(line: string): string {
-  const t = line.trim();
-  // A JSDoc body line; a line that only closes a comment keeps its code.
-  if (t.startsWith("*") && !t.startsWith("*/")) return "";
-  return (
-    line
-      .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""')
-      // A template literal keeps its backticks: `fit.each` takes one as a tag.
-      .replace(/`(?:\\.|[^`\\])*`/g, "``")
-      .replace(/\/\*.*?\*\//g, "")
-      .replace(/^.*?\*\//, "")
-      .replace(/\/\*.*$/, "")
-      .replace(/\/\/.*$/, "")
-  );
+function codeOnly(text: string): string {
+  let out = "";
+  let state: "code" | "line" | "block" | "'" | '"' | "`" = "code";
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text[i];
+    const next = text[i + 1];
+    if (c === "\n") {
+      // Only a template literal or a block comment spans lines.
+      if (state !== "`" && state !== "block") state = "code";
+      out += c;
+      continue;
+    }
+    if (state === "code") {
+      if (c === "/" && next === "/") {
+        state = "line";
+        out += "  ";
+        i += 1;
+      } else if (c === "/" && next === "*") {
+        state = "block";
+        out += "  ";
+        i += 1;
+      } else if (c === "\\") {
+        // An escape in a regular-expression literal: keep `\/\/` from reading as `//`.
+        out += "  ";
+        i += 1;
+      } else {
+        if (c === "'" || c === '"' || c === "`") state = c;
+        out += c;
+      }
+    } else if (state === "block") {
+      if (c === "*" && next === "/") {
+        state = "code";
+        out += "  ";
+        i += 1;
+      } else {
+        out += " ";
+      }
+    } else if (state === "line") {
+      out += " ";
+    } else if (c === "\\") {
+      out += "  ";
+      i += 1;
+    } else if (c === state) {
+      state = "code";
+      out += c;
+    } else {
+      out += " ";
+    }
+  }
+  return out;
+}
+
+/** 1-based lines of `text` that hold a focused test. */
+function focusedLines(text: string): number[] {
+  return codeOnly(text)
+    .split("\n")
+    .flatMap((line, i) => (BANNED.test(line) ? [i + 1] : []));
 }
 
 describe("no focused test is committed", () => {
@@ -43,7 +86,6 @@ describe("no focused test is committed", () => {
   ).filter(
     (f) =>
       f.startsWith("backend/") &&
-      f !== SELF &&
       (f.endsWith(".spec.ts") ||
         f.endsWith(".e2e-spec.ts") ||
         (f.startsWith("backend/test/") && f.endsWith(".ts"))),
@@ -61,16 +103,11 @@ describe("no focused test is committed", () => {
   });
 
   it("has no it.only, test.only, describe.only, fit, fdescribe or ftest", () => {
-    const offenders: string[] = [];
-    for (const f of present) {
-      readFileSync(join(root, f), "utf8")
-        .split("\n")
-        .forEach((line, i) => {
-          if (BANNED.test(codeOf(line))) {
-            offenders.push(`${f}:${i + 1}`);
-          }
-        });
-    }
+    const offenders = present.flatMap((f) =>
+      focusedLines(readFileSync(join(root, f), "utf8")).map(
+        (line) => `${f}:${line}`,
+      ),
+    );
     expect(offenders).toEqual([]);
   });
 
@@ -88,11 +125,17 @@ describe("no focused test is committed", () => {
         "test.concurrent" + ".only('x', async () => {});",
         "it.failing" + ".only('x', () => {});",
         "/* focus while debugging */ it" + ".only('x', () => {});",
-        "*/ fit" + "('x', () => {});",
+        "/*\n  a note\n*/ fit" + "('x', () => {});",
         "fit" + ".each`a | b`('x', () => {});",
         "it" + '.only("matches a/*/b", () => {});',
+        "it" + ".only('x', () => expect(s).toMatch(/fail.*/));",
+        "describe(`user's list`, () => { it" + ".only('x', () => {}); });",
+        "expect(p).toMatch(/a\\/\\//); it" + ".only('x', () => {});",
       ]) {
-        expect(BANNED.test(codeOf(bad))).toBe(true);
+        expect({ bad, lines: focusedLines(bad).length }).toEqual({
+          bad,
+          lines: 1,
+        });
       }
     });
 
@@ -104,12 +147,13 @@ describe("no focused test is committed", () => {
         "benefit(1);",
         "const fitted = 1;",
         "// never use it" + ".only",
-        " * a stray it" + ".only skips the rest of the file",
+        "/**\n * a stray it" + ".only skips the rest of the file\n */",
         "/* it" + ".only */ it('x', () => {});",
         'it("picks the best fit (lowest fee)", () => {});',
         "expect(x).toBe(1); // best fit (approx)",
+        "const s = `it" + ".only`;",
       ]) {
-        expect(BANNED.test(codeOf(ok))).toBe(false);
+        expect({ ok, lines: focusedLines(ok) }).toEqual({ ok, lines: [] });
       }
     });
   });

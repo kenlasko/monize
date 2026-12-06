@@ -6216,8 +6216,14 @@ Enforcement         Server: every occurrence-aware surface consumes the occurren
                     that column, warned that a purchase would overdraw an account
                     the trade never moves while the funding account covering it
                     exactly went unprojected.
-                    occurrence-selection.guard.spec.ts is the scan, over the files
-                    that import the resolver or the occurrence service: a second
+                    occurrence-selection.guard.spec.ts is the scan. Two of its
+                    checks read wider: the stored-sign direction read over every
+                    file that imports the schedule entity (one counted exception,
+                    a loan-managed override's own sign in
+                    project-loan-occurrences.ts), and an override amount
+                    defaulted to anything but null over every source file. The
+                    rest read the files that import the resolver or the
+                    occurrence service: a second
                     recurrence loop, a second overrideEffectiveKey lookup, a read
                     of the resolver's `base` outside the two places where the base
                     is the question, a new resolveMany call site, or a direction

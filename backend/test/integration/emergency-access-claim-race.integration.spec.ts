@@ -23,9 +23,11 @@ import { raceTwo } from "../helpers/race";
 
 /**
  * INV-CLAIM-001 on two real connections: a claim link is consumed by one
- * conditional `UPDATE ... WHERE claim_token_used_at IS NULL`, so of two
- * `complete` calls holding the same link exactly one replaces the owner's
- * password and the other is refused before it writes any credential.
+ * conditional `UPDATE`, so of two `complete` calls holding the same link exactly
+ * one replaces the owner's password and the other is refused before it writes
+ * any credential. It proves the consume is one conditional statement, not which
+ * of its predicates refuses the loser: the winner also clears the hash the
+ * loser's `WHERE` matches on.
  *
  * Both calls pass the cheap `findValidContact` pre-check and the bcrypt hash,
  * then park on the contact row lock the gate holds; the loser's `UPDATE`

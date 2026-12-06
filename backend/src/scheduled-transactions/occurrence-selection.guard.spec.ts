@@ -86,16 +86,20 @@ const STORED_SIGN = /Number\(\s*\w+\??\.amount\s*\)[\s)]*[<>]/;
 
 /**
  * An override's amount defaulted to something other than "unknown":
- * `nextOverride?.amount ?? st.amount`, a bare `amount`, a literal `0`, or
- * `(nextOverride ?? st).amount`. `?? null` is the correct answer and does not
- * match. Run over a whole file with comment lines blanked, so a fallback that
- * prettier wraps after `??` is still one match. Unlike the scans above this one
- * reads every source file, so a new surface that never imports the resolver
- * cannot fall back to the snapshot.
+ * `nextOverride?.amount ?? st.amount` (or `||`, `!.`, a `Number(...)` wrapper,
+ * a bare `amount`, a literal `0`, a parenthesized or unary right-hand side),
+ * `(nextOverride ?? st).amount`, and the ternary `nextOverride ?
+ * nextOverride.amount : st.amount`. `?? null` is the correct answer and does
+ * not match. Run over a whole file with comment lines blanked, so a fallback
+ * that prettier wraps after `??` is still one match. Unlike the scans above
+ * this one reads every source file, so a new surface that never imports the
+ * resolver cannot write these shapes; a fallback spelled another way (an `if`
+ * around two assignments) is outside what it checks.
  */
 const OVERRIDE_FALLBACKS = [
-  /[Oo]verride\w*\??\.amount\s*(\?\?|\|\|)\s*(Number\(\s*)?(?!null\b|undefined\b)([A-Za-z_$][\w$]*(\??\.amount)?\b|-?\d)/g,
-  /\(\s*\w*[Oo]verride\w*\s*(\?\?|\|\|)\s*\w+\s*\)\??\.amount\b/g,
+  /[Oo]verride\w*[?!]?\.amount\s*\)?\s*(\?\?|\|\|)\s*[(+]*\s*(Number\(\s*)?(?!null\b|undefined\b)([A-Za-z_$][\w$]*([?!]?\.\w+)*\b|-?\d)/g,
+  /\(\s*\w*[Oo]verride\w*\s*(\?\?|\|\|)\s*[\w$.]+\s*\)[?!]?\.amount\b/g,
+  /\b(\w*[Oo]verride\w*)\s*\?\s*\1[?!]?\.amount\s*:\s*(?!null\b|undefined\b)[\w$(+-]/g,
 ];
 
 /** `path:line` of every override fallback in `lines`, comment lines blanked. */
@@ -498,6 +502,12 @@ describe("occurrence selection stays in one place", () => {
         "const due = Number(nextOverride?.amount ?? 0);",
         "const a = (nextOverride ?? st).amount;",
         "const amount =\n  nextOverride?.amount ??\n  schedule.amount;",
+        "const a = nextOverride ? nextOverride.amount : st.amount;",
+        "const a = nextOverride!.amount ?? st.amount;",
+        "const a = Number(nextOverride?.amount) || Number(st.amount);",
+        "const a = nextOverride?.amount ?? (st.amount);",
+        "const a = nextOverride?.amount ?? +st.amount;",
+        "const a = (nextOverride ?? this.schedule).amount;",
       ]) {
         expect(overrideFallbacks("x.ts", bad.split("\n"))).toHaveLength(1);
       }
@@ -507,6 +517,8 @@ describe("occurrence selection stays in one place", () => {
         "amount: override.amount ?? null,",
         "const a = override?.amount ?? undefined;",
         "// never nextOverride?.amount ?? st.amount",
+        "const a = override ? override.amount : null;",
+        "const a = Number(override?.amount) ?? null;",
       ]) {
         expect(overrideFallbacks("x.ts", [ok])).toEqual([]);
       }
