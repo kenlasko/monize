@@ -270,7 +270,11 @@ operator, and never a row pointing at removed bytes. The location is resolved
 before the commit (`resolveLocationForErasure`), because the
 `auto_backup_settings` row that names the folder cascades with the user. Legacy
 flat files and off-machine copies (INV-BACKUP-004) are not removed. A downgrade
-to a delegate keeps the files, because the account stays.
+to a delegate keeps the files, because the account stays. Two gaps remain: only
+the folder the user's settings name at deletion is erased, so artifacts under a
+backup root the operator has since moved stay; and a backup run already in
+progress when the delete commits can still publish its artifact afterwards,
+because nothing makes the delete wait for or fence that run.
 
 **The store and the off-machine destination must be two places**
 (INV-BACKUP-007). The store's variables are `BACKUP_STORE_S3_*` and the

@@ -80,7 +80,10 @@ describe("UsersService", () => {
   const backupLocation: BackupStoreLocation = {
     target: "local",
     display: "/backups/user-1",
-  };
+    // The shape LocalBackupStorageTarget.resolveLocation returns.
+    folder: "/backups/user-1",
+    legacyBase: "/backups",
+  } as BackupStoreLocation;
   let moduleRef: { get: jest.Mock };
   let emailService: { getStatus: jest.Mock; sendMail: jest.Mock };
   let oauthProviderService: { revokeAllForUser: jest.Mock };

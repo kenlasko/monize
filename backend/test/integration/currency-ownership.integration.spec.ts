@@ -4,6 +4,7 @@ import { CurrenciesService } from "@/currencies/currencies.service";
 import { ExchangeRateService } from "@/currencies/exchange-rate.service";
 import { FxProviderChain } from "@/currencies/providers/fx-provider-chain";
 import { UsersService } from "@/users/users.service";
+import { AutoBackupService } from "@/backup/auto-backup.service";
 import { withSystemContext, withUserContext } from "@/common/db/with-context";
 import {
   cleanTables,
@@ -41,6 +42,10 @@ describe("currency ownership (integration)", () => {
       if (token === CurrenciesService) return currencies;
       if (token === ExchangeRateService) {
         return { refreshAllRates: jest.fn(() => Promise.resolve()) };
+      }
+      // Account deletion erases the user's stored backups; none here.
+      if (token === AutoBackupService) {
+        return { resolveLocationForErasure: () => Promise.resolve(null) };
       }
       throw new Error("unexpected module lookup");
     }),

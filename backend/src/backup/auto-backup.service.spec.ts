@@ -4361,7 +4361,10 @@ describe("AutoBackupService", () => {
     const location: BackupStoreLocation = {
       target: "local",
       display: "/backups/user",
-    };
+      // The shape LocalBackupStorageTarget.resolveLocation returns.
+      folder: "/backups/user",
+      legacyBase: "/backups",
+    } as BackupStoreLocation;
     const entry = (name: string, legacy: boolean): StoredArtifactEntry => ({
       name,
       sizeBytes: 1,
@@ -4403,7 +4406,7 @@ describe("AutoBackupService", () => {
         "a.json.gz",
         "b.json.gz",
       ]);
-      expect(sweep).toHaveBeenCalledWith(location, expect.any(Number));
+      expect(sweep).toHaveBeenCalledWith(location, Number.POSITIVE_INFINITY);
     });
 
     it("carries on and resolves when one remove fails, naming the file", async () => {

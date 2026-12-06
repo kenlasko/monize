@@ -49,7 +49,10 @@ describe("AdminService", () => {
   const backupLocation: BackupStoreLocation = {
     target: "local",
     display: "/backups/user-2",
-  };
+    // The shape LocalBackupStorageTarget.resolveLocation returns.
+    folder: "/backups/user-2",
+    legacyBase: "/backups",
+  } as BackupStoreLocation;
   let transactionManager: Record<string, jest.Mock>;
   let dataSource: Record<string, jest.Mock>;
 

@@ -760,14 +760,15 @@ export class UsersService {
         await currencies.removeUnreferencedCurrencies(manager, createdCodes);
       }),
     );
-    if (backupLocation) {
-      await autoBackup.eraseStoredBackups(userId, backupLocation);
-    }
     // SECURITY: the account is gone; end the OAuth grants an MCP client holds.
     // A failure is logged, not rethrown: the user row no longer exists, so
     // findAccount and validateAccessToken both reject any remaining token
     // ("not_found"), and a 500 would misreport a done delete.
     await this.revokeOAuthAfterDelete(userId);
+    // After the revoke: erasing can take many store calls.
+    if (backupLocation) {
+      await autoBackup.eraseStoredBackups(userId, backupLocation);
+    }
     return { downgraded: false };
   }
 

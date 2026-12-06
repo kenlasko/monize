@@ -473,7 +473,9 @@ export class AutoBackupService {
       }
     }
     try {
-      await this.store.sweepIncomplete(location, Date.now());
+      // Infinity: every leftover is stale, since no run will ever sweep this
+      // namespace again, including one cut short by the deletion itself.
+      await this.store.sweepIncomplete(location, Number.POSITIVE_INFINITY);
     } catch (error) {
       this.logger.error(
         `Cannot sweep incomplete backup writes of deleted user ${userId}; remove them by hand: ${error instanceof Error ? error.message : String(error)}`,
