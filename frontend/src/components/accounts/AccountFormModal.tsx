@@ -137,6 +137,22 @@ export function AccountFormModal({
         if (feePercentEmpty && editingItem.fxFeePercent != null) {
           cleanedData.fxFeePercent = null;
         }
+
+        // Same rule for the other optional numbers: null only when the row
+        // stored a value, so a field hidden for this type is never nulled.
+        for (const key of [
+          'creditLimit',
+          'interestRate',
+          'statementDueDay',
+          'statementSettlementDay',
+        ] as const) {
+          const v = cleanedData[key];
+          const empty =
+            v === undefined || v === '' || (typeof v === 'number' && isNaN(v));
+          if (empty && editingItem[key] != null) {
+            cleanedData[key] = null;
+          }
+        }
       }
 
       Object.keys(cleanedData).forEach((key) => {

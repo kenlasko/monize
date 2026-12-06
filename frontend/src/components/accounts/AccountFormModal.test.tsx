@@ -364,6 +364,67 @@ describe('AccountFormModal', () => {
     const [, payload] = mockUpdate.mock.calls[0];
     expect(payload).not.toHaveProperty('description');
   });
+  it('clears stored credit limit, interest rate and statement days with null when emptied on edit (issue #2712 M-2)', async () => {
+    mockUpdate.mockResolvedValue({});
+    render(
+      <AccountFormModal
+        formModal={buildFormModal({
+          editingItem: {
+            id: 'a-1',
+            accountType: 'CREDIT_CARD',
+            creditLimit: 5000,
+            interestRate: 19.9,
+            statementDueDay: 15,
+            statementSettlementDay: 20,
+          } as Account,
+          isEditing: true,
+        })}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(capturedOnSubmit).not.toBeNull());
+    await act(async () => {
+      await capturedOnSubmit!({
+        name: 'Card',
+        accountType: 'CREDIT_CARD',
+        creditLimit: undefined,
+        interestRate: undefined,
+        statementDueDay: NaN,
+        statementSettlementDay: '',
+      });
+    });
+
+    const [, payload] = mockUpdate.mock.calls[0];
+    expect(payload).toHaveProperty('creditLimit', null);
+    expect(payload).toHaveProperty('interestRate', null);
+    expect(payload).toHaveProperty('statementDueDay', null);
+    expect(payload).toHaveProperty('statementSettlementDay', null);
+  });
+
+  it('does not send null for optional numbers the account never had (issue #2712 M-2)', async () => {
+    mockUpdate.mockResolvedValue({});
+    render(
+      <AccountFormModal
+        formModal={buildFormModal({
+          editingItem: { id: 'a-1', accountType: 'CHEQUING', creditLimit: null } as Account,
+          isEditing: true,
+        })}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(capturedOnSubmit).not.toBeNull());
+    await act(async () => {
+      await capturedOnSubmit!({ name: 'Chq', accountType: 'CHEQUING', creditLimit: undefined });
+    });
+
+    const [, payload] = mockUpdate.mock.calls[0];
+    for (const key of ['creditLimit', 'interestRate', 'statementDueDay', 'statementSettlementDay']) {
+      expect(payload).not.toHaveProperty(key);
+    }
+  });
+
   // A pair is one account with two ledgers, so the form can carry edits to
   // both. The account's own update goes first, since a rename is what the
   // server propagates to the partner.

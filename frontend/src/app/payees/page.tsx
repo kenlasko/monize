@@ -113,7 +113,7 @@ function PayeesContent() {
         defaultCategoryId: formData.defaultCategoryId === '' || formData.defaultCategoryId === undefined
           ? null
           : formData.defaultCategoryId,
-        notes: formData.notes || undefined,
+        notes: formData.notes || null,
       };
 
       if (editingItem) {

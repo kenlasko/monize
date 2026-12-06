@@ -900,6 +900,32 @@ describe('ScheduledTransactionForm', () => {
     expectToggle(endDateCheckbox, true);
   });
 
+  it('sends null endDate and occurrencesRemaining when the limits are switched off on edit (issue #2712 M-2)', async () => {
+    const existingSt = {
+      id: 's1', accountId: 'acc-1', name: 'Lease', amount: -2000,
+      currencyCode: 'CAD', frequency: 'MONTHLY' as const,
+      nextDueDate: '2024-03-01T00:00:00Z', endDate: '2025-12-31T00:00:00Z',
+      occurrencesRemaining: null,
+      isActive: true, autoPost: false, reminderDaysBefore: 3,
+      isTransfer: false, isSplit: false,
+    } as any;
+    mockUpdate.mockClear();
+
+    render(<ScheduledTransactionForm scheduledTransaction={existingSt} />);
+    await waitFor(() => {
+      expect(screen.getByLabelText('End by date')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByLabelText('End by date'));
+    await act(async () => {
+      fireEvent.click(screen.getByText('Update'));
+    });
+
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+    const [, payload] = mockUpdate.mock.calls[0];
+    expect(payload).toHaveProperty('endDate', null);
+    expect(payload).toHaveProperty('occurrencesRemaining', null);
+  });
+
   it('pre-fills occurrences remaining from existing scheduled transaction', async () => {
     const existingSt = {
       id: 's1', accountId: 'acc-1', name: 'Installments', amount: -200,

@@ -1534,11 +1534,12 @@ function InvestmentTransactionFormFields({
           : actionIn(action, interestSecurityActions) && data.securityId
             ? data.securityId
             : undefined,
+        // Empty is "Linked cash (default)"; null clears a previously chosen
+        // account, an omitted key would leave it in place on update.
         fundingAccountId:
-          (actionIn(action, fundingAccountActions) ||
-            actionIn(action, cashDestinationActions)) &&
-          data.fundingAccountId
-            ? data.fundingAccountId
+          actionIn(action, fundingAccountActions) ||
+          actionIn(action, cashDestinationActions)
+            ? data.fundingAccountId || null
             : undefined,
         quantity: isSplit
           ? ratio

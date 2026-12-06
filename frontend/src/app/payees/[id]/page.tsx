@@ -484,7 +484,7 @@ function PayeeDetailContent() {
             formData.defaultCategoryId === '' || formData.defaultCategoryId === undefined
               ? null
               : formData.defaultCategoryId,
-          notes: formData.notes || undefined,
+          notes: formData.notes || null,
         } as UpdatePayeeData;
         const updated = await payeesApi.update(payeeId, cleaned);
         toast.success(tp('page.toasts.updated'));

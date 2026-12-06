@@ -99,12 +99,12 @@ export function BudgetCategoryForm({
     const data: UpdateBudgetCategoryData = {
       amount: formData.amount,
       rolloverType: formData.rolloverType,
-      rolloverCap: formData.rolloverCap ? parseFloat(formData.rolloverCap) : undefined,
-      flexGroup: formData.flexGroup || undefined,
-      categoryGroup: formData.categoryGroup || undefined,
+      rolloverCap: formData.rolloverCap ? parseFloat(formData.rolloverCap) : null,
+      flexGroup: formData.flexGroup || null,
+      categoryGroup: formData.categoryGroup || null,
       alertWarnPercent: parseInt(formData.alertWarnPercent) || 80,
       alertCriticalPercent: parseInt(formData.alertCriticalPercent) || 95,
-      notes: formData.notes || undefined,
+      notes: formData.notes || null,
       ...(showBucketSelect ? { bucketId: formData.bucketId || null } : {}),
     };
 

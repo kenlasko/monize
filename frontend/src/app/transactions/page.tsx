@@ -1118,8 +1118,8 @@ function TransactionsContent() {
     try {
       const cleanedData = {
         ...data,
-        defaultCategoryId: data.defaultCategoryId || undefined,
-        notes: data.notes || undefined,
+        defaultCategoryId: data.defaultCategoryId || null,
+        notes: data.notes || null,
       };
       const updated = await payeesApi.update(editingPayee.id, cleanedData);
       toast.success(t('toasts.payeeUpdated'));
