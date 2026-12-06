@@ -2285,6 +2285,22 @@ describe("AutoBackupService", () => {
       });
     });
 
+    it("is not offered, and the artifact is erased, when the owner was deleted during the run (issue #2712 M-12)", async () => {
+      mockSettingsRepo.find.mockResolvedValue([dueSettings()]);
+      // The export reads the owner; the account is deleted before the fence
+      // that runs after the last store write.
+      const alive = mockUsersRepo.findOne.getMockImplementation()!;
+      let reads = 0;
+      mockUsersRepo.findOne.mockImplementation((args) =>
+        ++reads === 1 ? alive(args) : Promise.resolve(null),
+      );
+
+      await service.handleAutoBackupCron();
+
+      expect(await listBackups(folderFor())).toEqual([]);
+      expect(mockOffsiteDispatch.dispatchAfterBackup).not.toHaveBeenCalled();
+    });
+
     it("is dispatched only after the run's outcome is durable", async () => {
       mockSettingsRepo.find.mockResolvedValue([dueSettings()]);
       const order: string[] = [];

@@ -484,6 +484,31 @@ export class AutoBackupService {
   }
 
   /**
+   * The fence for an account deleted while this run was writing, read after the
+   * run's last store write. If the delete committed before this read, its own
+   * erasure may have listed the namespace before this run published, so this
+   * run erases what it wrote. If it commits after, its erasure lists after
+   * every write here. True when the owner is gone; the run then stops before
+   * recording an outcome or offering an off-machine copy.
+   */
+  private async eraseIfOwnerDeleted(
+    userId: string,
+    location: BackupStoreLocation,
+  ): Promise<boolean> {
+    const owner = await withUserContext(userId, () =>
+      this.scoped(User, (repo) =>
+        repo.findOne({ where: { id: userId }, select: { id: true } }),
+      ),
+    );
+    if (owner) return false;
+    this.logger.warn(
+      `User ${userId} was deleted while a backup run was writing; erasing what it wrote`,
+    );
+    await this.eraseStoredBackups(userId, location);
+    return true;
+  }
+
+  /**
    * The automatic backups this deployment is holding for one user.
    *
    * Only the caller's own namespace is read. The store's `legacy` artifacts --
@@ -1410,6 +1435,9 @@ export class AutoBackupService {
       timezone,
       "manual",
     );
+    if (await this.eraseIfOwnerDeleted(userId, location)) {
+      return { filename, complete: report.complete };
+    }
 
     // Only the outcome columns, through the same targeted UPDATE the cron uses.
     // A whole-entity `save` here wrote back `next_backup_at` from a snapshot
@@ -1836,6 +1864,7 @@ export class AutoBackupService {
       timezone,
       "automatic",
     );
+    if (await this.eraseIfOwnerDeleted(settings.userId, location)) return;
 
     // applyBackupOutcome set lastBackupStatus/Error to reflect a complete
     // ("success") or incomplete ("partial") artifact; record exactly that,

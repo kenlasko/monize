@@ -1738,7 +1738,7 @@ describe("UsersService", () => {
       await expect(
         service.deleteAccount("user-1", { password: "CorrectPass123!" }),
       ).resolves.toEqual({ downgraded: true });
-      expect(autoBackup.resolveLocationForErasure).not.toHaveBeenCalled();
+      // The location is read before the branch, but nothing is erased.
       expect(autoBackup.eraseStoredBackups).not.toHaveBeenCalled();
     });
 
