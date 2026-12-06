@@ -3046,6 +3046,28 @@ describe("AccountsService", () => {
       accountsRepository.save.mockImplementation((data) => data);
     });
 
+    it.each([
+      ["overpaymentPayeeId", "payee"],
+      ["overpaymentCategoryId", "category"],
+    ] as const)(
+      "refuses a foreign %s before the account is written",
+      async (field, kind) => {
+        (kind === "payee"
+          ? payeesRepository
+          : categoriesRepository
+        ).count.mockResolvedValue(0);
+
+        await expect(
+          service.createLoanAccount("user-1", {
+            ...baseLoanDto,
+            [field]: "foreign",
+          } as any),
+        ).rejects.toThrow(NotFoundException);
+        expect(accountsRepository.create).not.toHaveBeenCalled();
+        expect(accountsRepository.save).not.toHaveBeenCalled();
+      },
+    );
+
     it("refuses a loan in a CRYPTO currency before the account is written (INV-CRYPTO-001)", async () => {
       // The payment account is in BTC too, so the source-currency check passes
       // and the kind check is the one that refuses.
@@ -3230,6 +3252,28 @@ describe("AccountsService", () => {
       }));
       accountsRepository.save.mockImplementation((data) => data);
     });
+
+    it.each([
+      ["overpaymentPayeeId", "payee"],
+      ["overpaymentCategoryId", "category"],
+    ] as const)(
+      "refuses a foreign %s before the account is written",
+      async (field, kind) => {
+        (kind === "payee"
+          ? payeesRepository
+          : categoriesRepository
+        ).count.mockResolvedValue(0);
+
+        await expect(
+          service.createMortgageAccount("user-1", {
+            ...baseMortgageDto,
+            [field]: "foreign",
+          } as any),
+        ).rejects.toThrow(NotFoundException);
+        expect(accountsRepository.create).not.toHaveBeenCalled();
+        expect(accountsRepository.save).not.toHaveBeenCalled();
+      },
+    );
 
     it("throws BadRequestException when mortgagePaymentFrequency is missing", async () => {
       await expect(

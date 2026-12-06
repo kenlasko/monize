@@ -46,6 +46,9 @@ describe("CategoriesService write paths (integration)", () => {
   beforeEach(async () => {
     await cleanTables(dataSource, [
       "action_history",
+      "transactions",
+      "accounts",
+      "user_preferences",
       "categories",
       "payees",
       "users",
@@ -108,5 +111,79 @@ describe("CategoriesService write paths (integration)", () => {
       id: payee.id,
     });
     expect(rePayee.defaultCategoryId).toBeNull();
+  });
+
+  // The reassign locks every candidate row and reads whether any is
+  // RECONCILED (`bool_or ... FOR UPDATE`) before its first UPDATE (#2709).
+  describe("a reconciled transaction under the strict lock", () => {
+    async function seed(lockOn: boolean) {
+      const user = await createTestUserDirect(dataSource);
+      const from = await createTestCategory(dataSource, user.id, {
+        name: "From",
+      });
+      const to = await createTestCategory(dataSource, user.id, { name: "To" });
+      await dataSource.query(
+        `INSERT INTO currencies (code, name, symbol, decimal_places)
+         VALUES ('USD', 'US Dollar', '$', 2) ON CONFLICT DO NOTHING`,
+      );
+      await dataSource.query(
+        `INSERT INTO user_preferences (user_id, lock_reconciled_transactions)
+         VALUES ($1, $2)`,
+        [user.id, lockOn],
+      );
+      const [account] = await dataSource.query(
+        `INSERT INTO accounts (user_id, name, account_type, currency_code,
+                               current_balance, opening_balance)
+         VALUES ($1, 'Chequing', 'CHEQUING', 'USD', 0, 0) RETURNING id`,
+        [user.id],
+      );
+      const [tx] = await dataSource.query(
+        `INSERT INTO transactions (user_id, account_id, transaction_date,
+                                   amount, currency_code, status, category_id)
+         VALUES ($1, $2, '2026-01-15', -10, 'USD', 'RECONCILED', $3)
+         RETURNING id`,
+        [user.id, account.id, from.id],
+      );
+      return { user, from, to, txId: tx.id as string };
+    }
+    const categoryOf = async (txId: string) =>
+      (
+        await dataSource.query(
+          `SELECT category_id FROM transactions WHERE id = $1`,
+          [txId],
+        )
+      )[0].category_id as string;
+
+    it("refuses the reassign with 409 and leaves the row on its category", async () => {
+      const { user, from, to, txId } = await seed(true);
+
+      await expect(
+        withUserContext(user.id, () =>
+          service.reassignTransactions(user.id, from.id, to.id),
+        ),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(await categoryOf(txId)).toBe(from.id);
+    });
+
+    it("refuses a delete with reassign and keeps the category", async () => {
+      const { user, from, to, txId } = await seed(true);
+
+      await expect(
+        withUserContext(user.id, () => service.remove(user.id, from.id, to.id)),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(await categoryOf(txId)).toBe(from.id);
+      expect(
+        await dataSource.manager.findOneBy(Category, { id: from.id }),
+      ).not.toBeNull();
+    });
+
+    it("reassigns when the lock is off", async () => {
+      const { user, from, to, txId } = await seed(false);
+
+      await withUserContext(user.id, () =>
+        service.reassignTransactions(user.id, from.id, to.id),
+      );
+      expect(await categoryOf(txId)).toBe(to.id);
+    });
   });
 });

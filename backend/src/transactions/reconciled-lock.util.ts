@@ -223,6 +223,8 @@ export async function assertReconciledRowsMatchingMutable(
   predicateSql: string,
   params: readonly unknown[],
 ): Promise<void> {
+  // Lock off: nothing is refused, so nothing is row-locked either.
+  if (!(await isReconciledLockEnabled(manager, userId))) return;
   const rows: { reconciled: boolean | null }[] = await manager.query(
     `SELECT bool_or(status = $${params.length + 2}) AS reconciled
        FROM (SELECT status FROM transactions

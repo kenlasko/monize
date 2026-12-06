@@ -2181,6 +2181,16 @@ export class ScheduledTransactionsService {
         }
       }
 
+      // A security id the FK would accept from another user; the one writer of
+      // a schedule's split rows, on create and on update.
+      if (inferredKind === SplitKind.INVESTMENT) {
+        await assertSecurityOwned(
+          manager,
+          userId,
+          split.investment?.securityId,
+        );
+      }
+
       const entity = manager.create(ScheduledTransactionSplit, {
         scheduledTransactionId,
         kind: inferredKind,

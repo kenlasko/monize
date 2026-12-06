@@ -9557,6 +9557,51 @@ describe("ScheduledTransactionsService", () => {
       ]);
     });
 
+    it("create() refuses another user's security on a split investment line before writing the line", async () => {
+      accountsService.findOne.mockResolvedValue({
+        id: "acc-1",
+        accountType: "INVESTMENT",
+        accountSubType: "INVESTMENT_CASH",
+        currencyCode: "USD",
+      });
+      scheduledRepo.create.mockImplementation((d) => ({ id: stId, ...d }));
+      scheduledRepo.save.mockImplementation(async (d) => d);
+      securitiesRepo.count.mockResolvedValue(0);
+
+      await expect(
+        service.create(userId, {
+          accountId: "acc-1",
+          name: "Dividend",
+          amount: 8.5,
+          currencyCode: "USD",
+          frequency: "MONTHLY",
+          nextDueDate: "2026-05-09",
+          startDate: "2026-05-09",
+          splits: [
+            { amount: 10, categoryId: "cat-income" },
+            {
+              amount: -1.5,
+              investment: {
+                action: "DIVIDEND",
+                securityId: "foreign-sec",
+                quantity: 1,
+                price: 1.5,
+              },
+            },
+          ],
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(securitiesRepo.count).toHaveBeenCalledWith({
+        where: { id: "foreign-sec", userId },
+      });
+      expect(
+        mockQueryRunner.manager.create.mock.calls.filter(
+          (c: any[]) => c[1]?.kind === "investment",
+        ),
+      ).toHaveLength(0);
+    });
+
     it("update() carries the lines of the split a line continues when it states only its commission", async () => {
       stubFindOne(makeScheduled({ isSplit: true, amount: -757 } as any));
       mockQueryRunner.manager.find.mockImplementation(

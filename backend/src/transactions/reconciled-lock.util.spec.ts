@@ -4,6 +4,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import {
   assertReconciledIdsMutable,
+  assertReconciledRowsMatchingMutable,
   assertReconciledRowsMutable,
   isReconciledLockEnabled,
   isReconciledUndo,
@@ -112,6 +113,35 @@ describe("assertReconciledRowsMutable", () => {
       assertReconciledRowsMutable(manager, "user-1", []),
     ).resolves.toEqual({ undoWindowOpen: false });
     expect(findOne).not.toHaveBeenCalled();
+  });
+});
+
+describe("assertReconciledRowsMatchingMutable", () => {
+  const call = (manager: EntityManager) =>
+    assertReconciledRowsMatchingMutable(manager, "user-1", "payee_id = $2", [
+      "payee-1",
+    ]);
+
+  it("issues no locking query when the lock is off", async () => {
+    const { manager, query } = managerWith(false, [{ reconciled: true }]);
+    await expect(call(manager)).resolves.toBeUndefined();
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("locks the candidates and refuses when one is reconciled and the lock is on", async () => {
+    const { manager, query } = managerWith(true, [{ reconciled: true }]);
+    await expect(call(manager)).rejects.toBeInstanceOf(ConflictException);
+    expect(query).toHaveBeenCalledWith(expect.stringContaining("FOR UPDATE"), [
+      "user-1",
+      "payee-1",
+      TransactionStatus.RECONCILED,
+    ]);
+  });
+
+  it("passes when the lock is on and no candidate is reconciled", async () => {
+    const { manager, query } = managerWith(true, [{ reconciled: null }]);
+    await expect(call(manager)).resolves.toBeUndefined();
+    expect(query).toHaveBeenCalledTimes(1);
   });
 });
 

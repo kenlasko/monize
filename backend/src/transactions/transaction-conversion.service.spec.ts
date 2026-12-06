@@ -547,29 +547,38 @@ describe("TransactionConversionService", () => {
       return leg;
     }
 
-    it.each([
-      ["the counterpart", COUNTERPART],
-      ["the own leg", ROW],
-    ])(
-      "refuses when %s is an investment cash leg, writing nothing",
-      async (_label, cashLegId) => {
-        arrangeLeg();
-        manager.query.mockImplementation(
-          async (sql: string, params?: unknown[]) =>
-            sql.includes("investment_transactions") && params?.[0] === cashLegId
-              ? [{ id: "inv-1" }]
-              : [],
-        );
+    it("refuses when the counterpart is an investment cash leg, writing nothing", async () => {
+      arrangeLeg();
+      manager.query.mockImplementation(
+        async (sql: string, params?: unknown[]) =>
+          sql.includes("investment_transactions") && params?.[0] === COUNTERPART
+            ? [{ id: "inv-1" }]
+            : [],
+      );
 
-        await expect(
-          service.convertToTransaction(USER, ROW, {}),
-        ).rejects.toBeInstanceOf(BadRequestException);
-        expect(manager.delete).not.toHaveBeenCalled();
-        expect(manager.update).not.toHaveBeenCalled();
-        expect(transactionsService.update).not.toHaveBeenCalled();
-        expect(accountsService.updateBalance).not.toHaveBeenCalled();
-      },
-    );
+      await expect(
+        service.convertToTransaction(USER, ROW, {}),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(manager.delete).not.toHaveBeenCalled();
+      expect(manager.update).not.toHaveBeenCalled();
+      expect(transactionsService.update).not.toHaveBeenCalled();
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
+    });
+
+    it("converts an own leg that is an investment cash leg back to a plain row (the repair path)", async () => {
+      arrangeLeg();
+      manager.query.mockImplementation(
+        async (sql: string, params?: unknown[]) =>
+          sql.includes("investment_transactions") && params?.[0] === ROW
+            ? [{ id: "inv-1" }]
+            : [],
+      );
+
+      await service.convertToTransaction(USER, ROW, {});
+
+      expect(updateOf(ROW).length).toBeGreaterThan(0);
+      expect(manager.delete).toHaveBeenCalled();
+    });
 
     it("clears a Transfer category the kept leg held, in the statement that detaches it (INV-CATEGORY-001)", async () => {
       arrangeLeg({ categoryId: "cat-transfer" });
