@@ -188,7 +188,7 @@ implied.
 | INV-BACKUP-003 | A complete local copy exists before any off-machine copy | enforced |
 | INV-BACKUP-004 | The application can add an off-machine copy and never delete or overwrite one | partial |
 | INV-BACKUP-005 | An off-machine copy is verified before it is recorded as done, and a claim nobody finishes is reclaimed | partial |
-| INV-BACKUP-006 | An artifact is published whole or not at all, on every storage target | enforced |
+| INV-BACKUP-006 | An artifact is published whole or not at all, on every storage target | partial |
 | INV-BACKUP-007 | The automatic backup store and the off-machine destination are two places | enforced |
 | INV-BACKUP-008 | The server stores nothing that decrypts to a user's password | partial |
 | INV-BACKUP-009 | A restore writes only the restoring user's rows, and every reference it writes names a row of the same file | enforced |
@@ -8252,7 +8252,16 @@ Required tests      Unit, both targets: local-backup-storage.target.spec.ts and
                     leaves the previous artifact intact). The local half runs
                     against a real mkdtemp, never a mocked fs, because what is
                     claimed is what the directory looks like afterwards.
-Status              enforced
+Status              partial -- the local target is enforced. The s3 half that
+                    belongs to the service (a mismatched checksum is refused, an
+                    aborted upload leaves the key absent) is proved only by
+                    backup-store-s3.integration.spec.ts, which is gated on
+                    BACKUP_STORE_S3_TEST_ENDPOINT; no workflow sets it and the
+                    backend-integration-tests job has no MinIO service, so CI
+                    never runs those cases. The unit suite pins that the put
+                    declares ChecksumSHA256; nothing in CI shows a destination
+                    acting on it. The entry returns to enforced when that job
+                    runs the suite against MinIO.
 ```
 
 ### INV-BACKUP-007 -- the store and the off-machine copy are two places
