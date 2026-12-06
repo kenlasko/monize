@@ -8253,8 +8253,9 @@ Required tests      Unit, both targets: local-backup-storage.target.spec.ts and
                     against a real mkdtemp, never a mocked fs, because what is
                     claimed is what the directory looks like afterwards.
 Status              partial -- the local target is enforced. The s3 half that
-                    belongs to the service (a mismatched checksum is refused, an
-                    aborted upload leaves the key absent) is proved only by
+                    belongs to the service (a mismatched checksum is refused and
+                    leaves the key absent; an aborted publish leaves the previous
+                    artifact intact) is proved only by
                     backup-store-s3.integration.spec.ts, which is gated on
                     BACKUP_STORE_S3_TEST_ENDPOINT; no workflow sets it and the
                     backend-integration-tests job has no MinIO service, so CI
