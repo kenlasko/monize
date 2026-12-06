@@ -234,6 +234,163 @@ describe("ImportRegularProcessorService", () => {
     });
   });
 
+  describe("processTransaction: split sum and VOID rows (#2708)", () => {
+    // A VOID row still makes the call with a zero delta (the closed-account
+    // refusal lives in it), so only a non-zero delta moves a balance.
+    const deltas = (ctx: ImportContext) =>
+      (managerOf(ctx).query.mock.calls as unknown[][])
+        .filter(([sql]) => String(sql).includes("SET current_balance"))
+        .map(([, params]) => (params as unknown[])[0])
+        .filter((delta) => delta !== 0);
+
+    it("refuses a split whose lines do not sum to the parent, writing nothing", async () => {
+      const ctx = makeContext();
+
+      await expect(
+        service.processTransaction(ctx, {
+          date: "2025-01-15",
+          amount: -100,
+          splits: [
+            { amount: -60, category: "A" },
+            { amount: -30, category: "B" },
+          ],
+        }),
+      ).rejects.toThrow();
+
+      expect(managerOf(ctx).save).not.toHaveBeenCalled();
+      expect(deltas(ctx)).toEqual([]);
+      expect(ctx.importResult.imported).toBe(0);
+    });
+
+    it("still skips an unbalanced split row the account already holds", async () => {
+      const ctx = makeContext();
+      ctx.heldExternalIds.set("ofx:A1", {
+        transactionDate: "2025-01-15",
+        amount: -100,
+      });
+
+      await service.processTransaction(ctx, {
+        date: "2025-01-15",
+        amount: -100,
+        fitId: "A1",
+        splits: [
+          { amount: -60, category: "A" },
+          { amount: -30, category: "B" },
+        ],
+      });
+
+      expect(ctx.importResult.skipped).toBe(1);
+      expect(ctx.importResult.skippedRows?.[0]?.reason).toBe("alreadyImported");
+    });
+
+    it("still imports a void split row Money exported at zero with its lines", async () => {
+      const ctx = makeContext();
+
+      await service.processTransaction(ctx, {
+        date: "2025-01-15",
+        amount: 0,
+        void: true,
+        splits: [
+          { amount: -30, category: "A" },
+          { amount: -20, category: "B" },
+        ],
+      });
+
+      expect(ctx.importResult.imported).toBe(1);
+      expect(deltas(ctx)).toEqual([]);
+    });
+
+    it("still imports a balanced split and a one-line split", async () => {
+      const ctx = makeContext();
+      await service.processTransaction(ctx, {
+        date: "2025-01-15",
+        amount: -100,
+        splits: [
+          { amount: -60, category: "A" },
+          { amount: -40, category: "B" },
+        ],
+      });
+      await service.processTransaction(ctx, {
+        date: "2025-01-16",
+        amount: -10,
+        splits: [{ amount: -10, category: "A" }],
+      });
+
+      expect(ctx.importResult.imported).toBe(2);
+      expect(deltas(ctx)).toEqual([-100, -10]);
+    });
+
+    it("moves no balance for a VOID row, and moves it for the same row not void", async () => {
+      const voided = makeContext();
+      await service.processTransaction(voided, {
+        date: "2025-01-15",
+        amount: -25,
+        void: true,
+      });
+      expect(voided.importResult.imported).toBe(1);
+      expect(deltas(voided)).toEqual([]);
+
+      const live = makeContext();
+      await service.processTransaction(live, {
+        date: "2025-01-15",
+        amount: -25,
+      });
+      expect(deltas(live)).toEqual([-25]);
+    });
+
+    it("still refuses a VOID row into a closed account", async () => {
+      const ctx = makeContext();
+      managerOf(ctx).query.mockImplementation((sql: string) =>
+        Promise.resolve(String(sql).includes("is_closed = true") ? [{}] : []),
+      );
+
+      await expect(
+        service.processTransaction(ctx, {
+          date: "2025-01-15",
+          amount: -25,
+          void: true,
+        }),
+      ).rejects.toThrow("The account is closed");
+    });
+
+    it("moves no balance on either leg of a VOID transfer, and moves both when not void", async () => {
+      const run = async (flags: Record<string, unknown>) => {
+        const ctx = makeContext({
+          accountMap: new Map<string, string | null>([["Savings", "acc-sav"]]),
+        });
+        await service.processTransaction(ctx, {
+          date: "2025-01-15",
+          amount: -200,
+          isTransfer: true,
+          transferAccount: "Savings",
+          ...flags,
+        });
+        return ctx;
+      };
+
+      expect(deltas(await run({ void: true }))).toEqual([]);
+      expect(deltas(await run({}))).toEqual([-200, 200]);
+    });
+
+    it("moves no balance on a VOID split-transfer leg", async () => {
+      const ctx = makeContext({
+        accountMap: new Map<string, string | null>([["Savings", "acc-sav"]]),
+      });
+      await service.processTransaction(ctx, {
+        date: "2025-01-15",
+        amount: -100,
+        void: true,
+        splits: [
+          { amount: -60, category: "A" },
+          { amount: -40, isTransfer: true, transferAccount: "Savings" },
+        ],
+      });
+      expect(ctx.importResult.imported).toBe(1);
+      expect(ctx.affectedAccountIds.has("acc-sav")).toBe(true);
+      expect(deltas(ctx)).toEqual([]);
+    });
+  });
+
   describe("processTransaction", () => {
     it("should create a basic transaction and increment imported", async () => {
       const ctx = makeContext();
@@ -1434,6 +1591,47 @@ describe("ImportRegularProcessorService", () => {
       expect(ctx.importResult.imported).toBe(1);
       expect(managerOf(ctx).update).toHaveBeenCalled();
     });
+
+    it.each([
+      [TransactionStatus.UNRECONCILED, [5]],
+      [TransactionStatus.VOID, []],
+    ])(
+      "moves the balance by the confirmed difference only for a leg that is not VOID (%s, #2708)",
+      async (status, expected) => {
+        const ctx = makeContext({
+          accountMap: new Map<string, string | null>([
+            ["USD Account", "acc-usd"],
+          ]),
+        });
+        let qbCallCount = 0;
+        managerOf(ctx).createQueryBuilder.mockImplementation(() => {
+          qbCallCount++;
+          return makeMockQueryBuilder(
+            qbCallCount <= 2
+              ? null
+              : {
+                  id: "tx-pending",
+                  amount: 95,
+                  status,
+                  linkedTransaction: { accountId: "acc-usd" },
+                },
+          );
+        });
+
+        await service.processTransaction(ctx, {
+          date: "2025-01-15",
+          amount: 100,
+          isTransfer: true,
+          transferAccount: "USD Account",
+        });
+
+        const deltas = (managerOf(ctx).query.mock.calls as unknown[][])
+          .filter(([sql]) => String(sql).includes("SET current_balance"))
+          .map(([, params]) => (params as unknown[])[0]);
+        expect(ctx.importResult.imported).toBe(1);
+        expect(deltas).toEqual(expected);
+      },
+    );
 
     it("gives the matched pending row the line's bank id, so the next download of it is skipped", async () => {
       const accountMap = new Map<string, string | null>();

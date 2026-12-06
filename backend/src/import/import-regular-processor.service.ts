@@ -39,6 +39,7 @@ import {
 } from "../common/fx-entry.util";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { tr } from "../i18n/translate";
+import { validateSplitAmountSum } from "../common/split-amount.util";
 import { TransactionRulesApplierService } from "../transaction-rules/transaction-rules-applier.service";
 
 /**
@@ -102,6 +103,23 @@ export class ImportRegularProcessorService {
         ctx.account.currencyCode,
       );
       return;
+    }
+
+    // A split whose lines do not sum to the parent is refused, never written
+    // (the row's savepoint rolls back), after the duplicate checks so a row
+    // already in the ledger is still counted as skipped, and before the
+    // pending-transfer match, which writes. A one-line QIF split
+    // stays accepted, and so does a void row: Money exports one at $0.00 and
+    // keeps its split lines.
+    if (
+      qifTx.splits?.length &&
+      statusFromQifFlags(qifTx) !== TransactionStatus.VOID
+    ) {
+      validateSplitAmountSum(qifTx.splits, qifTx.amount, {
+        decimals: importMoneyDecimals(ctx),
+        allowSinglePassthrough: true,
+        isPassthrough: () => true,
+      });
     }
 
     // Check for pending cross-currency transfers to update
@@ -184,11 +202,12 @@ export class ImportRegularProcessorService {
       await this.processSplits(ctx, qifTx, savedTx, status, baseTime);
     }
 
-    // Update account balance
+    // A VOID row moves no balance (INV-TRANSFER-001), but still takes the
+    // closed-account refusal the call makes.
     await updateAccountBalance(
       ctx.manager,
       ctx.accountId,
-      qifTx.amount,
+      status === TransactionStatus.VOID ? 0 : qifTx.amount,
       importMoneyDecimals(ctx),
     );
 
@@ -327,7 +346,11 @@ export class ImportRegularProcessorService {
 
     const oldAmount = Number(pendingTransfer.amount);
     const newAmount = qifTx.amount;
-    const balanceDiff = newAmount - oldAmount;
+    // A VOID leg contributed nothing and still contributes nothing.
+    const balanceDiff =
+      pendingTransfer.status === TransactionStatus.VOID
+        ? 0
+        : newAmount - oldAmount;
 
     // This account's own file states the amount, so the leg is confirmed:
     // the estimate, its flag and its note go in one update, and the balance
@@ -733,7 +756,11 @@ export class ImportRegularProcessorService {
 
     if (pendingTransfer) {
       const oldAmount = Number(pendingTransfer.amount);
-      const balanceDiff = linkedAmount - oldAmount;
+      // A VOID leg contributed nothing and still contributes nothing.
+      const balanceDiff =
+        pendingTransfer.status === TransactionStatus.VOID
+          ? 0
+          : linkedAmount - oldAmount;
 
       await ctx.manager.update(Transaction, pendingTransfer.id, {
         amount: linkedAmount,
@@ -789,10 +816,12 @@ export class ImportRegularProcessorService {
       linkedTransactionId: savedTx.id,
     });
 
+    // A VOID row moves no balance (INV-TRANSFER-001), but still takes the
+    // closed-account refusal the call makes.
     await updateAccountBalance(
       ctx.manager,
       splitTransferAccountId,
-      linkedAmount,
+      status === TransactionStatus.VOID ? 0 : linkedAmount,
       leg.decimals,
     );
   }
@@ -1055,7 +1084,11 @@ export class ImportRegularProcessorService {
       : null;
 
     if (existingPendingTransfer) {
-      const balanceDiff = leg.amount - Number(existingPendingTransfer.amount);
+      // A VOID leg contributed nothing and still contributes nothing.
+      const balanceDiff =
+        existingPendingTransfer.status === TransactionStatus.VOID
+          ? 0
+          : leg.amount - Number(existingPendingTransfer.amount);
       await ctx.manager.update(Transaction, existingPendingTransfer.id, {
         amount: leg.amount,
         exchangeRate: leg.exchangeRate,
@@ -1104,10 +1137,12 @@ export class ImportRegularProcessorService {
       linkedTransactionId: savedLinkedTx.id,
     });
 
+    // A VOID row moves no balance (INV-TRANSFER-001), but still takes the
+    // closed-account refusal the call makes.
     await updateAccountBalance(
       ctx.manager,
       transferAccountId,
-      leg.amount,
+      status === TransactionStatus.VOID ? 0 : leg.amount,
       leg.decimals,
     );
   }

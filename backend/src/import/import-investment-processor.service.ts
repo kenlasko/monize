@@ -56,6 +56,16 @@ const CASH_ONLY_SIGN: Record<string, -1 | 0 | 1> = {
   cash: 0,
 };
 
+/** Actions whose direction the action itself names (each has an opposite). */
+const DIRECTED_QUANTITY_ACTIONS: ReadonlySet<string> = new Set([
+  InvestmentAction.BUY,
+  InvestmentAction.SELL,
+  InvestmentAction.TRANSFER_IN,
+  InvestmentAction.TRANSFER_OUT,
+  InvestmentAction.ADD_SHARES,
+  InvestmentAction.REMOVE_SHARES,
+]);
+
 @Injectable()
 export class ImportInvestmentProcessorService {
   private readonly logger = new Logger(ImportInvestmentProcessorService.name);
@@ -228,7 +238,13 @@ export class ImportInvestmentProcessorService {
     await assertSecuritiesActiveIn(ctx.manager, ctx.userId, [securityId]);
 
     // Calculate amounts
-    const quantity = qifTx.quantity || 0;
+    // An action with an opposite carries the direction, so its share count is
+    // stored unsigned; any other row (a split's ratio, a reinvestment whose
+    // negative count reverses one) keeps the file's sign.
+    const rawQuantity = qifTx.quantity || 0;
+    const quantity = DIRECTED_QUANTITY_ACTIONS.has(baseInvestmentAction(action))
+      ? Math.abs(rawQuantity)
+      : rawQuantity;
     let price = qifTx.price || 0;
     const commission = qifTx.commission || 0;
     // A QIF `T`/`$` amount is what the trade actually came to.
@@ -575,10 +591,12 @@ export class ImportInvestmentProcessorService {
       isTransfer: !!transferAccountId,
     });
     const savedCashTx = await ctx.manager.save(cashTx);
+    // A VOID row moves no balance (INV-TRANSFER-001), but still takes the
+    // closed-account refusal the call makes.
     await updateAccountBalance(
       ctx.manager,
       cashAccountId,
-      cashAmount,
+      status === TransactionStatus.VOID ? 0 : cashAmount,
       cashDecimals,
     );
 
@@ -633,10 +651,12 @@ export class ImportInvestmentProcessorService {
         await ctx.manager.update(Transaction, savedCashTx.id, {
           linkedTransactionId: savedLinkedTx.id,
         });
+        // A VOID row moves no balance (INV-TRANSFER-001), but still takes the
+        // closed-account refusal the call makes.
         await updateAccountBalance(
           ctx.manager,
           transferAccountId,
-          counterpart.amount,
+          status === TransactionStatus.VOID ? 0 : counterpart.amount,
           await currencyMoneyDecimals(ctx, targetCurrency),
         );
       }
@@ -777,10 +797,12 @@ export class ImportInvestmentProcessorService {
     investmentTx.exchangeRate = converted.exchangeRate;
     await ctx.manager.save(investmentTx);
 
+    // A VOID row moves no balance (INV-TRANSFER-001), but still takes the
+    // closed-account refusal the call makes.
     await updateAccountBalance(
       ctx.manager,
       cashAccountId,
-      cashAmount,
+      cashTx.status === TransactionStatus.VOID ? 0 : cashAmount,
       await currencyMoneyDecimals(ctx, cashAccountCurrency),
     );
   }
