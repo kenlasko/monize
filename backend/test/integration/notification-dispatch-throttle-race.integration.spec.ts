@@ -74,19 +74,19 @@ describe("notification dispatch throttle race (integration, INV-DISPATCH-003)", 
     module = await createIntegrationModule([NotificationCenterModule]);
     db = module.get(DataSource);
     sendToUser = jest.fn().mockResolvedValue(undefined);
-    const push = {
+    const push: Partial<jest.Mocked<PushSubscriptionService>> = {
       sendToUser,
-    } as unknown as jest.Mocked<PushSubscriptionService>;
-    const email = {
+    };
+    const email: Partial<jest.Mocked<EmailService>> = {
       getStatus: jest.fn().mockReturnValue({ configured: false }),
       sendMail: jest.fn(),
-    } as unknown as jest.Mocked<EmailService>;
+    };
     dispatch = new NotificationDispatchService(
       db,
       module.get(NotificationService),
       module.get(NotificationPreferenceService),
-      push,
-      email,
+      push as unknown as PushSubscriptionService,
+      email as unknown as EmailService,
       module.get(ConfigService),
       module.get(I18nService),
     );

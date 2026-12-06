@@ -12,15 +12,27 @@ const SELF = "backend/src/common/focused-tests.guard.spec.ts";
 
 // The fixtures below are assembled so this file does not contain a banned token.
 const BANNED =
-  /\b(it|test|describe)(\.(concurrent|failing))*\.only\b|\b(fit|fdescribe|ftest)\s*(\.each\s*)?\(/;
+  /\b(it|test|describe)(\.(concurrent|failing))*\.only\b|\b(fit|fdescribe|ftest)(\.each)?\s*[(`]/;
 
-/** The code on a line: block-comment text removed, and nothing for a comment line. */
+/**
+ * The code on a line: nothing for a comment line, and string literals, block
+ * comments and a trailing `//` comment removed, so a test named "best fit (x)"
+ * is not a focused test. Strings go first: one may hold `//` or `*\/`.
+ */
 function codeOf(line: string): string {
-  const code = line.replace(/\/\*.*?\*\//g, "").replace(/^.*\*\//, "");
-  const t = code.trim();
-  return t.startsWith("//") || t.startsWith("*") || t.startsWith("/*")
-    ? ""
-    : code;
+  const t = line.trim();
+  // A JSDoc body line; a line that only closes a comment keeps its code.
+  if (t.startsWith("*") && !t.startsWith("*/")) return "";
+  return (
+    line
+      .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""')
+      // A template literal keeps its backticks: `fit.each` takes one as a tag.
+      .replace(/`(?:\\.|[^`\\])*`/g, "``")
+      .replace(/\/\*.*?\*\//g, "")
+      .replace(/^.*?\*\//, "")
+      .replace(/\/\*.*$/, "")
+      .replace(/\/\/.*$/, "")
+  );
 }
 
 describe("no focused test is committed", () => {
@@ -77,6 +89,8 @@ describe("no focused test is committed", () => {
         "it.failing" + ".only('x', () => {});",
         "/* focus while debugging */ it" + ".only('x', () => {});",
         "*/ fit" + "('x', () => {});",
+        "fit" + ".each`a | b`('x', () => {});",
+        "it" + '.only("matches a/*/b", () => {});',
       ]) {
         expect(BANNED.test(codeOf(bad))).toBe(true);
       }
@@ -92,6 +106,8 @@ describe("no focused test is committed", () => {
         "// never use it" + ".only",
         " * a stray it" + ".only skips the rest of the file",
         "/* it" + ".only */ it('x', () => {});",
+        'it("picks the best fit (lowest fee)", () => {});',
+        "expect(x).toBe(1); // best fit (approx)",
       ]) {
         expect(BANNED.test(codeOf(ok))).toBe(false);
       }

@@ -137,6 +137,10 @@ describe('MonthlyCategoryBreakdownReport yearly view', () => {
     window.localStorage.clear();
     mockDateRange = 'custom';
     mockOffset = 0;
+    // A test that moves the window and fails before it restores it must not
+    // leak that window into the next test.
+    mockResolvedRange.start = '2024-11-15';
+    mockResolvedRange.end = '2025-06-30';
     mockGetMonthlyCategoryBreakdown.mockResolvedValue(response);
   });
 

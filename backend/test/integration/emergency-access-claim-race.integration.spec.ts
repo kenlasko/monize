@@ -58,6 +58,12 @@ describe("emergency access claim race (integration, INV-CLAIM-001)", () => {
     // Real token service and database; stubbed only what reaches outside them:
     // the breach lookup (a network call), the OAuth revoker (resolved through
     // the module ref) and the CSRF key.
+    const auth: Partial<jest.Mocked<AuthService>> = {
+      getCsrfKey: jest.fn().mockReturnValue("claim-race-csrf-key"),
+    };
+    const breach: Partial<jest.Mocked<PasswordBreachService>> = {
+      isBreached: jest.fn().mockResolvedValue(false),
+    };
     controller = new EmergencyAccessClaimController(
       db,
       new TokenService(
@@ -65,8 +71,8 @@ describe("emergency access claim race (integration, INV-CLAIM-001)", () => {
         db,
         configDouble,
       ),
-      { getCsrfKey: () => "claim-race-csrf-key" } as unknown as AuthService,
-      { isBreached: async () => false } as unknown as PasswordBreachService,
+      auth as unknown as AuthService,
+      breach as unknown as PasswordBreachService,
       new EncryptionService({
         get: (key: string, fallback?: string) =>
           key === "ENCRYPTION_KEY"

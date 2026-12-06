@@ -85,13 +85,31 @@ const BASE_READ = /(?<!\.)\.base\b/;
 const STORED_SIGN = /Number\(\s*\w+\??\.amount\s*\)[\s)]*[<>]/;
 
 /**
- * An override's amount defaulted to the schedule's: `nextOverride?.amount ??
- * st.amount`, or to a bare `amount` taken from it. `?? null` is the correct
- * "unknown" and does not match. Unlike the scans above this one reads every source file, so a
- * new surface that never imports the resolver cannot fall back to the snapshot.
+ * An override's amount defaulted to something other than "unknown":
+ * `nextOverride?.amount ?? st.amount`, a bare `amount`, a literal `0`, or
+ * `(nextOverride ?? st).amount`. `?? null` is the correct answer and does not
+ * match. Run over a whole file with comment lines blanked, so a fallback that
+ * prettier wraps after `??` is still one match. Unlike the scans above this one
+ * reads every source file, so a new surface that never imports the resolver
+ * cannot fall back to the snapshot.
  */
-const OVERRIDE_FALLBACK =
-  /[Oo]verride\w*\??\.amount\s*(\?\?|\|\|)\s*(Number\(\s*)?(?!null\b|undefined\b)[A-Za-z_$][\w$]*(\??\.amount)?\b/;
+const OVERRIDE_FALLBACKS = [
+  /[Oo]verride\w*\??\.amount\s*(\?\?|\|\|)\s*(Number\(\s*)?(?!null\b|undefined\b)([A-Za-z_$][\w$]*(\??\.amount)?\b|-?\d)/g,
+  /\(\s*\w*[Oo]verride\w*\s*(\?\?|\|\|)\s*\w+\s*\)\??\.amount\b/g,
+];
+
+/** `path:line` of every override fallback in `lines`, comment lines blanked. */
+function overrideFallbacks(path: string, lines: string[]): string[] {
+  const text = lines.map((l) => (isComment(l) ? "" : l)).join("\n");
+  const found: string[] = [];
+  for (const pattern of OVERRIDE_FALLBACKS) {
+    for (const match of text.matchAll(pattern)) {
+      const line = text.slice(0, match.index).split("\n").length;
+      found.push(`${path}:${line}`);
+    }
+  }
+  return found;
+}
 
 /**
  * The files that hold a resolved occurrence or the resolver's own result -- the
@@ -351,15 +369,9 @@ describe("occurrence selection stays in one place", () => {
   });
 
   it("never defaults an override's amount to another row's amount", () => {
-    const offenders: string[] = [];
-    for (const file of files) {
-      file.lines.forEach((line, i) => {
-        if (isComment(line)) return;
-        if (OVERRIDE_FALLBACK.test(line)) {
-          offenders.push(`${file.path}:${i + 1}`);
-        }
-      });
-    }
+    const offenders = files.flatMap((file) =>
+      overrideFallbacks(file.path, file.lines),
+    );
     expect(offenders).toEqual([]);
   });
 
@@ -483,16 +495,20 @@ describe("occurrence selection stays in one place", () => {
         "const a = Number(override.amount ?? schedule.amount);",
         "const a = override?.amount ?? Number(scheduled.amount);",
         "return nextOverride?.amount ?? amount;",
+        "const due = Number(nextOverride?.amount ?? 0);",
+        "const a = (nextOverride ?? st).amount;",
+        "const amount =\n  nextOverride?.amount ??\n  schedule.amount;",
       ]) {
-        expect(OVERRIDE_FALLBACK.test(bad)).toBe(true);
+        expect(overrideFallbacks("x.ts", bad.split("\n"))).toHaveLength(1);
       }
       for (const ok of [
         "const a = storedOverride?.amount ?? null;",
         "const a = override.amount ?? null;",
         "amount: override.amount ?? null,",
         "const a = override?.amount ?? undefined;",
+        "// never nextOverride?.amount ?? st.amount",
       ]) {
-        expect(OVERRIDE_FALLBACK.test(ok)).toBe(false);
+        expect(overrideFallbacks("x.ts", [ok])).toEqual([]);
       }
     });
 
