@@ -51,6 +51,8 @@ import {
 } from "../test-helpers/scoped-db-testing";
 import { Currency } from "../currencies/entities/currency.entity";
 import { Category } from "../categories/entities/category.entity";
+import { Payee } from "../payees/entities/payee.entity";
+import { Security } from "../securities/entities/security.entity";
 import { currencyPlacesRepoMock } from "../test-helpers/currency-places-testing";
 import {
   answerCategoryFinds,
@@ -72,6 +74,8 @@ describe("ScheduledTransactionsService", () => {
   let preferencesRepo: Record<string, jest.Mock>;
   let payrollRulesRepo: Record<string, jest.Mock>;
   let chargesRepo: Record<string, jest.Mock>;
+  let payeesRepo: Record<string, jest.Mock>;
+  let securitiesRepo: Record<string, jest.Mock>;
   let accountsService: Record<string, jest.Mock>;
   let transactionsService: Record<string, jest.Mock>;
   // The FX trio the effective-amount resolver reads, plus the `create` the
@@ -264,7 +268,13 @@ describe("ScheduledTransactionsService", () => {
     // Every category a schedule names is the owner's Expense category unless
     // a test says otherwise (the fit helper's reads).
     categoriesRepo = categoryFitRepoMock();
+    // Every payee and security a schedule names is the owner's unless a test
+    // says otherwise (the ownership count).
+    payeesRepo = { count: jest.fn().mockResolvedValue(1) };
+    securitiesRepo = { count: jest.fn().mockResolvedValue(1) };
     const tenantMocks = createScopedDbMocks([
+      [Payee, payeesRepo],
+      [Security, securitiesRepo],
       [Category, categoriesRepo],
       [Currency, currencyPlacesRepoMock({ BTC: 8 })],
       [ScheduledTransaction, scheduledRepo],
@@ -449,6 +459,31 @@ describe("ScheduledTransactionsService", () => {
       await service.create(userId, { ...baseDto, paymentWebsite: input });
 
       expect(scheduledRepo.create.mock.calls[0][0].paymentWebsite).toBe(stored);
+    });
+
+    it("refuses another user's payee before writing", async () => {
+      payeesRepo.count.mockResolvedValue(0);
+
+      await expect(
+        service.create(userId, { ...baseDto, payeeId: "foreign-payee" }),
+      ).rejects.toThrow(NotFoundException);
+      expect(payeesRepo.count).toHaveBeenCalledWith({
+        where: { id: "foreign-payee", userId },
+      });
+      expect(scheduledRepo.save).not.toHaveBeenCalled();
+    });
+
+    it("accepts the user's own payee", async () => {
+      const saved = makeScheduled();
+      scheduledRepo.save.mockResolvedValue(saved);
+      stubFindOne(saved);
+
+      await service.create(userId, { ...baseDto, payeeId: "payee-1" });
+
+      expect(payeesRepo.count).toHaveBeenCalledWith({
+        where: { id: "payee-1", userId },
+      });
+      expect(scheduledRepo.save).toHaveBeenCalled();
     });
 
     it("refuses a currencyCode other than the schedule account's before writing (A26-S15-10)", async () => {
@@ -2419,6 +2454,26 @@ describe("ScheduledTransactionsService", () => {
       await service.update(userId, stId, { accountId: "acc-2" });
 
       expect(accountsService.findOne).toHaveBeenCalledWith(userId, "acc-2");
+    });
+
+    it("refuses another user's payee before writing", async () => {
+      stubFindOne(makeScheduled({ payeeId: "payee-1" }));
+      payeesRepo.count.mockResolvedValue(0);
+
+      await expect(
+        service.update(userId, stId, { payeeId: "foreign-payee" }),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+    });
+
+    it("does not re-check a payee the row already holds", async () => {
+      stubFindOne(makeScheduled({ payeeId: "payee-1" }));
+      payeesRepo.count.mockResolvedValue(0);
+
+      await service.update(userId, stId, { payeeId: "payee-1", name: "Rent" });
+
+      expect(payeesRepo.count).not.toHaveBeenCalled();
+      expect(mockQueryRunner.manager.update).toHaveBeenCalled();
     });
 
     it("refuses a currencyCode other than the account's before writing", async () => {
@@ -5167,6 +5222,24 @@ describe("ScheduledTransactionsService", () => {
       expect(created.investmentQuantity).toBe(1);
       expect(created.investmentPrice).toBe(500);
       expect(result).toEqual(saved);
+    });
+
+    it("refuses another user's security before writing", async () => {
+      accountsService.findOne.mockResolvedValue({
+        id: "acc-inv",
+        userId,
+        accountSubType: "INVESTMENT_BROKERAGE",
+        currencyCode: "USD",
+      });
+      securitiesRepo.count.mockResolvedValue(0);
+
+      await expect(service.create(userId, investmentBaseDto)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(securitiesRepo.count).toHaveBeenCalledWith({
+        where: { id: "sec-voo", userId },
+      });
+      expect(scheduledRepo.save).not.toHaveBeenCalled();
     });
 
     it("post() dispatches a BUY through InvestmentTransactionsService.create", async () => {

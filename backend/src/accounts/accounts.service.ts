@@ -83,6 +83,10 @@ import { didYouMean } from "../common/name-suggestions.util";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { withSystemContext } from "../common/db/with-context";
 import { withScopedDb } from "../common/db/scoped-db";
+import {
+  assertCategoryOwned,
+  assertPayeeOwned,
+} from "../common/owned-references.util";
 import { lockAccountsForBalanceWrite } from "../common/db/locks";
 import { affectedRowCount } from "../common/db/query-result";
 import {
@@ -566,6 +570,16 @@ export class AccountsService {
         userId,
         accountData.assetCategoryId,
       );
+      // Stored ids the FK would accept from another user.
+      if (accountData.interestCategoryId) {
+        await assertLoanInterestCategory(
+          m,
+          userId,
+          accountData.interestCategoryId,
+        );
+      }
+      await assertCategoryOwned(m, userId, accountData.overpaymentCategoryId);
+      await assertPayeeOwned(m, userId, accountData.overpaymentPayeeId);
       const repo = m.getRepository(Account);
       const account = repo.create({
         ...accountData,
@@ -1443,6 +1457,39 @@ export class AccountsService {
             account.currencyCode,
           );
           account.sourceAccountId = nextSourceId;
+        }
+        // Ownership of an id this write stores, checked only when it differs
+        // from the stored one (the form resends it) and before the save.
+        if (
+          updateAccountDto.principalCategoryId &&
+          updateAccountDto.principalCategoryId !== account.principalCategoryId
+        ) {
+          await assertCategoryOwned(
+            m,
+            userId,
+            updateAccountDto.principalCategoryId,
+          );
+        }
+        if (
+          updateAccountDto.overpaymentCategoryId &&
+          updateAccountDto.overpaymentCategoryId !==
+            account.overpaymentCategoryId
+        ) {
+          await assertCategoryOwned(
+            m,
+            userId,
+            updateAccountDto.overpaymentCategoryId,
+          );
+        }
+        if (
+          updateAccountDto.overpaymentPayeeId &&
+          updateAccountDto.overpaymentPayeeId !== account.overpaymentPayeeId
+        ) {
+          await assertPayeeOwned(
+            m,
+            userId,
+            updateAccountDto.overpaymentPayeeId,
+          );
         }
         if (updateAccountDto.principalCategoryId !== undefined)
           account.principalCategoryId = updateAccountDto.principalCategoryId;
