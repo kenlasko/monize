@@ -520,6 +520,7 @@
     "uncategorized": "Non catégorisé",
     "other": "Autre",
     "insideOther": "{count, plural, one {# catégorie dans Autres} other {# catégories dans Autres}}",
+    "netRefunds": "Remboursements nets",
     "topLevelOnly": "Catégories de premier niveau",
     "topLevelOnlyHint": "Compter les sous-catégories dans leur catégorie parente",
     "viewCallouts": "Étiquettes",

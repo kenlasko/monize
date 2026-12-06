@@ -520,6 +520,7 @@
     "uncategorized": "Niet gecategoriseerd",
     "other": "Overig",
     "insideOther": "{count, plural, one {# categorie in Overig} other {# categorieën in Overig}}",
+    "netRefunds": "Netto terugbetalingen",
     "topLevelOnly": "Hoofdcategorieën",
     "topLevelOnlyHint": "Subcategorieën bij hun hoofdcategorie tellen",
     "viewCallouts": "Labels",

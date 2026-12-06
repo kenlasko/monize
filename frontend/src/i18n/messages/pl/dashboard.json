@@ -520,6 +520,7 @@
     "uncategorized": "Bez kategorii",
     "other": "Inne",
     "insideOther": "{count, plural, one {# kategoria w Inne} few {# kategorie w Inne} many {# kategorii w Inne} other {# kategorii w Inne}}",
+    "netRefunds": "Zwroty netto",
     "topLevelOnly": "Kategorie nadrzędne",
     "topLevelOnlyHint": "Licz podkategorie w kategorii nadrzędnej",
     "viewCallouts": "Etykiety",

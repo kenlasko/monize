@@ -520,6 +520,7 @@
     "uncategorized": "अवर्गीकृत",
     "other": "अन्य",
     "insideOther": "{count, plural, one {अन्य में # श्रेणी} other {अन्य में # श्रेणियाँ}}",
+    "netRefunds": "शुद्ध रिफ़ंड",
     "topLevelOnly": "शीर्ष स्तर की श्रेणियाँ",
     "topLevelOnlyHint": "उपश्रेणियों को उनकी मूल श्रेणी में गिनें",
     "viewCallouts": "लेबल",
