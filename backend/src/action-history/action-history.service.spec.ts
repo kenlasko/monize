@@ -5587,11 +5587,12 @@ describe("ActionHistoryService", () => {
             /SET current_balance = current_balance \+ \$1/.test(sql),
           ),
         ).toEqual([]);
-        // A VOID leg and a leg linked elsewhere moved nothing: only the
-        // create's own account is recomputed.
+        // The leg linked elsewhere was not removed; the VOID leg was, so its
+        // account is recomputed like the create's own (a no-op for net worth,
+        // which never counts a VOID row).
         expect(
-          netWorth.triggerDebouncedRecalc.mock.calls.map(([id]) => id),
-        ).toEqual(["acc-1"]);
+          netWorth.triggerDebouncedRecalc.mock.calls.map(([id]) => id).sort(),
+        ).toEqual(["acc-1", "loan"]);
       });
     });
 

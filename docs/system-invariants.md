@@ -10337,6 +10337,14 @@ Enforcement         The action list is a closed union: RULE_ACTION_TYPES and
                     each leg through removeLockedTransactionLeg
                     (deletionBalanceEffect); redo of such a create is refused
                     (REDO_CREATE_WITH_LEGS) because the legs cannot be replayed.
+                    Both undos report the accounts they moved (undoRuleRun's
+                    affectedAccountIds; undoTransactionCreate returns the row's
+                    own account and each removed leg's, also when a scheduled
+                    posting's undo removes the posted row), and
+                    ActionHistoryService.undo and redo dispatch
+                    NetWorthService.triggerDebouncedRecalc for each one after
+                    the commit, never inside it (recomputeMovedAccounts,
+                    INV-CACHE-001).
                     A create by an actor who is not the owner
                     (JointRegisterService.create, the acting
                     POST /transactions and the acting scheduled post pass
@@ -10407,7 +10415,15 @@ Required tests      Present: rule-effects.spec.ts ("changes only category, payee
                     accounts") and rule-run-undo.spec.ts ("when the row's
                     structure is no longer the run's", "a transfer whose link
                     changed since the run") assert the undo of the create and of
-                    the run; rule-effects.structural.spec.ts
+                    the run; action-history.rule-run.spec.ts ("recomputes the
+                    net worth of every account the undo moved, after the
+                    commit", and none for a refused undo), the "a create that
+                    wrote legs in other accounts" block of
+                    action-history.service.spec.ts and
+                    action-history.scheduled-posting.spec.ts ("a posted
+                    transaction's moved accounts are recomputed after the
+                    commit") assert the after-commit net-worth dispatch of both
+                    undos; rule-effects.structural.spec.ts
                     ("structuralNotAllowed") and the "the owner's structural
                     rules on a grantee's create" block of
                     backend/test/integration/joint-accounts.integration.spec.ts
@@ -10416,18 +10432,15 @@ Required tests      Present: rule-effects.spec.ts ("changes only category, payee
                     Missing: a two-connection test of the run's account-lock
                     order (transaction-rules-run.structure-commit.spec.ts asserts
                     only that the locks are taken once, before the first write);
-                    no net-worth recompute is dispatched after
-                    the undo of a structural run, so the net-worth series can lag
-                    until the next recompute; a test for the target account
-                    closed between plan and write.
+                    a test for the target account closed between plan and
+                    write.
 Status              partial
 ```
 
-Status is `partial` because the undo of a structural run (and of a create that a
-rule restructured) reverses the counterpart balance but does not dispatch the
-net-worth recompute for the accounts it moved (INV-CACHE-001), and the
-closed-target-account race rolls the create back instead of skipping the action.
-It becomes `enforced` when both are closed with tests.
+Status is `partial` because the closed-target-account race rolls the create back
+instead of skipping the action. It becomes `enforced` when that is closed with a
+test. (The undo of a structural run, and of a create a rule restructured, now
+dispatches the net-worth recompute for every account it moved after the commit.)
 
 Lock order, stated as the code has it: a run takes its transaction-row locks
 (`lockTransactionRows`, ascending id), then every target account at once in
