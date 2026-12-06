@@ -2859,6 +2859,99 @@ describe("McpTransactionsTools", () => {
       expect(parsed.ids).toEqual(["tf1", "tf1"]);
     });
 
+    it("names an individual card that fails at commit by the caller's item index", async () => {
+      relayService.emitPendingAction.mockResolvedValue(false);
+      acceptingClient();
+      // Items: [transfer, standard A (unknown account), standard B]. Cards run
+      // standard first, so B is card 0 and the transfer card 1; the transfer
+      // fails at commit and must be named as item 0, not card 1.
+      prepService.prepareCreate.mockResolvedValue({
+        okPreviews: [stdPreview],
+        okCreatePayee: [true],
+        okSplits: [undefined],
+        okIndex: [1],
+        previewRows: [{ status: "error" }, { status: "ok" }],
+        skipped: [{ index: 0, reason: "Unknown account: Nowhere" }],
+      });
+      prepService.prepareCreateTransfer.mockResolvedValue({
+        okPreviews: [xferPreview],
+        okIndex: [0],
+        previewRows: [{ status: "ok" }],
+        skipped: [],
+      });
+      actionBuilder.buildCreateTransaction.mockReturnValue({
+        type: "create_transaction",
+        preview: { accountName: "Checking", amount: -50, currencyCode: "USD" },
+        descriptor: {
+          type: "create_transaction",
+          accountId: "a1",
+          amount: -50,
+          transactionDate: "2025-01-15",
+          payeeId: null,
+          payeeName: null,
+          createPayee: false,
+          categoryId: null,
+          description: null,
+          currencyCode: "USD",
+        },
+      });
+      actionBuilder.buildCreateTransfer.mockReturnValue({
+        type: "create_transfer",
+        preview: {
+          fromAccountName: "Checking",
+          toAccountName: "Savings",
+          amount: 100,
+          currencyCode: "USD",
+        },
+        descriptor: {
+          type: "create_transfer",
+          fromAccountId: "a1",
+          toAccountId: "a2",
+          transactionDate: "2025-01-15",
+          amount: 100,
+          fromCurrencyCode: "USD",
+          toCurrencyCode: "USD",
+          exchangeRate: 1,
+          toAmount: 100,
+          payeeId: null,
+          payeeName: "Rent",
+          createPayee: false,
+        },
+      });
+      transactionsService.create.mockResolvedValue({
+        id: "t-b",
+        transactionDate: "2025-01-15",
+      });
+      transactionsService.createTransfer.mockRejectedValue(
+        new BadRequestException("Account is closed"),
+      );
+
+      const result = await handlers["manage_transactions"](
+        {
+          operation: "create",
+          items: [
+            {
+              fromAccountName: "Checking",
+              toAccountName: "Savings",
+              amount: 100,
+              date: "2025-01-15",
+            },
+            { accountName: "Nowhere", amount: -50, date: "2025-01-15" },
+            { accountName: "Checking", amount: -50, date: "2025-01-15" },
+          ],
+          approvalMode: "individual",
+        },
+        ctx,
+      );
+
+      const parsed = result.structuredContent as any;
+      expect(parsed.ids).toEqual(["t-b"]);
+      expect(parsed.skipped).toEqual([
+        { index: 1, reason: "Unknown account: Nowhere" },
+        { index: 0, reason: expect.any(String) },
+      ]);
+    });
+
     it("commits an individual create_transfer card with the category its descriptor carries", async () => {
       relayService.emitPendingAction.mockResolvedValue(false);
       acceptingClient();

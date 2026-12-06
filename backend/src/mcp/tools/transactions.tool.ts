@@ -1358,8 +1358,8 @@ export class McpTransactionsTools {
   ) {
     const single = items.length === 1;
 
-    // A single split transaction is its own rich unit; handle it on a dedicated
-    // path (the bulk prepare/preview helpers do not carry splits).
+    // A single split transaction is its own rich unit, handled on a dedicated
+    // path; bulk rows carry their lines through prepareCreate's okSplits.
     if (single && items[0].splits) {
       return this.manageCreateSplit(
         server,
@@ -1514,7 +1514,10 @@ export class McpTransactionsTools {
           this.actionBuilder.buildCreateTransfer(userId, p),
         ),
       ];
-      return this.runIndividual(server, ctx, userId, cards, prepSkipped);
+      return this.runIndividual(server, ctx, userId, cards, prepSkipped, [
+        ...std.okIndex.map((i) => standardAt[i]),
+        ...xfer.okIndex.map((i) => transferAt[i]),
+      ]);
     }
 
     // bulk mode: one card per kind that has ok rows.
@@ -1763,6 +1766,7 @@ export class McpTransactionsTools {
 
     if (approvalMode === "individual") {
       const cards: PendingAiAction[] = [];
+      const cardItemIndex: number[] = [];
       const skipped: { index: number; reason: string }[] = [];
       for (let i = 0; i < items.length; i++) {
         try {
@@ -1770,6 +1774,7 @@ export class McpTransactionsTools {
             userId,
             this.toUpdateRow(items[i]),
           );
+          cardItemIndex.push(i);
           cards.push(
             result.kind === "transfer"
               ? this.actionBuilder.buildUpdateTransfer(userId, result.preview)
@@ -1792,7 +1797,14 @@ export class McpTransactionsTools {
         );
       const budget = await this.writeLimiter.reserve(userId, cards.length);
       if (budget) return budget;
-      return this.runIndividual(server, ctx, userId, cards, skipped);
+      return this.runIndividual(
+        server,
+        ctx,
+        userId,
+        cards,
+        skipped,
+        cardItemIndex,
+      );
     }
 
     // bulk mode
@@ -2003,6 +2015,8 @@ export class McpTransactionsTools {
     userId: string,
     cards: PendingAiAction[],
     skipped: { index: number; reason: string }[],
+    /** Each card's item index in the call; absent, a card is named by its place in this run. */
+    cardItemIndex?: readonly number[],
   ) {
     // Relay path: emit each card; the browser confirms+commits each. Only the
     // round that asks may do this -- see emitOrConfirm.
@@ -2040,8 +2054,12 @@ export class McpTransactionsTools {
         id = await this.commitCard(userId, card, removedIds);
       } catch (err) {
         // Best-effort per card, like the bulk loop: the ids already committed
-        // stay in the result. The index is the card's place in this run.
-        skipped.push({ index, reason: safeErrorMessage(err) });
+        // stay in the result. The index is the card's item in the call when
+        // the caller mapped it, else the card's place in this run.
+        skipped.push({
+          index: cardItemIndex?.[index] ?? index,
+          reason: safeErrorMessage(err),
+        });
         continue;
       }
       // A delete card for a row id listed twice counts once.
