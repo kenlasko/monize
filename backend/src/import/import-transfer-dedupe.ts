@@ -103,7 +103,7 @@ export async function isDuplicateTransfer(
       qifTx.transferAccount,
     );
     if (mappedTransferAccountId) {
-      const existingCount = await ctx.manager
+      const linkedCount = await ctx.manager
         .createQueryBuilder(Transaction, "t")
         .innerJoin(Transaction, "linked", "t.linked_transaction_id = linked.id")
         .where("t.user_id = :userId", { userId: ctx.userId })
@@ -118,6 +118,31 @@ export async function isDuplicateTransfer(
           linkedAccountId: mappedTransferAccountId,
         })
         .getCount();
+      // A split-linked leg from that account is in the linked count when it
+      // points back at its split's parent; one that does not (relinked from a
+      // placeholder, or added to an existing split) is counted here, once.
+      const unlinkedSplitCount = await ctx.manager
+        .createQueryBuilder(Transaction, "t")
+        .innerJoin(
+          TransactionSplit,
+          "split",
+          "split.linked_transaction_id = t.id",
+        )
+        .innerJoin(Transaction, "parent", "split.transaction_id = parent.id")
+        .where("t.user_id = :userId", { userId: ctx.userId })
+        .andWhere("t.account_id = :accountId", {
+          accountId: ctx.accountId,
+        })
+        .andWhere("t.is_transfer = true")
+        .andWhere("t.transaction_date = :date", { date: qifTx.date })
+        .andWhere("t.amount = :amount", { amount: qifTx.amount })
+        .andWhere(CONFIRMED_AMOUNT_SQL)
+        .andWhere("t.linked_transaction_id IS NULL")
+        .andWhere("parent.account_id = :transferAccountId", {
+          transferAccountId: mappedTransferAccountId,
+        })
+        .getCount();
+      const existingCount = linkedCount + unlinkedSplitCount;
 
       // Always count every QIF entry with this signature, even when
       // existingCount is zero (fresh import). This ensures that when the
@@ -134,11 +159,10 @@ export async function isDuplicateTransfer(
     }
   }
 
-  // Check for split-linked transfers (same counting approach). A line naming
-  // a known account is matched by the linked check above alone: a
-  // split-linked row's leg points at its split's parent, so every split-linked
-  // row from that account is already in the linked count, and one from any
-  // other account is a different transfer, never this line's duplicate.
+  // Check for split-linked transfers (same counting approach), for a line
+  // naming no known account. A line naming one was matched above against that
+  // account's linked and split-linked rows; a split-linked row from any other
+  // account is a different transfer, never this line's duplicate.
   if (
     qifTx.isTransfer &&
     !(qifTx.transferAccount && transferAccountIdOf(ctx, qifTx.transferAccount))
