@@ -1380,21 +1380,31 @@ Enforcement         CrossOwnerAccessService.assertAccessStillHeld, on the
                     the toggle also refuse a row the owner moved out of the
                     joint account). Delegation section and capability flags are
                     one conditional UPDATE keyed on the owner (A26-M05);
-                    createDelegate's link reads the login FOR UPDATE.
-Concurrency scope   per delegation
+                    createDelegate's link reads the login FOR UPDATE, and
+                    resetDelegatePassword decides "no other owner" in the
+                    transaction that writes the credential, after the
+                    delegation FOR SHARE and the login FOR NO KEY UPDATE (which
+                    conflicts with the link's FOR UPDATE but not with a token
+                    rotation's foreign-key FOR KEY SHARE).
+Concurrency scope   per delegation; per login for a link against a reset
 Failure response    404 / 403, nothing written.
 Required tests      Under the unprivileged role with RLS enforced, the owner's
                     change committed between the grantee's authorization and the
                     write: backend/test/integration/delegated-write-recheck.integration.spec.ts.
+                    A link and a reset of one login forced to interleave on its
+                    row lock, in both orders:
+                    backend/test/integration/delegate-password-reset-race.integration.spec.ts.
 Status              partial
 ```
 
 Open, by design of the 2026-10 remediation split: the joint category create
 (`JointCategoriesService.create`) still writes under the bypass with no
-in-transaction re-check, since `CategoriesService.create` has no hook yet; and
-`resetDelegatePassword` still checks "no other owner" in one transaction and writes
-the credential in another (its write half is changed by the auth stream; the link
-side of the serialization, `createDelegate` locking the login, is in place).
+in-transaction re-check, since `CategoriesService.create` has no hook yet. The
+reset side is closed: `resetDelegatePassword` re-reads the delegation, locks the
+login and counts the login's other owners inside the transaction that writes the
+credential, so a link that commits first refuses the reset (403, password
+unchanged) and a link that comes second finds the login already delegated and
+leaves the credential alone.
 
 ### INV-RECONCILE-001 -- while the strict lock is on, a reconciled transaction is not altered
 
