@@ -24,6 +24,7 @@ import {
   createTestCategory,
   createTestPayee,
 } from "../helpers/test-factories";
+import { raceTwo } from "../helpers/race";
 
 /**
  * The acceptance case of docs/specs/transaction-rules-structural-actions.md
@@ -542,6 +543,92 @@ describe("Transaction rules structural actions (integration)", () => {
       });
       expect(await balanceOf(loanId)).toBe(-20000);
       expect(await balanceOf(checkingId)).toBe(5000 - 640.15);
+    });
+  });
+
+  /**
+   * INV-RULE-001: a target account closed between the plan and the write is a
+   * skipped structural action (`transfer_account_unavailable`), never a failed
+   * create. The gate is the close itself, uncommitted on its own connection
+   * and holding the loan account's row lock: the create plans from the
+   * committed (open) account, then waits on that lock where its write locks
+   * the target, and the close commits while it waits.
+   */
+  describe("a target account closed while the create waits on it", () => {
+    const closeLoanWhileCreating = (amount: number, payee: string) =>
+      raceTwo(
+        db,
+        () => create(IN_WINDOW, amount, payee),
+        async () => undefined,
+        {
+          gate: {
+            sql: `UPDATE accounts SET is_closed = true, closed_date = $2
+                   WHERE id = $1`,
+            params: [loanId, IN_WINDOW],
+            parked: 1,
+          },
+        },
+      );
+
+    const loanRows = async (): Promise<number> =>
+      Number(
+        (
+          await db.query(
+            `SELECT COUNT(*) AS n FROM transactions WHERE account_id = $1`,
+            [loanId],
+          )
+        )[0].n,
+      );
+
+    it("skips the conversion and keeps the create, with no counterpart and no loan movement", async () => {
+      await createThreeRules();
+
+      const outcome = await closeLoanWhileCreating(
+        -640.15,
+        text("640,15", "0,00"),
+      );
+
+      expect(outcome.reasons).toEqual([]);
+      const created = (outcome.a as PromiseFulfilledResult<{ id: string }>)
+        .value;
+      expect(await rowOf(created.id)).toMatchObject({
+        account_id: checkingId,
+        is_transfer: false,
+        is_split: false,
+        linked_transaction_id: null,
+      });
+      expect(await loanRows()).toBe(0);
+      expect(await balanceOf(loanId)).toBe(-20000);
+      expect(await balanceOf(checkingId)).toBe(5000 - 640.15);
+      expect(
+        (
+          await db.query(`SELECT is_closed FROM accounts WHERE id = $1`, [
+            loanId,
+          ])
+        )[0].is_closed,
+      ).toBe(true);
+    });
+
+    it("skips the split whose transfer part targets it and keeps the create", async () => {
+      await createThreeRules();
+
+      const outcome = await closeLoanWhileCreating(
+        -1500.75,
+        text("1200,50", "300,25"),
+      );
+
+      expect(outcome.reasons).toEqual([]);
+      const created = (outcome.a as PromiseFulfilledResult<{ id: string }>)
+        .value;
+      expect(await rowOf(created.id)).toMatchObject({
+        account_id: checkingId,
+        is_transfer: false,
+        is_split: false,
+      });
+      expect(await splitsOf(created.id)).toEqual([]);
+      expect(await loanRows()).toBe(0);
+      expect(await balanceOf(loanId)).toBe(-20000);
+      expect(await balanceOf(checkingId)).toBe(5000 - 1500.75);
     });
   });
 
