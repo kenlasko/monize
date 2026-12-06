@@ -67,6 +67,7 @@ describe("TransactionsController", () => {
       getTagKeyBreakdown: jest.fn(),
       getRecurringCharges: jest.fn(),
       bulkUpdate: jest.fn(),
+      previewReportBulk: jest.fn(),
       getRecent: jest.fn(),
       getFxFeeSummary: jest.fn(),
       getFxFeeTotals: jest.fn(),
@@ -1464,6 +1465,30 @@ describe("TransactionsController", () => {
         dto,
       );
     });
+  });
+
+  describe("report bulk previews", () => {
+    const dto = {
+      mode: "filter" as const,
+      reportCategoryScope: { reportSide: "income" as never },
+    };
+    const preview = { count: 1, partial: [], digest: "d".repeat(64) };
+
+    it.each([
+      ["update", "previewBulkUpdate"],
+      ["delete", "previewBulkDelete"],
+    ] as const)(
+      "previews a report-scoped %s for the authenticated user",
+      async (action, handler) => {
+        mockService.previewReportBulk.mockResolvedValue(preview);
+        await expect(controller[handler](mockReq, dto)).resolves.toBe(preview);
+        expect(mockService.previewReportBulk).toHaveBeenCalledWith(
+          "user-1",
+          action,
+          dto,
+        );
+      },
+    );
   });
 
   describe("createTransfer()", () => {
