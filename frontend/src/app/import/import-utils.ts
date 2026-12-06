@@ -1,4 +1,4 @@
-import { ImportDuplicateRow, ImportSkippedRow, ParsedQifResponse } from '@/lib/import';
+import { CsvColumnMappingConfig, ImportDuplicateRow, ImportSkippedRow, ParsedQifResponse } from '@/lib/import';
 export { formatAccountType, isInvestmentBrokerageAccount } from '@/lib/account-utils';
 
 /**
@@ -19,6 +19,8 @@ export interface ImportFileData {
   parsedData: ParsedQifResponse;
   selectedAccountId: string;
   matchConfidence: MatchConfidence;
+  /** CSV only: this file's own column mapping, set when its headers differ from the first file's. */
+  columnMapping?: CsvColumnMappingConfig;
 }
 
 /**
@@ -53,6 +55,8 @@ export interface BulkImportResult {
     skippedRows?: ImportSkippedRow[];
     errors: number;
     errorMessages: string[];
+    warnings?: string[];
+    mergedTransfersDeleted?: number;
     categoriesNotFitting?: number;
     loanAccountsNeedingSetup?: Array<{
       accountId: string;
