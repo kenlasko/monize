@@ -96,17 +96,6 @@ export class LoanFeesService {
         fees,
         account.interestCategoryId,
       );
-      // The settlement does not price fee lines yet (spec section 8): a
-      // mortgage whose bank debits a matching rule settles cannot also
-      // carry fees, which would leave every one of them unsettled.
-      if (fees.length > 0 && account.paymentMatchingRuleId) {
-        throw new BadRequestException(
-          tr(
-            "errors.loanFees.paymentMatchingUnsupported",
-            "Payment matching cannot settle a mortgage payment that includes fees yet. Turn off payment matching or remove the fees.",
-          ),
-        );
-      }
       const previous = await this.readFees(m, accountId);
 
       await this.syncTemplate(m, userId, account, previous, fees);

@@ -1144,8 +1144,7 @@
     "unpriceable": "Les frais \"{{ name }}\" ne peuvent pas être calculés : le prêt hypothécaire n'a pas de capital initial. Saisissez d'abord le montant emprunté à l'origine.",
     "ambiguousLine": "Le paiement planifié comporte déjà plusieurs lignes dans la catégorie des frais \"{{ name }}\". Supprimez d'abord les lignes en trop du paiement planifié.",
     "mortgageOnly": "Seuls les comptes hypothécaires peuvent avoir des frais.",
-    "mortgageScheduleOnly": "Des frais ne peuvent être ajoutés qu'à un prêt hypothécaire doté de son paiement planifié.",
-    "paymentMatchingUnsupported": "Le rapprochement des paiements ne peut pas encore solder un paiement hypothécaire qui comprend des frais. Désactivez le rapprochement des paiements ou supprimez les frais."
+    "mortgageScheduleOnly": "Des frais ne peuvent être ajoutés qu'à un prêt hypothécaire doté de son paiement planifié."
   },
   "help": {
     "pageNotFound": "Page d'aide introuvable",

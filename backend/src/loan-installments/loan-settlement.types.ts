@@ -73,6 +73,17 @@ export interface LoanSettlementParts {
 }
 
 /**
+ * A mortgage fee line a settlement writes (`docs/specs/mortgage-fees.md`
+ * section 8): the fee's category and name (the line's memo) and the amount
+ * its terms charge at the slot, unsigned, in the currency's unit.
+ */
+export interface LoanSettlementFeeLine {
+  readonly categoryId: string;
+  readonly name: string;
+  readonly amount: number;
+}
+
+/**
  * A planned settlement: the slot, what the installment was priced on, what it
  * came to and which lines the split carries. Every money figure is a number
  * at the precision its comment states; `pricingColumn` turns it into the
@@ -103,9 +114,9 @@ export interface LoanSettlementPlan {
   readonly priced: LoanSettlementParts;
   /** The installment as the bank books it, in the currency's unit: `P`, `I`, `E`, `T`. */
   readonly booked: LoanSettlementParts;
-  /** `abs(row.amount)`, 4dp. */
+  /** `abs(row.amount)`, 4dp: the whole row, fee lines included. */
   readonly paid: number;
-  /** `paid - booked.total`, 4dp. */
+  /** `paid - feeTotal - booked.total`, 4dp: what the amount policy decided on. */
   readonly difference: number;
   readonly outcome: LoanSettlementOutcome;
   /** The written principal line, in the currency's unit (unsigned). */
@@ -116,6 +127,13 @@ export interface LoanSettlementPlan {
   readonly extraPrincipal: number;
   /** The signed amount the interest line absorbed under the tolerance (rows 2 and 7 of the table); 0 otherwise. */
   readonly toleranceApplied: number;
+  /**
+   * The mortgage's fee lines priced at the slot and written beside the loan
+   * lines, in the fees' display order; empty for a loan without fees.
+   */
+  readonly fees: readonly LoanSettlementFeeLine[];
+  /** The sum of `fees`, in the currency's unit; 0 without fees. */
+  readonly feeTotal: number;
   readonly policy: LoanSettlementPolicy;
   /** True when the slot is the schedule's `next_due_date`, so the write advances the cursor (spec section 12.3). */
   readonly advancesCursor: boolean;
@@ -259,6 +277,16 @@ export interface LoanSettlementPricingRecord {
     readonly interest: string;
     readonly extra: string;
   };
+  /**
+   * The fee lines written (`docs/specs/mortgage-fees.md` section 8), at the
+   * currency's unit. Present only when the installment carried fees, so the
+   * record of a loan without fees is unchanged.
+   */
+  readonly fees?: readonly {
+    readonly categoryId: string;
+    readonly name: string;
+    readonly amount: string;
+  }[];
 }
 
 const STORAGE_DECIMALS = 4;
@@ -309,5 +337,14 @@ export function pricingColumn(
       interest: unit(plan.interest),
       extra: unit(plan.extraPrincipal),
     },
+    ...(plan.fees.length > 0
+      ? {
+          fees: plan.fees.map((fee) => ({
+            categoryId: fee.categoryId,
+            name: fee.name,
+            amount: unit(fee.amount),
+          })),
+        }
+      : {}),
   };
 }

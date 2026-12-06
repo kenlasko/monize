@@ -32,6 +32,7 @@ import {
   selectOccurrenceSlot,
   settlementWindow,
 } from "./occurrence-slots";
+import { originalPrincipalOf } from "./loan-fees";
 import {
   LoanFactsUnavailable,
   LoanSettlementFacts,
@@ -40,6 +41,7 @@ import {
   LOAN_SETTLEMENT_MEMOS,
   LOAN_SETTLEMENT_TOLERANCE_MINOR_UNITS,
   LoanSettlementAction,
+  LoanSettlementFeeLine,
   LoanSettlementMissingInput,
   LoanSettlementOutcome,
   LoanSettlementParts,
@@ -65,6 +67,10 @@ import {
  * through, with the matched slot as its boundary (decision 11), the dated
  * payment of decision 12 and the settlement's own missing-data rule
  * (decision 16: a missing rate or cadence refuses, never defaults).
+ *
+ * A mortgage's fee lines (`docs/specs/mortgage-fees.md` section 8,
+ * INV-LOAN-011) are repriced at the slot and written as their own category
+ * lines; the amount policy divides only what the row paid beyond them.
  */
 
 /** The matched row, as the planner reads it. `amount` is signed, in the account's currency at 4dp. */
@@ -245,9 +251,23 @@ export function planLoanSettlement(
   if (schedule === null) {
     missing.push("scheduledPayment");
   } else {
-    const identified = identifyLoanTemplate([...facts.splits], loanAccount);
+    const identified = identifyLoanTemplate(
+      [...facts.splits],
+      loanAccount,
+      facts.fees,
+    );
     if (identified.managed) {
       template = identified;
+      // A fee on the original principal cannot be priced without one: named
+      // here, before the slot, rather than declined by the pricing below.
+      if (
+        identified.feeLines.some(
+          (line) => line.fee.calculation === "PERCENT_ORIGINAL_BALANCE",
+        ) &&
+        originalPrincipalOf(loanAccount) === null
+      ) {
+        missing.push("originalPrincipal");
+      }
     } else {
       missing.push("managedTemplate");
     }
@@ -376,9 +396,30 @@ export function planLoanSettlement(
   }
   const decimals = currencyMinorUnitDecimals(loanAccount.currencyCode);
   const booked = bookLoanAllocation(priced.allocation, decimals, debtBefore);
+  // The fee lines priced at the slot, each already in whole minor units
+  // (`priceLoanFee`); empty for a loan without fees.
+  const fees: LoanSettlementFeeLine[] = priced.fees.map((line) => ({
+    categoryId: line.fee.categoryId,
+    name: line.fee.name,
+    amount: line.amount,
+  }));
+  const feeUnits = toUnits(priced.feeTotal);
+  const bill = fromUnits(toUnits(booked.total) + feeUnits);
 
-  // Section 8: the amount policy, on scaled integers.
+  // Section 8: the amount policy, on scaled integers, over the loan portion
+  // of the row: what it paid beyond the slot's fees (mortgage-fees spec
+  // section 8). A row that does not pay more than the fees pays no part of
+  // the installment, so it is a shortfall under either policy.
   const paidUnits = toUnits(Math.abs(row.amount));
+  const paid = fromUnits(paidUnits);
+  const loanPaidUnits = paidUnits - feeUnits;
+  if (feeUnits > 0 && loanPaidUnits <= 0) {
+    return refuse("installment_amount_shortfall", {
+      dueDate,
+      expected: bill,
+      paid,
+    });
+  }
   const bookedUnits = {
     principal: toUnits(booked.principal),
     interest: toUnits(booked.interest),
@@ -389,17 +430,16 @@ export function planLoanSettlement(
     (LOAN_SETTLEMENT_TOLERANCE_MINOR_UNITS * SCALE) / 10 ** decimals,
   );
   const decision = applyAmountPolicy(
-    paidUnits,
+    loanPaidUnits,
     bookedUnits,
     toleranceUnits,
     toUnits(debtBefore),
     action,
   );
-  const paid = fromUnits(paidUnits);
   if (decision.kind === "excess") {
     return refuse("installment_amount_excess", {
       dueDate,
-      expected: booked.total,
+      expected: bill,
       paid,
       debtBefore,
     });
@@ -407,7 +447,7 @@ export function planLoanSettlement(
   if (decision.kind === "shortfall") {
     return refuse("installment_amount_shortfall", {
       dueDate,
-      expected: booked.total,
+      expected: bill,
       paid,
     });
   }
@@ -438,6 +478,17 @@ export function planLoanSettlement(
       memo: LOAN_SETTLEMENT_MEMOS.extraPrincipal,
     });
   }
+  // One category line per fee, its memo the fee's name, as the template
+  // writes it; the lines still sum to the row.
+  for (const fee of fees) {
+    parts.push({
+      amount: -fee.amount || 0,
+      categoryId: fee.categoryId,
+      transferAccountId: null,
+      payeeId: null,
+      memo: fee.name,
+    });
+  }
 
   const settlement: LoanSettlementPlan = {
     loanAccountId: loanAccount.id,
@@ -456,12 +507,14 @@ export function planLoanSettlement(
     priced: partsOf(priced.allocation),
     booked: partsOf(booked),
     paid,
-    difference: fromUnits(paidUnits - bookedUnits.total),
+    difference: fromUnits(loanPaidUnits - bookedUnits.total),
     outcome: lines.outcome,
     principal: fromUnits(lines.principal),
     interest: fromUnits(lines.interest),
     extraPrincipal: fromUnits(lines.extra),
     toleranceApplied: fromUnits(lines.toleranceApplied),
+    fees,
+    feeTotal: fromUnits(feeUnits),
     policy: { excess: action.excess, shortfall: action.shortfall },
     advancesCursor: slot.isCursor,
   };
