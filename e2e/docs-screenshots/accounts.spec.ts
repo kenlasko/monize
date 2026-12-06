@@ -127,10 +127,16 @@ test("create-account-form", async () => {
   await openPage("/accounts");
   const dialog = await openNewAccount();
   await expect(dialog.getByLabel("Account Name")).toBeVisible();
+  // The Icon field beside Account Type, with one picked, so the picture shows
+  // what the field is for rather than an empty box.
+  await dialog.getByLabel("Account Name").fill("Everyday Chequing");
+  await dialog.getByRole("button", { name: "Icon", exact: true }).click();
+  const picker = page.getByRole("dialog", { name: "Icon" });
+  await picker.getByRole("button", { name: "wallet", exact: true }).first().click();
+  await expect(picker).toHaveCount(0);
   await settled();
   await docShot(page, "create-account-form", dialog);
-  await dialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(dialog).toHaveCount(0);
+  await cancel(dialog);
 });
 
 test("create-account-form-crypto", async () => {
