@@ -654,6 +654,17 @@ describe('ReconcilePage', () => {
       expect(mockGetReconciliationData).toHaveBeenCalledTimes(calls + 1);
     });
 
+    it('does not refetch after an undo once Cancel has returned to the setup step', async () => {
+      await advanceToReconcileStep();
+      fireEvent.click(screen.getByText('Cancel'));
+      await waitFor(() => expect(screen.getAllByText('Start Reconciliation').length).toBeGreaterThan(0));
+      const calls = mockGetReconciliationData.mock.calls.length;
+      await act(async () => {
+        notifyUndoRedo();
+      });
+      expect(mockGetReconciliationData).toHaveBeenCalledTimes(calls);
+    });
+
     const coinReconcile = async (statementBalance: string) => {
       mockGetAll.mockResolvedValue([
         ...mockAccounts,

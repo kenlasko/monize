@@ -318,7 +318,11 @@ function ReconcileContent() {
       toast.error(getErrorMessage(error, t('toasts.loadDataFailed')));
     }
   }, [selectedAccountId, statementDate, statementBalance, t]);
-  useOnUndoRedo(reloadReconciliationData);
+  // Only the reconcile step shows the list; setup and complete fetch their own.
+  const reloadAfterUndoRedo = useCallback(() => {
+    if (step === 'reconcile') void reloadReconciliationData();
+  }, [step, reloadReconciliationData]);
+  useOnUndoRedo(reloadAfterUndoRedo);
 
   const handleFormSuccess = useCallback(async () => {
     closeTransactionModal();
