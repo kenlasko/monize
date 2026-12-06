@@ -4938,7 +4938,9 @@ Required tests      Met: loan-installments/loan-fees.spec.ts (pricing,
                     PostgreSQL
                     test/integration/mortgage-fees.integration.spec.ts (the
                     replace, a fee-carrying posting and its advancement, the
-                    one-fee-per-category index).
+                    one-fee-per-category index) and
+                    test/integration/mortgage-fee-settlement.integration.spec.ts
+                    (a fee-carrying settlement, its claim and the next slot).
 Known gaps          None known. Fees and a payment matching rule combine on
                     every path (docs/specs/mortgage-fees.md section 8).
 Status              enforced
