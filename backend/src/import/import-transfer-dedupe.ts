@@ -44,8 +44,9 @@ function transferAccountIdOf(
 }
 
 /**
- * The counter keys of a transfer line: one per kind of recorded transfer it is
- * matched against (a linked leg, a split-linked row).
+ * The counter key of a transfer line: the linked one for a line naming a known
+ * account (matched against that account's linked and split-linked rows), the
+ * split-linked one for a line naming none.
  */
 function transferSignatureKeys(ctx: ImportContext, qifTx: any): string[] {
   if (!qifTx.isTransfer) return [];
@@ -118,9 +119,10 @@ export async function isDuplicateTransfer(
           linkedAccountId: mappedTransferAccountId,
         })
         .getCount();
-      // A split-linked leg from that account is in the linked count when it
-      // points back at its split's parent; one that does not (relinked from a
-      // placeholder, or added to an existing split) is counted here, once.
+      // A split-linked leg from that account is in the linked count when its
+      // link points into that account (at its split's parent); one whose link
+      // does not (cleared when the import relinked it from a placeholder, or
+      // never set by a line added to an existing split) is counted here, once.
       const unlinkedSplitCount = await ctx.manager
         .createQueryBuilder(Transaction, "t")
         .innerJoin(
@@ -129,6 +131,7 @@ export async function isDuplicateTransfer(
           "split.linked_transaction_id = t.id",
         )
         .innerJoin(Transaction, "parent", "split.transaction_id = parent.id")
+        .leftJoin(Transaction, "linked", "linked.id = t.linked_transaction_id")
         .where("t.user_id = :userId", { userId: ctx.userId })
         .andWhere("t.account_id = :accountId", {
           accountId: ctx.accountId,
@@ -137,10 +140,12 @@ export async function isDuplicateTransfer(
         .andWhere("t.transaction_date = :date", { date: qifTx.date })
         .andWhere("t.amount = :amount", { amount: qifTx.amount })
         .andWhere(CONFIRMED_AMOUNT_SQL)
-        .andWhere("t.linked_transaction_id IS NULL")
         .andWhere("parent.account_id = :transferAccountId", {
           transferAccountId: mappedTransferAccountId,
         })
+        .andWhere(
+          "(linked.id IS NULL OR linked.account_id <> :transferAccountId)",
+        )
         .getCount();
       const existingCount = linkedCount + unlinkedSplitCount;
 
