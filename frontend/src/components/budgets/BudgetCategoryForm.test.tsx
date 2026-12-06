@@ -355,4 +355,36 @@ describe('BudgetCategoryForm', () => {
       expect(screen.getByText('Category Group (50/30/20)')).toBeInTheDocument();
     });
   });
+
+  it('sends null for every optional field the user cleared (issue #2712 M-2)', async () => {
+    const handleSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <BudgetCategoryForm
+        category={{
+          ...mockCategory,
+          rolloverType: 'MONTHLY',
+          rolloverCap: 100,
+          flexGroup: 'Fun Money',
+          categoryGroup: 'NEED',
+          notes: 'Old note',
+        }}
+        currencyCode="CAD"
+        onSave={handleSave}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText('Rollover Cap (optional)'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Flex Group (optional)'), { target: { value: '' } });
+    fireEvent.change(screen.getByDisplayValue('Need'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Notes (optional)'), { target: { value: '' } });
+    fireEvent.click(screen.getByText('Save'));
+
+    await waitFor(() => expect(handleSave).toHaveBeenCalled());
+    const payload = handleSave.mock.calls[0][0];
+    expect(payload).toHaveProperty('rolloverCap', null);
+    expect(payload).toHaveProperty('flexGroup', null);
+    expect(payload).toHaveProperty('categoryGroup', null);
+    expect(payload).toHaveProperty('notes', null);
+  });
 });

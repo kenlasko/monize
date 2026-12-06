@@ -291,14 +291,14 @@ export interface CreateAccountData {
   institution?: string;
   institutionId?: string | null;
   openingBalance?: number;
-  creditLimit?: number;
-  interestRate?: number;
+  creditLimit?: number | null;
+  interestRate?: number | null;
   isFavourite?: boolean;
   excludeFromNetWorth?: boolean;
   createInvestmentPair?: boolean;
   // Credit card statement fields
-  statementDueDay?: number;
-  statementSettlementDay?: number;
+  statementDueDay?: number | null;
+  statementSettlementDay?: number | null;
   // Loan-specific fields
   paymentAmount?: number;
   paymentFrequency?: PaymentFrequency;

@@ -234,7 +234,7 @@ describe('BudgetForm', () => {
     expect(screen.getByText('Budget Name')).toBeInTheDocument();
   });
 
-  it('passes undefined description when field is empty on submit', async () => {
+  it('passes null description when field is empty on submit', async () => {
     const handleSave = vi.fn().mockResolvedValue(undefined);
     const budgetNoDesc = { ...mockBudget, description: '' } as any;
     render(<BudgetForm budget={budgetNoDesc} onSave={handleSave} onCancel={vi.fn()} />);
@@ -242,7 +242,7 @@ describe('BudgetForm', () => {
     fireEvent.click(screen.getByText('Save Changes'));
     await waitFor(() => {
       expect(handleSave).toHaveBeenCalledWith(
-        expect.objectContaining({ description: undefined }),
+        expect.objectContaining({ description: null }),
       );
     });
   });
@@ -322,5 +322,21 @@ describe('BudgetForm', () => {
     render(<BudgetForm budget={mockBudget} onSave={vi.fn()} onCancel={vi.fn()} />);
     expect(screen.getByText('Annual')).toBeInTheDocument();
     expect(screen.getByText('Pay Period')).toBeInTheDocument();
+  });
+
+  it('sends null for a cleared description and base income (issue #2712 M-2)', async () => {
+    const handleSave = vi.fn().mockResolvedValue(undefined);
+    render(<BudgetForm budget={mockBudget} onSave={handleSave} onCancel={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText('Description (optional)'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Base Income (optional)'), { target: { value: '' } });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Save Changes'));
+    });
+
+    await waitFor(() => expect(handleSave).toHaveBeenCalled());
+    const payload = handleSave.mock.calls[0][0];
+    expect(payload).toHaveProperty('description', null);
+    expect(payload).toHaveProperty('baseIncome', null);
   });
 });

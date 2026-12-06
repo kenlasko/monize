@@ -68,10 +68,10 @@ export function BudgetForm({
   const onSubmit = async (formData: BudgetFormData) => {
     const data: UpdateBudgetData = {
       name: formData.name.trim(),
-      description: formData.description?.trim() || undefined,
+      description: formData.description?.trim() || null,
       budgetType: formData.budgetType,
       strategy: formData.strategy,
-      baseIncome: formData.baseIncome ?? undefined,
+      baseIncome: formData.baseIncome ?? null,
     };
     // The server replaces `config` whole, so a change keeps the other keys
     // (the excluded accounts) and an unchanged toggle sends nothing.
