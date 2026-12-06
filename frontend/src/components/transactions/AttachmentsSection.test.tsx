@@ -720,22 +720,42 @@ describe('AttachmentsSection', () => {
 
     // Issue 2818: the purchase's receipt is reached by the warranty, never
     // copied; it is the transaction's file, so it is previewed here and
-    // managed on the transaction.
-    it("lists the linked purchase's attachments after its own documents, preview only and outside the cap", async () => {
+    // deleted on the transaction. Issue 2840: its kind is set here.
+    it("lists the linked purchase's attachments after its own documents, with a kind picker but no Delete, outside the cap", async () => {
       const purchaseFile = makeAttachment({ id: 'p-1', filename: 'till-receipt.png' });
       mockList.mockResolvedValue([warrantyDoc(), purchaseFile]);
       await renderWarranty();
 
       const group = screen.getByRole('group', { name: 'From the linked purchase' });
       expect(within(group).getByRole('button', { name: 'Preview till-receipt.png' })).toBeInTheDocument();
-      // No kind (a transaction's attachment has none) and no Delete.
-      expect(within(group).queryByRole('combobox')).not.toBeInTheDocument();
+      expect(
+        within(group).getByRole('combobox', { name: 'Document type for till-receipt.png' }),
+      ).toHaveValue('other');
       expect(within(group).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
       expect(screen.queryByTestId('document-kind-p-1')).not.toBeInTheDocument();
       // The warranty's own document keeps its picker and its Delete.
       expect(screen.getByRole('combobox', { name: 'Document type for manual.pdf' })).toBeInTheDocument();
       expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(1);
       expect(screen.queryByText('No documents yet')).not.toBeInTheDocument();
+    });
+
+    it("sets the kind of a linked purchase's attachment from the warranty", async () => {
+      const purchaseFile = makeAttachment({ id: 'p-1', filename: 'till-receipt.png' });
+      mockList.mockResolvedValue([purchaseFile]);
+      mockUpdateKind.mockResolvedValue({ ...purchaseFile, documentKind: 'receipt' });
+      await renderWarranty();
+
+      await act(async () => {
+        fireEvent.change(
+          screen.getByRole('combobox', { name: 'Document type for till-receipt.png' }),
+          { target: { value: 'receipt' } },
+        );
+      });
+      expect(mockUpdateKind).toHaveBeenCalledWith('p-1', 'receipt');
+      expect(
+        screen.getByRole('combobox', { name: 'Document type for till-receipt.png' }),
+      ).toHaveValue('receipt');
+      expect(toast.error).not.toHaveBeenCalled();
     });
 
     it('says the warranty has none of its own when only the purchase has files', async () => {
