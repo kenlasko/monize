@@ -25,6 +25,7 @@ import {
 } from '@/components/reconcile/reconcile-rows';
 import { transactionsApi } from '@/lib/transactions';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
+import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { accountsApi } from '@/lib/accounts';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
@@ -161,8 +162,11 @@ function ReconcileContent() {
   // The key the payload on screen was loaded under. A reload adopts its
   // response only while this still matches, so a response for the account the
   // user has left cannot replace the one they are looking at.
-  const activeKey = reconciliationKey(selectedAccountId, statementDate, statementBalance);
-  const activeKeyRef = useRef(activeKey);
+  // Null off the reconcile step, so a reload still in flight when Cancel or
+  // Finish leaves it drops its response.
+  const activeKey =
+    step === 'reconcile' ? reconciliationKey(selectedAccountId, statementDate, statementBalance) : null;
+  const activeKeyRef = useRef<string | null>(activeKey);
   // Synced in an effect rather than assigned during render: a render React
   // discards must not leave the ref describing a selection that never appeared.
   useEffect(() => {
@@ -295,16 +299,19 @@ function ReconcileContent() {
    * Refetch the list after a write from inside the reconcile step. Selection
    * is carried across by id (`carryReconcileSelection`).
    */
+  const reloadSeqRef = useRef(0);
   const reloadReconciliationData = useCallback(async () => {
     if (statementBalance === undefined) return;
     const originKey = reconciliationKey(selectedAccountId, statementDate, statementBalance);
+    // Two reloads can overlap (a save, then an undo): only the newest one lands.
+    const seq = ++reloadSeqRef.current;
     try {
       const data = await transactionsApi.getReconciliationData(
         selectedAccountId,
         statementDate,
         statementBalance,
       );
-      if (activeKeyRef.current !== originKey) return;
+      if (activeKeyRef.current !== originKey || seq !== reloadSeqRef.current) return;
       const previouslyListed = new Set(listedIdsRef.current);
       setReconciliationData(data);
       // The header reminder counts outstanding rows across every account, and
@@ -317,6 +324,11 @@ function ReconcileContent() {
       toast.error(getErrorMessage(error, t('toasts.loadDataFailed')));
     }
   }, [selectedAccountId, statementDate, statementBalance, t]);
+  // Only the reconcile step shows the list.
+  const reloadAfterUndoRedo = useCallback(() => {
+    if (step === 'reconcile') void reloadReconciliationData();
+  }, [step, reloadReconciliationData]);
+  useOnUndoRedo(reloadAfterUndoRedo);
 
   const handleFormSuccess = useCallback(async () => {
     closeTransactionModal();
@@ -424,8 +436,11 @@ function ReconcileContent() {
     return roundToDecimals((statementBalance ?? 0) - newBalance, reconcileDecimals);
   }, [reconciliationData, selectedTransactions, statementBalance, reconcileDecimals, reconcileMoneyDecimals]);
 
+  // One predicate for the indicator, the Finish guard and the Finish button.
+  const isBalanced = Math.abs(calculatedDifference) < differenceTolerance;
+
   const handleFinishReconciliation = async () => {
-    if (Math.abs(calculatedDifference) > differenceTolerance) {
+    if (!isBalanced) {
       toast.error(t('toasts.differenceRequired', { amount: formatAccountAmount(0) }));
       return;
     }
@@ -614,12 +629,12 @@ function ReconcileContent() {
             </div>
             <div
               className="ui-recon-cell ui-recon-diff"
-              data-balanced={Math.abs(calculatedDifference) < differenceTolerance ? 'true' : 'false'}
+              data-balanced={isBalanced ? 'true' : 'false'}
             >
               <p className="ui-recon-label text-xs text-gray-500 dark:text-gray-400 uppercase">{t('summary.difference')}</p>
               <p
                 className={`ui-recon-figure text-lg font-semibold ${
-                  Math.abs(calculatedDifference) < differenceTolerance
+                  isBalanced
                     ? 'text-green-600 dark:text-green-400'
                     : 'text-red-600 dark:text-red-400'
                 }`}
@@ -703,7 +718,7 @@ function ReconcileContent() {
             <Button
               onClick={handleFinishReconciliation}
               isLoading={isReconciling}
-              disabled={Math.abs(calculatedDifference) > differenceTolerance || selectedTransactionIds.size === 0}
+              disabled={!isBalanced || selectedTransactionIds.size === 0}
             >
               {t('list.finish')}
             </Button>
