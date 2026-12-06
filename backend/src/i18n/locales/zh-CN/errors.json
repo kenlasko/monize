@@ -897,6 +897,7 @@
     "crossOwnerTransferLocked": "此转账的另一方位于您已无法访问的账户中。您可以编辑此交易自身的详细信息，但其金额、日期和账户已锁定。",
     "crossOwnerAccountMoveLocked": "此转账涉及其他用户的账户，因此无法移动到其他账户。",
     "cannotEditTransfer": "无法在此处编辑转账。请在交易页面中编辑该转账。",
+    "changedSinceCard": "确认卡创建之后此交易发生了变化,因此编辑未应用。请重新获取确认卡。",
     "splitCategoryNeedsSplits": "这是一笔拆分交易：其分类位于各拆分项上，而不是父交易上。请先读取该交易当前的拆分项，然后重新发送更新，并附上已应用分类更改的完整 splits 数组（每项：categoryName、amount、可选 memo）。",
     "splitAmountNeedsSplits": "这是一笔拆分交易：其金额必须等于各拆分项之和。请重新发送更新，同时提供新金额和总和与之相等的完整 splits 数组（每项：categoryName、amount、可选 memo）。",
     "noUpdateFields": "请至少提供一个要更改的字段。",

@@ -987,7 +987,9 @@ export class TransactionToolPrepService {
           ...(splits ? { splits: splits.map(toSplitRowDescriptor) } : {}),
           ...tagChangeWriteFields(preview),
           ...splitTagChangeWriteFields(preview),
-          ...(preview.tagsOnly ? { tagsOnly: true as const } : {}),
+          ...(preview.tagsOnly
+            ? { tagsOnly: true as const }
+            : { expectedRevision: preview.revision }),
         });
         okIndex.push(i);
         previewRows.push(updatePreviewRow(result));

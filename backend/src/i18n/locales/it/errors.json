@@ -897,6 +897,7 @@
     "crossOwnerTransferLocked": "L'altro lato di questo trasferimento si trova in un conto a cui non hai più accesso. Puoi modificare i dettagli di questa transazione, ma importo, data e conti sono bloccati.",
     "crossOwnerAccountMoveLocked": "Questo trasferimento coinvolge il conto di un altro utente, quindi non può essere spostato su altri conti.",
     "cannotEditTransfer": "I trasferimenti non possono essere modificati qui. Modifica il trasferimento dalla schermata Transazioni.",
+    "changedSinceCard": "Questa transazione è cambiata dopo la creazione della scheda di conferma, quindi la modifica non è stata applicata. Richiedi una nuova scheda.",
     "splitCategoryNeedsSplits": "Questa è una transazione suddivisa: le sue categorie si trovano sulle sue suddivisioni, non sulla transazione principale. Leggi prima le suddivisioni attuali della transazione, poi invia di nuovo l'aggiornamento con l'array splits completo (ogni riga: categoryName, amount, memo facoltativo) con la modifica di categoria applicata.",
     "splitAmountNeedsSplits": "Questa è una transazione suddivisa: il suo importo deve essere uguale alla somma delle sue suddivisioni. Invia di nuovo l'aggiornamento con il nuovo importo e l'array splits completo (ogni riga: categoryName, amount, memo facoltativo) la cui somma corrisponda a esso.",
     "noUpdateFields": "Fornisci almeno un campo da modificare.",

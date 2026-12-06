@@ -25,11 +25,12 @@ export function updateTransactionCommitArgs(
     addTagNames?: string[];
     removeTagIds?: string[];
     splitTagChanges?: SplitTagChangeWrite[];
+    expectedRevision?: string | null;
   };
 } {
   const referenceNumber =
     "referenceNumber" in d ? d.referenceNumber : undefined;
-  const options = {
+  const options: ReturnType<typeof updateTransactionCommitArgs>["options"] = {
     createPayeeIfMissing: d.createPayee === true,
     ...(d.tagNames?.length ? { addTagNames: [...d.tagNames] } : {}),
     ...(d.removeTagIds?.length ? { removeTagIds: [...d.removeTagIds] } : {}),
@@ -50,6 +51,10 @@ export function updateTransactionCommitArgs(
   // A tag-only edit writes the tags and no field: the snapshot the card was
   // built from must not overwrite an edit made since.
   if (d.tagsOnly) return { dto: {}, options };
+  // The card signed the row's revision: the commit refuses when it moved.
+  if (d.expectedRevision !== undefined) {
+    options.expectedRevision = d.expectedRevision;
+  }
   return {
     dto: {
       accountId: d.accountId,

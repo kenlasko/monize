@@ -89,6 +89,7 @@ import { Account } from "../accounts/entities/account.entity";
 import { PayeesService } from "../payees/payees.service";
 import { NetWorthService } from "../net-worth/net-worth.service";
 import { TransactionSplitService } from "./transaction-split.service";
+import { readTransactionRevision } from "./transaction-revision";
 import { ownRowIds, removedBetween } from "./remove-transaction-leg";
 import {
   applyPostingPage,
@@ -545,6 +546,11 @@ export interface UpdateTransactionPreview extends ForeignEntryFields {
    * completed reconciliation, so the confirmation surfaces flag this.
    */
   isReconciled: boolean;
+  /**
+   * The row's revision (`readTransactionRevision`) read before the row was:
+   * signed on the card so the commit refuses when the row changed since.
+   */
+  revision: string | null;
   /**
    * Tag names the edit ADDS (the transaction keeps its own tags): the ones the
    * caller asked for that it does not carry yet, spelled as the user's existing
@@ -1311,6 +1317,11 @@ export class TransactionsService {
       foreignEntry?: ForeignEntryPreviewRequest;
     },
   ): Promise<UpdateTransactionPreview> {
+    // Read first: an edit landing between the two reads then makes the
+    // signed revision older than the row, which the commit refuses.
+    const revision = await withScopedDb(this.dataSource, (m) =>
+      readTransactionRevision(m, transactionId),
+    );
     const existing = await this.findOne(userId, transactionId);
 
     if (existing.isTransfer) {
@@ -1546,6 +1557,7 @@ export class TransactionsService {
       description,
       currencyCode: existing.currencyCode,
       isReconciled: existing.isReconciled,
+      revision,
       ...(foreignEntry ?? {}),
       ...(referenceChanges ? { referenceNumber } : {}),
       ...tagChangeFields(tagChange),
@@ -3780,6 +3792,13 @@ export class TransactionsService {
        */
       beforeWrite?: (m: EntityManager) => Promise<void>;
       /**
+       * The revision (`readTransactionRevision`) the edit was built from. When
+       * present and the locked row's revision differs, the update is refused
+       * (409) before anything is written, so an approved card never reverts an
+       * edit made after it was built. Absent means no check.
+       */
+      expectedRevision?: string | null;
+      /**
        * Tag names to ADD to the transaction, inside the write's transaction:
        * the user's tag of that name (case-insensitively) or a new one, linked
        * without touching the tags the transaction already carries. Independent of
@@ -3955,6 +3974,17 @@ export class TransactionsService {
             "errors.transactions.notFoundById",
             `Transaction with ID ${id} not found`,
             { id },
+          ),
+        );
+      }
+      if (
+        options?.expectedRevision !== undefined &&
+        (await readTransactionRevision(m, id)) !== options.expectedRevision
+      ) {
+        throw new ConflictException(
+          tr(
+            "errors.transactions.changedSinceCard",
+            "This transaction changed after the confirmation card was built, so the edit was not applied. Ask for a new card.",
           ),
         );
       }

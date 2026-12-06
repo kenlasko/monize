@@ -845,10 +845,12 @@ export class AiReviewRequestsService {
   /**
    * Mark a proposed request `applied` inside the transaction that writes what it
    * proposed, so the two commit or roll back together. The UPDATE is bound to
-   * the user, to the transaction the proposal was about and to `proposed`; a
-   * request that was dismissed, expired or is about another transaction matches
-   * nothing and the caller's write is refused (409) before it happens -- the
-   * caller runs this first, under the row lock.
+   * the user, to the transaction the proposal was about and to `proposed` and
+   * unexpired (`expires_at > CURRENT_TIMESTAMP`, as `markTradeApplied`: the
+   * reaper may not have run yet); a request that was dismissed, expired or is
+   * about another transaction matches nothing and the caller's write is
+   * refused (409) before it happens -- the caller runs this first, under the
+   * row lock.
    */
   async markApplied(
     m: EntityManager,
@@ -864,6 +866,7 @@ export class AiReviewRequestsService {
             AND user_id = $2
             AND transaction_id = $3
             AND status = 'proposed'
+            AND expires_at > CURRENT_TIMESTAMP
          RETURNING id`,
         [id, userId, transactionId],
       ),

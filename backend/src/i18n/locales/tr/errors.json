@@ -897,6 +897,7 @@
     "crossOwnerTransferLocked": "Bu transferin diğer tarafı artık erişiminiz olmayan bir hesapta. Bu işlemin kendi ayrıntılarını düzenleyebilirsiniz, ancak tutarı, tarihi ve hesapları kilitlidir.",
     "crossOwnerAccountMoveLocked": "Bu transfer başka bir kullanıcının hesabını içerdiğinden farklı hesaplara taşınamaz.",
     "cannotEditTransfer": "Transferler burada düzenlenemez. Transferi İşlemler ekranından düzenleyin.",
+    "changedSinceCard": "Bu işlem onay kartı oluşturulduktan sonra değişti, bu yüzden düzenleme uygulanmadı. Yeni bir kart isteyin.",
     "splitCategoryNeedsSplits": "Bu bölünmüş bir işlemdir: kategorileri üst işlemde değil, bölümlerinde yer alır. Önce işlemin mevcut bölümlerini okuyun, ardından güncellemeyi kategori değişikliği uygulanmış tam splits dizisiyle (her bölüm: categoryName, amount, isteğe bağlı memo) yeniden gönderin.",
     "splitAmountNeedsSplits": "Bu bölünmüş bir işlemdir: tutarı bölümlerinin toplamına eşit olmalıdır. Güncellemeyi hem yeni tutarla hem de toplamı buna eşit olan tam splits dizisiyle (her bölüm: categoryName, amount, isteğe bağlı memo) yeniden gönderin.",
     "noUpdateFields": "Değiştirmek için en az bir alan girin.",

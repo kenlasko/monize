@@ -897,6 +897,7 @@
     "crossOwnerTransferLocked": "O outro lado desta transferência está em uma conta à qual você não tem mais acesso. Você pode editar os detalhes desta transação, mas o valor, a data e as contas estão bloqueados.",
     "crossOwnerAccountMoveLocked": "Esta transferência envolve a conta de outro usuário, portanto não pode ser movida para outras contas.",
     "cannotEditTransfer": "As transferências não podem ser editadas aqui. Edite a transferência na tela Transações.",
+    "changedSinceCard": "Esta transação mudou depois que o cartão de confirmação foi criado, então a edição não foi aplicada. Peça um novo cartão.",
     "splitCategoryNeedsSplits": "Esta é uma transação dividida: as categorias estão nas suas divisões, não na transação principal. Leia primeiro as divisões atuais da transação e depois reenvie a atualização com o array splits completo (cada divisão: categoryName, amount, memo opcional) com a alteração de categoria aplicada.",
     "splitAmountNeedsSplits": "Esta é uma transação dividida: o valor deve ser igual à soma das suas divisões. Reenvie a atualização com o novo valor e o array splits completo (cada divisão: categoryName, amount, memo opcional) cuja soma corresponda a ele.",
     "noUpdateFields": "Informe pelo menos um campo para alterar.",

@@ -2092,6 +2092,45 @@ describe("TransactionsService", () => {
       expect(accountsService.updateBalance).not.toHaveBeenCalled();
     });
 
+    describe("expectedRevision", () => {
+      const revisionIs = (revision: string | null) => {
+        transactionsRepository.findOne.mockResolvedValue({ ...mockTx });
+        lockedRow = { ...mockTx };
+        mockQueryRunner.manager.query.mockResolvedValue([{ revision }]);
+      };
+
+      it("refuses a stale revision with a 409 before writing", async () => {
+        revisionIs("R2");
+        await expect(
+          service.update("user-1", "tx-1", { description: "x" } as any, {
+            expectedRevision: "R1",
+          }),
+        ).rejects.toThrow(/changed after the confirmation card/);
+        expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+        expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      });
+
+      it("refuses a null expectation against a stamped row", async () => {
+        revisionIs("R2");
+        await expect(
+          service.update("user-1", "tx-1", { description: "x" } as any, {
+            expectedRevision: null,
+          }),
+        ).rejects.toThrow(/changed after the confirmation card/);
+      });
+
+      it("applies with the current revision, and without the option does not check", async () => {
+        revisionIs("R1");
+        mockQueryRunner.manager.findOne.mockResolvedValue({ ...mockTx });
+        await service.update("user-1", "tx-1", { description: "x" } as any, {
+          expectedRevision: "R1",
+        });
+        revisionIs("R9");
+        mockQueryRunner.manager.findOne.mockResolvedValue({ ...mockTx });
+        await service.update("user-1", "tx-1", { description: "y" } as any);
+      });
+    });
+
     describe("the cash leg of an investment transaction", () => {
       const cashLeg = { ...mockTx, amount: -500, isTransfer: false };
       const asCashLeg = () => {

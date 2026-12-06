@@ -897,6 +897,7 @@
     "crossOwnerTransferLocked": "Druga strona tego przelewu znajduje się na koncie, do którego nie masz już dostępu. Możesz edytować szczegóły tej transakcji, ale jej kwota, data i konta są zablokowane.",
     "crossOwnerAccountMoveLocked": "Ten przelew dotyczy konta innego użytkownika, więc nie można go przenieść na inne konta.",
     "cannotEditTransfer": "Przelewów nie można tutaj edytować. Edytuj przelew na ekranie Transakcje.",
+    "changedSinceCard": "Ta transakcja zmieniła się po utworzeniu karty potwierdzenia, więc edycja nie została zastosowana. Poproś o nową kartę.",
     "splitCategoryNeedsSplits": "To jest transakcja podzielona: jej kategorie znajdują się w jej podziałach, a nie w transakcji nadrzędnej. Najpierw odczytaj bieżące podziały transakcji, a następnie wyślij aktualizację ponownie z pełną tablicą splits (każdy podział: categoryName, amount, opcjonalnie memo) z zastosowaną zmianą kategorii.",
     "splitAmountNeedsSplits": "To jest transakcja podzielona: jej kwota musi być równa sumie jej podziałów. Wyślij aktualizację ponownie zarówno z nową kwotą, jak i z pełną tablicą splits (każdy podział: categoryName, amount, opcjonalnie memo), której suma jest jej równa.",
     "noUpdateFields": "Podaj co najmniej jedno pole do zmiany.",

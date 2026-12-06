@@ -897,6 +897,7 @@
     "crossOwnerTransferLocked": "[XX-The other side of this transfer is in an account you no longer have access to. You can edit this transaction's own details, but its amount, date, and accounts are locked.-XX]",
     "crossOwnerAccountMoveLocked": "[XX-This transfer involves another user's account, so it cannot be moved to different accounts.-XX]",
     "cannotEditTransfer": "[XX-Transfers can't be edited here. Edit the transfer from the Transactions screen.-XX]",
+    "changedSinceCard": "[XX-This transaction changed after the confirmation card was built, so the edit was not applied. Ask for a new card.-XX]",
     "splitCategoryNeedsSplits": "[XX-This is a split transaction: its categories live on its split lines, not on the parent. Read the transaction's current split lines first, then resend the update with the complete splits array (every line: categoryName, amount, optional memo) with the category change applied.-XX]",
     "splitAmountNeedsSplits": "[XX-This is a split transaction: its amount must equal the sum of its split lines. Resend the update with both the new amount and the complete splits array (every line: categoryName, amount, optional memo) summing to it.-XX]",
     "noUpdateFields": "[XX-Provide at least one field to change.-XX]",

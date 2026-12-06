@@ -897,6 +897,7 @@
     "crossOwnerTransferLocked": "此轉帳的另一方位於您已無法存取的科目中。您可以編輯此交易本身的詳細資訊，但其金額、日期和科目已鎖定。",
     "crossOwnerAccountMoveLocked": "此轉帳涉及其他使用者的科目，因此無法移至其他科目。",
     "cannotEditTransfer": "無法在此處編輯轉帳。請在交易頁面中編輯該轉帳。",
+    "changedSinceCard": "確認卡建立之後此交易已變更,因此編輯未套用。請重新取得確認卡。",
     "splitCategoryNeedsSplits": "這是一筆分割交易：其類別位於各分割上，而不是父交易上。請先讀取該交易目前的分割，然後重新傳送更新，並附上已套用類別變更的完整 splits 陣列（每筆：categoryName、amount、選填 memo）。",
     "splitAmountNeedsSplits": "這是一筆分割交易：其金額必須等於各分割的總和。請重新傳送更新，同時提供新金額與總和相符的完整 splits 陣列（每筆：categoryName、amount、選填 memo）。",
     "noUpdateFields": "請至少提供一個要變更的欄位。",

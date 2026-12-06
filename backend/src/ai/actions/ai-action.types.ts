@@ -601,6 +601,13 @@ export interface UpdateTransactionDescriptor
    */
   tagsOnly?: true;
   /**
+   * The row's revision the card was built from (`UpdateTransactionPreview.revision`).
+   * The commit refuses (409) when the row's revision differs, under the row
+   * lock, so approving never reverts a later edit. Absent (cards signed before
+   * this field, and `tagsOnly` cards, which write no field) means no check.
+   */
+  expectedRevision?: string | null;
+  /**
    * The reference number ("Ref #") this edit sets; absent: left as it is.
    * Signed with the rest, so a client cannot set one the card did not show.
    */
@@ -752,6 +759,13 @@ export interface BatchUpdateTransactionRow extends ForeignEntryWrite {
   splitTagChanges?: SplitTagChangeDescriptor[];
   /** The row changes the tags and nothing else, as on the singular descriptor. */
   tagsOnly?: true;
+  /**
+   * The row's revision the card was built from (`UpdateTransactionPreview.revision`).
+   * The commit refuses (409) when the row's revision differs, under the row
+   * lock, so approving never reverts a later edit. Absent (cards signed before
+   * this field, and `tagsOnly` cards, which write no field) means no check.
+   */
+  expectedRevision?: string | null;
 }
 
 export interface BatchDeleteTransactionRow {
