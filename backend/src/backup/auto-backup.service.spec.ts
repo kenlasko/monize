@@ -2301,6 +2301,22 @@ describe("AutoBackupService", () => {
       expect(mockOffsiteDispatch.dispatchAfterBackup).not.toHaveBeenCalled();
     });
 
+    it("is still dispatched when the owner check itself fails (issue #2712 M-12)", async () => {
+      mockSettingsRepo.find.mockResolvedValue([dueSettings()]);
+      const alive = mockUsersRepo.findOne.getMockImplementation()!;
+      let reads = 0;
+      mockUsersRepo.findOne.mockImplementation((args) =>
+        ++reads === 1
+          ? alive(args)
+          : Promise.reject(new Error("connection reset")),
+      );
+
+      await service.handleAutoBackupCron();
+
+      expect(await listBackups(folderFor())).toHaveLength(1);
+      expect(mockOffsiteDispatch.dispatchAfterBackup).toHaveBeenCalledTimes(1);
+    });
+
     it("is dispatched only after the run's outcome is durable", async () => {
       mockSettingsRepo.find.mockResolvedValue([dueSettings()]);
       const order: string[] = [];

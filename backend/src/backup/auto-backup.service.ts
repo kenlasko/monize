@@ -435,9 +435,9 @@ export class AutoBackupService {
   ): Promise<BackupStoreLocation | null> {
     try {
       return await this.resolveStoredBackupLocation(userId);
-    } catch {
+    } catch (error) {
       this.logger.warn(
-        `Cannot locate the stored backups of user ${userId}; they are left for the operator to remove`,
+        `Cannot locate the stored backups of user ${userId}; they are left for the operator to remove: ${error instanceof Error ? error.message : String(error)}`,
       );
       return null;
     }
@@ -489,17 +489,29 @@ export class AutoBackupService {
    * erasure may have listed the namespace before this run published, so this
    * run erases what it wrote. If it commits after, its erasure lists after
    * every write here. True when the owner is gone; the run then stops before
-   * recording an outcome or offering an off-machine copy.
+   * offering an off-machine copy. Read as late as that offer allows: a delete
+   * committing during the upload itself still gets one more off-machine copy,
+   * which, like every earlier one, the application never deletes
+   * (INV-BACKUP-004). A failed read counts as present: the fence must not turn
+   * a written backup into a failed run.
    */
   private async eraseIfOwnerDeleted(
     userId: string,
     location: BackupStoreLocation,
   ): Promise<boolean> {
-    const owner = await withUserContext(userId, () =>
-      this.scoped(User, (repo) =>
-        repo.findOne({ where: { id: userId }, select: { id: true } }),
-      ),
-    );
+    let owner: User | null;
+    try {
+      owner = await withUserContext(userId, () =>
+        this.scoped(User, (repo) =>
+          repo.findOne({ where: { id: userId }, select: { id: true } }),
+        ),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Could not check whether user ${userId} still exists after a backup run: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return false;
+    }
     if (owner) return false;
     this.logger.warn(
       `User ${userId} was deleted while a backup run was writing; erasing what it wrote`,
@@ -1435,9 +1447,6 @@ export class AutoBackupService {
       timezone,
       "manual",
     );
-    if (await this.eraseIfOwnerDeleted(userId, location)) {
-      return { filename, complete: report.complete };
-    }
 
     // Only the outcome columns, through the same targeted UPDATE the cron uses.
     // A whole-entity `save` here wrote back `next_backup_at` from a snapshot
@@ -1453,6 +1462,9 @@ export class AutoBackupService {
       settings.lastBackupError,
     );
 
+    if (await this.eraseIfOwnerDeleted(userId, location)) {
+      return { filename, complete: report.complete };
+    }
     // After the local artifact exists and this run's own bookkeeping is durable,
     // and outside every transaction above (INV-BACKUP-003).
     await this.dispatchOffsiteCopy(userId, location, artifact, "manual");
@@ -1864,7 +1876,6 @@ export class AutoBackupService {
       timezone,
       "automatic",
     );
-    if (await this.eraseIfOwnerDeleted(settings.userId, location)) return;
 
     // applyBackupOutcome set lastBackupStatus/Error to reflect a complete
     // ("success") or incomplete ("partial") artifact; record exactly that,
@@ -1878,6 +1889,7 @@ export class AutoBackupService {
       settings.lastBackupError,
     );
 
+    if (await this.eraseIfOwnerDeleted(settings.userId, location)) return;
     // Last, and only now: the local copy is written and the run is recorded, so
     // the off-machine copy can neither precede it nor take it down with it
     // (INV-BACKUP-003, and the push-after-commit shape of

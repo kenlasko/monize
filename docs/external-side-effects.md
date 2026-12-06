@@ -272,9 +272,11 @@ before the commit (`resolveLocationForErasure`), because the
 flat files and off-machine copies (INV-BACKUP-004) are not removed. A downgrade
 to a delegate keeps the files, because the account stays. A backup run that
 was writing when the delete committed checks for its owner after its last store
-write (`eraseIfOwnerDeleted`) and erases what it wrote if the owner is gone:
-either that read sees the delete, or the delete's own erasure lists after every
-write of the run. One gap remains: only the folder the user's settings name at
+write and before it offers an off-machine copy (`eraseIfOwnerDeleted`), and
+erases what it wrote if the owner is gone: either that read sees the delete, or
+the delete's own erasure lists after every write of the run. A delete committing
+during the off-machine upload itself still leaves that one copy off-machine,
+like every earlier one. One gap remains locally: only the folder the user's settings name at
 deletion is erased, so artifacts under a backup root the operator has since
 moved stay.
 

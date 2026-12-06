@@ -685,11 +685,8 @@ export class UsersService {
       ),
     );
 
-    // The backup location is read from a settings row that cascades with the
-    // user, so it is resolved before the delete and erased after the commit.
-    // Read-only, and before the revocations, so a failure here logs nobody out.
+    // Looked up before the revocations, so a wiring failure logs nobody out.
     const autoBackup = this.moduleRef.get(AutoBackupService, { strict: false });
-    const backupLocation = await autoBackup.resolveLocationForErasure(userId);
 
     // Revoke all refresh tokens and PATs (forces re-login either way).
     await this.scoped(RefreshToken, (repo) =>
@@ -711,6 +708,10 @@ export class UsersService {
       await revokeOAuthGrantsAfterCommit(this.moduleRef, userId, this.logger);
       return { downgraded: true };
     }
+
+    // The backup location is read from a settings row that cascades with the
+    // user, so it is resolved before the delete and erased after the commit.
+    const backupLocation = await autoBackup.resolveLocationForErasure(userId);
 
     // Clear the rows that point at the user before removing it. Databases
     // predating migration 108 can carry TypeORM-generated foreign keys with no
