@@ -25,7 +25,13 @@ its gate passes and is quoted in the commit or PR.
 - [x] Notification type, copy and catalog entry.
 - [x] Pseudo-locale regenerated; `lint`, `type-check`, `i18n:check`, focused tests.
 
-## Not in this PR
+## Follow-up (issue #2849)
 
-- [ ] Translations of every other locale (the final commit on the PR).
-- [ ] E2E smoke of the page.
+- [x] Translations of every other locale: every `taxes` key, and the payroll
+      keys in `navigation`, `notifications`, `reports` and the backend
+      `emails`/`errors` catalogs, are translated in all 18 locales; the few
+      strings equal to English are cognates ("Total", "Actions", "Date").
+- [x] E2E smoke of the page: `e2e/tests/payroll-deductions.spec.ts` (Taxes
+      landing to the tool, create a rule through the form, the collapsed
+      year-to-date table, delete), seeded with `createPayrollDeductionRule`
+      and a split `createScheduledTransaction`; 4 passed on Chromium.
