@@ -446,6 +446,28 @@ describe('AccountFormModal', () => {
     expect(payload).not.toHaveProperty('statementDueDay');
   });
 
+  it('keeps the account number and FX fee of a settlement account whose form omits them (issue #2712 M-2)', async () => {
+    mockUpdate.mockResolvedValue({});
+    render(
+      <AccountFormModal
+        formModal={buildFormModal({
+          editingItem: { id: 'a-1', accountType: 'CHEQUING', accountNumber: '1234', fxFeePercent: 2.5 } as Account,
+          isEditing: true,
+        })}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(capturedOnSubmit).not.toBeNull());
+    await act(async () => {
+      await capturedOnSubmit!({ name: 'Settle', description: '', accountType: 'CHEQUING', currencyCode: 'CAD' });
+    });
+
+    const [, payload] = mockUpdate.mock.calls[0];
+    expect(payload).not.toHaveProperty('accountNumber');
+    expect(payload).not.toHaveProperty('fxFeePercent');
+  });
+
   // A pair is one account with two ledgers, so the form can carry edits to
   // both. The account's own update goes first, since a rename is what the
   // server propagates to the partner.

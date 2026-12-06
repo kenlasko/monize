@@ -119,6 +119,7 @@ export function AccountFormModal({
         const clearableFields = ['description', 'accountNumber'] as const;
         for (const key of clearableFields) {
           if (
+            key in data &&
             (cleanedData[key] === '' || cleanedData[key] === undefined) &&
             editingItem[key]
           ) {
@@ -134,7 +135,7 @@ export function AccountFormModal({
           cleanedData.fxFeePercent === '' ||
           (typeof cleanedData.fxFeePercent === 'number' &&
             isNaN(cleanedData.fxFeePercent));
-        if (feePercentEmpty && editingItem.fxFeePercent != null) {
+        if ('fxFeePercent' in data && feePercentEmpty && editingItem.fxFeePercent != null) {
           cleanedData.fxFeePercent = null;
         }
 

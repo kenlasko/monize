@@ -1773,6 +1773,27 @@ describe('AccountForm', () => {
     expect(mockOnSubmit.mock.calls[0][0].creditLimit).toBe(0);
   });
 
+  it('submits the credit limit key when the field is emptied, so the modal can clear it (issue #2712 M-2)', async () => {
+    const account = createExistingAccount({ accountType: 'CREDIT_CARD', creditLimit: 5000 });
+    render(<AccountForm account={account} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+    await waitFor(() => {
+      expect(screen.getByLabelText('Credit Limit (optional)')).toBeInTheDocument();
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Credit Limit (optional)'), { target: { value: '' } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Update Account/i }));
+    });
+
+    await waitFor(() => {
+      expect(mockOnSubmit).toHaveBeenCalled();
+    });
+    const payload = mockOnSubmit.mock.calls[0][0];
+    expect('creditLimit' in payload).toBe(true);
+    expect(payload.creditLimit ?? null).toBeNull();
+  });
+
   it('auto-selects existing loan interest category when already set', async () => {
     (categoriesApi.getAll as any).mockResolvedValue([
       { id: 'loan-parent', userId: 'u1', name: 'Loan', parentId: null, parent: null, children: [], description: null, icon: null, color: null, effectiveColor: null, categoryType: 'expense' as const, isSystem: true, createdAt: '' },
