@@ -629,6 +629,34 @@ describe("PayeeAutoMergeService", () => {
       ).toHaveLength(0);
     });
 
+    it("takes the category-owner advisory lock before it row-locks the sources' transactions", async () => {
+      const m = mockQueryRunner.manager;
+      mockCategoriesRepository.find.mockResolvedValue([{ id: "cat-1" }]);
+      mockPreferencesRepository.findOne.mockResolvedValue({
+        userId,
+        lockReconciledTransactions: true,
+      });
+      m.query.mockImplementation(async (sql: string) =>
+        sql.includes("bool_or") ? [{ reconciled: false }] : [],
+      );
+
+      await service.applyAutoMerge(userId, [
+        {
+          canonicalPayeeId: "p1",
+          sourcePayeeIds: ["p2"],
+          defaultCategoryId: "cat-1",
+        },
+      ]);
+
+      const sqls = m.query.mock.calls.map(([sql]: [string]) => sql);
+      const advisory = sqls.findIndex((sql: string) =>
+        sql.includes("pg_advisory_xact_lock"),
+      );
+      const rowLock = sqls.findIndex((sql: string) => sql.includes("bool_or"));
+      expect(advisory).toBeGreaterThanOrEqual(0);
+      expect(rowLock).toBeGreaterThan(advisory);
+    });
+
     it("moves every reference to a source payee before deleting it", async () => {
       const m = mockQueryRunner.manager;
 

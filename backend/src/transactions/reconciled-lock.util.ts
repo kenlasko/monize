@@ -225,15 +225,13 @@ export async function assertReconciledRowsMatchingMutable(
 ): Promise<void> {
   // Lock off: nothing is refused, so nothing is row-locked either.
   if (!(await isReconciledLockEnabled(manager, userId))) return;
+  // Ascending id order, as every set of rows is locked (`common/db/locks.ts`).
   const rows: { reconciled: boolean | null }[] = await manager.query(
     `SELECT bool_or(status = $${params.length + 2}) AS reconciled
        FROM (SELECT status FROM transactions
-              WHERE user_id = $1 AND (${predicateSql}) FOR UPDATE) s`,
+              WHERE user_id = $1 AND (${predicateSql})
+              ORDER BY id FOR UPDATE) s`,
     [userId, ...params, TransactionStatus.RECONCILED],
   );
-  await assertReconciledRowsMutable(
-    manager,
-    userId,
-    rows?.[0]?.reconciled ? [{ status: TransactionStatus.RECONCILED }] : [],
-  );
+  if (rows?.[0]?.reconciled) throw reconciledLockedError();
 }

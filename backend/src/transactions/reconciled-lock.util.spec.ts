@@ -129,13 +129,17 @@ describe("assertReconciledRowsMatchingMutable", () => {
   });
 
   it("locks the candidates and refuses when one is reconciled and the lock is on", async () => {
-    const { manager, query } = managerWith(true, [{ reconciled: true }]);
-    await expect(call(manager)).rejects.toBeInstanceOf(ConflictException);
-    expect(query).toHaveBeenCalledWith(expect.stringContaining("FOR UPDATE"), [
-      "user-1",
-      "payee-1",
-      TransactionStatus.RECONCILED,
+    const { manager, query, findOne } = managerWith(true, [
+      { reconciled: true },
     ]);
+    await expect(call(manager)).rejects.toBeInstanceOf(ConflictException);
+    // Ascending id order, the one order every set of rows is locked in.
+    expect(query).toHaveBeenCalledWith(
+      expect.stringMatching(/ORDER BY id\s+FOR UPDATE/),
+      ["user-1", "payee-1", TransactionStatus.RECONCILED],
+    );
+    // The preference is read once, not again for the refusal.
+    expect(findOne).toHaveBeenCalledTimes(1);
   });
 
   it("passes when the lock is on and no candidate is reconciled", async () => {
