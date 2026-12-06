@@ -48,7 +48,6 @@ const DOCS = [
   'database/CLAUDE.md',
   'backend/CLAUDE.md',
   'frontend/CLAUDE.md',
-  'CONTAINER_BUILD.md',
   // Each layer's rules, moved out of its CLAUDE.md so that file could stay an
   // index; they carry the same commands and tables it used to.
   'docs/backend/README.md',
