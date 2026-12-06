@@ -214,4 +214,69 @@ describe("QIF split transfer across currencies (integration)", () => {
     expect(await balanceOf(savingsId)).toBe(0);
     expect(await balanceOf(checkingId)).toBe(1000);
   });
+
+  describe("a split-linked row is a duplicate only of its own parent's account", () => {
+    // Checking pays 60.00 into Target as a split; Target then holds a
+    // split-linked row of 60.00 on the date, whose split parent is Checking.
+    const SAME_CURRENCY_QIF =
+      "!Type:Bank\nD01/15/2025\nT-100.00\nPShop\n" +
+      "SGroceries\n$-40.00\nS[Target]\n$-60.00\n^\n";
+    const TARGET_LINE = (from: string) =>
+      `!Type:Bank\nD01/15/2025\nT60.00\nMFrom ${from}\nL[${from}]\n^\n`;
+    let targetId: string;
+    let otherId: string;
+
+    const importIntoTarget = (from: string, fromId: string) =>
+      withUserContext(aliceId, () =>
+        importer.importQifFile(aliceId, {
+          content: TARGET_LINE(from),
+          accountId: targetId,
+          categoryMappings: [],
+          accountMappings: [{ originalName: from, accountId: fromId }],
+          dateFormat: "MM/DD/YYYY",
+        } as never),
+      );
+
+    beforeEach(async () => {
+      targetId = (
+        await createTestAccount(db, aliceId, {
+          name: "Target",
+          currencyCode: "USD",
+          openingBalance: 0,
+          currentBalance: 0,
+        })
+      ).id;
+      otherId = (
+        await createTestAccount(db, aliceId, {
+          name: "Other",
+          currencyCode: "USD",
+          openingBalance: 0,
+          currentBalance: 0,
+        })
+      ).id;
+      await withUserContext(aliceId, () =>
+        importer.importQifFile(aliceId, {
+          content: SAME_CURRENCY_QIF,
+          accountId: checkingId,
+          categoryMappings: [],
+          accountMappings: [{ originalName: "Target", accountId: targetId }],
+          dateFormat: "MM/DD/YYYY",
+        } as never),
+      );
+    });
+
+    it("imports a transfer from another account with the same date and amount", async () => {
+      const result = await importIntoTarget("Other", otherId);
+
+      expect(result.imported).toBe(1);
+      expect(result.skipped).toBe(0);
+    });
+
+    it("still skips the line that names the split's own parent account", async () => {
+      const result = await importIntoTarget("Checking", checkingId);
+
+      expect(result.imported).toBe(0);
+      expect(result.skipped).toBe(1);
+    });
+  });
 });

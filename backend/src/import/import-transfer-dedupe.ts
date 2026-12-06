@@ -43,6 +43,12 @@ function transferAccountIdOf(
   return undefined;
 }
 
+/** The split-linked counter key: scoped by the split parent's account when the line names one. */
+function splitSignatureKey(qifTx: any, transferAccountId?: string): string {
+  const base = `split|${qifTx.date}|${qifTx.amount}`;
+  return transferAccountId ? `${base}|${transferAccountId}` : base;
+}
+
 /**
  * The counter keys of a transfer line: one per kind of recorded transfer it is
  * matched against (a linked leg, a split-linked row).
@@ -56,7 +62,7 @@ function transferSignatureKeys(ctx: ImportContext, qifTx: any): string[] {
   if (transferAccountId) {
     keys.push(`linked|${qifTx.date}|${qifTx.amount}|${transferAccountId}`);
   }
-  keys.push(`split|${qifTx.date}|${qifTx.amount}`);
+  keys.push(splitSignatureKey(qifTx, transferAccountId));
   return keys;
 }
 
@@ -132,9 +138,14 @@ export async function isDuplicateTransfer(
     }
   }
 
-  // Check for split-linked transfers (same counting approach)
+  // Check for split-linked transfers (same counting approach). A split-linked
+  // row's other account is its split's parent: when the line names an account,
+  // only a split from that account is this transfer.
   if (qifTx.isTransfer) {
-    const existingCount = await ctx.manager
+    const splitTransferAccountId = qifTx.transferAccount
+      ? transferAccountIdOf(ctx, qifTx.transferAccount)
+      : undefined;
+    const splitQuery = ctx.manager
       .createQueryBuilder(Transaction, "t")
       .innerJoin(
         TransactionSplit,
@@ -148,11 +159,21 @@ export async function isDuplicateTransfer(
       .andWhere("t.is_transfer = true")
       .andWhere("t.transaction_date = :date", { date: qifTx.date })
       .andWhere("t.amount = :amount", { amount: qifTx.amount })
-      .andWhere(CONFIRMED_AMOUNT_SQL)
-      .getCount();
+      .andWhere(CONFIRMED_AMOUNT_SQL);
+    if (splitTransferAccountId) {
+      splitQuery
+        .innerJoin(Transaction, "parent", "split.transaction_id = parent.id")
+        .andWhere("parent.account_id = :transferAccountId", {
+          transferAccountId: splitTransferAccountId,
+        });
+    }
+    const existingCount = await splitQuery.getCount();
 
     // Always count (same rationale as linked transfers above)
-    const seenSoFar = bumpSignature(ctx, `split|${qifTx.date}|${qifTx.amount}`);
+    const seenSoFar = bumpSignature(
+      ctx,
+      splitSignatureKey(qifTx, splitTransferAccountId),
+    );
     if (existingCount > 0 && seenSoFar + 1 <= existingCount) {
       return true;
     }

@@ -937,7 +937,9 @@ describe("ImportRegularProcessorService", () => {
       expect(
         ctx.transferDupCounts.get("linked|2026-01-15|-200|acc-savings"),
       ).toBe(1);
-      expect(ctx.transferDupCounts.get("split|2026-01-15|-200")).toBe(1);
+      expect(
+        ctx.transferDupCounts.get("split|2026-01-15|-200|acc-savings"),
+      ).toBe(1);
       expect(managerOf(ctx).createQueryBuilder).not.toHaveBeenCalled();
     });
 
