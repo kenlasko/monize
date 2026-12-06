@@ -31,6 +31,7 @@ describe("ActionHistoryService: transaction rule run entries", () => {
   let repo: Record<string, jest.Mock>;
   let manager: Record<string, jest.Mock>;
   let netWorth: { triggerDebouncedRecalc: jest.Mock };
+  let dataSource: { transaction: jest.Mock };
 
   const entry = {
     id: "h1",
@@ -54,6 +55,7 @@ describe("ActionHistoryService: transaction rule run entries", () => {
     repo = { findOne: jest.fn() };
     const scoped = createScopedDbMocks([[ActionHistory, repo]]);
     manager = scoped.manager;
+    dataSource = scoped.dataSource;
     manager.update.mockResolvedValue({ affected: 1 });
     netWorth = { triggerDebouncedRecalc: jest.fn() };
     const module = await Test.createTestingModule({
@@ -124,9 +126,12 @@ describe("ActionHistoryService: transaction rule run entries", () => {
       affectedAccountIds: new Set(["acct-loan", "acct-savings"]),
       settledScheduleIds: new Set<string>(),
     });
-    manager.update.mockImplementation(async () => {
-      order.push("mark-undone");
-      return { affected: 1 };
+    // The transaction's callback returning is its commit.
+    const transaction = dataSource.transaction.getMockImplementation()!;
+    dataSource.transaction.mockImplementation(async (...args: unknown[]) => {
+      const result = await transaction(...args);
+      order.push("commit");
+      return result;
     });
     netWorth.triggerDebouncedRecalc.mockImplementation((accountId: string) => {
       order.push(`recompute:${accountId}`);
@@ -143,8 +148,12 @@ describe("ActionHistoryService: transaction rule run entries", () => {
       "acct-savings",
       userId,
     );
-    // After the entry is marked undone inside the transaction, never inside it.
-    expect(order[0]).toBe("mark-undone");
+    // After the commit, never inside the transaction.
+    expect(order).toEqual([
+      "commit",
+      "recompute:acct-loan",
+      "recompute:acct-savings",
+    ]);
   });
 
   it("recomputes no net worth for an undo that moved no balance", async () => {

@@ -10340,7 +10340,9 @@ Enforcement         The action list is a closed union: RULE_ACTION_TYPES and
                     Both undos report the accounts they moved (undoRuleRun's
                     affectedAccountIds; undoTransactionCreate returns the row's
                     own account and each removed leg's, also when a scheduled
-                    posting's undo removes the posted row), and
+                    posting's undo removes a posted transaction; a posted
+                    transfer or investment row, which no structural action
+                    restructures, reports none), and
                     ActionHistoryService.undo and redo dispatch
                     NetWorthService.triggerDebouncedRecalc for each one after
                     the commit, never inside it (recomputeMovedAccounts,
