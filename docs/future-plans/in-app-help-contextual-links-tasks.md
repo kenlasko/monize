@@ -49,19 +49,27 @@ merged. Check a box only when its gate passes and is quoted in the commit or PR.
 - [x] 9. Empty first-run screens (issue #2055): every feature's unfiltered
   empty list takes `help`; a filtered or failed variant does not. Issue
   #2850 covered the lists added since: shared expense groups and a group's
-  expenses, payroll deduction rules, connected apps, warranty claims, budget
-  buckets, the AI review inbox and the insights list. Bonds and loan
-  settlements have no guide section to link yet; their empty states wait
-  for one.
+  expenses (only while no search or filter narrows them), payroll
+  deduction rules, connected apps, warranty claims, budget buckets, loan
+  settlements ("Payment Matching"), the AI review inbox and the insights
+  list.
+- [ ] 9a. Bonds: the bond offer and history tabs' empty states have no guide
+  section to link to. Add a bonds section to `website/docs/investments.md`,
+  then a `DOCS_LINKS` key and `help` on both.
 
 ## Verification (each PR)
 
-- [x] Frontend gates green, quoted (batch 9 completion, issue #2850):
-  `eslint --max-warnings=0` on the changed files clean; `tsc --noEmit`
-  clean; `npx vitest run src/lib/docs-links.test.ts
-  src/test/ui-conventions.test.ts` plus the nine touched components' specs
-  -- `Test Files 11 passed (11)`, `Tests 454 passed (454)`. No catalog
-  string changed (`help.howThisWorks` already existed).
+- [x] Frontend gates, quoted (batch 9 completion, issue #2850): `eslint
+  --max-warnings=0` on the changed files clean; `tsc --noEmit` clean (run
+  with `NODE_OPTIONS=--max-old-space-size=4096`: the default heap aborts
+  on the worker machine); `npx vitest run src/lib/docs-links.test.ts
+  src/test/ui-conventions.test.ts` plus the touched components' specs --
+  `Test Files 11 passed (11)`, `Tests 454 passed (454)`, then after the
+  filtered-empty fix `Test Files 5 passed (5)`, `Tests 233 passed (233)`
+  and `src/app/accounts/[id]/page.test.tsx` `26 passed`. No catalog string
+  changed (`help.howThisWorks` already existed), so `i18n:check` was not
+  run; `npm run lint` over the whole tree and `test:changed` were left to
+  CI.
 - [x] Frontend gates green, quoted (batches 3-5, issue #2054): `npm run
   lint` -- `eslint .` clean; `tsc --noEmit` clean; `npm run i18n:check` --
   pseudo-locale up to date; `npm run docs:build` -- `0 written, 0 removed,

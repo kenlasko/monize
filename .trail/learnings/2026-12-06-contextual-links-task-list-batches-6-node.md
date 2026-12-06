@@ -27,6 +27,6 @@ touches:
 - A python exact-string insert into ConnectedAppsSection.test.tsx: the empty-state assertion line appears twice in the file, so the unique-match assert refused; used a targeted Edit with more context.
 
 ## Watch out
-- Bonds and loan settlements have no guide section, so their empty states were left without `help` rather than linked to a page top.
-- The shared-expenses group overview shows its first-run title even when the archived filter or search hides every group: pre-existing, reported, not fixed.
+- Bonds have no guide section, so their empty states were left without `help` (open item 9a in the task list). Loan settlements do have one, `accounts#payment-matching`: grep the guide for the feature's behaviour, not just its name, before declaring a section missing.
+- A component whose empty state renders for both first-run and filtered-empty (shared-expense overview and group page) needs `help` gated on "nothing narrows the list"; the review caught both. The first-run title still shows on a filtered-empty list: pre-existing copy, reported, not fixed.
 - Plain `npx tsc --noEmit` in frontend aborted with a heap OOM; `NODE_OPTIONS=--max-old-space-size=4096` made it pass.
