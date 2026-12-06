@@ -118,7 +118,15 @@ describe("transaction-derived prices are in the security's currency (integration
          (user_id, account_id, security_id, transaction_id, action,
           transaction_date, quantity, price, total_amount, exchange_rate)
        VALUES ($1, $2, $3, $4, 'BUY', $5, 1, $6, $6, $7)`,
-      [userId, brokerageId, securityId, transactionId, date, price, exchangeRate],
+      [
+        userId,
+        brokerageId,
+        securityId,
+        transactionId,
+        date,
+        price,
+        exchangeRate,
+      ],
     );
   }
 

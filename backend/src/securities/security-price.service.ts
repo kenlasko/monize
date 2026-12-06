@@ -48,6 +48,7 @@ import { getMarketSessionFromQuote } from "./providers/market-session.util";
 import { isSessionSettled } from "./providers/settled-bar.util";
 import { assertDailySeries } from "./providers/daily-spacing.util";
 import { MARKET_PRICED_TRADE_ACTIONS } from "./investment-replay.util";
+import { tradePriceInSecurityCurrencySql } from "./trade-price-currency.util";
 import { TRANSACTION_SOURCES } from "./latest-price.util";
 import {
   invalidateAllPortfolioSummaries,
@@ -2384,7 +2385,9 @@ export class SecurityPriceService {
 
   /**
    * Upsert a transaction-derived price for a security on a given date.
-   * Computes average price from all price-relevant transactions on that date.
+   * Computes average price from all price-relevant transactions on that date
+   * whose price is in the security's currency (`tradePriceInSecurityCurrencySql`,
+   * INV-PRICE-001); with none, the day's transaction-derived row is removed.
    * Never overwrites provider-sourced (yahoo_finance, msn_finance) or manual
    * prices or bond-engine prices — the ON CONFLICT WHERE clause restricts
    * updates to rows whose existing source is itself a transaction action (the
@@ -2406,25 +2409,30 @@ export class SecurityPriceService {
   ): Promise<void> {
     // Only actual trades (BUY/SELL/REINVEST) imply a market price. TRANSFER_IN/
     // TRANSFER_OUT legs carry the carried cost basis, not the market price on
-    // the transfer date, so they are excluded from the derived price.
+    // the transfer date, so they are excluded from the derived price. And only
+    // a price in the security's currency, the one the stored row is read in
+    // (INV-PRICE-001): a day whose every trade is in another currency keeps no
+    // transaction-derived row.
     const rows: Array<{
       avg_price: string;
       latest_action: string;
     }> = await withScopedDb(this.dataSource, (m) =>
       m.query(
-        `SELECT AVG(price::numeric) as avg_price,
-              (SELECT action FROM investment_transactions
-               WHERE security_id = $1 AND transaction_date = $2
-                 AND action = ANY($3)
-                 AND price IS NOT NULL
-                 AND status != 'VOID'
-               ORDER BY created_at DESC LIMIT 1) as latest_action
-       FROM investment_transactions
-       WHERE security_id = $1
-         AND transaction_date = $2
-         AND action = ANY($3)
-         AND price IS NOT NULL
-         AND status != 'VOID'`,
+        `SELECT AVG(it.price::numeric) as avg_price,
+              (SELECT it2.action FROM investment_transactions it2
+               WHERE it2.security_id = $1 AND it2.transaction_date = $2
+                 AND it2.action = ANY($3)
+                 AND it2.price IS NOT NULL
+                 AND it2.status != 'VOID'
+                 AND ${tradePriceInSecurityCurrencySql("it2")}
+               ORDER BY it2.created_at DESC LIMIT 1) as latest_action
+       FROM investment_transactions it
+       WHERE it.security_id = $1
+         AND it.transaction_date = $2
+         AND it.action = ANY($3)
+         AND it.price IS NOT NULL
+         AND it.status != 'VOID'
+         AND ${tradePriceInSecurityCurrencySql("it")}`,
         [securityId, transactionDate, MARKET_PRICED_TRADE_ACTIONS],
       ),
     );
@@ -2482,12 +2490,14 @@ export class SecurityPriceService {
                  AND it2.action = ANY($1)
                  AND it2.price IS NOT NULL
                  AND it2.status != 'VOID'
+                 AND ${tradePriceInSecurityCurrencySql("it2")}
                ORDER BY it2.created_at DESC LIMIT 1) as latest_action
        FROM investment_transactions it
        WHERE it.security_id IS NOT NULL
          AND it.price IS NOT NULL
          AND it.action = ANY($1)
          AND it.status != 'VOID'
+         AND ${tradePriceInSecurityCurrencySql("it")}
        GROUP BY it.security_id, it.transaction_date`,
         [MARKET_PRICED_TRADE_ACTIONS],
       ),

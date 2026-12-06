@@ -17,6 +17,7 @@ import {
 } from "../securities/entities/investment-transaction.entity";
 import { SecurityPrice } from "../securities/entities/security-price.entity";
 import { Security } from "../securities/entities/security.entity";
+import { tradePriceInSecurityCurrencySql } from "../securities/trade-price-currency.util";
 import { ExchangeRate } from "../currencies/entities/exchange-rate.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
@@ -5495,7 +5496,8 @@ describe("NetWorthService", () => {
       const txSql = seenSql.find((s) => /boundary_dates/.test(s));
       expect(txSql).toBeDefined();
       // R8: same-day average rounded to the canonical 6 decimals.
-      expect(txSql).toContain("ROUND(AVG(price::numeric), 6)");
+      expect(txSql).toContain("ROUND(AVG(wt.price::numeric), 6)");
+      expect(txSql).toContain("ROUND(AVG(it.price::numeric), 6)");
       // R7: bounded -- a pre-window boundary date plus the in-window rows, no
       // unbounded all-time aggregate.
       expect(txSql).toContain("transaction_date < $3::DATE");
@@ -5506,6 +5508,11 @@ describe("NetWorthService", () => {
       // kept, not excluded by `price > 0`.
       expect(txSql).toContain("price IS NOT NULL");
       expect(txSql).not.toMatch(/price\s*>\s*0/);
+      // INV-PRICE-001: and its currency filter, on the boundary date, the
+      // boundary average and the window alike.
+      for (const alias of ["bt", "it", "wt"]) {
+        expect(txSql).toContain(tradePriceInSecurityCurrencySql(alias));
+      }
     });
 
     it("returns empty when accountIds resolve to no accounts", async () => {
