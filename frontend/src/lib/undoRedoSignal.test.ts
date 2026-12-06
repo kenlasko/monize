@@ -66,6 +66,10 @@ describe('undoRedoSignal', () => {
     }
   });
 
+  it('holds Undo on an edit whose transaction status changed afterwards', () => {
+    expect(isUndoRefusal(409, 'UNDO_STATUS_CHANGED_SINCE')).toBe(true);
+  });
+
   it('holds Undo on a budget creation whose budget gained periods or lines', () => {
     expect(isUndoRefusal(409, 'UNDO_BUDGET_HAS_HISTORY')).toBe(true);
   });

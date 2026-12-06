@@ -446,6 +446,16 @@ function assertVoidChangeUndoable(
   });
 }
 
+function undoStatusChangedSince(): ConflictException {
+  return new ConflictException({
+    message: tr(
+      "errors.actionHistory.undoStatusChangedSince",
+      "This transaction's status was changed after this edit, so the edit cannot be undone automatically. Edit the transaction instead.",
+    ),
+    errorCode: "UNDO_STATUS_CHANGED_SINCE",
+  });
+}
+
 /**
  * Whether an undo or redo restores `status`, refusing before any write when the
  * row's status moved after the recorded edit. A status the edit did not change
@@ -463,39 +473,61 @@ function shouldRestoreStatus(
   if (!("status" in before)) return false;
   if (after.status == null || before.status === after.status) return false;
   if (currentStatus === after.status) return true;
-  throw new ConflictException({
-    message: tr(
-      "errors.actionHistory.undoStatusChangedSince",
-      "This transaction's status was changed after this edit, so the edit cannot be undone automatically. Edit the transaction instead.",
-    ),
-    errorCode: "UNDO_STATUS_CHANGED_SINCE",
-  });
+  throw undoStatusChangedSince();
 }
 
 /**
- * A bulk undo that would cross the VOID boundary on a split parent holding a
- * leg line: the bulk update propagated that status to the transfer counterparts
- * and embedded investment rows, which history does not hold. Same refusal as
- * `assertVoidChangeUndoable`, decided on the parents' lines as they are now.
+ * `shouldRestoreStatus` for one row of a bulk update, whose after snapshot can
+ * hold several entries per id (the recorder appends the category-partner
+ * writes after the selected rows): they are merged in order. A selected row
+ * keeps the exact compare. A status-only entry (`{ id, accountId, status }`, a
+ * transfer mirror or a propagated counterpart) records the status the user
+ * chose, but the batch wrote that row the VOID-ness of its pair (VOID, or
+ * UNRECONCILED), so only the VOID-ness is compared.
  */
-async function assertBulkVoidCrossingsHaveNoLegs(
+function shouldRestoreBulkStatus(
+  before: Record<string, any>,
+  afterEntries: readonly Record<string, any>[],
+  currentStatus: string | null | undefined,
+): boolean {
+  const carrier = [...afterEntries].reverse().find((e) => "status" in e);
+  const merged = Object.assign({}, ...afterEntries);
+  const statusOnly =
+    !!carrier &&
+    Object.keys(carrier).every((k) =>
+      ["id", "accountId", "status"].includes(k),
+    );
+  if (!statusOnly) return shouldRestoreStatus(before, merged, currentStatus);
+  if (!("status" in before) || carrier.status == null) return false;
+  const isVoid = (status: unknown) => status === "VOID";
+  if (isVoid(before.status) === isVoid(carrier.status)) return false;
+  if (isVoid(currentStatus) === isVoid(carrier.status)) return true;
+  throw undoStatusChangedSince();
+}
+
+/**
+ * A bulk undo that would cross the VOID boundary on a split parent holding an
+ * investment line: the bulk update propagated that status to the embedded
+ * investment rows and their holdings, which history does not hold. Transfer
+ * counterparts are in the bulk snapshot and are restored with it. Same refusal
+ * as `assertVoidChangeUndoable`, decided on the parents' lines as they are now.
+ */
+async function assertBulkVoidCrossingsHaveNoInvestmentLines(
   manager: EntityManager,
   userId: string,
   parentIds: readonly string[],
 ): Promise<void> {
   if (parentIds.length === 0) return;
-  const legs: { id: string }[] = await manager.query(
+  const lines: { id: string }[] = await manager.query(
     `SELECT DISTINCT s.transaction_id AS id
        FROM transaction_splits s
        JOIN transactions t ON t.id = s.transaction_id
       WHERE s.transaction_id = ANY($1) AND t.user_id = $2
-        AND (s.transfer_account_id IS NOT NULL
-             OR s.linked_transaction_id IS NOT NULL
-             OR s.kind <> 'category')
+        AND s.kind = 'investment'
       LIMIT 1`,
     [parentIds, userId],
   );
-  if (legs.length === 0) return;
+  if (lines.length === 0) return;
   throw new ConflictException({
     message: tr(
       "errors.actionHistory.undoVoidWithLegs",
@@ -2573,19 +2605,23 @@ export class ActionHistoryService {
     ]);
 
     // Decided for every row before the first write of the batch.
-    const afterById = new Map<string, Record<string, any>>(
-      (Array.isArray(action.afterData?.transactions)
-        ? action.afterData.transactions
-        : []
-      ).map((row: Record<string, any>) => [row.id, row]),
-    );
+    const afterById = new Map<string, Record<string, any>[]>();
+    for (const row of Array.isArray(action.afterData?.transactions)
+      ? action.afterData.transactions
+      : []) {
+      afterById.set(row.id, [...(afterById.get(row.id) ?? []), row]);
+    }
     const restoreStatusIds = new Set<string>();
     const voidCrossingIds: string[] = [];
     for (const txData of action.beforeData.transactions) {
       const row = locked.get(txData.id);
       if (!row) continue;
       if (
-        !shouldRestoreStatus(txData, afterById.get(txData.id) ?? {}, row.status)
+        !shouldRestoreBulkStatus(
+          txData,
+          afterById.get(txData.id) ?? [],
+          row.status,
+        )
       ) {
         continue;
       }
@@ -2597,7 +2633,7 @@ export class ActionHistoryService {
         voidCrossingIds.push(txData.id);
       }
     }
-    await assertBulkVoidCrossingsHaveNoLegs(
+    await assertBulkVoidCrossingsHaveNoInvestmentLines(
       manager,
       action.userId,
       voidCrossingIds,

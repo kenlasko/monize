@@ -879,7 +879,11 @@ describe("ActionHistoryService", () => {
       const arrangeBulk = (
         action: unknown,
         rows: Record<string, any>,
-        { parents = [] as string[], legParents = [] as string[] } = {},
+        {
+          parents = [] as string[],
+          investmentParents = [] as string[],
+          transferParents = [] as string[],
+        } = {},
       ) => {
         mockRepository.findOne.mockResolvedValue(action);
         mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
@@ -891,7 +895,13 @@ describe("ActionHistoryService", () => {
               return parents.map((id) => ({ id }));
             }
             if (/FROM transaction_splits/.test(sql)) {
-              return legParents.map((id) => ({ id }));
+              // Each kind answers only a query that asks for it.
+              return [
+                ...(/kind = 'investment'/.test(sql) ? investmentParents : []),
+                ...(/transfer_account_id|linked_transaction_id/.test(sql)
+                  ? transferParents
+                  : []),
+              ].map((id) => ({ id }));
             }
             return answer(sql, params);
           },
@@ -906,7 +916,12 @@ describe("ActionHistoryService", () => {
               { id: "tx-2", accountId: "acc-1", status: "CLEARED" },
             ],
             [
-              { id: "tx-1", accountId: "acc-1", status: "CLEARED" },
+              {
+                id: "tx-1",
+                accountId: "acc-1",
+                status: "CLEARED",
+                description: "x",
+              },
               { id: "tx-2", accountId: "acc-1", description: "x" },
             ],
           ),
@@ -936,8 +951,18 @@ describe("ActionHistoryService", () => {
               { id: "tx-2", accountId: "acc-1", status: "UNRECONCILED" },
             ],
             [
-              { id: "tx-1", accountId: "acc-1", status: "CLEARED" },
-              { id: "tx-2", accountId: "acc-1", status: "CLEARED" },
+              {
+                id: "tx-1",
+                accountId: "acc-1",
+                status: "CLEARED",
+                description: "x",
+              },
+              {
+                id: "tx-2",
+                accountId: "acc-1",
+                status: "CLEARED",
+                description: "x",
+              },
             ],
           ),
           {
@@ -953,7 +978,10 @@ describe("ActionHistoryService", () => {
         expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
       });
 
-      const voidParent = (legParents: string[]) =>
+      const voidParent = (lines: {
+        investmentParents?: string[];
+        transferParents?: string[];
+      }) =>
         arrangeBulk(
           bulk(
             [{ id: "p-1", accountId: "acc-1", status: "UNRECONCILED" }],
@@ -967,11 +995,11 @@ describe("ActionHistoryService", () => {
               is_split: true,
             },
           },
-          { parents: ["p-1"], legParents },
+          { parents: ["p-1"], ...lines },
         );
 
-      it("refuses to un-VOID a split parent that holds a leg line, before any write", async () => {
-        voidParent(["p-1"]);
+      it("refuses to un-VOID a split parent that holds an investment line, before any write", async () => {
+        voidParent({ investmentParents: ["p-1"] });
         await expect(service.undo(userId)).rejects.toMatchObject({
           response: expect.objectContaining({
             errorCode: "UNDO_VOID_WITH_LEGS",
@@ -980,14 +1008,116 @@ describe("ActionHistoryService", () => {
         expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
       });
 
-      it("still restores a split parent whose lines are all categories", async () => {
-        voidParent([]);
+      it("restores a split parent whose lines are all categories", async () => {
+        voidParent({});
         await service.undo(userId);
         expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
           Transaction,
           "p-1",
           { accountId: "acc-1", status: "UNRECONCILED" },
         );
+      });
+
+      it("restores a split parent holding a transfer line with its counterpart, which the snapshot holds", async () => {
+        arrangeBulk(
+          bulk(
+            [
+              { id: "p-1", accountId: "acc-1", status: "UNRECONCILED" },
+              { id: "c-1", accountId: "acc-2", status: "UNRECONCILED" },
+            ],
+            [
+              { id: "p-1", accountId: "acc-1", status: "VOID" },
+              { id: "c-1", accountId: "acc-2", status: "VOID" },
+            ],
+          ),
+          {
+            "p-1": {
+              account_id: "acc-1",
+              amount: "-100",
+              status: "VOID",
+              is_split: true,
+            },
+            "c-1": { account_id: "acc-2", amount: "40", status: "VOID" },
+          },
+          { parents: ["p-1"], transferParents: ["p-1"] },
+        );
+        await service.undo(userId);
+        for (const id of ["p-1", "c-1"]) {
+          expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+            Transaction,
+            id,
+            expect.objectContaining({ status: "UNRECONCILED" }),
+          );
+        }
+      });
+
+      it("restores a status carried by an entry followed by a partner entry of the same id", async () => {
+        arrangeBulk(
+          bulk(
+            [{ id: "tx-1", accountId: "acc-1", status: "UNRECONCILED" }],
+            [
+              {
+                id: "tx-1",
+                accountId: "acc-1",
+                status: "CLEARED",
+                description: "x",
+              },
+              { id: "tx-1", accountId: "acc-1", categoryId: "cat-1" },
+            ],
+          ),
+          { "tx-1": { account_id: "acc-1", amount: "1", status: "CLEARED" } },
+        );
+        await service.undo(userId);
+        expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+          Transaction,
+          "tx-1",
+          expect.objectContaining({ status: "UNRECONCILED" }),
+        );
+      });
+
+      describe("a status-only row (a leg dragged in by its pair)", () => {
+        // Leg A was selected and set to CLEARED; its VOID pair B was dragged
+        // in and the batch wrote it UNRECONCILED, though the snapshot says
+        // CLEARED.
+        const draggedPair = (bStatusNow: string) =>
+          arrangeBulk(
+            bulk(
+              [
+                { id: "a", accountId: "acc-1", status: "VOID" },
+                { id: "b", accountId: "acc-2", status: "VOID" },
+              ],
+              [
+                { id: "a", accountId: "acc-1", status: "CLEARED" },
+                { id: "b", accountId: "acc-2", status: "CLEARED" },
+              ],
+            ),
+            {
+              a: { account_id: "acc-1", amount: "-5", status: "CLEARED" },
+              b: { account_id: "acc-2", amount: "5", status: bStatusNow },
+            },
+          );
+
+        it("restores both legs to VOID though the dragged leg holds another status than the snapshot", async () => {
+          draggedPair("UNRECONCILED");
+          await service.undo(userId);
+          for (const id of ["a", "b"]) {
+            expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+              Transaction,
+              id,
+              expect.objectContaining({ status: "VOID" }),
+            );
+          }
+        });
+
+        it("refuses before any write when the row's VOID-ness moved since", async () => {
+          draggedPair("VOID");
+          await expect(service.undo(userId)).rejects.toMatchObject({
+            response: expect.objectContaining({
+              errorCode: "UNDO_STATUS_CHANGED_SINCE",
+            }),
+          });
+          expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+        });
       });
     });
   });
