@@ -717,11 +717,12 @@ export function ScheduledTransactionForm({
     [categories],
   );
 
-  // Memoize account options (exclude closed, asset, brokerage)
+  // Memoize account options (exclude closed and brokerage; an Asset account
+  // can carry scheduled entries such as interest or a repayment)
   const accountOptions = useMemo(() =>
     buildAccountDropdownOptions(
       accounts,
-      (a) => !a.isClosed && a.accountType !== 'ASSET' && a.accountSubType !== 'INVESTMENT_BROKERAGE',
+      (a) => !a.isClosed && a.accountSubType !== 'INVESTMENT_BROKERAGE',
       accountOptionLabel,
     ),
     [accounts, accountOptionLabel]
@@ -773,7 +774,6 @@ export function ScheduledTransactionForm({
       (a) =>
         !a.isClosed &&
         a.id !== watchedAccountId &&
-        a.accountType !== 'ASSET' &&
         a.accountSubType !== 'INVESTMENT_BROKERAGE',
       accountOptionLabel,
     ),
