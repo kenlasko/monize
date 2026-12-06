@@ -263,6 +263,15 @@ validate endpoints are admin-gated at the controller, and under an `s3` store
 they answer a typed refusal rather than walking a filesystem that has nothing to
 do with where the bytes are.
 
+**Deleting an account removes that user's namespace contents.**
+`AutoBackupService.eraseStoredBackups` runs after the user row's delete commits:
+these are bytes, so a failure leaves files nobody references, logged for the
+operator, and never a row pointing at removed bytes. The location is resolved
+before the commit (`resolveLocationForErasure`), because the
+`auto_backup_settings` row that names the folder cascades with the user. Legacy
+flat files and off-machine copies (INV-BACKUP-004) are not removed. A downgrade
+to a delegate keeps the files, because the account stays.
+
 **The store and the off-machine destination must be two places**
 (INV-BACKUP-007). The store's variables are `BACKUP_STORE_S3_*` and the
 off-machine destination's are `BACKUP_S3_*`; a deployment whose two resolve to

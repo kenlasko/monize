@@ -20,6 +20,8 @@ import { RefreshToken } from "../auth/entities/refresh-token.entity";
 import { PersonalAccessToken } from "../auth/entities/personal-access-token.entity";
 import { PasswordBreachService } from "../auth/password-breach.service";
 import { ModuleRef } from "@nestjs/core";
+import { AutoBackupService } from "../backup/auto-backup.service";
+import type { BackupStoreLocation } from "../backup/storage/backup-storage.interface";
 import { OAUTH_GRANT_REVOKER } from "../auth/credential-revocation";
 import { I18nContext } from "nestjs-i18n";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
@@ -72,6 +74,13 @@ describe("UsersService", () => {
     >
   >;
   let backupEncryptionService: { rewrapBackupKey: jest.Mock };
+  let autoBackup: jest.Mocked<
+    Pick<AutoBackupService, "resolveLocationForErasure" | "eraseStoredBackups">
+  >;
+  const backupLocation: BackupStoreLocation = {
+    target: "local",
+    display: "/backups/user-1",
+  };
   let moduleRef: { get: jest.Mock };
   let emailService: { getStatus: jest.Mock; sendMail: jest.Mock };
   let oauthProviderService: { revokeAllForUser: jest.Mock };
@@ -170,8 +179,13 @@ describe("UsersService", () => {
     };
     oauthProviderService = { revokeAllForUser: jest.fn().mockResolvedValue(0) };
 
+    autoBackup = {
+      resolveLocationForErasure: jest.fn().mockResolvedValue(backupLocation),
+      eraseStoredBackups: jest.fn().mockResolvedValue(undefined),
+    };
     moduleRef = {
       get: jest.fn((token) => {
+        if (token === AutoBackupService) return autoBackup;
         if (token === EmailService) return emailService;
         if (token === ExchangeRateService) return exchangeRateService;
         if (token === BackupEncryptionService) return backupEncryptionService;
@@ -1662,6 +1676,82 @@ describe("UsersService", () => {
       expect(usersRepository.remove.mock.invocationCallOrder[0]).toBeLessThan(
         oauthProviderService.revokeAllForUser.mock.invocationCallOrder[0],
       );
+    });
+
+    it("erases the stored backups after the delete commits, resolving the location before the user row goes", async () => {
+      const hashedPassword = await bcrypt.hash("CorrectPass123!", 10);
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        passwordHash: hashedPassword,
+      });
+
+      await service.deleteAccount("user-1", { password: "CorrectPass123!" });
+
+      expect(autoBackup.eraseStoredBackups).toHaveBeenCalledWith(
+        "user-1",
+        backupLocation,
+      );
+      expect(
+        autoBackup.resolveLocationForErasure.mock.invocationCallOrder[0],
+      ).toBeLessThan(usersRepository.remove.mock.invocationCallOrder[0]);
+      expect(usersRepository.remove.mock.invocationCallOrder[0]).toBeLessThan(
+        autoBackup.eraseStoredBackups.mock.invocationCallOrder[0],
+      );
+    });
+
+    it("erases nothing when the delete transaction refuses the last admin", async () => {
+      const hashedPassword = await bcrypt.hash("CorrectPass123!", 10);
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        role: "admin",
+        passwordHash: hashedPassword,
+      });
+      usersRepository.count.mockResolvedValue(2);
+      mockQueryRunner.query.mockImplementation((sql: unknown) =>
+        Promise.resolve(
+          /FOR UPDATE/.test(String(sql)) ? [{ id: "user-1" }] : [],
+        ),
+      );
+
+      await expect(
+        service.deleteAccount("user-1", { password: "CorrectPass123!" }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(autoBackup.eraseStoredBackups).not.toHaveBeenCalled();
+    });
+
+    it("keeps the stored backups on the downgrade path", async () => {
+      const hashedPassword = await bcrypt.hash("CorrectPass123!", 10);
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        passwordHash: hashedPassword,
+      });
+      mockDataSource.query.mockImplementation(async (sql: string) =>
+        sql.includes("FROM account_delegates") &&
+        sql.trimStart().startsWith("SELECT")
+          ? [{ "?column?": 1 }]
+          : [],
+      );
+
+      await expect(
+        service.deleteAccount("user-1", { password: "CorrectPass123!" }),
+      ).resolves.toEqual({ downgraded: true });
+      expect(autoBackup.resolveLocationForErasure).not.toHaveBeenCalled();
+      expect(autoBackup.eraseStoredBackups).not.toHaveBeenCalled();
+    });
+
+    it("deletes the account without erasing when the backup location cannot be resolved", async () => {
+      const hashedPassword = await bcrypt.hash("CorrectPass123!", 10);
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        passwordHash: hashedPassword,
+      });
+      autoBackup.resolveLocationForErasure.mockResolvedValue(null);
+
+      await expect(
+        service.deleteAccount("user-1", { password: "CorrectPass123!" }),
+      ).resolves.toEqual({ downgraded: false });
+      expect(usersRepository.remove).toHaveBeenCalled();
+      expect(autoBackup.eraseStoredBackups).not.toHaveBeenCalled();
     });
 
     it("still reports success when the OAuth revoke fails after the user row is gone", async () => {

@@ -425,6 +425,63 @@ export class AutoBackupService {
   }
 
   /**
+   * Where an account's stored backups live, for `eraseStoredBackups`. Called
+   * BEFORE the user row is deleted: the `auto_backup_settings` row whose
+   * `folderPath` it reads cascades with the user. `null` when the location
+   * cannot be resolved; the files are then left for the operator.
+   */
+  async resolveLocationForErasure(
+    userId: string,
+  ): Promise<BackupStoreLocation | null> {
+    try {
+      return await this.resolveStoredBackupLocation(userId);
+    } catch {
+      this.logger.warn(
+        `Cannot locate the stored backups of user ${userId}; they are left for the operator to remove`,
+      );
+      return null;
+    }
+  }
+
+  /**
+   * Removes everything in a deleted account's own namespace. Runs AFTER the
+   * user row's delete committed (bytes after the commit): a failure leaves
+   * files nobody references, logged for the operator, and never throws.
+   * Legacy flat-folder files carry no owner and stay (INV-BACKUP-001);
+   * off-machine copies are never touched (INV-BACKUP-004).
+   */
+  async eraseStoredBackups(
+    userId: string,
+    location: BackupStoreLocation,
+  ): Promise<void> {
+    let entries: StoredArtifactEntry[] = [];
+    try {
+      entries = await this.store.list(location);
+    } catch (error) {
+      this.logger.error(
+        `Cannot list the stored backups of deleted user ${userId}; remove them by hand: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    for (const entry of entries) {
+      if (entry.legacy) continue;
+      try {
+        await this.store.remove(location, entry);
+      } catch (error) {
+        this.logger.error(
+          `Cannot remove ${entry.name} of deleted user ${userId}; remove it by hand: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+    try {
+      await this.store.sweepIncomplete(location, Date.now());
+    } catch (error) {
+      this.logger.error(
+        `Cannot sweep incomplete backup writes of deleted user ${userId}; remove them by hand: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
    * The automatic backups this deployment is holding for one user.
    *
    * Only the caller's own namespace is read. The store's `legacy` artifacts --

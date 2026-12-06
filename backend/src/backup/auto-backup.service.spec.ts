@@ -27,6 +27,8 @@ import { LocalBackupStorageTarget } from "./storage/local-backup-storage.target"
 import {
   BACKUP_STORAGE_TARGET,
   BackupStorageTarget,
+  BackupStoreLocation,
+  StoredArtifactEntry,
 } from "./storage/backup-storage.interface";
 import { BackupService } from "./backup.service";
 import { BackupEncryptionService } from "./backup-encryption.service";
@@ -4352,6 +4354,94 @@ describe("AutoBackupService", () => {
 
       expect(published).toHaveLength(1);
       expect(mockSettingsRepo.save.mock.calls[0][0].folderPath).toBe("");
+    });
+  });
+
+  describe("erasing a deleted account's stored backups", () => {
+    const location: BackupStoreLocation = {
+      target: "local",
+      display: "/backups/user",
+    };
+    const entry = (name: string, legacy: boolean): StoredArtifactEntry => ({
+      name,
+      sizeBytes: 1,
+      modifiedAt: new Date(0),
+      legacy,
+    });
+    let list: jest.SpyInstance;
+    let remove: jest.SpyInstance;
+    let sweep: jest.SpyInstance;
+    let errorLog: jest.SpyInstance;
+
+    beforeEach(() => {
+      const proto = LocalBackupStorageTarget.prototype;
+      list = jest
+        .spyOn(proto, "list")
+        .mockResolvedValue([
+          entry("a.json.gz", false),
+          entry("old-flat.json.gz", true),
+          entry("b.json.gz", false),
+        ]);
+      remove = jest.spyOn(proto, "remove").mockResolvedValue(undefined);
+      sweep = jest.spyOn(proto, "sweepIncomplete").mockResolvedValue(0);
+      errorLog = jest
+        .spyOn(Logger.prototype, "error")
+        .mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      list.mockRestore();
+      remove.mockRestore();
+      sweep.mockRestore();
+      errorLog.mockRestore();
+    });
+
+    it("removes every non-legacy entry, skips a legacy one and sweeps leftovers", async () => {
+      await service.eraseStoredBackups(userId, location);
+
+      expect(remove.mock.calls.map((c) => c[1].name)).toEqual([
+        "a.json.gz",
+        "b.json.gz",
+      ]);
+      expect(sweep).toHaveBeenCalledWith(location, expect.any(Number));
+    });
+
+    it("carries on and resolves when one remove fails, naming the file", async () => {
+      remove.mockRejectedValueOnce(new Error("disk gone"));
+
+      await expect(
+        service.eraseStoredBackups(userId, location),
+      ).resolves.toBeUndefined();
+
+      expect(remove).toHaveBeenCalledTimes(2);
+      expect(errorLog).toHaveBeenCalledWith(
+        expect.stringContaining(`a.json.gz of deleted user ${userId}`),
+      );
+    });
+
+    it("resolves when the listing fails", async () => {
+      list.mockRejectedValue(new Error("store down"));
+
+      await expect(
+        service.eraseStoredBackups(userId, location),
+      ).resolves.toBeUndefined();
+      expect(remove).not.toHaveBeenCalled();
+      expect(errorLog).toHaveBeenCalled();
+    });
+
+    it("returns null instead of throwing when the location cannot be resolved", async () => {
+      const warn = jest
+        .spyOn(Logger.prototype, "warn")
+        .mockImplementation(() => undefined);
+      jest
+        .spyOn(service, "resolveStoredBackupLocation")
+        .mockRejectedValue(new Error("bad folder"));
+
+      await expect(
+        service.resolveLocationForErasure(userId),
+      ).resolves.toBeNull();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(userId));
+      warn.mockRestore();
     });
   });
 });

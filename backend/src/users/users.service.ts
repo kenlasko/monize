@@ -47,6 +47,7 @@ import { ModuleRef } from "@nestjs/core";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { CurrenciesService } from "../currencies/currencies.service";
 import { BackupEncryptionService } from "../backup/backup-encryption.service";
+import { AutoBackupService } from "../backup/auto-backup.service";
 import { DemoModeService } from "../common/demo-mode.service";
 import {
   OidcReauthService,
@@ -705,6 +706,11 @@ export class UsersService {
       return { downgraded: true };
     }
 
+    // The backup location is read from a settings row that cascades with the
+    // user, so it is resolved before the delete and erased after the commit.
+    const autoBackup = this.moduleRef.get(AutoBackupService, { strict: false });
+    const backupLocation = await autoBackup.resolveLocationForErasure(userId);
+
     // Clear the rows that point at the user before removing it. Databases
     // predating migration 108 can carry TypeORM-generated foreign keys with no
     // ON DELETE CASCADE, which abort the delete outright; the sessions, tokens
@@ -754,6 +760,9 @@ export class UsersService {
         await currencies.removeUnreferencedCurrencies(manager, createdCodes);
       }),
     );
+    if (backupLocation) {
+      await autoBackup.eraseStoredBackups(userId, backupLocation);
+    }
     // SECURITY: the account is gone; end the OAuth grants an MCP client holds.
     // A failure is logged, not rethrown: the user row no longer exists, so
     // findAccount and validateAccessToken both reject any remaining token
