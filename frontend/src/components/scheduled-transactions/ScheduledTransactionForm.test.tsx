@@ -572,6 +572,20 @@ describe('ScheduledTransactionForm', () => {
     });
   });
 
+  it('offers an asset account as a transfer destination', async () => {
+    render(<ScheduledTransactionForm />);
+    await waitFor(() => {
+      expect(mockAccountsGetAll).toHaveBeenCalled();
+    });
+    fireEvent.click(screen.getByText('Transfer'));
+
+    await waitFor(() => {
+      const toAccountSelect = getSelectByLabel('To Account') as HTMLSelectElement;
+      const labels = Array.from(toAccountSelect.querySelectorAll('option')).map((o) => o.label);
+      expect(labels.some((t) => t?.includes('House'))).toBe(true);
+    });
+  });
+
   it('switches back to transaction mode from transfer mode', async () => {
     render(<ScheduledTransactionForm />);
     await waitFor(() => {
@@ -1041,7 +1055,7 @@ describe('ScheduledTransactionForm', () => {
     expect(screen.queryByTestId('split-editor')).not.toBeInTheDocument();
   });
 
-  it('filters out closed accounts, brokerage accounts, and asset accounts from account select', async () => {
+  it('filters out closed and brokerage accounts but keeps asset accounts in the account select', async () => {
     render(<ScheduledTransactionForm />);
 
     await waitFor(() => {
@@ -1058,14 +1072,15 @@ describe('ScheduledTransactionForm', () => {
     const options = Array.from(accountSelect.querySelectorAll('option'));
     const optionTexts = options.map(o => o.label);
 
-    // Should include active non-investment non-asset accounts
+    // Should include active non-brokerage accounts, asset accounts among them
     expect(optionTexts.some(t => t?.includes('Chequing'))).toBe(true);
     expect(optionTexts.some(t => t?.includes('Savings'))).toBe(true);
 
-    // Should not include closed, brokerage, or asset
+    expect(optionTexts.some(t => t?.includes('House'))).toBe(true);
+
+    // Should not include closed or brokerage
     expect(optionTexts.some(t => t?.includes('Closed Account'))).toBe(false);
     expect(optionTexts.some(t => t?.includes('Brokerage'))).toBe(false);
-    expect(optionTexts.some(t => t?.includes('House'))).toBe(false);
   });
 
   it('offers a crypto wallet as the account and as a transfer destination', async () => {
