@@ -65,15 +65,6 @@ export class ImportRegularProcessorService {
     for (const split of qifTx.splits ?? []) {
       assertImportAmountPrecision(ctx, split.amount, "split amount");
     }
-    // A split whose lines do not sum to the parent is refused, never written
-    // (the row's savepoint rolls back); a one-line QIF split stays accepted.
-    if (qifTx.splits?.length) {
-      validateSplitAmountSum(qifTx.splits, qifTx.amount, {
-        decimals: importMoneyDecimals(ctx),
-        allowSinglePassthrough: true,
-        isPassthrough: () => true,
-      });
-    }
 
     // A row whose bank id the account already holds, on a row of the same date
     // and amount, was imported from an earlier file. The lookup is advisory:
@@ -118,6 +109,22 @@ export class ImportRegularProcessorService {
     if (await this.matchPendingTransfer(ctx, qifTx, externalId)) {
       ctx.importResult.imported++;
       return;
+    }
+
+    // A split whose lines do not sum to the parent is refused, never written
+    // (the row's savepoint rolls back), after the duplicate checks so a row
+    // already in the ledger is still counted as skipped. A one-line QIF split
+    // stays accepted, and so does a void row: Money exports one at $0.00 and
+    // keeps its split lines.
+    if (
+      qifTx.splits?.length &&
+      statusFromQifFlags(qifTx) !== TransactionStatus.VOID
+    ) {
+      validateSplitAmountSum(qifTx.splits, qifTx.amount, {
+        decimals: importMoneyDecimals(ctx),
+        allowSinglePassthrough: true,
+        isPassthrough: () => true,
+      });
     }
 
     // Get or create payee (with alias matching)

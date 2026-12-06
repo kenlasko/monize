@@ -259,6 +259,44 @@ describe("ImportRegularProcessorService", () => {
       expect(ctx.importResult.imported).toBe(0);
     });
 
+    it("still skips an unbalanced split row the account already holds", async () => {
+      const ctx = makeContext();
+      ctx.heldExternalIds.set("ofx:A1", {
+        transactionDate: "2025-01-15",
+        amount: -100,
+      });
+
+      await service.processTransaction(ctx, {
+        date: "2025-01-15",
+        amount: -100,
+        fitId: "A1",
+        splits: [
+          { amount: -60, category: "A" },
+          { amount: -30, category: "B" },
+        ],
+      });
+
+      expect(ctx.importResult.skipped).toBe(1);
+      expect(ctx.importResult.skippedRows?.[0]?.reason).toBe("alreadyImported");
+    });
+
+    it("still imports a void split row Money exported at zero with its lines", async () => {
+      const ctx = makeContext();
+
+      await service.processTransaction(ctx, {
+        date: "2025-01-15",
+        amount: 0,
+        void: true,
+        splits: [
+          { amount: -30, category: "A" },
+          { amount: -20, category: "B" },
+        ],
+      });
+
+      expect(ctx.importResult.imported).toBe(1);
+      expect(deltas(ctx)).toEqual([]);
+    });
+
     it("still imports a balanced split and a one-line split", async () => {
       const ctx = makeContext();
       await service.processTransaction(ctx, {

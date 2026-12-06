@@ -975,6 +975,19 @@ describe("ImportInvestmentProcessorService", () => {
       },
     );
 
+    it("stores a ShrsOut of quantity -10 exactly as +10", async () => {
+      expect(
+        tradeOf(await run({ action: "ShrsOut", quantity: -10 })).quantity,
+      ).toBe(10);
+    });
+
+    it("keeps the sign of a reinvestment that reverses one", async () => {
+      expect(
+        tradeOf(await run({ action: "ReinvDiv", quantity: -5, amount: 750 }))
+          .quantity,
+      ).toBe(-5);
+    });
+
     it("leaves a stock split ratio as written", async () => {
       expect(
         tradeOf(await run({ action: "StkSplit", quantity: 0.5 })).quantity,
