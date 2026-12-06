@@ -17,4 +17,4 @@ Plan: [`mortgage-fees.md`](./mortgage-fees.md). Spec:
 - [x] Translate the new catalog entries into every locale.
 - [x] Screenshots of the fee editor and the Mortgage fees panel (`account-form-mortgage-fees`, `loan-fees-panel`).
 - [x] A PG integration case for the replace and the posting of a fee-carrying template (`backend/test/integration/mortgage-fees.integration.spec.ts`).
-- [ ] Settlement of fee-carrying templates by payment matching.
+- [x] Settlement of fee-carrying templates by payment matching.

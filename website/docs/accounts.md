@@ -131,13 +131,13 @@ A mortgage payment often collects more than principal and interest: mortgage ins
 
 ![The Mortgage fees section of the New Account form](images/account-form-mortgage-fees.png)
 
-Each fee becomes its own line of the scheduled mortgage payment, and the payment amount is the principal and interest plus every fee. Fees are optional. To change them later, open the mortgage's detail page and use **Edit fees** in the **Mortgage fees** panel; saving updates the lines of the next payment. Fees you add before setting up the mortgage's payments are added to the scheduled payment when you set it up. Payment matching cannot yet settle a payment that includes fees, so a mortgage cannot have both fees and a payment matching rule.
+Each fee becomes its own line of the scheduled mortgage payment, and the payment amount is the principal and interest plus every fee. Fees are optional. To change them later, open the mortgage's detail page and use **Edit fees** in the **Mortgage fees** panel; saving updates the lines of the next payment. Fees you add before setting up the mortgage's payments are added to the scheduled payment when you set it up. A mortgage with fees can also use [payment matching](#payment-matching): each fee is booked as its own line of the matched bank debit.
 
 ![The Mortgage fees panel on a mortgage's detail page](images/loan-fees-panel.png)
 
 ### Payment Matching
 
-If your bank posts one undivided debit for each mortgage or loan installment, turn on **Match imported bank payments** and enter a **Payee pattern** (with a `*` wildcard, for example `*MY BANK*`) and an optional **Description pattern**. When an imported or synced bank row matches, Monize splits it into principal and interest, books it as the installment, and marks the scheduled payment as paid, instead of you ending up with a duplicate. Turning this on turns off auto-posting on the linked bill, because the bank's own row is what gets matched.
+If your bank posts one undivided debit for each mortgage or loan installment, turn on **Match imported bank payments** and enter a **Payee pattern** (with a `*` wildcard, for example `*MY BANK*`) and an optional **Description pattern**. When an imported or synced bank row matches, Monize splits it into principal and interest, books it as the installment, and marks the scheduled payment as paid, instead of you ending up with a duplicate. On a mortgage with [fees](#mortgage-fees), each fee becomes its own line of the split at the amount it charges for that installment, and the rest of the debit is divided into principal and interest. Turning this on turns off auto-posting on the linked bill, because the bank's own row is what gets matched.
 
 ### Guided Payment Setup
 
