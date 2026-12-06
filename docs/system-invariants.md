@@ -10337,7 +10337,15 @@ Enforcement         The action list is a closed union: RULE_ACTION_TYPES and
                     callers dispatch the net-worth recompute after the commit
                     (INV-CACHE-001). The run takes the row-lock of every target
                     account of its plan in one ascending-id statement
-                    (lockAccountsForBalanceWrite) before its first write. Undo of
+                    (lockAccountsForBalanceWrite) before its first write. A
+                    create or an import (applyToNew) plans from target accounts
+                    read without a lock, then, before the row's first rule write,
+                    row-locks the plan's targets with the same balance-write lock
+                    and reads them again (planOnOpenTargets,
+                    lockRuleTargetsFindUnavailable); a target closed or deleted
+                    since is dropped and the row planned again, so the action is
+                    skipped as transfer_account_unavailable, exactly as for an
+                    account closed before the plan, and the create commits. Undo of
                     a manual run removes the counterpart legs with
                     deletionBalanceEffect and restores the row from its snapshot
                     (backend/src/action-history/rule-run-undo.ts); before any
@@ -10379,10 +10387,18 @@ Failure response    A submitted action outside the union is refused by
                     rule-validation.ts before any write. loadRulesFor drops a
                     stored rule whose view is invalid, so it is never applied. A
                     refused structural action is a skipped action with a reason
-                    and never throws on a create or import path. Known gap: a
-                    target account closed between the plan and the write makes
-                    the counterpart create fail and the surrounding transaction
-                    roll back, instead of a skipped action. Known gap (accepted):
+                    and never throws on a create or import path, including a
+                    target account closed between the plan and the write (it is
+                    re-read under the target's row lock, which the close holds
+                    until it commits). A manual run is not re-planned (it commits
+                    only the plan previewed, INV-RULE-003): a target closed
+                    between its plan and its account locks fails the balance
+                    write of a row dated today or earlier and rolls the whole run
+                    back, which writes nothing. Known gap: for a future-dated
+                    row the run's conversion recomputes the target's balance
+                    (recalculateCurrentBalance), which does not check that the
+                    account is open, so that race writes a counterpart into a
+                    closed account (no test). Known gap (accepted):
                     the auto-post cron posts a schedule as its owner without
                     actorIsNotOwner, so a schedule an acting delegate (bills
                     section) created or edited still runs the owner's structural
@@ -10417,7 +10433,15 @@ Required tests      Present: rule-effects.spec.ts ("changes only category, payee
                     the conversion's counterpart and a split's legs and puts the
                     loan balance back, and refuses redo; "a split run undone
                     after the lines were replaced" refuses with
-                    RULE_RUN_UNDO_STRUCTURE_CHANGED and changes nothing);
+                    RULE_RUN_UNDO_STRUCTURE_CHANGED and changes nothing; "a
+                    target account closed while the create waits on it" races a
+                    real close, on its own connection, against a converting and
+                    a splitting create: each create commits as a plain row, with
+                    no counterpart and no loan movement);
+                    transaction-rules-applier.structure-write.spec.ts ("a target
+                    account closed between the plan and the write") asserts the
+                    lock before the first write, the skip with
+                    transfer_account_unavailable, and the bounded re-plan;
                     action-history.service.spec.ts ("a create that wrote legs in
                     other accounts", "redo of a create that wrote legs in other
                     accounts") and rule-run-undo.spec.ts ("when the row's
@@ -10434,26 +10458,27 @@ Required tests      Present: rule-effects.spec.ts ("changes only category, payee
                     only that the locks are taken once, before the first write);
                     no net-worth recompute is dispatched after
                     the undo of a structural run, so the net-worth series can lag
-                    until the next recompute; a test for the target account
-                    closed between plan and write.
+                    until the next recompute.
 Status              partial
 ```
 
 Status is `partial` because the undo of a structural run (and of a create that a
 rule restructured) reverses the counterpart balance but does not dispatch the
-net-worth recompute for the accounts it moved (INV-CACHE-001), and the
-closed-target-account race rolls the create back instead of skipping the action.
-It becomes `enforced` when both are closed with tests.
+net-worth recompute for the accounts it moved (INV-CACHE-001). It becomes
+`enforced` when that is closed with a test. (The closed-target-account race on
+a create is closed: the action is skipped and the create commits.)
 
 Lock order, stated as the code has it: a run takes its transaction-row locks
 (`lockTransactionRows`, ascending id), then every target account at once in
 ascending id order, before its first write. That is the order the other
 transaction writers use (a row, then the account whose balance it moves), and it
 is not the "accounts before transactions" of `docs/concurrency-and-idempotency.md`
-section 5 rule 1, which no existing writer follows. The create path still locks
-a conversion's target account as its balance delta runs, after its own insert and
-before the source account's delta, the order the pre-existing transfer-split
-create path has.
+section 5 rule 1, which no existing writer follows. The create path locks a
+structural plan's target accounts once the row is planned, before its first rule
+write (`planOnOpenTargets`), after its own insert and the loan facts' schedule
+and account locks and before the source account's delta: the same position
+relative to the other locks as the balance delta that used to take it, the order
+the pre-existing transfer-split create path has.
 
 ### INV-RULE-003 -- the preview, the draft test and the commit of a rule are one planner, and a run commits only the plan that was previewed
 

@@ -51,8 +51,16 @@ import {
   buildRuleFacts,
   loadCategoryChains,
 } from "./rule-facts";
-import { RuleStructurePlan, SplitStructurePlan } from "./rule-structure";
-import { loadRuleTargetAccounts } from "./rule-target-accounts";
+import {
+  RuleStructurePlan,
+  RuleTargetAccounts,
+  SplitStructurePlan,
+  structureTargetAccountIds,
+} from "./rule-structure";
+import {
+  loadRuleTargetAccounts,
+  lockRuleTargetsFindUnavailable,
+} from "./rule-target-accounts";
 import {
   LoanFactsSource,
   answerLoanFactsLookups,
@@ -652,7 +660,7 @@ export class TransactionRulesApplierService {
       rows.map((row) => row.categoryId),
     );
 
-    const accounts = await loadRuleTargetAccounts(m, userId, rules);
+    let accounts = await loadRuleTargetAccounts(m, userId, rules);
     const applied: AppliedRuleRow[] = [];
     const lookups: PayeeLookupCache = new Map();
     const placesCache: CurrencyPlacesCache = new Map();
@@ -672,24 +680,33 @@ export class TransactionRulesApplierService {
         tagsByRow.get(row.id) ?? [],
         options.payeeTextById,
       );
-      const planned = await this.planResolved(
+      const onTargets = await this.planOnOpenTargets(
+        m,
         userId,
-        input,
-        rules,
-        chains,
-        {
-          ...context,
-          accounts,
-          ...(options.structuralNotAllowed
-            ? { structuralNotAllowed: true }
-            : {}),
-          ...(options.fromScheduledPosting
-            ? { fromScheduledPosting: true }
-            : {}),
-        },
-        lookups,
-        loans,
+        accounts,
+        (open) =>
+          this.planResolved(
+            userId,
+            input,
+            rules,
+            chains,
+            {
+              ...context,
+              accounts: open,
+              ...(options.structuralNotAllowed
+                ? { structuralNotAllowed: true }
+                : {}),
+              ...(options.fromScheduledPosting
+                ? { fromScheduledPosting: true }
+                : {}),
+            },
+            lookups,
+            loans,
+          ),
       );
+      // An account found closed stays out for the rows after this one.
+      accounts = onTargets.accounts;
+      const planned = onTargets.planned;
       const affected = new Set<string>();
       const settled = new Set<string>();
       const effects = await this.writeEffects(
@@ -724,6 +741,52 @@ export class TransactionRulesApplierService {
       });
     }
     return this.queueAiReviews(m, userId, applied);
+  }
+
+  /**
+   * Plan a row this transaction is about to write, on target accounts that are
+   * still open under the lock its structural write takes (INV-RULE-001).
+   * `loadRuleTargetAccounts` read them without a lock, so an account closed
+   * since (a close commits while this create waits on the account's row lock)
+   * would make the counterpart's balance write refuse and roll the whole
+   * create back. So the plan's targets are row-locked here, before the first
+   * write; one found closed or gone is dropped from the map and the row is
+   * planned again, and the planner skips the action as
+   * `transfer_account_unavailable`, as it does for an account that was closed
+   * before the plan (spec section 2: a refused structural action never throws
+   * on a create or import path). Each round drops at least one account the
+   * plan targeted, so the loop ends. The lock is the one the write took anyway,
+   * taken earlier in the same transaction: after the row's insert and the
+   * loan facts' locks, before the source account's balance delta.
+   *
+   * Returns the plan and the map the later rows of the call plan with.
+   */
+  private async planOnOpenTargets(
+    m: EntityManager,
+    userId: string,
+    accounts: RuleTargetAccounts,
+    plan: (accounts: RuleTargetAccounts) => Promise<RuleEffects>,
+  ): Promise<{ planned: RuleEffects; accounts: RuleTargetAccounts }> {
+    let open = accounts;
+    let planned = await plan(open);
+    for (;;) {
+      const structure = planned.changes.structure;
+      if (structure === undefined) return { planned, accounts: open };
+      const unavailable = new Set(
+        await lockRuleTargetsFindUnavailable(
+          m,
+          userId,
+          structureTargetAccountIds(structure),
+        ),
+      );
+      const still = new Map([...open].filter(([id]) => !unavailable.has(id)));
+      // No progress: the plan targets an account the map never offered,
+      // which the planner refuses, so this is not reached; the write's own
+      // refusal then stands rather than a loop.
+      if (still.size === open.size) return { planned, accounts: open };
+      open = still;
+      planned = await plan(open);
+    }
   }
 
   /**

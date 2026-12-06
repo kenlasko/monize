@@ -1,5 +1,6 @@
 import { EntityManager, In } from "typeorm";
 import { Account } from "../accounts/entities/account.entity";
+import { lockAccountsForBalanceWrite } from "../common/db/locks";
 import {
   RuleAction,
   SETTLE_LOAN_INSTALLMENT,
@@ -69,4 +70,29 @@ export async function loadRuleTargetAccounts(
       },
     ]),
   );
+}
+
+/**
+ * Row-lock the accounts a plan's structural write will move, with the
+ * balance-write lock that write takes anyway (`lockAccountsForBalanceWrite`,
+ * ascending, the owner's rows only), and return those that are no longer the
+ * owner's open accounts. `loadRuleTargetAccounts` reads without a lock, so an
+ * account closed (or deleted) after it is seen only here: a close holds the
+ * account's row lock until it commits, and the read below, a fresh statement
+ * after the lock, sees what it committed.
+ */
+export async function lockRuleTargetsFindUnavailable(
+  m: EntityManager,
+  userId: string,
+  accountIds: readonly string[],
+): Promise<string[]> {
+  const wanted = [...new Set(accountIds)];
+  if (wanted.length === 0) return [];
+  await lockAccountsForBalanceWrite(m, wanted, userId);
+  const open = await m.getRepository(Account).find({
+    select: { id: true },
+    where: { id: In(wanted), userId, isClosed: false },
+  });
+  const openIds = new Set(open.map((row) => row.id));
+  return wanted.filter((id) => !openIds.has(id));
 }
