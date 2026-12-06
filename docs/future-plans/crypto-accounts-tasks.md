@@ -41,6 +41,6 @@ Plan: [`crypto-accounts.md`](./crypto-accounts.md). Spec:
 
 - [x] `website/docs/accounts.md`, `currency-management.md`, `investments.md`, `getting-started.md`; `docs:build`.
 - [x] `docs/financial-semantics.md`, `docs/system-invariants.md`, `docs/cron-jobs.md`, `docs/specs/sankey-cash-flow.md`.
-- [ ] Every locale, both layers.
-- [ ] Screenshot specs and the six pictures, both themes; `oxipng`; `docs:check`.
-- [ ] Gates and `trail check`; a learning replacing `l-6c985800`.
+- [x] Every locale, both layers.
+- [x] Screenshot specs and the six pictures, both themes; `oxipng`; `docs:check`.
+- [x] Gates and `trail check`; a learning replacing `l-6c985800`.
