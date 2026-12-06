@@ -1184,5 +1184,9 @@
       "linkedAccounts": "gekoppelde rekeningen",
       "securities": "effecten"
     }
+  },
+  "superannuation": {
+    "duplicateRoleCategory": "Kies voor elk soort bijdrage en inhouding een andere categorie",
+    "notInvestmentAccount": "Alleen een beleggingsrekening kan een superannuation-fonds zijn"
   }
 }

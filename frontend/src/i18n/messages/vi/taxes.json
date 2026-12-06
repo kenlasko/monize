@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Khấu trừ lương",
         "description": "Đặt mức tối đa hằng năm cho các khoản khấu trừ như hưu trí và bảo hiểm thất nghiệp, và để kỳ lương ngừng thu khi đã đạt mức tối đa."
+      },
+      "superannuation": {
+        "title": "Hưu trí (superannuation)",
+        "description": "Theo dõi khoản đóng góp vào quỹ hưu trí so với hạn mức concessional và non-concessional, cùng phí, bảo hiểm và thuế mà quỹ khấu trừ."
       }
     }
   },
@@ -108,6 +112,73 @@
       "createFailed": "Không tạo được quy tắc khấu trừ",
       "updateFailed": "Không cập nhật được quy tắc khấu trừ",
       "deleteFailed": "Không xóa được quy tắc khấu trừ"
+    }
+  },
+  "superannuation": {
+    "title": "Hưu trí (superannuation)",
+    "subtitle": "Đóng góp so với hạn mức và khoản quỹ khấu trừ, cho mỗi năm từ 1 tháng 7 đến 30 tháng 6",
+    "backToTaxes": "Quay lại Thuế",
+    "loading": "Đang tải hưu trí...",
+    "year": {
+      "label": "Năm tài chính {start}-{end}",
+      "previous": "Năm trước",
+      "next": "Năm sau"
+    },
+    "unconfigured": "Không tính gì cho {roles} cho đến khi bạn chọn danh mục trong phần cài đặt bên dưới.",
+    "roles": {
+      "employer": "Người sử dụng lao động (SG)",
+      "salarySacrifice": "Trích lương (salary sacrifice)",
+      "personalConcessional": "Cá nhân (được khấu trừ)",
+      "nonConcessional": "Non-concessional",
+      "fees": "Phí",
+      "insurance": "Bảo hiểm",
+      "tax": "Thuế"
+    },
+    "caps": {
+      "concessional": "Đóng góp concessional",
+      "concessionalHelp": "Đóng góp trước thuế ở tất cả các quỹ: của người sử dụng lao động, trích lương và đóng góp cá nhân bạn khai khấu trừ.",
+      "nonConcessional": "Đóng góp non-concessional",
+      "nonConcessionalHelp": "Đóng góp sau thuế ở tất cả các quỹ mà bạn không khai khấu trừ.",
+      "ofCap": "trên {cap}",
+      "remaining": "Còn {amount} dưới hạn mức",
+      "over": "Vượt hạn mức {amount}",
+      "knownSubtotal": "Đã tính {amount} đến nay. Một quỹ bằng tiền tệ khác cũng có đóng góp, nên tổng và phần còn lại không được hiển thị.",
+      "foreignFund": "Một quỹ bằng tiền tệ khác giữ một phần tổng này và không có tỷ giá sang tiền tệ của hạn mức."
+    },
+    "funds": {
+      "fund": "Quỹ",
+      "preservationUnknown": "Chưa đặt ngày truy cập",
+      "preservedUntil": "Bảo toàn đến {date}",
+      "accessibleSince": "Có thể truy cập từ {date}",
+      "uncategorisedTransfers": "{fund}: {count, plural, other {# khoản chuyển vào}} tổng cộng {amount} không có danh mục nên không được tính vào hạn mức nào. Hãy gán danh mục đóng góp cho từng khoản nếu đó là đóng góp."
+    },
+    "accounts": {
+      "title": "Quỹ hưu trí",
+      "help": "Bật từng tài khoản đầu tư là quỹ hưu trí. Tiền mặt và tài sản vẫn giữ nguyên; quỹ chỉ thêm tài khoản vào trang này.",
+      "toggle": "{name} là quỹ hưu trí",
+      "preservationDate": "Ngày truy cập",
+      "saveDate": "Lưu ngày",
+      "emptyTitle": "Chưa có tài khoản đầu tư",
+      "emptyBody": "Tạo một tài khoản đầu tư cho mỗi quỹ hưu trí, rồi bật nó ở đây."
+    },
+    "settings": {
+      "title": "Hạn mức và danh mục",
+      "help": "Cập nhật hạn mức khi thay đổi vào mỗi ngày 1 tháng 7.",
+      "defaultsHelp": "Đây là hạn mức 2026-27 làm điểm khởi đầu. Hãy kiểm tra và lưu; cập nhật khi thay đổi vào mỗi ngày 1 tháng 7.",
+      "concessionalCap": "Hạn mức concessional",
+      "nonConcessionalCap": "Hạn mức non-concessional",
+      "currency": "Tiền tệ của hạn mức",
+      "categoriesTitle": "Danh mục",
+      "categoriesHelp": "Chọn danh mục bạn gán cho từng loại giao dịch trong quỹ hưu trí. Các dòng ở cả hai phần của quỹ mang danh mục đó sẽ được tính.",
+      "noCategory": "Không theo dõi",
+      "duplicateCategory": "Chọn một danh mục khác nhau cho mỗi loại đóng góp và khấu trừ."
+    },
+    "toasts": {
+      "loadFailed": "Không thể tải hưu trí",
+      "settingsSaved": "Đã lưu cài đặt hưu trí",
+      "settingsSaveFailed": "Không thể lưu cài đặt hưu trí",
+      "fundSaved": "Đã cập nhật quỹ hưu trí",
+      "fundSaveFailed": "Không thể cập nhật quỹ hưu trí"
     }
   }
 }

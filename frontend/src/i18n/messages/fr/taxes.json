@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Retenues salariales",
         "description": "Fixez des maximums annuels pour des retenues comme la pension et l'assurance-emploi, et laissez la paie cesser de les prélever une fois le maximum atteint."
+      },
+      "superannuation": {
+        "title": "Retraite (superannuation)",
+        "description": "Suivez les cotisations à vos fonds de retraite par rapport aux plafonds concessional et non-concessional, ainsi que les frais, assurances et impôts que vos fonds prélèvent."
       }
     }
   },
@@ -108,6 +112,73 @@
       "createFailed": "Échec de la création de la règle de retenue",
       "updateFailed": "Échec de la mise à jour de la règle de retenue",
       "deleteFailed": "Échec de la suppression de la règle de retenue"
+    }
+  },
+  "superannuation": {
+    "title": "Retraite (superannuation)",
+    "subtitle": "Cotisations par rapport à vos plafonds et prélèvements de vos fonds, pour chaque année du 1er juillet au 30 juin",
+    "backToTaxes": "Retour aux impôts",
+    "loading": "Chargement de la retraite...",
+    "year": {
+      "label": "Exercice {start}-{end}",
+      "previous": "Année précédente",
+      "next": "Année suivante"
+    },
+    "unconfigured": "Rien n'est compté pour {roles} tant que vous n'avez pas choisi de catégorie dans les paramètres ci-dessous.",
+    "roles": {
+      "employer": "Employeur (SG)",
+      "salarySacrifice": "Sacrifice salarial",
+      "personalConcessional": "Personnel (déductible)",
+      "nonConcessional": "Non-concessional",
+      "fees": "Frais",
+      "insurance": "Assurance",
+      "tax": "Impôt"
+    },
+    "caps": {
+      "concessional": "Cotisations concessional",
+      "concessionalHelp": "Cotisations avant impôt sur tous vos fonds : cotisations de l'employeur, sacrifice salarial et cotisations personnelles que vous déduisez.",
+      "nonConcessional": "Cotisations non-concessional",
+      "nonConcessionalHelp": "Cotisations après impôt sur tous vos fonds que vous ne déduisez pas.",
+      "ofCap": "sur {cap}",
+      "remaining": "{amount} restants sous le plafond",
+      "over": "{amount} au-dessus du plafond",
+      "knownSubtotal": "{amount} comptés jusqu'ici. Un fonds dans une autre devise détient aussi des cotisations, le total et la marge restante ne sont donc pas affichés.",
+      "foreignFund": "Un fonds dans une autre devise détient une partie de ce total et n'a pas de taux vers la devise du plafond."
+    },
+    "funds": {
+      "fund": "Fonds",
+      "preservationUnknown": "Date d'accès non définie",
+      "preservedUntil": "Bloqué jusqu'au {date}",
+      "accessibleSince": "Accessible depuis le {date}",
+      "uncategorisedTransfers": "{fund} : {count, plural, one {# virement entrant} other {# virements entrants}} totalisant {amount} n'ont pas de catégorie et ne comptent donc pour aucun plafond. Attribuez à chacun une catégorie de cotisation s'il s'agissait d'une cotisation."
+    },
+    "accounts": {
+      "title": "Fonds de retraite",
+      "help": "Activez chaque compte d'investissement qui est un fonds de retraite. Ses liquidités et positions restent où elles sont ; le fonds l'ajoute seulement à cette page.",
+      "toggle": "{name} est un fonds de retraite",
+      "preservationDate": "Date d'accès",
+      "saveDate": "Enregistrer la date",
+      "emptyTitle": "Aucun compte d'investissement",
+      "emptyBody": "Créez un compte d'investissement pour chaque fonds de retraite, puis activez-le ici."
+    },
+    "settings": {
+      "title": "Plafonds et catégories",
+      "help": "Mettez à jour les plafonds lorsqu'ils changent chaque 1er juillet.",
+      "defaultsHelp": "Voici les plafonds 2026-27 comme point de départ. Vérifiez-les et enregistrez-les ; mettez-les à jour lorsqu'ils changent chaque 1er juillet.",
+      "concessionalCap": "Plafond concessional",
+      "nonConcessionalCap": "Plafond non-concessional",
+      "currency": "Devise des plafonds",
+      "categoriesTitle": "Catégories",
+      "categoriesHelp": "Choisissez la catégorie que vous donnez à chaque type d'opération dans vos fonds de retraite. Les opérations de l'une ou l'autre moitié d'un fonds qui la portent sont comptées.",
+      "noCategory": "Non suivi",
+      "duplicateCategory": "Choisissez une catégorie différente pour chaque type de cotisation et de prélèvement."
+    },
+    "toasts": {
+      "loadFailed": "Impossible de charger la retraite",
+      "settingsSaved": "Paramètres de retraite enregistrés",
+      "settingsSaveFailed": "Impossible d'enregistrer les paramètres de retraite",
+      "fundSaved": "Fonds de retraite mis à jour",
+      "fundSaveFailed": "Impossible de mettre à jour le fonds de retraite"
     }
   }
 }

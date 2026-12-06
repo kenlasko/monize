@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Bordro Kesintileri",
         "description": "Emeklilik ve işsizlik sigortası gibi kesintiler için yıllık üst sınırlar belirleyin; üst sınıra ulaşıldığında maaş bunları kesmeyi bıraksın."
+      },
+      "superannuation": {
+        "title": "Emeklilik (superannuation)",
+        "description": "Emeklilik fonlarınıza yapılan katkıları concessional ve non-concessional limitlere göre ve fonlarınızın kestiği ücret, sigorta ve vergileri izleyin."
       }
     }
   },
@@ -108,6 +112,73 @@
       "createFailed": "Kesinti kuralı oluşturulamadı",
       "updateFailed": "Kesinti kuralı güncellenemedi",
       "deleteFailed": "Kesinti kuralı silinemedi"
+    }
+  },
+  "superannuation": {
+    "title": "Emeklilik (superannuation)",
+    "subtitle": "1 Temmuz - 30 Haziran arası her yıl için limitlerinize göre katkılar ve fonlarınızın kestikleri",
+    "backToTaxes": "Vergilere dön",
+    "loading": "Emeklilik yükleniyor...",
+    "year": {
+      "label": "{start}-{end} mali yılı",
+      "previous": "Önceki yıl",
+      "next": "Sonraki yıl"
+    },
+    "unconfigured": "Aşağıdaki ayarlarda bir kategori seçene kadar {roles} için hiçbir şey sayılmaz.",
+    "roles": {
+      "employer": "İşveren (SG)",
+      "salarySacrifice": "Maaştan katkı (salary sacrifice)",
+      "personalConcessional": "Kişisel (indirilebilir)",
+      "nonConcessional": "Non-concessional",
+      "fees": "Ücretler",
+      "insurance": "Sigorta",
+      "tax": "Vergi"
+    },
+    "caps": {
+      "concessional": "Concessional katkılar",
+      "concessionalHelp": "Tüm fonlarınızdaki vergi öncesi katkılar: işveren katkıları, maaştan katkı ve indirim olarak talep ettiğiniz kişisel katkılar.",
+      "nonConcessional": "Non-concessional katkılar",
+      "nonConcessionalHelp": "Tüm fonlarınızdaki, indirim talep etmediğiniz vergi sonrası katkılar.",
+      "ofCap": "/ {cap}",
+      "remaining": "Limitin altında {amount} kaldı",
+      "over": "Limitin {amount} üzerinde",
+      "knownSubtotal": "Şimdiye kadar {amount} sayıldı. Başka para birimindeki bir fonda da katkı var, bu yüzden toplam ve kalan pay gösterilmiyor.",
+      "foreignFund": "Başka para birimindeki bir fon bu toplamın bir kısmını tutuyor ve limitin para birimine kuru yok."
+    },
+    "funds": {
+      "fund": "Fon",
+      "preservationUnknown": "Erişim tarihi ayarlanmadı",
+      "preservedUntil": "{date} tarihine kadar korunuyor",
+      "accessibleSince": "{date} tarihinden beri erişilebilir",
+      "uncategorisedTransfers": "{fund}: toplam {amount} tutarındaki {count, plural, one {# gelen transferin} other {# gelen transferin}} kategorisi yok, bu yüzden hiçbir limite sayılmıyor. Katkıysa her birine bir katkı kategorisi verin."
+    },
+    "accounts": {
+      "title": "Emeklilik fonları",
+      "help": "Emeklilik fonu olan her yatırım hesabını açın. Nakit ve varlıklar yerinde kalır; fon hesabı yalnızca bu sayfaya ekler.",
+      "toggle": "{name} bir emeklilik fonudur",
+      "preservationDate": "Erişim tarihi",
+      "saveDate": "Tarihi kaydet",
+      "emptyTitle": "Henüz yatırım hesabı yok",
+      "emptyBody": "Her emeklilik fonu için bir yatırım hesabı oluşturun, sonra burada açın."
+    },
+    "settings": {
+      "title": "Limitler ve kategoriler",
+      "help": "Limitleri her 1 Temmuz'da değiştiklerinde güncelleyin.",
+      "defaultsHelp": "Bunlar başlangıç noktası olarak 2026-27 limitleridir. Kontrol edip kaydedin; her 1 Temmuz'da değiştiklerinde güncelleyin.",
+      "concessionalCap": "Concessional limit",
+      "nonConcessionalCap": "Non-concessional limit",
+      "currency": "Limitlerin para birimi",
+      "categoriesTitle": "Kategoriler",
+      "categoriesHelp": "Emeklilik fonlarınızdaki her işlem türüne verdiğiniz kategoriyi seçin. Bir fonun iki yarısından birinde bu kategoriyi taşıyan işlemler sayılır.",
+      "noCategory": "İzlenmiyor",
+      "duplicateCategory": "Her katkı ve kesinti türü için farklı bir kategori seçin."
+    },
+    "toasts": {
+      "loadFailed": "Emeklilik yüklenemedi",
+      "settingsSaved": "Emeklilik ayarları kaydedildi",
+      "settingsSaveFailed": "Emeklilik ayarları kaydedilemedi",
+      "fundSaved": "Emeklilik fonu güncellendi",
+      "fundSaveFailed": "Emeklilik fonu güncellenemedi"
     }
   }
 }

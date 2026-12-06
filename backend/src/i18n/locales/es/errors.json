@@ -1184,5 +1184,9 @@
       "linkedAccounts": "cuentas vinculadas",
       "securities": "valores"
     }
+  },
+  "superannuation": {
+    "duplicateRoleCategory": "Elija una categoría distinta para cada tipo de aportación y deducción",
+    "notInvestmentAccount": "Solo una cuenta de inversión puede ser un fondo de jubilación (superannuation)"
   }
 }

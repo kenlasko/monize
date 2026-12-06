@@ -1184,5 +1184,9 @@
       "linkedAccounts": "conti collegati",
       "securities": "titoli"
     }
+  },
+  "superannuation": {
+    "duplicateRoleCategory": "Scegli una categoria diversa per ogni tipo di contributo e detrazione",
+    "notInvestmentAccount": "Solo un conto di investimento può essere un fondo pensione (superannuation)"
   }
 }

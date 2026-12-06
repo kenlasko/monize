@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Potrącenia z wynagrodzenia",
         "description": "Ustaw roczne maksima dla potrąceń takich jak emerytura i ubezpieczenie od bezrobocia, a wypłata przestanie je pobierać po osiągnięciu maksimum."
+      },
+      "superannuation": {
+        "title": "Emerytura (superannuation)",
+        "description": "Śledź wpłaty do funduszy emerytalnych względem limitów concessional i non-concessional oraz opłaty, ubezpieczenia i podatki potrącane przez fundusze."
       }
     }
   },
@@ -108,6 +112,73 @@
       "createFailed": "Nie udało się utworzyć reguły potrącenia",
       "updateFailed": "Nie udało się zaktualizować reguły potrącenia",
       "deleteFailed": "Nie udało się usunąć reguły potrącenia"
+    }
+  },
+  "superannuation": {
+    "title": "Emerytura (superannuation)",
+    "subtitle": "Wpłaty względem limitów i potrącenia funduszy, za każdy rok od 1 lipca do 30 czerwca",
+    "backToTaxes": "Wróć do podatków",
+    "loading": "Wczytywanie emerytury...",
+    "year": {
+      "label": "Rok obrachunkowy {start}-{end}",
+      "previous": "Poprzedni rok",
+      "next": "Następny rok"
+    },
+    "unconfigured": "Nic nie jest liczone dla {roles}, dopóki nie wybierzesz dla nich kategorii w ustawieniach poniżej.",
+    "roles": {
+      "employer": "Pracodawca (SG)",
+      "salarySacrifice": "Salary sacrifice",
+      "personalConcessional": "Osobiste (odliczane)",
+      "nonConcessional": "Non-concessional",
+      "fees": "Opłaty",
+      "insurance": "Ubezpieczenie",
+      "tax": "Podatek"
+    },
+    "caps": {
+      "concessional": "Wpłaty concessional",
+      "concessionalHelp": "Wpłaty przed opodatkowaniem we wszystkich funduszach: od pracodawcy, salary sacrifice i wpłaty osobiste, które odliczasz.",
+      "nonConcessional": "Wpłaty non-concessional",
+      "nonConcessionalHelp": "Wpłaty po opodatkowaniu we wszystkich funduszach, których nie odliczasz.",
+      "ofCap": "z {cap}",
+      "remaining": "Pozostało {amount} do limitu",
+      "over": "{amount} ponad limit",
+      "knownSubtotal": "Dotąd policzono {amount}. Fundusz w innej walucie także ma wpłaty, więc suma i pozostały zapas nie są pokazane.",
+      "foreignFund": "Fundusz w innej walucie zawiera część tej sumy i nie ma kursu na walutę limitu."
+    },
+    "funds": {
+      "fund": "Fundusz",
+      "preservationUnknown": "Nie ustawiono daty dostępu",
+      "preservedUntil": "Zablokowany do {date}",
+      "accessibleSince": "Dostępny od {date}",
+      "uncategorisedTransfers": "{fund}: {count, plural, one {# przelew przychodzący} few {# przelewy przychodzące} many {# przelewów przychodzących} other {# przelewu przychodzącego}} na łączną kwotę {amount} nie ma kategorii, więc nie wlicza się do żadnego limitu. Nadaj każdemu kategorię wpłaty, jeśli był wpłatą."
+    },
+    "accounts": {
+      "title": "Fundusze emerytalne",
+      "help": "Włącz każde konto inwestycyjne, które jest funduszem emerytalnym. Gotówka i pozycje zostają na miejscu; fundusz tylko dodaje konto do tej strony.",
+      "toggle": "{name} jest funduszem emerytalnym",
+      "preservationDate": "Data dostępu",
+      "saveDate": "Zapisz datę",
+      "emptyTitle": "Brak kont inwestycyjnych",
+      "emptyBody": "Utwórz konto inwestycyjne dla każdego funduszu emerytalnego, a potem włącz je tutaj."
+    },
+    "settings": {
+      "title": "Limity i kategorie",
+      "help": "Aktualizuj limity, gdy zmieniają się co roku 1 lipca.",
+      "defaultsHelp": "To limity na 2026-27 jako punkt wyjścia. Sprawdź je i zapisz; aktualizuj, gdy zmieniają się co roku 1 lipca.",
+      "concessionalCap": "Limit concessional",
+      "nonConcessionalCap": "Limit non-concessional",
+      "currency": "Waluta limitów",
+      "categoriesTitle": "Kategorie",
+      "categoriesHelp": "Wybierz kategorię, którą nadajesz każdemu rodzajowi operacji w funduszach emerytalnych. Liczone są operacje z obu połówek funduszu, które ją mają.",
+      "noCategory": "Nieśledzone",
+      "duplicateCategory": "Wybierz inną kategorię dla każdego rodzaju wpłaty i potrącenia."
+    },
+    "toasts": {
+      "loadFailed": "Nie udało się wczytać emerytury",
+      "settingsSaved": "Zapisano ustawienia emerytury",
+      "settingsSaveFailed": "Nie udało się zapisać ustawień emerytury",
+      "fundSaved": "Zaktualizowano fundusz emerytalny",
+      "fundSaveFailed": "Nie udało się zaktualizować funduszu emerytalnego"
     }
   }
 }

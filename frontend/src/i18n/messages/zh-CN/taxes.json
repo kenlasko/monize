@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "工资扣款",
         "description": "为养老金、就业保险等扣款设置年度上限，达到上限后工资将停止扣除。"
+      },
+      "superannuation": {
+        "title": "养老金 (superannuation)",
+        "description": "按 concessional 和 non-concessional 上限跟踪您向养老金基金的供款，以及基金扣除的费用、保险和税款。"
       }
     }
   },
@@ -108,6 +112,73 @@
       "createFailed": "无法创建扣款规则",
       "updateFailed": "无法更新扣款规则",
       "deleteFailed": "无法删除扣款规则"
+    }
+  },
+  "superannuation": {
+    "title": "养老金 (superannuation)",
+    "subtitle": "每年 7 月 1 日至 6 月 30 日，相对于上限的供款以及基金的扣款",
+    "backToTaxes": "返回税务",
+    "loading": "正在加载养老金...",
+    "year": {
+      "label": "{start}-{end} 财年",
+      "previous": "上一年",
+      "next": "下一年"
+    },
+    "unconfigured": "在下方设置中为 {roles} 选择类别之前，不会统计任何内容。",
+    "roles": {
+      "employer": "雇主 (SG)",
+      "salarySacrifice": "工资牺牲 (salary sacrifice)",
+      "personalConcessional": "个人（可抵扣）",
+      "nonConcessional": "Non-concessional",
+      "fees": "费用",
+      "insurance": "保险",
+      "tax": "税款"
+    },
+    "caps": {
+      "concessional": "Concessional 供款",
+      "concessionalHelp": "所有基金中的税前供款：雇主供款、工资牺牲以及您申报抵扣的个人供款。",
+      "nonConcessional": "Non-concessional 供款",
+      "nonConcessionalHelp": "所有基金中您未申报抵扣的税后供款。",
+      "ofCap": "/ {cap}",
+      "remaining": "距上限还剩 {amount}",
+      "over": "超出上限 {amount}",
+      "knownSubtotal": "目前已统计 {amount}。另一种货币的基金也有供款，因此不显示总额和剩余额度。",
+      "foreignFund": "另一种货币的基金持有此总额的一部分，且没有到上限货币的汇率。"
+    },
+    "funds": {
+      "fund": "基金",
+      "preservationUnknown": "未设置可提取日期",
+      "preservedUntil": "保留至 {date}",
+      "accessibleSince": "自 {date} 起可提取",
+      "uncategorisedTransfers": "{fund}：共 {amount} 的 {count, plural, other {# 笔转入}} 没有类别，因此不计入任何上限。如果是供款，请为每笔指定供款类别。"
+    },
+    "accounts": {
+      "title": "养老金基金",
+      "help": "为每个属于养老金基金的投资账户打开开关。现金和持仓保持不变；只会把它加入此页面。",
+      "toggle": "{name} 是养老金基金",
+      "preservationDate": "可提取日期",
+      "saveDate": "保存日期",
+      "emptyTitle": "尚无投资账户",
+      "emptyBody": "为每个养老金基金创建一个投资账户，然后在此打开。"
+    },
+    "settings": {
+      "title": "上限和类别",
+      "help": "每年 7 月 1 日上限变化时请更新。",
+      "defaultsHelp": "这是作为起点的 2026-27 年度上限。请检查并保存；每年 7 月 1 日变化时更新。",
+      "concessionalCap": "Concessional 上限",
+      "nonConcessionalCap": "Non-concessional 上限",
+      "currency": "上限货币",
+      "categoriesTitle": "类别",
+      "categoriesHelp": "选择您为养老金基金中每种交易设置的类别。基金任一半账户中带有该类别的行都会被统计。",
+      "noCategory": "不跟踪",
+      "duplicateCategory": "请为每种供款和扣款选择不同的类别。"
+    },
+    "toasts": {
+      "loadFailed": "无法加载养老金",
+      "settingsSaved": "养老金设置已保存",
+      "settingsSaveFailed": "无法保存养老金设置",
+      "fundSaved": "养老金基金已更新",
+      "fundSaveFailed": "无法更新养老金基金"
     }
   }
 }

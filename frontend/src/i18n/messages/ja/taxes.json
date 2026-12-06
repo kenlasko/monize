@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "給与控除",
         "description": "年金や雇用保険などの控除に年間上限額を設定し、上限に達したら給与からの徴収を止めます。"
+      },
+      "superannuation": {
+        "title": "スーパーアニュエーション",
+        "description": "スーパーファンドへの拠出を concessional と non-concessional の上限と比較して追跡し、ファンドが差し引く手数料・保険料・税金も確認できます。"
       }
     }
   },
@@ -108,6 +112,73 @@
       "createFailed": "控除ルールを作成できませんでした",
       "updateFailed": "控除ルールを更新できませんでした",
       "deleteFailed": "控除ルールを削除できませんでした"
+    }
+  },
+  "superannuation": {
+    "title": "スーパーアニュエーション",
+    "subtitle": "7月1日から6月30日までの各年について、上限に対する拠出とファンドの控除",
+    "backToTaxes": "税金に戻る",
+    "loading": "スーパーアニュエーションを読み込み中...",
+    "year": {
+      "label": "{start}-{end} 年度",
+      "previous": "前年",
+      "next": "翌年"
+    },
+    "unconfigured": "下の設定でカテゴリを選ぶまで、{roles} は集計されません。",
+    "roles": {
+      "employer": "雇用主 (SG)",
+      "salarySacrifice": "給与犠牲 (salary sacrifice)",
+      "personalConcessional": "個人 (控除対象)",
+      "nonConcessional": "Non-concessional",
+      "fees": "手数料",
+      "insurance": "保険",
+      "tax": "税金"
+    },
+    "caps": {
+      "concessional": "Concessional 拠出",
+      "concessionalHelp": "全ファンドの税引前拠出: 雇用主拠出、給与犠牲、控除を申告する個人拠出。",
+      "nonConcessional": "Non-concessional 拠出",
+      "nonConcessionalHelp": "全ファンドの税引後拠出で、控除を申告しないもの。",
+      "ofCap": "/ {cap}",
+      "remaining": "上限まで残り {amount}",
+      "over": "上限を {amount} 超過",
+      "knownSubtotal": "これまでに {amount} を集計。別通貨のファンドにも拠出があるため、合計と残りは表示されません。",
+      "foreignFund": "別通貨のファンドがこの合計の一部を持ち、上限の通貨へのレートがありません。"
+    },
+    "funds": {
+      "fund": "ファンド",
+      "preservationUnknown": "アクセス日が未設定",
+      "preservedUntil": "{date} まで保全",
+      "accessibleSince": "{date} からアクセス可能",
+      "uncategorisedTransfers": "{fund}: 合計 {amount} の入金振替 {count, plural, other {# 件}} にカテゴリがないため、上限には算入されません。拠出であれば、それぞれに拠出カテゴリを設定してください。"
+    },
+    "accounts": {
+      "title": "スーパーファンド",
+      "help": "スーパーアニュエーション・ファンドである投資口座をそれぞれオンにします。現金と保有銘柄はそのままで、このページに追加されるだけです。",
+      "toggle": "{name} はスーパーファンドです",
+      "preservationDate": "アクセス日",
+      "saveDate": "日付を保存",
+      "emptyTitle": "投資口座がまだありません",
+      "emptyBody": "スーパーファンドごとに投資口座を作成し、ここでオンにしてください。"
+    },
+    "settings": {
+      "title": "上限とカテゴリ",
+      "help": "毎年7月1日に上限が変わったら更新してください。",
+      "defaultsHelp": "これは出発点としての 2026-27 年度の上限です。確認して保存し、毎年7月1日に変わったら更新してください。",
+      "concessionalCap": "Concessional 上限",
+      "nonConcessionalCap": "Non-concessional 上限",
+      "currency": "上限の通貨",
+      "categoriesTitle": "カテゴリ",
+      "categoriesHelp": "スーパーファンド内の取引の種類ごとに付けるカテゴリを選びます。ファンドのどちらの口座でも、そのカテゴリの行が集計されます。",
+      "noCategory": "追跡しない",
+      "duplicateCategory": "拠出と控除の種類ごとに別のカテゴリを選択してください。"
+    },
+    "toasts": {
+      "loadFailed": "スーパーアニュエーションを読み込めませんでした",
+      "settingsSaved": "スーパーアニュエーションの設定を保存しました",
+      "settingsSaveFailed": "スーパーアニュエーションの設定を保存できませんでした",
+      "fundSaved": "スーパーファンドを更新しました",
+      "fundSaveFailed": "スーパーファンドを更新できませんでした"
     }
   }
 }

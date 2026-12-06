@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Deducciones de nómina",
         "description": "Defina máximos anuales para deducciones como pensión y seguro de desempleo, y deje que la nómina deje de cobrarlas cuando se alcance el máximo."
+      },
+      "superannuation": {
+        "title": "Jubilación (superannuation)",
+        "description": "Controle las aportaciones a sus fondos de jubilación frente a los límites concessional y non-concessional, y las comisiones, seguros e impuestos que deducen sus fondos."
       }
     }
   },
@@ -108,6 +112,73 @@
       "createFailed": "No se pudo crear la regla de deducción",
       "updateFailed": "No se pudo actualizar la regla de deducción",
       "deleteFailed": "No se pudo eliminar la regla de deducción"
+    }
+  },
+  "superannuation": {
+    "title": "Jubilación (superannuation)",
+    "subtitle": "Aportaciones frente a sus límites y lo que deducen sus fondos, para cada año del 1 de julio al 30 de junio",
+    "backToTaxes": "Volver a Impuestos",
+    "loading": "Cargando jubilación...",
+    "year": {
+      "label": "Ejercicio {start}-{end}",
+      "previous": "Año anterior",
+      "next": "Año siguiente"
+    },
+    "unconfigured": "No se contabiliza nada para {roles} hasta que elija una categoría en la configuración de abajo.",
+    "roles": {
+      "employer": "Empleador (SG)",
+      "salarySacrifice": "Sacrificio salarial",
+      "personalConcessional": "Personal (deducible)",
+      "nonConcessional": "Non-concessional",
+      "fees": "Comisiones",
+      "insurance": "Seguro",
+      "tax": "Impuesto"
+    },
+    "caps": {
+      "concessional": "Aportaciones concessional",
+      "concessionalHelp": "Aportaciones antes de impuestos en todos sus fondos: del empleador, sacrificio salarial y aportaciones personales que deduce.",
+      "nonConcessional": "Aportaciones non-concessional",
+      "nonConcessionalHelp": "Aportaciones después de impuestos en todos sus fondos que no deduce.",
+      "ofCap": "de {cap}",
+      "remaining": "Quedan {amount} bajo el límite",
+      "over": "{amount} por encima del límite",
+      "knownSubtotal": "{amount} contabilizados hasta ahora. Un fondo en otra moneda también tiene aportaciones, por lo que no se muestran el total ni el margen restante.",
+      "foreignFund": "Un fondo en otra moneda tiene parte de este total y no hay tipo de cambio a la moneda del límite."
+    },
+    "funds": {
+      "fund": "Fondo",
+      "preservationUnknown": "Fecha de acceso sin definir",
+      "preservedUntil": "Preservado hasta {date}",
+      "accessibleSince": "Accesible desde {date}",
+      "uncategorisedTransfers": "{fund}: {count, plural, one {# transferencia entrante} other {# transferencias entrantes}} por un total de {amount} no tienen categoría, así que no cuentan para ningún límite. Asigne a cada una una categoría de aportación si lo fue."
+    },
+    "accounts": {
+      "title": "Fondos de jubilación",
+      "help": "Active cada cuenta de inversión que sea un fondo de jubilación. Su efectivo y sus posiciones se quedan donde están; el fondo solo la añade a esta página.",
+      "toggle": "{name} es un fondo de jubilación",
+      "preservationDate": "Fecha de acceso",
+      "saveDate": "Guardar fecha",
+      "emptyTitle": "Aún no hay cuentas de inversión",
+      "emptyBody": "Cree una cuenta de inversión para cada fondo de jubilación y actívela aquí."
+    },
+    "settings": {
+      "title": "Límites y categorías",
+      "help": "Actualice los límites cuando cambien cada 1 de julio.",
+      "defaultsHelp": "Estos son los límites de 2026-27 como punto de partida. Revíselos y guárdelos; actualícelos cuando cambien cada 1 de julio.",
+      "concessionalCap": "Límite concessional",
+      "nonConcessionalCap": "Límite non-concessional",
+      "currency": "Moneda de los límites",
+      "categoriesTitle": "Categorías",
+      "categoriesHelp": "Elija la categoría que da a cada tipo de movimiento en sus fondos de jubilación. Se cuentan los movimientos de cualquiera de las dos mitades de un fondo que la lleven.",
+      "noCategory": "Sin seguimiento",
+      "duplicateCategory": "Elija una categoría distinta para cada tipo de aportación y deducción."
+    },
+    "toasts": {
+      "loadFailed": "No se pudo cargar la jubilación",
+      "settingsSaved": "Configuración de jubilación guardada",
+      "settingsSaveFailed": "No se pudo guardar la configuración de jubilación",
+      "fundSaved": "Fondo de jubilación actualizado",
+      "fundSaveFailed": "No se pudo actualizar el fondo de jubilación"
     }
   }
 }

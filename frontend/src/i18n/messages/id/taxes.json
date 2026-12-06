@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Potongan Gaji",
         "description": "Tetapkan batas maksimum tahunan untuk potongan seperti pensiun dan asuransi ketenagakerjaan, dan biarkan gaji berhenti memotongnya setelah batas tercapai."
+      },
+      "superannuation": {
+        "title": "Superannuation",
+        "description": "Lacak kontribusi ke dana superannuation Anda terhadap batas concessional dan non-concessional, serta biaya, asuransi, dan pajak yang dipotong dana Anda."
       }
     }
   },
@@ -108,6 +112,73 @@
       "createFailed": "Gagal membuat aturan potongan",
       "updateFailed": "Gagal memperbarui aturan potongan",
       "deleteFailed": "Gagal menghapus aturan potongan"
+    }
+  },
+  "superannuation": {
+    "title": "Superannuation",
+    "subtitle": "Kontribusi terhadap batas Anda dan potongan dana Anda, untuk setiap tahun dari 1 Juli hingga 30 Juni",
+    "backToTaxes": "Kembali ke Pajak",
+    "loading": "Memuat superannuation...",
+    "year": {
+      "label": "Tahun buku {start}-{end}",
+      "previous": "Tahun sebelumnya",
+      "next": "Tahun berikutnya"
+    },
+    "unconfigured": "Tidak ada yang dihitung untuk {roles} sampai Anda memilih kategorinya di pengaturan di bawah.",
+    "roles": {
+      "employer": "Pemberi kerja (SG)",
+      "salarySacrifice": "Salary sacrifice",
+      "personalConcessional": "Pribadi (dapat dikurangkan)",
+      "nonConcessional": "Non-concessional",
+      "fees": "Biaya",
+      "insurance": "Asuransi",
+      "tax": "Pajak"
+    },
+    "caps": {
+      "concessional": "Kontribusi concessional",
+      "concessionalHelp": "Kontribusi sebelum pajak di semua dana Anda: kontribusi pemberi kerja, salary sacrifice, dan kontribusi pribadi yang Anda klaim sebagai pengurang.",
+      "nonConcessional": "Kontribusi non-concessional",
+      "nonConcessionalHelp": "Kontribusi setelah pajak di semua dana Anda yang tidak Anda klaim sebagai pengurang.",
+      "ofCap": "dari {cap}",
+      "remaining": "Sisa {amount} di bawah batas",
+      "over": "{amount} melebihi batas",
+      "knownSubtotal": "{amount} terhitung sejauh ini. Dana dalam mata uang lain juga memiliki kontribusi, sehingga total dan sisa ruang tidak ditampilkan.",
+      "foreignFund": "Dana dalam mata uang lain memegang sebagian total ini dan tidak memiliki kurs ke mata uang batas."
+    },
+    "funds": {
+      "fund": "Dana",
+      "preservationUnknown": "Tanggal akses belum diatur",
+      "preservedUntil": "Terkunci hingga {date}",
+      "accessibleSince": "Dapat diakses sejak {date}",
+      "uncategorisedTransfers": "{fund}: {count, plural, other {# transfer masuk}} senilai total {amount} tidak memiliki kategori, sehingga tidak dihitung ke batas mana pun. Beri masing-masing kategori kontribusi jika itu kontribusi."
+    },
+    "accounts": {
+      "title": "Dana superannuation",
+      "help": "Aktifkan setiap akun investasi yang merupakan dana superannuation. Kas dan kepemilikannya tetap di tempatnya; dana hanya menambahkannya ke halaman ini.",
+      "toggle": "{name} adalah dana superannuation",
+      "preservationDate": "Tanggal akses",
+      "saveDate": "Simpan tanggal",
+      "emptyTitle": "Belum ada akun investasi",
+      "emptyBody": "Buat akun investasi untuk setiap dana superannuation, lalu aktifkan di sini."
+    },
+    "settings": {
+      "title": "Batas dan kategori",
+      "help": "Perbarui batas saat berubah setiap 1 Juli.",
+      "defaultsHelp": "Ini adalah batas 2026-27 sebagai titik awal. Periksa dan simpan; perbarui saat berubah setiap 1 Juli.",
+      "concessionalCap": "Batas concessional",
+      "nonConcessionalCap": "Batas non-concessional",
+      "currency": "Mata uang batas",
+      "categoriesTitle": "Kategori",
+      "categoriesHelp": "Pilih kategori yang Anda berikan untuk setiap jenis transaksi di dana superannuation Anda. Baris di kedua bagian dana yang memilikinya akan dihitung.",
+      "noCategory": "Tidak dilacak",
+      "duplicateCategory": "Pilih kategori yang berbeda untuk setiap jenis kontribusi dan potongan."
+    },
+    "toasts": {
+      "loadFailed": "Gagal memuat superannuation",
+      "settingsSaved": "Pengaturan superannuation disimpan",
+      "settingsSaveFailed": "Gagal menyimpan pengaturan superannuation",
+      "fundSaved": "Dana superannuation diperbarui",
+      "fundSaveFailed": "Gagal memperbarui dana superannuation"
     }
   }
 }
