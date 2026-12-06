@@ -346,7 +346,11 @@ export class ImportRegularProcessorService {
 
     const oldAmount = Number(pendingTransfer.amount);
     const newAmount = qifTx.amount;
-    const balanceDiff = newAmount - oldAmount;
+    // A VOID leg contributed nothing and still contributes nothing.
+    const balanceDiff =
+      pendingTransfer.status === TransactionStatus.VOID
+        ? 0
+        : newAmount - oldAmount;
 
     // This account's own file states the amount, so the leg is confirmed:
     // the estimate, its flag and its note go in one update, and the balance
@@ -752,7 +756,11 @@ export class ImportRegularProcessorService {
 
     if (pendingTransfer) {
       const oldAmount = Number(pendingTransfer.amount);
-      const balanceDiff = linkedAmount - oldAmount;
+      // A VOID leg contributed nothing and still contributes nothing.
+      const balanceDiff =
+        pendingTransfer.status === TransactionStatus.VOID
+          ? 0
+          : linkedAmount - oldAmount;
 
       await ctx.manager.update(Transaction, pendingTransfer.id, {
         amount: linkedAmount,
@@ -1076,7 +1084,11 @@ export class ImportRegularProcessorService {
       : null;
 
     if (existingPendingTransfer) {
-      const balanceDiff = leg.amount - Number(existingPendingTransfer.amount);
+      // A VOID leg contributed nothing and still contributes nothing.
+      const balanceDiff =
+        existingPendingTransfer.status === TransactionStatus.VOID
+          ? 0
+          : leg.amount - Number(existingPendingTransfer.amount);
       await ctx.manager.update(Transaction, existingPendingTransfer.id, {
         amount: leg.amount,
         exchangeRate: leg.exchangeRate,

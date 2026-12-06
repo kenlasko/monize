@@ -1592,6 +1592,47 @@ describe("ImportRegularProcessorService", () => {
       expect(managerOf(ctx).update).toHaveBeenCalled();
     });
 
+    it.each([
+      [TransactionStatus.UNRECONCILED, [5]],
+      [TransactionStatus.VOID, []],
+    ])(
+      "moves the balance by the confirmed difference only for a leg that is not VOID (%s, #2708)",
+      async (status, expected) => {
+        const ctx = makeContext({
+          accountMap: new Map<string, string | null>([
+            ["USD Account", "acc-usd"],
+          ]),
+        });
+        let qbCallCount = 0;
+        managerOf(ctx).createQueryBuilder.mockImplementation(() => {
+          qbCallCount++;
+          return makeMockQueryBuilder(
+            qbCallCount <= 2
+              ? null
+              : {
+                  id: "tx-pending",
+                  amount: 95,
+                  status,
+                  linkedTransaction: { accountId: "acc-usd" },
+                },
+          );
+        });
+
+        await service.processTransaction(ctx, {
+          date: "2025-01-15",
+          amount: 100,
+          isTransfer: true,
+          transferAccount: "USD Account",
+        });
+
+        const deltas = (managerOf(ctx).query.mock.calls as unknown[][])
+          .filter(([sql]) => String(sql).includes("SET current_balance"))
+          .map(([, params]) => (params as unknown[])[0]);
+        expect(ctx.importResult.imported).toBe(1);
+        expect(deltas).toEqual(expected);
+      },
+    );
+
     it("gives the matched pending row the line's bank id, so the next download of it is skipped", async () => {
       const accountMap = new Map<string, string | null>();
       accountMap.set("USD Account", "acc-usd");
