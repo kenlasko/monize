@@ -235,10 +235,13 @@ describe("ImportRegularProcessorService", () => {
   });
 
   describe("processTransaction: split sum and VOID rows (#2708)", () => {
+    // A VOID row still makes the call with a zero delta (the closed-account
+    // refusal lives in it), so only a non-zero delta moves a balance.
     const deltas = (ctx: ImportContext) =>
       (managerOf(ctx).query.mock.calls as unknown[][])
         .filter(([sql]) => String(sql).includes("SET current_balance"))
-        .map(([, params]) => (params as unknown[])[0]);
+        .map(([, params]) => (params as unknown[])[0])
+        .filter((delta) => delta !== 0);
 
     it("refuses a split whose lines do not sum to the parent, writing nothing", async () => {
       const ctx = makeContext();
@@ -333,6 +336,21 @@ describe("ImportRegularProcessorService", () => {
         amount: -25,
       });
       expect(deltas(live)).toEqual([-25]);
+    });
+
+    it("still refuses a VOID row into a closed account", async () => {
+      const ctx = makeContext();
+      managerOf(ctx).query.mockImplementation((sql: string) =>
+        Promise.resolve(String(sql).includes("is_closed = true") ? [{}] : []),
+      );
+
+      await expect(
+        service.processTransaction(ctx, {
+          date: "2025-01-15",
+          amount: -25,
+          void: true,
+        }),
+      ).rejects.toThrow("The account is closed");
     });
 
     it("moves no balance on either leg of a VOID transfer, and moves both when not void", async () => {

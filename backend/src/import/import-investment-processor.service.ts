@@ -591,14 +591,14 @@ export class ImportInvestmentProcessorService {
       isTransfer: !!transferAccountId,
     });
     const savedCashTx = await ctx.manager.save(cashTx);
-    if (status !== TransactionStatus.VOID) {
-      await updateAccountBalance(
-        ctx.manager,
-        cashAccountId,
-        cashAmount,
-        cashDecimals,
-      );
-    }
+    // A VOID row moves no balance (INV-TRANSFER-001), but still takes the
+    // closed-account refusal the call makes.
+    await updateAccountBalance(
+      ctx.manager,
+      cashAccountId,
+      status === TransactionStatus.VOID ? 0 : cashAmount,
+      cashDecimals,
+    );
 
     if (transferAccountId) {
       ctx.affectedAccountIds.add(transferAccountId);
@@ -651,14 +651,14 @@ export class ImportInvestmentProcessorService {
         await ctx.manager.update(Transaction, savedCashTx.id, {
           linkedTransactionId: savedLinkedTx.id,
         });
-        if (status !== TransactionStatus.VOID) {
-          await updateAccountBalance(
-            ctx.manager,
-            transferAccountId,
-            counterpart.amount,
-            await currencyMoneyDecimals(ctx, targetCurrency),
-          );
-        }
+        // A VOID row moves no balance (INV-TRANSFER-001), but still takes the
+        // closed-account refusal the call makes.
+        await updateAccountBalance(
+          ctx.manager,
+          transferAccountId,
+          status === TransactionStatus.VOID ? 0 : counterpart.amount,
+          await currencyMoneyDecimals(ctx, targetCurrency),
+        );
       }
     }
 
@@ -797,13 +797,13 @@ export class ImportInvestmentProcessorService {
     investmentTx.exchangeRate = converted.exchangeRate;
     await ctx.manager.save(investmentTx);
 
-    if (cashTx.status !== TransactionStatus.VOID) {
-      await updateAccountBalance(
-        ctx.manager,
-        cashAccountId,
-        cashAmount,
-        await currencyMoneyDecimals(ctx, cashAccountCurrency),
-      );
-    }
+    // A VOID row moves no balance (INV-TRANSFER-001), but still takes the
+    // closed-account refusal the call makes.
+    await updateAccountBalance(
+      ctx.manager,
+      cashAccountId,
+      cashTx.status === TransactionStatus.VOID ? 0 : cashAmount,
+      await currencyMoneyDecimals(ctx, cashAccountCurrency),
+    );
   }
 }

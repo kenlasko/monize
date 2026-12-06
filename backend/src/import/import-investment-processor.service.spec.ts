@@ -957,9 +957,13 @@ describe("ImportInvestmentProcessorService", () => {
     };
     const tradeOf = (ctx: ImportContext) =>
       managerOf(ctx).save.mock.calls[0][0] as InvestmentTransaction;
+    // A VOID row still makes the call with a zero delta (the closed-account
+    // refusal lives in it), so only a non-zero delta moves a balance.
     const deltas = (ctx: ImportContext) =>
-      (managerOf(ctx).query.mock.calls as unknown[][]).filter(([sql]) =>
-        String(sql).includes("SET current_balance"),
+      (managerOf(ctx).query.mock.calls as unknown[][]).filter(
+        ([sql, params]) =>
+          String(sql).includes("SET current_balance") &&
+          (params as unknown[])[0] !== 0,
       );
 
     it.each(["Buy", "Sell"])(

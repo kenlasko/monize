@@ -105,15 +105,10 @@ export class ImportRegularProcessorService {
       return;
     }
 
-    // Check for pending cross-currency transfers to update
-    if (await this.matchPendingTransfer(ctx, qifTx, externalId)) {
-      ctx.importResult.imported++;
-      return;
-    }
-
     // A split whose lines do not sum to the parent is refused, never written
     // (the row's savepoint rolls back), after the duplicate checks so a row
-    // already in the ledger is still counted as skipped. A one-line QIF split
+    // already in the ledger is still counted as skipped, and before the
+    // pending-transfer match, which writes. A one-line QIF split
     // stays accepted, and so does a void row: Money exports one at $0.00 and
     // keeps its split lines.
     if (
@@ -125,6 +120,12 @@ export class ImportRegularProcessorService {
         allowSinglePassthrough: true,
         isPassthrough: () => true,
       });
+    }
+
+    // Check for pending cross-currency transfers to update
+    if (await this.matchPendingTransfer(ctx, qifTx, externalId)) {
+      ctx.importResult.imported++;
+      return;
     }
 
     // Get or create payee (with alias matching)
@@ -201,15 +202,14 @@ export class ImportRegularProcessorService {
       await this.processSplits(ctx, qifTx, savedTx, status, baseTime);
     }
 
-    // Update account balance; a VOID row moves none (INV-TRANSFER-001).
-    if (status !== TransactionStatus.VOID) {
-      await updateAccountBalance(
-        ctx.manager,
-        ctx.accountId,
-        qifTx.amount,
-        importMoneyDecimals(ctx),
-      );
-    }
+    // A VOID row moves no balance (INV-TRANSFER-001), but still takes the
+    // closed-account refusal the call makes.
+    await updateAccountBalance(
+      ctx.manager,
+      ctx.accountId,
+      status === TransactionStatus.VOID ? 0 : qifTx.amount,
+      importMoneyDecimals(ctx),
+    );
 
     // Handle non-split transfers
     if (isTransfer && transferAccountId) {
@@ -808,14 +808,14 @@ export class ImportRegularProcessorService {
       linkedTransactionId: savedTx.id,
     });
 
-    if (status !== TransactionStatus.VOID) {
-      await updateAccountBalance(
-        ctx.manager,
-        splitTransferAccountId,
-        linkedAmount,
-        leg.decimals,
-      );
-    }
+    // A VOID row moves no balance (INV-TRANSFER-001), but still takes the
+    // closed-account refusal the call makes.
+    await updateAccountBalance(
+      ctx.manager,
+      splitTransferAccountId,
+      status === TransactionStatus.VOID ? 0 : linkedAmount,
+      leg.decimals,
+    );
   }
 
   /**
@@ -1125,13 +1125,13 @@ export class ImportRegularProcessorService {
       linkedTransactionId: savedLinkedTx.id,
     });
 
-    if (status !== TransactionStatus.VOID) {
-      await updateAccountBalance(
-        ctx.manager,
-        transferAccountId,
-        leg.amount,
-        leg.decimals,
-      );
-    }
+    // A VOID row moves no balance (INV-TRANSFER-001), but still takes the
+    // closed-account refusal the call makes.
+    await updateAccountBalance(
+      ctx.manager,
+      transferAccountId,
+      status === TransactionStatus.VOID ? 0 : leg.amount,
+      leg.decimals,
+    );
   }
 }
