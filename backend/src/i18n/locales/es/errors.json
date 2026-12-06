@@ -99,6 +99,7 @@
     "undoBulkDeletedSplit": "Esta eliminación incluía una transacción dividida, y deshacer una eliminación masiva no puede restaurar las líneas de división. Introduce la división de nuevo.",
     "undoCreateWithInvestmentLine": "Esta transacción creó una entrada de inversión, por lo que no se puede deshacer automáticamente. Elimine la transacción en su lugar.",
     "undoVoidWithLegs": "Este cambio anuló o restauró asientos en otras cuentas, por lo que no se puede deshacer automáticamente. Cambia el estado de nuevo.",
+    "undoStatusChangedSince": "El estado de esta transacción cambió después de esta edición, por lo que la edición no se puede deshacer automáticamente. Edita la transacción en su lugar.",
     "loanEditNotUndoable": "Este cambio del préstamo no se puede deshacer automáticamente. Edita el préstamo para revertirlo.",
     "nothingToUndo": "Nada que deshacer",
     "nothingToRedo": "Nada que rehacer",

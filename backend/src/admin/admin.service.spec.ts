@@ -19,6 +19,7 @@ import { UsersService } from "../users/users.service";
 import { EmailService } from "../notifications/email.service";
 import { AttachmentsService } from "../attachments/attachments.service";
 import { AutoBackupService } from "../backup/auto-backup.service";
+import type { BackupStoreLocation } from "../backup/storage/backup-storage.interface";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 
 jest.mock("../common/db/scoped-db", () =>
@@ -37,7 +38,21 @@ describe("AdminService", () => {
   let emailService: Record<string, jest.Mock>;
   let configService: Record<string, jest.Mock>;
   let attachmentsService: Record<string, jest.Mock>;
-  let autoBackupService: Record<string, jest.Mock>;
+  let autoBackupService: jest.Mocked<
+    Pick<
+      AutoBackupService,
+      | "summarizeStoredBackups"
+      | "resolveLocationForErasure"
+      | "eraseStoredBackups"
+    >
+  >;
+  const backupLocation: BackupStoreLocation = {
+    target: "local",
+    display: "/backups/user-2",
+    // The shape LocalBackupStorageTarget.resolveLocation returns.
+    folder: "/backups/user-2",
+    legacyBase: "/backups",
+  } as BackupStoreLocation;
   let transactionManager: Record<string, jest.Mock>;
   let dataSource: Record<string, jest.Mock>;
 
@@ -176,6 +191,8 @@ describe("AdminService", () => {
       summarizeStoredBackups: jest
         .fn()
         .mockResolvedValue({ enabled: false, artifacts: 0, bytes: 0 }),
+      resolveLocationForErasure: jest.fn().mockResolvedValue(backupLocation),
+      eraseStoredBackups: jest.fn().mockResolvedValue(undefined),
     };
 
     transactionManager = {
@@ -698,6 +715,67 @@ describe("AdminService", () => {
         userId: "user-2",
       });
       expect(usersRepository.remove).toHaveBeenCalled();
+    });
+
+    it("erases the stored backups after the delete commits, resolving the location before the user row goes", async () => {
+      usersRepository.findOne.mockResolvedValue({ ...mockTargetUser });
+
+      await service.deleteUser("admin-1", "user-2");
+
+      expect(autoBackupService.eraseStoredBackups).toHaveBeenCalledWith(
+        "user-2",
+        backupLocation,
+      );
+      expect(
+        autoBackupService.resolveLocationForErasure.mock.invocationCallOrder[0],
+      ).toBeLessThan(usersRepository.remove.mock.invocationCallOrder[0]);
+      expect(usersRepository.remove.mock.invocationCallOrder[0]).toBeLessThan(
+        autoBackupService.eraseStoredBackups.mock.invocationCallOrder[0],
+      );
+    });
+
+    it("erases nothing when the delete transaction refuses the last admin", async () => {
+      usersRepository.findOne.mockResolvedValue({
+        ...mockTargetUser,
+        role: "admin",
+      });
+      let seen = 0;
+      transactionManager.query.mockImplementation((sql: unknown) => {
+        if (!/FOR UPDATE/.test(String(sql))) return Promise.resolve([]);
+        seen += 1;
+        return Promise.resolve(
+          seen === 1
+            ? [{ id: "user-2" }, { id: "admin-9" }]
+            : [{ id: "user-2" }],
+        );
+      });
+
+      await expect(service.deleteUser("admin-1", "user-2")).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(autoBackupService.eraseStoredBackups).not.toHaveBeenCalled();
+    });
+
+    it("keeps the stored backups when a delegate is demoted", async () => {
+      usersRepository.findOne.mockResolvedValue({ ...mockTargetUser });
+      usersService.isActingDelegate.mockResolvedValue(true);
+
+      await service.deleteUser("admin-1", "user-2");
+
+      expect(
+        autoBackupService.resolveLocationForErasure,
+      ).not.toHaveBeenCalled();
+      expect(autoBackupService.eraseStoredBackups).not.toHaveBeenCalled();
+    });
+
+    it("deletes without erasing when the backup location cannot be resolved", async () => {
+      usersRepository.findOne.mockResolvedValue({ ...mockTargetUser });
+      autoBackupService.resolveLocationForErasure.mockResolvedValue(null);
+
+      await service.deleteUser("admin-1", "user-2");
+
+      expect(usersRepository.remove).toHaveBeenCalled();
+      expect(autoBackupService.eraseStoredBackups).not.toHaveBeenCalled();
     });
 
     it("throws ForbiddenException when deleting own account", async () => {

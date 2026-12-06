@@ -141,6 +141,7 @@ export async function auditAttachments(
   let missing = 0;
   let inconsistent = 0;
   let unreadable = 0;
+  let included = 0;
 
   for await (const batch of reader.rows(
     ATTACHMENT_METADATA_SQL,
@@ -161,6 +162,9 @@ export async function auditAttachments(
             row,
           );
           if (!consistent) inconsistent += 1;
+          else included += 1;
+        } else {
+          included += 1;
         }
         continue;
       }
@@ -175,6 +179,7 @@ export async function auditAttachments(
       const result = await readObject(id, row);
       if (result.status === "ok") {
         carriedExternalIds.add(id);
+        included += 1;
         continue;
       }
       // An object the store cannot produce, or one whose bytes contradict the
@@ -187,7 +192,6 @@ export async function auditAttachments(
     }
   }
 
-  const included = expected - missing - inconsistent;
   return {
     report: {
       complete: missing === 0 && inconsistent === 0,

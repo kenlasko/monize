@@ -861,6 +861,8 @@ export class AiActionBuilderService {
     userId: string,
     okPreviews: CreateTransactionPreview[],
     previewRows: AiActionPreviewRow[],
+    /** Aligned with `okPreviews`: a split row's resolved lines. */
+    okSplits: (ResolvedSplitLine[] | undefined)[] = [],
   ): PendingAiAction {
     const { actionId, expiresAt } = this.newEnvelope();
     const descriptor: CreateTransactionsDescriptor = {
@@ -868,18 +870,23 @@ export class AiActionBuilderService {
       userId,
       actionId,
       expiresAt,
-      rows: okPreviews.map((preview) => ({
-        accountId: preview.accountId,
-        amount: preview.amount,
-        transactionDate: preview.transactionDate,
-        payeeId: preview.payeeId,
-        payeeName: preview.payeeName,
-        createPayee: preview.payeeWillBeCreated,
-        categoryId: preview.categoryId,
-        description: preview.description,
-        currencyCode: preview.currencyCode,
-        ...foreignEntryWriteFields(preview),
-      })),
+      rows: okPreviews.map((preview, i) => {
+        const splits = okSplits[i];
+        return {
+          accountId: preview.accountId,
+          amount: preview.amount,
+          transactionDate: preview.transactionDate,
+          payeeId: preview.payeeId,
+          payeeName: preview.payeeName,
+          createPayee: preview.payeeWillBeCreated,
+          // A split row has no single category; categories live in `splits`.
+          categoryId: splits ? null : preview.categoryId,
+          description: preview.description,
+          currencyCode: preview.currencyCode,
+          ...foreignEntryWriteFields(preview),
+          ...(splits ? { splits: splits.map(toSplitRowDescriptor) } : {}),
+        };
+      }),
     };
     return {
       actionId,

@@ -664,7 +664,7 @@ describe('PayeesPage', () => {
       await waitFor(() => expect(screen.getByTestId('submit-form')).toBeInTheDocument());
       await act(async () => { fireEvent.click(screen.getByTestId('submit-form')); });
       await waitFor(() => {
-        expect(mockCreatePayee).toHaveBeenCalledWith({ name: 'New Payee', defaultCategoryId: null, notes: undefined });
+        expect(mockCreatePayee).toHaveBeenCalledWith({ name: 'New Payee', defaultCategoryId: null, notes: null });
         expect(toast.success).toHaveBeenCalledWith('Payee created successfully');
       });
     });
@@ -691,9 +691,22 @@ describe('PayeesPage', () => {
       await waitFor(() => expect(screen.getByTestId('submit-form')).toBeInTheDocument());
       await act(async () => { fireEvent.click(screen.getByTestId('submit-form')); });
       await waitFor(() => {
-        expect(mockUpdatePayee).toHaveBeenCalledWith('p-1', { name: 'New Payee', defaultCategoryId: null, notes: undefined });
+        expect(mockUpdatePayee).toHaveBeenCalledWith('p-1', { name: 'New Payee', defaultCategoryId: null, notes: null });
         expect(toast.success).toHaveBeenCalledWith('Payee updated successfully');
       });
+    });
+
+    it('sends null notes and default category when they are cleared on edit (issue #2712 M-2)', async () => {
+      mockUpdatePayee.mockResolvedValue({ id: 'p-1', name: 'New Payee', defaultCategoryId: null });
+      render(<PayeesPage />);
+      await waitFor(() => expect(screen.getByTestId('payee-list')).toBeInTheDocument());
+      await act(async () => { fireEvent.click(screen.getByTestId('edit-p-1')); });
+      await waitFor(() => expect(screen.getByTestId('submit-form')).toBeInTheDocument());
+      await act(async () => { fireEvent.click(screen.getByTestId('submit-form')); });
+      await waitFor(() => expect(mockUpdatePayee).toHaveBeenCalled());
+      const payload = mockUpdatePayee.mock.calls[0][1];
+      expect(payload).toHaveProperty('notes', null);
+      expect(payload).toHaveProperty('defaultCategoryId', null);
     });
 
     it('shows error toast when create payee fails', async () => {
@@ -892,7 +905,7 @@ describe('PayeesPage', () => {
       mockGetAllPayees.mockClear();
       await act(async () => { fireEvent.click(screen.getByTestId('submit-apply-category')); });
       await waitFor(() => {
-        expect(mockUpdatePayee).toHaveBeenCalledWith('p-1', { name: 'Updated', defaultCategoryId: 'cat-1', notes: undefined, applyCategoryToTransactions: 'all' });
+        expect(mockUpdatePayee).toHaveBeenCalledWith('p-1', { name: 'Updated', defaultCategoryId: 'cat-1', notes: null, applyCategoryToTransactions: 'all' });
         expect(toast.success).toHaveBeenCalledWith('Categorized 7 transactions');
         expect(mockGetAllPayees).toHaveBeenCalled();
       });

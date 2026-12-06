@@ -162,6 +162,8 @@ export interface HealthScoreHistoryPoint {
 
 export interface LlmBudgetStatusResult {
   budgetName: string;
+  /** The budget's currency: every figure below is in it. */
+  currencyCode: string;
   strategy: string;
   period: { start: string; end: string };
   totalBudgeted: number;
@@ -584,6 +586,7 @@ export class BudgetReportsService {
         ? { tradingChargeCategories }
         : {}),
       budgetName: budget.name,
+      currencyCode: budget.currencyCode,
       strategy: budget.strategy,
       period: { start: periodStart, end: periodEnd },
       totalBudgeted: summary.totalBudgeted,

@@ -13,6 +13,7 @@ import {
   ImportResult,
   DateFormat,
   CsvColumnMappingConfig,
+  remapCsvMappingByHeaders,
   CsvTransferRule,
   SavedColumnMapping,
   ParsedQifMultiAccountResponse,
@@ -763,6 +764,8 @@ export function useImportWizard() {
 
       for (let i = 0; i < importFiles.length; i++) {
         const fileData = importFiles[i];
+        let fileMapping: CsvColumnMappingConfig | null = currentMapping;
+        let remapped = false;
 
         // For bulk CSV (file index > 0), check if headers match the first file
         if (i > 0) {
@@ -771,13 +774,17 @@ export function useImportWizard() {
             headersResponse.headers.every((h, idx) => h === csvHeaders[idx]);
 
           if (!headersMatch) {
-            // Headers differ - stop here and prompt user for new mapping
-            // For now, we'll use the same mapping and let the backend handle any issues
-            logger.warn(`CSV file "${fileData.fileName}" has different headers than the first file`);
+            // Follow the columns by name; a file whose columns cannot be matched is imported on its own.
+            fileMapping = remapCsvMappingByHeaders(currentMapping, csvHeaders, headersResponse.headers);
+            if (!fileMapping) {
+              toast.error(t('toasts.csvHeadersDiffer', { fileName: fileData.fileName }));
+              return;
+            }
+            remapped = true;
           }
         }
 
-        const parsed = await importApi.parseCsv(fileData.fileContent, currentMapping, currentRules);
+        const parsed = await importApi.parseCsv(fileData.fileContent, fileMapping, currentRules);
 
         if (!detectedFormat && parsed.detectedDateFormat) {
           detectedFormat = parsed.detectedDateFormat;
@@ -797,6 +804,7 @@ export function useImportWizard() {
           parsedData: parsed,
           selectedAccountId: match.id,
           matchConfidence: match.confidence,
+          ...(remapped && fileMapping ? { columnMapping: fileMapping } : {}),
         });
       }
 
@@ -1053,7 +1061,7 @@ export function useImportWizard() {
       return {
         content: fileData.fileContent,
         accountId: fileData.selectedAccountId,
-        columnMapping: csvColumnMapping,
+        columnMapping: fileData.columnMapping ?? csvColumnMapping,
         transferRules: csvTransferRules,
         categoryMappings: catMappings,
         accountMappings: accMappings,
@@ -1203,20 +1211,20 @@ export function useImportWizard() {
               skippedRows: result.skippedRows,
               errors: result.errors,
               errorMessages: result.errorMessages,
+              warnings: result.warnings,
+              mergedTransfersDeleted: result.mergedTransfersDeleted,
               loanAccountsNeedingSetup: result.loanAccountsNeedingSetup,
               categoriesNotFitting: result.categoriesNotFitting,
             });
 
             totalCategoriesNotFitting += result.categoriesNotFitting ?? 0;
-            totalImported += result.imported;
+            totalImported += result.imported - (result.mergedTransfersDeleted ?? 0);
             totalSkipped += result.skipped;
             totalErrors += result.errors;
-            if (fileResults.length === 1) {
-              categoriesCreated = result.categoriesCreated;
-              accountsCreated = result.accountsCreated;
-              payeesCreated = result.payeesCreated;
-              securitiesCreated = result.securitiesCreated;
-            }
+            categoriesCreated += result.categoriesCreated;
+            accountsCreated += result.accountsCreated;
+            payeesCreated += result.payeesCreated;
+            securitiesCreated += result.securitiesCreated;
 
             if (result.createdMappings) {
               const { categories: cats, accounts: accts, loans, securities: secs } = result.createdMappings;

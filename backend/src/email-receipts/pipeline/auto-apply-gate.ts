@@ -25,6 +25,8 @@ export interface AutoApplyFacts {
    * set): a claim of the email's text, so a person looks (A26-H02).
    */
   forwarded: boolean;
+  /** An item's category was chosen by the AI (design 5.6): display-only, a person approves it. */
+  aiCategorized: boolean;
 }
 
 /**
@@ -39,7 +41,8 @@ export interface AutoApplyFacts {
  * proposal or the fallback of a refused one, because the design promises that
  * what is applied "balances to the cent". A receipt with a joined or scaled
  * part (linked receipts 7) never auto-applies, nor does a forward: who sent it
- * is what its text says, and a person decides whether to believe it.
+ * is what its text says, and a person decides whether to believe it. A reading
+ * whose category the AI chose never auto-applies.
  */
 export function autoApplyAllowed(facts: AutoApplyFacts): boolean {
   return (
@@ -59,6 +62,7 @@ export function autoApplyAllowed(facts: AutoApplyFacts): boolean {
     !facts.usedFallback &&
     facts.cardBuilt &&
     !facts.linked &&
-    !facts.forwarded
+    !facts.forwarded &&
+    !facts.aiCategorized
   );
 }

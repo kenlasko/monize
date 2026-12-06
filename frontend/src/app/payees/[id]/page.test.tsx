@@ -501,6 +501,26 @@ describe('PayeeDetailPage', () => {
     expect(toast.success).toHaveBeenCalledWith('5 transactions categorized');
   });
 
+  it('sends null notes when they are cleared on edit (issue #2712 M-2)', async () => {
+    const fixture = detailFixture();
+    mockGetDetail.mockResolvedValue({ ...fixture, payee: { ...fixture.payee, notes: 'Old note' } });
+    mockUpdatePayee.mockResolvedValue(fixture.payee);
+
+    await renderPage();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^Edit/ }));
+    });
+    const notes = await screen.findByLabelText(/Notes/);
+    fireEvent.change(notes, { target: { value: '' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Update|Save/ }));
+    });
+
+    await waitFor(() => expect(mockUpdatePayee).toHaveBeenCalled());
+    expect(mockUpdatePayee.mock.calls[0][1]).toHaveProperty('notes', null);
+  });
+
   it('deactivates the payee after confirmation', async () => {
     mockUpdatePayee.mockResolvedValue(detailFixture().payee);
 

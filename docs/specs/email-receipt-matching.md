@@ -275,7 +275,7 @@ transaction of `-24.99` is description only, reason `amount_differs` (`paid` is
 
 Applies only when every one holds: mailbox `auto_apply`; parser `approved`;
 `complete`; `abs(T) = paid ?? total`; `match_kind` is `order_id`, `reference` or `amount_payee` (never `amount_date`, never a
-match made with a tolerance that an exact amount would not make); the card was built; the receipt has no `joined` or `scaled` part (linked receipts spec section 7: a person approves every join); the email is no forward (`forwarded_by` is null, `isForwardedReceipt`): who sent a forward is what its text claims, so a person approves it, and the inbox card names the forwarder (A26-H02). Any refusal from `confirm` (write limit, reconciled lock, a
+match made with a tolerance that an exact amount would not make); the card was built; the receipt has no `joined` or `scaled` part (linked receipts spec section 7: a person approves every join); the email is no forward (`forwarded_by` is null, `isForwardedReceipt`): who sent a forward is what its text claims, so a person approves it, and the inbox card names the forwarder (A26-H02); no item's category was chosen by the AI (`aiCategorized`, a `categorySource: "ai"` item): an AI category is display-only and a person approves it. Any refusal from `confirm` (write limit, reconciled lock, a
 changed row) leaves the proposal waiting in the inbox.
 
 ## 7. (continued) Tag, categories by the AI, bulk work
@@ -296,10 +296,12 @@ covers, in a complete-otherwise reading of an approved profile:
 | true | yes | one call; each valid choice sets the category with `categorySource: "ai"`; an invalid or missing choice leaves that item uncategorized |
 | true | no | a request with the categorize instruction is queued; the proposal waits for an agent |
 
-The poll's automatic step never calls the AI for categories; an email with every item
-categorized by rules makes no call. A valid choice is an index of an uncategorized item
-and an id of one of the user's own categories; anything else is dropped. The call is made
-between two database transactions.
+The poll's processing of stored emails may ask, at most 10 times per poll, but a reading
+with an AI-chosen category never auto-applies (`autoApplyAllowed` refuses
+`aiCategorized`, INV-RECEIPT-003); an email with every item categorized by rules makes no
+call. A valid choice is an index of an uncategorized item and an id of one of the user's
+own categories; anything else is dropped. The call is made between two database
+transactions.
 
 **Bulk processing.** `process-batch` selects emails with `status` in the requested
 statuses (default: `pending`, `no_parser`, `parse_failed`, `unmatched`, `ambiguous`,
@@ -545,7 +547,7 @@ markup is read from that.
 | The match trace: attempts stop at the deciding strategy, at most 10 candidates per attempt | `matching/match-trace.spec.ts` |
 | Every validation code of `match`, `reference`, `tag`, `aiCategories` | `parsing/receipt-parser.validation.match.spec.ts`, `parsing/parse-receipt.reference.spec.ts` |
 | Tag: find or create, additive, no tag on a description-only proposal | `tags/tags.service.names.spec.ts`, `proposal/build-receipt-proposal.spec.ts`, `test/integration/email-receipts-profile.integration.spec.ts` |
-| Categories by the AI: the three rows of section 7, invalid choices dropped, no call without the flag, no call from the poll's automatic step | `ai/email-receipt-ai.categories.spec.ts`, `pipeline/email-receipt-pipeline.profile.spec.ts`, `poll/email-receipt-poll.service.spec.ts` |
+| Categories by the AI: the three rows of section 7, invalid choices dropped, no call without the flag, an AI-chosen category never auto-applied | `ai/email-receipt-ai.categories.spec.ts`, `pipeline/email-receipt-pipeline.profile.spec.ts`, `pipeline/email-receipt-pipeline.service.spec.ts` |
 | Bulk processing: termination by `since`, a failed email not retried, the statuses taken, `remaining` | `receipts/email-receipts.service.spec.ts`, `test/integration/email-receipts-profile.integration.spec.ts` |
 | Approve in bulk: one transaction per request, a refusal leaves the others, the limit counts each, the ownership of every id | `ai-review/ai-review-approval.service.spec.ts`, `test/integration/email-receipts-profile.integration.spec.ts` |
 | The write-limit exemption: decided on the server from the stored claimant and switch, never from the request | `ai/actions/ai-actions.service.spec.ts`, `ai-review/ai-review-requests.service.spec.ts`, `test/integration/email-receipts-profile.integration.spec.ts` |

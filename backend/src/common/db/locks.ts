@@ -127,6 +127,12 @@ export enum LockScope {
    * them.
    */
   CategoryOwner = 10,
+  /**
+   * One user's undo/redo history (id = the user id): an undo or redo reads the
+   * newest action and executes it under this lock, so two concurrent requests
+   * cannot replay the same entry.
+   */
+  ActionHistory = 11,
 }
 
 /**

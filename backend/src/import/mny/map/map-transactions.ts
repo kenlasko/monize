@@ -5,6 +5,7 @@ import { isInvestmentActionAllowedInSplit } from "../../../securities/cash-impac
 import { InvestmentAction } from "../../../securities/entities/investment-transaction.entity";
 import { proceedsExcludingAccruedInterest } from "../../../securities/accrued-interest.util";
 import { roundMoney } from "../../../common/round.util";
+import { roundFxRate } from "../../../common/fx-entry.util";
 import { MnyBill, MnyTransaction } from "../model/mny-rows";
 import {
   MappedSplit,
@@ -550,7 +551,7 @@ function buildCashCounterparts(
       transactionDate: (far.date ?? row.date) as string,
       amount,
       currencyCode: farCurrency ?? "",
-      // Money rows have always been written with rate 1.
+      // Rate 1 here; `withTransferRates` sets the received rate on a pair.
       exchangeRate: 1,
       status: mapTransactionStatus(row.clearedStatus, row.flags),
       payeeHandle: row.payee,
@@ -816,7 +817,7 @@ function mapOne(
     amount: row.amount,
     currencyCode:
       context.input.currencyByHandle.get(row.account as number) ?? "",
-    // Money rows have always been written with rate 1.
+    // Rate 1 here; `withTransferRates` sets the received rate on a pair.
     exchangeRate: 1,
     status,
     payeeHandle: row.payee,
@@ -1065,6 +1066,82 @@ export function withOneCategoryPerTransfer(
   });
 }
 
+/** Two currencies the file names, and not the same: an unknown one is "". */
+function differentKnownCurrencies(a: string, b: string): boolean {
+  return a !== "" && b !== "" && a !== b;
+}
+
+/**
+ * The received rate on a cross-currency transfer (issue #2708, M-26).
+ *
+ * Money records amounts, not a rate, so the mapper derives the one the app
+ * writes: the receiving leg stores received / sent (receiving-currency units
+ * per sending unit), the sending leg 1. A split's transfer line keeps 1 and
+ * the row it links holds |counterpart| / |line|, whichever way the money
+ * moves (`resolveSplitTransferAmount`; `docs/financial-semantics.md`, "A
+ * transfer line's received amount"). Same currency, an unknown currency, a
+ * zero side, or two amounts of one sign leave both at 1; a rate the column
+ * cannot hold too.
+ */
+export function withTransferRates(
+  transactions: readonly MappedTransaction[],
+): MappedTransaction[] {
+  const byId = new Map(transactions.map((row) => [row.id, row]));
+  const rates = new Map<string, number>();
+  const derive = (sent: number, received: number): number | null => {
+    if (
+      sent === 0 ||
+      received === 0 ||
+      Math.sign(sent) === Math.sign(received)
+    ) {
+      return null;
+    }
+    const rate = roundFxRate(Math.abs(received) / Math.abs(sent));
+    return rate > 0 && rate < 1e10 ? rate : null;
+  };
+  for (const row of transactions) {
+    for (const line of row.splits) {
+      if (line.kind !== SplitKind.TRANSFER || !line.linkedTransactionId) {
+        continue;
+      }
+      const linked = byId.get(line.linkedTransactionId);
+      if (
+        linked === undefined ||
+        linked.linkedTransactionId !== row.id ||
+        !differentKnownCurrencies(linked.currencyCode, row.currencyCode)
+      ) {
+        continue;
+      }
+      const rate = derive(line.amount, linked.amount);
+      if (rate !== null) rates.set(linked.id, rate);
+    }
+    if (
+      !row.isTransfer ||
+      row.linkedTransactionId === null ||
+      row.amount <= 0
+    ) {
+      continue;
+    }
+    const partner = byId.get(row.linkedTransactionId);
+    if (
+      partner === undefined ||
+      partner.linkedTransactionId !== row.id ||
+      !partner.isTransfer ||
+      !differentKnownCurrencies(partner.currencyCode, row.currencyCode)
+    ) {
+      continue;
+    }
+    const rate = derive(partner.amount, row.amount);
+    if (rate !== null) rates.set(row.id, rate);
+  }
+  return transactions.map((row) => {
+    const exchangeRate = rates.get(row.id);
+    return exchangeRate === undefined || exchangeRate === row.exchangeRate
+      ? row
+      : { ...row, exchangeRate };
+  });
+}
+
 /**
  * Maps banking transactions, deferring anything that carries a security to the
  * investment mapper (Phase 2 reads the same tables).
@@ -1109,12 +1186,14 @@ export function mapTransactions(
     warnings,
   };
 
-  const transactions = withOneCategoryPerTransfer([
-    ...rows
-      .filter((row) => isImportablePosting(row, indexes, input))
-      .map((row) => mapOne(row, accountKeyOf(row, input) as string, context)),
-    ...cashCounterparts.values(),
-  ]);
+  const transactions = withTransferRates(
+    withOneCategoryPerTransfer([
+      ...rows
+        .filter((row) => isImportablePosting(row, indexes, input))
+        .map((row) => mapOne(row, accountKeyOf(row, input) as string, context)),
+      ...cashCounterparts.values(),
+    ]),
+  );
 
   const referencedPayees = new Set(
     transactions

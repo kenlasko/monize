@@ -293,6 +293,33 @@ describe("ActionHistoryService", () => {
       expect(settled).toBe(true);
     });
 
+    it("takes the history lock as the first query of the recording transaction, and of the prune", async () => {
+      const order: string[] = [];
+      mockQueryRunner.query.mockImplementation(async (sql: string) => {
+        order.push(/pg_advisory_xact_lock/.test(sql) ? "lock" : "query");
+        return [];
+      });
+      mockRepository.delete.mockImplementation(async () => {
+        order.push("delete");
+        return {};
+      });
+      mockRepository.create.mockReturnValue(mockAction);
+      mockRepository.save.mockResolvedValue(mockAction);
+      mockRepository.count.mockResolvedValue(0);
+
+      await service.record(userId, {
+        entityType: "tag",
+        entityId: "entity-1",
+        action: "create",
+        description: "x",
+      });
+
+      // Record's transaction, then the prune's: each opens with the lock.
+      expect(order).toEqual(["lock", "delete", "lock"]);
+      expect(mockDataSource.transaction).toHaveBeenCalledTimes(2);
+      expect(mockQueryRunner.query.mock.calls[0][1]).toEqual([11, userId]);
+    });
+
     it("reports a failed recording as an error naming what cannot be undone", async () => {
       // Recording is best-effort so it cannot fail the user's operation, but the
       // operation succeeded and its undo entry did not -- the user will look for
@@ -731,6 +758,456 @@ describe("ActionHistoryService", () => {
       await expect(service.undo(userId)).rejects.toThrow("DB error");
       expect(mockDataSource.transaction).toHaveBeenCalled();
       expect(mockDataSource.transaction).toHaveBeenCalled();
+    });
+  });
+
+  describe("undo and redo transaction and lock (#2709)", () => {
+    const advisoryOnly = (calls: any[][]) =>
+      calls.filter(([sql]) => /pg_advisory_xact_lock/.test(sql));
+
+    it.each(["undo", "redo"] as const)(
+      "%s reads, executes and marks in one transaction, the history lock first",
+      async (which) => {
+        mockRepository.findOne.mockResolvedValue({
+          ...mockAction,
+          isUndone: which === "redo",
+          action: "create",
+          entityType: "tag",
+          entityId: "tag-1",
+          afterData: { id: "tag-1", name: "T" },
+        });
+        mockQueryRunner.manager.delete.mockResolvedValue({ affected: 1 });
+        mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+        mockQueryRunner.query.mockResolvedValue([{ name: "T" }]);
+        const order: string[] = [];
+        mockQueryRunner.query.mockImplementation(async (sql: string) => {
+          order.push(/pg_advisory_xact_lock/.test(sql) ? "lock" : "query");
+          return [{ name: "T" }];
+        });
+        mockRepository.findOne.mockImplementation(async () => {
+          order.push("read");
+          return {
+            ...mockAction,
+            isUndone: which === "redo",
+            action: "create",
+            entityType: "tag",
+            entityId: "tag-1",
+            afterData: { id: "tag-1", name: "T" },
+          };
+        });
+        mockQueryRunner.manager.update.mockImplementation(async () => {
+          order.push("mark");
+          return { affected: 1 };
+        });
+
+        await service[which](userId);
+
+        expect(mockDataSource.transaction).toHaveBeenCalledTimes(1);
+        expect(order[0]).toBe("lock");
+        expect(order.indexOf("read")).toBe(1);
+        expect(order[order.length - 1]).toBe("mark");
+        expect(advisoryOnly(mockQueryRunner.query.mock.calls)[0][1]).toEqual([
+          11,
+          userId,
+        ]);
+      },
+    );
+
+    it("takes the lock before it finds there is nothing to undo", async () => {
+      mockRepository.findOne.mockResolvedValue(null);
+      await expect(service.undo(userId)).rejects.toThrow(NotFoundException);
+      expect(advisoryOnly(mockQueryRunner.query.mock.calls)).toHaveLength(1);
+    });
+  });
+
+  describe("status restore of an edit undone later (#2709 M-3, M-17)", () => {
+    const editAction = (before: object, after: object) => ({
+      ...mockAction,
+      entityType: "transaction",
+      action: "update",
+      entityId: "tx-1",
+      beforeData: { accountId: "acc-1", ...before },
+      afterData: { accountId: "acc-1", ...after },
+    });
+    const arrangeRow = (action: unknown, status: string) => {
+      mockRepository.findOne.mockResolvedValue(action);
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        id: "tx-1",
+        userId,
+        accountId: "acc-1",
+        status,
+      });
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockResolvedValue([
+        { opening_balance: "0", tx_sum: "0" },
+      ]);
+    };
+    const writtenKeys = () =>
+      mockQueryRunner.manager.update.mock.calls
+        .filter(([entity]: any[]) => entity === Transaction)
+        .flatMap(([, , fields]: any[]) => Object.keys(fields));
+
+    it("leaves a VOID done after an edit that did not change the status", async () => {
+      arrangeRow(
+        editAction(
+          { status: "UNRECONCILED", description: "old" },
+          { status: "UNRECONCILED", description: "new" },
+        ),
+        "VOID",
+      );
+      await service.undo(userId);
+      expect(writtenKeys()).toContain("description");
+      expect(writtenKeys()).not.toContain("status");
+    });
+
+    it("leaves the status when the edit's after snapshot holds none", async () => {
+      arrangeRow(
+        editAction(
+          { status: "CLEARED", description: "old" },
+          { description: "new" },
+        ),
+        "VOID",
+      );
+      await service.undo(userId);
+      expect(writtenKeys()).not.toContain("status");
+    });
+
+    it("refuses before any write when the status moved after the edit that set it", async () => {
+      arrangeRow(
+        editAction({ status: "UNRECONCILED" }, { status: "CLEARED" }),
+        "VOID",
+      );
+      await expect(service.undo(userId)).rejects.toMatchObject({
+        response: expect.objectContaining({
+          errorCode: "UNDO_STATUS_CHANGED_SINCE",
+        }),
+      });
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+    });
+
+    it("writes no status and refuses nothing when the row already holds the old status", async () => {
+      arrangeRow(
+        editAction(
+          { status: "UNRECONCILED", description: "old" },
+          { status: "CLEARED", description: "new" },
+        ),
+        "UNRECONCILED",
+      );
+      await service.undo(userId);
+      expect(writtenKeys()).toContain("description");
+      expect(writtenKeys()).not.toContain("status");
+    });
+
+    it("restores the status the edit changed while the row still holds the edit's result", async () => {
+      arrangeRow(
+        editAction({ status: "UNRECONCILED" }, { status: "CLEARED" }),
+        "CLEARED",
+      );
+      await service.undo(userId);
+      expect(writtenKeys()).toContain("status");
+    });
+
+    describe("bulk update", () => {
+      const bulk = (before: object[], after: object[]) => ({
+        ...mockAction,
+        entityType: "bulk_transaction",
+        action: "bulk_update",
+        entityId: null,
+        beforeData: { transactions: before },
+        afterData: { transactions: after },
+      });
+      const arrangeBulk = (
+        action: unknown,
+        rows: Record<string, any>,
+        {
+          parents = [] as string[],
+          investmentParents = [] as string[],
+          transferParents = [] as string[],
+        } = {},
+      ) => {
+        mockRepository.findOne.mockResolvedValue(action);
+        mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+        mockLockedRows(rows);
+        const answer = mockQueryRunner.query.getMockImplementation()!;
+        mockQueryRunner.query.mockImplementation(
+          async (sql: string, params: unknown[]) => {
+            if (/is_split = true/.test(sql)) {
+              return parents.map((id) => ({ id }));
+            }
+            if (/FROM transaction_splits/.test(sql)) {
+              // Each kind answers only a query that asks for it.
+              return [
+                ...(/kind = 'investment'/.test(sql) ? investmentParents : []),
+                ...(/transfer_account_id|linked_transaction_id/.test(sql)
+                  ? transferParents
+                  : []),
+              ].map((id) => ({ id }));
+            }
+            return answer(sql, params);
+          },
+        );
+      };
+
+      it("restores only the rows whose status the batch changed", async () => {
+        arrangeBulk(
+          bulk(
+            [
+              { id: "tx-1", accountId: "acc-1", status: "UNRECONCILED" },
+              { id: "tx-2", accountId: "acc-1", status: "CLEARED" },
+            ],
+            [
+              {
+                id: "tx-1",
+                accountId: "acc-1",
+                status: "CLEARED",
+                description: "x",
+              },
+              { id: "tx-2", accountId: "acc-1", description: "x" },
+            ],
+          ),
+          {
+            "tx-1": { account_id: "acc-1", amount: "1", status: "CLEARED" },
+            "tx-2": { account_id: "acc-1", amount: "1", status: "VOID" },
+          },
+        );
+        await service.undo(userId);
+        const byId = Object.fromEntries(
+          mockQueryRunner.manager.update.mock.calls
+            .filter(([entity]: any[]) => entity === Transaction)
+            .map(([, id, fields]: any[]) => [id, fields]),
+        );
+        expect(byId["tx-1"]).toEqual({
+          accountId: "acc-1",
+          status: "UNRECONCILED",
+        });
+        expect(byId["tx-2"]).toEqual({ accountId: "acc-1" });
+      });
+
+      it("refuses the whole batch before the first write when one row's status moved", async () => {
+        arrangeBulk(
+          bulk(
+            [
+              { id: "tx-1", accountId: "acc-1", status: "UNRECONCILED" },
+              { id: "tx-2", accountId: "acc-1", status: "UNRECONCILED" },
+            ],
+            [
+              {
+                id: "tx-1",
+                accountId: "acc-1",
+                status: "CLEARED",
+                description: "x",
+              },
+              {
+                id: "tx-2",
+                accountId: "acc-1",
+                status: "CLEARED",
+                description: "x",
+              },
+            ],
+          ),
+          {
+            "tx-1": { account_id: "acc-1", amount: "1", status: "CLEARED" },
+            "tx-2": { account_id: "acc-1", amount: "1", status: "VOID" },
+          },
+        );
+        await expect(service.undo(userId)).rejects.toMatchObject({
+          response: expect.objectContaining({
+            errorCode: "UNDO_STATUS_CHANGED_SINCE",
+          }),
+        });
+        expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      });
+
+      const voidParent = (lines: {
+        investmentParents?: string[];
+        transferParents?: string[];
+      }) =>
+        arrangeBulk(
+          bulk(
+            [{ id: "p-1", accountId: "acc-1", status: "UNRECONCILED" }],
+            [{ id: "p-1", accountId: "acc-1", status: "VOID" }],
+          ),
+          {
+            "p-1": {
+              account_id: "acc-1",
+              amount: "-100",
+              status: "VOID",
+              is_split: true,
+            },
+          },
+          { parents: ["p-1"], ...lines },
+        );
+
+      it("refuses to un-VOID a split parent that holds an investment line, before any write", async () => {
+        voidParent({ investmentParents: ["p-1"] });
+        await expect(service.undo(userId)).rejects.toMatchObject({
+          response: expect.objectContaining({
+            errorCode: "UNDO_VOID_WITH_LEGS",
+          }),
+        });
+        expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      });
+
+      it("restores a split parent whose lines are all categories", async () => {
+        voidParent({});
+        await service.undo(userId);
+        expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+          Transaction,
+          "p-1",
+          { accountId: "acc-1", status: "UNRECONCILED" },
+        );
+      });
+
+      it("restores a split parent holding a transfer line with its counterpart, which the snapshot holds", async () => {
+        arrangeBulk(
+          bulk(
+            [
+              { id: "p-1", accountId: "acc-1", status: "UNRECONCILED" },
+              { id: "c-1", accountId: "acc-2", status: "UNRECONCILED" },
+            ],
+            [
+              { id: "p-1", accountId: "acc-1", status: "VOID" },
+              { id: "c-1", accountId: "acc-2", status: "VOID" },
+            ],
+          ),
+          {
+            "p-1": {
+              account_id: "acc-1",
+              amount: "-100",
+              status: "VOID",
+              is_split: true,
+            },
+            "c-1": { account_id: "acc-2", amount: "40", status: "VOID" },
+          },
+          { parents: ["p-1"], transferParents: ["p-1"] },
+        );
+        await service.undo(userId);
+        for (const id of ["p-1", "c-1"]) {
+          expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+            Transaction,
+            id,
+            expect.objectContaining({ status: "UNRECONCILED" }),
+          );
+        }
+      });
+
+      it("restores a status carried by an entry followed by a partner entry of the same id", async () => {
+        arrangeBulk(
+          bulk(
+            [{ id: "tx-1", accountId: "acc-1", status: "UNRECONCILED" }],
+            [
+              {
+                id: "tx-1",
+                accountId: "acc-1",
+                status: "CLEARED",
+                description: "x",
+              },
+              { id: "tx-1", accountId: "acc-1", categoryId: "cat-1" },
+            ],
+          ),
+          { "tx-1": { account_id: "acc-1", amount: "1", status: "CLEARED" } },
+        );
+        await service.undo(userId);
+        expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+          Transaction,
+          "tx-1",
+          expect.objectContaining({ status: "UNRECONCILED" }),
+        );
+      });
+
+      describe("a status-only row (a leg dragged in by its pair)", () => {
+        // Leg A was selected and set to CLEARED; its VOID pair B was dragged
+        // in and the batch wrote it UNRECONCILED, which the entry records.
+        const draggedPair = (bStatusNow: string) =>
+          arrangeBulk(
+            bulk(
+              [
+                { id: "a", accountId: "acc-1", status: "VOID" },
+                { id: "b", accountId: "acc-2", status: "VOID" },
+              ],
+              [
+                { id: "a", accountId: "acc-1", status: "CLEARED" },
+                { id: "b", accountId: "acc-2", status: "UNRECONCILED" },
+              ],
+            ),
+            {
+              a: { account_id: "acc-1", amount: "-5", status: "CLEARED" },
+              b: { account_id: "acc-2", amount: "5", status: bStatusNow },
+            },
+          );
+
+        it("restores both legs to VOID, the dragged leg from the status the batch wrote it", async () => {
+          draggedPair("UNRECONCILED");
+          await service.undo(userId);
+          for (const id of ["a", "b"]) {
+            expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+              Transaction,
+              id,
+              expect.objectContaining({ status: "VOID" }),
+            );
+          }
+        });
+
+        it("refuses before any write when the row's VOID-ness moved since", async () => {
+          arrangeBulk(
+            bulk(
+              [{ id: "b", accountId: "acc-2", status: "CLEARED" }],
+              [{ id: "b", accountId: "acc-2", status: "RECONCILED" }],
+            ),
+            { b: { account_id: "acc-2", amount: "5", status: "VOID" } },
+          );
+          await expect(service.undo(userId)).rejects.toMatchObject({
+            response: expect.objectContaining({
+              errorCode: "UNDO_STATUS_CHANGED_SINCE",
+            }),
+          });
+          expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+        });
+      });
+
+      describe("a selected row of a status-only update", () => {
+        const statusOnly = (current: string) =>
+          arrangeBulk(
+            bulk(
+              [{ id: "tx-1", accountId: "acc-1", status: "UNRECONCILED" }],
+              [{ id: "tx-1", accountId: "acc-1", status: "CLEARED" }],
+            ),
+            { "tx-1": { account_id: "acc-1", amount: "1", status: current } },
+          );
+
+        it("restores the status the edit wrote over (mark as Cleared, undone)", async () => {
+          statusOnly("CLEARED");
+          await service.undo(userId);
+          expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+            Transaction,
+            "tx-1",
+            expect.objectContaining({ status: "UNRECONCILED" }),
+          );
+        });
+
+        it("writes no status and refuses nothing when the row already holds the old one", async () => {
+          statusOnly("UNRECONCILED");
+          await service.undo(userId);
+          expect(
+            mockQueryRunner.manager.update.mock.calls
+              .filter(([entity]: any[]) => entity === Transaction)
+              .flatMap(([, , fields]: any[]) => Object.keys(fields)),
+          ).not.toContain("status");
+        });
+
+        it.each(["VOID"])(
+          "refuses a row changed to %s since, before any write",
+          async (current) => {
+            statusOnly(current);
+            await expect(service.undo(userId)).rejects.toMatchObject({
+              response: expect.objectContaining({
+                errorCode: "UNDO_STATUS_CHANGED_SINCE",
+              }),
+            });
+            expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+          },
+        );
+      });
     });
   });
 
@@ -1982,6 +2459,12 @@ describe("ActionHistoryService", () => {
           afterData: { accountId: "acc-1", status: "VOID" },
         };
         arrange(action);
+        mockQueryRunner.manager.findOne.mockResolvedValue({
+          id: "tx-1",
+          userId,
+          accountId: "acc-1",
+          status: "VOID",
+        });
 
         await service.undo(userId);
 
@@ -5091,6 +5574,14 @@ describe("ActionHistoryService", () => {
     });
 
     describe("redo of a create that wrote legs in other accounts", () => {
+      // Every statement before the refusal is the per-user history lock.
+      const expectOnlyHistoryLock = () =>
+        expect(
+          mockQueryRunner.query.mock.calls.filter(
+            ([sql]: [string]) => !/pg_advisory_xact_lock/.test(sql),
+          ),
+        ).toEqual([]);
+
       const undoneCreate = (after: Record<string, unknown>) => ({
         ...mockAction,
         entityType: "transaction",
@@ -5115,7 +5606,7 @@ describe("ActionHistoryService", () => {
             errorCode: "REDO_CREATE_WITH_LEGS",
           }),
         });
-        expect(mockQueryRunner.query).not.toHaveBeenCalled();
+        expectOnlyHistoryLock();
         expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
       });
 
@@ -5132,7 +5623,7 @@ describe("ActionHistoryService", () => {
             errorCode: "REDO_CREATE_WITH_LEGS",
           }),
         });
-        expect(mockQueryRunner.query).not.toHaveBeenCalled();
+        expectOnlyHistoryLock();
       });
 
       it("is refused for a split with a linked leg", async () => {

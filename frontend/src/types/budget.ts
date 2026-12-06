@@ -319,7 +319,12 @@ export interface CreateBudgetData {
   config?: Record<string, unknown>;
 }
 
-export interface UpdateBudgetData extends Partial<CreateBudgetData> {}
+/** A cleared optional field is sent as `null`; an absent key means "unchanged". */
+export interface UpdateBudgetData
+  extends Partial<Omit<CreateBudgetData, 'description' | 'baseIncome'>> {
+  description?: string | null;
+  baseIncome?: number | null;
+}
 
 export interface CreateBudgetCategoryData {
   categoryId: string;
@@ -337,7 +342,15 @@ export interface CreateBudgetCategoryData {
   bucketId?: string | null;
 }
 
-export interface UpdateBudgetCategoryData extends Partial<CreateBudgetCategoryData> {}
+export interface UpdateBudgetCategoryData
+  extends Partial<
+    Omit<CreateBudgetCategoryData, 'categoryGroup' | 'rolloverCap' | 'flexGroup' | 'notes'>
+  > {
+  categoryGroup?: CategoryGroup | null;
+  rolloverCap?: number | null;
+  flexGroup?: string | null;
+  notes?: string | null;
+}
 
 /** A line counting transfers in from `transferAccountId` as income. */
 export interface CreateTransferIncomeLineData {

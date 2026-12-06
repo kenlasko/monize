@@ -89,7 +89,7 @@ npm run docs:build         # Regenerate the user docs (website/docs/) from their
 
 **Every user-facing string is translated.** `useTranslations('namespace')`; catalogs in `src/i18n/messages/{locale}/{namespace}.json`, new namespaces registered in `src/i18n/messages.ts`. Develop English-first and run `npm run i18n:pseudo`; translate every other locale as the final commit on the PR (`src/i18n/messages.parity.test.ts`). Compose punctuation in the catalog, not in JSX, and never write `--` in copy. Full flow: `src/i18n/messages/README.md`.
 
-**A form round-trips the row it opened.** Each field loads from the leg it represents (a transfer's Transfer Amount from its FROM leg) and at its currency's stored places (`loadedEntryAmount`), an unedited save sends back what was loaded, and an edit offers only modes with a route that saves the row itself: switching family on an existing row calls `convertToTransfer` / `convertToTransaction`, never `createTransfer`; `docs/frontend/forms-and-formatting.md`, "Form Patterns".
+**A form round-trips the row it opened.** Each field loads from the leg it represents and at its currency's stored places (`loadedEntryAmount`), an unedited save sends back what was loaded, an emptied field is sent as `null`, and an edit offers only modes with a route that saves the row itself: switching family on an existing row calls `convertToTransfer` / `convertToTransaction`, never `createTransfer`; `docs/frontend/forms-and-formatting.md`, "Form Patterns".
 
 **Currency precision applies to the calculator too.** Pass the currency's `decimalPlaces` through `CurrencyInput`; shared expenses use `SharedMoneyInput` and disclose server conversion snapshots through `SharedEntryConversion` (`docs/frontend/forms-and-formatting.md`).
 

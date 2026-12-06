@@ -119,6 +119,7 @@ export function AccountFormModal({
         const clearableFields = ['description', 'accountNumber'] as const;
         for (const key of clearableFields) {
           if (
+            key in data &&
             (cleanedData[key] === '' || cleanedData[key] === undefined) &&
             editingItem[key]
           ) {
@@ -134,8 +135,29 @@ export function AccountFormModal({
           cleanedData.fxFeePercent === '' ||
           (typeof cleanedData.fxFeePercent === 'number' &&
             isNaN(cleanedData.fxFeePercent));
-        if (feePercentEmpty && editingItem.fxFeePercent != null) {
+        if ('fxFeePercent' in data && feePercentEmpty && editingItem.fxFeePercent != null) {
           cleanedData.fxFeePercent = null;
+        }
+
+        // Same rule for the other optional numbers: null only when the form
+        // submitted the key and the row stored a value. A form branch that
+        // omits the key (a settlement account) leaves the stored value alone.
+        for (const key of [
+          'creditLimit',
+          'interestRate',
+          'statementDueDay',
+          'statementSettlementDay',
+        ] as const) {
+          if (!(key in data)) continue;
+          const v = cleanedData[key];
+          const empty =
+            v === undefined || v === '' || (typeof v === 'number' && isNaN(v));
+          // AccountForm loads a stored 0 credit limit as empty (the DTO
+          // refuses 0), so a 0 that comes back empty was not emptied.
+          const stored = editingItem[key];
+          if (empty && stored != null && Number(stored) !== 0) {
+            cleanedData[key] = null;
+          }
         }
       }
 

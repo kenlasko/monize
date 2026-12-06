@@ -1,6 +1,11 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { DataSource, In } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
+import {
+  notAfterTodaySql,
+  readerToday,
+  USER_DATED_PRICE_SOURCES,
+} from "./latest-price.util";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
 import { Security } from "./entities/security.entity";
 import { Holding } from "./entities/holding.entity";
@@ -339,17 +344,18 @@ export class SectorWeightingService {
     const priceMap = new Map<string, number>();
     if (securityIds.length === 0) return priceMap;
 
+    // The bound is `notAfterTodaySql`, the same as PortfolioService's latest
+    // read (this service cannot inject that one: module cycle).
     const rows: { security_id: string; close_price: string }[] =
-      await withScopedDb(this.dataSource, (m) =>
+      await withScopedDb(this.dataSource, async (m) =>
         m.query(
           `SELECT DISTINCT ON (security_id) security_id, close_price
          FROM security_prices
-         WHERE security_id = ANY($1)
+         WHERE security_id = ANY($1) AND ${notAfterTodaySql("$2", "$3")}
          ORDER BY security_id, price_date DESC`,
-          [securityIds],
+          [securityIds, await readerToday(m), USER_DATED_PRICE_SOURCES],
         ),
       );
-
     for (const row of rows) {
       priceMap.set(row.security_id, Number(row.close_price));
     }

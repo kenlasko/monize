@@ -27,6 +27,8 @@ import { LocalBackupStorageTarget } from "./storage/local-backup-storage.target"
 import {
   BACKUP_STORAGE_TARGET,
   BackupStorageTarget,
+  BackupStoreLocation,
+  StoredArtifactEntry,
 } from "./storage/backup-storage.interface";
 import { BackupService } from "./backup.service";
 import { BackupEncryptionService } from "./backup-encryption.service";
@@ -2283,6 +2285,38 @@ describe("AutoBackupService", () => {
       });
     });
 
+    it("is not offered, and the artifact is erased, when the owner was deleted during the run (issue #2712 M-12)", async () => {
+      mockSettingsRepo.find.mockResolvedValue([dueSettings()]);
+      // The export reads the owner; the account is deleted before the fence
+      // that runs after the last store write.
+      const alive = mockUsersRepo.findOne.getMockImplementation()!;
+      let reads = 0;
+      mockUsersRepo.findOne.mockImplementation((args) =>
+        ++reads === 1 ? alive(args) : Promise.resolve(null),
+      );
+
+      await service.handleAutoBackupCron();
+
+      expect(await listBackups(folderFor())).toEqual([]);
+      expect(mockOffsiteDispatch.dispatchAfterBackup).not.toHaveBeenCalled();
+    });
+
+    it("is still dispatched when the owner check itself fails (issue #2712 M-12)", async () => {
+      mockSettingsRepo.find.mockResolvedValue([dueSettings()]);
+      const alive = mockUsersRepo.findOne.getMockImplementation()!;
+      let reads = 0;
+      mockUsersRepo.findOne.mockImplementation((args) =>
+        ++reads === 1
+          ? alive(args)
+          : Promise.reject(new Error("connection reset")),
+      );
+
+      await service.handleAutoBackupCron();
+
+      expect(await listBackups(folderFor())).toHaveLength(1);
+      expect(mockOffsiteDispatch.dispatchAfterBackup).toHaveBeenCalledTimes(1);
+    });
+
     it("is dispatched only after the run's outcome is durable", async () => {
       mockSettingsRepo.find.mockResolvedValue([dueSettings()]);
       const order: string[] = [];
@@ -4352,6 +4386,97 @@ describe("AutoBackupService", () => {
 
       expect(published).toHaveLength(1);
       expect(mockSettingsRepo.save.mock.calls[0][0].folderPath).toBe("");
+    });
+  });
+
+  describe("erasing a deleted account's stored backups", () => {
+    const location: BackupStoreLocation = {
+      target: "local",
+      display: "/backups/user",
+      // The shape LocalBackupStorageTarget.resolveLocation returns.
+      folder: "/backups/user",
+      legacyBase: "/backups",
+    } as BackupStoreLocation;
+    const entry = (name: string, legacy: boolean): StoredArtifactEntry => ({
+      name,
+      sizeBytes: 1,
+      modifiedAt: new Date(0),
+      legacy,
+    });
+    let list: jest.SpyInstance;
+    let remove: jest.SpyInstance;
+    let sweep: jest.SpyInstance;
+    let errorLog: jest.SpyInstance;
+
+    beforeEach(() => {
+      const proto = LocalBackupStorageTarget.prototype;
+      list = jest
+        .spyOn(proto, "list")
+        .mockResolvedValue([
+          entry("a.json.gz", false),
+          entry("old-flat.json.gz", true),
+          entry("b.json.gz", false),
+        ]);
+      remove = jest.spyOn(proto, "remove").mockResolvedValue(undefined);
+      sweep = jest.spyOn(proto, "sweepIncomplete").mockResolvedValue(0);
+      errorLog = jest
+        .spyOn(Logger.prototype, "error")
+        .mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      list.mockRestore();
+      remove.mockRestore();
+      sweep.mockRestore();
+      errorLog.mockRestore();
+    });
+
+    it("removes every non-legacy entry, skips a legacy one and sweeps leftovers", async () => {
+      await service.eraseStoredBackups(userId, location);
+
+      expect(remove.mock.calls.map((c) => c[1].name)).toEqual([
+        "a.json.gz",
+        "b.json.gz",
+      ]);
+      expect(sweep).toHaveBeenCalledWith(location, Number.POSITIVE_INFINITY);
+    });
+
+    it("carries on and resolves when one remove fails, naming the file", async () => {
+      remove.mockRejectedValueOnce(new Error("disk gone"));
+
+      await expect(
+        service.eraseStoredBackups(userId, location),
+      ).resolves.toBeUndefined();
+
+      expect(remove).toHaveBeenCalledTimes(2);
+      expect(errorLog).toHaveBeenCalledWith(
+        expect.stringContaining(`a.json.gz of deleted user ${userId}`),
+      );
+    });
+
+    it("resolves when the listing fails", async () => {
+      list.mockRejectedValue(new Error("store down"));
+
+      await expect(
+        service.eraseStoredBackups(userId, location),
+      ).resolves.toBeUndefined();
+      expect(remove).not.toHaveBeenCalled();
+      expect(errorLog).toHaveBeenCalled();
+    });
+
+    it("returns null instead of throwing when the location cannot be resolved", async () => {
+      const warn = jest
+        .spyOn(Logger.prototype, "warn")
+        .mockImplementation(() => undefined);
+      jest
+        .spyOn(service, "resolveStoredBackupLocation")
+        .mockRejectedValue(new Error("bad folder"));
+
+      await expect(
+        service.resolveLocationForErasure(userId),
+      ).resolves.toBeNull();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(userId));
+      warn.mockRestore();
     });
   });
 });

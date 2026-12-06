@@ -234,7 +234,11 @@ export interface CreatePayeeData {
 
 export type ApplyCategoryToTransactions = "none" | "uncategorized" | "all";
 
-export interface UpdatePayeeData extends Partial<CreatePayeeData> {
+export interface UpdatePayeeData
+  extends Partial<Omit<CreatePayeeData, 'notes' | 'defaultCategoryId'>> {
+  /** `null` clears the stored value; an absent key leaves it alone. */
+  notes?: string | null;
+  defaultCategoryId?: string | null;
   isActive?: boolean;
   applyCategoryToTransactions?: ApplyCategoryToTransactions;
 }

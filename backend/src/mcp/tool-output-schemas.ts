@@ -469,9 +469,9 @@ export const getBudgetStatusOutput = toolOutput({
   totalBudgeted: num.optional(),
   // `num` is nullable: totalSpent, remaining, percentUsed and the income totals
   // are null when a row had no rate to the budget currency. knownTotalSpent,
-  // valuationComplete, budgetedComplete, missingRatePairs and
-  // incompleteCategories ride in the loose result undeclared
-  // (tools-list-budget.spec.ts).
+  // valuationComplete, budgetedComplete, missingRatePairs, currencyCode (the
+  // currency of every figure) and incompleteCategories ride in the loose
+  // result undeclared (tools-list-budget.spec.ts).
   totalSpent: num.optional(),
   // Total Budget Funding. Its two parts, categoryIncome (Actual Income) and
   // transferFunding (transfers that fund the budget, never income), ride in

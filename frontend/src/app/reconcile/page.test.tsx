@@ -3,6 +3,8 @@ import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-
 import { render, screen, waitFor, fireEvent, within, act, cleanup } from '@/test/render';
 import ReconcilePage from './page';
 import { TransactionStatus } from '@/types/transaction';
+import { notifyUndoRedo } from '@/lib/undoRedoSignal';
+import { subscribeReconciliation } from '@/lib/reconciliationSignal';
 import { getSelectByLabel, querySelectByLabel } from '@/test/icon-select';
 
 /**
@@ -620,6 +622,93 @@ describe('ReconcilePage', () => {
     it('disables Finish button when difference exceeds tolerance', async () => {
       await advanceToReconcileStep();
       expect(screen.getByText('Finish Reconciliation')).toBeDisabled();
+    });
+
+    it('treats a difference of one minor unit as not balanced and keeps Finish disabled', async () => {
+      // 1500 - (1000 + 499.99) = 0.01 for a two-place currency.
+      mockGetReconciliationData.mockResolvedValue({
+        ...mockReconciliationData,
+        transactions: [
+          { id: 'tx-1', transactionDate: '2026-02-01', payee: null, payeeName: 'Deposit', category: null, amount: 499.99, status: TransactionStatus.CLEARED },
+        ],
+      });
+      await advanceToReconcileStep();
+      expect(screen.getByText('$0.01')).toBeInTheDocument();
+      expect(screen.getByText('Difference').closest('[data-balanced]')).toHaveAttribute('data-balanced', 'false');
+      expect(screen.getByText('Finish Reconciliation')).toBeDisabled();
+    });
+
+    it('refetches the list after a global undo or redo', async () => {
+      await advanceToReconcileStep();
+      expect(screen.getByText('Salary')).toBeInTheDocument();
+      const calls = mockGetReconciliationData.mock.calls.length;
+      mockGetReconciliationData.mockResolvedValue({
+        ...mockReconciliationData,
+        transactions: [
+          { id: 'tx-9', transactionDate: '2026-02-01', payee: null, payeeName: 'Restored Row', category: null, amount: -5, status: TransactionStatus.CLEARED },
+        ],
+      });
+      await act(async () => {
+        notifyUndoRedo();
+      });
+      await waitFor(() => expect(screen.getByText('Restored Row')).toBeInTheDocument());
+      expect(mockGetReconciliationData).toHaveBeenCalledTimes(calls + 1);
+    });
+
+    it('does not refetch after an undo once Cancel has returned to the setup step', async () => {
+      await advanceToReconcileStep();
+      fireEvent.click(screen.getByText('Cancel'));
+      await waitFor(() => expect(screen.getAllByText('Start Reconciliation').length).toBeGreaterThan(0));
+      const calls = mockGetReconciliationData.mock.calls.length;
+      await act(async () => {
+        notifyUndoRedo();
+      });
+      expect(mockGetReconciliationData).toHaveBeenCalledTimes(calls);
+    });
+
+    it('drops an undo reload that answers after Cancel left the reconcile step', async () => {
+      await advanceToReconcileStep();
+      let resolveReload!: (value: unknown) => void;
+      mockGetReconciliationData.mockReturnValueOnce(new Promise((resolve) => { resolveReload = resolve; }));
+      const changed = vi.fn();
+      const unsubscribe = subscribeReconciliation(changed);
+      await act(async () => {
+        notifyUndoRedo();
+      });
+      fireEvent.click(screen.getByText('Cancel'));
+      await act(async () => {
+        resolveReload(mockReconciliationData);
+      });
+      unsubscribe();
+      expect(changed).not.toHaveBeenCalled();
+    });
+
+    it('keeps the newest of two overlapping reloads when the older answers last', async () => {
+      await advanceToReconcileStep();
+      let resolveOlder!: (value: unknown) => void;
+      let resolveNewer!: (value: unknown) => void;
+      mockGetReconciliationData
+        .mockReturnValueOnce(new Promise((resolve) => { resolveOlder = resolve; }))
+        .mockReturnValueOnce(new Promise((resolve) => { resolveNewer = resolve; }));
+      await act(async () => {
+        notifyUndoRedo();
+      });
+      await act(async () => {
+        notifyUndoRedo();
+      });
+      await act(async () => {
+        resolveNewer({
+          ...mockReconciliationData,
+          transactions: [
+            { id: 'tx-9', transactionDate: '2026-02-01', payee: null, payeeName: 'Newest Row', category: null, amount: -5, status: TransactionStatus.CLEARED },
+          ],
+        });
+      });
+      await act(async () => {
+        resolveOlder(mockReconciliationData);
+      });
+      expect(screen.getByText('Newest Row')).toBeInTheDocument();
+      expect(screen.queryByText('Salary')).not.toBeInTheDocument();
     });
 
     const coinReconcile = async (statementBalance: string) => {

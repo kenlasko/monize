@@ -287,6 +287,39 @@ export interface CsvColumnMappingConfig {
   actionKeywords?: CsvActionKeywords;
 }
 
+const CSV_INDEX_FIELDS = [
+  'date', 'amount', 'debit', 'credit', 'payee', 'category', 'subcategory', 'memo',
+  'referenceNumber', 'tags', 'reconciliationStatus', 'amountTypeColumn',
+  'transferAccountColumn', 'actionColumn', 'securityColumn', 'quantityColumn',
+  'priceColumn', 'commissionColumn', 'taxColumn',
+] as const;
+
+/**
+ * Re-point a column mapping made for `fromHeaders` at a file whose columns are
+ * `toHeaders`, matching each mapped column by its header name (trimmed, case
+ * insensitive). Null when the mapping has no header row to match by, or a
+ * mapped header is missing or appears more than once in the other file.
+ */
+export function remapCsvMappingByHeaders(
+  mapping: CsvColumnMappingConfig,
+  fromHeaders: string[],
+  toHeaders: string[],
+): CsvColumnMappingConfig | null {
+  if (!mapping.hasHeader) return null;
+  const norm = (h: string | undefined) => (h ?? '').trim().toLowerCase();
+  const target = toHeaders.map(norm);
+  const next = { ...mapping };
+  for (const field of CSV_INDEX_FIELDS) {
+    const idx = mapping[field];
+    if (idx === undefined || idx === null) continue;
+    const name = norm(fromHeaders[idx]);
+    const matches = target.reduce<number[]>((acc, h, i) => (h === name ? [...acc, i] : acc), []);
+    if (matches.length !== 1) return null;
+    next[field] = matches[0];
+  }
+  return next;
+}
+
 /**
  * Auto-detect column mappings from CSV header names.
  * Returns a partial CsvColumnMappingConfig with matched columns.
@@ -497,6 +530,10 @@ export interface ImportResult {
    * named maps to a Transfer category, which goes only on a transfer. Absent when zero.
    */
   categoriesNotFitting?: number;
+  /** Quicken merged split transfers the import removed; they are counted in `imported`. Absent when zero. */
+  mergedTransfersDeleted?: number;
+  /** Server texts for rows the import took but not whole (e.g. a trade whose cash leg was not posted). */
+  warnings?: string[];
   /** Possible duplicates merged into the transaction each pairs with. Absent when zero. */
   duplicatesMerged?: number;
   /** Possible duplicates imported after the transaction each pairs with was deleted. Absent when zero. */

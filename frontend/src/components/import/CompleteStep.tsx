@@ -206,7 +206,7 @@ export function CompleteStep({
                   >
                     <p className="font-medium text-gray-900 dark:text-gray-100">{result.fileName}</p>
                     <p className="text-gray-600 dark:text-gray-400">
-                      {'\u2192'} {result.accountName}: {result.imported} {t('complete.importedSuffix')}, {result.skipped} {t('complete.totalSkippedSuffix')}
+                      {'\u2192'} {result.accountName}: {result.imported - (result.mergedTransfersDeleted ?? 0)} {t('complete.importedSuffix')}, {result.skipped} {t('complete.totalSkippedSuffix')}
                       {result.errors > 0 && <span className="text-red-600 dark:text-red-400">, {result.errors} {t('complete.errorsLabel')}</span>}
                     </p>
                     <SkippedRowsList
@@ -215,6 +215,19 @@ export function CompleteStep({
                       limit={3}
                       fileType={importFiles.find((f) => f.fileName === result.fileName)?.fileType}
                     />
+                    {(result.warnings?.length ?? 0) > 0 && (
+                      <div className="mt-1">
+                        <p className="text-xs font-medium text-amber-800 dark:text-amber-300">{t('complete.warningsHeading')}</p>
+                        <ul className="text-xs text-amber-800 dark:text-amber-300">
+                          {result.warnings!.slice(0, 3).map((msg, i) => (
+                            <li key={i}>{msg}</li>
+                          ))}
+                          {result.warnings!.length > 3 && (
+                            <li>{t('complete.andMoreWarnings', { count: result.warnings!.length - 3 })}</li>
+                          )}
+                        </ul>
+                      </div>
+                    )}
                     {result.errorMessages.length > 0 && (
                       <ul className="text-xs text-red-500 dark:text-red-400 mt-1">
                         {result.errorMessages.slice(0, 3).map((msg, i) => (
@@ -243,7 +256,7 @@ export function CompleteStep({
                 <strong>{t('complete.targetAccount')}</strong> {accounts.find(a => a.id === selectedAccountId)?.name || 'Unknown'}
               </li>
               <li>
-                <strong>{t('complete.imported')}</strong> {importResult.imported} {t('complete.importedSuffix')}
+                <strong>{t('complete.imported')}</strong> {importResult.imported - (importResult.mergedTransfersDeleted ?? 0)} {t('complete.importedSuffix')}
               </li>
               <li>
                 <strong>{t('complete.skipped')}</strong> {importResult.skipped} {t('complete.skippedSuffix')}
@@ -286,6 +299,18 @@ export function CompleteStep({
               <p className="mt-4 text-sm text-amber-800 dark:text-amber-300">
                 {t('complete.bondRowsWithoutSeries', { count: importResult.bondRowsWithoutSeries ?? 0 })}
               </p>
+            )}
+            {(importResult.warnings?.length ?? 0) > 0 && (
+              <div className="mt-4">
+                <p className="text-sm font-medium text-amber-800 dark:text-amber-300 mb-2">
+                  {t('complete.warningsHeading')}
+                </p>
+                <ul className="text-xs text-amber-800 dark:text-amber-300 space-y-1 max-h-32 overflow-y-auto">
+                  {importResult.warnings!.map((msg, i) => (
+                    <li key={i}>{msg}</li>
+                  ))}
+                </ul>
+              </div>
             )}
             {importResult.errorMessages.length > 0 && (
               <div className="mt-4">

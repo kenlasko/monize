@@ -446,6 +446,76 @@ function assertVoidChangeUndoable(
   });
 }
 
+function undoStatusChangedSince(): ConflictException {
+  return new ConflictException({
+    message: tr(
+      "errors.actionHistory.undoStatusChangedSince",
+      "This transaction's status was changed after this edit, so the edit cannot be undone automatically. Edit the transaction instead.",
+    ),
+    errorCode: "UNDO_STATUS_CHANGED_SINCE",
+  });
+}
+
+/**
+ * Whether an undo or redo restores `status`, refusing before any write when the
+ * row's status moved after the recorded edit. In order: an edit that did not
+ * change the status leaves it alone (a VOID or reconcile done since is not
+ * recorded in history, and writing the snapshot back would silently revert it);
+ * a row still holding what the edit wrote is restored; a row already holding
+ * the old status needs no write and no refusal; anything else is refused.
+ * Balances are recomputed from the ledger after the restore, so skipping a
+ * status leaves them right.
+ *
+ * A bulk update records the status it actually wrote to every row, including
+ * a transfer leg dragged in by its pair (its pair's VOID-ness, not the status
+ * the user chose). Entries recorded before that held the user's status for a
+ * dragged leg, so their undo is refused with `UNDO_STATUS_CHANGED_SINCE`
+ * (nothing written) rather than guessed.
+ */
+function shouldRestoreStatus(
+  before: Record<string, any>,
+  after: Record<string, any>,
+  currentStatus: string | null | undefined,
+): boolean {
+  if (!("status" in before)) return false;
+  if (after.status == null || before.status === after.status) return false;
+  if (currentStatus === after.status) return true;
+  if (currentStatus === before.status) return false;
+  throw undoStatusChangedSince();
+}
+
+/**
+ * A bulk undo that would cross the VOID boundary on a split parent holding an
+ * investment line: the bulk update propagated that status to the embedded
+ * investment rows and their holdings, which history does not hold. Transfer
+ * counterparts are in the bulk snapshot and are restored with it. Same refusal
+ * as `assertVoidChangeUndoable`, decided on the parents' lines as they are now.
+ */
+async function assertBulkVoidCrossingsHaveNoInvestmentLines(
+  manager: EntityManager,
+  userId: string,
+  parentIds: readonly string[],
+): Promise<void> {
+  if (parentIds.length === 0) return;
+  const lines: { id: string }[] = await manager.query(
+    `SELECT DISTINCT s.transaction_id AS id
+       FROM transaction_splits s
+       JOIN transactions t ON t.id = s.transaction_id
+      WHERE s.transaction_id = ANY($1) AND t.user_id = $2
+        AND s.kind = 'investment'
+      LIMIT 1`,
+    [parentIds, userId],
+  );
+  if (lines.length === 0) return;
+  throw new ConflictException({
+    message: tr(
+      "errors.actionHistory.undoVoidWithLegs",
+      "This change voided or restored entries in other accounts, so it cannot be undone automatically. Change the status back instead.",
+    ),
+    errorCode: "UNDO_VOID_WITH_LEGS",
+  });
+}
+
 /**
  * A conversion between a transaction and a transfer leg
  * (`TransactionConversionService`) created or removed the counterpart row, which
@@ -899,6 +969,8 @@ export class ActionHistoryService {
       // (`recordHistory: false`) and records its own entry after the commit
       // (issue #2165); a new nested caller of a recording create does the same.
       const saved = await withScopedDb(this.dataSource, async (manager) => {
+        // One history: record, undo, redo and prune queue on the same lock.
+        await acquireAdvisoryLock(manager, LockScope.ActionHistory, userId);
         const repo = manager.getRepository(ActionHistory);
 
         // Clear redo stack when a new action is recorded
@@ -962,26 +1034,27 @@ export class ActionHistoryService {
   }
 
   async undo(userId: string): Promise<UndoRedoResult> {
-    const action = await withScopedDb(this.dataSource, (manager) =>
-      manager.getRepository(ActionHistory).findOne({
-        where: { userId, isUndone: false },
-        order: { createdAt: "DESC" },
-      }),
+    // One transaction from the read to the mark, behind a per-user advisory
+    // lock (taken first, before any row lock): two concurrent undos queue here,
+    // so the second reads the next entry and never replays the first.
+    const { action, afterCommit } = await withScopedDb(
+      this.dataSource,
+      async (manager) => {
+        await acquireAdvisoryLock(manager, LockScope.ActionHistory, userId);
+        const found = await manager.getRepository(ActionHistory).findOne({
+          where: { userId, isUndone: false },
+          order: { createdAt: "DESC" },
+        });
+        if (!found) {
+          throw new NotFoundException(
+            tr("errors.actionHistory.nothingToUndo", "Nothing to undo"),
+          );
+        }
+        const effects = await this.executeUndo(found, manager);
+        await manager.update(ActionHistory, found.id, { isUndone: true });
+        return { action: found, afterCommit: effects };
+      },
     );
-
-    if (!action) {
-      throw new NotFoundException(
-        tr("errors.actionHistory.nothingToUndo", "Nothing to undo"),
-      );
-    }
-
-    const afterCommit = await withScopedDb(this.dataSource, async (manager) => {
-      const effects = await this.executeUndo(action, manager);
-      await manager.update(ActionHistory, action.id, {
-        isUndone: true,
-      });
-      return effects;
-    });
 
     // After the commit, like every other derived-state invalidation here: a
     // replay that rolled back must not have dropped the memo that still
@@ -999,26 +1072,25 @@ export class ActionHistoryService {
   }
 
   async redo(userId: string): Promise<UndoRedoResult> {
-    const action = await withScopedDb(this.dataSource, (manager) =>
-      manager.getRepository(ActionHistory).findOne({
-        where: { userId, isUndone: true },
-        order: { createdAt: "ASC" },
-      }),
+    // Same lock and transaction as `undo`: the two share one history.
+    const { action, afterCommit } = await withScopedDb(
+      this.dataSource,
+      async (manager) => {
+        await acquireAdvisoryLock(manager, LockScope.ActionHistory, userId);
+        const found = await manager.getRepository(ActionHistory).findOne({
+          where: { userId, isUndone: true },
+          order: { createdAt: "ASC" },
+        });
+        if (!found) {
+          throw new NotFoundException(
+            tr("errors.actionHistory.nothingToRedo", "Nothing to redo"),
+          );
+        }
+        const effects = await this.executeRedo(found, manager);
+        await manager.update(ActionHistory, found.id, { isUndone: false });
+        return { action: found, afterCommit: effects };
+      },
     );
-
-    if (!action) {
-      throw new NotFoundException(
-        tr("errors.actionHistory.nothingToRedo", "Nothing to redo"),
-      );
-    }
-
-    const afterCommit = await withScopedDb(this.dataSource, async (manager) => {
-      const effects = await this.executeRedo(action, manager);
-      await manager.update(ActionHistory, action.id, {
-        isUndone: false,
-      });
-      return effects;
-    });
 
     invalidatePortfolioSummary(userId);
     await this.publishBondEffects(userId, afterCommit);
@@ -1435,6 +1507,11 @@ export class ActionHistoryService {
     assertConversionUndoable(before, action.afterData ?? {});
     assertVoidChangeUndoable(before, action.afterData ?? {});
     assertConfirmationUndoable(before, transaction);
+    const restoreStatus = shouldRestoreStatus(
+      before,
+      action.afterData ?? {},
+      transaction.status,
+    );
     const places = await this.assertSnapshotAmountsFit(manager, [
       { currencyCode: transaction.currencyCode, ...before },
     ]);
@@ -1476,7 +1553,6 @@ export class ActionHistoryService {
       "categoryId",
       "description",
       "referenceNumber",
-      "status",
       "isSplit",
       // An edit that confirmed an estimated amount is undone with its flag
       // (design P7, docs/specs/provisional-amounts.md).
@@ -1487,6 +1563,7 @@ export class ActionHistoryService {
         (updateFields as any)[key] = before[key];
       }
     }
+    if (restoreStatus) updateFields.status = before.status;
 
     if (Object.keys(updateFields).length > 0) {
       await manager.update(Transaction, action.entityId, updateFields);
@@ -2508,6 +2585,42 @@ export class ActionHistoryService {
       ...locked.values(),
     ]);
 
+    // Decided for every row before the first write of the batch.
+    const afterById = new Map<string, Record<string, any>[]>();
+    for (const row of Array.isArray(action.afterData?.transactions)
+      ? action.afterData.transactions
+      : []) {
+      afterById.set(row.id, [...(afterById.get(row.id) ?? []), row]);
+    }
+    const restoreStatusIds = new Set<string>();
+    const voidCrossingIds: string[] = [];
+    for (const txData of action.beforeData.transactions) {
+      const row = locked.get(txData.id);
+      if (!row) continue;
+      if (
+        !shouldRestoreStatus(
+          txData,
+          // The recorder may append partner entries after the selected rows.
+          Object.assign({}, ...(afterById.get(txData.id) ?? [])),
+          row.status,
+        )
+      ) {
+        continue;
+      }
+      restoreStatusIds.add(txData.id);
+      if (
+        row.isSplit &&
+        (txData.status === "VOID") !== (row.status === "VOID")
+      ) {
+        voidCrossingIds.push(txData.id);
+      }
+    }
+    await assertBulkVoidCrossingsHaveNoInvestmentLines(
+      manager,
+      action.userId,
+      voidCrossingIds,
+    );
+
     const accountIds = new Set<string>();
 
     for (const txData of action.beforeData.transactions) {
@@ -2520,13 +2633,13 @@ export class ActionHistoryService {
         "payeeName",
         "categoryId",
         "description",
-        "status",
       ];
       for (const key of fieldKeys) {
         if (key in txData) {
           updateFields[key] = txData[key];
         }
       }
+      if (restoreStatusIds.has(txData.id)) updateFields.status = txData.status;
 
       if (Object.keys(updateFields).length > 0) {
         await manager.update(Transaction, txData.id, updateFields);
@@ -3188,6 +3301,7 @@ export class ActionHistoryService {
   private async pruneUserHistory(userId: string): Promise<void> {
     try {
       await withScopedDb(this.dataSource, async (manager) => {
+        await acquireAdvisoryLock(manager, LockScope.ActionHistory, userId);
         const repo = manager.getRepository(ActionHistory);
 
         // Keep only the most recent MAX_HISTORY_PER_USER records
