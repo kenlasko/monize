@@ -249,7 +249,7 @@ implied.
 | INV-RECEIPT-006 | One poll per mailbox at a time across replicas | enforced |
 | INV-RECEIPT-007 | An OAuth callback completes only the flow the same user started, once | enforced |
 | INV-RECEIPT-008 | A trade confirmation creates an investment transaction only through the review card and the confirm path | enforced |
-| INV-SEARCH-001 | A transaction search string has one door: one parser, one clause builder, escaped once | partial |
+| INV-SEARCH-001 | A transaction search string has one door: one parser, one clause builder, escaped once | enforced |
 | INV-SEARCH-002 | A single bare search term finds exactly what it found before the search syntax | enforced |
 | INV-SEARCH-003 | Every term of a search holds on the row the query counts; every call site searches at split grain | enforced |
 | INV-SEARCH-004 | Matching a search never multiplies a counted row | enforced |
@@ -11026,17 +11026,19 @@ Source of truth     backend/src/transactions/apply-transaction-search.ts
                     docs/specs/advanced-search.md section 15).
 Enforcement         transaction-search.guard.spec.ts fails an import of the
                     parser or the builder (either vocabulary's) outside the
-                    door's three files, and a
-                    hand-built `%${...search...}%` pattern in the
-                    transactions and reports modules. The custom report's text
+                    door's three files, and a `%` wrapped around any value
+                    outside them in the transactions and reports modules: a
+                    `%` beside a template interpolation (on either line of
+                    one that wraps), `'%' + v` or `v + '%'`, `concat` or SQL
+                    `CONCAT` with `'%'`, an array joined with or around `'%'`,
+                    and `'%' || v` in SQL. A contains pattern is built once,
+                    by containsLikePattern in transaction-search.util.ts,
+                    which the builder's contains arms and the tag-key filter
+                    bind. The custom report's text
                     filters (the legacy searchText and the filter-group `text`
                     condition) go through the door at split grain (audit
                     A26-L12); before, they were a second LIKE door with `%` and
-                    `_` unescaped. The pattern scan is narrow: it catches
-                    a template literal whose interpolation names a search
-                    value, not a concatenated `'%' + q + '%'` or a template
-                    over a differently named variable; those are left to
-                    review.
+                    `_` unescaped.
                     The controller reads `search` through one searchParam
                     (string check, cut at MAX_SEARCH_LENGTH) on every endpoint.
 Concurrency scope   --
@@ -11044,14 +11046,12 @@ Retry semantics     --
 Crash semantics     --
 Failure response    A non-string `search` is a 400; more than 12 terms is a 400
                     (errors.transactions.searchTooManyTerms).
-Required tests      Source scan (the guard); unit cases for the controller cap.
-Status              partial
+Required tests      Source scan: transaction-search.guard.spec.ts, with a
+                    planted case per hand-built spelling and the
+                    non-patterns it must pass; unit cases for
+                    containsLikePattern and the controller cap.
+Status              enforced
 ```
-
-Status is `partial` because the import ban holds the door and the pattern scan
-does not hold every spelling of a hand-built pattern. It becomes `enforced` when
-the scan matches any `%` wrapped around a non-literal in a query parameter
-outside the builder.
 
 ### INV-SEARCH-002 -- a single bare term finds what it always found
 
