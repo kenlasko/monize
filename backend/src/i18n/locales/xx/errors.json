@@ -816,6 +816,7 @@
     "comparisonSelectionEmpty": "[XX-Select at least one security or market index to compare-XX]",
     "exchangeRateNotPositive": "[XX-Exchange rate must be greater than zero-XX]",
     "embeddedSplitAmountMismatch": "[XX-This split records {{ amount }}, but {{ action }} {{ quantity }} @ {{ price }} converts to {{ expected }} at a rate of {{ rate }}. Use that amount, or state the exchange rate you meant.-XX]",
+    "externalLookupsDisabled": "[XX-Internet lookups are turned off. Turn them on in Settings, under Preferences, to read prices from a web page.-XX]",
     "quoteTableInvalidUrl": "[XX-Enter a full http or https address without a user name or password.-XX]",
     "quoteTablePrivateAddress": "[XX-The address points to a private or local network, which is not allowed.-XX]",
     "quoteTableTooManyRedirects": "[XX-The page redirected too many times.-XX]",

@@ -191,6 +191,11 @@ export function PreferencesSection({ preferences, onPreferencesUpdated }: Prefer
     preferences.lockReconciledTransactions ?? false,
     commitPreference,
   );
+  const allowExternalLookups = useSavedPreference(
+    'allowExternalLookups',
+    preferences.allowExternalLookups ?? false,
+    commitPreference,
+  );
   const investmentDescriptionAsCashPayee = useSavedPreference(
     'investmentDescriptionAsCashPayee',
     preferences.investmentDescriptionAsCashPayee ?? false,
@@ -392,6 +397,23 @@ export function PreferencesSection({ preferences, onPreferencesUpdated }: Prefer
             {t('groups.investments')}
           </h3>
           <div className="space-y-4">
+            <div className="flex items-center">
+              <label
+                htmlFor="allowExternalLookups"
+                className="flex items-center gap-2 cursor-pointer"
+              >
+                <ToggleSwitch
+                  checked={allowExternalLookups.value}
+                  onChange={allowExternalLookups.set}
+                  label={t('allowExternalLookupsLabel')}
+                />
+                <span className="text-sm text-gray-900 dark:text-gray-100">
+                  {t('allowExternalLookupsLabel')}
+                </span>
+              </label>
+              <InfoTooltip text={t('allowExternalLookupsTooltip')} />
+            </div>
+
             <div>
               <Select
                 label={t('defaultQuoteProviderLabel')}

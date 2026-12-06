@@ -205,6 +205,12 @@ export interface UserPreferences {
    * written in the background for a name-only create).
    */
   payeeContactLookupEnabled: boolean;
+  /**
+   * Opt-in: the server may fetch security prices, exchange rates and other
+   * values from the internet. Off by default. Optional because a preferences
+   * copy cached before the field existed has none; absent reads as off.
+   */
+  allowExternalLookups?: boolean;
   language: string;
   createdAt: string;
   updatedAt: string;
@@ -348,6 +354,7 @@ export interface UpdatePreferencesData {
   lockReconciledTransactions?: boolean;
   investmentDescriptionAsCashPayee?: boolean;
   payeeContactLookupEnabled?: boolean;
+  allowExternalLookups?: boolean;
   language?: string;
 }
 

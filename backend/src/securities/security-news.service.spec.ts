@@ -172,6 +172,19 @@ describe("SecurityNewsService", () => {
         });
       });
 
+      it("fetches no picture while internet lookups are off", async () => {
+        const fetchSpy = jest.fn();
+        global.fetch = fetchSpy as never;
+        (service as unknown as { lookups: unknown }).lookups = {
+          isAllowed: () => false,
+        };
+
+        expect(
+          await service.getThumbnail(USER_ID, SECURITY_ID, "uuid-1"),
+        ).toBeNull();
+        expect(fetchSpy).not.toHaveBeenCalled();
+      });
+
       it("returns nothing for an id it never cached", async () => {
         global.fetch = jest.fn();
         expect(

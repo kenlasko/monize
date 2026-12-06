@@ -1,5 +1,6 @@
 {
   "priceRefresh": {
+    "lookupsDisabled": "網際網路查詢已關閉，因此未重新整理價格。請在「設定 > 偏好設定」中開啟「線上查詢價格與匯率」，或自行輸入價格。",
     "noneToUpdate": "無證券需要更新",
     "updated": "{count, plural, one {# 個證券價格已更新} other {# 個證券價格已更新}}",
     "partialFailure": "價格已更新：{updated} 成功，{failed} 失敗{symbols}",

@@ -1,5 +1,6 @@
 {
   "priceRefresh": {
+    "lookupsDisabled": "Internet lookups are off, so prices were not refreshed. Turn on \"Look up prices and exchange rates online\" in Settings > Preferences, or enter prices yourself.",
     "noneToUpdate": "No securities to update",
     "updated": "{count, plural, one {# security price updated} other {# security prices updated}}",
     "partialFailure": "Prices updated: {updated} succeeded, {failed} failed{symbols}",

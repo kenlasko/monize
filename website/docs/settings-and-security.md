@@ -80,6 +80,7 @@ Preferences are grouped into seven blocks. **They save as you change them** -- t
 
 | Setting | Description |
 |---------|-------------|
+| **Look up prices and exchange rates online** | Off by default. While it is off, Monize does not contact any internet service for a value: no security quotes or price history, no exchange rates, no bond rates, no news pictures and no institution logos. Enter prices and exchange rates yourself and Monize uses those. Turn it on to have them fetched automatically. Bank sync and the payee contact lookup have their own switches and are not affected. |
 | **Default Stock Quote Provider** | Yahoo Finance or MSN Money, used when a security has no provider override. If the chosen provider fails, Monize automatically tries the other. MSN does not provide intraday data, so the 1D / 1W / 1M ranges on the Portfolio Value Over Time chart are unavailable for MSN-tracked holdings, and MSN requires `MSN_API_KEY` to be configured on the server (the setting warns you when it is missing). |
 | **Preferred Exchanges** | Up to 3 stock exchanges in priority order for security lookups (see [below](#preferred-exchanges)) |
 

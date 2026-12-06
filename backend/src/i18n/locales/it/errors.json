@@ -816,6 +816,7 @@
     "comparisonSelectionEmpty": "Seleziona almeno un titolo o un indice di mercato da confrontare",
     "exchangeRateNotPositive": "Il tasso di cambio deve essere maggiore di zero",
     "embeddedSplitAmountMismatch": "Questa suddivisione registra {{ amount }}, ma {{ action }} {{ quantity }} @ {{ price }} convertito al tasso {{ rate }} dà {{ expected }}. Usa quell'importo, oppure indica il tasso di cambio che intendevi.",
+    "externalLookupsDisabled": "Le ricerche su internet sono disattivate. Attivale in Impostazioni, in Preferenze, per leggere i prezzi da una pagina web.",
     "quoteTableInvalidUrl": "Inserisci un indirizzo http o https completo, senza nome utente né password.",
     "quoteTablePrivateAddress": "L'indirizzo punta a una rete privata o locale, il che non è consentito.",
     "quoteTableTooManyRedirects": "La pagina ha effettuato troppi reindirizzamenti.",

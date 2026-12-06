@@ -1,5 +1,6 @@
 {
   "priceRefresh": {
+    "lookupsDisabled": "Les recherches sur internet sont désactivées, les cours n'ont donc pas été actualisés. Activez « Rechercher les cours et les taux de change en ligne » dans Paramètres > Préférences, ou saisissez les cours vous-même.",
     "noneToUpdate": "Aucun titre à mettre à jour",
     "updated": "{count, plural, one {# cours de titre mis à jour} other {# cours de titres mis à jour}}",
     "partialFailure": "Cours mis à jour : {updated} réussi(s), {failed} échoué(s){symbols}",

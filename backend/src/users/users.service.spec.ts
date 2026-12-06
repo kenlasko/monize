@@ -25,6 +25,7 @@ import type { BackupStoreLocation } from "../backup/storage/backup-storage.inter
 import { OAUTH_GRANT_REVOKER } from "../auth/credential-revocation";
 import { I18nContext } from "nestjs-i18n";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
+import { ExternalLookupPolicy } from "../external-lookups/external-lookup-policy";
 import { CurrenciesService } from "../currencies/currencies.service";
 import { BackupEncryptionService } from "../backup/backup-encryption.service";
 import { DemoModeService } from "../common/demo-mode.service";
@@ -85,6 +86,7 @@ describe("UsersService", () => {
     legacyBase: "/backups",
   } as BackupStoreLocation;
   let moduleRef: { get: jest.Mock };
+  let externalLookupPolicy: { setForUser: jest.Mock };
   let emailService: { getStatus: jest.Mock; sendMail: jest.Mock };
   let oauthProviderService: { revokeAllForUser: jest.Mock };
   let mockQueryRunner: Record<string, jest.Mock>;
@@ -186,6 +188,7 @@ describe("UsersService", () => {
       resolveLocationForErasure: jest.fn().mockResolvedValue(backupLocation),
       eraseStoredBackups: jest.fn().mockResolvedValue(undefined),
     };
+    externalLookupPolicy = { setForUser: jest.fn() };
     moduleRef = {
       get: jest.fn((token) => {
         if (token === AutoBackupService) return autoBackup;
@@ -194,6 +197,7 @@ describe("UsersService", () => {
         if (token === BackupEncryptionService) return backupEncryptionService;
         if (token === CurrenciesService) return currenciesService;
         if (token === OAUTH_GRANT_REVOKER) return oauthProviderService;
+        if (token === ExternalLookupPolicy) return externalLookupPolicy;
         return undefined;
       }),
     };
@@ -1162,6 +1166,7 @@ describe("UsersService", () => {
       ["budgetDigestEnabled", true],
       ["budgetDigestDay", 5],
       ["showCreatedAt", true],
+      ["allowExternalLookups", true],
       ["timeFormat", "24h"],
       ["defaultQuoteProvider", "yahoo"],
       ["defaultMapProvider", "google"],
@@ -1180,6 +1185,25 @@ describe("UsersService", () => {
         expect(savedData[field]).toEqual(value);
       },
     );
+
+    it("applies a saved internet lookup choice to this replica's gate", async () => {
+      preferencesRow.seed({ ...mockPreferences, allowExternalLookups: false });
+
+      await service.updatePreferences("user-1", { allowExternalLookups: true });
+
+      expect(externalLookupPolicy.setForUser).toHaveBeenCalledWith(
+        "user-1",
+        true,
+      );
+    });
+
+    it("leaves the internet lookup gate alone when the choice is not sent", async () => {
+      preferencesRow.seed(mockPreferences);
+
+      await service.updatePreferences("user-1", { theme: "dark" });
+
+      expect(externalLookupPolicy.setForUser).not.toHaveBeenCalled();
+    });
 
     it("leaves colorTheme untouched when not provided", async () => {
       preferencesRow.seed({

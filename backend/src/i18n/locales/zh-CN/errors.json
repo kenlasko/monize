@@ -816,6 +816,7 @@
     "comparisonSelectionEmpty": "请至少选择一只证券或一个市场指数进行比较",
     "exchangeRateNotPositive": "汇率必须大于零",
     "embeddedSplitAmountMismatch": "此拆分记录了 {{ amount }}，但 {{ action }} {{ quantity }} @ {{ price }} 按 {{ rate }} 的汇率换算应为 {{ expected }}。请使用该金额，或说明您想使用的汇率。",
+    "externalLookupsDisabled": "互联网查询已关闭。如需从网页读取价格，请在“设置”的“偏好设置”中开启。",
     "quoteTableInvalidUrl": "请输入完整的 http 或 https 地址，不要包含用户名或密码。",
     "quoteTablePrivateAddress": "该地址指向私有或本地网络，这是不允许的。",
     "quoteTableTooManyRedirects": "该页面重定向次数过多。",

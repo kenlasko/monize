@@ -108,6 +108,7 @@ export const RULES: Record<string, TableRules> = {
     language: keep,
     last_client_timezone: drop, // location hint
     default_map_provider: keep,
+    allow_external_lookups: keep,
     created_at: keep,
     updated_at: keep,
   },

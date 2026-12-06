@@ -1,5 +1,6 @@
 {
   "priceRefresh": {
+    "lookupsDisabled": "Internetopzoekingen staan uit, dus de koersen zijn niet vernieuwd. Schakel \"Koersen en wisselkoersen online opzoeken\" in via Instellingen > Voorkeuren, of voer de koersen zelf in.",
     "noneToUpdate": "Geen waardepapieren om bij te werken",
     "updated": "{count, plural, one {# koers bijgewerkt} other {# koersen bijgewerkt}}",
     "partialFailure": "Koersen bijgewerkt: {updated} geslaagd, {failed} mislukt{symbols}",

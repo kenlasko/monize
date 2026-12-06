@@ -92,16 +92,22 @@ vi.mock('@/store/authStore', () => ({
 }));
 
 // Mock preferences store
-vi.mock('@/store/preferencesStore', () => ({
-  usePreferencesStore: (selector?: any) => {
-    const state = {
-      preferences: { twoFactorEnabled: true, theme: 'system', defaultCurrency: 'CAD' },
-      isLoaded: true,
-      _hasHydrated: true,
-    };
-    return selector ? selector(state) : state;
-  },
-}));
+vi.mock('@/store/preferencesStore', () => {
+  const state = {
+    preferences: {
+      twoFactorEnabled: true,
+      theme: 'system',
+      defaultCurrency: 'CAD',
+      // The page's refresh asks for quotes only while internet lookups are on.
+      allowExternalLookups: true,
+    },
+    isLoaded: true,
+    _hasHydrated: true,
+  };
+  const usePreferencesStore = (selector?: any) => (selector ? selector(state) : state);
+  usePreferencesStore.getState = () => state;
+  return { usePreferencesStore };
+});
 
 // Mock auth API
 vi.mock('@/lib/auth', () => ({

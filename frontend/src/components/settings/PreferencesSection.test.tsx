@@ -203,6 +203,32 @@ describe('PreferencesSection', () => {
       ).toHaveAttribute('aria-checked', 'false');
     });
 
+    it('shows internet lookups off for a user who has not turned them on', async () => {
+      render(<PreferencesSection preferences={mockPreferences} onPreferencesUpdated={mockOnPreferencesUpdated} />);
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole('switch', { name: 'Look up prices and exchange rates online' }),
+        ).toHaveAttribute('aria-checked', 'false');
+      });
+    });
+
+    it('sends the internet lookup choice when turned on', async () => {
+      (userSettingsApi.updatePreferences as ReturnType<typeof vi.fn>).mockResolvedValue(mockPreferences);
+
+      render(<PreferencesSection preferences={mockPreferences} onPreferencesUpdated={mockOnPreferencesUpdated} />);
+
+      fireEvent.click(
+        screen.getByRole('switch', { name: 'Look up prices and exchange rates online' }),
+      );
+
+      await waitFor(() => {
+        expect(userSettingsApi.updatePreferences).toHaveBeenCalledWith(
+          expect.objectContaining({ allowExternalLookups: true }),
+        );
+      });
+    });
+
     it('sends the description-as-cash-payee flag when turned on', async () => {
       (userSettingsApi.updatePreferences as ReturnType<typeof vi.fn>).mockResolvedValue(mockPreferences);
 
