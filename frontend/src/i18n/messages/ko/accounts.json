@@ -144,6 +144,8 @@
   "form": {
     "accountName": "계정명",
     "accountType": "계정 유형",
+    "icon": "아이콘",
+    "iconNone": "아이콘 없음",
     "currency": "통화",
     "currencyLocked": "이 계정에 이미 거래가 있으므로 통화가 잠겨 있습니다. 변경하면 기존 잔액의 단위가 자동으로 변경됩니다.",
     "accountTypeKindLocked": "이 계정의 거래로 인해 통화가 잠겨 있으므로 암호화폐 지갑과 법정화폐 계정 유형 간에 전환할 수 없습니다.",

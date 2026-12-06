@@ -144,6 +144,8 @@
   "form": {
     "accountName": "Nom du compte",
     "accountType": "Type de compte",
+    "icon": "Icône",
+    "iconNone": "Aucune icône",
     "currency": "Devise",
     "currencyLocked": "La devise est verrouillée car ce compte contient déjà des transactions. La modifier re-libeller silencieusement les soldes existants.",
     "accountTypeKindLocked": "La devise est verrouillée par les transactions de ce compte : il ne peut donc pas passer de Portefeuille crypto à un type de compte en monnaie fiduciaire, ni l'inverse.",

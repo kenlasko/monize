@@ -144,6 +144,8 @@
   "form": {
     "accountName": "Nome da Conta",
     "accountType": "Tipo de Conta",
+    "icon": "Ícone",
+    "iconNone": "Sem ícone",
     "currency": "Moeda",
     "currencyLocked": "A moeda está bloqueada porque esta conta já tem transações. Alterá-la recalcularia silenciosamente os saldos existentes.",
     "accountTypeKindLocked": "A moeda está bloqueada pelas transações desta conta, então ela não pode alternar entre Carteira cripto e um tipo de conta em moeda fiduciária.",
