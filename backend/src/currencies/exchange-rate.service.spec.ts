@@ -1681,6 +1681,7 @@ describe("ExchangeRateService", () => {
         date: "2026-06-08",
         rate: 1,
         convertedAmount: 250,
+        decimalPlaces: 2,
       });
       expect(exchangeRateRepository.find).not.toHaveBeenCalled();
     });
@@ -1704,6 +1705,7 @@ describe("ExchangeRateService", () => {
         date: "2026-06-08",
         rate: 1.365,
         convertedAmount: 136.5,
+        decimalPlaces: 2,
       });
       const call = exchangeRateRepository.find.mock.calls[0][0];
       expect(call.where[0].fromCurrency).toBe("USD");
@@ -1737,6 +1739,20 @@ describe("ExchangeRateService", () => {
 
       expect(result?.rate).toBe(0.7325312345);
       expect(result?.convertedAmount).toBe(904.3538);
+    });
+
+    it("keeps a coin's own places, which the 4dp money default would cut", async () => {
+      currencyRepository.find.mockResolvedValue([
+        { code: "XBT", decimalPlaces: 8 },
+      ]);
+      exchangeRateRepository.find.mockResolvedValue([
+        storedRow("USD", "XBT", 0.00001234567, "2026-06-05"),
+      ]);
+
+      const result = await service.convertOnDate(1, "USD", "XBT", "2026-06-08");
+
+      expect(result?.decimalPlaces).toBe(8);
+      expect(result?.convertedAmount).toBe(0.00001235);
     });
 
     it("reciprocates a rate stored only in the reverse direction", async () => {

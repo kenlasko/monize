@@ -164,7 +164,7 @@ export async function executeConversion(
 
   return {
     result: conversion.convertedAmount,
-    formattedResult: `${toDisplay(conversion.convertedAmount).toFixed(DISPLAY_DECIMALS)} ${conversion.toCurrency}`,
+    formattedResult: `${(roundToDecimals(conversion.convertedAmount, conversion.decimalPlaces) || 0).toFixed(conversion.decimalPlaces)} ${conversion.toCurrency}`,
     operation: CONVERT_OPERATION,
     ...(label && { label }),
     amount: conversion.amount,
