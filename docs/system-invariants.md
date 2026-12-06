@@ -10339,13 +10339,15 @@ Enforcement         The action list is a closed union: RULE_ACTION_TYPES and
                     account of its plan in one ascending-id statement
                     (lockAccountsForBalanceWrite) before its first write. A
                     create or an import (applyToNew) plans from target accounts
-                    read without a lock, then, before the row's first rule write,
-                    row-locks the plan's targets with the same balance-write lock
-                    and reads them again (planOnOpenTargets,
-                    lockRuleTargetsFindUnavailable); a target closed or deleted
-                    since is dropped and the row planned again, so the action is
-                    skipped as transfer_account_unavailable, exactly as for an
-                    account closed before the plan, and the create commits. Undo of
+                    read without a lock; the first time a row's plan has a
+                    structure, before that row's first rule write, every target
+                    the rules name is row-locked in one ascending statement with
+                    the same balance-write lock and read again
+                    (openRuleTargetsPlanner, lockRuleTargetsFindUnavailable); a
+                    target closed or deleted since is dropped and the row planned
+                    once more, so the action is skipped as
+                    transfer_account_unavailable, exactly as for an account
+                    closed before the plan, and the create commits. Undo of
                     a manual run removes the counterpart legs with
                     deletionBalanceEffect and restores the row from its snapshot
                     (backend/src/action-history/rule-run-undo.ts); before any
@@ -10439,9 +10441,10 @@ Required tests      Present: rule-effects.spec.ts ("changes only category, payee
                     a splitting create: each create commits as a plain row, with
                     no counterpart and no loan movement);
                     transaction-rules-applier.structure-write.spec.ts ("a target
-                    account closed between the plan and the write") asserts the
-                    lock before the first write, the skip with
-                    transfer_account_unavailable, and the bounded re-plan;
+                    account closed between the plan and the write",
+                    "openRuleTargetsPlanner") asserts the lock before the row's
+                    first rule write, once per call, the skip with
+                    transfer_account_unavailable, and the single re-plan;
                     action-history.service.spec.ts ("a create that wrote legs in
                     other accounts", "redo of a create that wrote legs in other
                     accounts") and rule-run-undo.spec.ts ("when the row's
@@ -10473,12 +10476,13 @@ Lock order, stated as the code has it: a run takes its transaction-row locks
 ascending id order, before its first write. That is the order the other
 transaction writers use (a row, then the account whose balance it moves), and it
 is not the "accounts before transactions" of `docs/concurrency-and-idempotency.md`
-section 5 rule 1, which no existing writer follows. The create path locks a
-structural plan's target accounts once the row is planned, before its first rule
-write (`planOnOpenTargets`), after its own insert and the loan facts' schedule
-and account locks and before the source account's delta: the same position
-relative to the other locks as the balance delta that used to take it, the order
-the pre-existing transfer-split create path has.
+section 5 rule 1, which no existing writer follows. A create or an import locks
+every target account its rules name, in one ascending statement, the first time a
+row's plan has a structure (`openRuleTargetsPlanner`): after its own insert and
+the loan facts' schedule and account locks, and before the rules' payee
+creation, field patch and tags and the source account's delta. That is the
+run's order (accounts locked before its payee creation and writes); before this,
+the create locked one target as its balance delta ran, after those writes.
 
 ### INV-RULE-003 -- the preview, the draft test and the commit of a rule are one planner, and a run commits only the plan that was previewed
 

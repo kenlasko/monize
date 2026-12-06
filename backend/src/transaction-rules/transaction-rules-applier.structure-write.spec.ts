@@ -14,7 +14,7 @@ import { TransactionRule } from "./transaction-rule.entity";
 import { TransactionSplitService } from "../transactions/transaction-split.service";
 import { TransactionRulesApplierService } from "./transaction-rules-applier.service";
 import { RuleEffects } from "./rule-effects";
-import { RuleTargetAccounts } from "./rule-structure";
+import { openRuleTargetsPlanner } from "./rule-target-accounts";
 import { lockAccountsForBalanceWrite } from "../common/db/locks";
 
 jest.mock("../common/db/locks", () => ({
@@ -543,7 +543,12 @@ describe("TransactionRulesApplierService structure writes", () => {
         .mockResolvedValueOnce([]);
     };
 
-    it("locks the plan's target accounts, owner-scoped, before the first write", async () => {
+    afterEach(() => {
+      (lockAccountsForBalanceWrite as jest.Mock).mockReset();
+      (lockAccountsForBalanceWrite as jest.Mock).mockResolvedValue(undefined);
+    });
+
+    it("locks the rules' open targets, owner-scoped, before the row's first rule write", async () => {
       const h = harness({ amount: "-640.1500" as never });
       const order: string[] = [];
       (lockAccountsForBalanceWrite as jest.Mock).mockImplementation(
@@ -551,20 +556,39 @@ describe("TransactionRulesApplierService structure writes", () => {
           order.push("lock");
         },
       );
-      h.mock.save.mockImplementation(async (data: object) => {
-        order.push("save");
-        return { ...data, id: COUNTERPART };
-      });
+      for (const write of ["save", "update", "insert"] as const) {
+        const original = h.mock[write].getMockImplementation() as (
+          ...a: unknown[]
+        ) => Promise<never>;
+        h.mock[write].mockImplementation((async (...args: unknown[]) => {
+          order.push(write);
+          return original(...args);
+        }) as never);
+      }
 
-      await run(h, convert);
+      // The conversion's payee is written in the patch, before the structure.
+      await run(
+        h,
+        rule("PRINCIPAL: *", [
+          {
+            type: "convert_to_transfer",
+            toAccountId: LOAN,
+            clearCategory: true,
+            payeeId: PAYEE_OVER,
+          },
+        ]),
+      );
 
+      expect(lockAccountsForBalanceWrite).toHaveBeenCalledTimes(1);
       expect(lockAccountsForBalanceWrite).toHaveBeenCalledWith(
         h.m,
         [LOAN],
         USER,
       );
       expect(order[0]).toBe("lock");
-      expect(order).toContain("save");
+      expect(order).toEqual(
+        expect.arrayContaining(["update", "save", "insert"]),
+      );
     });
 
     it("skips a conversion whose target closed: no counterpart, no balance, the create stands", async () => {
@@ -609,38 +633,73 @@ describe("TransactionRulesApplierService structure writes", () => {
 
       expect(planned).toHaveBeenCalledTimes(1);
     });
+  });
 
-    it("stops, rather than loops, when a plan targets an account the map never offered", async () => {
-      const h = harness();
-      const plan: RuleEffects = {
+  /** The planner behind `applyToNew` over several rows of one call. */
+  describe("openRuleTargetsPlanner", () => {
+    const A = uuid(41);
+    const B = uuid(42);
+    const transferTo = (accountId: string): RuleEffects =>
+      ({
         changes: {
           structure: {
             kind: "transfer",
-            accountId: LOAN,
+            accountId,
             clearCategory: true,
             amount: 1,
           },
         },
-      } as unknown as RuleEffects;
-      const planner = jest.fn().mockResolvedValue(plan);
-      (h.mock.getRepository(Account) as { find: jest.Mock }).find
-        .mockReset()
-        .mockResolvedValue([]);
-      const offered: RuleTargetAccounts = new Map();
+      }) as unknown as RuleEffects;
+    const plain = { changes: {} } as unknown as RuleEffects;
+    const manager = (open: string[]) => ({
+      getRepository: jest.fn(() => ({
+        find: jest.fn().mockResolvedValue(open.map((id) => ({ id }))),
+      })),
+    });
+    const offered = new Map([
+      [B, { currencyCode: "PLN" }],
+      [A, { currencyCode: "PLN" }],
+    ]);
 
-      const result = await (
-        h.service as unknown as {
-          planOnOpenTargets: (
-            m: unknown,
-            userId: string,
-            accounts: RuleTargetAccounts,
-            plan: (accounts: RuleTargetAccounts) => Promise<RuleEffects>,
-          ) => Promise<{ planned: RuleEffects }>;
-        }
-      ).planOnOpenTargets(h.m, USER, offered, planner);
+    afterEach(() => (lockAccountsForBalanceWrite as jest.Mock).mockClear());
 
-      expect(planner).toHaveBeenCalledTimes(1);
-      expect(result.planned).toBe(plan);
+    it("takes no lock for a plan with no structure", async () => {
+      const plan = openRuleTargetsPlanner(
+        manager([A, B]) as never,
+        USER,
+        offered,
+      );
+      expect(await plan(async () => plain)).toBe(plain);
+      expect(lockAccountsForBalanceWrite).not.toHaveBeenCalled();
+    });
+
+    it("locks every offered target in one statement, once for all the rows of the call", async () => {
+      const m = manager([A, B]);
+      const plan = openRuleTargetsPlanner(m as never, USER, offered);
+
+      await plan(async () => transferTo(B));
+      await plan(async () => transferTo(A));
+
+      expect(lockAccountsForBalanceWrite).toHaveBeenCalledTimes(1);
+      expect(lockAccountsForBalanceWrite).toHaveBeenCalledWith(
+        m,
+        expect.arrayContaining([A, B]),
+        USER,
+      );
+    });
+
+    it("plans again without a target found closed, and the later rows never see it", async () => {
+      const plan = openRuleTargetsPlanner(manager([A]) as never, USER, offered);
+      const seen: string[][] = [];
+      const planner = async (accounts: ReadonlyMap<string, unknown>) => {
+        seen.push([...accounts.keys()]);
+        return accounts.has(B) ? transferTo(B) : transferTo(A);
+      };
+
+      expect(await plan(planner)).toEqual(transferTo(A));
+      await plan(planner);
+
+      expect(seen).toEqual([[B, A], [A], [A]]);
     });
   });
 
