@@ -162,8 +162,11 @@ function ReconcileContent() {
   // The key the payload on screen was loaded under. A reload adopts its
   // response only while this still matches, so a response for the account the
   // user has left cannot replace the one they are looking at.
-  const activeKey = reconciliationKey(selectedAccountId, statementDate, statementBalance);
-  const activeKeyRef = useRef(activeKey);
+  // Null off the reconcile step, so a reload still in flight when Cancel or
+  // Finish leaves it drops its response.
+  const activeKey =
+    step === 'reconcile' ? reconciliationKey(selectedAccountId, statementDate, statementBalance) : null;
+  const activeKeyRef = useRef<string | null>(activeKey);
   // Synced in an effect rather than assigned during render: a render React
   // discards must not leave the ref describing a selection that never appeared.
   useEffect(() => {
@@ -320,8 +323,9 @@ function ReconcileContent() {
   }, [selectedAccountId, statementDate, statementBalance, t]);
   // Only the reconcile step shows the list; setup and complete fetch their own.
   const reloadAfterUndoRedo = useCallback(() => {
-    if (step === 'reconcile') void reloadReconciliationData();
-  }, [step, reloadReconciliationData]);
+    // Not while Finish is in flight: it is reconciling the selection on screen.
+    if (step === 'reconcile' && !isReconciling) void reloadReconciliationData();
+  }, [step, isReconciling, reloadReconciliationData]);
   useOnUndoRedo(reloadAfterUndoRedo);
 
   const handleFormSuccess = useCallback(async () => {

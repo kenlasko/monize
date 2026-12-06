@@ -4,6 +4,7 @@ import { render, screen, waitFor, fireEvent, within, act, cleanup } from '@/test
 import ReconcilePage from './page';
 import { TransactionStatus } from '@/types/transaction';
 import { notifyUndoRedo } from '@/lib/undoRedoSignal';
+import { subscribeReconciliation } from '@/lib/reconciliationSignal';
 import { getSelectByLabel, querySelectByLabel } from '@/test/icon-select';
 
 /**
@@ -663,6 +664,23 @@ describe('ReconcilePage', () => {
         notifyUndoRedo();
       });
       expect(mockGetReconciliationData).toHaveBeenCalledTimes(calls);
+    });
+
+    it('drops an undo reload that answers after Cancel left the reconcile step', async () => {
+      await advanceToReconcileStep();
+      let resolveReload!: (value: unknown) => void;
+      mockGetReconciliationData.mockReturnValueOnce(new Promise((resolve) => { resolveReload = resolve; }));
+      const changed = vi.fn();
+      const unsubscribe = subscribeReconciliation(changed);
+      await act(async () => {
+        notifyUndoRedo();
+      });
+      fireEvent.click(screen.getByText('Cancel'));
+      await act(async () => {
+        resolveReload(mockReconciliationData);
+      });
+      unsubscribe();
+      expect(changed).not.toHaveBeenCalled();
     });
 
     const coinReconcile = async (statementBalance: string) => {
