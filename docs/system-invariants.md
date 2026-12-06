@@ -11028,13 +11028,18 @@ Enforcement         transaction-search.guard.spec.ts fails an import of the
                     parser or the builder (either vocabulary's) outside the
                     door's three files, and a `%` wrapped around any value
                     outside them in the transactions and reports modules: a
-                    `%` beside a template interpolation (on either line of
-                    one that wraps), `'%' + v` or `v + '%'`, `concat` or SQL
-                    `CONCAT` with `'%'`, an array joined with or around `'%'`,
-                    and `'%' || v` in SQL. A contains pattern is built once,
-                    by containsLikePattern in transaction-search.util.ts,
-                    which the builder's contains arms and the tag-key filter
-                    bind. The custom report's text
+                    `%` that opens or closes a template beside an
+                    interpolation (`%${v}`, `${v}%`), `'%' + v` or `v + '%'`
+                    with any operand but a plain literal (a concatenation
+                    the formatter wrapped is read as one line), `.concat`
+                    or SQL `CONCAT` with `'%'` (one level of nested
+                    parentheses), an array holding `'%'` and joined, a join
+                    on `'%'`, and `'%' ||` or `|| '%'` in SQL. The scan is
+                    lexical and per line pair: a pattern assembled over
+                    several statements is left to review. In those two
+                    modules a contains pattern is built once, by
+                    containsLikePattern in transaction-search.util.ts, which
+                    the builder's contains arms and the tag-key filter bind. The custom report's text
                     filters (the legacy searchText and the filter-group `text`
                     condition) go through the door at split grain (audit
                     A26-L12); before, they were a second LIKE door with `%` and

@@ -32,7 +32,7 @@ describe("containsLikePattern", () => {
     expect(containsLikePattern("groceries")).toBe("%groceries%");
   });
 
-  it("matches everything for an empty value", () => {
+  it("wraps an empty value, as the tag-key filter always has", () => {
     expect(containsLikePattern("")).toBe("%%");
   });
 });

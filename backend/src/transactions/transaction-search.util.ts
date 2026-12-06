@@ -21,18 +21,18 @@ import type { SearchTerm } from "./transaction-search-query.util";
  * once.
  */
 
-/** Escapes LIKE metacharacters; shared with other modules' LIKE filters (email receipts, warranties, securities). */
+/** Escapes LIKE metacharacters; shared with other modules' LIKE filters (email receipts, warranties, attachments, trade listings). */
 export function escapeLikePattern(input: string): string {
   return input.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
 }
 
 /**
  * A LIKE pattern matching `value` anywhere in the column: the value escaped
- * once (escapeLikePattern) and wrapped in `%`. The one place a contains
- * pattern is built (INV-SEARCH-001); the search builder and the tag-key
- * filter bind what it returns, and transaction-search.guard.spec.ts fails a
- * `%` wrapped around a value anywhere else in the transactions and reports
- * modules.
+ * once (escapeLikePattern) and wrapped in `%`. The one place in the
+ * transactions and reports modules a contains pattern is built
+ * (INV-SEARCH-001): the search builder and the tag-key filter bind what it
+ * returns, and transaction-search.guard.spec.ts fails a `%` wrapped around
+ * a value anywhere else in those two modules.
  */
 export function containsLikePattern(value: string): string {
   return `%${escapeLikePattern(value)}%`;
