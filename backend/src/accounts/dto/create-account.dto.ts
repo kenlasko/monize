@@ -132,6 +132,16 @@ export class CreateAccountDto {
   institutionId?: string;
 
   @ApiPropertyOptional({
+    description:
+      "Lucide icon name (https://lucide.dev/icons), e.g. piggy-bank; shown instead of the institution's logo",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  @SanitizeHtml()
+  icon?: string;
+
+  @ApiPropertyOptional({
     example: 1000.0,
     description: "Opening balance for the account",
     default: 0,

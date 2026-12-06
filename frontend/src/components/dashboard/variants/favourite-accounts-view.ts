@@ -24,6 +24,8 @@ export interface FavouriteAccountRow {
   name: string;
   institution: string | null;
   institutionLogo?: InstitutionLogoData;
+  /** The icon picked for the account, which wins over its institution's logo. */
+  icon?: string | null;
   value: FavouriteAccountValue;
   /** Credit cards: the statement days. */
   statementDueDay: number | null;

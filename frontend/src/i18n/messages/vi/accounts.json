@@ -144,6 +144,8 @@
   "form": {
     "accountName": "Tên tài khoản",
     "accountType": "Loại tài khoản",
+    "icon": "Biểu tượng",
+    "iconNone": "Không có biểu tượng",
     "currency": "Tiền tệ",
     "currencyLocked": "Tiền tệ bị khóa vì tài khoản này đã có giao dịch. Thay đổi tiền tệ sẽ ngầm định đổi đơn vị của số dư hiện có.",
     "accountTypeKindLocked": "Tiền tệ bị khóa bởi các giao dịch của tài khoản này, nên tài khoản không thể chuyển giữa Ví tiền mã hóa và một loại tài khoản tiền pháp định.",

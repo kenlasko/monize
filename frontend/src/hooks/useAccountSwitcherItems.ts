@@ -51,6 +51,7 @@ export function useAccountSwitcherItems(
         searchText: `${name} ${type}`,
         group,
         icon: createElement(AccountPickerIcon, {
+          icon: candidate.icon,
           institution: candidate.institutionId
             ? institutionLogos.get(candidate.institutionId)
             : undefined,

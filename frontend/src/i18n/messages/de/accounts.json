@@ -144,6 +144,8 @@
   "form": {
     "accountName": "Kontoname",
     "accountType": "Kontotyp",
+    "icon": "Symbol",
+    "iconNone": "Kein Symbol",
     "currency": "Währung",
     "currencyLocked": "Die Währung ist gesperrt, da dieses Konto bereits Buchungen enthält. Eine Änderung würde vorhandene Salden stillschweigend umrechnen.",
     "accountTypeKindLocked": "Die Währung ist durch die Buchungen dieses Kontos gesperrt, daher kann es nicht zwischen Krypto-Wallet und einer Fiat-Kontoart wechseln.",

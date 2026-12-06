@@ -31,6 +31,7 @@ export interface ReceiptParserAccountOption extends ReceiptParserOption {
   /** What the account picker draws the row's mark from. */
   accountType?: AccountType;
   institutionId?: string | null;
+  icon?: string | null;
 }
 
 export interface ReceiptParserLookups {
@@ -61,6 +62,7 @@ export function toReceiptAccountOptions(accounts: readonly Account[]): ReceiptPa
       tradable: isTradableAccount(account),
       accountType: account.accountType,
       institutionId: account.institutionId,
+      icon: account.icon,
     }));
 }
 
