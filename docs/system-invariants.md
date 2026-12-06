@@ -65,7 +65,7 @@ implied.
 | INV-BANKSYNC-003 | A synced row is written in the Monize account's currency or not at all | enforced |
 | INV-BANKSYNC-004 | Nothing imports a bank account awaiting its first preview except the confirmed single-account sync | enforced |
 | INV-API-001 | An API create carrying an `externalId` produces at most one row per account and key | partial |
-| INV-BALANCE-001 | `current_balance` equals opening balance plus included ledger rows | partial |
+| INV-BALANCE-001 | `current_balance` equals opening balance plus included ledger rows | enforced |
 | INV-HOLDING-001 | A holding equals a deterministic replay of the investment ledger | enforced |
 | INV-HOLDING-002 | Every view replays the ledger the same way | enforced |
 | INV-HOLDING-003 | A deactivated security's investment ledger does not change | enforced |
@@ -718,6 +718,19 @@ Enforcement         Every absolute recompute takes the account lock before readi
                     applyOpeningBalanceChange (accounts.service.ts), a delta
                     rounded at the account currency's precision, of new - old read under lockAccountsForBalanceWrite
                     (A26-M13).
+                    An investment edit or delete decides its cash leg from the
+                    locked row: update() and remove()
+                    (investment-transactions.service.ts) take lockHoldingScope
+                    first, then row-lock the investment row (remove(): each
+                    transfer leg, ascending id) through
+                    lockUnchangedInvestmentRow
+                    (securities/investment-row-lock.util.ts) and refuse before
+                    any write a row that is gone (404) or differs in any column a
+                    reversal or reapplication reads (409), so a double-submitted
+                    edit cannot post a second cash row and a delete behind an edit
+                    cannot orphan the edit's cash row (A26-H04). The controller,
+                    the assistant's actions and the MCP tool all reach update() /
+                    remove(); undo takes the same lock (action-history.service.ts).
 Concurrency scope   per account
 Retry semantics     A recompute is idempotent against another recompute and, under
                     the lock, against a concurrent delta.
@@ -741,13 +754,16 @@ Required tests      Source scan: common/db/derived-state-writers.guard.spec.ts -
                     imported opening balance beside a concurrent movement:
                     backend/test/integration/investment-pair-stale-balance.integration.spec.ts,
                     backend/test/integration/import-balance-delta.integration.spec.ts.
-Status              partial
+                    Two concurrent edits of one BUY (exactly one cash row, balance
+                    equals the ledger, the second refused 409) and an edit racing
+                    a delete (no ownerless cash row, the loser refused 409 or
+                    404): backend/test/integration/investment-edit-race.integration.spec.ts.
+Status              enforced
 ```
 
-Open breach found by the 2026-10 audit, outside the ledger remediation stream: an
-investment transaction edited twice at once, or while it is deleted, duplicates or
-orphans its cash leg (A26-H04, task T10 of the securities stream). The status stays
-`partial` until that lands.
+The 2026-10 audit's breach outside the ledger remediation stream -- an investment
+transaction edited twice at once, or while it is deleted, duplicating or orphaning
+its cash leg (A26-H04) -- is closed by the locked-row check above.
 
 See `docs/concurrency-and-idempotency.md` CONC-003. The former secondary breach --
 transfers created as `VOID` moving both balances -- is closed on the create path
