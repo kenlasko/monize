@@ -858,6 +858,19 @@ describe("ActionHistoryService", () => {
       expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
     });
 
+    it("writes no status and refuses nothing when the row already holds the old status", async () => {
+      arrangeRow(
+        editAction(
+          { status: "UNRECONCILED", description: "old" },
+          { status: "CLEARED", description: "new" },
+        ),
+        "UNRECONCILED",
+      );
+      await service.undo(userId);
+      expect(writtenKeys()).toContain("description");
+      expect(writtenKeys()).not.toContain("status");
+    });
+
     it("restores the status the edit changed while the row still holds the edit's result", async () => {
       arrangeRow(
         editAction({ status: "UNRECONCILED" }, { status: "CLEARED" }),
@@ -1110,7 +1123,54 @@ describe("ActionHistoryService", () => {
         });
 
         it("refuses before any write when the row's VOID-ness moved since", async () => {
-          draggedPair("VOID");
+          arrangeBulk(
+            bulk(
+              [{ id: "b", accountId: "acc-2", status: "CLEARED" }],
+              [{ id: "b", accountId: "acc-2", status: "RECONCILED" }],
+            ),
+            { b: { account_id: "acc-2", amount: "5", status: "VOID" } },
+          );
+          await expect(service.undo(userId)).rejects.toMatchObject({
+            response: expect.objectContaining({
+              errorCode: "UNDO_STATUS_CHANGED_SINCE",
+            }),
+          });
+          expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+        });
+      });
+
+      describe("a selected row of a status-only update", () => {
+        const statusOnly = (current: string) =>
+          arrangeBulk(
+            bulk(
+              [{ id: "tx-1", accountId: "acc-1", status: "UNRECONCILED" }],
+              [{ id: "tx-1", accountId: "acc-1", status: "CLEARED" }],
+            ),
+            { "tx-1": { account_id: "acc-1", amount: "1", status: current } },
+          );
+
+        it("restores the status the edit wrote over (mark as Cleared, undone)", async () => {
+          statusOnly("CLEARED");
+          await service.undo(userId);
+          expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+            Transaction,
+            "tx-1",
+            expect.objectContaining({ status: "UNRECONCILED" }),
+          );
+        });
+
+        it("writes no status and refuses nothing when the row already holds the old one", async () => {
+          statusOnly("UNRECONCILED");
+          await service.undo(userId);
+          expect(
+            mockQueryRunner.manager.update.mock.calls
+              .filter(([entity]: any[]) => entity === Transaction)
+              .flatMap(([, , fields]: any[]) => Object.keys(fields)),
+          ).not.toContain("status");
+        });
+
+        it("refuses a third status of the other VOID-ness, before any write", async () => {
+          statusOnly("VOID");
           await expect(service.undo(userId)).rejects.toMatchObject({
             response: expect.objectContaining({
               errorCode: "UNDO_STATUS_CHANGED_SINCE",

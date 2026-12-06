@@ -458,32 +458,41 @@ function undoStatusChangedSince(): ConflictException {
 
 /**
  * Whether an undo or redo restores `status`, refusing before any write when the
- * row's status moved after the recorded edit. A status the edit did not change
- * is left alone: a VOID or reconcile done since is not recorded in history, and
- * writing the snapshot back would silently revert it. The edit that did change
- * the status is undone only while the locked row still holds the status that
- * edit produced. Balances are recomputed from the ledger after the restore, so
- * skipping an unchanged status leaves them right.
+ * row's status moved after the recorded edit. In order: an edit that did not
+ * change the status leaves it alone (a VOID or reconcile done since is not
+ * recorded in history, and writing the snapshot back would silently revert it);
+ * a row still holding what the edit wrote is restored; a row already holding
+ * the old status needs no write and no refusal; anything else is refused.
+ * Balances are recomputed from the ledger after the restore, so skipping a
+ * status leaves them right.
+ *
+ * `derivedRow` is for a bulk row the batch wrote the VOID-ness of its pair
+ * (VOID or UNRECONCILED) rather than the recorded status: a transfer mirror or
+ * a propagated counterpart. It is restored while its VOID-ness is still the
+ * one the edit wrote.
  */
 function shouldRestoreStatus(
   before: Record<string, any>,
   after: Record<string, any>,
   currentStatus: string | null | undefined,
+  derivedRow = false,
 ): boolean {
   if (!("status" in before)) return false;
   if (after.status == null || before.status === after.status) return false;
   if (currentStatus === after.status) return true;
+  if (currentStatus === before.status) return false;
+  const isVoid = (status: unknown) => status === "VOID";
+  if (derivedRow && isVoid(currentStatus) === isVoid(after.status)) return true;
   throw undoStatusChangedSince();
 }
 
 /**
  * `shouldRestoreStatus` for one row of a bulk update, whose after snapshot can
  * hold several entries per id (the recorder appends the category-partner
- * writes after the selected rows): they are merged in order. A selected row
- * keeps the exact compare. A status-only entry (`{ id, accountId, status }`, a
- * transfer mirror or a propagated counterpart) records the status the user
- * chose, but the batch wrote that row the VOID-ness of its pair (VOID, or
- * UNRECONCILED), so only the VOID-ness is compared.
+ * writes after the selected rows): they are merged in order. An entry carrying
+ * only `{ id, accountId, status }` is either a selected row of a status-only
+ * update or a derived row (see `derivedRow`); the shape cannot tell them
+ * apart, so the exact compare runs first and the VOID-ness one only after it.
  */
 function shouldRestoreBulkStatus(
   before: Record<string, any>,
@@ -491,18 +500,16 @@ function shouldRestoreBulkStatus(
   currentStatus: string | null | undefined,
 ): boolean {
   const carrier = [...afterEntries].reverse().find((e) => "status" in e);
-  const merged = Object.assign({}, ...afterEntries);
-  const statusOnly =
-    !!carrier &&
-    Object.keys(carrier).every((k) =>
-      ["id", "accountId", "status"].includes(k),
-    );
-  if (!statusOnly) return shouldRestoreStatus(before, merged, currentStatus);
-  if (!("status" in before) || carrier.status == null) return false;
-  const isVoid = (status: unknown) => status === "VOID";
-  if (isVoid(before.status) === isVoid(carrier.status)) return false;
-  if (isVoid(currentStatus) === isVoid(carrier.status)) return true;
-  throw undoStatusChangedSince();
+  if (!carrier) return false;
+  const statusOnly = Object.keys(carrier).every((k) =>
+    ["id", "accountId", "status"].includes(k),
+  );
+  return shouldRestoreStatus(
+    before,
+    Object.assign({}, ...afterEntries),
+    currentStatus,
+    statusOnly,
+  );
 }
 
 /**
