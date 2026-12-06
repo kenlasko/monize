@@ -125,7 +125,9 @@ describe("Payee merge moves every payee reference (integration)", () => {
       "shared_people",
       "email_receipt_parsers",
       "warranties",
+      "transactions",
       "accounts",
+      "user_preferences",
       "payee_aliases",
       "payees",
       "users",
@@ -158,6 +160,67 @@ describe("Payee merge moves every payee reference (integration)", () => {
       [source],
     );
     expect(Number(n)).toBe(0);
+  });
+
+  describe("a reconciled transaction under the strict lock (#2709)", () => {
+    async function seed(lockOn: boolean) {
+      const target = await seedPayee("Costco");
+      const source = await seedPayee("Costco Wholesale");
+      await query(
+        `INSERT INTO user_preferences (user_id, lock_reconciled_transactions)
+         VALUES ($1, $2)`,
+        [userId, lockOn],
+      );
+      const [account] = await query<{ id: string }>(
+        `INSERT INTO accounts (user_id, name, account_type, currency_code,
+                               current_balance, opening_balance)
+         VALUES ($1, 'Chequing', 'CHEQUING', 'USD', 0, 0) RETURNING id`,
+        [userId],
+      );
+      const [tx] = await query<{ id: string }>(
+        `INSERT INTO transactions (user_id, account_id, transaction_date,
+                                   amount, currency_code, status, payee_id)
+         VALUES ($1, $2, '2026-01-15', -10, 'USD', 'RECONCILED', $3)
+         RETURNING id`,
+        [userId, account.id, source],
+      );
+      return { target, source, txId: tx.id };
+    }
+    const payeeOf = async (txId: string) =>
+      (
+        await query<{ payee_id: string }>(
+          `SELECT payee_id FROM transactions WHERE id = $1`,
+          [txId],
+        )
+      )[0].payee_id;
+
+    it("refuses the merge with 409 and leaves the row and the source payee", async () => {
+      const { target, source, txId } = await seed(true);
+
+      await expect(
+        withUserContext(userId, () =>
+          payees.mergePayees(userId, {
+            targetPayeeId: target,
+            sourcePayeeId: source,
+            addAsAlias: false,
+          }),
+        ),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(await payeeOf(txId)).toBe(source);
+    });
+
+    it("merges when the lock is off", async () => {
+      const { target, source, txId } = await seed(false);
+
+      await withUserContext(userId, () =>
+        payees.mergePayees(userId, {
+          targetPayeeId: target,
+          sourcePayeeId: source,
+          addAsAlias: false,
+        }),
+      );
+      expect(await payeeOf(txId)).toBe(target);
+    });
   });
 
   it("Auto-Merge points them all at the canonical payee", async () => {

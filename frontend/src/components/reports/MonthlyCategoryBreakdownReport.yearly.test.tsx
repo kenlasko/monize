@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act } from '@/test/render';
 import { MonthlyCategoryBreakdownReport } from './MonthlyCategoryBreakdownReport';
 
@@ -126,11 +126,21 @@ async function renderReport() {
 }
 
 describe('MonthlyCategoryBreakdownReport yearly view', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 4, 15, 12));
     vi.clearAllMocks();
     window.localStorage.clear();
     mockDateRange = 'custom';
     mockOffset = 0;
+    // A test that moves the window and fails before it restores it must not
+    // leak that window into the next test.
+    mockResolvedRange.start = '2024-11-15';
+    mockResolvedRange.end = '2025-06-30';
     mockGetMonthlyCategoryBreakdown.mockResolvedValue(response);
   });
 
@@ -231,11 +241,11 @@ describe('MonthlyCategoryBreakdownReport yearly view', () => {
   });
 
   it('hides the current year until Include current year is on', async () => {
-    const year = new Date().getFullYear();
+    const year = 2026;
     // The window runs to today: the year in progress is left out by ending the
     // request on the last day of the year before.
     const savedEnd = mockResolvedRange.end;
-    mockResolvedRange.end = `${year}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01`;
+    mockResolvedRange.end = `${year}-05-01`;
     mockGetMonthlyCategoryBreakdown.mockResolvedValue({
       ...response,
       months: [`${year - 1}-06`, `${year}-01`],

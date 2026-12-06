@@ -1394,7 +1394,8 @@ Statement           While user_preferences.lock_reconciled_transactions is true,
 Source of truth     transactions.status, read from the row locked by the writing
                     transaction; user_preferences.lock_reconciled_transactions
                     for whether the lock applies.
-Enforcement         assertReconciledRowsMutable / assertReconciledIdsMutable
+Enforcement         assertReconciledRowsMutable / assertReconciledIdsMutable /
+                    assertReconciledRowsMatchingMutable
                     (backend/src/transactions/reconciled-lock.util.ts), called
                     inside each mutation's own withScopedDb, after the row lock
                     and before the first write.
@@ -1432,10 +1433,16 @@ Enforcement         assertReconciledRowsMutable / assertReconciledIdsMutable
                     ActionHistoryService.undoTransactionUpdate (undo
                     and redo of a transaction edit), ActionHistoryService.undoBulkUpdate
                     (undo and redo of a bulk update, every row of the snapshot
-                    locked first) and
+                    locked first),
                     InvestmentTransactionsService.updateEmbeddedSplitParent (the
                     split parent's amount recomputed when an embedded investment
-                    row changes). The last three receive an ambient EntityManager
+                    row changes), CategoriesService.reassignCategoryRows (a
+                    category delete with reassign and the reassign route),
+                    PayeesService.mergePayees and
+                    PayeeAutoMergeService.applyGroup (issue #2709).
+                    undoTransactionUpdate, undoBulkUpdate,
+                    updateEmbeddedSplitParent and reassignCategoryRows
+                    receive an ambient EntityManager
                     rather than opening their own withScopedDb, so the guard scans
                     them with a `beforeWrite` marker -- the assertion must precede
                     the method's first write. The AI assistant, the MCP tools and
@@ -6216,8 +6223,14 @@ Enforcement         Server: every occurrence-aware surface consumes the occurren
                     that column, warned that a purchase would overdraw an account
                     the trade never moves while the funding account covering it
                     exactly went unprojected.
-                    occurrence-selection.guard.spec.ts is the scan, over the files
-                    that import the resolver or the occurrence service: a second
+                    occurrence-selection.guard.spec.ts is the scan. Two of its
+                    checks read wider: the stored-sign direction read over every
+                    file that imports the schedule entity (one counted exception,
+                    a loan-managed override's own sign in
+                    project-loan-occurrences.ts), and an override amount
+                    defaulted to anything but null over every source file. The
+                    rest read the files that import the resolver or the
+                    occurrence service: a second
                     recurrence loop, a second overrideEffectiveKey lookup, a read
                     of the resolver's `base` outside the two places where the base
                     is the question, a new resolveMany call site, or a direction
@@ -6553,6 +6566,9 @@ forecast projects the same reduction.
   runs after the lock and before the occurrence claim;
   `payroll-deduction-cap.spec.ts` pins the period and the query shape, and
   the posting spec pins the call site.
+  `test/integration/payroll-deduction-cap-race.integration.spec.ts` posts two
+  bills against one maximum on two connections and books -100 and -50, never
+  -200.
 - **Status.** enforced.
 
 ### INV-PAYROLL-003 -- one definition of paid, remaining and capped
@@ -6610,9 +6626,11 @@ Retry semantics     Safe: the second complete finds the token consumed and is
                     refused.
 Failure response    the loser gets 404, having written nothing --
                     docs/financial-calculation-contract.md section 7.
-Required tests      Present: emergency-access-claim.controller.spec.ts asserts the
-                    loser (a zero-row consume) is refused. A two-connection test is
-                    the gold-standard proof still owed.
+Required tests      emergency-access-claim.controller.spec.ts asserts the loser (a
+                    zero-row consume) is refused;
+                    test/integration/emergency-access-claim-race.integration.spec.ts
+                    races two completes of one link on two connections: one wins,
+                    the other is a 404, and the password is the winner's.
 Status              enforced
 ```
 
@@ -9027,7 +9045,10 @@ Enforcement         The lock is held across the write and the decision, so the
 Concurrency scope   per (user, category), across replicas
 Failure response    A suppressed fan-out is a skipped send; the row is already
                     committed.
-Required tests      notification-dispatch.service.spec.ts.
+Required tests      notification-dispatch.service.spec.ts;
+                    test/integration/notification-dispatch-throttle-race.integration.spec.ts
+                    (two same-category events on two connections: both rows,
+                    one send).
 Status              enforced
 ```
 

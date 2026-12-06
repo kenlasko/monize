@@ -1,6 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act } from '@/test/render';
-import { format, startOfMonth, subDays } from 'date-fns';
 import { InvestmentPerformanceReport } from './InvestmentPerformanceReport';
 
 vi.mock('@/hooks/useNumberFormat', async () => {
@@ -191,8 +190,17 @@ async function showBySecurity() {
   });
 }
 
+// Mid-month, so 'the last day of the previous month' differs from yesterday.
+const TODAY = new Date(2026, 4, 15, 12);
+
 describe('InvestmentPerformanceReport chart UX', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(TODAY);
     vi.clearAllMocks();
     window.localStorage.clear();
     mockGetInvestmentAccounts.mockResolvedValue([]);
@@ -360,9 +368,9 @@ describe('InvestmentPerformanceReport chart UX', () => {
   it.each([
     // The report's 1M is the calendar month, measured from the close before
     // it opens: the last day of the previous month, asked as a dated window.
-    ['1m', () => format(subDays(startOfMonth(new Date()), 1), 'yyyy-MM-dd'), undefined],
+    ['1m', () => '2026-04-30', undefined],
     // 1D is the day's move: the chart is drawn from the prior close.
-    ['1d', () => format(subDays(new Date(), 1), 'yyyy-MM-dd'), '1d'],
+    ['1d', () => '2026-05-14', '1d'],
   ])('opens the %s chart on the day its figures are measured from', async (range, expected, period) => {
     window.localStorage.setItem(
       'reports.investment-performance.range',
@@ -375,12 +383,12 @@ describe('InvestmentPerformanceReport chart UX', () => {
     await showBySecurity();
     const chart = await screen.findByTestId('performance-chart');
     expect(chart.getAttribute('data-start')).toBe(expected());
-    expect(chart.getAttribute('data-end')).toBe(format(new Date(), 'yyyy-MM-dd'));
+    expect(chart.getAttribute('data-end')).toBe('2026-05-15');
     // 1D on today asks for the server's named day; a calendar period asks
     // for its dates, measured from the close the chart opens on.
     const asked = period
       ? { period }
-      : { startDate: format(startOfMonth(new Date()), 'yyyy-MM-dd'), baselineDate: expected() };
+      : { startDate: '2026-05-01', baselineDate: expected() };
     await waitFor(() =>
       expect(mockSecurityPeriodResults).toHaveBeenCalledWith(expect.objectContaining(asked)),
     );
@@ -396,8 +404,8 @@ describe('InvestmentPerformanceReport chart UX', () => {
       portfolioOf([holding({ securityId: 'sec-a', marketValue: 100 })]),
     );
     render(<InvestmentPerformanceReport />);
-    const firstOfMonth = format(startOfMonth(new Date()), 'yyyy-MM-dd');
-    const monthEnd = format(subDays(startOfMonth(new Date()), 1), 'yyyy-MM-dd');
+    const firstOfMonth = '2026-05-01';
+    const monthEnd = '2026-04-30';
     await waitFor(() =>
       expect(mockSecurityPeriodResults).toHaveBeenCalledWith(
         expect.objectContaining({ startDate: firstOfMonth, baselineDate: monthEnd }),

@@ -554,6 +554,27 @@ export class TransactionSplitService {
     );
   }
 
+  /**
+   * A closed account takes no counterpart that moves money, whatever the
+   * parent's date: a past date is refused by `updateBalance`, a future one
+   * skipped it and reached the account later through the due-balance cron.
+   * A VOID parent's counterpart moves nothing and is left as it was. Same
+   * refusal as `TransactionsService.assertAccountOpen`.
+   */
+  private assertTransferTargetOpen(
+    account: { isClosed?: boolean },
+    parentStatus: TransactionStatus | undefined,
+  ): void {
+    if (account.isClosed && parentStatus !== TransactionStatus.VOID) {
+      throw new BadRequestException(
+        tr(
+          "errors.accounts.modifyBalanceClosed",
+          "Cannot modify balance of a closed account",
+        ),
+      );
+    }
+  }
+
   private async createSplitsInternal(
     m: EntityManager,
     transactionId: string,
@@ -695,12 +716,13 @@ export class TransactionSplitService {
         memo: split.memo || null,
       });
 
-      const savedSplit = await m.save(splitEntity);
-
       const targetAccount = await this.accountsService.findOne(
         userId!,
         split.transferAccountId!,
       );
+      this.assertTransferTargetOpen(targetAccount, options?.parentStatus);
+      const savedSplit = await m.save(splitEntity);
+
       const sourceAccount = await this.accountsService.findOne(
         userId!,
         sourceAccountId!,
@@ -1577,13 +1599,20 @@ export class TransactionSplitService {
         memo: splitDto.memo || null,
       });
 
+      // The target is loaded and checked before the line is saved.
+      const targetAccount = splitDto.transferAccountId
+        ? await this.accountsService.findOne(userId, splitDto.transferAccountId)
+        : null;
+      if (targetAccount) {
+        this.assertTransferTargetOpen(
+          targetAccount,
+          parent.status as TransactionStatus,
+        );
+      }
+
       const savedSplit = await m.save(split);
 
-      if (splitDto.transferAccountId) {
-        const targetAccount = await this.accountsService.findOne(
-          userId,
-          splitDto.transferAccountId,
-        );
+      if (splitDto.transferAccountId && targetAccount) {
         // Built from the locked parent, not the caller's snapshot: see the note
         // in `updateSplits` (audit FV4-002).
         const sourceAccount = await this.accountsService.findOne(
