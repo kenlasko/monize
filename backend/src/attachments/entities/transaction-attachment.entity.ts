@@ -110,8 +110,10 @@ export class TransactionAttachment {
   documentRevision: number;
 
   /**
-   * What a warranty's document is. A transaction's attachments always carry
-   * the default: the register offers no picker (design question W4).
+   * What a warranty's document is. A transaction's attachment carries the
+   * default: the register offers no picker (design question W4). The one
+   * exception is a purchase attachment a linked warranty lists, whose kind
+   * the owner sets on the warranty page (issue 2840).
    */
   @ApiProperty({
     example: "receipt",

@@ -26,8 +26,10 @@ export type AttachmentParent =
 export type AttachmentParentKind = AttachmentParent["kind"];
 
 /**
- * What a warranty's document is. A transaction's attachments always carry
- * `other` (the design's open question W4 keeps the picker off the register).
+ * What a warranty's document is. A transaction's attachment carries `other`
+ * (the design's open question W4 keeps the picker off the register) unless a
+ * warranty linked to the transaction lists it and its owner set its kind there
+ * (issue 2840).
  */
 export const DOCUMENT_KINDS = [
   "receipt",

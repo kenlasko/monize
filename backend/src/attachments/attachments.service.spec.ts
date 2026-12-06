@@ -33,6 +33,7 @@ import {
   attachmentReachableFromWarrantySql,
   reachedTransactionIdSql,
   reachingWarrantyJoinSql,
+  warrantyReachesAttachmentJoinSql,
 } from "./attachment-parent";
 import { Warranty } from "../warranties/entities/warranty.entity";
 import { requestContextStorage } from "../common/request-context";
@@ -999,9 +1000,10 @@ describe("AttachmentsService", () => {
       ).toBe(false);
     });
 
-    // A transaction's attachment has no kind (W4): the refusal is the one
-    // `create` gives a kind on a transaction parent, and nothing is written.
-    it("refuses a transaction's attachment with a 400, writing nothing", async () => {
+    // A transaction's attachment no warranty reaches has no kind (W4): the
+    // refusal is the one `create` gives a kind on a transaction parent, and
+    // nothing is written.
+    it("refuses a transaction's attachment no warranty of the caller's reaches with a 400, writing nothing", async () => {
       attRepo.findOne.mockResolvedValue({
         ...document,
         transactionId: "txn-1",
@@ -1012,8 +1014,71 @@ describe("AttachmentsService", () => {
         service.updateDocumentKind("user-1", "doc-1", "receipt"),
       ).rejects.toThrow(BadRequestException);
 
+      const reach = managerQuery.mock.calls.find(([sql]) =>
+        String(sql).includes("JOIN warranties w"),
+      );
+      expect(reach?.[1]).toEqual(["doc-1", "user-1"]);
       expect(
         managerQuery.mock.calls.some(([sql]) => String(sql).includes("UPDATE")),
+      ).toBe(false);
+    });
+
+    // Issue 2840: a linked purchase's attachment is one of its warranty's
+    // documents, so the warranty page sets its kind like any other.
+    it("changes the kind of a purchase attachment a warranty of the caller's reaches", async () => {
+      const purchase = {
+        ...document,
+        transactionId: "txn-1",
+        warrantyId: null,
+      } as TransactionAttachment;
+      attRepo.findOne.mockResolvedValue(purchase);
+      managerQuery.mockImplementation(async (sql: string) =>
+        String(sql).includes("JOIN warranties w") ? [{ "?column?": 1 }] : [],
+      );
+      qb.getRawAndEntities.mockResolvedValue({
+        entities: [{ ...purchase, documentKind: "receipt" }],
+        raw: [{ orig_id: null, warranty_name: null }],
+      });
+
+      const result = await service.updateDocumentKind(
+        "user-1",
+        "doc-1",
+        "receipt",
+      );
+
+      // The reach is the warranty list's own join, restricted to the caller's
+      // warranties and the caller's row.
+      const reach = managerQuery.mock.calls.find(([sql]) =>
+        String(sql).includes("JOIN warranties w"),
+      );
+      const reachSql = String(reach?.[0]).replace(/\s+/g, " ");
+      expect(reachSql).toContain(
+        `JOIN warranties w ON ${warrantyReachesAttachmentJoinSql("ta", "w")}`,
+      );
+      expect(reachSql).toContain(
+        "WHERE ta.id = $1 AND ta.user_id = $2 AND w.user_id = $2",
+      );
+      expect(reach?.[1]).toEqual(["doc-1", "user-1"]);
+      const update = managerQuery.mock.calls.find(([sql]) =>
+        String(sql).includes("UPDATE transaction_attachments"),
+      );
+      expect(update?.[1]).toEqual(["receipt", "doc-1", "user-1"]);
+      expect(result.documentKind).toBe("receipt");
+    });
+
+    it("does not look for a reaching warranty when the row is a warranty's own", async () => {
+      attRepo.findOne.mockResolvedValue(document);
+      qb.getRawAndEntities.mockResolvedValue({
+        entities: [{ ...document, documentKind: "photo" }],
+        raw: [{ orig_id: null, warranty_name: "Dishwasher" }],
+      });
+
+      await service.updateDocumentKind("user-1", "doc-1", "photo");
+
+      expect(
+        managerQuery.mock.calls.some(([sql]) =>
+          String(sql).includes("JOIN warranties w"),
+        ),
       ).toBe(false);
     });
   });
