@@ -352,7 +352,7 @@ describe("the agent's conditional writes", () => {
     const [sql, params] = manager.query.mock.calls[0];
     expect(sql).toMatch(/SET status = 'applied'/);
     expect(sql).toMatch(
-      /WHERE id = \$1\s+AND user_id = \$2\s+AND transaction_id = \$3\s+AND status = 'proposed'/,
+      /WHERE id = \$1\s+AND user_id = \$2\s+AND transaction_id = \$3\s+AND status = 'proposed'\s+AND expires_at > CURRENT_TIMESTAMP/,
     );
     expect(params).toEqual([row.id, USER, TX_1]);
   });

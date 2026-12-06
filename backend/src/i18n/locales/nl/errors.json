@@ -896,6 +896,7 @@
     "crossOwnerTransferLocked": "De andere kant van deze overboeking staat op een rekening waartoe je geen toegang meer hebt. Je kunt de details van deze transactie bewerken, maar het bedrag, de datum en de rekeningen zijn vergrendeld.",
     "crossOwnerAccountMoveLocked": "Bij deze overboeking is de rekening van een andere gebruiker betrokken, dus deze kan niet naar andere rekeningen worden verplaatst.",
     "cannotEditTransfer": "Overboekingen kunnen hier niet worden bewerkt. Bewerk de overboeking via het scherm Transacties.",
+    "changedSinceCard": "Deze transactie is gewijzigd nadat de bevestigingskaart was gemaakt, dus de bewerking is niet toegepast. Vraag een nieuwe kaart aan.",
     "splitCategoryNeedsSplits": "Dit is een gesplitste transactie: de categorieën staan op de splitsingen, niet op de bovenliggende transactie. Lees eerst de huidige splitsingen van de transactie en verstuur de update daarna opnieuw met de volledige splits-array (elke regel: categoryName, amount, optioneel memo) waarin de categoriewijziging is toegepast.",
     "splitAmountNeedsSplits": "Dit is een gesplitste transactie: het bedrag moet gelijk zijn aan de som van de splitsingen. Verstuur de update opnieuw met zowel het nieuwe bedrag als de volledige splits-array (elke regel: categoryName, amount, optioneel memo) waarvan de som daarmee overeenkomt.",
     "noUpdateFields": "Geef ten minste één veld op om te wijzigen.",

@@ -787,6 +787,7 @@ describe("AiActionBuilderService", () => {
       description: "edited",
       currencyCode: "USD",
       isReconciled: true,
+      revision: "2026-01-01T00:00:00.000000",
     };
 
     const action = builder.buildUpdateTransaction("u1", preview);
@@ -830,6 +831,7 @@ describe("AiActionBuilderService", () => {
       description: null,
       currencyCode: "USD",
       isReconciled: false,
+      revision: "2026-01-01T00:00:00.000000",
     };
 
     const plain = builder.buildUpdateTransaction("u1", preview);
@@ -844,6 +846,33 @@ describe("AiActionBuilderService", () => {
     );
     expect(answering.descriptor).toMatchObject({ aiReviewRequestId: "r1" });
     expect(signing.sign).toHaveBeenLastCalledWith(answering.descriptor);
+  });
+
+  it("signs the preview's revision on an edit card, and none on a tag-only card", () => {
+    const base: UpdateTransactionPreview = {
+      transactionId: "t1",
+      accountId: "a1",
+      accountName: "Checking",
+      amount: -75,
+      transactionDate: "2025-04-01",
+      payeeId: null,
+      payeeName: null,
+      payeeMatched: false,
+      payeeWillBeCreated: false,
+      categoryId: null,
+      categoryName: null,
+      description: null,
+      currencyCode: "USD",
+      isReconciled: false,
+      revision: "2026-01-01T00:00:00.123456",
+    };
+    expect(builder.buildUpdateTransaction("u1", base).descriptor).toMatchObject(
+      { expectedRevision: "2026-01-01T00:00:00.123456" },
+    );
+    expect(
+      builder.buildUpdateTransaction("u1", { ...base, tagsOnly: true })
+        .descriptor,
+    ).not.toHaveProperty("expectedRevision");
   });
 
   it("signs a tag-only edit's removals and its tagsOnly mark, and shows the names", () => {
@@ -862,6 +891,7 @@ describe("AiActionBuilderService", () => {
       description: null,
       currencyCode: "USD",
       isReconciled: false,
+      revision: "2026-01-01T00:00:00.000000",
       removeTagIds: ["tag-o"],
       removeTagNames: ["Old"],
       tagsOnly: true,
@@ -895,6 +925,7 @@ describe("AiActionBuilderService", () => {
       description: null,
       currencyCode: "USD",
       isReconciled: false,
+      revision: "2026-01-01T00:00:00.000000",
       splitTagChanges: [
         {
           splitId: "s1",
@@ -946,6 +977,7 @@ describe("AiActionBuilderService", () => {
       description: "d",
       currencyCode: "USD",
       isReconciled: false,
+      revision: "2026-01-01T00:00:00.000000",
       tagNames: ["Allegro", "Gifts"],
       newTagNames: ["Gifts"],
     };
@@ -977,6 +1009,7 @@ describe("AiActionBuilderService", () => {
       description: "d",
       currencyCode: "USD",
       isReconciled: false,
+      revision: "2026-01-01T00:00:00.000000",
       referenceNumber: "EX-1",
     };
     const action = builder.buildUpdateTransaction("u1", preview);
@@ -1006,6 +1039,7 @@ describe("AiActionBuilderService", () => {
       description: "d",
       currencyCode: "USD",
       isReconciled: false,
+      revision: "2026-01-01T00:00:00.000000",
     };
     const action = builder.buildUpdateTransaction("u1", preview);
     expect(action.descriptor).not.toHaveProperty("tagNames");
@@ -1029,6 +1063,7 @@ describe("AiActionBuilderService", () => {
       description: "d",
       currencyCode: "USD",
       isReconciled: false,
+      revision: "2026-01-01T00:00:00.000000",
       tagNames: ["Allegro"],
     });
     expect(action.preview).toMatchObject({ tagNames: ["Allegro"] });
@@ -1051,6 +1086,7 @@ describe("AiActionBuilderService", () => {
       description: null,
       currencyCode: "USD",
       isReconciled: false,
+      revision: "2026-01-01T00:00:00.000000",
       categorySource: "ai",
     };
     const single = builder.buildUpdateTransaction("u1", preview);

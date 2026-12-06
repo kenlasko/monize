@@ -896,6 +896,7 @@
     "crossOwnerTransferLocked": "Phía bên kia của khoản chuyển khoản này nằm trong tài khoản mà bạn không còn quyền truy cập. Bạn có thể chỉnh sửa chi tiết của giao dịch này, nhưng số tiền, ngày và tài khoản đã bị khóa.",
     "crossOwnerAccountMoveLocked": "Khoản chuyển khoản này liên quan đến tài khoản của người dùng khác nên không thể chuyển sang tài khoản khác.",
     "cannotEditTransfer": "Không thể chỉnh sửa khoản chuyển khoản tại đây. Hãy chỉnh sửa khoản chuyển khoản từ màn hình Giao dịch.",
+    "changedSinceCard": "Giao dịch này đã thay đổi sau khi thẻ xác nhận được tạo, nên chỉnh sửa chưa được áp dụng. Hãy yêu cầu thẻ mới.",
     "splitCategoryNeedsSplits": "Đây là giao dịch chia nhỏ: danh mục của nó nằm trên các phần chia, không nằm trên giao dịch gốc. Trước tiên hãy đọc các phần chia hiện tại của giao dịch, sau đó gửi lại bản cập nhật với mảng splits đầy đủ (mỗi dòng: categoryName, amount, memo tùy chọn) đã áp dụng thay đổi danh mục.",
     "splitAmountNeedsSplits": "Đây là giao dịch chia nhỏ: số tiền của nó phải bằng tổng các phần chia. Hãy gửi lại bản cập nhật với cả số tiền mới và mảng splits đầy đủ (mỗi dòng: categoryName, amount, memo tùy chọn) có tổng bằng số tiền đó.",
     "noUpdateFields": "Hãy cung cấp ít nhất một trường để thay đổi.",

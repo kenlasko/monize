@@ -122,6 +122,25 @@ describe("updateTransactionCommitArgs", () => {
     ]);
   });
 
+  it("passes the signed revision, and none when absent or tag-only", () => {
+    expect(
+      updateTransactionCommitArgs({ ...edit, expectedRevision: "R1" }).options,
+    ).toMatchObject({ expectedRevision: "R1" });
+    expect(
+      updateTransactionCommitArgs({ ...edit, expectedRevision: null }).options,
+    ).toMatchObject({ expectedRevision: null });
+    expect(updateTransactionCommitArgs(edit).options).not.toHaveProperty(
+      "expectedRevision",
+    );
+    expect(
+      updateTransactionCommitArgs({
+        ...edit,
+        expectedRevision: "R1",
+        tagsOnly: true,
+      }).options,
+    ).not.toHaveProperty("expectedRevision");
+  });
+
   it("writes only the tags of a tag-only edit, never its snapshot", () => {
     expect(
       updateTransactionCommitArgs({

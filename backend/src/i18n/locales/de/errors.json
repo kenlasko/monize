@@ -896,6 +896,7 @@
     "crossOwnerTransferLocked": "Die Gegenseite dieser Umbuchung liegt in einem Konto, auf das Sie keinen Zugriff mehr haben. Sie können die Details dieser Transaktion bearbeiten, aber Betrag, Datum und Konten sind gesperrt.",
     "crossOwnerAccountMoveLocked": "Diese Umbuchung betrifft das Konto eines anderen Benutzers und kann daher nicht auf andere Konten verschoben werden.",
     "cannotEditTransfer": "Umbuchungen können hier nicht bearbeitet werden. Bearbeiten Sie die Umbuchung im Transaktionsbildschirm.",
+    "changedSinceCard": "Diese Transaktion wurde geändert, nachdem die Bestätigungskarte erstellt wurde. Die Änderung wurde nicht angewendet. Fordere eine neue Karte an.",
     "splitCategoryNeedsSplits": "Dies ist eine aufgeteilte Transaktion: Die Kategorien liegen auf den Buchungsteilen, nicht auf der übergeordneten Buchung. Lesen Sie zuerst die aktuellen Buchungsteile der Transaktion und senden Sie die Aktualisierung anschließend erneut mit dem vollständigen splits-Array (jede Zeile: categoryName, amount, optional memo), in dem die Kategorieänderung angewendet ist.",
     "splitAmountNeedsSplits": "Dies ist eine aufgeteilte Transaktion: Der Betrag muss der Summe der Buchungsteile entsprechen. Senden Sie die Aktualisierung erneut mit dem neuen Betrag und dem vollständigen splits-Array (jede Zeile: categoryName, amount, optional memo), dessen Summe ihm entspricht.",
     "noUpdateFields": "Geben Sie mindestens ein zu änderndes Feld an.",

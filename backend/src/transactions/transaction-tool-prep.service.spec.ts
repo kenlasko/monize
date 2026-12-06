@@ -64,6 +64,7 @@ describe("TransactionToolPrepService", () => {
         categoryName: "Dining",
         description: null,
         currencyCode: "USD",
+        revision: "R1",
       }),
       previewTransferTagChange: jest.fn().mockResolvedValue({
         tagNames: [],
@@ -1003,6 +1004,13 @@ describe("TransactionToolPrepService", () => {
         tagNames: ["Trip"],
       });
       expect(result.preview).toMatchObject({ tagsOnly: true });
+    });
+
+    it("signs the preview's revision on a bulk row", async () => {
+      const result = await service.prepareUpdateBulk(userId, [
+        { transactionId: "t1", date: "2026-02-01" },
+      ]);
+      expect(result.okRows[0]).toMatchObject({ expectedRevision: "R1" });
     });
 
     it("carries a bulk row's tag change into the signed row and the card", async () => {

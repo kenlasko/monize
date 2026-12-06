@@ -896,6 +896,7 @@
     "crossOwnerTransferLocked": "L'autre côté de ce virement se trouve dans un compte auquel vous n'avez plus accès. Vous pouvez modifier les détails de cette transaction, mais son montant, sa date et ses comptes sont verrouillés.",
     "crossOwnerAccountMoveLocked": "Ce virement implique le compte d'un autre utilisateur et ne peut donc pas être déplacé vers d'autres comptes.",
     "cannotEditTransfer": "Les virements ne peuvent pas être modifiés ici. Modifiez le virement depuis l'écran Transactions.",
+    "changedSinceCard": "Cette transaction a changé après la création de la carte de confirmation, donc la modification n'a pas été appliquée. Demandez une nouvelle carte.",
     "splitCategoryNeedsSplits": "Ceci est une transaction ventilée : ses catégories se trouvent sur ses fractions, pas sur la transaction parente. Lisez d'abord les fractions actuelles de la transaction, puis renvoyez la mise à jour avec le tableau splits complet (chaque ligne : categoryName, amount, memo facultatif) intégrant le changement de catégorie.",
     "splitAmountNeedsSplits": "Ceci est une transaction ventilée : son montant doit être égal à la somme de ses fractions. Renvoyez la mise à jour avec à la fois le nouveau montant et le tableau splits complet (chaque ligne : categoryName, amount, memo facultatif) dont la somme lui correspond.",
     "noUpdateFields": "Indiquez au moins un champ à modifier.",

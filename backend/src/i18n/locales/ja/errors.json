@@ -896,6 +896,7 @@
     "crossOwnerTransferLocked": "この振替の相手側は、アクセスできなくなった口座にあります。この取引自体の詳細は編集できますが、金額、日付、口座はロックされています。",
     "crossOwnerAccountMoveLocked": "この振替には他のユーザーの口座が関係しているため、別の口座に移動できません。",
     "cannotEditTransfer": "振替はここでは編集できません。取引画面から振替を編集してください。",
+    "changedSinceCard": "確認カードの作成後にこの取引が変更されたため、編集は適用されませんでした。新しいカードを依頼してください。",
     "splitCategoryNeedsSplits": "これは分割取引です。カテゴリは親取引ではなく各分割行にあります。まず取引の現在の分割行を読み取り、カテゴリ変更を適用した完全な splits 配列（各行：categoryName、amount、任意の memo）を付けて更新を再送信してください。",
     "splitAmountNeedsSplits": "これは分割取引です。その金額は分割行の合計と一致しなければなりません。新しい金額と、合計がそれに一致する完全な splits 配列（各行：categoryName、amount、任意の memo）の両方を付けて更新を再送信してください。",
     "noUpdateFields": "変更するフィールドを少なくとも1つ指定してください。",

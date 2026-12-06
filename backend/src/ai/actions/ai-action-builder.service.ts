@@ -689,7 +689,9 @@ export class AiActionBuilderService {
       ...(attachments?.length ? { attachments } : {}),
       ...tagChangeWriteFields(preview),
       ...splitTagChangeWriteFields(preview),
-      ...(preview.tagsOnly ? { tagsOnly: true as const } : {}),
+      ...(preview.tagsOnly
+        ? { tagsOnly: true as const }
+        : { expectedRevision: preview.revision }),
       ...(preview.referenceNumber === undefined
         ? {}
         : { referenceNumber: preview.referenceNumber }),

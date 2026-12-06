@@ -896,6 +896,7 @@
     "crossOwnerTransferLocked": "Sisi lain dari transfer ini berada di akun yang tidak lagi dapat Anda akses. Anda dapat mengedit detail transaksi ini, tetapi jumlah, tanggal, dan akunnya terkunci.",
     "crossOwnerAccountMoveLocked": "Transfer ini melibatkan akun pengguna lain, sehingga tidak dapat dipindahkan ke akun lain.",
     "cannotEditTransfer": "Transfer tidak dapat diedit di sini. Edit transfer dari layar Transaksi.",
+    "changedSinceCard": "Transaksi ini berubah setelah kartu konfirmasi dibuat, sehingga perubahan tidak diterapkan. Minta kartu baru.",
     "splitCategoryNeedsSplits": "Ini adalah transaksi terbagi: kategorinya berada pada baris pembagiannya, bukan pada transaksi induk. Baca dulu baris pembagian transaksi saat ini, lalu kirim ulang pembaruan dengan array splits lengkap (setiap baris: categoryName, amount, memo opsional) dengan perubahan kategori yang diterapkan.",
     "splitAmountNeedsSplits": "Ini adalah transaksi terbagi: jumlahnya harus sama dengan total baris pembagiannya. Kirim ulang pembaruan dengan jumlah baru dan array splits lengkap (setiap baris: categoryName, amount, memo opsional) yang totalnya sama dengan jumlah tersebut.",
     "noUpdateFields": "Berikan setidaknya satu kolom untuk diubah.",
