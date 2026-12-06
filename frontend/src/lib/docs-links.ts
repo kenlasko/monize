@@ -74,6 +74,8 @@ export const DOCS_LINKS = {
   investmentPeriodResult: { page: 'investments', section: 'portfolio-value-over-time' },
   investmentCashVsReturns: { page: 'investments', section: 'cash-vs-investment-performance' },
   securities: { page: 'investments', section: 'securities-management' },
+  bondsOnSale: { page: 'investments', section: 'on-sale-now' },
+  bondTermsHistory: { page: 'investments', section: 'terms-history' },
   cryptocurrency: { page: 'investments', section: 'cryptocurrency' },
   cryptoWallets: { page: 'accounts', section: 'cryptocurrency-wallets' },
   cryptoCurrencies: { page: 'currency-management', section: 'cryptocurrencies' },

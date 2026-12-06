@@ -53,9 +53,11 @@ merged. Check a box only when its gate passes and is quoted in the commit or PR.
   deduction rules, connected apps, warranty claims, budget buckets, loan
   settlements ("Payment Matching"), the AI review inbox and the insights
   list.
-- [ ] 9a. Bonds: the bond offer and history tabs' empty states have no guide
-  section to link to. Add a bonds section to `website/docs/investments.md`,
-  then a `DOCS_LINKS` key and `help` on both.
+- [x] 9a. Bonds (issue #2850): a new "Government Bonds" guide section in
+  `website/docs/investments.md`, with "On Sale Now" and "Terms History"
+  under it, explains a programme-linked bond's detail page and why each
+  view can be empty; the two empty states link there (`bondsOnSale`,
+  `bondTermsHistory`).
 
 ## Verification (each PR)
 
