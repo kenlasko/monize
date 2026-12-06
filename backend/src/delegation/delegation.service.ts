@@ -1509,14 +1509,6 @@ export class DelegationService {
       );
     }
 
-    // Hashed before the transaction opens, so the login's row lock below is
-    // not held across bcrypt. Discarded if the reset is refused.
-    const temporaryPassword = generateReadablePassword();
-    const passwordHash = await bcrypt.hash(
-      temporaryPassword,
-      this.BCRYPT_ROUNDS,
-    );
-
     // Past the ownership check, so the rest reads and rewrites the delegate's
     // own login -- invisible and unwritable from the owner's session. Left
     // scoped, the lookup returned null and the endpoint answered "Delegate not
@@ -1534,13 +1526,19 @@ export class DelegationService {
     // waits on that rotation's token row -- FOR UPDATE would deadlock the two.
     // The delegation is locked first, FOR SHARE, in the order a revoke takes
     // the same two rows (delegation, then login), so a revoke waits for the
-    // reset or the reset sees the delegation gone.
+    // reset or the reset sees the delegation gone. Only the link waits on
+    // the login lock: an account or delegation the login itself comes to own
+    // is inserted under the foreign key's FOR KEY SHARE, which this does not
+    // conflict with.
+    //
+    // bcrypt runs after the refusals, under the lock, as in `createDelegate`:
+    // a refused reset costs no hash.
     //
     // The password, PATs and trusted devices are one transaction, so a reset
     // whose revocation fails leaves the old password in place; the refresh
     // sessions converge and the OAuth grants go after the commit
     // (`credential-revocation.ts`).
-    const delegateUserId = await withSystemContext(() =>
+    const { delegateUserId, temporaryPassword } = await withSystemContext(() =>
       withScopedDb(this.dataSource, async (manager) => {
         const stillHeld = await manager.getRepository(AccountDelegate).findOne({
           where: { id: delegationId, ownerUserId, status: "active" },
@@ -1577,7 +1575,8 @@ export class DelegationService {
           );
         }
 
-        delegate.passwordHash = passwordHash;
+        const password = generateReadablePassword();
+        delegate.passwordHash = await bcrypt.hash(password, this.BCRYPT_ROUNDS);
         delegate.mustChangePassword = true;
         delegate.resetToken = null;
         delegate.resetTokenExpiry = null;
@@ -1597,7 +1596,7 @@ export class DelegationService {
             { isRevoked: true },
           );
         await revokeStandingCredentials(manager, delegate.id);
-        return delegate.id;
+        return { delegateUserId: delegate.id, temporaryPassword: password };
       }),
     );
     // The blanket UPDATE above misses a successor a concurrent rotation

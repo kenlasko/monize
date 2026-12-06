@@ -1404,7 +1404,9 @@ reset side is closed: `resetDelegatePassword` re-reads the delegation, locks the
 login and counts the login's other owners inside the transaction that writes the
 credential, so a link that commits first refuses the reset (403, password
 unchanged) and a link that comes second finds the login already delegated and
-leaves the credential alone.
+leaves the credential alone. Only the link waits on that lock: an account or a
+delegation the login itself comes to own is inserted under the foreign key's FOR
+KEY SHARE, which does not conflict with it.
 
 ### INV-RECONCILE-001 -- while the strict lock is on, a reconciled transaction is not altered
 

@@ -1,4 +1,5 @@
 import { DataSource } from "typeorm";
+import * as bcrypt from "bcryptjs";
 import { ForbiddenException } from "@nestjs/common";
 import { ModuleRef } from "@nestjs/core";
 import { OAUTH_GRANT_REVOKER } from "@/auth/credential-revocation";
@@ -50,13 +51,12 @@ describe("Delegate password reset serializes with a link of the same login (inte
     const moduleRef = (delegation as unknown as { moduleRef: ModuleRef })
       .moduleRef;
     const realGet = moduleRef.get.bind(moduleRef);
-    jest.spyOn(moduleRef, "get").mockImplementation(((
-      token: unknown,
-      options?: unknown,
-    ) =>
-      token === OAUTH_GRANT_REVOKER
-        ? { revokeAllForUser: () => Promise.resolve(0) }
-        : realGet(token as never, options as never)) as never);
+    jest
+      .spyOn(moduleRef, "get")
+      .mockImplementation(((token: unknown, options?: unknown) =>
+        token === OAUTH_GRANT_REVOKER
+          ? { revokeAllForUser: () => Promise.resolve(0) }
+          : realGet(token as never, options as never)) as never);
   });
 
   afterAll(async () => {
@@ -109,9 +109,15 @@ describe("Delegate password reset serializes with a link of the same login (inte
     return rows.map((r) => r.owner_user_id);
   }
 
+  // Bob offers a password too: a link wrongly allowed to manage the login's
+  // credentials would overwrite the hash, which the assertions would catch.
+  const BOB_PASSWORD = "Bob-Chosen-Passw0rd!";
   const link = () =>
     withUserContext(bobId, () =>
-      delegation.createDelegate(bobId, { email: carolEmail } as never),
+      delegation.createDelegate(bobId, {
+        email: carolEmail,
+        password: BOB_PASSWORD,
+      } as never),
     );
   const reset = () =>
     withUserContext(aliceId, () =>
@@ -171,8 +177,14 @@ describe("Delegate password reset serializes with a link of the same login (inte
     expect(resetResult.status).toBe("fulfilled");
     expect(linked.status).toBe("fulfilled");
     // Bob's link saw Carol already delegated elsewhere: it may not touch the
-    // credential, so the hash is the reset's.
-    expect(await carolPasswordHash()).not.toBe(before);
+    // credential, so the stored hash is the reset's password, not Bob's.
+    const hash = await carolPasswordHash();
+    expect(hash).not.toBe(before);
+    const { temporaryPassword } = (
+      resetResult as PromiseFulfilledResult<{ temporaryPassword: string }>
+    ).value;
+    expect(await bcrypt.compare(temporaryPassword, hash)).toBe(true);
+    expect(await bcrypt.compare(BOB_PASSWORD, hash)).toBe(false);
     expect(
       (linked as PromiseFulfilledResult<{ temporaryPassword?: string }>).value
         .temporaryPassword,
