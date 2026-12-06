@@ -1146,7 +1146,7 @@ section 3a.
 
 Done: visible effective `match`, `fees`, `joinWrapped` fallback, `balanceTolerance`, categories by name, category history, status counts and per-state sender domains, a card-dependent main action (Approve through the review inbox's `approve-batch` route), the profile creation guide, and "profile" wording in the UI (spec section 3b).
 
-Not done: after approval, attach the PDFs of the email to the transaction and link the source email. Emails keep no attachment bytes (neither the IMAP client nor `email_receipts` stores them), and the link needs a new column (for example `source_email_receipt_id` on the transaction), so it needs a migration, a fetch of the PDFs from IMAP through `shardedSegments`, and a change in `ai/actions`. It is a separate proposal.
+Not done: after approval, attach the PDFs of the email to the transaction and link the source email. Emails keep no attachment bytes (neither the IMAP client nor `email_receipts` stores them), so it needs a migration. The proposal is [`email-receipt-attachments.md`](./email-receipt-attachments.md): it re-reads the message by UID after approval and writes each PDF through `AttachmentsService.create` (the attachment storage provider, not `shardedSegments` directly), needs no change in `ai/actions`, and needs no column on `transactions` for the link, which the applied request already records (`readEnrichedBy`).
 
 ## 11. Deliberately left for later
 

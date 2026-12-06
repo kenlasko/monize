@@ -6,9 +6,14 @@
 
 ## How to use this list (read first, every session)
 
-- **Upstream gate.** Discussion kenlasko/monize#930 has no `approved-to-build`
-  label. This list was executed on a fork branch at the branch author's
-  request; a PR to `main` waits for the maintainer.
+- **Upstream gate.** Discussion kenlasko/monize#930 never carried the
+  `approved-to-build` label; the list was first executed on a fork branch. The
+  gate is passed: the maintainer merged the feature to `main` (PR #1497 on
+  2026-10-09, then #1756, #1770 and #1771), so the remaining work is ordinary
+  follow-up. F4's open item is a new proposal of its own
+  ([`email-receipt-attachments.md`](./email-receipt-attachments.md)) and waits
+  for the maintainer's answers to its section 9 (issue #2858). Checked
+  2026-12-06.
 - **The governing invariants apply to every task:** the mailbox is read, never
   written (INV-RECEIPT-001), and a receipt reaches the ledger only through the
   review card and `/ai/actions/confirm` (INV-RECEIPT-003). A task that writes a
@@ -95,4 +100,4 @@ Files: `backend/src/email-receipts/` (`parsing/`, `proposal/`, `parsers/`, `pipe
 - [x] `fees`, `joinWrapped` fallback, `balanceTolerance`.
 - [x] Categories by name; category history before the AI.
 - [x] Status counts, domains by state, select all, card actions, creation guide.
-- [ ] PDF attachments and source-email link after approval (needs a migration; separate proposal).
+- [ ] PDF attachments and source-email link after approval (needs a migration; separate proposal). Proposed in [`email-receipt-attachments.md`](./email-receipt-attachments.md) with its own [task list](./email-receipt-attachments-tasks.md); waiting for sign-off on its section 9.
