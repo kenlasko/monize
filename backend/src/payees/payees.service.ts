@@ -13,6 +13,7 @@ import { DataSource, In, Not, IsNull } from "typeorm";
 import { Payee } from "./entities/payee.entity";
 import { PayeeAlias } from "./entities/payee-alias.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
+import { assertReconciledRowsMatchingMutable } from "../transactions/reconciled-lock.util";
 import { ScheduledTransaction } from "../scheduled-transactions/entities/scheduled-transaction.entity";
 import { Category } from "../categories/entities/category.entity";
 import {
@@ -2067,6 +2068,11 @@ export class PayeesService {
     const sourcePayee = await this.findOne(userId, sourcePayeeId);
 
     return withScopedDb(this.dataSource, async (m) => {
+      // The merge rewrites the source's transactions, reconciled ones included:
+      // refused under the strict lock, before any write.
+      await assertReconciledRowsMatchingMutable(m, userId, "payee_id = $2", [
+        sourcePayeeId,
+      ]);
       // 1. Point everything that references the source (transactions,
       // scheduled transactions, aliases, warranties, ...) at the target, so the
       // delete below has nothing left to clear.
