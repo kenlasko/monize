@@ -238,4 +238,35 @@ describe("Undo of an edit of a split with a transfer line (integration)", () => 
     const row = await db.manager.findOneByOrFail(Transaction, { id });
     expect(row.status).toBe("VOID");
   });
+
+  it("two concurrent undos each take one entry: no entry is replayed twice (#2709 L-23)", async () => {
+    const ids: string[] = [];
+    for (const description of ["first", "second"]) {
+      const tx = await asUser(() =>
+        transactions.create(userId, {
+          accountId: accountA,
+          transactionDate: "2026-01-15",
+          amount: -10,
+          currencyCode: "USD",
+          description,
+        }),
+      );
+      ids.push(tx.id);
+    }
+    await settlePendingHistoryWrites();
+
+    await Promise.all([
+      asUser(() => history.undo(userId)),
+      asUser(() => history.undo(userId)),
+    ]);
+
+    expect(await db.manager.countBy(Transaction, { userId })).toBe(0);
+    const rows: { is_undone: boolean }[] = await db.query(
+      `SELECT is_undone FROM action_history WHERE user_id = $1`,
+      [userId],
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => r.is_undone)).toBe(true);
+    expect(await balances()).toEqual([1000, 1000]);
+  });
 });
