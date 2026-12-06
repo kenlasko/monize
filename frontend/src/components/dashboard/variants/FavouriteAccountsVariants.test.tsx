@@ -73,6 +73,15 @@ describe.each([
     render(<Variant {...p} />);
     expect(screen.getByRole('img', { name: 'TD Bank' })).toBeInTheDocument();
   });
+
+  it("draws the account's own icon in place of its institution's logo", () => {
+    const p = props({
+      rows: [row({ icon: 'piggy-bank', institutionLogo: { id: 'inst-1', name: 'TD Bank', hasLogo: true } })],
+    });
+    render(<Variant {...p} />);
+    expect(screen.getByTestId('account-icon')).toHaveAttribute('data-icon', 'piggy-bank');
+    expect(screen.queryByRole('img', { name: 'TD Bank' })).not.toBeInTheDocument();
+  });
 });
 
 it('Folio stays the star when there is no institution logo, as Standard does', () => {

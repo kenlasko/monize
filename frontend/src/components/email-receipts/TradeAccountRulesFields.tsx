@@ -41,6 +41,7 @@ export function tradeAccountOptions(
         label: t('accountOption', { name: account.label, currency: account.currencyCode }),
         accountType: account.accountType,
         institutionId: account.institutionId,
+        icon: account.icon,
       })),
   ];
   if (heldId === '' || options.some((option) => option.value === heldId)) return options;

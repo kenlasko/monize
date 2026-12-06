@@ -1,6 +1,6 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { act } from '@testing-library/react';
-import { render, screen, fireEvent, waitFor } from '@/test/render';
+import { render, screen, fireEvent, waitFor, within } from '@/test/render';
 import { AccountForm } from './AccountForm';
 import { Account } from '@/types/account';
 import { exchangeRatesApi } from '@/lib/exchange-rates';
@@ -9,6 +9,7 @@ import { categoriesApi } from '@/lib/categories';
 import { institutionsApi } from '@/lib/institutions';
 import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-decimals';
 import { getSelectByLabel } from '@/test/icon-select';
+import { loadIconTags } from '@/lib/icons/icon-search';
 
 vi.mock('@/lib/accounts', () => ({
   accountsApi: {
@@ -2826,5 +2827,95 @@ describe('AccountForm: a crypto wallet (docs/specs/crypto-accounts.md)', () => {
       expect(disabledTypes()).toEqual([]);
       expect(screen.queryByLabelText(lockHint)).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('AccountForm: the account icon (issue #2843)', () => {
+  const mockOnSubmit = vi.fn().mockResolvedValue(undefined);
+  const mockOnCancel = vi.fn();
+
+  beforeAll(async () => {
+    // The picker's panel reads the search tags; loaded up front so an open
+    // panel renders once (the drawings are preloaded by src/test/setup.ts).
+    await loadIconTags();
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const iconTrigger = () => screen.getByRole('button', { name: 'Icon' });
+  const submitEdit = async () => {
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Update Account/i }));
+    });
+    await waitFor(() => expect(mockOnSubmit).toHaveBeenCalled());
+    return mockOnSubmit.mock.calls[0][0];
+  };
+
+  it('sits on the Account Type row', async () => {
+    await act(async () => {
+      render(<AccountForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+    });
+    const typeCell = screen.getByLabelText('Account Type').closest('div.grid');
+    expect(typeCell).not.toBeNull();
+    expect(typeCell).toContainElement(iconTrigger());
+  });
+
+  it('sends back a stored icon on an untouched save', async () => {
+    await act(async () => {
+      render(
+        <AccountForm
+          account={createExistingAccount({ icon: 'piggy-bank' })}
+          onSubmit={mockOnSubmit}
+          onCancel={mockOnCancel}
+        />,
+      );
+    });
+    expect((await submitEdit()).icon).toBe('piggy-bank');
+  });
+
+  it('sends the picked icon', async () => {
+    await act(async () => {
+      render(
+        <AccountForm account={createExistingAccount()} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />,
+      );
+    });
+    await act(async () => { fireEvent.click(iconTrigger()); });
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'house' }));
+    });
+    expect((await submitEdit()).icon).toBe('house');
+  });
+
+  it('sends null when the stored icon is cleared, so the institution logo returns', async () => {
+    await act(async () => {
+      render(
+        <AccountForm
+          account={createExistingAccount({ icon: 'piggy-bank' })}
+          onSubmit={mockOnSubmit}
+          onCancel={mockOnCancel}
+        />,
+      );
+    });
+    await act(async () => { fireEvent.click(iconTrigger()); });
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'No icon' }));
+    });
+    expect((await submitEdit()).icon).toBeNull();
+  });
+
+  it('omits the icon on a new account that has none', async () => {
+    await act(async () => {
+      render(<AccountForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+    });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Account Name'), { target: { value: 'Everyday' } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Create Account/i }));
+    });
+    await waitFor(() => expect(mockOnSubmit).toHaveBeenCalled());
+    expect(mockOnSubmit.mock.calls[0][0].icon).toBeUndefined();
   });
 });

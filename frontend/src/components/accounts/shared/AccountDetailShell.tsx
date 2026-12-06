@@ -7,7 +7,8 @@ import { ChevronLeftIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { InstitutionLogo, InstitutionLogoData } from '@/components/institutions/InstitutionLogo';
+import type { InstitutionLogoData } from '@/components/institutions/InstitutionLogo';
+import { AccountLogo } from './AccountLogo';
 import { formatAccountType } from '@/lib/account-utils';
 import type { Account } from '@/types/account';
 import { AccountSwitcher } from './AccountSwitcher';
@@ -118,7 +119,9 @@ export function AccountDetailShell({
 
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-center gap-3">
-            {institution && <InstitutionLogo institution={institution} size={28} />}
+            {(account.icon || institution) && (
+              <AccountLogo icon={account.icon} institution={institution} size={28} />
+            )}
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-1">
                 <h1 className="ui-detail-title truncate text-2xl font-bold text-gray-900 dark:text-gray-100">
