@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, forwardRef } from "@nestjs/common";
 import { DataSource, In } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
+import { returnedRows } from "../common/db/query-result";
 import { FxAggregate } from "../common/fx-aggregate";
 import { reportPlacesOf } from "../common/report-figure";
 import {
@@ -63,7 +64,6 @@ import {
   type DailyPositions,
 } from "../net-worth/net-worth.service";
 import {
-  latestPriceObservations,
   notAfterTodaySql,
   readerToday,
   USER_DATED_PRICE_SOURCES,
@@ -926,7 +926,25 @@ export class PortfolioService {
     if (securityIds.length === 0) return new Map();
     return withScopedDb(this.dataSource, async (m) => {
       const day = asOf ?? (await readerToday(m));
-      return latestPriceObservations(m, securityIds, day);
+      const rows = await m.query(
+        `SELECT DISTINCT ON (security_id) security_id, close_price, price_date
+         FROM security_prices
+         WHERE security_id = ANY($1) AND ${notAfterTodaySql("$2", "$3")}
+         ORDER BY security_id, price_date DESC`,
+        [securityIds, day, USER_DATED_PRICE_SOURCES],
+      );
+      const observations = new Map<string, { close: number; date: string }>();
+      for (const price of returnedRows<{
+        security_id: string;
+        close_price: string;
+        price_date: string | Date;
+      }>(rows)) {
+        observations.set(price.security_id, {
+          close: Number(price.close_price),
+          date: priceDateYmd(price.price_date),
+        });
+      }
+      return observations;
     });
   }
 

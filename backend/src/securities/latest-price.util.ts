@@ -1,9 +1,7 @@
 import type { EntityManager } from "typeorm";
-import { returnedRows } from "../common/db/query-result";
 import { todayYMD } from "../common/date-utils";
 import { getRequestContext } from "../common/request-context";
 import { userTodayYMD } from "../common/users-by-timezone.util";
-import { priceDateYmd } from "./daily-change.util";
 import { MARKET_PRICED_TRADE_ACTIONS } from "./investment-replay.util";
 import {
   KMY_PRICE_SOURCE,
@@ -61,38 +59,4 @@ export function notAfterTodaySql(
 export async function readerToday(m: EntityManager): Promise<string> {
   const userId = getRequestContext()?.userId;
   return userId ? userTodayYMD(m, userId) : todayYMD();
-}
-
-/**
- * The newest close on or before `asOf` (the user's today) for each security. A
- * future-dated row (a future-dated trade's price, a mistyped manual price) is
- * not current until its day; a provider row gets one day of slack.
- */
-export async function latestPriceObservations(
-  m: EntityManager,
-  securityIds: string[],
-  asOf: string,
-): Promise<Map<string, { close: number; date: string }>> {
-  const observations = new Map<string, { close: number; date: string }>();
-  if (securityIds.length === 0) return observations;
-
-  const latestPrices = await m.query(
-    `SELECT DISTINCT ON (security_id) security_id, close_price, price_date
-     FROM security_prices
-     WHERE security_id = ANY($1) AND ${notAfterTodaySql("$2", "$3")}
-     ORDER BY security_id, price_date DESC`,
-    [securityIds, asOf, USER_DATED_PRICE_SOURCES],
-  );
-
-  for (const price of returnedRows<{
-    security_id: string;
-    close_price: string;
-    price_date: string | Date;
-  }>(latestPrices)) {
-    observations.set(price.security_id, {
-      close: Number(price.close_price),
-      date: priceDateYmd(price.price_date),
-    });
-  }
-  return observations;
 }
