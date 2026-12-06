@@ -254,7 +254,7 @@ implied.
 | INV-SEARCH-003 | Every term of a search holds on the row the query counts; every call site searches at split grain | enforced |
 | INV-SEARCH-004 | Matching a search never multiplies a counted row | enforced |
 | INV-SEARCH-005 | The assistant's totals and rows read the search string alike | enforced |
-| INV-WTY-001 | A warranty never writes a ledger row, a balance or a holding | partial |
+| INV-WTY-001 | A warranty never writes a ledger row, a balance or a holding | enforced |
 | INV-WTY-002 | Every warranty status a surface prints is the server's, from one function | partial |
 | INV-WTY-003 | An attachment has exactly one transaction, warranty, shared-group or shared-entry parent; a transaction's attachments include linked warranty documents through one fragment | enforced |
 | INV-WTY-004 | Each warranty reminder threshold notifies once per (warranty, expiry date, threshold), across replicas | enforced |
@@ -11162,7 +11162,32 @@ Enforcement         warranties.guard.spec.ts walks every non-spec source under
                     convert-to-transfer), of AccountsService or its module,
                     HoldingsService, InvestmentTransactionsService or
                     SecuritiesModule, and any mention of those four service
-                    names; the failure message names WTY-001. The service
+                    names. Its ledgerEntityWriteOffences fails the same
+                    offence through an entity the module may import
+                    (Transaction, TransactionSplit, Account, Holding,
+                    InvestmentTransaction, or an import alias of one): a
+                    write call (save, insert, update, upsert, delete, remove,
+                    softDelete, softRemove, restore, recover, increment,
+                    decrement, clear) on a getRepository of one (as argument
+                    or generic) or a createQueryBuilder over one, directly,
+                    through a name whose nearest binding is one, or through
+                    a parameter typed Repository or a query builder of one;
+                    such a repository handed to another call or returned;
+                    an EntityManager or query-builder write naming one or its
+                    quoted table, public. prefix or not (update(X),
+                    insert().into(X), delete(), softDelete() or restore()
+                    then from(X)); create, preload or merge of one, or new
+                    of one; and raw SQL INSERT INTO, DELETE FROM, MERGE INTO,
+                    TRUNCATE or UPDATE ... SET on transactions,
+                    transaction_splits, accounts, holdings or
+                    investment_transactions, in any case, double-quoted or
+                    public-qualified. The scan reads the module's own source;
+                    a ledger repository bound to a name and passed to a
+                    helper outside the module is not followed (the import
+                    ban and review hold that). Warranty surfaces outside the
+                    module (the MCP and assistant warranty tools) read
+                    through WarrantiesService.
+                    The failure message names WTY-001. The service
                     reaches a purchase and a payee through their entities, by
                     read only (assertOwnedTransaction in
                     warranties.service.ts, loadLinkedTransactions in
@@ -11171,19 +11196,13 @@ Concurrency scope   --
 Retry semantics     --
 Crash semantics     --
 Failure response    --
-Required tests      Source scan: the guard, with planted offences as its
-                    negative control.
-Status              partial
+Required tests      Source scan: warranties.guard.spec.ts, with planted
+                    offences as its negative control (each import, each
+                    spelling of an entity write, each SQL write) and the
+                    module's own reads and its own-table writes as the
+                    positive control.
+Status              enforced
 ```
-
-Status is `partial` because the scan holds the writer services' door and not a
-write through an entity the module may import: a save on
-`getRepository(Transaction)`, or raw SQL writing `transactions`, `accounts` or
-`holdings` from inside `backend/src/warranties/`, would pass it. There is none
-(read on 2026-10-21: the module's two uses of the `Transaction` repository are a
-`findOne` and a select). It becomes `enforced` when the scan also fails a write
-call on those entities' repositories and an `INSERT`, `UPDATE` or `DELETE` that
-names one of those tables.
 
 ### INV-WTY-002 -- every warranty status is the server's
 
