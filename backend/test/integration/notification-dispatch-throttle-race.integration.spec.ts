@@ -126,6 +126,8 @@ describe("notification dispatch throttle race (integration, INV-DISPATCH-003)", 
     expect(sendToUser).toHaveBeenCalledTimes(1);
   });
 
+  // Not a race proof: the result is the same in either commit order. It pins
+  // that the locked path still lets a strict escalation through.
   it("sends a strict escalation even though a prior row is in the window", async () => {
     await notifyAs(NotificationSeverity.WARNING, "first");
     expect(sendToUser).toHaveBeenCalledTimes(1);

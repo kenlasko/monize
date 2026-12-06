@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { findRepoRoot, gitListFiles, requireRepoRoot } from "./repo-tree.util";
 
@@ -11,16 +11,16 @@ import { findRepoRoot, gitListFiles, requireRepoRoot } from "./repo-tree.util";
 const SELF = "backend/src/common/focused-tests.guard.spec.ts";
 
 // The fixtures below are assembled so this file does not contain a banned token.
-const BANNED = /\b(it|test|describe)\.only\b|\b(fit|fdescribe|ftest)\s*\(/;
+const BANNED =
+  /\b(it|test|describe)(\.(concurrent|failing))*\.only\b|\b(fit|fdescribe|ftest)\s*(\.each\s*)?\(/;
 
-function isComment(line: string): boolean {
-  const t = line.trim();
-  return (
-    t.startsWith("//") ||
-    t.startsWith("*") ||
-    t.startsWith("/*") ||
-    t.startsWith("*/")
-  );
+/** The code on a line: block-comment text removed, and nothing for a comment line. */
+function codeOf(line: string): string {
+  const code = line.replace(/\/\*.*?\*\//g, "").replace(/^.*\*\//, "");
+  const t = code.trim();
+  return t.startsWith("//") || t.startsWith("*") || t.startsWith("/*")
+    ? ""
+    : code;
 }
 
 describe("no focused test is committed", () => {
@@ -36,6 +36,8 @@ describe("no focused test is committed", () => {
         f.endsWith(".e2e-spec.ts") ||
         (f.startsWith("backend/test/") && f.endsWith(".ts"))),
   );
+  // A spec deleted from the tree but not yet `git rm`'d is still listed.
+  const present = subjects.filter((f) => existsSync(join(root, f)));
 
   it("finds the specs it is meant to scan", () => {
     // 1737 subjects at the time of writing; the floor fails an empty or
@@ -48,11 +50,11 @@ describe("no focused test is committed", () => {
 
   it("has no it.only, test.only, describe.only, fit, fdescribe or ftest", () => {
     const offenders: string[] = [];
-    for (const f of subjects) {
+    for (const f of present) {
       readFileSync(join(root, f), "utf8")
         .split("\n")
         .forEach((line, i) => {
-          if (!isComment(line) && BANNED.test(line)) {
+          if (BANNED.test(codeOf(line))) {
             offenders.push(`${f}:${i + 1}`);
           }
         });
@@ -69,8 +71,14 @@ describe("no focused test is committed", () => {
         "  fit" + "('x', () => {});",
         "fdescribe" + "('x', () => {});",
         "ftest" + "('x', () => {});",
+        "fit" + ".each([[1]])('x', () => {});",
+        "fdescribe" + ".each([[1]])('x', () => {});",
+        "test.concurrent" + ".only('x', async () => {});",
+        "it.failing" + ".only('x', () => {});",
+        "/* focus while debugging */ it" + ".only('x', () => {});",
+        "*/ fit" + "('x', () => {});",
       ]) {
-        expect(BANNED.test(bad)).toBe(true);
+        expect(BANNED.test(codeOf(bad))).toBe(true);
       }
     });
 
@@ -82,9 +90,10 @@ describe("no focused test is committed", () => {
         "benefit(1);",
         "const fitted = 1;",
         "// never use it" + ".only",
+        " * a stray it" + ".only skips the rest of the file",
+        "/* it" + ".only */ it('x', () => {});",
       ]) {
-        // Comment lines are skipped by the scan, not by the matcher.
-        expect(isComment(ok) ? false : BANNED.test(ok)).toBe(false);
+        expect(BANNED.test(codeOf(ok))).toBe(false);
       }
     });
   });

@@ -9035,7 +9035,7 @@ Failure response    A suppressed fan-out is a skipped send; the row is already
 Required tests      notification-dispatch.service.spec.ts;
                     test/integration/notification-dispatch-throttle-race.integration.spec.ts
                     (two same-category events on two connections: both rows,
-                    one send; a strict escalation is still sent).
+                    one send).
 Status              enforced
 ```
 

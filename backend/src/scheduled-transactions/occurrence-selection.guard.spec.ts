@@ -85,13 +85,13 @@ const BASE_READ = /(?<!\.)\.base\b/;
 const STORED_SIGN = /Number\(\s*\w+\??\.amount\s*\)[\s)]*[<>]/;
 
 /**
- * An override's amount defaulted to another row's amount:
- * `nextOverride?.amount ?? st.amount`. `?? null` is the correct "unknown" and
- * does not match. Unlike the scans above this one reads every source file, so a
+ * An override's amount defaulted to the schedule's: `nextOverride?.amount ??
+ * st.amount`, or to a bare `amount` taken from it. `?? null` is the correct
+ * "unknown" and does not match. Unlike the scans above this one reads every source file, so a
  * new surface that never imports the resolver cannot fall back to the snapshot.
  */
 const OVERRIDE_FALLBACK =
-  /[Oo]verride\w*\??\.amount\s*(\?\?|\|\|)\s*(Number\(\s*)?\w+\??\.amount\b/;
+  /[Oo]verride\w*\??\.amount\s*(\?\?|\|\|)\s*(Number\(\s*)?(?!null\b|undefined\b)[A-Za-z_$][\w$]*(\??\.amount)?\b/;
 
 /**
  * The files that hold a resolved occurrence or the resolver's own result -- the
@@ -311,9 +311,10 @@ describe("occurrence selection stays in one place", () => {
     expect(offenders).toEqual([]);
   });
 
-  // Wider than the resolver's consumers: a file that holds schedule rows
-  // without importing the resolver can still read the snapshot's sign.
-  it("decides direction from the occurrence in every file that holds a schedule", () => {
+  // Wider than the resolver's consumers: a file that imports the schedule
+  // entity without the resolver can still read the snapshot's sign. A file that
+  // reaches schedule rows only through raw SQL or a DTO is not selected.
+  it("decides direction from the occurrence in every file that imports a schedule", () => {
     const DECIDERS = ["scheduled-transactions/scheduled-occurrence.service.ts"];
     // Counted, reviewed exceptions: a hit per line.
     const ALLOWED_STORED_SIGN = new Map([
@@ -481,6 +482,7 @@ describe("occurrence selection stays in one place", () => {
         "const a = nextOverride?.amount || st.amount;",
         "const a = Number(override.amount ?? schedule.amount);",
         "const a = override?.amount ?? Number(scheduled.amount);",
+        "return nextOverride?.amount ?? amount;",
       ]) {
         expect(OVERRIDE_FALLBACK.test(bad)).toBe(true);
       }
@@ -488,6 +490,7 @@ describe("occurrence selection stays in one place", () => {
         "const a = storedOverride?.amount ?? null;",
         "const a = override.amount ?? null;",
         "amount: override.amount ?? null,",
+        "const a = override?.amount ?? undefined;",
       ]) {
         expect(OVERRIDE_FALLBACK.test(ok)).toBe(false);
       }
