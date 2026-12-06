@@ -32,10 +32,11 @@ const BUILDER_IMPORT =
  * file in the scanned modules builds one; the builder binds its own.
  */
 const HAND_PATTERNS: readonly RegExp[] = [
-  // `%${q}%`, `%${q}`, `${q}%`: a % beside an interpolation
-  /%\$\{|\$\{(?:[^{}`]|\{[^{}`]*\})*\}%/,
+  // `%${q}%`, `%${q}`, `${q}%`: a % beside an interpolation, on either
+  // line of one that wraps
+  /%\$\{|\}%/,
   // '%' + q, q + '%' (the other operand not a literal)
-  /(['"`])%\1\s*\+\s*(?!['"`])\S/,
+  /(['"`])%\1\s*\+\s*(?:$|(?!['"`])\S)/,
   /(?<!['"`]\s*)\+\s*(['"`])%\1/,
   // '%'.concat(q), q.concat('%'), CONCAT('%', $1, '%')
   /(['"`])%\1\s*\.\s*concat\s*\(/,
@@ -156,7 +157,7 @@ describe("transaction search has one door (INV-SEARCH-001)", () => {
     }
   });
 
-  it("never hand-builds a LIKE pattern around a search string", () => {
+  it("never hand-builds a LIKE pattern outside the builder", () => {
     // The transactions module, where the search string lives, and the custom
     // report engine, whose text filters go through the door too (audit A26-L12).
     const offenders = files
@@ -174,9 +175,10 @@ describe("transaction search has one door (INV-SEARCH-001)", () => {
       );
     if (offenders.length > 0) {
       throw new Error(
-        `A search string is escaped once, inside the clause builder; pass ` +
-          `the raw string to applyTransactionSearch instead of wrapping it ` +
-          `in %...% here:\n  ${offenders.join("\n  ")}`,
+        `A LIKE pattern is built once, beside the clause builder: pass a ` +
+          `search string raw to applyTransactionSearch, and bind ` +
+          `containsLikePattern(value) for any other contains filter, instead ` +
+          `of wrapping a value in %...% here:\n  ${offenders.join("\n  ")}`,
       );
     }
   });
@@ -199,6 +201,12 @@ describe("transaction search has one door (INV-SEARCH-001)", () => {
       ["const p = `%${q}%`;"],
       ["params.term = `${term}%`;"],
       ["const like = `%${escapeLikePattern(text)}`;"],
+      // Escaping first does not make a hand-built pattern the builder's: the
+      // tag-key filter's former spelling, now containsLikePattern.
+      [
+        'params[`${p}Val`] = `%${escapeLikePattern((filter.value ?? "").trim())}%`;',
+      ],
+      ["const like = `%${escapeLikePattern(domain)}`;"],
       ["const like = `%${escapeLikePattern(fn({ a }))}%`;"],
       ["const p = '%' + q + '%';"],
       ['const p = "%" + filters.text;'],
@@ -210,6 +218,8 @@ describe("transaction search has one door (INV-SEARCH-001)", () => {
       ["qb.andWhere(\"t.payee_name ILIKE '%' || :q || '%'\", { q });"],
       ["qb.andWhere(`t.memo LIKE CONCAT('%', :q, '%')`, { q });"],
       ["const sql = `WHERE description ILIKE $1 || '%'`;"],
+      ["const p = '%' +"],
+      ["  q}%`;"],
     ])("catches a hand-built pattern: %s", (line) => {
       expect(isHandPattern(line)).toBe(true);
     });
@@ -221,6 +231,7 @@ describe("transaction search has one door (INV-SEARCH-001)", () => {
       ["const both = '%' + '%';"],
       ["const week = (day + 7) % 7;"],
       ["const tpl = `${a}-${b}`;"],
+      ['params[`${p}Val`] = containsLikePattern((filter.value ?? "").trim());'],
     ])("leaves what is not a pattern around a value alone: %s", (line) => {
       expect(isHandPattern(line)).toBe(false);
     });
