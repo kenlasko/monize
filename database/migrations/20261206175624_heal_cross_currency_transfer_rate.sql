@@ -28,6 +28,8 @@
 -- Deliberately not healed:
 --   * a pair whose amounts an earlier 1:1 edit already made equal: it reads
 --     as a genuine 1:1 transfer and cannot be told apart from one;
+--   * the before-snapshot of an undo recorded before this ran: undoing that
+--     edit restores the rate 1 it holds;
 --   * a row with a zero amount on either side, or two amounts of one sign: no
 --     positive rate can be derived from them;
 --   * a derived rate that rounds to exactly 1 (a genuine 1:1 pair) or that the

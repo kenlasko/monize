@@ -275,6 +275,34 @@ describe("migration 20261206175624 heals a cross-currency transfer's rate", () =
     expect((await rateOf(parent)).rate).toBe(1);
   });
 
+  it("gives an incoming split line's counterpart the line's rate too", async () => {
+    const parent = await seed({
+      accountId: usdId,
+      currency: "USD",
+      amount: 100,
+      isTransfer: false,
+    });
+    const counterpart = await seed({
+      accountId: gbpId,
+      currency: "GBP",
+      amount: -78.4,
+    });
+    await dataSource.query(
+      `UPDATE transactions SET linked_transaction_id = $1 WHERE id = $2`,
+      [parent, counterpart],
+    );
+    await dataSource.query(
+      `INSERT INTO transaction_splits
+         (transaction_id, kind, transfer_account_id, linked_transaction_id, amount)
+       VALUES ($1, 'transfer', $2, $3, 100)`,
+      [parent, gbpId, counterpart],
+    );
+
+    await applyMigration();
+
+    expect(await rateOf(counterpart)).toEqual({ rate: 0.784, amount: -78.4 });
+  });
+
   it("changes nothing on a second pass", async () => {
     const { into } = await pair({
       from: usdId,

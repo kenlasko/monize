@@ -1076,10 +1076,12 @@ function differentKnownCurrencies(a: string, b: string): boolean {
  *
  * Money records amounts, not a rate, so the mapper derives the one the app
  * writes: the receiving leg stores received / sent (receiving-currency units
- * per sending unit), the sending leg 1. A split's transfer line is the sending
- * side and the row it links the receiving side (`docs/financial-semantics.md`,
- * "A transfer line's received amount"). Same currency, a zero side, or two
- * amounts of one sign leave both at 1; a rate the column cannot hold too.
+ * per sending unit), the sending leg 1. A split's transfer line keeps 1 and
+ * the row it links holds |counterpart| / |line|, whichever way the money
+ * moves (`resolveSplitTransferAmount`; `docs/financial-semantics.md`, "A
+ * transfer line's received amount"). Same currency, an unknown currency, a
+ * zero side, or two amounts of one sign leave both at 1; a rate the column
+ * cannot hold too.
  */
 export function withTransferRates(
   transactions: readonly MappedTransaction[],
