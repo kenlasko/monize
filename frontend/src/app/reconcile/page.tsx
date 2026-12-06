@@ -25,6 +25,7 @@ import {
 } from '@/components/reconcile/reconcile-rows';
 import { transactionsApi } from '@/lib/transactions';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
+import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { accountsApi } from '@/lib/accounts';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
@@ -317,6 +318,7 @@ function ReconcileContent() {
       toast.error(getErrorMessage(error, t('toasts.loadDataFailed')));
     }
   }, [selectedAccountId, statementDate, statementBalance, t]);
+  useOnUndoRedo(reloadReconciliationData);
 
   const handleFormSuccess = useCallback(async () => {
     closeTransactionModal();
@@ -424,8 +426,11 @@ function ReconcileContent() {
     return roundToDecimals((statementBalance ?? 0) - newBalance, reconcileDecimals);
   }, [reconciliationData, selectedTransactions, statementBalance, reconcileDecimals, reconcileMoneyDecimals]);
 
+  // One predicate for the indicator, the Finish guard and the Finish button.
+  const isBalanced = Math.abs(calculatedDifference) < differenceTolerance;
+
   const handleFinishReconciliation = async () => {
-    if (Math.abs(calculatedDifference) > differenceTolerance) {
+    if (!isBalanced) {
       toast.error(t('toasts.differenceRequired', { amount: formatAccountAmount(0) }));
       return;
     }
@@ -614,12 +619,12 @@ function ReconcileContent() {
             </div>
             <div
               className="ui-recon-cell ui-recon-diff"
-              data-balanced={Math.abs(calculatedDifference) < differenceTolerance ? 'true' : 'false'}
+              data-balanced={isBalanced ? 'true' : 'false'}
             >
               <p className="ui-recon-label text-xs text-gray-500 dark:text-gray-400 uppercase">{t('summary.difference')}</p>
               <p
                 className={`ui-recon-figure text-lg font-semibold ${
-                  Math.abs(calculatedDifference) < differenceTolerance
+                  isBalanced
                     ? 'text-green-600 dark:text-green-400'
                     : 'text-red-600 dark:text-red-400'
                 }`}
@@ -703,7 +708,7 @@ function ReconcileContent() {
             <Button
               onClick={handleFinishReconciliation}
               isLoading={isReconciling}
-              disabled={Math.abs(calculatedDifference) > differenceTolerance || selectedTransactionIds.size === 0}
+              disabled={!isBalanced || selectedTransactionIds.size === 0}
             >
               {t('list.finish')}
             </Button>

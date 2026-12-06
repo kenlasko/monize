@@ -3,6 +3,7 @@ import { clearCurrencyDecimals, registerCurrencyDecimals } from '@/lib/currency-
 import { render, screen, waitFor, fireEvent, within, act, cleanup } from '@/test/render';
 import ReconcilePage from './page';
 import { TransactionStatus } from '@/types/transaction';
+import { notifyUndoRedo } from '@/lib/undoRedoSignal';
 import { getSelectByLabel, querySelectByLabel } from '@/test/icon-select';
 
 /**
@@ -620,6 +621,37 @@ describe('ReconcilePage', () => {
     it('disables Finish button when difference exceeds tolerance', async () => {
       await advanceToReconcileStep();
       expect(screen.getByText('Finish Reconciliation')).toBeDisabled();
+    });
+
+    it('treats a difference of one minor unit as not balanced and keeps Finish disabled', async () => {
+      // 1500 - (1000 + 499.99) = 0.01 for a two-place currency.
+      mockGetReconciliationData.mockResolvedValue({
+        ...mockReconciliationData,
+        transactions: [
+          { id: 'tx-1', transactionDate: '2026-02-01', payee: null, payeeName: 'Deposit', category: null, amount: 499.99, status: TransactionStatus.CLEARED },
+        ],
+      });
+      await advanceToReconcileStep();
+      expect(screen.getByText('$0.01')).toBeInTheDocument();
+      expect(screen.getByText('Difference').closest('[data-balanced]')).toHaveAttribute('data-balanced', 'false');
+      expect(screen.getByText('Finish Reconciliation')).toBeDisabled();
+    });
+
+    it('refetches the list after a global undo or redo', async () => {
+      await advanceToReconcileStep();
+      expect(screen.getByText('Salary')).toBeInTheDocument();
+      const calls = mockGetReconciliationData.mock.calls.length;
+      mockGetReconciliationData.mockResolvedValue({
+        ...mockReconciliationData,
+        transactions: [
+          { id: 'tx-9', transactionDate: '2026-02-01', payee: null, payeeName: 'Restored Row', category: null, amount: -5, status: TransactionStatus.CLEARED },
+        ],
+      });
+      await act(async () => {
+        notifyUndoRedo();
+      });
+      await waitFor(() => expect(screen.getByText('Restored Row')).toBeInTheDocument());
+      expect(mockGetReconciliationData).toHaveBeenCalledTimes(calls + 1);
     });
 
     const coinReconcile = async (statementBalance: string) => {
