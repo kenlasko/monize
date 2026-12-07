@@ -6826,6 +6826,15 @@ Enforcement         backend/src/auth/credential-revocation.ts.
                     at error with the account id and rethrown, never reported as a
                     clean reset. POST /auth/tokens carries
                     @RequireStepUp("personal-access-token") under StepUpGuard.
+                    A replaced temporary password does not claim the login
+                    either: the /register claim of a delegate-only login
+                    (commitDelegateClaim, auth/delegate-claim.ts) writes in one
+                    transaction that locks the login FOR NO KEY UPDATE, the
+                    owner's reset's mode, re-verifies the proof against the
+                    locked row's hash when it is not the one already checked,
+                    and writes only the claim's columns (CONC-008); it used to
+                    save the snapshot it had verified against, over a reset that
+                    committed in between.
 Concurrency scope   per account
 Failure response    a failed OAuth sweep after the commit surfaces as an error; the
                     password has changed and the log line names the account whose
@@ -6844,7 +6853,12 @@ Required tests      Unit: auth-email.service.spec.ts, users.service.spec.ts,
                     owner-of-delegate reset), and installs a statement-level
                     BEFORE UPDATE trigger on personal_access_tokens to assert a
                     failed PAT revocation leaves the admin and delegate resets'
-                    password, and the disable, unchanged. Still owed: a
+                    password, and the disable, unchanged.
+                    test/integration/delegate-claim-reset-race.integration.spec.ts
+                    commits an owner's reset between a delegate claim's password
+                    check and its write, under the unprivileged role, and asserts
+                    the claim with the old temporary password is refused and the
+                    reset's hash stands. Still owed: a
                     real-database test that a PAT minted before a reset is refused
                     by the bearer guard after it.
 Status              enforced
