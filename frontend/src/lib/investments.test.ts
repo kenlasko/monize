@@ -508,6 +508,17 @@ describe('investmentsApi', () => {
     expect(result.holdingsUpdated).toBe(2);
   });
 
+  it('rebuildHoldings drops the cached balances, not only the investment reads (INV-CACHE-001)', async () => {
+    setCache('accounts:all:false', [{ id: 'brokerage' }]);
+    setCache('budgets:dashboard', { spent: 1 });
+    vi.mocked(apiClient.post).mockResolvedValue({
+      data: { holdingsCreated: 0, holdingsUpdated: 1, holdingsDeleted: 0 },
+    });
+    await investmentsApi.rebuildHoldings();
+    expect(getCached('accounts:all:false')).toBeUndefined();
+    expect(getCached('budgets:dashboard')).toBeUndefined();
+  });
+
   it('getHoldingAt passes params', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: { quantity: 10, averageCost: 50 } });
     await investmentsApi.getHoldingAt({
@@ -682,6 +693,13 @@ describe('investmentsApi', () => {
         const result = await investmentsApi.recomputeSecurityBondPrices('s-1');
         expect(apiClient.post).toHaveBeenCalledWith('/bonds/securities/s-1/recompute');
         expect(result).toEqual({ written: 0, deleted: 0 });
+      });
+
+      it('drops the cached balances when rows were written, as a stored price does (INV-CACHE-001)', async () => {
+        setCache('accounts:all:false', [{ id: 'brokerage' }]);
+        vi.mocked(apiClient.post).mockResolvedValue({ data: { written: 1, deleted: 0 } });
+        await investmentsApi.recomputeSecurityBondPrices('s-1');
+        expect(getCached('accounts:all:false')).toBeUndefined();
       });
 
       it('drops the cached prices when rows were written', async () => {

@@ -5680,6 +5680,465 @@ describe("ActionHistoryService", () => {
     });
   });
 
+  /**
+   * Every undo or redo that moves a balance or a holding queues the net-worth
+   * recompute of the accounts it moved, the dispatch its forward write makes,
+   * after the commit and never inside it (INV-CACHE-001).
+   */
+  describe("net-worth recompute after an undo or redo (INV-CACHE-001)", () => {
+    let order: string[];
+
+    beforeEach(() => {
+      order = [];
+      // The transaction's callback returning is its commit.
+      const run = mockDataSource.transaction.getMockImplementation()!;
+      mockDataSource.transaction.mockImplementation(
+        async (...args: unknown[]) => {
+          const result = await run(...args);
+          order.push("commit");
+          return result;
+        },
+      );
+      netWorth.triggerDebouncedRecalc.mockImplementation(
+        (accountId: string) => {
+          order.push(`recompute:${accountId}`);
+        },
+      );
+    });
+
+    /**
+     * Each account recomputed once, all after the undo's own commit (the last
+     * one: a handler may read on a short connection of its own first).
+     */
+    const expectRecomputedAfterCommit = (accountIds: string[]) => {
+      const commit = order.lastIndexOf("commit");
+      expect(commit).toBeGreaterThanOrEqual(0);
+      expect(
+        order.slice(0, commit).filter((e) => e.startsWith("recompute:")),
+      ).toEqual([]);
+      expect(order.slice(commit + 1).sort()).toEqual(
+        accountIds.map((id) => `recompute:${id}`).sort(),
+      );
+      for (const accountId of accountIds) {
+        expect(netWorth.triggerDebouncedRecalc).toHaveBeenCalledWith(
+          accountId,
+          userId,
+        );
+      }
+    };
+
+    const balanceRow = [{ opening_balance: "0", tx_sum: "0" }];
+
+    const transactionUpdate = {
+      ...mockAction,
+      entityType: "transaction",
+      action: "update",
+      entityId: "tx-1",
+      beforeData: { accountId: "acc-1", amount: 50 },
+      afterData: { accountId: "acc-2", amount: 100 },
+    };
+
+    it("a transaction edit's undo: the account it returns to and the one it leaves", async () => {
+      mockRepository.findOne.mockResolvedValue(transactionUpdate);
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        id: "tx-1",
+        userId,
+        accountId: "acc-2",
+      });
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockResolvedValue(balanceRow);
+
+      await service.undo(userId);
+
+      expectRecomputedAfterCommit(["acc-1", "acc-2"]);
+    });
+
+    it("a transaction edit's redo: the same two accounts", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...transactionUpdate,
+        isUndone: true,
+      });
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        id: "tx-1",
+        userId,
+        accountId: "acc-1",
+      });
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockResolvedValue(balanceRow);
+
+      await service.redo(userId);
+
+      expectRecomputedAfterCommit(["acc-1", "acc-2"]);
+    });
+
+    it("a transaction delete's undo: the restored row's account", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        entityType: "transaction",
+        action: "delete",
+        entityId: "tx-1",
+        beforeData: {
+          id: "tx-1",
+          accountId: "acc-1",
+          transactionDate: "2024-01-15",
+          amount: -45.5,
+          currencyCode: "USD",
+          status: "UNRECONCILED",
+          isSplit: false,
+          isTransfer: false,
+          splits: [],
+        },
+        afterData: null,
+      });
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        id: "acc-1",
+        userId,
+        currencyCode: "USD",
+      });
+      mockQueryRunner.query.mockResolvedValue(balanceRow);
+
+      await service.undo(userId);
+
+      expectRecomputedAfterCommit(["acc-1"]);
+    });
+
+    it("a transfer create's undo: both legs' accounts", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        entityType: "transfer",
+        action: "create",
+        entityId: "tx-from",
+        afterData: {
+          fromTransactionId: "tx-from",
+          toTransactionId: "tx-to",
+          fromAccountId: "acc-1",
+          toAccountId: "acc-2",
+        },
+      });
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        id: "tx-from",
+        userId,
+        accountId: "acc-1",
+      });
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.manager.delete.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockImplementation(
+        lockQueries(balanceRow, {
+          transactions: [
+            lockedTx("tx-from", "acc-1"),
+            lockedTx("tx-to", "acc-2"),
+          ],
+          existing: ["tx-from", "tx-to"],
+        }),
+      );
+
+      await service.undo(userId);
+
+      expectRecomputedAfterCommit(["acc-1", "acc-2"]);
+    });
+
+    it("a transfer delete's undo: both restored legs' accounts", async () => {
+      const leg = {
+        transactionDate: "2024-01-15",
+        currencyCode: "USD",
+        isTransfer: true,
+      };
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        entityType: "transfer",
+        action: "delete",
+        entityId: "tx-from",
+        beforeData: {
+          fromTransaction: {
+            id: "tx-from",
+            accountId: "acc-1",
+            amount: -100,
+            ...leg,
+          },
+          toTransaction: {
+            id: "tx-to",
+            accountId: "acc-2",
+            amount: 100,
+            ...leg,
+          },
+        },
+        afterData: null,
+      });
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockResolvedValue(balanceRow);
+
+      await service.undo(userId);
+
+      expectRecomputedAfterCommit(["acc-1", "acc-2"]);
+    });
+
+    it("an investment create's undo: the brokerage and the cash account", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        entityType: "investment_transaction",
+        action: "create",
+        entityId: "inv-1",
+        afterData: { id: "inv-1" },
+      });
+      mockQueryRunner.manager.findOne
+        .mockResolvedValueOnce(invEntity("inv-1", "brokerage", "cash-tx-1"))
+        .mockResolvedValueOnce({ id: "cash-tx-1", accountId: "cash" });
+      mockQueryRunner.manager.remove.mockResolvedValue(undefined);
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockImplementation(
+        lockQueries(balanceRow, {
+          investment: [lockedInv("inv-1", "brokerage", "cash-tx-1")],
+          transactions: [lockedTx("cash-tx-1", "cash")],
+        }),
+      );
+
+      await service.undo(userId);
+
+      expectRecomputedAfterCommit(["brokerage", "cash"]);
+    });
+
+    it("an investment delete's undo: the brokerage and the restored cash row's account", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        entityType: "investment_transaction",
+        action: "delete",
+        entityId: "inv-1",
+        beforeData: {
+          id: "inv-1",
+          accountId: "brokerage",
+          securityId: "sec-1",
+          action: "BUY",
+          transactionDate: "2024-01-15",
+          quantity: 10,
+          price: 100,
+          commission: 0,
+          totalAmount: 1000,
+          transactionId: "cash-1",
+          linkedCashTransaction: {
+            id: "cash-1",
+            accountId: "cash",
+            transactionDate: "2024-01-15",
+            amount: -1000,
+            currencyCode: "USD",
+          },
+        },
+        afterData: null,
+      });
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockResolvedValue(balanceRow);
+
+      await service.undo(userId);
+
+      expectRecomputedAfterCommit(["brokerage", "cash"]);
+    });
+
+    it("a security transfer edit's undo: both legs' accounts, before and after", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        entityType: "investment_transaction",
+        action: "update",
+        entityId: "inv-out",
+        beforeData: {
+          id: "inv-out",
+          accountId: "acc-1",
+          securityId: "sec-1",
+          action: "TRANSFER_OUT",
+          transactionDate: "2024-01-15",
+          quantity: 100,
+          linkedTransactionId: "inv-in",
+          linkedTransferLeg: {
+            id: "inv-in",
+            accountId: "acc-2",
+            securityId: "sec-1",
+            action: "TRANSFER_IN",
+            transactionDate: "2024-01-15",
+            quantity: 100,
+            linkedTransactionId: "inv-out",
+          },
+        },
+        afterData: { id: "inv-out", accountId: "acc-3", quantity: 50 },
+      });
+      // The out leg sits in acc-3 now (the edit moved it there).
+      mockQueryRunner.manager.findOne.mockImplementation(
+        async (_entity: unknown, options: { where: { id: string } }) =>
+          options.where.id === "inv-out"
+            ? { id: "inv-out", accountId: "acc-3" }
+            : { id: "inv-in", accountId: "acc-2" },
+      );
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockQueryRunner.query.mockResolvedValue([]);
+
+      await service.undo(userId);
+
+      expectRecomputedAfterCommit(["acc-1", "acc-2", "acc-3"]);
+    });
+
+    it("a bulk delete's undo: every restored row's account", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        entityType: "bulk_transaction",
+        action: "bulk_delete",
+        entityId: null,
+        beforeData: {
+          transactions: [
+            {
+              id: "tx-1",
+              accountId: "acc-1",
+              transactionDate: "2024-01-15",
+              amount: -50,
+              currencyCode: "USD",
+            },
+            {
+              id: "tx-2",
+              accountId: "acc-2",
+              transactionDate: "2024-01-16",
+              amount: -75,
+              currencyCode: "USD",
+            },
+          ],
+        },
+      });
+      mockQueryRunner.query.mockResolvedValue(balanceRow);
+
+      await service.undo(userId);
+
+      expectRecomputedAfterCommit(["acc-1", "acc-2"]);
+    });
+
+    it("a bulk update's undo: every restored row's account", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        entityType: "bulk_transaction",
+        action: "bulk_update",
+        entityId: null,
+        beforeData: {
+          transactions: [
+            { id: "tx-1", accountId: "acc-1", status: "UNRECONCILED" },
+            { id: "tx-2", accountId: "acc-2", status: "UNRECONCILED" },
+          ],
+        },
+        afterData: {
+          transactions: [
+            { id: "tx-1", status: "VOID" },
+            { id: "tx-2", status: "VOID" },
+          ],
+        },
+      });
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockLockedRows({
+        "tx-1": { account_id: "acc-1", amount: "-10", status: "VOID" },
+        "tx-2": { account_id: "acc-2", amount: "-20", status: "VOID" },
+      });
+
+      await service.undo(userId);
+
+      expectRecomputedAfterCommit(["acc-1", "acc-2"]);
+    });
+
+    const accountEdit = (
+      before: Record<string, unknown>,
+      after: Record<string, unknown>,
+    ) => ({
+      ...mockAction,
+      entityType: "account",
+      action: "update",
+      entityId: "acc-1",
+      beforeData: { id: "acc-1", name: "Chequing", ...before },
+      afterData: { id: "acc-1", name: "Chequing", ...after },
+    });
+
+    it.each([
+      [
+        "an opening balance",
+        { openingBalance: 5000 },
+        { openingBalance: 7000 },
+      ],
+      [
+        "an acquisition date",
+        { dateAcquired: "2020-01-01" },
+        { dateAcquired: "2022-06-01" },
+      ],
+    ])(
+      "an account edit's undo that restores %s: the account",
+      async (_label, before, after) => {
+        mockRepository.findOne.mockResolvedValue(accountEdit(before, after));
+        mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+        mockQueryRunner.query.mockResolvedValue(balanceRow);
+
+        await service.undo(userId);
+
+        expectRecomputedAfterCommit(["acc-1"]);
+      },
+    );
+
+    it("a bulk update's undo recomputes a row recorded without its account in the account it sits in", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        entityType: "bulk_transaction",
+        action: "bulk_update",
+        entityId: null,
+        beforeData: {
+          transactions: [{ id: "tx-1", status: "UNRECONCILED" }],
+        },
+        afterData: { transactions: [{ id: "tx-1", status: "VOID" }] },
+      });
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockLockedRows({
+        "tx-1": { account_id: "acc-9", amount: "-10", status: "VOID" },
+      });
+
+      await service.undo(userId);
+
+      expectRecomputedAfterCommit(["acc-9"]);
+      expect(mockQueryRunner.query).toHaveBeenCalledWith(
+        expect.stringContaining("SET current_balance = $1"),
+        [expect.anything(), "acc-9"],
+      );
+    });
+
+    it("an account edit's undo compares the opening balance by value, not by its spelling", async () => {
+      mockRepository.findOne.mockResolvedValue(
+        accountEdit(
+          { name: "Chequing", openingBalance: "5000.00000000" },
+          { name: "Renamed", openingBalance: 5000 },
+        ),
+      );
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+
+      await service.undo(userId);
+
+      expect(netWorth.triggerDebouncedRecalc).not.toHaveBeenCalled();
+      expect(mockQueryRunner.query).not.toHaveBeenCalledWith(
+        expect.stringContaining("SET current_balance"),
+        expect.anything(),
+      );
+    });
+
+    it("an account edit's undo that moves no figure recomputes nothing", async () => {
+      mockRepository.findOne.mockResolvedValue(
+        accountEdit(
+          { name: "Chequing", openingBalance: 5000 },
+          { name: "Renamed", openingBalance: 5000 },
+        ),
+      );
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+
+      await service.undo(userId);
+
+      expect(netWorth.triggerDebouncedRecalc).not.toHaveBeenCalled();
+    });
+
+    it("an undo that is refused recomputes nothing", async () => {
+      mockRepository.findOne.mockResolvedValue(transactionUpdate);
+      mockQueryRunner.manager.findOne.mockResolvedValue(null);
+
+      await expect(service.undo(userId)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(netWorth.triggerDebouncedRecalc).not.toHaveBeenCalled();
+    });
+  });
+
   describe("undo unsupported transaction action", () => {
     it("should throw ConflictException for unsupported transaction action", async () => {
       const txAction = {

@@ -1,4 +1,5 @@
 import apiClient from './api';
+import { clearAllCache } from './apiCache';
 import type { AiReviewApproveBatchResult, AiReviewFilter, AiReviewItem } from '@/types/ai-review';
 
 /**
@@ -25,6 +26,8 @@ export const aiReviewApi = {
    */
   approveBatch: async (ids: readonly string[]): Promise<AiReviewApproveBatchResult> => {
     const response = await apiClient.post<AiReviewApproveBatchResult>('/ai-review-requests/approve-batch', { ids });
+    // Each approval writes what its proposal changed, money included.
+    clearAllCache();
     return response.data;
   },
 

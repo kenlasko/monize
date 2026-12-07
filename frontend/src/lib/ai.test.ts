@@ -19,6 +19,7 @@ vi.mock('js-cookie', () => ({
 }));
 
 import apiClient, { attemptTokenRefresh } from './api';
+import { getCached, setCache } from './apiCache';
 
 describe('aiApi', () => {
   beforeEach(() => {
@@ -125,6 +126,23 @@ describe('aiApi', () => {
       const draft = { provider: 'anthropic', apiKey: 'sk-test' };
       await aiApi.testDraft(draft as any);
       expect(apiClient.post).toHaveBeenCalledWith('/ai/configs/test-draft', draft);
+    });
+  });
+
+  describe('confirmAction()', () => {
+    it('drops every cached read once a proposed write is confirmed (INV-CACHE-001)', async () => {
+      setCache('accounts:all:false', [{ id: 'a-1' }]);
+      vi.mocked(apiClient.post).mockResolvedValue({ data: { id: 'tx-1' } });
+
+      const result = await aiApi.confirmAction({ actionId: 'act-1', signature: 'sig', descriptor: {} });
+
+      expect(apiClient.post).toHaveBeenCalledWith('/ai/actions/confirm', {
+        actionId: 'act-1',
+        signature: 'sig',
+        descriptor: {},
+      });
+      expect(result).toEqual({ id: 'tx-1' });
+      expect(getCached('accounts:all:false')).toBeUndefined();
     });
   });
 
