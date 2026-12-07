@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@/test/render';
 import { OverrideEditorDialog } from './OverrideEditorDialog';
+import { exchangeRatesApi } from '@/lib/exchange-rates';
 
 // INV-SCHEDSPLITFX-002: the override editor shows a cross-currency transfer
 // line's two amounts and saves what the occurrence is expected to credit. The
@@ -140,6 +141,7 @@ const save = async (api: ReturnType<typeof vi.fn>) => {
 describe('OverrideEditorDialog: a transfer line to an account in another currency', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(exchangeRatesApi.getRateForDate).mockResolvedValue(null as never);
   });
 
   it('saves the received amount typed for the occurrence', async () => {
@@ -158,6 +160,42 @@ describe('OverrideEditorDialog: a transfer line to an account in another currenc
     expect(receivedField().value).toBe('28.75');
 
     expect(transferLineOf(await save(mockUpdateOverride)).transferTargetAmount).toBe(28.75);
+  });
+
+  describe('with a rate for the date, which prefills the field', () => {
+    beforeEach(() => {
+      vi.mocked(exchangeRatesApi.getRateForDate).mockResolvedValue(0.68);
+    });
+    const prefilled = () => waitFor(() => expect(receivedField().value).toBe('27.20'));
+
+    it('saves no figure for a prefill the user left alone', async () => {
+      // Saving the day's conversion would pin it for every later posting of
+      // the occurrence, a rate nobody stated.
+      await renderEditor();
+      await prefilled();
+
+      expect(transferLineOf(await save(mockCreateOverride)).transferTargetAmount).toBeNull();
+    });
+
+    it('saves a figure typed over the prefill', async () => {
+      await renderEditor();
+      await prefilled();
+
+      type(receivedField(), '26.90');
+
+      expect(transferLineOf(await save(mockCreateOverride)).transferTargetAmount).toBe(26.9);
+    });
+
+    it("keeps the override's stored figure, which the rate does not replace", async () => {
+      await renderEditor(overrideStating(stated));
+      // Long enough for the rate lookup's delay to have applied a prefill.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      });
+      expect(receivedField().value).toBe('28.75');
+
+      expect(transferLineOf(await save(mockUpdateOverride)).transferTargetAmount).toBe(28.75);
+    });
   });
 
   it('drops a figure stated for another pair', async () => {

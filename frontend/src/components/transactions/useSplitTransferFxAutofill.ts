@@ -23,6 +23,13 @@ export interface SplitFxLine {
    * currency it describes nothing, and is neither shown, kept nor sent.
    */
   transferTargetFromCurrency?: string;
+  /**
+   * `transferTargetAmount` is a figure this hook derived from a rate, not one
+   * the user typed or the row was loaded with. UI-only: a surface that stores
+   * a received amount as a statement about a future occurrence (the override
+   * editor) does not save a derived one.
+   */
+  transferTargetDerived?: boolean;
 }
 
 /** A cross-currency transfer line's target currency and conversion fee. */
@@ -33,7 +40,10 @@ export interface SplitFxPair {
 }
 
 export type SplitFxPatch = Partial<
-  Pick<SplitFxLine, 'amount' | 'transferTargetAmount' | 'transferTargetFromCurrency'>
+  Pick<
+    SplitFxLine,
+    'amount' | 'transferTargetAmount' | 'transferTargetFromCurrency' | 'transferTargetDerived'
+  >
 >;
 
 interface UseSplitTransferFxAutofillArgs<T extends SplitFxLine> {
@@ -189,7 +199,11 @@ export function useSplitTransferFxAutofill<T extends SplitFxLine>({
     }
     targetAutoRef.current.delete(line.id);
     restoringRef.current.add(line.id);
-    return { transferTargetAmount: stated.target, transferTargetFromCurrency: from };
+    return {
+      transferTargetAmount: stated.target,
+      transferTargetFromCurrency: from,
+      transferTargetDerived: false,
+    };
   };
 
   // Every line that needs a rate, with the key it needs; the effect re-runs
@@ -228,6 +242,7 @@ export function useSplitTransferFxAutofill<T extends SplitFxLine>({
           patches[line.id] = {
             transferTargetAmount: received(sent, rate, pair),
             transferTargetFromCurrency: ctx.fromCurrency,
+            transferTargetDerived: true,
           };
         } else if (isFilled(target) && (amountAutoRef.current.has(line.id) || sent === 0)) {
           const derived = sentFor(target, rate, pair, ctx.fromCurrency);
@@ -307,11 +322,12 @@ export function useSplitTransferFxAutofill<T extends SplitFxLine>({
           ...line,
           transferTargetAmount: received(sent, rate, pair),
           transferTargetFromCurrency: fromCurrency,
+          transferTargetDerived: true,
         };
       }
       if (autoTarget) {
         targetAutoRef.current.delete(line.id);
-        return { ...line, transferTargetAmount: undefined };
+        return { ...line, transferTargetAmount: undefined, transferTargetDerived: false };
       }
       return line;
     });
@@ -333,6 +349,7 @@ export function useSplitTransferFxAutofill<T extends SplitFxLine>({
     const patch: SplitFxPatch = {
       transferTargetAmount: value,
       transferTargetFromCurrency: fromCurrency,
+      transferTargetDerived: false,
     };
     const pair = pairOf(line);
     const rate = knownRate(line);

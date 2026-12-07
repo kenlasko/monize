@@ -694,7 +694,9 @@ export function OverrideEditorDialog({
             isSplit,
             splits: isSplit ? toOverrideSplits(splits, {
                   transferTargetAmountOf: (split) =>
-                    occurrenceReceivedAmount(split, accounts, scheduledTransaction.currencyCode),
+                    occurrenceReceivedAmount(split, accounts, scheduledTransaction.currencyCode, {
+                      statedOnly: true,
+                    }),
                 }) : null,
             autoPost: autoPostChoice,
           };

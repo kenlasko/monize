@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@/test/render';
 import { PostTransactionDialog } from './PostTransactionDialog';
+import { exchangeRatesApi } from '@/lib/exchange-rates';
 
 // INV-SCHEDSPLITFX-001: the Post dialog shows a cross-currency transfer line's
 // two amounts and sends what arrived, so the posting credits the bank's figure
@@ -143,6 +144,7 @@ const post = async () => {
 describe('PostTransactionDialog: a transfer line to an account in another currency', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(exchangeRatesApi.getRateForDate).mockResolvedValue(null as never);
   });
 
   it('shows both amounts and posts the received amount typed', async () => {
@@ -171,6 +173,27 @@ describe('PostTransactionDialog: a transfer line to an account in another curren
     expect(line.transferTargetAmount).toBe(28.75);
     expect(line).not.toHaveProperty('transferTargetFromCurrency');
     expect(line).not.toHaveProperty('transferTargetToCurrency');
+  });
+
+  it('posts the prefill for the posting date, which is what the posting converts to', async () => {
+    vi.mocked(exchangeRatesApi.getRateForDate).mockResolvedValue(0.68);
+    await renderDialog();
+    await waitFor(() => expect(receivedField().value).toBe('27.20'));
+
+    expect(transferLineOf(await post()).transferTargetAmount).toBe(27.2);
+  });
+
+  it("keeps a figure the override stated when the line's amount is changed, as a typed one is kept", async () => {
+    vi.mocked(exchangeRatesApi.getRateForDate).mockResolvedValue(0.68);
+    await renderDialog(overrideStating(stated));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+
+    type(screen.getAllByLabelText('Transfer Amount (CAD)')[0], '-50.00');
+
+    // Stated, so not re-priced: the user corrects it if the bank's figure moved.
+    expect(receivedField().value).toBe('28.75');
   });
 
   it('does not show a figure stated for another pair', async () => {

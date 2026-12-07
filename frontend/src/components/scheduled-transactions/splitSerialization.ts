@@ -71,8 +71,20 @@ export function occurrenceReceivedAmount(
   split: SplitRow,
   accounts: Account[],
   scheduleCurrencyCode: string,
+  options: {
+    /**
+     * Send only a figure the user typed or the override already stored, and
+     * none for one the editor derived from a rate. The override editor sets
+     * it: a figure saved there is used by every later posting of the
+     * occurrence, so saving the day's prefill would pin a rate nobody stated.
+     * The Post dialog does not: its date is the posting date, and the prefill
+     * is what the posting would convert to anyway.
+     */
+    statedOnly?: boolean;
+  } = {},
 ): number | null | undefined {
   if (!crossCurrencyTransferTarget(split, accounts, scheduleCurrencyCode)) return undefined;
+  if (options.statedOnly && split.transferTargetDerived) return null;
   return receivedAmountToSend(split, accounts, scheduleCurrencyCode) ?? null;
 }
 

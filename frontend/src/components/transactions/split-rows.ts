@@ -38,6 +38,9 @@ export interface SplitRow extends CreateSplitData {
   // figure for another parent currency is stale, so it is neither shown nor
   // sent (`receivedAmountToSend`).
   transferTargetFromCurrency?: string;
+  // UI-only: the received amount was derived from a rate by the editor, not
+  // typed or loaded (`useSplitTransferFxAutofill`). Never sent.
+  transferTargetDerived?: boolean;
   /**
    * An investment line's fees and taxes as the editor shows them
    * (`docs/specs/investment-charges.md` section 7.4). UI-only: the serializer
