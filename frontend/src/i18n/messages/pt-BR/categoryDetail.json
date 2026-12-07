@@ -81,6 +81,7 @@
     "firstTransaction": "Primeira transação",
     "largestTransaction": "Maior transação",
     "largestValue": "{amount} em {date}",
+    "largestUnknownRates": "Desconhecido: não há taxa de câmbio de {currencies} para {reportingCurrency}. Adicione ou atualize as taxas na página Moedas.",
     "defaultFor": "Categoria padrão para",
     "defaultForMore": "+{count} mais",
     "description": "Descrição",

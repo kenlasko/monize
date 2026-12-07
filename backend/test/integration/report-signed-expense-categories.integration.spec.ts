@@ -288,6 +288,49 @@ describe("signed expenses in Spending by Category (integration)", () => {
   });
 
   it.each([
+    { refund: 600, net: 300, spike: false },
+    { refund: 100, net: 800, spike: true },
+  ])(
+    "nets a $refund refund into the category's month in the spending-spike alert (net $net)",
+    async ({ refund, net, spike }) => {
+      const now = new Date();
+      const thisMonth = formatDateYMD(
+        new Date(now.getFullYear(), now.getMonth(), 1),
+      );
+      const lastMonth = formatDateYMD(
+        new Date(now.getFullYear(), now.getMonth() - 1, 15),
+      );
+      for (let i = 0; i < 10; i++) {
+        await post(-20, { categoryId: null, transactionDate: lastMonth });
+      }
+      await post(-200, { transactionDate: lastMonth });
+      await post(-900, { transactionDate: thisMonth });
+      await post(refund, { transactionDate: thisMonth });
+      // Income is no part of an expense category's month.
+      await post(500, { categoryId: salary, transactionDate: thisMonth });
+
+      const report = await withUserContext(userId, () =>
+        anomalies.getSpendingAnomalies(userId),
+      );
+      const spikes = report.anomalies.filter(
+        (row) => row.type === "category_spike",
+      );
+      expect(spikes).toEqual(
+        spike
+          ? [
+              expect.objectContaining({
+                categoryId: groceries,
+                currentPeriodAmount: net,
+                previousPeriodAmount: 200,
+                percentChange: 300,
+              }),
+            ]
+          : [],
+      );
+    },
+  );
+
+  it.each([
     { delta: 75, split: false },
     { delta: -50, split: false },
     { delta: -75, split: true },

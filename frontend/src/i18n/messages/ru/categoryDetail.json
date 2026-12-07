@@ -81,6 +81,7 @@
     "firstTransaction": "Первая проводка",
     "largestTransaction": "Крупнейшая проводка",
     "largestValue": "{amount} — {date}",
+    "largestUnknownRates": "Неизвестно: нет курса обмена из {currencies} в {reportingCurrency}. Добавьте или обновите курсы на странице «Валюты».",
     "defaultFor": "Категория по умолчанию для",
     "defaultForMore": "и ещё {count}",
     "description": "Описание",

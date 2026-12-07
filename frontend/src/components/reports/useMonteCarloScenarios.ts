@@ -99,7 +99,7 @@ const formStateFromScenario = (s: MonteCarloScenario): FormState => ({
     flowType: cf.flowType,
     startYear: cf.startYear,
     endYear: cf.endYear ?? null,
-    inflationAdjust: cf.inflationAdjust,
+    inflationAdjust: cf.flowType === 'RECURRING' && cf.inflationAdjust,
   })),
 });
 
@@ -143,7 +143,7 @@ export const inputsFromForm = (f: FormState): MonteCarloScenarioInputs => {
         cf.flowType === 'RECURRING' && cf.endYear != null && Number.isFinite(cf.endYear)
           ? cf.endYear
           : null,
-      inflationAdjust: !!cf.inflationAdjust,
+      inflationAdjust: cf.flowType === 'RECURRING' && !!cf.inflationAdjust,
     }));
   return {
     ...base,

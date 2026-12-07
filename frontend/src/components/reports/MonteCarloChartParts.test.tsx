@@ -106,6 +106,30 @@ describe('FanChartTooltip', () => {
     expect(screen.getByText(/One-time/i)).toBeInTheDocument();
   });
 
+  it('does not label a one-time event as inflated even when inflationAdjust is true', () => {
+    render(
+      <FanChartTooltip
+        active={true}
+        label="2030"
+        payload={[{ payload: { p10: 0, p25: 0, p50: 0, p75: 0, p90: 0 } }]}
+        fmt={fmt}
+        events={[
+          {
+            role: 'start',
+            income: true,
+            name: 'Bonus',
+            amount: 1000,
+            flowType: 'ONE_TIME',
+            startYear: 2030,
+            inflationAdjust: true,
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText('Bonus')).toBeInTheDocument();
+    expect(screen.queryByText(/inflated/i)).not.toBeInTheDocument();
+  });
+
   it('renders recurring start event with inflation adjustment and end year', () => {
     render(
       <FanChartTooltip

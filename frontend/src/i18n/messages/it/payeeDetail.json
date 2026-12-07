@@ -93,6 +93,7 @@
     "aliases": "Alias",
     "largestTransaction": "Transazione più alta",
     "largestValue": "{amount} il {date}",
+    "largestUnknownRates": "Sconosciuto: nessun tasso di cambio da {currencies} a {reportingCurrency}. Aggiungi o aggiorna i tassi nella pagina Valute.",
     "overpaymentFor": "Beneficiario dei versamenti extra per",
     "website": "Sito web",
     "address": "Indirizzo",

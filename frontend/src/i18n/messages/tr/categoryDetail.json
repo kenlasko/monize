@@ -81,6 +81,7 @@
     "firstTransaction": "İlk İşlem",
     "largestTransaction": "En Büyük İşlem",
     "largestValue": "{date} tarihinde {amount}",
+    "largestUnknownRates": "Bilinmiyor: {currencies} biriminden {reportingCurrency} birimine döviz kuru yok. Kurları Para Birimleri sayfasında ekleyin veya yenileyin.",
     "defaultFor": "Şunların Varsayılan Kategorisi",
     "defaultForMore": "+{count} daha",
     "description": "Açıklama",

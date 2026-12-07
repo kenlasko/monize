@@ -81,6 +81,7 @@
     "firstTransaction": "首笔交易",
     "largestTransaction": "最大交易",
     "largestValue": "{date} 的 {amount}",
+    "largestUnknownRates": "未知：没有从 {currencies} 到 {reportingCurrency} 的汇率。请在“货币”页面添加或刷新汇率。",
     "defaultFor": "作为以下收款人的默认分类",
     "defaultForMore": "还有 {count} 个",
     "description": "描述",

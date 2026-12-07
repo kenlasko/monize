@@ -188,6 +188,7 @@ function detailFixture(overrides: Partial<CategoryDetail> = {}): CategoryDetail 
       description: null,
       payeeName: 'Loblaws',
     },
+    largestTransactionMissingRates: null,
     defaultCategoryForPayees: [],
     ...overrides,
   };

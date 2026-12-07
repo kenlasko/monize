@@ -81,6 +81,7 @@
     "firstTransaction": "Première transaction",
     "largestTransaction": "Transaction la plus élevée",
     "largestValue": "{amount} le {date}",
+    "largestUnknownRates": "Inconnu : aucun taux de change de {currencies} vers {reportingCurrency}. Ajoutez ou actualisez les taux sur la page Devises.",
     "defaultFor": "Catégorie par défaut pour",
     "defaultForMore": "+{count} autres",
     "description": "Description",
