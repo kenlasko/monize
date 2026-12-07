@@ -115,6 +115,11 @@ import {
 } from "../common/currency-places.util";
 import { invalidatePortfolioSummary } from "../securities/portfolio-summary-memo";
 import { NetWorthService } from "../net-worth/net-worth.service";
+import {
+  MovedAccountId,
+  NO_ACCOUNT_MOVED,
+  movedAccount,
+} from "./moved-account";
 import { todayYMD } from "../common/date-utils";
 
 /**
@@ -629,12 +634,17 @@ interface UndoAfterCommit {
    * brokerage and cash accounts, a bulk change's rows', an account whose
    * opening balance or acquisition date was restored, a rule run's and a
    * scheduled posting's removed rows'). Their net-worth snapshots are
-   * recomputed after the commit (INV-CACHE-001, INV-RULE-001).
+   * recomputed after the commit (INV-CACHE-001, INV-RULE-001). Required, so
+   * every case of `executeUndo` states it: a new entity type that leaves it
+   * out does not compile (`moved-account.guard.spec.ts` holds the handlers).
    */
-  readonly movedAccountIds?: readonly string[];
+  readonly movedAccountIds: readonly MovedAccountId[];
 }
 
-const NOTHING_AFTER_COMMIT: UndoAfterCommit = { settledScheduleIds: [] };
+/** What an undo leaves for after its commit besides the accounts it moved. */
+type UndoSideEffects = Omit<UndoAfterCommit, "movedAccountIds">;
+
+const NOTHING_AFTER_COMMIT: UndoSideEffects = { settledScheduleIds: [] };
 
 const MAX_HISTORY_PER_USER = 100;
 export const MAX_JSONB_SIZE_BYTES = 512 * 1024; // 500 KB
@@ -1139,13 +1149,13 @@ export class ActionHistoryService {
         };
       case "category":
         await this.undoCategory(action, manager);
-        break;
+        return this.movedNothing();
       case "payee":
         await this.undoSimpleEntity(action, manager, Payee, "payees");
-        break;
+        return this.movedNothing();
       case "tag":
         await this.undoSimpleEntity(action, manager, Tag, "tags");
-        break;
+        return this.movedNothing();
       case "account":
         return {
           ...NOTHING_AFTER_COMMIT,
@@ -1158,12 +1168,16 @@ export class ActionHistoryService {
           ScheduledTransaction,
           "scheduled_transactions",
         );
-        break;
+        return this.movedNothing();
       case "security": {
         await assertUndoCurrencyKind(action, manager, "security");
         const bond = await this.guardSecurityLinkRestore(action, manager);
         await this.undoSimpleEntity(action, manager, Security, "securities");
-        return { ...NOTHING_AFTER_COMMIT, ...bond };
+        return {
+          ...NOTHING_AFTER_COMMIT,
+          ...bond,
+          movedAccountIds: NO_ACCOUNT_MOVED,
+        };
       }
       case "investment_transaction": {
         const movedAccountIds = await this.undoInvestmentTransaction(
@@ -1179,7 +1193,7 @@ export class ActionHistoryService {
       }
       case "budget":
         await this.undoSimpleEntity(action, manager, Budget, "budgets");
-        break;
+        return this.movedNothing();
       case "custom_report":
         await this.undoSimpleEntity(
           action,
@@ -1187,12 +1201,12 @@ export class ActionHistoryService {
           CustomReport,
           "custom_reports",
         );
-        break;
+        return this.movedNothing();
       case "institution":
         await undoInstitution(action, manager, (replayed) =>
           this.undoSimpleEntity(replayed, manager, Institution, "institutions"),
         );
-        break;
+        return this.movedNothing();
       case "investment_report":
         await this.undoSimpleEntity(
           action,
@@ -1200,7 +1214,7 @@ export class ActionHistoryService {
           InvestmentReport,
           "investment_reports",
         );
-        break;
+        return this.movedNothing();
       case "bulk_transaction":
         return {
           ...NOTHING_AFTER_COMMIT,
@@ -1214,11 +1228,11 @@ export class ActionHistoryService {
         );
         return {
           settledScheduleIds: [...undone.settledScheduleIds],
-          movedAccountIds: [...undone.affectedAccountIds],
+          movedAccountIds: [...undone.affectedAccountIds].map(movedAccount),
         };
       }
       case SCHEDULED_POSTING_ENTITY_TYPE: {
-        const moved = new Set<string>();
+        const moved = new Set<MovedAccountId>();
         const undone = await undoScheduledPosting(
           action,
           manager,
@@ -1238,7 +1252,14 @@ export class ActionHistoryService {
         throw undoNotSupportedFor(unhandled);
       }
     }
-    return NOTHING_AFTER_COMMIT;
+  }
+
+  /**
+   * The after-commit effects of an entry that moves no balance and no
+   * holding: said by each such case of `executeUndo`, never assumed.
+   */
+  private movedNothing(): UndoAfterCommit {
+    return { ...NOTHING_AFTER_COMMIT, movedAccountIds: NO_ACCOUNT_MOVED };
   }
 
   private async executeRedo(
@@ -1322,7 +1343,7 @@ export class ActionHistoryService {
   private scheduledPostingRemover(
     action: ActionHistory,
     manager: EntityManager,
-    moved: Set<string>,
+    moved: Set<MovedAccountId>,
   ): ScheduledPostingMoneyRemover {
     return async (money) => {
       switch (money.kind) {
@@ -1371,7 +1392,7 @@ export class ActionHistoryService {
   private async undoTransaction(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<string[]> {
+  ): Promise<MovedAccountId[]> {
     switch (action.action) {
       case "create":
         return this.undoTransactionCreate(action, manager);
@@ -1398,7 +1419,7 @@ export class ActionHistoryService {
   private async undoTransactionCreate(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<string[]> {
+  ): Promise<MovedAccountId[]> {
     if (!action.entityId) return [];
 
     const peek = await manager.findOne(Transaction, {
@@ -1481,14 +1502,14 @@ export class ActionHistoryService {
     ]);
 
     const balances = this.legBalances(manager, action);
-    const moved = new Set<string>();
+    const moved = new Set<MovedAccountId>();
     for (const leg of legs.values()) {
       // A leg linked elsewhere is not this create's to remove.
       if (leg.linkedTransactionId !== transaction.id) continue;
       if (
         await removeLockedTransactionLeg(manager, leg, action.userId, balances)
       ) {
-        moved.add(leg.accountId);
+        moved.add(movedAccount(leg.accountId));
       }
     }
 
@@ -1506,8 +1527,7 @@ export class ActionHistoryService {
     await manager.remove(transaction);
 
     // Reverse balance
-    await this.recalculateBalance(action.userId, accountId, manager);
-    moved.add(accountId);
+    moved.add(await this.recalculateBalance(action.userId, accountId, manager));
     return [...moved];
   }
 
@@ -1519,7 +1539,7 @@ export class ActionHistoryService {
   private async undoTransactionUpdate(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<string[]> {
+  ): Promise<MovedAccountId[]> {
     if (!action.entityId || !action.beforeData) return [];
 
     // A category the undo restores is written under the shared category-owner
@@ -1693,10 +1713,13 @@ export class ActionHistoryService {
     if (before.accountId) accountIds.add(before.accountId);
     accountIds.add(transaction.accountId);
 
+    const moved: MovedAccountId[] = [];
     for (const accountId of accountIds) {
-      await this.recalculateBalance(action.userId, accountId, manager);
+      moved.push(
+        await this.recalculateBalance(action.userId, accountId, manager),
+      );
     }
-    return [...accountIds];
+    return moved;
   }
 
   /**
@@ -1829,7 +1852,7 @@ export class ActionHistoryService {
   private async undoTransactionDelete(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<string[]> {
+  ): Promise<MovedAccountId[]> {
     if (!action.beforeData) return [];
 
     const before = action.beforeData;
@@ -1936,8 +1959,9 @@ export class ActionHistoryService {
       }
     }
 
-    await this.recalculateBalance(action.userId, before.accountId, manager);
-    return [before.accountId];
+    return [
+      await this.recalculateBalance(action.userId, before.accountId, manager),
+    ];
   }
 
   // --- Transfer undo handlers ---
@@ -1949,7 +1973,7 @@ export class ActionHistoryService {
   private async undoTransfer(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<string[]> {
+  ): Promise<MovedAccountId[]> {
     switch (action.action) {
       case "create":
         return this.undoTransferCreate(action, manager);
@@ -2004,7 +2028,7 @@ export class ActionHistoryService {
   private async undoTransferCreate(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<string[]> {
+  ): Promise<MovedAccountId[]> {
     if (!action.afterData) return [];
 
     const { fromTransactionId, toTransactionId } = action.afterData;
@@ -2049,16 +2073,19 @@ export class ActionHistoryService {
     const accountIds = new Set(
       [...lockedLegs.values()].map((leg) => leg.accountId),
     );
+    const moved: MovedAccountId[] = [];
     for (const accountId of accountIds) {
-      await this.recalculateBalance(action.userId, accountId, manager);
+      moved.push(
+        await this.recalculateBalance(action.userId, accountId, manager),
+      );
     }
-    return [...accountIds];
+    return moved;
   }
 
   private async undoTransferDelete(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<string[]> {
+  ): Promise<MovedAccountId[]> {
     // A delete recorded without the two legs (every transfer delete today):
     // nothing to restore, so refuse rather than report success.
     const { fromTransaction, toTransaction } = action.beforeData ?? {};
@@ -2109,17 +2136,18 @@ export class ActionHistoryService {
       linkedTransactionId: fromTransaction.id,
     });
 
-    await this.recalculateBalance(
-      action.userId,
-      fromTransaction.accountId,
-      manager,
-    );
-    await this.recalculateBalance(
-      action.userId,
-      toTransaction.accountId,
-      manager,
-    );
-    return [fromTransaction.accountId, toTransaction.accountId];
+    return [
+      await this.recalculateBalance(
+        action.userId,
+        fromTransaction.accountId,
+        manager,
+      ),
+      await this.recalculateBalance(
+        action.userId,
+        toTransaction.accountId,
+        manager,
+      ),
+    ];
   }
 
   // --- Investment transaction undo ---
@@ -2133,7 +2161,7 @@ export class ActionHistoryService {
   private async undoInvestmentTransaction(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<string[]> {
+  ): Promise<MovedAccountId[]> {
     switch (action.action) {
       case "create":
         return this.undoInvestmentCreate(action, manager);
@@ -2155,7 +2183,7 @@ export class ActionHistoryService {
   private async undoInvestmentUpdate(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<string[]> {
+  ): Promise<MovedAccountId[]> {
     const before = action.beforeData;
     const linkedBefore = before?.linkedTransferLeg as
       Record<string, any> | undefined;
@@ -2235,20 +2263,21 @@ export class ActionHistoryService {
     }
 
     // Rebuild holdings for every account either leg moved out of or into.
+    const moved: MovedAccountId[] = [];
     for (const accountId of accountIds) {
-      await this.rebuildHoldings(action.userId, accountId, manager);
+      moved.push(await this.rebuildHoldings(action.userId, accountId, manager));
     }
 
     // A restore that leaves a removal the account cannot cover is refused here,
     // and the transaction of the undo rolls back with it.
     await bondGuard.verify(legs.map((leg) => leg.id));
-    return [...accountIds];
+    return moved;
   }
 
   private async undoInvestmentCreate(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<string[]> {
+  ): Promise<MovedAccountId[]> {
     if (!action.entityId) return [];
 
     const invTx = await manager.findOne(InvestmentTransaction, {
@@ -2266,7 +2295,7 @@ export class ActionHistoryService {
 
     const legs = linkedTx ? [invTx, linkedTx] : [invTx];
     const accountIds = new Set<string>();
-    const cashAccountIds = new Set<string>();
+    const moved = new Set<MovedAccountId>();
 
     // Lock order (docs/concurrency-and-idempotency.md section 5), as
     // InvestmentTransactionsService.remove: the holdings advisory lock first,
@@ -2336,12 +2365,13 @@ export class ActionHistoryService {
             [cashTx.id],
           );
           await manager.remove(cashTx);
-          await this.recalculateBalance(
-            action.userId,
-            cashTx.accountId,
-            manager,
+          moved.add(
+            await this.recalculateBalance(
+              action.userId,
+              cashTx.accountId,
+              manager,
+            ),
           );
-          cashAccountIds.add(cashTx.accountId);
         }
       }
     }
@@ -2363,17 +2393,17 @@ export class ActionHistoryService {
 
     // Rebuild holdings for every affected account.
     for (const accountId of accountIds) {
-      await this.rebuildHoldings(action.userId, accountId, manager);
+      moved.add(await this.rebuildHoldings(action.userId, accountId, manager));
     }
 
     await bondGuard.verify();
-    return [...new Set([...accountIds, ...cashAccountIds])];
+    return [...moved];
   }
 
   private async undoInvestmentDelete(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<string[]> {
+  ): Promise<MovedAccountId[]> {
     if (!action.beforeData) return [];
 
     // The transfer-create afterData (fed here on redo) is the nested
@@ -2396,7 +2426,7 @@ export class ActionHistoryService {
     ]);
 
     // Re-insert linked cash transaction first (investment_transactions.transaction_id references it)
-    const moved = new Set<string>();
+    const moved = new Set<MovedAccountId>();
     if (before.linkedCashTransaction) {
       const cashTx = before.linkedCashTransaction;
       await manager.query(
@@ -2421,8 +2451,9 @@ export class ActionHistoryService {
           cashTx.amountIsProvisional ?? false,
         ],
       );
-      await this.recalculateBalance(action.userId, cashTx.accountId, manager);
-      moved.add(cashTx.accountId);
+      moved.add(
+        await this.recalculateBalance(action.userId, cashTx.accountId, manager),
+      );
     }
 
     // Re-insert the investment transaction
@@ -2459,8 +2490,7 @@ export class ActionHistoryService {
     const accountIds = new Set<string>([before.accountId]);
     if (linkedLeg) accountIds.add(linkedLeg.accountId);
     for (const accountId of accountIds) {
-      await this.rebuildHoldings(action.userId, accountId, manager);
-      moved.add(accountId);
+      moved.add(await this.rebuildHoldings(action.userId, accountId, manager));
     }
 
     await bondGuard.verify(linkedLeg ? [before.id, linkedLeg.id] : [before.id]);
@@ -2546,7 +2576,7 @@ export class ActionHistoryService {
   private async undoBulkTransaction(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<string[]> {
+  ): Promise<MovedAccountId[]> {
     switch (action.action) {
       case "bulk_delete":
         return this.undoBulkDelete(action, manager);
@@ -2566,7 +2596,7 @@ export class ActionHistoryService {
   private async undoBulkDelete(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<string[]> {
+  ): Promise<MovedAccountId[]> {
     if (!action.beforeData || !Array.isArray(action.beforeData.transactions))
       return [];
 
@@ -2612,16 +2642,19 @@ export class ActionHistoryService {
       accountIds.add(txData.accountId);
     }
 
+    const moved: MovedAccountId[] = [];
     for (const accountId of accountIds) {
-      await this.recalculateBalance(action.userId, accountId, manager);
+      moved.push(
+        await this.recalculateBalance(action.userId, accountId, manager),
+      );
     }
-    return [...accountIds];
+    return moved;
   }
 
   private async undoBulkUpdate(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<string[]> {
+  ): Promise<MovedAccountId[]> {
     if (!action.beforeData || !Array.isArray(action.beforeData.transactions))
       return [];
 
@@ -2768,10 +2801,13 @@ export class ActionHistoryService {
       if (accountId) accountIds.add(accountId);
     }
 
+    const moved: MovedAccountId[] = [];
     for (const accountId of accountIds) {
-      await this.recalculateBalance(action.userId, accountId, manager);
+      moved.push(
+        await this.recalculateBalance(action.userId, accountId, manager),
+      );
     }
-    return [...accountIds];
+    return moved;
   }
 
   // --- Bond links and the engine's prices ---
@@ -2805,7 +2841,7 @@ export class ActionHistoryService {
   private async guardSecurityLinkRestore(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<UndoAfterCommit> {
+  ): Promise<UndoSideEffects> {
     const target = action.beforeData as Record<string, any> | null;
     if (!target || !action.entityId) return NOTHING_AFTER_COMMIT;
     const lower = (v: unknown) =>
@@ -2985,7 +3021,7 @@ export class ActionHistoryService {
   private async undoAccount(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<string[]> {
+  ): Promise<MovedAccountId[]> {
     // INV-CRYPTO-001: a replayed type and currency agree, checked before the
     // write in this transaction (a create's undo deletes and needs none).
     await assertUndoCurrencyKind(action, manager, "account");
@@ -3030,6 +3066,7 @@ export class ActionHistoryService {
       "accounts",
     );
     if (!action.entityId) return [];
+    const accountId = action.entityId;
     // A change is a value difference: the two snapshots may hold one amount
     // as "5000.00000000" and 5000, or one day with and without a time.
     const openingRestored =
@@ -3041,9 +3078,10 @@ export class ActionHistoryService {
       acquiredOn(action.beforeData?.dateAcquired) !==
       acquiredOn(action.afterData?.dateAcquired);
     if (openingRestored) {
-      await this.recalculateBalance(action.userId, action.entityId, manager);
+      return [await this.recalculateBalance(action.userId, accountId, manager)];
     }
-    return openingRestored || acquiredRestored ? [action.entityId] : [];
+    // The balance is not derived from the acquisition date; its snapshots are.
+    return acquiredRestored ? [movedAccount(accountId)] : [];
   }
 
   // --- Simple entity undo (categories, payees, tags, accounts) ---
@@ -3305,11 +3343,12 @@ export class ActionHistoryService {
     };
   }
 
+  /** Returns the account, for the after-commit net-worth recompute. */
   private async recalculateBalance(
     userId: string,
     accountId: string,
     manager: EntityManager,
-  ): Promise<void> {
+  ): Promise<MovedAccountId> {
     // Lock the account before reading the ledger, like every other absolute
     // balance writer.
     //
@@ -3360,6 +3399,7 @@ export class ActionHistoryService {
         [balance, accountId],
       );
     }
+    return movedAccount(accountId);
   }
 
   /**
@@ -3377,10 +3417,11 @@ export class ActionHistoryService {
     userId: string,
     accountId: string,
     manager: EntityManager,
-  ): Promise<void> {
+  ): Promise<MovedAccountId> {
     await (
       await this.holdings()
     ).rebuildAccountsFromTransactions(userId, [accountId], manager);
+    return movedAccount(accountId);
   }
 
   private async reinsertEntity(
