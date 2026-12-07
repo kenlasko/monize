@@ -560,6 +560,9 @@ export interface BulkReconcileResult {
   reconciled: number;
 }
 
+/** The KEY:VALUE tag filter's operator, written once for every filter shape. */
+export type TagKeyOp = 'hasValue' | 'noValue' | 'contains' | 'notContains';
+
 export interface BulkUpdateFilters {
   accountIds?: string[];
   startDate?: string;
@@ -574,7 +577,7 @@ export interface BulkUpdateFilters {
   originalCurrencyCodes?: string[];
   hasAttachments?: boolean;
   tagKey?: string;
-  tagKeyOp?: 'hasValue' | 'noValue' | 'contains' | 'notContains';
+  tagKeyOp?: TagKeyOp;
   tagKeyValue?: string;
 }
 
@@ -586,7 +589,7 @@ export interface BulkUpdateData {
     originalCurrencyCodes?: string[];
     hasAttachments?: boolean;
     tagKey?: string;
-    tagKeyOp?: 'hasValue' | 'noValue' | 'contains' | 'notContains';
+    tagKeyOp?: TagKeyOp;
     tagKeyValue?: string;
   };
   mode: 'ids' | 'filter';

@@ -4,6 +4,7 @@ import {
   Transaction,
   TransactionSplit,
   TransactionStatus,
+  TagKeyOp,
   CreateTransactionData,
   UpdateTransactionData,
   CreateSplitData,
@@ -99,7 +100,7 @@ export interface TransactionsGetAllParams {
   /** KEY:VALUE tag filter: the key to filter on (e.g. "country"). */
   tagKey?: string;
   /** KEY:VALUE tag filter operator. */
-  tagKeyOp?: 'hasValue' | 'noValue' | 'contains' | 'notContains';
+  tagKeyOp?: TagKeyOp;
   /** Substring term for the contains / notContains operators. */
   tagKeyValue?: string;
   /** Filter by attachment presence: true = only with, false = only without. */
