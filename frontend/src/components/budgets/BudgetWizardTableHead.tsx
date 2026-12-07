@@ -48,15 +48,21 @@ export function useWizardTableSort<T>(
   };
 }
 
-/** The name, trend/median and amount headers of a wizard table, each sortable. */
+/**
+ * The name, trend/median and amount headers of a wizard table, each sortable.
+ * `showHistory` false drops the trend/median header, for a table built without
+ * an analysis.
+ */
 export function BudgetWizardTableHead({
   tone,
   nameLabel,
   table: { sort, onSort },
+  showHistory = true,
 }: {
   tone: WizardTableTone;
   nameLabel: string;
   table: Pick<WizardTableSortState<unknown>, 'sort' | 'onSort'>;
+  showHistory?: boolean;
 }) {
   const t = useTranslations('budgets');
   const { row, cell } = TONE_CLASSES[tone];
@@ -78,14 +84,16 @@ export function BudgetWizardTableHead({
         >
           {nameLabel}
         </SortableHeader>
-        <SortableHeader<WizardTableSort['field']>
-          field="median"
-          align="right"
-          {...shared}
-          className={`hidden sm:table-cell w-44 text-right py-2 px-4 text-xs font-medium uppercase ${cell}`}
-        >
-          {t('wizardCategories.tableHeaders.trendMedian')}
-        </SortableHeader>
+        {showHistory && (
+          <SortableHeader<WizardTableSort['field']>
+            field="median"
+            align="right"
+            {...shared}
+            className={`hidden sm:table-cell w-44 text-right py-2 px-4 text-xs font-medium uppercase ${cell}`}
+          >
+            {t('wizardCategories.tableHeaders.trendMedian')}
+          </SortableHeader>
+        )}
         <SortableHeader<WizardTableSort['field']>
           field="amount"
           align="right"

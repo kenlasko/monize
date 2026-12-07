@@ -11,6 +11,29 @@ vi.mock('@/lib/budgets', () => ({
   },
 }));
 
+const mockCategoriesGetAll = vi.fn();
+vi.mock('@/lib/categories', () => ({
+  categoriesApi: {
+    getAll: (...args: any[]) => mockCategoriesGetAll(...args),
+  },
+}));
+
+const mockAccountsGetAll = vi.fn();
+vi.mock('@/lib/accounts', () => ({
+  accountsApi: {
+    getAll: (...args: any[]) => mockAccountsGetAll(...args),
+  },
+}));
+
+vi.mock('@/hooks/useFinancialToday', () => ({
+  useFinancialToday: () => '2026-02-15',
+}));
+
+const mockToastError = vi.fn();
+vi.mock('react-hot-toast', () => ({
+  default: { error: (...args: any[]) => mockToastError(...args) },
+}));
+
 // Mock errors
 vi.mock('@/lib/errors', () => ({
   getErrorMessage: vi.fn((_e: any, fallback: string) => fallback),
@@ -22,6 +45,7 @@ describe('BudgetWizardAnalysis', () => {
     profile: 'ON_TRACK',
     strategy: 'FIXED',
     analysisResult: null,
+    analysisSkipped: false,
     selectedCategories: new Map(),
     selectedTransfers: new Map(),
     selectedIncomeTransfers: new Map(),
@@ -192,5 +216,62 @@ describe('BudgetWizardAnalysis', () => {
 
     fireEvent.click(screen.getByText('Cancel'));
     expect(mockOnCancel).toHaveBeenCalled();
+  });
+
+  describe('skipping the analysis (issue #2911)', () => {
+    const renderStep = (state: WizardState = defaultState) =>
+      render(
+        <BudgetWizardAnalysis
+          state={state}
+          updateState={mockUpdateState}
+          onAnalysisComplete={mockOnAnalysisComplete}
+          onNext={mockOnNext}
+          onCancel={mockOnCancel}
+        />,
+      );
+
+    it('lists every category and account without analyzing, then advances', async () => {
+      mockCategoriesGetAll.mockResolvedValue([
+        { id: 'cat-1', name: 'Groceries', parentId: null, categoryType: 'expense' },
+        { id: 'cat-2', name: 'Salary', parentId: null, categoryType: 'income' },
+      ]);
+      mockAccountsGetAll.mockResolvedValue([
+        { id: 'acc-1', name: 'Savings', accountType: 'SAVINGS', accountSubType: null, isClosed: false },
+      ]);
+
+      renderStep();
+      fireEvent.click(screen.getByRole('button', { name: 'Skip Analysis' }));
+
+      await waitFor(() => {
+        expect(mockOnAnalysisComplete).toHaveBeenCalledTimes(1);
+        expect(mockOnNext).toHaveBeenCalled();
+      });
+      expect(mockGenerate).not.toHaveBeenCalled();
+      const [result, options] = mockOnAnalysisComplete.mock.calls[0];
+      expect(options).toEqual({ skipped: true });
+      expect(result.categories.map((c: any) => c.categoryId)).toEqual(['cat-1', 'cat-2']);
+      expect(result.transfers.map((tr: any) => tr.accountId)).toEqual(['acc-1']);
+      expect(result.analysisWindow).toEqual({ startDate: '2026-02-15', endDate: '2026-02-15', months: 0 });
+    });
+
+    it('stays on the step and says so when the lists cannot be loaded', async () => {
+      mockCategoriesGetAll.mockRejectedValue(new Error('network'));
+      mockAccountsGetAll.mockResolvedValue([]);
+
+      renderStep();
+      fireEvent.click(screen.getByRole('button', { name: 'Skip Analysis' }));
+
+      await waitFor(() => {
+        expect(mockToastError).toHaveBeenCalledWith('Failed to load your categories and accounts');
+      });
+      expect(mockOnAnalysisComplete).not.toHaveBeenCalled();
+      expect(mockOnNext).not.toHaveBeenCalled();
+    });
+
+    it('needs a strategy, as the analysis does', () => {
+      renderStep({ ...defaultState, strategy: null });
+      expect(screen.getByRole('button', { name: 'Skip Analysis' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Analyze My Spending' })).toBeDisabled();
+    });
   });
 });

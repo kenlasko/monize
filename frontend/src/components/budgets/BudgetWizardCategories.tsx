@@ -138,7 +138,9 @@ export function BudgetWizardCategories({
     profile,
     strategy,
     currencyCode,
+    analysisSkipped = false,
   } = state;
+  const showHistory = !analysisSkipped;
   const is503020 = strategy === 'FIFTY_THIRTY_TWENTY';
   const isBucket = strategy === 'BUCKET';
 
@@ -461,7 +463,7 @@ export function BudgetWizardCategories({
             )}
           </div>
         </td>
-        <td className="hidden sm:table-cell py-2 px-4">
+        {showHistory && <td className="hidden sm:table-cell py-2 px-4">
           <div className="flex items-center justify-end gap-2">
             <Sparkline
               data={transfer.monthlyAmounts}
@@ -473,7 +475,7 @@ export function BudgetWizardCategories({
               {formatCurrency(transfer.median, currencyCode)}
             </span>
           </div>
-        </td>
+        </td>}
         <td className="py-1 pl-0.5 pr-1 sm:py-2 sm:px-4 text-right h-11">
           {isSelected ? (
             <BudgetAmountInput
@@ -540,7 +542,7 @@ export function BudgetWizardCategories({
             )}
           </div>
         </td>
-        <td className="hidden sm:table-cell py-2 px-4">
+        {showHistory && <td className="hidden sm:table-cell py-2 px-4">
           <div className="flex items-center justify-end gap-2">
             <Sparkline
               data={cat.monthlyAmounts}
@@ -552,7 +554,7 @@ export function BudgetWizardCategories({
               {formatCurrency(cat.median, currencyCode)}
             </span>
           </div>
-        </td>
+        </td>}
         <td className="py-1 pl-0.5 pr-1 sm:py-2 sm:px-4 text-right h-11">
           {isSelected ? (
             <BudgetAmountInput
@@ -615,7 +617,7 @@ export function BudgetWizardCategories({
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
           {t('wizardCategories.title')}
         </h3>
-        <div className="flex rounded-md shadow-sm">
+        {showHistory && <div className="flex rounded-md shadow-sm">
           {PROFILE_VALUES.map((value) => (
             <button
               key={value}
@@ -630,8 +632,14 @@ export function BudgetWizardCategories({
               {t(`wizardCategories.profiles.${value}`)}
             </button>
           ))}
-        </div>
+        </div>}
       </div>
+
+      {analysisSkipped && (
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          {t('wizardCategories.skippedHint')}
+        </p>
+      )}
 
       {isBucket && <BudgetWizardBucketsPanel state={state} updateState={updateState} />}
 
@@ -643,6 +651,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="income"
                 nameLabel={t('wizardCategories.tableHeaders.income')}
+                showHistory={showHistory}
                 table={incomeTable}
               />
               <tbody>
@@ -661,6 +670,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="income"
                 nameLabel={t('wizardCategories.tableHeaders.transfersIn')}
+                showHistory={showHistory}
                 table={incomeTransferTable}
               />
               <tbody>
@@ -681,6 +691,7 @@ export function BudgetWizardCategories({
             <BudgetWizardTableHead
               tone="expense"
               nameLabel={t('wizardCategories.tableHeaders.expenses')}
+              showHistory={showHistory}
               table={expenseTable}
             />
             <tbody>
@@ -698,6 +709,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="transfer"
                 nameLabel={t('wizardCategories.tableHeaders.transferCategories')}
+                showHistory={showHistory}
                 table={transferCategoryTable}
               />
               <tbody>
@@ -716,6 +728,7 @@ export function BudgetWizardCategories({
               <BudgetWizardTableHead
                 tone="transfer"
                 nameLabel={t('wizardCategories.tableHeaders.transfers')}
+                showHistory={showHistory}
                 table={transferTable}
               />
               <tbody>
