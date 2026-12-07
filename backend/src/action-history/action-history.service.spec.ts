@@ -6165,6 +6165,29 @@ describe("ActionHistoryService", () => {
       );
     });
 
+    it("an account delete's undo: the restored account, whose snapshots the delete took", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        entityType: "account",
+        action: "delete",
+        entityId: "acc-1",
+        beforeData: {
+          id: "acc-1",
+          name: "Savings",
+          accountType: "SAVINGS",
+          openingBalance: 10000,
+          currentBalance: 10000,
+        },
+        afterData: null,
+      });
+      mockQueryRunner.query.mockResolvedValue([]);
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+
+      await service.undo(userId);
+
+      expectRecomputedAfterCommit(["acc-1"]);
+    });
+
     it("an account edit's undo that moves no figure recomputes nothing", async () => {
       mockRepository.findOne.mockResolvedValue(
         accountEdit(

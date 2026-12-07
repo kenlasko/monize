@@ -3026,8 +3026,10 @@ export class ActionHistoryService {
    * Returns the account when the restore changed a figure its net-worth
    * snapshots are computed from (the opening balance, the acquisition date),
    * for the after-commit recompute the forward edit also dispatches
-   * (`AccountsService.update`). A create's or delete's undo returns none,
-   * as the forward create and delete dispatch none.
+   * (`AccountsService.update`). A delete's undo returns the restored account:
+   * the delete took its snapshots with it (ON DELETE CASCADE), so without the
+   * recompute its net-worth history waits for the next read that fills an
+   * account with none. A create's undo removes the account and returns none.
    */
   private async undoAccount(
     action: ActionHistory,
@@ -3061,7 +3063,7 @@ export class ActionHistoryService {
           widgetConfigRefs,
         );
       }
-      return [];
+      return action.entityId ? [movedAccount(action.entityId)] : [];
     }
     if (action.action !== "update") {
       await this.undoSimpleEntity(action, manager, Account, "accounts");
