@@ -25,10 +25,15 @@ export const aiReviewApi = {
    * result per id; nothing is partly written.
    */
   approveBatch: async (ids: readonly string[]): Promise<AiReviewApproveBatchResult> => {
-    const response = await apiClient.post<AiReviewApproveBatchResult>('/ai-review-requests/approve-batch', { ids });
-    // Each approval writes what its proposal changed, money included.
-    clearAllCache();
-    return response.data;
+    // Each approval writes what its proposal changed, money included. In
+    // `finally`, because a batch that times out on the way back may still have
+    // committed.
+    try {
+      const response = await apiClient.post<AiReviewApproveBatchResult>('/ai-review-requests/approve-batch', { ids });
+      return response.data;
+    } finally {
+      clearAllCache();
+    }
   },
 
   dismiss: async (id: string): Promise<AiReviewItem> => {

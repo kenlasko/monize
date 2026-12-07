@@ -226,15 +226,19 @@ export const aiApi = {
     signature: string;
     descriptor: Record<string, unknown>;
   }): Promise<ConfirmActionResponse> => {
-    const response = await apiClient.post<ConfirmActionResponse>(
-      '/ai/actions/confirm',
-      body,
-    );
     // The assistant can write any entity, money included: every caller (the
     // chat, the review inbox) is covered here, not only the ones that clear
-    // the cache themselves.
-    clearAllCache();
-    return response.data;
+    // the cache themselves. In `finally`, because a request that fails on the
+    // way back may still have committed.
+    try {
+      const response = await apiClient.post<ConfirmActionResponse>(
+        '/ai/actions/confirm',
+        body,
+      );
+      return response.data;
+    } finally {
+      clearAllCache();
+    }
   },
 
   // Reverse MCP relay: pick up a late answer the agent posted after the SSE
