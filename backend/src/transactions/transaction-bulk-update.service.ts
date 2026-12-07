@@ -2170,6 +2170,10 @@ export class TransactionBulkUpdateService {
         filters.categoryIds,
       );
     }
+    // The split alias the line-level arms (category, search, tag) share.
+    let lineAlias: string | undefined = categorySplitsJoined
+      ? "filterSplits"
+      : undefined;
 
     if (filters.payeeIds && filters.payeeIds.length > 0) {
       queryBuilder.andWhere("transaction.payeeId = ANY(:payeeIds)", {
@@ -2186,6 +2190,7 @@ export class TransactionBulkUpdateService {
       // transfer pseudo-ids) the search joins its own alias.
       if (!categorySplitsJoined) {
         queryBuilder.leftJoin("transaction.splits", "searchSplits");
+        lineAlias = "searchSplits";
       }
       await applyTransactionSearch(m, queryBuilder, filters.search, {
         userId,
@@ -2209,12 +2214,17 @@ export class TransactionBulkUpdateService {
     }
 
     if (filters.tagIds && filters.tagIds.length > 0) {
-      // Split-aware, mirroring findAll: a tag on the parent or on any split
-      // line matches. A dedicated splits alias avoids depending on the joins
-      // the category/search branches may or may not have added.
+      // Split-aware, as the listing: a tag on the parent, or on a split line.
+      // The line's tags are joined off the SAME split alias the category and
+      // search arms filter, so with those filters one line has to satisfy
+      // all of them, as on the register. A separate alias let line 1 match
+      // the category and line 2 the tag, selecting a row the register hid.
+      if (lineAlias === undefined) {
+        queryBuilder.leftJoin("transaction.splits", "tagSplits");
+        lineAlias = "tagSplits";
+      }
       queryBuilder.leftJoin("transaction.tags", "filterTags");
-      queryBuilder.leftJoin("transaction.splits", "tagSplits");
-      queryBuilder.leftJoin("tagSplits.tags", "filterSplitTags");
+      queryBuilder.leftJoin(`${lineAlias}.tags`, "filterSplitTags");
       queryBuilder.andWhere(
         new Brackets((qb) => {
           qb.where("filterTags.id = ANY(:filterTagIds)", {

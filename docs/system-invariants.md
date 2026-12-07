@@ -898,7 +898,11 @@ I2, and waits on the maintainer's decision). And the ordinary register lists
 joint-account rows another member owns, which the bulk path, scoped to the
 caller's own rows, does not touch. The category, payee, tag-id, amount and
 search arms are still the bulk service's own clauses (the same parser for
-search), equivalent to the listing's today but not shared with it.
+search), not shared with the listing. They had already drifted once: the tag
+arm joined a split line's tags off its own alias, so line 1's category and
+line 2's tag together selected a split the register hid; the line-level arms
+now share one split alias, as the listing's do (covered by the integration
+spec). Sharing the clauses themselves is what would close this for good.
 
 ### INV-HOLDING-001 -- a holding is a deterministic ledger replay
 

@@ -301,6 +301,62 @@ describe("Select-all bulk commands honour every register filter", () => {
     });
   });
 
+  // The register requires ONE split line to carry both the filtered category
+  // and the filtered tag; the bulk path joined the line's tags off a second
+  // splits alias, so line 1's category and line 2's tag together selected a
+  // split the register hid.
+  it("requires one split line to match both the category and the tag filter", async () => {
+    await withUserContext(userId, async () => {
+      const groceries = await createTestCategory(db, userId, {
+        name: "Groceries",
+      });
+      const fuel = await createTestCategory(db, userId, { name: "Fuel" });
+      const split = await service.create(userId, {
+        accountId,
+        amount: -30,
+        currencyCode: "EUR",
+        transactionDate: "2026-11-02",
+        splits: [
+          { amount: -10, categoryId: groceries.id },
+          { amount: -20, categoryId: fuel.id },
+        ],
+      });
+      const tagRow = await db
+        .getRepository(Tag)
+        .save({ userId, name: "Roadtrip" });
+      const [fuelLine] = await db.query(
+        "SELECT id FROM transaction_splits WHERE transaction_id = $1 AND category_id = $2",
+        [split.id, fuel.id],
+      );
+      await db.query(
+        "INSERT INTO transaction_split_tags (transaction_split_id, tag_id) VALUES ($1,$2)",
+        [fuelLine.id, tagRow.id],
+      );
+
+      const listed = await service.findRegisterExportRows(userId, {
+        accountIds: [accountId],
+        categoryIds: [groceries.id],
+        tagIds: [tagRow.id],
+        includeInvestmentBrokerage: false,
+        jointAccountIds: [],
+        sortBy: "date",
+        sortDirection: "ASC",
+      });
+      expect(listed).toEqual([]);
+
+      const result = await service.bulkDelete(userId, {
+        mode: "filter",
+        filters: {
+          accountIds: [accountId],
+          categoryIds: [groceries.id],
+          tagIds: [tagRow.id],
+        },
+      });
+      expect(result.deleted).toBe(0);
+      expect(await remainingIds()).toEqual([split.id]);
+    });
+  });
+
   // The DTO allows an exclusion list far longer than PostgreSQL's 65,535 bind
   // parameters; bound one placeholder per id, such a select-all failed.
   it("binds a long exclusion list as one parameter", async () => {
