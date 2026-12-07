@@ -122,7 +122,8 @@
       "PL_CPI_GUS_YOY": "CPI, 12 months (GUS)",
       "PL_NBP_REFERENCE": "NBP reference rate",
       "US_CPI_U_NSA": "CPI-U, all items, not seasonally adjusted (BLS)",
-      "US_TBILL_13W_MMY": "13-week Treasury bill yield"
+      "US_TBILL_13W_MMY": "13-week Treasury bill yield",
+      "US_I_BOND_INFLATION": "Series I semiannual inflation rate (Treasury)"
     }
   },
   "emailReceiptsAttention": {

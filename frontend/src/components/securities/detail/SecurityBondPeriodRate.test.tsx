@@ -254,6 +254,63 @@ describe('SecurityBondRateSection rate column', () => {
   });
 });
 
+describe('SecurityBondRateSection for a Series I savings bond', () => {
+  const I_RULE: BondRateRule = {
+    type: 'FIXED_PLUS_INFLATION_COMPOSITE',
+    benchmarkId: 'US_I_BOND_INFLATION',
+    annualRate: null,
+    firstPeriodRate: null,
+    addend: '0.012',
+    benchmarkFloor: null,
+  };
+
+  it('says the composite rule, when it can be redeemed and what an early redemption forfeits', () => {
+    const v = valuation(I_RULE, [
+      entry({ index: 1, start: '2025-01-01', end: '2025-07-01', annualRate: '0.0311', rateSource: 'DERIVED' }),
+      entry({ index: 2, start: '2025-07-01', end: '2026-01-01', annualRate: '0.0408', rateSource: 'DERIVED' }),
+    ]);
+    render(
+      <SecurityBondRateSection
+        lots={[
+          {
+            instrumentId: 'id-1',
+            purchaseDate: '2025-01-20',
+            quantity: 2500,
+            purchaseDateAssumed: false,
+            valuation: v,
+          } as BondLotValuation,
+        ]}
+        currency="USD"
+        redemptionTerms={{
+          type: 'ON_DEMAND',
+          earliestDaysAfterPurchase: 0,
+          earliestMonthsAfterPurchase: 12,
+          latestDaysBeforeMaturity: 0,
+          blackouts: [],
+          penalties: [
+            { type: 'FORFEIT_LAST_MONTHS_INTEREST', months: 3, untilMonthsAfterPurchase: 60 },
+          ],
+          proceedsFloor: null,
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(
+        'Every 6 months: the fixed rate 1.2% combined with Series I semiannual inflation rate (Treasury)',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('A combined rate below 0 counts as 0')).toBeInTheDocument();
+    expect(
+      screen.getByText('Can be redeemed from 12 months after the issue date.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Redeemed within 5 years of the issue date, the last 3 months of interest are forfeited.',
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('valuationRefusalText', () => {
   const t = Object.assign(
     ((key: string, values?: Record<string, string | number>) =>

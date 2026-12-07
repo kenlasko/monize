@@ -376,7 +376,11 @@
         "dailyFloor": "[XX-The daily rate (index plus spread) is never below {floor}-XX]",
         "discount": "[XX-Discount to face value-XX]",
         "daily": "[XX-Every day: {benchmark} + {addend}, added up per day-XX]",
-        "lockout": "[XX-An auction within {days, plural, one {# business day} other {# business days}} before a period end is not used for that period-XX]"
+        "lockout": "[XX-An auction within {days, plural, one {# business day} other {# business days}} before a period end is not used for that period-XX]",
+        "fixedFor": "[XX-Fixed {rate} for the first {periods, plural, one {# period} other {# periods}}-XX]",
+        "afterValidPeriods": "[XX-The rate after that is set by the issuer later; until it is announced, the value is not known-XX]",
+        "composite": "[XX-Every 6 months: the fixed rate {fixedRate} combined with {benchmark}-XX]",
+        "compositeFloor": "[XX-A combined rate below 0 counts as 0-XX]"
       },
       "daily": "[XX-Daily, {benchmark}-XX]",
       "dailyNoIndex": "[XX-Daily, {benchmark}: no index stored yet-XX]",
@@ -403,7 +407,8 @@
     },
     "indexation": {
       "inflation": "[XX-Inflation-indexed: from {date} (period 2) the rate is {benchmark} + {addend}, recalculated every period-XX]",
-      "floating": "[XX-Floating rate: from {date} (period 2) the rate is {benchmark} + {addend}, recalculated every period-XX]"
+      "floating": "[XX-Floating rate: from {date} (period 2) the rate is {benchmark} + {addend}, recalculated every period-XX]",
+      "composite": "[XX-Inflation-indexed: every period the rate combines the fixed rate {fixedRate} with {benchmark}, the first period included-XX]"
     },
     "interestParts": {
       "fixed": "[XX-Fixed interest (1st period)-XX]",
@@ -442,7 +447,8 @@
       "PL_CPI_GUS_YOY": "[XX-CPI, 12 months (GUS)-XX]",
       "PL_NBP_REFERENCE": "[XX-NBP reference rate-XX]",
       "US_CPI_U_NSA": "[XX-CPI-U, all items, not seasonally adjusted (BLS)-XX]",
-      "US_TBILL_13W_MMY": "[XX-13-week Treasury bill yield-XX]"
+      "US_TBILL_13W_MMY": "[XX-13-week Treasury bill yield-XX]",
+      "US_I_BOND_INFLATION": "[XX-Series I semiannual inflation rate (Treasury)-XX]"
     },
     "valuationRefusal": {
       "PURCHASE_OUTSIDE_SALE_WINDOW": "[XX-This series can only be bought from {from} to {to}. This lot was bought on {purchaseDate}, so it is not valued.-XX]",
@@ -474,7 +480,9 @@
       "fixedFee": "[XX-Early redemption fee: {amount} per bond.-XX]",
       "forfeitAccrued": "[XX-On early redemption, the interest accrued in the current period is forfeited.-XX]",
       "floorAllPeriods": "[XX-In every period, the fee never reduces the proceeds below the face value.-XX]",
-      "floorFirstPeriod": "[XX-In the first period only, the fee cannot reduce the proceeds below the face value; from the second period the full fee is deducted.-XX]"
+      "floorFirstPeriod": "[XX-In the first period only, the fee cannot reduce the proceeds below the face value; from the second period the full fee is deducted.-XX]",
+      "earliestMonths": "[XX-Can be redeemed from {months, plural, one {# month} other {# months}} after the issue date.-XX]",
+      "forfeitLastMonths": "[XX-Redeemed within {years, plural, one {# year} other {# years}} of the issue date, the last {months, plural, one {# month} other {# months}} of interest are forfeited.-XX]"
     },
     "programs": {
       "OTS": "[XX-OTS: 3-month fixed-rate savings bonds-XX]",
@@ -489,7 +497,9 @@
       "NOTE": "[XX-NOTE: Treasury notes, 2 to 10 years, fixed semiannual coupon-XX]",
       "BOND": "[XX-BOND: Treasury bonds, 20 and 30 years, fixed semiannual coupon-XX]",
       "TIPS": "[XX-TIPS: Treasury inflation-protected securities, principal indexed to CPI-U-XX]",
-      "FRN": "[XX-FRN: Treasury floating rate notes, 2 years, quarterly interest-XX]"
+      "FRN": "[XX-FRN: Treasury floating rate notes, 2 years, quarterly interest-XX]",
+      "I": "[XX-I: Series I savings bonds, 30 years, fixed rate plus semiannual inflation-XX]",
+      "EE": "[XX-EE: Series EE savings bonds, 30 years, fixed rate, doubled at 20 years-XX]"
     },
     "series": {
       "title": "[XX-Your series-XX]",
