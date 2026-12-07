@@ -681,6 +681,22 @@ Enforcement         Every absolute recompute takes the account lock before readi
                     read and its write. The atomic delta path (updateBalance) is
                     unchanged. A VOID transfer moves neither balance
                     (transaction-transfer.service.ts skips both updateBalance calls).
+                    A closed account takes no new row: updateBalance refuses
+                    it (is_closed = false is a predicate of its UPDATE), and
+                    the future-dated form of the same write,
+                    recalculateCurrentBalance with openOnly, refuses it under
+                    its balance-write lock before the recompute. Every writer
+                    that adds a row to an account passes openOnly on its
+                    future-dated branch (TransactionsService create and an edit
+                    that moves the row in, a transfer create and a transfer edit
+                    that moves a leg in, a split's transfer lines on create,
+                    split save and an added line, the conversion to a
+                    transfer; convertRowToTransfer checks it under the same
+                    lock), so a close that committed after the writer's own
+                    open check, while it waited on the account, is refused
+                    rather than receiving a future-dated row. A recompute that
+                    repairs or removes (a delete, an undo, the nightly fold)
+                    leaves it off.
                     A deletion removes every row it would orphan: the bulk delete
                     expands a selected split-transfer leg (whose link names its
                     split parent, not a mirror) to the parent and every sibling
@@ -739,6 +755,12 @@ Required tests      Source scan: common/db/derived-state-writers.guard.spec.ts -
                     only sanctioned services write current_balance, and each reads
                     under a lock. Two-connection (delta interleaved with a recompute,
                     the delta must survive): backend/test/integration/balance-delta-recompute.integration.spec.ts.
+                    A real account close racing each future-dated write into the
+                    account (create, a split create, a transfer, an edit and a
+                    transfer edit that move a row in, a split save, an added
+                    split line, a conversion to a transfer), each refused with
+                    nothing written:
+                    backend/test/integration/closed-account-future-write.integration.spec.ts.
                     Bulk delete of a split-transfer leg, parent, both legs and a
                     cross-owner leg, on the schema's ON DELETE actions:
                     backend/test/integration/bulk-delete-split-leg.integration.spec.ts.
