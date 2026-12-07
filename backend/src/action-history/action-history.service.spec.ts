@@ -6096,6 +6096,24 @@ describe("ActionHistoryService", () => {
       );
     });
 
+    it("an account edit's undo compares the opening balance by value, not by its spelling", async () => {
+      mockRepository.findOne.mockResolvedValue(
+        accountEdit(
+          { name: "Chequing", openingBalance: "5000.00000000" },
+          { name: "Renamed", openingBalance: 5000 },
+        ),
+      );
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+
+      await service.undo(userId);
+
+      expect(netWorth.triggerDebouncedRecalc).not.toHaveBeenCalled();
+      expect(mockQueryRunner.query).not.toHaveBeenCalledWith(
+        expect.stringContaining("SET current_balance"),
+        expect.anything(),
+      );
+    });
+
     it("an account edit's undo that moves no figure recomputes nothing", async () => {
       mockRepository.findOne.mockResolvedValue(
         accountEdit(

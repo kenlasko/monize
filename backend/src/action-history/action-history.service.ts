@@ -3029,16 +3029,21 @@ export class ActionHistoryService {
       Account,
       "accounts",
     );
-    const restored = (field: string) =>
-      JSON.stringify(action.beforeData?.[field] ?? null) !==
-      JSON.stringify(action.afterData?.[field] ?? null);
     if (!action.entityId) return [];
-    if (restored("openingBalance")) {
+    // A change is a value difference: the two snapshots may hold one amount
+    // as "5000.00000000" and 5000, or one day with and without a time.
+    const openingRestored =
+      Number(action.beforeData?.openingBalance ?? 0) !==
+      Number(action.afterData?.openingBalance ?? 0);
+    const acquiredOn = (value: unknown) =>
+      value === null || value === undefined ? null : String(value).slice(0, 10);
+    const acquiredRestored =
+      acquiredOn(action.beforeData?.dateAcquired) !==
+      acquiredOn(action.afterData?.dateAcquired);
+    if (openingRestored) {
       await this.recalculateBalance(action.userId, action.entityId, manager);
     }
-    return restored("openingBalance") || restored("dateAcquired")
-      ? [action.entityId]
-      : [];
+    return openingRestored || acquiredRestored ? [action.entityId] : [];
   }
 
   // --- Simple entity undo (categories, payees, tags, accounts) ---
