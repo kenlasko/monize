@@ -379,7 +379,7 @@
         "lockout": "計息期結束前 {days, plural, one {# 個營業日} other {# 個營業日}} 內的標售不用於該計息期",
         "fixedFor": "前{periods, plural, one {#個期間} other {#個期間}}固定為{rate}",
         "afterValidPeriods": "此後的利率由發行人日後決定；公布之前，價值未知",
-        "composite": "每6個月：固定利率{fixedRate}與{benchmark}的組合",
+        "composite": "每期：固定利率{fixedRate}與{benchmark}的組合",
         "compositeFloor": "低於0的綜合利率以0計"
       },
       "daily": "每日，{benchmark}",

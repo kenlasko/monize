@@ -379,7 +379,7 @@
         "lockout": "किसी अवधि के अंत से पहले {days, plural, one {# कार्य दिवस} other {# कार्य दिवस}} के भीतर की नीलामी उस अवधि के लिए उपयोग नहीं की जाती",
         "fixedFor": "पहली {periods, plural, one {# अवधि} other {# अवधियों}} के लिए निश्चित {rate}",
         "afterValidPeriods": "उसके बाद की दर जारीकर्ता बाद में तय करता है; घोषणा होने तक मूल्य अज्ञात है",
-        "composite": "हर 6 महीने: निश्चित दर {fixedRate} और {benchmark} का संयोजन",
+        "composite": "हर अवधि: निश्चित दर {fixedRate} और {benchmark} का संयोजन",
         "compositeFloor": "0 से कम संयुक्त दर को 0 माना जाता है"
       },
       "daily": "दैनिक, {benchmark}",

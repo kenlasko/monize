@@ -379,7 +379,7 @@
         "lockout": "Um leilão a menos de {days, plural, one {# dia útil} other {# dias úteis}} do fim de um período não é usado nesse período",
         "fixedFor": "Fixa de {rate} durante {periods, plural, one {o primeiro período} other {os primeiros # períodos}}",
         "afterValidPeriods": "A taxa seguinte é fixada mais tarde pelo emitente; até ser anunciada, o valor não é conhecido",
-        "composite": "A cada 6 meses: a taxa fixa {fixedRate} combinada com {benchmark}",
+        "composite": "Cada período: a taxa fixa {fixedRate} combinada com {benchmark}",
         "compositeFloor": "Uma taxa combinada abaixo de 0 conta como 0"
       },
       "daily": "Diário, {benchmark}",

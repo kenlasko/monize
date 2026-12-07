@@ -296,7 +296,7 @@ describe('SecurityBondRateSection for a Series I savings bond', () => {
     );
     expect(
       screen.getByText(
-        'Every 6 months: the fixed rate 1.2% combined with Series I semiannual inflation rate (Treasury)',
+        'Every period: the fixed rate 1.2% combined with Series I semiannual inflation rate (Treasury)',
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('A combined rate below 0 counts as 0')).toBeInTheDocument();

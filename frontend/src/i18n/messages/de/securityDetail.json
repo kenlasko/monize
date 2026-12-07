@@ -379,7 +379,7 @@
         "lockout": "Eine Auktion innerhalb von {days, plural, one {# Geschäftstag} other {# Geschäftstagen}} vor einem Periodenende wird für diese Periode nicht verwendet",
         "fixedFor": "Fest {rate} für die ersten {periods, plural, one {# Periode} other {# Perioden}}",
         "afterValidPeriods": "Den Zinssatz danach legt der Emittent später fest; bis er bekannt gegeben ist, ist der Wert unbekannt",
-        "composite": "Alle 6 Monate: der Festzins {fixedRate} kombiniert mit {benchmark}",
+        "composite": "Jede Periode: der Festzins {fixedRate} kombiniert mit {benchmark}",
         "compositeFloor": "Ein kombinierter Zinssatz unter 0 zählt als 0"
       },
       "daily": "Täglich, {benchmark}",

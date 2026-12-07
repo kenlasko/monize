@@ -379,7 +379,7 @@
         "lockout": "Bir dönemin sonundan önceki {days, plural, one {# iş günü} other {# iş günü}} içindeki ihale o dönem için kullanılmaz",
         "fixedFor": "İlk {periods, plural, one {# dönem} other {# dönem}} boyunca sabit {rate}",
         "afterValidPeriods": "Sonraki faizi ihraççı daha sonra belirler; açıklanana kadar değer bilinmez",
-        "composite": "Her 6 ayda bir: sabit faiz {fixedRate} ile {benchmark} birleşimi",
+        "composite": "Her dönem: sabit faiz {fixedRate} ile {benchmark} birleşimi",
         "compositeFloor": "0'ın altındaki birleşik faiz 0 sayılır"
       },
       "daily": "Günlük, {benchmark}",

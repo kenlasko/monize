@@ -379,7 +379,7 @@
         "lockout": "计息期结束前 {days, plural, one {# 个工作日} other {# 个工作日}} 内的拍卖不用于该计息期",
         "fixedFor": "前{periods, plural, one {#个期间} other {#个期间}}固定为{rate}",
         "afterValidPeriods": "此后的利率由发行人日后确定；公布之前，价值未知",
-        "composite": "每6个月：固定利率{fixedRate}与{benchmark}的组合",
+        "composite": "每期：固定利率{fixedRate}与{benchmark}的组合",
         "compositeFloor": "低于0的综合利率按0计"
       },
       "daily": "每日，{benchmark}",

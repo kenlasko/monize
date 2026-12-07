@@ -379,7 +379,7 @@
         "lockout": "An auction within {days, plural, one {# business day} other {# business days}} before a period end is not used for that period",
         "fixedFor": "Fixed {rate} for the first {periods, plural, one {# period} other {# periods}}",
         "afterValidPeriods": "The rate after that is set by the issuer later; until it is announced, the value is not known",
-        "composite": "Every 6 months: the fixed rate {fixedRate} combined with {benchmark}",
+        "composite": "Every period: the fixed rate {fixedRate} combined with {benchmark}",
         "compositeFloor": "A combined rate below 0 counts as 0"
       },
       "daily": "Daily, {benchmark}",

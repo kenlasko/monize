@@ -379,7 +379,7 @@
         "lockout": "Un'asta nei {days, plural, one {# giorno lavorativo} other {# giorni lavorativi}} precedenti la fine di un periodo non viene usata per quel periodo",
         "fixedFor": "Fisso {rate} per {periods, plural, one {il primo periodo} other {i primi # periodi}}",
         "afterValidPeriods": "Il tasso successivo è fissato in seguito dall'emittente; finché non è annunciato, il valore non è noto",
-        "composite": "Ogni 6 mesi: il tasso fisso {fixedRate} combinato con {benchmark}",
+        "composite": "Ogni periodo: il tasso fisso {fixedRate} combinato con {benchmark}",
         "compositeFloor": "Un tasso combinato inferiore a 0 vale 0"
       },
       "daily": "Giornaliero, {benchmark}",

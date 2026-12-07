@@ -379,7 +379,7 @@
         "lockout": "Une adjudication à moins de {days, plural, one {# jour ouvré} other {# jours ouvrés}} de la fin d'une période n'est pas utilisée pour cette période",
         "fixedFor": "Fixe {rate} pendant {periods, plural, one {la première période} other {les # premières périodes}}",
         "afterValidPeriods": "Le taux suivant est fixé plus tard par l'émetteur ; tant qu'il n'est pas annoncé, la valeur est inconnue",
-        "composite": "Tous les 6 mois : le taux fixe {fixedRate} combiné avec {benchmark}",
+        "composite": "Chaque période : le taux fixe {fixedRate} combiné avec {benchmark}",
         "compositeFloor": "Un taux combiné inférieur à 0 compte comme 0"
       },
       "daily": "Quotidien, {benchmark}",

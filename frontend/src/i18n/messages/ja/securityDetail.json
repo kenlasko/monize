@@ -379,7 +379,7 @@
         "lockout": "期間の終了前 {days, plural, one {#営業日} other {#営業日}}以内の入札は、その期間には使用しません",
         "fixedFor": "最初の{periods, plural, one {#期間} other {#期間}}は固定{rate}",
         "afterValidPeriods": "その後の利率は発行体が後日決定します。発表されるまで価値は不明です",
-        "composite": "6か月ごと: 固定利率{fixedRate}と{benchmark}の組み合わせ",
+        "composite": "毎期: 固定利率{fixedRate}と{benchmark}の組み合わせ",
         "compositeFloor": "0を下回る複合利率は0とみなします"
       },
       "daily": "毎日、{benchmark}",

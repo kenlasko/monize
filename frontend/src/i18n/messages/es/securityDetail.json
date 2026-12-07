@@ -379,7 +379,7 @@
         "lockout": "Una subasta a menos de {days, plural, one {# día hábil} other {# días hábiles}} del final de un período no se usa para ese período",
         "fixedFor": "Fijo {rate} durante {periods, plural, one {el primer periodo} other {los primeros # periodos}}",
         "afterValidPeriods": "El tipo posterior lo fija el emisor más adelante; hasta que se anuncie, el valor no se conoce",
-        "composite": "Cada 6 meses: el tipo fijo {fixedRate} combinado con {benchmark}",
+        "composite": "Cada período: el tipo fijo {fixedRate} combinado con {benchmark}",
         "compositeFloor": "Un tipo combinado inferior a 0 cuenta como 0"
       },
       "daily": "Diario, {benchmark}",

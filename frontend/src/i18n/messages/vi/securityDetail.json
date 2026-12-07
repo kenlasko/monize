@@ -379,7 +379,7 @@
         "lockout": "Một phiên đấu thầu trong vòng {days, plural, one {# ngày làm việc} other {# ngày làm việc}} trước khi kết thúc kỳ không được dùng cho kỳ đó",
         "fixedFor": "Cố định {rate} trong {periods, plural, one {# kỳ đầu} other {# kỳ đầu}}",
         "afterValidPeriods": "Lãi suất sau đó do bên phát hành quyết định sau; cho đến khi được công bố, giá trị chưa xác định",
-        "composite": "Mỗi 6 tháng: lãi suất cố định {fixedRate} kết hợp với {benchmark}",
+        "composite": "Mỗi kỳ: lãi suất cố định {fixedRate} kết hợp với {benchmark}",
         "compositeFloor": "Lãi suất kết hợp dưới 0 được tính là 0"
       },
       "daily": "Hằng ngày, {benchmark}",

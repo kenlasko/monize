@@ -379,7 +379,7 @@
         "lockout": "Przetarg w ciągu {days, plural, one {# dnia roboczego} few {# dni roboczych} many {# dni roboczych} other {# dnia roboczego}} przed końcem okresu nie jest używany dla tego okresu",
         "fixedFor": "Stałe {rate} przez pierwsze {periods, plural, one {# okres} few {# okresy} many {# okresów} other {# okresu}}",
         "afterValidPeriods": "Oprocentowanie po tym okresie emitent ustali później; do czasu ogłoszenia wartość jest nieznana",
-        "composite": "Co 6 miesięcy: stała stopa {fixedRate} połączona z {benchmark}",
+        "composite": "Każdy okres: stała stopa {fixedRate} połączona z {benchmark}",
         "compositeFloor": "Łączna stopa poniżej 0 liczy się jako 0"
       },
       "daily": "Codziennie, {benchmark}",

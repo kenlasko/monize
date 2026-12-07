@@ -379,7 +379,7 @@
         "lockout": "Een veiling binnen {days, plural, one {# werkdag} other {# werkdagen}} voor het einde van een periode wordt voor die periode niet gebruikt",
         "fixedFor": "Vast {rate} voor de eerste {periods, plural, one {# periode} other {# perioden}}",
         "afterValidPeriods": "De rente daarna stelt de uitgever later vast; tot die is aangekondigd, is de waarde onbekend",
-        "composite": "Elke 6 maanden: de vaste rente {fixedRate} gecombineerd met {benchmark}",
+        "composite": "Elke periode: de vaste rente {fixedRate} gecombineerd met {benchmark}",
         "compositeFloor": "Een gecombineerde rente onder 0 telt als 0"
       },
       "daily": "Dagelijks, {benchmark}",

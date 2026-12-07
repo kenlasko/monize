@@ -379,7 +379,7 @@
         "lockout": "Lelang dalam {days, plural, one {# hari kerja} other {# hari kerja}} sebelum akhir periode tidak digunakan untuk periode tersebut",
         "fixedFor": "Tetap {rate} selama {periods, plural, one {# periode pertama} other {# periode pertama}}",
         "afterValidPeriods": "Suku bunga setelahnya ditetapkan penerbit kemudian; sampai diumumkan, nilainya tidak diketahui",
-        "composite": "Setiap 6 bulan: suku bunga tetap {fixedRate} digabung dengan {benchmark}",
+        "composite": "Setiap periode: suku bunga tetap {fixedRate} digabung dengan {benchmark}",
         "compositeFloor": "Suku bunga gabungan di bawah 0 dihitung sebagai 0"
       },
       "daily": "Harian, {benchmark}",
