@@ -931,5 +931,27 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "View deleted transactions"
+  },
+  "unsplitCashLeg": {
+    "title": "Un-split Cash Transaction",
+    "question": "The cash side of this investment transaction is split into lines, so the investment transaction cannot be changed or deleted until it is un-split. Remove these lines? The amount stays the investment transaction's.",
+    "account": "Account",
+    "date": "Date",
+    "payee": "Payee",
+    "amount": "Amount",
+    "amountUnchanged": "{amount} (unchanged)",
+    "linesRemoved": "Lines Removed",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "Transfer with {account}: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Uncategorized",
+    "transferNote": "A transfer line's transaction in the other account is deleted with it.",
+    "reconciledNote": "This transaction is reconciled. Un-splitting it changes a completed reconciliation.",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Un-split",
+    "loadFailed": "Failed to load the split lines",
+    "success": "Cash transaction un-split. Make your change again.",
+    "failed": "Failed to un-split the cash transaction"
   }
 }

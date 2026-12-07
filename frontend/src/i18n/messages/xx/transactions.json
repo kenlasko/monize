@@ -931,5 +931,27 @@
     "accountCategoryCaption": "[XX-{account} · {category}-XX]",
     "amountWithCode": "[XX-{amount} {code}-XX]",
     "viewLink": "[XX-View deleted transactions-XX]"
+  },
+  "unsplitCashLeg": {
+    "title": "[XX-Un-split Cash Transaction-XX]",
+    "question": "[XX-The cash side of this investment transaction is split into lines, so the investment transaction cannot be changed or deleted until it is un-split. Remove these lines? The amount stays the investment transaction's.-XX]",
+    "account": "[XX-Account-XX]",
+    "date": "[XX-Date-XX]",
+    "payee": "[XX-Payee-XX]",
+    "amount": "[XX-Amount-XX]",
+    "amountUnchanged": "[XX-{amount} (unchanged)-XX]",
+    "linesRemoved": "[XX-Lines Removed-XX]",
+    "categoryLine": "[XX-{category}: {amount}-XX]",
+    "transferLine": "[XX-Transfer with {account}: {amount}-XX]",
+    "lineWithMemo": "[XX-{line} ({memo})-XX]",
+    "uncategorized": "[XX-Uncategorized-XX]",
+    "transferNote": "[XX-A transfer line's transaction in the other account is deleted with it.-XX]",
+    "reconciledNote": "[XX-This transaction is reconciled. Un-splitting it changes a completed reconciliation.-XX]",
+    "cancel": "[XX-Cancel-XX]",
+    "close": "[XX-Close-XX]",
+    "confirm": "[XX-Un-split-XX]",
+    "loadFailed": "[XX-Failed to load the split lines-XX]",
+    "success": "[XX-Cash transaction un-split. Make your change again.-XX]",
+    "failed": "[XX-Failed to un-split the cash transaction-XX]"
   }
 }

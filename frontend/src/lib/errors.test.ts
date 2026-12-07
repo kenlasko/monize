@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AxiosError, AxiosHeaders } from 'axios';
 import toast from 'react-hot-toast';
-import { showErrorToast, getErrorMessage, getErrorCode } from './errors';
+import { showErrorToast, getErrorMessage, getErrorCode, getSplitCashLegId } from './errors';
 
 describe('showErrorToast', () => {
   beforeEach(() => {
@@ -167,5 +167,23 @@ describe('getErrorCode', () => {
     expect(getErrorCode(42)).toBeUndefined();
     expect(getErrorCode(null)).toBeUndefined();
     expect(getErrorCode(new Error('boom'))).toBeUndefined();
+  });
+});
+
+describe('getSplitCashLegId', () => {
+  const refusal = (data: unknown) => ({ response: { status: 400, data } });
+
+  it('answers the cash transaction an INVESTMENT_CASH_LEG_SPLIT refusal names', () => {
+    expect(
+      getSplitCashLegId(
+        refusal({ errorCode: 'INVESTMENT_CASH_LEG_SPLIT', cashTransactionId: 'leg-1' }),
+      ),
+    ).toBe('leg-1');
+  });
+
+  it('answers null for any other refusal, or one that names no row', () => {
+    expect(getSplitCashLegId(refusal({ errorCode: 'RECORD_IN_USE', cashTransactionId: 'leg-1' }))).toBeNull();
+    expect(getSplitCashLegId(refusal({ errorCode: 'INVESTMENT_CASH_LEG_SPLIT' }))).toBeNull();
+    expect(getSplitCashLegId(new Error('boom'))).toBeNull();
   });
 });

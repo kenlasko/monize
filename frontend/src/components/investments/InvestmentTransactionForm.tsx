@@ -54,6 +54,7 @@ import {
   FX_RATE_DISPLAY_DECIMALS,
 } from '@/lib/format';
 import { getErrorCode, getErrorMessage } from '@/lib/errors';
+import { offerUnsplitForRefusal } from '@/store/unsplitCashLegStore';
 import {
   actionTakesChargeLines,
   actionTakesIncomeCategory,
@@ -1613,7 +1614,8 @@ function InvestmentTransactionFormFields({
       if (bondSeries && code && (BOND_SERIES_ERROR_CODES as readonly string[]).includes(code)) {
         setBondSeriesError(message);
       }
-      toast.error(message);
+      // A split cash side is offered its un-split; the form stays open to save again.
+      if (!offerUnsplitForRefusal(error)) toast.error(message);
     } finally {
       setIsLoading(false);
     }

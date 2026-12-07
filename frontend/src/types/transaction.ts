@@ -478,6 +478,33 @@ export interface TransactionExportRow {
 }
 
 // Transfer types
+/** One split line an un-split of an investment's cash side removes. */
+export interface UnsplitCashLegLine {
+  splitId: string;
+  categoryName: string | null;
+  /** A transfer line: the account whose transaction goes with the line. */
+  transferAccountName: string | null;
+  amount: number;
+  memo: string | null;
+}
+
+/**
+ * What `GET /transactions/:id/unsplit-cash-leg` answers: the cash side of an
+ * investment transaction that was split before splitting one was refused, and
+ * every line the un-split removes. The amount is the trade's and stays.
+ */
+export interface UnsplitCashLegPreview {
+  transactionId: string;
+  accountName: string;
+  amount: number;
+  currencyCode: string;
+  transactionDate: string;
+  payeeName: string | null;
+  isReconciled: boolean;
+  revision: string | null;
+  lines: UnsplitCashLegLine[];
+}
+
 export interface CreateTransferData {
   fromAccountId: string;
   toAccountId: string;

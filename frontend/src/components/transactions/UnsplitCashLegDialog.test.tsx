@@ -1,0 +1,148 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import toast from 'react-hot-toast';
+import { render, screen, fireEvent, act } from '@/test/render';
+import { UnsplitCashLegDialog } from './UnsplitCashLegDialog';
+import { UnsplitCashLegHost } from './UnsplitCashLegHost';
+import { offerUnsplitForRefusal, useUnsplitCashLegStore } from '@/store/unsplitCashLegStore';
+import type { UnsplitCashLegPreview } from '@/types/transaction';
+
+const txApi = vi.hoisted(() => ({ previewUnsplitCashLeg: vi.fn(), unsplitCashLeg: vi.fn() }));
+vi.mock('@/lib/transactions', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/transactions')>()),
+  transactionsApi: txApi,
+}));
+
+const preview: UnsplitCashLegPreview = {
+  transactionId: 'leg-1',
+  accountName: 'Brokerage Cash',
+  amount: -1000,
+  currencyCode: 'USD',
+  transactionDate: '2026-02-01',
+  payeeName: 'Broker',
+  isReconciled: false,
+  revision: 'R1',
+  lines: [
+    { splitId: 's1', categoryName: 'Fees', transferAccountName: null, amount: -10, memo: null },
+    { splitId: 's2', categoryName: null, transferAccountName: 'Checking', amount: -990, memo: 'funding' },
+  ],
+};
+
+const refusal = (cashTransactionId: string) => ({
+  response: { status: 400, data: { errorCode: 'INVESTMENT_CASH_LEG_SPLIT', cashTransactionId } },
+});
+
+async function renderDialog(props: { onClose?: () => void; onDone?: () => void } = {}) {
+  await act(async () => {
+    render(
+      <UnsplitCashLegDialog
+        cashTransactionId="leg-1"
+        onClose={props.onClose ?? vi.fn()}
+        onDone={props.onDone}
+      />,
+    );
+  });
+  await act(async () => {});
+}
+
+describe('UnsplitCashLegDialog', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    txApi.previewUnsplitCashLeg.mockResolvedValue(preview);
+    txApi.unsplitCashLeg.mockResolvedValue({ id: 'leg-1' });
+  });
+
+  it('lists the lines the un-split removes, the account each transfer line takes with it and the amount that stays', async () => {
+    await renderDialog();
+    expect(txApi.previewUnsplitCashLeg).toHaveBeenCalledWith('leg-1');
+    expect(screen.getByText('Un-split Cash Transaction')).toBeInTheDocument();
+    expect(screen.getByText('Brokerage Cash')).toBeInTheDocument();
+    expect(screen.getByText(/\$1,000\.00 \(unchanged\)/)).toBeInTheDocument();
+    expect(screen.getByText('Fees: -$10.00')).toBeInTheDocument();
+    expect(screen.getByText('Transfer with Checking: -$990.00 (funding)')).toBeInTheDocument();
+    expect(
+      screen.getByText("A transfer line's transaction in the other account is deleted with it."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/reconciled/)).not.toBeInTheDocument();
+  });
+
+  it('commits through POST, tells the surface to reload and closes', async () => {
+    const onClose = vi.fn();
+    const onDone = vi.fn();
+    await renderDialog({ onClose, onDone });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Un-split' }));
+    });
+    expect(txApi.unsplitCashLeg).toHaveBeenCalledWith('leg-1');
+    expect(toast.success).toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the dialog open and says why when the commit is refused', async () => {
+    const onClose = vi.fn();
+    const onDone = vi.fn();
+    txApi.unsplitCashLeg.mockRejectedValue({
+      response: { status: 409, data: { message: 'The transaction changed' } },
+    });
+    await renderDialog({ onClose, onDone });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Un-split' }));
+    });
+    expect(toast.error).toHaveBeenCalledWith('The transaction changed');
+    expect(onDone).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('shows a failed preview as a failure with no Un-split button, never as an empty list', async () => {
+    txApi.previewUnsplitCashLeg.mockRejectedValue({
+      response: { status: 400, data: { message: 'This transaction has no split lines to remove.' } },
+    });
+    await renderDialog();
+    expect(screen.getByRole('alert')).toHaveTextContent('This transaction has no split lines to remove.');
+    expect(screen.queryByRole('button', { name: 'Un-split' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+  });
+
+  it('warns that a reconciled transaction changes a completed reconciliation', async () => {
+    txApi.previewUnsplitCashLeg.mockResolvedValue({ ...preview, isReconciled: true });
+    await renderDialog();
+    expect(screen.getByText(/changes a completed reconciliation/)).toBeInTheDocument();
+  });
+});
+
+describe('offerUnsplitForRefusal and the shell host', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    txApi.previewUnsplitCashLeg.mockResolvedValue(preview);
+    act(() => useUnsplitCashLegStore.getState().close());
+  });
+
+  it('ignores any other failure, so the caller shows its own toast', () => {
+    expect(offerUnsplitForRefusal({ response: { status: 400, data: { errorCode: 'OTHER' } } })).toBe(false);
+    expect(offerUnsplitForRefusal(new Error('boom'))).toBe(false);
+    expect(useUnsplitCashLegStore.getState().request).toBeNull();
+  });
+
+  it('opens the dialog on the row the refusal names, and the host closes it on Cancel', async () => {
+    await act(async () => {
+      render(<UnsplitCashLegHost />);
+    });
+    expect(screen.queryByText('Un-split Cash Transaction')).not.toBeInTheDocument();
+
+    const onDone = vi.fn();
+    let offered = false;
+    await act(async () => {
+      offered = offerUnsplitForRefusal(refusal('leg-1'), onDone);
+    });
+    expect(offered).toBe(true);
+    expect(useUnsplitCashLegStore.getState().request).toEqual({ cashTransactionId: 'leg-1', onDone });
+    expect(await screen.findByText('Fees: -$10.00')).toBeInTheDocument();
+    expect(txApi.previewUnsplitCashLeg).toHaveBeenCalledWith('leg-1');
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    });
+    expect(useUnsplitCashLegStore.getState().request).toBeNull();
+    expect(screen.queryByText('Un-split Cash Transaction')).not.toBeInTheDocument();
+  });
+});
