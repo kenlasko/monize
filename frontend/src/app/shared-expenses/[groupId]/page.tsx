@@ -515,9 +515,16 @@ function GroupContent({ groupId }: { groupId: string }) {
                   fresh ? (
                     <EmptyState
                       icon={<UsersIcon />}
-                      title={t("emptyEntries")}
-                      description={t("emptyEntriesHelp")}
-                      help={narrowed ? undefined : "sharedExpenseRecording"}
+                      {...(narrowed
+                        ? {
+                            title: t("noMatchingEntries"),
+                            description: t("noMatchingEntriesHelp"),
+                          }
+                        : {
+                            title: t("emptyEntries"),
+                            description: t("emptyEntriesHelp"),
+                            help: "sharedExpenseRecording" as const,
+                          })}
                     />
                   ) : undefined
                 }

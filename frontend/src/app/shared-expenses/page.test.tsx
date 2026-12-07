@@ -51,7 +51,7 @@ describe("Shared group overview", () => {
     );
   });
 
-  it("leaves the guide link off a list a search or the Archived tab emptied", async () => {
+  it("says no group matches, without the first-run copy or guide link, when a search or the Archived tab empties the list", async () => {
     vi.mocked(sharedExpensesApi.overview).mockResolvedValue({
       groups: [sharedGroupFixture({ id: "group-1", name: "Trip" })],
       totals: [],
@@ -63,6 +63,10 @@ describe("Shared group overview", () => {
       }),
     );
     expect(screen.queryByText("Trip", { exact: true })).not.toBeInTheDocument();
+    expect(screen.getByText("No groups match")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Your first shared expense starts here"),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "How this works" }),
     ).not.toBeInTheDocument();
@@ -75,6 +79,10 @@ describe("Shared group overview", () => {
       fireEvent.click(screen.getByRole("button", { name: /^Archived/ })),
     );
     expect(screen.queryByText("Trip", { exact: true })).not.toBeInTheDocument();
+    expect(screen.getByText("No groups match")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Your first shared expense starts here"),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "How this works" }),
     ).not.toBeInTheDocument();

@@ -195,13 +195,16 @@ function GroupsContent() {
               <Card>
                 <EmptyState
                   icon={<UsersIcon />}
-                  title={t("emptyGroups")}
-                  description={t("emptyGroupsHelp")}
-                  help={
-                    groups.data.groups.length === 0
-                      ? "sharedExpenseGroups"
-                      : undefined
-                  }
+                  {...(groups.data.groups.length === 0
+                    ? {
+                        title: t("emptyGroups"),
+                        description: t("emptyGroupsHelp"),
+                        help: "sharedExpenseGroups" as const,
+                      }
+                    : {
+                        title: t("noMatchingGroups"),
+                        description: t("noMatchingGroupsHelp"),
+                      })}
                   action={
                     <Button onClick={() => setForm(true)}>
                       {t("newGroup")}
