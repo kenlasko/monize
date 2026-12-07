@@ -17,6 +17,8 @@ import { TagsService } from "../tags/tags.service";
 import { TransactionSplitService } from "./transaction-split.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { BulkUpdateDto, BulkDeleteDto } from "./dto/bulk-update.dto";
+import { brokerageExclusionForEntity } from "../common/investment-filter.util";
+import { buildTagKeyFilterClause } from "./tag-key-filter.util";
 import { Brackets, DataSource } from "typeorm";
 import { lockTransactionRows } from "../common/db/locks";
 import {
@@ -4624,6 +4626,73 @@ describe("TransactionBulkUpdateService", () => {
         "tagSplits.tags",
         "filterSplitTags",
       );
+    });
+
+    // The register lists by status, entry currency, attachments and a
+    // KEY:VALUE tag too, and never lists a brokerage row. A select-all that
+    // skipped any of these deleted rows the person never saw.
+    it("applies the register's status, currency, attachment, tag-key and brokerage filters in bulkDelete", async () => {
+      const resolveQb = createMockQueryBuilder({
+        getMany: jest.fn().mockResolvedValue([]),
+      });
+      transactionsRepository.createQueryBuilder.mockReturnValueOnce(resolveQb);
+
+      const dto: BulkDeleteDto = {
+        mode: "filter",
+        filters: {
+          statuses: [TransactionStatus.UNRECONCILED],
+          originalCurrencyCodes: ["USD"],
+          hasAttachments: true,
+          tagKey: "country",
+          tagKeyOp: "contains",
+          tagKeyValue: "can",
+        },
+      };
+
+      await service.bulkDelete(userId, dto);
+
+      expect(resolveQb.leftJoin).toHaveBeenCalledWith(
+        "transaction.account",
+        "bulkAccount",
+      );
+      expect(resolveQb.andWhere).toHaveBeenCalledWith(
+        brokerageExclusionForEntity("bulkAccount"),
+      );
+      expect(resolveQb.andWhere).toHaveBeenCalledWith(
+        "transaction.status IN (:...bulkStatuses)",
+        { bulkStatuses: [TransactionStatus.UNRECONCILED] },
+      );
+      expect(resolveQb.andWhere).toHaveBeenCalledWith(
+        "transaction.original_currency_code IN (:...bulkCurrencies)",
+        { bulkCurrencies: ["USD"] },
+      );
+      expect(resolveQb.andWhere).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /^EXISTS \(SELECT 1 FROM transaction_attachments bulkTa /,
+        ),
+      );
+      const tagKey = buildTagKeyFilterClause(
+        "transaction",
+        { key: "country", op: "contains", value: "can" },
+        "bulkTkf",
+      );
+      expect(resolveQb.andWhere).toHaveBeenCalledWith(
+        tagKey.clause,
+        tagKey.params,
+      );
+    });
+
+    it("refuses a tag-key contains filter without a term, as the register does", async () => {
+      const resolveQb = createMockQueryBuilder();
+      transactionsRepository.createQueryBuilder.mockReturnValueOnce(resolveQb);
+
+      await expect(
+        service.bulkDelete(userId, {
+          mode: "filter",
+          filters: { tagKey: "country", tagKeyOp: "contains" },
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(resolveQb.getMany).not.toHaveBeenCalled();
     });
   });
 

@@ -4372,8 +4372,8 @@ describe("TransactionsService", () => {
           { startDate: "2026-01-01" },
         );
         expect(mockQb.andWhere).toHaveBeenCalledWith(
-          "transaction.status IN (:...statuses)",
-          { statuses: [TransactionStatus.CLEARED] },
+          "transaction.status IN (:...regStatuses)",
+          { regStatuses: [TransactionStatus.CLEARED] },
         );
         expect(mockQb.orderBy).toHaveBeenCalledWith(
           "transaction.transactionDate",
@@ -4437,8 +4437,8 @@ describe("TransactionsService", () => {
       );
 
       expect(mockQb.andWhere).toHaveBeenCalledWith(
-        "transaction.original_currency_code IN (:...originalCurrencyCodes)",
-        { originalCurrencyCodes: ["EUR", "GBP"] },
+        "transaction.original_currency_code IN (:...regCurrencies)",
+        { regCurrencies: ["EUR", "GBP"] },
       );
     });
 
@@ -4563,7 +4563,7 @@ describe("TransactionsService", () => {
 
         expect(mockQb.andWhere).toHaveBeenCalledWith(
           expect.stringContaining(
-            attachmentReachableFromTransactionSql("ta", "transaction.id"),
+            attachmentReachableFromTransactionSql("regTa", "transaction.id"),
           ),
         );
       },
@@ -4595,7 +4595,7 @@ describe("TransactionsService", () => {
         await findAllWith({ hasAttachments }, mockQb);
 
         expect(mockQb.andWhere).toHaveBeenCalledWith(
-          expect.stringContaining(primaryAttachmentSql("ta")),
+          expect.stringContaining(primaryAttachmentSql("regTa")),
         );
       },
     );
@@ -5163,9 +5163,12 @@ describe("TransactionsService", () => {
       );
 
       expect(mockQb.andWhere).toHaveBeenCalledWith(
-        "transaction.status IN (:...statuses)",
+        "transaction.status IN (:...regStatuses)",
         {
-          statuses: [TransactionStatus.UNRECONCILED, TransactionStatus.CLEARED],
+          regStatuses: [
+            TransactionStatus.UNRECONCILED,
+            TransactionStatus.CLEARED,
+          ],
         },
       );
     });

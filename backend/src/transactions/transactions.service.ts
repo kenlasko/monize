@@ -44,7 +44,6 @@ import { attachInvestmentCharges } from "../securities/investment-charge-lines";
 import { TransactionAttachment } from "../attachments/entities/transaction-attachment.entity";
 import { primaryAttachmentSql } from "../attachments/primary-attachment.util";
 import {
-  attachmentReachableFromTransactionSql,
   reachedTransactionIdSql,
   reachingWarrantyJoinSql,
 } from "../attachments/attachment-parent";
@@ -165,11 +164,14 @@ import {
 } from "./apply-transaction-search";
 import { ParsedSearch } from "./transaction-search-query.util";
 import {
-  buildTagKeyFilterClause,
   parseTagKeyFilter,
   tagFilterExistsSql,
   TagKeyFilter,
 } from "./tag-key-filter.util";
+import {
+  applyRegisterRowNarrowing,
+  RegisterRowNarrowing,
+} from "./register-row-narrowing";
 import { onlyBalanceAffecting } from "./balance-affecting.util";
 import { tr } from "../i18n/translate";
 import { stripHtml } from "../common/sanitization.util";
@@ -285,7 +287,7 @@ export interface TransactionWithInvestmentLink
  * listing's new filter is named -- and that is the moment to apply it in
  * `buildFilteredIdsSubquery` too.
  */
-export interface RegisterRowFilters {
+export interface RegisterRowFilters extends RegisterRowNarrowing {
   reportSide: IncomeExpenseSide | undefined;
   startDate: string | undefined;
   endDate: string | undefined;
@@ -296,10 +298,6 @@ export interface RegisterRowFilters {
   search: ParsedSearch | undefined;
   amountFrom: number | undefined;
   amountTo: number | undefined;
-  statuses: TransactionStatus[] | undefined;
-  originalCurrencyCodes: string[] | undefined;
-  hasAttachments: boolean | undefined;
-  tagKeyFilter: TagKeyFilter | undefined;
   /** The API caller's key for one row (`transaction-external-id.ts`). */
   externalId: string | undefined;
   /** False -- the register's default -- hides investment brokerage accounts. */
@@ -2463,51 +2461,19 @@ export class TransactionsService {
       );
     }
 
-    if (tagKeyFilter) {
-      const { clause, params } = buildTagKeyFilterClause(
-        "transaction",
-        tagKeyFilter,
-      );
-      queryBuilder.andWhere(clause, params);
-    }
-
-    if (statuses && statuses.length > 0) {
-      queryBuilder.andWhere("transaction.status IN (:...statuses)", {
-        statuses,
-      });
-    }
-
-    if (originalCurrencyCodes && originalCurrencyCodes.length > 0) {
-      queryBuilder.andWhere(
-        "transaction.original_currency_code IN (:...originalCurrencyCodes)",
-        { originalCurrencyCodes },
-      );
-    }
+    // Status, entry currency, attachments and the KEY:VALUE tag filter: the
+    // same predicate the balance subquery and the select-all bulk commands use.
+    applyRegisterRowNarrowing(
+      queryBuilder,
+      "transaction",
+      { statuses, originalCurrencyCodes, hasAttachments, tagKeyFilter },
+      "reg",
+    );
 
     if (externalId !== undefined) {
       queryBuilder.andWhere("transaction.externalId = :externalId", {
         externalId,
       });
-    }
-
-    // Attachment presence filter. An EXISTS subquery against the separate
-    // transaction_attachments table keeps this out of the heavily-joined main
-    // query, so it never multiplies rows or corrupts pagination.
-    if (hasAttachments !== undefined) {
-      // Primaries only: a scan pair's hidden original is not an attachment
-      // the user has, so "no attachments" must not be false because one is
-      // stored behind the row they deleted the visible half of. The row's
-      // own attachments and its linked warranties' documents alike
-      // (attachment-parent.ts).
-      const existsSubquery =
-        `SELECT 1 FROM transaction_attachments ta WHERE ` +
-        `${attachmentReachableFromTransactionSql("ta", "transaction.id")} ` +
-        `AND ${primaryAttachmentSql("ta")}`;
-      queryBuilder.andWhere(
-        hasAttachments
-          ? `EXISTS (${existsSubquery})`
-          : `NOT EXISTS (${existsSubquery})`,
-      );
     }
 
     return queryBuilder;
@@ -3358,52 +3324,16 @@ export class TransactionsService {
       qb.andWhere(brokerageExclusionForEntity("bfAccount"));
     }
 
-    if (filters.statuses && filters.statuses.length > 0) {
-      qb.andWhere("bf.status IN (:...bfStatuses)", {
-        bfStatuses: filters.statuses,
-      });
-    }
-
-    if (
-      filters.originalCurrencyCodes &&
-      filters.originalCurrencyCodes.length > 0
-    ) {
-      qb.andWhere("bf.original_currency_code IN (:...bfOriginalCurrencies)", {
-        bfOriginalCurrencies: filters.originalCurrencyCodes,
-      });
-    }
+    // The listing's own predicate, under this subquery's own parameter prefix:
+    // its parameters are copied onto the query that embeds it, so a name
+    // shared with the listing's clause would be bound twice with different
+    // values.
+    applyRegisterRowNarrowing(qb, "bf", filters, "bf");
 
     if (filters.externalId !== undefined) {
       qb.andWhere("bf.externalId = :bfExternalId", {
         bfExternalId: filters.externalId,
       });
-    }
-
-    if (filters.hasAttachments !== undefined) {
-      // Primaries only, as the listing counts them: a scan pair's hidden
-      // original is not an attachment the user has. The same reach as the
-      // listing, own rows and linked warranties' documents.
-      const attachmentExists =
-        `SELECT 1 FROM transaction_attachments bfTa WHERE ` +
-        `${attachmentReachableFromTransactionSql("bfTa", "bf.id")} ` +
-        `AND ${primaryAttachmentSql("bfTa")}`;
-      qb.andWhere(
-        filters.hasAttachments
-          ? `EXISTS (${attachmentExists})`
-          : `NOT EXISTS (${attachmentExists})`,
-      );
-    }
-
-    if (filters.tagKeyFilter) {
-      // Its own parameter prefix: this subquery's parameters are copied onto
-      // the query that embeds it, so a name shared with the listing's clause
-      // would be bound twice with different values.
-      const { clause, params } = buildTagKeyFilterClause(
-        "bf",
-        filters.tagKeyFilter,
-        "bfTkf",
-      );
-      qb.andWhere(clause, params);
     }
 
     // Determine if we need a splits join (shared across search/category/tag,

@@ -104,6 +104,44 @@ describe("BulkUpdateDto filter fields", () => {
 
     expect(constraintNames(errors)).toContain("isNumber");
   });
+
+  // The register's status, entry-currency, attachment and KEY:VALUE tag
+  // filters ride on a select-all; without them the command reached the rows
+  // those filters hid. The global pipe forbids unknown fields, so a filter
+  // the DTO does not declare is refused rather than ignored.
+  it("accepts the register's status, currency, attachment and tag-key filters", async () => {
+    const dto = buildDto({
+      mode: "filter",
+      filters: {
+        statuses: ["CLEARED", "UNRECONCILED"],
+        originalCurrencyCodes: ["USD"],
+        hasAttachments: false,
+        tagKey: "country",
+        tagKeyOp: "contains",
+        tagKeyValue: "can",
+      },
+      description: "x",
+    });
+
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it.each([
+    [{ statuses: ["SETTLED"] }, "isEnum"],
+    [{ statuses: Array.from({ length: 21 }, () => "CLEARED") }, "arrayMaxSize"],
+    [
+      { originalCurrencyCodes: Array.from({ length: 101 }, () => "USD") },
+      "arrayMaxSize",
+    ],
+    [{ originalCurrencyCodes: ["X".repeat(11)] }, "maxLength"],
+    [{ tagKey: "k".repeat(101) }, "maxLength"],
+    [{ tagKeyOp: "startsWith" }, "isIn"],
+    [{ tagKeyValue: "v".repeat(201) }, "maxLength"],
+  ])("bounds the register filter %j", async (filters, constraint) => {
+    const dto = buildDto({ mode: "filter", filters, description: "x" });
+
+    expect(constraintNames(await validate(dto))).toContain(constraint);
+  });
 });
 
 describe("BulkUpdateDto categoryFilterIds", () => {

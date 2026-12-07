@@ -40,6 +40,8 @@ import {
 import { getAllCategoryIdsWithChildren } from "../common/category-tree.util";
 import { todayYMD } from "../common/date-utils";
 import { applyTransactionSearch } from "./apply-transaction-search";
+import { applyRegisterRowNarrowing } from "./register-row-narrowing";
+import { parseTagKeyFilter } from "./tag-key-filter.util";
 import { tr } from "../i18n/translate";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
@@ -2109,6 +2111,30 @@ export class TransactionBulkUpdateService {
     userId: string,
     filters: BulkUpdateFilterDto,
   ): Promise<void> {
+    // The register's list request never asks for investment brokerage rows,
+    // so the register never shows one and a select-all must never reach one.
+    queryBuilder.leftJoin("transaction.account", "bulkAccount");
+    queryBuilder.andWhere(brokerageExclusionForEntity("bulkAccount"));
+
+    // Status, entry currency, attachments and the KEY:VALUE tag filter, parsed
+    // and applied as the register's listing does, so the rows a select-all
+    // reaches are the rows the person saw and the count they confirmed.
+    applyRegisterRowNarrowing(
+      queryBuilder,
+      "transaction",
+      {
+        statuses: filters.statuses,
+        originalCurrencyCodes: filters.originalCurrencyCodes,
+        hasAttachments: filters.hasAttachments,
+        tagKeyFilter: parseTagKeyFilter(
+          filters.tagKey,
+          filters.tagKeyOp,
+          filters.tagKeyValue,
+        ),
+      },
+      "bulk",
+    );
+
     if (filters.accountIds && filters.accountIds.length > 0) {
       queryBuilder.andWhere("transaction.accountId IN (:...accountIds)", {
         accountIds: filters.accountIds,
