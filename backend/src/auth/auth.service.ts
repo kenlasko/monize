@@ -60,6 +60,7 @@ import { I18nService } from "nestjs-i18n";
 import { emailTranslator } from "../i18n/email-translator";
 import { resolveUserEmailLocale } from "../i18n/resolve-user-email-locale";
 import { isTwoFactorActive } from "./two-factor-state";
+import { commitDelegateClaim, provesDelegatePassword } from "./delegate-claim";
 import {
   localPasswordUsable,
   oidcPasswordLoginAllowed,
@@ -284,6 +285,17 @@ export class AuthService {
     );
   }
 
+  private delegateClaimPasswordRequired(): UnauthorizedException {
+    return new UnauthorizedException(
+      tr(
+        "errors.auth.delegateClaimPasswordRequired",
+        "An account with this email already exists as a shared user. " +
+          "Provide the temporary password your administrator gave you " +
+          "to claim it.",
+      ),
+    );
+  }
+
   // RLS: register/login/refresh/verify/OIDC lookups are public, pre-identity
   // paths -- they run with no req.user and before the RequestContextInterceptor
   // scope exists, and they must resolve or create users across the whole table
@@ -364,42 +376,11 @@ export class AuthService {
       // password" prompt (currentPassword), or the new-account password
       // they typed up front happens to be the same value -- in which
       // case the front end doesn't need to ask for it a second time.
-      const newPasswordMatches = await bcrypt.compare(
-        password,
-        delegatePasswordHash,
-      );
-      let claimOk = newPasswordMatches;
-      if (!claimOk) {
-        const supplied = (currentPassword ?? "").trim();
-        claimOk =
-          supplied.length > 0 &&
-          (await bcrypt.compare(supplied, delegatePasswordHash));
-      }
-      if (!claimOk) {
+      const proof = { password, currentPassword };
+      if (!(await provesDelegatePassword(proof, delegatePasswordHash))) {
         // Committed on its own, so the throw below cannot roll it back.
         await this.recordFailedAttempt(existingUser.id);
-        throw new UnauthorizedException(
-          tr(
-            "errors.auth.delegateClaimPasswordRequired",
-            "An account with this email already exists as a shared user. " +
-              "Provide the temporary password your administrator gave you " +
-              "to claim it.",
-          ),
-        );
-      }
-
-      // A second factor is not proven by the password alone; claiming would
-      // issue tokens without it, so a 2FA delegate signs in instead.
-      const claimPreferences = await this.scoped(UserPreference, (repo) =>
-        repo.findOne({ where: { userId: existingUser.id } }),
-      );
-      if (isTwoFactorActive(claimPreferences, existingUser)) {
-        throw new ForbiddenException(
-          tr(
-            "errors.auth.delegateClaimRequiresTwoFactorSignIn",
-            "This shared account uses two-factor authentication. Sign in with your password and authentication code instead of registering.",
-          ),
-        );
+        throw this.delegateClaimPasswordRequired();
       }
 
       const breached = await this.passwordBreachService.isBreached(password);
@@ -411,29 +392,53 @@ export class AuthService {
           ),
         );
       }
+      const newPasswordHash = await bcrypt.hash(password, 12);
 
-      existingUser.passwordHash = await bcrypt.hash(password, 12);
-      if (firstName) existingUser.firstName = firstName;
-      if (lastName) existingUser.lastName = lastName;
-      existingUser.mustChangePassword = false;
-      existingUser.resetToken = null;
-      existingUser.resetTokenExpiry = null;
-      existingUser.failedLoginAttempts = 0;
-      existingUser.lockedUntil = null;
-      // The row being claimed was provisioned by an account owner for this
-      // email and the claimant proved they hold the password the owner gave
-      // them, so the address is already trusted -- the claimant can sign in
-      // immediately without an email-verification step.
-      existingUser.emailVerified = true;
-      // Promote out of the owner-managed delegate state -- the user is
-      // claiming the row as their own account from here on, so they
-      // should show up in admin User Management and see a "self"
-      // context in the delegate banner even before they have any
-      // accounts of their own.
-      existingUser.isDelegateOnly = false;
-      const upgraded = await this.scoped(User, (repo) =>
-        repo.save(existingUser),
+      // Everything above read the row unlocked; an owner's reset can rotate
+      // the password before this point. The write re-decides on the locked
+      // row and writes only the claim's columns (`./delegate-claim`).
+      const outcome = await withScopedDb(this.dataSource, (manager) =>
+        commitDelegateClaim(manager, {
+          userId: existingUser.id,
+          email: normalizedEmail,
+          verifiedHash: delegatePasswordHash,
+          proof,
+          newPasswordHash,
+          firstName,
+          lastName,
+          isPureDelegate: async (id) =>
+            (await this.delegationService.isDelegateUser(id)) &&
+            !(await this.delegationService.isFullAccount(id)),
+        }),
       );
+      if (outcome.kind === "notClaimable") {
+        throw new ConflictException(
+          tr(
+            "errors.auth.unableToCompleteRegistration",
+            "Unable to complete registration",
+          ),
+        );
+      }
+      if (outcome.kind === "locked") {
+        throw new ForbiddenException(
+          tr(
+            "errors.auth.accountTemporarilyLocked",
+            "Account is temporarily locked due to too many failed login attempts. Please try again later.",
+          ),
+        );
+      }
+      if (outcome.kind === "wrongPassword") {
+        throw this.delegateClaimPasswordRequired();
+      }
+      if (outcome.kind === "twoFactorActive") {
+        throw new ForbiddenException(
+          tr(
+            "errors.auth.delegateClaimRequiresTwoFactorSignIn",
+            "This shared account uses two-factor authentication. Sign in with your password and authentication code instead of registering.",
+          ),
+        );
+      }
+      const upgraded = outcome.user;
 
       const { accessToken, refreshToken } =
         await this.tokenService.generateTokenPair(upgraded);
