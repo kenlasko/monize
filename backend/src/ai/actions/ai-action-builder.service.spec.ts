@@ -1213,6 +1213,7 @@ describe("AiActionBuilderService", () => {
         {
           splitId: "s1",
           categoryName: "Fees",
+          isTransfer: false,
           transferAccountName: null,
           amount: -10,
           memo: null,
@@ -1220,6 +1221,7 @@ describe("AiActionBuilderService", () => {
         {
           splitId: "s2",
           categoryName: null,
+          isTransfer: true,
           transferAccountName: "Checking",
           amount: -990,
           memo: "funding",
@@ -1251,12 +1253,14 @@ describe("AiActionBuilderService", () => {
       cashLegSplitLines: [
         {
           categoryName: "Fees",
+          isTransfer: false,
           transferAccountName: null,
           amount: -10,
           memo: null,
         },
         {
           categoryName: null,
+          isTransfer: true,
           transferAccountName: "Checking",
           amount: -990,
           memo: "funding",

@@ -23,8 +23,8 @@ const preview: UnsplitCashLegPreview = {
   isReconciled: false,
   revision: 'R1',
   lines: [
-    { splitId: 's1', categoryName: 'Fees', transferAccountName: null, amount: -10, memo: null },
-    { splitId: 's2', categoryName: null, transferAccountName: 'Checking', amount: -990, memo: 'funding' },
+    { splitId: 's1', categoryName: 'Fees', isTransfer: false, transferAccountName: null, amount: -10, memo: null },
+    { splitId: 's2', categoryName: null, isTransfer: true, transferAccountName: 'Checking', amount: -990, memo: 'funding' },
   ],
 };
 
@@ -108,7 +108,7 @@ describe('UnsplitCashLegDialog', () => {
     const reread: UnsplitCashLegPreview = {
       ...preview,
       revision: 'R2',
-      lines: [...preview.lines, { splitId: 's3', categoryName: 'Interest', transferAccountName: null, amount: 5, memo: null }],
+      lines: [...preview.lines, { splitId: 's3', categoryName: 'Interest', isTransfer: false, transferAccountName: null, amount: 5, memo: null }],
     };
     txApi.unsplitCashLeg.mockRejectedValueOnce(changed);
     await renderDialog({ onClose, onDone });
@@ -143,6 +143,23 @@ describe('UnsplitCashLegDialog', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('This transaction has no split lines to remove.');
     expect(screen.queryByRole('button', { name: 'Un-split' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+  });
+
+  it('lists a transfer line whose account cannot be read as a transfer, and warns its transaction goes too', async () => {
+    txApi.previewUnsplitCashLeg.mockResolvedValue({
+      ...preview,
+      lines: [
+        { splitId: 's1', categoryName: null, isTransfer: true, transferAccountName: null, amount: -1000, memo: null },
+      ],
+    });
+    await renderDialog();
+    // Never "Uncategorized": the commit deletes that line's transaction in the
+    // other account whether or not its name was readable.
+    expect(screen.getByText('Transfer with another account: -$1,000.00')).toBeInTheDocument();
+    expect(screen.queryByText(/Uncategorized/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText("A transfer line's transaction in the other account is deleted with it."),
+    ).toBeInTheDocument();
   });
 
   it('warns that a reconciled transaction changes a completed reconciliation', async () => {

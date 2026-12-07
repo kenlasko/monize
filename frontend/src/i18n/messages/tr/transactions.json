@@ -953,6 +953,7 @@
     "loadFailed": "Bölme satırları yüklenemedi",
     "success": "Nakit işleminin bölmesi kaldırıldı. Değişikliğinizi yeniden yapın.",
     "failed": "Nakit işleminin bölmesi kaldırılamadı",
-    "changedSincePreview": "Bu işlem, satırları gösterildikten sonra değişti, bu nedenle hiçbir şey kaldırılmadı. Satırları şimdiki hâliyle gözden geçirin ve Bölmeyi Kaldır seçeneğini yeniden seçin."
+    "changedSincePreview": "Bu işlem, satırları gösterildikten sonra değişti, bu nedenle hiçbir şey kaldırılmadı. Satırları şimdiki hâliyle gözden geçirin ve Bölmeyi Kaldır seçeneğini yeniden seçin.",
+    "otherAccount": "başka bir hesap"
   }
 }

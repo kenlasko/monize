@@ -45,6 +45,7 @@ import {
   UpdateRowInput,
   SplitLineInput,
   isUnsplitRequest,
+  unsplitTransferClause,
 } from "../../transactions/transaction-tool-prep.service";
 import { pickForeignEntryRequest } from "../../common/foreign-entry.util";
 import {
@@ -1068,7 +1069,7 @@ export class ToolExecutorService {
           const preview = await this.prepService.prepareUnsplit(userId, item);
           return {
             data: PENDING_ACTION_TOOL_RESULT,
-            summary: `Prepared un-splitting the cash side of an investment transaction in ${preview.accountName} (${preview.amount} ${preview.currencyCode}, unchanged) dated ${preview.transactionDate}: ${preview.lines.length} split line${preview.lines.length === 1 ? "" : "s"} will be removed, and each transfer line's transaction in the other account with it. Awaiting user confirmation.`,
+            summary: `Prepared un-splitting the cash side of an investment transaction in ${preview.accountName} (${preview.amount} ${preview.currencyCode}, unchanged) dated ${preview.transactionDate}: ${preview.lines.length} split line${preview.lines.length === 1 ? "" : "s"} will be removed${unsplitTransferClause(preview.lines)}. Awaiting user confirmation.`,
             sources: [],
             pendingAction: this.actionBuilder.buildDeleteCashLegSplits(
               userId,

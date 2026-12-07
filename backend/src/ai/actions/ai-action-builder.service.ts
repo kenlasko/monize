@@ -799,6 +799,7 @@ export class AiActionBuilderService {
         isReconciled: preview.isReconciled,
         cashLegSplitLines: preview.lines.map((line) => ({
           categoryName: line.categoryName,
+          isTransfer: line.isTransfer,
           transferAccountName: line.transferAccountName,
           amount: line.amount,
           memo: line.memo,

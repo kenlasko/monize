@@ -482,7 +482,13 @@ export interface TransactionExportRow {
 export interface UnsplitCashLegLine {
   splitId: string;
   categoryName: string | null;
-  /** A transfer line: the account whose transaction goes with the line. */
+  /**
+   * A transfer line, whose transaction in another account goes with it. The
+   * server reads it from the line, so it holds even when the account's name
+   * is unknown.
+   */
+  isTransfer: boolean;
+  /** The account whose transaction goes with the line; null when unknown. */
   transferAccountName: string | null;
   amount: number;
   memo: string | null;

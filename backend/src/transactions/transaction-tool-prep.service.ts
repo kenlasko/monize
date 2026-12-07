@@ -200,6 +200,31 @@ export function isUnsplitRequest(item: { splits?: unknown }): boolean {
   return Array.isArray(item.splits) && item.splits.length === 0;
 }
 
+type UnsplitLine = UnsplitCashLegPreview["lines"][number];
+
+/**
+ * The account an un-split transfer line's leg sits in, as the model reads
+ * it: its name, or "another account" when the name cannot be read (the line
+ * is still a transfer, and that leg is still deleted).
+ */
+export function unsplitLegAccount(line: UnsplitLine): string {
+  return line.transferAccountName || "another account";
+}
+
+/**
+ * The clause an un-split's summary adds for its transfer lines, naming the
+ * accounts whose transaction goes with them; empty when no line is one, so
+ * the model never warns of a deletion the commit does not make.
+ */
+export function unsplitTransferClause(lines: readonly UnsplitLine[]): string {
+  const accounts = [
+    ...new Set(lines.filter((l) => l.isTransfer).map(unsplitLegAccount)),
+  ];
+  return accounts.length === 0
+    ? ""
+    : `, and each transfer line's transaction in ${accounts.join(", ")} with it`;
+}
+
 /**
  * What an un-split request may carry beside its empty `splits`: the row, and
  * a flag that only qualifies a payee name, which the request has none of.

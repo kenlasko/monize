@@ -953,6 +953,7 @@
     "loadFailed": "Falha ao carregar as linhas de divisão",
     "success": "Divisão da transação de dinheiro desfeita. Faça a sua alteração novamente.",
     "failed": "Falha ao desfazer a divisão da transação de dinheiro",
-    "changedSincePreview": "Esta transação foi alterada depois de as suas linhas serem mostradas, por isso nada foi removido. Reveja as linhas tal como estão agora e escolha Desfazer Divisão novamente."
+    "changedSincePreview": "Esta transação foi alterada depois de as suas linhas serem mostradas, por isso nada foi removido. Reveja as linhas tal como estão agora e escolha Desfazer Divisão novamente.",
+    "otherAccount": "outra conta"
   }
 }

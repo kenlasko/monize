@@ -603,6 +603,13 @@ export interface UnsplitCashLegPreview {
   lines: {
     splitId: string;
     categoryName: string | null;
+    /**
+     * A transfer line, whose leg in another account the commit deletes. Read
+     * from the line itself, never from whether its account's name could be
+     * read: an account the reader cannot see still loses that leg.
+     */
+    isTransfer: boolean;
+    /** null when the account cannot be read; the line is still a transfer. */
     transferAccountName: string | null;
     amount: number;
     memo: string | null;
@@ -2085,6 +2092,8 @@ export class TransactionsService {
       lines: (existing.splits ?? []).map((line) => ({
         splitId: line.id,
         categoryName: line.category?.name ?? null,
+        isTransfer:
+          line.transferAccountId != null || line.linkedTransactionId != null,
         transferAccountName: line.transferAccount?.name ?? null,
         amount: Number(line.amount),
         memo: line.memo ?? null,

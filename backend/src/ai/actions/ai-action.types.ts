@@ -1162,6 +1162,8 @@ export interface AiActionPreview extends ForeignEntryFields {
    */
   cashLegSplitLines?: {
     categoryName: string | null;
+    /** A transfer line even when its account's name is unknown (null). */
+    isTransfer: boolean;
     transferAccountName: string | null;
     amount: number;
     memo: string | null;

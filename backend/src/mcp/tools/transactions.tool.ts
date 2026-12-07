@@ -23,6 +23,7 @@ import {
   TransferRowInput,
   UpdateRowInput,
   isUnsplitRequest,
+  unsplitLegAccount,
 } from "../../transactions/transaction-tool-prep.service";
 import { AiRelayService } from "../../ai/relay/ai-relay.service";
 import {
@@ -976,12 +977,21 @@ export class McpTransactionsTools {
             amount: preview.amount,
             currencyCode: preview.currencyCode,
             transactionDate: preview.transactionDate,
+            payeeName: preview.payeeName,
+            isReconciled: preview.isReconciled,
             unsplit: true,
+            // What the commit's confirmation says, so a dry run is never the
+            // milder of the two: each transfer line's transaction in its
+            // other account is deleted with it.
             removedSplits: preview.lines.map((line) => ({
               categoryName: line.categoryName,
+              isTransfer: line.isTransfer,
               transferAccountName: line.transferAccountName,
               amount: line.amount,
               memo: line.memo,
+              ...(line.isTransfer
+                ? { deletesTransactionIn: unsplitLegAccount(line) }
+                : {}),
             })),
           },
         ],
@@ -1686,8 +1696,8 @@ export class McpTransactionsTools {
     const action = this.actionBuilder.buildDeleteCashLegSplits(userId, preview);
     const lines = preview.lines
       .map((line) =>
-        line.transferAccountName
-          ? `transfer with ${line.transferAccountName} ${line.amount} (its transaction in ${line.transferAccountName} is deleted too)`
+        line.isTransfer
+          ? `transfer with ${unsplitLegAccount(line)} ${line.amount} (its transaction in ${unsplitLegAccount(line)} is deleted too)`
           : `${line.categoryName ?? "Uncategorized"} ${line.amount}`,
       )
       .join(", ");

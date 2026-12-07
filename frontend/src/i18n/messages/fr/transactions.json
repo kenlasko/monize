@@ -953,6 +953,7 @@
     "loadFailed": "Échec du chargement des lignes de ventilation",
     "success": "Opération en espèces déventilée. Refaites votre modification.",
     "failed": "Échec de la déventilation de l'opération en espèces",
-    "changedSincePreview": "Cette opération a changé après l'affichage de ses lignes, donc rien n'a été supprimé. Vérifiez les lignes telles qu'elles sont maintenant et choisissez à nouveau Déventiler."
+    "changedSincePreview": "Cette opération a changé après l'affichage de ses lignes, donc rien n'a été supprimé. Vérifiez les lignes telles qu'elles sont maintenant et choisissez à nouveau Déventiler.",
+    "otherAccount": "un autre compte"
   }
 }

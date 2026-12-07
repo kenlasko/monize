@@ -7,6 +7,8 @@ import {
 import {
   TransactionToolPrepService,
   isUnsplitRequest,
+  unsplitLegAccount,
+  unsplitTransferClause,
 } from "./transaction-tool-prep.service";
 import { AccountsService } from "../accounts/accounts.service";
 import { TransactionsService } from "./transactions.service";
@@ -1260,6 +1262,7 @@ describe("TransactionToolPrepService", () => {
         {
           splitId: "s1",
           categoryName: "Fees",
+          isTransfer: false,
           transferAccountName: null,
           amount: -10,
           memo: null,
@@ -1267,6 +1270,7 @@ describe("TransactionToolPrepService", () => {
         {
           splitId: "s2",
           categoryName: null,
+          isTransfer: true,
           transferAccountName: "Checking",
           amount: -990,
           memo: "funding",
@@ -1898,5 +1902,41 @@ describe("TransactionToolPrepService", () => {
         exchangeRateSource: "derived",
       });
     });
+  });
+});
+
+describe("un-split summary wording", () => {
+  const line = (over: Partial<Parameters<typeof unsplitLegAccount>[0]>) => ({
+    splitId: "s",
+    categoryName: null,
+    isTransfer: false,
+    transferAccountName: null,
+    amount: -10,
+    memo: null,
+    ...over,
+  });
+
+  it("names no deletion in another account when no line is a transfer", () => {
+    expect(
+      unsplitTransferClause([line({ categoryName: "Fees" }), line({})]),
+    ).toBe("");
+  });
+
+  it("names each account whose transaction goes with a transfer line, once", () => {
+    expect(
+      unsplitTransferClause([
+        line({ isTransfer: true, transferAccountName: "Savings" }),
+        line({ isTransfer: true, transferAccountName: "Savings" }),
+        line({ categoryName: "Fees" }),
+      ]),
+    ).toBe(", and each transfer line's transaction in Savings with it");
+  });
+
+  it("still warns for a transfer line whose account's name could not be read", () => {
+    const unreadable = line({ isTransfer: true, transferAccountName: null });
+    expect(unsplitLegAccount(unreadable)).toBe("another account");
+    expect(unsplitTransferClause([unreadable])).toBe(
+      ", and each transfer line's transaction in another account with it",
+    );
   });
 });

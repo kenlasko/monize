@@ -1063,8 +1063,8 @@ describe('TransactionConfirmationCard', () => {
               payeeName: null,
               isReconciled: true,
               cashLegSplitLines: [
-                { categoryName: 'Fees', transferAccountName: null, amount: -10, memo: null },
-                { categoryName: null, transferAccountName: 'Checking', amount: -990, memo: null },
+                { categoryName: 'Fees', isTransfer: false, transferAccountName: null, amount: -10, memo: null },
+                { categoryName: null, isTransfer: true, transferAccountName: 'Checking', amount: -990, memo: null },
               ],
             },
           })}

@@ -953,6 +953,7 @@
     "loadFailed": "Kan de splitsregels niet laden",
     "success": "Geldtransactie ontsplitst. Voer je wijziging opnieuw uit.",
     "failed": "Kan de geldtransactie niet ontsplitsen",
-    "changedSincePreview": "Deze transactie is gewijzigd nadat de regels werden getoond, dus er is niets verwijderd. Bekijk de regels zoals ze nu zijn en kies opnieuw Ontsplitsen."
+    "changedSincePreview": "Deze transactie is gewijzigd nadat de regels werden getoond, dus er is niets verwijderd. Bekijk de regels zoals ze nu zijn en kies opnieuw Ontsplitsen.",
+    "otherAccount": "een andere rekening"
   }
 }

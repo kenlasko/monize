@@ -3356,6 +3356,7 @@ describe("ToolExecutorService", () => {
           {
             splitId: "s1",
             categoryName: "Fees",
+            isTransfer: false,
             transferAccountName: null,
             amount: -10,
             memo: null,
@@ -3363,6 +3364,7 @@ describe("ToolExecutorService", () => {
           {
             splitId: "s2",
             categoryName: null,
+            isTransfer: true,
             transferAccountName: "Checking",
             amount: -990,
             memo: null,

@@ -1165,6 +1165,7 @@ describe("McpTransactionsTools", () => {
         {
           splitId: "s1",
           categoryName: "Fees",
+          isTransfer: false,
           transferAccountName: null,
           amount: -10,
           memo: null,
@@ -1172,6 +1173,7 @@ describe("McpTransactionsTools", () => {
         {
           splitId: "s2",
           categoryName: null,
+          isTransfer: true,
           transferAccountName: "Checking",
           amount: -990,
           memo: null,
@@ -1267,6 +1269,7 @@ describe("McpTransactionsTools", () => {
             removedSplits: [
               expect.objectContaining({ categoryName: "Fees", amount: -10 }),
               expect.objectContaining({
+                isTransfer: true,
                 transferAccountName: "Checking",
                 amount: -990,
               }),

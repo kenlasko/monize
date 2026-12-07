@@ -600,6 +600,7 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
       expect(
         preview.lines.map((line) => ({
           categoryName: line.categoryName,
+          isTransfer: line.isTransfer,
           transferAccountName: line.transferAccountName,
           amount: line.amount,
         })),
@@ -607,10 +608,16 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
         expect.arrayContaining([
           {
             categoryName: "Groceries",
+            isTransfer: false,
             transferAccountName: null,
             amount: -600,
           },
-          { categoryName: null, transferAccountName: "Savings", amount: -400 },
+          {
+            categoryName: null,
+            isTransfer: true,
+            transferAccountName: "Savings",
+            amount: -400,
+          },
         ]),
       );
 
