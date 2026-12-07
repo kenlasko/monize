@@ -1378,7 +1378,10 @@ Enforcement         CrossOwnerAccessService.assertAccessStillHeld, on the
                     cleared toggle (through the beforeWrite hook of the
                     TransactionsService operation it reuses; update, remove and
                     the toggle also refuse a row the owner moved out of the
-                    joint account). Delegation section and capability flags are
+                    joint account), and the joint category create (the
+                    beforeWrite hook of CategoriesService.create, which also
+                    re-reads categories_can_create FOR SHARE on the
+                    delegation). Delegation section and capability flags are
                     one conditional UPDATE keyed on the owner (A26-M05);
                     createDelegate's link reads the login FOR UPDATE.
 Concurrency scope   per delegation
@@ -1389,12 +1392,14 @@ Required tests      Under the unprivileged role with RLS enforced, the owner's
 Status              partial
 ```
 
-Open, by design of the 2026-10 remediation split: the joint category create
-(`JointCategoriesService.create`) still writes under the bypass with no
-in-transaction re-check, since `CategoriesService.create` has no hook yet; and
-`resetDelegatePassword` still checks "no other owner" in one transaction and writes
-the credential in another (its write half is changed by the auth stream; the link
-side of the serialization, `createDelegate` locking the login, is in place).
+Open, by design of the 2026-10 remediation split: `resetDelegatePassword` still
+checks "no other owner" in one transaction and writes the credential in another
+(its write half is changed by the auth stream; the link side of the
+serialization, `createDelegate` locking the login, is in place). The joint
+category create is closed: `JointCategoriesService.create` passes a
+`beforeWrite` hook to `CategoriesService.create`, and the recheck spec commits
+a revoke, a withdrawn capability and an un-shared account between its
+authorization and its write.
 
 ### INV-RECONCILE-001 -- while the strict lock is on, a reconciled transaction is not altered
 

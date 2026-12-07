@@ -4,6 +4,9 @@ import { TransactionsService } from "@/transactions/transactions.service";
 import { TransactionTransferService } from "@/transactions/transaction-transfer.service";
 import { JointRegisterService } from "@/transactions/joint-register.service";
 import { DelegationService } from "@/delegation/delegation.service";
+import { CategoriesModule } from "@/categories/categories.module";
+import { CategoriesService } from "@/categories/categories.service";
+import { JointCategoriesService } from "@/categories/joint-categories.service";
 import {
   cleanTables,
   createEnforcedIntegrationModule,
@@ -12,6 +15,7 @@ import {
 } from "../helpers/integration-setup";
 import { withUserContext } from "@/common/db/with-context";
 import { createTestAccount } from "../helpers/test-factories";
+import { waitForLockWaiters } from "../helpers/race";
 
 /**
  * A26-M04 (A26-S04-01) and A26-M05 (A26-S04-02), under the unprivileged role
@@ -38,6 +42,8 @@ describe("Delegated writes re-check authority inside the write (integration)", (
   let transfers: TransactionTransferService;
   let jointRegister: JointRegisterService;
   let delegation: DelegationService;
+  let categories: CategoriesService;
+  let jointCategories: JointCategoriesService;
 
   let aliceId: string;
   let bobId: string;
@@ -49,12 +55,17 @@ describe("Delegated writes re-check authority inside the write (integration)", (
   const spies: jest.SpyInstance[] = [];
 
   beforeAll(async () => {
-    harness = await createEnforcedIntegrationModule([TransactionsModule]);
+    harness = await createEnforcedIntegrationModule([
+      TransactionsModule,
+      CategoriesModule,
+    ]);
     owner = harness.owner;
     transactions = harness.module.get(TransactionsService);
     transfers = harness.module.get(TransactionTransferService);
     jointRegister = harness.module.get(JointRegisterService);
     delegation = harness.module.get(DelegationService);
+    categories = harness.module.get(CategoriesService);
+    jointCategories = harness.module.get(JointCategoriesService);
   });
 
   afterAll(async () => {
@@ -70,6 +81,7 @@ describe("Delegated writes re-check authority inside the write (integration)", (
       "action_history",
       "transaction_splits",
       "transactions",
+      "categories",
       "account_delegate_grants",
       "account_delegates",
       "accounts",
@@ -100,8 +112,9 @@ describe("Delegated writes re-check authority inside the write (integration)", (
       })
     ).id;
     const [row] = await owner.query(
-      `INSERT INTO account_delegates (owner_user_id, delegate_user_id, status)
-       VALUES ($1, $2, 'active') RETURNING id`,
+      `INSERT INTO account_delegates
+         (owner_user_id, delegate_user_id, status, categories_can_create)
+       VALUES ($1, $2, 'active', true) RETURNING id`,
       [aliceId, bobId],
     );
     delegationId = row.id;
@@ -345,6 +358,107 @@ describe("Delegated writes re-check authority inside the write (integration)", (
         [rowId],
       );
       expect(row.status).toBe("UNRECONCILED");
+    });
+  });
+
+  describe("joint category create", () => {
+    async function categoriesNamed(name: string): Promise<number> {
+      const [row] = await owner.query(
+        `SELECT count(*)::int AS n FROM categories WHERE name = $1`,
+        [name],
+      );
+      return row.n;
+    }
+
+    it("a create after a revoke writes nothing", async () => {
+      changeBefore(categories, "create", revoke);
+
+      await expect(
+        withUserContext(bobId, () =>
+          jointCategories.create(bobId, aliceChequingId, {
+            name: "Daycare",
+          } as never),
+        ),
+      ).rejects.toThrow(/not found/i);
+      expect(await categoriesNamed("Daycare")).toBe(0);
+    });
+
+    it("a capability withdrawal during the create waits for it to commit", async () => {
+      // Once the re-check has passed, the owner's withdrawal is issued on its
+      // own connection while the create's transaction is still open. The
+      // re-check's FOR SHARE on the delegation row must park it until the
+      // create commits; without the lock it would commit underneath the
+      // INSERT and `waitForLockWaiters` would time out.
+      const original = categories.create.bind(categories);
+      let withdrawal: Promise<unknown> | undefined;
+      const spy = jest
+        .spyOn(categories, "create")
+        .mockImplementationOnce((userId, dto, options) =>
+          original(userId, dto, {
+            beforeWrite: async (m) => {
+              await options!.beforeWrite!(m);
+              withdrawal = owner.query(
+                `UPDATE account_delegates SET categories_can_create = false
+                  WHERE id = $1`,
+                [delegationId],
+              );
+              await waitForLockWaiters(owner, 1);
+            },
+          }),
+        );
+      spies.push(spy);
+
+      await withUserContext(bobId, () =>
+        jointCategories.create(bobId, aliceChequingId, {
+          name: "Daycare",
+        } as never),
+      );
+      await withdrawal;
+
+      expect(await categoriesNamed("Daycare")).toBe(1);
+      const [row] = await owner.query(
+        `SELECT categories_can_create FROM account_delegates WHERE id = $1`,
+        [delegationId],
+      );
+      expect(row.categories_can_create).toBe(false);
+    });
+
+    it("a create after the owner withdrew the capability writes nothing", async () => {
+      changeBefore(categories, "create", async () => {
+        await owner.query(
+          `UPDATE account_delegates SET categories_can_create = false
+            WHERE id = $1`,
+          [delegationId],
+        );
+      });
+
+      await expect(
+        withUserContext(bobId, () =>
+          jointCategories.create(bobId, aliceChequingId, {
+            name: "Daycare",
+          } as never),
+        ),
+      ).rejects.toThrow(/not granted you permission to create categories/i);
+      expect(await categoriesNamed("Daycare")).toBe(0);
+    });
+
+    it("a create after the owner un-shared the account writes nothing", async () => {
+      changeBefore(categories, "create", async () => {
+        await owner.query(
+          `DELETE FROM account_delegate_grants
+            WHERE delegation_id = $1 AND account_id = $2`,
+          [delegationId, aliceChequingId],
+        );
+      });
+
+      await expect(
+        withUserContext(bobId, () =>
+          jointCategories.create(bobId, aliceChequingId, {
+            name: "Daycare",
+          } as never),
+        ),
+      ).rejects.toThrow(/not found/i);
+      expect(await categoriesNamed("Daycare")).toBe(0);
     });
   });
 
