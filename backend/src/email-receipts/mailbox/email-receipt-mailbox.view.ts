@@ -32,6 +32,8 @@ export interface EmailReceiptMailboxView {
    * write limit when it is confirmed (design 7.1). The user's own switch.
    */
   profileProposalsCountTowardAiLimit: boolean;
+  /** Whether an approved receipt's PDF parts are attached to its transaction. */
+  attachPdfs: boolean;
   authMethod: EmailReceiptAuthMethod;
   oauthProvider: EmailReceiptOAuthProvider | null;
   passwordSet: boolean;
@@ -72,6 +74,7 @@ export function toMailboxView(
     aiMode: row.aiMode,
     autoApply: row.autoApply,
     profileProposalsCountTowardAiLimit: row.profileProposalsCountTowardAiLimit,
+    attachPdfs: row.attachPdfs,
     authMethod: row.authMethod,
     oauthProvider: row.oauthProvider ?? null,
     passwordSet: flags.passwordSet,

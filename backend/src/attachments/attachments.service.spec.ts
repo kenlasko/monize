@@ -35,6 +35,7 @@ import {
   reachingWarrantyJoinSql,
   warrantyReachesAttachmentJoinSql,
 } from "./attachment-parent";
+import { attachmentSourceEmailSql } from "../email-receipts/attach/receipt-attach-sql";
 import { Warranty } from "../warranties/entities/warranty.entity";
 import { requestContextStorage } from "../common/request-context";
 import {
@@ -838,8 +839,18 @@ describe("AttachmentsService", () => {
       const result = await service.findAllFor("user-1", TXN);
 
       expect(result).toEqual([
-        { id: "a1", originalAttachmentId: null, warrantyName: null },
-        { id: "d1", originalAttachmentId: null, warrantyName: "Dishwasher" },
+        {
+          id: "a1",
+          originalAttachmentId: null,
+          warrantyName: null,
+          sourceEmail: null,
+        },
+        {
+          id: "d1",
+          originalAttachmentId: null,
+          warrantyName: "Dishwasher",
+          sourceEmail: null,
+        },
       ]);
       expect(qb.leftJoin).toHaveBeenCalledWith(
         Warranty,
@@ -883,12 +894,59 @@ describe("AttachmentsService", () => {
       const result = await service.findAllFor("user-1", TXN);
 
       expect(result).toEqual([
-        { id: "scan-1", originalAttachmentId: "orig-1", warrantyName: null },
-        { id: "plain-1", originalAttachmentId: null, warrantyName: null },
+        {
+          id: "scan-1",
+          originalAttachmentId: "orig-1",
+          warrantyName: null,
+          sourceEmail: null,
+        },
+        {
+          id: "plain-1",
+          originalAttachmentId: null,
+          warrantyName: null,
+          sourceEmail: null,
+        },
       ]);
       // Not spelled out here: the shared predicate is the only place it is
       // written, and `primary-attachment.guard.spec.ts` fails a second copy.
       expect(qbConditions).toContain("ta.original_of_attachment_id IS NULL");
+    });
+  });
+
+  describe("findAllFor: the email a PDF came from", () => {
+    it("selects the source email by content and answers it only when both fields are there", async () => {
+      qb.getRawAndEntities.mockResolvedValue({
+        entities: [
+          { id: "from-email" },
+          { id: "upload" },
+          { id: "malformed" },
+        ] as TransactionAttachment[],
+        raw: [
+          {
+            orig_id: null,
+            warranty_name: null,
+            source_email: { receiptId: "r-1", subject: "Your order" },
+          },
+          { orig_id: null, warranty_name: null, source_email: null },
+          {
+            orig_id: null,
+            warranty_name: null,
+            source_email: { receiptId: 7, subject: "x" },
+          },
+        ],
+      });
+
+      const result = await service.findAllFor("user-1", TXN);
+
+      expect(result.map((item) => item.sourceEmail)).toEqual([
+        { receiptId: "r-1", subject: "Your order" },
+        null,
+        null,
+      ]);
+      expect(qb.addSelect).toHaveBeenCalledWith(
+        attachmentSourceEmailSql("ta"),
+        "source_email",
+      );
     });
   });
 
@@ -907,8 +965,18 @@ describe("AttachmentsService", () => {
       const result = await service.findAllFor("user-1", WTY);
 
       expect(result).toEqual([
-        { id: "a1", originalAttachmentId: null, warrantyName: "Dishwasher" },
-        { id: "r1", originalAttachmentId: null, warrantyName: null },
+        {
+          id: "a1",
+          originalAttachmentId: null,
+          warrantyName: "Dishwasher",
+          sourceEmail: null,
+        },
+        {
+          id: "r1",
+          originalAttachmentId: null,
+          warrantyName: null,
+          sourceEmail: null,
+        },
       ]);
       expect(qb.where).toHaveBeenCalledWith(
         attachmentReachableFromWarrantySql("ta", ":parentId"),
@@ -982,6 +1050,7 @@ describe("AttachmentsService", () => {
         documentKind: "manual",
         originalAttachmentId: "orig-1",
         warrantyName: "Dishwasher",
+        sourceEmail: null,
       });
       expect(qb.where).toHaveBeenCalledWith("ta.id = :id", { id: "doc-1" });
       expect(qb.andWhere).toHaveBeenCalledWith("ta.user_id = :userId", {

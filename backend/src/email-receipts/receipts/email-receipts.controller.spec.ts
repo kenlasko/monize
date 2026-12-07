@@ -42,10 +42,12 @@ describe("EmailReceiptsController", () => {
   };
   const ai = { askAi: jest.fn() };
   const profileBatches = { run: jest.fn() };
+  const poll = { retryAttachNow: jest.fn() };
   const controller = new EmailReceiptsController(
     receipts as never,
     ai as never,
     profileBatches as never,
+    poll as never,
   );
   const proto = EmailReceiptsController.prototype as unknown as Record<
     string,
@@ -432,6 +434,15 @@ describe("EmailReceiptsController", () => {
     });
   });
 
+  it("attaches an email's PDFs again for the JWT user and answers the run", async () => {
+    poll.retryAttachNow.mockResolvedValue({ busy: false, attached: 2 });
+    expect(await controller.attachPdfs(req, ID)).toEqual({
+      busy: false,
+      attached: 2,
+    });
+    expect(poll.retryAttachNow).toHaveBeenCalledWith("user-1", ID);
+  });
+
   it("answers the overview for the JWT user", async () => {
     receipts.overview.mockResolvedValue({ parsers: { approved: 1, draft: 0 } });
     expect(await controller.overview(req)).toEqual({
@@ -804,7 +815,7 @@ describe("EmailReceiptsController", () => {
           "bulkApprovable",
         ].includes(name),
     );
-    expect(routes).toHaveLength(6);
+    expect(routes).toHaveLength(7);
     for (const name of routes) {
       const args = Reflect.getMetadata(
         ROUTE_ARGS_METADATA,
@@ -837,6 +848,7 @@ describe("the selection routes under bulk/", () => {
     receipts as never,
     { askAi: jest.fn() } as never,
     { run: jest.fn() } as never,
+    { retryAttachNow: jest.fn() } as never,
   );
   const proto = EmailReceiptsController.prototype as unknown as Record<
     string,

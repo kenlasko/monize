@@ -1,5 +1,15 @@
+import { createHash } from "crypto";
 import { simpleParser } from "mailparser";
 import type { ParsedMail } from "mailparser";
+import { sniffAttachmentMime } from "../../attachments/attachment-mime.util";
+import {
+  MAX_ATTACHMENT_BYTES,
+  sanitizeFilename,
+} from "../../attachments/attachment-upload";
+import {
+  EMAIL_RECEIPT_MAX_PDF_PARTS,
+  type EmailReceiptPdfPart,
+} from "../entities/email-receipt.entity";
 import { stripControlCharacters } from "./strip-control-characters";
 
 export { stripControlCharacters };
@@ -30,6 +40,17 @@ export interface ExtractedMailText {
    * parser and prompt reads.
    */
   html: string | null;
+  /**
+   * The message's PDF parts as the manifest records them (`pdf_parts`): never
+   * the bytes, which stay in the mailbox until the attach step reads the
+   * message again (docs/future-plans/email-receipt-attachments.md).
+   */
+  pdfParts: EmailReceiptPdfPart[];
+}
+
+/** A PDF part with its bytes, as the attach step reads it from the message. */
+export interface PdfPartContent extends EmailReceiptPdfPart {
+  content: Buffer;
 }
 
 /** The bounds the `email_receipts` columns and CHECK enforce. */
@@ -157,5 +178,56 @@ export async function extractMailText(
       MAIL_TEXT_MAX_BODY_CHARS,
     ),
     html: bodyHtml(parsed),
+    pdfParts: pdfParts(parsed).map((part) => ({
+      index: part.index,
+      filename: part.filename,
+      byteSize: part.byteSize,
+      sha256: part.sha256,
+    })),
   };
+}
+
+/**
+ * The parts of a message worth attaching to a transaction: an attachment whose
+ * bytes are a PDF by their own header (the client's content type and filename
+ * are claims, `sniffAttachmentMime` is the check every upload passes), not empty
+ * and within the upload limit, the first `EMAIL_RECEIPT_MAX_PDF_PARTS` in
+ * message order. `index` is the part's position among mailparser's attachments,
+ * so a second read of the same message finds the same part at the same index.
+ */
+function pdfParts(parsed: ParsedMail): PdfPartContent[] {
+  const parts: PdfPartContent[] = [];
+  for (const [index, attachment] of (parsed.attachments ?? []).entries()) {
+    if (parts.length >= EMAIL_RECEIPT_MAX_PDF_PARTS) break;
+    const content = attachment.content;
+    if (!Buffer.isBuffer(content) || content.length === 0) continue;
+    if (content.length > MAX_ATTACHMENT_BYTES) continue;
+    if (sniffAttachmentMime(content) !== "application/pdf") continue;
+    parts.push({
+      index,
+      filename: pdfFilename(attachment.filename, parts.length),
+      byteSize: content.length,
+      sha256: createHash("sha256").update(content).digest("hex"),
+      content,
+    });
+  }
+  return parts;
+}
+
+/** The upload's own sanitised name, `.pdf` added when the sender gave none. */
+function pdfFilename(raw: string | undefined, position: number): string {
+  const name = sanitizeFilename(stripControlCharacters(raw ?? ""));
+  if (name === "attachment") return `receipt-${position + 1}.pdf`;
+  return /\.pdf$/i.test(name) ? name : `${name.slice(0, 251)}.pdf`;
+}
+
+/**
+ * The PDF parts of a message read again for the attach step, with their bytes:
+ * the same selection `extractMailText` recorded in the manifest. Rejects when
+ * the message cannot be parsed.
+ */
+export async function extractPdfParts(
+  source: Buffer,
+): Promise<PdfPartContent[]> {
+  return pdfParts(await simpleParser(source, PARSER_OPTIONS));
 }

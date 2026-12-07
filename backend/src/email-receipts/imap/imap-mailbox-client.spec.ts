@@ -471,3 +471,71 @@ describe("ImapFlowMailboxClient.fetchSince", () => {
     expect(fake.calls[fake.calls.length - 1]).toBe("logout");
   });
 });
+
+describe("ImapFlowMailboxClient.fetchByUids (the attach step, INV-RECEIPT-001)", () => {
+  it("reads each stored UID again, read-only, with BODY.PEEK[] (source: true), in one session", async () => {
+    const { fake, client } = setup();
+    fake.messages.set(41, msg(100, "forty-one"));
+    fake.messages.set(44, msg(100, "forty-four"));
+
+    const result = await client.fetchByUids(conn(), "77", ["41", "44"], 1000);
+
+    expect(result.get("41")).toEqual({
+      kind: "found",
+      source: Buffer.from("forty-one"),
+    });
+    expect(result.get("44")).toEqual({
+      kind: "found",
+      source: Buffer.from("forty-four"),
+    });
+    expect(fake.opened?.options).toEqual({ readOnly: true });
+    expect(fake.calls).toEqual([
+      "connect",
+      "mailboxOpen",
+      "fetchAll:41,44",
+      "fetchOne:41:source",
+      "fetchOne:44:source",
+      "logout",
+    ]);
+  });
+
+  it("answers gone for a UID no longer in the folder, and too_large over the cap", async () => {
+    const { fake, client } = setup();
+    fake.messages.set(41, msg(5000));
+
+    const result = await client.fetchByUids(conn(), "77", ["41", "42"], 1000);
+
+    expect(result.get("41")).toEqual({ kind: "too_large" });
+    expect(result.get("42")).toEqual({ kind: "gone" });
+    expect(fake.calls.some((c) => c.startsWith("fetchOne"))).toBe(false);
+  });
+
+  it("answers gone for every UID when the folder's UIDVALIDITY changed, reading no body", async () => {
+    const { fake, client } = setup();
+    fake.uidValidity = BigInt(78);
+    fake.messages.set(41, msg(100));
+
+    const result = await client.fetchByUids(conn(), "77", ["41"], 1000);
+
+    expect(result.get("41")).toEqual({ kind: "gone" });
+    expect(fake.calls).toEqual(["connect", "mailboxOpen", "logout"]);
+  });
+
+  it("connects to nothing when no asked UID is a real one", async () => {
+    const { fake, client } = setup();
+
+    const result = await client.fetchByUids(conn(), "77", ["x", "0"], 1000);
+
+    expect([...result.values()]).toEqual([{ kind: "gone" }, { kind: "gone" }]);
+    expect(fake.calls).toEqual([]);
+  });
+
+  it("refuses a private IP literal before connecting", async () => {
+    const { fake, client } = setup();
+
+    await expect(
+      client.fetchByUids(conn({ host: "10.1.2.3" }), "77", ["41"], 1000),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(fake.calls).toEqual([]);
+  });
+});

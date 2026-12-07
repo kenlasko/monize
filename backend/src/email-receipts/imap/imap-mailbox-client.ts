@@ -10,8 +10,9 @@ import {
 /**
  * The IMAP side of email receipts (docs/future-plans/email-receipts.md sections
  * 3 and 7). This is the ONLY file that imports `imapflow`
- * (`imap-source-scan.spec.ts` holds that), and it exposes exactly two calls:
- * test a connection, and read what arrived since a cursor.
+ * (`imap-source-scan.spec.ts` holds that), and it exposes exactly three calls:
+ * test a connection, read what arrived since a cursor, and read stored messages
+ * again by UID (the attach step, docs/future-plans/email-receipt-attachments.md).
  *
  * INV-RECEIPT-001, the mailbox is read and never written:
  * - the folder is opened with `readOnly: true` (EXAMINE), so the server itself
@@ -100,6 +101,16 @@ export interface FetchSinceResult {
   readonly highestUid: string | null;
 }
 
+/**
+ * One message read again by UID: its source, or why there is none. `gone` is a
+ * UID no longer in the folder or a folder whose UIDVALIDITY changed (every
+ * stored UID then names nothing); `too_large` is over the size cap.
+ */
+export type RereadMessage =
+  | { readonly kind: "found"; readonly source: Buffer }
+  | { readonly kind: "gone" }
+  | { readonly kind: "too_large" };
+
 export interface TestConnectionResult {
   readonly messages: number;
   readonly uidValidity: string;
@@ -119,6 +130,18 @@ export abstract class ImapMailboxClient {
     cursor: MailboxCursor,
     opts: FetchSinceOptions,
   ): Promise<FetchSinceResult>;
+
+  /**
+   * Read stored messages again, in one session: each UID's source under the
+   * same size cap, or why there is none. Read-only like `fetchSince` (EXAMINE,
+   * `BODY.PEEK[]`). The answer has an entry for every UID asked about.
+   */
+  abstract fetchByUids(
+    conn: MailboxConnection,
+    uidValidity: string,
+    uids: readonly string[],
+    maxBytes: number,
+  ): Promise<Map<string, RereadMessage>>;
 }
 
 /** Time budgets (ms): connect, greeting, and socket inactivity. */
@@ -310,6 +333,47 @@ export class ImapFlowMailboxClient extends ImapMailboxClient {
         };
       },
     );
+  }
+
+  async fetchByUids(
+    conn: MailboxConnection,
+    uidValidity: string,
+    uids: readonly string[],
+    maxBytes: number,
+  ): Promise<Map<string, RereadMessage>> {
+    const cap = Math.max(Math.trunc(maxBytes), 0);
+    const out = new Map<string, RereadMessage>();
+    const asked = [...new Set(uids)];
+    for (const uid of asked) out.set(uid, { kind: "gone" });
+    const wanted = asked
+      .filter((uid) => parseUid(uid) !== null)
+      .map((uid) => Number(uid))
+      .filter((uid) => Number.isSafeInteger(uid) && uid > 0);
+    if (wanted.length === 0) return out;
+    return this.withSession(conn, cap + LITERAL_SLACK_BYTES, async (client) => {
+      const mailbox = await client.mailboxOpen(conn.folder, { readOnly: true });
+      // A changed UIDVALIDITY voids every stored UID: each is `gone`.
+      if (String(mailbox.uidValidity) !== uidValidity) return out;
+      const sizes = await this.readSizes(client, wanted);
+      for (const uid of wanted) {
+        const info = sizes.get(uid);
+        if (!info) continue;
+        if (info.size > cap) {
+          out.set(String(uid), { kind: "too_large" });
+          continue;
+        }
+        // `source: true` is BODY.PEEK[]: reading it again sets no flag either.
+        const fetched = await client.fetchOne(
+          String(uid),
+          { uid: true, source: true },
+          { uid: true },
+        );
+        if (fetched && fetched.source) {
+          out.set(String(uid), { kind: "found", source: fetched.source });
+        }
+      }
+      return out;
+    });
   }
 
   /**

@@ -67,4 +67,12 @@ export class UpdateEmailReceiptMailboxSettingsDto {
   @IsOptional()
   @IsBoolean()
   profileProposalsCountTowardAiLimit?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "Whether an approved receipt's PDF parts are attached to its transaction.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  attachPdfs?: boolean;
 }

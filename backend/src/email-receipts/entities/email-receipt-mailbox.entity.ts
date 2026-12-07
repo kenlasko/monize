@@ -135,6 +135,14 @@ export class EmailReceiptMailbox {
   })
   profileProposalsCountTowardAiLimit: boolean;
 
+  /**
+   * Whether an approved receipt's PDF parts are attached to its transaction
+   * (docs/future-plans/email-receipt-attachments.md). Off: no manifest is
+   * recorded at ingestion and the attach step does not run.
+   */
+  @Column({ type: "boolean", name: "attach_pdfs", default: true })
+  attachPdfs: boolean;
+
   @Column({ type: "bigint", name: "uid_validity", nullable: true })
   uidValidity: string | null;
 

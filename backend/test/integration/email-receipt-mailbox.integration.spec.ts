@@ -69,7 +69,11 @@ describe("email receipt mailbox (integration)", () => {
     encryption = new EncryptionService(
       new ConfigService({ ENCRYPTION_KEY: "x".repeat(40) }),
     );
-    imap = { testConnection: jest.fn(), fetchSince: jest.fn() };
+    imap = {
+      testConnection: jest.fn(),
+      fetchSince: jest.fn(),
+      fetchByUids: jest.fn(),
+    };
     tokens = { exchangeCode: jest.fn(), refresh: jest.fn() };
     service = new EmailReceiptMailboxService(
       harness.app,

@@ -522,7 +522,9 @@
     "tradeAccountedFor": "[XX-This email already accounts for an investment transaction, so it is not read again.-XX]",
     "tradeLinkedElsewhere": "[XX-Another email already accounts for that transaction.-XX]",
     "parserAccountNotFound": "[XX-An account named in this trade profile is not one of your open brokerage accounts.-XX]",
-    "generateSamplesForKind": "[XX-A receipt profile is generated from samples (each email with the transaction it paid for); a trade profile from tradeReceiptIds. Send the one for the kind, and not the other.-XX]"
+    "generateSamplesForKind": "[XX-A receipt profile is generated from samples (each email with the transaction it paid for); a trade profile from tradeReceiptIds. Send the one for the kind, and not the other.-XX]",
+    "noPdfParts": "[XX-This email has no PDF to attach.-XX]",
+    "attachNotApplied": "[XX-Approve this email's proposal before attaching its PDFs.-XX]"
   },
   "emergencyAccess": {
     "smtpNotConfigured": "[XX-Email is not configured. Emergency access cannot be enabled until SMTP is set up.-XX]",

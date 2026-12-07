@@ -223,6 +223,7 @@ describe("email receipts module RLS identity smoke (real withScopedDb)", () => {
       pipeline,
       { runAutomaticStep: jest.fn() } as never,
       { evaluate: jest.fn(async () => false) } as never,
+      { run: jest.fn(), retry: jest.fn() } as never,
     );
     warn = jest.spyOn(Logger.prototype, "warn").mockImplementation();
   });
