@@ -26,6 +26,8 @@ touches:
 - Widening guard allowlists: the number-locale guard fired on a regex `\d{2}%` (reads as `}%`), fixed by writing `\d\d%`; the duplicate-function guard fired on copied `objectOf`/`text`, fixed by `adapters/us/json-fields.ts`.
 
 ## Watch out
+- A per-day series over a savings bond must not recompute the period chain or the root per day: `engine/monthly-compound.ts` memoizes per terms in a trie keyed by the lot's rate objects (identity, bounded); a new per-day path should reuse it. `bond-engine-monthly-performance.spec.ts` holds the budget.
+- The Series I inflation feed reads a chain of issue months 29 years apart (1998-09, 2027-09, ...); one issue month's rows stop at its maturity.
 - `tsc` and `npm run typecheck` OOM at the default heap here; run with NODE_OPTIONS=--max-old-space-size=4096.
 - Backend `test:changed` takes no args; Yahoo specs fail outside TZ=UTC (pre-existing, not a regression).
 - `en-GB`/`en-US` message dirs are partial overrides: skip them when adding keys to every locale.
