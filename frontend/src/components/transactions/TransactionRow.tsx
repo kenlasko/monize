@@ -44,6 +44,11 @@ import type { UiStyle } from '@/lib/ui-styles';
  */
 /** Folio's category is plain text with the room to name the whole "Parent: Child". */
 const LEDGER_CATEGORY_MAX_WIDTH = 'max-w-[24rem]';
+/**
+ * The capsule also names the whole "Parent: Child" path, so it gets more room
+ * than a bare leaf name needed; a longer path truncates and the title holds it.
+ */
+const CAPSULE_CATEGORY_MAX_WIDTH = 'max-w-[240px]';
 
 const NO_HIDDEN_COLUMNS: ReadonlySet<string> = new Set();
 
@@ -365,13 +370,12 @@ export const TransactionRow = memo(function TransactionRow({
   const categoryIcon = transaction.category
     ? (categoryIconMap?.get(transaction.category.id) ?? transaction.category.icon)
     : null;
-  // Folio's ledger text has the room for the whole path; the capsule does not.
+  // Every style names the whole "Parent: Child" path: the joined row carries
+  // only the category's own name, so a subcategory alone loses its parent.
   const categoryPillName = transaction.category
-    ? splitAmount
-      ? (categoryLabelMap?.get(transaction.category.id) ?? transaction.category.name)
-      : transaction.category.name
+    ? (categoryLabelMap?.get(transaction.category.id) ?? transaction.category.name)
     : '';
-  const ledgerMaxWidth = splitAmount ? LEDGER_CATEGORY_MAX_WIDTH : undefined;
+  const categoryMaxWidth = splitAmount ? LEDGER_CATEGORY_MAX_WIDTH : CAPSULE_CATEGORY_MAX_WIDTH;
 
   // Phone + Normal density: one wrapped card per row instead of the tier
   // table's cells (see the `wrapped` prop). It is a LAYOUT mode, not a
@@ -516,7 +520,7 @@ export const TransactionRow = memo(function TransactionRow({
                       color={categoryColor}
                       icon={categoryIcon}
                       density={density}
-                      maxWidthClass={ledgerMaxWidth ?? 'max-w-[160px]'}
+                      maxWidthClass={categoryMaxWidth}
                       title={
                         onCategoryClick
                           ? t('list.row.filterByCategory', { name: categoryPillName })
@@ -568,7 +572,7 @@ export const TransactionRow = memo(function TransactionRow({
                   color={categoryColor}
                   icon={categoryIcon}
                   density={density}
-                  maxWidthClass={ledgerMaxWidth}
+                  maxWidthClass={categoryMaxWidth}
                   title={
                     onCategoryClick
                       ? t('list.row.filterByCategory', { name: categoryPillName })
@@ -769,7 +773,7 @@ export const TransactionRow = memo(function TransactionRow({
                 color={categoryColor}
                 icon={categoryIcon}
                 density={density}
-                maxWidthClass={ledgerMaxWidth ?? 'max-w-[140px]'}
+                maxWidthClass={categoryMaxWidth}
                 title={
                   onCategoryClick
                     ? t('list.row.filterByCategory', { name: categoryPillName })
@@ -821,7 +825,7 @@ export const TransactionRow = memo(function TransactionRow({
                   .sort((a, b) => Math.abs(Number(b.amount)) - Math.abs(Number(a.amount)))
                   .slice(0, 3)
                   .map((split, idx) => (
-                  <div key={split.id || idx} className="truncate max-w-[180px]">
+                  <div key={split.id || idx} className="truncate max-w-[240px]">
                     {split.transferAccount ? (
                       <span className="text-blue-600 dark:text-blue-400">
                         {transferDirection(split.amount) === 'to'
@@ -833,7 +837,7 @@ export const TransactionRow = memo(function TransactionRow({
                         {describeInvestmentSplit(split, t('list.row.uncategorized'))}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}
                       </span>
                     ) : (
-                      <>{split.category?.name || t('list.row.uncategorized')}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}</>
+                      <>{(split.category && (categoryLabelMap?.get(split.category.id) ?? split.category.name)) || t('list.row.uncategorized')}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}</>
                     )}
                   </div>
                 ))}
@@ -880,7 +884,7 @@ export const TransactionRow = memo(function TransactionRow({
                   color={categoryColor}
                   icon={categoryIcon}
                   density={density}
-                  maxWidthClass={ledgerMaxWidth}
+                  maxWidthClass={categoryMaxWidth}
                   title={
                     onCategoryClick
                       ? t('list.row.filterByCategory', { name: categoryPillName })

@@ -810,10 +810,38 @@ describe('TransactionRow', () => {
       expect(screen.getByTitle('Groceries')).toHaveTextContent('Groceries');
     });
 
-    it('keeps the short name in the other styles capsule', () => {
+    it('names the whole "Parent: Child" path in the Standard capsule too', () => {
       renderRow({ uiStyle: 'standard', categoryLabelMap: labels }, child);
+      const pill = screen.getByTitle('Food: Groceries');
+      expect(pill).toHaveTextContent('Food: Groceries');
+      expect(pill.className).toContain('max-w-[240px]');
+      expect(screen.queryByText('Groceries')).not.toBeInTheDocument();
+    });
+
+    it('filters by the full path in the Standard button title', () => {
+      renderRow({ uiStyle: 'standard', categoryLabelMap: labels, onCategoryClick: vi.fn() }, child);
+      expect(screen.getByRole('button', { name: /Food: Groceries/ })).toBeInTheDocument();
+    });
+
+    it('falls back to the own name in the capsule when the map has no entry', () => {
+      renderRow({ uiStyle: 'standard', categoryLabelMap: new Map() }, child);
       expect(screen.getByTitle('Groceries')).toHaveTextContent('Groceries');
-      expect(screen.queryByText('Food: Groceries')).not.toBeInTheDocument();
+    });
+
+    it('names the whole path on a split line', () => {
+      renderRow(
+        { categoryLabelMap: labels },
+        {
+          category: null,
+          isSplit: true,
+          splits: [
+            { id: 's1', amount: -30, category: { id: 'c1', name: 'Groceries' } },
+            { id: 's2', amount: -20, category: null },
+          ] as any,
+        },
+      );
+      expect(screen.getByText(/Food: Groceries:/)).toBeInTheDocument();
+      expect(screen.getByText(/Uncategorized:/)).toBeInTheDocument();
     });
   });
 
