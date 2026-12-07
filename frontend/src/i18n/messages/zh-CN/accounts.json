@@ -144,6 +144,8 @@
   "form": {
     "accountName": "账户名称",
     "accountType": "账户类型",
+    "icon": "图标",
+    "iconNone": "无图标",
     "currency": "货币",
     "currencyLocked": "货币已锁定，因为此账户已有交易记录。更改货币将静默地重新计价现有余额。",
     "accountTypeKindLocked": "此账户的交易已锁定货币，因此无法在加密钱包和法定货币账户类型之间切换。",
@@ -863,8 +865,6 @@
     "unknownValue": "未知",
     "summaryPerPayment": "每期还款 {value}，{calculation}",
     "summaryAnnual": "每年 {value}，{calculation}",
-    "paymentMatchingConflict": "付款匹配目前还无法结算包含费用的还款。请关闭付款匹配或移除这些费用。",
-    "paymentMatchingNote": "此按揭有一条付款匹配规则。付款匹配尚不能结算包含费用的付款，因此在该规则存在期间无法添加费用。",
     "calculations": {
       "fixed": "固定金额",
       "percentCurrentBalance": "当前余额的百分比",

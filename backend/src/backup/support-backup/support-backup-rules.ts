@@ -189,6 +189,7 @@ export const RULES: Record<string, TableRules> = {
     account_number: drop,
     institution: mask, // legacy free-text institution name
     institution_id: keep,
+    icon: keep, // a Lucide icon name, like categories.icon
     opening_balance: scale,
     current_balance: scale, // refined by reconciliation
     credit_limit: scale,

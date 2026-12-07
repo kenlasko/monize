@@ -3,16 +3,17 @@
 import { useTranslations } from 'next-intl';
 import { gainLossColor } from '@/lib/format';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
-import { InstitutionLogo, type InstitutionLogoData } from '@/components/institutions/InstitutionLogo';
+import type { InstitutionLogoData } from '@/components/institutions/InstitutionLogo';
+import { AccountLogo } from '@/components/accounts/shared/AccountLogo';
 import { getOrdinal } from '@/lib/ordinal';
 import { DropIndicatorLine } from '@/hooks/useDragReorder';
 import { CARD_CLASS, HOVER_ROW_ON_CARD, HOVER_TOOLBAR_BUTTON } from '@/components/ui/Card';
 import { WidgetHeading } from '../widget-meta';
 import type { FavouriteAccountsViewProps } from './favourite-accounts-view';
 
-/** The mark beside an account's name: its institution's logo, or else the star. */
-export function AccountMark({ institution }: { institution?: InstitutionLogoData }) {
-  if (institution?.hasLogo) return <InstitutionLogo institution={institution} size={20} />;
+/** The mark beside an account's name: its own icon, else its institution's logo, or else the star. */
+export function AccountMark({ icon, institution }: { icon?: string | null; institution?: InstitutionLogoData }) {
+  if (icon || institution?.hasLogo) return <AccountLogo icon={icon} institution={institution} size={20} />;
   return (
     <span className="flex h-5 w-5 shrink-0 items-center justify-center">
       <svg
@@ -169,7 +170,7 @@ export function FavouriteAccountsStandard({
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <AccountMark institution={row.institutionLogo} />
+                  <AccountMark icon={row.icon} institution={row.institutionLogo} />
                   <div className="min-w-0">
                     <div className="font-medium text-gray-900 dark:text-gray-100 truncate">{row.name}</div>
                     {row.institution && (

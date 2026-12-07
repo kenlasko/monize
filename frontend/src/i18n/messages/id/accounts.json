@@ -144,6 +144,8 @@
   "form": {
     "accountName": "Nama Akun",
     "accountType": "Jenis Akun",
+    "icon": "Ikon",
+    "iconNone": "Tanpa ikon",
     "currency": "Mata Uang",
     "currencyLocked": "Mata uang dikunci karena akun ini sudah memiliki transaksi. Mengubahnya akan mengubah denominasi saldo yang ada tanpa pemberitahuan.",
     "accountTypeKindLocked": "Mata uang dikunci oleh transaksi akun ini, sehingga akun tidak dapat beralih antara Dompet Kripto dan jenis akun fiat.",
@@ -863,8 +865,6 @@
     "unknownValue": "tidak diketahui",
     "summaryPerPayment": "{value} per pembayaran, {calculation}",
     "summaryAnnual": "{value} per tahun, {calculation}",
-    "paymentMatchingConflict": "Pencocokan pembayaran belum dapat melunasi pembayaran yang mencakup biaya. Matikan pencocokan pembayaran atau hapus biayanya.",
-    "paymentMatchingNote": "Hipotek ini memiliki aturan pencocokan pembayaran. Pencocokan pembayaran belum dapat menyelesaikan pembayaran yang mencakup biaya, jadi biaya tidak dapat ditambahkan selama aturan itu ada.",
     "calculations": {
       "fixed": "Jumlah tetap",
       "percentCurrentBalance": "Persentase dari saldo saat ini",

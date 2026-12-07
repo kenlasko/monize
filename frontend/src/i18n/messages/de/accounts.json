@@ -144,6 +144,8 @@
   "form": {
     "accountName": "Kontoname",
     "accountType": "Kontotyp",
+    "icon": "Symbol",
+    "iconNone": "Kein Symbol",
     "currency": "Währung",
     "currencyLocked": "Die Währung ist gesperrt, da dieses Konto bereits Buchungen enthält. Eine Änderung würde vorhandene Salden stillschweigend umrechnen.",
     "accountTypeKindLocked": "Die Währung ist durch die Buchungen dieses Kontos gesperrt, daher kann es nicht zwischen Krypto-Wallet und einer Fiat-Kontoart wechseln.",
@@ -863,8 +865,6 @@
     "unknownValue": "unbekannt",
     "summaryPerPayment": "{value} pro Zahlung, {calculation}",
     "summaryAnnual": "{value} pro Jahr, {calculation}",
-    "paymentMatchingConflict": "Der Zahlungsabgleich kann eine Zahlung mit Gebühren noch nicht verrechnen. Schalte den Zahlungsabgleich aus oder entferne die Gebühren.",
-    "paymentMatchingNote": "Diese Hypothek hat eine Regel für den Zahlungsabgleich. Der Zahlungsabgleich kann eine Zahlung mit Gebühren noch nicht verrechnen, daher können keine Gebühren hinzugefügt werden, solange die Regel besteht.",
     "calculations": {
       "fixed": "Fester Betrag",
       "percentCurrentBalance": "Prozentsatz des aktuellen Saldos",

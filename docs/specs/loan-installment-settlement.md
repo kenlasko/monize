@@ -432,6 +432,13 @@ differs from `booked` by the absorbed tolerance, the excess or the shortfall.
 `interest_first` (section 8). The same object, without `version`, is the
 trace's `changes.loanSettlement.after.pricing`.
 
+A mortgage with fees adds `fees` after `lines`: one
+`{ "categoryId", "name", "amount" }` per fee line written, money at the
+currency's unit (`docs/specs/mortgage-fees.md` section 8). The key is absent
+when the installment carried no fee, so every other record is unchanged.
+`booked`, `lines` and `difference` then describe the loan portion: `paid` is
+the whole row and `difference = paid - fees - booked.total`.
+
 ### 5.4 `accounts.payment_matching_rule_id`
 
 `UUID NULL REFERENCES transaction_rules(id) ON DELETE SET NULL`: the rule the
@@ -544,6 +551,7 @@ loader (`loan-settlement-facts.ts`) after the locks of section 13:
 | payment, annuity | decision 12 | neither a dated payment nor `accounts.payment_amount`: missing `payment` |
 | standing extra `E` | decision 13 | -- (0 when the template has no extra line) |
 | interest category | the action's `interestCategoryId`, else `accounts.interest_category_id` | missing `interestCategory` |
+| a mortgage's fees | `loan_fees` (`readLoanFees`), each repriced by `priceLoanFee` at `s` on `debtBefore` (`docs/specs/mortgage-fees.md` section 8) | a `PERCENT_ORIGINAL_BALANCE` fee without an original principal: missing `originalPrincipal` |
 
 ### 7.2 The fold
 
@@ -586,7 +594,11 @@ function, two callers' missing-data rules (decision 16).
 ## 8. Amount policy
 
 `paid = abs(row.amount)`, `d = paid - T`, at 4dp. The first row that matches
-decides. Lines are written with the row's sign (negative); the counterpart
+decides. On a mortgage with fees, `paid` in this table is the loan portion,
+`abs(row.amount)` less the fees priced at the slot, and a row that pays no
+more than the fees is `installment_amount_shortfall` under either policy
+(`docs/specs/mortgage-fees.md` section 8); the fee lines are written as
+priced beside the table's lines. Lines are written with the row's sign (negative); the counterpart
 legs in the loan are positive.
 
 | # | Condition | `excess` | `shortfall` | Lines: principal / interest / extra | `outcome` or refusal |
@@ -738,7 +750,8 @@ A refusal, never a priced guess. Each names what is missing in its detail
 | Missing | Answer | Detail |
 | --- | --- | --- |
 | The loan has no scheduled payment (`accounts.scheduled_transaction_id` null, or the row gone) | `loan_not_configured` | `missing: ["scheduledPayment"]` |
-| The schedule's template has a line beyond principal, interest and extra principal | `loan_not_configured` | `missing: ["managedTemplate"]` |
+| The schedule's template has a line beyond principal, interest, extra principal and the mortgage's fee lines | `loan_not_configured` | `missing: ["managedTemplate"]` |
+| A fee on the original principal of a mortgage that records none | `loan_not_configured` | `missing: ["originalPrincipal"]` |
 | The schedule's cadence is not the loan's (section 6.1, item 6) | `loan_not_configured` | `missing: ["scheduleCalendar"]` |
 | No interest category on the action or the loan | `loan_not_configured` | `missing: ["interestCategory"]` |
 | A LINEAR or INTEREST_ONLY term (`missingMethodTerms`) | `loan_not_configured` | `missing: ["amortizationMonths", "paymentStartDate", "paymentFrequency", "originalPrincipal"]`, those that apply |
@@ -779,8 +792,8 @@ action.
 | 15 | `occurrence_already_posted` | every slot in the window is occupied or planned earlier in the pass (step 2) | `dueDates` |
 | 16 | `loan_not_configured` | a dated input is missing at the chosen slot (rate, annuity payment) | `missing`, `dueDate` |
 | 17 | `loan_debt_retired` | `debtBefore < 0.01` | `dueDate` |
-| 18 | `installment_amount_excess` | section 8 rows 4 and 5 | `dueDate`, `expected` (`T`), `paid`, `debtBefore` |
-| 19 | `installment_amount_shortfall` | section 8 row 8 | `dueDate`, `expected` (`T`), `paid` |
+| 18 | `installment_amount_excess` | section 8 rows 4 and 5 | `dueDate`, `expected` (`T`, plus a mortgage's fees), `paid`, `debtBefore` |
+| 19 | `installment_amount_shortfall` | section 8 row 8, or a row that pays no more than a mortgage's fees | `dueDate`, `expected` (`T`, plus a mortgage's fees), `paid` |
 
 `transfer_direction_mismatch`, `split_amount_unparseable`,
 `split_sum_mismatch` and `split_too_few_parts` do not apply: the action has no

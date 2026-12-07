@@ -279,6 +279,21 @@ describe("LoanPaymentMatchingService", () => {
       );
     });
 
+    it("creates the rule for a mortgage whose payment carries fees: the settlement books them (mortgage-fees spec section 8)", async () => {
+      accounts.findOne.mockResolvedValue(
+        loan({ accountType: AccountType.MORTGAGE }),
+      );
+      loanFeesMock.find.mockResolvedValue([{ categoryId: "cat-tax" }]);
+
+      await expect(
+        service.createMatchingRule(userId, loanId, { payeePattern: "ING*" }),
+      ).resolves.toMatchObject({ id: "rule-9" });
+      expect(accounts.update).toHaveBeenCalledWith(
+        { id: loanId, userId },
+        { paymentMatchingRuleId: "rule-9" },
+      );
+    });
+
     it("takes the schedule row lock before the account's, and checks both before the create, in one transaction", async () => {
       await service.createMatchingRule(userId, loanId, {
         payeePattern: "ING*",
@@ -338,18 +353,6 @@ describe("LoanPaymentMatchingService", () => {
             loan({ paymentMatchingRuleId: "rule-1" }),
           ),
         ConflictException,
-      ],
-      [
-        // docs/specs/mortgage-fees.md section 8: the settlement does not
-        // price fee lines, so a rule would refuse every bank debit.
-        "a mortgage whose payment carries fees",
-        () => {
-          accounts.findOne.mockResolvedValue(
-            loan({ accountType: AccountType.MORTGAGE }),
-          );
-          loanFeesMock.find.mockResolvedValue([{ categoryId: "cat-tax" }]);
-        },
-        BadRequestException,
       ],
     ];
 

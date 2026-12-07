@@ -5115,6 +5115,53 @@ describe("AccountsService", () => {
       expect(linkedUpdate("linked-1")?.institutionId).toBe("inst-1");
     });
 
+    it("sets the account's icon", async () => {
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        ...mockAccount,
+        icon: null,
+      });
+      await service.update("user-1", "account-1", { icon: "piggy-bank" });
+      const saved = mockQueryRunner.manager.save.mock.calls[0][0];
+      expect(saved.icon).toBe("piggy-bank");
+    });
+
+    it("clears the account's icon on an empty string", async () => {
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        ...mockAccount,
+        icon: "piggy-bank",
+      });
+      await service.update("user-1", "account-1", { icon: "" });
+      const saved = mockQueryRunner.manager.save.mock.calls[0][0];
+      expect(saved.icon).toBeNull();
+    });
+
+    it("leaves the icon alone when the update omits it", async () => {
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        ...mockAccount,
+        icon: "piggy-bank",
+      });
+      await service.update("user-1", "account-1", { name: "Renamed" });
+      const saved = mockQueryRunner.manager.save.mock.calls[0][0];
+      expect(saved.icon).toBe("piggy-bank");
+    });
+
+    it("syncs the icon to the linked investment account when changed", async () => {
+      mockQueryRunner.manager.findOne
+        .mockResolvedValueOnce({
+          ...mockAccount,
+          accountType: AccountType.INVESTMENT,
+          linkedAccountId: "linked-1",
+          icon: null,
+        })
+        .mockResolvedValueOnce({
+          id: "linked-1",
+          userId: "user-1",
+          icon: null,
+        });
+      await service.update("user-1", "account-1", { icon: "landmark" });
+      expect(linkedUpdate("linked-1")?.icon).toBe("landmark");
+    });
+
     it("triggers net-worth recalc when openingBalance changes", async () => {
       mockQueryRunner.manager.findOne.mockResolvedValue({
         ...mockAccount,

@@ -7,8 +7,11 @@ import {
   BadRequestException,
   ConflictException,
 } from "@nestjs/common";
-import { Brackets, DataSource, QueryFailedError } from "typeorm";
+import { Brackets, DataSource, EntityManager, QueryFailedError } from "typeorm";
 import { TransactionsService } from "./transactions.service";
+import { readReportBulkPreview } from "./report-bulk-preview";
+import type { BulkUpdateDto } from "./dto/bulk-update.dto";
+import { IncomeExpenseSide } from "../common/income-expense-posting";
 import { primaryAttachmentSql } from "../attachments/primary-attachment.util";
 import {
   attachmentReachableFromTransactionSql,
@@ -12468,6 +12471,224 @@ describe("TransactionsService", () => {
 
       expect(result.created.map((t) => t.id)).toEqual(["tx-1"]);
       expect(result.skipped).toEqual([{ index: 1, reason: "Unknown account" }]);
+    });
+  });
+
+  describe("report-scoped bulk actions", () => {
+    const income = {
+      mode: "filter" as const,
+      reportCategoryScope: { reportSide: IncomeExpenseSide.Income },
+    };
+    const postings = [{ transactionId: "split", splitId: "income-line" }];
+    const line = (splitId: string, splitAmount: string) => ({
+      id: "split",
+      account: "Checking",
+      date: "2026-11-02",
+      payee: null,
+      amount: "-3.00000000",
+      currency: "EUR",
+      status: "UNRECONCILED",
+      splitId,
+      splitAmount,
+      memo: null,
+      label: null,
+      kind: null,
+    });
+    // One split parent of -3: +5 in the income report, -8 hidden from it.
+    const partialRows = [
+      line("income-line", "5.00000000"),
+      line("hidden-line", "-8.00000000"),
+    ];
+
+    function bulk() {
+      const bulkService = service["bulkUpdateService"];
+      return {
+        update: jest
+          .spyOn(bulkService, "bulkUpdate")
+          .mockResolvedValue({ updated: 1, skipped: 0, skippedReasons: [] }),
+        remove: jest
+          .spyOn(bulkService, "bulkDelete")
+          .mockResolvedValue({ deleted: 1 }),
+      };
+    }
+    function registerQuery() {
+      const query = {
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        select: jest.fn().mockReturnThis(),
+        addSelect: jest.fn().mockReturnThis(),
+        distinct: jest.fn().mockReturnThis(),
+        getRawMany: jest.fn().mockResolvedValue(postings),
+      };
+      const build = jest
+        .spyOn(
+          service as unknown as {
+            unpagedRegisterQuery: (...args: unknown[]) => Promise<unknown>;
+          },
+          "unpagedRegisterQuery",
+        )
+        .mockResolvedValue(query);
+      return { query, build };
+    }
+    async function confirmed(
+      action: "update" | "delete",
+      dto: BulkUpdateDto,
+      rows: unknown[] = partialRows,
+    ) {
+      const writes = bulk();
+      registerQuery();
+      if (action === "update") await service.bulkUpdate("user-1", dto);
+      else await service.bulkDelete("user-1", dto);
+      const write = action === "update" ? writes.update : writes.remove;
+      const reader = write.mock.calls[0][2] as (
+        m: EntityManager,
+      ) => Promise<unknown>;
+      const m = { query: jest.fn().mockResolvedValue(rows) };
+      return { read: () => reader(m as unknown as EntityManager), m };
+    }
+    async function digestFor(action: "update" | "delete", dto: BulkUpdateDto) {
+      const m = { query: jest.fn().mockResolvedValue(partialRows) };
+      return (
+        await readReportBulkPreview(
+          m as unknown as EntityManager,
+          "user-1",
+          postings,
+          action,
+          dto,
+        )
+      ).digest;
+    }
+
+    it.each(["update", "delete"] as const)(
+      "keeps an ordinary register %s on its own path and refuses a stray preview digest",
+      async (action) => {
+        const writes = bulk();
+        const dto = { mode: "ids" as const, transactionIds: ["tx-1"] };
+        const write = action === "update" ? writes.update : writes.remove;
+        const call = (body: BulkUpdateDto) =>
+          action === "update"
+            ? service.bulkUpdate("user-1", body)
+            : service.bulkDelete("user-1", body);
+        await call(dto);
+        expect(write).toHaveBeenCalledWith("user-1", dto);
+        await expect(
+          call({ ...dto, previewDigest: "a".repeat(64) }),
+        ).rejects.toBeInstanceOf(ConflictException);
+        expect(write).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it("refuses an unconfirmed delete that reaches a hidden line", async () => {
+      const { read } = await confirmed("delete", income);
+      await expect(read()).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it("refuses a parent status change confirmed for another status", async () => {
+      const shown = { ...income, status: TransactionStatus.CLEARED };
+      const { read } = await confirmed("update", {
+        ...shown,
+        status: TransactionStatus.VOID,
+        previewDigest: await digestFor("update", shown),
+      });
+      await expect(read()).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it.each([
+      ["delete", income],
+      ["update", { ...income, status: TransactionStatus.CLEARED }],
+    ] as const)(
+      "accepts a %s whose confirmation matches the rows under the lock",
+      async (action, dto) => {
+        const { read } = await confirmed(action, {
+          ...dto,
+          previewDigest: await digestFor(action, dto),
+        });
+        await expect(read()).resolves.toEqual(postings);
+      },
+    );
+
+    it("refuses a confirmation once a hidden line changed", async () => {
+      const previewDigest = await digestFor("delete", income);
+      const { read } = await confirmed("delete", { ...income, previewDigest }, [
+        partialRows[0],
+        line("hidden-line", "-9.00000000"),
+      ]);
+      await expect(read()).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it("lets a category-only edit through without a review of hidden lines", async () => {
+      const { read, m } = await confirmed("update", {
+        ...income,
+        categoryId: "cat-1",
+      });
+      await expect(read()).resolves.toEqual(postings);
+      expect(m.query).not.toHaveBeenCalled();
+    });
+
+    it("allows a parent edit without a digest when nothing is hidden", async () => {
+      const { read } = await confirmed(
+        "update",
+        { ...income, status: TransactionStatus.CLEARED },
+        [{ ...line("income-line", "5.00000000"), amount: "5.00000000" }],
+      );
+      await expect(read()).resolves.toEqual(postings);
+    });
+
+    it("reads the clicked side through the register query in both selection modes", async () => {
+      const { query, build } = registerQuery();
+      jest.spyOn(service["dataSource"], "transaction").mockImplementation(((
+        ...args: unknown[]
+      ) =>
+        (args[args.length - 1] as (m: unknown) => unknown)({
+          query: jest.fn().mockResolvedValue(partialRows),
+        })) as never);
+      const filters = { accountIds: ["acct-1"], search: "cafe" };
+      await service.previewReportBulk("user-1", "delete", {
+        ...income,
+        filters,
+        excludedIds: ["tx-9"],
+      });
+      expect(build).toHaveBeenLastCalledWith(
+        expect.anything(),
+        "user-1",
+        expect.objectContaining({
+          ...filters,
+          reportSide: IncomeExpenseSide.Income,
+          includeInvestmentBrokerage: false,
+        }),
+      );
+      expect(query.andWhere).toHaveBeenLastCalledWith(
+        "NOT (transaction.id = ANY(:excludedIds))",
+        { excludedIds: ["tx-9"] },
+      );
+      await service.previewReportBulk("user-1", "delete", {
+        ...income,
+        mode: "ids",
+        transactionIds: ["split"],
+      });
+      expect(query.andWhere).toHaveBeenLastCalledWith(
+        "transaction.id = ANY(:selectedIds)",
+        { selectedIds: ["split"] },
+      );
+      query.getRawMany.mockClear();
+      await expect(
+        service.previewReportBulk("user-1", "delete", {
+          ...income,
+          mode: "ids",
+          transactionIds: [],
+        }),
+      ).resolves.toMatchObject({ count: 0, partial: [] });
+      expect(query.getRawMany).not.toHaveBeenCalled();
+    });
+
+    it("refuses a preview without the report scope", async () => {
+      jest
+        .spyOn(service["dataSource"], "transaction")
+        .mockImplementation(((...args: unknown[]) =>
+          (args[args.length - 1] as (m: unknown) => unknown)({})) as never);
+      await expect(
+        service.previewReportBulk("user-1", "delete", { mode: "filter" }),
+      ).rejects.toBeInstanceOf(ConflictException);
     });
   });
 });

@@ -1144,8 +1144,7 @@
     "unpriceable": "無法計算費用\"{{ name }}\"：該抵押貸款沒有原始本金。請先輸入最初借入的金額。",
     "ambiguousLine": "排程付款中已有多行屬於費用\"{{ name }}\"的類別。請先從排程付款中刪除多餘的行。",
     "mortgageOnly": "只有抵押貸款科目可以設定費用。",
-    "mortgageScheduleOnly": "只能為已設定排程付款的抵押貸款新增費用。",
-    "paymentMatchingUnsupported": "付款比對目前還無法結算包含費用的抵押貸款付款。請關閉付款比對或移除這些費用。"
+    "mortgageScheduleOnly": "只能為已設定排程付款的抵押貸款新增費用。"
   },
   "help": {
     "pageNotFound": "找不到說明頁面",

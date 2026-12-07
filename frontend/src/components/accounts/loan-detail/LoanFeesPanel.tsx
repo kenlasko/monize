@@ -183,9 +183,6 @@ export function LoanFeesPanel({ account, onChanged }: LoanFeesPanelProps) {
             ))}
           </ul>
         )}
-        {account.paymentMatchingRuleId && (
-          <p className="text-xs text-amber-700 dark:text-amber-400">{t('loanFees.paymentMatchingNote')}</p>
-        )}
         <Button size="sm" variant="outline" onClick={open}>
           {t('loanFees.edit')}
         </Button>

@@ -144,6 +144,8 @@
   "form": {
     "accountName": "Hesap Adı",
     "accountType": "Hesap Türü",
+    "icon": "Simge",
+    "iconNone": "Simge yok",
     "currency": "Para Birimi",
     "currencyLocked": "Bu hesapta zaten işlemler bulunduğundan para birimi kilitlidir. Değiştirmek mevcut bakiyeleri sessizce yeniden adlandırır.",
     "accountTypeKindLocked": "Para birimi bu hesabın işlemleri nedeniyle kilitli olduğundan, hesap Kripto Cüzdan ile itibari para hesap türü arasında geçiş yapamaz.",
@@ -863,8 +865,6 @@
     "unknownValue": "bilinmiyor",
     "summaryPerPayment": "Ödeme başına {value}, {calculation}",
     "summaryAnnual": "Yıllık {value}, {calculation}",
-    "paymentMatchingConflict": "Ödeme eşleştirme, ücret içeren bir ödemeyi henüz kapatamaz. Ödeme eşleştirmeyi kapatın veya ücretleri kaldırın.",
-    "paymentMatchingNote": "Bu ipoteğin bir ödeme eşleştirme kuralı var. Ödeme eşleştirme, ücret içeren bir ödemeyi henüz kapatamaz; bu yüzden kural varken ücret eklenemez.",
     "calculations": {
       "fixed": "Sabit tutar",
       "percentCurrentBalance": "Güncel bakiyenin yüzdesi",

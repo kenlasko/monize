@@ -59,6 +59,7 @@ export function useRuleOptions(lookups: RuleLookups): RuleOptions {
         value,
         label,
         icon: createElement(AccountPickerIcon, {
+          icon: account.icon,
           institution: account.institutionId ? institutionLogos.get(account.institutionId) : undefined,
           accountType: account.accountType,
         }),

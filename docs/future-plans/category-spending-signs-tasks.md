@@ -7,4 +7,4 @@ Follow the [implementation plan](category-spending-signs.md) and [financial defi
 - [x] Preserve signed amounts in the report and dashboard. Withhold unavailable shares and percentage growth from a net-credit baseline.
 - [x] Check trivia against complete spending figures before describing the amount spent or its share.
 - [x] Cover Cash Flow's Spending After Refunds by Category table and its PDF rows with a 100 purchase and a 150 refund.
-- [ ] Run the pre-push checks and address review feedback on the tested revision.
+- [x] Run the pre-push checks and address review feedback on the tested revision.

@@ -1144,8 +1144,7 @@
     "unpriceable": "Die Gebühr \"{{ name }}\" kann nicht berechnet werden: Die Hypothek hat keine ursprüngliche Darlehenssumme. Geben Sie zuerst den ursprünglich geliehenen Betrag ein.",
     "ambiguousLine": "Die geplante Zahlung hat bereits mehrere Zeilen in der Kategorie der Gebühr \"{{ name }}\". Entfernen Sie zuerst die überzähligen Zeilen aus der geplanten Zahlung.",
     "mortgageOnly": "Nur Hypothekenkonten können Gebühren haben.",
-    "mortgageScheduleOnly": "Gebühren können nur einer Hypothek mit ihrer geplanten Zahlung hinzugefügt werden.",
-    "paymentMatchingUnsupported": "Der Zahlungsabgleich kann eine Hypothekenzahlung mit Gebühren noch nicht verrechnen. Schalten Sie den Zahlungsabgleich aus oder entfernen Sie die Gebühren."
+    "mortgageScheduleOnly": "Gebühren können nur einer Hypothek mit ihrer geplanten Zahlung hinzugefügt werden."
   },
   "help": {
     "pageNotFound": "Hilfeseite nicht gefunden",

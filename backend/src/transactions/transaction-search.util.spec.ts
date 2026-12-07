@@ -2,6 +2,7 @@ import { parseTransactionSearch } from "./transaction-search-query.util";
 import { attachmentReachableFromTransactionSql } from "../attachments/attachment-parent";
 import {
   buildTransactionSearchWhere,
+  containsLikePattern,
   escapeLikePattern,
   hasAttachmentSql,
   hasWarrantySql,
@@ -19,6 +20,20 @@ describe("escapeLikePattern", () => {
 
   it("returns plain text unchanged", () => {
     expect(escapeLikePattern("groceries")).toBe("groceries");
+  });
+});
+
+describe("containsLikePattern", () => {
+  it("wraps the value in % after escaping it once", () => {
+    expect(containsLikePattern("50%_off\\")).toBe("%50\\%\\_off\\\\%");
+  });
+
+  it("wraps plain text unchanged", () => {
+    expect(containsLikePattern("groceries")).toBe("%groceries%");
+  });
+
+  it("wraps an empty value, as the tag-key filter always has", () => {
+    expect(containsLikePattern("")).toBe("%%");
   });
 });
 

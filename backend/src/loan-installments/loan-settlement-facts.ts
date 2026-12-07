@@ -7,6 +7,8 @@ import { LoanRateChange } from "../loan-rate-changes/entities/loan-rate-change.e
 import { lockAccountsForBalanceWrite } from "../common/db/locks";
 import { addDaysYMD } from "../common/date-utils";
 import { datedLoanDebts } from "../accounts/dated-loan-debt.util";
+import { readLoanFees } from "./loan-fee-lines";
+import { LoanFeeTerms } from "./loan-fees";
 import {
   DateRange,
   occurrenceSlotsInRange,
@@ -44,6 +46,12 @@ export interface LoanSettlementFacts {
   readonly schedule: ScheduledTransaction | null;
   /** The schedule's template lines; empty without a schedule. */
   readonly splits: readonly ScheduledTransactionSplit[];
+  /**
+   * The mortgage's configured fees, in display order (`readLoanFees`); empty
+   * for any other loan. They mark the template's fee lines and are priced at
+   * the slot (`docs/specs/mortgage-fees.md` section 8, INV-LOAN-011).
+   */
+  readonly fees: readonly LoanFeeTerms[];
   /** The loan's rate history, ascending by effective date. */
   readonly rateChanges: readonly LoanRateChange[];
   /** The calendar slots dated inside the pass's window, with their periods. */
@@ -143,6 +151,7 @@ export async function loadLoanSettlementFacts(
     order: { effectiveDate: "ASC" },
   });
   const postedRowIds = await postedRows(m, input.rowIds ?? []);
+  const fees = await readLoanFees(m, loanAccount);
 
   if (!schedule || !schedule.isActive) {
     return {
@@ -150,6 +159,7 @@ export async function loadLoanSettlementFacts(
       loanAccount,
       schedule: null,
       splits: [],
+      fees,
       rateChanges,
       slots: [],
       claims: [],
@@ -198,6 +208,7 @@ export async function loadLoanSettlementFacts(
     loanAccount,
     schedule,
     splits,
+    fees,
     rateChanges,
     slots,
     claims,
