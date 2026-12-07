@@ -686,6 +686,30 @@ describe('useTransactionFilters - derived data and options', () => {
     const { result } = renderHook(() => useTransactionFilters({ ...defaultOptions, accounts } as any));
     expect(result.current.activeFilterCount).toBe(6);
   });
+
+  it('does not count a tag-key contains / notContains until it has a term, as the server reads it', () => {
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    act(() => {
+      result.current.setFilterTagKey('country');
+    });
+    // hasValue (the default) needs no term.
+    expect(result.current.activeFilterCount).toBe(1);
+
+    act(() => {
+      result.current.setFilterTagKeyOp('notContains');
+    });
+    expect(result.current.activeFilterCount).toBe(0);
+
+    act(() => {
+      result.current.setFilterTagKeyValue('   ');
+    });
+    expect(result.current.activeFilterCount).toBe(0);
+
+    act(() => {
+      result.current.setFilterTagKeyValue('usa');
+    });
+    expect(result.current.activeFilterCount).toBe(1);
+  });
 });
 
 describe('useTransactionFilters - sync effects when entity lists change', () => {
