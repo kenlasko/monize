@@ -9,7 +9,7 @@ Categories and payees are the organizational backbone of your financial data. Ca
 Categories are used to classify transactions by purpose (e.g., "Groceries," "Rent," "Salary"). They form a hierarchical tree structure with parent and child categories.
 
 > [!NOTE]
-> A fresh account has no categories. The Categories page then offers **Import Default Categories** or **Create Your Own**. The import asks for a **Country** (Canada, the United Kingdom and the United States add their own tax and benefit categories; **Generic** adds none); the names are created in English. The result is an ordinary set of income and expense categories with subcategories, which you can rename, recolour or delete like any other. The import is only possible while you have no categories of your own.
+> A fresh account has no categories. The Categories page then offers **Import Default Categories** or **Create Your Own**. The import asks for a **Country** (Canada, the United Kingdom and the United States add their own tax and benefit categories; **Generic** adds none) and the **Language** the names are created in: English or one of its regional spellings. The result is an ordinary set of income and expense categories with subcategories, which you can rename, recolour or delete like any other. The import is only possible while you have no categories of your own.
 
 ### Category Hierarchy
 

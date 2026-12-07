@@ -8,11 +8,10 @@ import {
 
 describe("i18n config", () => {
   describe("localeBase", () => {
-    it("maps no code to a base: monizeAUD ships no regional variants", () => {
-      expect(LOCALE_BASES).toEqual({});
-      for (const code of ["en-US", "en-CA", "en-GB"]) {
-        expect(localeBase(code)).toBeUndefined();
-      }
+    it("maps each regional English variant to en", () => {
+      expect(localeBase("en-US")).toBe("en");
+      expect(localeBase("en-CA")).toBe("en");
+      expect(localeBase("en-GB")).toBe("en");
     });
 
     it("returns undefined for full locales and the base locale", () => {
@@ -28,9 +27,18 @@ describe("i18n config", () => {
   });
 
   describe("supported locales", () => {
-    it("supports English and the pseudo-locale only", () => {
-      expect([...SUPPORTED_LOCALE_CODES]).toEqual(["en", "xx"]);
-      for (const code of ["en-US", "en-CA", "en-GB", "fr", "pl", "pt-BR"]) {
+    it("supports English, its regional variants and the pseudo-locale only", () => {
+      expect([...SUPPORTED_LOCALE_CODES]).toEqual([
+        "en",
+        "en-US",
+        "en-CA",
+        "en-GB",
+        "xx",
+      ]);
+      for (const code of ["en-US", "en-CA", "en-GB"]) {
+        expect(isSupportedLocale(code)).toBe(true);
+      }
+      for (const code of ["fr", "pl", "pt-BR"]) {
         expect(isSupportedLocale(code)).toBe(false);
       }
     });

@@ -15,7 +15,7 @@ Click **Settings** (the gear icon with your first name, in the top-right corner)
 | Section | What it covers |
 |---------|----------------|
 | **Profile** | Your name and email address (see [Profile](#profile)) |
-| **Preferences** | Default currency, appearance, dates and numbers, investments, transactions, default views, application behaviour (see [Preferences](#preferences)) |
+| **Preferences** | Language, appearance, dates and numbers, investments, transactions, default views, application behaviour (see [Preferences](#preferences)) |
 | **Notifications** | Email, browser push, per-notification delivery and cooldown (see [Notifications](#notifications)) |
 | **Security** | Password, two-factor authentication, backup codes, trusted devices |
 | **Connected Apps** | Apps you allowed on the OAuth consent screen, each with **Revoke** (see [Connected Apps](#connected-apps)) |
@@ -61,6 +61,7 @@ Preferences are grouped into seven blocks. **They save as you change them** -- t
 
 | Setting | Description |
 |---------|-------------|
+| **Language** | The English spelling for the Monize interface (see [Language](#language)) |
 | **Default Currency** | Primary currency for reporting and dashboard totals |
 
 #### Appearance
@@ -128,7 +129,7 @@ The tabs on the bar at the bottom of a phone or tablet. Choose up to three (**Ta
 
 ### Language
 
-monizeAUD is English only. The interface, emails and notifications are written in English with Australian spelling, so there is no **Language** picker in Settings or on the sign-in screen. Dates, numbers and currency amounts still follow your **Date Format** and **Number Format** settings above.
+monizeAUD is English only. The interface, emails and notifications are written in English with Australian spelling. The **Language** picker under **Language & Region** (and on the sign-in screen) offers the regional spellings: **English**, **English (US)**, **English (Canada)** and **English (UK)**. Your choice is saved to your account, so it follows you across devices, and before you choose one Monize picks the closest match to your browser's language. Dates, numbers and currency amounts follow your **Date Format** and **Number Format** settings above.
 
 AI assistant responses, insights and forecasts are written in English; data values (account, category and payee names, currencies, numbers) are left as they are.
 

@@ -1,0 +1,31 @@
+{
+  "intro": {
+    "basics": {
+      "steps": {
+        "dashboard": {
+          "body": "This is your dashboard. Choose the **Customise** gear beside the greeting to arrange it: move or remove widgets where they stand, choose **Add Widget** for more, and **Done** to keep the layout."
+        }
+      }
+    }
+  },
+  "release": {
+    "v1_20_0": {
+      "warranties": {
+        "steps": {
+          "dashboardWidget": {
+            "body": "Choose **Customise**, then **Add Widget**, pick **Warranties expiring soon** and choose **Done**. It lists the next warranties to expire, and its title opens the Warranties page."
+          }
+        }
+      }
+    }
+  },
+  "quickAdd": {
+    "basics": {
+      "steps": {
+        "type": {
+          "body": "Type an amount and as much else as you like, in any order: a payee, a category, an account, or a date such as **yesterday**. Try **12.50 coffee yesterday**, or **500 current to savings** for a transfer."
+        }
+      }
+    }
+  }
+}

@@ -1,8 +1,8 @@
 /**
  * Single source of truth for the languages Monize supports in the UI.
  *
- * monizeAUD is English only: `en` is the one shipped language and `xx` the
- * development-only pseudo-locale. The backend reads its own locale list from
+ * monizeAUD is English only: `en` and its regional variants (`en-US`,
+ * `en-CA`, `en-GB`) ship, and `xx` is the development-only pseudo-locale. The backend reads its own locale list from
  * `backend/src/i18n/config.ts` -- keep the two in sync.
  *
  * See `src/i18n/messages/README.md` for the contributor flow.
@@ -31,12 +31,18 @@ export interface SupportedLocale {
 
 export const DEFAULT_LOCALE = "en";
 
-// monizeAUD ships in English only (Australian/Commonwealth spelling lives in
-// the `en` catalogs). The other languages were removed so no change ever needs
-// translating; `xx` is the generated pseudo-locale, kept as a development aid
-// for spotting strings that bypass the catalogs.
+// monizeAUD ships in English only: `en` (Australian/Commonwealth spelling)
+// and its regional variants. The other languages were removed so no change
+// ever needs translating; `xx` is the generated pseudo-locale, kept as a
+// development aid for spotting strings that bypass the catalogs.
 const ALL_LOCALES: readonly SupportedLocale[] = [
   { code: "en", label: "English", dir: "ltr" },
+  { code: "en-US", label: "English (US)", dir: "ltr", base: "en" },
+  // Deliberately has no `messages/en-CA/` folder: `en` is already the
+  // Canadian-flavoured base, so every key would be a duplicate. Absent is the
+  // intended state -- see `messages/README.md` "Regional variants".
+  { code: "en-CA", label: "English (Canada)", dir: "ltr", base: "en" },
+  { code: "en-GB", label: "English (UK)", dir: "ltr", base: "en" },
   { code: "xx", label: "Pseudo (debug)", dir: "ltr", devOnly: true },
 ];
 
@@ -46,9 +52,8 @@ export const SUPPORTED_LOCALES: readonly SupportedLocale[] =
     : ALL_LOCALES;
 
 /**
- * Whether there is a language to choose between. In production monizeAUD
- * ships English alone, so every language picker hides itself; outside
- * production the `xx` pseudo-locale keeps the pickers available for QA.
+ * Whether there is a language to choose between. Every language picker hides
+ * itself when only one locale ships.
  */
 export const HAS_LANGUAGE_CHOICE: boolean = SUPPORTED_LOCALES.length > 1;
 

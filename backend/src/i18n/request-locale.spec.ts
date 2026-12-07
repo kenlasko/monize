@@ -17,7 +17,14 @@ describe("currentRequestLocale", () => {
     expect(currentRequestLocale()).toBe("en");
   });
 
-  it.each(["pl", "pt-BR", "en-US"])(
+  it("preserves a supported region-tagged locale", () => {
+    jest
+      .spyOn(I18nContext, "current")
+      .mockReturnValue({ lang: "en-US" } as never);
+    expect(currentRequestLocale()).toBe("en-US");
+  });
+
+  it.each(["pl", "pt-BR"])(
     "answers English for %s, which no longer ships (English only)",
     (lang) => {
       jest.spyOn(I18nContext, "current").mockReturnValue({ lang } as never);

@@ -1,0 +1,23 @@
+{
+  "row": {
+    "favourite": "Favorite",
+    "addToFavourites": "Add to favorites",
+    "removeFromFavourites": "Remove from favorites"
+  },
+  "toast": {
+    "favouriteError": "Failed to update favorite"
+  },
+  "form": {
+    "favourite": "Favorite",
+    "addToFavourites": "Add to favorites",
+    "removeFromFavourites": "Remove from favorites",
+    "accountTypeOptions": {
+      "chequing": "Checking"
+    }
+  },
+  "loanDetail": {
+    "paymentMatching": {
+      "description": "Recognizes the bank's own debit of each installment and settles it against the loan's schedule as principal and interest, instead of posting the bill separately."
+    }
+  }
+}

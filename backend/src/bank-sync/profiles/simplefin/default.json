@@ -11,49 +11,63 @@
       "id": "descriptionPayees",
       "severity": "info",
       "text": {
-        "en": "SimpleFIN provides a description, but no separate payee or counterparty field. Use payee aliases and wildcard rules to recognize recurring descriptions."
+        "en": "SimpleFIN provides a description, but no separate payee or counterparty field. Use payee aliases and wildcard rules to recognize recurring descriptions.",
+        "en-US": "SimpleFIN provides a description, but no separate payee or counterparty field. Use payee aliases and wildcard rules to recognize recurring descriptions.",
+        "en-CA": "SimpleFIN provides a description, but no separate payee or counterparty field. Use payee aliases and wildcard rules to recognize recurring descriptions."
       }
     },
     {
       "id": "operationTypes",
       "severity": "info",
       "text": {
-        "en": "SimpleFIN provides no transaction code or operation type, so imports do not receive operation-type tags."
+        "en": "SimpleFIN provides no transaction code or operation type, so imports do not receive operation-type tags.",
+        "en-US": "SimpleFIN provides no transaction code or operation type, so imports do not receive operation-type tags.",
+        "en-CA": "SimpleFIN provides no transaction code or operation type, so imports do not receive operation-type tags."
       }
     },
     {
       "id": "pendingRows",
       "severity": "info",
       "text": {
-        "en": "Pending transactions wait until the bank posts them before they can be imported."
+        "en": "Pending transactions wait until the bank posts them before they can be imported.",
+        "en-US": "Pending transactions wait until the bank posts them before they can be imported.",
+        "en-CA": "Pending transactions wait until the bank posts them before they can be imported."
       }
     },
     {
       "id": "historyDepth",
       "severity": "info",
       "text": {
-        "en": "Available history depends on the bank. Review history in batches of at most 45 days; an empty batch does not prove that older history is unavailable."
+        "en": "Available history depends on the bank. Review history in batches of at most 45 days; an empty batch does not prove that older history is unavailable.",
+        "en-US": "Available history depends on the bank. Review history in batches of at most 45 days; an empty batch does not prove that older history is unavailable.",
+        "en-CA": "Available history depends on the bank. Review history in batches of at most 45 days; an empty batch does not prove that older history is unavailable."
       }
     },
     {
       "id": "requestBudget",
       "severity": "info",
       "text": {
-        "en": "Each access permits twenty-four requests in a rolling twenty-four-hour period. If the limit is reached, wait until a request becomes available and continue."
+        "en": "Each access permits twenty-four requests in a rolling twenty-four-hour period. If the limit is reached, wait until a request becomes available and continue.",
+        "en-US": "Each access permits twenty-four requests in a rolling twenty-four-hour period. If the limit is reached, wait until a request becomes available and continue.",
+        "en-CA": "Each access permits twenty-four requests in a rolling twenty-four-hour period. If the limit is reached, wait until a request becomes available and continue."
       }
     },
     {
       "id": "recreatedConnection",
       "severity": "info",
       "text": {
-        "en": "Recreating a Bridge connection may change account and transaction identifiers. Review account mappings before importing again."
+        "en": "Recreating a Bridge connection may change account and transaction identifiers. Review account mappings before importing again.",
+        "en-US": "Recreating a Bridge connection may change account and transaction identifiers. Review account mappings before importing again.",
+        "en-CA": "Recreating a Bridge connection may change account and transaction identifiers. Review account mappings before importing again."
       }
     },
     {
       "id": "manualAccountLinking",
       "severity": "warning",
       "text": {
-        "en": "This integration has no reliable account type or account number for automatic matching. Link accounts manually and verify their type. New accounts default to a chequing account; bank-account type mismatch warnings are unavailable. Currency checks still apply."
+        "en": "This integration has no reliable account type or account number for automatic matching. Link accounts manually and verify their type. New accounts default to a chequing account; bank-account type mismatch warnings are unavailable. Currency checks still apply.",
+        "en-US": "This integration has no reliable account type or account number for automatic matching. Link accounts manually and verify their type. New accounts default to a checking account; bank-account type mismatch warnings are unavailable. Currency checks still apply.",
+        "en-CA": "This integration has no reliable account type or account number for automatic matching. Link accounts manually and verify their type. New accounts default to a chequing account; bank-account type mismatch warnings are unavailable. Currency checks still apply."
       }
     }
   ]

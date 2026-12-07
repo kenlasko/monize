@@ -1137,20 +1137,32 @@ describe("countryless SimpleFIN profiles", () => {
   });
 });
 
-describe("SimpleFIN profile notes (English only)", () => {
+describe("SimpleFIN profile notes (English and its regional variants)", () => {
   const profile = resolveProfile("simplefin", "", "Example Bank");
-  it.each(["en", "en-US", "en-CA", "fr-CA", "es-ES", "fr", "es", "pl"])(
-    "serves every note in English to a %s reader",
+  it.each(["en", "en-US", "en-CA"])(
+    "serves every note directly in %s",
     (lang) => {
       const notes = profileNotesView(profile, lang);
       expect(notes).toHaveLength(7);
-      expect(notes.every((note) => note.lang === "en")).toBe(true);
+      expect(notes.every((note) => note.lang === lang)).toBe(true);
       expect(notes.map((note) => note.id)).toContain("manualAccountLinking");
     },
   );
-  it("carries English text alone", () => {
-    expect(
-      profile.notes.every((note) => Object.keys(note.text).join() === "en"),
-    ).toBe(true);
+  it.each(["en-GB", "fr-CA", "es-ES", "fr", "es", "pl"])(
+    "serves every note in English to a %s reader",
+    (lang) => {
+      const notes = profileNotesView(profile, lang);
+      expect(notes.every((note) => note.lang === "en")).toBe(true);
+    },
+  );
+  it("carries English text and its regional variants alone", () => {
+    for (const note of profile.notes) {
+      expect(Object.keys(note.text).sort()).toEqual(["en", "en-CA", "en-US"]);
+    }
+    const note = profile.notes.find(
+      (note) => note.id === "manualAccountLinking",
+    )!;
+    expect(note.text["en-US"]).toContain("checking account");
+    expect(note.text["en-CA"]).toContain("chequing account");
   });
 });

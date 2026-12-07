@@ -13,8 +13,8 @@ import { i18nFormatter } from "./i18n-formatter";
 /**
  * Centralised translation catalogues for backend strings (exception messages,
  * email subjects/bodies, MCP-irrelevant prompts). monizeAUD ships English
- * (`locales/en/`) only, plus the generated `xx` pseudo-locale; a request for
- * any other language resolves to English.
+ * (`locales/en/`) and its regional variants only, plus the generated `xx`
+ * pseudo-locale; a request for any other language resolves to English.
  *
  * Resolution order (first match wins):
  *   1. `?lang=<code>` query parameter (developer override)

@@ -65,7 +65,7 @@ Mirrors `.github/workflows/ci.yml`. While developing run `npm run test:changed` 
 
 ## Internationalization (every change)
 
-Every user-facing string is translated: `useTranslations` on the client, `tr(key, fallback, args)` for exception messages and `emailTranslator(i18n, recipientLang)` for anything composed outside a request on the server. monizeAUD is English only: edit only the `en` catalogs, regenerate the pseudo-locale with `npm run i18n:pseudo`, and never add another language or hand-edit `xx/*`. The locale lists in `frontend/src/i18n/config.ts` and `backend/src/i18n/config.ts` stay in sync. Grep for a key before adding it: `JSON.parse` keeps the last duplicate. A number a person reads is localized by its own preference, `useNumberFormat()` on the client and `backend/src/common/number-locale.util.ts` on the server (`docs/frontend/forms-and-formatting.md`).
+Every user-facing string is translated: `useTranslations` on the client, `tr(key, fallback, args)` for exception messages and `emailTranslator(i18n, recipientLang)` for anything composed outside a request on the server. monizeAUD is English only: edit `en` (US/UK spellings go in `en-US`/`en-GB`), run `npm run i18n:pseudo`, and never add a non-English language or hand-edit `xx/*`. The locale lists in `frontend/src/i18n/config.ts` and `backend/src/i18n/config.ts` stay in sync. Grep for a key before adding it: `JSON.parse` keeps the last duplicate. A number a person reads is localized by its own preference, `useNumberFormat()` on the client and `backend/src/common/number-locale.util.ts` on the server (`docs/frontend/forms-and-formatting.md`).
 
 ## Database access (CRITICAL)
 

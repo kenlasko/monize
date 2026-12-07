@@ -39,9 +39,9 @@ describe('AuthLanguagePicker', () => {
     expect(
       screen.getByRole('option', { name: 'English' }),
     ).toBeInTheDocument();
-    // Outside production the pseudo-locale is the one other choice.
-    expect(screen.getByRole('option', { name: 'Pseudo (debug)' })).toBeInTheDocument();
-    expect(select.options.length).toBe(2);
+    expect(screen.getByRole('option', { name: 'English (UK)' })).toBeInTheDocument();
+    // English, its three regional variants and, outside production, the pseudo-locale.
+    expect(select.options.length).toBe(5);
   });
 
   it('persists the chosen language to the cookie (only), flags it, and refreshes', async () => {

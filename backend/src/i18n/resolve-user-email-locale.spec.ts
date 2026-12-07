@@ -23,7 +23,12 @@ describe("resolveUserEmailLocale", () => {
     expect(repo.findOne).toHaveBeenCalledWith({ where: { userId: "u1" } });
   });
 
-  it.each(["fr", "pt-BR", "en-GB"])(
+  it("returns a regional English variant when stored", async () => {
+    const repo = makeRepo("en-GB");
+    await expect(resolveUserEmailLocale(repo, "u1")).resolves.toBe("en-GB");
+  });
+
+  it.each(["fr", "pt-BR"])(
     "answers English for a stored %s, which no longer ships (English only)",
     async (language) => {
       const repo = makeRepo(language);

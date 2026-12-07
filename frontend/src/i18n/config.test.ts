@@ -19,8 +19,8 @@ describe('i18n config', () => {
       expect(SUPPORTED_LOCALE_CODES).toContain(DEFAULT_LOCALE);
     });
 
-    it('ships English and, outside production, the pseudo-locale only', () => {
-      expect([...SUPPORTED_LOCALE_CODES]).toEqual(['en', 'xx']);
+    it('ships English, its regional variants and, outside production, the pseudo-locale only', () => {
+      expect([...SUPPORTED_LOCALE_CODES]).toEqual(['en', 'en-US', 'en-CA', 'en-GB', 'xx']);
       // The pickers stay available outside production for the pseudo-locale.
       expect(HAS_LANGUAGE_CHOICE).toBe(true);
     });
@@ -77,8 +77,8 @@ describe('i18n config', () => {
       expect(matchAcceptLanguage('en')).toBe('en');
     });
 
-    it('reads a regional English tag as en (no regional variants ship)', () => {
-      expect(matchAcceptLanguage('en-US,en;q=0.9')).toBe('en');
+    it('prefers a supported region tag over the primary subtag', () => {
+      expect(matchAcceptLanguage('en-US,en;q=0.9')).toBe('en-US');
     });
 
     it('reads a removed language as English', () => {
@@ -95,10 +95,10 @@ describe('i18n config', () => {
   });
 
   describe('localeBase', () => {
-    it('maps no code to a base: no regional variants ship', () => {
-      expect(localeBase('en-US')).toBeUndefined();
-      expect(localeBase('en-CA')).toBeUndefined();
-      expect(localeBase('en-GB')).toBeUndefined();
+    it('maps regional English variants to en', () => {
+      expect(localeBase('en-US')).toBe('en');
+      expect(localeBase('en-CA')).toBe('en');
+      expect(localeBase('en-GB')).toBe('en');
     });
 
     it('returns undefined for full locales and nullish input', () => {
@@ -112,6 +112,7 @@ describe('i18n config', () => {
   describe('getLocaleLabel', () => {
     it('returns the native label for a known locale', () => {
       expect(getLocaleLabel('en')).toBe('English');
+      expect(getLocaleLabel('en-GB')).toBe('English (UK)');
     });
 
     it('falls back to the code for an unknown locale', () => {
@@ -134,6 +135,11 @@ describe('i18n config', () => {
     it('matches the browser languages against supported locales', () => {
       setLanguages(['en-AU', 'en']);
       expect(detectBrowserLocale()).toBe('en');
+    });
+
+    it('prefers an exact supported regional match', () => {
+      setLanguages(['en-GB', 'en']);
+      expect(detectBrowserLocale()).toBe('en-GB');
     });
 
     it('reads a removed language as English', () => {
