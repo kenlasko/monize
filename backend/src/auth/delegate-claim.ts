@@ -2,6 +2,7 @@ import * as bcrypt from "bcryptjs";
 import { EntityManager } from "typeorm";
 import { User } from "../users/entities/user.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
+import { tokenHashesEqual } from "./crypto.util";
 import { recordFailedLogin } from "./login-lockout";
 import { isTwoFactorActive } from "./two-factor-state";
 
@@ -95,7 +96,7 @@ export async function commitDelegateClaim(
     return { kind: "locked" };
   }
   if (
-    user.passwordHash !== claim.verifiedHash &&
+    !tokenHashesEqual(user.passwordHash, claim.verifiedHash) &&
     !(await provesDelegatePassword(claim.proof, user.passwordHash))
   ) {
     await recordFailedLogin(manager, user.id);
