@@ -30,6 +30,16 @@ describe('BudgetCategoryRow', () => {
     expect(screen.getByText('70%')).toBeInTheDocument();
   });
 
+  it('marks a line that includes its subcategories (issue #2910)', () => {
+    const { rerender } = render(
+      <BudgetCategoryRow category={{ ...baseCategory, includeSubcategories: true }} formatCurrency={mockFormat} />,
+    );
+    expect(screen.getByText('Incl. subcategories')).toBeInTheDocument();
+
+    rerender(<BudgetCategoryRow category={baseCategory} formatCurrency={mockFormat} />);
+    expect(screen.queryByText('Incl. subcategories')).not.toBeInTheDocument();
+  });
+
   it('shows negative spending and the full amount left after a net refund', () => {
     const category = {
       ...baseCategory, budgeted: 100, spent: -50, remaining: 150, percentUsed: -50,

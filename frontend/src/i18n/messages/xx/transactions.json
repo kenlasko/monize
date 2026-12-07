@@ -36,6 +36,7 @@
     "income": "[XX-Income-XX]",
     "expense": "[XX-Expense-XX]",
     "budgetThisMonth": "[XX-This Month's Budget-XX]",
+    "budgetThisMonthIncludedIn": "[XX-This Month's Budget, counted in {name}-XX]",
     "budgetProgress": "[XX-{spent} of {budgeted}-XX]",
     "transactions": "[XX-Transactions-XX]",
     "averageAmount": "[XX-Average Amount-XX]",

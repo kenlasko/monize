@@ -242,6 +242,11 @@ export function CategoryInfoWidget({
   const glyphIcon = category.effectiveIcon ?? category.icon;
   // A row with no exchange rate is left out of `spent`: the percent is unknown.
   const budgetPartial = budgetStatus !== null && figuresUnknown(budgetStatus);
+  // A subcategory a parent's line includes reads that line's figures; say whose.
+  const budgetIncludedIn =
+    budgetStatus?.lineCategoryId !== undefined && budgetStatus.lineCategoryId !== category.id
+      ? (budgetStatus.lineCategoryName ?? null)
+      : null;
   const budgetPercent = budgetStatus ? clamp(budgetStatus.percentUsed, 0, 100) : 0;
   const budgetBarColor = budgetStatus
     ? budgetStatus.percentUsed >= 100
@@ -344,7 +349,9 @@ export function CategoryInfoWidget({
         <div className="mb-4">
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              {t('categoryWidget.budgetThisMonth')}
+              {budgetIncludedIn
+                ? t('categoryWidget.budgetThisMonthIncludedIn', { name: budgetIncludedIn })
+                : t('categoryWidget.budgetThisMonth')}
             </p>
             <p className="text-sm text-gray-900 dark:text-gray-100">
               {budgetPartial ? (

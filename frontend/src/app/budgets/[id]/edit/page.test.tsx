@@ -109,10 +109,36 @@ vi.mock('@/lib/budgets', () => ({
     updateCategory: vi.fn(),
     removeCategory: (...args: any[]) => mockRemoveCategory(...args),
     addTransferIncomeLine: (...args: any[]) => mockAddTransferIncomeLine(...args),
+    addCategory: (...args: any[]) => mockAddCategory(...args),
     createBucket: (...args: any[]) => mockCreateBucket(...args),
     updateBucket: (...args: any[]) => mockUpdateBucket(...args),
     deleteBucket: (...args: any[]) => mockDeleteBucket(...args),
   },
+}));
+
+const mockAddCategory = vi.fn();
+const mockGetCategories = vi.fn();
+vi.mock('@/lib/categories', () => ({
+  categoriesApi: {
+    getAll: (...args: any[]) => mockGetCategories(...args),
+  },
+}));
+
+vi.mock('@/components/budgets/AddCategoryLineForm', () => ({
+  AddCategoryLineForm: ({ categories, linedCategoryIds, onSave }: any) => (
+    <div data-testid="add-category-form">
+      {categories
+        .filter((c: any) => !linedCategoryIds.has(c.id))
+        .map((c: any) => (
+          <button
+            key={c.id}
+            onClick={() => onSave({ categoryId: c.id, amount: 300, isIncome: false, includeSubcategories: true })}
+          >
+            {`Budget ${c.name}`}
+          </button>
+        ))}
+    </div>
+  ),
 }));
 
 const mockGetAccounts = vi.fn();
@@ -277,6 +303,7 @@ describe('BudgetEditPage', () => {
     mockGetSummary.mockResolvedValue(mockSummary);
     mockRemoveCategory.mockResolvedValue(undefined);
     mockGetAccounts.mockResolvedValue([]);
+    mockGetCategories.mockResolvedValue([]);
     categoryFormProps.current = null;
     bucketEditorProps.current = null;
   });
@@ -516,6 +543,64 @@ describe('BudgetEditPage', () => {
       expect(mockToastSuccess).not.toHaveBeenCalled();
     });
   });
+  describe('adding a category (issue #2910)', () => {
+    it('offers the categories the budget has no line on, and adds the line', async () => {
+      mockGetCategories.mockResolvedValue([
+        { id: 'cat-1', name: 'Groceries', parentId: null },
+        { id: 'cat-gifts', name: 'Gifts and Donations', parentId: null },
+      ]);
+      mockAddCategory.mockResolvedValue({ id: 'bc-new' });
+      render(<BudgetEditPage />);
+
+      fireEvent.click(await screen.findByText('Add Category'));
+      expect(screen.queryByText('Budget Groceries')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByText('Budget Gifts and Donations'));
+
+      await waitFor(() => {
+        expect(mockAddCategory).toHaveBeenCalledWith('budget-1', {
+          categoryId: 'cat-gifts',
+          amount: 300,
+          isIncome: false,
+          includeSubcategories: true,
+        });
+      });
+      expect(mockToastSuccess).toHaveBeenCalledWith('Category added to budget');
+      // The budget is read again, so the new line shows.
+      await waitFor(() => expect(mockGetById).toHaveBeenCalledTimes(2));
+    });
+
+    it('reports a refused add', async () => {
+      mockGetCategories.mockResolvedValue([{ id: 'cat-gifts', name: 'Gifts and Donations', parentId: null }]);
+      mockAddCategory.mockRejectedValue(new Error('refused'));
+      render(<BudgetEditPage />);
+
+      fireEvent.click(await screen.findByText('Add Category'));
+      fireEvent.click(screen.getByText('Budget Gifts and Donations'));
+
+      await waitFor(() => {
+        expect(mockToastError).toHaveBeenCalledWith('Failed to add category');
+      });
+    });
+
+    it('marks a line that includes its subcategories', async () => {
+      mockGetById.mockResolvedValue({
+        ...mockBudget,
+        categories: [{ ...mockBudget.categories[0], includeSubcategories: true }],
+      });
+      render(<BudgetEditPage />);
+
+      expect(await screen.findByText('Incl. subcategories')).toBeInTheDocument();
+    });
+
+    it('offers no add when the categories did not load', async () => {
+      mockGetCategories.mockRejectedValue(new Error('down'));
+      render(<BudgetEditPage />);
+
+      await screen.findByText('Groceries');
+      expect(screen.queryByText('Add Category')).not.toBeInTheDocument();
+    });
+  });
+
   describe('transfer income (issue #2141)', () => {
     const account = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
       id,

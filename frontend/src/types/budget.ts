@@ -161,6 +161,11 @@ export interface BudgetCategory {
   alertCriticalPercent: number;
   notes: string | null;
   sortOrder: number;
+  /**
+   * The line also counts every subcategory no closer line covers
+   * (docs/specs/budget-subcategory-rollup.md). Always false on a transfer line.
+   */
+  includeSubcategories?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -284,6 +289,8 @@ export interface ApplyBudgetCategoryData {
   sortOrder?: number;
   /** Names a bucket of the request's `buckets` by its `key`. */
   bucketKey?: string;
+  /** Also count every subcategory no closer line covers. */
+  includeSubcategories?: boolean;
 }
 
 /** A bucket in a wizard apply; `key` is client-chosen, unique in the request. */
@@ -340,6 +347,8 @@ export interface CreateBudgetCategoryData {
   sortOrder?: number;
   /** A bucket UUID, or `null` to unassign. */
   bucketId?: string | null;
+  /** Also count every subcategory no closer line covers. */
+  includeSubcategories?: boolean;
 }
 
 export interface UpdateBudgetCategoryData
@@ -364,6 +373,8 @@ export interface CategoryBreakdown {
   budgetCategoryId: string;
   categoryId: string | null;
   categoryName: string;
+  /** `spent` also counts the subcategories no closer line covers. */
+  includeSubcategories?: boolean;
   budgeted: number;
   spent: number;
   remaining: number;
@@ -694,6 +705,12 @@ export interface CategoryBudgetStatus {
   budgetedComplete?: boolean;
   missingRatePairs?: string[];
   budgetedMissingRatePairs?: string[];
+  /**
+   * The category of the line these figures are, and its name: the asked
+   * category's own, or the parent's whose line includes it.
+   */
+  lineCategoryId?: string;
+  lineCategoryName?: string;
 }
 
 // Savings Rate report types

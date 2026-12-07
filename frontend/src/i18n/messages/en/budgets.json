@@ -12,6 +12,8 @@
   "categoryForm": {
     "editTitle": "Edit: {name}",
     "budgetAmount": "Budget Amount",
+    "includeSubcategories": "Include subcategories",
+    "includeSubcategoriesTooltip": "Also count the spending of every subcategory of this category that has no budget line of its own. A subcategory with its own line keeps its spending on that line, so nothing is counted twice.",
     "rolloverType": "Rollover Type",
     "rolloverTypeTooltip": "A surplus in an expense category increases the next period’s budget. Overspending reduces it. The rollover cap applies only to a surplus.",
     "rolloverCap": "Rollover Cap (optional)",
@@ -60,6 +62,7 @@
     "overPace": "Over pace",
     "underPace": "Under pace",
     "onPace": "On pace",
+    "includesSubcategories": "Incl. subcategories",
     "rollover": "Rollover: {type}",
     "remaining": "{amount} left",
     "over": "{amount} over",
@@ -285,6 +288,14 @@
     "account": "From Account",
     "accountPlaceholder": "Choose an account",
     "accountRequired": "Choose the account the transfers come from",
+    "amount": "Planned Amount",
+    "submit": "Add"
+  },
+  "addCategoryForm": {
+    "hint": "Choose a category to budget. A parent category can also count the spending of its subcategories.",
+    "category": "Category",
+    "categoryPlaceholder": "Choose a category",
+    "categoryRequired": "Choose the category to budget",
     "amount": "Planned Amount",
     "submit": "Add"
   },
@@ -603,6 +614,8 @@
       "income": "Income",
       "addTransferIncome": "Add Transfer Income",
       "addTransferIncomeTitle": "Add Transfer Income",
+      "addCategory": "Add Category",
+      "addCategoryTitle": "Add Category",
       "outsideTransferIncome": "Transfers from accounts outside this budget",
       "outsideTransferIncomeHint": "Counted this period because the budget counts transfers in from its excluded accounts as income.",
       "expensesWithCount": "Expenses ({count})",
@@ -624,7 +637,9 @@
         "categoryRemoved": "Category removed from budget",
         "categoryRemoveFailed": "Failed to remove category",
         "transferIncomeAdded": "Transfer income added",
-        "transferIncomeFailed": "Failed to add transfer income"
+        "transferIncomeFailed": "Failed to add transfer income",
+        "categoryAdded": "Category added to budget",
+        "categoryAddFailed": "Failed to add category"
       },
       "buckets": "Buckets",
       "unassignedBucket": "Unassigned"

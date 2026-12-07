@@ -231,6 +231,32 @@ describe('CategoryInfoWidget', () => {
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '80');
   });
 
+  it('names the parent line a subcategory is counted in (issue #2910)', async () => {
+    mockedBudgets.getCategoryBudgetStatus.mockResolvedValue({
+      'c-1': {
+        budgeted: 300,
+        spent: 210,
+        remaining: 90,
+        percentUsed: 70,
+        lineCategoryId: 'c-parent',
+        lineCategoryName: 'Gifts and Donations',
+      },
+    });
+    await renderWidget();
+
+    expect(screen.getByText("This Month's Budget, counted in Gifts and Donations")).toBeInTheDocument();
+    expect(screen.getByText('CAD 210.00 of CAD 300.00')).toBeInTheDocument();
+  });
+
+  it('keeps the plain caption for the category\'s own line', async () => {
+    mockedBudgets.getCategoryBudgetStatus.mockResolvedValue({
+      'c-1': { budgeted: 100, spent: 10, remaining: 90, percentUsed: 10, lineCategoryId: 'c-1', lineCategoryName: 'Food' },
+    });
+    await renderWidget();
+
+    expect(screen.getByText("This Month's Budget")).toBeInTheDocument();
+  });
+
   it('draws a partial budget as unknown, with no progress bar (audit #2365 p)', async () => {
     mockedBudgets.getCategoryBudgetStatus.mockResolvedValue({
       'c-1': {
