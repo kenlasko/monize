@@ -5463,6 +5463,71 @@ describe("ReportsService", () => {
         expect(groceries!.actual).toBe(80);
       });
 
+      it("sets a line that includes its subcategories against their rows too (INV-BUDGET-004)", async () => {
+        const category = (id: string, name: string, parentId: string | null) =>
+          ({ ...mockCategory, id, name, parentId }) as Category;
+        const gifts = category("cat-gifts", "Gifts", null);
+        const charity = category("cat-charity", "Charity", "cat-gifts");
+        const birthdays = category("cat-bday", "Birthdays", "cat-gifts");
+        const tx = (id: string, c: Category, amount: number) =>
+          createMockTransaction({
+            id,
+            categoryId: c.id,
+            category: c,
+            amount,
+          });
+        setupExecuteMocks(
+          {
+            groupBy: GroupByType.CATEGORY,
+            timeframeType: TimeframeType.LAST_MONTH,
+            config: { ...defaultConfig, metric: MetricType.BUDGET_VARIANCE },
+          },
+          [
+            tx("tx-1", gifts, -10),
+            tx("tx-2", charity, -50),
+            tx("tx-3", birthdays, -120),
+          ],
+        );
+        categoriesRepository.find.mockResolvedValue([
+          gifts,
+          charity,
+          birthdays,
+        ]);
+        budgetsService.findAll.mockResolvedValue([
+          { id: "budget-1", isActive: true },
+        ]);
+        budgetsService.findOne.mockResolvedValue({
+          id: "budget-1",
+          currencyCode: "USD",
+          categories: [
+            {
+              categoryId: "cat-gifts",
+              amount: 300,
+              isIncome: false,
+              includeSubcategories: true,
+            },
+            { categoryId: "cat-bday", amount: 150, isIncome: false },
+          ],
+        });
+
+        const result = await service.execute("user-1", "report-1");
+
+        // Gifts holds its own row and Charity's; Birthdays keeps its own line.
+        const byId = new Map(result.data.map((d) => [d.id, d]));
+        expect(byId.get("cat-gifts")).toMatchObject({
+          actual: 60,
+          budgeted: 300,
+          value: -240,
+          count: 2,
+        });
+        expect(byId.has("cat-charity")).toBe(false);
+        expect(byId.get("cat-bday")).toMatchObject({
+          actual: 120,
+          budgeted: 150,
+          value: -30,
+        });
+      });
+
       it.each([
         ["ANNUAL", undefined, "2025-01-01", "2025-12-31", 6000],
         ["ANNUAL", undefined, "2025-03-01", "2025-03-31", 500],

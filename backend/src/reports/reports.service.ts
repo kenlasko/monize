@@ -3,6 +3,8 @@ import {
   NotFoundException,
   BadRequestException,
 } from "@nestjs/common";
+import { budgetCategoryOwners } from "../budgets/budget-category-rollup.util";
+import { foldOwnedCategoryRows } from "./budget-variance-rollup";
 import { categoryTypeOfOrUndefined } from "../categories/category-type.util";
 import { tr } from "../i18n/translate";
 import { localDateForColumn, todayYMD } from "../common/date-utils";
@@ -1879,7 +1881,7 @@ export class ReportsService {
 
   private async enrichWithBudgetVariance(
     userId: string,
-    data: ReportRow[],
+    rows: ReportRow[],
     startDate: string,
     endDate: string,
     categoryMap: Map<string, Category>,
@@ -1889,9 +1891,13 @@ export class ReportsService {
     try {
       const budgets = await this.budgetsService.findAll(userId);
       const activeBudget = budgets.find((b) => b.isActive) || budgets[0];
-      if (!activeBudget) return data;
+      if (!activeBudget) return rows;
 
       const budget = await this.budgetsService.findOne(userId, activeBudget.id);
+      // A line that includes its subcategories is set against the rows of
+      // the descendants it owns as well (INV-BUDGET-004): fold them into its
+      // row first, as the budget page counts them.
+      const data = this.foldBudgetLineRows(rows, budget, categoryMap, conv);
       // Linked allocations already use income for the whole report window.
       const linked = budget.incomeLinked
         ? await this.budgetIncomeForWindow(userId, budget, startDate, endDate)
@@ -2051,8 +2057,51 @@ export class ReportsService {
       }
       return enriched;
     } catch {
-      return data;
+      return rows;
     }
+  }
+
+  /** `foldOwnedCategoryRows` for the expense lines of `budget`. */
+  private foldBudgetLineRows(
+    rows: ReportRow[],
+    budget: Budget,
+    categoryMap: Map<string, Category>,
+    conv: RowConverter,
+  ): ReportRow[] {
+    const lines = (budget.categories ?? []).filter(
+      (bc) => bc.categoryId !== null,
+    );
+    const expenseLineIds = new Set(
+      lines.filter((bc) => !bc.isIncome).map((bc) => bc.categoryId as string),
+    );
+    const owners = budgetCategoryOwners(
+      lines.map((bc) => bc.categoryId as string),
+      lines
+        .filter((bc) => bc.includeSubcategories)
+        .map((bc) => bc.categoryId as string),
+      [...categoryMap.values()].map((c) => ({
+        id: c.id,
+        parentId: c.parentId,
+      })),
+    );
+    const expenseOwners = new Map(
+      [...owners].filter(([, owner]) => expenseLineIds.has(owner)),
+    );
+    return foldOwnedCategoryRows(rows, expenseOwners, conv.places, (id) => {
+      const category = categoryMap.get(id);
+      if (!category) return { label: id };
+      return {
+        label: this.formatCategoryLabel(
+          category.parentId
+            ? {
+                ...category,
+                parent: categoryMap.get(category.parentId) ?? null,
+              }
+            : category,
+        ) as string,
+        color: category.color || undefined,
+      };
+    });
   }
 
   /** The headline figures (`summarizeRows`), complete unless a row was left out. */
