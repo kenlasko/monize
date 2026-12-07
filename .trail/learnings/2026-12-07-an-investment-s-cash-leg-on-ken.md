@@ -26,5 +26,5 @@ touches:
 - Rule runs: `loadCandidateUnits` applies `applyInvestmentTransactionFilters`, so a cash leg is never a candidate; no change needed.
 
 ## Watch out
-- The frontend never edits a cash leg through the register form (`cash-row-edit.ts`, `transactions/page.tsx` route it to `/investments?edit=`), so only API, assistant and MCP callers reach these refusals. Previews (`previewUpdate`, the assistant's and MCP's) do not predict the cash-leg refusal for any field; the commit refuses.
+- The frontend never edits a cash leg through the register form (`cash-row-edit.ts`, `transactions/page.tsx` route it to `/investments?edit=`), so only API, assistant and MCP callers reach these refusals. The assistant's and MCP's cards (`previewUpdate`, `previewDelete`, `previewUpdateTransfer`) ask the same `editChangesCashLegFigures` / `assertNoInvestmentCashLeg` the commits ask; a new refusal on the cash leg goes in those helpers, not inline.
 - Split service unit specs assert `manager.query` was not called; the ownership read is a `query`, so those assertions filter it out (`writeQueryCalls`).
