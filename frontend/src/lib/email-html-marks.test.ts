@@ -163,6 +163,18 @@ describe('markEmailHtml', () => {
     expect(doc.querySelector('circle animate')?.getAttribute('attributeName')).toBe('r');
   });
 
+  it('removes every template, so a declarative shadow root cannot bring back what was stripped', () => {
+    const html =
+      '<p>Total 1</p><div><template shadowrootmode="open"><meta http-equiv="refresh" content="0;url=/api/v1/x"><a href="/app" target="_self">go</a><svg><a href="/svg"><text>s</text></a></svg><template shadowrootmode="open"><a href="/deep" target="_self">d</a></template></template></div>';
+    const { html: out, missing } = markEmailHtml(html, ['Total 1'], new Map([[1, [{ kind: 'line', field: 'total' }]]]));
+    expect(missing).toEqual([]);
+    expect(out.toLowerCase()).not.toContain('<template');
+    expect(out).not.toContain('/api/v1/x');
+    expect(out).not.toContain('/app');
+    expect(out).not.toContain('/svg');
+    expect(out).not.toContain('/deep');
+  });
+
   it('reads a <br> as the end of a line, as the server does', () => {
     const { html: out, missing } = markEmailHtml('<td>Order<br>Total</td>', ['Order Total'], marksOf([
       [1, [{ kind: 'value', field: 'total', start: 6, end: 11 }]],

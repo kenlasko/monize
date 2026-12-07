@@ -355,6 +355,15 @@ export function markEmailHtml(html: string, lines: readonly string[], marks: Lin
  * the email (`buildEmailFrameDocument`) and is not the email's to remove.
  */
 function dropPragmas(doc: Document): void {
+  // First, every <template>: its contents are a separate fragment that no query
+  // below reaches, and the frame's own parser turns a `shadowrootmode` template
+  // into a live shadow root, which would bring back whatever it holds (a
+  // refresh, a link with a target, an SVG link). The server never reads a
+  // template's text (`SKIPPED`), so no line of the email is lost. Removed until
+  // none is left, since a template can only be found once its parent's is gone.
+  for (let found = doc.querySelectorAll('template'); found.length > 0; found = doc.querySelectorAll('template')) {
+    for (const template of found) template.remove();
+  }
   for (const meta of doc.querySelectorAll('meta[http-equiv]')) meta.remove();
   // A link's own target (`_self`) would navigate the frame itself to the
   // address, cookies included; without one, the frame's `<base target="_blank">`
