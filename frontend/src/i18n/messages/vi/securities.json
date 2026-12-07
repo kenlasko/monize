@@ -1,5 +1,6 @@
 {
   "priceRefresh": {
+    "lookupsDisabled": "Tra cứu internet đang tắt nên giá không được làm mới. Hãy bật \"Cho phép truy cập internet\" và \"Tra cứu giá và tỷ giá trực tuyến\" trong Cài đặt > Tùy chọn, hoặc tự nhập giá.",
     "noneToUpdate": "Không có giấy chứng khoán nào để cập nhật",
     "updated": "{count, plural, one {Đã cập nhật giá # giấy chứng khoán} other {Đã cập nhật giá # giấy chứng khoán}}",
     "partialFailure": "Đã cập nhật giá: {updated} thành công, {failed} thất bại{symbols}",

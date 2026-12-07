@@ -1,5 +1,6 @@
 {
   "priceRefresh": {
+    "lookupsDisabled": "Pencarian internet nonaktif, sehingga harga tidak diperbarui. Aktifkan \"Izinkan akses internet\" dan \"Cari harga dan kurs secara online\" di Pengaturan > Preferensi, atau masukkan harga sendiri.",
     "noneToUpdate": "Tidak ada sekuritas untuk diperbarui",
     "updated": "{count, plural, one {# harga sekuritas diperbarui} other {# harga sekuritas diperbarui}}",
     "partialFailure": "Harga diperbarui: {updated} berhasil, {failed} gagal{symbols}",

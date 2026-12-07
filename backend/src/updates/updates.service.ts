@@ -104,9 +104,10 @@ export class UpdatesService implements OnModuleInit {
     private readonly dataSource: DataSource,
     private readonly configService: ConfigService,
   ) {
-    // Default enabled; disable with UPDATE_CHECK_ENABLED=false.
+    // Off by default (no outbound call to api.github.com); enable with
+    // UPDATE_CHECK_ENABLED=true.
     const flag = this.configService.get<string>("UPDATE_CHECK_ENABLED");
-    this.enabled = flag === undefined ? true : flag !== "false";
+    this.enabled = flag === "true";
   }
 
   onModuleInit(): void {

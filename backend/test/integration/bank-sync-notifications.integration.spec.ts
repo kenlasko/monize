@@ -108,9 +108,9 @@ describe("Bank sync notifications (integration)", () => {
     const [row] = await query<{ id: string }>(
       `INSERT INTO bank_sync_connections
          (user_id, provider, institution_name, institution_country, psu_type,
-          status, external_session_id, valid_until, notify_success)
+          status, external_session_id, valid_until, notify_success, auto_sync)
        VALUES ($1, 'enable_banking', 'Test Bank', 'PL', 'personal', $2,
-               'session-1', $3, $4)
+               'session-1', $3, $4, true)
        RETURNING id`,
       [
         userId,
@@ -521,6 +521,12 @@ describe("Bank sync notifications (integration)", () => {
         validUntil: new Date(Date.now() + 60 * 86_400_000),
         notifySuccess: "always",
       });
+      // The daily sync runs only for a user with the master internet switch on.
+      await db.query(
+        `INSERT INTO user_preferences (user_id, internet_access_enabled) VALUES ($1, true)
+           ON CONFLICT (user_id) DO UPDATE SET internet_access_enabled = true`,
+        [aliceId],
+      );
       const [bank] = await query<{ id: string }>(
         `INSERT INTO bank_sync_accounts
            (user_id, connection_id, external_account_id, identification_hash,

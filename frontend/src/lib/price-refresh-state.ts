@@ -1,10 +1,12 @@
 import { investmentsApi } from '@/lib/investments';
+import { externalLookupsOn } from '@/lib/internet-access';
 import { createLogger } from '@/lib/logger';
 import {
   AUTO_PRICE_REFRESH_INTERVAL_MS,
   autoRefreshSecurityIds,
 } from '@/lib/price-auto-refresh';
 import { notifyAutoPriceRefresh } from '@/lib/autoPriceRefreshSignal';
+import { usePreferencesStore } from '@/store/preferencesStore';
 
 /**
  * The one price refresh a tab runs at a time, when the last one ran, and the
@@ -26,6 +28,17 @@ let automaticRefresh: Promise<void> | null = null;
 // and what a refresh that wrote meanwhile has yet to tell the price surfaces.
 let firstLoadHolds = 0;
 let heldNotification: { lastUpdated?: string } | null = null;
+
+/**
+ * Whether the signed-in user allows the server to fetch prices from the
+ * internet (the master `internetAccessEnabled` switch and
+ * `allowExternalLookups`, both off by default). While either is off no
+ * refresh asks the server: every quote would be refused, and the prices the
+ * user entered are the ones to show.
+ */
+export function externalLookupsAllowed(): boolean {
+  return externalLookupsOn(usePreferencesStore.getState().preferences);
+}
 
 export function getRefreshInProgress(): boolean {
   return refreshInProgress;
@@ -115,6 +128,7 @@ export function isAutomaticPriceRefreshDue(nowMs: number = Date.now()): boolean 
  * background (`useOnAutoPriceRefresh`). Never rejects.
  */
 export function runAutomaticPriceRefresh(): Promise<void> {
+  if (!externalLookupsAllowed()) return automaticRefresh ?? Promise.resolve();
   if (!isAutomaticPriceRefreshDue()) return automaticRefresh ?? Promise.resolve();
   // Stamped before the request, so an attempt that found no market open, or
   // failed, waits out the interval like one that refreshed.

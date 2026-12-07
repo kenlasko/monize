@@ -128,6 +128,7 @@
   "preferences": {
     "heading": "Preferenze",
     "groups": {
+      "internet": "Internet",
       "languageRegion": "Lingua e regione",
       "appearance": "Aspetto",
       "datesNumbers": "Date e numeri",
@@ -159,6 +160,12 @@
     "showWhatsNewTooltip": "Mostra un riepilogo delle note di rilascio al primo accesso dopo l'aggiornamento di Monize a una nuova versione. Puoi sempre riaprirlo facendo clic sul numero di versione in fondo a questa pagina o nella schermata di accesso.",
     "lockReconciledLabel": "Blocca le transazioni riconciliate",
     "lockReconciledTooltip": "Quando è disattivato, Monize avvisa prima di una modifica che sposterebbe la data o l'importo di una transazione riconciliata e poi la consente. Quando è attivo, le transazioni riconciliate non possono essere modificate, eliminate né riaperte. Disattivalo di nuovo per fare una correzione.",
+    "internetAccessLabel": "Consenti accesso a internet",
+    "internetAccessTooltip": "Interruttore principale per tutto ciò che contatta un servizio internet: ricerche online di prezzi e tassi di cambio, ricerca dei contatti dei beneficiari, sincronizzazione bancaria automatica, controllo delle caselle delle ricevute, approfondimenti IA giornalieri e formulazione IA delle curiosità della dashboard. Finché è disattivato, tutto resta disattivato, qualunque sia la sua impostazione. Disattivato per impostazione predefinita.",
+    "internetAccessOffHelp": "L'accesso a internet è disattivato, quindi questa opzione resta disattivata. Attiva \"Consenti accesso a internet\" per sceglierla.",
+    "internetAccessOffNote": "Disattivato finché \"Consenti accesso a internet\" è disattivato (Impostazioni > Preferenze).",
+    "allowExternalLookupsLabel": "Cerca prezzi e tassi di cambio online",
+    "allowExternalLookupsTooltip": "Se attivo, Monize recupera prezzi dei titoli, tassi di cambio, tassi delle obbligazioni, immagini delle notizie e loghi degli istituti da servizi internet. Se disattivo (impostazione predefinita), non viene cercato nulla online e Monize usa i prezzi e i tassi che inserisci tu.",
     "investmentDescriptionAsCashPayeeLabel": "Mostra la descrizione dell'investimento come beneficiario della riga di liquidità",
     "investmentDescriptionAsCashPayeeTooltip": "Se attivo, la riga di liquidità collegata a una transazione di investimento mostra la descrizione della transazione come beneficiario (ad esempio il nome del titolo) e il testo generato, come «Dividend: ABC 10.00», passa nella descrizione della riga di liquidità. Le transazioni senza descrizione mantengono il beneficiario generato. Vale per le transazioni salvate dopo l'attivazione; le righe di liquidità esistenti non vengono modificate.",
     "timeFormatLabel": "Formato ora",

@@ -816,6 +816,7 @@
     "comparisonSelectionEmpty": "Wählen Sie mindestens ein Wertpapier oder einen Marktindex zum Vergleich aus",
     "exchangeRateNotPositive": "Der Wechselkurs muss größer als null sein",
     "embeddedSplitAmountMismatch": "Dieser Buchungsteil verzeichnet {{ amount }}, aber {{ action }} {{ quantity }} @ {{ price }} ergibt umgerechnet {{ expected }} bei einem Kurs von {{ rate }}. Verwenden Sie diesen Betrag, oder geben Sie den gemeinten Wechselkurs an.",
+    "externalLookupsDisabled": "Internetabfragen sind deaktiviert. Aktivieren Sie „Internetzugriff erlauben“ und „Kurse und Wechselkurse online abrufen“ unter Einstellungen > Präferenzen, um Kurse von einer Webseite zu lesen.",
     "quoteTableInvalidUrl": "Gib eine vollständige http- oder https-Adresse ohne Benutzername oder Passwort ein.",
     "quoteTablePrivateAddress": "Die Adresse verweist auf ein privates oder lokales Netzwerk, was nicht erlaubt ist.",
     "quoteTableTooManyRedirects": "Die Seite wurde zu oft weitergeleitet.",

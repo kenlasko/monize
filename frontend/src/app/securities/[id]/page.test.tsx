@@ -3,6 +3,7 @@ import { render, screen, act, fireEvent, waitFor, within } from '@/test/render';
 import SecurityDetailPage from './page';
 import { notifyAutoPriceRefresh } from '@/lib/autoPriceRefreshSignal';
 import type { Security, SecurityDetail } from '@/types/investment';
+import { usePreferencesStore } from '@/store/preferencesStore';
 
 const mockPush = vi.fn();
 const financialToday = { current: '2026-07-28' };
@@ -204,6 +205,10 @@ async function renderPage() {
 describe('SecurityDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // The header's refresh asks for quotes only while internet lookups are on.
+    usePreferencesStore.setState({
+      preferences: { allowExternalLookups: true, internetAccessEnabled: true } as never,
+    });
     searchParams.current = new URLSearchParams();
     routeParams.current = { id: 'sec-1' };
     mockGetSecurityDetail.mockResolvedValue(detailFixture());

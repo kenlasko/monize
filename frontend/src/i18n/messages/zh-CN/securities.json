@@ -1,5 +1,6 @@
 {
   "priceRefresh": {
+    "lookupsDisabled": "互联网查询已关闭，因此未刷新价格。请在“设置 > 偏好设置”中开启“允许访问互联网”和“在线查询价格和汇率”，或自行输入价格。",
     "noneToUpdate": "无证券需要更新",
     "updated": "{count, plural, one {# 个证券价格已更新} other {# 个证券价格已更新}}",
     "partialFailure": "价格已更新：{updated} 个成功，{failed} 个失败{symbols}",

@@ -198,6 +198,22 @@ export class UpdatePreferencesDto {
 
   @ApiPropertyOptional({
     description:
+      "Let the server fetch security prices, exchange rates and other values from the internet. Off by default.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  allowExternalLookups?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "Master switch for every feature that reaches the internet. While off, each internet setting reads as off. Off by default.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  internetAccessEnabled?: boolean;
+
+  @ApiPropertyOptional({
+    description:
       "Show the What's New release-notes popup automatically after an upgrade",
   })
   @IsOptional()

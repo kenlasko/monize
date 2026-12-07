@@ -1,4 +1,5 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
+import { internetAccessEnabledSql } from "../external-lookups/internet-access.sql";
 import { I18nService } from "nestjs-i18n";
 import { withTranslationLocale } from "../i18n/translate";
 import { getEffectiveTimezoneOfUser } from "../common/users-by-timezone.util";
@@ -129,7 +130,7 @@ export class BankSyncCronService {
 
   /**
    * The users with at least one `active`, `auto_sync` connection that has a
-   * linked bank account. Cross-user by construction, so it runs under the
+   * linked bank account, and the master internet switch on. Cross-user by construction, so it runs under the
    * system context and returns ids only.
    */
   private async usersToSync(): Promise<string[]> {
@@ -142,6 +143,7 @@ export class BankSyncCronService {
             WHERE c.status = 'active'
               AND c.auto_sync = true
               AND a.account_id IS NOT NULL
+              AND ${internetAccessEnabledSql("c.user_id")}
             ORDER BY c.user_id`,
         ),
       );

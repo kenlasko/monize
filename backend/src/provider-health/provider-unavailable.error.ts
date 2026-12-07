@@ -23,6 +23,27 @@ export class ProviderUnavailableError extends Error {
   }
 }
 
+/**
+ * Thrown instead of a request the caller has not allowed: internet lookups are
+ * off (`ExternalLookupPolicy`). A subclass, so every call site that already
+ * treats a breaker refusal as "nothing was asked, answer null" does the same
+ * here, and `logFailure` counts it rather than printing it.
+ */
+export class ExternalLookupsDisabledError extends ProviderUnavailableError {
+  constructor(provider: string) {
+    super(provider, 0, null);
+    this.message = `${provider} was not called: internet lookups are turned off`;
+    this.name = "ExternalLookupsDisabledError";
+  }
+}
+
+/** Whether an error is the internet-lookups-off refusal. */
+export function isExternalLookupsDisabled(
+  error: unknown,
+): error is ExternalLookupsDisabledError {
+  return error instanceof ExternalLookupsDisabledError;
+}
+
 /** Narrowing helper, so call sites do not import the class just to test it. */
 export function isProviderUnavailable(
   error: unknown,

@@ -1,5 +1,6 @@
 {
   "priceRefresh": {
+    "lookupsDisabled": "İnternet sorguları kapalı olduğu için fiyatlar yenilenmedi. Ayarlar > Tercihler bölümünden \"İnternet erişimine izin ver\" ve \"Fiyatları ve döviz kurlarını çevrimiçi al\" seçeneklerini açın veya fiyatları kendiniz girin.",
     "noneToUpdate": "Güncellenecek menkul kıymet yok",
     "updated": "{count, plural, one {# menkul kıymet fiyatı güncellendi} other {# menkul kıymet fiyatı güncellendi}}",
     "partialFailure": "Fiyatlar güncellendi: {updated} başarılı, {failed} başarısız{symbols}",

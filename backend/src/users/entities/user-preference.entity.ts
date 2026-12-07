@@ -235,6 +235,20 @@ export class UserPreference {
   @Column({ name: "payee_contact_lookup_enabled", default: false })
   payeeContactLookupEnabled: boolean;
 
+  // Opt-in: the server may go to the internet for a value on this user's
+  // behalf (quotes, price history, exchange rates, bond series, news
+  // thumbnails, favicons). Off by default; with it off the app works from the
+  // prices and rates the user enters. Enforced by ExternalLookupPolicy.
+  @Column({ name: "allow_external_lookups", default: false })
+  allowExternalLookups: boolean;
+
+  // Master switch for everything that reaches the internet. While false every
+  // internet toggle (allowExternalLookups, payeeContactLookupEnabled, bank
+  // auto-sync, the receipt mailbox poll, the AI insights job and the AI
+  // wording of the dashboard trivia) reads as off, whatever it stores.
+  @Column({ name: "internet_access_enabled", default: false })
+  internetAccessEnabled: boolean;
+
   // Opt-in: the linked cash row of an investment transaction takes the
   // transaction's description as its payee (the generated label moves to the
   // cash row's description). Applies to rows written after it is set.

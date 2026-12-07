@@ -816,6 +816,7 @@
     "comparisonSelectionEmpty": "比較する銘柄または市場指数を1つ以上選択してください",
     "exchangeRateNotPositive": "為替レートはゼロより大きい値である必要があります",
     "embeddedSplitAmountMismatch": "この分割は {{ amount }} を記録していますが、{{ action }} {{ quantity }} @ {{ price }} はレート {{ rate }} で {{ expected }} になります。その金額を使うか、意図した為替レートを指定してください。",
+    "externalLookupsDisabled": "インターネット検索がオフになっています。Webページから価格を読み取るには、設定の環境設定で「インターネットへのアクセスを許可」と「価格と為替レートをオンラインで取得」をオンにしてください。",
     "quoteTableInvalidUrl": "ユーザー名やパスワードを含まない完全な http または https のアドレスを入力してください。",
     "quoteTablePrivateAddress": "このアドレスはプライベートまたはローカルネットワークを指しているため、使用できません。",
     "quoteTableTooManyRedirects": "ページのリダイレクト回数が多すぎます。",

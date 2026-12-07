@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import { tr } from "../i18n/translate";
 import { In, DataSource, EntityManager } from "typeorm";
+import { ExternalLookupPolicy } from "../external-lookups/external-lookup-policy";
 import { withScopedDb } from "../common/db/scoped-db";
 import { returnedRows } from "../common/db/query-result";
 import { Cron } from "@nestjs/schedule";
@@ -315,6 +316,7 @@ export class SecurityPriceService {
     private providers: QuoteProviderRegistry,
     private readonly fetchSync: FetchSyncService,
     @Optional() private readonly wakeSettle?: WakeSettleService,
+    @Optional() private readonly lookups?: ExternalLookupPolicy,
   ) {}
 
   /**
@@ -709,12 +711,21 @@ export class SecurityPriceService {
    * settles exactly the securities it refreshed. Callers apply
    * `isRefreshEligible` themselves.
    */
-  private loadActiveSecurities(scope: SecurityPassScope): Promise<Security[]> {
+  private async loadActiveSecurities(
+    scope: SecurityPassScope,
+  ): Promise<Security[]> {
     const where = scope.securityType
       ? { isActive: true, securityType: scope.securityType }
       : { isActive: true };
+    // Only the securities of owners who allow internet lookups: the provider
+    // gate admits a deployment-wide pass while anybody has opted in, so this
+    // keeps the symbols of everybody else from being sent upstream.
+    const owners = this.lookups ? [...this.lookups.enabledUserIds()] : null;
+    if (owners !== null && owners.length === 0) return [];
     return withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Security).find({ where }),
+      m.getRepository(Security).find({
+        where: owners === null ? where : { ...where, userId: In(owners) },
+      }),
     );
   }
 

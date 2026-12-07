@@ -1,5 +1,6 @@
 {
   "priceRefresh": {
+    "lookupsDisabled": "As buscas na internet estão desativadas, então as cotações não foram atualizadas. Ative \"Permitir acesso à internet\" e \"Buscar cotações e taxas de câmbio online\" em Configurações > Preferências ou informe as cotações manualmente.",
     "noneToUpdate": "Sem títulos para atualizar",
     "updated": "{count, plural, one {# cotação de título atualizada} other {# cotações de títulos atualizadas}}",
     "partialFailure": "Cotações atualizadas: {updated} com sucesso, {failed} com falha{symbols}",

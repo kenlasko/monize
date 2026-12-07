@@ -128,6 +128,7 @@
   "preferences": {
     "heading": "偏好設定",
     "groups": {
+      "internet": "網際網路",
       "languageRegion": "語言與地區",
       "appearance": "外觀",
       "datesNumbers": "日期與數字",
@@ -159,6 +160,12 @@
     "showWhatsNewTooltip": "在 Monize 更新到新版本後，您首次登入時顯示版本說明摘要。您隨時可以透過點按本頁面底部或登入畫面上的版本號碼重新開啟它。",
     "lockReconciledLabel": "鎖定已對帳交易",
     "lockReconciledTooltip": "關閉時，如果某項修改會變更已對帳交易的日期或金額，Monize 會先提醒您，然後仍允許修改。開啟時，已對帳交易完全無法編輯、刪除或取消對帳。要更正請再次關閉。",
+    "internetAccessLabel": "允許存取網際網路",
+    "internetAccessTooltip": "所有連線至網際網路服務之功能的總開關：線上查詢價格與匯率、收款人聯絡資訊查詢、自動銀行同步、收據信箱檢查、每日 AI 洞察，以及儀表板趣聞的 AI 措辭。關閉時，無論各自的設定為何，這些功能都保持關閉。預設關閉。",
+    "internetAccessOffHelp": "網際網路存取已關閉，因此此項保持關閉。請開啟「允許存取網際網路」後再選擇。",
+    "internetAccessOffNote": "在「允許存取網際網路」關閉期間保持關閉（設定 > 偏好設定）。",
+    "allowExternalLookupsLabel": "線上查詢價格與匯率",
+    "allowExternalLookupsTooltip": "開啟後，Monize 會從網際網路服務取得證券價格、匯率、債券利率、新聞圖片和機構標誌。關閉時（預設），不會線上查詢任何內容，Monize 將使用您自行輸入的價格與匯率。",
     "investmentDescriptionAsCashPayeeLabel": "將投資說明顯示為現金紀錄的收款方",
     "investmentDescriptionAsCashPayeeTooltip": "開啟後，投資交易連結的現金紀錄會將交易說明（例如證券名稱）顯示為收款方，而「Dividend: ABC 10.00」之類的自動產生文字會移到現金紀錄的說明中。沒有說明的交易仍使用自動產生的收款方。僅適用於開啟後儲存的交易；既有的現金紀錄不會變更。",
     "timeFormatLabel": "時間格式",

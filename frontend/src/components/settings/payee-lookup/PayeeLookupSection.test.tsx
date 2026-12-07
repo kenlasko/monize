@@ -35,7 +35,7 @@ vi.mock('@/hooks/useContactLookupAvailable', () => ({
 vi.mock('@/store/preferencesStore', () => ({
   usePreferencesStore: (selector: (state: unknown) => unknown) =>
     selector({
-      preferences: { payeeContactLookupEnabled: false },
+      preferences: { payeeContactLookupEnabled: false, internetAccessEnabled: true },
       updatePreferences: vi.fn(),
     }),
 }));

@@ -203,6 +203,79 @@ describe('PreferencesSection', () => {
       ).toHaveAttribute('aria-checked', 'false');
     });
 
+    it('starts with the master internet switch off, and the lookup toggle disabled under it', async () => {
+      render(<PreferencesSection preferences={mockPreferences} onPreferencesUpdated={mockOnPreferencesUpdated} />);
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole('switch', { name: 'Allow internet access' }),
+        ).toHaveAttribute('aria-checked', 'false');
+      });
+      expect(
+        screen.getByRole('switch', { name: 'Look up prices and exchange rates online' }),
+      ).toBeDisabled();
+    });
+
+    it('sends the master internet switch when turned on', async () => {
+      (userSettingsApi.updatePreferences as ReturnType<typeof vi.fn>).mockResolvedValue(mockPreferences);
+
+      render(<PreferencesSection preferences={mockPreferences} onPreferencesUpdated={mockOnPreferencesUpdated} />);
+
+      fireEvent.click(screen.getByRole('switch', { name: 'Allow internet access' }));
+
+      await waitFor(() => {
+        expect(userSettingsApi.updatePreferences).toHaveBeenCalledWith(
+          expect.objectContaining({ internetAccessEnabled: true }),
+        );
+      });
+    });
+
+    it('shows the lookup toggle off while the master switch is off, even when it stores on', async () => {
+      render(
+        <PreferencesSection
+          preferences={{ ...mockPreferences, allowExternalLookups: true }}
+          onPreferencesUpdated={mockOnPreferencesUpdated}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole('switch', { name: 'Look up prices and exchange rates online' }),
+        ).toHaveAttribute('aria-checked', 'false');
+      });
+    });
+
+    it('shows internet lookups off for a user who has not turned them on', async () => {
+      render(<PreferencesSection preferences={mockPreferences} onPreferencesUpdated={mockOnPreferencesUpdated} />);
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole('switch', { name: 'Look up prices and exchange rates online' }),
+        ).toHaveAttribute('aria-checked', 'false');
+      });
+    });
+
+    it('sends the internet lookup choice when turned on', async () => {
+      (userSettingsApi.updatePreferences as ReturnType<typeof vi.fn>).mockResolvedValue(mockPreferences);
+
+      render(
+        <PreferencesSection
+          preferences={{ ...mockPreferences, internetAccessEnabled: true }}
+          onPreferencesUpdated={mockOnPreferencesUpdated}
+        />,
+      );
+
+      fireEvent.click(
+        screen.getByRole('switch', { name: 'Look up prices and exchange rates online' }),
+      );
+
+      await waitFor(() => {
+        expect(userSettingsApi.updatePreferences).toHaveBeenCalledWith(
+          expect.objectContaining({ allowExternalLookups: true }),
+        );
+      });
+    });
+
     it('sends the description-as-cash-payee flag when turned on', async () => {
       (userSettingsApi.updatePreferences as ReturnType<typeof vi.fn>).mockResolvedValue(mockPreferences);
 
@@ -871,7 +944,7 @@ describe('PreferencesSection', () => {
       expect(readRenderedOrder(container)).toEqual(EXPECTED_ORDER);
     });
 
-    it('renders the seven group headings as headings, in order', async () => {
+    it('renders the group headings as headings, in order, the internet master switch first', async () => {
       const { container } = render(
         <PreferencesSection
           preferences={mockPreferences}
@@ -887,6 +960,7 @@ describe('PreferencesSection', () => {
         h.textContent?.trim(),
       );
       expect(headings).toEqual([
+        'Internet',
         'Language & Region',
         'Appearance',
         'Dates & Numbers',
@@ -914,7 +988,7 @@ describe('PreferencesSection', () => {
       // opens the card, where a rule would read as a second heading under
       // "Preferences"; every group after it is separated by one.
       const wrappers = Array.from(container.querySelectorAll('h3')).map((h) => h.parentElement!);
-      expect(wrappers).toHaveLength(8);
+      expect(wrappers).toHaveLength(9);
       expect(wrappers[0].className).not.toMatch(/border-t/);
       for (const wrapper of wrappers.slice(1)) {
         expect(wrapper.className).toMatch(/border-t/);
