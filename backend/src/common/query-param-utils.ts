@@ -13,10 +13,19 @@ const CURRENCY_CODE_REGEX = /^[A-Za-z]{3}$/;
  */
 export function parseCurrencyCodes(value?: string): string[] | undefined {
   if (!value) return undefined;
-  const codes = value
-    .split(",")
-    .map((c) => c.trim().toUpperCase())
-    .filter((c) => c);
+  return normalizeCurrencyCodes(value.split(","));
+}
+
+/**
+ * The same normalization for codes that arrive as a JSON array (a request
+ * body), so a body filter matches exactly the rows the query-param filter
+ * does: trimmed, uppercased, blanks dropped, anything else refused.
+ */
+export function normalizeCurrencyCodes(
+  values?: readonly string[],
+): string[] | undefined {
+  if (!values) return undefined;
+  const codes = values.map((c) => c.trim().toUpperCase()).filter((c) => c);
   for (const code of codes) {
     if (!CURRENCY_CODE_REGEX.test(code)) {
       throw new BadRequestException(

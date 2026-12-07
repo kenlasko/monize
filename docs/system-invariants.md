@@ -75,6 +75,7 @@ implied.
 | INV-SPLITFX-002 | A split line's recorded received amount survives every rewrite that does not change the line | enforced |
 | INV-SPLITFX-003 | Only the owner's read carries a split line's counterpart | enforced |
 | INV-REGISTER-001 | A row's running balance is the same figure whichever way the date register runs, and no balance is shown under any other order | enforced |
+| INV-REGISTER-002 | A select-all bulk update or delete never reaches a row the register hid under the same filters, and is confirmed at the count it acts on | enforced |
 | INV-REDEEM-001 | A redemption's accrued interest moves cash once and is income once | enforced |
 | INV-RECONCILE-001 | While the strict lock is on, a reconciled transaction is not altered | enforced |
 | INV-DELEGATION-001 | A grantee's write is authorized in the transaction that writes it, and a revoke is final | enforced |
@@ -833,6 +834,108 @@ answers "what does the reader see first", while `INVESTMENT_REPLAY_ORDER` answer
 "what happened first". The running balance is the one figure that depends on the
 first of those, which is why the sort and the balance are one invariant rather
 than two.
+
+### INV-REGISTER-002 -- a select-all bulk command never reaches a row the register hid
+
+```text
+Statement           "Select all matching" followed by a bulk update or a bulk
+                    delete writes only rows the register lists under the same
+                    filters, and the count the person confirms is the number
+                    of transactions the command acts on, never the register's
+                    total.
+Source of truth     the register's list filters (the page's calendarFilters
+                    plus its date range) and the listing's own predicates.
+Enforcement         Client: bulkSelectionFilters (frontend
+                    lib/bulk-selection-filters.ts) derives the select-all
+                    payload by spreading the register's own list filters, so a
+                    filter added to the register reaches the bulk request, and
+                    the API's forbidNonWhitelisted refuses one the bulk DTO
+                    does not know instead of ignoring it.
+                    Server: BulkUpdateFilterDto carries every register filter;
+                    the status, entry-currency, attachment and KEY:VALUE tag
+                    filters are one DTO base (RegisterNarrowingFiltersDto)
+                    shared with the report scope, parsed with
+                    parseTagKeyFilter and applied by applyRegisterRowNarrowing
+                    (transactions/register-row-narrowing.ts), the predicate the
+                    paged listing and the running balance's id subquery call
+                    too. The bulk filter also applies the listing's brokerage
+                    exclusion (brokerageExclusionForEntity).
+                    The count: the bulk update and delete confirmations show
+                    POST /transactions/bulk-selection/count
+                    (TransactionsService.countBulkSelection), the length of
+                    the id list the write's own selection resolves
+                    (TransactionBulkUpdateService.countSelection over
+                    resolveTransactionIds; a report scope counts the
+                    distinct transactions of reportBulkPostings, the postings
+                    its write reads). The bulk selection is narrower than the
+                    register in three places, and the count follows it: the
+                    "uncategorized" and "transfer" category arms take whole
+                    rows only, never a split carrying such a line
+                    (split-bulk-update.md I2), and the selection is the
+                    caller's own rows, never another joint member's. The
+                    page opens neither confirmation until the count has
+                    answered, and opens none when it fails.
+Concurrency scope   a confirmed snapshot (the maintainer's decision on #2886):
+                    a select-all acts on the selection it reads at the start
+                    of the command, before the write transaction, as a
+                    hand-picked (ids) selection acts on its ids. A row that
+                    stops matching the filter between that read and the write
+                    is still written; the row locks and refusals inside the
+                    write (VOID crossing, reconciled lock, category fit) still
+                    apply to it.
+Retry semantics     a retried select-all resolves the selection again under
+                    the same filters.
+Failure response    a tag-key contains/notContains filter without a term is no
+                    condition, as on the register (parseTagKeyFilter); an
+                    unknown filter field is a 400. A count that fails opens no
+                    confirmation.
+Required tests      PG integration (required):
+                    backend/test/integration/bulk-select-all-register-filters.integration.spec.ts
+                    runs a select-all update and delete under a tag-key
+                    (contains, noValue), status, entry-currency and attachment
+                    filter, asserts the register's own query lists exactly the
+                    expected rows, and that the command changes only those;
+                    also a lower-case currency code in both scopes, a tag key
+                    sent in filters on a report-scoped delete, a category
+                    subtree and a category that is not the person's (nothing
+                    selected, never everything), and a 70,000-id exclusion
+                    list bound as one parameter. Its "confirmed count" cases
+                    assert count == rows changed where the register lists one
+                    more: a split with one uncategorised line under
+                    "uncategorized", a split with a transfer line under
+                    "transfer", another joint member's row, and a
+                    report-scoped selection. Its snapshot case changes a
+                    selected row's status between the selection read and the
+                    write and asserts the row is still written.
+                    Unit: register-row-narrowing.spec.ts,
+                    transaction-bulk-update.service.spec.ts (every filter
+                    reaches the selection query; the count is the resolved
+                    ids), transactions.service.spec.ts and
+                    transactions.controller.spec.ts (the count route),
+                    bulk-update.dto.spec.ts (accepted and bounded), frontend
+                    bulk-selection-filters.test.ts, transactions.test.ts and
+                    the transactions page.test.tsx select-all delete payload
+                    and its confirmation at the server's count.
+Status              enforced
+```
+
+The bulk selection is deliberately narrower than the register in three places
+(the maintainer's decision on #2886 was to narrow the count to the bulk scope
+rather than widen the write): the "uncategorized" and "transfer" arms (the
+`shortcut:` in `applyCategoryFilters` of `transaction-bulk-update.service.ts`;
+widening either lets a recategorisation rewrite a split's hidden lines,
+split-bulk-update.md I2) and another joint member's rows. The confirmation
+counts the bulk scope, so the person confirms what changes. A select-all over
+more than about 65,000 rows fails before any write, because the bulk
+pipeline's internal id lists bind one placeholder per id; the maintainer
+declined to change that on #2886. What a reviewer should still watch: the
+category, payee, tag-id, amount and
+search arms are still the bulk service's own clauses (the same parser for
+search), not shared with the listing. They had already drifted once: the tag
+arm joined a split line's tags off its own alias, so line 1's category and
+line 2's tag together selected a split the register hid; the line-level arms
+now share one split alias, as the listing's do (covered by the integration
+spec). Sharing the clauses themselves is what would close this for good.
 
 ### INV-HOLDING-001 -- a holding is a deterministic ledger replay
 

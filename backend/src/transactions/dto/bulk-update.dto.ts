@@ -27,30 +27,16 @@ import { TRANSACTION_PAYEE_NAME_MAX_LENGTH } from "./create-transaction.dto";
 import { IncomeExpenseSide } from "../../common/income-expense-posting";
 import { TAG_KEY_FILTER_OPS, TagKeyFilterOp } from "../tag-key-filter.util";
 
-class TagKeyFilterDto {
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  tagKey?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsIn(TAG_KEY_FILTER_OPS)
-  tagKeyOp?: TagKeyFilterOp;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  tagKeyValue?: string;
-}
-
-class ReportCategoryScopeDto extends TagKeyFilterDto {
-  @ApiProperty({ enum: IncomeExpenseSide })
-  @IsEnum(IncomeExpenseSide)
-  reportSide: IncomeExpenseSide;
-
+/**
+ * The register's filters beyond accounts, dates, categories, payees, tags,
+ * amounts and search: entry status, entry currency, attachment presence and
+ * the KEY:VALUE tag filter. Defined once for both selection scopes, the
+ * report's and the ordinary register's select-all, so neither can omit a
+ * filter the register applies; both read them through
+ * `applyRegisterRowNarrowing` (`register-row-narrowing.ts`), the listing's
+ * own predicate.
+ */
+class RegisterNarrowingFiltersDto {
   @ApiPropertyOptional({ enum: TransactionStatus, isArray: true })
   @IsOptional()
   @IsArray()
@@ -70,12 +56,51 @@ class ReportCategoryScopeDto extends TagKeyFilterDto {
   @IsOptional()
   @IsBoolean()
   hasAttachments?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  tagKey?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsIn(TAG_KEY_FILTER_OPS)
+  tagKeyOp?: TagKeyFilterOp;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  tagKeyValue?: string;
 }
 
-export class BulkUpdateFilterDto extends TagKeyFilterDto {
+class ReportCategoryScopeDto extends RegisterNarrowingFiltersDto {
+  @ApiProperty({ enum: IncomeExpenseSide })
+  @IsEnum(IncomeExpenseSide)
+  reportSide: IncomeExpenseSide;
+}
+
+/**
+ * Upper bound on an id list in the bulk filter: the most the register's own
+ * list request can carry, so a select-all accepts exactly what the register
+ * could list and no more. That request sends each list comma-joined in its
+ * query string, inside Node's default 16 KiB request-header limit, at 37 bytes
+ * per UUID with its separator; no id list it can send is longer than this.
+ */
+export const MAX_FILTER_IDS = Math.floor((16 * 1024) / 37);
+
+/**
+ * The register's filters for a select-all ("filter" mode) bulk command. Every
+ * filter the register's list request sends belongs here: one it lists by and
+ * this omits widens the command past the rows the person saw and confirmed.
+ */
+export class BulkUpdateFilterDto extends RegisterNarrowingFiltersDto {
+  // With no account filter the register sends every visible account.
   @ApiPropertyOptional({ description: "Filter by account IDs" })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(MAX_FILTER_IDS)
   @IsUUID("4", { each: true })
   accountIds?: string[];
 
@@ -92,12 +117,15 @@ export class BulkUpdateFilterDto extends TagKeyFilterDto {
   @ApiPropertyOptional({ description: "Filter by category IDs" })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(MAX_FILTER_IDS)
   @IsString({ each: true })
+  @MaxLength(40, { each: true })
   categoryIds?: string[];
 
   @ApiPropertyOptional({ description: "Filter by payee IDs" })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(MAX_FILTER_IDS)
   @IsUUID("4", { each: true })
   payeeIds?: string[];
 
@@ -124,7 +152,7 @@ export class BulkUpdateFilterDto extends TagKeyFilterDto {
   @ApiPropertyOptional({ description: "Filter by tag IDs" })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(100)
+  @ArrayMaxSize(MAX_FILTER_IDS)
   @IsUUID("4", { each: true })
   tagIds?: string[];
 }
@@ -229,6 +257,7 @@ export class BulkUpdateDto extends BulkSelectionDto {
   })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(100)
   @IsUUID("4", { each: true })
   tagIds?: string[];
 
@@ -243,7 +272,7 @@ export class BulkUpdateDto extends BulkSelectionDto {
   })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(100)
+  @ArrayMaxSize(MAX_FILTER_IDS)
   @IsString({ each: true })
   @MaxLength(40, { each: true })
   categoryFilterIds?: string[];

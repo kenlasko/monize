@@ -17,6 +17,8 @@ import { TagsService } from "../tags/tags.service";
 import { TransactionSplitService } from "./transaction-split.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { BulkUpdateDto, BulkDeleteDto } from "./dto/bulk-update.dto";
+import { brokerageExclusionForEntity } from "../common/investment-filter.util";
+import { buildTagKeyFilterClause } from "./tag-key-filter.util";
 import { Brackets, DataSource } from "typeorm";
 import { lockTransactionRows } from "../common/db/locks";
 import {
@@ -3975,7 +3977,7 @@ describe("TransactionBulkUpdateService", () => {
       // Only regular categories, so first condition uses "where" not "orWhere"
       expect(mockWhereBuilder.where).toHaveBeenCalled();
       expect(innerMockWhereBuilder.where).toHaveBeenCalledWith(
-        "transaction.categoryId IN (:...filterCategoryIds)",
+        "transaction.categoryId = ANY(:filterCategoryIds)",
         expect.objectContaining({ filterCategoryIds: expect.any(Array) }),
       );
     });
@@ -4011,7 +4013,7 @@ describe("TransactionBulkUpdateService", () => {
 
       expect(result.updated).toBe(1);
       expect(resolveQb.andWhere).toHaveBeenCalledWith(
-        "transaction.payeeId IN (:...payeeIds)",
+        "transaction.payeeId = ANY(:payeeIds)",
         { payeeIds: ["payee-1"] },
       );
     });
@@ -4337,12 +4339,11 @@ describe("TransactionBulkUpdateService", () => {
       );
       // Inner brackets for regular category IDs
       expect(innerMockWhereBuilder.where).toHaveBeenCalledWith(
-        "transaction.categoryId IN (:...filterCategoryIds)",
+        "transaction.categoryId = ANY(:filterCategoryIds)",
         expect.objectContaining({ filterCategoryIds: expect.any(Array) }),
       );
       expect(innerMockWhereBuilder.orWhere).toHaveBeenCalledWith(
-        "filterSplits.categoryId IN (:...filterCategoryIds)",
-        expect.objectContaining({ filterCategoryIds: expect.any(Array) }),
+        "filterSplits.categoryId = ANY(:filterCategoryIds)",
       );
     });
 
@@ -4480,7 +4481,7 @@ describe("TransactionBulkUpdateService", () => {
 
       expect(result.updated).toBe(1);
       expect(resolveQb.andWhere).toHaveBeenCalledWith(
-        "transaction.id NOT IN (:...excludedIds)",
+        "NOT (transaction.id = ANY(:excludedIds))",
         { excludedIds: ["tx-1", "tx-3"] },
       );
     });
@@ -4514,7 +4515,7 @@ describe("TransactionBulkUpdateService", () => {
       await service.bulkUpdate(userId, dto);
 
       expect(resolveQb.andWhere).not.toHaveBeenCalledWith(
-        "transaction.id NOT IN (:...excludedIds)",
+        "NOT (transaction.id = ANY(:excludedIds))",
         expect.anything(),
       );
     });
@@ -4581,12 +4582,11 @@ describe("TransactionBulkUpdateService", () => {
         "filterSplitTags",
       );
       expect(innerTagBuilder.where).toHaveBeenCalledWith(
-        "filterTags.id IN (:...filterTagIds)",
+        "filterTags.id = ANY(:filterTagIds)",
         { filterTagIds: ["tag-1"] },
       );
       expect(innerTagBuilder.orWhere).toHaveBeenCalledWith(
-        "filterSplitTags.id IN (:...filterTagIds)",
-        { filterTagIds: ["tag-1"] },
+        "filterSplitTags.id = ANY(:filterTagIds)",
       );
     });
 
@@ -4623,6 +4623,100 @@ describe("TransactionBulkUpdateService", () => {
       expect(resolveQb.leftJoin).toHaveBeenCalledWith(
         "tagSplits.tags",
         "filterSplitTags",
+      );
+    });
+
+    // The register lists by status, entry currency, attachments and a
+    // KEY:VALUE tag too, and never lists a brokerage row. A select-all that
+    // skipped any of these deleted rows the person never saw.
+    it("applies the register's status, currency, attachment, tag-key and brokerage filters in bulkDelete", async () => {
+      const resolveQb = createMockQueryBuilder({
+        getMany: jest.fn().mockResolvedValue([]),
+      });
+      transactionsRepository.createQueryBuilder.mockReturnValueOnce(resolveQb);
+
+      const dto: BulkDeleteDto = {
+        mode: "filter",
+        filters: {
+          statuses: [TransactionStatus.UNRECONCILED],
+          originalCurrencyCodes: ["USD"],
+          hasAttachments: true,
+          tagKey: "country",
+          tagKeyOp: "contains",
+          tagKeyValue: "can",
+        },
+      };
+
+      await service.bulkDelete(userId, dto);
+
+      expect(resolveQb.leftJoin).toHaveBeenCalledWith(
+        "transaction.account",
+        "bulkAccount",
+      );
+      expect(resolveQb.andWhere).toHaveBeenCalledWith(
+        brokerageExclusionForEntity("bulkAccount"),
+      );
+      expect(resolveQb.andWhere).toHaveBeenCalledWith(
+        "transaction.status IN (:...bulkStatuses)",
+        { bulkStatuses: [TransactionStatus.UNRECONCILED] },
+      );
+      expect(resolveQb.andWhere).toHaveBeenCalledWith(
+        "transaction.original_currency_code IN (:...bulkCurrencies)",
+        { bulkCurrencies: ["USD"] },
+      );
+      expect(resolveQb.andWhere).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /^EXISTS \(SELECT 1 FROM transaction_attachments bulkTa /,
+        ),
+      );
+      const tagKey = buildTagKeyFilterClause(
+        "transaction",
+        { key: "country", op: "contains", value: "can" },
+        "bulkTkf",
+      );
+      expect(resolveQb.andWhere).toHaveBeenCalledWith(
+        tagKey.clause,
+        tagKey.params,
+      );
+    });
+
+    // The confirmed count is the length of the very id list the write
+    // resolves, so a row the selection leaves out is not counted either.
+    it("counts a selection by the ids the write would resolve", async () => {
+      const resolveQb = createMockQueryBuilder({
+        getMany: jest.fn().mockResolvedValue([{ id: "tx-1" }, { id: "tx-2" }]),
+      });
+      transactionsRepository.createQueryBuilder.mockReturnValueOnce(resolveQb);
+
+      await expect(
+        service.countSelection(userId, {
+          mode: "filter",
+          filters: { categoryIds: ["transfer"] },
+        }),
+      ).resolves.toBe(2);
+      expect(resolveQb.andWhere).toHaveBeenCalledWith(
+        brokerageExclusionForEntity("bulkAccount"),
+      );
+    });
+
+    // parseTagKeyFilter reads a contains with no term as no condition (the
+    // register sends one before the term is typed), so the selection adds no
+    // tag-key clause, exactly as the register's listing does.
+    it("reads a tag-key contains filter without a term as no condition, as the register does", async () => {
+      const resolveQb = createMockQueryBuilder({
+        getMany: jest.fn().mockResolvedValue([]),
+      });
+      transactionsRepository.createQueryBuilder.mockReturnValueOnce(resolveQb);
+
+      await service.bulkDelete(userId, {
+        mode: "filter",
+        filters: { tagKey: "country", tagKeyOp: "contains" },
+      });
+
+      expect(resolveQb.getMany).toHaveBeenCalled();
+      expect(resolveQb.andWhere).not.toHaveBeenCalledWith(
+        expect.stringContaining("bulkTkf"),
+        expect.anything(),
       );
     });
   });

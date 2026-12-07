@@ -4,6 +4,7 @@ import {
   Transaction,
   TransactionSplit,
   TransactionStatus,
+  TagKeyOp,
   CreateTransactionData,
   UpdateTransactionData,
   CreateSplitData,
@@ -99,7 +100,7 @@ export interface TransactionsGetAllParams {
   /** KEY:VALUE tag filter: the key to filter on (e.g. "country"). */
   tagKey?: string;
   /** KEY:VALUE tag filter operator. */
-  tagKeyOp?: 'hasValue' | 'noValue' | 'contains' | 'notContains';
+  tagKeyOp?: TagKeyOp;
   /** Substring term for the contains / notContains operators. */
   tagKeyValue?: string;
   /** Filter by attachment presence: true = only with, false = only without. */
@@ -688,6 +689,27 @@ export const transactionsApi = {
   previewReportBulk: async (action: 'update' | 'delete', data: BulkUpdateData): Promise<ReportBulkPreview> => {
     const response = await apiClient.post<ReportBulkPreview>(`/transactions/bulk-${action}/preview`, data);
     return response.data;
+  },
+
+  /**
+   * How many transactions a bulk update or delete of this selection will act
+   * on, resolved by the write's own selection on the server. A confirmation
+   * shows this, never the register's total: the bulk command is scoped more
+   * narrowly in documented cases (INV-REGISTER-002).
+   */
+  countBulkSelection: async (
+    selection: Pick<BulkUpdateData, 'mode' | 'transactionIds' | 'filters' | 'excludedIds'>,
+  ): Promise<number> => {
+    const response = await apiClient.post<{ count: number }>(
+      '/transactions/bulk-selection/count',
+      selection,
+    );
+    // The count itself writes nothing. It is read only to confirm the bulk
+    // write that follows, and balance-cache.guard.test.ts holds every POST
+    // under /transactions to dropping the cached balances; dropping them a
+    // moment before that write costs one balance re-read at most.
+    invalidateBalanceCaches();
+    return response.data.count;
   },
 
   // Bulk update transactions

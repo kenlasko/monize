@@ -57,7 +57,11 @@ import { TransferActor } from "./transaction-transfer.service";
 import { GetRecentTransactionsDto } from "./dto/get-recent-transactions.dto";
 import { FxFeeTotalsQueryDto } from "./dto/fx-fee-totals-query.dto";
 import { BulkReconcileDto } from "./dto/bulk-reconcile.dto";
-import { BulkUpdateDto, BulkDeleteDto } from "./dto/bulk-update.dto";
+import {
+  BulkUpdateDto,
+  BulkDeleteDto,
+  BulkSelectionDto,
+} from "./dto/bulk-update.dto";
 import { BulkCreateTransactionsDto } from "./dto/bulk-create.dto";
 import { TransactionBulkCreateService } from "./transaction-bulk-create.service";
 import { TransactionConversionService } from "./transaction-conversion.service";
@@ -1757,6 +1761,30 @@ export class TransactionsController {
       "delete",
       dto,
     );
+  }
+
+  @Post("bulk-selection/count")
+  @NoPat()
+  @ApiOperation({
+    summary:
+      "Count the transactions a bulk update or delete of this selection will act on",
+  })
+  @ApiResponse({
+    status: 200,
+    description:
+      "The number of transactions the same selection would update or delete",
+  })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  async countBulkSelection(
+    @Request() req,
+    @Body() dto: BulkSelectionDto,
+  ): Promise<{ count: number }> {
+    return {
+      count: await this.transactionsService.countBulkSelection(
+        req.user.id,
+        dto,
+      ),
+    };
   }
 
   @Post("bulk-update")

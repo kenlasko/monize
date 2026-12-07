@@ -68,6 +68,7 @@ describe("TransactionsController", () => {
       getRecurringCharges: jest.fn(),
       bulkUpdate: jest.fn(),
       previewReportBulk: jest.fn(),
+      countBulkSelection: jest.fn(),
       getRecent: jest.fn(),
       getFxFeeSummary: jest.fn(),
       getFxFeeTotals: jest.fn(),
@@ -1489,6 +1490,23 @@ describe("TransactionsController", () => {
         );
       },
     );
+  });
+
+  describe("countBulkSelection()", () => {
+    it("counts the selection the bulk command will act on, for the authenticated user", async () => {
+      const dto = {
+        mode: "filter" as const,
+        filters: { accountIds: [uuid1] },
+      };
+      mockService.countBulkSelection.mockResolvedValue(7);
+      await expect(
+        controller.countBulkSelection(mockReq, dto),
+      ).resolves.toEqual({ count: 7 });
+      expect(mockService.countBulkSelection).toHaveBeenCalledWith(
+        "user-1",
+        dto,
+      );
+    });
   });
 
   describe("createTransfer()", () => {

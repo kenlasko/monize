@@ -475,6 +475,8 @@ Bulk Update allows you to modify multiple transactions at once, such as changing
 
 Transfers have their linked counterpart updated as well.
 
+The number on the **Update N Transactions** button, and in the bulk delete confirmation, is the number of transactions the change will actually reach, so it can be smaller than the number the banner shows as selected. A bulk change never touches transactions another member of a joint account entered. Under the **Uncategorized** or **Transfer** category filter, it changes whole transactions only, so it leaves out a split transaction that the register lists because one of its lines is uncategorized or is a transfer. Edit such a split on its own.
+
 ### Bulk actions from Income vs Expenses
 
 When you open an income or expense bar, **Select all matching** keeps the side of the bar and your current register filters across pages. Clear a transaction’s checkbox to leave it out.

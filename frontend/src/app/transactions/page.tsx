@@ -47,6 +47,7 @@ import { tagsApi } from '@/lib/tags';
 import { Transaction, PaginationInfo, BulkUpdateData, BulkUpdateFilters, MonthlyTotal, BulkDeleteData, SearchInterpretation } from '@/types/transaction';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useTransactionSelection } from '@/hooks/useTransactionSelection';
+import { bulkSelectionFilters } from '@/lib/bulk-selection-filters';
 import { useTransactionFilters } from '@/hooks/useTransactionFilters';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import {
@@ -258,6 +259,7 @@ function TransactionsContent() {
     if (isLgUp && chartCollapsed) setChartCollapsed(false);
   }, [accountWidgetCollapsed, setAccountWidgetCollapsed, isLgUp, chartCollapsed, setChartCollapsed]);
   const [showBulkUpdate, setShowBulkUpdate] = useState(false);
+  const [bulkConfirmCount, setBulkConfirmCount] = useState(0);
   const [reportReview, setReportReview] = useState<{ action: 'delete' | 'update'; data: BulkUpdateData; selectionKey: string } | null>(null);
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
   const [bulkSelectMode, setBulkSelectMode] = useState(false);
@@ -1173,31 +1175,14 @@ function TransactionsContent() {
     );
   }, []);
 
-  // Build current filters for bulk update selection
-  const bulkUpdateFilters = useMemo((): BulkUpdateFilters => {
-    const f: BulkUpdateFilters = {};
-    if (filters.filterAccountIds.length > 0) {
-      f.accountIds = filters.filterAccountIds;
-    } else if (filters.filteredAccounts.length > 0) {
-      f.accountIds = filters.filteredAccounts.map(a => a.id);
-    }
-    if (filters.filterCategoryIds.length > 0) f.categoryIds = filters.filterCategoryIds;
-    if (filters.filterPayeeIds.length > 0) f.payeeIds = filters.filterPayeeIds;
-    if (filters.filterTagIds.length > 0) f.tagIds = filters.filterTagIds;
-    if (filters.filterStartDate) f.startDate = filters.filterStartDate;
-    if (filters.filterEndDate) f.endDate = filters.filterEndDate;
-    if (filters.filterSearch) f.search = filters.filterSearch;
-    if (filters.filterAmountFrom) f.amountFrom = parseFloat(filters.filterAmountFrom);
-    if (filters.filterAmountTo) f.amountTo = parseFloat(filters.filterAmountTo);
-    // Report selections send these fields in reportCategoryScope.
-    const { reportSide, tagKey, tagKeyOp, tagKeyValue } = calendarFilters;
-    if (!reportSide && tagKey?.trim()) {
-      f.tagKey = tagKey;
-      f.tagKeyOp = tagKeyOp;
-      f.tagKeyValue = tagKeyValue;
-    }
-    return f;
-  }, [filters.filterAccountIds, filters.filteredAccounts, filters.filterCategoryIds, filters.filterPayeeIds, filters.filterTagIds, filters.filterStartDate, filters.filterEndDate, filters.filterSearch, filters.filterAmountFrom, filters.filterAmountTo, calendarFilters]);
+  // The filters a select-all bulk command sends: the register's own list
+  // filters (`calendarFilters`) plus its date range, so the rows it changes
+  // are the rows the register shows and counts.
+  const bulkUpdateFilters = useMemo(
+    (): BulkUpdateFilters =>
+      bulkSelectionFilters(calendarFilters, filters.filterStartDate, filters.filterEndDate),
+    [calendarFilters, filters.filterStartDate, filters.filterEndDate],
+  );
 
   // The currency decimals registry's version: a coin's places (and so its
   // money precision) come from `GET /currencies`, which can answer after the
@@ -1470,17 +1455,20 @@ function TransactionsContent() {
     window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   }, [expandAccountInfo]);
 
+  // The report scope of a register opened from a report bar: the bar's side
+  // plus the register's row filters, read from the same `calendarFilters` the
+  // list request and `bulkUpdateFilters` read.
+  const reportCategoryScope = useMemo(() => {
+    const { reportSide, statuses, originalCurrencyCodes, hasAttachments, tagKey, tagKeyOp, tagKeyValue } = calendarFilters;
+    return reportSide ? { reportSide, statuses, originalCurrencyCodes, hasAttachments, tagKey, tagKeyOp, tagKeyValue } : undefined;
+  }, [calendarFilters]);
+
   // The selection resets on the criteria the *user* chose, not on
   // `bulkUpdateFilters`: that object falls back to every visible account when
   // no account filter is set, so it changes the moment the accounts request
   // lands, and clearing there dropped a selection the user had already made.
   // Derived from `bulkUpdateFilters` -- with only the derived account scope
   // swapped for the user's own choice -- so the two lists cannot drift apart.
-  const reportCategoryScope = useMemo(() => {
-    const { reportSide, statuses, originalCurrencyCodes, hasAttachments, tagKey, tagKeyOp, tagKeyValue } = calendarFilters;
-    return reportSide ? { reportSide, statuses, originalCurrencyCodes, hasAttachments, tagKey, tagKeyOp, tagKeyValue } : undefined;
-  }, [calendarFilters]);
-
   const selectionUserFilterKey = useMemo(
     () =>
       JSON.stringify({
@@ -1550,13 +1538,40 @@ function TransactionsContent() {
     return executeBulkUpdate(data);
   };
 
-  const openBulkDelete = () => {
+  // The count a bulk confirmation asks the person to confirm: the rows the
+  // command will act on, counted by the server through the write's own
+  // selection. The register's total can be larger -- the bulk command never
+  // touches another joint member's rows, and its uncategorized / transfer
+  // category arms take whole rows only (INV-REGISTER-002). A report scope is
+  // the exception: its selection is the register's own query and its review
+  // previews the postings itself.
+  const countForConfirmation = async (): Promise<number | null> => {
+    if (reportCategoryScope) return selection.selectionCount;
+    try {
+      return await transactionsApi.countBulkSelection(selection.buildSelectionPayload());
+    } catch (error) {
+      showErrorToast(error, t('toasts.loadFailed'));
+      return null;
+    }
+  };
+
+  const openBulkUpdate = async () => {
+    const count = await countForConfirmation();
+    if (count === null) return;
+    setBulkConfirmCount(count);
+    setShowBulkUpdate(true);
+  };
+
+  const openBulkDelete = async () => {
     if (reportCategoryScope) {
       const data = { ...selection.buildSelectionPayload(), filters: bulkUpdateFilters, reportCategoryScope };
       setReportReview({ action: 'delete', data, selectionKey });
-    } else {
-      setShowBulkDeleteConfirm(true);
+      return;
     }
+    const count = await countForConfirmation();
+    if (count === null) return;
+    setBulkConfirmCount(count);
+    setShowBulkDeleteConfirm(true);
   };
 
   const executeBulkDelete = async (payload: BulkDeleteData) => {
@@ -2130,7 +2145,7 @@ function TransactionsContent() {
             totalMatching={pagination?.total ?? 0}
             onSelectAllMatching={selection.selectAllMatchingTransactions}
             onClearSelection={() => { selection.clearSelection(); setBulkSelectMode(false); }}
-            onBulkUpdate={() => setShowBulkUpdate(true)}
+            onBulkUpdate={openBulkUpdate}
             onBulkDelete={openBulkDelete}
           />
         )}
@@ -2140,7 +2155,7 @@ function TransactionsContent() {
           isOpen={showBulkUpdate}
           onClose={() => setShowBulkUpdate(false)}
           onSubmit={handleBulkUpdate}
-          selectionCount={selection.selectionCount}
+          selectionCount={bulkConfirmCount}
         />
 
         {reportReview && reportReview.selectionKey === selectionKey && (
@@ -2162,7 +2177,7 @@ function TransactionsContent() {
           onCancel={() => setShowBulkDeleteConfirm(false)}
           onConfirm={() => executeBulkDelete(selection.buildSelectionPayload())}
           title={t('page.bulkDelete.title')}
-          message={t('page.bulkDelete.message', { count: selection.selectionCount })}
+          message={t('page.bulkDelete.message', { count: bulkConfirmCount })}
           confirmLabel={tc('delete')}
           variant="danger"
         />

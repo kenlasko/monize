@@ -6,6 +6,7 @@ import {
   parseUuids,
   parseCategoryIds,
   parseCurrencyCodes,
+  normalizeCurrencyCodes,
   validateDateParam,
   assertStringParam,
 } from "./query-param-utils";
@@ -140,6 +141,24 @@ describe("parseCurrencyCodes()", () => {
   it("throws for a non-3-letter code", () => {
     expect(() => parseCurrencyCodes("EU")).toThrow(BadRequestException);
     expect(() => parseCurrencyCodes("EUR,12A")).toThrow(BadRequestException);
+  });
+});
+
+// A body filter (the select-all bulk command) must read a code exactly as the
+// register's query parameter does, or "usd" lists USD rows and the bulk
+// command over the same filter matches none of them.
+describe("normalizeCurrencyCodes()", () => {
+  it("returns undefined for no codes", () => {
+    expect(normalizeCurrencyCodes()).toBeUndefined();
+    expect(normalizeCurrencyCodes([" ", ""])).toBeUndefined();
+  });
+
+  it("trims and uppercases each code", () => {
+    expect(normalizeCurrencyCodes([" usd", "Eur "])).toEqual(["USD", "EUR"]);
+  });
+
+  it("throws for a code the register would refuse", () => {
+    expect(() => normalizeCurrencyCodes(["USDT"])).toThrow(BadRequestException);
   });
 });
 

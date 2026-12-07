@@ -17,7 +17,7 @@ import { Account } from '@/types/account';
 import { Category } from '@/types/category';
 import { Payee } from '@/types/payee';
 import { Tag } from '@/types/tag';
-import { TransactionStatus } from '@/types/transaction';
+import { TransactionStatus, type TagKeyOp } from '@/types/transaction';
 import { isUuid } from '@/lib/uuid';
 import type { IncomeExpenseSide } from '@/lib/transactions';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
@@ -54,7 +54,7 @@ const STORAGE_KEYS = {
   hasAttachments: 'transactions.filter.hasAttachments',
 };
 
-export type TagKeyOp = 'hasValue' | 'noValue' | 'contains' | 'notContains';
+export type { TagKeyOp };
 const VALID_TAG_KEY_OPS = new Set<string>([
   'hasValue',
   'noValue',

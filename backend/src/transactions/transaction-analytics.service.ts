@@ -1199,19 +1199,21 @@ export class TransactionAnalyticsService {
                 "(transaction.isTransfer = true OR splits.transferAccountId IS NOT NULL)",
               );
             }
-            if (uniqueCategoryIds.length > 0) {
+            // Keyed on real ids being named, as the listing's arm: an empty
+            // expansion (none of them the person's) matches no row.
+            if (regularCategoryIds.length > 0) {
               const method = hasCondition ? "orWhere" : "where";
               hasCondition = true;
               qb[method](
                 new Brackets((inner) => {
                   inner
                     .where(
-                      "transaction.categoryId IN (:...summaryCategoryIds)",
-                      { summaryCategoryIds: uniqueCategoryIds },
+                      "transaction.categoryId = ANY(:summaryCategoryIds)",
+                      {
+                        summaryCategoryIds: uniqueCategoryIds,
+                      },
                     )
-                    .orWhere("splits.categoryId IN (:...summaryCategoryIds)", {
-                      summaryCategoryIds: uniqueCategoryIds,
-                    });
+                    .orWhere("splits.categoryId = ANY(:summaryCategoryIds)");
                 }),
               );
             }

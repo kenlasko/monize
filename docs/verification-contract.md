@@ -92,6 +92,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-SPLITFX-002 a recorded received amount survives a rewrite | required | -- | **required** | -- | -- | -- | -- | optional |
 | INV-SPLITFX-003 only the owner reads a line's counterpart | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-REGISTER-001 one balance per row | required | required | **required** | -- | -- | -- | -- | supporting |
+| INV-REGISTER-002 select-all reaches no hidden row | required | -- | **required** | -- | -- | -- | -- | optional |
 | INV-REDEEM-001 accrued interest | required | **required** | required | -- | -- | -- | -- | optional |
 | INV-RECONCILE-001 reconciled lock | supporting | **required** | required | required | -- | -- | -- | optional |
 | INV-DELEGATION-001 grant re-checked where written | supporting | -- | required | **required** | -- | -- | -- | -- |

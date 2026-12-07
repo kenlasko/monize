@@ -35,15 +35,15 @@ import { ActionHistoryService } from "../action-history/action-history.service";
 import {
   BulkUpdateDto,
   BulkDeleteDto,
+  BulkSelectionDto,
   BulkUpdateFilterDto,
 } from "./dto/bulk-update.dto";
 import { getAllCategoryIdsWithChildren } from "../common/category-tree.util";
 import { todayYMD } from "../common/date-utils";
 import { applyTransactionSearch } from "./apply-transaction-search";
-import {
-  buildTagKeyFilterClause,
-  parseTagKeyFilter,
-} from "./tag-key-filter.util";
+import { applyRegisterRowNarrowing } from "./register-row-narrowing";
+import { parseTagKeyFilter } from "./tag-key-filter.util";
+import { normalizeCurrencyCodes } from "../common/query-param-utils";
 import { tr } from "../i18n/translate";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
@@ -1185,9 +1185,23 @@ export class TransactionBulkUpdateService {
     return fields as Partial<Transaction>;
   }
 
+  /**
+   * How many transactions a bulk update or delete of this selection will act
+   * on: the count the confirmation shows. It is the length of the very id list
+   * the write resolves (`resolveTransactionIds`), so the two cannot drift. The
+   * register's own total can be larger: the bulk selection is scoped to the
+   * caller's own rows (never another joint member's), and its "uncategorized"
+   * and "transfer" category arms take whole rows only, not a split carrying
+   * such a line (INV-REGISTER-002). A report-scoped selection is counted by
+   * TransactionsService.countBulkSelection from the postings its write reads.
+   */
+  async countSelection(userId: string, dto: BulkSelectionDto): Promise<number> {
+    return (await this.resolveTransactionIds(userId, dto)).length;
+  }
+
   private async resolveTransactionIds(
     userId: string,
-    dto: BulkUpdateDto | BulkDeleteDto,
+    dto: BulkSelectionDto,
   ): Promise<string[]> {
     if (dto.mode === "ids") {
       if (!dto.transactionIds || dto.transactionIds.length === 0) {
@@ -1218,7 +1232,9 @@ export class TransactionBulkUpdateService {
       await this.applyFilters(m, queryBuilder, userId, dto.filters || {});
 
       if (dto.excludedIds && dto.excludedIds.length > 0) {
-        queryBuilder.andWhere("transaction.id NOT IN (:...excludedIds)", {
+        // One array parameter: an exclusion list may run to many thousand
+        // ids, past PostgreSQL's 65,535 bind parameters as placeholders.
+        queryBuilder.andWhere("NOT (transaction.id = ANY(:excludedIds))", {
           excludedIds: dto.excludedIds,
         });
       }
@@ -1397,8 +1413,9 @@ export class TransactionBulkUpdateService {
       dto.categoryFilterIds ??
       (dto.mode === "filter" ? dto.filters?.categoryIds : undefined);
     if (!categoryIds || categoryIds.length === 0) return undefined;
-    const expanded = await this.expandRealCategoryIds(m, userId, categoryIds);
-    return expanded.length > 0 ? expanded : undefined;
+    // Undefined (pseudo-ids only) leaves the lines unrestricted; an empty
+    // expansion of real ids restricts to no line at all.
+    return this.expandRealCategoryIds(m, userId, categoryIds);
   }
 
   /**
@@ -2113,8 +2130,36 @@ export class TransactionBulkUpdateService {
     userId: string,
     filters: BulkUpdateFilterDto,
   ): Promise<void> {
+    // The register's list request never asks for investment brokerage rows,
+    // so the register never shows one and a select-all must never reach one.
+    queryBuilder.leftJoin("transaction.account", "bulkAccount");
+    queryBuilder.andWhere(brokerageExclusionForEntity("bulkAccount"));
+
+    // Status, entry currency, attachments and the KEY:VALUE tag filter, parsed
+    // and applied as the register's listing does, so the rows a select-all
+    // reaches are the rows the person saw and the count they confirmed.
+    applyRegisterRowNarrowing(
+      queryBuilder,
+      "transaction",
+      {
+        statuses: filters.statuses,
+        originalCurrencyCodes: normalizeCurrencyCodes(
+          filters.originalCurrencyCodes,
+        ),
+        hasAttachments: filters.hasAttachments,
+        tagKeyFilter: parseTagKeyFilter(
+          filters.tagKey,
+          filters.tagKeyOp,
+          filters.tagKeyValue,
+        ),
+      },
+      "bulk",
+    );
+
+    // Each request-supplied id list binds as ONE array parameter
+    // (`= ANY(:ids)`), never a placeholder per id.
     if (filters.accountIds && filters.accountIds.length > 0) {
-      queryBuilder.andWhere("transaction.accountId IN (:...accountIds)", {
+      queryBuilder.andWhere("transaction.accountId = ANY(:accountIds)", {
         accountIds: filters.accountIds,
       });
     }
@@ -2140,9 +2185,13 @@ export class TransactionBulkUpdateService {
         filters.categoryIds,
       );
     }
+    // The split alias the line-level arms (category, search, tag) share.
+    let lineAlias: string | undefined = categorySplitsJoined
+      ? "filterSplits"
+      : undefined;
 
     if (filters.payeeIds && filters.payeeIds.length > 0) {
-      queryBuilder.andWhere("transaction.payeeId IN (:...payeeIds)", {
+      queryBuilder.andWhere("transaction.payeeId = ANY(:payeeIds)", {
         payeeIds: filters.payeeIds,
       });
     }
@@ -2156,6 +2205,7 @@ export class TransactionBulkUpdateService {
       // transfer pseudo-ids) the search joins its own alias.
       if (!categorySplitsJoined) {
         queryBuilder.leftJoin("transaction.splits", "searchSplits");
+        lineAlias = "searchSplits";
       }
       await applyTransactionSearch(m, queryBuilder, filters.search, {
         userId,
@@ -2179,34 +2229,24 @@ export class TransactionBulkUpdateService {
     }
 
     if (filters.tagIds && filters.tagIds.length > 0) {
-      // Split-aware, mirroring findAll: a tag on the parent or on any split
-      // line matches. A dedicated splits alias avoids depending on the joins
-      // the category/search branches may or may not have added.
+      // Split-aware, as the listing: a tag on the parent, or on a split line.
+      // The line's tags are joined off the SAME split alias the category and
+      // search arms filter, so with those filters one line has to satisfy
+      // all of them, as on the register. A separate alias let line 1 match
+      // the category and line 2 the tag, selecting a row the register hid.
+      if (lineAlias === undefined) {
+        queryBuilder.leftJoin("transaction.splits", "tagSplits");
+        lineAlias = "tagSplits";
+      }
       queryBuilder.leftJoin("transaction.tags", "filterTags");
-      queryBuilder.leftJoin("transaction.splits", "tagSplits");
-      queryBuilder.leftJoin("tagSplits.tags", "filterSplitTags");
+      queryBuilder.leftJoin(`${lineAlias}.tags`, "filterSplitTags");
       queryBuilder.andWhere(
         new Brackets((qb) => {
-          qb.where("filterTags.id IN (:...filterTagIds)", {
+          qb.where("filterTags.id = ANY(:filterTagIds)", {
             filterTagIds: filters.tagIds,
-          }).orWhere("filterSplitTags.id IN (:...filterTagIds)", {
-            filterTagIds: filters.tagIds,
-          });
+          }).orWhere("filterSplitTags.id = ANY(:filterTagIds)");
         }),
       );
-    }
-
-    const tagKeyFilter = parseTagKeyFilter(
-      filters.tagKey,
-      filters.tagKeyOp,
-      filters.tagKeyValue,
-    );
-    if (tagKeyFilter) {
-      const { clause, params } = buildTagKeyFilterClause(
-        "transaction",
-        tagKeyFilter,
-      );
-      queryBuilder.andWhere(clause, params);
     }
   }
 
@@ -2214,17 +2254,20 @@ export class TransactionBulkUpdateService {
    * The real (non-pseudo) category ids of a filter, descendant-expanded.
    * Written once so the selection predicate (applyCategoryFilters) and the
    * split-line recategorization restriction (resolveCategoryRestriction)
-   * cannot drift apart. Returns [] when the filter holds only pseudo-ids.
+   * cannot drift apart. Returns undefined when the filter holds only
+   * pseudo-ids (no real-category arm), and an EMPTY array when it names real
+   * ids none of which is the person's category: that arm then matches nothing,
+   * never everything.
    */
   private async expandRealCategoryIds(
     m: EntityManager,
     userId: string,
     categoryIds: string[],
-  ): Promise<string[]> {
+  ): Promise<string[] | undefined> {
     const regularCategoryIds = categoryIds.filter(
       (id) => id !== "uncategorized" && id !== "transfer",
     );
-    if (regularCategoryIds.length === 0) return [];
+    if (regularCategoryIds.length === 0) return undefined;
     return getAllCategoryIdsWithChildren(
       m.getRepository(Category),
       userId,
@@ -2248,20 +2291,21 @@ export class TransactionBulkUpdateService {
 
     let hasCondition = false;
 
-    // Expansion always contains its seed ids, so a non-empty real-id filter
-    // yields a non-empty expansion and the outer condition is unchanged.
-    const uniqueCategoryIds = await this.expandRealCategoryIds(
+    // Undefined when the filter names no real category. An empty array still
+    // adds its arm: real ids none of which is the person's match no row, and
+    // dropping the arm would widen the selection to every row.
+    const realCategoryIds = await this.expandRealCategoryIds(
       m,
       userId,
       categoryIds,
     );
 
-    if (hasUncategorized || hasTransfer || uniqueCategoryIds.length > 0) {
+    if (hasUncategorized || hasTransfer || realCategoryIds !== undefined) {
       if (hasUncategorized) {
         queryBuilder.leftJoin("transaction.account", "filterAccount");
       }
 
-      if (uniqueCategoryIds.length > 0) {
+      if (realCategoryIds !== undefined) {
         queryBuilder.leftJoin("transaction.splits", "filterSplits");
       }
 
@@ -2286,25 +2330,23 @@ export class TransactionBulkUpdateService {
             // once the maintainer decides what a bulk edit of such a split does.
             qb[method]("transaction.isTransfer = true");
           }
-          if (uniqueCategoryIds.length > 0) {
+          if (realCategoryIds !== undefined) {
             const method = hasCondition ? "orWhere" : "where";
             hasCondition = true;
+            // One array parameter for both arms, never a placeholder per id.
             qb[method](
               new Brackets((inner) => {
                 inner
-                  .where("transaction.categoryId IN (:...filterCategoryIds)", {
-                    filterCategoryIds: uniqueCategoryIds,
+                  .where("transaction.categoryId = ANY(:filterCategoryIds)", {
+                    filterCategoryIds: realCategoryIds,
                   })
-                  .orWhere(
-                    "filterSplits.categoryId IN (:...filterCategoryIds)",
-                    { filterCategoryIds: uniqueCategoryIds },
-                  );
+                  .orWhere("filterSplits.categoryId = ANY(:filterCategoryIds)");
               }),
             );
           }
         }),
       );
     }
-    return uniqueCategoryIds.length > 0;
+    return realCategoryIds !== undefined;
   }
 }

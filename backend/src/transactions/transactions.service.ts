@@ -44,7 +44,6 @@ import { attachInvestmentCharges } from "../securities/investment-charge-lines";
 import { TransactionAttachment } from "../attachments/entities/transaction-attachment.entity";
 import { primaryAttachmentSql } from "../attachments/primary-attachment.util";
 import {
-  attachmentReachableFromTransactionSql,
   reachedTransactionIdSql,
   reachingWarrantyJoinSql,
 } from "../attachments/attachment-parent";
@@ -165,11 +164,15 @@ import {
 } from "./apply-transaction-search";
 import { ParsedSearch } from "./transaction-search-query.util";
 import {
-  buildTagKeyFilterClause,
   parseTagKeyFilter,
   tagFilterExistsSql,
   TagKeyFilter,
 } from "./tag-key-filter.util";
+import {
+  applyRegisterRowNarrowing,
+  RegisterRowNarrowing,
+} from "./register-row-narrowing";
+import { normalizeCurrencyCodes } from "../common/query-param-utils";
 import { onlyBalanceAffecting } from "./balance-affecting.util";
 import { tr } from "../i18n/translate";
 import { stripHtml } from "../common/sanitization.util";
@@ -285,7 +288,7 @@ export interface TransactionWithInvestmentLink
  * listing's new filter is named -- and that is the moment to apply it in
  * `buildFilteredIdsSubquery` too.
  */
-export interface RegisterRowFilters {
+export interface RegisterRowFilters extends RegisterRowNarrowing {
   reportSide: IncomeExpenseSide | undefined;
   startDate: string | undefined;
   endDate: string | undefined;
@@ -296,10 +299,6 @@ export interface RegisterRowFilters {
   search: ParsedSearch | undefined;
   amountFrom: number | undefined;
   amountTo: number | undefined;
-  statuses: TransactionStatus[] | undefined;
-  originalCurrencyCodes: string[] | undefined;
-  hasAttachments: boolean | undefined;
-  tagKeyFilter: TagKeyFilter | undefined;
   /** The API caller's key for one row (`transaction-external-id.ts`). */
   externalId: string | undefined;
   /** False -- the register's default -- hides investment brokerage accounts. */
@@ -2463,51 +2462,19 @@ export class TransactionsService {
       );
     }
 
-    if (tagKeyFilter) {
-      const { clause, params } = buildTagKeyFilterClause(
-        "transaction",
-        tagKeyFilter,
-      );
-      queryBuilder.andWhere(clause, params);
-    }
-
-    if (statuses && statuses.length > 0) {
-      queryBuilder.andWhere("transaction.status IN (:...statuses)", {
-        statuses,
-      });
-    }
-
-    if (originalCurrencyCodes && originalCurrencyCodes.length > 0) {
-      queryBuilder.andWhere(
-        "transaction.original_currency_code IN (:...originalCurrencyCodes)",
-        { originalCurrencyCodes },
-      );
-    }
+    // Status, entry currency, attachments and the KEY:VALUE tag filter: the
+    // same predicate the balance subquery and the select-all bulk commands use.
+    applyRegisterRowNarrowing(
+      queryBuilder,
+      "transaction",
+      { statuses, originalCurrencyCodes, hasAttachments, tagKeyFilter },
+      "reg",
+    );
 
     if (externalId !== undefined) {
       queryBuilder.andWhere("transaction.externalId = :externalId", {
         externalId,
       });
-    }
-
-    // Attachment presence filter. An EXISTS subquery against the separate
-    // transaction_attachments table keeps this out of the heavily-joined main
-    // query, so it never multiplies rows or corrupts pagination.
-    if (hasAttachments !== undefined) {
-      // Primaries only: a scan pair's hidden original is not an attachment
-      // the user has, so "no attachments" must not be false because one is
-      // stored behind the row they deleted the visible half of. The row's
-      // own attachments and its linked warranties' documents alike
-      // (attachment-parent.ts).
-      const existsSubquery =
-        `SELECT 1 FROM transaction_attachments ta WHERE ` +
-        `${attachmentReachableFromTransactionSql("ta", "transaction.id")} ` +
-        `AND ${primaryAttachmentSql("ta")}`;
-      queryBuilder.andWhere(
-        hasAttachments
-          ? `EXISTS (${existsSubquery})`
-          : `NOT EXISTS (${existsSubquery})`,
-      );
     }
 
     return queryBuilder;
@@ -2700,23 +2667,25 @@ export class TransactionsService {
               "(transaction.isTransfer = true OR splits.transferAccountId IS NOT NULL)",
             );
           }
-          if (uniqueCategoryIds.length > 0) {
+          // Keyed on the filter naming real ids, not on the expansion: real
+          // ids none of which is the person's expand to nothing and must
+          // match no row, never drop the arm (getAllCategoryIdsWithChildren).
+          if (regularCategoryIds.length > 0) {
             const method = hasCondition ? "orWhere" : "where";
             hasCondition = true;
             // Filter on the main "splits" alias so that only matching split
             // rows are hydrated.  Non-matching splits are excluded from the
             // response, which lets the frontend detect partial amounts and
             // display a filtered total.  The edit form fetches the full
-            // transaction via getById, so it still sees all splits.
+            // transaction via getById, so it still sees all splits. One array
+            // parameter for both arms, never a placeholder per id.
             qb[method](
               new Brackets((inner) => {
                 inner
-                  .where("transaction.categoryId IN (:...filterCategoryIds)", {
+                  .where("transaction.categoryId = ANY(:filterCategoryIds)", {
                     filterCategoryIds: uniqueCategoryIds,
                   })
-                  .orWhere("splits.categoryId IN (:...filterCategoryIds)", {
-                    filterCategoryIds: uniqueCategoryIds,
-                  });
+                  .orWhere("splits.categoryId = ANY(:filterCategoryIds)");
               }),
             );
           }
@@ -3253,15 +3222,17 @@ export class TransactionsService {
         ),
       );
     }
-    if (expandedCategoryIds.length > 0) {
+    // On the filter naming real ids, not on the expansion, which is empty when
+    // none of them is the person's: that arm matches nothing, as the listing's.
+    if (hasRegularCategories) {
       categoryArms.push((qb) =>
         qb.orWhere(
           new Brackets((cat) => {
             cat
-              .where("sa.categoryId IN (:...saCatIds)", {
+              .where("sa.categoryId = ANY(:saCatIds)", {
                 saCatIds: expandedCategoryIds,
               })
-              .orWhere("saSplits.categoryId IN (:...saCatIds)");
+              .orWhere("saSplits.categoryId = ANY(:saCatIds)");
           }),
         ),
       );
@@ -3358,52 +3329,16 @@ export class TransactionsService {
       qb.andWhere(brokerageExclusionForEntity("bfAccount"));
     }
 
-    if (filters.statuses && filters.statuses.length > 0) {
-      qb.andWhere("bf.status IN (:...bfStatuses)", {
-        bfStatuses: filters.statuses,
-      });
-    }
-
-    if (
-      filters.originalCurrencyCodes &&
-      filters.originalCurrencyCodes.length > 0
-    ) {
-      qb.andWhere("bf.original_currency_code IN (:...bfOriginalCurrencies)", {
-        bfOriginalCurrencies: filters.originalCurrencyCodes,
-      });
-    }
+    // The listing's own predicate, under this subquery's own parameter prefix:
+    // its parameters are copied onto the query that embeds it, so a name
+    // shared with the listing's clause would be bound twice with different
+    // values.
+    applyRegisterRowNarrowing(qb, "bf", filters, "bf");
 
     if (filters.externalId !== undefined) {
       qb.andWhere("bf.externalId = :bfExternalId", {
         bfExternalId: filters.externalId,
       });
-    }
-
-    if (filters.hasAttachments !== undefined) {
-      // Primaries only, as the listing counts them: a scan pair's hidden
-      // original is not an attachment the user has. The same reach as the
-      // listing, own rows and linked warranties' documents.
-      const attachmentExists =
-        `SELECT 1 FROM transaction_attachments bfTa WHERE ` +
-        `${attachmentReachableFromTransactionSql("bfTa", "bf.id")} ` +
-        `AND ${primaryAttachmentSql("bfTa")}`;
-      qb.andWhere(
-        filters.hasAttachments
-          ? `EXISTS (${attachmentExists})`
-          : `NOT EXISTS (${attachmentExists})`,
-      );
-    }
-
-    if (filters.tagKeyFilter) {
-      // Its own parameter prefix: this subquery's parameters are copied onto
-      // the query that embeds it, so a name shared with the listing's clause
-      // would be bound twice with different values.
-      const { clause, params } = buildTagKeyFilterClause(
-        "bf",
-        filters.tagKeyFilter,
-        "bfTkf",
-      );
-      qb.andWhere(clause, params);
     }
 
     // Determine if we need a splits join (shared across search/category/tag,
@@ -3487,15 +3422,17 @@ export class TransactionsService {
             );
             hasCondition = true;
           }
-          if (expandedIds.length > 0) {
+          // As the listing's arm: keyed on real ids being named, so an empty
+          // expansion matches nothing rather than dropping the arm.
+          if (regularIds.length > 0) {
             const method = hasCondition ? "orWhere" : "where";
             outer[method](
               new Brackets((inner) => {
                 inner
-                  .where("bf.categoryId IN (:...bfCatIds)", {
+                  .where("bf.categoryId = ANY(:bfCatIds)", {
                     bfCatIds: expandedIds,
                   })
-                  .orWhere("bfSplits.categoryId IN (:...bfCatIds)");
+                  .orWhere("bfSplits.categoryId = ANY(:bfCatIds)");
               }),
             );
           }
@@ -5738,13 +5675,18 @@ export class TransactionsService {
     const scope = dto.reportCategoryScope;
     if (!scope) throw reportSelectionChanged();
     const filters = dto.filters ?? {};
+    const merged = { ...filters, ...scope };
     const query = await this.unpagedRegisterQuery(m, userId, {
-      ...filters,
-      ...scope,
+      ...merged,
+      originalCurrencyCodes: normalizeCurrencyCodes(
+        merged.originalCurrencyCodes,
+      ),
+      // From the merged filters, as every other narrowing filter is: read from
+      // the scope alone, a tag key sent in `filters` was silently dropped.
       tagKeyFilter: parseTagKeyFilter(
-        scope.tagKey,
-        scope.tagKeyOp,
-        scope.tagKeyValue,
+        merged.tagKey,
+        merged.tagKeyOp,
+        merged.tagKeyValue,
       ),
       includeInvestmentBrokerage: false,
       jointAccountIds: [],
@@ -5808,6 +5750,24 @@ export class TransactionsService {
       }
       return postings;
     };
+  }
+
+  /**
+   * The count a select-all's confirmation shows: the rows the bulk command
+   * will act on, resolved by the write's own selection (INV-REGISTER-002).
+   */
+  async countBulkSelection(
+    userId: string,
+    dto: BulkSelectionDto,
+  ): Promise<number> {
+    if (!dto.reportCategoryScope) {
+      return this.bulkUpdateService.countSelection(userId, dto);
+    }
+    // A report scope's write acts on the transactions of these postings.
+    const postings = await withScopedDb(this.dataSource, (m) =>
+      this.reportBulkPostings(m, userId, dto),
+    );
+    return new Set(postings.map((row) => row.transactionId)).size;
   }
 
   async bulkUpdate(
