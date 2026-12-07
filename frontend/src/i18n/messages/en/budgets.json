@@ -336,7 +336,10 @@
       "WANT": "W",
       "SAVING": "S"
     },
-    "fixedBadge": "Fixed"
+    "fixedBadge": "Fixed",
+    "includeSubcategories": "Incl. subcategories",
+    "includeSubcategoriesOf": "Include the subcategories of {name}",
+    "combineInto": "Combine into {name}"
   },
   "wizardStrategy": {
     "title": "Configure Your Budget",

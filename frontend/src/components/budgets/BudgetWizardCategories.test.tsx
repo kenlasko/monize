@@ -971,4 +971,98 @@ describe('BudgetWizardCategories', () => {
       expect((screen.getByRole('combobox', { name: 'Bucket for Groceries' }) as HTMLSelectElement).value).toBe('');
     });
   });
+
+  describe('lines that include their subcategories (issue #2910)', () => {
+    const child = (categoryId: string, categoryName: string, amount: number) => ({
+      ...mockAnalysisResult.categories[1],
+      categoryId,
+      categoryName,
+      parentId: 'cat-gifts',
+      median: amount,
+      suggested: amount,
+      monthlyAmounts: [amount],
+    });
+    const analysis: GenerateBudgetResponse = {
+      ...mockAnalysisResult,
+      categories: [
+        ...mockAnalysisResult.categories,
+        child('cat-charity', 'Gifts: Charity', 50),
+        child('cat-birthdays', 'Gifts: Birthdays', 120),
+      ],
+      rollups: [
+        {
+          ...child('cat-gifts', 'Gifts', 170),
+          parentId: null,
+          subcategoryIds: ['cat-charity', 'cat-birthdays'],
+        },
+      ],
+    };
+
+    function Harness({ onState }: { onState: (s: WizardState) => void }) {
+      const [state, setState] = useState<WizardState>(() => {
+        const selected = makeSelectedCategories();
+        selected.set('cat-charity', { categoryId: 'cat-charity', amount: 50, isIncome: false });
+        selected.set('cat-birthdays', { categoryId: 'cat-birthdays', amount: 120, isIncome: false });
+        return { ...defaultState, analysisResult: analysis, selectedCategories: selected };
+      });
+      onState(state);
+      return (
+        <BudgetWizardCategories
+          state={state}
+          updateState={(u) => setState((prev) => ({ ...prev, ...u }))}
+          onNext={mockOnNext}
+          onBack={mockOnBack}
+        />
+      );
+    }
+
+    it('folds the subcategories into one parent line, and back', async () => {
+      let current = defaultState;
+      render(<Harness onState={(s) => { current = s; }} />);
+
+      expect(screen.getAllByRole('button', { name: 'Combine into Gifts' })).toHaveLength(2);
+      await act(async () => {
+        fireEvent.click(screen.getAllByRole('button', { name: 'Combine into Gifts' })[0]);
+      });
+
+      expect(screen.queryByText('Gifts: Charity')).not.toBeInTheDocument();
+      expect(screen.queryByText('Gifts: Birthdays')).not.toBeInTheDocument();
+      expect(screen.getByText('Gifts')).toBeInTheDocument();
+      const toggle = screen.getByRole('switch', { name: 'Include the subcategories of Gifts' });
+      expect(toggle).toHaveAttribute('aria-checked', 'true');
+      expect(current.selectedCategories.get('cat-gifts')).toMatchObject({
+        amount: 170,
+        includeSubcategories: true,
+      });
+      expect(current.selectedCategories.has('cat-charity')).toBe(false);
+      expect(current.selectedCategories.has('cat-birthdays')).toBe(false);
+
+      await act(async () => {
+        fireEvent.click(toggle);
+      });
+
+      expect(screen.getByText('Gifts: Charity')).toBeInTheDocument();
+      expect(screen.queryByText('Gifts')).not.toBeInTheDocument();
+      expect(current.selectedCategories.has('cat-gifts')).toBe(false);
+      expect(current.selectedCategories.get('cat-birthdays')).toMatchObject({ amount: 120 });
+    });
+
+    it('reprices a folded line from its roll-up when the profile changes', async () => {
+      let current = defaultState;
+      render(<Harness onState={(s) => { current = s; }} />);
+      await act(async () => {
+        fireEvent.click(screen.getAllByRole('button', { name: 'Combine into Gifts' })[0]);
+      });
+
+      await act(async () => {
+        fireEvent.click(screen.getByText('Comfortable'));
+      });
+
+      // The roll-up's p75, never a subcategory's.
+      expect(current.selectedCategories.get('cat-gifts')).toMatchObject({
+        amount: analysis.rollups![0].p75,
+        includeSubcategories: true,
+      });
+    });
+  });
 });

@@ -14,6 +14,8 @@ import type { WizardState } from './BudgetWizard';
 import type { ApplyBudgetBucketData, ApplyBudgetCategoryData } from '@/types/budget';
 import { BudgetWizardBucketReview, liveBucketKey, withBucketKey } from './BudgetWizardBuckets';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { wizardCategoryRows } from './utils/wizard-rollups';
+import { Badge } from '@/components/ui/Badge';
 
 interface BudgetWizardReviewProps {
   state: WizardState;
@@ -46,7 +48,9 @@ export function BudgetWizardReview({
   // A Transfer category's outgoing line counts with the transfers, and an
   // income line's funding is split as the budget splits its actuals
   // (docs/specs/transfer-categories.md sections 6.1 and 6.2).
-  const transferTypeIds = transferCategoryIds(state.analysisResult?.categories);
+  // The rows the categories step listed: a folded parent is named by its roll-up.
+  const categoryRows = wizardCategoryRows(state.analysisResult, state.foldedCategoryIds);
+  const transferTypeIds = transferCategoryIds(categoryRows);
   const isTransferType = (c: ApplyBudgetCategoryData) =>
     c.categoryId !== undefined && transferTypeIds.has(c.categoryId);
   const {
@@ -68,9 +72,7 @@ export function BudgetWizardReview({
 
   const getCategoryName = (categoryId?: string): string => {
     if (!categoryId) return unknownLabel;
-    const cat = state.analysisResult?.categories.find(
-      (c) => c.categoryId === categoryId,
-    );
+    const cat = categoryRows.find((c) => c.categoryId === categoryId);
     return cat?.categoryName ?? unknownLabel;
   };
 
@@ -313,6 +315,9 @@ export function BudgetWizardReview({
               >
                 <td className="py-2 px-2 sm:px-4 text-sm text-gray-900 dark:text-gray-100">
                   {getCategoryName(cat.categoryId)}
+                  {cat.includeSubcategories && (
+                    <Badge variant="gray" className="ml-2">{t('categoryRow.includesSubcategories')}</Badge>
+                  )}
                 </td>
                 <td className="py-2 px-2 sm:px-4 text-sm text-right text-green-600 dark:text-green-400">
                   {formatCurrency(cat.amount, state.currencyCode)}
@@ -347,6 +352,9 @@ export function BudgetWizardReview({
                 >
                   <td className="py-2 px-2 sm:px-4 text-sm text-gray-900 dark:text-gray-100">
                     {getCategoryName(cat.categoryId)}
+                    {cat.includeSubcategories && (
+                      <Badge variant="gray" className="ml-2">{t('categoryRow.includesSubcategories')}</Badge>
+                    )}
                   </td>
                   <td className={`py-2 px-2 sm:px-4 text-sm text-right ${isTransferType(cat) ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-gray-100'}`}>
                     {formatCurrency(cat.amount, state.currencyCode)}

@@ -231,6 +231,17 @@ export interface CategoryAnalysis {
   isFixed: boolean;
   seasonalMonths: number[];
   suggested: number;
+  /** The category's parent; `null` for a top-level category. */
+  parentId?: string | null;
+}
+
+/**
+ * A category with analysed subcategories as one line that includes them: its
+ * own history and each analysed descendant's, summed month by month.
+ */
+export interface CategoryRollupAnalysis extends CategoryAnalysis {
+  /** The analysed descendants the line folds in, at any depth. */
+  subcategoryIds: string[];
 }
 
 export interface TransferAnalysis {
@@ -259,6 +270,8 @@ export interface GenerateBudgetRequest {
 
 export interface GenerateBudgetResponse {
   categories: CategoryAnalysis[];
+  /** One per category with analysed subcategories (issue #2910). */
+  rollups?: CategoryRollupAnalysis[];
   transfers: TransferAnalysis[];
   /** Per source account, the monthly net of the transfers in from it. */
   incomeTransfers: TransferAnalysis[];

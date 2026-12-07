@@ -336,7 +336,10 @@
       "WANT": "[XX-W-XX]",
       "SAVING": "[XX-S-XX]"
     },
-    "fixedBadge": "[XX-Fixed-XX]"
+    "fixedBadge": "[XX-Fixed-XX]",
+    "includeSubcategories": "[XX-Incl. subcategories-XX]",
+    "includeSubcategoriesOf": "[XX-Include the subcategories of {name}-XX]",
+    "combineInto": "[XX-Combine into {name}-XX]"
   },
   "wizardStrategy": {
     "title": "[XX-Configure Your Budget-XX]",
