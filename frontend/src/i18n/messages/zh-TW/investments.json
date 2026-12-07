@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, other {# 筆配息的扣費}}是在扣費從配息金額中扣除之前記錄的。請逐筆開啟以選擇實際情況。",
     "chargeReviewShow": "顯示這些配息",
     "chargeReviewShowing": "{count, plural, =0 {沒有待複核的配息了。} other {正在顯示扣費需要複核的 # 筆配息。}}",
-    "chargeReviewShowAll": "顯示所有交易"
+    "chargeReviewShowAll": "顯示所有交易",
+    "inspector": {
+      "label": "所選交易",
+      "subtitle": "{action} · {date}",
+      "security": "證券",
+      "cashAccount": "現金帳戶",
+      "gross": "總額",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "應計利息",
+      "description": "描述"
+    }
   },
   "transactionForm": {
     "actionBuy": "買入",

@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, other {분배금 #건}}에 수수료·세금이 분배금 금액에서 차감되기 전에 기록된 수수료·세금이 있습니다. 각각 열어서 실제로 어떻게 되었는지 선택하세요.",
     "chargeReviewShow": "표시",
     "chargeReviewShowing": "{count, plural, =0 {검토할 분배금이 남아 있지 않습니다.} other {수수료·세금 검토가 필요한 분배금 #건을 표시하고 있습니다.}}",
-    "chargeReviewShowAll": "모든 거래 표시"
+    "chargeReviewShowAll": "모든 거래 표시",
+    "inspector": {
+      "label": "선택한 거래",
+      "subtitle": "{action} · {date}",
+      "security": "증권",
+      "cashAccount": "현금 계좌",
+      "gross": "총액",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "경과 이자",
+      "description": "설명"
+    }
   },
   "transactionForm": {
     "actionBuy": "매수",

@@ -34,7 +34,7 @@ import { useDensityPreference, type DensityView } from '@/store/densityStore';
 import { Account } from '@/types/account';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useLongPress, type LongPressRowHandlers } from '@/hooks/useLongPress';
-import { useIsMobile } from '@/hooks/useIsMobile';
+import { useIsLgUp, useIsMobile } from '@/hooks/useIsMobile';
 import { useUiStyle } from '@/hooks/useUiStyle';
 import { InvestmentDayHeading } from '@/components/investments/variants/InvestmentDayHeading';
 import { InvestmentChargePills } from '@/components/investments/InvestmentChargePills';
@@ -549,9 +549,23 @@ export function InvestmentTransactionList({
     setDeleteConfirm({ isOpen: true, transaction: tx });
   }, []);
 
+  // Pebble shows the selected trade beside the list from `lg` (issue #2903),
+  // as it does the cash register's: there a click selects the trade for the
+  // sidebar, which carries Edit. Below `lg`, and in the other styles, a click
+  // edits it.
+  const uiStyle = useUiStyle();
+  const pebbleList = uiStyle === 'pebble';
+  const isLgUp = useIsLgUp();
+  const inspectorVisible = pebbleList && isLgUp;
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
+  const handleInspect = useCallback((tx: InvestmentTransaction) => setInspectedId(tx.id), []);
+
   const { getRowHandlers } = useLongPress<InvestmentTransaction>({
     onLongPress: setContextTx,
-    onClick: (transaction) => onEdit?.(transaction),
+    onClick: (transaction) => {
+      if (inspectorVisible) setInspectedId(transaction.id);
+      else onEdit?.(transaction);
+    },
     enabled: !!(onDelete || onEdit || onDuplicate),
   });
 
@@ -633,9 +647,7 @@ export function InvestmentTransactionList({
   // as the cash register's `PebbleRegister` does. Folio's group rows only mean
   // something while the rows run in date order; sorted by anything else the
   // Date column comes back. Standard is unchanged.
-  const uiStyle = useUiStyle();
   const ledger = uiStyle === 'folio';
-  const pebbleList = uiStyle === 'pebble';
   const groupedByDate = ledger && sortedByDate;
 
   // The stored `investmentRegister` set (one per table kind), so the
@@ -753,7 +765,10 @@ export function InvestmentTransactionList({
   };
 
   return (
-    <div className={`${CARD_CLASS} overflow-hidden`}>
+    // `ui-register-card`: Pebble clips this card rather than hiding its
+    // overflow (ui-styles-register.css), because `hidden` makes it a scroll
+    // container and the Pebble sidebar is `sticky` against the window.
+    <div className={`${CARD_CLASS} overflow-hidden ui-register-card`}>
       <div className="px-3 pt-3 sm:px-4 sm:pt-4 flex flex-wrap justify-between items-center gap-2">
         <div className="flex items-center gap-3">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
@@ -941,6 +956,10 @@ export function InvestmentTransactionList({
           onDuplicate={onDuplicate}
           onDeleteClick={handleDeleteClick}
           hasActions={!!(onDelete || onEdit || onDuplicate)}
+          canDelete={!!onDelete}
+          inspectorVisible={inspectorVisible}
+          inspectedId={inspectedId}
+          onInspect={handleInspect}
           onCycleStatus={handleCycleStatus}
           hidden={hiddenColumns}
           emptyText={t('transactionList.noTransactionsFiltered')}

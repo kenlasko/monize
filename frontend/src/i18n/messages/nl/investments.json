@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, one {# uitkering heeft een inhouding} other {# uitkeringen hebben een inhouding}} die is vastgelegd voordat inhoudingen van het bedrag van een uitkering afgingen. Open ze een voor een om te kiezen wat er is gebeurd.",
     "chargeReviewShow": "Ze tonen",
     "chargeReviewShowing": "{count, plural, =0 {Er is geen uitkering meer om te controleren.} one {De # uitkering waarvan de inhouding gecontroleerd moet worden, wordt getoond.} other {De # uitkeringen waarvan de inhouding gecontroleerd moet worden, worden getoond.}}",
-    "chargeReviewShowAll": "Alle transacties tonen"
+    "chargeReviewShowAll": "Alle transacties tonen",
+    "inspector": {
+      "label": "Geselecteerde transactie",
+      "subtitle": "{action} · {date}",
+      "security": "Effect",
+      "cashAccount": "Geldrekening",
+      "gross": "Bruto",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "Opgebouwde rente",
+      "description": "Omschrijving"
+    }
   },
   "transactionForm": {
     "actionBuy": "Kopen",

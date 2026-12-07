@@ -257,7 +257,17 @@
     "chargeReviewNotice": "{count, plural, one {# distribution has a charge} other {# distributions have a charge}} recorded before charges came off a distribution's amount. Open each to choose what happened.",
     "chargeReviewShow": "Show them",
     "chargeReviewShowing": "{count, plural, =0 {No distribution is left to review.} one {Showing the # distribution whose charge needs review.} other {Showing the # distributions whose charge needs review.}}",
-    "chargeReviewShowAll": "Show all transactions"
+    "chargeReviewShowAll": "Show all transactions",
+    "inspector": {
+      "label": "Selected transaction",
+      "subtitle": "{action} · {date}",
+      "security": "Security",
+      "cashAccount": "Cash account",
+      "gross": "Gross",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "Accrued interest",
+      "description": "Description"
+    }
   },
   "transactionForm": {
     "actionBuy": "Buy",

@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, other {# khoản phân phối có khoản khấu trừ}} được ghi trước khi các khoản khấu trừ được trừ vào số tiền phân phối. Mở từng khoản để chọn điều đã xảy ra.",
     "chargeReviewShow": "Hiển thị chúng",
     "chargeReviewShowing": "{count, plural, =0 {Không còn khoản phân phối nào cần xem lại.} other {Đang hiển thị # khoản phân phối có khoản khấu trừ cần xem lại.}}",
-    "chargeReviewShowAll": "Hiển thị tất cả giao dịch"
+    "chargeReviewShowAll": "Hiển thị tất cả giao dịch",
+    "inspector": {
+      "label": "Giao dịch đã chọn",
+      "subtitle": "{action} · {date}",
+      "security": "Chứng khoán",
+      "cashAccount": "Tài khoản tiền mặt",
+      "gross": "Tổng",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "Lãi dồn tích",
+      "description": "Mô tả"
+    }
   },
   "transactionForm": {
     "actionBuy": "Mua",

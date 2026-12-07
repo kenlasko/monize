@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, one {Bei # Ausschüttung wurde ein Abzug} other {Bei # Ausschüttungen wurde ein Abzug}} erfasst, bevor Abzüge vom Betrag einer Ausschüttung abgingen. Öffnen Sie jede einzeln, um zu wählen, was geschehen ist.",
     "chargeReviewShow": "Anzeigen",
     "chargeReviewShowing": "{count, plural, =0 {Keine Ausschüttung muss mehr geprüft werden.} one {Angezeigt wird die # Ausschüttung, deren Abzug geprüft werden muss.} other {Angezeigt werden die # Ausschüttungen, deren Abzug geprüft werden muss.}}",
-    "chargeReviewShowAll": "Alle Buchungen anzeigen"
+    "chargeReviewShowAll": "Alle Buchungen anzeigen",
+    "inspector": {
+      "label": "Ausgewählte Buchung",
+      "subtitle": "{action} · {date}",
+      "security": "Wertpapier",
+      "cashAccount": "Verrechnungskonto",
+      "gross": "Brutto",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "Aufgelaufene Zinsen",
+      "description": "Beschreibung"
+    }
   },
   "transactionForm": {
     "actionBuy": "Kauf",

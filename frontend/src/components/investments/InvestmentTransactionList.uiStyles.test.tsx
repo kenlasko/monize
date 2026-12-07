@@ -47,6 +47,14 @@ vi.mock('@/hooks/useUiStyle', async (orig) => ({
   useUiStyle: () => style.value,
 }));
 
+// The width from which Pebble shows the selected trade beside the list
+// (issue #2903). Off by default: the harness's `matchMedia` answers `false`.
+const lgUp = vi.hoisted(() => ({ value: false }));
+vi.mock('@/hooks/useIsMobile', async (orig) => ({
+  ...(await orig<typeof import('@/hooks/useIsMobile')>()),
+  useIsLgUp: () => lgUp.value,
+}));
+
 vi.mock('@/hooks/useFinancialToday', () => ({
   useFinancialToday: () => '2024-01-16',
 }));
@@ -109,6 +117,7 @@ beforeEach(() => {
 
 afterEach(() => {
   style.value = 'standard';
+  lgUp.value = false;
 });
 
 describe('the brokerage register in Standard on a desktop width', () => {
@@ -338,5 +347,149 @@ describe('the brokerage register in Pebble on a desktop width (issue #2510)', ()
   it('offers no density toggle: the block list has no row density', () => {
     renderList();
     expect(screen.queryByTitle('Toggle row density')).toBeNull();
+  });
+});
+
+describe('the brokerage register in Pebble with the sidebar, from lg (issue #2903)', () => {
+  beforeEach(() => {
+    style.value = 'pebble';
+    lgUp.value = true;
+  });
+
+  const sidebar = () => screen.getByRole('complementary', { name: 'Selected transaction' });
+
+  it('shows the first trade beside the list until another is clicked, without opening the editor', () => {
+    const { onEdit } = renderList();
+    expect(within(sidebar()).getByText('AAPL')).toBeInTheDocument();
+    const rows = screen.getAllByTestId('pebble-trade-row');
+    expect(rows[0].getAttribute('aria-current')).toBe('true');
+    fireEvent.click(rows[1]);
+    expect(within(sidebar()).getByText('MSFT')).toBeInTheDocument();
+    expect(within(sidebar()).getByText('Microsoft')).toBeInTheDocument();
+    expect(screen.getAllByTestId('pebble-trade-row')[1].getAttribute('aria-current')).toBe('true');
+    expect(screen.getAllByTestId('pebble-trade-row')[0].getAttribute('aria-current')).toBeNull();
+    expect(onEdit).not.toHaveBeenCalled();
+  });
+
+  it('selects a trade from the keyboard', () => {
+    const { onEdit } = renderList();
+    const row = screen.getAllByTestId('pebble-trade-row')[2];
+    expect(row.getAttribute('tabindex')).toBe('0');
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(within(sidebar()).getByText('Wealthsimple TFSA')).toBeInTheDocument();
+    expect(onEdit).not.toHaveBeenCalled();
+  });
+
+  it('floats beside the list in the cash register\'s sticky frame, in a card that clips rather than scrolls', () => {
+    const { container } = renderList();
+    const aside = sidebar();
+    expect(aside.className).toContain('ui-pebble-inspector');
+    expect(aside.className).toContain('sticky');
+    expect(aside.className).toContain('mt-[var(--ui-pebble-first-block,0px)]');
+    expect(container.querySelector('.ui-pebble-register')!.contains(aside)).toBe(true);
+    expect(container.firstElementChild!.className).toContain('ui-register-card');
+  });
+
+  it('lists the trade\'s details: security, action, date, account, shares, price, status and total', () => {
+    renderList();
+    const aside = sidebar();
+    expect(within(aside).getByText('Apple Inc.')).toBeInTheDocument();
+    expect(within(aside).getAllByText('Buy').length).toBeGreaterThan(0);
+    expect(within(aside).getByText('Buy · 2024-01-16')).toBeInTheDocument();
+    expect(within(aside).getByText('2024-01-16')).toBeInTheDocument();
+    expect(within(aside).getByText('Questrade RRSP')).toBeInTheDocument();
+    expect(within(aside).getByText('10')).toBeInTheDocument();
+    expect(within(aside).getByText('$150.0000')).toBeInTheDocument();
+    expect(within(aside).getByText('Cleared')).toBeInTheDocument();
+    expect(aside.querySelector('.ui-money-display')!.textContent).toContain('1500');
+  });
+
+  it('lists each fee and tax, the gross, the income category, the cash account and the description', () => {
+    renderList([
+      makeTx({
+        id: 'div',
+        action: 'DIVIDEND',
+        quantity: null,
+        price: null,
+        totalAmount: 85,
+        commission: 15,
+        grossAmount: 100,
+        charges: [
+          { id: 'c1', kind: 'TAX', amount: 15, categoryId: null, category: { id: 'cat', name: 'Withholding' }, memo: null, sortOrder: 0, needsReview: false },
+        ],
+        incomeCategory: { id: 'inc', name: 'Dividends' },
+        fundingAccount: { id: 'cash', name: 'Chequing' },
+        description: 'Quarterly payout',
+      }),
+    ]);
+    const aside = sidebar();
+    expect(within(aside).getByText('Gross')).toBeInTheDocument();
+    expect(within(aside).getByText('$100.00')).toBeInTheDocument();
+    expect(within(aside).getByText('Tax · Withholding')).toBeInTheDocument();
+    expect(within(aside).getByText('$15.00')).toBeInTheDocument();
+    expect(within(aside).getByText('Dividends')).toBeInTheDocument();
+    expect(within(aside).getByText('Chequing')).toBeInTheDocument();
+    expect(within(aside).getByText('Quarterly payout')).toBeInTheDocument();
+    // A cash distribution moves no shares, so neither line is drawn.
+    expect(within(aside).queryByText('Shares')).toBeNull();
+    expect(within(aside).queryByText('Price')).toBeNull();
+  });
+
+  it('gives a SPLIT its ratio and no price, as the row does (issue #2902)', () => {
+    renderList([makeTx({ id: 'split', action: 'SPLIT', quantity: 2, price: null, totalAmount: 0 })]);
+    const aside = sidebar();
+    expect(within(aside).getByText('Shares')).toBeInTheDocument();
+    expect(within(aside).getByText('2:1')).toBeInTheDocument();
+    expect(within(aside).queryByText('Price')).toBeNull();
+  });
+
+  it('carries Edit, Duplicate and Delete, and the rows give theirs up to it', () => {
+    const onEdit = vi.fn();
+    const onDuplicate = vi.fn();
+    render(
+      <InvestmentTransactionList
+        transactions={DAYS}
+        accounts={ACCOUNTS}
+        isLoading={false}
+        onEdit={onEdit}
+        onDuplicate={onDuplicate}
+        onDelete={vi.fn()}
+      />,
+    );
+    const [row] = screen.getAllByTestId('pebble-trade-row');
+    expect(within(row).queryByRole('button', { name: 'Edit' })).toBeNull();
+    const aside = sidebar();
+    fireEvent.click(within(aside).getByRole('button', { name: 'Edit' }));
+    expect(onEdit).toHaveBeenCalledWith(DAYS[0]);
+    fireEvent.click(within(aside).getByRole('button', { name: 'Duplicate' }));
+    expect(onDuplicate).toHaveBeenCalledWith(DAYS[0]);
+    fireEvent.click(within(aside).getByRole('button', { name: 'Delete' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('offers no Delete where the surface deletes nothing', () => {
+    render(<InvestmentTransactionList transactions={DAYS} accounts={ACCOUNTS} isLoading={false} onEdit={vi.fn()} />);
+    expect(within(sidebar()).queryByRole('button', { name: 'Delete' })).toBeNull();
+  });
+
+  it('cycles the status from the sidebar', async () => {
+    renderList();
+    await act(async () => {
+      fireEvent.click(within(sidebar()).getByTitle('Click to cycle status'));
+    });
+    expect(investmentsApi.updateStatus).toHaveBeenCalledWith('a', TransactionStatus.RECONCILED);
+  });
+
+  it('draws no sidebar over an empty list', () => {
+    render(
+      <InvestmentTransactionList
+        transactions={[]}
+        accounts={ACCOUNTS}
+        isLoading={false}
+        filters={{ securityIds: ['sec-zzz'] }}
+        onFiltersChange={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('complementary')).toBeNull();
   });
 });

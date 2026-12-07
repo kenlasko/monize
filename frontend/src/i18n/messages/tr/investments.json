@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, one {# dağıtımda} other {# dağıtımda}} kesintiler dağıtım tutarından düşülmeye başlanmadan önce kaydedilmiş bir kesinti var. Ne olduğunu seçmek için her birini açın.",
     "chargeReviewShow": "Bunları göster",
     "chargeReviewShowing": "{count, plural, =0 {İncelenecek dağıtım kalmadı.} one {Kesintisi incelenmesi gereken # dağıtım gösteriliyor.} other {Kesintisi incelenmesi gereken # dağıtım gösteriliyor.}}",
-    "chargeReviewShowAll": "Tüm işlemleri göster"
+    "chargeReviewShowAll": "Tüm işlemleri göster",
+    "inspector": {
+      "label": "Seçili işlem",
+      "subtitle": "{action} · {date}",
+      "security": "Menkul kıymet",
+      "cashAccount": "Nakit hesabı",
+      "gross": "Brüt",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "Tahakkuk eden faiz",
+      "description": "Açıklama"
+    }
   },
   "transactionForm": {
     "actionBuy": "Al",
