@@ -87,6 +87,11 @@ export class Account {
   @JoinColumn({ name: "institution_id" })
   institutionRef: Institution | null;
 
+  // A Lucide icon name the person picked; drawn in place of the institution's
+  // logo wherever the account is shown. NULL keeps the institution's mark.
+  @Column({ type: "varchar", length: 50, nullable: true })
+  icon: string | null;
+
   @Column({
     type: "decimal",
     precision: 24,

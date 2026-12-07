@@ -144,6 +144,8 @@
   "form": {
     "accountName": "Nazwa konta",
     "accountType": "Typ konta",
+    "icon": "Ikona",
+    "iconNone": "Brak ikony",
     "currency": "Waluta",
     "currencyLocked": "Waluta jest zablokowana, ponieważ to konto ma już transakcje. Jej zmiana po cichu przeliczyłaby istniejące salda.",
     "accountTypeKindLocked": "Waluta jest zablokowana przez transakcje tego konta, więc nie może ono przejść między typem Portfel kryptowalutowy a typem konta w walucie fiducjarnej.",

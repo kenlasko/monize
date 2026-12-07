@@ -16,6 +16,7 @@ import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { NumericInput } from '@/components/ui/NumericInput';
 import { Select } from '@/components/ui/Select';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { IconPicker } from '@/components/ui/IconPicker';
 import { InstitutionForm } from '@/components/institutions/InstitutionForm';
 import { institutionsApi } from '@/lib/institutions';
 import { Institution } from '@/types/institution';
@@ -153,6 +154,8 @@ const buildAccountSchema = (
   description: z.string().optional(),
   accountNumber: z.string().optional(),
   institutionId: z.string().nullable().optional(),
+  // A Lucide icon name; empty means none, so the institution's logo shows.
+  icon: z.string().max(50).optional(),
   isFavourite: z.boolean().optional(),
   excludeFromNetWorth: z.boolean().optional(),
   createInvestmentPair: z.boolean().optional(),
@@ -306,8 +309,10 @@ export interface AccountFormInitialValues {
  */
 type AccountSubmitData = Omit<
   AccountFormData,
-  'prepaymentMode' | 'paymentMatchingEnabled' | 'paymentMatchingPayeePattern' | 'paymentMatchingDescriptionPattern'
+  'prepaymentMode' | 'paymentMatchingEnabled' | 'paymentMatchingPayeePattern' | 'paymentMatchingDescriptionPattern' | 'icon'
 > & {
+  /** Null clears a stored icon on an edit. */
+  icon?: string | null;
   prepaymentMode?: PrepaymentMode | null;
   paymentMatching?: PaymentMatching;
   loanFees?: LoanFeeInput[];
@@ -470,6 +475,7 @@ export function AccountForm({
           description: account.description || undefined,
           accountNumber: account.accountNumber || undefined,
           institutionId: account.institutionId || undefined,
+          icon: account.icon ?? '',
           isFavourite: account.isFavourite || false,
           excludeFromNetWorth: account.excludeFromNetWorth || false,
           statementDueDay: account.statementDueDay || undefined,
@@ -557,15 +563,21 @@ export function AccountForm({
         paymentMatchingDescriptionPattern,
         ...withoutMortgageType
       } = data;
+      // An emptied icon is "none": null clears a stored one on an edit, and a
+      // new account simply omits it.
+      const withIcon = {
+        ...withoutMortgageType,
+        icon: withoutMortgageType.icon || (account ? null : undefined),
+      };
       let payload: AccountSubmitData =
         data.accountType === 'MORTGAGE' && mortgageType
           ? {
-              ...withoutMortgageType,
+              ...withIcon,
               mortgageType,
               prepaymentMode:
                 mortgageType === 'LINEAR' ? (prepaymentMode ?? 'SHORTEN_TERM') : null,
             }
-          : withoutMortgageType;
+          : withIcon;
       // Payment matching is create-only, and the UI collects it only for a
       // mortgage: the trimmed pattern is what the rule is built from, so a
       // blank or whitespace-only pattern never reaches the server as one.
@@ -636,6 +648,8 @@ export function AccountForm({
   // them to avoid an owner-only save error.
   const isDelegateView = useAuthStore((s) => !!s.actingAsUserId);
   const watchedAccountType = useWatch({ control, name: 'accountType' });
+  const watchedIcon = useWatch({ control, name: 'icon' });
+  const watchedName = useWatch({ control, name: 'name' });
   const watchedOpeningBalance = useWatch({ control, name: 'openingBalance' });
   const watchedCashOpeningBalance = useWatch({ control, name: 'cashOpeningBalance' });
   const watchedCreditLimit = useWatch({ control, name: 'creditLimit' });
@@ -1104,25 +1118,42 @@ export function AccountForm({
         {...register('name')}
       />
 
-      <div>
-        <div className="flex items-center mb-1">
-          <label
-            htmlFor="select-account-type"
-            className="block text-sm font-medium text-gray-700 dark:text-gray-300"
-          >
-            {t('form.accountType')}
-          </label>
-          {isCurrencyLocked && lockedToCrypto !== null && (
-            <InfoTooltip text={t('form.accountTypeKindLocked')} />
-          )}
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <div className="flex items-center mb-1">
+            <label
+              htmlFor="select-account-type"
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              {t('form.accountType')}
+            </label>
+            {isCurrencyLocked && lockedToCrypto !== null && (
+              <InfoTooltip text={t('form.accountTypeKindLocked')} />
+            )}
+          </div>
+          <Select
+            id="select-account-type"
+            options={accountTypeSelectOptions}
+            error={errors.accountType?.message}
+            {...accountTypeField}
+            onChange={handleAccountTypeChange}
+          />
         </div>
-        <Select
-          id="select-account-type"
-          options={accountTypeSelectOptions}
-          error={errors.accountType?.message}
-          {...accountTypeField}
-          onChange={handleAccountTypeChange}
-        />
+
+        {/* The account's own icon, picked as a category's is; when set it
+            stands in for the institution's logo everywhere the account is
+            drawn (AccountLogo). */}
+        <div>
+          <input type="hidden" {...register('icon')} />
+          <IconPicker
+            label={t('form.icon')}
+            value={watchedIcon || null}
+            onChange={(icon) => setValue('icon', icon, { shouldDirty: true })}
+            onClear={() => setValue('icon', '', { shouldDirty: true })}
+            clearLabel={t('form.iconNone')}
+            suggestFor={watchedName}
+          />
+        </div>
       </div>
 
       {/* Investment account pair option */}

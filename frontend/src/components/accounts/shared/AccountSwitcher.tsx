@@ -76,6 +76,7 @@ export function AccountSwitcher({ currentId, accounts, onSelect }: AccountSwitch
         group,
         icon: (
           <AccountPickerIcon
+            icon={logical.primary.icon}
             institution={
               logical.primary.institutionId
                 ? institutionLogos.get(logical.primary.institutionId)

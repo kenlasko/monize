@@ -3,7 +3,8 @@
 import type { Ref } from 'react';
 import { useTranslations } from 'next-intl';
 import { Account } from '@/types/account';
-import { InstitutionLogo, InstitutionLogoData } from '@/components/institutions/InstitutionLogo';
+import type { InstitutionLogoData } from '@/components/institutions/InstitutionLogo';
+import { AccountLogo } from '@/components/accounts/shared/AccountLogo';
 import { Badge } from '@/components/ui/Badge';
 import { EntitySwitcher } from '@/components/ui/EntitySwitcher';
 import { useAccountSwitcherItems } from '@/hooks/useAccountSwitcherItems';
@@ -69,10 +70,10 @@ export function AccountIdentity({
           title={institutionWebsite}
           className="flex-shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         >
-          <InstitutionLogo institution={institution} size={logoSize} fallbackGlyph="$" />
+          <AccountLogo icon={account.icon} institution={institution} size={logoSize} fallbackGlyph="$" />
         </a>
       ) : (
-        <InstitutionLogo institution={institution ?? undefined} size={logoSize} fallbackGlyph="$" />
+        <AccountLogo icon={account.icon} institution={institution ?? undefined} size={logoSize} fallbackGlyph="$" />
       )}
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-1">

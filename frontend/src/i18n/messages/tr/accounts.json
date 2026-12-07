@@ -144,6 +144,8 @@
   "form": {
     "accountName": "Hesap Adı",
     "accountType": "Hesap Türü",
+    "icon": "Simge",
+    "iconNone": "Simge yok",
     "currency": "Para Birimi",
     "currencyLocked": "Bu hesapta zaten işlemler bulunduğundan para birimi kilitlidir. Değiştirmek mevcut bakiyeleri sessizce yeniden adlandırır.",
     "accountTypeKindLocked": "Para birimi bu hesabın işlemleri nedeniyle kilitli olduğundan, hesap Kripto Cüzdan ile itibari para hesap türü arasında geçiş yapamaz.",

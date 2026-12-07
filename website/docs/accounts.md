@@ -61,6 +61,7 @@ Monize supports 11 account types:
 | **Opening Balance** | The starting balance (defaults to 0). For loans and mortgages this is the **Loan Amount** or **Mortgage Amount** |
 | **Account Number** | The institution's account number for your reference |
 | **Institution** | The financial institution that holds the account (see [Financial Institutions](#financial-institutions)). **Required** for loans and mortgages, where it is labelled **Lender/Institution** |
+| **Icon** | Beside **Account Type**. An icon to mark the account with, chosen from the same picker as a [category's icon](categories-and-payees.md), or **No icon**. When set, it replaces the institution's logo wherever the account appears: the account list, its detail page, the transactions page, the dashboard's favourite accounts and every account picker |
 | **Credit Limit** | For every type except assets, loans, mortgages, and crypto wallets |
 | **Interest Rate %** | For every type except assets and crypto wallets; **required** for loans and mortgages |
 | **Foreign Currency Conversion Fee** | The percentage your bank adds to purchases in another currency, so Monize can show what foreign transactions really cost you |
@@ -206,7 +207,7 @@ The Accounts page lists all your accounts grouped by type, each group with its o
 
 The table has these columns:
 
-- **Account Name** -- with the institution's logo, the favourite star, and the account's description
+- **Account Name** -- with the account's icon (or, when it has none, the institution's logo), the favourite star, and the account's description
 - **Type**
 - **Status** -- Active or Closed
 - **Last Reconciled** -- the date of the account's last reconciliation, or Never

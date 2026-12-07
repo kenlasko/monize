@@ -17,6 +17,8 @@ export interface AccountSelectOption {
    */
   accountType?: AccountType;
   institutionId?: string | null;
+  /** The icon picked for the account, which wins over its institution's logo. */
+  icon?: string | null;
 }
 
 /** The option an account contributes to a picker, carrying what its mark is drawn from. */
@@ -26,6 +28,7 @@ export function accountSelectOption(account: Account, label: string): AccountSel
     label,
     accountType: account.accountType,
     institutionId: account.institutionId,
+    icon: account.icon,
   };
 }
 

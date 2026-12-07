@@ -144,6 +144,8 @@
   "form": {
     "accountName": "科目名稱",
     "accountType": "科目類型",
+    "icon": "圖示",
+    "iconNone": "無圖示",
     "currency": "貨幣",
     "currencyLocked": "貨幣已鎖定，因為此科目已有交易記錄。變更貨幣將會靜默重新計算現有結餘的幣值。",
     "accountTypeKindLocked": "此科目的交易已鎖定貨幣，因此無法在加密錢包與法定貨幣科目類型之間切換。",

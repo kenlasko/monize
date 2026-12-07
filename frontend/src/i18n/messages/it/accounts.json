@@ -144,6 +144,8 @@
   "form": {
     "accountName": "Nome conto",
     "accountType": "Tipo di conto",
+    "icon": "Icona",
+    "iconNone": "Nessuna icona",
     "currency": "Valuta",
     "currencyLocked": "La valuta è bloccata perché il conto ha già delle transazioni. Modificarla ridenominerebbe silenziosamente i saldi esistenti.",
     "accountTypeKindLocked": "La valuta è bloccata dalle transazioni di questo conto, quindi non può passare tra Portafoglio cripto e un tipo di conto in valuta fiat.",

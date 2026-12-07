@@ -144,6 +144,8 @@
   "form": {
     "accountName": "Rekeningnaam",
     "accountType": "Rekeningtype",
+    "icon": "Pictogram",
+    "iconNone": "Geen pictogram",
     "currency": "Valuta",
     "currencyLocked": "Valuta is vergrendeld omdat deze rekening al transacties heeft. Wijzigen zou bestaande saldi stilzwijgend herdenomineren.",
     "accountTypeKindLocked": "De valuta is vergrendeld door de transacties van deze rekening, dus kan deze niet wisselen tussen Cryptowallet en een fiat-rekeningtype.",

@@ -254,7 +254,7 @@ implied.
 | INV-SEARCH-003 | Every term of a search holds on the row the query counts; every call site searches at split grain | enforced |
 | INV-SEARCH-004 | Matching a search never multiplies a counted row | enforced |
 | INV-SEARCH-005 | The assistant's totals and rows read the search string alike | enforced |
-| INV-WTY-001 | A warranty never writes a ledger row, a balance or a holding | partial |
+| INV-WTY-001 | A warranty never writes a ledger row, a balance or a holding | enforced |
 | INV-WTY-002 | Every warranty status a surface prints is the server's, from one function | partial |
 | INV-WTY-003 | An attachment has exactly one transaction, warranty, shared-group or shared-entry parent; a transaction's attachments include linked warranty documents through one fragment | enforced |
 | INV-WTY-004 | Each warranty reminder threshold notifies once per (warranty, expiry date, threshold), across replicas | enforced |
@@ -10363,6 +10363,16 @@ Enforcement         The action list is a closed union: RULE_ACTION_TYPES and
                     each leg through removeLockedTransactionLeg
                     (deletionBalanceEffect); redo of such a create is refused
                     (REDO_CREATE_WITH_LEGS) because the legs cannot be replayed.
+                    Both undos report the accounts they moved (undoRuleRun's
+                    affectedAccountIds; undoTransactionCreate returns the row's
+                    own account and each removed leg's, also when a scheduled
+                    posting's undo removes a posted transaction; a posted
+                    transfer or investment row, which no structural action
+                    restructures, reports none), and
+                    ActionHistoryService.undo and redo dispatch
+                    NetWorthService.triggerDebouncedRecalc for each one after
+                    the commit, never inside it (recomputeMovedAccounts,
+                    INV-CACHE-001).
                     A create by an actor who is not the owner
                     (JointRegisterService.create, the acting
                     POST /transactions and the acting scheduled post pass
@@ -10450,7 +10460,15 @@ Required tests      Present: rule-effects.spec.ts ("changes only category, payee
                     accounts") and rule-run-undo.spec.ts ("when the row's
                     structure is no longer the run's", "a transfer whose link
                     changed since the run") assert the undo of the create and of
-                    the run; rule-effects.structural.spec.ts
+                    the run; action-history.rule-run.spec.ts ("recomputes the
+                    net worth of every account the undo moved, after the
+                    commit", and none for a refused undo), the "a create that
+                    wrote legs in other accounts" block of
+                    action-history.service.spec.ts and
+                    action-history.scheduled-posting.spec.ts ("a posted
+                    transaction's moved accounts are recomputed after the
+                    commit") assert the after-commit net-worth dispatch of both
+                    undos; rule-effects.structural.spec.ts
                     ("structuralNotAllowed") and the "the owner's structural
                     rules on a grantee's create" block of
                     backend/test/integration/joint-accounts.integration.spec.ts
@@ -10459,17 +10477,21 @@ Required tests      Present: rule-effects.spec.ts ("changes only category, payee
                     Missing: a two-connection test of the run's account-lock
                     order (transaction-rules-run.structure-commit.spec.ts asserts
                     only that the locks are taken once, before the first write);
-                    no net-worth recompute is dispatched after
-                    the undo of a structural run, so the net-worth series can lag
-                    until the next recompute.
+                    a test of a manual run whose target account is closed
+                    between its plan and its locks.
 Status              partial
 ```
 
-Status is `partial` because the undo of a structural run (and of a create that a
-rule restructured) reverses the counterpart balance but does not dispatch the
-net-worth recompute for the accounts it moved (INV-CACHE-001). It becomes
-`enforced` when that is closed with a test. (The closed-target-account race on
-a create is closed: the action is skipped and the create commits.)
+Status is `partial` because a manual rule run is not re-planned (it commits only
+the plan that was previewed, INV-RULE-003): a target account closed between the
+run's plan and its locks still rolls the whole run back, and a future-dated
+conversion's counterpart is written through `recalculateCurrentBalance`, which
+does not check that the account is open. It becomes `enforced` when the manual
+run refuses or skips a closed target with a test. (Closed: the undo of a
+structural run, and of a create a rule restructured, dispatches the net-worth
+recompute for every account it moved after the commit; and a target account
+closed while a create or an import waits on it skips the action, recorded as
+`transfer_account_unavailable`, and the create commits.)
 
 Lock order, stated as the code has it: a run takes its transaction-row locks
 (`lockTransactionRows`, ascending id), then every target account at once in
@@ -11191,7 +11213,32 @@ Enforcement         warranties.guard.spec.ts walks every non-spec source under
                     convert-to-transfer), of AccountsService or its module,
                     HoldingsService, InvestmentTransactionsService or
                     SecuritiesModule, and any mention of those four service
-                    names; the failure message names WTY-001. The service
+                    names. Its ledgerEntityWriteOffences fails the same
+                    offence through an entity the module may import
+                    (Transaction, TransactionSplit, Account, Holding,
+                    InvestmentTransaction, or an import alias of one): a
+                    write call (save, insert, update, upsert, delete, remove,
+                    softDelete, softRemove, restore, recover, increment,
+                    decrement, clear) on a getRepository of one (as argument
+                    or generic) or a createQueryBuilder over one, directly,
+                    through a name whose nearest binding is one, or through
+                    a parameter typed Repository or a query builder of one;
+                    such a repository handed to another call or returned;
+                    an EntityManager or query-builder write naming one or its
+                    quoted table, public. prefix or not (update(X),
+                    insert().into(X), delete(), softDelete() or restore()
+                    then from(X)); create, preload or merge of one, or new
+                    of one; and raw SQL INSERT INTO, DELETE FROM, MERGE INTO,
+                    TRUNCATE or UPDATE ... SET on transactions,
+                    transaction_splits, accounts, holdings or
+                    investment_transactions, in any case, double-quoted or
+                    public-qualified. The scan reads the module's own source;
+                    a ledger repository bound to a name and passed to a
+                    helper outside the module is not followed (the import
+                    ban and review hold that). Warranty surfaces outside the
+                    module (the MCP and assistant warranty tools) read
+                    through WarrantiesService.
+                    The failure message names WTY-001. The service
                     reaches a purchase and a payee through their entities, by
                     read only (assertOwnedTransaction in
                     warranties.service.ts, loadLinkedTransactions in
@@ -11200,19 +11247,13 @@ Concurrency scope   --
 Retry semantics     --
 Crash semantics     --
 Failure response    --
-Required tests      Source scan: the guard, with planted offences as its
-                    negative control.
-Status              partial
+Required tests      Source scan: warranties.guard.spec.ts, with planted
+                    offences as its negative control (each import, each
+                    spelling of an entity write, each SQL write) and the
+                    module's own reads and its own-table writes as the
+                    positive control.
+Status              enforced
 ```
-
-Status is `partial` because the scan holds the writer services' door and not a
-write through an entity the module may import: a save on
-`getRepository(Transaction)`, or raw SQL writing `transactions`, `accounts` or
-`holdings` from inside `backend/src/warranties/`, would pass it. There is none
-(read on 2026-10-21: the module's two uses of the `Transaction` repository are a
-`findOne` and a select). It becomes `enforced` when the scan also fails a write
-call on those entities' repositories and an `INSERT`, `UPDATE` or `DELETE` that
-names one of those tables.
 
 ### INV-WTY-002 -- every warranty status is the server's
 
