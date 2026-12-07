@@ -623,11 +623,13 @@ interface UndoAfterCommit {
    */
   readonly bondRecomputeSecurityIds?: readonly string[];
   /**
-   * Accounts whose balance the undo moved by removing a create's row and the
-   * legs it wrote in other accounts (a rule's transfer counterpart, transfer
-   * split legs), or the counterpart legs of a structural rule run: their
-   * net-worth snapshots are recomputed after the commit (INV-CACHE-001,
-   * INV-RULE-001).
+   * Accounts whose balance or holdings the undo or redo moved: every handler
+   * that recomputes a balance or rebuilds holdings reports the accounts it
+   * touched (a transaction's, a transfer's two legs', an investment row's
+   * brokerage and cash accounts, a bulk change's rows', an account whose
+   * opening balance or acquisition date was restored, a rule run's and a
+   * scheduled posting's removed rows'). Their net-worth snapshots are
+   * recomputed after the commit (INV-CACHE-001, INV-RULE-001).
    */
   readonly movedAccountIds?: readonly string[];
 }
@@ -1131,8 +1133,10 @@ export class ActionHistoryService {
           movedAccountIds: await this.undoTransaction(action, manager),
         };
       case "transfer":
-        await this.undoTransfer(action, manager);
-        break;
+        return {
+          ...NOTHING_AFTER_COMMIT,
+          movedAccountIds: await this.undoTransfer(action, manager),
+        };
       case "category":
         await this.undoCategory(action, manager);
         break;
@@ -1143,8 +1147,10 @@ export class ActionHistoryService {
         await this.undoSimpleEntity(action, manager, Tag, "tags");
         break;
       case "account":
-        await this.undoAccount(action, manager);
-        break;
+        return {
+          ...NOTHING_AFTER_COMMIT,
+          movedAccountIds: await this.undoAccount(action, manager),
+        };
       case "scheduled_transaction":
         await this.undoSimpleEntity(
           action,
@@ -1159,13 +1165,18 @@ export class ActionHistoryService {
         await this.undoSimpleEntity(action, manager, Security, "securities");
         return { ...NOTHING_AFTER_COMMIT, ...bond };
       }
-      case "investment_transaction":
-        await this.undoInvestmentTransaction(action, manager);
+      case "investment_transaction": {
+        const movedAccountIds = await this.undoInvestmentTransaction(
+          action,
+          manager,
+        );
         // The ledger the engine reads changed: a linked security is repriced.
         return {
           ...NOTHING_AFTER_COMMIT,
           bondRecomputeSecurityIds: this.investmentSecurityIds(action),
+          movedAccountIds,
         };
+      }
       case "budget":
         await this.undoSimpleEntity(action, manager, Budget, "budgets");
         break;
@@ -1191,8 +1202,10 @@ export class ActionHistoryService {
         );
         break;
       case "bulk_transaction":
-        await this.undoBulkTransaction(action, manager);
-        break;
+        return {
+          ...NOTHING_AFTER_COMMIT,
+          movedAccountIds: await this.undoBulkTransaction(action, manager),
+        };
       case RULE_RUN_ENTITY_TYPE: {
         const undone = await undoRuleRun(
           action,
@@ -1301,8 +1314,10 @@ export class ActionHistoryService {
    * under the strict reconciled lock (INV-RECONCILE-001): each create-undo
    * handler locks and checks its own rows before its first write, so a
    * reconciled row refuses the undo and nothing is written.
-   * A posted transaction's accounts (its own, and the legs a rule wrote with
-   * it) are added to `moved` for the after-commit net-worth recompute.
+   * The accounts each removal moved (a posted transaction's own and the legs a
+   * rule wrote with it, both legs of a posted transfer, a posted trade's
+   * brokerage and cash accounts) are added to `moved` for the after-commit
+   * net-worth recompute.
    */
   private scheduledPostingRemover(
     action: ActionHistory,
@@ -1320,7 +1335,7 @@ export class ActionHistoryService {
           }
           return;
         case "transfer":
-          await this.undoTransferCreate(
+          for (const accountId of await this.undoTransferCreate(
             {
               ...action,
               afterData: {
@@ -1331,13 +1346,17 @@ export class ActionHistoryService {
               },
             },
             manager,
-          );
+          )) {
+            moved.add(accountId);
+          }
           return;
         case "investment":
-          await this.undoInvestmentCreate(
+          for (const accountId of await this.undoInvestmentCreate(
             { ...action, entityId: money.investmentTransactionId },
             manager,
-          );
+          )) {
+            moved.add(accountId);
+          }
           return;
       }
     };
@@ -1347,8 +1366,7 @@ export class ActionHistoryService {
 
   /**
    * Returns the accounts whose balance moved, for the after-commit net-worth
-   * recompute: only a create's undo reports them so far (INV-RULE-001); an
-   * update's and a delete's undo report none.
+   * recompute (INV-CACHE-001, INV-RULE-001).
    */
   private async undoTransaction(
     action: ActionHistory,
@@ -1358,11 +1376,9 @@ export class ActionHistoryService {
       case "create":
         return this.undoTransactionCreate(action, manager);
       case "update":
-        await this.undoTransactionUpdate(action, manager);
-        return [];
+        return this.undoTransactionUpdate(action, manager);
       case "delete":
-        await this.undoTransactionDelete(action, manager);
-        return [];
+        return this.undoTransactionDelete(action, manager);
       default:
         throw new ConflictException(
           tr(
@@ -1495,11 +1511,16 @@ export class ActionHistoryService {
     return [...moved];
   }
 
+  /**
+   * Restore an edited row's recorded fields. Returns the accounts whose
+   * balance it recomputed (the row's account now and the one it is restored
+   * to), for the after-commit net-worth recompute.
+   */
   private async undoTransactionUpdate(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<void> {
-    if (!action.entityId || !action.beforeData) return;
+  ): Promise<string[]> {
+    if (!action.entityId || !action.beforeData) return [];
 
     // A category the undo restores is written under the shared category-owner
     // lock, which comes before every row lock (`common/db/locks.ts`).
@@ -1675,6 +1696,7 @@ export class ActionHistoryService {
     for (const accountId of accountIds) {
       await this.recalculateBalance(action.userId, accountId, manager);
     }
+    return [...accountIds];
   }
 
   /**
@@ -1800,11 +1822,15 @@ export class ActionHistoryService {
     }
   }
 
+  /**
+   * Re-insert a deleted row from its snapshot. Returns the account whose
+   * balance moved, for the after-commit net-worth recompute.
+   */
   private async undoTransactionDelete(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<void> {
-    if (!action.beforeData) return;
+  ): Promise<string[]> {
+    if (!action.beforeData) return [];
 
     const before = action.beforeData;
 
@@ -1911,24 +1937,26 @@ export class ActionHistoryService {
     }
 
     await this.recalculateBalance(action.userId, before.accountId, manager);
+    return [before.accountId];
   }
 
   // --- Transfer undo handlers ---
 
+  /**
+   * Returns the accounts whose balance moved (both legs' accounts), for the
+   * after-commit net-worth recompute.
+   */
   private async undoTransfer(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<void> {
+  ): Promise<string[]> {
     switch (action.action) {
       case "create":
-        await this.undoTransferCreate(action, manager);
-        break;
+        return this.undoTransferCreate(action, manager);
       case "delete":
-        await this.undoTransferDelete(action, manager);
-        break;
+        return this.undoTransferDelete(action, manager);
       case "update":
-        throwTransferChangeNotUndoable();
-        break;
+        return throwTransferChangeNotUndoable();
       default:
         throw new ConflictException(
           tr(
@@ -1976,8 +2004,8 @@ export class ActionHistoryService {
   private async undoTransferCreate(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<void> {
-    if (!action.afterData) return;
+  ): Promise<string[]> {
+    if (!action.afterData) return [];
 
     const { fromTransactionId, toTransactionId } = action.afterData;
 
@@ -2018,17 +2046,19 @@ export class ActionHistoryService {
     }
 
     // The accounts the locked legs sit in now, not the creation snapshot's.
-    for (const accountId of new Set(
+    const accountIds = new Set(
       [...lockedLegs.values()].map((leg) => leg.accountId),
-    )) {
+    );
+    for (const accountId of accountIds) {
       await this.recalculateBalance(action.userId, accountId, manager);
     }
+    return [...accountIds];
   }
 
   private async undoTransferDelete(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<void> {
+  ): Promise<string[]> {
     // A delete recorded without the two legs (every transfer delete today):
     // nothing to restore, so refuse rather than report success.
     const { fromTransaction, toTransaction } = action.beforeData ?? {};
@@ -2089,24 +2119,28 @@ export class ActionHistoryService {
       toTransaction.accountId,
       manager,
     );
+    return [fromTransaction.accountId, toTransaction.accountId];
   }
 
   // --- Investment transaction undo ---
 
+  /**
+   * Returns the accounts whose value moved (every account whose holdings were
+   * rebuilt and every cash account whose balance was recomputed), for the
+   * after-commit net-worth recompute: the brokerage and cash accounts a
+   * forward trade recomputes (`InvestmentTransactionsService`).
+   */
   private async undoInvestmentTransaction(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<void> {
+  ): Promise<string[]> {
     switch (action.action) {
       case "create":
-        await this.undoInvestmentCreate(action, manager);
-        break;
+        return this.undoInvestmentCreate(action, manager);
       case "delete":
-        await this.undoInvestmentDelete(action, manager);
-        break;
+        return this.undoInvestmentDelete(action, manager);
       case "update":
-        await this.undoInvestmentUpdate(action, manager);
-        break;
+        return this.undoInvestmentUpdate(action, manager);
       default:
         throw new ConflictException(
           tr(
@@ -2121,7 +2155,7 @@ export class ActionHistoryService {
   private async undoInvestmentUpdate(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<void> {
+  ): Promise<string[]> {
     const before = action.beforeData;
     const linkedBefore = before?.linkedTransferLeg as
       Record<string, any> | undefined;
@@ -2208,18 +2242,19 @@ export class ActionHistoryService {
     // A restore that leaves a removal the account cannot cover is refused here,
     // and the transaction of the undo rolls back with it.
     await bondGuard.verify(legs.map((leg) => leg.id));
+    return [...accountIds];
   }
 
   private async undoInvestmentCreate(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<void> {
-    if (!action.entityId) return;
+  ): Promise<string[]> {
+    if (!action.entityId) return [];
 
     const invTx = await manager.findOne(InvestmentTransaction, {
       where: { id: action.entityId, userId: action.userId },
     });
-    if (!invTx) return;
+    if (!invTx) return [];
 
     // A security transfer is two linked legs (TRANSFER_OUT <-> TRANSFER_IN);
     // undoing the create must remove both so holdings can't be left half-moved.
@@ -2231,6 +2266,7 @@ export class ActionHistoryService {
 
     const legs = linkedTx ? [invTx, linkedTx] : [invTx];
     const accountIds = new Set<string>();
+    const cashAccountIds = new Set<string>();
 
     // Lock order (docs/concurrency-and-idempotency.md section 5), as
     // InvestmentTransactionsService.remove: the holdings advisory lock first,
@@ -2305,6 +2341,7 @@ export class ActionHistoryService {
             cashTx.accountId,
             manager,
           );
+          cashAccountIds.add(cashTx.accountId);
         }
       }
     }
@@ -2330,13 +2367,14 @@ export class ActionHistoryService {
     }
 
     await bondGuard.verify();
+    return [...new Set([...accountIds, ...cashAccountIds])];
   }
 
   private async undoInvestmentDelete(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<void> {
-    if (!action.beforeData) return;
+  ): Promise<string[]> {
+    if (!action.beforeData) return [];
 
     // The transfer-create afterData (fed here on redo) is the nested
     // {transferOut, transferIn} shape; normalize it to the flat
@@ -2358,6 +2396,7 @@ export class ActionHistoryService {
     ]);
 
     // Re-insert linked cash transaction first (investment_transactions.transaction_id references it)
+    const moved = new Set<string>();
     if (before.linkedCashTransaction) {
       const cashTx = before.linkedCashTransaction;
       await manager.query(
@@ -2383,6 +2422,7 @@ export class ActionHistoryService {
         ],
       );
       await this.recalculateBalance(action.userId, cashTx.accountId, manager);
+      moved.add(cashTx.accountId);
     }
 
     // Re-insert the investment transaction
@@ -2420,9 +2460,11 @@ export class ActionHistoryService {
     if (linkedLeg) accountIds.add(linkedLeg.accountId);
     for (const accountId of accountIds) {
       await this.rebuildHoldings(action.userId, accountId, manager);
+      moved.add(accountId);
     }
 
     await bondGuard.verify(linkedLeg ? [before.id, linkedLeg.id] : [before.id]);
+    return [...moved];
   }
 
   private async reinsertInvestmentTransaction(
@@ -2497,17 +2539,19 @@ export class ActionHistoryService {
 
   // --- Bulk transaction undo ---
 
+  /**
+   * Returns the accounts whose balance was recomputed, for the after-commit
+   * net-worth recompute the forward bulk write also dispatches.
+   */
   private async undoBulkTransaction(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<void> {
+  ): Promise<string[]> {
     switch (action.action) {
       case "bulk_delete":
-        await this.undoBulkDelete(action, manager);
-        break;
+        return this.undoBulkDelete(action, manager);
       case "bulk_update":
-        await this.undoBulkUpdate(action, manager);
-        break;
+        return this.undoBulkUpdate(action, manager);
       default:
         throw new ConflictException(
           tr(
@@ -2522,9 +2566,9 @@ export class ActionHistoryService {
   private async undoBulkDelete(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<void> {
+  ): Promise<string[]> {
     if (!action.beforeData || !Array.isArray(action.beforeData.transactions))
-      return;
+      return [];
 
     // Every row is checked before the first write.
     for (const txData of action.beforeData.transactions) {
@@ -2571,14 +2615,15 @@ export class ActionHistoryService {
     for (const accountId of accountIds) {
       await this.recalculateBalance(action.userId, accountId, manager);
     }
+    return [...accountIds];
   }
 
   private async undoBulkUpdate(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<void> {
+  ): Promise<string[]> {
     if (!action.beforeData || !Array.isArray(action.beforeData.transactions))
-      return;
+      return [];
 
     // INV-RECONCILE-001: the restore rewrites every row's status and fields
     // (redo reaches here too, via `executeRedo`), so a reconciled locked row
@@ -2723,6 +2768,7 @@ export class ActionHistoryService {
     for (const accountId of accountIds) {
       await this.recalculateBalance(action.userId, accountId, manager);
     }
+    return [...accountIds];
   }
 
   // --- Bond links and the engine's prices ---
@@ -2870,8 +2916,9 @@ export class ActionHistoryService {
   /**
    * After the commit of an undo or redo (INV-CACHE-001), never inside it, so a
    * rollback leaves nothing queued: every account the undo moved has its
-   * net-worth snapshots recomputed, the dispatch a forward write makes
-   * (`TransactionRulesRunService.run`). A failure here is logged, never
+   * net-worth snapshots recomputed, the dispatch every forward write makes
+   * (`TransactionsService`, `InvestmentTransactionsService`,
+   * `TransactionRulesRunService.run`). A failure here is logged, never
    * reported as a failed undo: the undo has committed, and
    * `sweepStaleSnapshots` repairs a recompute that never ran.
    */
@@ -2879,7 +2926,10 @@ export class ActionHistoryService {
     userId: string,
     effects: UndoAfterCommit,
   ): void {
-    const moved = effects.movedAccountIds ?? [];
+    // A snapshot recorded before it carried the row's account names none.
+    const moved = (effects.movedAccountIds ?? []).filter(
+      (accountId) => typeof accountId === "string" && accountId !== "",
+    );
     if (moved.length === 0) return;
     try {
       const netWorth = this.moduleRef.get(NetWorthService, { strict: false });
@@ -2922,11 +2972,17 @@ export class ActionHistoryService {
    * a restored opening balance recomputes `current_balance` from the ledger
    * under the balance-write lock, and a loan's template-coupled change is
    * refused rather than restored without its reprice and relink.
+   *
+   * Returns the account when the restore changed a figure its net-worth
+   * snapshots are computed from (the opening balance, the acquisition date),
+   * for the after-commit recompute the forward edit also dispatches
+   * (`AccountsService.update`). A create's or delete's undo returns none,
+   * as the forward create and delete dispatch none.
    */
   private async undoAccount(
     action: ActionHistory,
     manager: EntityManager,
-  ): Promise<void> {
+  ): Promise<string[]> {
     // INV-CRYPTO-001: a replayed type and currency agree, checked before the
     // write in this transaction (a create's undo deletes and needs none).
     await assertUndoCurrencyKind(action, manager, "account");
@@ -2955,11 +3011,11 @@ export class ActionHistoryService {
           widgetConfigRefs,
         );
       }
-      return;
+      return [];
     }
     if (action.action !== "update") {
       await this.undoSimpleEntity(action, manager, Account, "accounts");
-      return;
+      return [];
     }
     assertAccountEditUndoable(action);
     const beforeData = { ...(action.beforeData ?? {}) };
@@ -2970,12 +3026,16 @@ export class ActionHistoryService {
       Account,
       "accounts",
     );
-    const openingRestored =
-      JSON.stringify(action.beforeData?.openingBalance ?? null) !==
-      JSON.stringify(action.afterData?.openingBalance ?? null);
-    if (action.entityId && openingRestored) {
+    const restored = (field: string) =>
+      JSON.stringify(action.beforeData?.[field] ?? null) !==
+      JSON.stringify(action.afterData?.[field] ?? null);
+    if (!action.entityId) return [];
+    if (restored("openingBalance")) {
       await this.recalculateBalance(action.userId, action.entityId, manager);
     }
+    return restored("openingBalance") || restored("dateAcquired")
+      ? [action.entityId]
+      : [];
   }
 
   // --- Simple entity undo (categories, payees, tags, accounts) ---

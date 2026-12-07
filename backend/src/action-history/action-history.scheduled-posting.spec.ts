@@ -128,10 +128,10 @@ describe("ActionHistoryService: scheduled posting entries", () => {
         .mockResolvedValue([]);
       undoTransferCreate = jest
         .spyOn(service as any, "undoTransferCreate")
-        .mockResolvedValue(undefined);
+        .mockResolvedValue([]);
       undoInvestmentCreate = jest
         .spyOn(service as any, "undoInvestmentCreate")
-        .mockResolvedValue(undefined);
+        .mockResolvedValue([]);
       repo.findOne.mockResolvedValue(entry);
       await service.undo(userId);
     });
