@@ -3,10 +3,10 @@ title: "Issue #2910: top-level categories as budget lines, design survey"
 author: Node
 date: 2026-12-07
 branch: claude/issue-2910
+cost: { minutes: 1, tokens: 53108 }
 touches:
   - backend/src/budgets/budget-spending.util.ts
-  - backend/src/budgets/budget-generator.service.ts
-  - frontend/src/components/budgets/BudgetWizardCategories.tsx
+  - backend/src/common/category-tree.util.ts
 ---
 
 ## Decided
