@@ -175,41 +175,42 @@ function attributeKey(marks: CharMarks, tint: number | undefined): string {
   return `${keys.join('|')}#${tint ?? ''}`;
 }
 
-/** Replace one text node with its pieces, each run of marked characters wrapped in one `<mark>`. */
+/**
+ * Wrap each run of marked characters of one text node in one `<mark>`, in
+ * place: the node is split at the run's edges (`splitText`) and the run's own
+ * text node is moved into the mark. Nodes are only moved, never parsed, so no
+ * text of the email can become markup. Runs are taken right to left, so the
+ * offsets still to come stay valid in what is left of the node.
+ */
 function wrapNode(doc: Document, node: Text, marks: Map<number, { marks: CharMarks; tint?: number }>): void {
-  const data = node.data;
-  const fragment = doc.createDocumentFragment();
-  let runStart = 0;
-  let runKey = '';
-  const flush = (end: number) => {
-    if (end <= runStart) return;
-    const text = data.slice(runStart, end);
-    const info = marks.get(runStart);
-    if (runKey === '' || info === undefined) {
-      fragment.appendChild(doc.createTextNode(text));
-    } else {
-      const mark = doc.createElement('mark');
-      mark.setAttribute('data-mz', '');
-      for (const [attr, fields] of info.marks) mark.setAttribute(attr, [...fields].sort().join(' '));
-      if (info.tint !== undefined) mark.setAttribute('data-mz-tint', String(info.tint));
-      mark.textContent = text;
-      fragment.appendChild(mark);
-    }
-  };
-  for (let i = 0; i <= data.length; i++) {
-    const info = i < data.length ? marks.get(i) : undefined;
-    const key = i === data.length ? '\u0000end' : info === undefined ? '' : attributeKey(info.marks, info.tint);
+  const runs: Array<{ from: number; to: number; info: { marks: CharMarks; tint?: number } }> = [];
+  const length = node.data.length;
+  let from = 0;
+  let key = '';
+  for (let i = 0; i <= length; i++) {
+    const info = i < length ? marks.get(i) : undefined;
+    const next = i === length ? '\u0000end' : info === undefined ? '' : attributeKey(info.marks, info.tint);
     if (i === 0) {
-      runKey = key;
+      key = next;
       continue;
     }
-    if (key !== runKey) {
-      flush(i);
-      runStart = i;
-      runKey = key;
+    if (next !== key) {
+      const runInfo = marks.get(from);
+      if (key !== '' && runInfo !== undefined) runs.push({ from, to: i, info: runInfo });
+      from = i;
+      key = next;
     }
   }
-  node.replaceWith(fragment);
+  for (const run of runs.reverse()) {
+    if (run.to < node.length) node.splitText(run.to);
+    const piece = run.from > 0 ? node.splitText(run.from) : node;
+    const mark = doc.createElement('mark');
+    mark.setAttribute('data-mz', '');
+    for (const [attr, fields] of run.info.marks) mark.setAttribute(attr, [...fields].sort().join(' '));
+    if (run.info.tint !== undefined) mark.setAttribute('data-mz-tint', String(run.info.tint));
+    piece.parentNode?.insertBefore(mark, piece);
+    mark.appendChild(piece);
+  }
 }
 
 function markElement(element: Element, marks: readonly LineMark[]): void {
