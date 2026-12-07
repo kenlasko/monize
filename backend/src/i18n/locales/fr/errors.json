@@ -661,7 +661,7 @@
     "notFound": "Transaction récurrente avec l'ID {{ id }} introuvable",
     "occurrenceAlreadyPosted": "Cette occurrence a déjà été enregistrée.",
     "noOccurrencesLeft": "Cette planification n'a plus d'occurrence à enregistrer ou à ignorer.",
-    "changedConcurrently": "The scheduled transaction changed during the operation. Reload it and retry.",
+    "changedConcurrently": "La transaction récurrente a été modifiée pendant l'opération. Rechargez-la et réessayez.",
     "fxPlainOnly": "Une devise différente n'est possible que sur une transaction récurrente simple, pas sur une transaction fractionnée, un virement ou un investissement",
     "fxRateUnavailable": "Aucun taux de change n'est disponible de {{ from }} vers {{ to }} le {{ date }}. Saisissez le montant en {{ to }} pour l'enregistrer.",
     "investmentActionRequired": "Une action d'investissement est requise pour les transactions d'investissement récurrentes",

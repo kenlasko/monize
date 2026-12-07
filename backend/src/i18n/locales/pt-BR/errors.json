@@ -661,7 +661,7 @@
     "notFound": "Transação agendada com ID {{ id }} não encontrada",
     "occurrenceAlreadyPosted": "Esta ocorrência já foi lançada.",
     "noOccurrencesLeft": "Este agendamento não tem mais ocorrências para lançar ou pular.",
-    "changedConcurrently": "The scheduled transaction changed during the operation. Reload it and retry.",
+    "changedConcurrently": "A transação agendada foi alterada durante a operação. Recarregue-a e tente novamente.",
     "fxPlainOnly": "Só é possível usar outra moeda em uma transação agendada simples, não em uma divisão, transferência ou investimento",
     "fxRateUnavailable": "Não há uma taxa de câmbio disponível de {{ from }} para {{ to }} em {{ date }}. Insira o valor em {{ to }} para lançá-la.",
     "investmentActionRequired": "A ação de investimento é obrigatória para transações de investimento agendadas",

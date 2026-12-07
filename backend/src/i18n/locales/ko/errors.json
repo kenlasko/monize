@@ -661,7 +661,7 @@
     "notFound": "ID가 {{ id }}인 예약 거래를 찾을 수 없습니다",
     "occurrenceAlreadyPosted": "이 발생 건은 이미 등록되었습니다.",
     "noOccurrencesLeft": "이 일정에는 게시하거나 건너뛸 회차가 남아 있지 않습니다.",
-    "changedConcurrently": "The scheduled transaction changed during the operation. Reload it and retry.",
+    "changedConcurrently": "작업 중에 예약 거래가 변경되었습니다. 다시 불러온 후 다시 시도하세요.",
     "fxPlainOnly": "다른 통화는 일반 예약 거래에서만 사용할 수 있으며 분할, 이체, 투자에서는 사용할 수 없습니다",
     "fxRateUnavailable": "{{ date }}에 {{ from }}에서 {{ to }}로의 환율을 사용할 수 없습니다. 게시하려면 금액을 {{ to }}로 입력하세요.",
     "investmentActionRequired": "예약 투자 거래에는 투자 작업이 필요합니다",
