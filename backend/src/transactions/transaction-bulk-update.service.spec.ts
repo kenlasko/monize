@@ -4680,17 +4680,25 @@ describe("TransactionBulkUpdateService", () => {
       );
     });
 
-    it("refuses a tag-key contains filter without a term, as the register does", async () => {
-      const resolveQb = createMockQueryBuilder();
+    // parseTagKeyFilter reads a contains with no term as no condition (the
+    // register sends one before the term is typed), so the selection adds no
+    // tag-key clause, exactly as the register's listing does.
+    it("reads a tag-key contains filter without a term as no condition, as the register does", async () => {
+      const resolveQb = createMockQueryBuilder({
+        getMany: jest.fn().mockResolvedValue([]),
+      });
       transactionsRepository.createQueryBuilder.mockReturnValueOnce(resolveQb);
 
-      await expect(
-        service.bulkDelete(userId, {
-          mode: "filter",
-          filters: { tagKey: "country", tagKeyOp: "contains" },
-        }),
-      ).rejects.toBeInstanceOf(BadRequestException);
-      expect(resolveQb.getMany).not.toHaveBeenCalled();
+      await service.bulkDelete(userId, {
+        mode: "filter",
+        filters: { tagKey: "country", tagKeyOp: "contains" },
+      });
+
+      expect(resolveQb.getMany).toHaveBeenCalled();
+      expect(resolveQb.andWhere).not.toHaveBeenCalledWith(
+        expect.stringContaining("bulkTkf"),
+        expect.anything(),
+      );
     });
   });
 

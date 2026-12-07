@@ -457,10 +457,15 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     if (filterSearch) count++;
     if (filterAmountFrom) count++;
     if (filterAmountTo) count++;
-    if (filterTagKey) count++;
+    // A contains / notContains with no term yet is no condition: the server
+    // (parseTagKeyFilter) applies none, so the badge does not count one.
+    const tagKeyUnfinished =
+      (filterTagKeyOp === 'contains' || filterTagKeyOp === 'notContains') &&
+      filterTagKeyValue.trim() === '';
+    if (filterTagKey.trim() && !tagKeyUnfinished) count++;
     if (filterHasAttachments) count++;
     return count;
-  }, [reportSide, filterAccountIds, filterCategoryIds, filterPayeeIds, filterTagIds, filterStatuses, filterOriginalCurrencyCodes, filterStartDate, filterEndDate, filterSearch, filterAmountFrom, filterAmountTo, filterTagKey, filterHasAttachments]);
+  }, [reportSide, filterAccountIds, filterCategoryIds, filterPayeeIds, filterTagIds, filterStatuses, filterOriginalCurrencyCodes, filterStartDate, filterEndDate, filterSearch, filterAmountFrom, filterAmountTo, filterTagKey, filterTagKeyOp, filterTagKeyValue, filterHasAttachments]);
 
   // Auto-collapse filters when there are active filters, expand when none
   useEffect(() => {

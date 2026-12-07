@@ -3171,7 +3171,7 @@ describe('TransactionsPage', () => {
       });
     });
 
-    it('includes amountFrom/amountTo/tagIds filters in the select-all-matching payload', async () => {
+    it('includes amount bounds and both tag filters in the select-all-matching payload', async () => {
       mockBulkUpdate.mockResolvedValue({ updated: 3, skipped: 0, skippedReasons: [] });
 
       render(<TransactionsPage />);
@@ -3183,6 +3183,7 @@ describe('TransactionsPage', () => {
       // Filters first: changing them afterwards would clear the selection.
       fireEvent.click(screen.getByTestId('set-amount-filter'));
       fireEvent.click(screen.getByTestId('set-tag-filter'));
+      fireEvent.click(screen.getByTestId('set-tag-key-filter'));
 
       await waitFor(() => {
         expect(screen.getByTestId('select-tx-1')).toBeInTheDocument();
@@ -3211,6 +3212,9 @@ describe('TransactionsPage', () => {
               amountFrom: 10,
               amountTo: 100,
               tagIds: ['tag-1'],
+              tagKey: 'country',
+              tagKeyOp: 'contains',
+              tagKeyValue: 'can',
             }),
           }),
         );
