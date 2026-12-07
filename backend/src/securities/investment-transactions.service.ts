@@ -2634,10 +2634,21 @@ export class InvestmentTransactionsService {
     this.assertNotEmbedded(existing);
     // remove() refuses it too (#2323).
     if (existing.security) assertSecurityActive(existing.security);
-    // The refusal remove() makes on a split cash leg, asked of the card too.
-    await withScopedDb(this.dataSource, (m) =>
-      assertInvestmentCashLegsNotSplit(m, [existing.transactionId]),
-    );
+    // The refusal remove() makes on a split cash leg, asked of the card too,
+    // over the same rows: the row and the transfer leg deleted with it.
+    await withScopedDb(this.dataSource, async (m) => {
+      const linkedLeg = existing.linkedTransactionId
+        ? // includes VOID rows: records read -- remove() loads the paired leg
+          // whatever its status.
+          await m.getRepository(InvestmentTransaction).findOne({
+            where: { id: existing.linkedTransactionId, userId },
+          })
+        : null;
+      await assertInvestmentCashLegsNotSplit(m, [
+        existing.transactionId,
+        linkedLeg?.transactionId,
+      ]);
+    });
     return {
       transactionId,
       accountName: existing.account?.name ?? "",

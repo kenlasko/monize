@@ -546,6 +546,42 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
       expect(row.is_split).toBe(false);
     });
 
+    it("refuses deleting a security transfer whose other leg owns it, card and commit alike", async () => {
+      const second = await createTestAccount(dataSource, userId, {
+        name: "Brokerage 2",
+        openingBalance: 0,
+        currentBalance: 0,
+      });
+      await dataSource.manager.update(Account, second.id, {
+        accountType: AccountType.INVESTMENT,
+        accountSubType: AccountSubType.INVESTMENT_BROKERAGE,
+      });
+      const { transferOut, transferIn } = await asUser(() =>
+        investments.transferSecurity(userId, {
+          fromAccountId: brokerageId,
+          toAccountId: second.id,
+          securityId,
+          transactionDate: "2026-02-01",
+          quantity: 5,
+          costPerShare: 100,
+        } as never),
+      );
+      // The shape remove() guards over its whole delete set: the leg read
+      // with the selected row names a split cash leg.
+      await dataSource.query(
+        `UPDATE investment_transactions SET transaction_id = $1 WHERE id = $2`,
+        [legacyLegId, transferOut.id],
+      );
+      await expect(
+        asUser(() =>
+          investments.previewDeleteInvestmentTransaction(userId, transferIn.id),
+        ),
+      ).rejects.toThrow(/split into lines/);
+      await expect(
+        asUser(() => investments.remove(userId, transferIn.id)),
+      ).rejects.toThrow(/split into lines/);
+    });
+
     it("the assistant's and MCP's cards refuse the same two writes", async () => {
       const before = await snapshot();
       await expect(
