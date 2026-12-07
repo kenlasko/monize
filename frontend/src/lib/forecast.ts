@@ -296,14 +296,73 @@ interface OverrideLookup {
 interface TransferLine {
   accountId: string;
   amount: number;
+  /**
+   * What an override line states the target receives, unsigned, with the
+   * currency pair the server stored it for (INV-SCHEDSPLITFX-002). A
+   * template line has none.
+   */
+  received?: { amount: number; from: string; to: string };
 }
 
 function transferLinesOf(
-  lines: { transferAccountId?: string | null; amount: number | string }[] | null | undefined,
+  lines:
+    | {
+        transferAccountId?: string | null;
+        amount: number | string;
+        transferTargetAmount?: number | string | null;
+        transferTargetFromCurrency?: string | null;
+        transferTargetToCurrency?: string | null;
+      }[]
+    | null
+    | undefined,
 ): TransferLine[] {
   return (lines ?? []).flatMap(l =>
-    l.transferAccountId ? [{ accountId: l.transferAccountId, amount: Number(l.amount) }] : [],
+    l.transferAccountId
+      ? [
+          {
+            accountId: l.transferAccountId,
+            amount: Number(l.amount),
+            ...(l.transferTargetAmount !== undefined &&
+            l.transferTargetAmount !== null &&
+            l.transferTargetFromCurrency &&
+            l.transferTargetToCurrency
+              ? {
+                  received: {
+                    amount: Number(l.transferTargetAmount),
+                    from: l.transferTargetFromCurrency,
+                    to: l.transferTargetToCurrency,
+                  },
+                }
+              : {}),
+          },
+        ]
+      : [],
   );
+}
+
+/**
+ * What the transfer lines of one occurrence credit `target`, in ITS currency,
+ * when every one of them states a received amount that still applies: the
+ * figure's pair is the schedule's currency and the target's (the rule the
+ * server posts by, INV-SCHEDSPLITFX-002). `null` when any line states none,
+ * so the caller withholds the credit as it always has; never a conversion of
+ * the line amount, which is in the source's currency.
+ */
+function statedLineCredit(
+  tx: ScheduledTransaction,
+  target: Account,
+  lines: readonly TransferLine[],
+): number | null {
+  const into = lines.filter(l => l.accountId === target.id);
+  if (into.length === 0) return null;
+  const credits: number[] = [];
+  for (const line of into) {
+    const stated = line.received;
+    if (!stated || stated.from !== tx.currencyCode || stated.to !== target.currencyCode) return null;
+    // Unsigned: it arrives when the line takes money out of the source.
+    credits.push(line.amount < 0 ? stated.amount : -stated.amount);
+  }
+  return sumMoney(credits, moneyDecimalsForCurrency(target.currencyCode));
 }
 
 interface DeductionPool {
@@ -604,7 +663,17 @@ function generateOccurrences(
     overrideDate?: string;
     amount: number | null;
     isSplit?: boolean | null;
-    splits?: { splitKind?: string; investment?: unknown; transferAccountId?: string | null; amount: number }[] | null;
+    splits?:
+      | {
+          splitKind?: string;
+          investment?: unknown;
+          transferAccountId?: string | null;
+          amount: number;
+          transferTargetAmount?: number | null;
+          transferTargetFromCurrency?: string | null;
+          transferTargetToCurrency?: string | null;
+        }[]
+      | null;
     investmentForecastAmount?: number | null;
   }): OverrideLookup => ({
     // An override that does not restate the lines inherits the template's.
@@ -1220,10 +1289,14 @@ export function buildForecast(
       // the same case as `crossCurrencyTransfer`): withhold, never relabel it.
       const targetAccount = accountsById.get(accountId as string);
       const unpriced = lineInbound && targetAccount ? unpricedLineCredit(tx, targetAccount, occ) : null;
-      if (unpriced === 'crossCurrency') crossCurrencyCredits.add(tx.id);
+      // A line stating what this account receives needs no rate: the figure
+      // is already in the account's currency (INV-SCHEDSPLITFX-003).
+      const stated =
+        unpriced === 'crossCurrency' && targetAccount ? statedLineCredit(tx, targetAccount, lines) : null;
+      if (unpriced === 'crossCurrency' && stated === null) crossCurrencyCredits.add(tx.id);
       if (unpriced === 'loan') unknownLoanCredits.add(tx.id);
       const signed = lineInbound
-        ? -lineSum(accountId as string)
+        ? (stated ?? -lineSum(accountId as string))
         : accountId === 'all' && lines.length > 0
           ? sumMoney([occ.amount, -lineSum()], sourceDecimals)
           : isInbound
@@ -1408,7 +1481,11 @@ export function buildMultiAccountForecast(
         // Lines that do not reach this account (an override restated them) leave it alone.
         if (lineInbound && !(occ.transferLines ?? []).some(l => l.accountId === account.id)) continue;
         const unpriced = lineInbound ? unpricedLineCredit(transaction, account, occ) : null;
-        if (unpriced === 'crossCurrency') crossCurrencyCredits.add(transaction.id);
+        const stated =
+          unpriced === 'crossCurrency'
+            ? statedLineCredit(transaction, account, occ.transferLines ?? [])
+            : null;
+        if (unpriced === 'crossCurrency' && stated === null) crossCurrencyCredits.add(transaction.id);
         if (unpriced === 'loan') unknownLoanCredits.add(transaction.id);
         // Unresolved current FX for an investment occurrence withholds the whole
         // result (issue #1167), the same as a missing display-currency rate. The
@@ -1427,7 +1504,10 @@ export function buildMultiAccountForecast(
           name: transaction.name,
           amount: sourceUnknown
             ? 0
-            : conv(lineInbound ? -lineTotal : isInbound ? -occ.amount : occ.amount, account.currencyCode),
+            : conv(
+                lineInbound ? (stated ?? -lineTotal) : isInbound ? -occ.amount : occ.amount,
+                account.currencyCode,
+              ),
           scheduledTransactionId: transaction.id,
           accountId: account.id,
           ...(occ.overdueOriginalDate !== undefined && {
@@ -1591,8 +1671,15 @@ export function getProjectedBalanceAtDate(
       if (lineInbound) {
         const lines = (occ.transferLines ?? []).filter(l => l.accountId === account.id);
         if (lines.length === 0) continue;
-        // Arrives at a rate fixed when it posts: unknown, as in `buildForecast`.
-        if (unpricedLineCredit(tx, account, occ) !== null) return null;
+        // Arrives at a rate fixed when it posts: unknown, as in `buildForecast`,
+        // unless every line states what arrives.
+        const unpriced = unpricedLineCredit(tx, account, occ);
+        const stated = unpriced === 'crossCurrency' ? statedLineCredit(tx, account, lines) : null;
+        if (stated !== null) {
+          units += toUnits(stated, decimals);
+          continue;
+        }
+        if (unpriced !== null) return null;
         units += toUnits(-sumMoney(lines.map(l => l.amount), decimals), decimals);
         continue;
       }
