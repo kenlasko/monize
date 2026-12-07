@@ -455,6 +455,106 @@ describe("BudgetGeneratorService", () => {
     });
   });
 
+  describe("buildRollups (issue #2910)", () => {
+    // Gifts > Charity, Gifts > Family > Birthdays; Groceries on its own.
+    const tree = [
+      {
+        id: "gifts",
+        parentId: null,
+        categoryName: "Gifts",
+        categoryType: "expense" as const,
+      },
+      {
+        id: "charity",
+        parentId: "gifts",
+        categoryName: "Gifts: Charity",
+        categoryType: "expense" as const,
+      },
+      {
+        id: "family",
+        parentId: "gifts",
+        categoryName: "Gifts: Family",
+        categoryType: "expense" as const,
+      },
+      {
+        id: "birthdays",
+        parentId: "family",
+        categoryName: "Family: Birthdays",
+        categoryType: "expense" as const,
+      },
+      {
+        id: "groceries",
+        parentId: null,
+        categoryName: "Groceries",
+        categoryType: "expense" as const,
+      },
+    ];
+    const analysed = (id: string, monthlyAmounts: number[]) => ({
+      categoryId: id,
+      categoryName: id,
+      isIncome: false,
+      categoryType: "expense" as const,
+      average: 0,
+      median: 0,
+      p25: 0,
+      p75: 0,
+      min: 0,
+      max: 0,
+      stdDev: 0,
+      monthlyAmounts,
+      monthlyOccurrences: 0,
+      isFixed: false,
+      seasonalMonths: [],
+    });
+
+    it("sums the parent's own history and every analysed descendant's, month by month", () => {
+      const rollups = service.buildRollups(
+        [
+          analysed("gifts", [10, 0, 0]),
+          analysed("charity", [50, 40, 0]),
+          analysed("birthdays", [120, 0, 30]),
+          analysed("groceries", [400, 410, 420]),
+        ],
+        tree,
+        BudgetProfile.ON_TRACK,
+      );
+
+      const gifts = rollups.find((r) => r.categoryId === "gifts");
+      expect(gifts).toMatchObject({
+        categoryName: "Gifts",
+        parentId: null,
+        monthlyAmounts: [180, 40, 30],
+        median: 40,
+        suggested: 40,
+      });
+      expect([...(gifts?.subcategoryIds ?? [])].sort()).toEqual([
+        "birthdays",
+        "charity",
+      ]);
+      // Family has no history of its own, yet folds Birthdays in.
+      expect(rollups.find((r) => r.categoryId === "family")).toMatchObject({
+        parentId: "gifts",
+        monthlyAmounts: [120, 0, 30],
+        subcategoryIds: ["birthdays"],
+      });
+      // A category with no analysed subcategory has no roll-up.
+      expect(rollups.map((r) => r.categoryId).sort()).toEqual([
+        "family",
+        "gifts",
+      ]);
+    });
+
+    it("has none when no analysed category has a parent", () => {
+      expect(
+        service.buildRollups(
+          [analysed("groceries", [1, 2, 3])],
+          tree,
+          BudgetProfile.ON_TRACK,
+        ),
+      ).toEqual([]);
+    });
+  });
+
   describe("generate", () => {
     it("returns analysis with empty categories when no transactions exist", async () => {
       const result = await service.generate("user-1", {
@@ -462,6 +562,7 @@ describe("BudgetGeneratorService", () => {
       });
 
       expect(result.categories).toEqual([]);
+      expect(result.rollups).toEqual([]);
       expect(result.estimatedMonthlyIncome).toBe(0);
       expect(result.totalBudgeted).toBe(0);
       expect(result.projectedMonthlySavings).toBe(0);
