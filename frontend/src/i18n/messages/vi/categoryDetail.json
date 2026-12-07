@@ -81,6 +81,7 @@
     "firstTransaction": "Giao tác đầu tiên",
     "largestTransaction": "Giao tác lớn nhất",
     "largestValue": "{amount} vào {date}",
+    "largestUnknownRates": "Không xác định: không có tỷ giá từ {currencies} sang {reportingCurrency}. Hãy thêm hoặc làm mới tỷ giá ở trang Tiền tệ.",
     "defaultFor": "Danh mục mặc định cho",
     "defaultForMore": "+{count} nữa",
     "description": "Mô tả",

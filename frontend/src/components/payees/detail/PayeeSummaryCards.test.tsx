@@ -43,6 +43,7 @@ function detailFixture(overrides: Partial<PayeeDetail> = {}): PayeeDetail {
     },
     accounts: [],
     largestTransaction: null,
+    largestTransactionMissingRates: null,
     overpaymentForAccounts: [],
     ...overrides,
   };

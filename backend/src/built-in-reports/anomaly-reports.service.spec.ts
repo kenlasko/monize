@@ -481,6 +481,20 @@ describe("AnomalyReportsService", () => {
       expect(spike!.percentChange).toBeGreaterThan(100);
     });
 
+    it("leaves a refund out of the large-transaction statistics (INV-REPORT-004)", async () => {
+      // The query returns the signed net spend, so a refund is negative: it
+      // reduces its category's month and is no payment to judge.
+      const raw = buildRawExpenses(12, 20, [
+        { id: "tx-refund", amount: -600, payee_name: "Returns Desk" },
+      ]);
+      scopedManager.query.mockResolvedValue(raw);
+
+      const result = await service.getSpendingAnomalies(mockUserId);
+
+      expect(result.statistics).toEqual({ mean: 20, stdDev: 0 });
+      expect(result.anomalies).toEqual([]);
+    });
+
     it("skips category spike when previous month spending is below 50", async () => {
       const now = new Date();
       const currentMonthDate = new Date(now.getFullYear(), now.getMonth(), 5);

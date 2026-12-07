@@ -1,4 +1,4 @@
-import type { CategoryType } from '@/lib/category-type';
+import type { CategoryType } from "@/lib/category-type";
 
 export interface Category {
   id: string;
@@ -99,6 +99,11 @@ export interface CategoryDetail {
   stats: CategoryDetailStats;
   accounts: CategoryAccountBreakdownRow[];
   largestTransaction: CategoryLargestTransaction | null;
+  /** Set when the largest is unknown: the currencies with no rate into the reporting currency. */
+  largestTransactionMissingRates: {
+    currencies: string[];
+    reportingCurrency: string;
+  } | null;
   defaultCategoryForPayees: { payeeId: string; payeeName: string }[];
 }
 

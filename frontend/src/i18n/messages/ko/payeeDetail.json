@@ -93,6 +93,7 @@
     "aliases": "별칭",
     "largestTransaction": "최대 거래",
     "largestValue": "{date}에 {amount}",
+    "largestUnknownRates": "알 수 없음: {currencies}에서 {reportingCurrency}(으)로의 환율이 없습니다. 통화 페이지에서 환율을 추가하거나 새로 고치세요.",
     "overpaymentFor": "추가 상환 수취인으로 지정된 계좌",
     "website": "웹사이트",
     "address": "주소",

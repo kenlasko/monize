@@ -81,6 +81,7 @@
     "firstTransaction": "[XX-First Transaction-XX]",
     "largestTransaction": "[XX-Largest Transaction-XX]",
     "largestValue": "[XX-{amount} on {date}-XX]",
+    "largestUnknownRates": "[XX-Unknown: no exchange rate from {currencies} to {reportingCurrency}. Add or refresh rates on the Currencies page.-XX]",
     "defaultFor": "[XX-Default Category For-XX]",
     "defaultForMore": "[XX-+{count} more-XX]",
     "description": "[XX-Description-XX]",

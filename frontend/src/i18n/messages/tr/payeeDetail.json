@@ -93,6 +93,7 @@
     "aliases": "Takma Adlar",
     "largestTransaction": "En Büyük İşlem",
     "largestValue": "{date} tarihinde {amount}",
+    "largestUnknownRates": "Bilinmiyor: {currencies} biriminden {reportingCurrency} birimine döviz kuru yok. Kurları Para Birimleri sayfasında ekleyin veya yenileyin.",
     "overpaymentFor": "Şu hesabın ek ödeme alacaklısı",
     "website": "Web sitesi",
     "address": "Adres",

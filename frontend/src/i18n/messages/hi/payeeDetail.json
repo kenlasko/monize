@@ -93,6 +93,7 @@
     "aliases": "उपनाम",
     "largestTransaction": "सबसे बड़ा लेन-देन",
     "largestValue": "{date} को {amount}",
+    "largestUnknownRates": "अज्ञात: {currencies} से {reportingCurrency} का कोई विनिमय दर नहीं है। मुद्राएँ पृष्ठ पर दरें जोड़ें या ताज़ा करें।",
     "overpaymentFor": "इनके अतिरिक्त भुगतान का भुगतानकर्ता",
     "website": "वेबसाइट",
     "address": "पता",

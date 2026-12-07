@@ -81,6 +81,7 @@
     "firstTransaction": "Prima transazione",
     "largestTransaction": "Transazione più alta",
     "largestValue": "{amount} il {date}",
+    "largestUnknownRates": "Sconosciuto: nessun tasso di cambio da {currencies} a {reportingCurrency}. Aggiungi o aggiorna i tassi nella pagina Valute.",
     "defaultFor": "Categoria predefinita per",
     "defaultForMore": "+{count} altri",
     "description": "Descrizione",

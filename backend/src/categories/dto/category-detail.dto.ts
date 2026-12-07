@@ -1,4 +1,5 @@
 import { Category } from "../entities/category.entity";
+import { LargestMissingRates } from "../../built-in-reports/largest-transaction-fx";
 
 /**
  * One account the category's transactions live in. `total` is the signed sum
@@ -82,7 +83,10 @@ export interface CategoryDetailDto {
   };
   stats: CategoryDetailStats;
   accounts: CategoryAccountBreakdownRow[];
+  /** Largest in the reporting currency; null when none, or when a rate is missing. */
   largestTransaction: CategoryLargestTransaction | null;
+  /** The currencies without a rate that made `largestTransaction` unknown. */
+  largestTransactionMissingRates: LargestMissingRates | null;
   /** Payees whose default category is exactly this category (not the subtree). */
   defaultCategoryForPayees: { payeeId: string; payeeName: string }[];
 }

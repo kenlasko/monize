@@ -81,6 +81,7 @@
     "firstTransaction": "Eerste transactie",
     "largestTransaction": "Grootste transactie",
     "largestValue": "{amount} op {date}",
+    "largestUnknownRates": "Onbekend: geen wisselkoers van {currencies} naar {reportingCurrency}. Voeg koersen toe of vernieuw ze op de pagina Valuta.",
     "defaultFor": "Standaardcategorie voor",
     "defaultForMore": "+{count} meer",
     "description": "Beschrijving",

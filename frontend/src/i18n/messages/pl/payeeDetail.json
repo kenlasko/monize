@@ -93,6 +93,7 @@
     "aliases": "Aliasy",
     "largestTransaction": "Największa transakcja",
     "largestValue": "{amount} dnia {date}",
+    "largestUnknownRates": "Nieznane: brak kursu wymiany z {currencies} na {reportingCurrency}. Dodaj lub odśwież kursy na stronie Waluty.",
     "overpaymentFor": "Odbiorca nadpłat dla",
     "website": "Strona internetowa",
     "address": "Adres",
