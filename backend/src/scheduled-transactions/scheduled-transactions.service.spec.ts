@@ -9369,6 +9369,140 @@ describe("ScheduledTransactionsService", () => {
       expect(inv.investment).toMatchObject(buyInvestment);
     });
 
+    describe("a transfer line's received amount at posting (INV-SCHEDSPLITFX-001)", () => {
+      const overrideWith = (line: Record<string, unknown>): any => ({
+        id: "ovr-fx",
+        amount: -100,
+        isSplit: true,
+        splits: [
+          {
+            id: "os-1",
+            categoryId: null,
+            transferAccountId: "usd-1",
+            amount: -40,
+            ...line,
+          },
+          { id: "os-2", categoryId: "cat-1", amount: -60 },
+        ],
+      });
+      /** The schedule's account is CAD; the line's target is `target`. */
+      const arrange = (storedOverride: any, target = "USD") => {
+        scheduledRepo.findOne.mockResolvedValue(
+          makeScheduled({
+            amount: -100,
+            isSplit: true,
+            splits: [],
+            frequency: "ONCE",
+          }),
+        );
+        overridesRepo.createQueryBuilder = jest.fn().mockReturnValue({
+          where: jest.fn().mockReturnThis(),
+          andWhere: jest.fn().mockReturnThis(),
+          getOne: jest.fn().mockResolvedValue(storedOverride),
+        });
+        overridesRepo.findOne.mockResolvedValue(storedOverride);
+        mockQueryRunner.manager.delete = jest
+          .fn()
+          .mockResolvedValue({ affected: 1 });
+        // Every other raw read of the posting (the occurrence claim among
+        // them) answers as the suite arranged it.
+        const answer = mockQueryRunner.manager.query.getMockImplementation();
+        mockQueryRunner.manager.query.mockImplementation(
+          async (sql: string, ...rest: unknown[]) =>
+            sql.includes("st.account_id")
+              ? [{ currency_code: "CAD" }]
+              : sql.includes("a.currency_code")
+                ? [{ id: "usd-1", currency_code: target }]
+                : answer?.(sql, ...rest),
+        );
+        transactionsService.create.mockResolvedValue({ id: "tx-new" });
+      };
+      const stated = {
+        transferTargetAmount: 28.75,
+        transferTargetFromCurrency: "CAD",
+        transferTargetToCurrency: "USD",
+      };
+      const postedLine = () =>
+        transactionsService.create.mock.calls[0][1].splits.find(
+          (s: any) => s.transferAccountId === "usd-1",
+        );
+
+      it("credits the override line's figure while its pair still holds", async () => {
+        arrange(overrideWith(stated));
+        await service.post(userId, stId);
+        expect(postedLine().transferTargetAmount).toBe(28.75);
+      });
+
+      it("posts at the market rate once the target is in another currency", async () => {
+        arrange(overrideWith(stated), "EUR");
+        await service.post(userId, stId);
+        expect(postedLine().transferTargetAmount).toBeUndefined();
+      });
+
+      it("states nothing for an override line without a figure, and reads no currency", async () => {
+        arrange(overrideWith({}));
+        await service.post(userId, stId);
+        expect(postedLine().transferTargetAmount).toBeUndefined();
+        expect(
+          mockQueryRunner.manager.query.mock.calls.some(([sql]: [string]) =>
+            String(sql).includes("st.account_id"),
+          ),
+        ).toBe(false);
+      });
+
+      it("credits what the Post dialog states over the override's figure", async () => {
+        arrange(overrideWith(stated));
+        await service.post(userId, stId, {
+          amount: -100,
+          isSplit: true,
+          splits: [
+            {
+              sourceSplitId: "os-1",
+              transferAccountId: "usd-1",
+              amount: -40,
+              transferTargetAmount: 29.1,
+            } as any,
+            { sourceSplitId: "os-2", categoryId: "cat-1", amount: -60 } as any,
+          ],
+        });
+        expect(postedLine().transferTargetAmount).toBe(29.1);
+      });
+
+      it("keeps the override's figure on an inline line that continues it and states none", async () => {
+        arrange(overrideWith(stated));
+        await service.post(userId, stId, {
+          amount: -100,
+          isSplit: true,
+          splits: [
+            {
+              sourceSplitId: "os-1",
+              transferAccountId: "usd-1",
+              amount: -40,
+            } as any,
+            { sourceSplitId: "os-2", categoryId: "cat-1", amount: -60 } as any,
+          ],
+        });
+        expect(postedLine().transferTargetAmount).toBe(28.75);
+      });
+
+      it("re-converts an inline line whose amount moved off the override's", async () => {
+        arrange(overrideWith(stated));
+        await service.post(userId, stId, {
+          amount: -100,
+          isSplit: true,
+          splits: [
+            {
+              sourceSplitId: "os-1",
+              transferAccountId: "usd-1",
+              amount: -50,
+            } as any,
+            { sourceSplitId: "os-2", categoryId: "cat-1", amount: -50 } as any,
+          ],
+        });
+        expect(postedLine().transferTargetAmount).toBeUndefined();
+      });
+    });
+
     it("post() preserves null investment fields when scheduled split is non-investment", async () => {
       const incomeSplit: any = {
         id: "ss-1",

@@ -14,6 +14,8 @@ import {
   categoryFitRepoMock,
 } from "../test-helpers/category-fit-testing";
 import { Category } from "../categories/entities/category.entity";
+import { Currency } from "../currencies/entities/currency.entity";
+import { currencyPlacesRepoMock } from "../test-helpers/currency-places-testing";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -85,6 +87,7 @@ describe("ScheduledTransactionOverrideService", () => {
       [ScheduledTransactionOverride, overridesRepository],
       [ScheduledTransaction, schedulesRepository],
       [Category, categories],
+      [Currency, currencyPlacesRepoMock()],
     ]);
     const { dataSource } = mocks;
     manager = mocks.manager as unknown as Record<string, jest.Mock>;
@@ -423,6 +426,123 @@ describe("ScheduledTransactionOverrideService", () => {
             },
           ],
         }),
+      );
+    });
+  });
+
+  describe("a transfer line's received amount (INV-SCHEDSPLITFX-002)", () => {
+    /** The schedule sits in a CAD account; `usd-1` is USD and `cad-2` is CAD. */
+    const answerAccounts = () =>
+      manager.query.mockImplementation(async (sql: string, params: any[]) => {
+        if (sql.includes("st.account_id")) return [{ currency_code: "CAD" }];
+        const currencyOf: Record<string, string> = {
+          "usd-1": "USD",
+          "cad-2": "CAD",
+        };
+        // The other locking reads of the write answer as they did before.
+        if (!sql.includes("FROM accounts a")) return undefined;
+        return (params[0] as string[])
+          .filter((id) => id in currencyOf)
+          .map((id) => ({ id, currency_code: currencyOf[id] }));
+      });
+
+    const splitDto = (
+      line: Record<string, unknown>,
+    ): CreateScheduledTransactionOverrideDto => ({
+      originalDate: "2025-02-15",
+      overrideDate: "2025-02-15",
+      amount: -100,
+      isSplit: true,
+      splits: [
+        { transferAccountId: "usd-1", amount: -40, ...line },
+        { categoryId: "cat-1", amount: -60 },
+      ],
+    });
+
+    it("stores the figure beside the pair derived from the two accounts", async () => {
+      answerAccounts();
+      overridesRepository.createQueryBuilder.mockReturnValue(
+        mockQueryBuilder(null),
+      );
+
+      await service.createOverride(
+        scheduledTransactionId,
+        splitDto({ transferTargetAmount: 28.75 }),
+      );
+
+      const stored = overridesRepository.create.mock.calls[0][0].splits;
+      expect(stored[0]).toMatchObject({
+        transferAccountId: "usd-1",
+        amount: -40,
+        transferTargetAmount: 28.75,
+        transferTargetFromCurrency: "CAD",
+        transferTargetToCurrency: "USD",
+      });
+      expect(stored[1]).not.toHaveProperty("transferTargetAmount");
+    });
+
+    it("refuses a same-currency figure that differs, writing nothing", async () => {
+      answerAccounts();
+      overridesRepository.createQueryBuilder.mockReturnValue(
+        mockQueryBuilder(null),
+      );
+
+      await expect(
+        service.createOverride(
+          scheduledTransactionId,
+          splitDto({ transferAccountId: "cad-2", transferTargetAmount: 39 }),
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(overridesRepository.save).not.toHaveBeenCalled();
+    });
+
+    it("gives the lines an update sends their pair, before the save", async () => {
+      answerAccounts();
+      overridesRepository.findOne.mockResolvedValue(
+        makeOverride({ isSplit: true, amount: -100 }),
+      );
+
+      await service.updateOverride(scheduledTransactionId, overrideId, {
+        isSplit: true,
+        amount: -100,
+        splits: splitDto({ transferTargetAmount: 28.75 }).splits,
+      });
+
+      expect(overridesRepository.save.mock.calls[0][0].splits[0]).toMatchObject(
+        {
+          transferTargetAmount: 28.75,
+          transferTargetFromCurrency: "CAD",
+          transferTargetToCurrency: "USD",
+        },
+      );
+    });
+
+    it("leaves stored lines and their pair alone when an update sends none", async () => {
+      answerAccounts();
+      const storedLines = [
+        {
+          id: "os-1",
+          categoryId: null,
+          transferAccountId: "usd-1",
+          amount: -40,
+          transferTargetAmount: 28.75,
+          // Stated while the schedule's account was a EUR one.
+          transferTargetFromCurrency: "EUR",
+          transferTargetToCurrency: "USD",
+        },
+      ];
+      overridesRepository.findOne.mockResolvedValue(
+        makeOverride({ isSplit: true, amount: -100, splits: storedLines }),
+      );
+
+      await service.updateOverride(scheduledTransactionId, overrideId, {
+        description: "moved",
+      });
+
+      // Re-deriving the pair here would bless a figure for a pair nobody
+      // stated it against.
+      expect(overridesRepository.save.mock.calls[0][0].splits).toEqual(
+        storedLines,
       );
     });
   });

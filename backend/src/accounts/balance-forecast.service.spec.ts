@@ -729,6 +729,91 @@ describe("BalanceForecastService", () => {
         balance: 1090,
       });
     });
+    describe("a line into an account in another currency (INV-SCHEDSPLITFX-003)", () => {
+      const usdTarget = { ...chequing, id: "acc-2", currencyCode: "USD" };
+      const once = { ...splitSchedule, frequency: "ONCE" };
+      const overrideLine = (line: Record<string, unknown>) => [
+        {
+          id: "ovr-fx",
+          scheduledTransactionId: "st-split",
+          originalDate: "2024-07-20",
+          overrideDate: "2024-07-20",
+          amount: -100,
+          isSplit: true,
+          splits: [
+            { categoryId: null, transferAccountId: null, amount: -30 },
+            {
+              categoryId: null,
+              transferAccountId: "acc-2",
+              amount: -70,
+              ...line,
+            },
+          ],
+        },
+      ];
+      const arrange = () => {
+        accountsRepo.findOne.mockResolvedValue(usdTarget);
+        (accountsRepo as unknown as { find: jest.Mock }).find = jest
+          .fn()
+          .mockResolvedValue([
+            { id: "acc-1", currencyCode: "CAD" },
+            { id: "acc-2", currencyCode: "USD" },
+          ]);
+        stubBalances("1000");
+        dataSource.query.mockResolvedValueOnce([{ id: "st-split" }]);
+        scheduledRepo.find.mockResolvedValue([once]);
+      };
+
+      it("credits the stated received amount, which needs no rate", async () => {
+        arrange();
+        overridesRepo.find.mockResolvedValue(
+          overrideLine({
+            transferTargetAmount: 51.1,
+            transferTargetFromCurrency: "CAD",
+            transferTargetToCurrency: "USD",
+          }),
+        );
+
+        const result = await service.getBalanceForecast("user-1", "acc-2", 60);
+
+        // 70 CAD leaves the source; 51.10 USD arrives, never 70.
+        expect(result.complete).toBe(true);
+        expect(result.points).toContainEqual({
+          date: "2024-07-20",
+          balance: 1051.1,
+        });
+      });
+
+      it("keeps the gap, naming the pair, when the line states nothing", async () => {
+        arrange();
+        overridesRepo.find.mockResolvedValue(overrideLine({}));
+
+        const result = await service.getBalanceForecast("user-1", "acc-2", 60);
+
+        expect(result.complete).toBe(false);
+        expect(result.gaps[0]).toMatchObject({
+          reason: "crossCurrencyTransfer",
+          fromCurrency: "CAD",
+          toCurrency: "USD",
+        });
+      });
+
+      it("keeps the gap for a figure stated for another pair", async () => {
+        arrange();
+        overridesRepo.find.mockResolvedValue(
+          overrideLine({
+            transferTargetAmount: 51.1,
+            transferTargetFromCurrency: "CAD",
+            transferTargetToCurrency: "EUR",
+          }),
+        );
+
+        const result = await service.getBalanceForecast("user-1", "acc-2", 60);
+
+        expect(result.complete).toBe(false);
+        expect(result.gaps[0].reason).toBe("crossCurrencyTransfer");
+      });
+    });
   });
 
   describe("per-occurrence overrides", () => {

@@ -54,6 +54,10 @@ import {
   templatesOfSplits,
   withPostedCharges,
 } from "./scheduled-split-investment-charges";
+import {
+  applicableReceivedAmount,
+  loadReceivedAmountCurrencies,
+} from "./scheduled-split-received-amount";
 import { actionTakesIncomeCategory } from "../securities/investment-charges.util";
 import { chargeRefusalFormatFor } from "../securities/investment-charge-lines";
 import {
@@ -4278,6 +4282,62 @@ export class ScheduledTransactionsService {
   }
 
   /**
+   * The received amounts an override's transfer lines state for THIS posting
+   * (INV-SCHEDSPLITFX-001, -002): `of` answers for an override line, and
+   * `continuing` for an inline line that states nothing and continues one (the
+   * same id, target and amount). A figure applies only while the schedule's
+   * account and the line's target still have the pair it was stated for; the
+   * currencies are read only when some line states one.
+   */
+  private async overrideReceivedAmounts(
+    scheduledTransactionId: string,
+    lines: readonly OverrideSplit[] | null | undefined,
+  ): Promise<{
+    of: (line: OverrideSplit) => number | null;
+    continuing: (line: {
+      sourceSplitId?: string;
+      transferAccountId?: string | null;
+      amount: number;
+    }) => number | null;
+  }> {
+    const stated = (lines ?? []).filter(
+      (line) =>
+        !!line.transferAccountId &&
+        line.transferTargetAmount !== undefined &&
+        line.transferTargetAmount !== null,
+    );
+    if (stated.length === 0) {
+      return { of: () => null, continuing: () => null };
+    }
+    const currencies = await withScopedDb(this.dataSource, (m) =>
+      loadReceivedAmountCurrencies(m, scheduledTransactionId, [
+        ...new Set(stated.map((line) => line.transferAccountId!.toLowerCase())),
+      ]),
+    );
+    const of = (line: OverrideSplit): number | null =>
+      applicableReceivedAmount(
+        line,
+        currencies.source,
+        line.transferAccountId
+          ? currencies.targets.get(line.transferAccountId.toLowerCase())
+          : null,
+      );
+    return {
+      of,
+      continuing: (inline) => {
+        const source = inline.sourceSplitId
+          ? stated.find((line) => line.id === inline.sourceSplitId)
+          : undefined;
+        return source &&
+          source.transferAccountId === inline.transferAccountId &&
+          Number(source.amount) === Number(inline.amount)
+          ? of(source)
+          : null;
+      },
+    };
+  }
+
+  /**
    * The active scheduled investment transaction a brokerage trade pays: same
    * account, direction and security, its next (unposted) occurrence due within
    * `tradeScheduleWindowDays` of the trade's day, and the same commission (a
@@ -4608,6 +4668,10 @@ export class ScheduledTransactionsService {
           : null;
       const occurrenceCharges = (lines: readonly OccurrenceSplitLine[]) =>
         occurrenceSplitCharges(splitTemplates, lines, chargeFormat);
+      const overrideReceived = await this.overrideReceivedAmounts(
+        scheduled.id,
+        storedOverride?.splits,
+      );
       if (hasInlineSplits && postDto?.splits) {
         // Inline splits come from the client (the manual Post dialog resends the
         // scheduled/override splits verbatim). An investment line's stored FX
@@ -4722,6 +4786,13 @@ export class ScheduledTransactionsService {
               transferAccountId: split.transferAccountId || undefined,
               investment: split.investment,
               amount: Number(split.amount),
+              // What the dialog says arrived; a line that states nothing and
+              // continues an override line keeps that line's figure
+              // (INV-SCHEDSPLITFX-001).
+              transferTargetAmount:
+                split.transferTargetAmount ??
+                overrideReceived.continuing(split) ??
+                undefined,
               memo: split.memo || undefined,
             };
           }),
@@ -4777,6 +4848,7 @@ export class ScheduledTransactionsService {
               transferAccountId: split.transferAccountId || undefined,
               investment: split.investment,
               amount: Number(split.amount),
+              transferTargetAmount: overrideReceived.of(split) ?? undefined,
               memo: split.memo || undefined,
             };
           }),

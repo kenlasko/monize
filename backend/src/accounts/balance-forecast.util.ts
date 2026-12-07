@@ -56,9 +56,16 @@ export interface ForecastOccurrenceInput {
   transferAccountId: string | null;
   /**
    * A split's effective transfer lines: each credits its target account by the
-   * negated line amount, on top of the whole split moving `accountId`.
+   * negated line amount, on top of the whole split moving `accountId`. A
+   * line stating `receivedAmount` (unsigned, in its target's currency)
+   * credits that instead: the line amount is in the schedule's currency,
+   * which a cross-currency target cannot be charted in (INV-SCHEDSPLITFX-003).
    */
-  transferLines?: { transferAccountId: string; amount: number }[];
+  transferLines?: {
+    transferAccountId: string;
+    amount: number;
+    receivedAmount?: number | null;
+  }[];
   /**
    * The date the occurrence is applied on: the date it falls on (an override's
    * date when one moved it), or the first projected day for one already due
@@ -150,8 +157,16 @@ function deltaFor(
   if (o.accountId === accountId) delta += amount;
   if (o.transferAccountId === accountId) delta += Math.abs(amount);
   for (const l of o.transferLines ?? []) {
-    if (l.transferAccountId === accountId)
-      delta = roundMoney(delta - l.amount, decimals);
+    if (l.transferAccountId !== accountId) continue;
+    // A stated received amount is unsigned: it arrives when the line takes
+    // money out of the source, and leaves when the line brings money in.
+    const credit =
+      l.receivedAmount !== undefined && l.receivedAmount !== null
+        ? l.amount < 0
+          ? l.receivedAmount
+          : -l.receivedAmount
+        : -l.amount;
+    delta = roundMoney(delta + credit, decimals);
   }
   return delta;
 }

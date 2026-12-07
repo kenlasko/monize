@@ -78,6 +78,20 @@ class InlineSplitDto {
   @Max(999999999999)
   amount: number;
 
+  // What this transfer line says arrives, unsigned, in the target account's
+  // currency (INV-SCHEDSPLITFX-001): what the posting credits
+  // instead of the market conversion for its date.
+  @ApiPropertyOptional({
+    description:
+      "Amount received by the target account, in its currency; cross-currency transfer lines only",
+  })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @IsMoneyAmount()
+  @Min(0)
+  @Max(999999999999)
+  transferTargetAmount?: number | null;
+
   @ApiPropertyOptional({ description: "Memo for this split" })
   @IsOptional()
   @IsString()

@@ -19,6 +19,7 @@ import {
 } from "./scheduled-transaction-loan.service";
 import { LoanOccurrence } from "../loan-installments/project-loan-occurrences";
 import { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
+import { Account } from "../accounts/entities/account.entity";
 import { ScheduledTransactionOverride } from "./entities/scheduled-transaction-override.entity";
 import { InvestmentTransactionsService } from "../securities/investment-transactions.service";
 import {
@@ -74,6 +75,7 @@ describe("ScheduledOccurrenceService", () => {
   let service: ScheduledOccurrenceService;
   let scheduledRepo: Record<string, jest.Mock>;
   let overridesRepo: Record<string, jest.Mock>;
+  let accountsRepo: Record<string, jest.Mock>;
   let dataSource: DataSourceMock;
   let fx: InvestmentFxMock;
   let loanService: { projectLoanOccurrencesMany: jest.Mock };
@@ -100,7 +102,9 @@ describe("ScheduledOccurrenceService", () => {
   beforeEach(async () => {
     scheduledRepo = { createQueryBuilder: jest.fn() };
     overridesRepo = { find: jest.fn().mockResolvedValue([]) };
+    accountsRepo = { find: jest.fn().mockResolvedValue([]) };
     ({ dataSource } = createScopedDbMocks([
+      [Account, accountsRepo as never],
       [ScheduledTransaction, scheduledRepo as never],
       [ScheduledTransactionOverride, overridesRepo as never],
       [Currency, currencyPlacesRepoMock()],
@@ -352,6 +356,115 @@ describe("ScheduledOccurrenceService", () => {
    * counted a re-priced inflow as a bill in one direction and dropped a real
    * outflow in the other.
    */
+  describe("a transfer line's stated received amount (INV-SCHEDSPLITFX-003)", () => {
+    const splitSchedule = (): ScheduledTransaction =>
+      investmentSchedule({
+        id: "st-split-fx",
+        accountId: "cad-1",
+        name: "Rent and savings",
+        amount: -100,
+        isInvestment: false,
+        investmentAction: null,
+        investmentSecurityId: null,
+        isSplit: true,
+        splits: [
+          {
+            id: "sp-1",
+            kind: "transfer",
+            transferAccountId: "usd-1",
+            amount: -40,
+          },
+          { id: "sp-2", kind: "category", categoryId: "cat-1", amount: -60 },
+        ],
+      } as unknown as Partial<ScheduledTransaction>);
+
+    const overrideStating = (
+      pair: { from: string; to: string } | null,
+    ): ScheduledTransactionOverride =>
+      ({
+        id: "ovr-fx",
+        scheduledTransactionId: "st-split-fx",
+        originalDate: "2026-03-15",
+        overrideDate: "2026-03-15",
+        amount: -100,
+        isSplit: true,
+        splits: [
+          {
+            id: "os-1",
+            categoryId: null,
+            transferAccountId: "usd-1",
+            amount: -40,
+            transferTargetAmount: 28.75,
+            ...(pair && {
+              transferTargetFromCurrency: pair.from,
+              transferTargetToCurrency: pair.to,
+            }),
+          },
+          { id: "os-2", categoryId: "cat-1", amount: -60 },
+        ],
+      }) as unknown as ScheduledTransactionOverride;
+
+    const accounts = (source: string, target: string) =>
+      accountsRepo.find.mockResolvedValue([
+        { id: "cad-1", currencyCode: source },
+        { id: "usd-1", currencyCode: target },
+      ]);
+
+    const linesOf = async () =>
+      (
+        await service.expand(userId, [splitSchedule()], {
+          through: "2026-04-30",
+        })
+      ).map((o) => o.transferLines);
+
+    it("carries the override line's figure in the target's currency, and none for the template's lines", async () => {
+      overridesRepo.find.mockResolvedValue([
+        overrideStating({ from: "CAD", to: "USD" }),
+      ]);
+      accounts("CAD", "USD");
+
+      expect(await linesOf()).toEqual([
+        [
+          {
+            transferAccountId: "usd-1",
+            amount: -40,
+            categoryId: null,
+            receivedAmount: 28.75,
+            receivedCurrencyCode: "USD",
+          },
+        ],
+        // The next slot has no override: the template states nothing.
+        [{ transferAccountId: "usd-1", amount: -40, categoryId: null }],
+      ]);
+    });
+
+    it("ignores a figure once the pair it was stated for has moved", async () => {
+      overridesRepo.find.mockResolvedValue([
+        overrideStating({ from: "CAD", to: "USD" }),
+      ]);
+      // The target is a EUR account now: 28.75 was never a EUR figure.
+      accounts("CAD", "EUR");
+
+      expect((await linesOf())[0]).toEqual([
+        { transferAccountId: "usd-1", amount: -40, categoryId: null },
+      ]);
+    });
+
+    it("never trusts a figure with no recorded pair", async () => {
+      overridesRepo.find.mockResolvedValue([overrideStating(null)]);
+      accounts("CAD", "USD");
+
+      expect((await linesOf())[0]).toEqual([
+        { transferAccountId: "usd-1", amount: -40, categoryId: null },
+      ]);
+    });
+
+    it("reads no account when no override states a figure", async () => {
+      await linesOf();
+      expect(accountsRepo.find).not.toHaveBeenCalled();
+    });
+  });
+
   describe("mixed-sign split parent direction", () => {
     /**
      * An ordinary child beside an embedded SELL of 10 x 100. The SELL's stored

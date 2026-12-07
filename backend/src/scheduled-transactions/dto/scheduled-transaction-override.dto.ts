@@ -11,6 +11,7 @@ import {
   MaxLength,
   Min,
   Max,
+  ValidateIf,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
@@ -73,6 +74,20 @@ export class OverrideSplitDto {
   @Min(-999999999999)
   @Max(999999999999)
   amount: number;
+
+  // What this transfer line says arrives, unsigned, in the target account's
+  // currency (INV-SCHEDSPLITFX-001). The currency pair it belongs to is derived
+  // on the server from the two accounts; a request cannot name it.
+  @ApiPropertyOptional({
+    description:
+      "Amount received by the target account, in its currency; cross-currency transfer lines only",
+  })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @IsMoneyAmount()
+  @Min(0)
+  @Max(999999999999)
+  transferTargetAmount?: number | null;
 
   @ApiPropertyOptional({ description: "Memo for this split" })
   @IsOptional()

@@ -234,7 +234,17 @@ export class BalanceForecastService {
               to: null,
             } as const)
           : lineOnly
-            ? row.currencyCode !== account.currencyCode
+            ? row.currencyCode !== account.currencyCode &&
+              // A line that states what this account receives needs no rate:
+              // the figure is already in the account's currency.
+              !occurrence.transferLines
+                .filter((l) => l.transferAccountId === accountId)
+                .every(
+                  (l) =>
+                    l.receivedAmount !== undefined &&
+                    l.receivedAmount !== null &&
+                    l.receivedCurrencyCode === account.currencyCode,
+                )
               ? ({
                   reason: "crossCurrencyTransfer",
                   from: row.currencyCode,
