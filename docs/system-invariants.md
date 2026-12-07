@@ -10824,12 +10824,17 @@ Enforcement         The action list is a closed union: RULE_ACTION_TYPES and
                     structural_not_allowed_for_actor while category, payee,
                     description and tag actions still apply. The auto-post
                     cron has no actor of its own, so its posting is the write
-                    of whoever last wrote what it posts: a schedule and an
+                    of whoever last changed what it posts: a schedule and an
                     occurrence override carry written_by_delegate (migration
-                    20261207044438_scheduled_written_by_delegate.sql), set by
-                    the controller from req.user.isActing on a create or an
-                    edit (true for an acting delegate, false for the owner,
-                    untouched by an internal write), and post() under the
+                    20261207044438_scheduled_written_by_delegate.sql), set
+                    from req.user.isActing on a create, and on an edit only
+                    when the edit changes what the row posts (true for an
+                    acting delegate, false for the owner). The edit compares
+                    readSchedulePostingContent / readOverridePostingContent
+                    (schedule-posting-content.ts) before and after its write,
+                    inside its transaction; a pause, a date move, an auto-post
+                    toggle or an unchanged resend of the form leaves the
+                    marker, and so does an internal write. post() under the
                     schedule and override row locks passes actorIsNotOwner on
                     an automatic post when either is set. Which occurrences the
                     cron posts is unchanged (occurrenceAutoPosts, the undo's
@@ -10861,7 +10866,7 @@ Failure response    A submitted action outside the union is refused by
                     (errors.transactionRules.targetAccountChanged) before any
                     write, and the client previews again. A schedule or override
                     written before the migration is not known to be a
-                    delegate's and reads false.
+                    delegate's and reads false (the gap under Status).
 Required tests      Present: rule-effects.spec.ts ("changes only category, payee
                     and tags: never amount, account, date, status or a link (I1)")
                     and transaction-rules-applier.service.spec.ts ("never updates
@@ -10940,13 +10945,25 @@ Required tests      Present: rule-effects.spec.ts ("changes only category, payee
                     or edited last, and an occurrence whose override a delegate
                     created or edited, each auto-post as a plain row with no
                     counterpart; the owner's own schedule, and a delegate's
-                    schedule the owner saved since, run the owner's conversion;
+                    schedule the owner changed since, run the owner's
+                    conversion; a delegate's pause, resume, unchanged resend
+                    or occurrence auto-post toggle on the owner's schedule
+                    keeps the owner's conversion, and the owner's pause and
+                    resume of a delegate's schedule keeps it plain.
                     scheduled-transactions.controller.spec.ts asserts the
-                    marker comes from req.user.isActing.
-Status              enforced
+                    marker comes from req.user.isActing on every create and
+                    edit route; schedule-posting-content.spec.ts holds the
+                    timing column lists to database/schema.sql.
+Status              partial
 ```
 
-Status is `enforced`. The last gaps closed: a manual run now reads its target
+Status is `partial` for one gap the data cannot close: a schedule or an
+occurrence override an acting delegate wrote before migration
+`20261207044438_scheduled_written_by_delegate.sql` reads `written_by_delegate =
+false`, because nothing recorded the actor (`action_history` keeps none), so its
+automatic posting still runs the owner's structural rules until a delegate next
+changes what it posts. Every write since the migration is covered. The gaps
+closed most recently: a manual run now reads its target
 accounts again under the locks it takes before its first write and refuses, with
 409 `PREVIEW_CHANGED` and nothing written, when one closed since the plan
 (rather than rolling back on a generic closed-account error, or, for a
@@ -10956,7 +10973,10 @@ under its lock for every date; and the run's account-lock order has its
 two-connection test; and the auto-post cron, which used to run the owner's
 structural rules on a schedule or override an acting delegate wrote, now posts it
 as a non-owner's write, from the `written_by_delegate` marker the schedule and
-the override carry (the gap the entry used to list as accepted). Earlier: the
+the override carry (the gap the entry used to list as accepted); the marker
+moves only on an edit that changes what the row posts, so a delegate pausing the
+owner's schedule does not switch the owner's rules off, and the owner pausing a
+delegate's schedule does not switch them on. Earlier: the
 undo of a structural run, and of a create a rule restructured, dispatches the
 net-worth recompute for every account it moved after the commit; and a target
 account closed while a create or an import waits on it skips the action,

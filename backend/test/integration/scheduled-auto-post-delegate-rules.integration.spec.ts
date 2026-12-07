@@ -235,12 +235,82 @@ describe("Auto-post of a schedule a delegate wrote (integration)", () => {
     await expectConvertedPost(created.id);
   });
 
-  it("runs them again once the owner has saved the delegate's schedule", async () => {
+  it("runs them again once the owner has changed the delegate's schedule", async () => {
     const created = await asOwner(() =>
       controller.create(delegateReq(), scheduleDto()),
     );
     await asOwner(() =>
-      controller.update(ownerReq(), created.id, { amount: -250 } as never),
+      controller.update(ownerReq(), created.id, { amount: -255 } as never),
+    );
+    await runCron();
+    await expectConvertedPost(created.id);
+  });
+
+  // Whose write the posting is follows a change to WHAT it posts. A pause, a
+  // resume or a form resent unchanged is not one, in either direction: a
+  // delegate who only pauses the owner's loan schedule must not switch the
+  // owner's transfer rule off, and the owner pausing the delegate's schedule
+  // must not run the owner's rules on the delegate's content.
+  it("keeps the owner's rules when the delegate only pauses and resumes the owner's schedule", async () => {
+    const created = await asOwner(() =>
+      controller.create(ownerReq(), scheduleDto()),
+    );
+    await asOwner(() =>
+      controller.update(delegateReq(), created.id, {
+        isActive: false,
+      } as never),
+    );
+    await asOwner(() =>
+      controller.update(delegateReq(), created.id, {
+        isActive: true,
+        reminderDaysBefore: 5,
+      } as never),
+    );
+    await runCron();
+    await expectConvertedPost(created.id);
+  });
+
+  it("keeps the owner's rules when the delegate resends the owner's schedule unchanged", async () => {
+    const created = await asOwner(() =>
+      controller.create(ownerReq(), scheduleDto()),
+    );
+    await asOwner(() =>
+      controller.update(delegateReq(), created.id, scheduleDto()),
+    );
+    await runCron();
+    await expectConvertedPost(created.id);
+  });
+
+  it("keeps the delegate's schedule the delegate's when the owner only pauses and resumes it", async () => {
+    const created = await asOwner(() =>
+      controller.create(delegateReq(), scheduleDto()),
+    );
+    await asOwner(() =>
+      controller.update(ownerReq(), created.id, { isActive: false } as never),
+    );
+    await asOwner(() =>
+      controller.update(ownerReq(), created.id, { isActive: true } as never),
+    );
+    await runCron();
+    await expectPlainPost(created.id);
+  });
+
+  it("keeps the owner's rules when the delegate only switches an occurrence's auto-post", async () => {
+    const created = await asOwner(() =>
+      controller.create(ownerReq(), scheduleDto()),
+    );
+    const override = await asOwner(() =>
+      controller.createOverride(ownerReq(), created.id, {
+        originalDate: due,
+        overrideDate: due,
+        amount: -260,
+      } as never),
+    );
+    await asOwner(() =>
+      controller.updateOverride(delegateReq(), created.id, override.id, {
+        autoPost: true,
+        amount: -260,
+      } as never),
     );
     await runCron();
     await expectConvertedPost(created.id);

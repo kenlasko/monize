@@ -111,6 +111,7 @@ import {
   claimedSlotsFrom,
   ScheduleCursorChange,
 } from "./schedule-cursor";
+import { readSchedulePostingContent } from "./schedule-posting-content";
 import {
   SCHEDULED_POSTING_ACTION,
   SCHEDULED_POSTING_ENTITY_TYPE,
@@ -3613,6 +3614,16 @@ export class ScheduledTransactionsService {
           ),
         );
       }
+      // What the schedule posts, read under the row lock before this write
+      // touches anything: whose write its automatic posting is follows a
+      // change to it, never a pause, a date move or a resent form
+      // (INV-RULE-001; schedule-posting-content.ts).
+      // Skipped when the marker already names this editor's kind.
+      const postingContentBefore =
+        options.actorIsDelegate !== undefined &&
+        current.writtenByDelegate !== options.actorIsDelegate
+          ? await readSchedulePostingContent(m, id)
+          : null;
       // Ownership of a payee or security this write stores; a value the row
       // already holds is not re-judged (forms resend it unchanged).
       const writtenPayeeId = fieldsToUpdate.payeeId as
@@ -3887,13 +3898,6 @@ export class ScheduledTransactionsService {
         await clearScheduledInvestmentCharges(m, userId, id);
       }
 
-      // Who wrote the schedule last decides whether its automatic posting
-      // runs the owner's structural rules (INV-RULE-001): an acting delegate
-      // marks it, the owner's own save clears it.
-      if (options.actorIsDelegate !== undefined) {
-        fieldsToUpdate.writtenByDelegate = options.actorIsDelegate;
-      }
-
       if (Object.keys(fieldsToUpdate).length > 0) {
         await m.update(ScheduledTransaction, id, fieldsToUpdate);
       }
@@ -3976,6 +3980,20 @@ export class ScheduledTransactionsService {
               .update(loanAccount.id, accountUpdate);
           }
         }
+      }
+
+      // Whose write the schedule's automatic posting is (INV-RULE-001): this
+      // editor's, only when this write changed what it posts. An acting
+      // delegate's change marks it, the owner's own change clears it, and a
+      // pause, a date move or an unchanged resend leaves it as it was.
+      if (
+        postingContentBefore !== null &&
+        options.actorIsDelegate !== undefined &&
+        (await readSchedulePostingContent(m, id)) !== postingContentBefore
+      ) {
+        await m.update(ScheduledTransaction, id, {
+          writtenByDelegate: options.actorIsDelegate,
+        });
       }
     });
 

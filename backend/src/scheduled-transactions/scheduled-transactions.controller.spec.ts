@@ -776,6 +776,23 @@ describe("ScheduledTransactionsController", () => {
         { actorIsDelegate: false },
       );
     });
+
+    it("tells the service an acting delegate edits the occurrence, from the verified identity", async () => {
+      mockService.updateOverride.mockResolvedValue({ id: "ov-1" });
+      await controller.updateOverride(
+        { user: { id: "owner-1", isActing: true, delegationId: "g1" } },
+        "st-1",
+        "ov-1",
+        { amount: 1 } as any,
+      );
+      expect(mockService.updateOverride).toHaveBeenCalledWith(
+        "owner-1",
+        "st-1",
+        "ov-1",
+        { amount: 1 },
+        { actorIsDelegate: true },
+      );
+    });
   });
 
   describe("removeOverride()", () => {
