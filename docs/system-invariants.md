@@ -75,7 +75,7 @@ implied.
 | INV-SPLITFX-002 | A split line's recorded received amount survives every rewrite that does not change the line | enforced |
 | INV-SPLITFX-003 | Only the owner's read carries a split line's counterpart | enforced |
 | INV-REGISTER-001 | A row's running balance is the same figure whichever way the date register runs, and no balance is shown under any other order | enforced |
-| INV-REGISTER-002 | A select-all bulk update or delete never reaches a row the register hid under the same filters | partial |
+| INV-REGISTER-002 | A select-all bulk update or delete never reaches a row the register hid under the same filters, and is confirmed at the count it acts on | enforced |
 | INV-REDEEM-001 | A redemption's accrued interest moves cash once and is income once | enforced |
 | INV-RECONCILE-001 | While the strict lock is on, a reconciled transaction is not altered | enforced |
 | INV-DELEGATION-001 | A grantee's write is authorized in the transaction that writes it, and a revoke is final | enforced |
@@ -875,10 +875,16 @@ Enforcement         Client: bulkSelectionFilters (frontend
                     caller's own rows, never another joint member's. The
                     page opens neither confirmation until the count has
                     answered, and opens none when it fails.
-Concurrency scope   one bulk command's selection, read before its write
-                    transaction as before
-Retry semantics     unchanged: a retried select-all resolves the selection
-                    again under the same filters.
+Concurrency scope   a confirmed snapshot (the maintainer's decision on #2886):
+                    a select-all acts on the selection it reads at the start
+                    of the command, before the write transaction, as a
+                    hand-picked (ids) selection acts on its ids. A row that
+                    stops matching the filter between that read and the write
+                    is still written; the row locks and refusals inside the
+                    write (VOID crossing, reconciled lock, category fit) still
+                    apply to it.
+Retry semantics     a retried select-all resolves the selection again under
+                    the same filters.
 Failure response    a tag-key contains/notContains filter without a term is no
                     condition, as on the register (parseTagKeyFilter); an
                     unknown filter field is a 400. A count that fails opens no
@@ -898,7 +904,9 @@ Required tests      PG integration (required):
                     more: a split with one uncategorised line under
                     "uncategorized", a split with a transfer line under
                     "transfer", another joint member's row, and a
-                    report-scoped selection.
+                    report-scoped selection. Its snapshot case changes a
+                    selected row's status between the selection read and the
+                    write and asserts the row is still written.
                     Unit: register-row-narrowing.spec.ts,
                     transaction-bulk-update.service.spec.ts (every filter
                     reaches the selection query; the count is the resolved
@@ -908,17 +916,20 @@ Required tests      PG integration (required):
                     bulk-selection-filters.test.ts, transactions.test.ts and
                     the transactions page.test.tsx select-all delete payload
                     and its confirmation at the server's count.
-Status              partial
+Status              enforced
 ```
 
-Why partial: the bulk selection is deliberately narrower than the register in
-three places (the maintainer's decision on #2886 was to narrow the count to
-the bulk scope rather than widen the write): the "uncategorized" and
-"transfer" arms (the `shortcut:` in `applyCategoryFilters` of
-`transaction-bulk-update.service.ts`; widening either lets a recategorisation
-rewrite a split's hidden lines, split-bulk-update.md I2) and another joint
-member's rows. The confirmation counts the bulk scope, so the person confirms
-what changes. The category, payee, tag-id, amount and
+The bulk selection is deliberately narrower than the register in three places
+(the maintainer's decision on #2886 was to narrow the count to the bulk scope
+rather than widen the write): the "uncategorized" and "transfer" arms (the
+`shortcut:` in `applyCategoryFilters` of `transaction-bulk-update.service.ts`;
+widening either lets a recategorisation rewrite a split's hidden lines,
+split-bulk-update.md I2) and another joint member's rows. The confirmation
+counts the bulk scope, so the person confirms what changes. A select-all over
+more than about 65,000 rows fails before any write, because the bulk
+pipeline's internal id lists bind one placeholder per id; the maintainer
+declined to change that on #2886. What a reviewer should still watch: the
+category, payee, tag-id, amount and
 search arms are still the bulk service's own clauses (the same parser for
 search), not shared with the listing. They had already drifted once: the tag
 arm joined a split line's tags off its own alias, so line 1's category and

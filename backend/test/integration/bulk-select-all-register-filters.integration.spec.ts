@@ -424,6 +424,47 @@ describe("Select-all bulk commands honour every register filter", () => {
     });
   });
 
+  // The maintainer's decision on #2886: a select-all acts on the selection it
+  // read, a snapshot taken before the write transaction. A row that stops
+  // matching the filter between that read and the write is still written.
+  it("acts on the selection it read, even if a row stops matching before the write", async () => {
+    await withUserContext(userId, async () => {
+      const pending = await create(-10, TransactionStatus.UNRECONCILED);
+      const filters: BulkUpdateFilterDto = {
+        accountIds: [accountId],
+        statuses: [TransactionStatus.UNRECONCILED],
+      };
+      const bulk = service["bulkUpdateService"] as unknown as {
+        classifyTargets: (...args: unknown[]) => Promise<unknown>;
+      };
+      const classify = bulk.classifyTargets.bind(bulk);
+      const between = jest
+        .spyOn(bulk, "classifyTargets")
+        .mockImplementation(async (...args: unknown[]) => {
+          // A concurrent edit after the selection was read, before the write.
+          await db.query(
+            "UPDATE transactions SET status = 'CLEARED' WHERE id = $1",
+            [pending],
+          );
+          return classify(...args);
+        });
+      try {
+        const result = await service.bulkUpdate(userId, {
+          mode: "filter",
+          filters,
+          description: "bulk-edited",
+        });
+
+        expect(between).toHaveBeenCalledTimes(1);
+        expect(result.updated).toBe(1);
+        expect(await idsWithDescription("bulk-edited")).toEqual([pending]);
+        expect(await registerIds(filters)).toEqual([]);
+      } finally {
+        between.mockRestore();
+      }
+    });
+  });
+
   /**
    * The count a select-all's confirmation shows is the count the bulk command
    * acts on (countBulkSelection, through the write's own selection), not the
