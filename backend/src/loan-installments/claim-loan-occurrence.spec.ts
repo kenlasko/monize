@@ -60,6 +60,8 @@ describe("claimLoanOccurrence", () => {
     interest: 500,
     extraPrincipal: 0,
     toleranceApplied: 0,
+    fees: [],
+    feeTotal: 0,
     policy: { excess: "extra_principal", shortfall: "refuse" },
     advancesCursor: true,
     ...over,

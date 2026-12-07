@@ -120,7 +120,7 @@ implied.
 | INV-LOAN-008 | One settlement per scheduled occurrence, and the claim commits with the split | enforced |
 | INV-LOAN-009 | An annuity installment's payment is the one stated for its own due date | enforced |
 | INV-LOAN-010 | A loan's interest category and its managed payment template's interest line change together | enforced |
-| INV-LOAN-011 | A mortgage fee line is priced from its own terms at the installment's date, and the bill is the loan portion plus its fee lines | partial |
+| INV-LOAN-011 | A mortgage fee line is priced from its own terms at the installment's date, and the bill is the loan portion plus its fee lines | enforced |
 | INV-LOAN-HISTORY-001 | Historical loan interest counted as paid is ledger-backed | partial |
 | INV-BOND-001 | A bond's published terms, period rates, instruments and programs are immutable | enforced |
 | INV-BOND-002 | A missing bond rate is unknown, never substituted | enforced |
@@ -4904,8 +4904,8 @@ Statement           A mortgage's configured fees (loan_fees) are lines of its
                     payment, or annual over the periods per year), in whole
                     minor units. The loan pricing divides only the loan
                     portion (the bill minus its fee lines), and every template
-                    rewrite, posting and projection answers the bill as the
-                    loan portion plus its fee lines.
+                    rewrite, posting, projection and settlement answers the
+                    bill as the loan portion plus its fee lines.
 Source of truth     loan_fees; the template's scheduled_transaction_splits,
                     read under the schedule row lock.
 Enforcement         priceLoanFee (backend/src/loan-installments/loan-fees.ts);
@@ -4913,7 +4913,11 @@ Enforcement         priceLoanFee (backend/src/loan-installments/loan-fees.ts);
                     loan portion (price-installment.ts); applyLoanTemplateRewrite
                     writes fee lines and parent together; the posting keeps the
                     stored fee lines (the bill shown is never resized);
-                    projectLoanOccurrences reprices them per slot.
+                    projectLoanOccurrences reprices them per slot;
+                    planLoanSettlement reprices them at the matched slot on
+                    the folded debt, writes them as their own lines and runs
+                    the amount policy over the loan portion, from fees
+                    loadLoanSettlementFacts reads after the settlement locks.
                     UNIQUE (account_id, category_id) on loan_fees; the fee
                     service refuses the interest category, and
                     planLoanInterestRelink refuses a fee's category.
@@ -4933,17 +4937,18 @@ Required tests      Met: loan-installments/loan-fees.spec.ts (pricing,
                     scheduled-transaction-loan.service.spec.ts (posting),
                     loan-fees/loan-fees.service.spec.ts (replace),
                     loan-mortgage-account.service.spec.ts (create),
-                    loan-interest-category.spec.ts, and against PostgreSQL
+                    loan-interest-category.spec.ts,
+                    plan-loan-settlement.spec.ts and
+                    loan-settlement-facts.spec.ts (settlement), and against
+                    PostgreSQL
                     test/integration/mortgage-fees.integration.spec.ts (the
                     replace, a fee-carrying posting and its advancement, the
-                    one-fee-per-category index).
-Known gaps          The settlement planner (payment matching) does not price
-                    fee lines and refuses such a template as managedTemplate
-                    missing. Fees and a matching rule are therefore refused
-                    together on the create, the payment setup, the rule create
-                    and the fee replace, so payment matching is not available
-                    to a fee-carrying mortgage until that phase lands.
-Status              partial
+                    one-fee-per-category index) and
+                    test/integration/mortgage-fee-settlement.integration.spec.ts
+                    (a fee-carrying settlement, its claim and the next slot).
+Known gaps          None known. Fees and a payment matching rule combine on
+                    every path (docs/specs/mortgage-fees.md section 8).
+Status              enforced
 ```
 
 ### INV-LOAN-HISTORY-001 -- historical loan interest counted as paid is ledger-backed
