@@ -1,0 +1,340 @@
+import type { LineMark, LineMarks, MarkKind } from '@/lib/email-receipt-marks';
+
+/**
+ * An email's HTML with the profile editor's marks drawn into it, for the
+ * editor's preview frame (`EmailPreviewFrame`). Pure apart from `DOMParser`.
+ *
+ * The server reads an HTML part as lines (`backend/src/email-receipts/imap/html-lines.util.ts`):
+ * text in document order, invisible characters dropped, whitespace folded, a
+ * line ended at every block element and table cell. This file finds each line
+ * again in the parsed document's text, folded the same way, searching forward
+ * from the previous line so a word that repeats ("Total") is found where the
+ * line that read it is. It then wraps what a mark covers in `<mark>` elements
+ * whose `data-mz-*` attributes name the fields (`markStyles` draws them).
+ *
+ * The document is parsed with `DOMParser`, which builds an inert document: no
+ * script runs and nothing is fetched. The result is markup for a sandboxed
+ * frame, never for this page's DOM.
+ *
+ * A line the search cannot place is reported in `missing` rather than guessed:
+ * the lines of a profile that reads the email's TEXT part need not be in its
+ * HTML at all. A `[image: alt]` line marks the image with that alt text and a
+ * `<https://...>` line the link to that address.
+ */
+
+/**
+ * The characters a parser drops before it reads a line (`INVISIBLE` in
+ * `backend/src/email-receipts/parsing/receipt-lines.ts`, which
+ * `email-html-marks.contract.test.ts` holds this to).
+ */
+export const INVISIBLE_CHARACTERS = /͏|[­؜᠎​-‏‪-‮⁠-⁤⁦-⁯﻿]/;
+
+/** Elements whose text the server never reads as lines. */
+const SKIPPED = new Set(['HEAD', 'TITLE', 'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
+
+/**
+ * Elements that end a line on the server (`BLOCK_TAGS` in `html-lines.util.ts`):
+ * text in two of them is apart even when no whitespace separates the tags, as
+ * in minified mail. The fold puts a space between them, so a text-part line
+ * that spans two cells ("Total $9.99") is found as the reader sees it.
+ */
+export const BLOCK_ELEMENTS: ReadonlySet<string> = new Set(
+  [
+    'p', 'div', 'br', 'tr', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'section', 'article', 'header',
+    'footer', 'blockquote', 'hr', 'td', 'th', 'ul', 'ol', 'dl', 'dt', 'dd', 'thead', 'tbody', 'tfoot', 'caption',
+    'main', 'nav', 'aside', 'figure', 'figcaption', 'form', 'address', 'center',
+  ].map((tag) => tag.toUpperCase()),
+);
+
+function blockOf(node: Node): Element | null {
+  for (let at = node.parentElement; at !== null; at = at.parentElement) {
+    if (BLOCK_ELEMENTS.has(at.tagName)) return at;
+  }
+  return null;
+}
+
+const IMAGE_LINE = /^\[image: (.*)\]$/;
+const LINK_LINE = /^<(https?:\/\/.*)>$/;
+
+/** The attribute each kind of mark writes; its value is the space-separated fields. */
+export const MARK_ATTRIBUTES: Readonly<Record<MarkKind, string>> = {
+  value: 'data-mz-value',
+  line: 'data-mz-line',
+  label: 'data-mz-label',
+  item: 'data-mz-item',
+  section: 'data-mz-section',
+  guard: 'data-mz-guard',
+};
+
+interface Folded {
+  /** The document's text, folded as a line is. */
+  text: string;
+  /** For each character of `text`, the text node and offset it came from; null for a space the fold put between two blocks. */
+  nodes: Array<Text | null>;
+  offsets: number[];
+}
+
+function isSkipped(node: Node): boolean {
+  for (let at = node.parentElement; at !== null; at = at.parentElement) {
+    if (SKIPPED.has(at.tagName)) return true;
+  }
+  return false;
+}
+
+/** The body's text in document order, invisible characters dropped and whitespace runs folded to one space. */
+function foldDocument(doc: Document): Folded {
+  const out: Folded = { text: '', nodes: [], offsets: [] };
+  const parts: string[] = [];
+  const walker = doc.createTreeWalker(doc.body ?? doc.documentElement, NodeFilter.SHOW_TEXT);
+  let lastWasSpace = true;
+  let lastBlock: Element | null | undefined;
+  for (let node = walker.nextNode() as Text | null; node !== null; node = walker.nextNode() as Text | null) {
+    if (isSkipped(node)) continue;
+    const block = blockOf(node);
+    if (lastBlock !== undefined && block !== lastBlock && !lastWasSpace) {
+      parts.push(' ');
+      out.nodes.push(null);
+      out.offsets.push(0);
+      lastWasSpace = true;
+    }
+    lastBlock = block;
+    const data = node.data;
+    for (let i = 0; i < data.length; i++) {
+      const ch = data[i];
+      if (INVISIBLE_CHARACTERS.test(ch)) continue;
+      const space = /\s/.test(ch);
+      if (space && lastWasSpace) continue;
+      parts.push(space ? ' ' : ch);
+      out.nodes.push(node);
+      out.offsets.push(i);
+      lastWasSpace = space;
+    }
+  }
+  out.text = parts.join('');
+  return out;
+}
+
+/** What one line was found as: a range of the folded text, or an element (an image, a link). */
+type Placement = { from: number; to: number } | { element: Element };
+
+/**
+ * Where each line lies in the document, searching forward from where the
+ * previous line was found; a line not found after it is looked for from the
+ * start (the lines of a text part can come in another order), and is missing
+ * when it is nowhere.
+ */
+function placeLines(doc: Document, folded: Folded, lines: readonly string[]): Map<number, Placement> {
+  const placed = new Map<number, Placement>();
+  const usedElements = new Set<Element>();
+  let cursor = 0;
+  lines.forEach((line, index) => {
+    if (line === '') return;
+    const image = IMAGE_LINE.exec(line);
+    const link = image ? null : LINK_LINE.exec(line);
+    if (image || link) {
+      const candidates = image
+        ? [...doc.querySelectorAll('img')].filter((el) => (el.getAttribute('alt') ?? '').replace(/\s+/g, ' ').trim() === image[1])
+        : [...doc.querySelectorAll('a[href]')].filter((el) => el.getAttribute('href') === link![1]);
+      const element = candidates.find((el) => !usedElements.has(el));
+      if (element) {
+        usedElements.add(element);
+        placed.set(index + 1, { element });
+        return;
+      }
+      // A link line may also just be printed text: fall through to the text search.
+    }
+    let at = folded.text.indexOf(line, cursor);
+    if (at !== -1) {
+      cursor = at + line.length;
+    } else {
+      at = folded.text.indexOf(line);
+    }
+    if (at !== -1) placed.set(index + 1, { from: at, to: at + line.length });
+  });
+  return placed;
+}
+
+/** One character's marks, as the attributes its `<mark>` carries. */
+type CharMarks = Map<string, Set<string>>;
+
+function attributeKey(marks: CharMarks, tint: number | undefined): string {
+  const keys = [...marks.entries()]
+    .map(([attr, fields]) => `${attr}=${[...fields].sort().join(' ')}`)
+    .sort();
+  return `${keys.join('|')}#${tint ?? ''}`;
+}
+
+/** Replace one text node with its pieces, each run of marked characters wrapped in one `<mark>`. */
+function wrapNode(doc: Document, node: Text, marks: Map<number, { marks: CharMarks; tint?: number }>): void {
+  const data = node.data;
+  const fragment = doc.createDocumentFragment();
+  let runStart = 0;
+  let runKey = '';
+  const flush = (end: number) => {
+    if (end <= runStart) return;
+    const text = data.slice(runStart, end);
+    const info = marks.get(runStart);
+    if (runKey === '' || info === undefined) {
+      fragment.appendChild(doc.createTextNode(text));
+    } else {
+      const mark = doc.createElement('mark');
+      mark.setAttribute('data-mz', '');
+      for (const [attr, fields] of info.marks) mark.setAttribute(attr, [...fields].sort().join(' '));
+      if (info.tint !== undefined) mark.setAttribute('data-mz-tint', String(info.tint));
+      mark.textContent = text;
+      fragment.appendChild(mark);
+    }
+  };
+  for (let i = 0; i <= data.length; i++) {
+    const info = i < data.length ? marks.get(i) : undefined;
+    const key = i === data.length ? '\u0000end' : info === undefined ? '' : attributeKey(info.marks, info.tint);
+    if (i === 0) {
+      runKey = key;
+      continue;
+    }
+    if (key !== runKey) {
+      flush(i);
+      runStart = i;
+      runKey = key;
+    }
+  }
+  node.replaceWith(fragment);
+}
+
+function markElement(element: Element, marks: readonly LineMark[]): void {
+  element.setAttribute('data-mz', '');
+  for (const mark of marks) {
+    const attr = MARK_ATTRIBUTES[mark.kind === 'value' ? 'line' : mark.kind];
+    const current = element.getAttribute(attr);
+    const fields = new Set((current ?? '').split(' ').filter(Boolean));
+    fields.add(mark.field);
+    element.setAttribute(attr, [...fields].sort().join(' '));
+  }
+}
+
+export interface MarkedEmailHtml {
+  /** The whole document, marks drawn in, serialized: give it to the frame's `srcDoc` behind its policy. */
+  html: string;
+  /** The marked lines (1-based) that could not be found in the HTML. */
+  missing: number[];
+}
+
+/**
+ * Draw `marks` (by 1-based line of `lines`, the lines the profile read) into
+ * `html`. Line 0, the subject, is not in the body and is left to the caller.
+ */
+export function markEmailHtml(html: string, lines: readonly string[], marks: LineMarks): MarkedEmailHtml {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const wanted = [...marks.keys()].filter((line) => line > 0 && line <= lines.length);
+  if (wanted.length === 0) return { html: serialize(doc), missing: [] };
+
+  const folded = foldDocument(doc);
+  const placed = placeLines(doc, folded, lines);
+  const missing: number[] = [];
+  const perNode = new Map<Text, Map<number, { marks: CharMarks; tint?: number }>>();
+
+  const cover = (from: number, to: number, mark: LineMark) => {
+    const attr = MARK_ATTRIBUTES[mark.kind];
+    for (let k = from; k < to; k++) {
+      const node = folded.nodes[k];
+      // A space between two blocks is no character of the email: nothing to wrap.
+      if (node === null) continue;
+      // The whitespace a fold dropped between two characters of one node is covered too.
+      const first = folded.offsets[k];
+      const next = k + 1 < to && folded.nodes[k + 1] === node ? folded.offsets[k + 1] : first + 1;
+      let byOffset = perNode.get(node);
+      if (byOffset === undefined) {
+        byOffset = new Map();
+        perNode.set(node, byOffset);
+      }
+      for (let offset = first; offset < next; offset++) {
+        let info = byOffset.get(offset);
+        if (info === undefined) {
+          info = { marks: new Map() };
+          byOffset.set(offset, info);
+        }
+        let fields = info.marks.get(attr);
+        if (fields === undefined) {
+          fields = new Set();
+          info.marks.set(attr, fields);
+        }
+        fields.add(mark.field);
+        if (mark.tint !== undefined) info.tint = mark.tint;
+      }
+    }
+  };
+
+  for (const line of wanted.sort((a, b) => a - b)) {
+    const where = placed.get(line);
+    const lineMarks = marks.get(line) ?? [];
+    if (where === undefined) {
+      missing.push(line);
+      continue;
+    }
+    if ('element' in where) {
+      markElement(where.element, lineMarks);
+      continue;
+    }
+    for (const mark of lineMarks) {
+      if (mark.kind === 'value' && mark.start !== undefined && mark.end !== undefined) {
+        const start = Math.min(mark.start, where.to - where.from);
+        const end = Math.min(mark.end, where.to - where.from);
+        if (end > start) cover(where.from + start, where.from + end, mark);
+      } else {
+        cover(where.from, where.to, mark);
+      }
+    }
+  }
+  for (const [node, byOffset] of perNode) wrapNode(doc, node, byOffset);
+  return { html: serialize(doc), missing };
+}
+
+function serialize(doc: Document): string {
+  return `<!doctype html>${doc.documentElement.outerHTML}`;
+}
+
+/** The id of the style element the frame's focus rules live in, so a focus change rewrites only that. */
+export const FOCUS_STYLE_ID = 'monize-mark-focus';
+
+/** The fill of a field's marks while it is not focused (a cool blue), and while it is (amber). */
+const BASE_RULES = [
+  'mark[data-mz]{background:transparent;color:inherit;padding:0}',
+  '[data-mz-line]{background:rgba(59,130,246,.14)!important}',
+  '[data-mz-item][data-mz-tint="0"]{background:rgba(16,185,129,.16)!important}',
+  '[data-mz-item][data-mz-tint="1"]{background:rgba(16,185,129,.32)!important}',
+  '[data-mz-label]{text-decoration:underline dotted rgba(59,130,246,.9)!important;text-decoration-thickness:2px!important}',
+  '[data-mz-guard]{outline:1px dashed rgba(107,114,128,.9)!important}',
+  '[data-mz-section]{outline:2px solid rgba(139,92,246,.75)!important;outline-offset:1px}',
+  '[data-mz-value]{background:rgba(59,130,246,.38)!important;border-radius:2px}',
+  'img[data-mz]{outline:3px solid rgba(59,130,246,.6)!important}',
+].join('\n');
+
+/** The base rules for every mark, for a `<style>` in the frame's head. */
+export function markStyles(): string {
+  return BASE_RULES;
+}
+
+/** A selector matching every mark of `field`, whatever its kind. */
+export function focusSelector(field: string): string {
+  return Object.values(MARK_ATTRIBUTES)
+    .map((attr) => `[${attr}~="${cssString(field)}"]`)
+    .join(',');
+}
+
+/** The rules that draw `field`'s marks strongly; empty when no field is focused. */
+export function focusStyles(field: string | null): string {
+  if (field === null) return '';
+  const f = cssString(field);
+  return [
+    `[data-mz-line~="${f}"],[data-mz-item~="${f}"]{background:rgba(245,158,11,.28)!important}`,
+    `[data-mz-label~="${f}"]{text-decoration-color:rgb(217,119,6)!important}`,
+    `[data-mz-guard~="${f}"],[data-mz-section~="${f}"]{outline:2px solid rgb(217,119,6)!important}`,
+    `[data-mz-value~="${f}"]{background:rgba(245,158,11,.75)!important;outline:2px solid rgb(217,119,6)!important}`,
+    `img[data-mz-line~="${f}"]{outline:3px solid rgb(217,119,6)!important}`,
+  ].join('\n');
+}
+
+/** A field name inside a quoted CSS attribute value: the names are identifiers, but nothing else gets through. */
+function cssString(value: string): string {
+  return value.replace(/[^A-Za-z0-9_-]/g, '');
+}

@@ -25,6 +25,7 @@ import type {
   EmailReceiptOAuthProvider,
   EmailReceiptOAuthProviders,
   EmailReceiptParser,
+  EmailReceiptParserReadResult,
   EmailReceiptParserTestResult,
   EmailReceiptPollResult,
   EmailReceiptsOverview,
@@ -446,6 +447,15 @@ export const emailReceiptsApi = {
     /** Read a stored email with a definition that is not saved; writes nothing. */
     test: async (payload: TestEmailReceiptParserPayload): Promise<EmailReceiptParserTestResult> => {
       const response = await apiClient.post<EmailReceiptParserTestResult>(`${PARSERS}/test`, payload);
+      return response.data;
+    },
+
+    /**
+     * What a definition that is not saved reads from a stored email, without the
+     * transaction search: the profile editor asks for it as a profile is typed.
+     */
+    read: async (payload: TestEmailReceiptParserPayload, signal?: AbortSignal): Promise<EmailReceiptParserReadResult> => {
+      const response = await apiClient.post<EmailReceiptParserReadResult>(`${PARSERS}/read`, payload, { signal });
       return response.data;
     },
   },

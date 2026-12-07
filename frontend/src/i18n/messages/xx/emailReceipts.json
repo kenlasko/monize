@@ -463,6 +463,34 @@
       "ignoreHelp": "[XX-Every email this profile matches is ignored as it arrives: it proposes nothing. For senders whose mail you never want to deal with.-XX]",
       "deleteHelp": "[XX-Every email this profile matches is deleted from Monize as it arrives (it stays in your mailbox). A deleted email cannot be brought back.-XX]",
       "noReading": "[XX-This profile reads nothing, so it needs no patterns, categories or matching. The sender domains and subject words above decide which emails it takes.-XX]"
+    },
+    "preview": {
+      "label": "[XX-Email preview-XX]",
+      "show": "[XX-Show the email-XX]",
+      "hide": "[XX-Hide the email-XX]",
+      "heading": "[XX-The email as you write the profile-XX]",
+      "help": "[XX-Choose a stored email. What each pattern reads is marked in it as you type: the field you are editing in amber, the others in blue. Nothing is written.-XX]",
+      "from": "[XX-From-XX]",
+      "subject": "[XX-Subject-XX]",
+      "viewLabel": "[XX-Show the email as-XX]",
+      "viewHtml": "[XX-HTML-XX]",
+      "viewText": "[XX-Text-XX]",
+      "reading": "[XX-Reading the email again...-XX]",
+      "upToDate": "[XX-Up to date-XX]",
+      "legend": {
+        "label": "[XX-What the profile read. Choose one to find it in the email.-XX]",
+        "items": "[XX-{count, plural, one {# item} other {# items}}-XX]",
+        "section": "[XX-Item section-XX]",
+        "fees": "[XX-Fees-XX]"
+      },
+      "refused": "[XX-The marks are from an earlier version of the profile: the server cannot read it as it is now.-XX]",
+      "failed": "[XX-The email could not be read again, so the marks are from an earlier version of the profile.-XX]",
+      "emailFailed": "[XX-This email could not be loaded.-XX]",
+      "frameTitle": "[XX-The email with what the profile reads marked-XX]",
+      "missingLines": "[XX-{count, plural, one {Line {lines} is} other {Lines {lines} are}} marked in the Text view only: the HTML of this email does not hold {count, plural, one {it} other {them}}.-XX]",
+      "noLines": "[XX-This email has no lines to read.-XX]",
+      "noHtmlLines": "[XX-This profile reads the HTML part, and this email has none.-XX]",
+      "linesLabel": "[XX-The lines the profile reads, numbered-XX]"
     }
   },
   "problems": {
@@ -592,7 +620,7 @@
   },
   "test": {
     "heading": "[XX-Test against a stored email-XX]",
-    "help": "[XX-Reads a stored email with the patterns above, saved or not, and shows what would be found and which transaction it would match. Nothing is written.-XX]",
+    "help": "[XX-Reads the email chosen in the preview with the profile as it is now, saved or not, and shows what would be found and which transaction it would match. Nothing is written.-XX]",
     "loadFailed": "[XX-The stored emails could not be loaded, so there is nothing to test against yet.-XX]",
     "noReceipts": "[XX-No emails are stored yet. Poll the mailbox first.-XX]",
     "receiptLabel": "[XX-Email-XX]",
@@ -676,7 +704,9 @@
         "amount_payee": "[XX-Amount and payee-XX]",
         "amount_date": "[XX-Amount and date-XX]"
       }
-    }
+    },
+    "testing": "[XX-Testing {subject} from {sender} ({date})-XX]",
+    "chooseInPreview": "[XX-Choose an email in the preview to test the profile on it.-XX]"
   },
   "parsed": {
     "notFound": "[XX-Not found-XX]",

@@ -1,6 +1,6 @@
 # Email receipts: live preview while editing a profile
 
-Status: proposal; the maintainer's two decisions are recorded in section 7.
+Status: implemented on `feat/email-receipt-live-preview`; the maintainer's two decisions are recorded in section 7.
 Task list: [`email-receipt-live-preview-tasks.md`](./email-receipt-live-preview-tasks.md).
 
 ## 1. Goal
@@ -60,9 +60,9 @@ against transactions is a separate, heavier question (3.4).
 ### 3.2 What gets highlighted
 
 The highlight model is a pure function,
-`frontend/src/lib/email-receipts/receipt-highlights.ts`. From a trace and the
+`buildLineMarks` in `frontend/src/lib/email-receipt-marks.ts`. From a trace and the
 focused field it returns a list of marks, each one
-`{ line, kind, field, span?, focused }`:
+`{ kind, field, start?, end?, tint? }`, keyed by line. Focus is applied where a mark is drawn, so a change of field never rebuilds them:
 
 | kind | from | drawn as |
 |---|---|---|
@@ -74,13 +74,13 @@ focused field it returns a list of marks, each one
 | `guard` | `requireLine` / `skipIfLine` / `waitIfLine` hits | outline |
 
 The colour depends on whether the mark belongs to the focused field. Every
-field is drawn in a neutral tint, and the focused field is drawn in the accent
-colour with a stronger value fill. The `subjectContains` and `fromDomains`
+field is drawn in a cool tint, and the focused field is drawn in amber with a
+stronger value fill. The `subjectContains` and `fromDomains`
 fields mark the subject and sender header lines shown above the body, which
 the client can compute without the server.
 
 Focus is tracked with `onFocusCapture` on the form, mapped from the input's
-`id` to the trace key by one constant (`PROFILE_FIELD_TRACE_KEYS`) that covers
+`id` to the trace key by `fieldForInput` (one table, `INPUT_FIELDS`) that covers
 the receipt fields (`parser-order-id` to `orderId`, `parser-total` to `total`
 and `paid`, `parser-item-patterns` to `items`, `parser-start-after` /
 `parser-stop-at` to `section`, and so on) and the trade fields (the ids in
@@ -105,26 +105,29 @@ map.
    `itemSection?: { start: number; end: number } | null`, 1-based and
    inclusive, from `itemSectionRange`. It is null when `startAfter` was set and
    never found.
-3. **Preview read.** `POST /email-receipt-parsers/preview` takes the same DTO
+3. **Preview read.** `POST /email-receipt-parsers/read` (`preview` already
+   names the saved-parser sample run, `POST :id/preview`) takes the same DTO
    as `test` and runs the same `dryRunReceipt` path with the matcher step
    skipped. It returns `{ outcome, parsed, trade?, links?, component?, trace }`
    with no `match`, `matchTrace`, `candidateCount` or `transaction`. The
    throttle is 120/min, which covers about two calls a second while typing
-   once the client debounces. Like `test`, it reads only; the component and
+   once the client debounces. It is not `@PatScope("read")`: the editor signs
+   in with its session, and a token's read scope stays the reviewed list in
+   `pat-access.routes.guard.spec.ts`. Like `test`, it reads only; the component and
    link reads stay because they are reads. Both endpoints share one code path,
    so a preview always reads exactly what a test reads ("a preview computes
    what the commit will do, through the same code").
 
 ### 3.4 Live updates on the client
 
-`useParserLivePreview(definition, receiptId)` runs the preview 400 ms after the
+`useParserLiveRead(definition, receiptId, payeeId)` reads 400 ms after the
 last change, but only when an email is chosen and the definition is not null.
 Each response is kept with its request key (the serialized definition plus the
 receipt id) and adopted only if that key is still current
 (`docs/frontend/api-and-cache.md`). A refusal from the validator (400) keeps
-the last marks, greys them and says they are from an earlier version, and
-shows the problems with `ParserProblems`. A 429 waits and retries once after
-the window, then says so. A failed request is never shown as "nothing
+the last marks, dims them and says they are from an earlier version, and
+shows the problems with `ParserProblems`. Any other failure (a 429 included)
+is said as a failure with its message, and the last marks stay, dimmed. A failed request is never shown as "nothing
 matched".
 
 The JSON mode feeds the same hook, because `definition` already comes from
@@ -134,29 +137,35 @@ either mode.
 
 In the editor, the Text view shows the numbered lines of the source the
 profile reads (`lines.text` or `lines.html`), which is what the patterns are
-matched against. Line numbers match the trace. `EmailLinesView` gains
-`marks` and `focusLine` props. A marked line gets its fills, a `value` span is
-wrapped in a `<mark>`, and the focused field's first line is scrolled into
-view (`block: 'nearest'`, no smooth scroll under reduced motion). The detail
-dialog keeps its three views unchanged.
+matched against. Line numbers match the trace. `MarkedEmailLines` draws them:
+a marked line gets its fills, a `value` span is wrapped in a `<mark>`, and the
+list (not the dialog) scrolls to the focused field's first line, without
+smooth scrolling under reduced motion. The detail dialog keeps `EmailLinesView`
+and its three views unchanged.
 
 ### 3.6 HTML view
 
-`frontend/src/lib/email-receipts/html-highlight.ts`:
+`frontend/src/lib/email-html-marks.ts` (`markEmailHtml`):
 
 1. Parse the email's HTML with `DOMParser` (an inert document: no script
    runs and nothing loads).
 2. Walk its text nodes in document order and skip the elements the server
    skips (`head`, `title`, `script`, `style`, `noscript`, `template`). Build
    the folded text stream (the same invisible-character set and whitespace
-   folding as `foldWhitespace`, mirrored in a small client constant with a
-   shared-fixture test) with a map from stream offset to `(node, offset)`.
+   folding as `foldWhitespace`) with a map from stream offset to
+   `(node, offset)`. Text in two different block elements (the server's
+   `BLOCK_TAGS`) is kept apart by a space that belongs to no node, so a
+   text-part line spanning two cells of minified HTML is found.
+   `email-html-marks.contract.test.ts` holds the invisible characters and the
+   block list equal to the backend's.
 3. For each marked line, in line order, search the stream forward from the
    previous hit for the line's text. Lines are in document order, so the
    search is linear and a repeated label such as "Total" resolves to the
-   right one. Wrap the found range, or for a `value` mark only its span, in
-   `<mark data-monize-mark="…">` elements with inline styles, splitting text
-   nodes as needed.
+   right one; a line not found after the previous one is looked for from the
+   top. Wrap the found range, or for a `value` mark only its span, in
+   `<mark data-mz-*="fields">` elements (one attribute per kind), splitting
+   text nodes as needed. A `<style>` in the frame draws them, and a second,
+   empty one holds the focus rules.
 4. An `[image: X]` line outlines the `<img>` whose `alt` is X. A `<href>`
    line outlines its `<a>`. A line that cannot be found is listed under the
    frame ("Line 14 is in the email's text but not in its HTML; see the Text
@@ -165,12 +174,12 @@ dialog keeps its three views unchanged.
 5. Serialize the document and pass it to the frame as `srcDoc`, behind the
    same CSP meta prefix as `buildEmailFrameDocument`.
 
-When the frame loads, the editor finds `[data-monize-mark][data-focused]` in
-`contentDocument` and calls `scrollIntoView({ block: 'center' })` on it. This
-requires `allow-same-origin` (decision Q1). It does nothing when no field is
-focused. Marks are recomputed only when the trace or focus changes. A focus
-change that keeps the same trace only swaps classes in `contentDocument`, so
-the frame is not reloaded on every tab.
+When the frame loads, and when the focused field changes, the editor rewrites
+the focus `<style>` in `contentDocument` and scrolls the frame's own document
+(not `scrollIntoView`, which would scroll the dialog too) to the field's first
+mark. This requires `allow-same-origin` (decision Q1). It does nothing when no
+field is focused. Marks are recomputed only when the trace changes, so moving
+between fields never reloads the frame.
 
 ### 3.7 The frame
 
@@ -209,11 +218,11 @@ system invariant.
 | backend unit | span of a lazy and a greedy reading; trimmed value (`**$12.34**` gives the span of `$12.34`); literal `{*}`; multi-line pattern (span on the capture's part); labelled entry; trade hit; `itemSection` with both markers, only `startAfter`, only `stopAt`, and a missing `startAfter` (null) |
 | backend unit | preview returns the same `parsed` and `trace` as test for the same input and never calls the matcher's candidate query |
 | backend integration | preview on another user's receipt is 404; preview writes no row (count before and after) |
-| frontend lib | highlight model: focused and unfocused tints, every mark kind, a server that sends no `value` (line fill only); `PROFILE_FIELD_TRACE_KEYS` covers every pattern input id |
-| frontend lib | html-highlight: a value inside a `<td>`; a line split over `<b>` inline elements; NBSP and zero-width characters; a repeated label resolving forward; `[image: X]`; a missing line reported; hostile input (`<script>`, `onerror`, `<meta refresh>`) still inert in the output |
+| frontend lib | highlight model: every mark kind, a server that sends no `value` (line fill only); `fieldForInput` covers every pattern input id |
+| frontend lib | `markEmailHtml`: a value inside a `<td>`; a line split over `<b>` inline elements; NBSP and zero-width characters; a repeated label resolving forward; `[image: X]`; a missing line reported; hostile input (`<script>`, `onerror`, `<meta refresh>`) still inert in the output |
 | frontend component | typing in a pattern field fires one preview after the debounce; a stale response is dropped; a 400 greys the marks and shows problems; focus moves the focused tint and scrolls the Text view; HTML view scrolls the frame |
 | frontend guard | the frame rule in 3.7 |
-| e2e docs screenshot | the editor with an email chosen and the total field focused |
+| e2e docs screenshot | the editor with an email chosen (not retaken in this branch: see the task list) |
 
 ## 6. Risks
 
@@ -223,9 +232,8 @@ system invariant.
   would put a second consumer on the one htmlparser2 file. The search is exact
   for html-source profiles (same text, same order) and best effort for
   text-source ones, and every miss is named on screen.
-- **Folding rules are copied to the client.** A shared fixture file of input
-  lines and expected folded output, read by both a backend spec and a
-  frontend test, keeps the two copies equal.
+- **Folding rules are copied to the client.** A contract test reads the
+  backend's `INVISIBLE` and `BLOCK_TAGS` and fails on any difference.
 - **Throttle.** 120/min with a 400 ms debounce is enough for continuous
   typing. If it proves tight, raise it rather than drop the debounce.
 

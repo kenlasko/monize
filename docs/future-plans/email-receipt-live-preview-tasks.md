@@ -24,16 +24,16 @@
 
 | ID | Task | Depends on | Status |
 |----|------|-----------|--------|
-| B1 | Capture spans (`ReceiptTraceHit.value`) and `ReceiptTrace.itemSection`, receipt and trade | -- | [ ] |
-| B2 | `POST /email-receipt-parsers/preview`: shared dry run, matcher skipped, throttle 120/min | B1 | [ ] |
-| F1 | Frontend types and API client for B1 and B2 | B2 | [ ] |
-| F2 | Highlight model and `PROFILE_FIELD_TRACE_KEYS` (pure lib) | F1 | [ ] |
-| F3 | `EmailLinesView` marks and focus scroll | F2 | [ ] |
-| F4 | `html-highlight.ts`, plus the shared folding fixture with the backend | F2 | [ ] |
-| F5 | `EmailPreviewFrame` and the frame guard | F4 | [ ] |
-| F6 | `useParserLivePreview` and the `ParserLivePreview` pane; the editor split; picker moved; focus tracking | F3, F5 | [ ] |
-| D1 | Docs: `docs/frontend/ui-conventions.md` frame exception, `email-receipts.md` design note, `website/docs/email-receipts.md` "Writing a profile" section and screenshot | F6 | [ ] |
-| T1 | Translate every locale | F6 | [ ] |
+| B1 | Capture spans (`ReceiptTraceHit.value`) and `ReceiptTrace.itemSection`, receipt and trade | -- | [x] `matchGlobWithCaptureRanges`, `captureSpan` (side table in `receipt-glob.ts`), `parse-receipt.spans.spec.ts` |
+| B2 | `POST /email-receipt-parsers/read`: shared dry run, matcher skipped, throttle 120/min | B1 | [x] `dryRunReceipt(..., { match: false })`, `EmailReceiptParsersService.read`; integration case in `email-receipts-profile.integration.spec.ts` |
+| F1 | Frontend types and API client for B1 and B2 | B2 | [x] `ReceiptTraceSpan`, `ReceiptTraceSection`, `emailReceiptsApi.parsers.read` |
+| F2 | Highlight model and the input-to-field map (pure lib) | F1 | [x] `lib/email-receipt-marks.ts` (`buildLineMarks`, `fieldForInput`) |
+| F3 | Numbered lines with marks and focus scroll | F2 | [x] `MarkedEmailLines` (the detail dialog's `EmailLinesView` is unchanged) |
+| F4 | HTML marker, and the contract test with the backend's folding | F2 | [x] `lib/email-html-marks.ts`, `email-html-marks.contract.test.ts` |
+| F5 | `EmailPreviewFrame` and the frame guard | F4 | [x] guard in `EmailHtmlFrame.test.tsx` |
+| F6 | `useParserLiveRead` and the `ParserLivePreview` pane; the editor split; picker moved; focus tracking | F3, F5 | [x] `useStoredReceiptChoices`; `ParserTestPanel` takes `receiptId` |
+| D1 | Docs: `docs/frontend/ui-conventions.md` frame exception, `email-receipts.md` design note, `website/docs/email-receipts.md` section | F6 | [x] text; the editor screenshot is not retaken (needs the e2e docs stack) |
+| T1 | Translate every locale | F6 | [x] |
 
 ## Tasks
 
@@ -49,7 +49,7 @@ Files: `backend/src/email-receipts/parsing/receipt-glob.ts`,
 - Acceptance: the backend-unit rows of the proposal's test matrix. Every
   existing parse spec passes unchanged; the new fields are additive.
 
-### B2. Preview endpoint
+### B2. The read endpoint
 
 Files: `backend/src/email-receipts/parsers/email-receipt-parsers.controller.ts`,
 `email-receipt-parsers.service.ts`, `receipt-dry-run.ts`.
@@ -59,9 +59,9 @@ Files: `backend/src/email-receipts/parsers/email-receipt-parsers.controller.ts`,
 
 ### F2 to F5. Library and frame
 
-Files: `frontend/src/lib/email-receipts/receipt-highlights.ts`,
-`frontend/src/lib/email-receipts/html-highlight.ts`,
-`frontend/src/components/email-receipts/EmailLinesView.tsx`,
+Files: `frontend/src/lib/email-receipt-marks.ts`,
+`frontend/src/lib/email-html-marks.ts`,
+`frontend/src/components/email-receipts/MarkedEmailLines.tsx`,
 `EmailPreviewFrame.tsx`, `EmailHtmlFrame.test.tsx` (guard).
 
 - Acceptance: the frontend lib and guard rows of the matrix.
@@ -70,7 +70,8 @@ Files: `frontend/src/lib/email-receipts/receipt-highlights.ts`,
 
 Files: `ParserEditorDialog.tsx` (stays under 800 lines: the pane is its own
 file), a new `ParserLivePreview.tsx`, `ParserTestPanel.tsx` (takes
-`receiptId` as a prop), and a new `useParserLivePreview.ts`.
+`receiptId` as a prop), and new `hooks/useParserLiveRead.ts` and
+`hooks/useStoredReceiptChoices.ts`.
 
 - Grep `e2e/` for the test panel's picker label ("Email to test") and the Test
   button before moving them.

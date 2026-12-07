@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { ParserCategoryFields } from '@/components/email-receipts/ParserCategoryFields';
+import { ParserLivePreview } from '@/components/email-receipts/ParserLivePreview';
 import { ParserMatchFields } from '@/components/email-receipts/ParserMatchFields';
 import { ParserPatternFields, PatternArea } from '@/components/email-receipts/ParserPatternFields';
 import { ParserProposalFields } from '@/components/email-receipts/ParserProposalFields';
@@ -22,6 +23,8 @@ import { Select } from '@/components/ui/Select';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import type { ReceiptParserLookups, ReceiptParserLookupsState } from '@/hooks/useReceiptParserLookups';
+import { useStoredReceiptChoices } from '@/hooks/useStoredReceiptChoices';
+import { fieldForInput } from '@/lib/email-receipt-marks';
 import { emailReceiptsApi } from '@/lib/email-receipts-api';
 import { getErrorMessage } from '@/lib/errors';
 import {
@@ -35,6 +38,8 @@ import {
   parseDefinitionJson,
   parseValidationProblems,
   parserToForm,
+  splitDomains,
+  splitWords,
   type ParserFormChange,
   type ParserFormState,
   type ParserKind,
@@ -152,9 +157,9 @@ export function ParserEditorDialog({
       isOpen
       onClose={onClose}
       onBeforeClose={() => (requestClose() ? undefined : false)}
-      maxWidth="3xl"
-      // 3xl (48rem) plus a quarter, for the profile's field rows.
-      className="!max-w-[60rem]"
+      maxWidth="6xl"
+      // Two columns from lg up: the form, and the email it is written for (ParserLivePreview).
+      className="!max-w-[min(96rem,calc(100vw-2rem))]"
       padding="md"
       pushHistory
       title={parser ? t('editTitle') : t('createTitle')}
@@ -228,6 +233,14 @@ function ParserEditorForm({
   // The fields a DTO refusal named, until the next save.
   const [serverFields, setServerFields] = useState<ProfileFieldProblem[]>([]);
   const saveErrorRef = useRef<HTMLDivElement>(null);
+  // The email the profile is tried on: the preview shows it and the Test panel tests it.
+  const { receipts, loadFailed: receiptsFailed } = useStoredReceiptChoices();
+  const [receiptId, setReceiptId] = useState(initialReceiptId ?? '');
+  const chosenReceipt = receipts?.find((receipt) => receipt.id === receiptId);
+  // The field being edited, as the preview's marks name it; null while the focus is on an input that reads nothing.
+  const [focusField, setFocusField] = useState<string | null>(null);
+  // Below lg the email stacks above the form; it can be folded away to give the form the screen.
+  const [previewOpen, setPreviewOpen] = useState(true);
 
   const change: ParserFormChange = (changes) =>
     setForm((prev) => ({ ...prev, ...(typeof changes === 'function' ? changes(prev) : changes) }));
@@ -370,9 +383,39 @@ function ParserEditorForm({
     };
   });
 
+  const subjectWords = useMemo(() => splitWords(form.subjectContains), [form.subjectContains]);
+  const domains = useMemo(() => splitDomains(form.fromDomains), [form.fromDomains]);
+
   return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <aside aria-label={t('preview.label')} className="min-w-0 space-y-2 lg:sticky lg:top-0 lg:order-2 lg:self-start">
+      <div className="lg:hidden">
+        <Button type="button" variant="outline" size="sm" aria-expanded={previewOpen} onClick={() => setPreviewOpen((open) => !open)}>
+          {previewOpen ? t('preview.hide') : t('preview.show')}
+        </Button>
+      </div>
+      <div className={previewOpen ? undefined : 'hidden lg:block'}>
+        <ParserLivePreview
+          receipts={receipts}
+          loadFailed={receiptsFailed}
+          receiptId={receiptId}
+          onReceiptChange={setReceiptId}
+          definition={definition}
+          payeeId={isTrade ? '' : form.payeeId}
+          focusField={focusField}
+          onFocusField={setFocusField}
+          subjectWords={subjectWords}
+          domains={domains}
+        />
+      </div>
+    </aside>
     <form
-      className="space-y-6"
+      className="min-w-0 space-y-6 lg:order-1"
+      onFocusCapture={(e) => {
+        // Which field the preview draws strongly: the one whose box has the focus.
+        const target = e.target as HTMLElement;
+        if (target.id) setFocusField(fieldForInput(target.id));
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         if (canSave && !isSaving) void handleSave();
@@ -546,7 +589,8 @@ function ParserEditorForm({
       <ParserTestPanel
         definition={definition}
         payeeId={isTrade ? '' : form.payeeId}
-        initialReceiptId={initialReceiptId}
+        receiptId={receiptId}
+        receipt={chosenReceipt}
         categoryLabels={categoryLabels}
         accounts={lookups.accounts}
       />
@@ -601,5 +645,6 @@ function ParserEditorForm({
         </Button>
       </div>
     </form>
+    </div>
   );
 }
