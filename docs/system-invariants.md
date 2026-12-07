@@ -9863,7 +9863,9 @@ Enforcement         invalidateBalanceCaches (frontend lib/apiCache.ts) drops the
                     transaction create's, edit's and delete's; a transfer's
                     legs; an investment row's brokerage and cash accounts; a
                     bulk change's rows; an account edit that restores the
-                    opening balance or the acquisition date; a rule run's and
+                    opening balance or the acquisition date; an account a
+                    delete's undo restores, whose snapshots the delete took
+                    with it; a rule run's and
                     a scheduled posting's removed rows), and undo and redo
                     dispatch NetWorthService.triggerDebouncedRecalc for each
                     after the commit, never inside it
@@ -9882,9 +9884,11 @@ Required tests      Present: frontend cache-prefix-classification.guard.test.ts
                     new family cannot default to stale; balance-cache.guard.test.ts
                     parses every apiClient.post|put|patch|delete call in src/,
                     works out its route, and fails one whose API method does
-                    not invalidate unless the route is classified, with its
-                    reason, as moving no money (MOVES_NO_MONEY), so a new
-                    write is held from its first commit; it requires
+                    not invalidate unless the route, and where another verb on
+                    it moves money the verb, is classified with its reason as
+                    moving no money (MOVES_NO_MONEY), so a new write is held
+                    from its first commit unless it lands on a route already
+                    classified for its verb; it requires
                     clearAllCache() on the routes that change what every
                     figure is derived from (CLEARS_EVERYTHING: the reporting
                     currency and timezone save, data deletion, imports, a
