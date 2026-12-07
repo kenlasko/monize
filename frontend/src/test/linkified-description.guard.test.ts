@@ -85,8 +85,6 @@ const PLAIN: Record<string, string> = {
     'a notification channel label, composed by the app',
   '/src/components/dashboard/GettingStarted.tsx':
     'onboarding copy, composed by the app',
-  '/src/components/reports/InvestmentReportColumnChooser.tsx':
-    'a column label, composed by the app',
   '/src/components/ai/ChatMessage.tsx':
     'a data-source label on an answer, not a transaction field',
   '/src/components/dashboard/InsightsWidget.tsx':
