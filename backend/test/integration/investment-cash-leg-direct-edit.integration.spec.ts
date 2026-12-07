@@ -1,0 +1,349 @@
+import { TestingModule } from "@nestjs/testing";
+import { DataSource } from "typeorm";
+// Import order matters: see the note at the top of
+// holding-concurrent-trades.integration.spec.ts. InvestmentTransactionsService
+// first.
+import { InvestmentTransactionsService } from "@/securities/investment-transactions.service";
+import { settlePendingHistoryWrites } from "@/action-history/action-history.service";
+import { SecuritiesModule } from "@/securities/securities.module";
+import { SecuritiesService } from "@/securities/securities.service";
+import { settlePendingPriceWrites } from "@/securities/security-price.service";
+import { TransactionsModule } from "@/transactions/transactions.module";
+import { TransactionsService } from "@/transactions/transactions.service";
+import {
+  Account,
+  AccountSubType,
+  AccountType,
+} from "@/accounts/entities/account.entity";
+import { InvestmentAction } from "@/securities/entities/investment-transaction.entity";
+import { withUserContext } from "@/common/db/with-context";
+import {
+  cleanTables,
+  createIntegrationModule,
+  createTestUserDirect,
+} from "../helpers/integration-setup";
+import {
+  createTestAccount,
+  createTestCategory,
+} from "../helpers/test-factories";
+import { raceTwo } from "../helpers/race";
+
+/**
+ * INV-BALANCE-001 / INV-HOLDING-001 / INV-TRANSFER-001 -- an investment's cash
+ * leg (the `transactions` row `investment_transactions.transaction_id` names)
+ * reached through the ordinary transaction paths rather than the investment's.
+ *
+ * The trade owns its cash leg: the register edit refuses a change of amount,
+ * account, date or VOID-ness and the delete refuses outright
+ * (`investmentCashLegLocked`), so the leg can never disagree with the trade's
+ * total. A split set on the leg was the one structural write left open: the
+ * leg kept its amount, so the balance still equalled the ledger, but a
+ * transfer line put money into another account that the trade never paid
+ * there, a later edit of the trade re-totalled the leg under lines that no
+ * longer added up to it, and deleting the trade deleted the leg and its lines
+ * and left the transfer line's counterpart behind with no link and its amount
+ * still in that account's balance -- half a transfer. Each split write is now
+ * refused with the same message.
+ *
+ * Unrefused (main before this spec): the three split tests fail, each write
+ * commits. The register edit and the investment edit both row-lock the cash
+ * leg (`lockTransactionRow`), so they serialize there; the last test proves
+ * that interleaving on two connections.
+ */
+describe("an investment's cash leg through the ordinary transaction paths (integration)", () => {
+  jest.setTimeout(120000);
+
+  let module: TestingModule;
+  let investments: InvestmentTransactionsService;
+  let transactions: TransactionsService;
+  let dataSource: DataSource;
+  let userId: string;
+  let brokerageId: string;
+  let fundingId: string;
+  let savingsId: string;
+  let categoryId: string;
+  let securityId: string;
+  let buyId: string;
+  let cashLegId: string;
+
+  const OPENING_BALANCE = 100000;
+
+  const asUser = <T>(fn: () => Promise<T>): Promise<T> =>
+    withUserContext(userId, fn);
+
+  beforeAll(async () => {
+    module = await createIntegrationModule([
+      SecuritiesModule,
+      TransactionsModule,
+    ]);
+    investments = module.get(InvestmentTransactionsService);
+    transactions = module.get(TransactionsService);
+    dataSource = module.get(DataSource);
+  });
+
+  afterAll(async () => {
+    await settlePendingHistoryWrites();
+    await settlePendingPriceWrites();
+    await module.close();
+  });
+
+  beforeEach(async () => {
+    await cleanTables(dataSource, [
+      "action_history",
+      "holdings",
+      "investment_transaction_charges",
+      "investment_transactions",
+      "securities",
+      "transaction_splits",
+      "transactions",
+      "accounts",
+      "categories",
+      "payees",
+      "monthly_account_balances",
+      "users",
+    ]);
+    await dataSource.query(
+      `INSERT INTO currencies (code, name, symbol, decimal_places)
+       VALUES ('USD', 'US Dollar', '$', 2) ON CONFLICT DO NOTHING`,
+    );
+
+    userId = (await createTestUserDirect(dataSource)).id;
+
+    const brokerage = await createTestAccount(dataSource, userId, {
+      name: "Brokerage",
+      openingBalance: 0,
+      currentBalance: 0,
+    });
+    await dataSource.manager.update(Account, brokerage.id, {
+      accountType: AccountType.INVESTMENT,
+      accountSubType: AccountSubType.INVESTMENT_BROKERAGE,
+    });
+    brokerageId = brokerage.id;
+
+    fundingId = (
+      await createTestAccount(dataSource, userId, {
+        name: "Funding",
+        openingBalance: OPENING_BALANCE,
+        currentBalance: OPENING_BALANCE,
+      })
+    ).id;
+    savingsId = (
+      await createTestAccount(dataSource, userId, {
+        name: "Savings",
+        openingBalance: 0,
+        currentBalance: 0,
+      })
+    ).id;
+    categoryId = (
+      await createTestCategory(dataSource, userId, {
+        name: "Groceries",
+        isIncome: false,
+      })
+    ).id;
+
+    securityId = (
+      await asUser(() =>
+        module.get(SecuritiesService).create(userId, {
+          symbol: "AAPL",
+          name: "Apple Inc.",
+          securityType: "STOCK" as never,
+          currencyCode: "USD",
+        } as never),
+      )
+    ).id;
+
+    // BUY 10 @ 100.00 funded from Funding: cash leg of -1,000.00.
+    buyId = (
+      await asUser(() =>
+        investments.create(userId, {
+          accountId: brokerageId,
+          action: InvestmentAction.BUY,
+          transactionDate: "2026-01-15",
+          securityId,
+          fundingAccountId: fundingId,
+          quantity: 10,
+          price: 100,
+          commission: 0,
+        } as never),
+      )
+    ).id;
+    const [row]: { transaction_id: string }[] = await dataSource.query(
+      `SELECT transaction_id FROM investment_transactions WHERE id = $1`,
+      [buyId],
+    );
+    cashLegId = row.transaction_id;
+  });
+
+  /** Everything a refused write must leave as the trade wrote it. */
+  async function state() {
+    const balances: { id: string; balance: string }[] = await dataSource.query(
+      `SELECT id, current_balance AS balance FROM accounts WHERE id = ANY($1)`,
+      [[fundingId, savingsId]],
+    );
+    const balanceOf = (id: string) =>
+      Number(balances.find((b) => b.id === id)!.balance);
+    const [leg]: { amount: string; is_split: boolean; owner: string | null }[] =
+      await dataSource.query(
+        `SELECT t.amount, t.is_split,
+                (SELECT it.id FROM investment_transactions it
+                  WHERE it.transaction_id = t.id) AS owner
+           FROM transactions t WHERE t.id = $1`,
+        [cashLegId],
+      );
+    const [{ lines }]: { lines: number }[] = await dataSource.query(
+      `SELECT count(*)::int AS lines FROM transaction_splits
+        WHERE transaction_id = $1`,
+      [cashLegId],
+    );
+    const [{ savingsRows }]: { savingsRows: number }[] = await dataSource.query(
+      `SELECT count(*)::int AS "savingsRows" FROM transactions
+        WHERE account_id = $1`,
+      [savingsId],
+    );
+    const [{ ledger }]: { ledger: string }[] = await dataSource.query(
+      `SELECT COALESCE(SUM(amount), 0) AS ledger FROM transactions
+        WHERE account_id = $1`,
+      [fundingId],
+    );
+    return {
+      fundingBalance: balanceOf(fundingId),
+      fundingLedger: Number(ledger),
+      savingsBalance: balanceOf(savingsId),
+      legAmount: Number(leg.amount),
+      legIsSplit: leg.is_split,
+      legOwner: leg.owner,
+      lines,
+      savingsRows,
+    };
+  }
+
+  const asTrade = () => ({
+    fundingBalance: 99000,
+    fundingLedger: -1000,
+    savingsBalance: 0,
+    legAmount: -1000,
+    legIsSplit: false,
+    legOwner: buyId,
+    lines: 0,
+    savingsRows: 0,
+  });
+
+  /** A category line and a transfer line to Savings, summing to the leg. */
+  const splitLines = () => [
+    { amount: -600, categoryId },
+    { amount: -400, transferAccountId: savingsId },
+  ];
+
+  const CASH_LEG_REFUSAL = /cash side of an investment transaction/;
+
+  it("refuses a split set sent with the register edit", async () => {
+    await expect(
+      asUser(() =>
+        transactions.update(userId, cashLegId, {
+          splits: splitLines(),
+        } as never),
+      ),
+    ).rejects.toThrow(CASH_LEG_REFUSAL);
+    expect(await state()).toEqual(asTrade());
+  });
+
+  it("refuses replacing its split lines", async () => {
+    await expect(
+      asUser(() =>
+        transactions.updateSplits(userId, cashLegId, splitLines() as never),
+      ),
+    ).rejects.toThrow(CASH_LEG_REFUSAL);
+    expect(await state()).toEqual(asTrade());
+  });
+
+  it("refuses adding a split line", async () => {
+    await expect(
+      asUser(() =>
+        transactions.addSplit(userId, cashLegId, {
+          amount: -400,
+          transferAccountId: savingsId,
+        } as never),
+      ),
+    ).rejects.toThrow(CASH_LEG_REFUSAL);
+    expect(await state()).toEqual(asTrade());
+  });
+
+  it("refuses an amount, account, date or VOID change and a delete, and lets a payee edit through", async () => {
+    for (const change of [
+      { amount: -900 },
+      { accountId: savingsId },
+      { transactionDate: "2026-01-16" },
+      { status: "VOID" },
+    ]) {
+      await expect(
+        asUser(() => transactions.update(userId, cashLegId, change as never)),
+      ).rejects.toThrow(CASH_LEG_REFUSAL);
+    }
+    await expect(
+      asUser(() => transactions.removeAny(userId, cashLegId)),
+    ).rejects.toThrow(CASH_LEG_REFUSAL);
+    await expect(
+      asUser(() =>
+        transactions.bulkDelete(userId, {
+          mode: "ids",
+          transactionIds: [cashLegId],
+        } as never),
+      ),
+    ).rejects.toThrow(CASH_LEG_REFUSAL);
+    expect(await state()).toEqual(asTrade());
+
+    // A form resends the figures it holds: an unchanged amount and date are
+    // not a change, and the leg's payee and memo are the person's to edit.
+    await asUser(() =>
+      transactions.update(userId, cashLegId, {
+        amount: -1000,
+        transactionDate: "2026-01-15",
+        payeeName: "Broker",
+        description: "Edited in the register",
+      } as never),
+    );
+    expect(await state()).toEqual(asTrade());
+  });
+
+  it("a register edit racing an edit of its trade serializes on the cash leg", async () => {
+    // Both racers park on the leg's row lock: the investment edit after its
+    // holdings and investment-row locks, the register edit at its own lock.
+    // The register edit is a form resend built on the leg before the trade
+    // changed it (amount -1,000.00).
+    const outcome = await raceTwo(
+      dataSource,
+      () =>
+        asUser(() =>
+          investments.update(userId, buyId, { price: 110 } as never),
+        ),
+      () =>
+        asUser(() =>
+          transactions.update(userId, cashLegId, {
+            amount: -1000,
+            payeeName: "Broker",
+          } as never),
+        ),
+      {
+        gate: {
+          sql: "SELECT id FROM transactions WHERE id = $1 FOR UPDATE",
+          params: [cashLegId],
+        },
+      },
+    );
+
+    // Whichever went first, the leg is the trade's new total and the balance
+    // is the ledger.
+    expect(outcome.a.status).toBe("fulfilled");
+    expect(await state()).toEqual({
+      ...asTrade(),
+      fundingBalance: 98900,
+      fundingLedger: -1100,
+      legAmount: -1100,
+    });
+    if (outcome.b.status === "rejected") {
+      // The trade committed first: the resent -1,000.00 is now a change of
+      // amount, refused before any write.
+      expect(String(outcome.b.reason)).toMatch(CASH_LEG_REFUSAL);
+    }
+  });
+});
