@@ -297,6 +297,7 @@
     "categoryPlaceholder": "Elija una categoría",
     "categoryRequired": "Elija la categoría que desea presupuestar",
     "amount": "Importe previsto",
+    "percentOfIncome": "Porcentaje de los ingresos",
     "submit": "Añadir"
   },
   "transfersInAsIncome": {

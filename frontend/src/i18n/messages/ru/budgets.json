@@ -297,6 +297,7 @@
     "categoryPlaceholder": "Выберите категорию",
     "categoryRequired": "Выберите категорию для бюджета",
     "amount": "Плановая сумма",
+    "percentOfIncome": "Процент от дохода",
     "submit": "Добавить"
   },
   "transfersInAsIncome": {

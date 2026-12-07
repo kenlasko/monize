@@ -297,6 +297,7 @@
     "categoryPlaceholder": "[XX-Choose a category-XX]",
     "categoryRequired": "[XX-Choose the category to budget-XX]",
     "amount": "[XX-Planned Amount-XX]",
+    "percentOfIncome": "[XX-Percent of Income-XX]",
     "submit": "[XX-Add-XX]"
   },
   "transfersInAsIncome": {

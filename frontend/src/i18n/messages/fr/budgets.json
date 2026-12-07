@@ -297,6 +297,7 @@
     "categoryPlaceholder": "Choisissez une catégorie",
     "categoryRequired": "Choisissez la catégorie à budgétiser",
     "amount": "Montant prévu",
+    "percentOfIncome": "Pourcentage des revenus",
     "submit": "Ajouter"
   },
   "transfersInAsIncome": {

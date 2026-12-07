@@ -107,6 +107,45 @@ describe('AddCategoryLineForm (issue #2910)', () => {
     await waitFor(() => expect(screen.queryByText('Groceries')).not.toBeInTheDocument());
   });
 
+  it('takes an expense line of an income-linked budget as a percent of income', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <AddCategoryLineForm
+        categories={CATEGORIES}
+        linedCategoryIds={new Set()}
+        currencyCode="CAD"
+        incomeLinked
+        onSave={onSave}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    await pick('Groceries');
+    expect(screen.queryByLabelText('Planned Amount')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Percent of Income'), { target: { value: '15' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ categoryId: 'groceries', amount: 15 }));
+    });
+  });
+
+  it('keeps an income line of an income-linked budget an amount', async () => {
+    render(
+      <AddCategoryLineForm
+        categories={CATEGORIES}
+        linedCategoryIds={new Set()}
+        currencyCode="CAD"
+        incomeLinked
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    await pick('Salary');
+    expect(screen.getByLabelText('Planned Amount')).toBeInTheDocument();
+  });
+
   it('refuses to add without a category', async () => {
     const onSave = renderForm();
 

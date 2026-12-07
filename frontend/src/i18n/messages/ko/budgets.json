@@ -297,6 +297,7 @@
     "categoryPlaceholder": "카테고리 선택",
     "categoryRequired": "예산을 세울 카테고리를 선택하세요",
     "amount": "계획 금액",
+    "percentOfIncome": "소득 대비 비율",
     "submit": "추가"
   },
   "transfersInAsIncome": {

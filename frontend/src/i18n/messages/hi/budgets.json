@@ -297,6 +297,7 @@
     "categoryPlaceholder": "एक श्रेणी चुनें",
     "categoryRequired": "बजट के लिए श्रेणी चुनें",
     "amount": "नियोजित राशि",
+    "percentOfIncome": "आय का प्रतिशत",
     "submit": "जोड़ें"
   },
   "transfersInAsIncome": {

@@ -297,6 +297,7 @@
     "categoryPlaceholder": "选择分类",
     "categoryRequired": "请选择要编制预算的分类",
     "amount": "计划金额",
+    "percentOfIncome": "收入百分比",
     "submit": "添加"
   },
   "transfersInAsIncome": {

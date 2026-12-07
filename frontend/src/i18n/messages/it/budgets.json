@@ -297,6 +297,7 @@
     "categoryPlaceholder": "Scegli una categoria",
     "categoryRequired": "Scegli la categoria da mettere a budget",
     "amount": "Importo previsto",
+    "percentOfIncome": "Percentuale delle entrate",
     "submit": "Aggiungi"
   },
   "transfersInAsIncome": {

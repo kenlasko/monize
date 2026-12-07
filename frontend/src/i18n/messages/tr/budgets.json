@@ -297,6 +297,7 @@
     "categoryPlaceholder": "Bir kategori seçin",
     "categoryRequired": "Bütçelenecek kategoriyi seçin",
     "amount": "Planlanan tutar",
+    "percentOfIncome": "Gelirin Yüzdesi",
     "submit": "Ekle"
   },
   "transfersInAsIncome": {

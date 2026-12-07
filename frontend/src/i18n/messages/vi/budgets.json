@@ -297,6 +297,7 @@
     "categoryPlaceholder": "Chọn danh mục",
     "categoryRequired": "Chọn danh mục để lập ngân sách",
     "amount": "Số tiền dự kiến",
+    "percentOfIncome": "Phần trăm thu nhập",
     "submit": "Thêm"
   },
   "transfersInAsIncome": {

@@ -503,6 +503,7 @@ function BudgetEditContent() {
               categories={categories}
               linedCategoryIds={linedCategoryIds}
               currencyCode={budget.currencyCode}
+              incomeLinked={budget.incomeLinked}
               onSave={handleAddCategory}
               onCancel={() => setAddingCategory(false)}
               isSaving={isSaving}

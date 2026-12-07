@@ -297,6 +297,7 @@
     "categoryPlaceholder": "Escolha uma categoria",
     "categoryRequired": "Escolha a categoria a orçamentar",
     "amount": "Montante previsto",
+    "percentOfIncome": "Percentagem da Receita",
     "submit": "Adicionar"
   },
   "transfersInAsIncome": {

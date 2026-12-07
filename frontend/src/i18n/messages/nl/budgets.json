@@ -297,6 +297,7 @@
     "categoryPlaceholder": "Kies een categorie",
     "categoryRequired": "Kies de categorie om te budgetteren",
     "amount": "Gepland bedrag",
+    "percentOfIncome": "Percentage van de inkomsten",
     "submit": "Toevoegen"
   },
   "transfersInAsIncome": {

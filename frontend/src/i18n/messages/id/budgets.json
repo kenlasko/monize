@@ -297,6 +297,7 @@
     "categoryPlaceholder": "Pilih kategori",
     "categoryRequired": "Pilih kategori yang akan dianggarkan",
     "amount": "Jumlah yang direncanakan",
+    "percentOfIncome": "Persen dari Pendapatan",
     "submit": "Tambah"
   },
   "transfersInAsIncome": {

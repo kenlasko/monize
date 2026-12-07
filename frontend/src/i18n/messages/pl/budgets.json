@@ -297,6 +297,7 @@
     "categoryPlaceholder": "Wybierz kategorię",
     "categoryRequired": "Wybierz kategorię do budżetu",
     "amount": "Planowana kwota",
+    "percentOfIncome": "Procent przychodu",
     "submit": "Dodaj"
   },
   "transfersInAsIncome": {

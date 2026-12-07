@@ -297,6 +297,7 @@
     "categoryPlaceholder": "選擇類別",
     "categoryRequired": "請選擇要編列預算的類別",
     "amount": "計畫金額",
+    "percentOfIncome": "收入百分比",
     "submit": "新增"
   },
   "transfersInAsIncome": {

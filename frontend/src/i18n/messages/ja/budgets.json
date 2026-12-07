@@ -297,6 +297,7 @@
     "categoryPlaceholder": "カテゴリを選択",
     "categoryRequired": "予算を立てるカテゴリを選択してください",
     "amount": "予定額",
+    "percentOfIncome": "収入の割合",
     "submit": "追加"
   },
   "transfersInAsIncome": {
