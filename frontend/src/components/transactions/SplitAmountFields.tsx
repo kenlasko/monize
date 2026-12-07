@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { useTranslations } from 'next-intl';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import {
@@ -42,8 +43,14 @@ export function SplitAmountFields({
   disabled,
 }: SplitAmountFieldsProps) {
   const t = useTranslations('transactions');
+  // `CurrencyInput` derives its id from the label text, and the editor draws
+  // every line twice (the phone layout and the table) and may hold several
+  // lines for one currency pair: each field takes its own id, so each label
+  // names its own input.
+  const fieldId = useId();
   const amountInput = (
     <CurrencyInput
+      id={pair ? `${fieldId}-amount` : undefined}
       label={
         pair
           ? t('form.fields.transferAmountInCurrency', { currency: amountCurrencyCode })
@@ -70,6 +77,7 @@ export function SplitAmountFields({
     <div className="space-y-2">
       {amountInput}
       <CurrencyInput
+        id={`${fieldId}-received`}
         label={t('form.fields.amountReceivedInCurrency', { currency: pair.toCurrency })}
         prefix={getCurrencySymbol(pair.toCurrency)}
         decimalPlaces={receivedDecimals}

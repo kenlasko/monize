@@ -388,6 +388,8 @@ An **Investment** row, offered when the transaction is in an investment account'
 
 A **Transfer** row whose account is in another currency shows two amounts, one above the other: the **Transfer Amount** in the transaction's currency and the **Amount Received** in the other account's currency. As on a [cross-currency transfer](#cross-currency-transfers), the amount received is filled in from the exchange rate for the transaction's date, less the account's foreign-transaction fee, and you can change it to what your bank actually credited. Once you type it yourself it is left alone when the row's amount changes.
 
+![A split with a transfer row to an account in another currency](images/split-transaction-cross-currency.png)
+
 ---
 
 ## Transfers Between Accounts

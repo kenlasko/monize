@@ -512,9 +512,22 @@ counterpart (`findOne` and the register carry `{ id, amount, currencyCode }`,
 never to a joint reader) and sends it back, tagged with the parent currency it
 was stated against so a figure for a previous currency is neither shown nor
 sent. A duplicate or quick fill copies none. Undo compares it, so an edit of
-that figure alone is refused like any other leg change. The scheduled surfaces
-do not store a received amount and still convert when the occurrence posts.
+that figure alone is refused like any other leg change.
 The full rules and test matrix are in `docs/specs/split-cross-currency-transfer.md`.
+
+A scheduled split states a received amount for one occurrence, never on its
+template: a template line fixing both sides would fix the rate for every
+future date. The Post dialog sends `transferTargetAmount` on the line it
+posts, and an occurrence override stores one in its `splits` JSONB beside the
+currency pair the server derived for it (`stampOverrideReceivedAmounts`); the
+stored figure applies only while the schedule's account and the line's target
+still have that pair (`applicableReceivedAmount`). A posting credits the inline
+figure, else the applicable override figure, else the market conversion for
+the posting date, through the same `statedSplitTransferCounterpart` a
+hand-entered split runs. `ScheduledOccurrenceService` reports the applicable
+figure on the occurrence's transfer line (`receivedAmount`,
+`receivedCurrencyCode`), and the balance forecast charts the receiving account
+by it. INV-SCHEDSPLITFX-001 to -003; `docs/specs/scheduled-split-received-amount.md`.
 
 A transfer that pays a fee on the way, such as coin sent from a `CRYPTO`
 account with a network fee, is a split: one transfer line for what the

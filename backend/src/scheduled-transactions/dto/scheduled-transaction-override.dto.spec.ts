@@ -121,3 +121,62 @@ describe("UpdateScheduledTransactionOverrideDto — amount places", () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
+
+// INV-SCHEDSPLITFX-002: a line may state what its transfer credits; the pair
+// that figure belongs to is the server's to derive, never the request's.
+describe("UpdateScheduledTransactionOverrideDto — received amount", () => {
+  const pipe = new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  });
+  const metadata = {
+    type: "body" as const,
+    metatype: UpdateScheduledTransactionOverrideDto,
+    data: "",
+  };
+  const UUID = "11111111-2222-4333-8444-555555555555";
+  const withLine = (line: Record<string, unknown>) => ({
+    isSplit: true,
+    amount: -100,
+    splits: [
+      { splitKind: "transfer", transferAccountId: UUID, amount: -40, ...line },
+      { splitKind: "category", categoryId: UUID, amount: -60 },
+    ],
+  });
+
+  it("accepts a stated received amount, and null for none", async () => {
+    await expect(
+      pipe.transform(withLine({ transferTargetAmount: 28.75 }), metadata),
+    ).resolves.toBeDefined();
+    await expect(
+      pipe.transform(withLine({ transferTargetAmount: null }), metadata),
+    ).resolves.toBeDefined();
+  });
+
+  it("reads an empty string as none, never as a figure", async () => {
+    const dto = (await pipe.transform(
+      withLine({ transferTargetAmount: "" }),
+      metadata,
+    )) as UpdateScheduledTransactionOverrideDto;
+    expect(dto.splits?.[0].transferTargetAmount).toBeNull();
+  });
+
+  it("refuses a negative received amount", async () => {
+    await expect(
+      pipe.transform(withLine({ transferTargetAmount: -1 }), metadata),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("refuses a request that names the pair itself", async () => {
+    await expect(
+      pipe.transform(
+        withLine({
+          transferTargetAmount: 28.75,
+          transferTargetFromCurrency: "CAD",
+        }),
+        metadata,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});

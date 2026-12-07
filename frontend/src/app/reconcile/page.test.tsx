@@ -510,6 +510,11 @@ describe('ReconcilePage', () => {
       }, { timeout: 3000 });
       fireEvent.click(screen.getAllByText('Start Reconciliation').find(el => el.tagName === 'BUTTON')!);
       await waitFor(() => expect(screen.getByText('Statement Balance')).toBeInTheDocument(), { timeout: 3000 });
+      // The step's heading is drawn before its effects have run: the page
+      // subscribes to undo/redo for the new step in an effect, so a
+      // notification sent straight away could reach the previous step's
+      // listener and be dropped. Let the effects settle before the test acts.
+      await act(async () => {});
     }
 
     it('keeps Select All and Select None in one non-wrapping group', async () => {

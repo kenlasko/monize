@@ -111,8 +111,9 @@ interface SplitEditorProps {
   /**
    * Offer an "Amount Received" on a transfer line whose target account is in
    * another currency, prefilled from the rate for `transactionDate` and
-   * editable. Only the transaction form sets it: the field is saved as the
-   * line's `transferTargetAmount`, which the scheduled surfaces do not store.
+   * editable. The transaction form sets it, and the Post and override dialogs
+   * for one occurrence: the field is saved as the line's
+   * `transferTargetAmount`, which a schedule's template does not store.
    */
   crossCurrencyTransfers?: boolean;
   /**

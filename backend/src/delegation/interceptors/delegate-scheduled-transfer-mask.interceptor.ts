@@ -77,6 +77,15 @@ export class DelegateScheduledTransferMaskInterceptor implements NestInterceptor
         }
       });
     }
+    // The occurrence overrides a schedule carries hold split lines of their
+    // own, with the same counterparts to hide.
+    for (const nested of [
+      s.nextOverride,
+      ...(Array.isArray(s.overrides) ? s.overrides : []),
+      ...(Array.isArray(s.futureOverrides) ? s.futureOverrides : []),
+    ]) {
+      this.maskScheduled(nested, readable);
+    }
   }
 
   private maskLeg(s: Record<string, any>, readable: Set<string>): void {
@@ -93,6 +102,11 @@ export class DelegateScheduledTransferMaskInterceptor implements NestInterceptor
       if (typeof s.transferAccountName === "string") {
         s.transferAccountName = HIDDEN;
       }
+      // What the hidden account is stated to receive, and in which currency,
+      // is that account's information (INV-SCHEDSPLITFX-003).
+      delete s.transferTargetAmount;
+      delete s.transferTargetFromCurrency;
+      delete s.transferTargetToCurrency;
     }
 
     // Hide the source side when the delegate only has the recipient

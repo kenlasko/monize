@@ -11,8 +11,9 @@ import {
   MaxLength,
   Min,
   Max,
+  ValidateIf,
 } from "class-validator";
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
 import { InvestmentSplitDto } from "../../transactions/dto/create-transaction-split.dto";
 import { SplitKind } from "../../transactions/entities/split-kind.enum";
@@ -73,6 +74,23 @@ export class OverrideSplitDto {
   @Min(-999999999999)
   @Max(999999999999)
   amount: number;
+
+  // What this transfer line says arrives, unsigned, in the target account's
+  // currency (INV-SCHEDSPLITFX-001). The currency pair it belongs to is derived
+  // on the server from the two accounts; a request cannot name it.
+  @ApiPropertyOptional({
+    description:
+      "Amount received by the target account, in its currency; cross-currency transfer lines only",
+  })
+  @IsOptional()
+  // An emptied field is `null`, whichever way a client spells it: an empty
+  // string skips the validators below and must not reach the service as one.
+  @Transform(({ value }: { value: unknown }) => (value === "" ? null : value))
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @IsMoneyAmount()
+  @Min(0)
+  @Max(999999999999)
+  transferTargetAmount?: number | null;
 
   @ApiPropertyOptional({ description: "Memo for this split" })
   @IsOptional()

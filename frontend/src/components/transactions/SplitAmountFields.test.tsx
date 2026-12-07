@@ -64,4 +64,35 @@ describe('SplitAmountFields received amount precision', () => {
     type(jpy.input, '1234.5');
     expect(jpy.onReceivedChange).toHaveBeenLastCalledWith(1235);
   });
+
+  it('names each copy of a line by its own label when the pair is drawn twice', () => {
+    // The editor renders a phone layout and a table from the same lines, and
+    // two lines can share a currency pair: an id derived from the label text
+    // left every copy but the first without an accessible name.
+    const fields = (
+      <SplitAmountFields
+        pair={{ toCurrency: 'USD', fxFeePercent: null }}
+        amountCurrencyCode="CAD"
+        amountSymbol="$"
+        amountDecimals={2}
+        amountValue={-40}
+        onAmountChange={vi.fn()}
+        receivedValue={28.75}
+        onReceivedChange={vi.fn()}
+        disabled={false}
+      />
+    );
+    render(
+      <>
+        <div>{fields}</div>
+        <div>{fields}</div>
+      </>,
+    );
+    const sent = screen.getAllByLabelText('Transfer Amount (CAD)');
+    const received = screen.getAllByLabelText('Amount Received (USD)');
+    expect(sent).toHaveLength(2);
+    expect(received).toHaveLength(2);
+    const ids = [...sent, ...received].map((input) => input.id);
+    expect(new Set(ids).size).toBe(4);
+  });
 });

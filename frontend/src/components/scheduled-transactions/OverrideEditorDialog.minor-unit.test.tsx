@@ -51,7 +51,7 @@ vi.mock('@/components/transactions/SplitEditor', async (importOriginal) => ({
   ),
 }));
 
-const mortgage = { id: 'mortgage-1', name: 'Mortgage', accountType: 'MORTGAGE', currentBalance: -61212.5 };
+const mortgage = { id: 'mortgage-1', name: 'Mortgage', accountType: 'MORTGAGE', currencyCode: 'EUR', currentBalance: -61212.5 };
 
 const linearInstallment = {
   id: 's1',
@@ -91,7 +91,7 @@ const renderEditor = () =>
       scheduledTransaction={linearInstallment}
       overrideDate="2026-11-01"
       categories={[{ id: 'cat-interest', name: 'Mortgage Interest', parentId: null }] as any[]}
-      accounts={[{ id: 'a1', name: 'Main', accountType: 'CHEQUING' }, mortgage] as any[]}
+      accounts={[{ id: 'a1', name: 'Main', accountType: 'CHEQUING', currencyCode: 'EUR' }, mortgage] as any[]}
       onClose={vi.fn()}
       onSave={vi.fn()}
     />,

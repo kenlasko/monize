@@ -705,6 +705,68 @@ describe('buildForecast', () => {
       expect(result.missingCurrencies).toEqual([]);
     });
 
+    describe("a line stating what the target receives (INV-SCHEDSPLITFX-003)", () => {
+      // A USD bill whose next occurrence sends 70 USD to a CAD account and
+      // states that 95.20 CAD arrives.
+      const stating = (pair: { from: string; to: string } | null) =>
+        makeScheduled({
+          ...splitWithTransfer(),
+          currencyCode: 'USD',
+          nextOverride: {
+            overrideDate: '2025-01-20',
+            originalDate: '2025-01-20',
+            amount: -100,
+            isSplit: true,
+            splits: [
+              { transferAccountId: null, amount: -30 },
+              {
+                transferAccountId: 'acc-2',
+                amount: -70,
+                transferTargetAmount: 95.2,
+                ...(pair && {
+                  transferTargetFromCurrency: pair.from,
+                  transferTargetToCurrency: pair.to,
+                }),
+              },
+            ],
+          } as any,
+        });
+      const cadTarget = () =>
+        makeAccount({ id: 'acc-2', currentBalance: 1000, currencyCode: 'CAD' } as any);
+
+      it('charts the target by the stated amount, never the line amount', () => {
+        const result = buildForecast([cadTarget()], [stating({ from: 'USD', to: 'CAD' })], 'month', 'acc-2');
+        expect(result.crossCurrencyCredits ?? []).toEqual([]);
+        expect(result.points.find(dp => dp.date === '2025-01-20')?.balance).toBe(1095.2);
+      });
+
+      it('credits it to the projected balance at a date', () => {
+        expect(
+          getProjectedBalanceAtDate(cadTarget(), '2025-01-25', [stating({ from: 'USD', to: 'CAD' })], []),
+        ).toBe(1095.2);
+      });
+
+      it('charts it in the all-accounts breakdown by account', () => {
+        const result = buildMultiAccountForecast(
+          [cadTarget()],
+          [stating({ from: 'USD', to: 'CAD' })],
+          'month',
+          ['acc-2'],
+        );
+        expect(result.crossCurrencyCredits ?? []).toEqual([]);
+      });
+
+      it.each([
+        ['stated for another pair', { from: 'USD', to: 'EUR' }],
+        ['with no recorded pair', null],
+      ])('still withholds a figure %s', (_case, pair) => {
+        const result = buildForecast([cadTarget()], [stating(pair)], 'month', 'acc-2');
+        expect(result.points).toEqual([]);
+        expect(result.crossCurrencyCredits).toEqual(['st-1']);
+        expect(getProjectedBalanceAtDate(cadTarget(), '2025-01-25', [stating(pair)], [])).toBeNull();
+      });
+    });
+
     it('is not withheld by an occurrence whose lines no longer reach the account', () => {
       // An unresolved-FX split, its next occurrence restated to pay acc-3 only.
       const t = makeScheduled({

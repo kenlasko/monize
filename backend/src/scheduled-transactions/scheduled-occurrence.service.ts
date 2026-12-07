@@ -3,6 +3,11 @@ import { DataSource, In } from "typeorm";
 import { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
 import { ScheduledTransactionOverride } from "./entities/scheduled-transaction-override.entity";
 import { occurrenceAutoPosts } from "./occurrence-auto-post";
+import { Account } from "../accounts/entities/account.entity";
+import {
+  applicableReceivedAmount,
+  ReceivedAmountLine,
+} from "./scheduled-split-received-amount";
 import {
   ScheduledEffectiveAmountService,
   overrideEffectiveKey,
@@ -162,6 +167,15 @@ export interface OccurrenceTransferLine {
   amount: number;
   /** The line's own category, when it carries one. */
   categoryId?: string | null;
+  /**
+   * What the line is stated to credit its target, unsigned, in
+   * `receivedCurrencyCode` (the target account's currency): an override line's
+   * figure while it still applies (INV-SCHEDSPLITFX-002, -003). Absent or
+   * `null` when none is stated; a consumer never derives one from `amount`,
+   * which is in the schedule's currency.
+   */
+  receivedAmount?: number | null;
+  receivedCurrencyCode?: string | null;
 }
 
 /** An occurrence plus the row it came from, for a server-side consumer. */
@@ -238,24 +252,41 @@ export function nonTransferAmount(
 function effectiveTransferLines(
   row: ScheduledTransaction,
   override: ScheduledTransactionOverride | undefined,
+  currencyOf: ReadonlyMap<string, string>,
 ): OccurrenceTransferLine[] {
-  const lines =
-    override?.isSplit === true && override.splits?.length
-      ? override.splits
-      : override?.isSplit === false || !row.isSplit
-        ? []
-        : (row.splits ?? []);
-  return lines.flatMap((l) =>
-    l.transferAccountId
-      ? [
-          {
-            transferAccountId: l.transferAccountId,
-            amount: Number(l.amount),
-            categoryId: l.categoryId ?? null,
-          },
-        ]
-      : [],
-  );
+  const fromOverride = override?.isSplit === true && !!override.splits?.length;
+  const lines: ReadonlyArray<
+    ReceivedAmountLine & { categoryId?: string | null }
+  > = fromOverride
+    ? override.splits!
+    : override?.isSplit === false || !row.isSplit
+      ? []
+      : (row.splits ?? []);
+  return lines.flatMap((l) => {
+    if (!l.transferAccountId) return [];
+    // Only an override line can state a received amount; the template's
+    // lines have none.
+    // Ids in an override's JSON are whatever case the request used.
+    const target = currencyOf.get(l.transferAccountId.toLowerCase()) ?? null;
+    const received = fromOverride
+      ? applicableReceivedAmount(
+          l,
+          currencyOf.get(row.accountId.toLowerCase()),
+          target,
+        )
+      : null;
+    return [
+      {
+        transferAccountId: l.transferAccountId,
+        amount: Number(l.amount),
+        categoryId: l.categoryId ?? null,
+        ...(received !== null && {
+          receivedAmount: received,
+          receivedCurrencyCode: target,
+        }),
+      },
+    ];
+  });
 }
 
 /**
@@ -308,6 +339,10 @@ export class ScheduledOccurrenceService {
     }));
     const effective = await this.effectiveAmounts.resolveMany(userId, hydrated);
 
+    const currencyOf = await this.loadReceivedAmountCurrencies(
+      rows,
+      overridesBySchedule,
+    );
     const occurrences: ResolvedScheduledOccurrence[] = [];
     for (const row of rows) {
       // `resolveMany` answers for every row it was given, so this is total.
@@ -347,6 +382,7 @@ export class ScheduledOccurrenceService {
           transferLines: effectiveTransferLines(
             row,
             slot.override ?? undefined,
+            currencyOf,
           ),
         });
       }
@@ -656,6 +692,40 @@ export class ScheduledOccurrenceService {
       );
       return priced === null ? [] : [priced];
     });
+  }
+
+  /**
+   * The currency of every account a stated received amount is judged against:
+   * the schedule's own and the line's target, for the schedules whose
+   * overrides state one. Empty, with no query, when none does.
+   */
+  private async loadReceivedAmountCurrencies(
+    rows: readonly ScheduledTransaction[],
+    overridesBySchedule: ReadonlyMap<string, ScheduledTransactionOverride[]>,
+  ): Promise<ReadonlyMap<string, string>> {
+    const ids = new Set<string>();
+    for (const row of rows) {
+      for (const override of overridesBySchedule.get(row.id) ?? []) {
+        for (const line of override.splits ?? []) {
+          if (
+            line.transferAccountId &&
+            line.transferTargetAmount !== undefined &&
+            line.transferTargetAmount !== null
+          ) {
+            ids.add(row.accountId.toLowerCase());
+            ids.add(line.transferAccountId.toLowerCase());
+          }
+        }
+      }
+    }
+    if (ids.size === 0) return new Map();
+    const accounts = await withScopedDb(this.dataSource, (m) =>
+      m.getRepository(Account).find({
+        select: { id: true, currencyCode: true },
+        where: { id: In([...ids]) },
+      }),
+    );
+    return new Map(accounts.map((a) => [a.id.toLowerCase(), a.currencyCode]));
   }
 
   private async loadOverrides(

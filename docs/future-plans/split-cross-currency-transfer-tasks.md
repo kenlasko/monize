@@ -11,5 +11,12 @@ Plan: [`split-cross-currency-transfer.md`](./split-cross-currency-transfer.md). 
 - [x] Received amount tagged with its parent currency; none copied by a duplicate or quick fill.
 - [x] User documentation and `docs/financial-semantics.md`.
 - [x] Translate the new error message into every locale.
-- [ ] Screenshot of a split with a cross-currency transfer line (needs the E2E stack).
-- [ ] Received amounts on scheduled transaction splits (own tables; out of scope).
+- [x] Screenshot of a split with a cross-currency transfer line (`split-transaction-cross-currency` in
+  `e2e/docs-screenshots/transactions.spec.ts`).
+- [x] Received amounts on scheduled transaction splits (out of scope of the first spec), to
+  [`docs/specs/scheduled-split-received-amount.md`](../specs/scheduled-split-received-amount.md),
+  approved on issue #2853: at posting and on an occurrence override, no migration (plan phase 4).
+  - [x] Post route and override storage, pair derived on the server.
+  - [x] Occurrence read model, balance forecast, delegate mask.
+  - [x] Post and override dialogs.
+  - [x] `docs/system-invariants.md`, `docs/financial-semantics.md`, user documentation.

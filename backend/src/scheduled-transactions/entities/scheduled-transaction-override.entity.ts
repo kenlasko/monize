@@ -183,5 +183,15 @@ export interface OverrideSplit {
     exchangeRateToCurrency?: string;
   };
   amount: number;
+  /**
+   * What a cross-currency transfer line is expected to credit its target,
+   * unsigned, in the target's currency, and the pair it was stated for
+   * (INV-SCHEDSPLITFX-002). The pair is derived on the server when the line is
+   * written; the figure applies only while the two accounts still have it
+   * (`applicableReceivedAmount`).
+   */
+  transferTargetAmount?: number | null;
+  transferTargetFromCurrency?: string | null;
+  transferTargetToCurrency?: string | null;
   memo?: string | null;
 }

@@ -72,6 +72,47 @@ describe("DelegateScheduledTransferMaskInterceptor", () => {
     });
   });
 
+  it("drops what a hidden account is stated to receive, on an override's lines too", async () => {
+    delegationService.readableAccountIds.mockResolvedValue(["a1", "a4"]);
+    const figure = {
+      transferTargetAmount: 28.75,
+      transferTargetFromCurrency: "CAD",
+      transferTargetToCurrency: "USD",
+    };
+    const body = {
+      id: "s1",
+      accountId: "a1",
+      nextOverride: {
+        id: "o1",
+        splits: [{ transferAccountId: "a3", amount: -40, ...figure }],
+      },
+      overrides: [
+        {
+          id: "o2",
+          splits: [
+            { transferAccountId: "a3", amount: -40, ...figure },
+            // A counterpart the delegate can read keeps its figure.
+            { transferAccountId: "a4", amount: -40, ...figure },
+          ],
+        },
+      ],
+    };
+    await lastValueFrom(
+      interceptor.intercept(
+        ctxFor({ isActing: true, delegationId: "g1" }),
+        handlerOf(body),
+      ),
+    );
+    expect(body.nextOverride.splits[0]).toEqual({
+      transferAccountId: "a3",
+      amount: -40,
+    });
+    expect(body.overrides[0].splits).toEqual([
+      { transferAccountId: "a3", amount: -40 },
+      { transferAccountId: "a4", amount: -40, ...figure },
+    ]);
+  });
+
   it("leaves a readable counterpart untouched", async () => {
     delegationService.readableAccountIds.mockResolvedValue(["a1", "a2"]);
     const body = [

@@ -106,7 +106,8 @@ const renderDialog = (currencyCode: string, overrides: Record<string, unknown> =
       isOpen
       scheduledTransaction={{ ...linearInstallment(currencyCode), ...overrides }}
       categories={[{ id: 'cat-interest', name: 'Mortgage Interest', parentId: null }] as any[]}
-      accounts={[checking, mortgage] as any[]}
+      // Both accounts are in the schedule's currency, as a loan bill's are.
+      accounts={[checking, mortgage].map((a) => ({ ...a, currencyCode })) as any[]}
       scheduledTransactions={[]}
       futureTransactions={[]}
       onClose={vi.fn()}

@@ -30,6 +30,7 @@ import {
   holderOfSplitLine,
 } from "../categories/category-fit";
 import { CreateTransactionSplitDto } from "./dto/create-transaction-split.dto";
+import { statedSplitTransferCounterpart } from "./split-transfer-stated-amount";
 import {
   investmentSplitLineCharges,
   splitLineReadsCategory,
@@ -47,7 +48,6 @@ import { moneyDecimalsFor, roundMoney, sumMoney } from "../common/round.util";
 import {
   applyFxConversion,
   resolveFxRateOrNull,
-  roundFxRate,
 } from "../common/fx-entry.util";
 import {
   AmountPrecisionCurrency,
@@ -199,64 +199,15 @@ export class TransactionSplitService {
     suppliedTargetAmount: number | undefined,
     places: ReadonlyMap<string, number>,
   ): Promise<{ amount: number; exchangeRate: number }> {
-    const sourceDecimals = moneyDecimalsForCode(places, sourceCurrencyCode);
+    const stated = statedSplitTransferCounterpart(
+      amount,
+      sourceCurrencyCode,
+      targetCurrencyCode,
+      suppliedTargetAmount,
+      places,
+    );
+    if (stated) return stated;
     const targetDecimals = moneyDecimalsForCode(places, targetCurrencyCode);
-    const sent = Math.abs(roundMoney(amount, sourceDecimals));
-    const stated =
-      suppliedTargetAmount !== undefined && suppliedTargetAmount !== null;
-    if (stated) {
-      assertAmountPrecision(
-        suppliedTargetAmount,
-        precisionCurrencyFor(places, targetCurrencyCode),
-        "transferTargetAmount",
-      );
-    }
-    if (sourceCurrencyCode === targetCurrencyCode) {
-      if (stated && roundMoney(suppliedTargetAmount, targetDecimals) !== sent) {
-        throw new BadRequestException(
-          tr(
-            "errors.transactions.transferSameCurrencyMustConserve",
-            `A transfer between two ${targetCurrencyCode} accounts must move the same amount on both sides (received ${roundMoney(suppliedTargetAmount, targetDecimals)} against ${sent})`,
-            { currency: targetCurrencyCode, amount: sent },
-          ),
-        );
-      }
-      return { amount: roundMoney(-amount, sourceDecimals), exchangeRate: 1 };
-    }
-
-    if (stated) {
-      const received = roundMoney(suppliedTargetAmount, targetDecimals);
-      // Zero on one side only is value created or destroyed, not a rate.
-      if ((sent === 0) !== (received === 0)) {
-        throw new BadRequestException(
-          tr(
-            "errors.transactions.transferAmountsMustAgreeOnZero",
-            `A transfer must move a non-zero amount on both sides, or zero on both (received ${sent} against ${received})`,
-            { amount: sent, toAmount: received },
-          ),
-        );
-      }
-      if (sent !== 0) {
-        const impliedRate = roundFxRate(received / sent);
-        if (!Number.isFinite(impliedRate) || impliedRate <= 0) {
-          throw new BadRequestException(
-            tr(
-              "errors.transactions.transferImpliedRateInvalid",
-              `The destination amount ${received} implies an unusable exchange rate against the source amount ${sent}`,
-              { amount: sent, toAmount: received },
-            ),
-          );
-        }
-        // The counterpart moves the other way from the split line: a line
-        // taking money out of the parent's account puts it into the target.
-        return {
-          amount: amount < 0 ? received : -received,
-          exchangeRate: impliedRate,
-        };
-      }
-      // Zero on both sides moves nothing; the market path below records the
-      // pair's rate for it as it always has.
-    }
 
     const rate = await resolveFxRateOrNull(
       this.exchangeRateService,

@@ -35,6 +35,7 @@ import {
 } from "./scheduled-category-fit";
 import { assertAmountPrecision } from "../common/amount-precision.util";
 import { assertOverrideSplitChargesPost } from "./scheduled-split-investment-charges";
+import { stampOverrideReceivedAmounts } from "./scheduled-split-received-amount";
 import {
   loadCurrencyPlaces,
   moneyDecimalsForCode,
@@ -146,6 +147,12 @@ export class ScheduledTransactionOverrideService {
           transferAccountId: s.transferAccountId ?? null,
           investment,
           amount: s.amount,
+          // The figure as the request stated it; `stampOverrideReceivedAmounts`
+          // judges it and adds its pair inside the write's transaction.
+          ...(s.transferTargetAmount !== undefined &&
+          s.transferTargetAmount !== null
+            ? { transferTargetAmount: s.transferTargetAmount }
+            : {}),
           memo: s.memo ?? null,
         };
       }) ?? null
@@ -233,9 +240,10 @@ export class ScheduledTransactionOverrideService {
         categoryId: createDto.categoryId ?? null,
         description: createDto.description ?? null,
         isSplit: createDto.isSplit ?? null,
-        splits: this.buildOverrideSplits(
-          createDto.splits,
-          investmentProvenance,
+        splits: await stampOverrideReceivedAmounts(
+          m,
+          scheduledTransactionId,
+          this.buildOverrideSplits(createDto.splits, investmentProvenance),
         ),
         investmentQuantity: createDto.investmentQuantity ?? null,
         investmentPrice: createDto.investmentPrice ?? null,
@@ -427,6 +435,16 @@ export class ScheduledTransactionOverrideService {
         scheduledTransactionId,
         override.isSplit !== false ? override.splits : updateDto.splits,
       );
+      // Only the lines this request sent are judged and given a pair: stored
+      // lines keep the pair they were stated for, which is what lets a figure
+      // stop applying once an account moves to another currency.
+      if (updateDto.splits !== undefined) {
+        override.splits = await stampOverrideReceivedAmounts(
+          m,
+          scheduledTransactionId,
+          override.splits,
+        );
+      }
       return m.getRepository(ScheduledTransactionOverride).save(override);
     });
   }

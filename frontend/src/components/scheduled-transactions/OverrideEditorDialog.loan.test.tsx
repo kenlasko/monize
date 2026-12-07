@@ -50,7 +50,7 @@ vi.mock('@/components/transactions/SplitEditor', async (importOriginal) => ({
   ),
 }));
 
-const mortgage = { id: 'loan-1', name: 'Mortgage', accountType: 'MORTGAGE', currentBalance: -100000 };
+const mortgage = { id: 'loan-1', name: 'Mortgage', accountType: 'MORTGAGE', currencyCode: 'CAD', currentBalance: -100000 };
 
 // Timeline A of issue #1637 with the Scenario 2 template: 560.00 at
 // 2023-02-03 (Principal 185.00, Interest 375.00).
@@ -112,7 +112,7 @@ const renderEditor = (props: Partial<React.ComponentProps<typeof OverrideEditorD
       scheduledTransaction={loanBill}
       overrideDate="2023-05-03"
       categories={[{ id: 'cat-interest', name: 'Mortgage Interest', parentId: null }] as any[]}
-      accounts={[{ id: 'a1', name: 'Main', accountType: 'CHEQUING' }, mortgage] as any[]}
+      accounts={[{ id: 'a1', name: 'Main', accountType: 'CHEQUING', currencyCode: 'CAD' }, mortgage] as any[]}
       onClose={vi.fn()}
       onSave={vi.fn()}
       {...props}

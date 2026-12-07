@@ -8,6 +8,7 @@ import {
 import { apiFor, scrollUnderHeader, waitForReady } from "../readme/session";
 import { loadIds, type Ids } from "../readme/ids";
 import { showcaseMonth } from "../readme/settings";
+import { chooseIconSelectOption } from "../helpers/select";
 import { docShot, openDocsSession } from "./capture";
 
 // website/docs/transactions.md: the register in its views, the filter panel, a
@@ -278,6 +279,47 @@ test("split-transaction", async () => {
   await expect(dialog.getByText("Split Details")).toBeVisible();
   await settled();
   await docShot(page, "split-transaction", dialog);
+  await cancel(dialog);
+});
+
+// A transfer line to an account in another currency: the row shows the amount
+// leaving in the transaction's currency over the amount arriving in the other
+// account's. The received figure is typed, so the picture needs no stored rate.
+test("split-transaction-cross-currency", async () => {
+  const dialog = await openNewTransaction();
+  await chooseIconSelectOption(
+    dialog.getByLabel("Account", { exact: true }),
+    { label: /Primary Chequing/ },
+  );
+  await dialog.getByRole("button", { name: "Split", exact: true }).click();
+  await expect(dialog.getByText("Split Details")).toBeVisible();
+  const total = dialog.getByLabel("Total Amount");
+  await total.fill("-100.00");
+  await total.blur();
+  const row = dialog.locator("tbody tr").first();
+  await row.locator("select").first().selectOption("transfer");
+  // The editor draws a phone layout beside the table; the row is the table's.
+  await chooseIconSelectOption(row.getByLabel("Account for split 1"), {
+    label: /US Stock Portfolio/,
+  });
+  const sent = row.getByLabel("Transfer Amount (CAD)");
+  await expect(sent).toBeVisible({ timeout: 30_000 });
+  await sent.fill("-40.00");
+  await sent.blur();
+  const received = row.getByLabel("Amount Received (USD)");
+  await received.fill("28.75");
+  await received.blur();
+  // The rest of the payment on a category line, so the split balances.
+  const rest = dialog.locator("tbody tr").nth(1);
+  const category = rest.getByPlaceholder("Select category...");
+  await category.click();
+  await category.pressSequentially("Groceries");
+  await rest.getByText("Food: Groceries", { exact: true }).click();
+  await rest
+    .getByRole("button", { name: "Add remaining to this split" })
+    .click();
+  await settled();
+  await docShot(page, "split-transaction-cross-currency", dialog);
   await cancel(dialog);
 });
 

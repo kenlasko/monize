@@ -388,6 +388,13 @@ export interface OverrideSplit {
   transferAccountId?: string | null;
   investment?: InvestmentSplitDetails;
   amount: number;
+  // What a cross-currency transfer line is stated to credit its target,
+  // unsigned, in the target's currency. Sent on write; the pair it belongs to
+  // is derived by the server and only ever read back (a request naming it is
+  // refused).
+  transferTargetAmount?: number | null;
+  transferTargetFromCurrency?: string | null;
+  transferTargetToCurrency?: string | null;
   memo?: string | null;
   // Set by the client on write to name the source split this row continues.
   sourceSplitId?: string;

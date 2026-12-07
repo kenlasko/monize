@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { toOverrideSplits } from './splitSerialization';
+import {
+  occurrenceReceivedAmount,
+  overrideSplitsForEditing,
+  toOverrideSplits,
+} from './splitSerialization';
+import type { Account } from '@/types/account';
 import { toSplitRows, type SplitRow } from '@/components/transactions/SplitEditor';
 
 describe('toOverrideSplits', () => {
@@ -238,3 +243,91 @@ describe('toOverrideSplits', () => {
     expect(out[0].investment).toBeUndefined();
   });
 });
+
+describe('received amounts on an occurrence\'s transfer lines (INV-SCHEDSPLITFX-002)', () => {
+  const accounts = [
+    { id: 'cad-1', currencyCode: 'CAD' },
+    { id: 'usd-1', currencyCode: 'USD' },
+  ] as unknown as Account[];
+  const stored = {
+    id: 'os-1',
+    categoryId: null,
+    transferAccountId: 'usd-1',
+    amount: -40,
+    transferTargetAmount: 28.75,
+    transferTargetFromCurrency: 'CAD',
+    transferTargetToCurrency: 'USD',
+  };
+
+  it('sends the figure the caller names for a transfer line, and never a pair', () => {
+    const rows = [
+      { id: '1', splitType: 'transfer', transferAccountId: 'usd-1', amount: -40, memo: '' },
+      { id: '2', splitType: 'category', categoryId: 'cat-1', amount: -60, memo: '' },
+    ] as SplitRow[];
+    const out = toOverrideSplits(rows, { transferTargetAmountOf: () => 28.75 });
+
+    expect(out[0].transferTargetAmount).toBe(28.75);
+    // A category line never carries one, whatever the callback answers.
+    expect(out[1].transferTargetAmount).toBeUndefined();
+    expect(out[0]).not.toHaveProperty('transferTargetFromCurrency');
+    expect(out[0]).not.toHaveProperty('transferTargetToCurrency');
+  });
+
+  it('sends none when the caller names no figure', () => {
+    const out = toOverrideSplits([
+      { id: '1', splitType: 'transfer', transferAccountId: 'usd-1', amount: -40, memo: '' },
+    ] as SplitRow[]);
+    expect(out[0].transferTargetAmount).toBeUndefined();
+  });
+
+  it('loads a stored figure tagged with the currency it was stated against', () => {
+    const [row] = toSplitRows(overrideSplitsForEditing([stored], accounts, 'CAD'));
+    expect(row).toMatchObject({
+      splitType: 'transfer',
+      transferTargetAmount: 28.75,
+      transferTargetFromCurrency: 'CAD',
+    });
+  });
+
+  it.each([
+    ['the schedule is in another currency now', stored, 'EUR'],
+    ['the target account is in another currency now', { ...stored, transferTargetToCurrency: 'EUR' }, 'CAD'],
+    ['the stored line has no recorded pair', { ...stored, transferTargetFromCurrency: undefined, transferTargetToCurrency: undefined }, 'CAD'],
+    ['the target account is not among the reader\'s', { ...stored, transferAccountId: 'gone' }, 'CAD'],
+  ])('loads none when %s', (_case, line, scheduleCurrency) => {
+    const [row] = toSplitRows(overrideSplitsForEditing([line], accounts, scheduleCurrency));
+    expect(row.transferTargetAmount).toBeUndefined();
+    expect(row.transferTargetFromCurrency).toBeUndefined();
+  });
+
+  it('sends the shown figure, an explicit none for an emptied field, and nothing off a cross-currency line', () => {
+    const transfer = (overrides: Partial<SplitRow>) =>
+      ({ id: '1', splitType: 'transfer', transferAccountId: 'usd-1', amount: -40, memo: '', ...overrides }) as SplitRow;
+    expect(
+      occurrenceReceivedAmount(
+        transfer({ transferTargetAmount: 28.75, transferTargetFromCurrency: 'CAD' }),
+        accounts,
+        'CAD',
+      ),
+    ).toBe(28.75);
+    expect(occurrenceReceivedAmount(transfer({}), accounts, 'CAD')).toBeNull();
+    // Same currency on both sides: the line has no figure of its own.
+    expect(
+      occurrenceReceivedAmount(transfer({ transferAccountId: 'cad-1' }), accounts, 'CAD'),
+    ).toBeUndefined();
+    expect(
+      occurrenceReceivedAmount(
+        { id: '2', splitType: 'category', categoryId: 'cat-1', amount: -60, memo: '' } as SplitRow,
+        accounts,
+        'CAD',
+      ),
+    ).toBeUndefined();
+  });
+
+  it('keys each line as the dialogs always have', () => {
+    expect(
+      overrideSplitsForEditing([{ categoryId: 'cat-1', amount: -60 }], accounts, 'CAD')[0].id,
+    ).toBe('override-0');
+  });
+});
+

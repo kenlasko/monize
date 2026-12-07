@@ -74,6 +74,9 @@ implied.
 | INV-SPLITFX-001 | A cross-currency split transfer line credits its stated received amount at the implied rate, or the market conversion | enforced |
 | INV-SPLITFX-002 | A split line's recorded received amount survives every rewrite that does not change the line | enforced |
 | INV-SPLITFX-003 | Only the owner's read carries a split line's counterpart | enforced |
+| INV-SCHEDSPLITFX-001 | A posted occurrence's cross-currency transfer line credits the received amount stated for it, else the market conversion | enforced |
+| INV-SCHEDSPLITFX-002 | An override line's received amount belongs to the currency pair the server stored with it | enforced |
+| INV-SCHEDSPLITFX-003 | An occurrence's transfer line reports its applicable received amount, and no surface derives one | enforced |
 | INV-REGISTER-001 | A row's running balance is the same figure whichever way the date register runs, and no balance is shown under any other order | enforced |
 | INV-REGISTER-002 | A select-all bulk update or delete never reaches a row the register hid under the same filters, and is confirmed at the count it acts on | enforced |
 | INV-REDEEM-001 | A redemption's accrued interest moves cash once and is income once | enforced |
@@ -1430,7 +1433,9 @@ Statement           A split's transfer line moves `amount` (parent currency).
 Source of truth     The counterpart transactions row (amount, exchange_rate),
                     linked through transaction_splits.linked_transaction_id.
 Enforcement         TransactionSplitService.resolveSplitTransferAmount, called
-                    by createSplits and addSplit; assertTargetAmountOnTransfer in
+                    by createSplits and addSplit, over
+                    statedSplitTransferCounterpart for a stated figure;
+                    assertTargetAmountOnTransfer in
                     validateSplits and addSplit. The rules follow the plain
                     transfer's toAmount (TransactionTransferService.resolveTransferFx).
                     Editing the counterpart leg from its own account
@@ -1507,6 +1512,112 @@ Crash semantics     --
 Failure response    The counterpart is null.
 Required tests      split-received-amount.util.spec.ts "ownSplitCounterpartsOnly";
                     the integration "joint reader" cases (findOne and findAll).
+Status              enforced
+```
+
+### INV-SCHEDSPLITFX-001 -- a posted occurrence credits what was stated
+
+```text
+Statement           A posted occurrence's cross-currency transfer line credits
+                    the received amount stated for it: the inline line's figure
+                    (the Post dialog); else, for an inline line that states none
+                    and continues an override line (same id, target and amount),
+                    or for a posting with no inline lines, the override line's
+                    figure while it applies (INV-SCHEDSPLITFX-002); else the
+                    market conversion for the posting date. No rate and no
+                    figure refuses the posting. A template line states none.
+Source of truth     The posted counterpart transactions row (amount,
+                    exchange_rate), as for INV-SPLITFX-001.
+Enforcement         ScheduledTransactionsService.post passes the figure as the
+                    posted line's transferTargetAmount (overrideReceivedAmounts)
+                    to TransactionsService.create, so the conversion and every
+                    refusal are statedSplitTransferCounterpart's
+                    (transactions/split-transfer-stated-amount.ts), the function
+                    a hand-entered split runs.
+Concurrency scope   The posting's transaction: the occurrence claim, the money
+                    and the schedule cursor commit together (INV-OCCURRENCE-001).
+Retry semantics     As INV-OCCURRENCE-001: the occurrence key refuses a second
+                    posting.
+Crash semantics     Nothing commits before the counterpart is written.
+Failure response    400 before any write (transferRateUnavailable and the
+                    refusals of INV-SPLITFX-001).
+Required tests      scheduled-transactions.service.spec.ts "a transfer line's
+                    received amount at posting";
+                    scheduled-split-received-amount.integration.spec.ts
+                    (credited figure, refusal that wrote nothing, auto-post path).
+Status              enforced
+```
+
+Spec: `docs/specs/scheduled-split-received-amount.md`.
+
+### INV-SCHEDSPLITFX-002 -- an override's figure belongs to one pair
+
+```text
+Statement           An override line's transferTargetAmount is stored beside
+                    the currency pair it was stated for
+                    (transferTargetFromCurrency, transferTargetToCurrency),
+                    derived on the server from the schedule's account and the
+                    line's target; a request naming the pair is refused by the
+                    DTO. The figure applies only while both accounts still have
+                    that pair; otherwise, and for a figure with no recorded
+                    pair, it is ignored. A line a posting would refuse is
+                    refused when the override is saved; a same-currency line
+                    stores no figure. The override editor saves only a figure
+                    the user typed or the override already held, never one it
+                    prefilled from a rate (transferTargetDerived).
+Source of truth     scheduled_transaction_overrides.splits (JSONB).
+Enforcement         stampOverrideReceivedAmounts inside the override's write
+                    transaction, after lockOverrideTransferAccounts, on the
+                    lines a request sends (stored lines keep their pair);
+                    applicableReceivedAmount on every read
+                    (scheduled-transactions/scheduled-split-received-amount.ts).
+                    rekeyOverrideSplits carries the keys through a template save.
+Concurrency scope   The override row; the target accounts are share-locked.
+Retry semantics     Idempotent: a retry stores the same figure and pair.
+Crash semantics     --
+Failure response    400 before the write (splitTransferTargetAmountRequiresTransfer,
+                    transferSameCurrencyMustConserve,
+                    transferAmountsMustAgreeOnZero, transferImpliedRateInvalid).
+Required tests      scheduled-split-received-amount.spec.ts;
+                    scheduled-transaction-override.service.spec.ts "a transfer
+                    line's received amount"; scheduled-transaction-override.dto.spec.ts
+                    "received amount"; the integration "pair is not the
+                    accounts' pair" case; splitSerialization.test.ts;
+                    OverrideEditorDialog.crossCurrency.test.tsx "saves no
+                    figure for a prefill the user left alone".
+Status              enforced
+```
+
+### INV-SCHEDSPLITFX-003 -- the occurrence reports its received amount
+
+```text
+Statement           An occurrence's transfer line carries receivedAmount and
+                    receivedCurrencyCode (the target's currency) when a figure
+                    applies under INV-SCHEDSPLITFX-002, and neither otherwise.
+                    No consumer derives one from the line amount, which is in
+                    the schedule's currency. The balance forecast charts an
+                    account that only receives such a line by the stated figure
+                    and keeps its crossCurrencyTransfer gap without one. A
+                    delegate who cannot read the target account is sent neither
+                    the figure nor its pair. The client's cash-flow forecast
+                    reads the figure from the override's splits and applies the
+                    same pair test, so the two forecasts agree.
+Source of truth     ScheduledOccurrenceService (INV-OCCURRENCE-003).
+Enforcement         effectiveTransferLines; BalanceForecastService and
+                    deltaFor (accounts/balance-forecast.util.ts);
+                    statedLineCredit (frontend lib/forecast.ts);
+                    DelegateScheduledTransferMaskInterceptor, which also walks
+                    the overrides a schedule carries.
+Concurrency scope   --
+Retry semantics     --
+Crash semantics     --
+Failure response    The fields are absent; the forecast reports the gap with
+                    its pair.
+Required tests      scheduled-occurrence.service.spec.ts "a transfer line's
+                    stated received amount"; balance-forecast.service.spec.ts
+                    "a line into an account in another currency";
+                    forecast.test.ts "a line stating what the target receives";
+                    delegate-scheduled-transfer-mask.interceptor.spec.ts.
 Status              enforced
 ```
 
