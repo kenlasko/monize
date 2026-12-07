@@ -149,7 +149,9 @@
   },
   "combobox": {
     "createOption": "Buat \"{value}\"",
-    "deleteOption": "Hapus \"{value}\""
+    "deleteOption": "Hapus \"{value}\"",
+    "selectOrType": "Pilih atau ketik...",
+    "aliasMatch": "alias: {keyword}"
   },
   "iconSelect": {
     "filter": "Cari...",
@@ -174,7 +176,13 @@
     "openCalculator": "Buka kalkulator",
     "calculator": "Kalkulator",
     "toggleSign": "Ubah tanda",
-    "apply": "Terapkan"
+    "apply": "Terapkan",
+    "operators": {
+      "plus": "Tambahkan operator tambah",
+      "minus": "Tambahkan operator kurang",
+      "multiply": "Tambahkan operator kali",
+      "divide": "Tambahkan operator bagi"
+    }
   },
   "dateInput": {
     "shortcutsTitle": "Pintasan keyboard",
@@ -336,5 +344,11 @@
     },
     "title": "Tidak dapat menghapus \"{name}\"",
     "close": "Tutup"
+  },
+  "notFoundPage": {
+    "title": "Halaman tidak ditemukan",
+    "description": "Halaman yang Anda cari tidak ada atau telah dipindahkan.",
+    "goToDashboard": "Buka Dasbor",
+    "signIn": "Masuk"
   }
 }

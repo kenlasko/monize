@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "緊急存取已授予",
-      "description": "您指定的聯絡人已收到接管帳戶的魔法連結。如果這不是您的意圖，請清除以下的授予狀態以使未完成的連結失效。",
-      "clearButton": "清除授予狀態"
+      "clearButton": "清除授予狀態",
+      "descriptionWithDate": "您指定的聯絡人已於 {date} 收到接管帳戶的魔法連結。如果這不是您的意圖，請清除以下的授予狀態以使未完成的連結失效。"
     },
     "loadError": "無法載入緊急存取設定。",
     "settings": {

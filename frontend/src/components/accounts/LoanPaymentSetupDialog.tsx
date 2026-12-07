@@ -412,7 +412,7 @@ export function LoanPaymentSetupDialog({
       onSetupComplete?.();
       onClose();
     } catch (error: any) {
-      const message = error?.response?.data?.message || 'Failed to set up payments';
+      const message = error?.response?.data?.message || t('loanPaymentSetup.toasts.setupFailed');
       toast.error(message);
       logger.error('Failed to set up loan payments:', error);
     } finally {
@@ -429,10 +429,10 @@ export function LoanPaymentSetupDialog({
 
   const confidenceLabel = detected
     ? detected.confidence >= 0.7
-      ? 'High'
+      ? t('loanPaymentSetup.confidenceLevels.high')
       : detected.confidence >= 0.4
-        ? 'Medium'
-        : 'Low'
+        ? t('loanPaymentSetup.confidenceLevels.medium')
+        : t('loanPaymentSetup.confidenceLevels.low')
     : null;
 
 

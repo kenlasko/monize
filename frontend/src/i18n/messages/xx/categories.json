@@ -73,7 +73,18 @@
     "descriptionLabel": "[XX-Description (optional)-XX]",
     "submitCreate": "[XX-Create Category-XX]",
     "submitUpdate": "[XX-Update Category-XX]",
-    "typeTransfer": "[XX-Transfer-XX]"
+    "typeTransfer": "[XX-Transfer-XX]",
+    "colours": {
+      "red": "[XX-Red-XX]",
+      "orange": "[XX-Orange-XX]",
+      "yellow": "[XX-Yellow-XX]",
+      "green": "[XX-Green-XX]",
+      "teal": "[XX-Teal-XX]",
+      "blue": "[XX-Blue-XX]",
+      "purple": "[XX-Purple-XX]",
+      "pink": "[XX-Pink-XX]",
+      "grey": "[XX-Grey-XX]"
+    }
   },
   "list": {
     "emptyHeading": "[XX-No categories found-XX]",

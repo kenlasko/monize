@@ -134,7 +134,7 @@ function sortByPriority(options: ComboboxOption[], priorityValues: string[] | un
 
 export function Combobox({
   label,
-  placeholder = 'Select or type...',
+  placeholder,
   options,
   value,
   initialDisplayValue,
@@ -621,7 +621,7 @@ export function Combobox({
                   if (!matchedKeyword) return null;
                   return (
                     <span className="text-purple-500 dark:text-purple-400 text-xs truncate">
-                      alias: {matchedKeyword}
+                      {t('combobox.aliasMatch', { keyword: matchedKeyword })}
                     </span>
                   );
                 })()}
@@ -713,7 +713,7 @@ export function Combobox({
           onFocus={handleFocus}
           onClick={handleClick}
           onKeyDown={handleKeyDown}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t('combobox.selectOrType')}
           aria-label={ariaLabel}
           disabled={disabled}
           // `!`: the unlayered `[type='text']` rule in globals.css sets the

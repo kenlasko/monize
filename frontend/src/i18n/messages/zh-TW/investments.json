@@ -118,7 +118,7 @@
     "noHoldings": "您的投資組合中無持倉。",
     "accountIncomplete": "部分：此帳戶的合計不包含無法以 {currency} 計價的持倉。",
     "gainPartialCaption": "僅限有價格的持倉",
-    "accountSummary": "{accounts} 個科目，共 {positions} 個部位",
+    "accountSummary": "{accounts} 個帳戶，共 {positions} 個部位",
     "positionsWithCash": "{count} 個部位 + 現金",
     "positions": "{count} 個部位",
     "cashLabel": "現金",

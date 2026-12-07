@@ -267,7 +267,7 @@ export function MonteCarloReport() {
       const income = cf.amount > 0;
       const base: Omit<CashFlowMarkerData, 'role' | 'year' | 'yValue'> = {
         income,
-        name: cf.name?.trim() || 'Cash flow',
+        name: cf.name?.trim() || t('monteCarlo.cashFlowFallbackName'),
         amount: cf.amount,
         flowType: cf.flowType,
         startYear: start,
@@ -290,7 +290,7 @@ export function MonteCarloReport() {
       }
     }
     return markers;
-  }, [result, form.cashFlows]);
+  }, [result, form.cashFlows, t]);
 
   const tableRows = useMemo(() => {
     if (!result) return [];

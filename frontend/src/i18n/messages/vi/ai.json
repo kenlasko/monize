@@ -39,6 +39,11 @@
       "totalTooLarge": "Tệp đính kèm vượt quá giới hạn tổng kích thước ({maxMb} MB).",
       "unsupportedType": "{filename} không phải là loại tệp được hỗ trợ.",
       "readFailed": "Không thể đọc {filename}. Hãy thử lại."
+    },
+    "thinking": {
+      "analyzing": "Đang phân tích câu hỏi của bạn...",
+      "thinking": "Đang suy nghĩ...",
+      "tool": "Đang tra cứu {tool}..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "Đầu vào",
     "resultLabel": "Kết quả",
     "toolFailedAriaLabel": "Công cụ thất bại",
-    "toolSucceededAriaLabel": "Công cụ thành công"
+    "toolSucceededAriaLabel": "Công cụ thành công",
+    "tools": {
+      "list_transactions": "Giao dịch",
+      "list_accounts": "Tài khoản",
+      "list_investment_transactions": "Giao dịch đầu tư",
+      "compare_periods": "So sánh kỳ",
+      "get_budget_status": "Tình trạng ngân sách",
+      "calculate": "Tính toán",
+      "render_chart": "Biểu đồ",
+      "manage_transactions": "Quản lý giao dịch",
+      "categorize_transaction": "Phân loại giao dịch",
+      "manage_payees": "Quản lý người nhận",
+      "manage_securities": "Quản lý chứng khoán",
+      "lookup_securities": "Tra cứu chứng khoán"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "Tạo giao dịch này?",

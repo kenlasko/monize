@@ -132,7 +132,8 @@
       "aliasAdded": "đã thêm bí danh",
       "sourceDeleted": "Đã xóa \"{name}\"",
       "failed": "Không thể gộp người nhận"
-    }
+    },
+    "targetPlaceholder": "Chọn người nhận đích..."
   },
   "categoryAutoAssign": {
     "title": "Tự động gán danh mục mặc định",
@@ -170,7 +171,8 @@
       "backfilled": "{count, plural, one {Đã phân loại # giao dịch} other {Đã phân loại # giao dịch}}",
       "loadFailed": "Không thể tải đề xuất",
       "applyFailed": "Không thể áp dụng gán danh mục"
-    }
+    },
+    "transactionCount": "{count} giao dịch"
   },
   "autoMerge": {
     "title": "Tự động gộp người nhận",
@@ -263,7 +265,10 @@
       "deactivated": "{count, plural, one {Đã vô hiệu hóa # người nhận} other {Đã vô hiệu hóa # người nhận}}",
       "loadFailed": "Không thể tải bản xem trước",
       "deactivateFailed": "Không thể vô hiệu hóa người nhận"
-    }
+    },
+    "rangeMin": "6 tháng",
+    "rangeMid": "5 năm",
+    "rangeMax": "10 năm"
   },
   "reactivate": {
     "title": "Kích hoạt lại người nhận",

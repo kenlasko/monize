@@ -39,6 +39,11 @@
       "totalTooLarge": "Вкладення перевищують загальний ліміт розміру ({maxMb} МБ).",
       "unsupportedType": "{filename} — непідтримуваний тип файлу.",
       "readFailed": "Не вдалося прочитати {filename}. Спробуйте ще раз."
+    },
+    "thinking": {
+      "analyzing": "Аналізую ваше запитання...",
+      "thinking": "Думаю...",
+      "tool": "Шукаю {tool}..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "Вхідні дані",
     "resultLabel": "Результат",
     "toolFailedAriaLabel": "Помилка інструменту",
-    "toolSucceededAriaLabel": "Інструмент успішно виконано"
+    "toolSucceededAriaLabel": "Інструмент успішно виконано",
+    "tools": {
+      "list_transactions": "Транзакції",
+      "list_accounts": "Рахунки",
+      "list_investment_transactions": "Інвестиційні транзакції",
+      "compare_periods": "Порівняння періодів",
+      "get_budget_status": "Стан бюджету",
+      "calculate": "Обчислення",
+      "render_chart": "Діаграма",
+      "manage_transactions": "Керування транзакціями",
+      "categorize_transaction": "Категоризація транзакції",
+      "manage_payees": "Керування одержувачами",
+      "manage_securities": "Керування цінними паперами",
+      "lookup_securities": "Пошук цінних паперів"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "Створити цю транзакцію?",

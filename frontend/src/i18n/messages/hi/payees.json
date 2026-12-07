@@ -132,7 +132,8 @@
       "aliasAdded": "उपनाम जोड़ा गया",
       "sourceDeleted": "\"{name}\" हटाया गया",
       "failed": "भुगतानकर्ताओं को मर्ज करने में विफल"
-    }
+    },
+    "targetPlaceholder": "लक्ष्य भुगतानकर्ता चुनें..."
   },
   "categoryAutoAssign": {
     "title": "डिफ़ॉल्ट श्रेणियां स्वतः असाइन करें",
@@ -170,7 +171,8 @@
       "backfilled": "{count, plural, one {# लेनदेन वर्गीकृत हुआ} other {# लेनदेन वर्गीकृत हुए}}",
       "loadFailed": "सुझाव लोड करने में विफल",
       "applyFailed": "श्रेणी असाइनमेंट लागू करने में विफल"
-    }
+    },
+    "transactionCount": "{count, plural, one {# लेन-देन} other {# लेन-देन}}"
   },
   "autoMerge": {
     "title": "भुगतानकर्ताओं को स्वतः मर्ज करें",
@@ -263,7 +265,10 @@
       "deactivated": "{count, plural, one {# भुगतानकर्ता निष्क्रिय हुआ} other {# भुगतानकर्ता निष्क्रिय हुए}}",
       "loadFailed": "पूर्वावलोकन लोड करने में विफल",
       "deactivateFailed": "भुगतानकर्ताओं को निष्क्रिय करने में विफल"
-    }
+    },
+    "rangeMin": "6 महीने",
+    "rangeMid": "5 वर्ष",
+    "rangeMax": "10 वर्ष"
   },
   "reactivate": {
     "title": "भुगतानकर्ता पुनः सक्रिय करें",

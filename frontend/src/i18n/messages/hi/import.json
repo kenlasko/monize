@@ -84,8 +84,9 @@
     "investmentLabel": "(निवेश)",
     "total": "कुल:",
     "filesCount": "{count} फ़ाइलें,",
-    "transactionCount": "{count} लेनदेन{plural}",
-    "totalTransactionCount": "{count} लेनदेन"
+    "transactionCount": "{count} लेनदेन",
+    "totalTransactionCount": "{count} लेनदेन",
+    "dateRange": "{start} से {end}"
   },
   "csvMapping": {
     "heading": "CSV कॉलम मैपिंग",
@@ -228,7 +229,9 @@
     "newParentCategoryName": "नई मूल श्रेणी का नाम",
     "newParentCategoryPlaceholder": "जैसे शुल्क और प्रभार",
     "loanPrefix": "ऋण:",
-    "arrow": "→"
+    "arrow": "→",
+    "noParent": "कोई मूल श्रेणी नहीं (शीर्ष-स्तर)",
+    "unknownLoanAccount": "अज्ञात"
   },
   "mapSecurities": {
     "heading": "प्रतिभूतियां मैप करें",
@@ -311,7 +314,9 @@
     "unreadableDateFileRow": "{kind, select, qif {पंक्ति {line}: \"{rawDate}\"} other {लेन-देन {line}: \"{rawDate}\"}}",
     "missingDateFileRow": "{kind, select, qif {पंक्ति {line}: कोई तारीख नहीं} other {लेन-देन {line}: कोई तारीख नहीं}}",
     "unreadableDatesFileGoBack": "फ़ाइल में इन तारीखों को सुधारें और उसे फिर से आयात करें।",
-    "importButton": "लेनदेन आयात करें"
+    "importButton": "लेनदेन आयात करें",
+    "fileTransactions": "{count, plural, one {# लेन-देन} other {# लेन-देन}}",
+    "filesTotal": "{files, plural, one {# फ़ाइल} other {# फ़ाइलें}}, {transactions, plural, one {# लेन-देन} other {# लेन-देन}}"
   },
   "complete": {
     "heading": "आयात पूर्ण",
@@ -365,7 +370,7 @@
     "loanSetupHeading": "आवर्ती भुगतान सेट करें",
     "loanSetupDescription": "निम्नलिखित ऋण/बंधक खाते बिना अनुसूचित भुगतान के आयात किए गए। अपनी ऋण प्रगति ट्रैक करना जारी रखने के लिए आवर्ती भुगतान सेट करें।",
     "setUpPayments": "भुगतान सेट करें",
-    "scheduledPaymentsConfigured": "{count} खाते{plural} के लिए अनुसूचित भुगतान कॉन्फ़िगर किए गए।",
+    "scheduledPaymentsConfigured": "{count} खातों के लिए अनुसूचित भुगतान कॉन्फ़िगर किए गए।",
     "viewInvestments": "निवेश देखें",
     "viewTransactions": "लेनदेन देखें",
     "importMoreFiles": "अधिक फ़ाइलें आयात करें",
@@ -373,12 +378,13 @@
     "bondRowsWithoutSeries": "{count, plural, one {# बॉन्ड खरीद बिना सीरीज़ के आयात की गई। सिक्योरिटी के बॉन्ड लॉट में उसकी सीरीज़ चुनें।} other {# बॉन्ड खरीद बिना सीरीज़ के आयात की गईं। सिक्योरिटी के बॉन्ड लॉट में उनकी सीरीज़ चुनें।}}",
     "skipReasonKeptExisting": "इसके बजाय आपका मौजूदा लेन-देन रखा गया",
     "skipReasonPossibleDuplicate": "खाते में पहले से मौजूद किसी लेन-देन जैसा लगता है",
-    "duplicatesDecided": "संभावित डुप्लिकेट: {merged, plural, one {# आपके मौजूदा लेन-देन में मर्ज किया गया} other {# आपके मौजूदा लेन-देन में मर्ज किए गए}}, {replaced, plural, one {# आपके पिछले लेन-देन की जगह आयात किया गया} other {# आपके पिछले लेन-देन की जगह आयात किए गए}}।"
+    "duplicatesDecided": "संभावित डुप्लिकेट: {merged, plural, one {# आपके मौजूदा लेन-देन में मर्ज किया गया} other {# आपके मौजूदा लेन-देन में मर्ज किए गए}}, {replaced, plural, one {# आपके पिछले लेन-देन की जगह आयात किया गया} other {# आपके पिछले लेन-देन की जगह आयात किए गए}}।",
+    "unknownAccount": "अज्ञात"
   },
   "multiAccountReview": {
     "heading": "बहु-खाता QIF आयात",
-    "description": "इस फ़ाइल में {accounts} खाते{accountsPlural}, {categories} श्रेण{categoriesPlural}{tagsSection}, और {transactions} लेनदेन{transactionsPlural} हैं। श्रेणियां, खाते{tagsCreated} और लेनदेन स्वचालित रूप से बनाए जाएंगे।",
-    "tagsSection": ", {count} टैग{tagsPlural}",
+    "description": "इस फ़ाइल में {accounts} खाते, {categories} श्रेणियाँ{tagsSection}, और {transactions} लेनदेन हैं। श्रेणियां, खाते{tagsCreated} और लेनदेन स्वचालित रूप से बनाए जाएंगे।",
+    "tagsSection": ", {count} टैग",
     "tagsCreated": ", टैग,",
     "currencyForNewAccounts": "नए खातों के लिए मुद्रा",
     "dateFormat": "दिनांक प्रारूप",
@@ -389,13 +395,14 @@
     "incomeLabel": "आय ({count})",
     "tagsHeading": "टैग ({count})",
     "sampleDates": "नमूना दिनांक: {dates} ({format} के रूप में पता लगाया गया)",
-    "securitiesNotice": "इस फ़ाइल में {count} प्रतिभूत{plural} हैं जिन्हें आयात से पहले मैप करने की आवश्यकता है।",
+    "securitiesNotice": "इस फ़ाइल में {count} प्रतिभूतियाँ हैं जिन्हें आयात से पहले मैप करने की आवश्यकता है।",
     "nextMapSecurities": "अगला: प्रतिभूतियां मैप करें",
     "importAll": "सभी आयात करें",
-    "transactionCount": "{count} लेनदेन{plural}",
+    "transactionCount": "{count} लेनदेन",
     "chooseAccountType": "प्रकार चुनें",
     "accountTypeFor": "{name} के लिए खाता प्रकार",
-    "accountTypesNeeded": "फ़ाइल यह नहीं बताती कि {count, plural, one {# खाता} other {# खाते}} किस प्रकार के हैं। आयात करने से पहले प्रत्येक के लिए एक प्रकार चुनें।"
+    "accountTypesNeeded": "फ़ाइल यह नहीं बताती कि {count, plural, one {# खाता} other {# खाते}} किस प्रकार के हैं। आयात करने से पहले प्रत्येक के लिए एक प्रकार चुनें।",
+    "dateRange": "{start} से {end}"
   },
   "navigation": {
     "back": "वापस",

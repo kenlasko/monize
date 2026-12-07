@@ -132,7 +132,8 @@
       "aliasAdded": "dodano alias",
       "sourceDeleted": "usunięto \"{name}\"",
       "failed": "Nie udało się scalić odbiorców"
-    }
+    },
+    "targetPlaceholder": "Wybierz odbiorcę docelowego..."
   },
   "categoryAutoAssign": {
     "title": "Automatycznie przypisz domyślne kategorie",
@@ -170,7 +171,8 @@
       "backfilled": "{count, plural, one {Skategoryzowano # transakcję} few {Skategoryzowano # transakcje} many {Skategoryzowano # transakcji} other {Skategoryzowano # transakcji}}",
       "loadFailed": "Nie udało się wczytać sugestii",
       "applyFailed": "Nie udało się zastosować przypisań kategorii"
-    }
+    },
+    "transactionCount": "{count, plural, one {# transakcja} few {# transakcje} many {# transakcji} other {# transakcji}}"
   },
   "autoMerge": {
     "title": "Automatycznie scal odbiorców",
@@ -263,7 +265,10 @@
       "deactivated": "{count, plural, one {Dezaktywowano # odbiorcę} few {Dezaktywowano # odbiorców} many {Dezaktywowano # odbiorców} other {Dezaktywowano # odbiorcy}}",
       "loadFailed": "Nie udało się wczytać podglądu",
       "deactivateFailed": "Nie udało się dezaktywować odbiorców"
-    }
+    },
+    "rangeMin": "6 miesięcy",
+    "rangeMid": "5 lat",
+    "rangeMax": "10 lat"
   },
   "reactivate": {
     "title": "Przywróć odbiorcę",

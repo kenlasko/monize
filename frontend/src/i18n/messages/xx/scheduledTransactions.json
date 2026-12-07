@@ -432,5 +432,9 @@
     "noBasis": "[XX-Choose a payee and a category to estimate the amount from their payment history.-XX]",
     "pending": "[XX-The amount is worked out from the payee and category's payment history.-XX]"
   },
-  "chargesFromSchedule": "[XX-Every occurrence posts the schedule's fees, taxes and income category. Edit the schedule to change them.-XX]"
+  "chargesFromSchedule": "[XX-Every occurrence posts the schedule's fees, taxes and income category. Edit the schedule to change them.-XX]",
+  "filterChips": {
+    "unknownPayee": "[XX-Unknown payee-XX]",
+    "unknownAccount": "[XX-Unknown account-XX]"
+  }
 }

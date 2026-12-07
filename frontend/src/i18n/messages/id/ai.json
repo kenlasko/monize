@@ -39,6 +39,11 @@
       "totalTooLarge": "Lampiran melebihi batas ukuran total ({maxMb} MB).",
       "unsupportedType": "{filename} bukan tipe file yang didukung.",
       "readFailed": "Tidak dapat membaca {filename}. Coba lagi."
+    },
+    "thinking": {
+      "analyzing": "Menganalisis pertanyaan Anda...",
+      "thinking": "Berpikir...",
+      "tool": "Mencari {tool}..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "Masukan",
     "resultLabel": "Hasil",
     "toolFailedAriaLabel": "Alat gagal",
-    "toolSucceededAriaLabel": "Alat berhasil"
+    "toolSucceededAriaLabel": "Alat berhasil",
+    "tools": {
+      "list_transactions": "Transaksi",
+      "list_accounts": "Akun",
+      "list_investment_transactions": "Transaksi Investasi",
+      "compare_periods": "Perbandingan Periode",
+      "get_budget_status": "Status Anggaran",
+      "calculate": "Perhitungan",
+      "render_chart": "Grafik",
+      "manage_transactions": "Kelola Transaksi",
+      "categorize_transaction": "Kategorikan Transaksi",
+      "manage_payees": "Kelola Penerima",
+      "manage_securities": "Kelola Sekuritas",
+      "lookup_securities": "Cari Sekuritas"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "Buat transaksi ini?",

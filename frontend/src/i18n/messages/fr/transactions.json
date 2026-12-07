@@ -191,14 +191,18 @@
       "filterByCategory": "Filtrer par {name}",
       "filterByTag": "Filtrer par étiquette {name}",
       "transfer": "Virement",
-      "transferTitle": "Virement {direction} {name}",
+      "transferTitle": "{direction, select, to {Virement vers {name}} other {Virement depuis {name}}}",
       "split": "Répartition",
       "uncategorized": "Non catégorisé",
       "splitMore": "+{count} de plus",
       "filteredAmountTitle": "Montant filtré (transaction complète : {amount})",
       "viewButton": "Voir",
       "editButton": "Modifier",
-      "deleteButton": "Supprimer"
+      "deleteButton": "Supprimer",
+      "viewInAccountTitle": "Cliquez pour afficher dans {name}",
+      "splitWithCount": "Ventilée ({count})",
+      "overBudgetTitle": "Budget dépassé : {percent} utilisé ({spent} / {budgeted})",
+      "approachingLimitTitle": "Limite proche : {percent} utilisé ({remaining} restant)"
     },
     "itemNamePlural": "transactions",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "un autre compte",
     "progress": "Opération en espèces {current} sur {total}",
     "reconciledLegNote": "L'opération dans {account} supprimée avec une ligne de virement est rapprochée. La supprimer modifie un rapprochement terminé dans ce compte."
-  }
+  },
+  "unknownAccount": "Inconnu"
 }

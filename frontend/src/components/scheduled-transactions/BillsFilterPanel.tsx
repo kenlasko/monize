@@ -136,7 +136,7 @@ export function BillsFilterPanel(props: BillsFilterPanelProps) {
             const payee = payees.find((p) => p.id === id);
             return (
               <span key={id} className="inline-flex items-center gap-1 px-2 py-1 bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 text-xs rounded-full">
-                {payee?.name ?? 'Unknown payee'}
+                {payee?.name ?? t('filterChips.unknownPayee')}
                 <button onClick={() => setSelectedPayeeIds(selectedPayeeIds.filter((p) => p !== id))} className="hover:text-purple-900 dark:hover:text-purple-100">
                   <XMarkIcon className="w-3 h-3" aria-hidden="true" />
                 </button>
@@ -147,7 +147,7 @@ export function BillsFilterPanel(props: BillsFilterPanelProps) {
             const account = accounts.find((a) => a.id === id);
             return (
               <span key={id} className="inline-flex items-center gap-1 px-2 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs rounded-full">
-                {account?.name ?? 'Unknown account'}
+                {account?.name ?? t('filterChips.unknownAccount')}
                 <button onClick={() => setSelectedAccountIds(selectedAccountIds.filter((a) => a !== id))} className="hover:text-emerald-900 dark:hover:text-emerald-100">
                   <XMarkIcon className="w-3 h-3" aria-hidden="true" />
                 </button>

@@ -73,7 +73,18 @@
     "descriptionLabel": "Descrição (opcional)",
     "submitCreate": "Criar categoria",
     "submitUpdate": "Atualizar categoria",
-    "typeTransfer": "Transferência"
+    "typeTransfer": "Transferência",
+    "colours": {
+      "red": "Vermelho",
+      "orange": "Laranja",
+      "yellow": "Amarelo",
+      "green": "Verde",
+      "teal": "Azul-petróleo",
+      "blue": "Azul",
+      "purple": "Roxo",
+      "pink": "Rosa",
+      "grey": "Cinzento"
+    }
   },
   "list": {
     "emptyHeading": "Nenhuma categoria encontrada",

@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "Noodtoegang al verleend",
-      "description": "jouw aangewezen contactpersonen hebben magische links ontvangen om het account over te nemen. Als dit niet de bedoeling was, wis dan de verleende status hieronder om openstaande links ongeldig te maken.",
-      "clearButton": "Verleende status wissen"
+      "clearButton": "Verleende status wissen",
+      "descriptionWithDate": "Op {date} hebben jouw aangewezen contactpersonen magische links ontvangen om het account over te nemen. Als dit niet de bedoeling was, wis dan de verleende status hieronder om openstaande links ongeldig te maken."
     },
     "loadError": "Kan instellingen voor noodtoegang niet laden.",
     "settings": {

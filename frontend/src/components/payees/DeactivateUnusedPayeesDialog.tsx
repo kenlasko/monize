@@ -196,9 +196,9 @@ export function DeactivateUnusedPayeesDialog({
               className="w-full h-2 bg-gray-200 dark:bg-gray-600 rounded-lg appearance-none cursor-pointer accent-amber-600"
             />
             <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1">
-              <span>6 months</span>
-              <span>5 years</span>
-              <span>10 years</span>
+              <span>{t('deactivateUnused.rangeMin')}</span>
+              <span>{t('deactivateUnused.rangeMid')}</span>
+              <span>{t('deactivateUnused.rangeMax')}</span>
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               {t('deactivateUnused.monthsUnusedHelp')}

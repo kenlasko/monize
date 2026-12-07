@@ -2,6 +2,9 @@
   "form": {
     "colourLabel": "Color",
     "colourNone": "No color",
-    "colourInheritedFrom": "Color inherited from parent ({name})"
+    "colourInheritedFrom": "Color inherited from parent ({name})",
+    "colours": {
+      "grey": "Gray"
+    }
   }
 }

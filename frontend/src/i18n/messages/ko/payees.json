@@ -132,7 +132,8 @@
       "aliasAdded": "별칭이 추가되었습니다",
       "sourceDeleted": "\"{name}\"이(가) 삭제되었습니다",
       "failed": "수취인 병합에 실패했습니다"
-    }
+    },
+    "targetPlaceholder": "대상 수취인 선택..."
   },
   "categoryAutoAssign": {
     "title": "기본 카테고리 자동 지정",
@@ -170,7 +171,8 @@
       "backfilled": "{count, plural, one {거래 #건을 분류했습니다} other {거래 #건을 분류했습니다}}",
       "loadFailed": "제안 로드에 실패했습니다",
       "applyFailed": "카테고리 지정 적용에 실패했습니다"
-    }
+    },
+    "transactionCount": "거래 {count}건"
   },
   "autoMerge": {
     "title": "수취인 자동 병합",
@@ -263,7 +265,10 @@
       "deactivated": "{count, plural, one {수취인 #명을 비활성화했습니다} other {수취인 #명을 비활성화했습니다}}",
       "loadFailed": "미리보기 로드에 실패했습니다",
       "deactivateFailed": "수취인 비활성화에 실패했습니다"
-    }
+    },
+    "rangeMin": "6개월",
+    "rangeMid": "5년",
+    "rangeMax": "10년"
   },
   "reactivate": {
     "title": "수취인 재활성화",

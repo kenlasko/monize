@@ -73,7 +73,18 @@
     "descriptionLabel": "Описание (необязательно)",
     "submitCreate": "Создать категорию",
     "submitUpdate": "Обновить категорию",
-    "typeTransfer": "Перевод"
+    "typeTransfer": "Перевод",
+    "colours": {
+      "red": "Красный",
+      "orange": "Оранжевый",
+      "yellow": "Жёлтый",
+      "green": "Зелёный",
+      "teal": "Бирюзовый",
+      "blue": "Синий",
+      "purple": "Фиолетовый",
+      "pink": "Розовый",
+      "grey": "Серый"
+    }
   },
   "list": {
     "emptyHeading": "Категории не найдены",

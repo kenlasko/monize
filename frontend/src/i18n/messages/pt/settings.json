@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "Acesso de emergência já concedido",
-      "description": "os seus contactos designados receberam ligações mágicas para assumir a conta. Se isto não foi intencional, limpe o estado de concessão abaixo para invalidar as ligações pendentes.",
-      "clearButton": "Limpar estado de concessão"
+      "clearButton": "Limpar estado de concessão",
+      "descriptionWithDate": "Em {date}, os seus contactos designados receberam ligações mágicas para assumir a conta. Se isto não foi intencional, limpe o estado de concessão abaixo para invalidar as ligações pendentes."
     },
     "loadError": "Não foi possível carregar as definições de acesso de emergência.",
     "settings": {

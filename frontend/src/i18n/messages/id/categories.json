@@ -73,7 +73,18 @@
     "descriptionLabel": "Deskripsi (opsional)",
     "submitCreate": "Buat Kategori",
     "submitUpdate": "Perbarui Kategori",
-    "typeTransfer": "Transfer"
+    "typeTransfer": "Transfer",
+    "colours": {
+      "red": "Merah",
+      "orange": "Oranye",
+      "yellow": "Kuning",
+      "green": "Hijau",
+      "teal": "Hijau Kebiruan",
+      "blue": "Biru",
+      "purple": "Ungu",
+      "pink": "Merah Muda",
+      "grey": "Abu-abu"
+    }
   },
   "list": {
     "emptyHeading": "Tidak ada kategori ditemukan",

@@ -419,7 +419,8 @@
     "colHoldings": "보유 항목",
     "total": "합계",
     "tooltipNative": "현지 통화:",
-    "tooltipConverted": "환전액:"
+    "tooltipConverted": "환전액:",
+    "tooltipShare": "포트폴리오의 {percent} (보유 항목 {count}개)"
   },
   "customReport": {
     "basicInformation": "기본 정보",
@@ -669,7 +670,13 @@
     "fieldTag": "태그",
     "fieldText": "텍스트",
     "categoryUncategorized": "미분류",
-    "categoryTransfers": "이체"
+    "categoryTransfers": "이체",
+    "selectPlaceholder": {
+      "account": "계좌 선택...",
+      "category": "카테고리 선택...",
+      "payee": "수취인 선택...",
+      "tag": "태그 선택..."
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "유연 그룹 분석",
@@ -823,7 +830,8 @@
     "toasts": {
       "loadFailed": "보고서 불러오기에 실패했습니다",
       "runFailed": "보고서 실행에 실패했습니다"
-    }
+    },
+    "currencyBase": "기준"
   },
   "investmentPerformance": {
     "pdfTitle": "투자 성과",
@@ -1153,7 +1161,8 @@
     "tooltipRow10th": "10번째 백분위",
     "tooltipRecurring": "반복 · {startYear}~{endYear}년",
     "tooltipRecurringOpen": "반복 · {startYear}년+",
-    "tooltipInflated": " (인플레이션 적용)"
+    "tooltipInflated": " (인플레이션 적용)",
+    "cashFlowFallbackName": "현금 흐름"
   },
   "monteCarloResults": {
     "colYear": "연도",
@@ -1417,7 +1426,9 @@
     "csvUnknownCost": "알 수 없음",
     "unknownBasisReason": "이 손익은 계산할 수 없습니다. 포지션에 비용 없이 추가된 주식이 있어 매도한 주식의 원가를 알 수 없습니다. 해당 주식을 추가한 거래를 열어 가격을 입력하세요.",
     "knownPart": "확인된 부분: {amount}",
-    "unknownCostNotice": "{count, plural, one {# 건의 매도} other {# 건의 매도}}는 가격 없이 주식이 추가되어 원가를 알 수 없습니다. {count, plural, one {해당 매도} other {해당 매도}}에는 손익이 표시되지 않으므로 손익 합계에는 확인된 부분만 표시됩니다."
+    "unknownCostNotice": "{count, plural, one {# 건의 매도} other {# 건의 매도}}는 가격 없이 주식이 추가되어 원가를 알 수 없습니다. {count, plural, one {해당 매도} other {해당 매도}}에는 손익이 표시되지 않으므로 손익 합계에는 확인된 부분만 표시됩니다.",
+    "gainerCount": "이익 {count}건",
+    "loserCount": "손실 {count}건"
   },
   "recurringExpenses": {
     "recurringExpenses": "반복 지출",
@@ -2078,7 +2089,175 @@
     "sortDirection": {
       "ASC": "오름차순",
       "DESC": "내림차순"
-    }
+    },
+    "columns": {
+      "symbol": {
+        "label": "종목 코드",
+        "description": "회사의 티커 심볼입니다."
+      },
+      "name": {
+        "label": "이름",
+        "description": "투자 상품의 이름입니다."
+      },
+      "securityType": {
+        "label": "유형",
+        "description": "주식, ETF, 뮤추얼 펀드, 채권 등 투자 유형입니다."
+      },
+      "currency": {
+        "label": "통화",
+        "description": "표시되는 정보의 기준 통화입니다."
+      },
+      "account": {
+        "label": "계좌",
+        "description": "이 유가증권을 보유한 투자 계좌입니다."
+      },
+      "quantity": {
+        "label": "수량",
+        "description": "특정 유가증권의 보유 주식 수입니다."
+      },
+      "averageCost": {
+        "label": "평균 단가",
+        "description": "이 유가증권에 대해 지불한 수수료를 포함한 주당 평균 단가입니다."
+      },
+      "costBasis": {
+        "label": "취득원가",
+        "description": "투자의 모든 주식에 대한 수수료 및 비용을 포함한 총 원가입니다."
+      },
+      "lastPrice": {
+        "label": "최근 가격",
+        "description": "유가증권이 거래된 가장 최근 가격입니다."
+      },
+      "marketValue": {
+        "label": "시장 가치",
+        "description": "최근 가격 기준 투자의 시장 가치입니다."
+      },
+      "gain": {
+        "label": "손익",
+        "description": "이 유가증권의 손익입니다. 현재 시장 가치에 수익을 더하고 취득원가를 뺀 금액입니다."
+      },
+      "gainPercent": {
+        "label": "수익률(%)",
+        "description": "원가 대비 투자 손익의 비율입니다."
+      },
+      "priceAppreciation": {
+        "label": "가격 상승분",
+        "description": "가격 변동으로 인한 손익입니다. 현재 시장 가치에서 취득원가를 뺀 금액입니다."
+      },
+      "portfolioPercent": {
+        "label": "포트폴리오 비중",
+        "description": "시장 가치 기준으로 전체 포트폴리오 중 이 유가증권에 투자된 비율입니다."
+      },
+      "open": {
+        "label": "시가",
+        "description": "거래일에 유가증권이 처음 거래된 가격입니다."
+      },
+      "dayHigh": {
+        "label": "고가(당일 고가)",
+        "description": "당일 유가증권이 거래된 최고 가격입니다."
+      },
+      "dayLow": {
+        "label": "저가(당일 저가)",
+        "description": "당일 유가증권이 거래된 최저 가격입니다."
+      },
+      "previousClose": {
+        "label": "종가",
+        "description": "전 거래일에 유가증권이 마지막으로 거래된 가격입니다."
+      },
+      "change": {
+        "label": "등락",
+        "description": "전일 종가와 최근 가격 간의 주당 차이입니다."
+      },
+      "changePercent": {
+        "label": "등락률(%)",
+        "description": "전일 종가와 현재 가격 간의 차이 비율입니다."
+      },
+      "todaysTotalChange": {
+        "label": "오늘의 총 변동",
+        "description": "오늘의 손익: 전일 종가 대비 주당 변동에 보유 주식 수를 곱한 금액입니다."
+      },
+      "volume": {
+        "label": "거래량",
+        "description": "가장 최근 거래일에 거래된 투자 상품의 총 수량입니다."
+      },
+      "lastTransactionDate": {
+        "label": "최종 거래일",
+        "description": "투자 상품이 마지막으로 거래된 날짜입니다."
+      },
+      "income": {
+        "label": "수익",
+        "description": "현금으로 지급되었든 재투자되었든, 투자로부터 받은 이자, 배당금 및 자본 이득 분배금입니다."
+      },
+      "commissions": {
+        "label": "수수료 및 세금",
+        "description": "투자의 모든 거래 및 분배에 대한 수수료와 세금입니다. 거래의 수수료와 세금은 취득원가 또는 매도 대금에 포함되므로 손익에도 포함됩니다."
+      },
+      "purchases": {
+        "label": "매수액",
+        "description": "이 투자의 총 매수 금액(재투자 수익 제외)입니다."
+      },
+      "sales": {
+        "label": "매도액",
+        "description": "이 투자의 총 매도 금액입니다."
+      },
+      "reinvestments": {
+        "label": "재투자",
+        "description": "이 투자의 총 재투자 수익: 각 재투자로 추가된 주식의 원가입니다. 수익에도 포함됩니다."
+      },
+      "realizedGains": {
+        "label": "실현 손익",
+        "description": "실제로 매도한 주식에서 발생한 손익입니다. 아직 보유 중인 주식의 가치 변동은 포함하지 않습니다."
+      },
+      "exchangeRate": {
+        "label": "환율",
+        "description": "이 투자를 기준 통화로 환산하는 데 사용된 환율입니다."
+      },
+      "lastUpdated": {
+        "label": "최종 업데이트",
+        "description": "이 유가증권에 대해 저장된 가장 최근 가격의 날짜입니다."
+      },
+      "fiftyTwoWeekHigh": {
+        "label": "52주 최고가",
+        "description": "지난 52주 동안 유가증권이 거래된 최고 가격입니다(저장된 가격 기록 기준)."
+      },
+      "fiftyTwoWeekLow": {
+        "label": "52주 최저가",
+        "description": "지난 52주 동안 유가증권이 거래된 최저 가격입니다(저장된 가격 기록 기준)."
+      },
+      "totalReturn1Week": {
+        "label": "총 수익률 - 1주",
+        "description": "1주 수익률(수정 디에츠 방식): 현재 시장 가치에 수익과 매도액을 더하고 기초 시장 가치와 매수액을 뺀 값을, 기초 시장 가치에 매수액을 더하고 매도액을 뺀 값으로 나눈 것이며, 각 금액은 투자된 일수로 가중됩니다."
+      },
+      "totalReturn4Weeks": {
+        "label": "총 수익률 - 4주",
+        "description": "4주 투자 수익률입니다."
+      },
+      "totalReturn3Month": {
+        "label": "총 수익률 - 3개월",
+        "description": "3개월 투자 수익률입니다."
+      },
+      "totalReturn1Year": {
+        "label": "총 수익률 - 1년",
+        "description": "1년 투자 수익률입니다."
+      },
+      "totalReturn3Year": {
+        "label": "총 수익률 - 3년",
+        "description": "3년 투자 수익률입니다."
+      },
+      "totalReturnYtd": {
+        "label": "총 수익률 - 연초 대비",
+        "description": "연초 대비 투자 수익률입니다."
+      },
+      "totalReturnAllDates": {
+        "label": "총 수익률 - 전체 기간",
+        "description": "보유한 전체 기간에 걸친 투자 수익률입니다."
+      },
+      "totalAnnualizedReturn": {
+        "label": "연환산 총 수익률",
+        "description": "1년 기준으로 환산하거나 평균한 연간 투자 수익률입니다."
+      }
+    },
+    "removeColumn": "{column} 제거",
+    "addColumn": "{column} 추가"
   },
   "monteCarloSaveAs": {
     "nameRequired": "이름은 필수입니다"
@@ -2163,5 +2342,15 @@
     "item": "항목",
     "amount": "금액",
     "share": "비율"
+  },
+  "reportValidation": {
+    "nameRequired": "이름은 필수입니다",
+    "transferMeasureWithBudgetVariance": "이체 측정값은 예산 차이와 함께 사용할 수 없습니다",
+    "customStartRequired": "사용자 지정 기간에는 시작일이 필요합니다",
+    "customEndRequired": "사용자 지정 기간에는 종료일이 필요합니다"
+  },
+  "securityFallback": {
+    "symbol": "알 수 없음",
+    "name": "알 수 없는 유가증권"
   }
 }

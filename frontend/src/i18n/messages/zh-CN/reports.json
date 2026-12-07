@@ -419,7 +419,8 @@
     "colHoldings": "持仓",
     "total": "合计",
     "tooltipNative": "本币：",
-    "tooltipConverted": "兑换后："
+    "tooltipConverted": "兑换后：",
+    "tooltipShare": "占投资组合的 {percent}（{count} 个持仓）"
   },
   "customReport": {
     "basicInformation": "基本信息",
@@ -669,7 +670,13 @@
     "fieldTag": "标签",
     "fieldText": "文字",
     "categoryUncategorized": "未分类",
-    "categoryTransfers": "转账"
+    "categoryTransfers": "转账",
+    "selectPlaceholder": {
+      "account": "选择账户...",
+      "category": "选择类别...",
+      "payee": "选择收款人...",
+      "tag": "选择标签..."
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "弹性分组分析",
@@ -823,7 +830,8 @@
     "toasts": {
       "loadFailed": "加载报告失败",
       "runFailed": "运行报告失败"
-    }
+    },
+    "currencyBase": "基础"
   },
   "investmentPerformance": {
     "pdfTitle": "投资表现",
@@ -1153,7 +1161,8 @@
     "tooltipRow10th": "第 10 百分位",
     "tooltipRecurring": "定期 · 第 {startYear}–{endYear} 年",
     "tooltipRecurringOpen": "定期 · 第 {startYear} 年起",
-    "tooltipInflated": "（经通胀调整）"
+    "tooltipInflated": "（经通胀调整）",
+    "cashFlowFallbackName": "现金流"
   },
   "monteCarloResults": {
     "colYear": "年",
@@ -1417,7 +1426,9 @@
     "csvUnknownCost": "未知",
     "unknownBasisReason": "无法计算此收益：该持仓包含未记录成本而添加的股份，因此已卖出股份的成本未知。请打开添加这些股份的交易并输入其价格。",
     "knownPart": "已知部分：{amount}",
-    "unknownCostNotice": "{count, plural, one {# 笔卖出} other {# 笔卖出}}的成本未知，因为添加股份时没有价格。{count, plural, one {该笔} other {这些}}不给出收益，因此收益合计只显示已知部分。"
+    "unknownCostNotice": "{count, plural, one {# 笔卖出} other {# 笔卖出}}的成本未知，因为添加股份时没有价格。{count, plural, one {该笔} other {这些}}不给出收益，因此收益合计只显示已知部分。",
+    "gainerCount": "{count} 笔收益",
+    "loserCount": "{count} 笔亏损"
   },
   "recurringExpenses": {
     "recurringExpenses": "定期支出",
@@ -2078,7 +2089,175 @@
     "sortDirection": {
       "ASC": "升序",
       "DESC": "降序"
-    }
+    },
+    "columns": {
+      "symbol": {
+        "label": "代码",
+        "description": "公司股票代码。"
+      },
+      "name": {
+        "label": "名称",
+        "description": "投资的名称。"
+      },
+      "securityType": {
+        "label": "类型",
+        "description": "投资类型，例如股票、ETF、共同基金或债券。"
+      },
+      "currency": {
+        "label": "货币",
+        "description": "所显示信息所依据的货币。"
+      },
+      "account": {
+        "label": "账户",
+        "description": "持有该证券的投资账户。"
+      },
+      "quantity": {
+        "label": "数量",
+        "description": "您持有的某证券的股数。"
+      },
+      "averageCost": {
+        "label": "平均成本",
+        "description": "您为该证券支付的每股平均成本（含佣金）。"
+      },
+      "costBasis": {
+        "label": "成本基础",
+        "description": "某项投资全部股份的总成本（含佣金和费用）。"
+      },
+      "lastPrice": {
+        "label": "最新价格",
+        "description": "该证券最近一次成交的价格。"
+      },
+      "marketValue": {
+        "label": "市值",
+        "description": "按最新价格计算的投资市值。"
+      },
+      "gain": {
+        "label": "收益",
+        "description": "您在该证券上的盈亏。当前市值加收入，减去成本基础。"
+      },
+      "gainPercent": {
+        "label": "收益率",
+        "description": "基于成本计算的投资盈亏百分比。"
+      },
+      "priceAppreciation": {
+        "label": "价格增值",
+        "description": "由价格波动带来的盈亏。当前市值减去成本基础。"
+      },
+      "portfolioPercent": {
+        "label": "占投资组合比例",
+        "description": "按市值计算，您的总投资组合中投资于该证券的百分比。"
+      },
+      "open": {
+        "label": "开盘价",
+        "description": "该证券在交易日的第一笔成交价格。"
+      },
+      "dayHigh": {
+        "label": "最高价（当日最高）",
+        "description": "该证券当日的最高成交价格。"
+      },
+      "dayLow": {
+        "label": "最低价（当日最低）",
+        "description": "该证券当日的最低成交价格。"
+      },
+      "previousClose": {
+        "label": "收盘价",
+        "description": "该证券在上一个交易日的最后成交价格。"
+      },
+      "change": {
+        "label": "涨跌额",
+        "description": "前一日收盘价与最新价格之间的每股差额。"
+      },
+      "changePercent": {
+        "label": "涨跌幅",
+        "description": "前一日收盘价与当前价格之间的百分比差异。"
+      },
+      "todaysTotalChange": {
+        "label": "今日总变动",
+        "description": "您今天的盈亏：自上一收盘价以来的每股变动乘以您的股数。"
+      },
+      "volume": {
+        "label": "成交量",
+        "description": "最近一个交易日该投资的成交总量。"
+      },
+      "lastTransactionDate": {
+        "label": "最后交易日期",
+        "description": "该投资最后一次交易的日期。"
+      },
+      "income": {
+        "label": "收入",
+        "description": "您从某项投资获得的利息、股息和资本利得分配，无论以现金支付还是再投资。"
+      },
+      "commissions": {
+        "label": "费用和税款",
+        "description": "某项投资每笔交易和分配的费用和税款。交易的费用和税款包含在其成本基础或卖出所得中，因此也包含在收益中。"
+      },
+      "purchases": {
+        "label": "买入",
+        "description": "您对该投资的总买入成本（不含再投资收入）。"
+      },
+      "sales": {
+        "label": "卖出",
+        "description": "您对该投资的总卖出金额。"
+      },
+      "reinvestments": {
+        "label": "再投资",
+        "description": "该投资的再投资收入总额：每次再投资所增加股份的成本。也计入收入。"
+      },
+      "realizedGains": {
+        "label": "已实现收益",
+        "description": "实际卖出股份所得的收益。不包括您仍持有股份的价值变动。"
+      },
+      "exchangeRate": {
+        "label": "汇率",
+        "description": "将该投资换算为您基础货币所使用的汇率。"
+      },
+      "lastUpdated": {
+        "label": "最后更新",
+        "description": "该证券最近一次存储价格的日期。"
+      },
+      "fiftyTwoWeekHigh": {
+        "label": "52周最高价",
+        "description": "该证券过去52周内的最高成交价格（来自已存储的价格历史）。"
+      },
+      "fiftyTwoWeekLow": {
+        "label": "52周最低价",
+        "description": "该证券过去52周内的最低成交价格（来自已存储的价格历史）。"
+      },
+      "totalReturn1Week": {
+        "label": "总回报率 - 1周",
+        "description": "一周回报率（修正迪茨法）：当前市值加收入和卖出，减去期初市值和买入，再除以期初市值加买入减卖出，各项均按投资天数加权。"
+      },
+      "totalReturn4Weeks": {
+        "label": "总回报率 - 4周",
+        "description": "四周投资回报率。"
+      },
+      "totalReturn3Month": {
+        "label": "总回报率 - 3个月",
+        "description": "三个月投资回报率。"
+      },
+      "totalReturn1Year": {
+        "label": "总回报率 - 1年",
+        "description": "一年投资回报率。"
+      },
+      "totalReturn3Year": {
+        "label": "总回报率 - 3年",
+        "description": "三年投资回报率。"
+      },
+      "totalReturnYtd": {
+        "label": "总回报率 - 年初至今",
+        "description": "年初至今的投资回报率。"
+      },
+      "totalReturnAllDates": {
+        "label": "总回报率 - 全部日期",
+        "description": "所有持有日期内的投资回报率。"
+      },
+      "totalAnnualizedReturn": {
+        "label": "年化总回报率",
+        "description": "预测或平均至一年的年度投资回报率。"
+      }
+    },
+    "removeColumn": "移除{column}",
+    "addColumn": "添加{column}"
   },
   "monteCarloSaveAs": {
     "nameRequired": "名称为必填项"
@@ -2163,5 +2342,15 @@
     "item": "项目",
     "amount": "金额",
     "share": "占比"
+  },
+  "reportValidation": {
+    "nameRequired": "名称为必填项",
+    "transferMeasureWithBudgetVariance": "转账度量不能与预算差异组合使用",
+    "customStartRequired": "自定义时间范围需要开始日期",
+    "customEndRequired": "自定义时间范围需要结束日期"
+  },
+  "securityFallback": {
+    "symbol": "未知",
+    "name": "未知证券"
   }
 }

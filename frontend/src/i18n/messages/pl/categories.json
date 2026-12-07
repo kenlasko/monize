@@ -73,7 +73,18 @@
     "descriptionLabel": "Opis (opcjonalnie)",
     "submitCreate": "Utworz kategorie",
     "submitUpdate": "Zaktualizuj kategorie",
-    "typeTransfer": "Przelew"
+    "typeTransfer": "Przelew",
+    "colours": {
+      "red": "Czerwony",
+      "orange": "Pomarańczowy",
+      "yellow": "Żółty",
+      "green": "Zielony",
+      "teal": "Morski",
+      "blue": "Niebieski",
+      "purple": "Fioletowy",
+      "pink": "Różowy",
+      "grey": "Szary"
+    }
   },
   "list": {
     "emptyHeading": "Nie znaleziono kategorii",

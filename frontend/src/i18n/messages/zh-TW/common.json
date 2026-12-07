@@ -149,7 +149,9 @@
   },
   "combobox": {
     "createOption": "建立「{value}」",
-    "deleteOption": "刪除「{value}」"
+    "deleteOption": "刪除「{value}」",
+    "selectOrType": "選擇或輸入...",
+    "aliasMatch": "別名：{keyword}"
   },
   "iconSelect": {
     "filter": "搜尋...",
@@ -174,7 +176,13 @@
     "openCalculator": "開啟計算機",
     "calculator": "計算機",
     "toggleSign": "變更符號",
-    "apply": "套用"
+    "apply": "套用",
+    "operators": {
+      "plus": "新增加號運算子",
+      "minus": "新增減號運算子",
+      "multiply": "新增乘號運算子",
+      "divide": "新增除號運算子"
+    }
   },
   "dateInput": {
     "shortcutsTitle": "鍵盤快速鍵",
@@ -336,5 +344,11 @@
     },
     "title": "無法刪除「{name}」",
     "close": "關閉"
+  },
+  "notFoundPage": {
+    "title": "找不到頁面",
+    "description": "您要找的頁面不存在或已被移動。",
+    "goToDashboard": "前往儀表板",
+    "signIn": "登入"
   }
 }

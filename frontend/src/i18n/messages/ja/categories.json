@@ -73,7 +73,18 @@
     "descriptionLabel": "説明（任意）",
     "submitCreate": "カテゴリを作成",
     "submitUpdate": "カテゴリを更新",
-    "typeTransfer": "振替"
+    "typeTransfer": "振替",
+    "colours": {
+      "red": "赤",
+      "orange": "オレンジ",
+      "yellow": "黄",
+      "green": "緑",
+      "teal": "ティール",
+      "blue": "青",
+      "purple": "紫",
+      "pink": "ピンク",
+      "grey": "グレー"
+    }
   },
   "list": {
     "emptyHeading": "カテゴリが見つかりません",

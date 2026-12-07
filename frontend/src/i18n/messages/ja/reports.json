@@ -419,7 +419,8 @@
     "colHoldings": "保有銘柄",
     "total": "合計",
     "tooltipNative": "現地通貨：",
-    "tooltipConverted": "換算後："
+    "tooltipConverted": "換算後：",
+    "tooltipShare": "ポートフォリオの {percent}（{count} 銘柄）"
   },
   "customReport": {
     "basicInformation": "基本情報",
@@ -669,7 +670,13 @@
     "fieldTag": "タグ",
     "fieldText": "テキスト",
     "categoryUncategorized": "未分類",
-    "categoryTransfers": "振替"
+    "categoryTransfers": "振替",
+    "selectPlaceholder": {
+      "account": "口座を選択...",
+      "category": "カテゴリを選択...",
+      "payee": "支払先を選択...",
+      "tag": "タグを選択..."
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "フレックスグループ分析",
@@ -823,7 +830,8 @@
     "toasts": {
       "loadFailed": "レポートの読み込みに失敗しました",
       "runFailed": "レポートの実行に失敗しました"
-    }
+    },
+    "currencyBase": "基準"
   },
   "investmentPerformance": {
     "pdfTitle": "投資パフォーマンス",
@@ -1153,7 +1161,8 @@
     "tooltipRow10th": "10パーセンタイル",
     "tooltipRecurring": "定期 · {startYear}〜{endYear}年",
     "tooltipRecurringOpen": "定期 · {startYear}年以降",
-    "tooltipInflated": "（インフレ調整済み）"
+    "tooltipInflated": "（インフレ調整済み）",
+    "cashFlowFallbackName": "キャッシュフロー"
   },
   "monteCarloResults": {
     "colYear": "年",
@@ -1417,7 +1426,9 @@
     "csvUnknownCost": "不明",
     "unknownBasisReason": "この損益は算出できません。このポジションには取得原価なしで追加された株式があるため、売却した株式の原価が不明です。それらを追加した取引を開いて、価格を入力してください。",
     "knownPart": "判明分: {amount}",
-    "unknownCostNotice": "{count, plural, one {# 件の売却} other {# 件の売却}}は原価が不明です。価格なしで株式が追加されたためです。{count, plural, one {これら} other {これら}}には損益が表示されないため、損益の合計には判明分のみが表示されます。"
+    "unknownCostNotice": "{count, plural, one {# 件の売却} other {# 件の売却}}は原価が不明です。価格なしで株式が追加されたためです。{count, plural, one {これら} other {これら}}には損益が表示されないため、損益の合計には判明分のみが表示されます。",
+    "gainerCount": "{count} 件の利益",
+    "loserCount": "{count} 件の損失"
   },
   "recurringExpenses": {
     "recurringExpenses": "定期費用",
@@ -2078,7 +2089,175 @@
     "sortDirection": {
       "ASC": "昇順",
       "DESC": "降順"
-    }
+    },
+    "columns": {
+      "symbol": {
+        "label": "シンボル",
+        "description": "企業のティッカーシンボル。"
+      },
+      "name": {
+        "label": "名前",
+        "description": "投資の名称。"
+      },
+      "securityType": {
+        "label": "種類",
+        "description": "株式、ETF、投資信託、債券などの投資の種類。"
+      },
+      "currency": {
+        "label": "通貨",
+        "description": "表示される情報の基準となる通貨。"
+      },
+      "account": {
+        "label": "口座",
+        "description": "この証券を保有している投資口座。"
+      },
+      "quantity": {
+        "label": "数量",
+        "description": "特定の証券の保有株数。"
+      },
+      "averageCost": {
+        "label": "平均取得単価",
+        "description": "この証券に支払った手数料込みの1株あたりの平均取得単価。"
+      },
+      "costBasis": {
+        "label": "取得原価",
+        "description": "投資の全株式について、手数料と費用を含めた総取得原価。"
+      },
+      "lastPrice": {
+        "label": "最新価格",
+        "description": "証券が取引された直近の価格。"
+      },
+      "marketValue": {
+        "label": "市場価値",
+        "description": "最新価格での投資の市場価値。"
+      },
+      "gain": {
+        "label": "損益",
+        "description": "この証券の損益。現在の市場価値に収入を加え、取得原価を差し引いた額。"
+      },
+      "gainPercent": {
+        "label": "損益率",
+        "description": "取得原価に基づく投資の損益の割合。"
+      },
+      "priceAppreciation": {
+        "label": "値上がり益",
+        "description": "価格変動による損益。現在の市場価値から取得原価を差し引いた額。"
+      },
+      "portfolioPercent": {
+        "label": "ポートフォリオ比率",
+        "description": "ポートフォリオ全体のうち、市場価値ベースでこの証券に投資されている割合。"
+      },
+      "open": {
+        "label": "始値",
+        "description": "取引日に証券が最初に取引された価格。"
+      },
+      "dayHigh": {
+        "label": "高値（当日高値）",
+        "description": "当日に証券が取引された最高価格。"
+      },
+      "dayLow": {
+        "label": "安値（当日安値）",
+        "description": "当日に証券が取引された最低価格。"
+      },
+      "previousClose": {
+        "label": "終値",
+        "description": "前営業日に証券が最後に取引された価格。"
+      },
+      "change": {
+        "label": "前日比",
+        "description": "前日の終値と最新価格との1株あたりの差額。"
+      },
+      "changePercent": {
+        "label": "前日比（%）",
+        "description": "前日の終値と現在価格との差の割合。"
+      },
+      "todaysTotalChange": {
+        "label": "本日の合計変動",
+        "description": "本日の損益：前日終値からの1株あたりの変動に保有株数を掛けた額。"
+      },
+      "volume": {
+        "label": "出来高",
+        "description": "直近の取引日に取引された投資の総数量。"
+      },
+      "lastTransactionDate": {
+        "label": "最終取引日",
+        "description": "投資が最後に取引された日付。"
+      },
+      "income": {
+        "label": "収入",
+        "description": "現金で受け取ったか再投資したかを問わず、投資から受け取った利息、配当、キャピタルゲイン分配金。"
+      },
+      "commissions": {
+        "label": "手数料と税金",
+        "description": "投資のすべての取引と分配にかかった手数料と税金。取引の手数料と税金は取得原価または売却代金に含まれるため、損益にも含まれます。"
+      },
+      "purchases": {
+        "label": "購入額",
+        "description": "この投資の購入総額（再投資された収入を除く）。"
+      },
+      "sales": {
+        "label": "売却額",
+        "description": "この投資の売却総額。"
+      },
+      "reinvestments": {
+        "label": "再投資",
+        "description": "この投資の再投資された収入の合計：各再投資で追加された株式の取得原価。収入にも計上されます。"
+      },
+      "realizedGains": {
+        "label": "実現損益",
+        "description": "実際に売却した株式から得た損益。まだ保有している株式の価値の変動は含みません。"
+      },
+      "exchangeRate": {
+        "label": "為替レート",
+        "description": "この投資を基準通貨に換算するために使用される為替レート。"
+      },
+      "lastUpdated": {
+        "label": "最終更新",
+        "description": "この証券の保存されている最新価格の日付。"
+      },
+      "fiftyTwoWeekHigh": {
+        "label": "52週高値",
+        "description": "過去52週間に証券が取引された最高価格（保存された価格履歴から算出）。"
+      },
+      "fiftyTwoWeekLow": {
+        "label": "52週安値",
+        "description": "過去52週間に証券が取引された最低価格（保存された価格履歴から算出）。"
+      },
+      "totalReturn1Week": {
+        "label": "トータルリターン - 1週間",
+        "description": "1週間のリターン率（修正ディーツ法）：現在の市場価値に収入と売却額を加え、期首の市場価値と購入額を差し引いた額を、期首の市場価値に購入額を加え売却額を差し引いた額で割ったもの。各金額は投資されていた日数で加重されます。"
+      },
+      "totalReturn4Weeks": {
+        "label": "トータルリターン - 4週間",
+        "description": "4週間の投資リターン率。"
+      },
+      "totalReturn3Month": {
+        "label": "トータルリターン - 3か月",
+        "description": "3か月の投資リターン率。"
+      },
+      "totalReturn1Year": {
+        "label": "トータルリターン - 1年",
+        "description": "1年間の投資リターン率。"
+      },
+      "totalReturn3Year": {
+        "label": "トータルリターン - 3年",
+        "description": "3年間の投資リターン率。"
+      },
+      "totalReturnYtd": {
+        "label": "トータルリターン - 年初来",
+        "description": "年初来の投資リターン率。"
+      },
+      "totalReturnAllDates": {
+        "label": "トータルリターン - 全期間",
+        "description": "保有した全期間にわたる投資リターン率。"
+      },
+      "totalAnnualizedReturn": {
+        "label": "年率換算トータルリターン",
+        "description": "1年あたりに換算または平均した投資リターン率。"
+      }
+    },
+    "removeColumn": "{column}を削除",
+    "addColumn": "{column}を追加"
   },
   "monteCarloSaveAs": {
     "nameRequired": "名前は必須です"
@@ -2163,5 +2342,15 @@
     "item": "項目",
     "amount": "金額",
     "share": "構成比"
+  },
+  "reportValidation": {
+    "nameRequired": "名前は必須です",
+    "transferMeasureWithBudgetVariance": "振替の指標は予算差異と組み合わせることはできません",
+    "customStartRequired": "カスタム期間には開始日が必要です",
+    "customEndRequired": "カスタム期間には終了日が必要です"
+  },
+  "securityFallback": {
+    "symbol": "不明",
+    "name": "不明な証券"
   }
 }

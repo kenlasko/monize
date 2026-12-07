@@ -39,6 +39,11 @@
       "totalTooLarge": "附件超過總大小限制（{maxMb} MB）。",
       "unsupportedType": "{filename} 不是支援的檔案類型。",
       "readFailed": "無法讀取 {filename}。請重試。"
+    },
+    "thinking": {
+      "analyzing": "正在分析您的問題...",
+      "thinking": "正在思考...",
+      "tool": "正在查詢{tool}..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "輸入",
     "resultLabel": "結果",
     "toolFailedAriaLabel": "工具執行失敗",
-    "toolSucceededAriaLabel": "工具執行成功"
+    "toolSucceededAriaLabel": "工具執行成功",
+    "tools": {
+      "list_transactions": "交易",
+      "list_accounts": "帳戶",
+      "list_investment_transactions": "投資交易",
+      "compare_periods": "期間比較",
+      "get_budget_status": "預算狀態",
+      "calculate": "計算",
+      "render_chart": "圖表",
+      "manage_transactions": "管理交易",
+      "categorize_transaction": "交易分類",
+      "manage_payees": "管理收款人",
+      "manage_securities": "管理證券",
+      "lookup_securities": "查詢證券"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "建立此交易？",

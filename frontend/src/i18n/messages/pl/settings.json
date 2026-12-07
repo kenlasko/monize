@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "Dostęp awaryjny został już przyznany",
-      "description": "Twoje wyznaczone kontakty otrzymały magiczne linki, aby przejąć konto. Jeśli było to niezamierzone, wyczyść poniżej stan przyznania dostępu, aby unieważnić aktywne linki.",
-      "clearButton": "Wyczyść stan przyznania"
+      "clearButton": "Wyczyść stan przyznania",
+      "descriptionWithDate": "{date} Twoje wyznaczone kontakty otrzymały magiczne linki, aby przejąć konto. Jeśli było to niezamierzone, wyczyść poniżej stan przyznania dostępu, aby unieważnić aktywne linki."
     },
     "loadError": "Nie można wczytać ustawień dostępu awaryjnego.",
     "settings": {

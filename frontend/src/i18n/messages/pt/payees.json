@@ -132,7 +132,8 @@
       "aliasAdded": "alias adicionado",
       "sourceDeleted": "\"{name}\" eliminado",
       "failed": "Falha ao unir beneficiários"
-    }
+    },
+    "targetPlaceholder": "Selecionar beneficiário de destino..."
   },
   "categoryAutoAssign": {
     "title": "Atribuir Categorias Predefinidas Automaticamente",
@@ -170,7 +171,8 @@
       "backfilled": "{count, plural, one {# transação categorizada} other {# transações categorizadas}}",
       "loadFailed": "Falha ao carregar sugestões",
       "applyFailed": "Falha ao aplicar atribuições de categorias"
-    }
+    },
+    "transactionCount": "{count, plural, one {# transação} other {# transações}}"
   },
   "autoMerge": {
     "title": "Combinar beneficiários automaticamente",
@@ -263,7 +265,10 @@
       "deactivated": "{count, plural, one {# beneficiário desativado} other {# beneficiários desativados}}",
       "loadFailed": "Falha ao carregar pré-visualização",
       "deactivateFailed": "Falha ao desativar beneficiários"
-    }
+    },
+    "rangeMin": "6 meses",
+    "rangeMid": "5 anos",
+    "rangeMax": "10 anos"
   },
   "reactivate": {
     "title": "Reativar Beneficiário",

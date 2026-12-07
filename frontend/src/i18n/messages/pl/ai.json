@@ -39,6 +39,11 @@
       "totalTooLarge": "Załączniki przekraczają łączny limit rozmiaru ({maxMb} MB).",
       "unsupportedType": "{filename} nie jest obsługiwanym typem pliku.",
       "readFailed": "Nie udało się odczytać pliku {filename}. Spróbuj ponownie."
+    },
+    "thinking": {
+      "analyzing": "Analizowanie Twojego pytania...",
+      "thinking": "Myślę...",
+      "tool": "Sprawdzanie: {tool}..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "Dane wejściowe",
     "resultLabel": "Wynik",
     "toolFailedAriaLabel": "Narzędzie nie powiodło się",
-    "toolSucceededAriaLabel": "Narzędzie zakończone powodzeniem"
+    "toolSucceededAriaLabel": "Narzędzie zakończone powodzeniem",
+    "tools": {
+      "list_transactions": "Transakcje",
+      "list_accounts": "Konta",
+      "list_investment_transactions": "Transakcje inwestycyjne",
+      "compare_periods": "Porównanie okresów",
+      "get_budget_status": "Stan budżetu",
+      "calculate": "Obliczenie",
+      "render_chart": "Wykres",
+      "manage_transactions": "Zarządzaj transakcjami",
+      "categorize_transaction": "Kategoryzuj transakcję",
+      "manage_payees": "Zarządzaj odbiorcami",
+      "manage_securities": "Zarządzaj papierami wartościowymi",
+      "lookup_securities": "Wyszukaj papiery wartościowe"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "Utworzyć tę transakcję?",

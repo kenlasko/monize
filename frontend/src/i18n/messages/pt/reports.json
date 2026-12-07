@@ -419,7 +419,8 @@
     "colHoldings": "Posições",
     "total": "Total",
     "tooltipNative": "Nativo:",
-    "tooltipConverted": "Convertido:"
+    "tooltipConverted": "Convertido:",
+    "tooltipShare": "{percent} da carteira ({count, plural, one {# posição} other {# posições}})"
   },
   "customReport": {
     "basicInformation": "Informação Básica",
@@ -669,7 +670,13 @@
     "fieldTag": "Etiqueta",
     "fieldText": "Texto",
     "categoryUncategorized": "Não Categorizado",
-    "categoryTransfers": "Transferências"
+    "categoryTransfers": "Transferências",
+    "selectPlaceholder": {
+      "account": "Selecionar conta...",
+      "category": "Selecionar categoria...",
+      "payee": "Selecionar beneficiário...",
+      "tag": "Selecionar etiqueta..."
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Análise de Grupos Flexíveis",
@@ -823,7 +830,8 @@
     "toasts": {
       "loadFailed": "Falha ao carregar relatório",
       "runFailed": "Falha ao executar relatório"
-    }
+    },
+    "currencyBase": "Base"
   },
   "investmentPerformance": {
     "pdfTitle": "Desempenho de Investimentos",
@@ -1153,7 +1161,8 @@
     "tooltipRow10th": "Percentil 10.º",
     "tooltipRecurring": "Recorrente · ano {startYear}–{endYear}",
     "tooltipRecurringOpen": "Recorrente · ano {startYear}+",
-    "tooltipInflated": " (inflacionado)"
+    "tooltipInflated": " (inflacionado)",
+    "cashFlowFallbackName": "Fluxo de caixa"
   },
   "monteCarloResults": {
     "colYear": "Ano",
@@ -1417,7 +1426,9 @@
     "csvUnknownCost": "Desconhecido",
     "unknownBasisReason": "Este ganho não pode ser calculado: a posição contém ações adicionadas sem custo, pelo que o custo das ações vendidas é desconhecido. Abra a transação que as adicionou e introduza o respetivo preço.",
     "knownPart": "Parte conhecida: {amount}",
-    "unknownCostNotice": "{count, plural, one {# venda tem} other {# vendas têm}} um custo desconhecido, porque foram adicionadas ações sem preço. Não é indicado ganho para {count, plural, one {ela} other {elas}}, pelo que os totais de ganhos mostram apenas a parte conhecida."
+    "unknownCostNotice": "{count, plural, one {# venda tem} other {# vendas têm}} um custo desconhecido, porque foram adicionadas ações sem preço. Não é indicado ganho para {count, plural, one {ela} other {elas}}, pelo que os totais de ganhos mostram apenas a parte conhecida.",
+    "gainerCount": "{count, plural, one {# ganho} other {# ganhos}}",
+    "loserCount": "{count, plural, one {# perda} other {# perdas}}"
   },
   "recurringExpenses": {
     "recurringExpenses": "Despesas Recorrentes",
@@ -2078,7 +2089,175 @@
     "sortDirection": {
       "ASC": "Ascendente",
       "DESC": "Descendente"
-    }
+    },
+    "columns": {
+      "symbol": {
+        "label": "Símbolo",
+        "description": "Símbolo de cotação da empresa."
+      },
+      "name": {
+        "label": "Nome",
+        "description": "O nome do investimento."
+      },
+      "securityType": {
+        "label": "Tipo",
+        "description": "Tipo de investimento, como ação, ETF, fundo de investimento ou obrigação."
+      },
+      "currency": {
+        "label": "Moeda",
+        "description": "A moeda em que se baseiam as informações apresentadas."
+      },
+      "account": {
+        "label": "Conta",
+        "description": "A conta de investimento que detém este título."
+      },
+      "quantity": {
+        "label": "Quantidade",
+        "description": "O número de unidades que detém de um determinado título."
+      },
+      "averageCost": {
+        "label": "Custo Médio",
+        "description": "O custo médio por unidade, incluindo comissões, que pagou por este título."
+      },
+      "costBasis": {
+        "label": "Custo de Aquisição",
+        "description": "O custo total, incluindo comissões e taxas, de todas as unidades de um investimento."
+      },
+      "lastPrice": {
+        "label": "Último Preço",
+        "description": "O preço mais recente a que o título foi negociado."
+      },
+      "marketValue": {
+        "label": "Valor de Mercado",
+        "description": "Valor de mercado do seu investimento ao último preço."
+      },
+      "gain": {
+        "label": "Ganho",
+        "description": "O seu ganho ou perda neste título. Valor de mercado atual mais rendimentos, menos o custo de aquisição."
+      },
+      "gainPercent": {
+        "label": "%Ganho",
+        "description": "A percentagem de lucro ou prejuízo de um investimento com base no seu custo."
+      },
+      "priceAppreciation": {
+        "label": "Valorização",
+        "description": "O seu ganho ou perda devido às flutuações de preço. Valor de mercado atual menos o custo de aquisição."
+      },
+      "portfolioPercent": {
+        "label": "% da carteira",
+        "description": "A percentagem da sua carteira total investida neste título, por valor de mercado."
+      },
+      "open": {
+        "label": "Abertura",
+        "description": "O primeiro preço a que um título foi negociado no dia de negociação."
+      },
+      "dayHigh": {
+        "label": "Máximo (Máximo do Dia)",
+        "description": "O preço mais alto a que um título foi negociado durante o dia."
+      },
+      "dayLow": {
+        "label": "Mínimo (Mínimo do Dia)",
+        "description": "O preço mais baixo a que um título foi negociado durante o dia."
+      },
+      "previousClose": {
+        "label": "Fecho",
+        "description": "O último preço a que um título foi negociado no dia de negociação anterior."
+      },
+      "change": {
+        "label": "Variação",
+        "description": "Diferença por unidade entre o fecho do dia anterior e o preço mais recente."
+      },
+      "changePercent": {
+        "label": "%Variação",
+        "description": "A diferença percentual entre o fecho do dia anterior e o preço atual."
+      },
+      "todaysTotalChange": {
+        "label": "Variação Total de Hoje",
+        "description": "O seu ganho ou perda de hoje: a variação por unidade desde o fecho anterior multiplicada pelas suas unidades."
+      },
+      "volume": {
+        "label": "Volume",
+        "description": "O total de unidades de um investimento negociadas no dia de negociação mais recente."
+      },
+      "lastTransactionDate": {
+        "label": "Data da Última Transação",
+        "description": "A última data em que o investimento foi negociado."
+      },
+      "income": {
+        "label": "Rendimentos",
+        "description": "Juros, dividendos e distribuições de mais-valias que recebeu de um investimento, quer pagos em dinheiro quer reinvestidos."
+      },
+      "commissions": {
+        "label": "Taxas e Impostos",
+        "description": "As taxas e impostos de cada negociação e distribuição de um investimento. Os de uma negociação estão incluídos no seu custo de aquisição ou no seu produto da venda, pelo que também estão incluídos no ganho."
+      },
+      "purchases": {
+        "label": "Compras",
+        "description": "O custo total das suas compras (excluindo rendimentos reinvestidos) deste investimento."
+      },
+      "sales": {
+        "label": "Vendas",
+        "description": "O total das vendas que efetuou deste investimento."
+      },
+      "reinvestments": {
+        "label": "Reinvestimentos",
+        "description": "O total de rendimentos reinvestidos deste investimento: o custo das unidades que cada reinvestimento acrescentou. Também incluído em Rendimentos."
+      },
+      "realizedGains": {
+        "label": "Mais-valias Realizadas",
+        "description": "A mais-valia das unidades efetivamente vendidas. Não inclui a variação de valor das unidades que ainda detém."
+      },
+      "exchangeRate": {
+        "label": "Taxa de Câmbio",
+        "description": "Taxa de câmbio usada para converter este investimento para a sua moeda base."
+      },
+      "lastUpdated": {
+        "label": "Última Atualização",
+        "description": "A data do preço armazenado mais recente deste título."
+      },
+      "fiftyTwoWeekHigh": {
+        "label": "Máximo de 52 Semanas",
+        "description": "O preço mais alto a que um título foi negociado nas últimas 52 semanas (a partir do histórico de preços armazenado)."
+      },
+      "fiftyTwoWeekLow": {
+        "label": "Mínimo de 52 Semanas",
+        "description": "O preço mais baixo a que um título foi negociado nas últimas 52 semanas (a partir do histórico de preços armazenado)."
+      },
+      "totalReturn1Week": {
+        "label": "Rentabilidade Total - 1 Semana",
+        "description": "Rentabilidade percentual a uma semana (Modified Dietz): valor de mercado atual mais rendimentos e vendas, menos o valor de mercado inicial e as compras, dividido pelo valor de mercado inicial mais as compras e menos as vendas, cada um ponderado pelos dias em que esteve investido."
+      },
+      "totalReturn4Weeks": {
+        "label": "Rentabilidade Total - 4 Semanas",
+        "description": "Rentabilidade percentual do investimento a quatro semanas."
+      },
+      "totalReturn3Month": {
+        "label": "Rentabilidade Total - 3 Meses",
+        "description": "Rentabilidade percentual do investimento a três meses."
+      },
+      "totalReturn1Year": {
+        "label": "Rentabilidade Total - 1 Ano",
+        "description": "Rentabilidade percentual do investimento a um ano."
+      },
+      "totalReturn3Year": {
+        "label": "Rentabilidade Total - 3 Anos",
+        "description": "Rentabilidade percentual do investimento a três anos."
+      },
+      "totalReturnYtd": {
+        "label": "Rentabilidade Total - Desde o Início do Ano",
+        "description": "Rentabilidade percentual do investimento desde o início do ano."
+      },
+      "totalReturnAllDates": {
+        "label": "Rentabilidade Total - Todo o Período",
+        "description": "Rentabilidade percentual do investimento em todo o período de detenção."
+      },
+      "totalAnnualizedReturn": {
+        "label": "Rentabilidade Total Anualizada",
+        "description": "Rentabilidade percentual anual do investimento, projetada ou calculada em média para um ano."
+      }
+    },
+    "removeColumn": "Remover {column}",
+    "addColumn": "Adicionar {column}"
   },
   "monteCarloSaveAs": {
     "nameRequired": "O nome é obrigatório"
@@ -2163,5 +2342,15 @@
     "item": "Item",
     "amount": "Montante",
     "share": "Proporção"
+  },
+  "reportValidation": {
+    "nameRequired": "O nome é obrigatório",
+    "transferMeasureWithBudgetVariance": "Uma medida de transferência não pode ser combinada com uma variação orçamental",
+    "customStartRequired": "A data de início é obrigatória para um período personalizado",
+    "customEndRequired": "A data de fim é obrigatória para um período personalizado"
+  },
+  "securityFallback": {
+    "symbol": "Desconhecido",
+    "name": "Título desconhecido"
   }
 }

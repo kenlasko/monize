@@ -298,7 +298,8 @@
       "yearly": "Annuale"
     },
     "toasts": {
-      "setupComplete": "Pagamenti pianificati configurati per {account}"
+      "setupComplete": "Pagamenti pianificati configurati per {account}",
+      "setupFailed": "Impossibile configurare i pagamenti"
     },
     "firstInstallment": "Prima rata",
     "firstInstallmentHelp": "Questo mutuo non ha un pagamento fisso: ogni rata è calcolata dal saldo, dal tasso e dal periodo di ammortamento. Questa è la rata in scadenza il {date}, compreso l'eventuale capitale aggiuntivo.",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "Disattivato automaticamente: la corrispondenza dei pagamenti regola questa fattura in base all'addebito della banca stessa, quindi non deve anche registrarsi da sola.",
       "payeePatternRequired": "Inserisci un pattern del beneficiario che includa un carattere jolly *"
+    },
+    "confidenceLevels": {
+      "high": "Alta",
+      "medium": "Media",
+      "low": "Bassa"
     }
   },
   "mortgageFields": {

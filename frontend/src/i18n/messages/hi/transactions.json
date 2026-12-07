@@ -191,14 +191,18 @@
       "filterByCategory": "{name} से फ़िल्टर करें",
       "filterByTag": "टैग {name} से फ़िल्टर करें",
       "transfer": "ट्रांसफर",
-      "transferTitle": "ट्रांसफर {direction} {name}",
+      "transferTitle": "{direction, select, to {{name} को ट्रांसफर} other {{name} से ट्रांसफर}}",
       "split": "विभाजन",
       "uncategorized": "अवर्गीकृत",
       "splitMore": "+{count} और",
       "filteredAmountTitle": "फ़िल्टर की गई राशि (पूर्ण लेन-देन: {amount})",
       "viewButton": "देखें",
       "editButton": "संपादित करें",
-      "deleteButton": "हटाएं"
+      "deleteButton": "हटाएं",
+      "viewInAccountTitle": "{name} में देखने के लिए क्लिक करें",
+      "splitWithCount": "विभाजन ({count})",
+      "overBudgetTitle": "बजट से अधिक: {percent} उपयोग किया गया ({spent} / {budgeted})",
+      "approachingLimitTitle": "सीमा के करीब: {percent} उपयोग किया गया ({remaining} शेष)"
     },
     "itemNamePlural": "लेन-देन",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "किसी अन्य खाते",
     "progress": "नकद लेन-देन {total} में से {current}",
     "reconciledLegNote": "स्थानांतरण पंक्ति के साथ हटाया जाने वाला {account} का लेन-देन मिलान किया हुआ है। उसे हटाने से वहाँ का पूरा हो चुका मिलान बदल जाता है।"
-  }
+  },
+  "unknownAccount": "अज्ञात"
 }

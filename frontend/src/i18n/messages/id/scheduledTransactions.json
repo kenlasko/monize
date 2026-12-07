@@ -432,5 +432,9 @@
     "noBasis": "Pilih penerima dan kategori untuk memperkirakan jumlah dari riwayat pembayarannya.",
     "pending": "Jumlahnya dihitung dari riwayat pembayaran penerima dan kategori."
   },
-  "chargesFromSchedule": "Setiap kejadian mencatat biaya, pajak, dan kategori pendapatan dari jadwal. Edit jadwal untuk mengubahnya."
+  "chargesFromSchedule": "Setiap kejadian mencatat biaya, pajak, dan kategori pendapatan dari jadwal. Edit jadwal untuk mengubahnya.",
+  "filterChips": {
+    "unknownPayee": "Penerima tidak diketahui",
+    "unknownAccount": "Akun tidak diketahui"
+  }
 }

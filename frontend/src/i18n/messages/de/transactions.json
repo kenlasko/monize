@@ -191,14 +191,18 @@
       "filterByCategory": "Nach {name} filtern",
       "filterByTag": "Nach Tag {name} filtern",
       "transfer": "Überweisung",
-      "transferTitle": "Überweisung {direction} {name}",
+      "transferTitle": "{direction, select, to {Überweisung an {name}} other {Überweisung von {name}}}",
       "split": "Buchungsteil",
       "uncategorized": "Nicht kategorisiert",
       "splitMore": "+{count} weitere",
       "filteredAmountTitle": "Gefilterter Betrag (vollständige Buchung: {amount})",
       "viewButton": "Anzeigen",
       "editButton": "Bearbeiten",
-      "deleteButton": "Löschen"
+      "deleteButton": "Löschen",
+      "viewInAccountTitle": "Klicken, um in {name} anzuzeigen",
+      "splitWithCount": "Aufgeteilt ({count})",
+      "overBudgetTitle": "Budget überschritten: {percent} verbraucht ({spent} / {budgeted})",
+      "approachingLimitTitle": "Limit fast erreicht: {percent} verbraucht ({remaining} verbleibend)"
     },
     "itemNamePlural": "Buchungen",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "einem anderen Konto",
     "progress": "Geldbuchung {current} von {total}",
     "reconciledLegNote": "Die Buchung in {account}, die mit einer Überweisungszeile gelöscht wird, ist abgeglichen. Ihr Löschen ändert dort einen abgeschlossenen Abgleich."
-  }
+  },
+  "unknownAccount": "Unbekannt"
 }

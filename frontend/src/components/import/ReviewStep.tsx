@@ -112,13 +112,13 @@ export function ReviewStep({
                     <div key={index} className="text-sm text-gray-600 dark:text-gray-400 border-b border-gray-200 dark:border-gray-600 pb-2 last:border-0">
                       <p><strong>{fileData.fileName}</strong></p>
                       <p className="ml-4">
-                        {fileData.parsedData.transactionCount} transactions {t('review.arrow')} {targetAcc?.name}
+                        {t('review.fileTransactions', { count: fileData.parsedData.transactionCount })} {t('review.arrow')} {targetAcc?.name}
                       </p>
                     </div>
                   );
                 })}
                 <div className="pt-2 text-sm text-gray-600 dark:text-gray-400">
-                  <strong>{t('review.totalLabel')}</strong> {importFiles.length} files, {totalTransactions} transactions
+                  <strong>{t('review.totalLabel')}</strong> {t('review.filesTotal', { files: importFiles.length, transactions: totalTransactions })}
                 </div>
               </div>
             ) : (

@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "Notfallzugang bereits gewährt",
-      "description": "Ihre festgelegten Kontakte haben Magic Links erhalten, um das Konto zu übernehmen. Falls dies unbeabsichtigt war, löschen Sie den gewährten Status unten, um ausstehende Links ungültig zu machen.",
-      "clearButton": "Gewährten Status löschen"
+      "clearButton": "Gewährten Status löschen",
+      "descriptionWithDate": "Am {date} haben Ihre festgelegten Kontakte Magic Links erhalten, um das Konto zu übernehmen. Falls dies unbeabsichtigt war, löschen Sie den gewährten Status unten, um ausstehende Links ungültig zu machen."
     },
     "loadError": "Einstellungen für den Notfallzugang konnten nicht geladen werden.",
     "settings": {

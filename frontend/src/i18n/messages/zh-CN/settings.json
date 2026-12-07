@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "紧急访问已授权",
-      "description": "您指定的联系人已收到接管账户的魔法链接。如果这是误操作，请在下方清除已授权状态以使未完成的链接失效。",
-      "clearButton": "清除已授权状态"
+      "clearButton": "清除已授权状态",
+      "descriptionWithDate": "您指定的联系人已于 {date} 收到接管账户的魔法链接。如果这是误操作，请在下方清除已授权状态以使未完成的链接失效。"
     },
     "loadError": "无法加载紧急访问设置。",
     "settings": {

@@ -230,7 +230,7 @@ export function FilterBuilder({ value, onChange, accounts, categories, payees, t
                         options={getValueOptions(condition.field)}
                         value={Array.isArray(condition.value) ? condition.value : condition.value ? [condition.value] : []}
                         onChange={(values) => updateCondition(gi, ci, { value: values })}
-                        placeholder={`Select ${FIELD_OPTIONS.find((o) => o.value === condition.field)?.label}...`}
+                        placeholder={t(`filterBuilder.selectPlaceholder.${condition.field}`)}
                       />
                     )}
 

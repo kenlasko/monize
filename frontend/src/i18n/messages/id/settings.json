@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "Akses darurat sudah diberikan",
-      "description": "kontak yang Anda tentukan menerima tautan ajaib untuk mengambil alih akun. Jika ini tidak disengaja, hapus status yang diberikan di bawah ini untuk membatalkan tautan yang beredar.",
-      "clearButton": "Hapus status yang diberikan"
+      "clearButton": "Hapus status yang diberikan",
+      "descriptionWithDate": "Pada {date}, kontak yang Anda tentukan menerima tautan ajaib untuk mengambil alih akun. Jika ini tidak disengaja, hapus status yang diberikan di bawah ini untuk membatalkan tautan yang beredar."
     },
     "loadError": "Tidak dapat memuat pengaturan akses darurat.",
     "settings": {

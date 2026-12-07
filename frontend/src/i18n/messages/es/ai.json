@@ -39,6 +39,11 @@
       "totalTooLarge": "Los adjuntos superan el límite de tamaño total ({maxMb} MB).",
       "unsupportedType": "{filename} no es un tipo de archivo compatible.",
       "readFailed": "No se pudo leer {filename}. Inténtalo de nuevo."
+    },
+    "thinking": {
+      "analyzing": "Analizando tu pregunta...",
+      "thinking": "Pensando...",
+      "tool": "Consultando {tool}..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "Entrada",
     "resultLabel": "Resultado",
     "toolFailedAriaLabel": "Herramienta fallida",
-    "toolSucceededAriaLabel": "Herramienta exitosa"
+    "toolSucceededAriaLabel": "Herramienta exitosa",
+    "tools": {
+      "list_transactions": "Transacciones",
+      "list_accounts": "Cuentas",
+      "list_investment_transactions": "Transacciones de inversión",
+      "compare_periods": "Comparación de períodos",
+      "get_budget_status": "Estado del presupuesto",
+      "calculate": "Cálculo",
+      "render_chart": "Gráfico",
+      "manage_transactions": "Gestionar transacciones",
+      "categorize_transaction": "Categorizar transacción",
+      "manage_payees": "Gestionar beneficiarios",
+      "manage_securities": "Gestionar valores",
+      "lookup_securities": "Buscar valores"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "¿Crear esta transacción?",

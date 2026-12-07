@@ -191,14 +191,18 @@
       "filterByCategory": "[XX-Filter by {name}-XX]",
       "filterByTag": "[XX-Filter by tag {name}-XX]",
       "transfer": "[XX-Transfer-XX]",
-      "transferTitle": "[XX-Transfer {direction} {name}-XX]",
+      "transferTitle": "[XX-{direction, select, to {Transfer to {name}} other {Transfer from {name}}}-XX]",
       "split": "[XX-Split-XX]",
       "uncategorized": "[XX-Uncategorized-XX]",
       "splitMore": "[XX-+{count} more-XX]",
       "filteredAmountTitle": "[XX-Filtered amount (full transaction: {amount})-XX]",
       "viewButton": "[XX-View-XX]",
       "editButton": "[XX-Edit-XX]",
-      "deleteButton": "[XX-Delete-XX]"
+      "deleteButton": "[XX-Delete-XX]",
+      "viewInAccountTitle": "[XX-Click to view in {name}-XX]",
+      "splitWithCount": "[XX-Split ({count})-XX]",
+      "overBudgetTitle": "[XX-Over budget: {percent} used ({spent} / {budgeted})-XX]",
+      "approachingLimitTitle": "[XX-Approaching limit: {percent} used ({remaining} remaining)-XX]"
     },
     "itemNamePlural": "[XX-transactions-XX]",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "[XX-another account-XX]",
     "progress": "[XX-Cash transaction {current} of {total}-XX]",
     "reconciledLegNote": "[XX-The transaction in {account} that goes with a transfer line is reconciled. Deleting it changes a completed reconciliation there.-XX]"
-  }
+  },
+  "unknownAccount": "[XX-Unknown-XX]"
 }

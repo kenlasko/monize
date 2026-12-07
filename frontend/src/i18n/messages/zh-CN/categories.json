@@ -73,7 +73,18 @@
     "descriptionLabel": "描述（可选）",
     "submitCreate": "创建分类",
     "submitUpdate": "更新分类",
-    "typeTransfer": "转账"
+    "typeTransfer": "转账",
+    "colours": {
+      "red": "红色",
+      "orange": "橙色",
+      "yellow": "黄色",
+      "green": "绿色",
+      "teal": "青色",
+      "blue": "蓝色",
+      "purple": "紫色",
+      "pink": "粉色",
+      "grey": "灰色"
+    }
   },
   "list": {
     "emptyHeading": "未找到分类",

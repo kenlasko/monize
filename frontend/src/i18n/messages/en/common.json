@@ -149,7 +149,9 @@
   },
   "combobox": {
     "createOption": "Create \"{value}\"",
-    "deleteOption": "Delete \"{value}\""
+    "deleteOption": "Delete \"{value}\"",
+    "selectOrType": "Select or type...",
+    "aliasMatch": "alias: {keyword}"
   },
   "iconSelect": {
     "filter": "Search...",
@@ -174,7 +176,13 @@
     "openCalculator": "Open calculator",
     "calculator": "Calculator",
     "toggleSign": "Change sign",
-    "apply": "Apply"
+    "apply": "Apply",
+    "operators": {
+      "plus": "Add plus operator",
+      "minus": "Add minus operator",
+      "multiply": "Add multiply operator",
+      "divide": "Add divide operator"
+    }
   },
   "dateInput": {
     "shortcutsTitle": "Keyboard shortcuts",
@@ -336,5 +344,11 @@
     },
     "title": "Cannot delete \"{name}\"",
     "close": "Close"
+  },
+  "notFoundPage": {
+    "title": "Page not found",
+    "description": "The page you're looking for doesn't exist or has been moved.",
+    "goToDashboard": "Go to Dashboard",
+    "signIn": "Sign In"
   }
 }

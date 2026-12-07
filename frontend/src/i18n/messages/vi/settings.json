@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "Quyền truy cập khẩn cấp đã được cấp",
-      "description": "các liên hệ được chỉ định của bạn đã nhận được liên kết ma thuật để tiếp quản tài khoản. Nếu đây là ngoài ý muốn, hãy xóa trạng thái đã cấp bên dưới để vô hiệu hóa các liên kết đang chờ xử lý.",
-      "clearButton": "Xóa trạng thái đã cấp"
+      "clearButton": "Xóa trạng thái đã cấp",
+      "descriptionWithDate": "Vào {date}, các liên hệ được chỉ định của bạn đã nhận được liên kết ma thuật để tiếp quản tài khoản. Nếu đây là ngoài ý muốn, hãy xóa trạng thái đã cấp bên dưới để vô hiệu hóa các liên kết đang chờ xử lý."
     },
     "loadError": "Không thể tải cài đặt truy cập khẩn cấp.",
     "settings": {

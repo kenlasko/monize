@@ -84,8 +84,9 @@
     "investmentLabel": "[XX-(Investment)-XX]",
     "total": "[XX-Total:-XX]",
     "filesCount": "[XX-{count} files,-XX]",
-    "transactionCount": "[XX-{count} transaction{plural}-XX]",
-    "totalTransactionCount": "[XX-{count} transactions-XX]"
+    "transactionCount": "[XX-{count, plural, one {# transaction} other {# transactions}}-XX]",
+    "totalTransactionCount": "[XX-{count} transactions-XX]",
+    "dateRange": "[XX-{start} to {end}-XX]"
   },
   "csvMapping": {
     "heading": "[XX-CSV Column Mapping-XX]",
@@ -228,7 +229,9 @@
     "newParentCategoryName": "[XX-New parent category name-XX]",
     "newParentCategoryPlaceholder": "[XX-e.g., Fees & Charges-XX]",
     "loanPrefix": "[XX-Loan:-XX]",
-    "arrow": "[XX-→-XX]"
+    "arrow": "[XX-→-XX]",
+    "noParent": "[XX-No parent (top-level)-XX]",
+    "unknownLoanAccount": "[XX-Unknown-XX]"
   },
   "mapSecurities": {
     "heading": "[XX-Map Securities-XX]",
@@ -311,7 +314,9 @@
     "unreadableDateFileRow": "[XX-{kind, select, qif {Line {line}: \"{rawDate}\"} other {Transaction {line}: \"{rawDate}\"}}-XX]",
     "missingDateFileRow": "[XX-{kind, select, qif {Line {line}: no date} other {Transaction {line}: no date}}-XX]",
     "unreadableDatesFileGoBack": "[XX-Correct these dates in the file and import it again.-XX]",
-    "importButton": "[XX-Import Transactions-XX]"
+    "importButton": "[XX-Import Transactions-XX]",
+    "fileTransactions": "[XX-{count, plural, one {# transaction} other {# transactions}}-XX]",
+    "filesTotal": "[XX-{files, plural, one {# file} other {# files}}, {transactions, plural, one {# transaction} other {# transactions}}-XX]"
   },
   "complete": {
     "heading": "[XX-Import Complete-XX]",
@@ -365,7 +370,7 @@
     "loanSetupHeading": "[XX-Set Up Recurring Payments-XX]",
     "loanSetupDescription": "[XX-The following loan/mortgage accounts were imported without scheduled payments. Set up recurring payments to continue tracking your loan progress.-XX]",
     "setUpPayments": "[XX-Set Up Payments-XX]",
-    "scheduledPaymentsConfigured": "[XX-Scheduled payments configured for {count} account{plural}.-XX]",
+    "scheduledPaymentsConfigured": "[XX-Scheduled payments configured for {count, plural, one {# account} other {# accounts}}.-XX]",
     "viewInvestments": "[XX-View Investments-XX]",
     "viewTransactions": "[XX-View Transactions-XX]",
     "importMoreFiles": "[XX-Import More Files-XX]",
@@ -373,12 +378,13 @@
     "bondRowsWithoutSeries": "[XX-{count, plural, one {# bond purchase was imported without a series. Choose its series in the security's bond lots.} other {# bond purchases were imported without a series. Choose their series in the security's bond lots.}}-XX]",
     "skipReasonKeptExisting": "[XX-Kept your existing transaction instead-XX]",
     "skipReasonPossibleDuplicate": "[XX-Looks like a transaction already in the account-XX]",
-    "duplicatesDecided": "[XX-Possible duplicates: {merged, plural, one {# merged into your existing transaction} other {# merged into your existing transactions}}, {replaced, plural, one {# imported in place of the one you had} other {# imported in place of the ones you had}}.-XX]"
+    "duplicatesDecided": "[XX-Possible duplicates: {merged, plural, one {# merged into your existing transaction} other {# merged into your existing transactions}}, {replaced, plural, one {# imported in place of the one you had} other {# imported in place of the ones you had}}.-XX]",
+    "unknownAccount": "[XX-Unknown-XX]"
   },
   "multiAccountReview": {
     "heading": "[XX-Multi-Account QIF Import-XX]",
-    "description": "[XX-This file contains {accounts} account{accountsPlural}, {categories} categor{categoriesPlural}{tagsSection}, and {transactions} transaction{transactionsPlural}. Categories, accounts{tagsCreated} and transactions will be created automatically.-XX]",
-    "tagsSection": "[XX-, {count} tag{tagsPlural}-XX]",
+    "description": "[XX-This file contains {accounts, plural, one {# account} other {# accounts}}, {categories, plural, one {# category} other {# categories}}{tagsSection}, and {transactions, plural, one {# transaction} other {# transactions}}. Categories, accounts{tagsCreated} and transactions will be created automatically.-XX]",
+    "tagsSection": "[XX-, {count, plural, one {# tag} other {# tags}}-XX]",
     "tagsCreated": "[XX-, tags,-XX]",
     "currencyForNewAccounts": "[XX-Currency for New Accounts-XX]",
     "dateFormat": "[XX-Date Format-XX]",
@@ -389,13 +395,14 @@
     "incomeLabel": "[XX-Income ({count})-XX]",
     "tagsHeading": "[XX-Tags ({count})-XX]",
     "sampleDates": "[XX-Sample dates: {dates} (detected as {format})-XX]",
-    "securitiesNotice": "[XX-This file contains {count} securit{plural} that need to be mapped before import.-XX]",
+    "securitiesNotice": "[XX-This file contains {count, plural, one {# security} other {# securities}} that need to be mapped before import.-XX]",
     "nextMapSecurities": "[XX-Next: Map Securities-XX]",
     "importAll": "[XX-Import All-XX]",
-    "transactionCount": "[XX-{count} transaction{plural}-XX]",
+    "transactionCount": "[XX-{count, plural, one {# transaction} other {# transactions}}-XX]",
     "chooseAccountType": "[XX-Choose a type-XX]",
     "accountTypeFor": "[XX-Account type for {name}-XX]",
-    "accountTypesNeeded": "[XX-The file does not say what type {count, plural, one {# account is} other {# accounts are}}. Choose a type for each before importing.-XX]"
+    "accountTypesNeeded": "[XX-The file does not say what type {count, plural, one {# account is} other {# accounts are}}. Choose a type for each before importing.-XX]",
+    "dateRange": "[XX-{start} to {end}-XX]"
   },
   "navigation": {
     "back": "[XX-Back-XX]",

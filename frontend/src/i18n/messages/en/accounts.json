@@ -298,7 +298,8 @@
       "yearly": "Yearly"
     },
     "toasts": {
-      "setupComplete": "Scheduled payments set up for {account}"
+      "setupComplete": "Scheduled payments set up for {account}",
+      "setupFailed": "Failed to set up payments"
     },
     "firstInstallment": "First Installment",
     "firstInstallmentHelp": "This mortgage has no fixed payment: each installment is worked out from the balance, the rate and the amortization period. This is the one due {date}, including any extra principal.",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "Turned off automatically: payment matching settles this bill from the bank's own debit, so it must not also post itself.",
       "payeePatternRequired": "Enter a payee pattern that includes a * wildcard"
+    },
+    "confidenceLevels": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
     }
   },
   "mortgageFields": {

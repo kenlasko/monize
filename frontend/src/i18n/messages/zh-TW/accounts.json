@@ -298,7 +298,8 @@
       "yearly": "每年"
     },
     "toasts": {
-      "setupComplete": "已為 {account} 設定排程付款"
+      "setupComplete": "已為 {account} 設定排程付款",
+      "setupFailed": "設定付款失敗"
     },
     "firstInstallment": "首期還款",
     "firstInstallmentHelp": "此房貸沒有固定還款額：每期還款依餘額、利率與攤還期間計算。這是 {date} 到期的一期，包含任何額外本金。",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "已自動關閉：付款比對會根據銀行自身的扣款結清此帳單，因此該帳單不應再自行記帳。",
       "payeePatternRequired": "請輸入包含 * 萬用字元的收款人模式"
+    },
+    "confidenceLevels": {
+      "high": "高",
+      "medium": "中",
+      "low": "低"
     }
   },
   "mortgageFields": {

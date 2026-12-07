@@ -191,14 +191,18 @@
       "filterByCategory": "Filteren op {name}",
       "filterByTag": "Filteren op label {name}",
       "transfer": "Overboeking",
-      "transferTitle": "Overboeking {direction} {name}",
+      "transferTitle": "{direction, select, to {Overboeking naar {name}} other {Overboeking van {name}}}",
       "split": "Splitsing",
       "uncategorized": "Zonder categorie",
       "splitMore": "+{count} meer",
       "filteredAmountTitle": "Gefilterd bedrag (volledige transactie: {amount})",
       "viewButton": "Bekijken",
       "editButton": "Bewerken",
-      "deleteButton": "Verwijderen"
+      "deleteButton": "Verwijderen",
+      "viewInAccountTitle": "Klik om te bekijken in {name}",
+      "splitWithCount": "Gesplitst ({count})",
+      "overBudgetTitle": "Budget overschreden: {percent} gebruikt ({spent} / {budgeted})",
+      "approachingLimitTitle": "Limiet bijna bereikt: {percent} gebruikt ({remaining} resterend)"
     },
     "itemNamePlural": "transacties",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "een andere rekening",
     "progress": "Geldtransactie {current} van {total}",
     "reconciledLegNote": "De transactie in {account} die met een overboekingsregel wordt verwijderd, is afgestemd. Verwijderen wijzigt daar een voltooide afstemming."
-  }
+  },
+  "unknownAccount": "Onbekend"
 }

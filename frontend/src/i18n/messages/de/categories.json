@@ -73,7 +73,18 @@
     "descriptionLabel": "Beschreibung (optional)",
     "submitCreate": "Kategorie erstellen",
     "submitUpdate": "Kategorie aktualisieren",
-    "typeTransfer": "Überweisung"
+    "typeTransfer": "Überweisung",
+    "colours": {
+      "red": "Rot",
+      "orange": "Orange",
+      "yellow": "Gelb",
+      "green": "Grün",
+      "teal": "Petrol",
+      "blue": "Blau",
+      "purple": "Lila",
+      "pink": "Rosa",
+      "grey": "Grau"
+    }
   },
   "list": {
     "emptyHeading": "Keine Kategorien gefunden",

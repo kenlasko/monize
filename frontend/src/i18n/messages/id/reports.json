@@ -419,7 +419,8 @@
     "colHoldings": "Kepemilikan",
     "total": "Total",
     "tooltipNative": "Asli:",
-    "tooltipConverted": "Dikonversi:"
+    "tooltipConverted": "Dikonversi:",
+    "tooltipShare": "{percent} dari portofolio ({count} kepemilikan)"
   },
   "customReport": {
     "basicInformation": "Informasi Dasar",
@@ -669,7 +670,13 @@
     "fieldTag": "Tag",
     "fieldText": "Teks",
     "categoryUncategorized": "Belum Dikategorikan",
-    "categoryTransfers": "Transfer"
+    "categoryTransfers": "Transfer",
+    "selectPlaceholder": {
+      "account": "Pilih Akun...",
+      "category": "Pilih Kategori...",
+      "payee": "Pilih Penerima...",
+      "tag": "Pilih Tag..."
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Analisis Grup Fleksibel",
@@ -823,7 +830,8 @@
     "toasts": {
       "loadFailed": "Gagal memuat laporan",
       "runFailed": "Gagal menjalankan laporan"
-    }
+    },
+    "currencyBase": "Dasar"
   },
   "investmentPerformance": {
     "pdfTitle": "Kinerja Investasi",
@@ -1153,7 +1161,8 @@
     "tooltipRow10th": "Persentil ke-10",
     "tooltipRecurring": "Berulang · tahun {startYear}–{endYear}",
     "tooltipRecurringOpen": "Berulang · tahun {startYear}+",
-    "tooltipInflated": " (diinflasikan)"
+    "tooltipInflated": " (diinflasikan)",
+    "cashFlowFallbackName": "Arus kas"
   },
   "monteCarloResults": {
     "colYear": "Tahun",
@@ -1417,7 +1426,9 @@
     "csvUnknownCost": "Tidak diketahui",
     "unknownBasisReason": "Keuntungan ini tidak dapat dihitung: posisi memiliki saham yang ditambahkan tanpa biaya, sehingga biaya saham yang dijual tidak diketahui. Buka transaksi yang menambahkannya dan masukkan harganya.",
     "knownPart": "Bagian yang diketahui: {amount}",
-    "unknownCostNotice": "{count, plural, one {# penjualan} other {# penjualan}} memiliki biaya yang tidak diketahui, karena saham ditambahkan tanpa harga. Tidak ada keuntungan yang diberikan untuk {count, plural, one {penjualan itu} other {penjualan itu}}, sehingga total keuntungan hanya menampilkan bagian yang diketahui."
+    "unknownCostNotice": "{count, plural, one {# penjualan} other {# penjualan}} memiliki biaya yang tidak diketahui, karena saham ditambahkan tanpa harga. Tidak ada keuntungan yang diberikan untuk {count, plural, one {penjualan itu} other {penjualan itu}}, sehingga total keuntungan hanya menampilkan bagian yang diketahui.",
+    "gainerCount": "{count} keuntungan",
+    "loserCount": "{count} kerugian"
   },
   "recurringExpenses": {
     "recurringExpenses": "Pengeluaran Berulang",
@@ -2078,7 +2089,175 @@
     "sortDirection": {
       "ASC": "Menaik",
       "DESC": "Menurun"
-    }
+    },
+    "columns": {
+      "symbol": {
+        "label": "Simbol",
+        "description": "Simbol ticker perusahaan."
+      },
+      "name": {
+        "label": "Nama",
+        "description": "Nama investasi."
+      },
+      "securityType": {
+        "label": "Jenis",
+        "description": "Jenis investasi, seperti saham, ETF, reksa dana, atau obligasi."
+      },
+      "currency": {
+        "label": "Mata Uang",
+        "description": "Mata uang yang menjadi dasar informasi yang ditampilkan."
+      },
+      "account": {
+        "label": "Akun",
+        "description": "Akun investasi yang memegang sekuritas ini."
+      },
+      "quantity": {
+        "label": "Kuantitas",
+        "description": "Jumlah saham yang Anda miliki dari suatu sekuritas."
+      },
+      "averageCost": {
+        "label": "Biaya Rata-rata",
+        "description": "Biaya rata-rata per saham, termasuk komisi, yang Anda bayar untuk sekuritas ini."
+      },
+      "costBasis": {
+        "label": "Dasar Biaya",
+        "description": "Total biaya, termasuk komisi dan biaya lainnya, dari semua saham suatu investasi."
+      },
+      "lastPrice": {
+        "label": "Harga Terakhir",
+        "description": "Harga terbaru saat sekuritas diperdagangkan."
+      },
+      "marketValue": {
+        "label": "Nilai Pasar",
+        "description": "Nilai pasar investasi Anda pada harga terakhir."
+      },
+      "gain": {
+        "label": "Keuntungan",
+        "description": "Keuntungan atau kerugian Anda pada sekuritas ini. Nilai pasar saat ini ditambah pendapatan, dikurangi dasar biaya."
+      },
+      "gainPercent": {
+        "label": "%Keuntungan",
+        "description": "Persentase keuntungan atau kerugian investasi berdasarkan biayanya."
+      },
+      "priceAppreciation": {
+        "label": "Apresiasi Harga",
+        "description": "Keuntungan atau kerugian Anda akibat fluktuasi harga. Nilai pasar saat ini dikurangi dasar biaya."
+      },
+      "portfolioPercent": {
+        "label": "% dari portofolio",
+        "description": "Persentase total portofolio Anda yang diinvestasikan dalam sekuritas ini berdasarkan nilai pasar."
+      },
+      "open": {
+        "label": "Pembukaan",
+        "description": "Harga pertama saat sekuritas diperdagangkan pada hari perdagangan."
+      },
+      "dayHigh": {
+        "label": "Tertinggi (Tertinggi Harian)",
+        "description": "Harga tertinggi saat sekuritas diperdagangkan selama hari itu."
+      },
+      "dayLow": {
+        "label": "Terendah (Terendah Harian)",
+        "description": "Harga terendah saat sekuritas diperdagangkan selama hari itu."
+      },
+      "previousClose": {
+        "label": "Penutupan",
+        "description": "Harga terakhir saat sekuritas diperdagangkan pada hari perdagangan sebelumnya."
+      },
+      "change": {
+        "label": "Perubahan",
+        "description": "Selisih per saham antara harga penutupan hari sebelumnya dan harga terbaru."
+      },
+      "changePercent": {
+        "label": "%Perubahan",
+        "description": "Selisih persentase antara harga penutupan hari sebelumnya dan harga saat ini."
+      },
+      "todaysTotalChange": {
+        "label": "Total Perubahan Hari Ini",
+        "description": "Keuntungan atau kerugian Anda hari ini: perubahan per saham sejak penutupan sebelumnya dikalikan jumlah saham Anda."
+      },
+      "volume": {
+        "label": "Volume",
+        "description": "Total unit investasi yang diperdagangkan pada hari perdagangan terakhir."
+      },
+      "lastTransactionDate": {
+        "label": "Tanggal Transaksi Terakhir",
+        "description": "Tanggal terakhir investasi diperdagangkan."
+      },
+      "income": {
+        "label": "Pendapatan",
+        "description": "Bunga, dividen, dan distribusi keuntungan modal yang Anda terima untuk suatu investasi, baik dibayar tunai maupun diinvestasikan ulang."
+      },
+      "commissions": {
+        "label": "Biaya dan Pajak",
+        "description": "Biaya dan pajak dari setiap perdagangan dan distribusi suatu investasi. Biaya dan pajak perdagangan sudah termasuk dalam dasar biaya atau hasil penjualannya, sehingga juga termasuk dalam keuntungan."
+      },
+      "purchases": {
+        "label": "Pembelian",
+        "description": "Biaya total pembelian Anda (tidak termasuk pendapatan yang diinvestasikan ulang) untuk investasi ini."
+      },
+      "sales": {
+        "label": "Penjualan",
+        "description": "Total penjualan yang telah Anda lakukan untuk investasi ini."
+      },
+      "reinvestments": {
+        "label": "Investasi Ulang",
+        "description": "Total pendapatan yang diinvestasikan ulang untuk investasi ini: biaya saham yang ditambahkan setiap investasi ulang. Juga dihitung dalam Pendapatan."
+      },
+      "realizedGains": {
+        "label": "Keuntungan Terealisasi",
+        "description": "Keuntungan dari saham yang benar-benar dijual. Tidak termasuk perubahan nilai saham yang masih Anda miliki."
+      },
+      "exchangeRate": {
+        "label": "Kurs",
+        "description": "Kurs yang digunakan untuk mengonversi investasi ini ke mata uang dasar Anda."
+      },
+      "lastUpdated": {
+        "label": "Terakhir Diperbarui",
+        "description": "Tanggal harga tersimpan terbaru untuk sekuritas ini."
+      },
+      "fiftyTwoWeekHigh": {
+        "label": "Tertinggi 52 Minggu",
+        "description": "Harga tertinggi saat sekuritas diperdagangkan selama 52 minggu terakhir (dari riwayat harga tersimpan)."
+      },
+      "fiftyTwoWeekLow": {
+        "label": "Terendah 52 Minggu",
+        "description": "Harga terendah saat sekuritas diperdagangkan selama 52 minggu terakhir (dari riwayat harga tersimpan)."
+      },
+      "totalReturn1Week": {
+        "label": "Total Imbal Hasil - 1 Minggu",
+        "description": "Imbal hasil persentase satu minggu (Modified Dietz): nilai pasar saat ini ditambah pendapatan dan penjualan, dikurangi nilai pasar awal dan pembelian, dibagi nilai pasar awal ditambah pembelian dan dikurangi penjualan, masing-masing dibobot menurut jumlah hari diinvestasikan."
+      },
+      "totalReturn4Weeks": {
+        "label": "Total Imbal Hasil - 4 Minggu",
+        "description": "Persentase imbal hasil investasi empat minggu."
+      },
+      "totalReturn3Month": {
+        "label": "Total Imbal Hasil - 3 Bulan",
+        "description": "Persentase imbal hasil investasi tiga bulan."
+      },
+      "totalReturn1Year": {
+        "label": "Total Imbal Hasil - 1 Tahun",
+        "description": "Persentase imbal hasil investasi satu tahun."
+      },
+      "totalReturn3Year": {
+        "label": "Total Imbal Hasil - 3 Tahun",
+        "description": "Persentase imbal hasil investasi tiga tahun."
+      },
+      "totalReturnYtd": {
+        "label": "Total Imbal Hasil - YTD",
+        "description": "Persentase imbal hasil investasi sejak awal tahun."
+      },
+      "totalReturnAllDates": {
+        "label": "Total Imbal Hasil - Semua Tanggal",
+        "description": "Persentase imbal hasil investasi selama seluruh tanggal kepemilikan."
+      },
+      "totalAnnualizedReturn": {
+        "label": "Total Imbal Hasil Tahunan",
+        "description": "Persentase imbal hasil investasi tahunan, diproyeksikan atau dirata-ratakan ke satu tahun."
+      }
+    },
+    "removeColumn": "Hapus {column}",
+    "addColumn": "Tambah {column}"
   },
   "monteCarloSaveAs": {
     "nameRequired": "Nama diperlukan"
@@ -2163,5 +2342,15 @@
     "item": "Item",
     "amount": "Jumlah",
     "share": "Porsi"
+  },
+  "reportValidation": {
+    "nameRequired": "Nama wajib diisi",
+    "transferMeasureWithBudgetVariance": "Ukuran transfer tidak dapat digabungkan dengan varians anggaran",
+    "customStartRequired": "Tanggal mulai wajib diisi untuk rentang waktu kustom",
+    "customEndRequired": "Tanggal akhir wajib diisi untuk rentang waktu kustom"
+  },
+  "securityFallback": {
+    "symbol": "Tidak diketahui",
+    "name": "Sekuritas Tidak Diketahui"
   }
 }

@@ -298,7 +298,8 @@
       "yearly": "Anual"
     },
     "toasts": {
-      "setupComplete": "Pagamentos agendados configurados para {account}"
+      "setupComplete": "Pagamentos agendados configurados para {account}",
+      "setupFailed": "Falha ao configurar os pagamentos"
     },
     "firstInstallment": "Primeira parcela",
     "firstInstallmentHelp": "Este financiamento não tem pagamento fixo: cada parcela é calculada a partir do saldo, da taxa e do prazo de amortização. Esta é a que vence em {date}, incluindo qualquer amortização extra.",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "Desativado automaticamente: a correspondência de pagamentos liquida esta fatura a partir do próprio débito do banco, portanto ela não deve também ser lançada por si mesma.",
       "payeePatternRequired": "Insira um padrão de beneficiário que inclua um caractere universal *"
+    },
+    "confidenceLevels": {
+      "high": "Alta",
+      "medium": "Média",
+      "low": "Baixa"
     }
   },
   "mortgageFields": {

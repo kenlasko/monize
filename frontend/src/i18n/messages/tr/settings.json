@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "Acil durum erişimi zaten verildi",
-      "description": "belirlediğiniz kişiler hesabı devralmaları için sihirli bağlantılar aldı. Bu istenmediyse, bekleyen bağlantıları geçersiz kılmak için aşağıdan verilen durumu temizleyin.",
-      "clearButton": "Verilen durumu temizle"
+      "clearButton": "Verilen durumu temizle",
+      "descriptionWithDate": "{date} tarihinde belirlediğiniz kişiler hesabı devralmaları için sihirli bağlantılar aldı. Bu istenmediyse, bekleyen bağlantıları geçersiz kılmak için aşağıdan verilen durumu temizleyin."
     },
     "loadError": "Acil durum erişim ayarları yüklenemiyor.",
     "settings": {

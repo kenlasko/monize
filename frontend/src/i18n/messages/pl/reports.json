@@ -419,7 +419,8 @@
     "colHoldings": "Pozycje",
     "total": "Suma",
     "tooltipNative": "Natywna:",
-    "tooltipConverted": "Przeliczona:"
+    "tooltipConverted": "Przeliczona:",
+    "tooltipShare": "{percent} portfela ({count, plural, one {# pozycja} few {# pozycje} many {# pozycji} other {# pozycji}})"
   },
   "customReport": {
     "basicInformation": "Informacje podstawowe",
@@ -669,7 +670,13 @@
     "fieldTag": "Tag",
     "fieldText": "Tekst",
     "categoryUncategorized": "Bez kategorii",
-    "categoryTransfers": "Przelewy"
+    "categoryTransfers": "Przelewy",
+    "selectPlaceholder": {
+      "account": "Wybierz konto...",
+      "category": "Wybierz kategorię...",
+      "payee": "Wybierz odbiorcę...",
+      "tag": "Wybierz tag..."
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Analiza grup elastycznych",
@@ -823,7 +830,8 @@
     "toasts": {
       "loadFailed": "Nie udało się załadować raportu",
       "runFailed": "Nie udało się uruchomić raportu"
-    }
+    },
+    "currencyBase": "Bazowa"
   },
   "investmentPerformance": {
     "pdfTitle": "Wyniki inwestycji",
@@ -1153,7 +1161,8 @@
     "tooltipRow10th": "10. percentyl",
     "tooltipRecurring": "Cykliczny · rok {startYear}–{endYear}",
     "tooltipRecurringOpen": "Cykliczny · rok {startYear}+",
-    "tooltipInflated": " (indeksowane inflacją)"
+    "tooltipInflated": " (indeksowane inflacją)",
+    "cashFlowFallbackName": "Przepływ pieniężny"
   },
   "monteCarloResults": {
     "colYear": "Rok",
@@ -1417,7 +1426,9 @@
     "csvUnknownCost": "Nieznany",
     "unknownBasisReason": "Nie można obliczyć tego zysku: pozycja zawiera akcje dodane bez kosztu, więc koszt sprzedanych akcji jest nieznany. Otwórz transakcję, która je dodała, i wpisz ich cenę.",
     "knownPart": "Znana część: {amount}",
-    "unknownCostNotice": "{count, plural, one {# sprzedaż ma} few {# sprzedaże mają} many {# sprzedaży ma} other {# sprzedaży ma}} nieznany koszt, bo akcje dodano bez ceny. Dla {count, plural, one {niej} few {nich} many {nich} other {nich}} nie podano zysku, więc sumy zysków pokazują tylko znaną część."
+    "unknownCostNotice": "{count, plural, one {# sprzedaż ma} few {# sprzedaże mają} many {# sprzedaży ma} other {# sprzedaży ma}} nieznany koszt, bo akcje dodano bez ceny. Dla {count, plural, one {niej} few {nich} many {nich} other {nich}} nie podano zysku, więc sumy zysków pokazują tylko znaną część.",
+    "gainerCount": "{count, plural, one {# zysk} few {# zyski} many {# zysków} other {# zysku}}",
+    "loserCount": "{count, plural, one {# strata} few {# straty} many {# strat} other {# straty}}"
   },
   "recurringExpenses": {
     "recurringExpenses": "Wydatki cykliczne",
@@ -2078,7 +2089,175 @@
     "sortDirection": {
       "ASC": "Rosnąco",
       "DESC": "Malejąco"
-    }
+    },
+    "columns": {
+      "symbol": {
+        "label": "Symbol",
+        "description": "Symbol giełdowy spółki."
+      },
+      "name": {
+        "label": "Nazwa",
+        "description": "Nazwa inwestycji."
+      },
+      "securityType": {
+        "label": "Typ",
+        "description": "Rodzaj inwestycji, np. akcja, ETF, fundusz inwestycyjny lub obligacja."
+      },
+      "currency": {
+        "label": "Waluta",
+        "description": "Waluta, w której przedstawiono wyświetlane informacje."
+      },
+      "account": {
+        "label": "Konto",
+        "description": "Konto inwestycyjne, na którym znajduje się ten papier wartościowy."
+      },
+      "quantity": {
+        "label": "Ilość",
+        "description": "Liczba udziałów danego papieru wartościowego, które posiadasz."
+      },
+      "averageCost": {
+        "label": "Średni koszt",
+        "description": "Średni koszt jednego udziału, wraz z prowizjami, zapłacony za ten papier wartościowy."
+      },
+      "costBasis": {
+        "label": "Koszt nabycia",
+        "description": "Łączny koszt, wraz z prowizjami i opłatami, wszystkich udziałów danej inwestycji."
+      },
+      "lastPrice": {
+        "label": "Ostatnia cena",
+        "description": "Najnowsza cena, po której handlowano papierem wartościowym."
+      },
+      "marketValue": {
+        "label": "Wartość rynkowa",
+        "description": "Wartość rynkowa Twojej inwestycji według ostatniej ceny."
+      },
+      "gain": {
+        "label": "Zysk",
+        "description": "Twój zysk lub strata na tym papierze wartościowym. Bieżąca wartość rynkowa plus dochody, minus koszt nabycia."
+      },
+      "gainPercent": {
+        "label": "% Zysku",
+        "description": "Procentowy zysk lub strata z inwestycji w stosunku do jej kosztu."
+      },
+      "priceAppreciation": {
+        "label": "Wzrost ceny",
+        "description": "Twój zysk lub strata wynikające ze zmian ceny. Bieżąca wartość rynkowa minus koszt nabycia."
+      },
+      "portfolioPercent": {
+        "label": "% portfela",
+        "description": "Procent całego portfela zainwestowany w ten papier wartościowy według wartości rynkowej."
+      },
+      "open": {
+        "label": "Otwarcie",
+        "description": "Pierwsza cena, po której handlowano papierem wartościowym w danym dniu sesyjnym."
+      },
+      "dayHigh": {
+        "label": "Maks. (maksimum dnia)",
+        "description": "Najwyższa cena, po której handlowano papierem wartościowym w ciągu dnia."
+      },
+      "dayLow": {
+        "label": "Min. (minimum dnia)",
+        "description": "Najniższa cena, po której handlowano papierem wartościowym w ciągu dnia."
+      },
+      "previousClose": {
+        "label": "Zamknięcie",
+        "description": "Ostatnia cena, po której handlowano papierem wartościowym w poprzednim dniu sesyjnym."
+      },
+      "change": {
+        "label": "Zmiana",
+        "description": "Różnica na jeden udział między zamknięciem z poprzedniego dnia a najnowszą ceną."
+      },
+      "changePercent": {
+        "label": "% Zmiany",
+        "description": "Procentowa różnica między zamknięciem z poprzedniego dnia a bieżącą ceną."
+      },
+      "todaysTotalChange": {
+        "label": "Dzisiejsza łączna zmiana",
+        "description": "Twój dzisiejszy zysk lub strata: zmiana na udział od poprzedniego zamknięcia pomnożona przez liczbę Twoich udziałów."
+      },
+      "volume": {
+        "label": "Wolumen",
+        "description": "Łączna liczba jednostek inwestycji, którymi handlowano w ostatnim dniu sesyjnym."
+      },
+      "lastTransactionDate": {
+        "label": "Data ostatniej transakcji",
+        "description": "Ostatnia data, w której dokonano transakcji na tej inwestycji."
+      },
+      "income": {
+        "label": "Dochody",
+        "description": "Odsetki, dywidendy i wypłaty zysków kapitałowych otrzymane z inwestycji, zarówno wypłacone w gotówce, jak i reinwestowane."
+      },
+      "commissions": {
+        "label": "Opłaty i podatki",
+        "description": "Opłaty i podatki od każdej transakcji i wypłaty danej inwestycji. Opłaty transakcji są wliczone w jej koszt nabycia lub wpływy, więc także w zysk."
+      },
+      "purchases": {
+        "label": "Zakupy",
+        "description": "Koszt wszystkich Twoich zakupów (bez reinwestowanych dochodów) tej inwestycji."
+      },
+      "sales": {
+        "label": "Sprzedaże",
+        "description": "Łączna wartość sprzedaży tej inwestycji."
+      },
+      "reinvestments": {
+        "label": "Reinwestycje",
+        "description": "Łączne reinwestowane dochody z tej inwestycji: koszt udziałów dodanych przez każdą reinwestycję. Uwzględnione także w Dochodach."
+      },
+      "realizedGains": {
+        "label": "Zrealizowane zyski",
+        "description": "Zysk z faktycznie sprzedanych udziałów. Nie obejmuje zmiany wartości udziałów, które nadal posiadasz."
+      },
+      "exchangeRate": {
+        "label": "Kurs wymiany",
+        "description": "Kurs wymiany użyty do przeliczenia tej inwestycji na Twoją walutę bazową."
+      },
+      "lastUpdated": {
+        "label": "Ostatnia aktualizacja",
+        "description": "Data najnowszej zapisanej ceny tego papieru wartościowego."
+      },
+      "fiftyTwoWeekHigh": {
+        "label": "Maksimum 52-tygodniowe",
+        "description": "Najwyższa cena, po której handlowano papierem wartościowym w ciągu ostatnich 52 tygodni (na podstawie zapisanej historii cen)."
+      },
+      "fiftyTwoWeekLow": {
+        "label": "Minimum 52-tygodniowe",
+        "description": "Najniższa cena, po której handlowano papierem wartościowym w ciągu ostatnich 52 tygodni (na podstawie zapisanej historii cen)."
+      },
+      "totalReturn1Week": {
+        "label": "Całkowity zwrot - 1 tydzień",
+        "description": "Tygodniowy zwrot procentowy (metoda Modified Dietz): bieżąca wartość rynkowa plus dochody i sprzedaże, minus początkowa wartość rynkowa i zakupy, podzielone przez początkową wartość rynkową plus zakupy i minus sprzedaże, każde ważone liczbą dni zainwestowania."
+      },
+      "totalReturn4Weeks": {
+        "label": "Całkowity zwrot - 4 tygodnie",
+        "description": "Czterotygodniowy procentowy zwrot z inwestycji."
+      },
+      "totalReturn3Month": {
+        "label": "Całkowity zwrot - 3 miesiące",
+        "description": "Trzymiesięczny procentowy zwrot z inwestycji."
+      },
+      "totalReturn1Year": {
+        "label": "Całkowity zwrot - 1 rok",
+        "description": "Roczny procentowy zwrot z inwestycji."
+      },
+      "totalReturn3Year": {
+        "label": "Całkowity zwrot - 3 lata",
+        "description": "Trzyletni procentowy zwrot z inwestycji."
+      },
+      "totalReturnYtd": {
+        "label": "Całkowity zwrot - od początku roku",
+        "description": "Procentowy zwrot z inwestycji od początku roku."
+      },
+      "totalReturnAllDates": {
+        "label": "Całkowity zwrot - Cały okres",
+        "description": "Procentowy zwrot z inwestycji za cały okres posiadania."
+      },
+      "totalAnnualizedReturn": {
+        "label": "Całkowity zwrot w ujęciu rocznym",
+        "description": "Roczny procentowy zwrot z inwestycji, prognozowany lub uśredniony do jednego roku."
+      }
+    },
+    "removeColumn": "Usuń {column}",
+    "addColumn": "Dodaj {column}"
   },
   "monteCarloSaveAs": {
     "nameRequired": "Nazwa jest wymagana"
@@ -2163,5 +2342,15 @@
     "item": "Pozycja",
     "amount": "Kwota",
     "share": "Udział"
+  },
+  "reportValidation": {
+    "nameRequired": "Nazwa jest wymagana",
+    "transferMeasureWithBudgetVariance": "Miary przelewów nie można łączyć z odchyleniem od budżetu",
+    "customStartRequired": "Data początkowa jest wymagana dla niestandardowego okresu",
+    "customEndRequired": "Data końcowa jest wymagana dla niestandardowego okresu"
+  },
+  "securityFallback": {
+    "symbol": "Nieznany",
+    "name": "Nieznany papier wartościowy"
   }
 }

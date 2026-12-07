@@ -39,6 +39,11 @@
       "totalTooLarge": "Ekler toplam boyut sınırını aşıyor ({maxMb} MB).",
       "unsupportedType": "{filename} desteklenen bir dosya türü değil.",
       "readFailed": "{filename} okunamadı. Tekrar deneyin."
+    },
+    "thinking": {
+      "analyzing": "Sorunuz analiz ediliyor...",
+      "thinking": "Düşünüyor...",
+      "tool": "{tool} aranıyor..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "Girdi",
     "resultLabel": "Sonuç",
     "toolFailedAriaLabel": "Araç başarısız oldu",
-    "toolSucceededAriaLabel": "Araç başarılı oldu"
+    "toolSucceededAriaLabel": "Araç başarılı oldu",
+    "tools": {
+      "list_transactions": "İşlemler",
+      "list_accounts": "Hesaplar",
+      "list_investment_transactions": "Yatırım İşlemleri",
+      "compare_periods": "Dönem Karşılaştırması",
+      "get_budget_status": "Bütçe Durumu",
+      "calculate": "Hesaplama",
+      "render_chart": "Grafik",
+      "manage_transactions": "İşlemleri Yönet",
+      "categorize_transaction": "İşlemi Kategorilendir",
+      "manage_payees": "Alacaklıları Yönet",
+      "manage_securities": "Menkul Kıymetleri Yönet",
+      "lookup_securities": "Menkul Kıymet Ara"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "Bu işlem oluşturulsun mu?",

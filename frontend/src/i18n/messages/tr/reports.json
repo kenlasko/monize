@@ -419,7 +419,8 @@
     "colHoldings": "Varlıklar",
     "total": "Toplam",
     "tooltipNative": "Yerel:",
-    "tooltipConverted": "Dönüştürülmüş:"
+    "tooltipConverted": "Dönüştürülmüş:",
+    "tooltipShare": "Portföyün {percent} kadarı ({count} varlık)"
   },
   "customReport": {
     "basicInformation": "Temel Bilgiler",
@@ -669,7 +670,13 @@
     "fieldTag": "Etiket",
     "fieldText": "Metin",
     "categoryUncategorized": "Kategorisiz",
-    "categoryTransfers": "Transferler"
+    "categoryTransfers": "Transferler",
+    "selectPlaceholder": {
+      "account": "Hesap Seçin...",
+      "category": "Kategori Seçin...",
+      "payee": "Alacaklı Seçin...",
+      "tag": "Etiket Seçin..."
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Esnek Grup Analizi",
@@ -823,7 +830,8 @@
     "toasts": {
       "loadFailed": "Rapor yüklenemedi",
       "runFailed": "Rapor çalıştırılamadı"
-    }
+    },
+    "currencyBase": "Temel"
   },
   "investmentPerformance": {
     "pdfTitle": "Yatırım Performansı",
@@ -1153,7 +1161,8 @@
     "tooltipRow10th": "10. yüzdelik",
     "tooltipRecurring": "Tekrarlayan · {startYear}-{endYear}. yıl",
     "tooltipRecurringOpen": "Tekrarlayan · {startYear}+. yıl",
-    "tooltipInflated": " (enflasyona göre artırılmış)"
+    "tooltipInflated": " (enflasyona göre artırılmış)",
+    "cashFlowFallbackName": "Nakit akışı"
   },
   "monteCarloResults": {
     "colYear": "Yıl",
@@ -1417,7 +1426,9 @@
     "csvUnknownCost": "Bilinmiyor",
     "unknownBasisReason": "Bu kazanç hesaplanamıyor: pozisyonda maliyetsiz eklenmiş hisseler var, bu yüzden satılan hisselerin maliyeti bilinmiyor. Onları ekleyen işlemi açın ve fiyatlarını girin.",
     "knownPart": "Bilinen kısım: {amount}",
-    "unknownCostNotice": "{count, plural, one {# satışın} other {# satışın}} maliyeti bilinmiyor, çünkü hisseler fiyatsız eklendi. {count, plural, one {Bunun} other {Bunların}} için kazanç verilmedi, bu yüzden kazanç toplamları yalnızca bilinen kısmı gösterir."
+    "unknownCostNotice": "{count, plural, one {# satışın} other {# satışın}} maliyeti bilinmiyor, çünkü hisseler fiyatsız eklendi. {count, plural, one {Bunun} other {Bunların}} için kazanç verilmedi, bu yüzden kazanç toplamları yalnızca bilinen kısmı gösterir.",
+    "gainerCount": "{count} kazanç",
+    "loserCount": "{count} kayıp"
   },
   "recurringExpenses": {
     "recurringExpenses": "Tekrarlayan Giderler",
@@ -2078,7 +2089,175 @@
     "sortDirection": {
       "ASC": "Artan",
       "DESC": "Azalan"
-    }
+    },
+    "columns": {
+      "symbol": {
+        "label": "Sembol",
+        "description": "Şirketin borsa sembolü."
+      },
+      "name": {
+        "label": "Ad",
+        "description": "Yatırımın adı."
+      },
+      "securityType": {
+        "label": "Tür",
+        "description": "Hisse senedi, ETF, yatırım fonu veya tahvil gibi yatırım türü."
+      },
+      "currency": {
+        "label": "Para Birimi",
+        "description": "Görüntülenen bilgilerin dayandığı para birimi."
+      },
+      "account": {
+        "label": "Hesap",
+        "description": "Bu menkul kıymeti tutan yatırım hesabı."
+      },
+      "quantity": {
+        "label": "Miktar",
+        "description": "Belirli bir menkul kıymetten sahip olduğunuz pay sayısı."
+      },
+      "averageCost": {
+        "label": "Ortalama Maliyet",
+        "description": "Bu menkul kıymet için ödediğiniz, komisyonlar dahil pay başına ortalama maliyet."
+      },
+      "costBasis": {
+        "label": "Maliyet Bazı",
+        "description": "Bir yatırımın tüm paylarının komisyonlar ve ücretler dahil toplam maliyeti."
+      },
+      "lastPrice": {
+        "label": "Son Fiyat",
+        "description": "Menkul kıymetin işlem gördüğü en son fiyat."
+      },
+      "marketValue": {
+        "label": "Piyasa Değeri",
+        "description": "Yatırımınızın son fiyattan piyasa değeri."
+      },
+      "gain": {
+        "label": "Kazanç",
+        "description": "Bu menkul kıymetteki kazancınız veya kaybınız. Güncel piyasa değeri artı gelir, eksi maliyet bazı."
+      },
+      "gainPercent": {
+        "label": "%Kazanç",
+        "description": "Bir yatırımın maliyetine göre kâr veya zarar yüzdesi."
+      },
+      "priceAppreciation": {
+        "label": "Fiyat Artışı",
+        "description": "Fiyat dalgalanmalarından kaynaklanan kazancınız veya kaybınız. Güncel piyasa değeri eksi maliyet bazı."
+      },
+      "portfolioPercent": {
+        "label": "Portföyün %'si",
+        "description": "Toplam portföyünüzün piyasa değerine göre bu menkul kıymete yatırılan yüzdesi."
+      },
+      "open": {
+        "label": "Açılış",
+        "description": "Bir menkul kıymetin işlem gününde işlem gördüğü ilk fiyat."
+      },
+      "dayHigh": {
+        "label": "Yüksek (Gün İçi En Yüksek)",
+        "description": "Bir menkul kıymetin gün içinde işlem gördüğü en yüksek fiyat."
+      },
+      "dayLow": {
+        "label": "Düşük (Gün İçi En Düşük)",
+        "description": "Bir menkul kıymetin gün içinde işlem gördüğü en düşük fiyat."
+      },
+      "previousClose": {
+        "label": "Kapanış",
+        "description": "Bir menkul kıymetin önceki işlem gününde işlem gördüğü son fiyat."
+      },
+      "change": {
+        "label": "Değişim",
+        "description": "Önceki günün kapanışı ile en son fiyat arasındaki pay başına fark."
+      },
+      "changePercent": {
+        "label": "%Değişim",
+        "description": "Önceki günün kapanışı ile güncel fiyat arasındaki yüzde fark."
+      },
+      "todaysTotalChange": {
+        "label": "Bugünkü Toplam Değişim",
+        "description": "Bugünkü kazancınız veya kaybınız: önceki kapanıştan bu yana pay başına değişimin pay sayınızla çarpımı."
+      },
+      "volume": {
+        "label": "Hacim",
+        "description": "Bir yatırımın en son işlem gününde işlem gören toplam birim sayısı."
+      },
+      "lastTransactionDate": {
+        "label": "Son İşlem Tarihi",
+        "description": "Yatırımın en son işlem gördüğü tarih."
+      },
+      "income": {
+        "label": "Gelir",
+        "description": "Bir yatırımdan nakit olarak ödenmiş veya yeniden yatırılmış olarak aldığınız faiz, temettü ve sermaye kazancı dağıtımları."
+      },
+      "commissions": {
+        "label": "Ücretler ve Vergiler",
+        "description": "Bir yatırımın her işleminin ve dağıtımının ücretleri ve vergileri. Bir işlemin ücret ve vergileri maliyet bazına veya satış gelirine dahildir, dolayısıyla kazanca da dahildir."
+      },
+      "purchases": {
+        "label": "Alımlar",
+        "description": "Bu yatırımdaki toplam alımlarınızın (yeniden yatırılan gelir hariç) maliyeti."
+      },
+      "sales": {
+        "label": "Satışlar",
+        "description": "Bu yatırım için yaptığınız toplam satışlar."
+      },
+      "reinvestments": {
+        "label": "Yeniden Yatırımlar",
+        "description": "Bu yatırım için yeniden yatırılan toplam gelir: her yeniden yatırımın eklediği payların maliyeti. Gelir'e de dahil edilir."
+      },
+      "realizedGains": {
+        "label": "Gerçekleşen Kazançlar",
+        "description": "Fiilen satılan paylardan elde edilen kazanç. Hâlâ elinizde tuttuğunuz payların değer değişimini içermez."
+      },
+      "exchangeRate": {
+        "label": "Döviz Kuru",
+        "description": "Bu yatırımı temel para biriminize dönüştürmek için kullanılan döviz kuru."
+      },
+      "lastUpdated": {
+        "label": "Son Güncelleme",
+        "description": "Bu menkul kıymet için kaydedilmiş en son fiyatın tarihi."
+      },
+      "fiftyTwoWeekHigh": {
+        "label": "52 Haftalık En Yüksek",
+        "description": "Bir menkul kıymetin son 52 haftada işlem gördüğü en yüksek fiyat (kayıtlı fiyat geçmişinden)."
+      },
+      "fiftyTwoWeekLow": {
+        "label": "52 Haftalık En Düşük",
+        "description": "Bir menkul kıymetin son 52 haftada işlem gördüğü en düşük fiyat (kayıtlı fiyat geçmişinden)."
+      },
+      "totalReturn1Week": {
+        "label": "Toplam Getiri - 1 Hafta",
+        "description": "Bir haftalık yüzde getiri (Modified Dietz): güncel piyasa değeri artı gelir ve satışlar, eksi başlangıç piyasa değeri ve alımlar; bu tutar başlangıç piyasa değeri artı alımlar eksi satışlara bölünür ve her biri yatırımda kaldığı gün sayısına göre ağırlıklandırılır."
+      },
+      "totalReturn4Weeks": {
+        "label": "Toplam Getiri - 4 Hafta",
+        "description": "Yatırımın dört haftalık yüzde getirisi."
+      },
+      "totalReturn3Month": {
+        "label": "Toplam Getiri - 3 Ay",
+        "description": "Yatırımın üç aylık yüzde getirisi."
+      },
+      "totalReturn1Year": {
+        "label": "Toplam Getiri - 1 Yıl",
+        "description": "Yatırımın bir yıllık yüzde getirisi."
+      },
+      "totalReturn3Year": {
+        "label": "Toplam Getiri - 3 Yıl",
+        "description": "Yatırımın üç yıllık yüzde getirisi."
+      },
+      "totalReturnYtd": {
+        "label": "Toplam Getiri - Yılbaşından Bugüne",
+        "description": "Yatırımın yılbaşından bugüne yüzde getirisi."
+      },
+      "totalReturnAllDates": {
+        "label": "Toplam Getiri - Tüm Tarihler",
+        "description": "Yatırımın elde tutulduğu tüm tarihler boyunca yüzde getirisi."
+      },
+      "totalAnnualizedReturn": {
+        "label": "Toplam Yıllıklandırılmış Getiri",
+        "description": "Yatırımın bir yıla yansıtılmış veya ortalaması alınmış yıllık yüzde getirisi."
+      }
+    },
+    "removeColumn": "{column} kaldır",
+    "addColumn": "{column} ekle"
   },
   "monteCarloSaveAs": {
     "nameRequired": "Ad zorunludur"
@@ -2163,5 +2342,15 @@
     "item": "Kalem",
     "amount": "Tutar",
     "share": "Pay"
+  },
+  "reportValidation": {
+    "nameRequired": "Ad gereklidir",
+    "transferMeasureWithBudgetVariance": "Bir transfer ölçüsü bütçe sapmasıyla birleştirilemez",
+    "customStartRequired": "Özel zaman aralığı için başlangıç tarihi gereklidir",
+    "customEndRequired": "Özel zaman aralığı için bitiş tarihi gereklidir"
+  },
+  "securityFallback": {
+    "symbol": "Bilinmiyor",
+    "name": "Bilinmeyen Menkul Kıymet"
   }
 }

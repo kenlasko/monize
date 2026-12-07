@@ -415,13 +415,13 @@ export function DividendIncomeReport() {
       if (!map.has(entry.securityId)) {
         map.set(entry.securityId, {
           id: entry.securityId,
-          symbol: entry.symbol || 'Unknown',
-          name: entry.securityName || 'Unknown Security',
+          symbol: entry.symbol || t('securityFallback.symbol'),
+          name: entry.securityName || t('securityFallback.name'),
         });
       }
     }
     return Array.from(map.values()).sort((a, b) => a.symbol.localeCompare(b.symbol));
-  }, [transactions, capitalGains, dailyCapitalGains]);
+  }, [transactions, capitalGains, dailyCapitalGains, t]);
 
   // Clear the security filter when the account changes or when the selected
   // security drops out of the available set (e.g. switching to an account
@@ -672,14 +672,14 @@ export function DividendIncomeReport() {
     filteredTransactions.forEach((tx) => {
       const series = incomeSeriesOf(tx);
       if (series === null) return;
-      const symbol = tx.security?.symbol || 'Unknown';
-      const name = tx.security?.name || 'Unknown Security';
+      const symbol = tx.security?.symbol || t('securityFallback.symbol');
+      const name = tx.security?.name || t('securityFallback.name');
       partsFor(symbol, name)[series].push(getTxAmount(tx));
     });
 
     filteredCapitalGains.forEach((entry) => {
-      const symbol = entry.symbol || 'Unknown';
-      const name = entry.securityName || 'Unknown Security';
+      const symbol = entry.symbol || t('securityFallback.symbol');
+      const name = entry.securityName || t('securityFallback.name');
       partsFor(symbol, name).capitalGains.push(convertCapitalGain(entry));
     });
 
@@ -688,7 +688,7 @@ export function DividendIncomeReport() {
       name: bucket.name,
       ...readIncomeParts(bucket.parts, places),
     }));
-  }, [filteredTransactions, filteredCapitalGains, getTxAmount, convertCapitalGain, places]);
+  }, [filteredTransactions, filteredCapitalGains, getTxAmount, convertCapitalGain, places, t]);
 
   // The row total restricted to the visible series. Unknown-aware: with the
   // capital-gains series visible, a row whose gains are unknown has an unknown

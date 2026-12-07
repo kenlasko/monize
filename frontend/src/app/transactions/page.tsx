@@ -1246,7 +1246,7 @@ function TransactionsContent() {
     const perAccount = [...latestByAccount.entries()]
       .map(([accountId, info]) => ({
         accountId,
-        accountName: accountNameById.get(accountId) ?? 'Unknown',
+        accountName: accountNameById.get(accountId) ?? t('unknownAccount'),
         balance: isSingleCurrency ? info.balance : info.convertedBalance,
       }))
       // An unconvertible balance cannot be drawn as a bar, so it is left out

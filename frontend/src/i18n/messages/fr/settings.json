@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "Accès d'urgence déjà accordé",
-      "description": "vos contacts désignés ont reçu des liens magiques pour prendre le contrôle du compte. Si cela n'était pas intentionnel, effacez l'état accordé ci-dessous pour annuler les liens en attente.",
-      "clearButton": "Effacer l'état accordé"
+      "clearButton": "Effacer l'état accordé",
+      "descriptionWithDate": "Le {date}, vos contacts désignés ont reçu des liens magiques pour prendre le contrôle du compte. Si cela n'était pas intentionnel, effacez l'état accordé ci-dessous pour annuler les liens en attente."
     },
     "loadError": "Impossible de charger les paramètres d'accès d'urgence.",
     "settings": {

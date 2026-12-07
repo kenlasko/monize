@@ -191,14 +191,18 @@
       "filterByCategory": "依 {name} 篩選",
       "filterByTag": "依標籤 {name} 篩選",
       "transfer": "轉帳",
-      "transferTitle": "轉帳 {direction} {name}",
+      "transferTitle": "{direction, select, to {轉帳至 {name}} other {自 {name} 轉入}}",
       "split": "分割",
       "uncategorized": "未分類",
       "splitMore": "+{count} 更多",
       "filteredAmountTitle": "篩選後金額（完整交易：{amount}）",
       "viewButton": "查看",
       "editButton": "編輯",
-      "deleteButton": "刪除"
+      "deleteButton": "刪除",
+      "viewInAccountTitle": "點擊以在{name}中檢視",
+      "splitWithCount": "分割（{count}）",
+      "overBudgetTitle": "超出預算：已用 {percent}（{spent} / {budgeted}）",
+      "approachingLimitTitle": "接近上限：已用 {percent}（剩餘 {remaining}）"
     },
     "itemNamePlural": "筆交易",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "另一個帳戶",
     "progress": "現金交易 {current}/{total}",
     "reconciledLegNote": "隨轉帳明細一起刪除的 {account} 中的交易已對帳。刪除它會變更該帳戶中已完成的對帳。"
-  }
+  },
+  "unknownAccount": "未知"
 }

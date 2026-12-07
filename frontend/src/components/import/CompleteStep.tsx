@@ -253,7 +253,7 @@ export function CompleteStep({
                 <strong>{t('complete.fileLabel')}</strong> {fileName}
               </li>
               <li>
-                <strong>{t('complete.targetAccount')}</strong> {accounts.find(a => a.id === selectedAccountId)?.name || 'Unknown'}
+                <strong>{t('complete.targetAccount')}</strong> {accounts.find(a => a.id === selectedAccountId)?.name || t('complete.unknownAccount')}
               </li>
               <li>
                 <strong>{t('complete.imported')}</strong> {importResult.imported - (importResult.mergedTransfersDeleted ?? 0)} {t('complete.importedSuffix')}
@@ -366,7 +366,7 @@ export function CompleteStep({
         {completedSetups.size > 0 && (
           <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-3 mb-6">
             <p className="text-sm text-green-800 dark:text-green-300">
-              {t('complete.scheduledPaymentsConfigured', { count: completedSetups.size, plural: completedSetups.size > 1 ? 's' : '' })}
+              {t('complete.scheduledPaymentsConfigured', { count: completedSetups.size })}
             </p>
           </div>
         )}

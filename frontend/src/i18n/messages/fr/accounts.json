@@ -298,7 +298,8 @@
       "yearly": "Annuel"
     },
     "toasts": {
-      "setupComplete": "Paiements récurrents configurés pour {account}"
+      "setupComplete": "Paiements récurrents configurés pour {account}",
+      "setupFailed": "Impossible de configurer les paiements"
     },
     "firstInstallment": "Première échéance",
     "firstInstallmentHelp": "Ce prêt hypothécaire n'a pas de paiement fixe : chaque échéance est calculée à partir du solde, du taux et de la durée d'amortissement. Voici celle due le {date}, capital supplémentaire compris.",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "Désactivé automatiquement : le rapprochement des paiements règle cette facture à partir du prélèvement de la banque lui-même, elle ne doit donc pas aussi s'enregistrer elle-même.",
       "payeePatternRequired": "Saisissez un modèle de bénéficiaire comportant un caractère générique *"
+    },
+    "confidenceLevels": {
+      "high": "Élevée",
+      "medium": "Moyenne",
+      "low": "Faible"
     }
   },
   "mortgageFields": {

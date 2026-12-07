@@ -132,7 +132,8 @@
       "aliasAdded": "別名已新增",
       "sourceDeleted": "「{name}」已刪除",
       "failed": "合併收款人失敗"
-    }
+    },
+    "targetPlaceholder": "選擇目標收款人..."
   },
   "categoryAutoAssign": {
     "title": "自動指定預設類別",
@@ -170,7 +171,8 @@
       "backfilled": "{count, plural, one {已分類 # 筆交易} other {已分類 # 筆交易}}",
       "loadFailed": "載入建議失敗",
       "applyFailed": "套用類別指定失敗"
-    }
+    },
+    "transactionCount": "{count} 筆交易"
   },
   "autoMerge": {
     "title": "自動合併收款人",
@@ -263,7 +265,10 @@
       "deactivated": "{count, plural, one {已停用 # 個收款人} other {已停用 # 個收款人}}",
       "loadFailed": "載入預覽失敗",
       "deactivateFailed": "停用收款人失敗"
-    }
+    },
+    "rangeMin": "6個月",
+    "rangeMid": "5年",
+    "rangeMax": "10年"
   },
   "reactivate": {
     "title": "重新啟用收款人",

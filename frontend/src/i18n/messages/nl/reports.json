@@ -419,7 +419,8 @@
     "colHoldings": "Posities",
     "total": "Totaal",
     "tooltipNative": "Eigen:",
-    "tooltipConverted": "Omgezet:"
+    "tooltipConverted": "Omgezet:",
+    "tooltipShare": "{percent} van portefeuille ({count, plural, one {# positie} other {# posities}})"
   },
   "customReport": {
     "basicInformation": "Basisinformatie",
@@ -669,7 +670,13 @@
     "fieldTag": "Label",
     "fieldText": "Tekst",
     "categoryUncategorized": "Niet gecategoriseerd",
-    "categoryTransfers": "Overboekingen"
+    "categoryTransfers": "Overboekingen",
+    "selectPlaceholder": {
+      "account": "Rekening selecteren...",
+      "category": "Categorie selecteren...",
+      "payee": "Begunstigde selecteren...",
+      "tag": "Label selecteren..."
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Flexgroepanalyse",
@@ -823,7 +830,8 @@
     "toasts": {
       "loadFailed": "Rapport kon niet worden geladen",
       "runFailed": "Rapport uitvoeren mislukt"
-    }
+    },
+    "currencyBase": "Basis"
   },
   "investmentPerformance": {
     "pdfTitle": "Beleggingsprestaties",
@@ -1153,7 +1161,8 @@
     "tooltipRow10th": "10e percentiel",
     "tooltipRecurring": "Terugkerend · jaar {startYear}–{endYear}",
     "tooltipRecurringOpen": "Terugkerend · jaar {startYear}+",
-    "tooltipInflated": " (inflatiegecorrigeerd)"
+    "tooltipInflated": " (inflatiegecorrigeerd)",
+    "cashFlowFallbackName": "Kasstroom"
   },
   "monteCarloResults": {
     "colYear": "Jaar",
@@ -1417,7 +1426,9 @@
     "csvUnknownCost": "Onbekend",
     "unknownBasisReason": "Deze winst kan niet worden berekend: de positie bevat aandelen die zonder kosten zijn toegevoegd, dus de kostprijs van de verkochte aandelen is onbekend. Open de transactie die ze heeft toegevoegd en voer hun prijs in.",
     "knownPart": "Bekend deel: {amount}",
-    "unknownCostNotice": "{count, plural, one {# verkoop heeft} other {# verkopen hebben}} een onbekende kostprijs, omdat aandelen zonder prijs zijn toegevoegd. Voor {count, plural, one {deze} other {deze}} wordt geen winst opgegeven, dus de winsttotalen tonen alleen het bekende deel."
+    "unknownCostNotice": "{count, plural, one {# verkoop heeft} other {# verkopen hebben}} een onbekende kostprijs, omdat aandelen zonder prijs zijn toegevoegd. Voor {count, plural, one {deze} other {deze}} wordt geen winst opgegeven, dus de winsttotalen tonen alleen het bekende deel.",
+    "gainerCount": "{count, plural, one {# winst} other {# winsten}}",
+    "loserCount": "{count, plural, one {# verlies} other {# verliezen}}"
   },
   "recurringExpenses": {
     "recurringExpenses": "Terugkerende uitgaven",
@@ -2078,7 +2089,175 @@
     "sortDirection": {
       "ASC": "Oplopend",
       "DESC": "Aflopend"
-    }
+    },
+    "columns": {
+      "symbol": {
+        "label": "Symbool",
+        "description": "Tickersymbool van het bedrijf."
+      },
+      "name": {
+        "label": "Naam",
+        "description": "De naam van de belegging."
+      },
+      "securityType": {
+        "label": "Type",
+        "description": "Soort belegging, zoals aandeel, ETF, beleggingsfonds of obligatie."
+      },
+      "currency": {
+        "label": "Valuta",
+        "description": "De valuta waarop de weergegeven informatie is gebaseerd."
+      },
+      "account": {
+        "label": "Rekening",
+        "description": "De beleggingsrekening waarop dit waardepapier wordt aangehouden."
+      },
+      "quantity": {
+        "label": "Aantal",
+        "description": "Het aantal aandelen dat je van een waardepapier bezit."
+      },
+      "averageCost": {
+        "label": "Gemiddelde kostprijs",
+        "description": "De gemiddelde kostprijs per aandeel, inclusief provisies, die je voor dit waardepapier hebt betaald."
+      },
+      "costBasis": {
+        "label": "Kostprijs",
+        "description": "De totale kosten, inclusief provisies en vergoedingen, van alle aandelen van een belegging."
+      },
+      "lastPrice": {
+        "label": "Laatste koers",
+        "description": "De meest recente koers waartegen het waardepapier is verhandeld."
+      },
+      "marketValue": {
+        "label": "Marktwaarde",
+        "description": "Marktwaarde van je belegging tegen de laatste koers."
+      },
+      "gain": {
+        "label": "Winst",
+        "description": "Je winst of verlies op dit waardepapier. Huidige marktwaarde plus inkomsten, min kostprijs."
+      },
+      "gainPercent": {
+        "label": "% Winst",
+        "description": "Het percentage winst of verlies op een belegging ten opzichte van de kosten."
+      },
+      "priceAppreciation": {
+        "label": "Koersstijging",
+        "description": "Je winst of verlies door koersschommelingen. Huidige marktwaarde min kostprijs."
+      },
+      "portfolioPercent": {
+        "label": "% van portefeuille",
+        "description": "Het percentage van je totale portefeuille dat op marktwaarde in dit waardepapier is belegd."
+      },
+      "open": {
+        "label": "Opening",
+        "description": "De eerste koers waartegen een waardepapier op de handelsdag is verhandeld."
+      },
+      "dayHigh": {
+        "label": "Hoog (dagelijks hoogste)",
+        "description": "De hoogste koers waartegen een waardepapier gedurende de dag is verhandeld."
+      },
+      "dayLow": {
+        "label": "Laag (dagelijks laagste)",
+        "description": "De laagste koers waartegen een waardepapier gedurende de dag is verhandeld."
+      },
+      "previousClose": {
+        "label": "Slot",
+        "description": "De laatste koers waartegen een waardepapier op de vorige handelsdag is verhandeld."
+      },
+      "change": {
+        "label": "Verandering",
+        "description": "Verschil per aandeel tussen het slot van de vorige dag en de meest recente koers."
+      },
+      "changePercent": {
+        "label": "% Verandering",
+        "description": "Het procentuele verschil tussen het slot van de vorige dag en de huidige koers."
+      },
+      "todaysTotalChange": {
+        "label": "Totale verandering vandaag",
+        "description": "Je winst of verlies van vandaag: de verandering per aandeel sinds het vorige slot vermenigvuldigd met je aandelen."
+      },
+      "volume": {
+        "label": "Volume",
+        "description": "Het totale aantal eenheden van een belegging dat op de meest recente handelsdag is verhandeld."
+      },
+      "lastTransactionDate": {
+        "label": "Datum laatste transactie",
+        "description": "De laatste datum waarop de belegging is verhandeld."
+      },
+      "income": {
+        "label": "Inkomsten",
+        "description": "Rente, dividenden en uitkeringen van vermogenswinst die je voor een belegging hebt ontvangen, contant uitbetaald of herbelegd."
+      },
+      "commissions": {
+        "label": "Kosten en belastingen",
+        "description": "De kosten en belastingen van elke transactie en uitkering van een belegging. Die van een transactie zitten in de kostprijs of de opbrengst, en dus ook in de winst."
+      },
+      "purchases": {
+        "label": "Aankopen",
+        "description": "De kosten van je totale aankopen (exclusief herbelegde inkomsten) van deze belegging."
+      },
+      "sales": {
+        "label": "Verkopen",
+        "description": "Het totaal van de verkopen die je van deze belegging hebt gedaan."
+      },
+      "reinvestments": {
+        "label": "Herbeleggingen",
+        "description": "De totale herbelegde inkomsten van deze belegging: de kosten van de aandelen die elke herbelegging heeft toegevoegd. Ook meegeteld in Inkomsten."
+      },
+      "realizedGains": {
+        "label": "Gerealiseerde winsten",
+        "description": "De winst op daadwerkelijk verkochte aandelen. Exclusief de waardeverandering van aandelen die je nog bezit."
+      },
+      "exchangeRate": {
+        "label": "Wisselkoers",
+        "description": "Wisselkoers waarmee deze belegging naar je basisvaluta wordt omgerekend."
+      },
+      "lastUpdated": {
+        "label": "Laatst bijgewerkt",
+        "description": "De datum van de meest recente opgeslagen koers voor dit waardepapier."
+      },
+      "fiftyTwoWeekHigh": {
+        "label": "52-weekshoogste",
+        "description": "De hoogste koers waartegen een waardepapier in de afgelopen 52 weken is verhandeld (uit de opgeslagen koershistorie)."
+      },
+      "fiftyTwoWeekLow": {
+        "label": "52-weekslaagste",
+        "description": "De laagste koers waartegen een waardepapier in de afgelopen 52 weken is verhandeld (uit de opgeslagen koershistorie)."
+      },
+      "totalReturn1Week": {
+        "label": "Totaal rendement - 1 week",
+        "description": "Procentueel rendement over één week (Modified Dietz): huidige marktwaarde plus inkomsten en verkopen, min beginmarktwaarde en aankopen, gedeeld door beginmarktwaarde plus aankopen en min verkopen, elk gewogen naar het aantal dagen dat het belegd was."
+      },
+      "totalReturn4Weeks": {
+        "label": "Totaal rendement - 4 weken",
+        "description": "Procentueel rendement op de belegging over vier weken."
+      },
+      "totalReturn3Month": {
+        "label": "Totaal rendement - 3 maanden",
+        "description": "Procentueel rendement op de belegging over drie maanden."
+      },
+      "totalReturn1Year": {
+        "label": "Totaal rendement - 1 jaar",
+        "description": "Procentueel rendement op de belegging over één jaar."
+      },
+      "totalReturn3Year": {
+        "label": "Totaal rendement - 3 jaar",
+        "description": "Procentueel rendement op de belegging over drie jaar."
+      },
+      "totalReturnYtd": {
+        "label": "Totaal rendement - YTD",
+        "description": "Procentueel rendement op de belegging sinds het begin van het jaar."
+      },
+      "totalReturnAllDates": {
+        "label": "Totaal rendement - Alle datums",
+        "description": "Procentueel rendement op de belegging over de volledige aanhoudperiode."
+      },
+      "totalAnnualizedReturn": {
+        "label": "Totaal geannualiseerd rendement",
+        "description": "Jaarlijks procentueel rendement op de belegging, geprojecteerd of gemiddeld naar één jaar."
+      }
+    },
+    "removeColumn": "{column} verwijderen",
+    "addColumn": "{column} toevoegen"
   },
   "monteCarloSaveAs": {
     "nameRequired": "Naam is verplicht"
@@ -2163,5 +2342,15 @@
     "item": "Post",
     "amount": "Bedrag",
     "share": "Aandeel"
+  },
+  "reportValidation": {
+    "nameRequired": "Naam is verplicht",
+    "transferMeasureWithBudgetVariance": "Een overboekingsmaatstaf kan niet worden gecombineerd met een budgetafwijking",
+    "customStartRequired": "Startdatum is verplicht voor een aangepaste periode",
+    "customEndRequired": "Einddatum is verplicht voor een aangepaste periode"
+  },
+  "securityFallback": {
+    "symbol": "Onbekend",
+    "name": "Onbekend waardepapier"
   }
 }

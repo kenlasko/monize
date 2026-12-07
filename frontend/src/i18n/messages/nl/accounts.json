@@ -298,7 +298,8 @@
       "yearly": "Jaarlijks"
     },
     "toasts": {
-      "setupComplete": "Geplande betalingen ingesteld voor {account}"
+      "setupComplete": "Geplande betalingen ingesteld voor {account}",
+      "setupFailed": "Betalingen konden niet worden ingesteld"
     },
     "firstInstallment": "Eerste termijn",
     "firstInstallmentHelp": "Deze hypotheek heeft geen vaste betaling: elke termijn wordt berekend uit het saldo, de rente en de looptijd. Dit is de termijn die vervalt op {date}, inclusief eventuele extra aflossing.",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "Automatisch uitgeschakeld: betalingsmatching verrekent deze rekening met de eigen afschrijving van de bank, dus deze mag niet ook zelf worden geboekt.",
       "payeePatternRequired": "Voer een begunstigdepatroon in met een *-jokerteken"
+    },
+    "confidenceLevels": {
+      "high": "Hoog",
+      "medium": "Gemiddeld",
+      "low": "Laag"
     }
   },
   "mortgageFields": {

@@ -298,7 +298,8 @@
       "yearly": "Hàng năm"
     },
     "toasts": {
-      "setupComplete": "Đã thiết lập thanh toán theo lịch cho {account}"
+      "setupComplete": "Đã thiết lập thanh toán theo lịch cho {account}",
+      "setupFailed": "Không thể thiết lập thanh toán"
     },
     "firstInstallment": "Kỳ trả góp đầu tiên",
     "firstInstallmentHelp": "Khoản vay thế chấp này không có khoản thanh toán cố định: mỗi kỳ được tính từ số dư, lãi suất và thời gian trả dần. Đây là kỳ đến hạn {date}, bao gồm mọi khoản gốc trả thêm.",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "Đã tự động tắt: tính năng khớp thanh toán thanh toán hóa đơn này từ khoản ghi nợ của chính ngân hàng, vì vậy hóa đơn không được tự đăng thêm.",
       "payeePatternRequired": "Nhập mẫu người nhận có chứa ký tự đại diện *"
+    },
+    "confidenceLevels": {
+      "high": "Cao",
+      "medium": "Trung bình",
+      "low": "Thấp"
     }
   },
   "mortgageFields": {

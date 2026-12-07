@@ -149,7 +149,9 @@
   },
   "combobox": {
     "createOption": "\"{value}\" erstellen",
-    "deleteOption": "„{value}“ löschen"
+    "deleteOption": "„{value}“ löschen",
+    "selectOrType": "Auswählen oder eingeben...",
+    "aliasMatch": "Alias: {keyword}"
   },
   "iconSelect": {
     "filter": "Suchen...",
@@ -174,7 +176,13 @@
     "openCalculator": "Rechner öffnen",
     "calculator": "Rechner",
     "toggleSign": "Vorzeichen ändern",
-    "apply": "Übernehmen"
+    "apply": "Übernehmen",
+    "operators": {
+      "plus": "Plus-Operator einfügen",
+      "minus": "Minus-Operator einfügen",
+      "multiply": "Multiplikationsoperator einfügen",
+      "divide": "Divisionsoperator einfügen"
+    }
   },
   "dateInput": {
     "shortcutsTitle": "Tastaturkürzel",
@@ -336,5 +344,11 @@
     },
     "title": "\"{name}\" kann nicht gelöscht werden",
     "close": "Schließen"
+  },
+  "notFoundPage": {
+    "title": "Seite nicht gefunden",
+    "description": "Die gesuchte Seite existiert nicht oder wurde verschoben.",
+    "goToDashboard": "Zum Dashboard",
+    "signIn": "Anmelden"
   }
 }

@@ -432,5 +432,9 @@
     "noBasis": "Wählen Sie einen Zahlungsempfänger und eine Kategorie, um den Betrag aus deren Zahlungsverlauf zu schätzen.",
     "pending": "Der Betrag wird aus dem Zahlungsverlauf des Zahlungsempfängers und der Kategorie berechnet."
   },
-  "chargesFromSchedule": "Jedes Vorkommen bucht die Gebühren, Steuern und die Einnahmenkategorie der Planung. Bearbeiten Sie die Planung, um sie zu ändern."
+  "chargesFromSchedule": "Jedes Vorkommen bucht die Gebühren, Steuern und die Einnahmenkategorie der Planung. Bearbeiten Sie die Planung, um sie zu ändern.",
+  "filterChips": {
+    "unknownPayee": "Unbekannter Zahlungsempfänger",
+    "unknownAccount": "Unbekanntes Konto"
+  }
 }

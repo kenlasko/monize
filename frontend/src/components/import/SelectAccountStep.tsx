@@ -98,7 +98,7 @@ export function SelectAccountStep({
               <strong>{t('selectAccount.transactionsLabel')}</strong> {parsedData.transactionCount}
             </p>
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              <strong>{t('selectAccount.dateRangeLabel')}</strong> {parsedData.dateRange.start} to {parsedData.dateRange.end}
+              <strong>{t('selectAccount.dateRangeLabel')}</strong> {t('selectAccount.dateRange', { start: parsedData.dateRange.start, end: parsedData.dateRange.end })}
             </p>
             <p className="text-sm text-gray-600 dark:text-gray-400">
               <strong>{t('selectAccount.detectedTypeLabel')}</strong>{' '}
@@ -233,7 +233,7 @@ export function SelectAccountStep({
                       {fileData.fileName}
                     </p>
                     <p className="text-sm text-gray-500 dark:text-gray-400">
-                      {t('selectAccount.transactionCount', { count: fileData.parsedData.transactionCount, plural: fileData.parsedData.transactionCount !== 1 ? 's' : '' })}
+                      {t('selectAccount.transactionCount', { count: fileData.parsedData.transactionCount })}
                       {isInvestment && ` ${t('selectAccount.investmentLabel')}`}
                     </p>
                   </div>

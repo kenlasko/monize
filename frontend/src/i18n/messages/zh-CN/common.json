@@ -149,7 +149,9 @@
   },
   "combobox": {
     "createOption": "创建 \"{value}\"",
-    "deleteOption": "删除“{value}”"
+    "deleteOption": "删除“{value}”",
+    "selectOrType": "选择或输入...",
+    "aliasMatch": "别名：{keyword}"
   },
   "iconSelect": {
     "filter": "搜索...",
@@ -174,7 +176,13 @@
     "openCalculator": "打开计算器",
     "calculator": "计算器",
     "toggleSign": "更改符号",
-    "apply": "应用"
+    "apply": "应用",
+    "operators": {
+      "plus": "添加加号运算符",
+      "minus": "添加减号运算符",
+      "multiply": "添加乘号运算符",
+      "divide": "添加除号运算符"
+    }
   },
   "dateInput": {
     "shortcutsTitle": "键盘快捷键",
@@ -336,5 +344,11 @@
     },
     "title": "无法删除“{name}”",
     "close": "关闭"
+  },
+  "notFoundPage": {
+    "title": "页面未找到",
+    "description": "您查找的页面不存在或已被移动。",
+    "goToDashboard": "前往仪表板",
+    "signIn": "登录"
   }
 }

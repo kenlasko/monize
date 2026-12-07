@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, MutableRefObject } from 'react';
+import { useState, useEffect, useMemo, MutableRefObject } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import '@/lib/zodConfig';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -94,8 +94,8 @@ function convertLegacyFilters(filters: CustomReport['filters']): FilterGroup[] {
   return groups;
 }
 
-const customReportSchema = z.object({
-  name: z.string().min(1, 'Name is required').max(255),
+const buildCustomReportSchema = (t: (key: string) => string) => z.object({
+  name: z.string().min(1, t('reportValidation.nameRequired')).max(255),
   description: z.string().optional(),
   icon: z.string().optional(),
   backgroundColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional().nullable(),
@@ -118,7 +118,7 @@ const customReportSchema = z.object({
   if (data.transferMeasure && data.metric === MetricType.BUDGET_VARIANCE) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: 'A transfer measure cannot be combined with a budget variance',
+      message: t('reportValidation.transferMeasureWithBudgetVariance'),
       path: ['transferMeasure'],
     });
   }
@@ -126,21 +126,21 @@ const customReportSchema = z.object({
     if (!data.customStartDate) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Start date is required for custom timeframe',
+        message: t('reportValidation.customStartRequired'),
         path: ['customStartDate'],
       });
     }
     if (!data.customEndDate) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'End date is required for custom timeframe',
+        message: t('reportValidation.customEndRequired'),
         path: ['customEndDate'],
       });
     }
   }
 });
 
-type FormData = z.infer<typeof customReportSchema>;
+type FormData = z.infer<ReturnType<typeof buildCustomReportSchema>>;
 
 interface CustomReportFormProps {
   report?: CustomReport;
@@ -152,6 +152,7 @@ interface CustomReportFormProps {
 
 export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, submitRef }: CustomReportFormProps) {
   const t = useTranslations('reports');
+  const customReportSchema = useMemo(() => buildCustomReportSchema(t), [t]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [payees, setPayees] = useState<Payee[]>([]);

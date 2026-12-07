@@ -84,8 +84,9 @@
     "investmentLabel": "(Инвестиционный)",
     "total": "Итого:",
     "filesCount": "{count} файлов,",
-    "transactionCount": "{count} проводок",
-    "totalTransactionCount": "{count} проводок"
+    "transactionCount": "{count, plural, one {# проводка} few {# проводки} many {# проводок} other {# проводки}}",
+    "totalTransactionCount": "{count} проводок",
+    "dateRange": "с {start} по {end}"
   },
   "csvMapping": {
     "heading": "Сопоставление столбцов CSV",
@@ -228,7 +229,9 @@
     "newParentCategoryName": "Название новой родительской категории",
     "newParentCategoryPlaceholder": "например, Сборы и расходы",
     "loanPrefix": "Заём:",
-    "arrow": "→"
+    "arrow": "→",
+    "noParent": "Без родительской категории (верхний уровень)",
+    "unknownLoanAccount": "Неизвестно"
   },
   "mapSecurities": {
     "heading": "Сопоставление ценных бумаг",
@@ -311,7 +314,9 @@
     "unreadableDateFileRow": "{kind, select, qif {Строка {line}: \"{rawDate}\"} other {Операция {line}: \"{rawDate}\"}}",
     "missingDateFileRow": "{kind, select, qif {Строка {line}: нет даты} other {Операция {line}: нет даты}}",
     "unreadableDatesFileGoBack": "Исправьте эти даты в файле и импортируйте его снова.",
-    "importButton": "Импортировать проводки"
+    "importButton": "Импортировать проводки",
+    "fileTransactions": "{count, plural, one {# проводка} few {# проводки} many {# проводок} other {# проводки}}",
+    "filesTotal": "{files, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}, {transactions, plural, one {# проводка} few {# проводки} many {# проводок} other {# проводки}}"
   },
   "complete": {
     "heading": "Импорт завершён",
@@ -365,7 +370,7 @@
     "loanSetupHeading": "Настройка регулярных платежей",
     "loanSetupDescription": "Следующие счета кредитов/ипотеки были импортированы без запланированных платежей. Настройте регулярные платежи для продолжения отслеживания займа.",
     "setUpPayments": "Настроить платежи",
-    "scheduledPaymentsConfigured": "Запланированные платежи настроены для {count} счёт(ов).",
+    "scheduledPaymentsConfigured": "Запланированные платежи настроены для {count, plural, one {# счёта} few {# счетов} many {# счетов} other {# счетов}}.",
     "viewInvestments": "Просмотреть инвестиции",
     "viewTransactions": "Просмотреть проводки",
     "importMoreFiles": "Импортировать ещё файлы",
@@ -373,12 +378,13 @@
     "bondRowsWithoutSeries": "{count, plural, one {# покупка облигаций импортирована без серии. Выберите серию в лотах облигаций бумаги.} few {# покупки облигаций импортированы без серии. Выберите серии в лотах облигаций бумаги.} many {# покупок облигаций импортировано без серии. Выберите серии в лотах облигаций бумаги.} other {# покупки облигаций импортировано без серии. Выберите серии в лотах облигаций бумаги.}}",
     "skipReasonKeptExisting": "Вместо неё оставлена ваша существующая проводка",
     "skipReasonPossibleDuplicate": "Похоже на проводку, уже имеющуюся на счёте",
-    "duplicatesDecided": "Возможные дубликаты: {merged, plural, one {# объединена с вашей существующей проводкой} few {# объединены с вашими существующими проводками} many {# объединены с вашими существующими проводками} other {# объединено с вашими существующими проводками}}, {replaced, plural, one {# импортирована вместо имевшейся у вас} few {# импортированы вместо имевшихся у вас} many {# импортированы вместо имевшихся у вас} other {# импортировано вместо имевшихся у вас}}."
+    "duplicatesDecided": "Возможные дубликаты: {merged, plural, one {# объединена с вашей существующей проводкой} few {# объединены с вашими существующими проводками} many {# объединены с вашими существующими проводками} other {# объединено с вашими существующими проводками}}, {replaced, plural, one {# импортирована вместо имевшейся у вас} few {# импортированы вместо имевшихся у вас} many {# импортированы вместо имевшихся у вас} other {# импортировано вместо имевшихся у вас}}.",
+    "unknownAccount": "Неизвестно"
   },
   "multiAccountReview": {
     "heading": "Многосчётный импорт QIF",
-    "description": "Этот файл содержит {accounts} счёт(ов), {categories} категори{categoriesPlural}{tagsSection} и {transactions} проводок. Категории, счета{tagsCreated} и проводки будут созданы автоматически.",
-    "tagsSection": ", {count} тег{tagsPlural}",
+    "description": "Этот файл содержит {accounts, plural, one {# счёт} few {# счёта} many {# счетов} other {# счёта}}, {categories, plural, one {# категорию} few {# категории} many {# категорий} other {# категории}}{tagsSection} и {transactions, plural, one {# проводку} few {# проводки} many {# проводок} other {# проводки}}. Категории, счета{tagsCreated} и проводки будут созданы автоматически.",
+    "tagsSection": ", {count, plural, one {# тег} few {# тега} many {# тегов} other {# тега}}",
     "tagsCreated": ", теги,",
     "currencyForNewAccounts": "Валюта для новых счетов",
     "dateFormat": "Формат даты",
@@ -389,13 +395,14 @@
     "incomeLabel": "Доходы ({count})",
     "tagsHeading": "Теги ({count})",
     "sampleDates": "Примеры дат: {dates} (определено как {format})",
-    "securitiesNotice": "Этот файл содержит {count} ценных бумаг, которые необходимо сопоставить перед импортом.",
+    "securitiesNotice": "Этот файл содержит {count, plural, one {# ценную бумагу} few {# ценные бумаги} many {# ценных бумаг} other {# ценные бумаги}}, которые необходимо сопоставить перед импортом.",
     "nextMapSecurities": "Далее: сопоставить ценные бумаги",
     "importAll": "Импортировать все",
-    "transactionCount": "{count} проводок",
+    "transactionCount": "{count, plural, one {# проводка} few {# проводки} many {# проводок} other {# проводки}}",
     "chooseAccountType": "Выберите тип",
     "accountTypeFor": "Тип счёта для {name}",
-    "accountTypesNeeded": "В файле не указан тип {count, plural, one {# счёта} few {# счетов} many {# счетов} other {# счетов}}. Перед импортом выберите тип для каждого."
+    "accountTypesNeeded": "В файле не указан тип {count, plural, one {# счёта} few {# счетов} many {# счетов} other {# счетов}}. Перед импортом выберите тип для каждого.",
+    "dateRange": "с {start} по {end}"
   },
   "navigation": {
     "back": "Назад",

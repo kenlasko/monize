@@ -294,7 +294,7 @@ export function GroupedHoldingsList({
               {t('groupedHoldings.title')}
             </h3>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              {t('groupedHoldings.accountSummary', { accounts: holdingsByAccount.length, accountsPlural: holdingsByAccount.length !== 1 ? 's' : '', positions: totalHoldings, positionsPlural: totalHoldings !== 1 ? 's' : '' })}
+              {t('groupedHoldings.accountSummary', { accounts: holdingsByAccount.length, positions: totalHoldings })}
             </p>
           </div>
           <ColumnChooserMenu
@@ -346,8 +346,8 @@ export function GroupedHoldingsList({
                     </div>
                     <div className="text-sm text-gray-500 dark:text-gray-400">
                       {account.cashBalance !== 0
-                        ? t('groupedHoldings.positionsWithCash', { count: account.holdings.length, plural: account.holdings.length !== 1 ? 's' : '' })
-                        : t('groupedHoldings.positions', { count: account.holdings.length, plural: account.holdings.length !== 1 ? 's' : '' })}
+                        ? t('groupedHoldings.positionsWithCash', { count: account.holdings.length })
+                        : t('groupedHoldings.positions', { count: account.holdings.length })}
                     </div>
                     {/* This account's totals are in its OWN currency, a different
                         conversion from the portfolio's, so the global state cannot

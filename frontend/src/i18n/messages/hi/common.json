@@ -149,7 +149,9 @@
   },
   "combobox": {
     "createOption": "\"{value}\" बनाएं",
-    "deleteOption": "\"{value}\" हटाएँ"
+    "deleteOption": "\"{value}\" हटाएँ",
+    "selectOrType": "चुनें या टाइप करें...",
+    "aliasMatch": "उपनाम: {keyword}"
   },
   "iconSelect": {
     "filter": "खोजें...",
@@ -174,7 +176,13 @@
     "openCalculator": "कैलकुलेटर खोलें",
     "calculator": "कैलकुलेटर",
     "toggleSign": "चिह्न बदलें",
-    "apply": "लागू करें"
+    "apply": "लागू करें",
+    "operators": {
+      "plus": "जोड़ ऑपरेटर जोड़ें",
+      "minus": "घटाव ऑपरेटर जोड़ें",
+      "multiply": "गुणा ऑपरेटर जोड़ें",
+      "divide": "भाग ऑपरेटर जोड़ें"
+    }
   },
   "dateInput": {
     "shortcutsTitle": "कीबोर्ड शॉर्टकट",
@@ -336,5 +344,11 @@
     },
     "title": "\"{name}\" हटाया नहीं जा सकता",
     "close": "बंद करें"
+  },
+  "notFoundPage": {
+    "title": "पेज नहीं मिला",
+    "description": "आप जो पेज ढूंढ रहे हैं वह मौजूद नहीं है या स्थानांतरित कर दिया गया है।",
+    "goToDashboard": "डैशबोर्ड पर जाएं",
+    "signIn": "साइन इन करें"
   }
 }

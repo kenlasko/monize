@@ -84,8 +84,9 @@
     "investmentLabel": "(Đầu tư)",
     "total": "Tổng cộng:",
     "filesCount": "{count} tệp,",
-    "transactionCount": "{count} giao dịch{plural}",
-    "totalTransactionCount": "{count} giao dịch"
+    "transactionCount": "{count} giao dịch",
+    "totalTransactionCount": "{count} giao dịch",
+    "dateRange": "{start} đến {end}"
   },
   "csvMapping": {
     "heading": "Ánh Xạ Cột CSV",
@@ -228,7 +229,9 @@
     "newParentCategoryName": "Tên danh mục cha mới",
     "newParentCategoryPlaceholder": "vd: Phí & Lệ phí",
     "loanPrefix": "Khoản vay:",
-    "arrow": "→"
+    "arrow": "→",
+    "noParent": "Không có danh mục cha (cấp cao nhất)",
+    "unknownLoanAccount": "Không xác định"
   },
   "mapSecurities": {
     "heading": "Ánh Xạ Chứng Khoán",
@@ -311,7 +314,9 @@
     "unreadableDateFileRow": "{kind, select, qif {Dòng {line}: \"{rawDate}\"} other {Giao dịch {line}: \"{rawDate}\"}}",
     "missingDateFileRow": "{kind, select, qif {Dòng {line}: không có ngày} other {Giao dịch {line}: không có ngày}}",
     "unreadableDatesFileGoBack": "Hãy sửa các ngày này trong tệp rồi nhập lại.",
-    "importButton": "Nhập Khẩu Giao Dịch"
+    "importButton": "Nhập Khẩu Giao Dịch",
+    "fileTransactions": "{count} giao dịch",
+    "filesTotal": "{files} tệp, {transactions} giao dịch"
   },
   "complete": {
     "heading": "Nhập Khẩu Hoàn Tất",
@@ -365,7 +370,7 @@
     "loanSetupHeading": "Thiết Lập Thanh Toán Định Kỳ",
     "loanSetupDescription": "Các tài khoản vay/thế chấp sau đây đã được nhập khẩu mà không có thanh toán định kỳ. Thiết lập thanh toán định kỳ để tiếp tục theo dõi tiến trình vay của bạn.",
     "setUpPayments": "Thiết Lập Thanh Toán",
-    "scheduledPaymentsConfigured": "Đã cấu hình thanh toán định kỳ cho {count} tài khoản{plural}.",
+    "scheduledPaymentsConfigured": "Đã cấu hình thanh toán định kỳ cho {count} tài khoản.",
     "viewInvestments": "Xem Đầu Tư",
     "viewTransactions": "Xem Giao Dịch",
     "importMoreFiles": "Nhập Khẩu Thêm Tệp",
@@ -373,12 +378,13 @@
     "bondRowsWithoutSeries": "{count, plural, other {# giao dịch mua trái phiếu đã được nhập mà không có sê-ri. Hãy chọn sê-ri trong các lô trái phiếu của chứng khoán.}}",
     "skipReasonKeptExisting": "Đã giữ giao dịch hiện có của bạn thay vào đó",
     "skipReasonPossibleDuplicate": "Trông giống một giao dịch đã có trong tài khoản",
-    "duplicatesDecided": "Có thể trùng lặp: {merged, plural, other {# đã gộp vào giao dịch hiện có của bạn}}, {replaced, plural, other {# đã nhập thay cho giao dịch bạn đã có}}."
+    "duplicatesDecided": "Có thể trùng lặp: {merged, plural, other {# đã gộp vào giao dịch hiện có của bạn}}, {replaced, plural, other {# đã nhập thay cho giao dịch bạn đã có}}.",
+    "unknownAccount": "Không xác định"
   },
   "multiAccountReview": {
     "heading": "Nhập Khẩu QIF Nhiều Tài Khoản",
-    "description": "Tệp này chứa {accounts} tài khoản{accountsPlural}, {categories} danh mục{categoriesPlural}{tagsSection} và {transactions} giao dịch{transactionsPlural}. Danh mục, tài khoản{tagsCreated} và giao dịch sẽ được tạo tự động.",
-    "tagsSection": ", {count} thẻ{tagsPlural}",
+    "description": "Tệp này chứa {accounts} tài khoản, {categories} danh mục{tagsSection} và {transactions} giao dịch. Danh mục, tài khoản{tagsCreated} và giao dịch sẽ được tạo tự động.",
+    "tagsSection": ", {count} thẻ",
     "tagsCreated": ", thẻ,",
     "currencyForNewAccounts": "Tiền tệ cho tài khoản mới",
     "dateFormat": "Định dạng ngày",
@@ -389,13 +395,14 @@
     "incomeLabel": "Thu nhập ({count})",
     "tagsHeading": "Thẻ ({count})",
     "sampleDates": "Ngày mẫu: {dates} (phát hiện là {format})",
-    "securitiesNotice": "Tệp này chứa {count} chứng khoán{plural} cần được ánh xạ trước khi nhập khẩu.",
+    "securitiesNotice": "Tệp này chứa {count} chứng khoán cần được ánh xạ trước khi nhập.",
     "nextMapSecurities": "Tiếp theo: Ánh xạ chứng khoán",
     "importAll": "Nhập Khẩu Tất Cả",
-    "transactionCount": "{count} giao dịch{plural}",
+    "transactionCount": "{count} giao dịch",
     "chooseAccountType": "Chọn loại",
     "accountTypeFor": "Loại tài khoản cho {name}",
-    "accountTypesNeeded": "Tệp không cho biết loại của {count, plural, other {# tài khoản}}. Hãy chọn loại cho từng tài khoản trước khi nhập."
+    "accountTypesNeeded": "Tệp không cho biết loại của {count, plural, other {# tài khoản}}. Hãy chọn loại cho từng tài khoản trước khi nhập.",
+    "dateRange": "{start} đến {end}"
   },
   "navigation": {
     "back": "Quay lại",

@@ -39,6 +39,11 @@
       "totalTooLarge": "첨부 파일이 전체 크기 제한 ({maxMb} MB)을 초과합니다.",
       "unsupportedType": "{filename}은(는) 지원되는 파일 형식이 아닙니다.",
       "readFailed": "{filename}을(를) 읽을 수 없습니다. 다시 시도하세요."
+    },
+    "thinking": {
+      "analyzing": "질문을 분석하는 중...",
+      "thinking": "생각하는 중...",
+      "tool": "{tool} 조회 중..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "입력",
     "resultLabel": "결과",
     "toolFailedAriaLabel": "도구 실패",
-    "toolSucceededAriaLabel": "도구 성공"
+    "toolSucceededAriaLabel": "도구 성공",
+    "tools": {
+      "list_transactions": "거래",
+      "list_accounts": "계좌",
+      "list_investment_transactions": "투자 거래",
+      "compare_periods": "기간 비교",
+      "get_budget_status": "예산 현황",
+      "calculate": "계산",
+      "render_chart": "차트",
+      "manage_transactions": "거래 관리",
+      "categorize_transaction": "거래 분류",
+      "manage_payees": "수취인 관리",
+      "manage_securities": "유가증권 관리",
+      "lookup_securities": "유가증권 조회"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "이 거래를 생성하시겠습니까?",

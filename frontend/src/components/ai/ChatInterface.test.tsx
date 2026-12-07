@@ -64,7 +64,7 @@ describe('ChatInterface', () => {
     useAiChatStore.setState({
       messages: [],
       isLoading: false,
-      thinking: { active: false, message: '', liveText: '', tools: [] },
+      thinking: { active: false, phase: '', liveText: '', tools: [] },
       _abortController: null,
       _activeAssistantId: null,
     });

@@ -69,12 +69,9 @@ export function MultiAccountReviewStep({
       <p className="text-sm text-muted-foreground mb-6">
         {t('multiAccountReview.description', {
           accounts: accounts.length,
-          accountsPlural: accounts.length !== 1 ? 's' : '',
           categories: categoryDefs.length,
-          categoriesPlural: categoryDefs.length !== 1 ? 'ies' : 'y',
-          tagsSection: tagDefs.length > 0 ? t('multiAccountReview.tagsSection', { count: tagDefs.length, tagsPlural: tagDefs.length !== 1 ? 's' : '' }) : '',
+          tagsSection: tagDefs.length > 0 ? t('multiAccountReview.tagsSection', { count: tagDefs.length }) : '',
           transactions: totalTransactionCount,
-          transactionsPlural: totalTransactionCount !== 1 ? 's' : '',
           tagsCreated: tagDefs.length > 0 ? t('multiAccountReview.tagsCreated') : '',
         })}
       </p>
@@ -155,11 +152,11 @@ export function MultiAccountReviewStep({
               </div>
               <div className="text-right">
                 <span className="text-sm text-muted-foreground">
-                  {t('multiAccountReview.transactionCount', { count: acc.transactionCount, plural: acc.transactionCount !== 1 ? 's' : '' })}
+                  {t('multiAccountReview.transactionCount', { count: acc.transactionCount })}
                 </span>
                 {acc.dateRange.start && (
                   <span className="text-xs text-muted-foreground ml-2">
-                    {acc.dateRange.start} to {acc.dateRange.end}
+                    {t('multiAccountReview.dateRange', { start: acc.dateRange.start, end: acc.dateRange.end })}
                   </span>
                 )}
               </div>
@@ -254,7 +251,7 @@ export function MultiAccountReviewStep({
       {hasSecuritiesToMap && (
         <div className="mb-6 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
           <p className="text-sm text-amber-800 dark:text-amber-300">
-            {t('multiAccountReview.securitiesNotice', { count: multiAccountData.securities.length, plural: multiAccountData.securities.length !== 1 ? 'ies' : 'y' })}
+            {t('multiAccountReview.securitiesNotice', { count: multiAccountData.securities.length })}
           </p>
         </div>
       )}

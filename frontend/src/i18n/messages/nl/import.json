@@ -84,8 +84,9 @@
     "investmentLabel": "(Belegging)",
     "total": "Totaal:",
     "filesCount": "{count} bestanden,",
-    "transactionCount": "{count} transactie{plural}",
-    "totalTransactionCount": "{count} transacties"
+    "transactionCount": "{count, plural, one {# transactie} other {# transacties}}",
+    "totalTransactionCount": "{count} transacties",
+    "dateRange": "{start} tot {end}"
   },
   "csvMapping": {
     "heading": "CSV-kolomkoppeling",
@@ -228,7 +229,9 @@
     "newParentCategoryName": "Naam nieuwe bovenliggende categorie",
     "newParentCategoryPlaceholder": "bijv. Kosten & heffingen",
     "loanPrefix": "Lening:",
-    "arrow": "→"
+    "arrow": "→",
+    "noParent": "Geen bovenliggende (hoogste niveau)",
+    "unknownLoanAccount": "Onbekend"
   },
   "mapSecurities": {
     "heading": "Waardepapieren koppelen",
@@ -311,7 +314,9 @@
     "unreadableDateFileRow": "{kind, select, qif {Regel {line}: \"{rawDate}\"} other {Transactie {line}: \"{rawDate}\"}}",
     "missingDateFileRow": "{kind, select, qif {Regel {line}: geen datum} other {Transactie {line}: geen datum}}",
     "unreadableDatesFileGoBack": "Corrigeer deze datums in het bestand en importeer het opnieuw.",
-    "importButton": "Transacties importeren"
+    "importButton": "Transacties importeren",
+    "fileTransactions": "{count, plural, one {# transactie} other {# transacties}}",
+    "filesTotal": "{files, plural, one {# bestand} other {# bestanden}}, {transactions, plural, one {# transactie} other {# transacties}}"
   },
   "complete": {
     "heading": "Import voltooid",
@@ -365,7 +370,7 @@
     "loanSetupHeading": "Terugkerende betalingen instellen",
     "loanSetupDescription": "De volgende lening-/hypotheekrekeningen zijn geïmporteerd zonder geplande betalingen. Stel terugkerende betalingen in om jouw leningvoortgang bij te houden.",
     "setUpPayments": "Betalingen instellen",
-    "scheduledPaymentsConfigured": "Geplande betalingen ingesteld voor {count} rekening{plural}.",
+    "scheduledPaymentsConfigured": "Geplande betalingen ingesteld voor {count, plural, one {# rekening} other {# rekeningen}}.",
     "viewInvestments": "Beleggingen bekijken",
     "viewTransactions": "Transacties bekijken",
     "importMoreFiles": "Meer bestanden importeren",
@@ -373,12 +378,13 @@
     "bondRowsWithoutSeries": "{count, plural, one {# obligatieaankoop is zonder serie geïmporteerd. Kies de serie in de obligatieposten van het effect.} other {# obligatieaankopen zijn zonder serie geïmporteerd. Kies de series in de obligatieposten van het effect.}}",
     "skipReasonKeptExisting": "je bestaande transactie is in plaats daarvan behouden",
     "skipReasonPossibleDuplicate": "lijkt op een transactie die al in de rekening staat",
-    "duplicatesDecided": "Mogelijke duplicaten: {merged, plural, one {# samengevoegd met je bestaande transactie} other {# samengevoegd met je bestaande transacties}}, {replaced, plural, one {# geïmporteerd in plaats van de transactie die je had} other {# geïmporteerd in plaats van de transacties die je had}}."
+    "duplicatesDecided": "Mogelijke duplicaten: {merged, plural, one {# samengevoegd met je bestaande transactie} other {# samengevoegd met je bestaande transacties}}, {replaced, plural, one {# geïmporteerd in plaats van de transactie die je had} other {# geïmporteerd in plaats van de transacties die je had}}.",
+    "unknownAccount": "Onbekend"
   },
   "multiAccountReview": {
     "heading": "QIF-import voor meerdere rekeningen",
-    "description": "Dit bestand bevat {accounts} rekening{accountsPlural}, {categories} categorie{categoriesPlural}{tagsSection} en {transactions} transactie{transactionsPlural}. Categorieën, rekeningen{tagsCreated} en transacties worden automatisch aangemaakt.",
-    "tagsSection": ", {count} label{tagsPlural}",
+    "description": "Dit bestand bevat {accounts, plural, one {# rekening} other {# rekeningen}}, {categories, plural, one {# categorie} other {# categorieën}}{tagsSection} en {transactions, plural, one {# transactie} other {# transacties}}. Categorieën, rekeningen{tagsCreated} en transacties worden automatisch aangemaakt.",
+    "tagsSection": ", {count, plural, one {# label} other {# labels}}",
     "tagsCreated": ", labels,",
     "currencyForNewAccounts": "Valuta voor nieuwe rekeningen",
     "dateFormat": "Datumnotatie",
@@ -389,13 +395,14 @@
     "incomeLabel": "Inkomsten ({count})",
     "tagsHeading": "Labels ({count})",
     "sampleDates": "Voorbeelddatums: {dates} (gedetecteerd als {format})",
-    "securitiesNotice": "Dit bestand bevat {count} waardepapier{plural} die voor de import gekoppeld moeten worden.",
+    "securitiesNotice": "Dit bestand bevat {count, plural, one {# waardepapier} other {# waardepapieren}} die voor de import gekoppeld moeten worden.",
     "nextMapSecurities": "Volgende: waardepapieren koppelen",
     "importAll": "Alles importeren",
-    "transactionCount": "{count} transactie{plural}",
+    "transactionCount": "{count, plural, one {# transactie} other {# transacties}}",
     "chooseAccountType": "Kies een type",
     "accountTypeFor": "Rekeningtype voor {name}",
-    "accountTypesNeeded": "Het bestand vermeldt niet welk type {count, plural, one {# rekening is} other {# rekeningen zijn}}. Kies voor elke rekening een type voordat u importeert."
+    "accountTypesNeeded": "Het bestand vermeldt niet welk type {count, plural, one {# rekening is} other {# rekeningen zijn}}. Kies voor elke rekening een type voordat u importeert.",
+    "dateRange": "{start} tot {end}"
   },
   "navigation": {
     "back": "Terug",
