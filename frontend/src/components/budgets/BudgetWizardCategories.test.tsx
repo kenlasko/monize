@@ -100,6 +100,7 @@ describe('BudgetWizardCategories', () => {
     profile: 'ON_TRACK',
     strategy: 'FIXED',
     analysisResult: mockAnalysisResult,
+    analysisSkipped: false,
     selectedCategories: makeSelectedCategories(),
     selectedTransfers: new Map(),
     selectedIncomeTransfers: new Map(),
@@ -969,6 +970,61 @@ describe('BudgetWizardCategories', () => {
       expect(removed.buckets?.map((b) => b.key)).toEqual(['k-save']);
       expect(removed.selectedCategories?.get('cat-groceries')).not.toHaveProperty('bucketKey');
       expect((screen.getByRole('combobox', { name: 'Bucket for Groceries' }) as HTMLSelectElement).value).toBe('');
+    });
+  });
+
+  describe('without an analysis (issue #2911)', () => {
+    const blank: GenerateBudgetResponse = {
+      categories: [
+        { ...mockAnalysisResult.categories[1], categoryName: 'Groceries', isFixed: false, median: 0, p25: 0, p75: 0, average: 0, monthlyAmounts: [], suggested: 0 },
+      ],
+      transfers: [],
+      incomeTransfers: [],
+      estimatedMonthlyIncome: 0,
+      totalBudgeted: 0,
+      totalTransfers: 0,
+      projectedMonthlySavings: 0,
+      analysisWindow: { startDate: '2026-02-01', endDate: '2026-02-01', months: 0 },
+    };
+    const skippedState: WizardState = {
+      ...defaultState,
+      analysisResult: blank,
+      analysisSkipped: true,
+      selectedCategories: new Map(),
+    };
+
+    it('shows no history and no profile switch, only the lines to fill in', () => {
+      render(
+        <BudgetWizardCategories
+          state={skippedState}
+          updateState={mockUpdateState}
+          onNext={mockOnNext}
+          onBack={mockOnBack}
+        />,
+      );
+
+      expect(screen.getByText('Groceries')).toBeInTheDocument();
+      expect(screen.queryByText('Trend / Median')).not.toBeInTheDocument();
+      expect(screen.queryByText('On Track')).not.toBeInTheDocument();
+      expect(
+        screen.getByText('No spending was analyzed. Tick each line you want in the budget and enter its amount.'),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Next: Configure' })).toBeDisabled();
+    });
+
+    it('starts a ticked line at zero for the person to type over', () => {
+      render(
+        <BudgetWizardCategories
+          state={skippedState}
+          updateState={mockUpdateState}
+          onNext={mockOnNext}
+          onBack={mockOnBack}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('checkbox'));
+      const update = mockUpdateState.mock.calls.at(-1)?.[0] as Partial<WizardState>;
+      expect(update.selectedCategories?.get(blank.categories[0].categoryId)).toMatchObject({ amount: 0, isIncome: false });
     });
   });
 });

@@ -231,6 +231,8 @@
     "analysisPeriodHint": "Quanti mesi di cronologia delle transazioni analizzare per suggerire gli importi del budget?",
     "budgetProfile": "Profilo budget",
     "analyzeButton": "Analizza le mie spese",
+    "skipButton": "Salta l'analisi",
+    "skipHint": "Preferisci inserire i tuoi importi? Salta l'analisi per elencare tutte le categorie e tutti i conti senza nulla compilato.",
     "analysisPeriods": {
       "3": "3 mesi",
       "6": "6 mesi",
@@ -273,7 +275,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Analisi delle spese non riuscita"
+      "analyzeFailed": "Analisi delle spese non riuscita",
+      "skipFailed": "Impossibile caricare categorie e conti"
     }
   },
   "lineNames": {
@@ -296,6 +299,7 @@
   "wizardCategories": {
     "title": "Revisione categorie",
     "noAnalysis": "Nessun dato di analisi. Torna indietro ed esegui prima l'analisi.",
+    "skippedHint": "Nessuna spesa è stata analizzata. Spunta ogni riga che vuoi nel budget e inserisci il relativo importo.",
     "tableHeaders": {
       "income": "Entrate",
       "expenses": "Uscite",

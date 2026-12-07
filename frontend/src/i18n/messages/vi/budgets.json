@@ -231,6 +231,8 @@
     "analysisPeriodHint": "Cần phân tích bao nhiêu tháng lịch sử giao dịch để đề xuất số tiền ngân sách?",
     "budgetProfile": "Hồ sơ ngân sách",
     "analyzeButton": "Phân tích chi tiêu của tôi",
+    "skipButton": "Bỏ qua phân tích",
+    "skipHint": "Bạn muốn tự nhập số tiền? Bỏ qua phân tích để liệt kê mọi danh mục và tài khoản mà chưa điền gì.",
     "analysisPeriods": {
       "3": "3 tháng",
       "6": "6 tháng",
@@ -273,7 +275,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Phân tích chi tiêu thất bại"
+      "analyzeFailed": "Phân tích chi tiêu thất bại",
+      "skipFailed": "Không thể tải danh mục và tài khoản của bạn"
     }
   },
   "lineNames": {
@@ -296,6 +299,7 @@
   "wizardCategories": {
     "title": "Xem xét danh mục",
     "noAnalysis": "Không có dữ liệu phân tích. Quay lại và chạy phân tích trước.",
+    "skippedHint": "Chưa phân tích khoản chi nào. Đánh dấu từng dòng bạn muốn đưa vào ngân sách và nhập số tiền.",
     "tableHeaders": {
       "income": "Thu nhập",
       "expenses": "Chi tiêu",

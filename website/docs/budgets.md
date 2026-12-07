@@ -16,7 +16,7 @@ The budget system integrates with your transactions, scheduled bills, and catego
 
 ## Creating a Budget
 
-Monize includes a **Budget Wizard** that analyzes your historical spending to suggest realistic targets -- no manual data entry required. The wizard walks you through four steps, shown along the top as **Analyze**, **Categories**, **Configure**, and **Review**. Use **Back** at any step to return to the previous one.
+Monize includes a **Budget Wizard** that analyzes your historical spending to suggest realistic targets -- no manual data entry required. If you would rather enter every amount yourself, for example by copying the figures of a budget you already keep, you can skip the analysis (see [Starting without the analysis](#starting-without-the-analysis)). The wizard walks you through four steps, shown along the top as **Analyze**, **Categories**, **Configure**, and **Review**. Use **Back** at any step to return to the previous one.
 
 ### Step 1: Analyze Spending
 
@@ -35,6 +35,10 @@ Monize includes a **Budget Wizard** that analyzes your historical spending to su
 4. Click **Analyze My Spending** to generate suggestions.
 
 The analysis looks at how each category's spending is distributed month by month, spots fixed expenses (rent, subscriptions) as opposed to variable spending (dining, groceries), and estimates your monthly income.
+
+#### Starting without the analysis
+
+Click **Skip Analysis** (beside **Analyze My Spending**) instead to go straight to step 2 with nothing suggested. The **Analysis Period** and **Budget Profile** choices are not used. Step 2 then lists every category you have and every open account (a credit card, loan, mortgage or line of credit only under **Transfers / Savings**, never under **Transfers In (Income)**), none of them ticked and with no **Trend / Median** column or profile buttons: tick each line you want in the budget and type its amount. Steps 3 and 4 work as usual, except that **Base Monthly Income** starts empty rather than estimated.
 
 ### Step 2: Review Categories
 
@@ -66,7 +70,7 @@ For **50/30/20** budgets, each expense row also has a Need / Want / Saving picke
 
 For **Bucket** budgets, a **Buckets** panel above the category tables holds your buckets (see [Buckets](#buckets)), pre-filled with the **Three Buckets** preset the first time, and each ticked expense or transfer row has a **Bucket** select to choose the bucket it belongs to, or **Unassigned**. A tally shows how much each bucket's categories add up to.
 
-Only categories found in your history are listed here. To budget for a category you have never used, create the budget first and add it later. Click **Next: Configure** to continue.
+After an analysis, only categories found in your history are listed here. To budget for a category you have never used, create the budget first and add it later, or skip the analysis to list every category. Click **Next: Configure** to continue.
 
 ### Step 3: Configure Options
 

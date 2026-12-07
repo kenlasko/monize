@@ -231,6 +231,8 @@
     "analysisPeriodHint": "Hoeveel maanden transactiegeschiedenis moeten we analyseren om budgetbedragen voor te stellen?",
     "budgetProfile": "Budgetprofiel",
     "analyzeButton": "Mijn uitgaven analyseren",
+    "skipButton": "Analyse overslaan",
+    "skipHint": "Liever zelf bedragen invoeren? Sla de analyse over om elke categorie en rekening zonder ingevulde bedragen te tonen.",
     "analysisPeriods": {
       "3": "3 maanden",
       "6": "6 maanden",
@@ -273,7 +275,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Analyseren van uitgaven mislukt"
+      "analyzeFailed": "Analyseren van uitgaven mislukt",
+      "skipFailed": "Je categorieën en rekeningen konden niet worden geladen"
     }
   },
   "lineNames": {
@@ -296,6 +299,7 @@
   "wizardCategories": {
     "title": "Categorieën beoordelen",
     "noAnalysis": "Geen analysegegevens. Ga terug en voer eerst de analyse uit.",
+    "skippedHint": "Er zijn geen uitgaven geanalyseerd. Vink elke regel aan die je in het budget wilt en vul het bedrag in.",
     "tableHeaders": {
       "income": "Inkomsten",
       "expenses": "Uitgaven",

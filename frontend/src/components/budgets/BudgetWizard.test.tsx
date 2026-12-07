@@ -58,6 +58,29 @@ vi.mock('./BudgetWizardAnalysis', () => ({
       >
         Analyze
       </button>
+      <button
+        data-testid="skip-btn"
+        onClick={() => {
+          onAnalysisComplete(
+            {
+              categories: [
+                { categoryId: 'cat-1', categoryName: 'Groceries', isIncome: false, suggested: 0, median: 0 },
+                { categoryId: 'cat-pay', categoryName: 'Salary', isIncome: true, suggested: 0, median: 0 },
+              ],
+              transfers: [{ accountId: 'acc-savings', accountName: 'Savings', suggested: 0, average: 0 }],
+              incomeTransfers: [{ accountId: 'acc-savings', accountName: 'Savings', suggested: 0, average: 0 }],
+              estimatedMonthlyIncome: 0,
+              totalBudgeted: 0,
+              projectedMonthlySavings: 0,
+              analysisWindow: { startDate: '2026-02-01', endDate: '2026-02-01', months: 0 },
+            },
+            { skipped: true },
+          );
+          onNext();
+        }}
+      >
+        Skip
+      </button>
       <button data-testid="cancel-btn" onClick={onCancel}>Cancel</button>
     </div>
   ),
@@ -67,6 +90,10 @@ vi.mock('./BudgetWizardCategories', () => ({
   BudgetWizardCategories: ({ state, updateState, onNext, onBack }: any) => (
     <div data-testid="step-categories">
       <WizardBucketProbe state={state} />
+      <output data-testid="selected-lines">
+        {state.selectedCategories.size}|{state.selectedTransfers.size}|{state.selectedIncomeTransfers.size}
+      </output>
+      <output data-testid="analysis-skipped">{String(state.analysisSkipped)}|{String(state.baseIncome)}</output>
       <button data-testid="clear-buckets" onClick={() => updateState({ buckets: [] })}>
         Clear
       </button>
@@ -474,6 +501,38 @@ describe('BudgetWizard', () => {
       popTo(3);
       expect(screen.getByTestId('step-review')).toBeInTheDocument();
       expect(screen.getByTestId('groceries-bucket')).toHaveTextContent(firstKey);
+    });
+  });
+
+  describe('skipping the analysis (issue #2911)', () => {
+    it('ticks nothing and suggests no income when the analysis was skipped', () => {
+      render(<BudgetWizard onComplete={mockOnComplete} onCancel={mockOnCancel} defaultCurrency="USD" />);
+      fireEvent.click(screen.getByTestId('choose-fixed'));
+      fireEvent.click(screen.getByTestId('skip-btn'));
+
+      expect(screen.getByTestId('step-categories')).toBeInTheDocument();
+      expect(screen.getByTestId('selected-lines').textContent).toBe('0|0|0');
+      expect(screen.getByTestId('analysis-skipped').textContent).toBe('true|null');
+    });
+
+    it('clears the flag when the person goes back and analyzes instead', () => {
+      render(<BudgetWizard onComplete={mockOnComplete} onCancel={mockOnCancel} defaultCurrency="USD" />);
+      fireEvent.click(screen.getByTestId('choose-fixed'));
+      fireEvent.click(screen.getByTestId('skip-btn'));
+      fireEvent.click(screen.getByTestId('categories-back'));
+      fireEvent.click(screen.getByTestId('analyze-btn'));
+
+      expect(screen.getByTestId('selected-lines').textContent).toBe('1|1|0');
+      expect(screen.getByTestId('analysis-skipped').textContent).toBe('false|5000');
+    });
+
+    it('still pre-applies the Bucket preset', () => {
+      render(<BudgetWizard onComplete={mockOnComplete} onCancel={mockOnCancel} defaultCurrency="USD" />);
+      fireEvent.click(screen.getByTestId('choose-bucket'));
+      fireEvent.click(screen.getByTestId('skip-btn'));
+
+      expect(screen.getByTestId('bucket-names').textContent).not.toBe('');
+      expect(screen.getByTestId('groceries-bucket').textContent).toBe('none');
     });
   });
 });

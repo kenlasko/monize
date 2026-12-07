@@ -5,15 +5,22 @@ import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { budgetsApi } from '@/lib/budgets';
+import { categoriesApi } from '@/lib/categories';
+import { accountsApi } from '@/lib/accounts';
+import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { getErrorMessage } from '@/lib/errors';
 import { StrategyDetailCard } from './StrategyDetailCard';
+import { blankWizardAnalysis } from './utils/wizard-blank-analysis';
 import type { WizardState } from './BudgetWizard';
 import type { BudgetProfile, BudgetStrategy, GenerateBudgetResponse } from '@/types/budget';
 
 interface BudgetWizardAnalysisProps {
   state: WizardState;
   updateState: (updates: Partial<WizardState>) => void;
-  onAnalysisComplete: (result: GenerateBudgetResponse) => void;
+  onAnalysisComplete: (
+    result: GenerateBudgetResponse,
+    options?: { skipped?: boolean },
+  ) => void;
   onNext: () => void;
   onCancel: () => void;
 }
@@ -34,6 +41,8 @@ export function BudgetWizardAnalysis({
   const t = useTranslations('budgets');
   const tc = useTranslations('common');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isSkipping, setIsSkipping] = useState(false);
+  const financialToday = useFinancialToday();
   const strategyRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
   const handleStrategyClick = (value: BudgetStrategy) => {
@@ -59,6 +68,29 @@ export function BudgetWizardAnalysis({
       setIsAnalyzing(false);
     }
   };
+
+  // Start from every category and account with no amounts (issue #2911), for
+  // a person who would rather type the figures in than have them suggested.
+  const handleSkip = async () => {
+    if (!state.strategy) return;
+    setIsSkipping(true);
+    try {
+      const [categories, accounts] = await Promise.all([
+        categoriesApi.getAll(),
+        accountsApi.getAll(),
+      ]);
+      onAnalysisComplete(blankWizardAnalysis(categories, accounts, financialToday), {
+        skipped: true,
+      });
+      onNext();
+    } catch (error) {
+      toast.error(getErrorMessage(error, t('wizardAnalysis.toasts.skipFailed')));
+    } finally {
+      setIsSkipping(false);
+    }
+  };
+
+  const isBusy = isAnalyzing || isSkipping;
 
   return (
     <div className="space-y-8">
@@ -202,13 +234,32 @@ export function BudgetWizardAnalysis({
       </div>
 
       {/* Actions */}
-      <div className="flex flex-col-reverse sm:flex-row justify-between gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
-        <Button variant="outline" onClick={onCancel}>
-          {tc('cancel')}
-        </Button>
-        <Button onClick={handleAnalyze} isLoading={isAnalyzing} disabled={!state.strategy}>
-          {t('wizardAnalysis.analyzeButton')}
-        </Button>
+      <div className="pt-4 space-y-3 border-t border-gray-200 dark:border-gray-700">
+        <div className="flex flex-col-reverse sm:flex-row justify-between gap-3">
+          <Button variant="outline" onClick={onCancel}>
+            {tc('cancel')}
+          </Button>
+          <div className="flex flex-col-reverse sm:flex-row gap-3">
+            <Button
+              variant="outline"
+              onClick={handleSkip}
+              isLoading={isSkipping}
+              disabled={!state.strategy || isBusy}
+            >
+              {t('wizardAnalysis.skipButton')}
+            </Button>
+            <Button
+              onClick={handleAnalyze}
+              isLoading={isAnalyzing}
+              disabled={!state.strategy || isBusy}
+            >
+              {t('wizardAnalysis.analyzeButton')}
+            </Button>
+          </div>
+        </div>
+        <p className="text-sm text-gray-500 dark:text-gray-400 sm:text-right">
+          {t('wizardAnalysis.skipHint')}
+        </p>
       </div>
     </div>
   );

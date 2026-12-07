@@ -231,6 +231,8 @@
     "analysisPeriodHint": "예산 금액 제안을 위해 몇 개월의 거래 내역을 분석할까요?",
     "budgetProfile": "예산 프로필",
     "analyzeButton": "지출 분석하기",
+    "skipButton": "분석 건너뛰기",
+    "skipHint": "금액을 직접 입력하시겠습니까? 분석을 건너뛰면 모든 카테고리와 계좌가 빈 상태로 표시됩니다.",
     "analysisPeriods": {
       "3": "3개월",
       "6": "6개월",
@@ -273,7 +275,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "지출 분석에 실패했습니다"
+      "analyzeFailed": "지출 분석에 실패했습니다",
+      "skipFailed": "카테고리와 계좌를 불러오지 못했습니다"
     }
   },
   "lineNames": {
@@ -296,6 +299,7 @@
   "wizardCategories": {
     "title": "카테고리 검토",
     "noAnalysis": "분석 데이터가 없습니다. 뒤로 돌아가 분석을 먼저 실행하세요.",
+    "skippedHint": "분석된 지출이 없습니다. 예산에 넣을 각 항목을 선택하고 금액을 입력하세요.",
     "tableHeaders": {
       "income": "소득",
       "expenses": "지출",

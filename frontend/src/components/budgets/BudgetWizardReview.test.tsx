@@ -91,6 +91,7 @@ describe('BudgetWizardReview', () => {
     profile: 'ON_TRACK',
     strategy: 'FIXED',
     analysisResult: mockAnalysisResult,
+    analysisSkipped: false,
     selectedCategories: makeSelectedCategories(),
     budgetName: 'February 2026 Budget',
     budgetType: 'MONTHLY',

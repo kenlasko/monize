@@ -231,6 +231,8 @@
     "analysisPeriodHint": "Berapa bulan riwayat transaksi yang harus kami analisis untuk menyarankan jumlah anggaran?",
     "budgetProfile": "Profil Anggaran",
     "analyzeButton": "Analisis Pengeluaran Saya",
+    "skipButton": "Lewati Analisis",
+    "skipHint": "Lebih suka memasukkan jumlah sendiri? Lewati analisis untuk menampilkan setiap kategori dan akun tanpa isian.",
     "analysisPeriods": {
       "3": "3 bulan",
       "6": "6 bulan",
@@ -273,7 +275,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Gagal menganalisis pengeluaran"
+      "analyzeFailed": "Gagal menganalisis pengeluaran",
+      "skipFailed": "Gagal memuat kategori dan akun Anda"
     }
   },
   "lineNames": {
@@ -296,6 +299,7 @@
   "wizardCategories": {
     "title": "Tinjau Kategori",
     "noAnalysis": "Tidak ada data analisis. Kembali dan jalankan analisis terlebih dahulu.",
+    "skippedHint": "Tidak ada pengeluaran yang dianalisis. Centang setiap baris yang Anda inginkan dalam anggaran dan masukkan jumlahnya.",
     "tableHeaders": {
       "income": "Pendapatan",
       "expenses": "Pengeluaran",

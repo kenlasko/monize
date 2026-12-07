@@ -231,6 +231,8 @@
     "analysisPeriodHint": "Quantos meses de histórico de transações devemos analisar para sugerir valores de orçamento?",
     "budgetProfile": "Perfil de Orçamento",
     "analyzeButton": "Analisar Minhas Despesas",
+    "skipButton": "Pular análise",
+    "skipHint": "Prefere informar seus próprios valores? Pule a análise para listar todas as categorias e contas sem nada preenchido.",
     "analysisPeriods": {
       "3": "3 meses",
       "6": "6 meses",
@@ -273,7 +275,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Falha ao analisar despesas"
+      "analyzeFailed": "Falha ao analisar despesas",
+      "skipFailed": "Não foi possível carregar suas categorias e contas"
     }
   },
   "lineNames": {
@@ -296,6 +299,7 @@
   "wizardCategories": {
     "title": "Revisar Categorias",
     "noAnalysis": "Sem dados de análise. Volte e execute a análise primeiro.",
+    "skippedHint": "Nenhuma despesa foi analisada. Marque cada linha que você quer no orçamento e informe o valor.",
     "tableHeaders": {
       "income": "Receita",
       "expenses": "Despesas",
