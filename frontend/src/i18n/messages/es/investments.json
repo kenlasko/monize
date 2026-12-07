@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, one {# distribución tiene un cargo registrado} other {# distribuciones tienen un cargo registrado}} antes de que los cargos se descontaran del importe de una distribución. Abre cada una para elegir qué ocurrió.",
     "chargeReviewShow": "Mostrarlas",
     "chargeReviewShowing": "{count, plural, =0 {No queda ninguna distribución por revisar.} one {Mostrando la # distribución cuyo cargo necesita revisión.} other {Mostrando las # distribuciones cuyo cargo necesita revisión.}}",
-    "chargeReviewShowAll": "Mostrar todas las transacciones"
+    "chargeReviewShowAll": "Mostrar todas las transacciones",
+    "inspector": {
+      "label": "Transacción seleccionada",
+      "subtitle": "{action} · {date}",
+      "security": "Valor",
+      "cashAccount": "Cuenta de efectivo",
+      "gross": "Bruto",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "Intereses devengados",
+      "description": "Descripción"
+    }
   },
   "transactionForm": {
     "actionBuy": "Compra",

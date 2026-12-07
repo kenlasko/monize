@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, other {# 笔派息的扣费}}是在扣费从派息金额中扣除之前记录的。请逐笔打开以选择实际情况。",
     "chargeReviewShow": "显示这些派息",
     "chargeReviewShowing": "{count, plural, =0 {没有待复核的派息了。} other {正在显示扣费需要复核的 # 笔派息。}}",
-    "chargeReviewShowAll": "显示所有交易"
+    "chargeReviewShowAll": "显示所有交易",
+    "inspector": {
+      "label": "所选交易",
+      "subtitle": "{action} · {date}",
+      "security": "证券",
+      "cashAccount": "现金账户",
+      "gross": "总额",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "应计利息",
+      "description": "描述"
+    }
   },
   "transactionForm": {
     "actionBuy": "买入",

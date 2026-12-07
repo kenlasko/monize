@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, other {#件の分配金}}に、手数料・税金が分配金の金額から差し引かれるようになる前に記録された手数料・税金があります。それぞれを開いて実際の内容を選択してください。",
     "chargeReviewShow": "表示する",
     "chargeReviewShowing": "{count, plural, =0 {確認が必要な分配金は残っていません。} other {手数料・税金の確認が必要な分配金 #件を表示しています。}}",
-    "chargeReviewShowAll": "すべての取引を表示"
+    "chargeReviewShowAll": "すべての取引を表示",
+    "inspector": {
+      "label": "選択した取引",
+      "subtitle": "{action} · {date}",
+      "security": "銘柄",
+      "cashAccount": "現金口座",
+      "gross": "総額",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "経過利息",
+      "description": "説明"
+    }
   },
   "transactionForm": {
     "actionBuy": "購入",

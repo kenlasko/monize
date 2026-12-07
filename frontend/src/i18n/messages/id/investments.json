@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, other {# distribusi memiliki potongan}} yang dicatat sebelum potongan dikurangkan dari jumlah distribusi. Buka masing-masing untuk memilih apa yang terjadi.",
     "chargeReviewShow": "Tampilkan",
     "chargeReviewShowing": "{count, plural, =0 {Tidak ada distribusi yang tersisa untuk ditinjau.} other {Menampilkan # distribusi yang potongannya perlu ditinjau.}}",
-    "chargeReviewShowAll": "Tampilkan semua transaksi"
+    "chargeReviewShowAll": "Tampilkan semua transaksi",
+    "inspector": {
+      "label": "Transaksi terpilih",
+      "subtitle": "{action} · {date}",
+      "security": "Sekuritas",
+      "cashAccount": "Akun kas",
+      "gross": "Bruto",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "Bunga akrual",
+      "description": "Deskripsi"
+    }
   },
   "transactionForm": {
     "actionBuy": "Beli",

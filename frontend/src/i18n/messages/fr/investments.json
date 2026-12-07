@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, one {# distribution a un prélèvement enregistré} other {# distributions ont un prélèvement enregistré}} avant que les prélèvements ne soient déduits du montant d'une distribution. Ouvrez chacune d'elles pour choisir ce qui s'est passé.",
     "chargeReviewShow": "Les afficher",
     "chargeReviewShowing": "{count, plural, =0 {Plus aucune distribution à vérifier.} one {Affichage de la # distribution dont le prélèvement doit être vérifié.} other {Affichage des # distributions dont le prélèvement doit être vérifié.}}",
-    "chargeReviewShowAll": "Afficher toutes les transactions"
+    "chargeReviewShowAll": "Afficher toutes les transactions",
+    "inspector": {
+      "label": "Transaction sélectionnée",
+      "subtitle": "{action} · {date}",
+      "security": "Titre",
+      "cashAccount": "Compte espèces",
+      "gross": "Brut",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "Intérêts courus",
+      "description": "Description"
+    }
   },
   "transactionForm": {
     "actionBuy": "Achat",

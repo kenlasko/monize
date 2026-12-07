@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, one {# distribuição tem um encargo registrado} other {# distribuições têm um encargo registrado}} antes de os encargos serem descontados do valor de uma distribuição. Abra cada uma para escolher o que aconteceu.",
     "chargeReviewShow": "Mostrá-las",
     "chargeReviewShowing": "{count, plural, =0 {Não resta nenhuma distribuição para revisar.} one {Mostrando a # distribuição cujo encargo precisa de revisão.} other {Mostrando as # distribuições cujo encargo precisa de revisão.}}",
-    "chargeReviewShowAll": "Mostrar todas as transações"
+    "chargeReviewShowAll": "Mostrar todas as transações",
+    "inspector": {
+      "label": "Transação selecionada",
+      "subtitle": "{action} · {date}",
+      "security": "Ativo",
+      "cashAccount": "Conta de caixa",
+      "gross": "Bruto",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "Juros acumulados",
+      "description": "Descrição"
+    }
   },
   "transactionForm": {
     "actionBuy": "Comprar",

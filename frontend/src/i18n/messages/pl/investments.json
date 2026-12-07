@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, one {# wypłata ma potrącenie} few {# wypłaty mają potrącenie} many {# wypłat ma potrącenie} other {# wypłaty ma potrącenie}} zapisane, zanim potrącenia zaczęły pomniejszać kwotę wypłaty. Otwórz każdą z nich, aby wybrać, co się stało.",
     "chargeReviewShow": "Pokaż je",
     "chargeReviewShowing": "{count, plural, =0 {Nie ma już wypłat do sprawdzenia.} one {Wyświetlana jest # wypłata, której potrącenie wymaga sprawdzenia.} few {Wyświetlane są # wypłaty, których potrącenie wymaga sprawdzenia.} many {Wyświetlanych jest # wypłat, których potrącenie wymaga sprawdzenia.} other {Wyświetlane jest # wypłaty, których potrącenie wymaga sprawdzenia.}}",
-    "chargeReviewShowAll": "Pokaż wszystkie transakcje"
+    "chargeReviewShowAll": "Pokaż wszystkie transakcje",
+    "inspector": {
+      "label": "Wybrana transakcja",
+      "subtitle": "{action} · {date}",
+      "security": "Papier wartościowy",
+      "cashAccount": "Rachunek gotówkowy",
+      "gross": "Brutto",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "Narosłe odsetki",
+      "description": "Opis"
+    }
   },
   "transactionForm": {
     "actionBuy": "Kupno",

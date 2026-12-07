@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, one {# वितरण में ऐसी कटौती दर्ज है} other {# वितरणों में ऐसी कटौती दर्ज है}} जो कटौतियों के वितरण की राशि से घटाए जाने से पहले दर्ज की गई थी। क्या हुआ था, यह चुनने के लिए हर एक को खोलें।",
     "chargeReviewShow": "उन्हें दिखाएं",
     "chargeReviewShowing": "{count, plural, =0 {समीक्षा के लिए कोई वितरण शेष नहीं है।} one {वह # वितरण दिखाया जा रहा है जिसकी कटौती की समीक्षा आवश्यक है।} other {वे # वितरण दिखाए जा रहे हैं जिनकी कटौती की समीक्षा आवश्यक है।}}",
-    "chargeReviewShowAll": "सभी लेनदेन दिखाएं"
+    "chargeReviewShowAll": "सभी लेनदेन दिखाएं",
+    "inspector": {
+      "label": "चयनित लेनदेन",
+      "subtitle": "{action} · {date}",
+      "security": "प्रतिभूति",
+      "cashAccount": "नकद खाता",
+      "gross": "सकल",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "उपार्जित ब्याज",
+      "description": "विवरण"
+    }
   },
   "transactionForm": {
     "actionBuy": "खरीदें",
