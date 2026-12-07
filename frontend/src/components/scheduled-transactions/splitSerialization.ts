@@ -1,5 +1,6 @@
 import { SplitRow } from '@/components/transactions/SplitEditor';
 import { OverrideSplit } from '@/types/scheduled-transaction';
+import type { Account } from '@/types/account';
 
 /**
  * Serialize a SplitRow array into the OverrideSplit shape used by both the
@@ -7,7 +8,16 @@ import { OverrideSplit } from '@/types/scheduled-transaction';
  * embedded investment payload so an investment-kind split survives editing in
  * the post / override dialogs.
  */
-export function toOverrideSplits(splits: SplitRow[]): OverrideSplit[] {
+export function toOverrideSplits(
+  splits: SplitRow[],
+  options: {
+    /**
+     * Each transfer line's received amount to send (`receivedAmountToSend`):
+     * only a cross-currency line's, stated against the schedule's currency.
+     */
+    transferTargetAmountOf?: (split: SplitRow) => number | undefined;
+  } = {},
+): OverrideSplit[] {
   return splits.map((s) => ({
     splitKind: s.splitType,
     // A category line's category, and a transfer line's, of any type, which
@@ -20,6 +30,8 @@ export function toOverrideSplits(splits: SplitRow[]): OverrideSplit[] {
     // and judges the commission against them.
     investment: s.splitType === 'investment' ? occurrenceInvestment(s.investment) : undefined,
     amount: s.amount,
+    transferTargetAmount:
+      s.splitType === 'transfer' ? options.transferTargetAmountOf?.(s) : undefined,
     memo: s.memo ?? null,
     // Name the source split so the server decides FX provenance by identity and
     // preserves this split's stable id across the edit (issue #1167 F4).
@@ -43,4 +55,38 @@ function occurrenceInvestment(
   if (!investment) return investment;
   const { charges: _charges, incomeCategoryId: _incomeCategoryId, ...rest } = investment;
   return rest;
+}
+
+/**
+ * An override's stored lines as the split editor loads them. A line's stated
+ * received amount comes with it only while the pair it was stated for is
+ * still the pair of the two accounts (INV-SCHEDSPLITFX-002): the server
+ * ignores any other at posting, so showing it would promise a figure the
+ * posting will not credit. The editor then fills the field from the rate.
+ */
+export function overrideSplitsForEditing(
+  splits: OverrideSplit[],
+  accounts: Account[],
+  scheduleCurrencyCode: string,
+): (OverrideSplit & { id: string })[] {
+  return splits.map((split, index) => {
+    const {
+      transferTargetAmount,
+      transferTargetFromCurrency,
+      transferTargetToCurrency,
+      ...line
+    } = split;
+    const target = accounts.find((a) => a.id === split.transferAccountId);
+    const applies =
+      transferTargetAmount !== undefined &&
+      transferTargetAmount !== null &&
+      transferTargetFromCurrency === scheduleCurrencyCode &&
+      !!target &&
+      transferTargetToCurrency === target.currencyCode;
+    return {
+      id: `override-${index}`,
+      ...line,
+      ...(applies ? { transferTargetAmount, transferTargetFromCurrency } : {}),
+    };
+  });
 }

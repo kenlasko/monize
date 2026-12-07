@@ -139,6 +139,11 @@ export function toSplitRows(splits: {
   tags?: { id: string }[];
   // A transfer line's counterpart: what arrived, in the target's currency.
   linkedTransaction?: { amount: number } | null;
+  // An occurrence override line's stated received amount and the parent
+  // currency it was stated for (`overrideSplitsForEditing` passes only a
+  // figure whose pair still holds).
+  transferTargetAmount?: number | null;
+  transferTargetFromCurrency?: string | null;
   investmentTransaction?: {
     action: string;
     securityId: string | null;
@@ -337,7 +342,15 @@ export function toSplitRows(splits: {
             transferTargetAmount: Math.abs(Number(split.linkedTransaction.amount)),
             transferTargetFromCurrency: options.receivedAmountsIn,
           }
-        : {}),
+        : kind === 'transfer' &&
+            split.transferTargetAmount !== undefined &&
+            split.transferTargetAmount !== null &&
+            split.transferTargetFromCurrency
+          ? {
+              transferTargetAmount: Number(split.transferTargetAmount),
+              transferTargetFromCurrency: split.transferTargetFromCurrency,
+            }
+          : {}),
       memo: split.memo || '',
       tagIds: split.tags?.map(t => t.id) || [],
       ...(chargeLines ? { chargeLines } : {}),
@@ -474,9 +487,9 @@ export function investmentSplitPayload(
 // it true.
 //
 // `transferTargetAmountOf` gives each line's received amount to send: the
-// transaction form passes `receivedAmountToSend`; every other surface omits
-// it, so no line carries one and the server converts at the market rate (or
-// keeps the recorded figure of a line that continues unchanged).
+// transaction form passes `receivedAmountToSend` (as the Post and override
+// dialogs do through `toOverrideSplits`); the schedule form omits it, so no
+// template line carries one and the server converts at the market rate.
 //
 // `investmentCharges` is the transaction and schedule forms': an investment
 // line then states its fees, taxes and income category

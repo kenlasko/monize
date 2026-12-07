@@ -16,7 +16,8 @@ import { ArrowsRightLeftIcon } from '@heroicons/react/24/outline';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { SplitEditor, SplitRow, createEmptySplits, toSplitRows } from '@/components/transactions/SplitEditor';
-import { toOverrideSplits } from './splitSerialization';
+import { overrideSplitsForEditing, toOverrideSplits } from './splitSerialization';
+import { receivedAmountToSend } from '@/components/transactions/split-transfer-currency';
 import { bookSplitRowsAtMinorUnit } from '@/lib/minor-unit-booking';
 import {
   LoanOccurrenceMissing,
@@ -273,10 +274,13 @@ export function OverrideEditorDialog({
         setIsSplit(existingOverride.isSplit ?? scheduledTransaction.isSplit);
         initSplits(
           existingOverride.isSplit && existingOverride.splits
-            ? toSplitRows(existingOverride.splits.map((s, i) => ({
-                id: `override-${i}`,
-                ...s,
-              })))
+            ? toSplitRows(
+                overrideSplitsForEditing(
+                  existingOverride.splits,
+                  accounts,
+                  scheduledTransaction.currencyCode,
+                ),
+              )
             : scheduledTransaction.isSplit && scheduledTransaction.splits
               ? toSplitRows(scheduledTransaction.splits)
               : null,
@@ -685,7 +689,10 @@ export function OverrideEditorDialog({
             categoryId: isSplit ? null : (categoryId || null),
             description: description || null,
             isSplit,
-            splits: isSplit ? toOverrideSplits(splits) : null,
+            splits: isSplit ? toOverrideSplits(splits, {
+                  transferTargetAmountOf: (split) =>
+                    receivedAmountToSend(split, accounts, scheduledTransaction.currencyCode),
+                }) : null,
             autoPost: autoPostChoice,
           };
 
@@ -999,6 +1006,7 @@ export function OverrideEditorDialog({
                   currencyCode={scheduledTransaction.currencyCode}
                   onCreateCategory={onCreateCategory}
                   transactionDate={selectedDate}
+                  crossCurrencyTransfers
                 />
                 {/* Each investment line posts its template's lines (spec 2.4). */}
                 <ScheduledSplitChargeLinesSummary schedule={scheduledTransaction} />

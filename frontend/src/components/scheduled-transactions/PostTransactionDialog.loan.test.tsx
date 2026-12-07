@@ -133,8 +133,8 @@ const projection = (occ: LoanOccurrence): LoanOccurrencesProjection => ({
 });
 
 const accounts = [
-  { id: 'a1', name: 'Checking', currentBalance: 5000 },
-  { id: LOAN_ID, name: 'Loan', currentBalance: -100000, accountType: 'LOAN' },
+  { id: 'a1', name: 'Checking', currencyCode: 'CAD', currentBalance: 5000 },
+  { id: LOAN_ID, name: 'Loan', currencyCode: 'CAD', currentBalance: -100000, accountType: 'LOAN' },
 ] as any[];
 
 const props = (scheduledTransaction: any) => ({
