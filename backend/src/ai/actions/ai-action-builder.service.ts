@@ -44,6 +44,7 @@ import {
   UpdateTransactionDescriptor,
   UpdateTransferDescriptor,
   DeleteTransactionDescriptor,
+  DeleteCashLegSplitsDescriptor,
   UpdateInvestmentTransactionDescriptor,
   DeleteInvestmentTransactionDescriptor,
   PendingAiAction,
@@ -71,6 +72,7 @@ import {
   CreateTransactionPreview,
   UpdateTransactionPreview,
   DeleteTransactionPreview,
+  UnsplitCashLegPreview,
 } from "../../transactions/transactions.service";
 import {
   CreateTransferPreview,
@@ -761,6 +763,46 @@ export class AiActionBuilderService {
         isReconciled: preview.isReconciled,
         ...(preview.splitLine ? { splitLine: preview.splitLine } : {}),
         ...(preview.transferPair ? { transferPair: true as const } : {}),
+      },
+    };
+  }
+
+  /**
+   * The card for un-splitting an investment's cash side: it lists every line
+   * the commit removes, and a transfer line's account, whose leg goes too.
+   */
+  buildDeleteCashLegSplits(
+    userId: string,
+    preview: UnsplitCashLegPreview,
+  ): PendingAiAction {
+    const { actionId, expiresAt } = this.newEnvelope();
+    const descriptor: DeleteCashLegSplitsDescriptor = {
+      type: "delete_cash_leg_splits",
+      userId,
+      actionId,
+      expiresAt,
+      transactionId: preview.transactionId,
+      expectedRevision: preview.revision,
+    };
+    return {
+      actionId,
+      type: "delete_cash_leg_splits",
+      expiresAt,
+      descriptor,
+      signature: this.signingService.sign(descriptor),
+      preview: {
+        accountName: preview.accountName,
+        amount: preview.amount,
+        currencyCode: preview.currencyCode,
+        transactionDate: preview.transactionDate,
+        payeeName: preview.payeeName,
+        isReconciled: preview.isReconciled,
+        cashLegSplitLines: preview.lines.map((line) => ({
+          categoryName: line.categoryName,
+          transferAccountName: line.transferAccountName,
+          amount: line.amount,
+          memo: line.memo,
+        })),
       },
     };
   }

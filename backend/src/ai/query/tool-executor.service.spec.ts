@@ -3342,6 +3342,100 @@ describe("ToolExecutorService", () => {
       );
     });
 
+    describe("an empty splits list un-splits an investment's cash side", () => {
+      const unsplitPreview = {
+        transactionId: TXID,
+        accountName: "Brokerage Cash",
+        amount: -1000,
+        currencyCode: "USD",
+        transactionDate: "2026-02-01",
+        payeeName: null,
+        isReconciled: false,
+        revision: "R1",
+        lines: [
+          {
+            splitId: "s1",
+            categoryName: "Fees",
+            transferAccountName: null,
+            amount: -10,
+            memo: null,
+          },
+          {
+            splitId: "s2",
+            categoryName: null,
+            transferAccountName: "Checking",
+            amount: -990,
+            memo: null,
+          },
+        ],
+      };
+
+      beforeEach(() => {
+        transactions.previewUnsplitInvestmentCashLeg = jest
+          .fn()
+          .mockResolvedValue(unsplitPreview);
+      });
+
+      it("builds a delete_cash_leg_splits card from the shared preview, signed on its revision", async () => {
+        const result = await service.execute(userId, "manage_transactions", {
+          operation: "update",
+          items: [{ transactionId: TXID, splits: [] }],
+        });
+        expect(result.isError).toBeUndefined();
+        expect(
+          transactions.previewUnsplitInvestmentCashLeg,
+        ).toHaveBeenCalledWith(userId, TXID);
+        expect(transactions.previewUpdate).not.toHaveBeenCalled();
+        expect(result.pendingAction?.type).toBe("delete_cash_leg_splits");
+        expect(result.pendingAction?.descriptor).toMatchObject({
+          transactionId: TXID,
+          expectedRevision: "R1",
+        });
+        expect(result.pendingAction?.preview.cashLegSplitLines).toHaveLength(2);
+        expect(result.summary).toContain("2 split lines will be removed");
+      });
+
+      it("surfaces the precondition's refusal for a row that is not a split cash side", async () => {
+        transactions.previewUnsplitInvestmentCashLeg.mockRejectedValueOnce(
+          new BadRequestException(
+            "Only the cash side of an investment transaction is un-split this way. Edit the split lines of any other transaction in the register.",
+          ),
+        );
+        const result = await service.execute(userId, "manage_transactions", {
+          operation: "update",
+          items: [{ transactionId: TXID, splits: [] }],
+        });
+        expect(result.isError).toBe(true);
+        expect(result.pendingAction).toBeUndefined();
+        expect(JSON.stringify(result.data)).toContain("Only the cash side");
+      });
+
+      it("refuses it beside another change, an attachment included, before reading the row", async () => {
+        const result = await service.execute(userId, "manage_transactions", {
+          operation: "update",
+          items: [{ transactionId: TXID, splits: [], attachments: [1] }],
+        });
+        expect(result.isError).toBe(true);
+        expect(JSON.stringify(result.data)).toContain(
+          "single update of that transaction",
+        );
+        expect(
+          transactions.previewUnsplitInvestmentCashLeg,
+        ).not.toHaveBeenCalled();
+      });
+
+      it("is refused by the input schema on a create", async () => {
+        const result = await service.execute(userId, "manage_transactions", {
+          operation: "create",
+          items: [{ accountName: "Checking", amount: -5, splits: [] }],
+        });
+        expect(result.isError).toBe(true);
+        expect(
+          transactions.previewUnsplitInvestmentCashLeg,
+        ).not.toHaveBeenCalled();
+      });
+    });
+
     it("auto-detects a transfer and builds an update_transfer card", async () => {
       transactions.findOne.mockResolvedValueOnce({
         id: TXID,
