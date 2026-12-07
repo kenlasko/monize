@@ -9,7 +9,7 @@ vi.mock('@/lib/user-settings', () => ({
 }));
 
 const updatePreferencesStore = vi.fn();
-let mockPreferences: { payeeContactLookupEnabled: boolean; internetAccessEnabled?: boolean } | null;
+let mockPreferences: { payeeContactLookupEnabled: boolean } | null;
 
 vi.mock('@/store/preferencesStore', () => ({
   usePreferencesStore: vi.fn(),
@@ -25,7 +25,7 @@ import toast from 'react-hot-toast';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockPreferences = { payeeContactLookupEnabled: false, internetAccessEnabled: true };
+  mockPreferences = { payeeContactLookupEnabled: false };
   (usePreferencesStore as unknown as Mock).mockImplementation((selector: any) =>
     selector({
       preferences: mockPreferences,
@@ -35,17 +35,6 @@ beforeEach(() => {
 });
 
 describe('PayeeContactLookupToggle', () => {
-  it('is shown off and disabled while the master internet switch is off', () => {
-    mockPreferences = { payeeContactLookupEnabled: true, internetAccessEnabled: false };
-    render(<PayeeContactLookupToggle lookupAvailable />);
-
-    const toggle = screen.getByRole('switch');
-    expect(toggle).toHaveAttribute('aria-checked', 'false');
-    expect(toggle).toBeDisabled();
-    expect(screen.getByText(/Allow internet access is off/)).toBeInTheDocument();
-    expect(userSettingsApi.updatePreferences).not.toHaveBeenCalled();
-  });
-
   it('is shown off and disabled when no source can answer', () => {
     // Deliberately NOT hidden. The sources are configured immediately above
     // this switch, so vanishing on the last one being switched off reads as a
@@ -61,7 +50,7 @@ describe('PayeeContactLookupToggle', () => {
   it('shows off even when the stored preference is on, without rewriting it', () => {
     // The preference survives: switching a source back on must restore the
     // setting the user chose, not silently leave it off.
-    mockPreferences = { payeeContactLookupEnabled: true, internetAccessEnabled: true };
+    mockPreferences = { payeeContactLookupEnabled: true };
     render(<PayeeContactLookupToggle lookupAvailable={false} />);
 
     expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
@@ -73,7 +62,7 @@ describe('PayeeContactLookupToggle', () => {
     // asked and nothing can answer. Only the last has earned the copy that
     // tells the reader to switch a source on -- and the first happens on every
     // load of this screen, under a Google Places row that is fully configured.
-    mockPreferences = { payeeContactLookupEnabled: true, internetAccessEnabled: true };
+    mockPreferences = { payeeContactLookupEnabled: true };
     render(<PayeeContactLookupToggle />);
 
     const toggle = screen.getByRole('switch');
@@ -139,7 +128,7 @@ describe('PayeeContactLookupToggle', () => {
   });
 
   it('renders on and disables the switch when asked', () => {
-    mockPreferences = { payeeContactLookupEnabled: true, internetAccessEnabled: true };
+    mockPreferences = { payeeContactLookupEnabled: true };
     render(<PayeeContactLookupToggle lookupAvailable disabled />);
     const toggle = screen.getByRole('switch');
     expect(toggle).toHaveAttribute('aria-checked', 'true');

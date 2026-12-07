@@ -1,5 +1,4 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
-import { internetAccessEnabledSql } from "../../external-lookups/internet-access.sql";
 import { tr } from "../../i18n/translate";
 import { ConfigService } from "@nestjs/config";
 import { DataSource, LessThan } from "typeorm";
@@ -478,19 +477,7 @@ export class AiInsightsService {
       }
     }
 
-    // A provider is usually a cloud service, so the daily job runs only for
-    // users with the master internet switch on.
-    if (ids.size === 0) return [];
-    const online = await withScopedDb(this.dataSource, (manager) =>
-      manager
-        .createQueryBuilder()
-        .select("u.id", "userId")
-        .from("users", "u")
-        .where(internetAccessEnabledSql("u.id"))
-        .getRawMany(),
-    );
-    const allowed = new Set(online.map((r: any) => r.userId as string));
-    return [...ids].filter((id) => allowed.has(id));
+    return [...ids] as string[];
   }
 
   private formatPctWithDirection(pct: number): string {

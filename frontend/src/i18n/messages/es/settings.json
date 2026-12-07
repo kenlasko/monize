@@ -128,7 +128,6 @@
   "preferences": {
     "heading": "Preferencias",
     "groups": {
-      "internet": "Internet",
       "languageRegion": "Idioma y región",
       "appearance": "Apariencia",
       "datesNumbers": "Fechas y números",
@@ -160,12 +159,6 @@
     "showWhatsNewTooltip": "Muestra un resumen de las notas de la versión la primera vez que inicias sesión después de que Monize se actualice a una nueva versión. Siempre puedes volver a abrirlo haciendo clic en el número de versión que aparece en la parte inferior de esta página o en la pantalla de inicio de sesión.",
     "lockReconciledLabel": "Bloquear transacciones conciliadas",
     "lockReconciledTooltip": "Mientras esto esté desactivado, Monize te avisa antes de un cambio que modificaría la fecha o el importe de una transacción conciliada y luego lo permite. Mientras esté activado, las transacciones conciliadas no se pueden editar, eliminar ni desconciliar. Desactívalo de nuevo para hacer una corrección.",
-    "internetAccessLabel": "Permitir acceso a internet",
-    "internetAccessTooltip": "Interruptor principal de todo lo que contacta con un servicio de internet: consultas en línea de precios y tipos de cambio, la búsqueda de contacto de beneficiarios, la sincronización bancaria automática, la revisión de buzones de recibos, las estadísticas diarias de IA y la redacción con IA de las curiosidades del panel. Mientras esté desactivado, todo ello permanece desactivado, sea cual sea su propia configuración. Desactivado por defecto.",
-    "internetAccessOffHelp": "El acceso a internet está desactivado, así que esto sigue desactivado. Active «Permitir acceso a internet» para elegirlo.",
-    "internetAccessOffNote": "Desactivado mientras «Permitir acceso a internet» esté desactivado (Configuración > Preferencias).",
-    "allowExternalLookupsLabel": "Consultar precios y tipos de cambio en línea",
-    "allowExternalLookupsTooltip": "Si está activado, Monize obtiene precios de valores, tipos de cambio, tipos de bonos, imágenes de noticias y logotipos de instituciones de servicios de internet. Si está desactivado (predeterminado), no se consulta nada en línea y Monize usa los precios y tipos que usted introduce.",
     "investmentDescriptionAsCashPayeeLabel": "Mostrar la descripción de la inversión como beneficiario del efectivo",
     "investmentDescriptionAsCashPayeeTooltip": "Si está activado, la fila de efectivo vinculada a una transacción de inversión muestra la descripción de la transacción como beneficiario (por ejemplo, el nombre del valor) y el texto generado, como «Dividend: ABC 10.00», pasa a la descripción de la fila de efectivo. Las transacciones sin descripción conservan el beneficiario generado. Se aplica a las transacciones que guarde después de activarlo; las filas de efectivo existentes no cambian.",
     "timeFormatLabel": "Formato de hora",

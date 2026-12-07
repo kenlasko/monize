@@ -134,12 +134,6 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
         email: "sf-writer@example.com",
       })
     ).id;
-    // The daily sync runs only for a user with the master internet switch on.
-    await harness.owner.query(
-      `INSERT INTO user_preferences (user_id, internet_access_enabled) VALUES ($1, true)
-         ON CONFLICT (user_id) DO UPDATE SET internet_access_enabled = true`,
-      [userId],
-    );
     localId = (
       await createTestAccount(harness.owner, userId, {
         currencyCode: "USD",

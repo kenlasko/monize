@@ -3,7 +3,6 @@ import { Test } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { ProviderHealthModule } from "./provider-health.module";
 import { ProviderHealthService } from "./provider-health.service";
-import { ExternalLookupPolicy } from "../external-lookups/external-lookup-policy";
 
 /**
  * Stands in for `TypeOrmModule.forRootAsync`, whose core module is `@Global()`
@@ -36,19 +35,6 @@ describe("ProviderHealthModule", () => {
     expect(module.get(ProviderHealthService)).toBeInstanceOf(
       ProviderHealthService,
     );
-  });
-
-  it("wires the internet lookup gate into the breaker", async () => {
-    // The gate is @Optional() so the breaker specs can use `new`; that also
-    // means a module that forgot to provide it would boot with every lookup
-    // allowed. Off by default holds only if the injector supplies it.
-    const module = await Test.createTestingModule({
-      imports: [FakeDatabaseModule, ProviderHealthModule],
-    }).compile();
-
-    const health = module.get(ProviderHealthService);
-    const policy = module.get(ExternalLookupPolicy);
-    expect((health as unknown as { lookups: unknown }).lookups).toBe(policy);
   });
 
   it("exports it, so a provider client in another module can inject it", async () => {

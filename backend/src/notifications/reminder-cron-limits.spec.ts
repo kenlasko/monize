@@ -80,7 +80,7 @@ describe("reminder cron limits", () => {
       ),
     );
   });
-  it.each(["docker-compose.dev.yml"])(
+  it.each(["docker-compose.dev.yml", "docker-compose.prod.yml"])(
     "forwards every knob into the backend in %s",
     (file) => {
       const source = readFileSync(join(__dirname, "../../..", file), "utf8");

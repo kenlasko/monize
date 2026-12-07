@@ -85,10 +85,7 @@ describe("UpdatesService", () => {
     // mock could not tell that from overwriting the whole row.
     preferencesRow = createUserPreferenceRepoMock(null);
     preferencesRepo = preferencesRow.repo;
-    // The check is opt-in; these suites exercise it switched on.
-    configGet = jest.fn((key: string) =>
-      key === "UPDATE_CHECK_ENABLED" ? "true" : undefined,
-    );
+    configGet = jest.fn().mockReturnValue(undefined);
 
     // A stand-in for `update_check_state` that answers the way the table does:
     // the conditional upsert is the claim, and what a later read returns is
@@ -432,34 +429,6 @@ describe("UpdatesService", () => {
       await service.scheduledRefresh();
 
       expect(fetchMock).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe("off by default", () => {
-    it("makes no request when UPDATE_CHECK_ENABLED is unset", async () => {
-      configGet.mockReturnValueOnce(undefined);
-
-      const module: TestingModule = await Test.createTestingModule({
-        providers: [
-          UpdatesService,
-          {
-            provide: DataSource,
-            useValue: createScopedDbMocks([[UserPreference, preferencesRepo]])
-              .dataSource,
-          },
-          {
-            provide: ConfigService,
-            useValue: { get: configGet },
-          },
-        ],
-      }).compile();
-
-      const unsetService = module.get<UpdatesService>(UpdatesService);
-      unsetService.onModuleInit();
-      await unsetService.scheduledRefresh();
-
-      expect(fetchMock).not.toHaveBeenCalled();
-      expect((await unsetService.getStatus("user-1")).disabled).toBe(true);
     });
   });
 

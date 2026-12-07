@@ -208,7 +208,6 @@ export class PayeeContactLookupService {
         select: {
           userId: true,
           payeeContactLookupEnabled: true,
-          internetAccessEnabled: true,
           language: true,
           defaultCurrency: true,
         },
@@ -220,10 +219,7 @@ export class PayeeContactLookupService {
       parts.push(`their default currency is ${prefs.defaultCurrency}`);
     }
     return {
-      // Off while the master internet switch is off, whatever the toggle stores.
-      enabled:
-        prefs?.payeeContactLookupEnabled === true &&
-        prefs.internetAccessEnabled === true,
+      enabled: prefs?.payeeContactLookupEnabled === true,
       hint: parts.length > 0 ? parts.join("; ") : undefined,
       locale: localeCodes(prefs?.language),
     };

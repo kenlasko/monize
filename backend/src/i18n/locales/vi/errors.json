@@ -816,7 +816,6 @@
     "comparisonSelectionEmpty": "Chọn ít nhất một chứng khoán hoặc chỉ số thị trường để so sánh",
     "exchangeRateNotPositive": "Tỷ giá phải lớn hơn không",
     "embeddedSplitAmountMismatch": "Phần chia này ghi {{ amount }}, nhưng {{ action }} {{ quantity }} @ {{ price }} quy đổi theo tỷ giá {{ rate }} ra {{ expected }}. Hãy dùng số tiền đó, hoặc cho biết tỷ giá bạn muốn dùng.",
-    "externalLookupsDisabled": "Tra cứu internet đang tắt. Hãy bật \"Cho phép truy cập internet\" và \"Tra cứu giá và tỷ giá trực tuyến\" trong Cài đặt, mục Tùy chọn, để đọc giá từ một trang web.",
     "quoteTableInvalidUrl": "Nhập địa chỉ http hoặc https đầy đủ, không có tên người dùng hoặc mật khẩu.",
     "quoteTablePrivateAddress": "Địa chỉ trỏ tới mạng riêng hoặc mạng cục bộ, điều này không được phép.",
     "quoteTableTooManyRedirects": "Trang đã chuyển hướng quá nhiều lần.",

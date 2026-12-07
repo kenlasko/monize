@@ -380,12 +380,6 @@ describe("investment category postings (integration)", () => {
     await dataSource.manager.update(Account, brokerageId, {
       currencyCode: "CAD",
     });
-    // A stored rate for the date: internet lookups are off by default, so
-    // nothing is fetched for the test user.
-    await dataSource.query(
-      `INSERT INTO exchange_rates (from_currency, to_currency, rate, rate_date)
-       VALUES ('USD', 'CAD', 1.3600, '2026-03-15') ON CONFLICT DO NOTHING`,
-    );
     await asUser(() =>
       service.create(userId, {
         accountId: brokerageId,

@@ -1757,8 +1757,6 @@ CREATE TABLE user_preferences (
     language VARCHAR(10) NOT NULL DEFAULT 'en', -- UI language; ISO 639-1 or BCP 47 tag matched against SUPPORTED_LOCALES
     last_client_timezone VARCHAR(64), -- Most recently reported X-Client-Timezone, used by cron jobs when timezone='browser'
     default_map_provider VARCHAR(20) NOT NULL DEFAULT 'device', -- which map service an address link opens; 'device' means decide from the platform
-    internet_access_enabled BOOLEAN NOT NULL DEFAULT false, -- master switch: while false every internet toggle of this user reads as off
-    allow_external_lookups BOOLEAN NOT NULL DEFAULT false, -- opt-in: the server may fetch quotes, exchange rates, bond series, thumbnails and favicons from the internet for this user
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT user_preferences_default_quote_provider_check
@@ -3049,7 +3047,7 @@ CREATE TABLE bank_sync_connections (
     auth_started_at TIMESTAMPTZ,
     external_session_id VARCHAR(255),
     valid_until TIMESTAMPTZ,
-    auto_sync BOOLEAN NOT NULL DEFAULT false,
+    auto_sync BOOLEAN NOT NULL DEFAULT true,
     last_error VARCHAR(500),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,

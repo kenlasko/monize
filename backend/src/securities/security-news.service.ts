@@ -1,4 +1,4 @@
-import { Injectable, Logger, Optional } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { UserPreference } from "../users/entities/user-preference.entity";
@@ -6,7 +6,6 @@ import { SecuritiesService } from "./securities.service";
 import { YahooFinanceService, SecurityNewsItem } from "./yahoo-finance.service";
 import { DEFAULT_QUOTE_PROVIDER } from "./providers/quote-provider.registry";
 import { QuoteProviderName } from "./providers/quote-provider.interface";
-import { ExternalLookupPolicy } from "../external-lookups/external-lookup-policy";
 
 /** An image fetched for a news thumbnail. */
 export interface FetchedThumbnail {
@@ -86,7 +85,6 @@ export class SecurityNewsService {
     private readonly dataSource: DataSource,
     private readonly securitiesService: SecuritiesService,
     private readonly yahoo: YahooFinanceService,
-    @Optional() private readonly lookups?: ExternalLookupPolicy,
   ) {}
 
   async getNews(
@@ -131,8 +129,6 @@ export class SecurityNewsService {
       .get(security.symbol)
       ?.items.find((item) => item.id === itemId)?.thumbnailUrl;
     if (!url || !this.isAllowedThumbnailHost(url)) return null;
-    // A picture is a lookup like any other: none while internet lookups are off.
-    if (this.lookups && !this.lookups.isAllowed()) return null;
     return this.fetchImage(url);
   }
 

@@ -40,35 +40,6 @@ export const TRACKED_PROVIDERS = {
 
 export type TrackedProviderId = keyof typeof TRACKED_PROVIDERS;
 
-/**
- * The providers that fetch a *value* -- a quote, a price history, an exchange
- * rate, a bond or benchmark series -- and so are refused while the caller has
- * not turned on internet lookups (`ExternalLookupPolicy`,
- * `user_preferences.allow_external_lookups`).
- *
- * Left out on purpose: Google Places (the payee contact lookup has its own
- * opt-in, `payee_contact_lookup_enabled`) and the two bank-sync aggregators
- * (a person connects a bank explicitly; that connection is the opt-in).
- */
-export const EXTERNAL_LOOKUP_PROVIDERS: ReadonlySet<TrackedProviderId> =
-  new Set<TrackedProviderId>([
-    "yahoo_finance",
-    "msn_finance",
-    "lse",
-    "deutsche_boerse",
-    "frankfurter_v2",
-    "nbp",
-    "gus",
-    "obligacjeskarbowe",
-    "treasurydirect",
-    "bls",
-  ]);
-
-/** Whether a provider id is gated by the internet lookup preference. */
-export function isExternalLookupProvider(provider: string): boolean {
-  return (EXTERNAL_LOOKUP_PROVIDERS as ReadonlySet<string>).has(provider);
-}
-
 /** The human name for a provider id, or the id itself for an unknown one. */
 export function providerLabel(provider: string): string {
   return (

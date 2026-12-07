@@ -1,6 +1,5 @@
 {
   "priceRefresh": {
-    "lookupsDisabled": "インターネット検索がオフのため、価格は更新されませんでした。設定 > 環境設定で「インターネットへのアクセスを許可」と「価格と為替レートをオンラインで取得」をオンにするか、価格を手動で入力してください。",
     "noneToUpdate": "更新する有価証券がありません",
     "updated": "{count, plural, one {# 件の有価証券の株価を更新しました} other {# 件の有価証券の株価を更新しました}}",
     "partialFailure": "株価の更新: {updated} 件成功、{failed} 件失敗{symbols}",

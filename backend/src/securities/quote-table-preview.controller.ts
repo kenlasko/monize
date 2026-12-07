@@ -120,13 +120,6 @@ export class QuoteTablePreviewController {
     }
     this.logger.warn(`Quote table preview refused: ${error.message}`);
     switch (error.reason) {
-      case "lookups-disabled":
-        return new BadRequestException(
-          tr(
-            "errors.securities.externalLookupsDisabled",
-            "Internet lookups are turned off. Turn on Allow internet access and Look up prices and exchange rates online in Settings, under Preferences, to read prices from a web page.",
-          ),
-        );
       case "invalid-url":
         return new BadRequestException(
           tr(

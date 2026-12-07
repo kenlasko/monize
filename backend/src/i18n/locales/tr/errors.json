@@ -816,7 +816,6 @@
     "comparisonSelectionEmpty": "Karşılaştırmak için en az bir menkul kıymet veya piyasa endeksi seçin",
     "exchangeRateNotPositive": "Döviz kuru sıfırdan büyük olmalıdır",
     "embeddedSplitAmountMismatch": "Bu bölünme {{ amount }} kaydediyor, ancak {{ action }} {{ quantity }} @ {{ price }} işlemi {{ rate }} kuruyla {{ expected }} eder. Bu tutarı kullanın veya kastettiğiniz döviz kurunu belirtin.",
-    "externalLookupsDisabled": "İnternet sorguları kapalı. Bir web sayfasından fiyat okumak için Ayarlar'da, Tercihler altında \"İnternet erişimine izin ver\" ve \"Fiyatları ve döviz kurlarını çevrimiçi al\" seçeneklerini açın.",
     "quoteTableInvalidUrl": "Kullanıcı adı veya parola içermeyen tam bir http veya https adresi girin.",
     "quoteTablePrivateAddress": "Adres özel veya yerel bir ağı gösteriyor; buna izin verilmez.",
     "quoteTableTooManyRedirects": "Sayfa çok fazla yönlendirme yaptı.",

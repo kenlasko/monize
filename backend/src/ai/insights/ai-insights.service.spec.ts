@@ -1318,45 +1318,5 @@ describe("AiInsightsService", () => {
         { relayProvider: "mcp_relay" },
       );
     });
-
-    it("generates only for users with the master internet switch on", async () => {
-      const configured = {
-        select: jest.fn().mockReturnThis(),
-        from: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
-        andWhere: jest.fn().mockReturnThis(),
-        getRawMany: jest
-          .fn()
-          .mockResolvedValue([
-            { userId: "11111111-1111-4111-8111-111111111111" },
-            { userId: "22222222-2222-4222-8222-222222222222" },
-          ]),
-      };
-      const online = {
-        select: jest.fn().mockReturnThis(),
-        from: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
-        getRawMany: jest
-          .fn()
-          .mockResolvedValue([
-            { userId: "11111111-1111-4111-8111-111111111111" },
-          ]),
-      };
-      scoped.manager.createQueryBuilder
-        .mockReturnValueOnce(configured)
-        .mockReturnValueOnce(online);
-      const generate = jest
-        .spyOn(service, "generateInsights")
-        .mockResolvedValue(undefined as never);
-
-      await service.handleDailyInsightGeneration();
-
-      expect(online.where).toHaveBeenCalledWith(
-        expect.stringContaining("internet_access_enabled = true"),
-      );
-      expect(generate.mock.calls.map((c) => c[0])).toEqual([
-        "11111111-1111-4111-8111-111111111111",
-      ]);
-    });
   });
 });

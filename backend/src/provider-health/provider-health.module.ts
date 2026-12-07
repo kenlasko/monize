@@ -1,5 +1,4 @@
 import { Module } from "@nestjs/common";
-import { ExternalLookupsModule } from "../external-lookups/external-lookups.module";
 import { ProviderHealthService } from "./provider-health.service";
 
 /**
@@ -10,15 +9,9 @@ import { ProviderHealthService } from "./provider-health.service";
  * alert cron lives in `NotificationsModule`, which owns every email in this
  * codebase; it reads `provider_health` directly and needs only the plain
  * `providerLabel` helper, so it imports nothing from this module.
- *
- * The breaker's gate is where the internet lookup opt-in
- * (`ExternalLookupPolicy`) is enforced: every value provider already asks
- * `assertAvailable` first.
  */
 @Module({
-  imports: [ExternalLookupsModule],
   providers: [ProviderHealthService],
-  // Re-exported so a module holding a value provider reaches the policy too.
-  exports: [ProviderHealthService, ExternalLookupsModule],
+  exports: [ProviderHealthService],
 })
 export class ProviderHealthModule {}

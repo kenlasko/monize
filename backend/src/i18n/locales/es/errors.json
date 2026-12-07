@@ -816,7 +816,6 @@
     "comparisonSelectionEmpty": "Seleccione al menos un valor o índice de mercado para comparar",
     "exchangeRateNotPositive": "El tipo de cambio debe ser mayor que cero",
     "embeddedSplitAmountMismatch": "Este desglose registra {{ amount }}, pero {{ action }} {{ quantity }} @ {{ price }} se convierte en {{ expected }} a un tipo de {{ rate }}. Usa ese importe, o indica el tipo de cambio que querías.",
-    "externalLookupsDisabled": "Las consultas por internet están desactivadas. Active «Permitir acceso a internet» y «Consultar precios y tipos de cambio en línea» en Configuración, en Preferencias, para leer precios de una página web.",
     "quoteTableInvalidUrl": "Introduce una dirección http o https completa, sin usuario ni contraseña.",
     "quoteTablePrivateAddress": "La dirección apunta a una red privada o local, lo que no está permitido.",
     "quoteTableTooManyRedirects": "La página redirigió demasiadas veces.",

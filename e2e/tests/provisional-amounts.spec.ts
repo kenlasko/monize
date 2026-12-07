@@ -16,8 +16,7 @@ import { chooseIconSelectOption } from '../helpers/select';
 // file, ends the estimate and both marks go.
 //
 // The rate comes from the deployment's rate provider for a fixed past date, so
-// the spec reads it back from the leg instead of hard-coding a figure. Internet
-// lookups are off by default, so the user turns them on first.
+// the spec reads it back from the leg instead of hard-coding a figure.
 
 const DATA_DIR = path.join(__dirname, '..', 'testdata', 'provisional-amounts');
 const USD_FILE = path.join(DATA_DIR, 'usd-checking.qif');
@@ -30,10 +29,6 @@ interface Accounts {
 }
 
 async function seedAccounts(api: ApiClient): Promise<Accounts> {
-  await api.patch('/users/preferences', {
-    internetAccessEnabled: true,
-    allowExternalLookups: true,
-  });
   // A fresh instance creates currencies on demand.
   await createCurrency(api, { code: 'EUR', name: 'Euro', symbol: '€' });
   const usd = await createAccount(api, {

@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { usePreferencesStore } from '@/store/preferencesStore';
 import {
   __resetPriceRefreshStateForTesting,
   getRefreshInProgress,
@@ -58,9 +57,6 @@ describe('runAutomaticPriceRefresh', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     __resetPriceRefreshStateForTesting();
-    usePreferencesStore.setState({
-      preferences: { allowExternalLookups: true, internetAccessEnabled: true } as never,
-    });
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(DURING_NYSE);
   });
@@ -96,16 +92,6 @@ describe('runAutomaticPriceRefresh', () => {
     expect(investmentsApi.refreshSelectedPrices).toHaveBeenCalledWith(['aapl', 'vod', 'btc']);
     expect(toast.success).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
-  });
-
-  it('asks for nothing while internet lookups are off', async () => {
-    usePreferencesStore.setState({ preferences: { allowExternalLookups: false } as never });
-    vi.mocked(investmentsApi.getSecurities).mockResolvedValue([sec('aapl', NYSE_SESSION)] as any);
-
-    await runAutomaticPriceRefresh();
-
-    expect(investmentsApi.getSecurities).not.toHaveBeenCalled();
-    expect(investmentsApi.refreshSelectedPrices).not.toHaveBeenCalled();
   });
 
   it('tells the price surfaces when a quote was written', async () => {

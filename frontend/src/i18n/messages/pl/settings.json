@@ -128,7 +128,6 @@
   "preferences": {
     "heading": "Preferencje",
     "groups": {
-      "internet": "Internet",
       "languageRegion": "Język i region",
       "appearance": "Wygląd",
       "datesNumbers": "Daty i liczby",
@@ -160,12 +159,6 @@
     "showWhatsNewTooltip": "Wyświetla podsumowanie informacji o wydaniu przy pierwszym logowaniu po zaktualizowaniu Monize do nowej wersji. Zawsze możesz otworzyć je ponownie, klikając numer wersji na dole tej strony lub na ekranie logowania.",
     "lockReconciledLabel": "Zablokuj uzgodnione transakcje",
     "lockReconciledTooltip": "Gdy ta opcja jest wyłączona, Monize ostrzega przed edycją, która zmieniłaby datę lub kwotę uzgodnionej transakcji, a potem ją dopuszcza. Gdy jest włączona, uzgodnionych transakcji nie można w ogóle edytować, usuwać ani cofać ich uzgodnienia. Wyłącz ją ponownie, aby wprowadzić poprawkę.",
-    "internetAccessLabel": "Zezwalaj na dostęp do internetu",
-    "internetAccessTooltip": "Główny przełącznik dla wszystkiego, co łączy się z usługą internetową: pobierania cen i kursów walut, wyszukiwania danych kontaktowych odbiorców, automatycznej synchronizacji bankowej, sprawdzania skrzynek z paragonami, codziennych analiz AI i redagowania przez AI ciekawostek na pulpicie. Gdy jest wyłączony, wszystko to pozostaje wyłączone, niezależnie od własnego ustawienia. Domyślnie wyłączony.",
-    "internetAccessOffHelp": "Dostęp do internetu jest wyłączony, więc ta opcja pozostaje wyłączona. Włącz „Zezwalaj na dostęp do internetu”, aby ją wybrać.",
-    "internetAccessOffNote": "Wyłączone, dopóki „Zezwalaj na dostęp do internetu” jest wyłączone (Ustawienia > Preferencje).",
-    "allowExternalLookupsLabel": "Pobieraj ceny i kursy walut z internetu",
-    "allowExternalLookupsTooltip": "Gdy ta opcja jest włączona, Monize pobiera z usług internetowych ceny papierów wartościowych, kursy walut, oprocentowanie obligacji, obrazy wiadomości i logo instytucji. Gdy jest wyłączona (domyślnie), nic nie jest pobierane z internetu, a Monize używa cen i kursów wprowadzonych przez Ciebie.",
     "investmentDescriptionAsCashPayeeLabel": "Pokazuj opis inwestycji jako odbiorcę wpisu gotówkowego",
     "investmentDescriptionAsCashPayeeTooltip": "Gdy opcja jest włączona, powiązany wpis gotówkowy transakcji inwestycyjnej pokazuje opis transakcji jako odbiorcę (na przykład nazwę papieru wartościowego), a wygenerowany tekst, taki jak „Dividend: ABC 10.00”, trafia do opisu wpisu gotówkowego. Transakcje bez opisu zachowują wygenerowanego odbiorcę. Dotyczy to transakcji zapisanych po włączeniu opcji; istniejące wpisy gotówkowe nie są zmieniane.",
     "timeFormatLabel": "Format czasu",
