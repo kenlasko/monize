@@ -952,6 +952,7 @@
     "confirm": "Hapus Pecahan",
     "loadFailed": "Gagal memuat baris pecahan",
     "success": "Pecahan transaksi kas dihapus. Lakukan perubahan Anda lagi.",
-    "failed": "Gagal menghapus pecahan transaksi kas"
+    "failed": "Gagal menghapus pecahan transaksi kas",
+    "changedSincePreview": "Transaksi ini berubah setelah barisnya ditampilkan, jadi tidak ada yang dihapus. Tinjau baris sebagaimana adanya sekarang dan pilih Hapus Pecahan lagi."
   }
 }

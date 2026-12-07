@@ -952,6 +952,7 @@
     "confirm": "Un-split",
     "loadFailed": "Failed to load the split lines",
     "success": "Cash transaction un-split. Make your change again.",
-    "failed": "Failed to un-split the cash transaction"
+    "failed": "Failed to un-split the cash transaction",
+    "changedSincePreview": "This transaction changed after its lines were shown, so nothing was removed. Review the lines as they are now and choose Un-split again."
   }
 }

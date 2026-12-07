@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { AxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -44,6 +45,10 @@ export function UnsplitCashLegDialog({
   const { formatDate } = useDateFormat();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Bumped when the commit was refused because the row changed after the
+  // preview was read: the preview is read again before anything is offered.
+  const [previewRound, setPreviewRound] = useState(0);
+  const [changedSincePreview, setChangedSincePreview] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -63,7 +68,7 @@ export function UnsplitCashLegDialog({
     return () => {
       current = false;
     };
-  }, [cashTransactionId, t]);
+  }, [cashTransactionId, previewRound, t]);
 
   // A response for another id (the dialog reopened on a second refusal) is
   // not this one's: it reads as still loading.
@@ -71,14 +76,25 @@ export function UnsplitCashLegDialog({
   const preview = state && 'preview' in state ? state.preview : null;
 
   const handleConfirm = async () => {
+    if (!preview) return;
     setSubmitting(true);
     try {
-      await transactionsApi.unsplitCashLeg(cashTransactionId);
+      // The revision the lines on screen were read at: a row changed since
+      // is refused before anything is removed.
+      await transactionsApi.unsplitCashLeg(cashTransactionId, preview.revision);
       toast.success(t('unsplitCashLeg.success'));
       onDone?.();
       onClose();
     } catch (error) {
-      showErrorToast(error, t('unsplitCashLeg.failed'));
+      if (error instanceof AxiosError && error.response?.status === 409) {
+        // What was shown is no longer what the commit would remove: read it
+        // again and ask once more, rather than committing something unseen.
+        setLoaded(null);
+        setChangedSincePreview(true);
+        setPreviewRound((round) => round + 1);
+      } else {
+        showErrorToast(error, t('unsplitCashLeg.failed'));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -119,6 +135,11 @@ export function UnsplitCashLegDialog({
       )}
       {preview && (
         <div className="space-y-4">
+          {changedSincePreview && (
+            <p className="text-sm text-amber-700 dark:text-amber-400" role="status">
+              {t('unsplitCashLeg.changedSincePreview')}
+            </p>
+          )}
           <p className="text-sm text-gray-600 dark:text-gray-300">{t('unsplitCashLeg.question')}</p>
           <KeyValueList
             rows={[

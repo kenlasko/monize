@@ -952,6 +952,7 @@
     "confirm": "Rimuovi Suddivisione",
     "loadFailed": "Impossibile caricare le righe di suddivisione",
     "success": "Suddivisione rimossa dall'operazione in contanti. Ripeti la modifica.",
-    "failed": "Impossibile rimuovere la suddivisione dall'operazione in contanti"
+    "failed": "Impossibile rimuovere la suddivisione dall'operazione in contanti",
+    "changedSincePreview": "Questa operazione è cambiata dopo che le sue righe sono state mostrate, quindi non è stato rimosso nulla. Controlla le righe come sono ora e scegli di nuovo Rimuovi Suddivisione."
   }
 }

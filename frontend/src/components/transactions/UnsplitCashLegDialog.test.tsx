@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import toast from 'react-hot-toast';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { render, screen, fireEvent, act } from '@/test/render';
 import { UnsplitCashLegDialog } from './UnsplitCashLegDialog';
 import { UnsplitCashLegHost } from './UnsplitCashLegHost';
@@ -72,7 +73,8 @@ describe('UnsplitCashLegDialog', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Un-split' }));
     });
-    expect(txApi.unsplitCashLeg).toHaveBeenCalledWith('leg-1');
+    // The commit carries the revision the shown lines were read at.
+    expect(txApi.unsplitCashLeg).toHaveBeenCalledWith('leg-1', 'R1');
     expect(toast.success).toHaveBeenCalled();
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -82,15 +84,55 @@ describe('UnsplitCashLegDialog', () => {
     const onClose = vi.fn();
     const onDone = vi.fn();
     txApi.unsplitCashLeg.mockRejectedValue({
-      response: { status: 409, data: { message: 'The transaction changed' } },
+      response: { status: 400, data: { message: 'This transaction is reconciled' } },
     });
     await renderDialog({ onClose, onDone });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Un-split' }));
     });
-    expect(toast.error).toHaveBeenCalledWith('The transaction changed');
+    expect(toast.error).toHaveBeenCalledWith('This transaction is reconciled');
     expect(onDone).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('reads the lines again when the row changed after they were shown, and commits only on a second confirm', async () => {
+    const onClose = vi.fn();
+    const onDone = vi.fn();
+    const changed = new AxiosError('Conflict', '409', undefined, undefined, {
+      status: 409,
+      data: { message: 'This transaction changed after the confirmation card was built' },
+      statusText: 'Conflict',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    });
+    const reread: UnsplitCashLegPreview = {
+      ...preview,
+      revision: 'R2',
+      lines: [...preview.lines, { splitId: 's3', categoryName: 'Interest', transferAccountName: null, amount: 5, memo: null }],
+    };
+    txApi.unsplitCashLeg.mockRejectedValueOnce(changed);
+    await renderDialog({ onClose, onDone });
+    txApi.previewUnsplitCashLeg.mockResolvedValue(reread);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Un-split' }));
+    });
+    await act(async () => {});
+
+    // Nothing was removed and nothing is toasted as a failure: the lines as
+    // they are now are shown, with why the person is asked again.
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(txApi.previewUnsplitCashLeg).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('status')).toHaveTextContent('changed after its lines were shown');
+    expect(screen.getByText('Interest: $5.00')).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Un-split' }));
+    });
+    expect(txApi.unsplitCashLeg).toHaveBeenLastCalledWith('leg-1', 'R2');
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 
   it('shows a failed preview as a failure with no Un-split button, never as an empty list', async () => {

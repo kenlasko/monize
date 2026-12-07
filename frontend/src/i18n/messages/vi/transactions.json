@@ -952,6 +952,7 @@
     "confirm": "Bỏ Chia",
     "loadFailed": "Không tải được các dòng phân chia",
     "success": "Đã bỏ chia giao dịch tiền mặt. Hãy thực hiện lại thay đổi của bạn.",
-    "failed": "Không bỏ chia được giao dịch tiền mặt"
+    "failed": "Không bỏ chia được giao dịch tiền mặt",
+    "changedSincePreview": "Giao dịch này đã thay đổi sau khi các dòng được hiển thị, nên không có gì bị xóa. Hãy xem lại các dòng như hiện tại và chọn Bỏ Chia lần nữa."
   }
 }
