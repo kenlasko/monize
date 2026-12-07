@@ -12715,6 +12715,46 @@ describe("TransactionsService", () => {
       expect(query.getRawMany).not.toHaveBeenCalled();
     });
 
+    it("reads an unfinished tag-key contains as no condition, as the register list does", async () => {
+      const { build } = registerQuery();
+      jest.spyOn(service["dataSource"], "transaction").mockImplementation(((
+        ...args: unknown[]
+      ) =>
+        (args[args.length - 1] as (m: unknown) => unknown)({
+          query: jest.fn().mockResolvedValue(partialRows),
+        })) as never);
+      const scoped = (tagKeyOp: "contains" | "notContains", term: string) =>
+        service.previewReportBulk("user-1", "delete", {
+          ...income,
+          reportCategoryScope: {
+            ...income.reportCategoryScope,
+            tagKey: "country",
+            tagKeyOp,
+            tagKeyValue: term,
+          },
+        });
+      const lastTagKeyFilter = () =>
+        (
+          build.mock.calls[build.mock.calls.length - 1]?.[2] as {
+            tagKeyFilter?: unknown;
+          }
+        ).tagKeyFilter;
+
+      // The bulk edit reaches the rows the register shows: an empty term is
+      // no tag-key condition on both, never LIKE '%%' (every row carrying
+      // the key, or none of them negated).
+      await scoped("notContains", "   ");
+      expect(lastTagKeyFilter()).toBeUndefined();
+      await scoped("contains", "");
+      expect(lastTagKeyFilter()).toBeUndefined();
+      await scoped("notContains", "usa");
+      expect(lastTagKeyFilter()).toEqual({
+        key: "country",
+        op: "notContains",
+        value: "usa",
+      });
+    });
+
     it("refuses a preview without the report scope", async () => {
       jest
         .spyOn(service["dataSource"], "transaction")

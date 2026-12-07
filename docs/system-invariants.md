@@ -11246,7 +11246,15 @@ Enforcement         transaction-search.guard.spec.ts fails an import of the
                     several statements is left to review. In those two
                     modules a contains pattern is built once, by
                     containsLikePattern in transaction-search.util.ts, which
-                    the builder's contains arms and the tag-key filter bind. The custom report's text
+                    the builder's contains arms and the tag-key filter bind.
+                    The tag-key filter never binds an empty term (`%%`, which
+                    matches every row carrying the key): parseTagKeyFilter
+                    reads a contains / notContains with a blank term as no
+                    condition (the register sends one before the term is
+                    typed), and buildTagKeyFilterClause throws on one
+                    (tag-key-filter.util.spec.ts). Both ordinary and
+                    report-scoped bulk selections use the same parser and
+                    clause as the register. The custom report's text
                     filters (the legacy searchText and the filter-group `text`
                     condition) go through the door at split grain (audit
                     A26-L12); before, they were a second LIKE door with `%` and

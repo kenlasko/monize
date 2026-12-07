@@ -1,6 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { tr } from "../i18n/translate";
 import { containsLikePattern } from "./transaction-search.util";
+import { boundCodePoints } from "../oauth/client-identity";
 
 /**
  * Filtering transactions by a KEY:VALUE tag key (see
@@ -48,8 +49,17 @@ export function buildTagKeyFilterClause(
     `POSITION(':' IN ${n}) > 1 AND LOWER(TRIM(SPLIT_PART(${n}, ':', 1))) = LOWER(:${p}Key)`;
 
   let valueCond: (n: string) => string;
-  if (filter.op === "contains" || filter.op === "notContains") {
-    params[`${p}Val`] = containsLikePattern((filter.value ?? "").trim());
+  if (tagKeyOpNeedsValue(filter.op)) {
+    const term = (filter.value ?? "").trim();
+    // LIKE '%%' would match (or, negated, exclude) every row carrying the
+    // key. An unfinished condition is no condition, decided once in
+    // parseTagKeyFilter; reaching here without a term is a caller bug.
+    if (term === "") {
+      throw new Error(
+        `buildTagKeyFilterClause: "${filter.op}" needs a non-empty term; build the filter with parseTagKeyFilter`,
+      );
+    }
+    params[`${p}Val`] = containsLikePattern(term);
     valueCond = (n) => `LOWER(${valueExpr(n)}) LIKE LOWER(:${p}Val)`;
   } else {
     // hasValue / noValue -> the key carries a non-empty value.
@@ -110,8 +120,16 @@ export const TAG_KEY_FILTER_OPS: readonly TagKeyFilterOp[] = [
 
 /**
  * Build a KEY:VALUE tag filter from the `tagKey` / `tagKeyOp` / `tagKeyValue`
- * query params. Returns undefined when no key is given. Validates the operator
- * and that contains/notContains carry a term.
+ * query params. Returns undefined when no key is given. Validates the key's
+ * length and the operator.
+ *
+ * A contains / notContains with an empty or whitespace-only term is NO
+ * condition (undefined), not an error: the register shows the term box only
+ * once that operator is picked and reloads on the pick, so the first request
+ * of every such filter carries no term. This is the one place that decision
+ * is made; every REST entry point (the register list, its export, the bulk
+ * selection) parses through here, so the register's rows, its balance regime
+ * and a bulk edit all see the same absence.
  */
 export function parseTagKeyFilter(
   tagKey?: string,
@@ -120,7 +138,7 @@ export function parseTagKeyFilter(
 ): TagKeyFilter | undefined {
   const key = (tagKey ?? "").trim();
   if (key === "") return undefined;
-  if (key.length > 100) {
+  if (Array.from(key).length > 100) {
     throw new BadRequestException(
       tr(
         "errors.params.maxLength",
@@ -142,16 +160,10 @@ export function parseTagKeyFilter(
   let value: string | undefined;
   if (tagKeyOpNeedsValue(op)) {
     value = (tagKeyValue ?? "").trim();
-    if (value === "") {
-      throw new BadRequestException(
-        tr(
-          "errors.params.isRequired",
-          'A value for "tagKeyValue" is required',
-          { param: "tagKeyValue" },
-        ),
-      );
-    }
-    value = value.slice(0, 200);
+    if (value === "") return undefined;
+    // Code points, not UTF-16 units: a unit slice can split an emoji into a
+    // lone surrogate that matches nothing.
+    value = boundCodePoints(value, 200).trim();
   }
 
   return { key, op, value };
