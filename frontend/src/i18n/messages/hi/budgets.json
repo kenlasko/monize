@@ -12,6 +12,8 @@
   "categoryForm": {
     "editTitle": "संपादित करें: {name}",
     "budgetAmount": "बजट राशि",
+    "includeSubcategories": "उपश्रेणियां शामिल करें",
+    "includeSubcategoriesTooltip": "इस श्रेणी की हर उस उपश्रेणी का खर्च भी गिनें जिसकी अपनी बजट पंक्ति नहीं है। जिस उपश्रेणी की अपनी पंक्ति है, उसका खर्च उसी पंक्ति पर रहता है, इसलिए कुछ भी दो बार नहीं गिना जाता।",
     "rolloverType": "रोलओवर प्रकार",
     "rolloverTypeTooltip": "खर्च की किसी श्रेणी में बची राशि अगली अवधि का बजट बढ़ाती है। बजट से अधिक खर्च होने पर अगली अवधि का बजट घटता है। आगे ले जाने की सीमा केवल बची हुई राशि पर लागू होती है।",
     "rolloverCap": "रोलओवर सीमा (वैकल्पिक)",
@@ -60,6 +62,7 @@
     "overPace": "गति से अधिक",
     "underPace": "गति से कम",
     "onPace": "गति पर",
+    "includesSubcategories": "उपश्रेणियों सहित",
     "rollover": "रोलओवर: {type}",
     "remaining": "{amount} शेष",
     "over": "{amount} अधिक",
@@ -288,6 +291,14 @@
     "amount": "नियोजित राशि",
     "submit": "जोड़ें"
   },
+  "addCategoryForm": {
+    "hint": "बजट के लिए एक श्रेणी चुनें। मूल श्रेणी अपनी उपश्रेणियों का खर्च भी गिन सकती है।",
+    "category": "श्रेणी",
+    "categoryPlaceholder": "एक श्रेणी चुनें",
+    "categoryRequired": "बजट के लिए श्रेणी चुनें",
+    "amount": "नियोजित राशि",
+    "submit": "जोड़ें"
+  },
   "transfersInAsIncome": {
     "label": "बाहर रखे गए खातों से आने वाले ट्रांसफ़र को आय गिनें",
     "hint": "बाहर रखे गए किसी खाते से इस बजट के खातों में भेजा गया पैसा आय गिना जाता है, उसमें से वापस भेजी गई राशि घटाकर। जिस खाते की अपनी ट्रांसफ़र पंक्ति है, उसे उसी पंक्ति में गिना जाता है।",
@@ -325,7 +336,10 @@
       "WANT": "इ",
       "SAVING": "ब"
     },
-    "fixedBadge": "निश्चित"
+    "fixedBadge": "निश्चित",
+    "includeSubcategories": "उपश्रेणियों सहित",
+    "includeSubcategoriesOf": "{name} की उपश्रेणियां शामिल करें",
+    "combineInto": "{name} में मिलाएं"
   },
   "wizardStrategy": {
     "title": "अपना बजट कॉन्फ़िगर करें",
@@ -603,6 +617,8 @@
       "income": "आय",
       "addTransferIncome": "ट्रांसफ़र आय जोड़ें",
       "addTransferIncomeTitle": "ट्रांसफ़र आय जोड़ें",
+      "addCategory": "श्रेणी जोड़ें",
+      "addCategoryTitle": "श्रेणी जोड़ें",
       "outsideTransferIncome": "इस बजट से बाहर के खातों से ट्रांसफ़र",
       "outsideTransferIncomeHint": "इस अवधि में गिना गया क्योंकि बजट अपने बाहर रखे गए खातों से आने वाले ट्रांसफ़र को आय गिनता है।",
       "expensesWithCount": "व्यय ({count})",
@@ -624,7 +640,9 @@
         "categoryRemoved": "श्रेणी बजट से हटा दी गई",
         "categoryRemoveFailed": "श्रेणी हटाने में विफल",
         "transferIncomeAdded": "ट्रांसफ़र आय जोड़ी गई",
-        "transferIncomeFailed": "ट्रांसफ़र आय नहीं जोड़ी जा सकी"
+        "transferIncomeFailed": "ट्रांसफ़र आय नहीं जोड़ी जा सकी",
+        "categoryAdded": "श्रेणी बजट में जोड़ी गई",
+        "categoryAddFailed": "श्रेणी जोड़ने में विफल"
       },
       "buckets": "बकेट",
       "unassignedBucket": "अनावंटित"

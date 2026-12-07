@@ -12,6 +12,8 @@
   "categoryForm": {
     "editTitle": "Edytuj: {name}",
     "budgetAmount": "Kwota budżetu",
+    "includeSubcategories": "Uwzględnij podkategorie",
+    "includeSubcategoriesTooltip": "Liczy także wydatki każdej podkategorii tej kategorii, która nie ma własnej pozycji budżetu. Podkategoria z własną pozycją zachowuje swoje wydatki na tej pozycji, więc nic nie jest liczone dwa razy.",
     "rolloverType": "Typ przenoszenia",
     "rolloverTypeTooltip": "Nadwyżka w kategorii wydatków zwiększa budżet na następny okres. Przekroczenie budżetu go zmniejsza. Limit przeniesienia dotyczy tylko nadwyżek.",
     "rolloverCap": "Limit przenoszenia (opcjonalnie)",
@@ -60,6 +62,7 @@
     "overPace": "Powyżej tempa",
     "underPace": "Poniżej tempa",
     "onPace": "Zgodnie z tempem",
+    "includesSubcategories": "Z podkategoriami",
     "rollover": "Przenoszenie: {type}",
     "remaining": "{amount} pozostało",
     "over": "{amount} przekroczenia",
@@ -288,6 +291,14 @@
     "amount": "Planowana kwota",
     "submit": "Dodaj"
   },
+  "addCategoryForm": {
+    "hint": "Wybierz kategorię do budżetu. Kategoria nadrzędna może też liczyć wydatki swoich podkategorii.",
+    "category": "Kategoria",
+    "categoryPlaceholder": "Wybierz kategorię",
+    "categoryRequired": "Wybierz kategorię do budżetu",
+    "amount": "Planowana kwota",
+    "submit": "Dodaj"
+  },
   "transfersInAsIncome": {
     "label": "Licz przelewy przychodzące z wykluczonych kont jako dochód",
     "hint": "Pieniądze przelane z wykluczonego konta na konta tego budżetu liczą się jako dochód, pomniejszone o to, co do niego wraca. Konto z własną linią przelewu jest liczone w tej linii.",
@@ -325,7 +336,10 @@
       "WANT": "Z",
       "SAVING": "O"
     },
-    "fixedBadge": "Stały"
+    "fixedBadge": "Stały",
+    "includeSubcategories": "Z podkategoriami",
+    "includeSubcategoriesOf": "Uwzględnij podkategorie kategorii {name}",
+    "combineInto": "Połącz w {name}"
   },
   "wizardStrategy": {
     "title": "Skonfiguruj swój budżet",
@@ -603,6 +617,8 @@
       "income": "Przychody",
       "addTransferIncome": "Dodaj dochód z przelewów",
       "addTransferIncomeTitle": "Dodaj dochód z przelewów",
+      "addCategory": "Dodaj kategorię",
+      "addCategoryTitle": "Dodaj kategorię",
       "outsideTransferIncome": "Przelewy z kont spoza tego budżetu",
       "outsideTransferIncomeHint": "Liczone w tym okresie, ponieważ budżet liczy przelewy przychodzące z wykluczonych kont jako dochód.",
       "expensesWithCount": "Wydatki ({count})",
@@ -624,7 +640,9 @@
         "categoryRemoved": "Kategoria usunięta z budżetu",
         "categoryRemoveFailed": "Nie udało się usunąć kategorii",
         "transferIncomeAdded": "Dodano dochód z przelewów",
-        "transferIncomeFailed": "Nie udało się dodać dochodu z przelewów"
+        "transferIncomeFailed": "Nie udało się dodać dochodu z przelewów",
+        "categoryAdded": "Kategoria dodana do budżetu",
+        "categoryAddFailed": "Nie udało się dodać kategorii"
       },
       "buckets": "Koperty",
       "unassignedBucket": "Nieprzypisane"

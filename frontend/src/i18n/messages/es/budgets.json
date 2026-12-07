@@ -12,6 +12,8 @@
   "categoryForm": {
     "editTitle": "Editar: {name}",
     "budgetAmount": "Monto del presupuesto",
+    "includeSubcategories": "Incluir subcategorías",
+    "includeSubcategoriesTooltip": "Cuenta también el gasto de cada subcategoría de esta categoría que no tenga su propia línea de presupuesto. Una subcategoría con su propia línea mantiene su gasto en esa línea, así que nada se cuenta dos veces.",
     "rolloverType": "Tipo de traspaso",
     "rolloverTypeTooltip": "Un excedente en una categoría de gastos aumenta el presupuesto del siguiente período. Un exceso de gasto lo reduce. El límite de traspaso solo se aplica a los excedentes.",
     "rolloverCap": "Límite de traspaso (opcional)",
@@ -60,6 +62,7 @@
     "overPace": "Por encima del ritmo",
     "underPace": "Por debajo del ritmo",
     "onPace": "En ritmo",
+    "includesSubcategories": "Incl. subcategorías",
     "rollover": "Traspaso: {type}",
     "remaining": "{amount} restante",
     "over": "{amount} excedido",
@@ -288,6 +291,14 @@
     "amount": "Importe previsto",
     "submit": "Añadir"
   },
+  "addCategoryForm": {
+    "hint": "Elija una categoría para presupuestar. Una categoría principal también puede contar el gasto de sus subcategorías.",
+    "category": "Categoría",
+    "categoryPlaceholder": "Elija una categoría",
+    "categoryRequired": "Elija la categoría que desea presupuestar",
+    "amount": "Importe previsto",
+    "submit": "Añadir"
+  },
   "transfersInAsIncome": {
     "label": "Contar como ingreso las transferencias entrantes desde cuentas excluidas",
     "hint": "El dinero transferido desde una cuenta excluida a las cuentas de este presupuesto cuenta como ingreso, menos lo que se devuelva a ella. Una cuenta con su propia línea de transferencia se cuenta en esa línea.",
@@ -325,7 +336,10 @@
       "WANT": "D",
       "SAVING": "A"
     },
-    "fixedBadge": "Fijo"
+    "fixedBadge": "Fijo",
+    "includeSubcategories": "Incl. subcategorías",
+    "includeSubcategoriesOf": "Incluir las subcategorías de {name}",
+    "combineInto": "Combinar en {name}"
   },
   "wizardStrategy": {
     "title": "Configura tu presupuesto",
@@ -603,6 +617,8 @@
       "income": "Ingresos",
       "addTransferIncome": "Añadir ingreso por transferencia",
       "addTransferIncomeTitle": "Añadir ingreso por transferencia",
+      "addCategory": "Añadir categoría",
+      "addCategoryTitle": "Añadir categoría",
       "outsideTransferIncome": "Transferencias desde cuentas fuera de este presupuesto",
       "outsideTransferIncomeHint": "Contado en este período porque el presupuesto cuenta como ingreso las transferencias entrantes desde sus cuentas excluidas.",
       "expensesWithCount": "Gastos ({count})",
@@ -624,7 +640,9 @@
         "categoryRemoved": "Categoría quitada del presupuesto",
         "categoryRemoveFailed": "No se pudo quitar la categoría",
         "transferIncomeAdded": "Ingreso por transferencia añadido",
-        "transferIncomeFailed": "No se pudo añadir el ingreso por transferencia"
+        "transferIncomeFailed": "No se pudo añadir el ingreso por transferencia",
+        "categoryAdded": "Categoría añadida al presupuesto",
+        "categoryAddFailed": "No se pudo añadir la categoría"
       },
       "buckets": "Bolsillos",
       "unassignedBucket": "Sin asignar"

@@ -36,6 +36,7 @@
     "income": "Inkomsten",
     "expense": "Uitgaven",
     "budgetThisMonth": "Budget deze maand",
+    "budgetThisMonthIncludedIn": "Budget deze maand, geteld in {name}",
     "budgetProgress": "{spent} van {budgeted}",
     "transactions": "Transacties",
     "averageAmount": "Gemiddeld bedrag",

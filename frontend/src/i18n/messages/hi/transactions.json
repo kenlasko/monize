@@ -36,6 +36,7 @@
     "income": "आय",
     "expense": "व्यय",
     "budgetThisMonth": "इस महीने का बजट",
+    "budgetThisMonthIncludedIn": "इस महीने का बजट, {name} में गिना गया",
     "budgetProgress": "{budgeted} में से {spent}",
     "transactions": "लेन-देन",
     "averageAmount": "औसत राशि",

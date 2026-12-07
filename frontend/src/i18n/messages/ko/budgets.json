@@ -12,6 +12,8 @@
   "categoryForm": {
     "editTitle": "편집: {name}",
     "budgetAmount": "예산 금액",
+    "includeSubcategories": "하위 카테고리 포함",
+    "includeSubcategoriesTooltip": "이 카테고리의 하위 카테고리 중 자체 예산 항목이 없는 모든 하위 카테고리의 지출도 집계합니다. 자체 항목이 있는 하위 카테고리의 지출은 그 항목에 남으므로 중복 집계되지 않습니다.",
     "rolloverType": "이월 유형",
     "rolloverTypeTooltip": "지출 카테고리에서 남은 금액은 다음 기간의 예산에 더해집니다. 초과 지출액은 다음 기간의 예산에서 차감됩니다. 이월 한도는 남은 금액에만 적용됩니다.",
     "rolloverCap": "이월 한도 (선택)",
@@ -60,6 +62,7 @@
     "overPace": "진도 초과",
     "underPace": "진도 미달",
     "onPace": "진도 적절",
+    "includesSubcategories": "하위 카테고리 포함",
     "rollover": "이월: {type}",
     "remaining": "{amount} 남음",
     "over": "{amount} 초과",
@@ -288,6 +291,14 @@
     "amount": "계획 금액",
     "submit": "추가"
   },
+  "addCategoryForm": {
+    "hint": "예산을 세울 카테고리를 선택하세요. 상위 카테고리는 하위 카테고리의 지출도 집계할 수 있습니다.",
+    "category": "카테고리",
+    "categoryPlaceholder": "카테고리 선택",
+    "categoryRequired": "예산을 세울 카테고리를 선택하세요",
+    "amount": "계획 금액",
+    "submit": "추가"
+  },
   "transfersInAsIncome": {
     "label": "제외된 계좌에서 들어오는 이체를 수입으로 계산",
     "hint": "제외된 계좌에서 이 예산의 계좌로 이체된 돈은 다시 돌려보낸 금액을 뺀 만큼 수입으로 계산됩니다. 자체 이체 항목이 있는 계좌는 그 항목에서 계산됩니다.",
@@ -325,7 +336,10 @@
       "WANT": "선",
       "SAVING": "저"
     },
-    "fixedBadge": "고정"
+    "fixedBadge": "고정",
+    "includeSubcategories": "하위 카테고리 포함",
+    "includeSubcategoriesOf": "{name}의 하위 카테고리 포함",
+    "combineInto": "{name}(으)로 합치기"
   },
   "wizardStrategy": {
     "title": "예산 구성",
@@ -603,6 +617,8 @@
       "income": "소득",
       "addTransferIncome": "이체 수입 추가",
       "addTransferIncomeTitle": "이체 수입 추가",
+      "addCategory": "카테고리 추가",
+      "addCategoryTitle": "카테고리 추가",
       "outsideTransferIncome": "이 예산 밖의 계좌에서 온 이체",
       "outsideTransferIncomeHint": "이 예산이 제외된 계좌에서 들어오는 이체를 수입으로 계산하므로 이번 기간에 포함되었습니다.",
       "expensesWithCount": "지출 ({count})",
@@ -624,7 +640,9 @@
         "categoryRemoved": "카테고리를 예산에서 제거했습니다",
         "categoryRemoveFailed": "카테고리를 제거하지 못했습니다",
         "transferIncomeAdded": "이체 수입을 추가했습니다",
-        "transferIncomeFailed": "이체 수입을 추가하지 못했습니다"
+        "transferIncomeFailed": "이체 수입을 추가하지 못했습니다",
+        "categoryAdded": "카테고리가 예산에 추가되었습니다",
+        "categoryAddFailed": "카테고리를 추가하지 못했습니다"
       },
       "buckets": "버킷",
       "unassignedBucket": "미배정"

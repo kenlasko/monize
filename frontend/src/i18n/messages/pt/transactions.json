@@ -36,6 +36,7 @@
     "income": "Receita",
     "expense": "Despesa",
     "budgetThisMonth": "Orçamento deste mês",
+    "budgetThisMonthIncludedIn": "Orçamento deste mês, contado em {name}",
     "budgetProgress": "{spent} de {budgeted}",
     "transactions": "Transações",
     "averageAmount": "Valor Médio",

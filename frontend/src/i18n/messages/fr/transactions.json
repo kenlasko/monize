@@ -36,6 +36,7 @@
     "income": "Revenu",
     "expense": "Dépense",
     "budgetThisMonth": "Budget de ce mois",
+    "budgetThisMonthIncludedIn": "Budget de ce mois, compté dans {name}",
     "budgetProgress": "{spent} sur {budgeted}",
     "transactions": "Transactions",
     "averageAmount": "Montant moyen",

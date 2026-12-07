@@ -36,6 +36,7 @@
     "income": "Pemasukan",
     "expense": "Pengeluaran",
     "budgetThisMonth": "Anggaran Bulan Ini",
+    "budgetThisMonthIncludedIn": "Anggaran Bulan Ini, dihitung di {name}",
     "budgetProgress": "{spent} dari {budgeted}",
     "transactions": "Transaksi",
     "averageAmount": "Jumlah Rata-rata",

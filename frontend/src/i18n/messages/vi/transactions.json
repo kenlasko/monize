@@ -36,6 +36,7 @@
     "income": "Thu nhập",
     "expense": "Chi tiêu",
     "budgetThisMonth": "Ngân sách tháng này",
+    "budgetThisMonthIncludedIn": "Ngân sách tháng này, tính trong {name}",
     "budgetProgress": "{spent} trên {budgeted}",
     "transactions": "Giao tác",
     "averageAmount": "Số tiền trung bình",

@@ -36,6 +36,7 @@
     "income": "Gelir",
     "expense": "Gider",
     "budgetThisMonth": "Bu Ayın Bütçesi",
+    "budgetThisMonthIncludedIn": "Bu Ayın Bütçesi, {name} içinde sayıldı",
     "budgetProgress": "{spent} / {budgeted}",
     "transactions": "İşlemler",
     "averageAmount": "Ortalama Tutar",

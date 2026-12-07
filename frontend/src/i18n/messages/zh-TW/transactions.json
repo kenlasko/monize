@@ -36,6 +36,7 @@
     "income": "收入",
     "expense": "支出",
     "budgetThisMonth": "本月預算",
+    "budgetThisMonthIncludedIn": "本月預算，計入 {name}",
     "budgetProgress": "{spent} / {budgeted}",
     "transactions": "交易",
     "averageAmount": "平均金額",

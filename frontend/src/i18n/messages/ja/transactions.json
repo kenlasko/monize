@@ -36,6 +36,7 @@
     "income": "収入",
     "expense": "支出",
     "budgetThisMonth": "今月の予算",
+    "budgetThisMonthIncludedIn": "今月の予算({name}に計上)",
     "budgetProgress": "{budgeted} 中 {spent}",
     "transactions": "取引",
     "averageAmount": "平均金額",

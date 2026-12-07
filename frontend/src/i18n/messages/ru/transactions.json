@@ -36,6 +36,7 @@
     "income": "Доход",
     "expense": "Расход",
     "budgetThisMonth": "Бюджет на этот месяц",
+    "budgetThisMonthIncludedIn": "Бюджет на этот месяц, учтено в {name}",
     "budgetProgress": "{spent} из {budgeted}",
     "transactions": "Проводки",
     "averageAmount": "Средняя сумма",

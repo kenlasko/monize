@@ -36,6 +36,7 @@
     "income": "Дохід",
     "expense": "Витрата",
     "budgetThisMonth": "Бюджет на цей місяць",
+    "budgetThisMonthIncludedIn": "Бюджет на цей місяць, враховано в {name}",
     "budgetProgress": "{spent} із {budgeted}",
     "transactions": "Транзакції",
     "averageAmount": "Середня сума",

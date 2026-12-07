@@ -36,6 +36,7 @@
     "income": "Einnahmen",
     "expense": "Ausgaben",
     "budgetThisMonth": "Budget diesen Monat",
+    "budgetThisMonthIncludedIn": "Budget diesen Monat, gezählt in {name}",
     "budgetProgress": "{spent} von {budgeted}",
     "transactions": "Buchungen",
     "averageAmount": "Durchschnittsbetrag",
