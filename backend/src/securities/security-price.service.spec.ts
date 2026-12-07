@@ -3932,7 +3932,8 @@ describe("SecurityPriceService", () => {
       const result = await service.backfillTransactionPrices();
 
       expect(result.processed).toBe(2);
-      expect(dataSourceMock.query).toHaveBeenCalledTimes(2);
+      // The read, one insert batch, and the INV-PRICE-001 cleanup.
+      expect(dataSourceMock.query).toHaveBeenCalledTimes(3);
       const insertCall = dataSourceMock.query.mock.calls[1];
       expect(insertCall[0]).toContain("INSERT INTO security_prices");
     });
@@ -3954,6 +3955,21 @@ describe("SecurityPriceService", () => {
       const [readSql] = dataSourceMock.query.mock.calls[0];
       expect(readSql).toContain(tradePriceInSecurityCurrencySql("it"));
       expect(readSql).toContain(tradePriceInSecurityCurrencySql("it2"));
+    });
+
+    it("removes a transaction-derived row whose day has trades but none in the security's currency", async () => {
+      dataSourceMock.query
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([[{ id: 7 }], 1]);
+
+      await service.backfillTransactionPrices();
+
+      const [deleteSql, params] = dataSourceMock.query.mock.calls[1];
+      expect(deleteSql).toContain("DELETE FROM security_prices");
+      expect(deleteSql).toMatch(/AND EXISTS[\s\S]*AND NOT EXISTS/);
+      expect(deleteSql).toContain(tradePriceInSecurityCurrencySql("it"));
+      expect(params[1]).not.toContain("manual");
+      expect(params[1]).not.toContain("bond_engine");
     });
   });
 

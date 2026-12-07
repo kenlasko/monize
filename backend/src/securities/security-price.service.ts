@@ -2545,13 +2545,43 @@ export class SecurityPriceService {
 
     const skipped = pairs.length - created;
 
+    // A day whose trades are all in another currency than the security's
+    // (INV-PRICE-001) writes nothing above, so a transaction-derived row an
+    // earlier pass stored for it from those trades is removed here, as
+    // upsertTransactionPrice removes it. Only such days: a transaction-derived
+    // row whose day has no trade at all is left alone.
+    const removedRows: unknown = await withScopedDb(this.dataSource, (m) =>
+      m.query(
+        `DELETE FROM security_prices sp
+         WHERE sp.source = ANY($2)
+           AND EXISTS (
+             SELECT 1 FROM investment_transactions it
+              WHERE it.security_id = sp.security_id
+                AND it.transaction_date = sp.price_date
+                AND it.action = ANY($1)
+                AND it.price IS NOT NULL
+                AND it.status != 'VOID')
+           AND NOT EXISTS (
+             SELECT 1 FROM investment_transactions it
+              WHERE it.security_id = sp.security_id
+                AND it.transaction_date = sp.price_date
+                AND it.action = ANY($1)
+                AND it.price IS NOT NULL
+                AND it.status != 'VOID'
+                AND ${tradePriceInSecurityCurrencySql("it")})
+         RETURNING sp.id`,
+        [MARKET_PRICED_TRADE_ACTIONS, TRANSACTION_SOURCES],
+      ),
+    );
+    const removed = returnedRows<{ id: number }>(removedRows).length;
+
     this.logger.log(
-      `Transaction price backfill completed: ${pairs.length} processed, ${created} created/updated, ${skipped} skipped`,
+      `Transaction price backfill completed: ${pairs.length} processed, ${created} created/updated, ${skipped} skipped, ${removed} removed (not in the security's currency)`,
     );
 
     // A maintenance pass over every user's transaction-derived prices; there is
     // no single owner to invalidate, so the whole memo goes.
-    if (created > 0) invalidateAllPortfolioSummaries();
+    if (created > 0 || removed > 0) invalidateAllPortfolioSummaries();
 
     return { processed: pairs.length, created, skipped };
   }

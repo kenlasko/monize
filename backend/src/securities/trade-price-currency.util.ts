@@ -24,15 +24,21 @@
  *   it twice; or
  * - the currency its rate is measured against is the security's own: the
  *   settlement currency, which is the linked cash row's, or for an embedded
- *   split line the split parent's (the same derivation as
- *   `investment-category-postings.ts`), and the row's own account's for a row
- *   that moved no cash.
+ *   split line the split parent's (as `investment-category-postings.ts` reads
+ *   it); for a row with neither (a reinvestment, an import that posted no
+ *   cash, a cash row since deleted) the account the API resolves the rate
+ *   against, `resolveSettlementCurrencyPair`: the funding account, else a
+ *   brokerage's linked cash account, else the row's own account.
  *
  * Anything else -- a cross-currency row at rate 1, or one storing no positive
  * rate -- is excluded: its price is in another currency, or nobody can say.
  * Converting it at the market rate for its date would be a second guess at
  * what the file did not record; a date with no row left keeps no
- * transaction-derived price at all, never a zero.
+ * transaction-derived price at all, never a zero. The exclusion is
+ * conservative where the row cannot say: a QIF/OFX row the importer could not
+ * rate, or a cash-free one it never rated, holds its price in the security's
+ * currency at rate 1 and is left out with the unconverted Money rows it cannot
+ * be told apart from (INV-PRICE-001, known gap).
  *
  * The fragment binds no parameters. `alias` is a literal table alias from the
  * caller's SQL, never user input.
@@ -53,7 +59,15 @@ export function tradePriceInSecurityCurrencySql(alias: string): string {
                 JOIN transactions tpc_parent
                   ON tpc_parent.id = tpc_split.transaction_id
                WHERE tpc_split.id = ${alias}.transaction_split_id),
-             (SELECT tpc_own.currency_code FROM accounts tpc_own
+             (SELECT tpc_fund.currency_code FROM accounts tpc_fund
+               WHERE tpc_fund.id = ${alias}.funding_account_id),
+             (SELECT COALESCE(
+                       CASE WHEN tpc_own.account_sub_type = 'INVESTMENT_BROKERAGE'
+                            THEN tpc_linked.currency_code END,
+                       tpc_own.currency_code)
+                FROM accounts tpc_own
+                LEFT JOIN accounts tpc_linked
+                  ON tpc_linked.id = tpc_own.linked_account_id
                WHERE tpc_own.id = ${alias}.account_id)
            )
     )`;

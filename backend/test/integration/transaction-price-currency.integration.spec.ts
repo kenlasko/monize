@@ -52,6 +52,13 @@ describe("transaction-derived prices are in the security's currency (integration
   const MIXED = "2026-03-05";
   /** No cash row, account CAD, rate 1: 138 CAD. */
   const NO_CASH_UNCONVERTED = "2026-03-06";
+  /**
+   * A REINVEST (no cash row) in a CAD brokerage whose linked cash account is
+   * USD: the API resolves USD -> USD and stores 1, so 103 is USD.
+   */
+  const LINKED_USD_REINVEST = "2026-02-26";
+  /** A BUY funded from the USD account whose cash row is gone, rate 1: 104 USD. */
+  const FUNDED_IN_USD = "2026-02-27";
 
   beforeAll(async () => {
     module = await createIntegrationModule([SecuritiesModule]);
@@ -112,20 +119,28 @@ describe("transaction-derived prices are in the security's currency (integration
     price: number,
     exchangeRate: number,
     transactionId: string | null,
+    options: {
+      accountId?: string;
+      action?: string;
+      fundingAccountId?: string;
+    } = {},
   ): Promise<void> {
     await dataSource.query(
       `INSERT INTO investment_transactions
          (user_id, account_id, security_id, transaction_id, action,
-          transaction_date, quantity, price, total_amount, exchange_rate)
-       VALUES ($1, $2, $3, $4, 'BUY', $5, 1, $6, $6, $7)`,
+          transaction_date, quantity, price, total_amount, exchange_rate,
+          funding_account_id)
+       VALUES ($1, $2, $3, $4, $8, $5, 1, $6, $6, $7, $9)`,
       [
         userId,
-        brokerageId,
+        options.accountId ?? brokerageId,
         securityId,
         transactionId,
         date,
         price,
         exchangeRate,
+        options.action ?? "BUY",
+        options.fundingAccountId ?? null,
       ],
     );
   }
@@ -212,11 +227,31 @@ describe("transaction-derived prices are in the security's currency (integration
       await cashRow(cadCashId, "CAD", MIXED, -140),
     );
     await buy(usdSecurityId, NO_CASH_UNCONVERTED, 138, 1, null);
+    const usdLinkedCashId = await investmentAccount(
+      "USD cash",
+      "USD",
+      AccountSubType.INVESTMENT_CASH,
+    );
+    const usdLinkedBrokerageId = await investmentAccount(
+      "Brokerage with USD cash",
+      "CAD",
+      AccountSubType.INVESTMENT_BROKERAGE,
+      usdLinkedCashId,
+    );
+    await buy(usdSecurityId, LINKED_USD_REINVEST, 103, 1, null, {
+      accountId: usdLinkedBrokerageId,
+      action: "REINVEST",
+    });
+    await buy(usdSecurityId, FUNDED_IN_USD, 104, 1, null, {
+      fundingAccountId: usdCashId,
+    });
     // A CAD security in the CAD brokerage: the same currency, rate 1.
     await buy(cadSecurityId, CONVERTED, 50, 1, null);
   });
 
   const EXPECTED_USD: [string, number][] = [
+    [LINKED_USD_REINVEST, 103],
+    [FUNDED_IN_USD, 104],
     [CONVERTED, 100],
     [SETTLED_IN_USD, 101],
     [MIXED, 102],
@@ -231,6 +266,8 @@ describe("transaction-derived prices are in the security's currency (integration
 
   it("upsertTransactionPrice writes the same, and nothing for a day with no qualifying row", async () => {
     for (const date of [
+      LINKED_USD_REINVEST,
+      FUNDED_IN_USD,
       CONVERTED,
       SETTLED_IN_USD,
       UNCONVERTED,
@@ -243,6 +280,23 @@ describe("transaction-derived prices are in the security's currency (integration
     }
 
     expect(await storedPrices(usdSecurityId)).toEqual(EXPECTED_USD);
+  });
+
+  it("backfillTransactionPrices removes a row an unconverted day left, and only such a row", async () => {
+    // 137 on the unconverted day is what the backfill stored before the
+    // filter; 99 on a day with no trade at all is not this pass's to judge.
+    await dataSource.query(
+      `INSERT INTO security_prices (security_id, price_date, close_price, source)
+       VALUES ($1, $2, 137, 'buy'), ($1, '2026-03-20', 99, 'buy')`,
+      [usdSecurityId, UNCONVERTED],
+    );
+
+    await withUserContext(userId, () => prices.backfillTransactionPrices());
+
+    expect(await storedPrices(usdSecurityId)).toEqual([
+      ...EXPECTED_USD,
+      ["2026-03-20", 99],
+    ]);
   });
 
   it("upsertTransactionPrice removes a transaction-derived row the unconverted trade left", async () => {
@@ -264,7 +318,7 @@ describe("transaction-derived prices are in the security's currency (integration
     const { txFallback } = await withUserContext(userId, () =>
       netWorth.loadValuationSeries(
         [usdSecurityId, cadSecurityId],
-        "2026-03-01",
+        "2026-02-01",
         "2026-03-31",
       ),
     );
