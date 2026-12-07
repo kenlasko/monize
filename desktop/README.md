@@ -201,17 +201,13 @@ The shell makes no request of its own.
 decision is in `src/shell/update-policy.ts` and `src/shell/version-policy.ts`.
 
 - **Where it looks.** electron-builder writes `resources/app-update.yml` from
-  the `publish` block of `electron-builder.yml` (GitHub, `zBeagles/monizeAUD`:
-  monizeAUD never updates from upstream Monize, whose installer would
-  replace the Australian changes).
+  the `publish` block of `electron-builder.yml` (GitHub, `kenlasko/monize`).
   The updater reads the latest release's `latest.yml`, then downloads the
   installer it names. A release must carry `Monize-Setup-<v>.exe`,
   `latest.yml` and `Monize-Setup-<v>.exe.blockmap`.
-- **When.** Only when the person chooses Check for updates in the tray.
-  monizeAUD makes no check at launch (`CHECK_FOR_UPDATES_ON_LAUNCH` in
-  `src/updater.ts`), so the app reaches GitHub only when asked; upstream
-  checks once after the stack first reaches `ready`. Never while a check or
-  a download is running, and not at all in a development run (below).
+- **When.** Once after the stack first reaches `ready`, and whenever the
+  person chooses Check for updates in the tray. Never while a check or a
+  download is running, and not at all in a development run (below).
 - **What the person sees.** The download runs in the background; the tray
   item reads "Downloading update... N%", then "Restart to update to <v>", and
   a notification says the update is ready. Nothing installs until the person

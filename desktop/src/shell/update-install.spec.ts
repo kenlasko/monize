@@ -69,7 +69,6 @@ async function world(): Promise<World> {
   const policy = createUpdatePolicy({
     updater,
     currentVersion: "1.21.0",
-    checkOnLaunch: true,
     ui: recordingUi(events),
     stopStack: () => {
       events.push("stop-stack");

@@ -22,7 +22,7 @@ import { followsPrereleases } from "./shell/version-policy";
  * electron-updater wired to `shell/update-policy.ts`, which makes every
  * decision. The feed is the GitHub provider that electron-builder writes into
  * `resources/app-update.yml` from the `publish` block of `electron-builder.yml`
- * (owner `zBeagles`, repo `monizeAUD`); nothing here names a URL.
+ * (owner `kenlasko`, repo `monize`); nothing here names a URL.
  *
  * Off in development unless `dev-app-update.yml` sits beside `package.json`:
  * its presence is the opt-in, and electron-updater reads the feed from it
@@ -30,12 +30,6 @@ import { followsPrereleases } from "./shell/version-policy";
  */
 
 export const DEV_UPDATE_CONFIG = "dev-app-update.yml";
-
-/**
- * monizeAUD reaches the internet only when the person asks: no update check
- * at launch, only the tray's Check for updates.
- */
-export const CHECK_FOR_UPDATES_ON_LAUNCH = false;
 
 export interface UpdaterOptions extends Pick<
   UpdatePolicyDeps,
@@ -78,7 +72,6 @@ export function createUpdater(options: UpdaterOptions): UpdatePolicy {
     ...options,
     updater,
     currentVersion: app.getVersion(),
-    checkOnLaunch: CHECK_FOR_UPDATES_ON_LAUNCH,
     log: {
       info: (message) => logger.info(message),
       warn: (message) => logger.warn(message),
@@ -112,7 +105,7 @@ export function createUpdater(options: UpdaterOptions): UpdatePolicy {
   logger.info(
     updater === null
       ? `Updates: off (development run without ${DEV_UPDATE_CONFIG}).`
-      : `Updates: on, from ${forced ? DEV_UPDATE_CONFIG : "app-update.yml"}; ${CHECK_FOR_UPDATES_ON_LAUNCH ? "checked at launch" : "checked only when asked"}; prereleases ${autoUpdater.allowPrerelease ? "followed" : "never offered"}.`,
+      : `Updates: on, from ${forced ? DEV_UPDATE_CONFIG : "app-update.yml"}; prereleases ${autoUpdater.allowPrerelease ? "followed" : "never offered"}.`,
   );
   return policy;
 }

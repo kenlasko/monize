@@ -29,19 +29,6 @@ describe("createUpdatePolicy", () => {
     expect(policy.state).toEqual({ kind: "up-to-date" });
   });
 
-  it("never checks by itself when checking on launch is off", async () => {
-    const { policy, updater, events } = policyHarness({ checkOnLaunch: false });
-    policy.stackReady();
-    policy.stackReady();
-    await tick();
-    expect(events).toEqual([]);
-    expect(policy.state).toEqual({ kind: "idle" });
-    // The person can still ask from the tray.
-    policy.menuAction();
-    await updater.settleCheck(notAvailable("1.21.0"));
-    expect(events).toEqual(["check", "ui:up-to-date"]);
-  });
-
   it("never starts a check while a check or a download is running", async () => {
     const { policy, updater, events } = policyHarness();
     policy.stackReady();

@@ -113,5 +113,5 @@ nsis:
 # release job (task C2).
 publish:
   provider: github
-  owner: zBeagles
-  repo: monizeAUD
+  owner: kenlasko
+  repo: monize

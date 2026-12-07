@@ -3,13 +3,6 @@
 </p>
 
 # Monize
-
-> [!NOTE]
-> **monizeAUD** is an Australian version of Monize, and it runs on a Windows
-> PC only: the app, its database and everything it needs are installed on
-> one computer, with no Docker and no server. See
-> [Install on a Windows PC](#install-on-a-windows-pc). Everything below the
-> install instructions describes upstream Monize, of which monizeAUD is a fork.
 > [!CAUTION] 
 > This project is 100% written by AI. I've done practically zero manual changes. I am not a programmer by trade, but have dabbled in various languages over the years. This gives me high-level awareness on coding practices, but **I AM NOT SKILLED IN THE LANGUAGES USED IN THIS PRODUCT**. I have spent months prompting Claude Code for features, updates, fixes and tweaks. I have taken steps to ensure this is secure as it can be, given the constraints. I've performed numerous security audits (both AI-prompted and 3rd party) and have implemented best-practice security measures as much as I can (including 2FA and OIDC support). Every build must pass NPM audits and security scans before publishing. However, I can't personally guarantee the security of this code. **YOU HAVE BEEN WARNED**. 
 
@@ -316,11 +309,11 @@ Highlights of the recent releases. Every version has full notes in [`docs/releas
 - Rate limiting and request throttling
 - Helmet security headers (with `DISABLE_HTTPS_HEADERS` option for plain HTTP deployments)
 - CORS protection
-- Demo mode with sample data and daily resets ([live demo](https://demo.monize.net))
+- Demo mode with sample data and daily resets ([try it](#try-it-with-demo-data))
 
 ## Screenshots
 
-Every screenshot comes from the built-in demo data ([`e2e/readme/README.md`](e2e/readme/README.md)), in the dark theme. Click a picture to open it at full size.
+Every screenshot comes from the built-in demo data ([Try It with Demo Data](#try-it-with-demo-data)), in the dark theme. Click a picture to open it at full size.
 
 ### Everyday money
 
@@ -503,10 +496,12 @@ monize/
 │   └── migrations/            # Incremental schema migrations
 ├── docs/                      # Contracts, guides, release notes and README images
 ├── e2e/                       # End-to-end tests, and the README screenshot capture (readme/)
-├── desktop/                   # The Windows app: installer, tray shell, bundled PostgreSQL
-├── helm/                      # Upstream's Helm chart, kept for the shared CI checks
-├── docker-compose.dev.yml     # Development environment (not for running monizeAUD)
+├── helm/                      # Helm charts for Kubernetes
+├── docker-compose.dev.yml     # Development environment
+├── docker-compose.prod.yml    # Production environment
+├── docker-compose.demo.yml    # Demo environment
 ├── docker-compose.e2e.yml     # End-to-end test environment
+├── docker-compose.ha.yml      # Multi-replica example (CLUSTER_MODE=multi)
 ├── docker-compose.zap.yml     # ZAP security-scan environment
 ├── .env.example               # Environment variables template
 └── README.md
@@ -514,61 +509,91 @@ monize/
 
 ## Getting Started
 
-### Install on a Windows PC
+### Prerequisites
 
-monizeAUD runs on one Windows 10 or 11 (64-bit) PC. The installer puts the
-frontend, the backend and PostgreSQL 18 in one app with a tray icon, installed
-for the current Windows account without administrator rights. Nothing is
-reachable from another computer: everything listens on `127.0.0.1`.
+- Docker and Docker Compose
+- Node.js 24 (for local development -- matches the container images)
+- PostgreSQL 16+ (if running without Docker)
 
-1. Get `Monize-Setup-<version>.exe` from the
-   [monizeAUD releases](https://github.com/zBeagles/monizeAUD/releases), or
-   build it yourself (below).
-2. Run it. The installer is not code-signed, so Windows SmartScreen warns
-   about it: choose **More info**, then **Run anyway**.
-3. Monize opens when the install finishes. Register the first account; it
-   becomes the administrator.
+### Quick Start with Docker
 
-What to know once it is installed:
-
-- **Data** lives in `%LOCALAPPDATA%\Monize` (`pgdata`, `attachments`,
-  `backups`, `logs`, `config.json`); the tray's "Move data folder..." moves
-  it. The secrets in `config.json` are generated on first start and
-  encrypted for the Windows account.
-- **Backups:** save the recovery key from the tray ("Export recovery
-  key..."), keep in-app backups off the PC, and for a full copy of the
-  instance use
-  [`desktop/scripts/Backup-Monize.ps1`](desktop/scripts/Backup-Monize.ps1).
-- **Updates come from monizeAUD only, and only when you ask.** The app never
-  checks for updates by itself; choose "Check for updates" in the tray. It
-  looks at the monizeAUD releases, never upstream Monize, so an update never
-  replaces the Australian changes.
-- **Same PC as upstream Monize for Windows:** both use the name "Monize" and
-  the same data folder, so install one or the other, not both. Installing
-  monizeAUD over upstream Monize keeps its data and upgrades the database.
-
-### Build the installer
-
-`desktop/README.md` ("The installer") is the full reference. In short, on a
-Windows PC with Node 24, Git for Windows, Visual Studio 2022 Build Tools (the
-C++ workload) and `cwebp` on `PATH`, from the repository root in PowerShell:
-
-```powershell
-cd backend;  npm ci; npm run build; cd ..
-cd frontend; npm ci; npm run build; cd ..
-cd desktop;  npm ci; npm run dist
+1. Clone the repository:
+```bash
+git clone git@github.com:kenlasko/monize.git
+cd monize
 ```
 
-The installer is `desktop\release\Monize-Setup-<version>.exe`.
+2. Copy environment variables:
+```bash
+cp .env.example .env
+```
 
-GitHub can build it instead: with Actions enabled on the repository, run the
-"CI Pipeline" workflow on a branch other than `main` (Actions > CI Pipeline >
-Run workflow). The "Desktop Windows Installer" job uploads the unsigned
-installer as an artifact of that run.
+3. Edit `.env` and configure. `JWT_SECRET` and `ENCRYPTION_KEY` ship empty, and
+   the backend will not start until both are filled in:
+   - `POSTGRES_PASSWORD` - secure database password
+   - `JWT_SECRET` - generate with `openssl rand -base64 32`
+   - `ENCRYPTION_KEY` - generate with `openssl rand -hex 32`
+   - `PUBLIC_APP_URL` - your public frontend URL
+   - `DISABLE_HTTPS_HEADERS=true` - required whenever Monize is reached over
+     plain `http://`, as in the `http://localhost:3001` address below (see
+     [Plain HTTP](#plain-http))
+   - OIDC settings (optional) for SSO authentication
 
-### Development Setup
+4. Start the application:
+```bash
+docker compose -f docker-compose.dev.yml up -d
+```
 
-For working on the code only; to use monizeAUD, install it as above.
+   The `-f` is required: every stack in this repository is an explicit target
+   (see the tree above) and there is no default Compose file to fall back on.
+
+5. Access the application:
+   - Frontend: http://localhost:3001
+   - Backend API: http://localhost:3000
+
+### Plain HTTP
+
+`DISABLE_HTTPS_HEADERS` is required whenever Monize is reached over plain
+`http://`, including the default `http://localhost:3001`. It defaults to `true`
+in `docker-compose.dev.yml` but to `false` in `docker-compose.prod.yml` and
+`docker-compose.ha.yml`, so for those stacks add it to `.env`:
+
+```bash
+DISABLE_HTTPS_HEADERS=true
+```
+
+Without it, Monize sends HSTS and COOP headers and `Secure` cookies that only
+work over HTTPS: the app shows an "HTTPS Required" banner, and when it is reached
+by anything other than `localhost` the browser will not keep the sign-in
+cookies, so signing in fails. Remove the setting once Monize is served over
+HTTPS.
+
+Running Monize behind a reverse proxy that serves HTTPS, such as
+[Traefik](https://traefik.io/traefik/), is recommended, but setting one up is
+outside the scope of this documentation.
+
+### Try It with Demo Data
+
+`docker-compose.demo.yml` turns on demo mode on top of the production stack.
+With the `.env` from steps 2 and 3:
+
+```bash
+docker compose -f docker-compose.prod.yml -f docker-compose.demo.yml up -d
+```
+
+On its first start the backend seeds a demo account (`demo@monize.com` /
+`Demo123!`) with twelve months of data: 15 accounts at five institutions, 36
+payees, about 450 transactions with splits and transfers, 10 scheduled
+transactions, 8 securities with price history and 4 custom reports. Demo mode
+turns off registration, fills in the sign-in form and resets the data every
+day at 4:00 AM UTC. The seed is in `backend/src/database/demo-seed-data/`.
+
+The screenshots in this README are made from that data by a Playwright script,
+which also adds tags, transaction rules, a budget, loans and other showcase data
+through the API. To make them again, see
+[`e2e/readme/README.md`](e2e/readme/README.md).
+
+### Development Setup (Without Docker)
 
 1. Install backend dependencies:
 ```bash
@@ -653,7 +678,7 @@ npm run dev
 | `AI_QUERY_MAX_TOOL_RESULT_CHARS` | Characters kept from one tool result, centrally managed provider only | `50000` |
 | `JWT_EXPIRATION` | JWT token expiration time | `15m` |
 | `REMEMBER_ME_DAYS` | Duration for "Remember Me" sessions (days) | `30` |
-| `DISABLE_HTTPS_HEADERS` | Disable HSTS and COOP headers and the `Secure` cookie flag. Required (`true`) when Monize is reached over plain HTTP (the Windows app sets it itself) | `false` |
+| `DISABLE_HTTPS_HEADERS` | Disable HSTS and COOP headers and the `Secure` cookie flag. Required (`true`) when Monize is reached over plain HTTP (see [Plain HTTP](#plain-http)) | `false` |
 | `DEMO_MODE` | Enable demo mode with sample data | `false` |
 | `BACKUP_CONTAINER_DIR` | Container folder automatic backups are written to (each user gets a `<ab>/<cd>/<user-id>/` folder underneath it) | `/data/backups` |
 | `BACKUP_HOST_DIR` | Host folder mapped to `BACKUP_CONTAINER_DIR` by docker-compose | `./monize/backups` |
@@ -669,11 +694,73 @@ reach them.
 
 ## Deployment
 
-monizeAUD is deployed one way: the Windows installer, see
-[Install on a Windows PC](#install-on-a-windows-pc). Upstream Monize's Docker
-Compose and Kubernetes deployments are not supported here; the production,
-demo and multi-replica compose files were removed. The development and test
-compose files remain because the automated tests run on them.
+### Docker Compose (Production)
+
+1. Create `.env` from the example and set production values:
+```bash
+cp .env.example .env
+# Edit .env: set NODE_ENV=production, strong passwords, your domain, etc.
+# Serving over plain http://? Also set DISABLE_HTTPS_HEADERS=true (see Plain HTTP)
+```
+
+2. Build and start:
+```bash
+docker compose -f docker-compose.prod.yml up -d
+```
+
+### Kubernetes
+
+The application is Kubernetes-ready with:
+- Health endpoints: `/api/v1/health/live` and `/api/v1/health/ready`
+- Standalone Next.js build for minimal image size
+- Environment-based configuration
+
+Example environment for K8s:
+```yaml
+# Frontend pod
+- name: INTERNAL_API_URL
+  value: "http://backend-svc:3000"
+- name: PUBLIC_APP_URL
+  value: "https://money.example.com"
+
+# Backend pod
+- name: PUBLIC_APP_URL
+  value: "https://money.example.com"
+```
+
+### Windows (single PC)
+
+For one Windows 10/11 x64 PC there is an installer with everything inside:
+the frontend, the backend and PostgreSQL 18 run as one app with a tray icon,
+installed for the current Windows account without administrator rights.
+
+- **Status:** in beta. The first official release of Monize for Windows
+  will be **1.22.0**; releases before it, including 1.21.0, have no Windows
+  installer.
+- **Download:** until 1.22.0, get the latest beta,
+  `Monize-Setup-<version>.exe`, from the one
+  [prerelease](https://github.com/kenlasko/monize/releases) named
+  "Windows beta". From 1.22.0 on, the installer is also on the
+  [latest release](https://github.com/kenlasko/monize/releases/latest). Until SignPath Foundation issues its certificate, the
+  installer is signed with a test certificate Windows does not trust, so
+  SmartScreen asks for confirmation. See the
+  [code signing policy](#code-signing-policy).
+- **Reachable from that PC only.** Everything binds `127.0.0.1`: no phone,
+  no other computer, no email (there are no SMTP settings), no OIDC. The
+  [Windows guide](https://www.monize.net/docs/windows#what-the-windows-app-cannot-do)
+  lists everything this rules out.
+- **Data** lives in `%LOCALAPPDATA%\Monize` (`pgdata`, `attachments`,
+  `backups`, `logs`, `config.json`); the tray's "Move data folder..." moves
+  it. The secrets in `config.json` are generated on first start and
+  encrypted for the Windows account.
+- **Backups:** save the recovery key from the tray ("Export recovery
+  key..."), keep in-app backups off the PC (they restore anywhere), and
+  for a full copy of the instance use
+  [`desktop/scripts/Backup-Monize.ps1`](desktop/scripts/Backup-Monize.ps1),
+  which restores under the same Windows account only. The guide's
+  [Backups and Disaster Recovery](https://www.monize.net/docs/windows#backups-and-disaster-recovery)
+  explains which copy restores where.
+- **Building it yourself:** [`desktop/README.md`](desktop/README.md).
 
 ## API Documentation
 

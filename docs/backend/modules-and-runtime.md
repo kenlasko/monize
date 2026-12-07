@@ -210,7 +210,7 @@ Replace a weak `JWT_SECRET` (the boot warning, the `JWT_SECRET_WEAK` alert or th
 5. **SQL, when no administrator can sign in**: typically the administrator has 2FA and no backup code left, so cannot reach User Management. Run it against the database as its owner or a superuser (the `POSTGRES_USER` the stack was created with; the application role is subject to row-level security), for that one account, then sign in and use step 4 for everyone else. It writes exactly what the admin reset writes.
 
    ```sql
-   -- psql, e.g. docker compose -f docker-compose.dev.yml exec postgres psql -U "$POSTGRES_USER" "$POSTGRES_DB"
+   -- psql, e.g. docker compose -f docker-compose.prod.yml exec postgres psql -U "$POSTGRES_USER" "$POSTGRES_DB"
    \set email 'admin@example.com'
    BEGIN;
    UPDATE users
