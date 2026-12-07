@@ -4,6 +4,7 @@ import { ScheduledTransaction } from "../scheduled-transactions/entities/schedul
 import { ScheduledTransactionSplit } from "../scheduled-transactions/entities/scheduled-transaction-split.entity";
 import { ScheduledTransactionPosting } from "../scheduled-transactions/entities/scheduled-transaction-posting.entity";
 import { LoanRateChange } from "../loan-rate-changes/entities/loan-rate-change.entity";
+import { LoanFee } from "../loan-fees/entities/loan-fee.entity";
 import { ACCOUNT_BALANCES_AS_OF_DATES_SQL } from "../common/ledger-balance.sql";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { loadLoanSettlementFacts } from "./loan-settlement-facts";
@@ -28,6 +29,7 @@ describe("loadLoanSettlementFacts", () => {
   let splits: Record<string, jest.Mock>;
   let postings: Record<string, jest.Mock>;
   let rateChanges: Record<string, jest.Mock>;
+  let loanFees: Record<string, jest.Mock>;
 
   const m = () => manager as unknown as EntityManager;
 
@@ -92,12 +94,25 @@ describe("loadLoanSettlementFacts", () => {
         .fn()
         .mockResolvedValue([{ effectiveDate: "2024-01-01", annualRate: 2 }]),
     };
+    loanFees = {
+      find: jest.fn().mockResolvedValue([
+        {
+          categoryId: "cat-insurance",
+          name: "Mortgage insurance",
+          calculation: "FIXED",
+          basis: "PER_PAYMENT",
+          amount: 50,
+          rate: null,
+        },
+      ]),
+    };
     manager = createScopedDbMocks([
       [Account, accounts],
       [ScheduledTransaction, schedules],
       [ScheduledTransactionSplit, splits],
       [ScheduledTransactionPosting, postings],
       [LoanRateChange, rateChanges],
+      [LoanFee, loanFees],
     ]).manager;
     manager.query.mockImplementation(async (sql: string, params: unknown[]) => {
       if (sql === ACCOUNT_BALANCES_AS_OF_DATES_SQL) {
@@ -147,8 +162,33 @@ describe("loadLoanSettlementFacts", () => {
     expect(accountLock).toBeLessThan(accountReread);
     expect(accountLock).toBeLessThan(orderOf(rateChanges.find));
     expect(accountLock).toBeLessThan(orderOf(splits.find));
+    expect(accountLock).toBeLessThan(orderOf(loanFees.find));
     expect(accountLock).toBeLessThan(orderOf(postings.find));
     expect(accountLock).toBeLessThan(debtRead);
+  });
+
+  it("reads a mortgage's fees in display order, for the planner to price at the slot", async () => {
+    const result = await loadLoanSettlementFacts(m(), userId, input, {
+      lock: true,
+    });
+    expect(loanFees.find).toHaveBeenCalledWith({
+      where: { accountId: loanId },
+      order: { sortOrder: "ASC", createdAt: "ASC" },
+    });
+    expect(result.kind === "facts" && result.fees).toEqual([
+      expect.objectContaining({ categoryId: "cat-insurance", amount: 50 }),
+    ]);
+  });
+
+  it("reads no fees for a loan that is not a mortgage", async () => {
+    accounts.findOne.mockResolvedValue(
+      account({ accountType: AccountType.LOAN }),
+    );
+    const result = await loadLoanSettlementFacts(m(), userId, input, {
+      lock: true,
+    });
+    expect(loanFees.find).not.toHaveBeenCalled();
+    expect(result.kind === "facts" && result.fees).toEqual([]);
   });
 
   it("takes no lock for a preview and reads the account once", async () => {

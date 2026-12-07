@@ -144,6 +144,8 @@
   "form": {
     "accountName": "Tên tài khoản",
     "accountType": "Loại tài khoản",
+    "icon": "Biểu tượng",
+    "iconNone": "Không có biểu tượng",
     "currency": "Tiền tệ",
     "currencyLocked": "Tiền tệ bị khóa vì tài khoản này đã có giao dịch. Thay đổi tiền tệ sẽ ngầm định đổi đơn vị của số dư hiện có.",
     "accountTypeKindLocked": "Tiền tệ bị khóa bởi các giao dịch của tài khoản này, nên tài khoản không thể chuyển giữa Ví tiền mã hóa và một loại tài khoản tiền pháp định.",
@@ -863,8 +865,6 @@
     "unknownValue": "không rõ",
     "summaryPerPayment": "{value} mỗi lần thanh toán, {calculation}",
     "summaryAnnual": "{value} mỗi năm, {calculation}",
-    "paymentMatchingConflict": "Khớp thanh toán chưa thể tất toán một khoản thanh toán có bao gồm phí. Hãy tắt khớp thanh toán hoặc xóa các khoản phí.",
-    "paymentMatchingNote": "Khoản thế chấp này có quy tắc khớp thanh toán. Khớp thanh toán chưa thể tất toán một khoản thanh toán có phí, nên không thể thêm phí khi quy tắc còn tồn tại.",
     "calculations": {
       "fixed": "Số tiền cố định",
       "percentCurrentBalance": "Phần trăm số dư hiện tại",

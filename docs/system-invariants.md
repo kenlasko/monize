@@ -120,7 +120,7 @@ implied.
 | INV-LOAN-008 | One settlement per scheduled occurrence, and the claim commits with the split | enforced |
 | INV-LOAN-009 | An annuity installment's payment is the one stated for its own due date | enforced |
 | INV-LOAN-010 | A loan's interest category and its managed payment template's interest line change together | enforced |
-| INV-LOAN-011 | A mortgage fee line is priced from its own terms at the installment's date, and the bill is the loan portion plus its fee lines | partial |
+| INV-LOAN-011 | A mortgage fee line is priced from its own terms at the installment's date, and the bill is the loan portion plus its fee lines | enforced |
 | INV-LOAN-HISTORY-001 | Historical loan interest counted as paid is ledger-backed | partial |
 | INV-BOND-001 | A bond's published terms, period rates, instruments and programs are immutable | enforced |
 | INV-BOND-002 | A missing bond rate is unknown, never substituted | enforced |
@@ -249,12 +249,12 @@ implied.
 | INV-RECEIPT-006 | One poll per mailbox at a time across replicas | enforced |
 | INV-RECEIPT-007 | An OAuth callback completes only the flow the same user started, once | enforced |
 | INV-RECEIPT-008 | A trade confirmation creates an investment transaction only through the review card and the confirm path | enforced |
-| INV-SEARCH-001 | A transaction search string has one door: one parser, one clause builder, escaped once | partial |
+| INV-SEARCH-001 | A transaction search string has one door: one parser, one clause builder, escaped once | enforced |
 | INV-SEARCH-002 | A single bare search term finds exactly what it found before the search syntax | enforced |
 | INV-SEARCH-003 | Every term of a search holds on the row the query counts; every call site searches at split grain | enforced |
 | INV-SEARCH-004 | Matching a search never multiplies a counted row | enforced |
 | INV-SEARCH-005 | The assistant's totals and rows read the search string alike | enforced |
-| INV-WTY-001 | A warranty never writes a ledger row, a balance or a holding | partial |
+| INV-WTY-001 | A warranty never writes a ledger row, a balance or a holding | enforced |
 | INV-WTY-002 | Every warranty status a surface prints is the server's, from one function | partial |
 | INV-WTY-003 | An attachment has exactly one transaction, warranty, shared-group or shared-entry parent; a transaction's attachments include linked warranty documents through one fragment | enforced |
 | INV-WTY-004 | Each warranty reminder threshold notifies once per (warranty, expiry date, threshold), across replicas | enforced |
@@ -1378,7 +1378,10 @@ Enforcement         CrossOwnerAccessService.assertAccessStillHeld, on the
                     cleared toggle (through the beforeWrite hook of the
                     TransactionsService operation it reuses; update, remove and
                     the toggle also refuse a row the owner moved out of the
-                    joint account). Delegation section and capability flags are
+                    joint account), and the joint category create (the
+                    beforeWrite hook of CategoriesService.create, which also
+                    re-reads categories_can_create FOR SHARE on the
+                    delegation). Delegation section and capability flags are
                     one conditional UPDATE keyed on the owner (A26-M05);
                     createDelegate's link reads the login FOR UPDATE.
 Concurrency scope   per delegation
@@ -1389,12 +1392,14 @@ Required tests      Under the unprivileged role with RLS enforced, the owner's
 Status              partial
 ```
 
-Open, by design of the 2026-10 remediation split: the joint category create
-(`JointCategoriesService.create`) still writes under the bypass with no
-in-transaction re-check, since `CategoriesService.create` has no hook yet; and
-`resetDelegatePassword` still checks "no other owner" in one transaction and writes
-the credential in another (its write half is changed by the auth stream; the link
-side of the serialization, `createDelegate` locking the login, is in place).
+Open, by design of the 2026-10 remediation split: `resetDelegatePassword` still
+checks "no other owner" in one transaction and writes the credential in another
+(its write half is changed by the auth stream; the link side of the
+serialization, `createDelegate` locking the login, is in place). The joint
+category create is closed: `JointCategoriesService.create` passes a
+`beforeWrite` hook to `CategoriesService.create`, and the recheck spec commits
+a revoke, a withdrawn capability and an un-shared account between its
+authorization and its write.
 
 ### INV-RECONCILE-001 -- while the strict lock is on, a reconciled transaction is not altered
 
@@ -4962,8 +4967,8 @@ Statement           A mortgage's configured fees (loan_fees) are lines of its
                     payment, or annual over the periods per year), in whole
                     minor units. The loan pricing divides only the loan
                     portion (the bill minus its fee lines), and every template
-                    rewrite, posting and projection answers the bill as the
-                    loan portion plus its fee lines.
+                    rewrite, posting, projection and settlement answers the
+                    bill as the loan portion plus its fee lines.
 Source of truth     loan_fees; the template's scheduled_transaction_splits,
                     read under the schedule row lock.
 Enforcement         priceLoanFee (backend/src/loan-installments/loan-fees.ts);
@@ -4971,7 +4976,11 @@ Enforcement         priceLoanFee (backend/src/loan-installments/loan-fees.ts);
                     loan portion (price-installment.ts); applyLoanTemplateRewrite
                     writes fee lines and parent together; the posting keeps the
                     stored fee lines (the bill shown is never resized);
-                    projectLoanOccurrences reprices them per slot.
+                    projectLoanOccurrences reprices them per slot;
+                    planLoanSettlement reprices them at the matched slot on
+                    the folded debt, writes them as their own lines and runs
+                    the amount policy over the loan portion, from fees
+                    loadLoanSettlementFacts reads after the settlement locks.
                     UNIQUE (account_id, category_id) on loan_fees; the fee
                     service refuses the interest category, and
                     planLoanInterestRelink refuses a fee's category.
@@ -4991,17 +5000,18 @@ Required tests      Met: loan-installments/loan-fees.spec.ts (pricing,
                     scheduled-transaction-loan.service.spec.ts (posting),
                     loan-fees/loan-fees.service.spec.ts (replace),
                     loan-mortgage-account.service.spec.ts (create),
-                    loan-interest-category.spec.ts, and against PostgreSQL
+                    loan-interest-category.spec.ts,
+                    plan-loan-settlement.spec.ts and
+                    loan-settlement-facts.spec.ts (settlement), and against
+                    PostgreSQL
                     test/integration/mortgage-fees.integration.spec.ts (the
                     replace, a fee-carrying posting and its advancement, the
-                    one-fee-per-category index).
-Known gaps          The settlement planner (payment matching) does not price
-                    fee lines and refuses such a template as managedTemplate
-                    missing. Fees and a matching rule are therefore refused
-                    together on the create, the payment setup, the rule create
-                    and the fee replace, so payment matching is not available
-                    to a fee-carrying mortgage until that phase lands.
-Status              partial
+                    one-fee-per-category index) and
+                    test/integration/mortgage-fee-settlement.integration.spec.ts
+                    (a fee-carrying settlement, its claim and the next slot).
+Known gaps          None known. Fees and a payment matching rule combine on
+                    every path (docs/specs/mortgage-fees.md section 8).
+Status              enforced
 ```
 
 ### INV-LOAN-HISTORY-001 -- historical loan interest counted as paid is ledger-backed
@@ -10416,6 +10426,16 @@ Enforcement         The action list is a closed union: RULE_ACTION_TYPES and
                     each leg through removeLockedTransactionLeg
                     (deletionBalanceEffect); redo of such a create is refused
                     (REDO_CREATE_WITH_LEGS) because the legs cannot be replayed.
+                    Both undos report the accounts they moved (undoRuleRun's
+                    affectedAccountIds; undoTransactionCreate returns the row's
+                    own account and each removed leg's, also when a scheduled
+                    posting's undo removes a posted transaction; a posted
+                    transfer or investment row, which no structural action
+                    restructures, reports none), and
+                    ActionHistoryService.undo and redo dispatch
+                    NetWorthService.triggerDebouncedRecalc for each one after
+                    the commit, never inside it (recomputeMovedAccounts,
+                    INV-CACHE-001).
                     A create by an actor who is not the owner
                     (JointRegisterService.create, the acting
                     POST /transactions and the acting scheduled post pass
@@ -10486,7 +10506,15 @@ Required tests      Present: rule-effects.spec.ts ("changes only category, payee
                     accounts") and rule-run-undo.spec.ts ("when the row's
                     structure is no longer the run's", "a transfer whose link
                     changed since the run") assert the undo of the create and of
-                    the run; rule-effects.structural.spec.ts
+                    the run; action-history.rule-run.spec.ts ("recomputes the
+                    net worth of every account the undo moved, after the
+                    commit", and none for a refused undo), the "a create that
+                    wrote legs in other accounts" block of
+                    action-history.service.spec.ts and
+                    action-history.scheduled-posting.spec.ts ("a posted
+                    transaction's moved accounts are recomputed after the
+                    commit") assert the after-commit net-worth dispatch of both
+                    undos; rule-effects.structural.spec.ts
                     ("structuralNotAllowed") and the "the owner's structural
                     rules on a grantee's create" block of
                     backend/test/integration/joint-accounts.integration.spec.ts
@@ -10495,18 +10523,15 @@ Required tests      Present: rule-effects.spec.ts ("changes only category, payee
                     Missing: a two-connection test of the run's account-lock
                     order (transaction-rules-run.structure-commit.spec.ts asserts
                     only that the locks are taken once, before the first write);
-                    no net-worth recompute is dispatched after
-                    the undo of a structural run, so the net-worth series can lag
-                    until the next recompute; a test for the target account
-                    closed between plan and write.
+                    a test for the target account closed between plan and
+                    write.
 Status              partial
 ```
 
-Status is `partial` because the undo of a structural run (and of a create that a
-rule restructured) reverses the counterpart balance but does not dispatch the
-net-worth recompute for the accounts it moved (INV-CACHE-001), and the
-closed-target-account race rolls the create back instead of skipping the action.
-It becomes `enforced` when both are closed with tests.
+Status is `partial` because the closed-target-account race rolls the create back
+instead of skipping the action. It becomes `enforced` when that is closed with a
+test. (The undo of a structural run, and of a create a rule restructured, now
+dispatches the net-worth recompute for every account it moved after the commit.)
 
 Lock order, stated as the code has it: a run takes its transaction-row locks
 (`lockTransactionRows`, ascending id), then every target account at once in
@@ -11089,17 +11114,24 @@ Source of truth     backend/src/transactions/apply-transaction-search.ts
                     docs/specs/advanced-search.md section 15).
 Enforcement         transaction-search.guard.spec.ts fails an import of the
                     parser or the builder (either vocabulary's) outside the
-                    door's three files, and a
-                    hand-built `%${...search...}%` pattern in the
-                    transactions and reports modules. The custom report's text
+                    door's three files, and a `%` wrapped around any value
+                    outside them in the transactions and reports modules: a
+                    `%` that opens or closes a template beside an
+                    interpolation (`%${v}`, `${v}%`), `'%' + v` or `v + '%'`
+                    with any operand but a plain literal (a concatenation
+                    the formatter wrapped is read as one line), `.concat`
+                    or SQL `CONCAT` with `'%'` (one level of nested
+                    parentheses), an array holding `'%'` and joined, a join
+                    on `'%'`, and `'%' ||` or `|| '%'` in SQL. The scan is
+                    lexical and per line pair: a pattern assembled over
+                    several statements is left to review. In those two
+                    modules a contains pattern is built once, by
+                    containsLikePattern in transaction-search.util.ts, which
+                    the builder's contains arms and the tag-key filter bind. The custom report's text
                     filters (the legacy searchText and the filter-group `text`
                     condition) go through the door at split grain (audit
                     A26-L12); before, they were a second LIKE door with `%` and
-                    `_` unescaped. The pattern scan is narrow: it catches
-                    a template literal whose interpolation names a search
-                    value, not a concatenated `'%' + q + '%'` or a template
-                    over a differently named variable; those are left to
-                    review.
+                    `_` unescaped.
                     The controller reads `search` through one searchParam
                     (string check, cut at MAX_SEARCH_LENGTH) on every endpoint.
 Concurrency scope   --
@@ -11107,14 +11139,12 @@ Retry semantics     --
 Crash semantics     --
 Failure response    A non-string `search` is a 400; more than 12 terms is a 400
                     (errors.transactions.searchTooManyTerms).
-Required tests      Source scan (the guard); unit cases for the controller cap.
-Status              partial
+Required tests      Source scan: transaction-search.guard.spec.ts, with a
+                    planted case per hand-built spelling and the
+                    non-patterns it must pass; unit cases for
+                    containsLikePattern and the controller cap.
+Status              enforced
 ```
-
-Status is `partial` because the import ban holds the door and the pattern scan
-does not hold every spelling of a hand-built pattern. It becomes `enforced` when
-the scan matches any `%` wrapped around a non-literal in a query parameter
-outside the builder.
 
 ### INV-SEARCH-002 -- a single bare term finds what it always found
 
@@ -11225,7 +11255,32 @@ Enforcement         warranties.guard.spec.ts walks every non-spec source under
                     convert-to-transfer), of AccountsService or its module,
                     HoldingsService, InvestmentTransactionsService or
                     SecuritiesModule, and any mention of those four service
-                    names; the failure message names WTY-001. The service
+                    names. Its ledgerEntityWriteOffences fails the same
+                    offence through an entity the module may import
+                    (Transaction, TransactionSplit, Account, Holding,
+                    InvestmentTransaction, or an import alias of one): a
+                    write call (save, insert, update, upsert, delete, remove,
+                    softDelete, softRemove, restore, recover, increment,
+                    decrement, clear) on a getRepository of one (as argument
+                    or generic) or a createQueryBuilder over one, directly,
+                    through a name whose nearest binding is one, or through
+                    a parameter typed Repository or a query builder of one;
+                    such a repository handed to another call or returned;
+                    an EntityManager or query-builder write naming one or its
+                    quoted table, public. prefix or not (update(X),
+                    insert().into(X), delete(), softDelete() or restore()
+                    then from(X)); create, preload or merge of one, or new
+                    of one; and raw SQL INSERT INTO, DELETE FROM, MERGE INTO,
+                    TRUNCATE or UPDATE ... SET on transactions,
+                    transaction_splits, accounts, holdings or
+                    investment_transactions, in any case, double-quoted or
+                    public-qualified. The scan reads the module's own source;
+                    a ledger repository bound to a name and passed to a
+                    helper outside the module is not followed (the import
+                    ban and review hold that). Warranty surfaces outside the
+                    module (the MCP and assistant warranty tools) read
+                    through WarrantiesService.
+                    The failure message names WTY-001. The service
                     reaches a purchase and a payee through their entities, by
                     read only (assertOwnedTransaction in
                     warranties.service.ts, loadLinkedTransactions in
@@ -11234,19 +11289,13 @@ Concurrency scope   --
 Retry semantics     --
 Crash semantics     --
 Failure response    --
-Required tests      Source scan: the guard, with planted offences as its
-                    negative control.
-Status              partial
+Required tests      Source scan: warranties.guard.spec.ts, with planted
+                    offences as its negative control (each import, each
+                    spelling of an entity write, each SQL write) and the
+                    module's own reads and its own-table writes as the
+                    positive control.
+Status              enforced
 ```
-
-Status is `partial` because the scan holds the writer services' door and not a
-write through an entity the module may import: a save on
-`getRepository(Transaction)`, or raw SQL writing `transactions`, `accounts` or
-`holdings` from inside `backend/src/warranties/`, would pass it. There is none
-(read on 2026-10-21: the module's two uses of the `Transaction` repository are a
-`findOne` and a select). It becomes `enforced` when the scan also fails a write
-call on those entities' repositories and an `INSERT`, `UPDATE` or `DELETE` that
-names one of those tables.
 
 ### INV-WTY-002 -- every warranty status is the server's
 

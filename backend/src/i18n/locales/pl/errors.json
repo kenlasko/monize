@@ -1144,8 +1144,7 @@
     "unpriceable": "Nie można obliczyć opłaty \"{{ name }}\": kredyt hipoteczny nie ma pierwotnego kapitału. Najpierw wpisz pierwotnie pożyczoną kwotę.",
     "ambiguousLine": "Zaplanowana płatność ma już kilka wierszy w kategorii opłaty \"{{ name }}\". Najpierw usuń dodatkowe wiersze z zaplanowanej płatności.",
     "mortgageOnly": "Opłaty mogą mieć tylko konta kredytów hipotecznych.",
-    "mortgageScheduleOnly": "Opłaty można dodać tylko do kredytu hipotecznego z zaplanowaną płatnością.",
-    "paymentMatchingUnsupported": "Dopasowywanie płatności nie może jeszcze rozliczyć płatności kredytu hipotecznego zawierającej opłaty. Wyłącz dopasowywanie płatności lub usuń opłaty."
+    "mortgageScheduleOnly": "Opłaty można dodać tylko do kredytu hipotecznego z zaplanowaną płatnością."
   },
   "help": {
     "pageNotFound": "Nie znaleziono strony pomocy",

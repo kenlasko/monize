@@ -434,17 +434,6 @@ export class LoanMortgageAccountService {
         ),
       );
     }
-    // The settlement does not price fee lines yet (mortgage-fees spec section
-    // 8), so a rule that could never settle a fee-carrying bill is refused
-    // rather than written.
-    if (paymentMatching && loanFees.length > 0) {
-      throw new BadRequestException(
-        tr(
-          "errors.loanFees.paymentMatchingUnsupported",
-          "Payment matching cannot settle a mortgage payment that includes fees yet. Turn off payment matching or remove the fees.",
-        ),
-      );
-    }
     // Refused before anything is written, as the rule create would refuse it.
     if (paymentMatching) {
       this.loanPaymentMatchingService.assertDefinable(

@@ -65,9 +65,20 @@ task list is [`mortgage-fees-tasks.md`](./mortgage-fees-tasks.md).
 
 - `website/docs/accounts.md`, "Mortgage Fees"; every locale translated.
 
-## Phase 4 (follow-up, not in this PR)
+## Phase 4: settlement by payment matching
 
-- Settlement of a fee-carrying template by payment matching (spec section 8).
+- Spec section 8. `loadLoanSettlementFacts` reads the fees after the locks;
+  `planLoanSettlement` identifies the fee lines, reprices them at the slot on
+  `debtBefore` (`priceInstallment`, purpose `settlement`), runs the amount
+  policy over the loan portion and writes one category line per fee;
+  `pricingColumn` records `fees` when there are any.
+- Remove the refusal of fees with payment matching from the mortgage create,
+  the payment setup, `createMatchingRule` and `LoanFeesService.replace`, its
+  catalog entry, and the form's and the fees panel's notes.
+- Run: `npm run test:unit -- plan-loan-settlement loan-settlement-facts
+  loan-payment loan-mortgage-account loan-fees`.
+- Observe: a bank debit of P&I + 50.00 + 166.67 matching a mortgage with the
+  two fees above settles as four lines, the fee lines on their categories.
 
 ## What should be observed
 

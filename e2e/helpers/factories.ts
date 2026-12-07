@@ -280,8 +280,12 @@ export function createScheduledTransaction(
     /** A transfer out of `accountId` into `transferAccountId`; the amount is the source leg (negative). */
     isTransfer?: boolean;
     transferAccountId?: string;
-    /** A split schedule; `amount` must be the sum of the lines. A line with `transferAccountId` moves money to that account. */
-    splits?: { amount: number; transferAccountId?: string }[];
+    /**
+     * A split schedule; `amount` must be the sum of the lines. A line with
+     * `transferAccountId` moves money to that account; one with `categoryId`
+     * is a category line (a paycheque's gross and deduction lines).
+     */
+    splits?: { amount: number; transferAccountId?: string; categoryId?: string }[];
   },
 ): Promise<CreatedScheduledTransaction> {
   return api.post<CreatedScheduledTransaction>('/scheduled-transactions', {
@@ -294,6 +298,36 @@ export function createScheduledTransaction(
     currencyCode: data.currencyCode ?? 'USD',
     frequency: data.frequency ?? 'MONTHLY',
     nextDueDate: data.nextDueDate ?? new Date().toISOString().slice(0, 10),
+  });
+}
+
+export interface CreatedPayrollDeductionRule {
+  id: string;
+  scheduledTransactionId: string;
+  categoryId: string;
+  yearlyMaximum: number;
+  resetDate: string;
+}
+
+/**
+ * A yearly maximum on one deduction line of a paycheque. The bill must be a
+ * split deposit whose `categoryId` line is negative; the line then supplies
+ * the expected amount, so none is sent.
+ */
+export function createPayrollDeductionRule(
+  api: ApiClient,
+  data: {
+    scheduledTransactionId: string;
+    categoryId: string;
+    yearlyMaximum: number;
+    resetDate?: string;
+  },
+): Promise<CreatedPayrollDeductionRule> {
+  return api.post<CreatedPayrollDeductionRule>('/payroll-deductions', {
+    scheduledTransactionId: data.scheduledTransactionId,
+    categoryId: data.categoryId,
+    yearlyMaximum: data.yearlyMaximum,
+    resetDate: data.resetDate ?? `${new Date().getUTCFullYear()}-01-01`,
   });
 }
 

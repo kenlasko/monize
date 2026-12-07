@@ -3073,6 +3073,32 @@ describe('TransactionsPage', () => {
       }
     });
 
+    it('discards a report review once its selection changes and reviews the new one', async () => {
+      mockSearchParams.value = 'reportSide=income';
+      mockBulkDelete.mockResolvedValue({ deleted: 1 });
+      try {
+        render(<TransactionsPage />);
+        await waitFor(() => expect(mockGetAll).toHaveBeenCalledWith(expect.objectContaining({ reportSide: 'income' })));
+        fireEvent.click(await screen.findByTestId('select-tx-1'));
+        fireEvent.click(await screen.findByTestId('select-all-matching'));
+        fireEvent.click(await screen.findByTestId('bulk-delete-btn'));
+        expect(await screen.findByTestId('confirm-report-review')).toBeInTheDocument();
+        // Deselecting a row after the preview leaves the old confirmation behind.
+        fireEvent.click(screen.getByTestId('select-tx-1'));
+        await waitFor(() => expect(screen.queryByTestId('confirm-report-review')).not.toBeInTheDocument());
+        expect(mockBulkDelete).not.toHaveBeenCalled();
+        fireEvent.click(await screen.findByTestId('bulk-delete-btn'));
+        await act(async () => { fireEvent.click(await screen.findByTestId('confirm-report-review')); });
+        expect(mockBulkDelete).toHaveBeenCalledOnce();
+        expect(mockBulkDelete).toHaveBeenCalledWith(expect.objectContaining({
+          mode: 'filter', excludedIds: ['tx-1'], previewDigest: 'reviewed',
+          reportCategoryScope: expect.objectContaining({ reportSide: 'income' }),
+        }));
+      } finally {
+        mockSearchParams.value = '';
+      }
+    });
+
     it.each(['ids', 'filter'] as const)('sends the report side and current filters for a category update in %s mode', async (mode) => {
       mockSearchParams.value = 'reportSide=income&startDate=2025-09-01&endDate=2025-09-30&hasAttachments=yes';
       mockBulkUpdate.mockResolvedValue({ updated: 1, skipped: 0, skippedReasons: [] });

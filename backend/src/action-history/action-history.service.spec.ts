@@ -27,6 +27,7 @@ import { Tag } from "../tags/entities/tag.entity";
 import { Account } from "../accounts/entities/account.entity";
 import { BondPriceService } from "../bonds/bond-price.service";
 import { HoldingsService } from "../securities/holdings.service";
+import { NetWorthService } from "../net-worth/net-worth.service";
 import { requestContextStorage } from "../common/request-context";
 
 jest.mock("../common/db/scoped-db", () =>
@@ -129,6 +130,7 @@ describe("ActionHistoryService", () => {
   let mockQueryRunner: Record<string, any>;
   let mockDataSource: Record<string, any>;
   let holdings: { rebuildAccountsFromTransactions: jest.Mock };
+  let netWorth: { triggerDebouncedRecalc: jest.Mock };
   let bondPrices: {
     clearEnginePrices: jest.Mock;
     publishClearedPrices: jest.Mock;
@@ -225,6 +227,7 @@ describe("ActionHistoryService", () => {
     holdings = {
       rebuildAccountsFromTransactions: jest.fn().mockResolvedValue(undefined),
     };
+    netWorth = { triggerDebouncedRecalc: jest.fn() };
     bondPrices = {
       clearEnginePrices: jest
         .fn()
@@ -242,6 +245,7 @@ describe("ActionHistoryService", () => {
         },
         { provide: BondPriceService, useValue: bondPrices },
         { provide: HoldingsService, useValue: holdings },
+        { provide: NetWorthService, useValue: netWorth },
       ],
     }).compile();
 
@@ -5429,6 +5433,15 @@ describe("ActionHistoryService", () => {
         expect(balanceWrites).toEqual([
           [expect.any(String), [-640.15, "loan", userId]],
         ]);
+        // Both accounts the undo moved get their net worth recomputed, after
+        // the commit (INV-CACHE-001).
+        expect(
+          netWorth.triggerDebouncedRecalc.mock.calls.map(([id]) => id).sort(),
+        ).toEqual(["acc-1", "loan"]);
+        expect(netWorth.triggerDebouncedRecalc).toHaveBeenCalledWith(
+          "loan",
+          userId,
+        );
       });
 
       it("removes the legs of transfer split lines, each reversed by its own amount", async () => {
@@ -5469,6 +5482,9 @@ describe("ActionHistoryService", () => {
             /SET current_balance = current_balance \+ \$1/.test(sql),
           ),
         ).toEqual([[expect.any(String), [-1200.5, "loan", userId]]]);
+        expect(
+          netWorth.triggerDebouncedRecalc.mock.calls.map(([id]) => id).sort(),
+        ).toEqual(["acc-1", "loan"]);
       });
 
       it("refuses, before any write, when the counterpart is reconciled and the strict lock is on", async () => {
@@ -5524,6 +5540,7 @@ describe("ActionHistoryService", () => {
             /SET current_balance = current_balance \+ \$1/.test(sql),
           ),
         ).toEqual([]);
+        expect(netWorth.triggerDebouncedRecalc).not.toHaveBeenCalled();
       });
 
       it("leaves a leg alone that is linked to another row, and a VOID leg moves nothing", async () => {
@@ -5570,6 +5587,12 @@ describe("ActionHistoryService", () => {
             /SET current_balance = current_balance \+ \$1/.test(sql),
           ),
         ).toEqual([]);
+        // The leg linked elsewhere was not removed; the VOID leg was, so its
+        // account is recomputed like the create's own (a no-op for net worth,
+        // which never counts a VOID row).
+        expect(
+          netWorth.triggerDebouncedRecalc.mock.calls.map(([id]) => id).sort(),
+        ).toEqual(["acc-1", "loan"]);
       });
     });
 

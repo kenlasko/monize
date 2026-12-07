@@ -699,15 +699,21 @@ describe("LoanPaymentSetupService", () => {
         );
       });
 
-      it("refuses payment matching on a mortgage with fees before anything is written", async () => {
+      it("sets payment matching up on a mortgage with fees: the settlement books the fee lines (spec section 8)", async () => {
         accountsRepository.findOne
           .mockResolvedValueOnce(mortgage())
           .mockResolvedValueOnce(mockSourceAccount);
 
-        await expect(
-          setup({ paymentMatching: { payeePattern: "*BANK*" } }),
-        ).rejects.toThrow(BadRequestException);
-        expect(scheduledTransactionsService.create).not.toHaveBeenCalled();
+        const result = await setup({
+          paymentMatching: { payeePattern: "*BANK*" },
+        });
+        expect(scheduledTransactionsService.create).toHaveBeenCalled();
+        expect(paymentMatching.createMatchingRuleReported).toHaveBeenCalledWith(
+          "user-1",
+          "mortgage-1",
+          { payeePattern: "*BANK*" },
+        );
+        expect(result.firstInstallmentAmount).toBe(1115);
       });
     });
 

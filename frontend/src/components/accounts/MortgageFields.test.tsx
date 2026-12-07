@@ -194,7 +194,7 @@ describe('MortgageFields', () => {
       ]);
     });
 
-    it('says fees and payment matching cannot be combined', () => {
+    it('combines fees with payment matching without a conflict warning', () => {
       render(
         <MortgageFields
           {...defaultProps}
@@ -203,7 +203,7 @@ describe('MortgageFields', () => {
           onLoanFeesChange={vi.fn()}
         />,
       );
-      expect(screen.getByRole('alert')).toHaveTextContent('Payment matching cannot settle');
+      expect(screen.queryByText(/cannot settle a payment that includes fees/)).not.toBeInTheDocument();
     });
 
     it('places the fees last, after the payment recognition fields', () => {

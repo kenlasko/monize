@@ -1,6 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import { tr } from "../i18n/translate";
-import { escapeLikePattern } from "./transaction-search.util";
+import { containsLikePattern } from "./transaction-search.util";
 
 /**
  * Filtering transactions by a KEY:VALUE tag key (see
@@ -49,7 +49,7 @@ export function buildTagKeyFilterClause(
 
   let valueCond: (n: string) => string;
   if (filter.op === "contains" || filter.op === "notContains") {
-    params[`${p}Val`] = `%${escapeLikePattern((filter.value ?? "").trim())}%`;
+    params[`${p}Val`] = containsLikePattern((filter.value ?? "").trim());
     valueCond = (n) => `LOWER(${valueExpr(n)}) LIKE LOWER(:${p}Val)`;
   } else {
     // hasValue / noValue -> the key carries a non-empty value.

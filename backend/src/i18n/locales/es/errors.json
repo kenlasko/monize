@@ -1144,8 +1144,7 @@
     "unpriceable": "No se puede calcular el gasto \"{{ name }}\": la hipoteca no tiene capital original. Introduce primero el importe que se pidió prestado originalmente.",
     "ambiguousLine": "El pago programado ya tiene varias líneas en la categoría del gasto \"{{ name }}\". Elimina primero las líneas sobrantes del pago programado.",
     "mortgageOnly": "Solo las cuentas de hipoteca pueden tener gastos.",
-    "mortgageScheduleOnly": "Solo se pueden añadir gastos a una hipoteca con su pago programado.",
-    "paymentMatchingUnsupported": "La conciliación de pagos todavía no puede liquidar un pago de hipoteca que incluye gastos. Desactiva la conciliación de pagos o elimina los gastos."
+    "mortgageScheduleOnly": "Solo se pueden añadir gastos a una hipoteca con su pago programado."
   },
   "help": {
     "pageNotFound": "Página de ayuda no encontrada",
