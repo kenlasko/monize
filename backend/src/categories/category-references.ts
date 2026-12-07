@@ -108,18 +108,6 @@ export const CATEGORY_REFERENCES = {
   "investment_transaction_charges.category_id": { policy: "clear" },
   "investment_transactions.income_category_id": { policy: "clear" },
   "scheduled_investment_charges.category_id": { policy: "clear" },
-  // A superannuation role is a preference, not data: deleting the category
-  // clears the role by the foreign key's ON DELETE SET NULL
-  // (docs/specs/superannuation.md section 3).
-  "superannuation_settings.employer_category_id": { policy: "clear" },
-  "superannuation_settings.salary_sacrifice_category_id": { policy: "clear" },
-  "superannuation_settings.personal_concessional_category_id": {
-    policy: "clear",
-  },
-  "superannuation_settings.non_concessional_category_id": { policy: "clear" },
-  "superannuation_settings.fees_category_id": { policy: "clear" },
-  "superannuation_settings.insurance_category_id": { policy: "clear" },
-  "superannuation_settings.tax_category_id": { policy: "clear" },
   "scheduled_transactions.investment_income_category_id": { policy: "clear" },
   "scheduled_transaction_splits.investment_income_category_id": {
     policy: "clear",

@@ -1185,9 +1185,5 @@
       "linkedAccounts": "लिंक किए गए खाते",
       "securities": "प्रतिभूतियाँ"
     }
-  },
-  "superannuation": {
-    "duplicateRoleCategory": "हर प्रकार के योगदान और कटौती के लिए अलग श्रेणी चुनें",
-    "notInvestmentAccount": "केवल निवेश खाता ही सुपरएन्युएशन फंड हो सकता है"
   }
 }

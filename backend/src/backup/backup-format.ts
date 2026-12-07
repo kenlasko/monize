@@ -423,9 +423,6 @@ export interface BackupData {
   payroll_deduction_rules?: Record<string, unknown>[];
   payroll_deduction_rule_periods?: Record<string, unknown>[];
   loan_fees?: Record<string, unknown>[];
-  /** Absent from an artifact written before superannuation existed. */
-  superannuation_funds?: Record<string, unknown>[];
-  superannuation_settings?: Record<string, unknown>[];
   /** Absent from an artifact written before charge lines existed. */
   investment_transaction_charges?: Record<string, unknown>[];
   /** Absent from an artifact written before scheduled trades held charge lines. */

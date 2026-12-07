@@ -6,10 +6,6 @@
       "payrollDeductions": {
         "title": "Deduções salariais",
         "description": "Defina máximos anuais para deduções como pensão e seguro de desemprego, e deixe o salário parar de as cobrar quando o máximo for atingido."
-      },
-      "superannuation": {
-        "title": "Aposentadoria (superannuation)",
-        "description": "Acompanhe as contribuições para seus fundos de aposentadoria em relação aos limites concessional e non-concessional, e as taxas, seguros e impostos que seus fundos descontam."
       }
     }
   },
@@ -112,73 +108,6 @@
       "createFailed": "Não foi possível criar a regra de dedução",
       "updateFailed": "Não foi possível atualizar a regra de dedução",
       "deleteFailed": "Não foi possível eliminar a regra de dedução"
-    }
-  },
-  "superannuation": {
-    "title": "Aposentadoria (superannuation)",
-    "subtitle": "Contribuições em relação aos seus limites e o que seus fundos descontam, para cada ano de 1º de julho a 30 de junho",
-    "backToTaxes": "Voltar para Impostos",
-    "loading": "Carregando aposentadoria...",
-    "year": {
-      "label": "Exercício {start}-{end}",
-      "previous": "Ano anterior",
-      "next": "Próximo ano"
-    },
-    "unconfigured": "Nada é contabilizado para {roles} até você escolher uma categoria nas configurações abaixo.",
-    "roles": {
-      "employer": "Empregador (SG)",
-      "salarySacrifice": "Sacrifício salarial",
-      "personalConcessional": "Pessoal (dedutível)",
-      "nonConcessional": "Non-concessional",
-      "fees": "Taxas",
-      "insurance": "Seguro",
-      "tax": "Imposto"
-    },
-    "caps": {
-      "concessional": "Contribuições concessional",
-      "concessionalHelp": "Contribuições antes dos impostos em todos os seus fundos: do empregador, sacrifício salarial e contribuições pessoais que você deduz.",
-      "nonConcessional": "Contribuições non-concessional",
-      "nonConcessionalHelp": "Contribuições após impostos em todos os seus fundos que você não deduz.",
-      "ofCap": "de {cap}",
-      "remaining": "Restam {amount} abaixo do limite",
-      "over": "{amount} acima do limite",
-      "knownSubtotal": "{amount} contabilizados até agora. Um fundo em outra moeda também tem contribuições, então o total e a margem restante não são exibidos.",
-      "foreignFund": "Um fundo em outra moeda detém parte deste total e não tem taxa de câmbio para a moeda do limite."
-    },
-    "funds": {
-      "fund": "Fundo",
-      "preservationUnknown": "Data de acesso não definida",
-      "preservedUntil": "Preservado até {date}",
-      "accessibleSince": "Acessível desde {date}",
-      "uncategorisedTransfers": "{fund}: {count, plural, one {# transferência recebida} other {# transferências recebidas}} totalizando {amount} não têm categoria, então não contam para nenhum limite. Dê a cada uma uma categoria de contribuição se foi uma contribuição."
-    },
-    "accounts": {
-      "title": "Fundos de aposentadoria",
-      "help": "Ative cada conta de investimento que seja um fundo de aposentadoria. O dinheiro e as posições continuam onde estão; o fundo apenas a adiciona a esta página.",
-      "toggle": "{name} é um fundo de aposentadoria",
-      "preservationDate": "Data de acesso",
-      "saveDate": "Salvar data",
-      "emptyTitle": "Ainda não há contas de investimento",
-      "emptyBody": "Crie uma conta de investimento para cada fundo de aposentadoria e ative-a aqui."
-    },
-    "settings": {
-      "title": "Limites e categorias",
-      "help": "Atualize os limites quando mudarem a cada 1º de julho.",
-      "defaultsHelp": "Estes são os limites de 2026-27 como ponto de partida. Confira e salve; atualize-os quando mudarem a cada 1º de julho.",
-      "concessionalCap": "Limite concessional",
-      "nonConcessionalCap": "Limite non-concessional",
-      "currency": "Moeda dos limites",
-      "categoriesTitle": "Categorias",
-      "categoriesHelp": "Escolha a categoria que você dá a cada tipo de lançamento nos seus fundos de aposentadoria. Contam os lançamentos de qualquer metade de um fundo que a tenham.",
-      "noCategory": "Não acompanhado",
-      "duplicateCategory": "Escolha uma categoria diferente para cada tipo de contribuição e dedução."
-    },
-    "toasts": {
-      "loadFailed": "Falha ao carregar a aposentadoria",
-      "settingsSaved": "Configurações de aposentadoria salvas",
-      "settingsSaveFailed": "Falha ao salvar as configurações de aposentadoria",
-      "fundSaved": "Fundo de aposentadoria atualizado",
-      "fundSaveFailed": "Falha ao atualizar o fundo de aposentadoria"
     }
   }
 }

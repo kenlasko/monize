@@ -1185,9 +1185,5 @@
       "linkedAccounts": "連携口座",
       "securities": "有価証券"
     }
-  },
-  "superannuation": {
-    "duplicateRoleCategory": "拠出と控除の種類ごとに別のカテゴリを選択してください",
-    "notInvestmentAccount": "スーパーアニュエーション・ファンドにできるのは投資口座だけです"
   }
 }

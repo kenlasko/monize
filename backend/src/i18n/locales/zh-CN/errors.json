@@ -1185,9 +1185,5 @@
       "linkedAccounts": "关联账户",
       "securities": "证券"
     }
-  },
-  "superannuation": {
-    "duplicateRoleCategory": "请为每种供款和扣款选择不同的类别",
-    "notInvestmentAccount": "只有投资账户才能作为养老金（superannuation）基金"
   }
 }

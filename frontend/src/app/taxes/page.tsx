@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { BuildingLibraryIcon, ChevronRightIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline';
+import { ChevronRightIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageLayout } from '@/components/layout/PageLayout';
@@ -20,12 +20,6 @@ const TAX_TOOLS = [
     href: '/taxes/payroll-deductions',
     Icon: ReceiptPercentIcon,
     anchor: tourAnchor(TOUR_ANCHORS.taxesPayrollDeductions),
-  },
-  {
-    key: 'superannuation',
-    href: '/taxes/superannuation',
-    Icon: BuildingLibraryIcon,
-    anchor: tourAnchor(TOUR_ANCHORS.taxesSuperannuation),
   },
 ] as const;
 
