@@ -109,7 +109,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-CRYPTO-001 an account's type and its currency's kind agree | **required** | -- | required | **required** | -- | -- | -- | -- |
 | INV-CRYPTO-002 a coin is priced only through its pair | **required** | -- | -- | -- | -- | -- | -- | -- |
 | INV-MONEY-001 precision is the currency's | **required** | **required** | **required** (`backend/test/integration/money-precision.integration.spec.ts`) | -- | -- | -- | -- | -- |
-| INV-PRICE-001 price in the security's currency | **required** | supporting | required (not yet met) | -- | -- | -- | **required** | optional |
+| INV-PRICE-001 price in the security's currency | **required** | supporting | required (transaction-derived path: `backend/test/integration/transaction-price-currency.integration.spec.ts`; a refused refresh leaving the previous row: not yet met) | -- | -- | -- | **required** | optional |
 | INV-TRADE-001 executed total is the fact | **required** | -- | required | -- | -- | -- | -- | optional |
 | INV-PORTRESULT-001 period change is not a return | **required** | -- | optional | -- | -- | -- | -- | optional |
 | INV-PORTRESULT-002 cash is not an investment | **required** | **required** | **required** | -- | -- | -- | -- | optional |
