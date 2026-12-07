@@ -115,6 +115,7 @@ export function policyHarness(
   const policy = createUpdatePolicy({
     updater,
     currentVersion: "1.21.0",
+    checkOnLaunch: true,
     ui,
     stopStack: () => {
       events.push("stop-stack");

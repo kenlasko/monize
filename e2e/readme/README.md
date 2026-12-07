@@ -40,9 +40,8 @@ that turns a register page, a swipe to the next view).
 
 ## Prerequisites
 
-1. A Monize instance that holds the built-in demo data, for example
-   `docker compose -f docker-compose.prod.yml -f docker-compose.demo.yml up -d`,
-   which seeds the demo user (its login is `DEMO_USER_EMAIL` and
+1. A Monize instance that holds the built-in demo data, for example the
+   development stack started with `DEMO_MODE=true` in `.env`, which seeds the demo user (its login is `DEMO_USER_EMAIL` and
    `DEMO_USER_PASSWORD` in `frontend/src/lib/demo-credentials.ts`). In demo mode
    the app shows a yellow "Demo Mode" bar and pre-fills the login form; to leave
    them out of the pictures, restart the backend with `DEMO_MODE=false` once the
