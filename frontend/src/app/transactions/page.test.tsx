@@ -447,6 +447,11 @@ vi.mock('@/components/transactions/TransactionList', () => ({
           Select tx-1
         </button>
       )}
+      {props.onReconcile && (
+        <button data-testid="reconcile-btn" onClick={props.onReconcile}>
+          Reconcile
+        </button>
+      )}
       {props.onExport && (
         <button data-testid="export-btn" onClick={props.onExport} disabled={props.isExporting}>
           {props.isExporting ? 'Exporting...' : 'Export'}
@@ -3329,6 +3334,19 @@ describe('TransactionsPage', () => {
       await waitFor(() => {
         expect(screen.getByTestId('active-filter-count')).toHaveTextContent('1');
       });
+    });
+  });
+
+  describe('Reconcile', () => {
+    it('opens the Reconcile screen from the register toolbar', async () => {
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('reconcile-btn')).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByTestId('reconcile-btn'));
+      expect(mockPush).toHaveBeenCalledWith('/reconcile');
     });
   });
 

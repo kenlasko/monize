@@ -2790,6 +2790,45 @@ describe('TransactionList', () => {
   });
 
   // =========================================================================
+  // Reconcile button
+  // =========================================================================
+
+  describe('reconcile button', () => {
+    it('does not render Reconcile button when onReconcile is not provided', async () => {
+      render(
+        <TransactionList
+          transactions={[createTransaction()]}
+          onEdit={mockOnEdit}
+          onRefresh={mockOnRefresh}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByTitle('Reconcile an account against its statement')).not.toBeInTheDocument();
+      });
+    });
+
+    it('calls onReconcile when the Reconcile button is clicked', async () => {
+      const mockOnReconcile = vi.fn();
+      render(
+        <TransactionList
+          transactions={[createTransaction()]}
+          onEdit={mockOnEdit}
+          onRefresh={mockOnRefresh}
+          onReconcile={mockOnReconcile}
+        />
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTitle('Reconcile an account against its statement')).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByTitle('Reconcile an account against its statement'));
+      expect(mockOnReconcile).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // =========================================================================
   // Export button
   // =========================================================================
 

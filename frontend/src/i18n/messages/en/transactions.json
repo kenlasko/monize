@@ -142,6 +142,10 @@
     "attachmentsCount": "{count, plural, one {# attachment} other {# attachments}}",
     "warrantiesCount": "{count, plural, one {# warranty} other {# warranties}}",
     "today": "Today",
+    "reconcile": {
+      "button": "Reconcile",
+      "title": "Reconcile an account against its statement"
+    },
     "export": {
       "button": "Export",
       "exporting": "Exporting...",

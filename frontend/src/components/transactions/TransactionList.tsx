@@ -58,7 +58,7 @@ import {
   sumMoney,
 } from '@/lib/format';
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
-import { DocumentArrowDownIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 import { useUiStyle } from '@/hooks/useUiStyle';
 import {
   balanceRulePercents,
@@ -113,6 +113,8 @@ interface TransactionListProps {
   onPayeeFilterClick?: (payeeId: string) => void;
   onExport?: () => void;
   isExporting?: boolean;
+  /** Opens the Reconcile screen; the toolbar draws no Reconcile button without it. */
+  onReconcile?: () => void;
   startingBalance?: number;
   /**
    * Why there is no running balance, where there would otherwise have been
@@ -315,6 +317,7 @@ export function TransactionList({
   onPayeeFilterClick,
   onExport,
   isExporting,
+  onReconcile,
   startingBalance,
   startingBalanceWithheld,
   sort,
@@ -932,6 +935,17 @@ export function TransactionList({
                 <span className="text-xs text-gray-500 dark:text-gray-400">
                   {t('list.sort.balanceHiddenHint')}
                 </span>
+              )}
+              {onReconcile && (
+                <button
+                  type="button"
+                  onClick={onReconcile}
+                  className={`${LIST_TOOLBAR_BUTTON_CLASS} gap-1`}
+                  title={t('list.reconcile.title')}
+                >
+                  <CheckCircleIcon className="w-4 h-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">{t('list.reconcile.button')}</span>
+                </button>
               )}
               {onExport && (
                 <button

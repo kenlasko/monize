@@ -241,9 +241,11 @@ The density button above the list (labelled with the current density) adjusts ho
 
 Transactions are paginated at 50 per page. Use the controls above and below the list to go to the first, previous, next, or last page, or type a page number. On a phone, swipe left or right to turn the page.
 
-### Exporting
+### Exporting and Reconciling
 
 **Export** saves the transactions that match your filters as a CSV file.
+
+**Reconcile**, beside it, opens the [Reconcile](accounts.md#account-reconciliation) screen. When the list is narrowed to one account that can be reconciled, the screen opens on that account; otherwise you choose the account there.
 
 ---
 
