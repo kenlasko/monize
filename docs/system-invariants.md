@@ -77,7 +77,7 @@ implied.
 | INV-REGISTER-001 | A row's running balance is the same figure whichever way the date register runs, and no balance is shown under any other order | enforced |
 | INV-REDEEM-001 | A redemption's accrued interest moves cash once and is income once | enforced |
 | INV-RECONCILE-001 | While the strict lock is on, a reconciled transaction is not altered | enforced |
-| INV-DELEGATION-001 | A grantee's write is authorized in the transaction that writes it, and a revoke is final | partial |
+| INV-DELEGATION-001 | A grantee's write is authorized in the transaction that writes it, and a revoke is final | enforced |
 | INV-FX-001 | An unavailable rate never becomes 1:1, a rate from after the date, or an unboundedly old one | partial |
 | INV-FX-002 | A row that carries its own exchange rate is converted at that rate on every surface | enforced |
 | INV-FX-003 | A currency pair is stored in one orientation | partial |
@@ -1383,23 +1383,33 @@ Enforcement         CrossOwnerAccessService.assertAccessStillHeld, on the
                     re-reads categories_can_create FOR SHARE on the
                     delegation). Delegation section and capability flags are
                     one conditional UPDATE keyed on the owner (A26-M05);
-                    createDelegate's link reads the login FOR UPDATE.
-Concurrency scope   per delegation
+                    createDelegate's link reads the login FOR UPDATE, and
+                    resetDelegatePassword decides "no other owner" in the
+                    transaction that writes the credential, after the
+                    delegation FOR SHARE and the login FOR NO KEY UPDATE (which
+                    conflicts with the link's FOR UPDATE but not with a token
+                    rotation's foreign-key FOR KEY SHARE).
+Concurrency scope   per delegation; per login for a link against a reset
 Failure response    404 / 403, nothing written.
 Required tests      Under the unprivileged role with RLS enforced, the owner's
                     change committed between the grantee's authorization and the
                     write: backend/test/integration/delegated-write-recheck.integration.spec.ts.
-Status              partial
+                    A link and a reset of one login forced to interleave on its
+                    row lock, in both orders:
+                    backend/test/integration/delegate-password-reset-race.integration.spec.ts.
+Status              enforced
 ```
 
-Open, by design of the 2026-10 remediation split: `resetDelegatePassword` still
-checks "no other owner" in one transaction and writes the credential in another
-(its write half is changed by the auth stream; the link side of the
-serialization, `createDelegate` locking the login, is in place). The joint
-category create is closed: `JointCategoriesService.create` passes a
-`beforeWrite` hook to `CategoriesService.create`, and the recheck spec commits
-a revoke, a withdrawn capability and an un-shared account between its
-authorization and its write.
+Both gaps left open by the 2026-10 remediation split are closed. The joint
+category create passes a `beforeWrite` hook to `CategoriesService.create`, and
+the recheck spec commits a revoke, a withdrawn capability and an un-shared
+account between its authorization and its write. `resetDelegatePassword`
+re-reads the delegation, locks the login and counts the login's other owners
+inside the transaction that writes the credential, so a link that commits first
+refuses the reset (403, password unchanged) and a link that comes second finds
+the login already delegated and leaves the credential alone. Only the link waits
+on that lock: an account or a delegation the login itself comes to own is
+inserted under the foreign key's FOR KEY SHARE, which does not conflict with it.
 
 ### INV-RECONCILE-001 -- while the strict lock is on, a reconciled transaction is not altered
 
