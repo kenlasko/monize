@@ -500,6 +500,17 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
           }),
         ),
       ).rejects.toThrow(CASH_LEG_REFUSAL);
+      // A new amount on the split leg itself is refused as a cash-leg write
+      // first, as update() does, not answered with the split rule's
+      // "resend the splits" (which the commit would then refuse).
+      await expect(
+        asUser(() =>
+          prep.prepareUpdate(userId, {
+            transactionId: legacyLegId,
+            amount: -900,
+          }),
+        ),
+      ).rejects.toThrow(CASH_LEG_REFUSAL);
       expect(await snapshot()).toEqual(before);
     });
   });

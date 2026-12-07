@@ -822,6 +822,7 @@ export class TransactionToolPrepService {
         // existing split transaction this is what permits a category or
         // amount change (Truth table B).
         splitsAccompany: item.splits !== undefined,
+        splitLines: item.splits,
         tagNames: item.tagNames,
         removeTagNames: item.removeTagNames,
         splitTags: item.splitTags?.map((line) => ({

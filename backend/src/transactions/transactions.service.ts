@@ -1292,6 +1292,12 @@ export class TransactionsService {
        */
       splitsAccompany?: boolean;
       /**
+       * The split lines that accompany the edit, when the caller has them: an
+       * empty array takes lines off rather than putting them on
+       * (`editReplacesSplits`), which on an investment cash leg is allowed.
+       */
+      splitLines?: readonly unknown[];
+      /**
        * Tag names to add to the transaction (created at confirm when the user
        * has none by that name). A name the transaction already carries is not a
        * change.
@@ -1333,6 +1339,37 @@ export class TransactionsService {
         ),
       );
     }
+    // The cash leg of an investment transaction is the trade's: the card
+    // refuses what update() will refuse, through the same judgement
+    // (editChangesCashLegFigures, then assertNoInvestmentCashLeg), and first,
+    // as update() does, before any split-set refusal.
+    const replacesSplits =
+      input.splitLines !== undefined
+        ? editReplacesSplits(input.splitLines)
+        : input.splitsAccompany === true;
+    const assertCashLegEdit = async (editAmount?: number): Promise<void> => {
+      const places = await this.currencyPlacesLoader()([existing.currencyCode]);
+      const decimals = moneyDecimalsFor(
+        precisionCurrencyFor(places, existing.currencyCode).decimalPlaces,
+      );
+      if (
+        editChangesCashLegFigures(
+          existing,
+          {
+            amount: editAmount,
+            transactionDate: input.transactionDate,
+            replacesSplits,
+          },
+          decimals,
+        )
+      ) {
+        await withScopedDb(this.dataSource, (m) =>
+          assertNoInvestmentCashLeg(m, [transactionId]),
+        );
+      }
+    };
+    await assertCashLegEdit(input.amount);
+
     if (existing.isSplit && !input.splitsAccompany) {
       if (input.categoryId !== undefined) {
         throw new BadRequestException(
@@ -1457,30 +1494,8 @@ export class TransactionsService {
       }
     }
 
-    // The cash leg of an investment transaction is the trade's: the card
-    // refuses what update() will refuse, through the same judgement
-    // (editChangesCashLegFigures, then assertNoInvestmentCashLeg).
-    const cashLegPlaces =
-      foreignEntryPlaces ??
-      (await this.currencyPlacesLoader()([existing.currencyCode]));
-    if (
-      editChangesCashLegFigures(
-        existing,
-        {
-          amount,
-          transactionDate: input.transactionDate,
-          replacesSplits: input.splitsAccompany === true,
-        },
-        moneyDecimalsFor(
-          precisionCurrencyFor(cashLegPlaces, existing.currencyCode)
-            .decimalPlaces,
-        ),
-      )
-    ) {
-      await withScopedDb(this.dataSource, (m) =>
-        assertNoInvestmentCashLeg(m, [transactionId]),
-      );
-    }
+    // Again on the amount the entry worked out, which a rate alone can move.
+    await assertCashLegEdit(amount);
 
     // A value difference, not a field being present: a model resends fields it
     // does not change, and a tag edit must not then commit the whole snapshot.
