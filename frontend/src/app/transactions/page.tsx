@@ -47,6 +47,7 @@ import { tagsApi } from '@/lib/tags';
 import { Transaction, PaginationInfo, BulkUpdateData, BulkUpdateFilters, MonthlyTotal, BulkDeleteData, SearchInterpretation } from '@/types/transaction';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useTransactionSelection } from '@/hooks/useTransactionSelection';
+import { bulkSelectionFilters } from '@/lib/bulk-selection-filters';
 import { useTransactionFilters } from '@/hooks/useTransactionFilters';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import {
@@ -1173,24 +1174,14 @@ function TransactionsContent() {
     );
   }, []);
 
-  // Build current filters for bulk update selection
-  const bulkUpdateFilters = useMemo((): BulkUpdateFilters => {
-    const f: BulkUpdateFilters = {};
-    if (filters.filterAccountIds.length > 0) {
-      f.accountIds = filters.filterAccountIds;
-    } else if (filters.filteredAccounts.length > 0) {
-      f.accountIds = filters.filteredAccounts.map(a => a.id);
-    }
-    if (filters.filterCategoryIds.length > 0) f.categoryIds = filters.filterCategoryIds;
-    if (filters.filterPayeeIds.length > 0) f.payeeIds = filters.filterPayeeIds;
-    if (filters.filterTagIds.length > 0) f.tagIds = filters.filterTagIds;
-    if (filters.filterStartDate) f.startDate = filters.filterStartDate;
-    if (filters.filterEndDate) f.endDate = filters.filterEndDate;
-    if (filters.filterSearch) f.search = filters.filterSearch;
-    if (filters.filterAmountFrom) f.amountFrom = parseFloat(filters.filterAmountFrom);
-    if (filters.filterAmountTo) f.amountTo = parseFloat(filters.filterAmountTo);
-    return f;
-  }, [filters.filterAccountIds, filters.filteredAccounts, filters.filterCategoryIds, filters.filterPayeeIds, filters.filterTagIds, filters.filterStartDate, filters.filterEndDate, filters.filterSearch, filters.filterAmountFrom, filters.filterAmountTo]);
+  // The filters a select-all bulk command sends: the register's own list
+  // filters (`calendarFilters`) plus its date range, so the rows it changes
+  // are the rows the register shows and counts.
+  const bulkUpdateFilters = useMemo(
+    (): BulkUpdateFilters =>
+      bulkSelectionFilters(calendarFilters, filters.filterStartDate, filters.filterEndDate),
+    [calendarFilters, filters.filterStartDate, filters.filterEndDate],
+  );
 
   // The currency decimals registry's version: a coin's places (and so its
   // money precision) come from `GET /currencies`, which can answer after the

@@ -506,6 +506,11 @@ vi.mock('@/components/transactions/TransactionFilterPanel', () => ({
         props.setFilterTagKeyOp('contains');
         props.setFilterTagKeyValue('can');
       }}>Set Tag Key Filter</button>
+      <button data-testid="set-status-currency-attachment-filters" onClick={() => {
+        props.setFilterStatuses(['UNRECONCILED']);
+        props.setFilterOriginalCurrencyCodes(['USD']);
+        props.setFilterHasAttachments('no');
+      }}>Set Status, Currency and Attachment Filters</button>
       <span data-testid="active-filter-count">{props.activeFilterCount}</span>
       <span data-testid="filters-expanded">{props.filtersExpanded ? 'expanded' : 'collapsed'}</span>
       <span data-testid="search-input">{props.searchInput}</span>
@@ -3206,6 +3211,52 @@ describe('TransactionsPage', () => {
               amountFrom: 10,
               amountTo: 100,
               tagIds: ['tag-1'],
+            }),
+          }),
+        );
+      });
+    });
+
+    // Regression: the select-all payload left out the tag-key, status, entry
+    // currency and attachment filters, so a bulk delete removed every row the
+    // other filters matched, including the rows the register hid.
+    it('sends the tag-key, status, currency and attachment filters with a select-all bulk delete', async () => {
+      mockBulkDelete.mockResolvedValue({ deleted: 1 });
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('set-tag-key-filter')).toBeInTheDocument();
+      });
+      // Filters first: changing them afterwards would clear the selection.
+      fireEvent.click(screen.getByTestId('set-tag-key-filter'));
+      fireEvent.click(screen.getByTestId('set-status-currency-attachment-filters'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('select-tx-1')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByTestId('select-tx-1'));
+      await waitFor(() => {
+        expect(screen.getByTestId('select-all-matching')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByTestId('select-all-matching'));
+
+      fireEvent.click(screen.getByTestId('bulk-delete-btn'));
+      await act(async () => {
+        fireEvent.click(await screen.findByTestId('confirm-delete'));
+      });
+
+      await waitFor(() => {
+        expect(mockBulkDelete).toHaveBeenCalledWith(
+          expect.objectContaining({
+            mode: 'filter',
+            filters: expect.objectContaining({
+              tagKey: 'country',
+              tagKeyOp: 'contains',
+              tagKeyValue: 'can',
+              statuses: ['UNRECONCILED'],
+              originalCurrencyCodes: ['USD'],
+              hasAttachments: false,
             }),
           }),
         );

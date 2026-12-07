@@ -570,6 +570,12 @@ export interface BulkUpdateFilters {
   amountFrom?: number;
   amountTo?: number;
   tagIds?: string[];
+  statuses?: TransactionStatus[];
+  originalCurrencyCodes?: string[];
+  hasAttachments?: boolean;
+  tagKey?: string;
+  tagKeyOp?: 'hasValue' | 'noValue' | 'contains' | 'notContains';
+  tagKeyValue?: string;
 }
 
 export interface BulkUpdateData {
