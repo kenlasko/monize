@@ -3,10 +3,17 @@ title: "Issue #2853: split cross-currency screenshot, duplicate input ids, sched
 author: Node
 date: 2026-12-07
 branch: claude/issue-2853
+cost: { minutes: 37, tokens: 174715 }
 touches:
-  - e2e/docs-screenshots/transactions.spec.ts
-  - frontend/src/components/transactions/SplitAmountFields.tsx
+  - docs/future-plans/split-cross-currency-transfer-tasks.md
   - docs/specs/scheduled-split-received-amount.md
+  - e2e/docs-screenshots/transactions.spec.ts
+  - website/docs/images/split-transaction-cross-currency.light.png
+  - website/docs/images/split-transaction-cross-currency.png
+  - website/docs/transactions.html
+  - website/docs/transactions.md
+  - frontend/src/components/transactions/SplitAmountFields.test.tsx
+  - frontend/src/components/transactions/SplitAmountFields.tsx
 ---
 
 ## Decided
