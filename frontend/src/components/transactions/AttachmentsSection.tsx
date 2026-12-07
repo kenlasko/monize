@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { Badge } from '@/components/ui/Badge';
@@ -519,6 +520,18 @@ function SavedAttachments({
             </span>
           </span>
         </button>
+        {/* A PDF attached from an approved email receipt names the email and
+            opens it on the receipts page; a sibling of the preview button,
+            never inside it. */}
+        {attachment.sourceEmail && (
+          <Link
+            href={`/email-receipts?tab=emails&email=${encodeURIComponent(attachment.sourceEmail.receiptId)}`}
+            data-testid={`attachment-source-email-${attachment.id}`}
+            className="min-w-0 max-w-[40%] shrink truncate text-xs text-blue-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-400"
+          >
+            {t('fromEmail', { subject: attachment.sourceEmail.subject })}
+          </Link>
+        )}
         {kindEditable && (
           <div className="min-w-0 flex-1 sm:w-40 sm:flex-none sm:shrink-0">
             <Select

@@ -70,6 +70,31 @@ export const EMAIL_RECEIPT_MAX_HTML_CHARS = 1_000_000;
 export const EMAIL_RECEIPT_MAX_CANDIDATES = 10;
 
 /**
+ * How the attach step after approval ended for a receipt
+ * (docs/future-plans/email-receipt-attachments.md section 5): `pending` waits
+ * for the mailbox, the other four are final until "Attach again".
+ */
+export type EmailReceiptAttachmentsStatus =
+  "pending" | "attached" | "partial" | "unavailable" | "failed";
+
+/** Why an attach step ended `partial`, `unavailable` or `failed`. */
+export type EmailReceiptAttachmentsReason =
+  "message_gone" | "attachment_cap" | "part_rejected" | "mailbox_unreachable";
+
+/** One PDF part of a stored email, as the manifest records it: never the bytes. */
+export interface EmailReceiptPdfPart {
+  /** The part's position among the message's attachments, as mailparser lists them. */
+  index: number;
+  filename: string;
+  byteSize: number;
+  /** Hex SHA-256 of the part's bytes. */
+  sha256: string;
+}
+
+/** The most PDF parts one email's manifest records (`ck_email_receipts_pdf_parts`). */
+export const EMAIL_RECEIPT_MAX_PDF_PARTS = 5;
+
+/**
  * One stored order-confirmation email (design sections 3.9, 4 and 6). The raw
  * MIME source is not stored: `bodyText` is the text every parser and prompt
  * reads, and `bodyHtml` is the HTML part kept for display only.
@@ -219,6 +244,29 @@ export class EmailReceipt {
   /** A `component` receipt's link value (linked receipts spec section 5); null for every other receipt. */
   @Column({ type: "varchar", length: 100, name: "link_key", nullable: true })
   linkKey: string | null;
+
+  /** The PDF parts' manifest: null not recorded (never attached), [] none. */
+  @Column({ type: "jsonb", name: "pdf_parts", nullable: true })
+  pdfParts: EmailReceiptPdfPart[] | null;
+
+  @Column({
+    type: "varchar",
+    length: 12,
+    name: "attachments_status",
+    nullable: true,
+  })
+  attachmentsStatus: EmailReceiptAttachmentsStatus | null;
+
+  @Column({
+    type: "varchar",
+    length: 40,
+    name: "attachments_reason",
+    nullable: true,
+  })
+  attachmentsReason: EmailReceiptAttachmentsReason | null;
+
+  @Column({ type: "int", name: "attachments_attempts", default: 0 })
+  attachmentsAttempts: number;
 
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;

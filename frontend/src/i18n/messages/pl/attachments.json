@@ -82,5 +82,6 @@
     "pageCount": "{count, plural, one {# strona} few {# strony} many {# stron} other {# strony}}",
     "page": "Strona {page} z {total}",
     "open": "Podgląd {name}"
-  }
+  },
+  "fromEmail": "Z e-maila: {subject}"
 }

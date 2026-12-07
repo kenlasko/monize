@@ -91,6 +91,18 @@ unchanged. Deletion is likewise per object: the metadata `DELETE` names the
 original as well as the visible row, so both storage keys come back and both are
 swept after the commit.
 
+**A server-side caller uses the same door.** An approved email receipt's PDFs
+(`backend/src/email-receipts/attach/receipt-pdf-attach.service.ts`,
+`docs/future-plans/email-receipt-attachments.md`) are written by
+`AttachmentsService.create` exactly as an upload is: the intent, the parent
+lock, the cap, the MIME sniff and the sweep below apply unchanged. Its retry
+safety comes from a deterministic `operationId` per (receipt, part), answered by
+`uq_attachments_upload_request`, and its refusal (the request no longer applied
+on that transaction) is the `precondition` run under the parent lock, so a
+refused write has stored no byte. The bytes come from re-reading the message in
+the mailbox, never from a copy Monize keeps, so the feature adds no object store
+and nothing to the gap register.
+
 **Database provider.** `save` opens `withScopedDb`, which joins the ambient
 transaction, so bytes and metadata are one PostgreSQL transaction. Genuinely
 atomic, genuinely rollback-safe. The FK cascade removes the blob when the

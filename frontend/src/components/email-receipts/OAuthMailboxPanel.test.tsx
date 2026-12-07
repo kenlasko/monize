@@ -160,6 +160,14 @@ describe('OAuthMailboxPanel', () => {
       expect(api.updateSettings).toHaveBeenCalledWith({ profileProposalsCountTowardAiLimit: false });
     });
 
+    it('sends only the PDF attachments switch when only it changes', async () => {
+      api.updateSettings.mockResolvedValue(makeOAuthMailbox({ attachPdfs: false }));
+      await renderPanel();
+      await click(screen.getByRole('switch', { name: 'Attach PDF receipts to the transaction after approval' }));
+      await click(screen.getByRole('button', { name: 'Save settings' }));
+      expect(api.updateSettings).toHaveBeenCalledWith({ attachPdfs: false });
+    });
+
     it('shows the server refusal beside the settings', async () => {
       api.updateSettings.mockRejectedValue({ response: { data: { message: 'Folder not found' } } });
       await renderPanel();

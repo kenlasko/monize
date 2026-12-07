@@ -82,5 +82,6 @@
     "pageCount": "{count, plural, other {# ページ}}",
     "page": "{total} ページ中 {page} ページ",
     "open": "{name} をプレビュー"
-  }
+  },
+  "fromEmail": "メールから：{subject}"
 }

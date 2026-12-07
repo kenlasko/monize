@@ -82,5 +82,6 @@
     "pageCount": "{count, plural, one {# сторінка} few {# сторінки} many {# сторінок} other {# сторінки}}",
     "page": "Сторінка {page} з {total}",
     "open": "Попередній перегляд {name}"
-  }
+  },
+  "fromEmail": "З листа: {subject}"
 }

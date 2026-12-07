@@ -5,6 +5,7 @@ import {
   resolveForwardedIdentity,
   type ReceiptIdentity,
 } from "../imap/forwarded-receipt";
+import type { EmailReceiptPdfPart } from "../entities/email-receipt.entity";
 import {
   extractMailText,
   type ExtractedMailText,
@@ -26,6 +27,18 @@ export interface ReceiptRow {
   uid: string;
   status: "pending" | "skipped";
   statusReason: "too_large" | "undecodable" | null;
+  /**
+   * The PDF parts' manifest, or null when it is not recorded: an archive import
+   * (the bytes are in the uploaded file, not the mailbox the attach step reads),
+   * a mailbox whose `attach_pdfs` is off, or a skipped message.
+   */
+  pdfParts: EmailReceiptPdfPart[] | null;
+}
+
+/** What `buildReceiptRow` records beyond the text. */
+export interface BuildReceiptRowOptions {
+  /** Record the PDF parts' manifest (the poll, with `attach_pdfs` on). */
+  readonly recordPdfParts: boolean;
 }
 
 /** What one insert pass did. `duplicates` are rows `ON CONFLICT` refused. */
@@ -70,6 +83,7 @@ export function skippedRow(
     uid,
     status: "skipped",
     statusReason: reason,
+    pdfParts: null,
   };
 }
 
@@ -81,7 +95,8 @@ export function skippedRow(
  * owner's own addresses (`loadOwnAddresses`), asked only for a message whose
  * text holds a forwarded header block: only a forward from one of them is
  * stored as the shop's. A message that cannot be decoded becomes a `skipped`
- * row.
+ * row. `options.recordPdfParts` records the PDF parts' manifest; off by
+ * default, so the archive import never records one.
  */
 export async function buildReceiptRow(
   source: Buffer,
@@ -89,6 +104,7 @@ export async function buildReceiptRow(
   fallbackDate: Date,
   now: Date,
   ownAddresses: () => Promise<ReadonlySet<string>>,
+  options: BuildReceiptRowOptions = { recordPdfParts: false },
 ): Promise<ReceiptRow> {
   let mail: ExtractedMailText;
   let outer: ReceiptIdentity;
@@ -132,6 +148,7 @@ export async function buildReceiptRow(
     uid,
     status: "pending",
     statusReason: null,
+    pdfParts: options.recordPdfParts ? mail.pdfParts : null,
   };
 }
 
@@ -156,9 +173,9 @@ export async function insertReceiptRows(
         `INSERT INTO email_receipts
            (user_id, mailbox_id, uid_validity, uid, message_id, from_address,
             from_domain, subject, received_at, body_text, body_html,
-            forwarded_by, original_sent_at, status, status_reason)
+            forwarded_by, original_sent_at, status, status_reason, pdf_parts)
          VALUES ($1, $2, $3::bigint, $4::bigint, $5, $6, $7, $8, $9, $10, $11,
-                 $12, $13, $14, $15)
+                 $12, $13, $14, $15, $16::jsonb)
          ON CONFLICT (mailbox_id, uid_validity, uid) DO NOTHING
          RETURNING id`,
         [
@@ -177,6 +194,7 @@ export async function insertReceiptRows(
           row.originalSentAt,
           row.status,
           row.statusReason,
+          row.pdfParts === null ? null : JSON.stringify(row.pdfParts),
         ],
       ),
     );

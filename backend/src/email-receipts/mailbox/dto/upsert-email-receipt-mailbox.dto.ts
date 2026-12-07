@@ -136,6 +136,14 @@ export class UpsertEmailReceiptMailboxDto {
   @IsOptional()
   @IsBoolean()
   profileProposalsCountTowardAiLimit?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "Whether an approved receipt's PDF parts are attached to its transaction (default true). Omit to keep the stored value.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  attachPdfs?: boolean;
 }
 
 /**

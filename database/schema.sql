@@ -798,6 +798,9 @@ CREATE TABLE email_receipt_mailboxes (
     ai_mode VARCHAR(12) NOT NULL DEFAULT 'off',
     auto_apply BOOLEAN NOT NULL DEFAULT false,
     profile_proposals_count_toward_ai_limit BOOLEAN NOT NULL DEFAULT true,
+    -- Attach the email's PDF parts to the transaction after approval
+    -- (docs/future-plans/email-receipt-attachments.md).
+    attach_pdfs BOOLEAN NOT NULL DEFAULT true,
     uid_validity BIGINT,
     last_uid BIGINT,
     last_polled_at TIMESTAMPTZ,
@@ -887,9 +890,27 @@ CREATE TABLE email_receipts (
     ai_review_request_id UUID,
     -- The link value of a `component` receipt (docs/specs/email-receipt-linked-receipts.md); null otherwise.
     link_key VARCHAR(100),
+    -- The PDF parts' manifest written at ingestion ({index, filename, byteSize,
+    -- sha256}, never the bytes): NULL not recorded (never attached), [] none.
+    -- attachments_* say how the attach step after approval ended
+    -- (docs/future-plans/email-receipt-attachments.md).
+    pdf_parts JSONB,
+    attachments_status VARCHAR(12),
+    attachments_reason VARCHAR(40),
+    attachments_attempts INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_email_receipts_message UNIQUE (mailbox_id, uid_validity, uid),
+    CONSTRAINT ck_email_receipts_pdf_parts
+      CHECK (pdf_parts IS NULL
+             OR (jsonb_typeof(pdf_parts) = 'array'
+                 AND jsonb_array_length(pdf_parts) <= 5)),
+    CONSTRAINT ck_email_receipts_attachments_status
+      CHECK (attachments_status IS NULL
+             OR attachments_status IN ('pending', 'attached', 'partial',
+                                       'unavailable', 'failed')),
+    CONSTRAINT ck_email_receipts_attachments_attempts
+      CHECK (attachments_attempts >= 0),
     CONSTRAINT ck_email_receipts_body_length
       CHECK (char_length(body_text) <= 100000),
     CONSTRAINT ck_email_receipts_body_html_length
@@ -918,6 +939,12 @@ CREATE INDEX idx_email_receipts_investment_transaction
     ON email_receipts(investment_transaction_id) WHERE investment_transaction_id IS NOT NULL;
 CREATE INDEX idx_email_receipts_link_key
     ON email_receipts(user_id, link_key) WHERE link_key IS NOT NULL;
+-- The attach step's candidates: a manifest with a PDF and no final outcome yet.
+CREATE INDEX idx_email_receipts_attach_due
+    ON email_receipts(mailbox_id)
+    WHERE pdf_parts IS NOT NULL
+      AND pdf_parts <> '[]'::jsonb
+      AND (attachments_status IS NULL OR attachments_status = 'pending');
 CREATE INDEX idx_email_receipt_parsers_user
     ON email_receipt_parsers(user_id);
 CREATE INDEX idx_email_receipt_parsers_payee

@@ -96,7 +96,9 @@
       "autoApplyLabel": "Tự động áp dụng đề xuất",
       "autoApplyHelp": "Mặc định là tắt. Đề xuất có danh mục mặt hàng do AI chọn luôn chờ bạn phê duyệt. Một đề xuất chỉ được áp dụng mà không hỏi khi thỏa mãn tất cả điều sau: một hồ sơ đã duyệt đọc được toàn bộ email, giao dịch được tìm thấy theo mã đơn hàng hoặc mã tham chiếu, hoặc theo đúng số tiền và người nhận, với duy nhất một ứng viên, và đề xuất khớp tổng đến đơn vị tiền tệ nhỏ nhất. Một xác nhận giao dịch chỉ được ghi sổ mà không hỏi khi hồ sơ giao dịch của nó đã được duyệt, hồ sơ đọc được toàn bộ giao dịch, giá khớp với số lượng và tổng (cổ tức tiền mặt chỉ nêu số tiền thì không có gì để đối chiếu), và các tài khoản của bạn chưa có giao dịch trùng khớp. Mọi trường hợp khác đều chờ bạn phê duyệt.",
       "profileLimitLabel": "Tính đề xuất của hồ sơ vào giới hạn AI hằng ngày",
-      "profileLimitHelp": "Mặc định là bật: một chỉnh sửa do hồ sơ đề xuất từ email được tính vào giới hạn hằng ngày của các thay đổi do AI đề xuất, giống mọi đề xuất AI khác. Hãy tắt khi một loạt lớn email đã lưu sẽ dùng hết giới hạn. Chỉ các đề xuất từ hồ sơ được miễn; mọi đề xuất vẫn chờ bạn phê duyệt."
+      "profileLimitHelp": "Mặc định là bật: một chỉnh sửa do hồ sơ đề xuất từ email được tính vào giới hạn hằng ngày của các thay đổi do AI đề xuất, giống mọi đề xuất AI khác. Hãy tắt khi một loạt lớn email đã lưu sẽ dùng hết giới hạn. Chỉ các đề xuất từ hồ sơ được miễn; mọi đề xuất vẫn chờ bạn phê duyệt.",
+      "attachPdfsLabel": "Đính kèm biên lai PDF vào giao dịch sau khi phê duyệt",
+      "attachPdfsHelp": "Bật theo mặc định: khi bạn phê duyệt đề xuất của một email, các tệp PDF trong đó (hóa đơn, xác nhận đơn hàng) được đọc lại từ hộp thư và đính kèm vào giao dịch. Chỉ những email được đọc trong lúc tùy chọn này bật mới được đính kèm; tắt đi thì không đính kèm thêm gì mới."
     },
     "status": {
       "lastPolled": "Lần kiểm tra gần nhất",
@@ -1096,7 +1098,29 @@
     "aiTradeHeading": "Giao dịch do tác tử AI đề xuất",
     "aiTradeReader": "Không có: tác tử AI đọc email này như một giao dịch",
     "noAiTradeTransaction": "Chưa có: giao dịch được ghi sổ khi bạn duyệt đề xuất của tác tử AI.",
-    "tradeProposalHeading": "Những gì đề xuất của nó sẽ ghi sổ"
+    "tradeProposalHeading": "Những gì đề xuất của nó sẽ ghi sổ",
+    "pdfs": {
+      "heading": "Tệp PDF đính kèm",
+      "beforeApproval": "{count, plural, other {Email này có # tệp PDF. Chúng được đính kèm vào giao dịch khi bạn phê duyệt đề xuất.}}",
+      "waiting": "{count, plural, other {Đang chờ hộp thư: # tệp PDF của email sẽ được đính kèm vào giao dịch ở lần kiểm tra hộp thư tiếp theo.}}",
+      "switchedOff": "Tính năng đính kèm PDF đang tắt cho hộp thư này, nên các tệp PDF của email không được đính kèm. Hãy bật Đính kèm biên lai PDF vào giao dịch sau khi phê duyệt trong thẻ Hộp thư để đính kèm chúng.",
+      "attached": "{count, plural, other {# tệp PDF của email đã được đính kèm vào giao dịch.}}",
+      "reasons": {
+        "attachment_cap": "Không phải mọi tệp PDF đều được đính kèm: giao dịch đã có số tệp đính kèm tối đa. Hãy xóa một tệp đính kèm của giao dịch, rồi nhấn Đính kèm lại.",
+        "part_rejected": "Không phải mọi tệp PDF đều được đính kèm: một tệp lớn hơn 10 MB, không phải PDF hoặc không còn khớp với email như khi được đọc lần đầu. Hãy tải tệp đó từ email và đính kèm thủ công vào giao dịch.",
+        "message_gone": "Email không còn trong thư mục của hộp thư (đã bị xóa hoặc di chuyển), nên không thể đọc lại các tệp PDF của nó. Hãy đặt email trở lại thư mục rồi nhấn Đính kèm lại, hoặc nếu bạn vẫn còn email ở nơi khác hay người gửi có thể gửi lại, hãy đính kèm thủ công các tệp PDF vào giao dịch.",
+        "mailbox_unreachable": "Không thể kết nối với hộp thư sau nhiều lần thử, nên các tệp PDF chưa được đính kèm. Hãy kiểm tra kết nối của hộp thư, rồi nhấn Đính kèm lại."
+      },
+      "statusFallback": {
+        "partial": "Không phải mọi tệp PDF đều được đính kèm.",
+        "unavailable": "Không thể đọc lại các tệp PDF từ hộp thư.",
+        "failed": "Không thể đính kèm các tệp PDF."
+      },
+      "attachAgain": "Đính kèm lại",
+      "attachRan": "Hộp thư đã được đọc lại; email này hiển thị kết quả.",
+      "attachBusy": "Hộp thư đang được kiểm tra; các tệp PDF sẽ được đính kèm khi lần kiểm tra đó xong.",
+      "attachFailed": "Không thể đính kèm lại các tệp PDF."
+    }
   },
   "picker": {
     "heading": "Chọn giao dịch",

@@ -282,6 +282,9 @@ describe('emailReceiptsApi', () => {
       expect(client.post).toHaveBeenLastCalledWith('/email-receipts/r-1/ask-ai', { transactionId: 'tx-9' });
       await emailReceiptsApi.receipts.askAi('r-1', undefined, { asTrade: true });
       expect(client.post).toHaveBeenLastCalledWith('/email-receipts/r-1/ask-ai', { asTrade: true });
+      client.post.mockResolvedValueOnce({ data: { busy: false, attached: 2 } });
+      await expect(emailReceiptsApi.receipts.attachPdfs('r-1')).resolves.toEqual({ busy: false, attached: 2 });
+      expect(client.post).toHaveBeenLastCalledWith('/email-receipts/r-1/attach-pdfs');
       // The synchronous draft route is gone: parsers are drafted through the chat.
       expect((emailReceiptsApi.receipts as Record<string, unknown>).draftParser).toBeUndefined();
 

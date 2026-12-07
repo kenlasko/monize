@@ -134,6 +134,7 @@ function setup() {
   const imap = {
     testConnection: jest.fn(),
     fetchSince: jest.fn(),
+    fetchByUids: jest.fn(),
   } as jest.Mocked<ImapMailboxClient>;
   const oauthAccess = { obtain: jest.fn() };
   const service = new EmailReceiptMailboxService(

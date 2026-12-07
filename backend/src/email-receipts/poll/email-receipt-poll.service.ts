@@ -13,11 +13,13 @@ import {
 } from "../../common/jobs/job-claim.service";
 import { tr } from "../../i18n/translate";
 import { EmailReceiptAiService } from "../ai/email-receipt-ai.service";
+import { ReceiptPdfAttachService } from "../attach/receipt-pdf-attach.service";
 import type { EmailReceiptAiMode } from "../entities/email-receipt-mailbox.entity";
 import type { EmailReceiptStatus } from "../entities/email-receipt.entity";
 import {
   ImapMailboxClient,
   type FetchSinceResult,
+  type MailboxConnection,
 } from "../imap/imap-mailbox-client";
 import { EmailReceiptMailboxService } from "../mailbox/email-receipt-mailbox.service";
 import {
@@ -34,6 +36,7 @@ import {
   buildReceiptRow,
   insertReceiptRows,
   skippedRow,
+  type BuildReceiptRowOptions,
   type ReceiptRow,
 } from "./receipt-rows";
 
@@ -132,6 +135,7 @@ export class EmailReceiptPollService {
     private readonly pipeline: EmailReceiptPipelineService,
     private readonly ai: EmailReceiptAiService,
     private readonly attention: EmailReceiptsAttentionAlertService,
+    private readonly pdfAttach: ReceiptPdfAttachService,
   ) {}
 
   @Cron("*/15 * * * *")
@@ -360,7 +364,9 @@ export class EmailReceiptPollService {
           maxBytes: this.limits.maxMessageBytes,
         },
       );
-      const stored = await this.ingest(userId, mailboxId, fetched);
+      const stored = await this.ingest(userId, mailboxId, fetched, {
+        recordPdfParts: loaded.attachPdfs,
+      });
       outcome.fetched = stored.stored;
       outcome.skipped = stored.skipped;
       await this.mailbox.recordPollSuccess(userId, mailboxId);
@@ -388,7 +394,105 @@ export class EmailReceiptPollService {
       outcome,
       deadline,
     );
+    if (loaded.attachPdfs) {
+      await this.attachPdfs(userId, mailboxId, loaded.connection, deadline);
+    }
     return outcome;
+  }
+
+  /**
+   * "Attach again" (docs/future-plans/email-receipt-attachments.md section 5):
+   * the attach step alone, under the same mailbox lease as a poll
+   * (INV-RECEIPT-006), whether or not the mailbox is set to be read
+   * automatically. A held lease is `busy` and the receipt waits for the next
+   * poll; a mailbox whose switch is off attaches nothing. No mailbox is a 404.
+   */
+  async attachNow(
+    userId: string,
+  ): Promise<{ busy: boolean; attached: number }> {
+    const view = await this.mailbox.getView(userId);
+    if (!view) {
+      throw new NotFoundException(
+        tr(
+          "errors.emailReceipts.mailboxNotFound",
+          "No mailbox is set up for this account.",
+        ),
+      );
+    }
+    const leaseToken = await this.jobClaims.claimLease(
+      JobClaimType.EmailReceiptPoll,
+      userId,
+      view.id,
+      POLL_LEASE_MS,
+    );
+    if (leaseToken === null) return { busy: true, attached: 0 };
+    const deadline = Date.now() + LEASE_WORK_BUDGET_MS;
+    try {
+      return await this.whileLeaseHeld(
+        userId,
+        view.id,
+        leaseToken,
+        async () => {
+          let loaded;
+          try {
+            loaded = await this.mailbox.loadConnection(userId);
+          } catch (error) {
+            this.logger.warn(
+              `Receipt PDFs: the mailbox could not be loaded user=${userId} (${describeFailure(error)})`,
+            );
+            return { busy: false, attached: 0 };
+          }
+          if (!loaded || loaded.mailboxId !== view.id || !loaded.attachPdfs) {
+            return { busy: false, attached: 0 };
+          }
+          const attached = await this.attachPdfs(
+            userId,
+            view.id,
+            loaded.connection,
+            deadline,
+          );
+          return { busy: false, attached };
+        },
+      );
+    } finally {
+      await this.releaseLease(userId, view.id, leaseToken);
+    }
+  }
+
+  /**
+   * "Attach again" for one receipt: reset its outcome (`retry`: locked, checked
+   * and refused in one transaction), then run the attach step now. The answer
+   * says whether the lease was free; when it was not, the receipt waits for
+   * the next poll.
+   */
+  async retryAttachNow(
+    userId: string,
+    receiptId: string,
+  ): Promise<{ busy: boolean; attached: number }> {
+    await this.pdfAttach.retry(userId, receiptId);
+    return this.attachNow(userId);
+  }
+
+  /** The attach step; a failure is logged and never fails the poll. */
+  private async attachPdfs(
+    userId: string,
+    mailboxId: string,
+    connection: MailboxConnection,
+    deadline: number,
+  ): Promise<number> {
+    if (Date.now() > deadline) return 0;
+    try {
+      const result = await this.pdfAttach.run(userId, mailboxId, connection, {
+        maxBytes: this.limits.maxMessageBytes,
+        deadline,
+      });
+      return result.attached;
+    } catch (error) {
+      this.logger.warn(
+        `Receipt PDF attach step failed user=${userId} (${describeFailure(error)})`,
+      );
+      return 0;
+    }
   }
 
   /** Pending emails, the re-match and the automatic AI step; `outcome.processed` counts. */
@@ -439,6 +543,7 @@ export class EmailReceiptPollService {
     userId: string,
     mailboxId: string,
     fetched: FetchSinceResult,
+    options: BuildReceiptRowOptions,
   ): Promise<{ stored: number; skipped: number }> {
     const now = new Date();
     const ownAddresses = ownAddressesOnce(() =>
@@ -453,6 +558,7 @@ export class EmailReceiptPollService {
           message.internalDate,
           now,
           ownAddresses,
+          options,
         ),
       );
     }

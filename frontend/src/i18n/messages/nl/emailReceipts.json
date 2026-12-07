@@ -96,7 +96,9 @@
       "autoApplyLabel": "Voorstellen automatisch toepassen",
       "autoApplyHelp": "Standaard uit. Een voorstel waarvan de AI de artikelcategorieën heeft gekozen, wacht altijd op je goedkeuring. Een voorstel wordt alleen zonder te vragen toegepast als dit allemaal geldt: een goedgekeurd profiel heeft de hele e-mail gelezen, de transactie is gevonden via een ordernummer of een referentie, of via exact bedrag en begunstigde, met één enkele kandidaat, en het voorstel klopt tot op de cent. Een transactiebevestiging wordt alleen zonder te vragen geboekt als het transactieprofiel is goedgekeurd, het de hele transactie heeft gelezen, de prijs klopt met de aandelen en het totaal (een contant dividend dat alleen zijn bedrag noemt, heeft niets te controleren), en je rekeningen nog geen overeenkomende transactie bevatten. Al het andere wacht op jouw goedkeuring.",
       "profileLimitLabel": "Voorstellen van profielen meetellen voor de dagelijkse AI-limiet",
-      "profileLimitHelp": "Standaard aan: een wijziging die een profiel uit een e-mail voorstelt, telt mee voor de dagelijkse limiet van door AI voorgestelde wijzigingen, zoals elk ander AI-voorstel. Zet het uit wanneer een grote stapel opgeslagen e-mails de limiet anders zou opmaken. Alleen voorstellen van profielen zijn uitgezonderd; elk voorstel wacht nog steeds op jouw goedkeuring."
+      "profileLimitHelp": "Standaard aan: een wijziging die een profiel uit een e-mail voorstelt, telt mee voor de dagelijkse limiet van door AI voorgestelde wijzigingen, zoals elk ander AI-voorstel. Zet het uit wanneer een grote stapel opgeslagen e-mails de limiet anders zou opmaken. Alleen voorstellen van profielen zijn uitgezonderd; elk voorstel wacht nog steeds op jouw goedkeuring.",
+      "attachPdfsLabel": "PDF-bonnen na goedkeuring aan de transactie toevoegen",
+      "attachPdfsHelp": "Standaard aan: zodra u het voorstel van een e-mail goedkeurt, worden de pdf's die erin zitten (een factuur, een orderbevestiging) opnieuw uit de mailbox gelezen en als bijlage aan de transactie toegevoegd. Alleen e-mails die gelezen zijn terwijl dit aan stond, worden toegevoegd; uitzetten voegt niets nieuws meer toe."
     },
     "status": {
       "lastPolled": "Laatst opgehaald",
@@ -1096,7 +1098,29 @@
     "aiTradeHeading": "Transactie die de AI-agent voorstelt",
     "aiTradeReader": "Geen: de AI-agent leest het als een transactie",
     "noAiTradeTransaction": "Nog geen: de transactie wordt geboekt zodra je het voorstel van de AI-agent goedkeurt.",
-    "tradeProposalHeading": "Wat het voorstel zou boeken"
+    "tradeProposalHeading": "Wat het voorstel zou boeken",
+    "pdfs": {
+      "heading": "Pdf-bijlagen",
+      "beforeApproval": "{count, plural, one {Deze e-mail bevat # pdf. Die wordt aan de transactie toegevoegd zodra u het voorstel goedkeurt.} other {Deze e-mail bevat # pdf's. Die worden aan de transactie toegevoegd zodra u het voorstel goedkeurt.}}",
+      "waiting": "{count, plural, one {Wachten op de mailbox: de pdf van de e-mail wordt bij de volgende controle van de mailbox aan de transactie toegevoegd.} other {Wachten op de mailbox: de # pdf's van de e-mail worden bij de volgende controle van de mailbox aan de transactie toegevoegd.}}",
+      "switchedOff": "Pdf's toevoegen staat uit voor deze mailbox, dus de pdf's van de e-mail worden niet toegevoegd. Zet PDF-bonnen na goedkeuring aan de transactie toevoegen aan op het tabblad Mailbox om ze toe te voegen.",
+      "attached": "{count, plural, one {De pdf van de e-mail is aan de transactie toegevoegd.} other {De # pdf's van de e-mail zijn aan de transactie toegevoegd.}}",
+      "reasons": {
+        "attachment_cap": "Niet elke pdf is toegevoegd: de transactie heeft al zoveel bijlagen als ze kan bevatten. Verwijder een van de bijlagen en klik daarna op Opnieuw toevoegen.",
+        "part_rejected": "Niet elke pdf is toegevoegd: een bestand was groter dan 10 MB, was geen pdf of kwam niet meer overeen met de e-mail zoals die eerst werd gelezen. Download het uit de e-mail en voeg het zelf aan de transactie toe.",
+        "message_gone": "De e-mail staat niet meer in de map van de mailbox (verwijderd of verplaatst), dus de pdf's konden niet opnieuw worden gelezen. Zet hem terug in de map en klik op Opnieuw toevoegen, of voeg de pdf's zelf aan de transactie toe als u de e-mail nog ergens anders hebt of de afzender hem opnieuw kan sturen.",
+        "mailbox_unreachable": "De mailbox was na meerdere pogingen niet bereikbaar, dus de pdf's zijn niet toegevoegd. Controleer de verbinding van de mailbox en klik daarna op Opnieuw toevoegen."
+      },
+      "statusFallback": {
+        "partial": "Niet elke pdf is toegevoegd.",
+        "unavailable": "De pdf's konden niet opnieuw uit de mailbox worden gelezen.",
+        "failed": "De pdf's konden niet worden toegevoegd."
+      },
+      "attachAgain": "Opnieuw toevoegen",
+      "attachRan": "De mailbox is opnieuw gelezen; deze e-mail toont het resultaat.",
+      "attachBusy": "De mailbox wordt nu gecontroleerd; de pdf's worden toegevoegd zodra die controle klaar is.",
+      "attachFailed": "De pdf's konden niet opnieuw worden toegevoegd."
+    }
   },
   "picker": {
     "heading": "Kies de transactie",

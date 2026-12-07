@@ -522,7 +522,9 @@
     "tradeAccountedFor": "Ten e-mail odpowiada już transakcji inwestycyjnej, więc nie jest odczytywany ponownie.",
     "tradeLinkedElsewhere": "Inny e-mail odpowiada już tej transakcji.",
     "parserAccountNotFound": "Konto wskazane w tym profilu transakcji nie jest jednym z Twoich otwartych rachunków maklerskich.",
-    "generateSamplesForKind": "Profil paragonów tworzy się z samples (każdy e-mail z transakcją, którą opłacił), a profil transakcji z tradeReceiptIds. Wyślij pole dla danego rodzaju, a nie drugie."
+    "generateSamplesForKind": "Profil paragonów tworzy się z samples (każdy e-mail z transakcją, którą opłacił), a profil transakcji z tradeReceiptIds. Wyślij pole dla danego rodzaju, a nie drugie.",
+    "noPdfParts": "Ten e-mail nie zawiera żadnego pliku PDF do dołączenia.",
+    "attachNotApplied": "Zatwierdź propozycję z tego e-maila, zanim dołączysz jego pliki PDF."
   },
   "emergencyAccess": {
     "smtpNotConfigured": "E-mail nie jest skonfigurowany. Dostępu awaryjnego nie można włączyć, dopóki nie skonfigurujesz SMTP.",

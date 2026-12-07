@@ -31,6 +31,7 @@ import {
   ProcessBatchEmailReceiptsDto,
   ProfileBatchEmailReceiptsDto,
 } from "./dto/email-receipts.dto";
+import { EmailReceiptPollService } from "../poll/email-receipt-poll.service";
 import { EmailReceiptProfileBatchService } from "./email-receipt-profile-batch.service";
 import { EmailReceiptsService } from "./email-receipts.service";
 import type { ReceiptBulkTarget } from "./receipt-bulk";
@@ -79,6 +80,7 @@ export class EmailReceiptsController {
     private readonly receipts: EmailReceiptsService,
     private readonly ai: EmailReceiptAiService,
     private readonly profileBatches: EmailReceiptProfileBatchService,
+    private readonly poll: EmailReceiptPollService,
   ) {}
 
   @Get()
@@ -322,6 +324,20 @@ export class EmailReceiptsController {
     @Param("id", ParseUUIDPipe) id: string,
   ): Promise<void> {
     await this.receipts.remove(req.user.id, id);
+  }
+
+  @Post(":id/attach-pdfs")
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 60000, limit: 10 } })
+  @ApiOperation({
+    summary:
+      "Attach an approved email's PDFs to its transaction again, after a partial, unavailable or failed attempt",
+  })
+  attachPdfs(
+    @Request() req: { user: { id: string } },
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return this.poll.retryAttachNow(req.user.id, id);
   }
 
   @Post(":id/ask-ai")

@@ -10,6 +10,7 @@ import { TradeProposalView } from '@/components/email-receipts/TradeProposalView
 import { TradeReadingView } from '@/components/email-receipts/TradeReadingView';
 import { ParsedReceiptView } from '@/components/email-receipts/ParsedReceiptView';
 import { ReceiptTransactionPicker } from '@/components/email-receipts/ReceiptTransactionPicker';
+import { ReceiptPdfAttachments } from '@/components/email-receipts/ReceiptPdfAttachments';
 import { ReceiptStateBadge } from '@/components/email-receipts/ReceiptStateBadge';
 import { StructuredOrderView } from '@/components/email-receipts/StructuredOrderView';
 import { useBookedTradeSummary } from '@/components/email-receipts/useBookedTradeSummary';
@@ -288,6 +289,16 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
               </p>
             )}
           </div>
+        )}
+
+        {!isTradeEmail && (
+          <ReceiptPdfAttachments
+            receipt={detail}
+            onAttached={() => {
+              setAttempt((n) => n + 1);
+              onChanged();
+            }}
+          />
         )}
 
         {isTradeEmail ? (

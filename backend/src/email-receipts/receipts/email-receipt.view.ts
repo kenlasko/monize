@@ -1,5 +1,9 @@
 import type { TradeAction } from "../../ai-review/trade-action";
-import type { EmailReceiptMatchKind } from "../entities/email-receipt.entity";
+import type {
+  EmailReceiptAttachmentsReason,
+  EmailReceiptAttachmentsStatus,
+  EmailReceiptMatchKind,
+} from "../entities/email-receipt.entity";
 import type { EmailReceiptStatus } from "../entities/email-receipt.entity";
 import type { SchemaOrgOrder } from "../parsing/schema-org-order";
 
@@ -164,6 +168,22 @@ export interface EmailReceiptListItem {
   transaction: EmailReceiptTransactionSummary | null;
   /** A trade email's ledger row: the one its approval booked, a person linked, or already there; else null. */
   investmentTransaction: EmailReceiptInvestmentSummary | null;
+  /**
+   * How many PDF parts the email's manifest records, or null when none was
+   * recorded (an archive import, a mailbox with PDF attachments off, or an email
+   * stored before they existed): such an email is never attached
+   * (docs/future-plans/email-receipt-attachments.md).
+   */
+  pdfCount: number | null;
+  /** How attaching the PDFs after approval ended; null while it has not run. */
+  attachmentsStatus: EmailReceiptAttachmentsStatus | null;
+  /** Why it ended `partial`, `unavailable` or `failed`; else null. */
+  attachmentsReason: EmailReceiptAttachmentsReason | null;
+  /**
+   * Whether the email's mailbox has "Attach PDF receipts" on. While it is off
+   * no attach step runs, so a due email is not waiting for the next check.
+   */
+  mailboxAttachPdfs: boolean;
   createdAt: string;
 }
 

@@ -522,7 +522,9 @@
     "tradeAccountedFor": "此郵件已對應一筆投資交易，因此不會再次讀取。",
     "tradeLinkedElsewhere": "另一封郵件已對應該交易。",
     "parserAccountNotFound": "此交易設定檔中指定的帳戶不是您未關閉的經紀帳戶之一。",
-    "generateSamplesForKind": "收據設定檔由 samples 產生（每封郵件及其支付的交易）；交易設定檔由 tradeReceiptIds 產生。請只傳送與類型對應的那一項，不要傳送另一項。"
+    "generateSamplesForKind": "收據設定檔由 samples 產生（每封郵件及其支付的交易）；交易設定檔由 tradeReceiptIds 產生。請只傳送與類型對應的那一項，不要傳送另一項。",
+    "noPdfParts": "這封郵件沒有可附加的 PDF。",
+    "attachNotApplied": "請先核准這封郵件的提議，再附加其 PDF。"
   },
   "emergencyAccess": {
     "smtpNotConfigured": "未設定電子郵件。在設定 SMTP 之前，無法啟用緊急存取。",

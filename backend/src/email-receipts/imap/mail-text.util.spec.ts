@@ -1,5 +1,7 @@
+import { createHash } from "crypto";
 import {
   extractMailText,
+  extractPdfParts,
   MAIL_TEXT_MAX_BODY_CHARS,
   MAIL_TEXT_MAX_FROM_ADDRESS_CHARS,
   MAIL_TEXT_MAX_HTML_CHARS,
@@ -243,6 +245,7 @@ describe("extractMailText", () => {
       date: null,
       text: "",
       html: null,
+      pdfParts: [],
     });
   });
 
@@ -354,5 +357,127 @@ describe("stripControlCharacters", () => {
     expect(stripControlCharacters("zażółć gęślą jaźń 日本")).toBe(
       "zażółć gęślą jaźń 日本",
     );
+  });
+});
+
+describe("the PDF parts of a message (email-receipt-attachments)", () => {
+  const PDF = Buffer.from("%PDF-1.7\nfake invoice body\n%%EOF\n", "latin1");
+  const HTML_AS_PDF = Buffer.from("<html>not a pdf</html>", "latin1");
+  const PNG = Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
+  ]);
+
+  function withParts(
+    parts: { name?: string; type: string; bytes: Buffer }[],
+  ): Buffer {
+    const boundary = "MIXED-1";
+    const lines = [
+      `--${boundary}`,
+      "Content-Type: text/plain; charset=utf-8",
+      "",
+      "Order total: 49.99",
+    ];
+    for (const part of parts) {
+      lines.push(
+        `--${boundary}`,
+        `Content-Type: ${part.type}${part.name ? `; name="${part.name}"` : ""}`,
+        "Content-Transfer-Encoding: base64",
+        `Content-Disposition: attachment${part.name ? `; filename="${part.name}"` : ""}`,
+        "",
+        part.bytes.toString("base64"),
+      );
+    }
+    lines.push(`--${boundary}--`, "");
+    return mime(
+      [...BASE, `Content-Type: multipart/mixed; boundary="${boundary}"`],
+      lines.join("\r\n"),
+    );
+  }
+
+  const sha = (bytes: Buffer) =>
+    createHash("sha256").update(bytes).digest("hex");
+
+  it("records a PDF part by its own bytes, with its index, name, size and hash, never the bytes", async () => {
+    const result = await extractMailText(
+      withParts([
+        { name: "logo.png", type: "image/png", bytes: PNG },
+        { name: "Invoice 123.pdf", type: "application/pdf", bytes: PDF },
+      ]),
+    );
+
+    expect(result.text).toContain("Order total: 49.99");
+    expect(result.pdfParts).toEqual([
+      {
+        index: 1,
+        filename: "Invoice 123.pdf",
+        byteSize: PDF.length,
+        sha256: sha(PDF),
+      },
+    ]);
+    expect(JSON.stringify(result.pdfParts)).not.toContain("fake invoice");
+  });
+
+  it("does not count a part named .pdf whose bytes are not a PDF, nor an image", async () => {
+    const result = await extractMailText(
+      withParts([
+        { name: "invoice.pdf", type: "application/pdf", bytes: HTML_AS_PDF },
+        { name: "photo.png", type: "image/png", bytes: PNG },
+      ]),
+    );
+    expect(result.pdfParts).toEqual([]);
+  });
+
+  it("counts a PDF sent under another type, names one without a name, and adds .pdf to a bare name", async () => {
+    const result = await extractMailText(
+      withParts([
+        { type: "application/octet-stream", bytes: PDF },
+        { name: "statement", type: "application/octet-stream", bytes: PDF },
+      ]),
+    );
+    expect(result.pdfParts.map((p) => [p.index, p.filename])).toEqual([
+      [0, "receipt-1.pdf"],
+      [1, "statement.pdf"],
+    ]);
+  });
+
+  it("records at most five PDF parts, in message order", async () => {
+    const parts = Array.from({ length: 7 }, (_, i) => ({
+      name: `p${i}.pdf`,
+      type: "application/pdf",
+      bytes: PDF,
+    }));
+    const result = await extractMailText(withParts(parts));
+    expect(result.pdfParts.map((p) => p.filename)).toEqual([
+      "p0.pdf",
+      "p1.pdf",
+      "p2.pdf",
+      "p3.pdf",
+      "p4.pdf",
+    ]);
+  });
+
+  it("a message with no attachment has an empty manifest", async () => {
+    const result = await extractMailText(
+      mime([...BASE, "Content-Type: text/plain"], "Order total: 1.00\r\n"),
+    );
+    expect(result.pdfParts).toEqual([]);
+  });
+
+  it("a second read finds the same parts at the same indexes, with their bytes", async () => {
+    const source = withParts([
+      { name: "logo.png", type: "image/png", bytes: PNG },
+      { name: "a.pdf", type: "application/pdf", bytes: PDF },
+    ]);
+    const manifest = (await extractMailText(source)).pdfParts;
+    const reread = await extractPdfParts(source);
+    expect(
+      reread.map((p) => ({
+        index: p.index,
+        filename: p.filename,
+        byteSize: p.byteSize,
+        sha256: p.sha256,
+      })),
+    ).toEqual(manifest);
+    expect(reread[0].content.equals(PDF)).toBe(true);
   });
 });

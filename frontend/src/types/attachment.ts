@@ -54,6 +54,18 @@ export interface Attachment {
    * transaction's own row.
    */
   warrantyName?: string | null;
+  /**
+   * The approved email receipt this PDF was attached from (its bytes match a
+   * PDF that email's manifest records), for the "From email" link; `null` for
+   * an upload, absent from an older backend, which reads the same way.
+   */
+  sourceEmail?: AttachmentSourceEmail | null;
+}
+
+/** The email a PDF came from: the receipt to open and its subject to name it. */
+export interface AttachmentSourceEmail {
+  receiptId: string;
+  subject: string;
 }
 
 /**

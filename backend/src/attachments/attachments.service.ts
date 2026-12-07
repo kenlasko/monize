@@ -50,6 +50,7 @@ import {
   reachingWarrantyJoinSql,
   warrantyReachesAttachmentJoinSql,
 } from "./attachment-parent";
+import { attachmentSourceEmailSql } from "../email-receipts/attach/receipt-attach-sql";
 import { Warranty } from "../warranties/entities/warranty.entity";
 import { AttachmentListItemDto } from "./dto/attachment-list-item.dto";
 import {
@@ -96,6 +97,7 @@ export type AttachmentListItem = AttachmentListItemDto;
 interface ListRawRow {
   orig_id: string | null;
   warranty_name: string | null;
+  source_email: { receiptId: string; subject: string } | null;
 }
 
 /**
@@ -549,17 +551,22 @@ export class AttachmentsService {
    * warranty it hangs off. The caller adds the restriction.
    */
   private listQuery(m: EntityManager) {
-    return m
-      .getRepository(TransactionAttachment)
-      .createQueryBuilder("ta")
-      .leftJoin(
-        TransactionAttachment,
-        "orig",
-        "orig.original_of_attachment_id = ta.id",
-      )
-      .addSelect("orig.id", "orig_id")
-      .leftJoin(Warranty, "w", reachingWarrantyJoinSql("ta", "w"))
-      .addSelect("w.name", "warranty_name");
+    return (
+      m
+        .getRepository(TransactionAttachment)
+        .createQueryBuilder("ta")
+        .leftJoin(
+          TransactionAttachment,
+          "orig",
+          "orig.original_of_attachment_id = ta.id",
+        )
+        .addSelect("orig.id", "orig_id")
+        .leftJoin(Warranty, "w", reachingWarrantyJoinSql("ta", "w"))
+        .addSelect("w.name", "warranty_name")
+        // The approved email a transaction's PDF came from, matched by content
+        // (docs/future-plans/email-receipt-attachments.md section 8).
+        .addSelect(attachmentSourceEmailSql("ta"), "source_email")
+    );
   }
 
   /**
@@ -824,5 +831,16 @@ function toListItem(
     ...entity,
     originalAttachmentId: raw?.orig_id ?? null,
     warrantyName: raw?.warranty_name ?? null,
+    sourceEmail: toSourceEmail(raw?.source_email),
   };
+}
+
+/** The source-email column as the list answers it: both fields, or null. */
+function toSourceEmail(
+  value: unknown,
+): { receiptId: string; subject: string } | null {
+  if (!value || typeof value !== "object") return null;
+  const { receiptId, subject } = value as Record<string, unknown>;
+  if (typeof receiptId !== "string" || typeof subject !== "string") return null;
+  return { receiptId, subject };
 }

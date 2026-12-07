@@ -880,6 +880,27 @@ describe('AttachmentsSection', () => {
     });
   });
 
+  describe('a PDF attached from an approved email receipt', () => {
+    it('links to the email it came from, beside the preview button and not inside it', async () => {
+      mockList.mockResolvedValue([
+        makeAttachment({
+          id: 'pdf-1',
+          filename: 'invoice.pdf',
+          contentType: 'application/pdf',
+          sourceEmail: { receiptId: 'r-1', subject: 'Your order #42' },
+        }),
+        makeAttachment({ id: 'a-2', filename: 'upload.png' }),
+      ]);
+      await renderSection();
+
+      const link = screen.getByRole('link', { name: 'From email: Your order #42' });
+      expect(link).toHaveAttribute('href', '/email-receipts?tab=emails&email=r-1');
+      expect(screen.getByRole('button', { name: 'Preview invoice.pdf' })).not.toContainElement(link);
+      // An upload names no email.
+      expect(screen.queryByTestId('attachment-source-email-a-2')).not.toBeInTheDocument();
+    });
+  });
+
   describe("a transaction's list with a linked warranty's documents", () => {
     const linkedDoc = (overrides: Partial<Attachment> = {}) =>
       makeAttachment({

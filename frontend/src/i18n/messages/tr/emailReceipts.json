@@ -96,7 +96,9 @@
       "autoApplyLabel": "Önerileri otomatik uygula",
       "autoApplyHelp": "Varsayılan olarak kapalıdır. Kalem kategorilerini yapay zekânın seçtiği bir öneri her zaman onayınızı bekler. Bir öneri, ancak şunların hepsi geçerliyse sormadan uygulanır: onaylı bir profil e-postanın tamamını okudu, işlem bir sipariş numarası veya referansla ya da tam tutar ve alıcıyla tek bir adayla bulundu ve öneri kuruşu kuruşuna tutuyor. Bir işlem onayı, ancak işlem profili onaylıysa, işlemin tamamını okuduysa, fiyat adet ve toplamla uyuşuyorsa (yalnızca tutarını belirten nakit temettüde kontrol edilecek bir şey yoktur) ve hesaplarınızda aynı işlem henüz yoksa sormadan kaydedilir. Geri kalan her şey onayınızı bekler.",
       "profileLimitLabel": "Profil önerilerini günlük yapay zekâ sınırına say",
-      "profileLimitHelp": "Varsayılan olarak açıktır: bir profilin bir e-postadan önerdiği düzenleme, diğer yapay zekâ önerileri gibi yapay zekânın önerdiği değişikliklerin günlük sınırına sayılır. Saklanan çok sayıda e-posta sınırı tüketecekse bunu kapatın. Yalnızca profillerden gelen öneriler muaftır; her öneri yine de onayınızı bekler."
+      "profileLimitHelp": "Varsayılan olarak açıktır: bir profilin bir e-postadan önerdiği düzenleme, diğer yapay zekâ önerileri gibi yapay zekânın önerdiği değişikliklerin günlük sınırına sayılır. Saklanan çok sayıda e-posta sınırı tüketecekse bunu kapatın. Yalnızca profillerden gelen öneriler muaftır; her öneri yine de onayınızı bekler.",
+      "attachPdfsLabel": "PDF makbuzları onaydan sonra işleme ekle",
+      "attachPdfsHelp": "Varsayılan olarak açık: bir e-postanın önerisini onayladığınızda, içerdiği PDF'ler (bir fatura, bir sipariş onayı) posta kutusundan yeniden okunur ve işleme eklenir. Yalnızca bu ayar açıkken okunan e-postalar eklenir; kapatırsanız yeni bir şey eklenmez."
     },
     "status": {
       "lastPolled": "Son yoklama",
@@ -1096,7 +1098,29 @@
     "aiTradeHeading": "Yapay zekâ ajanının önerdiği işlem",
     "aiTradeReader": "Yok: yapay zekâ ajanı bunu bir işlem olarak okuyor",
     "noAiTradeTransaction": "Henüz yok: yapay zekâ ajanının önerisini onayladığınızda işlem kaydedilir.",
-    "tradeProposalHeading": "Önerisinin kaydedeceği"
+    "tradeProposalHeading": "Önerisinin kaydedeceği",
+    "pdfs": {
+      "heading": "PDF ekleri",
+      "beforeApproval": "{count, plural, other {Bu e-postada # PDF var. Öneriyi onayladığınızda işleme eklenir.}}",
+      "waiting": "{count, plural, other {Posta kutusu bekleniyor: e-postanın # PDF'i posta kutusunun bir sonraki kontrolünde işleme eklenir.}}",
+      "switchedOff": "Bu posta kutusu için PDF ekleme kapalı, bu yüzden e-postanın PDF'leri eklenmiyor. Eklemek için Posta kutusu sekmesinde PDF makbuzları onaydan sonra işleme ekle ayarını açın.",
+      "attached": "{count, plural, other {E-postanın # PDF'i işleme eklendi.}}",
+      "reasons": {
+        "attachment_cap": "PDF'lerin hepsi eklenmedi: işlem zaten alabileceği kadar eke sahip. Eklerinden birini kaldırın, ardından Yeniden ekle'ye basın.",
+        "part_rejected": "PDF'lerin hepsi eklenmedi: bir dosya 10 MB'tan büyüktü, PDF değildi veya e-postanın ilk okunduğu hâliyle artık eşleşmiyordu. Dosyayı e-postadan indirip işleme elle ekleyin.",
+        "message_gone": "E-posta artık posta kutusu klasöründe değil (silinmiş veya taşınmış), bu yüzden PDF'leri yeniden okunamadı. E-postayı klasöre geri koyup Yeniden ekle'ye basın ya da e-posta başka bir yerde duruyorsa veya gönderen yeniden gönderebilirse PDF'lerini işleme elle ekleyin.",
+        "mailbox_unreachable": "Birkaç denemeden sonra posta kutusuna ulaşılamadı, bu yüzden PDF'ler eklenmedi. Posta kutusunun bağlantısını kontrol edin, ardından Yeniden ekle'ye basın."
+      },
+      "statusFallback": {
+        "partial": "PDF'lerin hepsi eklenmedi.",
+        "unavailable": "PDF'ler posta kutusundan yeniden okunamadı.",
+        "failed": "PDF'ler eklenemedi."
+      },
+      "attachAgain": "Yeniden ekle",
+      "attachRan": "Posta kutusu yeniden okundu; sonucu bu e-posta gösteriyor.",
+      "attachBusy": "Posta kutusu şu anda kontrol ediliyor; PDF'ler bu kontrol bittiğinde eklenir.",
+      "attachFailed": "PDF'ler yeniden eklenemedi."
+    }
   },
   "picker": {
     "heading": "İşlemi seçin",

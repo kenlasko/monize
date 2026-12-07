@@ -96,7 +96,9 @@
       "autoApplyLabel": "Applica le proposte automaticamente",
       "autoApplyHelp": "Disattivato per impostazione predefinita. Una proposta le cui categorie degli articoli sono state scelte dall'IA attende sempre la tua approvazione. Una proposta viene applicata senza chiedere solo quando valgono tutte queste condizioni: un profilo approvato ha letto l'intera email, la transazione è stata trovata tramite un numero d'ordine o un riferimento, oppure tramite importo e beneficiario esatti, con un solo candidato, e la proposta torna al centesimo. Una conferma di operazione viene registrata senza chiedere solo quando il suo profilo operazioni è approvato, ha letto l'intera operazione, il prezzo torna con le quote e il totale (un dividendo in contanti che indica solo il suo importo non ha nulla da verificare), e i tuoi conti non contengono già un'operazione uguale. Tutto il resto attende la tua approvazione.",
       "profileLimitLabel": "Conta le proposte dei profili nel limite giornaliero dell'IA",
-      "profileLimitHelp": "Attivo per impostazione predefinita: una modifica che un profilo propone da un'email conta nel limite giornaliero di modifiche proposte dall'IA, come qualsiasi altra proposta dell'IA. Disattivalo quando un grande lotto di email salvate esaurirebbe il limite. Solo le proposte dei profili sono esentate; ogni proposta attende comunque la tua approvazione."
+      "profileLimitHelp": "Attivo per impostazione predefinita: una modifica che un profilo propone da un'email conta nel limite giornaliero di modifiche proposte dall'IA, come qualsiasi altra proposta dell'IA. Disattivalo quando un grande lotto di email salvate esaurirebbe il limite. Solo le proposte dei profili sono esentate; ogni proposta attende comunque la tua approvazione.",
+      "attachPdfsLabel": "Allega le ricevute PDF alla transazione dopo l'approvazione",
+      "attachPdfsHelp": "Attivo per impostazione predefinita: quando approvi la proposta di un'email, i PDF che contiene (una fattura, una conferma d'ordine) vengono riletti dalla casella e allegati alla transazione. Vengono allegate solo le email lette mentre questa opzione è attiva; disattivarla non allega più nulla di nuovo."
     },
     "status": {
       "lastPolled": "Ultimo controllo",
@@ -1096,7 +1098,29 @@
     "aiTradeHeading": "Operazione proposta dall'agente IA",
     "aiTradeReader": "Nessuno: l'agente IA la legge come operazione",
     "noAiTradeTransaction": "Nessuna per ora: l'operazione viene registrata quando approvi la proposta dell'agente IA.",
-    "tradeProposalHeading": "Cosa registrerebbe la sua proposta"
+    "tradeProposalHeading": "Cosa registrerebbe la sua proposta",
+    "pdfs": {
+      "heading": "Allegati PDF",
+      "beforeApproval": "{count, plural, one {Questa email contiene # PDF. Viene allegato alla transazione quando approvi la proposta.} other {Questa email contiene # PDF. Vengono allegati alla transazione quando approvi la proposta.}}",
+      "waiting": "{count, plural, one {In attesa della casella: il PDF dell'email viene allegato alla transazione al prossimo controllo della casella.} other {In attesa della casella: i # PDF dell'email vengono allegati alla transazione al prossimo controllo della casella.}}",
+      "switchedOff": "L'allegato dei PDF è disattivato per questa casella, quindi i PDF dell'email non vengono allegati. Attiva Allega le ricevute PDF alla transazione dopo l'approvazione nella scheda Casella di posta per allegarli.",
+      "attached": "{count, plural, one {Il PDF dell'email è allegato alla transazione.} other {I # PDF dell'email sono allegati alla transazione.}}",
+      "reasons": {
+        "attachment_cap": "Non tutti i PDF sono stati allegati: la transazione ha già tutti gli allegati che può contenere. Rimuovi uno dei suoi allegati, poi premi Allega di nuovo.",
+        "part_rejected": "Non tutti i PDF sono stati allegati: un file superava 10 MB, non era un PDF o non corrispondeva più all'email come era stata letta la prima volta. Scaricalo dall'email e allegalo a mano alla transazione.",
+        "message_gone": "L'email non è più nella cartella della casella (eliminata o spostata), quindi i suoi PDF non si sono potuti rileggere. Rimettila nella cartella e premi Allega di nuovo oppure, se la hai ancora altrove o il mittente può reinviarla, allega a mano i suoi PDF alla transazione.",
+        "mailbox_unreachable": "La casella non è stata raggiungibile dopo diversi tentativi, quindi i PDF non sono stati allegati. Controlla la connessione della casella, poi premi Allega di nuovo."
+      },
+      "statusFallback": {
+        "partial": "Non tutti i PDF sono stati allegati.",
+        "unavailable": "Non è stato possibile rileggere i PDF dalla casella.",
+        "failed": "Non è stato possibile allegare i PDF."
+      },
+      "attachAgain": "Allega di nuovo",
+      "attachRan": "La casella è stata riletta; questa email mostra l'esito.",
+      "attachBusy": "La casella è in fase di controllo; i PDF vengono allegati al termine di quel controllo.",
+      "attachFailed": "Non è stato possibile allegare di nuovo i PDF."
+    }
   },
   "picker": {
     "heading": "Scegli la transazione",

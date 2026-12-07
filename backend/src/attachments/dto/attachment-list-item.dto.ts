@@ -24,4 +24,11 @@ export class AttachmentListItemDto extends TransactionAttachment {
       "The name of the warranty this document belongs to; null for a transaction's own attachment",
   })
   warrantyName: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    description:
+      "The approved email receipt this PDF was attached from ({ receiptId, subject }); null for an upload",
+  })
+  sourceEmail: { receiptId: string; subject: string } | null;
 }

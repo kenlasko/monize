@@ -522,7 +522,9 @@
     "tradeAccountedFor": "Bu e-posta zaten bir yatırım işlemine karşılık geliyor, bu yüzden tekrar okunmaz.",
     "tradeLinkedElsewhere": "Başka bir e-posta zaten o işleme karşılık geliyor.",
     "parserAccountNotFound": "Bu işlem profilinde belirtilen bir hesap, açık aracı kurum hesaplarınızdan biri değil.",
-    "generateSamplesForKind": "Fiş profili samples alanından (her e-posta, ödediği işlemle birlikte), işlem profili tradeReceiptIds alanından oluşturulur. Türe uygun olanı gönderin, diğerini göndermeyin."
+    "generateSamplesForKind": "Fiş profili samples alanından (her e-posta, ödediği işlemle birlikte), işlem profili tradeReceiptIds alanından oluşturulur. Türe uygun olanı gönderin, diğerini göndermeyin.",
+    "noPdfParts": "Bu e-postada eklenecek PDF yok.",
+    "attachNotApplied": "PDF'lerini eklemeden önce bu e-postanın önerisini onaylayın."
   },
   "emergencyAccess": {
     "smtpNotConfigured": "E-posta yapılandırılmamış. SMTP kurulana kadar acil erişim etkinleştirilemiyor.",

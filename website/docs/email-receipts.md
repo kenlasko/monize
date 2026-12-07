@@ -79,6 +79,17 @@ Each row's actions depend on its state: **Approve** a proposal from here, **Choo
 
 **View** opens the email: its sender, the day it arrived (and the day the shop sent it, for a forwarded email), its **State**, the **Profile** that read it (or **Structured data**), how the transaction was **Matched by**, and the transaction itself. **What the profile read** lists the order number, the items with their categories, and the total. The email can be shown as **HTML** (remote images are not loaded), as **Text**, or as the numbered **Lines** a profile's patterns are matched against. When several transactions fit, the dialog lists them under **Transactions that fit** with **Link to this transaction**.
 
+**PDF attachments** says what became of the PDFs the email carries (an invoice, an order confirmation): attached to the transaction once you approve the proposal, waiting for the mailbox, attached, or why some were not. Monize keeps no copy of a PDF; it reads the email again from the mailbox after you approve and attaches each PDF to the transaction like a file you uploaded, so it is part of the transaction from then on (deleting the email or the mailbox does not remove it). In the transaction's attachments, such a PDF shows **From email:** and the subject, which opens the email here.
+
+| What the email says | What to do |
+|---------------------|------------|
+| The transaction already holds as many attachments as it can | Remove one of its attachments (a transaction holds up to 10), then **Attach again**. |
+| A file was over 10 MB, was not a PDF, or no longer matched the email | Download it from the email and attach it to the transaction by hand. |
+| The email is no longer in the mailbox | Download the PDFs from the email wherever you kept it and attach them by hand, or put the email back in the folder and **Attach again**. |
+| The mailbox could not be reached after several attempts | Check the mailbox's connection (the **Last error** on the **Mailbox** tab), then **Attach again**. |
+
+Emails read before this feature, emails from **Import archived emails** and emails read while **Attach PDF receipts to the transaction after approval** is off are not attached. While that switch is off, nothing is attached at all, and an approved email says so instead of waiting. A trade confirmation's PDFs are not attached either: an investment transaction takes no attachment.
+
 ![An email's details: the Best Buy order read by its profile, matched by amount and payee to the bank transaction, with the items and the categories it proposes](images/email-receipts-email-detail.png)
 
 #### Choosing the Transaction Yourself
@@ -310,6 +321,7 @@ The **Mailbox** tab holds the connection and these settings. They are the same f
 | **AI mode** | **Off**: the poll never calls the AI for receipts. **On demand**: the poll never calls the AI, but you can ask the assistant yourself with **Recognize with AI** or **Prepare a profile with AI**. **Automatic**: the poll asks the AI about a matched receipt that no approved profile could read completely, and drafts a profile for a sender that has none. Every AI answer is a proposal you approve. |
 | **Apply proposals automatically** | Off by default. A proposal whose item categories the AI chose always waits for your approval. A proposal is applied without asking only when an approved profile read the whole email, the transaction was found by an order number or reference, or by exact amount and payee with a single candidate, and the proposal adds up to the cent. A trade confirmation is booked without asking only when its approved trade profile read the whole trade, the price agrees with the shares and the total, and your ledger does not already hold the trade. Everything else waits for your approval. |
 | **Count profile proposals toward the daily AI limit** | On by default. Turn it off when a large batch of stored emails would otherwise use up the daily limit of AI-proposed changes. Every proposal still waits for your approval. |
+| **Attach PDF receipts to the transaction after approval** | On by default. Once you approve an email's proposal, the PDFs it carries are read again from the mailbox and attached to the transaction (see [An Email's Details](#an-emails-details)). Only emails read while this is on are attached. |
 
 The status block shows the **Last poll**, the **Last successful poll** and the **Last error**, and offers **Poll now** and **Delete mailbox**. **Poll now** reports how many emails it saved, skipped and processed, with *View the saved emails*. Deleting the mailbox removes the settings and every stored email from Monize; the emails in the mailbox itself are not touched.
 

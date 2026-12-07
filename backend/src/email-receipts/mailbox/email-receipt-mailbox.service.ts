@@ -63,6 +63,8 @@ export interface LoadedEmailReceiptMailbox {
   readonly enabled: boolean;
   readonly aiMode: EmailReceiptAiMode;
   readonly autoApply: boolean;
+  /** Attach an approved receipt's PDF parts to its transaction (`attach_pdfs`). */
+  readonly attachPdfs: boolean;
 }
 
 /** What one poll stores about the mailbox's cursor. */
@@ -160,6 +162,7 @@ export class EmailReceiptMailboxService {
               autoApply: dto.autoApply,
               profileProposalsCountTowardAiLimit:
                 dto.profileProposalsCountTowardAiLimit ?? true,
+              attachPdfs: dto.attachPdfs ?? true,
             }),
           );
         }
@@ -190,6 +193,9 @@ export class EmailReceiptMailboxService {
                   profileProposalsCountTowardAiLimit:
                     dto.profileProposalsCountTowardAiLimit,
                 }),
+            ...(dto.attachPdfs === undefined
+              ? {}
+              : { attachPdfs: dto.attachPdfs }),
             ...(passwordEnc === undefined ? {} : { passwordEnc }),
             ...(wasOAuth
               ? {
@@ -224,11 +230,12 @@ export class EmailReceiptMailboxService {
 
   /**
    * Change the settings that do not depend on how the mailbox logs in: the
-   * folder, the poll switch, the AI mode and auto-apply, for a password mailbox
-   * and an OAuth2 one alike. Only the fields sent are written. The row is locked
-   * and read first, so a mailbox that is not there is a 404 before anything is
-   * written, and a folder change (the cursor names messages of the old folder)
-   * resets the cursor and the error about it in the same UPDATE.
+   * folder, the poll switch, the AI mode, auto-apply and the PDF attachments
+   * switch, for a password mailbox and an OAuth2 one alike. Only the fields
+   * sent are written. The row is locked and read first, so a mailbox that is
+   * not there is a 404 before anything is written, and a folder change (the
+   * cursor names messages of the old folder) resets the cursor and the error
+   * about it in the same UPDATE.
    */
   async updateSettings(
     userId: string,
@@ -240,7 +247,8 @@ export class EmailReceiptMailboxService {
       dto.enabled === undefined &&
       dto.aiMode === undefined &&
       dto.autoApply === undefined &&
-      dto.profileProposalsCountTowardAiLimit === undefined
+      dto.profileProposalsCountTowardAiLimit === undefined &&
+      dto.attachPdfs === undefined
     ) {
       throw new BadRequestException(
         tr(
@@ -270,6 +278,9 @@ export class EmailReceiptMailboxService {
                 profileProposalsCountTowardAiLimit:
                   dto.profileProposalsCountTowardAiLimit,
               }),
+          ...(dto.attachPdfs === undefined
+            ? {}
+            : { attachPdfs: dto.attachPdfs }),
           ...(folderChanged
             ? {
                 uidValidity: null,
@@ -494,6 +505,7 @@ export class EmailReceiptMailboxService {
       enabled: row.enabled,
       aiMode: row.aiMode,
       autoApply: row.autoApply,
+      attachPdfs: row.attachPdfs,
     };
   }
 

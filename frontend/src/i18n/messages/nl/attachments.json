@@ -82,5 +82,6 @@
     "pageCount": "{count, plural, one {# pagina} other {# pagina's}}",
     "page": "Pagina {page} van {total}",
     "open": "Voorbeeld van {name}"
-  }
+  },
+  "fromEmail": "Uit e-mail: {subject}"
 }
