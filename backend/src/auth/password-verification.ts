@@ -8,25 +8,26 @@ import { randomBytes } from "crypto";
  */
 export const PASSWORD_HASH_ROUNDS = 12;
 
-let decoyHash: Promise<string> | null = null;
+let pendingDecoy: Promise<string> | null = null;
 
 /**
  * A hash of a random secret nobody holds, made once per process. A comparison
  * against it is the work a real check would do and can never succeed.
  */
 export function decoyPasswordHash(): Promise<string> {
-  if (!decoyHash) {
-    const pending = bcrypt.hash(
+  if (!pendingDecoy) {
+    pendingDecoy = bcrypt.hash(
       randomBytes(32).toString("hex"),
       PASSWORD_HASH_ROUNDS,
     );
-    decoyHash = pending;
     // A failed hash must not pin every later decoy check to the rejection.
-    pending.catch(() => {
-      if (decoyHash === pending) decoyHash = null;
+    // The memo cannot have been replaced before this runs: a new one is made
+    // only once it is empty, so clearing it needs no identity check.
+    pendingDecoy.catch(() => {
+      pendingDecoy = null;
     });
   }
-  return decoyHash;
+  return pendingDecoy;
 }
 
 /**
