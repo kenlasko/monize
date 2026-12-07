@@ -15,6 +15,7 @@ import {
   registerGroupLabel,
 } from '@/components/transactions/register-style-data';
 import { InvestmentChargePills } from '@/components/investments/InvestmentChargePills';
+import { isCashDistribution } from '@/lib/investment-actions';
 import {
   buildInvestmentTxActions,
   InvestmentPriceValue,
@@ -108,6 +109,14 @@ function PebbleTradeRow({ tx, actionInfo, accountName, isFuture, inspected, p, a
   // On the inked fill every text takes the row's own colour, dimmed for the
   // secondary lines, rather than a tone chosen for a white row.
   const muted = inspected ? 'opacity-70' : 'text-gray-500 dark:text-gray-400';
+  // "<shares> @ <price>" reads as a trade at a per-share price, which only a
+  // row that moved shares at a price is. A cash distribution moves no shares
+  // and its `price` field holds the amount paid, already the row's total, so
+  // it shows neither (issue #2902); a SPLIT records a ratio and no price, so
+  // it shows the ratio alone.
+  const shareless = isCashDistribution(tx.action);
+  const showShares = isVisible('shares') && !shareless;
+  const showPrice = isVisible('price') && !shareless && tx.action !== 'SPLIT';
   return (
     <li
       data-testid="pebble-trade-row"
@@ -149,16 +158,16 @@ function PebbleTradeRow({ tx, actionInfo, accountName, isFuture, inspected, p, a
           </span>
         )}
       </span>
-      {(isVisible('shares') || isVisible('price')) && (
+      {(showShares || showPrice) && (
         <span className={`hidden md:flex flex-col items-end shrink-0 text-sm ${muted} ${voidText}`}>
           <span className="whitespace-nowrap">
-            {isVisible('shares') && (
+            {showShares && (
               <span>
                 <InvestmentSharesValue tx={tx} formatQuantity={p.formatQuantity} />
               </span>
             )}
-            {isVisible('shares') && isVisible('price') && <span className="mx-1">@</span>}
-            {isVisible('price') && (
+            {showShares && showPrice && <span className="mx-1">@</span>}
+            {showPrice && (
               <span>
                 <InvestmentPriceValue tx={tx} formatCurrency={p.formatCurrency} defaultCurrency={p.defaultCurrency} />
               </span>

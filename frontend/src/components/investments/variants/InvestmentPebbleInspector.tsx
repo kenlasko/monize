@@ -107,7 +107,10 @@ export function InvestmentPebbleInspector({
     supportsAccruedInterest(tx.action) && tx.accruedInterest != null && Number(tx.accruedInterest) !== 0
       ? Number(tx.accruedInterest)
       : null;
-  const movesShares = tx.quantity != null || tx.action === 'SPLIT';
+  // As the row (issue #2902): a cash distribution moved no shares and its
+  // `price` is the amount paid, already the total; a SPLIT has a ratio, no price.
+  const movesShares = !isCashDistribution(tx.action);
+  const showPrice = movesShares && tx.action !== 'SPLIT';
   const showActions = !!onEdit || !!onDuplicate || !!onDeleteClick;
 
   return (
@@ -160,7 +163,7 @@ export function InvestmentPebbleInspector({
             <InvestmentSharesValue tx={tx} formatQuantity={formatQuantity} />
           </PebbleInspectorRow>
         )}
-        {movesShares && (
+        {showPrice && (
           <PebbleInspectorRow label={t('transactionList.priceColumn')}>
             <InvestmentPriceValue tx={tx} formatCurrency={formatCurrency} defaultCurrency={defaultCurrency} />
           </PebbleInspectorRow>
