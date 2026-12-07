@@ -1,14 +1,20 @@
 ---
 title: "Issue #2858: email receipt PDF attachments, finishing the UI, docs and translations"
 author: Node
-date: 2026-12-06
+date: 2026-12-07
 branch: claude/issue-2858
-cost: { minutes: 120, tokens: 900000 }
+cost: { minutes: 47, tokens: 339112 }
 touches:
-  - frontend/src/components/email-receipts/ReceiptPdfAttachments.tsx
+  - backend/src/email-receipts/receipts/email-receipt.view.ts
+  - backend/src/email-receipts/receipts/email-receipts.service.spec.ts
   - backend/src/email-receipts/receipts/email-receipts.service.ts
-  - frontend/src/components/transactions/AttachmentsSection.tsx
-  - docs/future-plans/email-receipt-attachments-tasks.md
+  - backend/test/integration/email-receipt-attachments.integration.spec.ts
+  - frontend/src/components/email-receipts/ReceiptPdfAttachments.test.tsx
+  - frontend/src/components/email-receipts/ReceiptPdfAttachments.tsx
+  - frontend/src/i18n/messages/de/emailReceipts.json
+  - frontend/src/i18n/messages/en/emailReceipts.json
+  - frontend/src/i18n/messages/es/emailReceipts.json
+  - frontend/src/i18n/messages/fr/emailReceipts.json
 ---
 
 ## Decided
