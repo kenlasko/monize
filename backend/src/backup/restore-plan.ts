@@ -259,6 +259,18 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     countKey: "loanFees",
     scopeToUser: true,
   },
+  {
+    // After `accounts`, which it references (NOT NULL, ON DELETE CASCADE).
+    table: "superannuation_funds",
+    countKey: "superannuationFunds",
+    scopeToUser: true,
+  },
+  {
+    // After `categories` and `currencies`, which it references.
+    table: "superannuation_settings",
+    countKey: "superannuationSettings",
+    scopeToUser: true,
+  },
   { table: "loan_scenarios", countKey: "loanScenarios", scopeToUser: true },
   { table: "budgets", countKey: "budgets", scopeToUser: true },
   {

@@ -358,6 +358,10 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
     { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
     { column: "category_id", refTable: "categories", onMissing: "dropRow" },
   ],
+  // A fund cannot outlive its account (NOT NULL, CASCADE).
+  superannuation_funds: [
+    { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
+  ],
   budget_buckets: [
     { column: "budget_id", refTable: "budgets", onMissing: "dropRow" },
   ],

@@ -1185,5 +1185,9 @@
       "linkedAccounts": "comptes liés",
       "securities": "titres"
     }
+  },
+  "superannuation": {
+    "duplicateRoleCategory": "Choisissez une catégorie différente pour chaque type de cotisation et de déduction",
+    "notInvestmentAccount": "Seul un compte d'investissement peut être un fonds de retraite (superannuation)"
   }
 }

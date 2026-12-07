@@ -1185,5 +1185,9 @@
       "linkedAccounts": "[XX-linked accounts-XX]",
       "securities": "[XX-securities-XX]"
     }
+  },
+  "superannuation": {
+    "duplicateRoleCategory": "[XX-Choose a different category for each kind of contribution and deduction-XX]",
+    "notInvestmentAccount": "[XX-Only an investment account can be a superannuation fund-XX]"
   }
 }

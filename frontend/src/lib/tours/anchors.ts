@@ -162,6 +162,7 @@ export const TOUR_ANCHORS = {
   billsNewButton: 'bills-new-button',
   billsCashFlowForecast: 'bills-cash-flow-forecast',
   taxesPayrollDeductions: 'taxes-payroll-deductions',
+  taxesSuperannuation: 'taxes-superannuation',
   payrollNewRuleButton: 'payroll-new-rule-button',
   payrollRulesList: 'payroll-rules-list',
 } as const;

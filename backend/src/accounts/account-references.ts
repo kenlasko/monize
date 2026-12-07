@@ -130,6 +130,7 @@ export const ACCOUNT_REFERENCES = {
   "loan_scenarios.account_id": { policy: "part" },
   "loan_rate_changes.account_id": { policy: "part" },
   "loan_fees.account_id": { policy: "part" },
+  "superannuation_funds.account_id": { policy: "part" },
 } as const satisfies Record<
   string,
   | { policy: "refuse"; kind: AccountReferenceKind; sql: string }

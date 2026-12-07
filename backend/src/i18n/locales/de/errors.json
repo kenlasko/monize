@@ -1185,5 +1185,9 @@
       "linkedAccounts": "verknüpfte Konten",
       "securities": "Wertpapiere"
     }
+  },
+  "superannuation": {
+    "duplicateRoleCategory": "Wählen Sie für jede Art von Beitrag und Abzug eine andere Kategorie",
+    "notInvestmentAccount": "Nur ein Anlagekonto kann ein Superannuation-Fonds sein"
   }
 }

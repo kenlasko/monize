@@ -1185,5 +1185,9 @@
       "linkedAccounts": "связанных счёта",
       "securities": "ценные бумаги"
     }
+  },
+  "superannuation": {
+    "duplicateRoleCategory": "Выберите отдельную категорию для каждого вида взносов и удержаний",
+    "notInvestmentAccount": "Пенсионным фондом (superannuation) может быть только инвестиционный счёт"
   }
 }

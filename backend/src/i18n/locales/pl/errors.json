@@ -1185,5 +1185,9 @@
       "linkedAccounts": "powiązane konta",
       "securities": "papiery wartościowe"
     }
+  },
+  "superannuation": {
+    "duplicateRoleCategory": "Wybierz inną kategorię dla każdego rodzaju składki i potrącenia",
+    "notInvestmentAccount": "Funduszem emerytalnym (superannuation) może być tylko konto inwestycyjne"
   }
 }

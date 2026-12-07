@@ -1185,5 +1185,9 @@
       "linkedAccounts": "akun tertaut",
       "securities": "sekuritas"
     }
+  },
+  "superannuation": {
+    "duplicateRoleCategory": "Pilih kategori yang berbeda untuk setiap jenis kontribusi dan potongan",
+    "notInvestmentAccount": "Hanya akun investasi yang dapat menjadi dana superannuation"
   }
 }

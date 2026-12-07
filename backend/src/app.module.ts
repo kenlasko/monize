@@ -62,6 +62,7 @@ import { CalendarModule } from "./calendar/calendar.module";
 import { WarrantiesModule } from "./warranties/warranties.module";
 import { PayrollDeductionsModule } from "./payroll-deductions/payroll-deductions.module";
 import { LoanFeesModule } from "./loan-fees/loan-fees.module";
+import { SuperannuationModule } from "./superannuation/superannuation.module";
 import { TagsModule } from "./tags/tags.module";
 import { TransactionRulesModule } from "./transaction-rules/transaction-rules.module";
 import { AiReviewModule } from "./ai-review/ai-review.module";
@@ -216,6 +217,7 @@ import { SharedExpensesModule } from "./shared-expenses/shared-expenses.module";
     WarrantiesModule,
     PayrollDeductionsModule,
     LoanFeesModule,
+    SuperannuationModule,
     TagsModule,
     TransactionRulesModule,
     AiReviewModule,
