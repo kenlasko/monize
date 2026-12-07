@@ -42,6 +42,7 @@ import { todayYMD } from "../common/date-utils";
 import { applyTransactionSearch } from "./apply-transaction-search";
 import { applyRegisterRowNarrowing } from "./register-row-narrowing";
 import { parseTagKeyFilter } from "./tag-key-filter.util";
+import { normalizeCurrencyCodes } from "../common/query-param-utils";
 import { tr } from "../i18n/translate";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
@@ -2124,7 +2125,9 @@ export class TransactionBulkUpdateService {
       "transaction",
       {
         statuses: filters.statuses,
-        originalCurrencyCodes: filters.originalCurrencyCodes,
+        originalCurrencyCodes: normalizeCurrencyCodes(
+          filters.originalCurrencyCodes,
+        ),
         hasAttachments: filters.hasAttachments,
         tagKeyFilter: parseTagKeyFilter(
           filters.tagKey,

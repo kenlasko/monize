@@ -172,6 +172,7 @@ import {
   applyRegisterRowNarrowing,
   RegisterRowNarrowing,
 } from "./register-row-narrowing";
+import { normalizeCurrencyCodes } from "../common/query-param-utils";
 import { onlyBalanceAffecting } from "./balance-affecting.util";
 import { tr } from "../i18n/translate";
 import { stripHtml } from "../common/sanitization.util";
@@ -5668,9 +5669,12 @@ export class TransactionsService {
     const scope = dto.reportCategoryScope;
     if (!scope) throw reportSelectionChanged();
     const filters = dto.filters ?? {};
+    const merged = { ...filters, ...scope };
     const query = await this.unpagedRegisterQuery(m, userId, {
-      ...filters,
-      ...scope,
+      ...merged,
+      originalCurrencyCodes: normalizeCurrencyCodes(
+        merged.originalCurrencyCodes,
+      ),
       tagKeyFilter: parseTagKeyFilter(
         scope.tagKey,
         scope.tagKeyOp,

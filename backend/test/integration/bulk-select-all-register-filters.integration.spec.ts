@@ -3,6 +3,7 @@ import { DataSource } from "typeorm";
 import { TransactionAttachment } from "@/attachments/entities/transaction-attachment.entity";
 import { Tag } from "@/tags/entities/tag.entity";
 import { withUserContext } from "@/common/db/with-context";
+import { IncomeExpenseSide } from "@/common/income-expense-posting";
 import { Currency } from "@/currencies/entities/currency.entity";
 import type {
   BulkDeleteDto,
@@ -178,6 +179,39 @@ describe("Select-all bulk commands honour every register filter", () => {
 
       expect(result.deleted).toBe(1);
       expect(await remainingIds()).toEqual([cleared]);
+    });
+  });
+
+  // The register uppercases a currency code it is given; the bulk filter read
+  // "usd" verbatim and matched none of the USD rows the register counted.
+  it("reads a lower-case currency code as the register does, in both scopes", async () => {
+    await withUserContext(userId, async () => {
+      const foreign = await create(-10);
+      await create(-20);
+      await db.query(
+        "UPDATE transactions SET original_currency_code = 'USD', original_amount = 1 WHERE id = $1",
+        [foreign],
+      );
+
+      const plain = await service.bulkUpdate(userId, {
+        mode: "filter",
+        filters: { accountIds: [accountId], originalCurrencyCodes: ["usd"] },
+        description: "bulk-edited",
+      });
+      expect(plain.updated).toBe(1);
+      expect(await idsWithDescription("bulk-edited")).toEqual([foreign]);
+
+      const report = await service.bulkUpdate(userId, {
+        mode: "filter",
+        filters: { accountIds: [accountId] },
+        reportCategoryScope: {
+          reportSide: IncomeExpenseSide.Expense,
+          originalCurrencyCodes: ["usd"],
+        },
+        description: "report-edited",
+      });
+      expect(report.updated).toBe(1);
+      expect(await idsWithDescription("report-edited")).toEqual([foreign]);
     });
   });
 
