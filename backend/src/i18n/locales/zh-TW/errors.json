@@ -928,6 +928,8 @@
     "splitTransferLegAmountIsParentTotal": "此金額是整個拆分的合計，而不是這一轉帳列的金額。要變更該列金額，請在來源交易中編輯拆分。",
     "investmentCashLegLocked": "此交易是投資交易的現金部分。請改為修改或刪除投資交易，讓兩邊一起變更。",
     "investmentCashLegSplit": "此投資交易的現金一方被拆分成多行，而現金一方不能拆分。請先刪除其拆分行（以空的拆分清單更新該現金交易），然後再變更或刪除投資交易。",
+    "unsplitNotInvestmentCashLeg": "只有投資交易的現金一方可以透過這種方式取消拆分。請在登記簿中編輯其他交易的拆分行。",
+    "unsplitNothingToRemove": "此交易沒有可刪除的拆分行。",
     "transferLegDeleteTransfer": "這是轉帳的一側。請改為刪除該轉帳。",
     "investmentCashLegStatusLocked": "此交易是某筆投資交易的現金側。請透過變更該投資交易的狀態來作廢或還原它，使兩側一併變更。",
     "notFoundById": "找不到 ID 為 {{ id }} 的交易",

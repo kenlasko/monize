@@ -928,6 +928,8 @@
     "splitTransferLegAmountIsParentTotal": "Este importe es el total de toda la división, no el de esta línea de transferencia. Edite la división en la transacción de origen para cambiar el importe de la línea.",
     "investmentCashLegLocked": "Esta transacción es la parte en efectivo de una transacción de inversión. Modifique o elimine la transacción de inversión para que ambas partes cambien juntas.",
     "investmentCashLegSplit": "El lado de efectivo de esta transacción de inversión está dividido en líneas, y un lado de efectivo no puede estarlo. Quita primero sus líneas de división (actualiza la transacción de efectivo con una lista de divisiones vacía) y después modifica o elimina la transacción de inversión.",
+    "unsplitNotInvestmentCashLeg": "Solo el lado de efectivo de una transacción de inversión se deshace de su división de esta manera. Edita las líneas de división de cualquier otra transacción en el registro.",
+    "unsplitNothingToRemove": "Esta transacción no tiene líneas de división que quitar.",
     "transferLegDeleteTransfer": "Este es un lado de una transferencia. Elimine la transferencia en su lugar.",
     "investmentCashLegStatusLocked": "Esta transacción es el lado de efectivo de una transacción de inversión. Anúlela o restáurela cambiando el estado de la transacción de inversión, para que ambos lados cambien juntos.",
     "notFoundById": "Transacción con ID {{ id }} no encontrada",

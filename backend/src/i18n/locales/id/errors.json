@@ -928,6 +928,8 @@
     "splitTransferLegAmountIsParentTotal": "Jumlah ini adalah total seluruh pemisahan, bukan total baris transfer ini. Ubah pemisahan di transaksi sumber untuk mengganti jumlah baris.",
     "investmentCashLegLocked": "Transaksi ini adalah sisi kas dari transaksi investasi. Ubah atau hapus transaksi investasinya, agar kedua sisi berubah bersama.",
     "investmentCashLegSplit": "Sisi kas transaksi investasi ini dipecah menjadi beberapa baris, padahal sisi kas tidak boleh dipecah. Hapus dulu baris pecahannya (perbarui transaksi kas dengan daftar pecahan kosong), lalu ubah atau hapus transaksi investasi.",
+    "unsplitNotInvestmentCashLeg": "Hanya sisi kas transaksi investasi yang pecahannya dapat dihapus dengan cara ini. Ubah baris pecahan transaksi lain di register.",
+    "unsplitNothingToRemove": "Transaksi ini tidak memiliki baris pecahan untuk dihapus.",
     "transferLegDeleteTransfer": "Ini adalah satu sisi dari sebuah transfer. Hapus transfernya.",
     "investmentCashLegStatusLocked": "Transaksi ini adalah sisi kas dari sebuah transaksi investasi. Batalkan atau pulihkan dengan mengubah status transaksi investasi tersebut, agar kedua sisi berubah bersama-sama.",
     "notFoundById": "Transaksi dengan ID {{ id }} tidak ditemukan",
