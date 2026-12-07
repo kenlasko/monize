@@ -3929,45 +3929,6 @@ CREATE TABLE loan_fees (
 CREATE INDEX idx_loan_fees_user ON loan_fees(user_id);
 CREATE INDEX idx_loan_fees_category ON loan_fees(category_id);
 
--- Australian superannuation (migration 20261206225249_superannuation.sql,
--- docs/specs/superannuation.md): which investment accounts are super funds,
--- and the owner's caps and the categories that classify fund rows.
-CREATE TABLE superannuation_funds (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    -- The brokerage half of an investment pair, or a standalone investment
-    -- account; its linked cash half belongs to the same fund.
-    account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-    -- When the member meets a condition of release; NULL when not said.
-    preservation_date DATE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT uq_superannuation_funds_account UNIQUE (account_id)
-);
-
-CREATE INDEX idx_superannuation_funds_user ON superannuation_funds(user_id);
-
-CREATE TABLE superannuation_settings (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    -- Yearly caps, in currency_code; the owner keeps them current.
-    concessional_cap NUMERIC(24, 8) NOT NULL,
-    non_concessional_cap NUMERIC(24, 8) NOT NULL,
-    currency_code VARCHAR(3) NOT NULL REFERENCES currencies(code),
-    -- The category each kind of fund row carries; a role left NULL is not counted.
-    employer_category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
-    salary_sacrifice_category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
-    personal_concessional_category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
-    non_concessional_category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
-    fees_category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
-    insurance_category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
-    tax_category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT uq_superannuation_settings_user UNIQUE (user_id),
-    CONSTRAINT chk_superannuation_settings_caps CHECK (concessional_cap >= 0 AND non_concessional_cap >= 0)
-);
-
 -- Category type triggers and the FIT backstop (migration 20261126214741_category_type_transfer.sql).
 -- After every table they read.
 -- Whether a category row, or a setting a later write copies onto one, holds the
@@ -4190,14 +4151,6 @@ CREATE TRIGGER trg_sched_overrides_category_fits_update
 
 CREATE TRIGGER update_loan_fees_updated_at
   BEFORE UPDATE ON loan_fees
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-
-CREATE TRIGGER update_superannuation_funds_updated_at
-  BEFORE UPDATE ON superannuation_funds
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-
-CREATE TRIGGER update_superannuation_settings_updated_at
-  BEFORE UPDATE ON superannuation_settings
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- ---------------------------------------------------------------------------
@@ -4834,8 +4787,6 @@ DECLARE
         'scheduled_investment_charges',
         'scheduled_transactions',
         'securities',
-        'superannuation_funds',
-        'superannuation_settings',
         'transaction_attachments',
         'transaction_rule_applications',
         'transaction_rules',

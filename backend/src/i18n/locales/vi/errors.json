@@ -1185,9 +1185,5 @@
       "linkedAccounts": "tài khoản liên kết",
       "securities": "chứng khoán"
     }
-  },
-  "superannuation": {
-    "duplicateRoleCategory": "Chọn một danh mục khác nhau cho mỗi loại đóng góp và khấu trừ",
-    "notInvestmentAccount": "Chỉ tài khoản đầu tư mới có thể là quỹ hưu trí (superannuation)"
   }
 }

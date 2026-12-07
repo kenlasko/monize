@@ -6,10 +6,6 @@
       "payrollDeductions": {
         "title": "薪資扣款",
         "description": "為退休金、就業保險等扣款設定年度上限，達到上限後薪資將停止扣除。"
-      },
-      "superannuation": {
-        "title": "退休金 (superannuation)",
-        "description": "依 concessional 與 non-concessional 上限追蹤您對退休金基金的提撥，以及基金扣除的費用、保險和稅款。"
       }
     }
   },
@@ -112,73 +108,6 @@
       "createFailed": "無法建立扣款規則",
       "updateFailed": "無法更新扣款規則",
       "deleteFailed": "無法刪除扣款規則"
-    }
-  },
-  "superannuation": {
-    "title": "退休金 (superannuation)",
-    "subtitle": "每年 7 月 1 日至 6 月 30 日，相對於上限的提撥以及基金的扣款",
-    "backToTaxes": "返回稅務",
-    "loading": "正在載入退休金...",
-    "year": {
-      "label": "{start}-{end} 財政年度",
-      "previous": "上一年",
-      "next": "下一年"
-    },
-    "unconfigured": "在下方設定中為 {roles} 選擇類別之前，不會計入任何內容。",
-    "roles": {
-      "employer": "雇主 (SG)",
-      "salarySacrifice": "薪資犧牲 (salary sacrifice)",
-      "personalConcessional": "個人（可扣抵）",
-      "nonConcessional": "Non-concessional",
-      "fees": "費用",
-      "insurance": "保險",
-      "tax": "稅款"
-    },
-    "caps": {
-      "concessional": "Concessional 提撥",
-      "concessionalHelp": "所有基金中的稅前提撥：雇主提撥、薪資犧牲，以及您申報扣抵的個人提撥。",
-      "nonConcessional": "Non-concessional 提撥",
-      "nonConcessionalHelp": "所有基金中您未申報扣抵的稅後提撥。",
-      "ofCap": "/ {cap}",
-      "remaining": "距上限還剩 {amount}",
-      "over": "超出上限 {amount}",
-      "knownSubtotal": "目前已計入 {amount}。另一種貨幣的基金也有提撥，因此不顯示總額和剩餘額度。",
-      "foreignFund": "另一種貨幣的基金持有此總額的一部分，且沒有到上限貨幣的匯率。"
-    },
-    "funds": {
-      "fund": "基金",
-      "preservationUnknown": "未設定可提領日期",
-      "preservedUntil": "保留至 {date}",
-      "accessibleSince": "自 {date} 起可提領",
-      "uncategorisedTransfers": "{fund}：共 {amount} 的 {count, plural, other {# 筆轉入}} 沒有類別，因此不計入任何上限。如果是提撥，請為每筆指定提撥類別。"
-    },
-    "accounts": {
-      "title": "退休金基金",
-      "help": "為每個屬於退休金基金的投資帳戶開啟開關。現金和持股保持不變；只會把它加入此頁面。",
-      "toggle": "{name} 是退休金基金",
-      "preservationDate": "可提領日期",
-      "saveDate": "儲存日期",
-      "emptyTitle": "尚無投資帳戶",
-      "emptyBody": "為每個退休金基金建立一個投資帳戶，然後在此開啟。"
-    },
-    "settings": {
-      "title": "上限和類別",
-      "help": "每年 7 月 1 日上限變動時請更新。",
-      "defaultsHelp": "這是作為起點的 2026-27 年度上限。請檢查並儲存；每年 7 月 1 日變動時更新。",
-      "concessionalCap": "Concessional 上限",
-      "nonConcessionalCap": "Non-concessional 上限",
-      "currency": "上限貨幣",
-      "categoriesTitle": "類別",
-      "categoriesHelp": "選擇您為退休金基金中每種交易設定的類別。基金任一半帳戶中帶有該類別的列都會被計入。",
-      "noCategory": "不追蹤",
-      "duplicateCategory": "請為每種提撥和扣款選擇不同的類別。"
-    },
-    "toasts": {
-      "loadFailed": "無法載入退休金",
-      "settingsSaved": "退休金設定已儲存",
-      "settingsSaveFailed": "無法儲存退休金設定",
-      "fundSaved": "退休金基金已更新",
-      "fundSaveFailed": "無法更新退休金基金"
     }
   }
 }

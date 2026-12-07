@@ -33,8 +33,6 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["monthly_account_balances", "user_id"],
   ["warranties", "user_id"],
   ["loan_fees", "user_id"],
-  ["superannuation_funds", "user_id"],
-  ["superannuation_settings", "user_id"],
   ["loan_rate_changes", "user_id"],
   ["loan_scenarios", "user_id"],
   ["gem_strategies", "user_id"],

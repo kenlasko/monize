@@ -1185,9 +1185,5 @@
       "linkedAccounts": "contas vinculadas",
       "securities": "valores mobiliários"
     }
-  },
-  "superannuation": {
-    "duplicateRoleCategory": "Escolha uma categoria diferente para cada tipo de contribuição e dedução",
-    "notInvestmentAccount": "Somente uma conta de investimento pode ser um fundo de aposentadoria (superannuation)"
   }
 }

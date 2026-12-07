@@ -6,10 +6,6 @@
       "payrollDeductions": {
         "title": "급여 공제",
         "description": "연금, 고용보험 같은 공제에 연간 상한액을 설정하고, 상한에 도달하면 급여에서 더 이상 공제하지 않도록 합니다."
-      },
-      "superannuation": {
-        "title": "연금 (superannuation)",
-        "description": "연금 펀드 납입액을 concessional 및 non-concessional 한도와 비교해 추적하고, 펀드가 공제하는 수수료·보험료·세금도 확인하세요."
       }
     }
   },
@@ -112,73 +108,6 @@
       "createFailed": "공제 규칙을 만들지 못했습니다",
       "updateFailed": "공제 규칙을 업데이트하지 못했습니다",
       "deleteFailed": "공제 규칙을 삭제하지 못했습니다"
-    }
-  },
-  "superannuation": {
-    "title": "연금 (superannuation)",
-    "subtitle": "매년 7월 1일부터 6월 30일까지 한도 대비 납입액과 펀드 공제액",
-    "backToTaxes": "세금으로 돌아가기",
-    "loading": "연금 불러오는 중...",
-    "year": {
-      "label": "{start}-{end} 회계연도",
-      "previous": "이전 연도",
-      "next": "다음 연도"
-    },
-    "unconfigured": "아래 설정에서 카테고리를 선택할 때까지 {roles}은(는) 집계되지 않습니다.",
-    "roles": {
-      "employer": "고용주 (SG)",
-      "salarySacrifice": "급여 희생 (salary sacrifice)",
-      "personalConcessional": "개인 (공제 대상)",
-      "nonConcessional": "Non-concessional",
-      "fees": "수수료",
-      "insurance": "보험",
-      "tax": "세금"
-    },
-    "caps": {
-      "concessional": "Concessional 납입",
-      "concessionalHelp": "모든 펀드의 세전 납입: 고용주 납입, 급여 희생, 공제를 신청하는 개인 납입.",
-      "nonConcessional": "Non-concessional 납입",
-      "nonConcessionalHelp": "모든 펀드의 세후 납입 중 공제를 신청하지 않는 것.",
-      "ofCap": "/ {cap}",
-      "remaining": "한도까지 {amount} 남음",
-      "over": "한도를 {amount} 초과",
-      "knownSubtotal": "지금까지 {amount} 집계됨. 다른 통화의 펀드에도 납입이 있어 합계와 남은 한도는 표시되지 않습니다.",
-      "foreignFund": "다른 통화의 펀드가 이 합계의 일부를 보유하며 한도 통화로의 환율이 없습니다."
-    },
-    "funds": {
-      "fund": "펀드",
-      "preservationUnknown": "접근일 미설정",
-      "preservedUntil": "{date}까지 보존",
-      "accessibleSince": "{date}부터 접근 가능",
-      "uncategorisedTransfers": "{fund}: 합계 {amount}의 입금 이체 {count, plural, other {#건}}에 카테고리가 없어 한도에 포함되지 않습니다. 납입이었다면 각각에 납입 카테고리를 지정하세요."
-    },
-    "accounts": {
-      "title": "연금 펀드",
-      "help": "연금 펀드인 투자 계좌를 각각 켜세요. 현금과 보유 종목은 그대로이며, 이 페이지에만 추가됩니다.",
-      "toggle": "{name}은(는) 연금 펀드입니다",
-      "preservationDate": "접근일",
-      "saveDate": "날짜 저장",
-      "emptyTitle": "아직 투자 계좌가 없습니다",
-      "emptyBody": "연금 펀드마다 투자 계좌를 만든 뒤 여기서 켜세요."
-    },
-    "settings": {
-      "title": "한도 및 카테고리",
-      "help": "매년 7월 1일 한도가 바뀌면 업데이트하세요.",
-      "defaultsHelp": "출발점으로 2026-27 한도를 표시합니다. 확인 후 저장하고, 매년 7월 1일 바뀌면 업데이트하세요.",
-      "concessionalCap": "Concessional 한도",
-      "nonConcessionalCap": "Non-concessional 한도",
-      "currency": "한도 통화",
-      "categoriesTitle": "카테고리",
-      "categoriesHelp": "연금 펀드의 거래 유형마다 지정하는 카테고리를 선택하세요. 펀드의 두 계좌 중 어느 쪽이든 해당 카테고리 행이 집계됩니다.",
-      "noCategory": "추적 안 함",
-      "duplicateCategory": "기여금과 공제 유형마다 다른 카테고리를 선택하세요."
-    },
-    "toasts": {
-      "loadFailed": "연금을 불러오지 못했습니다",
-      "settingsSaved": "연금 설정을 저장했습니다",
-      "settingsSaveFailed": "연금 설정을 저장하지 못했습니다",
-      "fundSaved": "연금 펀드를 업데이트했습니다",
-      "fundSaveFailed": "연금 펀드를 업데이트하지 못했습니다"
     }
   }
 }

@@ -6,10 +6,6 @@
       "payrollDeductions": {
         "title": "Trattenute sullo stipendio",
         "description": "Imposta massimi annui per trattenute come pensione e assicurazione contro la disoccupazione, e lascia che la busta paga smetta di prelevarle una volta raggiunto il massimo."
-      },
-      "superannuation": {
-        "title": "Previdenza (superannuation)",
-        "description": "Monitora i versamenti nei tuoi fondi pensione rispetto ai limiti concessional e non-concessional, e le commissioni, assicurazioni e imposte che i fondi trattengono."
       }
     }
   },
@@ -112,73 +108,6 @@
       "createFailed": "Impossibile creare la regola di trattenuta",
       "updateFailed": "Impossibile aggiornare la regola di trattenuta",
       "deleteFailed": "Impossibile eliminare la regola di trattenuta"
-    }
-  },
-  "superannuation": {
-    "title": "Previdenza (superannuation)",
-    "subtitle": "Versamenti rispetto ai limiti e trattenute dei tuoi fondi, per ogni anno dal 1° luglio al 30 giugno",
-    "backToTaxes": "Torna a Tasse",
-    "loading": "Caricamento previdenza...",
-    "year": {
-      "label": "Esercizio {start}-{end}",
-      "previous": "Anno precedente",
-      "next": "Anno successivo"
-    },
-    "unconfigured": "Nulla viene conteggiato per {roles} finché non scegli una categoria nelle impostazioni qui sotto.",
-    "roles": {
-      "employer": "Datore di lavoro (SG)",
-      "salarySacrifice": "Salary sacrifice",
-      "personalConcessional": "Personale (deducibile)",
-      "nonConcessional": "Non-concessional",
-      "fees": "Commissioni",
-      "insurance": "Assicurazione",
-      "tax": "Imposte"
-    },
-    "caps": {
-      "concessional": "Versamenti concessional",
-      "concessionalHelp": "Versamenti al lordo delle imposte in tutti i fondi: del datore di lavoro, salary sacrifice e versamenti personali che deduci.",
-      "nonConcessional": "Versamenti non-concessional",
-      "nonConcessionalHelp": "Versamenti al netto delle imposte in tutti i fondi che non deduci.",
-      "ofCap": "su {cap}",
-      "remaining": "{amount} disponibili sotto il limite",
-      "over": "{amount} oltre il limite",
-      "knownSubtotal": "{amount} conteggiati finora. Un fondo in un'altra valuta contiene anch'esso versamenti, quindi il totale e il margine residuo non sono mostrati.",
-      "foreignFund": "Un fondo in un'altra valuta contiene parte di questo totale e non ha un tasso verso la valuta del limite."
-    },
-    "funds": {
-      "fund": "Fondo",
-      "preservationUnknown": "Data di accesso non impostata",
-      "preservedUntil": "Vincolato fino al {date}",
-      "accessibleSince": "Accessibile dal {date}",
-      "uncategorisedTransfers": "{fund}: {count, plural, one {# bonifico in entrata} other {# bonifici in entrata}} per un totale di {amount} non hanno categoria, quindi non contano per alcun limite. Assegna a ciascuno una categoria di versamento se lo era."
-    },
-    "accounts": {
-      "title": "Fondi pensione",
-      "help": "Attiva ogni conto di investimento che è un fondo pensione. Liquidità e posizioni restano dove sono; il fondo lo aggiunge solo a questa pagina.",
-      "toggle": "{name} è un fondo pensione",
-      "preservationDate": "Data di accesso",
-      "saveDate": "Salva data",
-      "emptyTitle": "Nessun conto di investimento",
-      "emptyBody": "Crea un conto di investimento per ogni fondo pensione, poi attivalo qui."
-    },
-    "settings": {
-      "title": "Limiti e categorie",
-      "help": "Aggiorna i limiti quando cambiano ogni 1° luglio.",
-      "defaultsHelp": "Questi sono i limiti 2026-27 come punto di partenza. Controllali e salvali; aggiornali quando cambiano ogni 1° luglio.",
-      "concessionalCap": "Limite concessional",
-      "nonConcessionalCap": "Limite non-concessional",
-      "currency": "Valuta dei limiti",
-      "categoriesTitle": "Categorie",
-      "categoriesHelp": "Scegli la categoria che assegni a ogni tipo di movimento nei tuoi fondi pensione. Vengono conteggiati i movimenti di entrambe le metà di un fondo che la portano.",
-      "noCategory": "Non monitorato",
-      "duplicateCategory": "Scegli una categoria diversa per ogni tipo di versamento e trattenuta."
-    },
-    "toasts": {
-      "loadFailed": "Impossibile caricare la previdenza",
-      "settingsSaved": "Impostazioni previdenza salvate",
-      "settingsSaveFailed": "Impossibile salvare le impostazioni previdenza",
-      "fundSaved": "Fondo pensione aggiornato",
-      "fundSaveFailed": "Impossibile aggiornare il fondo pensione"
     }
   }
 }

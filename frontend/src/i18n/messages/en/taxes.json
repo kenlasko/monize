@@ -6,10 +6,6 @@
       "payrollDeductions": {
         "title": "Payroll Deductions",
         "description": "Set yearly maximums on deductions such as pension and employment insurance, and let the paycheque stop collecting them once the maximum is reached."
-      },
-      "superannuation": {
-        "title": "Superannuation",
-        "description": "Track contributions to your super funds against the concessional and non-concessional caps, and the fees, insurance and tax your funds deduct."
       }
     }
   },
@@ -112,73 +108,6 @@
       "createFailed": "Failed to create the deduction rule",
       "updateFailed": "Failed to update the deduction rule",
       "deleteFailed": "Failed to delete the deduction rule"
-    }
-  },
-  "superannuation": {
-    "title": "Superannuation",
-    "subtitle": "Contributions against your caps, and what your funds deduct, for each year from 1 July to 30 June",
-    "backToTaxes": "Back to Taxes",
-    "loading": "Loading superannuation...",
-    "year": {
-      "label": "{start}-{end} financial year",
-      "previous": "Previous year",
-      "next": "Next year"
-    },
-    "unconfigured": "Nothing is counted for {roles} until you choose a category for it in the settings below.",
-    "roles": {
-      "employer": "Employer (SG)",
-      "salarySacrifice": "Salary sacrifice",
-      "personalConcessional": "Personal (deductible)",
-      "nonConcessional": "Non-concessional",
-      "fees": "Fees",
-      "insurance": "Insurance",
-      "tax": "Tax"
-    },
-    "caps": {
-      "concessional": "Concessional contributions",
-      "concessionalHelp": "Before-tax contributions across all your funds: employer contributions, salary sacrifice and personal contributions you claim as a deduction.",
-      "nonConcessional": "Non-concessional contributions",
-      "nonConcessionalHelp": "After-tax contributions across all your funds that you do not claim as a deduction.",
-      "ofCap": "of {cap}",
-      "remaining": "{amount} left under the cap",
-      "over": "{amount} over the cap",
-      "knownSubtotal": "{amount} counted so far. A fund in another currency also holds contributions, so the total and the room left are not shown.",
-      "foreignFund": "A fund in another currency holds part of this total and has no rate into the cap's currency."
-    },
-    "funds": {
-      "fund": "Fund",
-      "preservationUnknown": "Access date not set",
-      "preservedUntil": "Preserved until {date}",
-      "accessibleSince": "Accessible since {date}",
-      "uncategorisedTransfers": "{fund}: {count, plural, one {# transfer} other {# transfers}} in totalling {amount} have no category, so they are not counted towards a cap. Give each one a contribution category if it was a contribution."
-    },
-    "accounts": {
-      "title": "Super funds",
-      "help": "Turn on each investment account that is a superannuation fund. Its cash and holdings stay where they are; the fund only adds it to this page.",
-      "toggle": "{name} is a super fund",
-      "preservationDate": "Access date",
-      "saveDate": "Save date",
-      "emptyTitle": "No investment accounts yet",
-      "emptyBody": "Create an investment account for each super fund, then turn it on here."
-    },
-    "settings": {
-      "title": "Caps and categories",
-      "help": "Update the caps when they change each 1 July.",
-      "defaultsHelp": "These are the 2026-27 caps as a starting point. Check them and save; update them when they change each 1 July.",
-      "concessionalCap": "Concessional cap",
-      "nonConcessionalCap": "Non-concessional cap",
-      "currency": "Caps currency",
-      "categoriesTitle": "Categories",
-      "categoriesHelp": "Choose the category you give each kind of transaction in your super funds. Rows in either half of a fund that carry it are counted.",
-      "noCategory": "Not tracked",
-      "duplicateCategory": "Choose a different category for each kind of contribution and deduction."
-    },
-    "toasts": {
-      "loadFailed": "Failed to load superannuation",
-      "settingsSaved": "Superannuation settings saved",
-      "settingsSaveFailed": "Failed to save superannuation settings",
-      "fundSaved": "Super fund updated",
-      "fundSaveFailed": "Failed to update the super fund"
     }
   }
 }

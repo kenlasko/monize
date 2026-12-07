@@ -6,10 +6,6 @@
       "payrollDeductions": {
         "title": "Lohnabzüge",
         "description": "Legen Sie Jahreshöchstbeträge für Abzüge wie Rente und Arbeitslosenversicherung fest, und lassen Sie die Gehaltsabrechnung sie nicht mehr einziehen, sobald der Höchstbetrag erreicht ist."
-      },
-      "superannuation": {
-        "title": "Superannuation",
-        "description": "Verfolgen Sie Einzahlungen in Ihre Superannuation-Fonds gegenüber den Obergrenzen für concessional und non-concessional Beiträge sowie die Gebühren, Versicherungen und Steuern, die Ihre Fonds abziehen."
       }
     }
   },
@@ -112,73 +108,6 @@
       "createFailed": "Abzugsregel konnte nicht erstellt werden",
       "updateFailed": "Abzugsregel konnte nicht aktualisiert werden",
       "deleteFailed": "Abzugsregel konnte nicht gelöscht werden"
-    }
-  },
-  "superannuation": {
-    "title": "Superannuation",
-    "subtitle": "Beiträge gegenüber Ihren Obergrenzen und Abzüge Ihrer Fonds, für jedes Jahr vom 1. Juli bis 30. Juni",
-    "backToTaxes": "Zurück zu Steuern",
-    "loading": "Superannuation wird geladen...",
-    "year": {
-      "label": "Geschäftsjahr {start}-{end}",
-      "previous": "Vorheriges Jahr",
-      "next": "Nächstes Jahr"
-    },
-    "unconfigured": "Für {roles} wird nichts gezählt, bis Sie unten in den Einstellungen eine Kategorie dafür wählen.",
-    "roles": {
-      "employer": "Arbeitgeber (SG)",
-      "salarySacrifice": "Gehaltsumwandlung",
-      "personalConcessional": "Persönlich (absetzbar)",
-      "nonConcessional": "Non-concessional",
-      "fees": "Gebühren",
-      "insurance": "Versicherung",
-      "tax": "Steuer"
-    },
-    "caps": {
-      "concessional": "Concessional-Beiträge",
-      "concessionalHelp": "Beiträge vor Steuern über alle Ihre Fonds: Arbeitgeberbeiträge, Gehaltsumwandlung und persönliche Beiträge, die Sie steuerlich absetzen.",
-      "nonConcessional": "Non-concessional-Beiträge",
-      "nonConcessionalHelp": "Beiträge nach Steuern über alle Ihre Fonds, die Sie nicht steuerlich absetzen.",
-      "ofCap": "von {cap}",
-      "remaining": "{amount} unter der Obergrenze frei",
-      "over": "{amount} über der Obergrenze",
-      "knownSubtotal": "{amount} bisher gezählt. Ein Fonds in einer anderen Währung hält ebenfalls Beiträge, daher werden Gesamtsumme und verbleibender Spielraum nicht angezeigt.",
-      "foreignFund": "Ein Fonds in einer anderen Währung hält einen Teil dieser Summe und hat keinen Kurs in die Währung der Obergrenze."
-    },
-    "funds": {
-      "fund": "Fonds",
-      "preservationUnknown": "Zugriffsdatum nicht festgelegt",
-      "preservedUntil": "Gebunden bis {date}",
-      "accessibleSince": "Zugänglich seit {date}",
-      "uncategorisedTransfers": "{fund}: {count, plural, one {# eingehende Überweisung} other {# eingehende Überweisungen}} über insgesamt {amount} haben keine Kategorie und zählen daher nicht zu einer Obergrenze. Geben Sie jeder eine Beitragskategorie, falls es ein Beitrag war."
-    },
-    "accounts": {
-      "title": "Superannuation-Fonds",
-      "help": "Aktivieren Sie jedes Anlagekonto, das ein Superannuation-Fonds ist. Bargeld und Bestände bleiben, wo sie sind; der Fonds fügt das Konto nur dieser Seite hinzu.",
-      "toggle": "{name} ist ein Superannuation-Fonds",
-      "preservationDate": "Zugriffsdatum",
-      "saveDate": "Datum speichern",
-      "emptyTitle": "Noch keine Anlagekonten",
-      "emptyBody": "Legen Sie für jeden Superannuation-Fonds ein Anlagekonto an und aktivieren Sie es hier."
-    },
-    "settings": {
-      "title": "Obergrenzen und Kategorien",
-      "help": "Aktualisieren Sie die Obergrenzen, wenn sie sich jeweils zum 1. Juli ändern.",
-      "defaultsHelp": "Dies sind die Obergrenzen für 2026-27 als Ausgangspunkt. Prüfen und speichern Sie sie; aktualisieren Sie sie, wenn sie sich jeweils zum 1. Juli ändern.",
-      "concessionalCap": "Concessional-Obergrenze",
-      "nonConcessionalCap": "Non-concessional-Obergrenze",
-      "currency": "Währung der Obergrenzen",
-      "categoriesTitle": "Kategorien",
-      "categoriesHelp": "Wählen Sie die Kategorie, die Sie jeder Art von Buchung in Ihren Superannuation-Fonds geben. Gezählt werden Buchungen in beiden Hälften eines Fonds, die sie tragen.",
-      "noCategory": "Nicht erfasst",
-      "duplicateCategory": "Wählen Sie für jede Art von Beitrag und Abzug eine andere Kategorie."
-    },
-    "toasts": {
-      "loadFailed": "Superannuation konnte nicht geladen werden",
-      "settingsSaved": "Superannuation-Einstellungen gespeichert",
-      "settingsSaveFailed": "Superannuation-Einstellungen konnten nicht gespeichert werden",
-      "fundSaved": "Superannuation-Fonds aktualisiert",
-      "fundSaveFailed": "Superannuation-Fonds konnte nicht aktualisiert werden"
     }
   }
 }

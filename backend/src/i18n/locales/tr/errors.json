@@ -1185,9 +1185,5 @@
       "linkedAccounts": "bağlı hesap",
       "securities": "menkul kıymet"
     }
-  },
-  "superannuation": {
-    "duplicateRoleCategory": "Her katkı ve kesinti türü için farklı bir kategori seçin",
-    "notInvestmentAccount": "Yalnızca bir yatırım hesabı emeklilik (superannuation) fonu olabilir"
   }
 }

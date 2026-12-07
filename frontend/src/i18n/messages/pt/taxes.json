@@ -6,10 +6,6 @@
       "payrollDeductions": {
         "title": "Deduções salariais",
         "description": "Defina máximos anuais para deduções como pensão e seguro de desemprego, e deixe o salário parar de as cobrar quando o máximo for atingido."
-      },
-      "superannuation": {
-        "title": "Reforma (superannuation)",
-        "description": "Acompanhe as contribuições para os seus fundos de reforma face aos limites concessional e non-concessional, e as comissões, seguros e impostos que os fundos descontam."
       }
     }
   },
@@ -112,73 +108,6 @@
       "createFailed": "Não foi possível criar a regra de dedução",
       "updateFailed": "Não foi possível atualizar a regra de dedução",
       "deleteFailed": "Não foi possível eliminar a regra de dedução"
-    }
-  },
-  "superannuation": {
-    "title": "Reforma (superannuation)",
-    "subtitle": "Contribuições face aos seus limites e o que os fundos descontam, para cada ano de 1 de julho a 30 de junho",
-    "backToTaxes": "Voltar a Impostos",
-    "loading": "A carregar reforma...",
-    "year": {
-      "label": "Exercício {start}-{end}",
-      "previous": "Ano anterior",
-      "next": "Ano seguinte"
-    },
-    "unconfigured": "Nada é contabilizado para {roles} até escolher uma categoria nas definições abaixo.",
-    "roles": {
-      "employer": "Entidade patronal (SG)",
-      "salarySacrifice": "Sacrifício salarial",
-      "personalConcessional": "Pessoal (dedutível)",
-      "nonConcessional": "Non-concessional",
-      "fees": "Comissões",
-      "insurance": "Seguro",
-      "tax": "Imposto"
-    },
-    "caps": {
-      "concessional": "Contribuições concessional",
-      "concessionalHelp": "Contribuições antes de impostos em todos os seus fundos: da entidade patronal, sacrifício salarial e contribuições pessoais que deduz.",
-      "nonConcessional": "Contribuições non-concessional",
-      "nonConcessionalHelp": "Contribuições após impostos em todos os seus fundos que não deduz.",
-      "ofCap": "de {cap}",
-      "remaining": "Restam {amount} abaixo do limite",
-      "over": "{amount} acima do limite",
-      "knownSubtotal": "{amount} contabilizados até agora. Um fundo noutra moeda também tem contribuições, por isso o total e a margem restante não são mostrados.",
-      "foreignFund": "Um fundo noutra moeda detém parte deste total e não tem taxa de câmbio para a moeda do limite."
-    },
-    "funds": {
-      "fund": "Fundo",
-      "preservationUnknown": "Data de acesso não definida",
-      "preservedUntil": "Preservado até {date}",
-      "accessibleSince": "Acessível desde {date}",
-      "uncategorisedTransfers": "{fund}: {count, plural, one {# transferência recebida} other {# transferências recebidas}} num total de {amount} não têm categoria, por isso não contam para nenhum limite. Atribua a cada uma uma categoria de contribuição se o foi."
-    },
-    "accounts": {
-      "title": "Fundos de reforma",
-      "help": "Ative cada conta de investimento que seja um fundo de reforma. O dinheiro e as posições ficam onde estão; o fundo apenas a acrescenta a esta página.",
-      "toggle": "{name} é um fundo de reforma",
-      "preservationDate": "Data de acesso",
-      "saveDate": "Guardar data",
-      "emptyTitle": "Ainda não há contas de investimento",
-      "emptyBody": "Crie uma conta de investimento para cada fundo de reforma e ative-a aqui."
-    },
-    "settings": {
-      "title": "Limites e categorias",
-      "help": "Atualize os limites quando mudarem a cada 1 de julho.",
-      "defaultsHelp": "Estes são os limites de 2026-27 como ponto de partida. Verifique-os e guarde; atualize-os quando mudarem a cada 1 de julho.",
-      "concessionalCap": "Limite concessional",
-      "nonConcessionalCap": "Limite non-concessional",
-      "currency": "Moeda dos limites",
-      "categoriesTitle": "Categorias",
-      "categoriesHelp": "Escolha a categoria que atribui a cada tipo de movimento nos seus fundos de reforma. Contam-se os movimentos de qualquer das metades de um fundo que a tenham.",
-      "noCategory": "Não acompanhado",
-      "duplicateCategory": "Escolha uma categoria diferente para cada tipo de contribuição e dedução."
-    },
-    "toasts": {
-      "loadFailed": "Não foi possível carregar a reforma",
-      "settingsSaved": "Definições de reforma guardadas",
-      "settingsSaveFailed": "Não foi possível guardar as definições de reforma",
-      "fundSaved": "Fundo de reforma atualizado",
-      "fundSaveFailed": "Não foi possível atualizar o fundo de reforma"
     }
   }
 }

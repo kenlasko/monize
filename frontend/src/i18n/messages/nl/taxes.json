@@ -6,10 +6,6 @@
       "payrollDeductions": {
         "title": "Looninhoudingen",
         "description": "Stel jaarmaxima in voor inhoudingen zoals pensioen en werkloosheidsverzekering, en laat de loonstrook ze niet meer innen zodra het maximum is bereikt."
-      },
-      "superannuation": {
-        "title": "Superannuation",
-        "description": "Volg stortingen in uw superannuation-fondsen tegenover de concessional- en non-concessional-limieten, en de kosten, verzekeringen en belasting die uw fondsen inhouden."
       }
     }
   },
@@ -112,73 +108,6 @@
       "createFailed": "Inhoudingsregel kon niet worden aangemaakt",
       "updateFailed": "Inhoudingsregel kon niet worden bijgewerkt",
       "deleteFailed": "Inhoudingsregel kon niet worden verwijderd"
-    }
-  },
-  "superannuation": {
-    "title": "Superannuation",
-    "subtitle": "Bijdragen tegenover uw limieten en wat uw fondsen inhouden, voor elk jaar van 1 juli tot 30 juni",
-    "backToTaxes": "Terug naar Belastingen",
-    "loading": "Superannuation laden...",
-    "year": {
-      "label": "Boekjaar {start}-{end}",
-      "previous": "Vorig jaar",
-      "next": "Volgend jaar"
-    },
-    "unconfigured": "Er wordt niets geteld voor {roles} totdat u er hieronder in de instellingen een categorie voor kiest.",
-    "roles": {
-      "employer": "Werkgever (SG)",
-      "salarySacrifice": "Salary sacrifice",
-      "personalConcessional": "Persoonlijk (aftrekbaar)",
-      "nonConcessional": "Non-concessional",
-      "fees": "Kosten",
-      "insurance": "Verzekering",
-      "tax": "Belasting"
-    },
-    "caps": {
-      "concessional": "Concessional-bijdragen",
-      "concessionalHelp": "Bijdragen vóór belasting over al uw fondsen: werkgeversbijdragen, salary sacrifice en persoonlijke bijdragen die u aftrekt.",
-      "nonConcessional": "Non-concessional-bijdragen",
-      "nonConcessionalHelp": "Bijdragen na belasting over al uw fondsen die u niet aftrekt.",
-      "ofCap": "van {cap}",
-      "remaining": "{amount} over onder de limiet",
-      "over": "{amount} boven de limiet",
-      "knownSubtotal": "{amount} tot nu toe geteld. Een fonds in een andere valuta bevat ook bijdragen, dus het totaal en de resterende ruimte worden niet getoond.",
-      "foreignFund": "Een fonds in een andere valuta bevat een deel van dit totaal en heeft geen koers naar de valuta van de limiet."
-    },
-    "funds": {
-      "fund": "Fonds",
-      "preservationUnknown": "Toegangsdatum niet ingesteld",
-      "preservedUntil": "Geblokkeerd tot {date}",
-      "accessibleSince": "Toegankelijk sinds {date}",
-      "uncategorisedTransfers": "{fund}: {count, plural, one {# inkomende overboeking} other {# inkomende overboekingen}} van in totaal {amount} hebben geen categorie en tellen dus niet mee voor een limiet. Geef elk een bijdragecategorie als het een bijdrage was."
-    },
-    "accounts": {
-      "title": "Superannuation-fondsen",
-      "help": "Zet elke beleggingsrekening aan die een superannuation-fonds is. Contanten en posities blijven waar ze zijn; het fonds voegt de rekening alleen aan deze pagina toe.",
-      "toggle": "{name} is een superannuation-fonds",
-      "preservationDate": "Toegangsdatum",
-      "saveDate": "Datum opslaan",
-      "emptyTitle": "Nog geen beleggingsrekeningen",
-      "emptyBody": "Maak voor elk superannuation-fonds een beleggingsrekening aan en zet die hier aan."
-    },
-    "settings": {
-      "title": "Limieten en categorieën",
-      "help": "Werk de limieten bij wanneer ze elk jaar op 1 juli veranderen.",
-      "defaultsHelp": "Dit zijn de limieten voor 2026-27 als startpunt. Controleer en sla ze op; werk ze bij wanneer ze elk jaar op 1 juli veranderen.",
-      "concessionalCap": "Concessional-limiet",
-      "nonConcessionalCap": "Non-concessional-limiet",
-      "currency": "Valuta van de limieten",
-      "categoriesTitle": "Categorieën",
-      "categoriesHelp": "Kies de categorie die u elk soort transactie in uw superannuation-fondsen geeft. Transacties in beide helften van een fonds die haar dragen, worden geteld.",
-      "noCategory": "Niet gevolgd",
-      "duplicateCategory": "Kies voor elk soort bijdrage en inhouding een andere categorie."
-    },
-    "toasts": {
-      "loadFailed": "Superannuation laden mislukt",
-      "settingsSaved": "Superannuation-instellingen opgeslagen",
-      "settingsSaveFailed": "Superannuation-instellingen opslaan mislukt",
-      "fundSaved": "Superannuation-fonds bijgewerkt",
-      "fundSaveFailed": "Superannuation-fonds bijwerken mislukt"
     }
   }
 }

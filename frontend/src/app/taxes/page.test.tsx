@@ -18,13 +18,3 @@ describe('TaxesPage', () => {
     expect(screen.getByText(/yearly maximums on deductions/i)).toBeInTheDocument();
   });
 });
-
-describe('TaxesPage superannuation card', () => {
-  it('links to the superannuation tool', () => {
-    render(<TaxesPage />);
-    expect(screen.getByRole('link', { name: /Superannuation/ })).toHaveAttribute(
-      'href',
-      '/taxes/superannuation',
-    );
-  });
-});
