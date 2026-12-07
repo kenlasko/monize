@@ -463,6 +463,34 @@
       "ignoreHelp": "Ogni email che corrisponde a questo profilo viene ignorata all'arrivo: non propone nulla. Per i mittenti con le cui email non vuoi mai avere a che fare.",
       "deleteHelp": "Ogni email che corrisponde a questo profilo viene eliminata da Monize all'arrivo (resta nella tua casella di posta). Un'email eliminata non può essere recuperata.",
       "noReading": "Questo profilo non legge nulla, quindi non servono modelli, categorie né abbinamento. I domini dei mittenti e le parole dell'oggetto qui sopra decidono quali email prende."
+    },
+    "preview": {
+      "label": "Anteprima dell'email",
+      "show": "Mostra l'email",
+      "hide": "Nascondi l'email",
+      "heading": "L'email mentre scrivi il profilo",
+      "help": "Scegli un'email salvata. Ciò che ogni modello legge viene evidenziato nell'email mentre scrivi: il campo che stai modificando in ambra, gli altri in blu. Non viene scritto nulla.",
+      "from": "Da",
+      "subject": "Oggetto",
+      "viewLabel": "Mostra l'email come",
+      "viewHtml": "HTML",
+      "viewText": "Testo",
+      "reading": "Rilettura dell'email...",
+      "upToDate": "Aggiornato",
+      "legend": {
+        "label": "Ciò che il profilo ha letto. Scegline uno per trovarlo nell'email.",
+        "items": "{count, plural, one {# elemento} other {# elementi}}",
+        "section": "Sezione degli elementi",
+        "fees": "Commissioni"
+      },
+      "refused": "Le evidenziazioni provengono da una versione precedente del profilo: il server non può leggerlo così com'è ora.",
+      "failed": "Non è stato possibile rileggere l'email, quindi le evidenziazioni provengono da una versione precedente del profilo.",
+      "emailFailed": "Impossibile caricare questa email.",
+      "frameTitle": "L'email con evidenziato ciò che legge il profilo",
+      "missingLines": "{count, plural, one {La riga {lines} è evidenziata} other {Le righe {lines} sono evidenziate}} solo nella vista Testo: l'HTML di questa email non {count, plural, one {la contiene} other {le contiene}}.",
+      "noLines": "Questa email non ha righe da leggere.",
+      "noHtmlLines": "Questo profilo legge la parte HTML, e questa email non ne ha.",
+      "linesLabel": "Le righe lette dal profilo, numerate"
     }
   },
   "problems": {
@@ -592,7 +620,7 @@
   },
   "test": {
     "heading": "Prova con un'email salvata",
-    "help": "Legge un'email salvata con i modelli qui sopra, salvati o no, e mostra che cosa verrebbe trovato e con quale transazione corrisponderebbe. Non viene scritto nulla.",
+    "help": "Legge l'email scelta nell'anteprima con il profilo così com'è ora, salvato o no, e mostra che cosa verrebbe trovato e con quale transazione corrisponderebbe. Non viene scritto nulla.",
     "loadFailed": "Impossibile caricare le email salvate, quindi non c'è ancora nulla con cui provare.",
     "noReceipts": "Non ci sono ancora email salvate. Controlla prima la casella di posta.",
     "receiptLabel": "Email",
@@ -676,7 +704,9 @@
         "amount_payee": "Importo e beneficiario",
         "amount_date": "Importo e data"
       }
-    }
+    },
+    "testing": "Prova di {subject} da {sender} ({date})",
+    "chooseInPreview": "Scegli un'email nell'anteprima per provare il profilo su di essa."
   },
   "parsed": {
     "notFound": "Non trovato",

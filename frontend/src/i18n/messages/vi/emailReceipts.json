@@ -463,6 +463,34 @@
       "ignoreHelp": "Mọi email khớp với trình phân tích này đều bị bỏ qua khi đến: chúng không đề xuất gì. Dành cho người gửi mà bạn không bao giờ muốn xử lý thư của họ.",
       "deleteHelp": "Mọi email khớp với trình phân tích này đều bị xóa khỏi Monize khi đến (vẫn còn trong hộp thư của bạn). Email đã xóa không thể khôi phục.",
       "noReading": "Trình phân tích này không đọc gì, nên không cần mẫu, danh mục hay khớp giao dịch. Các tên miền người gửi và từ trong tiêu đề ở trên quyết định nó nhận những email nào."
+    },
+    "preview": {
+      "label": "Xem trước email",
+      "show": "Hiện email",
+      "hide": "Ẩn email",
+      "heading": "Email khi bạn viết trình phân tích",
+      "help": "Chọn một email đã lưu. Những gì mỗi mẫu đọc được sẽ được đánh dấu trong email khi bạn gõ: trường đang chỉnh sửa màu hổ phách, các trường khác màu xanh. Không có gì được ghi.",
+      "from": "Từ",
+      "subject": "Tiêu đề",
+      "viewLabel": "Hiện email dưới dạng",
+      "viewHtml": "HTML",
+      "viewText": "Văn bản",
+      "reading": "Đang đọc lại email...",
+      "upToDate": "Đã cập nhật",
+      "legend": {
+        "label": "Những gì trình phân tích đã đọc. Chọn một mục để tìm nó trong email.",
+        "items": "{count, plural, one {# dòng mục hàng} other {# dòng mục hàng}}",
+        "section": "Phần dòng mục hàng",
+        "fees": "Phí"
+      },
+      "refused": "Các dấu đánh dấu thuộc về phiên bản trước của trình phân tích: máy chủ không thể đọc nó ở trạng thái hiện tại.",
+      "failed": "Không thể đọc lại email, nên các dấu đánh dấu thuộc về phiên bản trước của trình phân tích.",
+      "emailFailed": "Không thể tải email này.",
+      "frameTitle": "Email với những gì trình phân tích đọc được đã đánh dấu",
+      "missingLines": "{count, plural, one {Dòng {lines} được đánh dấu} other {Các dòng {lines} được đánh dấu}} chỉ trong dạng xem Văn bản: HTML của email này không có {count, plural, one {dòng đó} other {các dòng đó}}.",
+      "noLines": "Email này không có dòng nào để đọc.",
+      "noHtmlLines": "Trình phân tích này đọc phần HTML, mà email này không có.",
+      "linesLabel": "Các dòng trình phân tích đọc, có đánh số"
     }
   },
   "problems": {
@@ -592,7 +620,7 @@
   },
   "test": {
     "heading": "Kiểm thử với một email đã lưu",
-    "help": "Đọc một email đã lưu bằng các mẫu ở trên, dù đã lưu hay chưa, và cho thấy những gì sẽ tìm được và giao dịch nào sẽ khớp. Không có gì được ghi.",
+    "help": "Đọc email được chọn trong phần xem trước bằng trình phân tích ở trạng thái hiện tại, dù đã lưu hay chưa, và cho thấy những gì sẽ tìm được và giao dịch nào sẽ khớp. Không có gì được ghi.",
     "loadFailed": "Không thể tải các email đã lưu, nên chưa có gì để kiểm thử.",
     "noReceipts": "Chưa có email nào được lưu. Hãy kiểm tra hộp thư trước.",
     "receiptLabel": "Email",
@@ -676,7 +704,9 @@
         "amount_payee": "Số tiền và người nhận",
         "amount_date": "Số tiền và ngày"
       }
-    }
+    },
+    "testing": "Đang kiểm thử {subject} từ {sender} ({date})",
+    "chooseInPreview": "Chọn một email trong phần xem trước để kiểm thử trình phân tích trên đó."
   },
   "parsed": {
     "notFound": "Không tìm thấy",

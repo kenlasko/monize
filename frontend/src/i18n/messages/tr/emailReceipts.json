@@ -463,6 +463,34 @@
       "ignoreHelp": "Bu ayrıştırıcıyla eşleşen her e-posta geldiğinde yok sayılır: hiçbir şey önermez. E-postalarıyla hiç uğraşmak istemediğiniz gönderenler için.",
       "deleteHelp": "Bu ayrıştırıcıyla eşleşen her e-posta geldiğinde Monize'dan silinir (posta kutunuzda kalır). Silinen bir e-posta geri getirilemez.",
       "noReading": "Bu ayrıştırıcı hiçbir şey okumaz, bu yüzden desene, kategoriye veya eşleştirmeye ihtiyaç duymaz. Hangi e-postaları alacağına yukarıdaki gönderen alan adları ve konu kelimeleri karar verir."
+    },
+    "preview": {
+      "label": "E-posta önizlemesi",
+      "show": "E-postayı göster",
+      "hide": "E-postayı gizle",
+      "heading": "Ayrıştırıcıyı yazarken e-posta",
+      "help": "Saklanan bir e-posta seçin. Her desenin okuduğu şey, siz yazdıkça e-postada işaretlenir: düzenlediğiniz alan kehribar renginde, diğerleri mavi. Hiçbir şey yazılmaz.",
+      "from": "Gönderen",
+      "subject": "Konu",
+      "viewLabel": "E-postayı şu görünümde göster",
+      "viewHtml": "HTML",
+      "viewText": "Metin",
+      "reading": "E-posta yeniden okunuyor...",
+      "upToDate": "Güncel",
+      "legend": {
+        "label": "Ayrıştırıcının okuduğu şey. E-postada bulmak için birini seçin.",
+        "items": "{count, plural, one {# kalem} other {# kalem}}",
+        "section": "Kalem bölümü",
+        "fees": "Ücretler"
+      },
+      "refused": "İşaretler ayrıştırıcının önceki bir sürümüne ait: sunucu onu şu anki haliyle okuyamıyor.",
+      "failed": "E-posta yeniden okunamadı, bu yüzden işaretler ayrıştırıcının önceki bir sürümüne ait.",
+      "emailFailed": "Bu e-posta yüklenemedi.",
+      "frameTitle": "Ayrıştırıcının okuduğu şeyin işaretlendiği e-posta",
+      "missingLines": "{count, plural, one {{lines}. satır} other {{lines}. satırlar}} yalnızca Metin görünümünde işaretli: bu e-postanın HTML'i {count, plural, one {onu} other {bunları}} içermiyor.",
+      "noLines": "Bu e-postada okunacak satır yok.",
+      "noHtmlLines": "Bu ayrıştırıcı HTML kısmını okuyor ve bu e-postada HTML yok.",
+      "linesLabel": "Ayrıştırıcının okuduğu satırlar, numaralı"
     }
   },
   "problems": {
@@ -592,7 +620,7 @@
   },
   "test": {
     "heading": "Saklanan bir e-postayla sına",
-    "help": "Saklanan bir e-postayı yukarıdaki desenlerle, kaydedilmiş olsun olmasın, okur ve nelerin bulunacağını ve hangi işlemle eşleşeceğini gösterir. Hiçbir şey yazılmaz.",
+    "help": "Önizlemede seçilen e-postayı ayrıştırıcının şu anki haliyle, kaydedilmiş olsun olmasın, okur ve nelerin bulunacağını ve hangi işlemle eşleşeceğini gösterir. Hiçbir şey yazılmaz.",
     "loadFailed": "Saklanan e-postalar yüklenemedi, bu yüzden henüz sınanacak bir şey yok.",
     "noReceipts": "Henüz saklanan e-posta yok. Önce posta kutusunu yoklayın.",
     "receiptLabel": "E-posta",
@@ -676,7 +704,9 @@
         "amount_payee": "Tutar ve alıcı",
         "amount_date": "Tutar ve tarih"
       }
-    }
+    },
+    "testing": "Sınanıyor: {subject}, gönderen: {sender} ({date})",
+    "chooseInPreview": "Ayrıştırıcıyı sınamak için önizlemede bir e-posta seçin."
   },
   "parsed": {
     "notFound": "Bulunamadı",

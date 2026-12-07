@@ -463,6 +463,34 @@
       "ignoreHelp": "Setiap surel yang cocok dengan profil ini diabaikan saat tiba: surel tersebut tidak mengusulkan apa pun. Untuk pengirim yang surelnya tidak pernah ingin Anda urus.",
       "deleteHelp": "Setiap surel yang cocok dengan profil ini dihapus dari Monize saat tiba (tetap ada di kotak surel Anda). Surel yang dihapus tidak dapat dikembalikan.",
       "noReading": "Profil ini tidak membaca apa pun, jadi tidak memerlukan pola, kategori, atau pencocokan. Domain pengirim dan kata subjek di atas menentukan surel mana yang diambilnya."
+    },
+    "preview": {
+      "label": "Pratinjau surel",
+      "show": "Tampilkan surel",
+      "hide": "Sembunyikan surel",
+      "heading": "Surel saat Anda menulis profil",
+      "help": "Pilih surel tersimpan. Apa yang dibaca setiap pola ditandai di dalamnya saat Anda mengetik: bidang yang sedang Anda ubah berwarna kuning tua, yang lain biru. Tidak ada yang ditulis.",
+      "from": "Dari",
+      "subject": "Subjek",
+      "viewLabel": "Tampilkan surel sebagai",
+      "viewHtml": "HTML",
+      "viewText": "Teks",
+      "reading": "Membaca ulang surel...",
+      "upToDate": "Terbaru",
+      "legend": {
+        "label": "Apa yang dibaca profil. Pilih satu untuk menemukannya di surel.",
+        "items": "{count, plural, one {# item} other {# item}}",
+        "section": "Bagian item",
+        "fees": "Biaya"
+      },
+      "refused": "Tanda berasal dari versi profil sebelumnya: server tidak dapat membacanya seperti sekarang.",
+      "failed": "Surel tidak dapat dibaca ulang, jadi tanda berasal dari versi profil sebelumnya.",
+      "emailFailed": "Surel ini tidak dapat dimuat.",
+      "frameTitle": "Surel dengan tanda pada apa yang dibaca profil",
+      "missingLines": "{count, plural, one {Baris {lines} ditandai} other {Baris {lines} ditandai}} hanya di tampilan Teks: HTML surel ini tidak memuat{count, plural, one {nya} other {nya}}.",
+      "noLines": "Surel ini tidak memiliki baris untuk dibaca.",
+      "noHtmlLines": "Profil ini membaca bagian HTML, dan surel ini tidak memilikinya.",
+      "linesLabel": "Baris yang dibaca profil, bernomor"
     }
   },
   "problems": {
@@ -592,7 +620,7 @@
   },
   "test": {
     "heading": "Uji dengan surel tersimpan",
-    "help": "Membaca surel tersimpan dengan pola di atas, baik sudah disimpan maupun belum, dan menampilkan apa yang akan ditemukan serta transaksi mana yang akan cocok. Tidak ada yang ditulis.",
+    "help": "Membaca surel yang dipilih di pratinjau dengan profil seperti sekarang, baik sudah disimpan maupun belum, dan menampilkan apa yang akan ditemukan serta transaksi mana yang akan cocok. Tidak ada yang ditulis.",
     "loadFailed": "Surel tersimpan tidak dapat dimuat, jadi belum ada yang dapat diuji.",
     "noReceipts": "Belum ada surel yang tersimpan. Periksa kotak surel terlebih dahulu.",
     "receiptLabel": "Surel",
@@ -676,7 +704,9 @@
         "amount_payee": "Jumlah dan penerima",
         "amount_date": "Jumlah dan tanggal"
       }
-    }
+    },
+    "testing": "Menguji {subject} dari {sender} ({date})",
+    "chooseInPreview": "Pilih surel di pratinjau untuk menguji profil padanya."
   },
   "parsed": {
     "notFound": "Tidak ditemukan",

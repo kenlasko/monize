@@ -463,6 +463,34 @@
       "ignoreHelp": "Chaque e-mail correspondant à ce profil est ignoré à son arrivée : il ne propose rien. Pour les expéditeurs dont vous ne voulez jamais traiter le courrier.",
       "deleteHelp": "Chaque e-mail correspondant à ce profil est supprimé de Monize à son arrivée (il reste dans votre boîte aux lettres). Un e-mail supprimé ne peut pas être récupéré.",
       "noReading": "Ce profil ne lit rien : il n'a besoin ni de motifs, ni de catégories, ni de rapprochement. Les domaines d'expéditeur et les mots du sujet ci-dessus décident des e-mails qu'il prend."
+    },
+    "preview": {
+      "label": "Aperçu de l'e-mail",
+      "show": "Afficher l'e-mail",
+      "hide": "Masquer l'e-mail",
+      "heading": "L'e-mail pendant la rédaction du profil",
+      "help": "Choisissez un e-mail enregistré. Ce que lit chaque motif y est marqué pendant la saisie : le champ que vous modifiez en ambre, les autres en bleu. Rien n'est écrit.",
+      "from": "De",
+      "subject": "Objet",
+      "viewLabel": "Afficher l'e-mail en",
+      "viewHtml": "HTML",
+      "viewText": "Texte",
+      "reading": "Nouvelle lecture de l'e-mail...",
+      "upToDate": "À jour",
+      "legend": {
+        "label": "Ce que le profil a lu. Choisissez un élément pour le trouver dans l'e-mail.",
+        "items": "{count, plural, one {# article} other {# articles}}",
+        "section": "Section des articles",
+        "fees": "Frais"
+      },
+      "refused": "Les marques proviennent d'une version antérieure du profil : le serveur ne peut pas le lire tel qu'il est maintenant.",
+      "failed": "L'e-mail n'a pas pu être relu, les marques proviennent donc d'une version antérieure du profil.",
+      "emailFailed": "Cet e-mail n'a pas pu être chargé.",
+      "frameTitle": "L'e-mail avec ce que lit le profil marqué",
+      "missingLines": "{count, plural, one {La ligne {lines} est marquée} other {Les lignes {lines} sont marquées}} uniquement dans la vue Texte : le HTML de cet e-mail ne {count, plural, one {la contient} other {les contient}} pas.",
+      "noLines": "Cet e-mail n'a aucune ligne à lire.",
+      "noHtmlLines": "Ce profil lit la partie HTML, et cet e-mail n'en a pas.",
+      "linesLabel": "Les lignes lues par le profil, numérotées"
     }
   },
   "problems": {
@@ -592,7 +620,7 @@
   },
   "test": {
     "heading": "Tester avec un e-mail enregistré",
-    "help": "Lit un e-mail enregistré avec les motifs ci-dessus, enregistrés ou non, et indique ce qui serait trouvé et avec quelle transaction il correspondrait. Rien n'est écrit.",
+    "help": "Lit l'e-mail choisi dans l'aperçu avec le profil tel qu'il est maintenant, enregistré ou non, et indique ce qui serait trouvé et avec quelle transaction il correspondrait. Rien n'est écrit.",
     "loadFailed": "Impossible de charger les e-mails enregistrés, il n'y a donc encore rien à tester.",
     "noReceipts": "Aucun e-mail n'est encore enregistré. Relevez d'abord la boîte mail.",
     "receiptLabel": "E-mail",
@@ -676,7 +704,9 @@
         "amount_payee": "Montant et bénéficiaire",
         "amount_date": "Montant et date"
       }
-    }
+    },
+    "testing": "Test de {subject} de {sender} ({date})",
+    "chooseInPreview": "Choisissez un e-mail dans l'aperçu pour y tester le profil."
   },
   "parsed": {
     "notFound": "Introuvable",
