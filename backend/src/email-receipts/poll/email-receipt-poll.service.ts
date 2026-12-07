@@ -1,10 +1,4 @@
-import {
-  Injectable,
-  Logger,
-  NotFoundException,
-  Optional,
-} from "@nestjs/common";
-import { ExternalLookupPolicy } from "../../external-lookups/external-lookup-policy";
+import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { Cron } from "@nestjs/schedule";
 import { DataSource } from "typeorm";
 import { returnedRows } from "../../common/db/query-result";
@@ -138,7 +132,6 @@ export class EmailReceiptPollService {
     private readonly pipeline: EmailReceiptPipelineService,
     private readonly ai: EmailReceiptAiService,
     private readonly attention: EmailReceiptsAttentionAlertService,
-    @Optional() private readonly internet?: ExternalLookupPolicy,
   ) {}
 
   @Cron("*/15 * * * *")
@@ -150,11 +143,6 @@ export class EmailReceiptPollService {
         this.mailbox.listEnabledMailboxes(),
       );
       for (const { id, userId } of mailboxes) {
-        // The automatic poll is an internet toggle: held off while the owner's
-        // master internet switch is off. "Poll now" is the person's own ask.
-        if (this.internet && !this.internet.isInternetAllowedForUser(userId)) {
-          continue;
-        }
         try {
           await withUserContext(userId, () =>
             this.pollMailbox(userId, id, { requireEnabled: true }),

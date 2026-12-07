@@ -128,7 +128,6 @@
   "preferences": {
     "heading": "Preferences",
     "groups": {
-      "internet": "Internet",
       "languageRegion": "Language & Region",
       "appearance": "Appearance",
       "datesNumbers": "Dates & Numbers",
@@ -160,12 +159,6 @@
     "showWhatsNewTooltip": "Shows a summary of the release notes the first time you sign in after Monize updates to a new version. You can always reopen it by clicking the version number at the bottom of this page or on the login screen.",
     "lockReconciledLabel": "Lock reconciled transactions",
     "lockReconciledTooltip": "While this is off, Monize warns you before an edit that would change a reconciled transaction's date or amount and then lets it through. While it is on, reconciled transactions cannot be edited, deleted or unreconciled at all. Turn it off again to make a correction.",
-    "internetAccessLabel": "Allow internet access",
-    "internetAccessTooltip": "Master switch for everything that contacts an internet service: online price and exchange rate lookups, the payee contact lookup, automatic bank sync, receipt mailbox checks, daily AI insights and the AI wording of the dashboard trivia. While it is off they all stay off, whatever their own setting says. Off by default.",
-    "internetAccessOffHelp": "Internet access is off, so this stays off. Turn on Allow internet access to choose it.",
-    "internetAccessOffNote": "Off while Allow internet access is off (Settings > Preferences).",
-    "allowExternalLookupsLabel": "Look up prices and exchange rates online",
-    "allowExternalLookupsTooltip": "When on, Monize fetches security prices, exchange rates, bond rates, news pictures and institution logos from internet services. When off (the default), nothing is looked up online and Monize uses the prices and rates you enter yourself.",
     "investmentDescriptionAsCashPayeeLabel": "Show investment description as cash payee",
     "investmentDescriptionAsCashPayeeTooltip": "When on, the linked cash row of an investment transaction shows the transaction's description as its payee (for example the security's name), and the generated text such as \"Dividend: ABC 10.00\" moves to the cash row's description. Transactions without a description keep the generated payee. This applies to transactions you save after turning it on; existing cash rows are not changed.",
     "timeFormatLabel": "Time Format",

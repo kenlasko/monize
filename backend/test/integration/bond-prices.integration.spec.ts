@@ -22,7 +22,6 @@ import { InvestmentTransactionsService } from "@/securities/investment-transacti
 import { SecuritiesModule } from "@/securities/securities.module";
 import { SecuritiesService } from "@/securities/securities.service";
 import { SecurityPriceService } from "@/securities/security-price.service";
-import { ExternalLookupPolicy } from "@/external-lookups/external-lookup-policy";
 import {
   cleanTables,
   createIntegrationModule,
@@ -452,15 +451,6 @@ describe("bond engine prices (integration, INV-BOND-005)", () => {
         .fn()
         .mockRejectedValue(new Error("network disabled"));
       global.fetch = fetchSpy as never;
-      // Internet lookups on, so every refusal below is the bond link's.
-      await dataSource.query(
-        `INSERT INTO user_preferences (user_id, internet_access_enabled, allow_external_lookups)
-         VALUES ($1, true, true)
-         ON CONFLICT (user_id) DO UPDATE
-           SET internet_access_enabled = true, allow_external_lookups = true`,
-        [userId],
-      );
-      await module.get(ExternalLookupPolicy).refresh();
       // The strongest opt-in a user can give a provider.
       await dataSource.query(
         `UPDATE securities SET quote_provider = 'yahoo', skip_price_updates = false WHERE id = $1`,

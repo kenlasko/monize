@@ -128,7 +128,6 @@
   "preferences": {
     "heading": "환경설정",
     "groups": {
-      "internet": "인터넷",
       "languageRegion": "언어 및 지역",
       "appearance": "화면",
       "datesNumbers": "날짜 및 숫자",
@@ -160,12 +159,6 @@
     "showWhatsNewTooltip": "Monize가 새 버전으로 업데이트된 후 처음 로그인할 때 릴리스 노트 요약을 표시합니다. 이 페이지 하단이나 로그인 화면의 버전 번호를 클릭하여 언제든지 다시 열 수 있습니다.",
     "lockReconciledLabel": "조정된 거래 잠금",
     "lockReconciledTooltip": "꺼져 있는 동안에는 조정된 거래의 날짜나 금액이 바뀌는 편집 전에 Monize가 경고한 뒤 진행을 허용합니다. 켜져 있는 동안에는 조정된 거래를 편집, 삭제, 조정 해제할 수 없습니다. 수정하려면 다시 꺼 주세요.",
-    "internetAccessLabel": "인터넷 접근 허용",
-    "internetAccessTooltip": "인터넷 서비스에 연결하는 모든 기능의 마스터 스위치입니다: 가격 및 환율 온라인 조회, 수취인 연락처 조회, 자동 은행 동기화, 영수증 메일함 확인, 일일 AI 인사이트, 대시보드 트리비아의 AI 문장 작성. 꺼져 있는 동안에는 각자의 설정과 관계없이 모두 꺼진 상태로 유지됩니다. 기본값은 꺼짐입니다.",
-    "internetAccessOffHelp": "인터넷 접근이 꺼져 있어 이 기능은 꺼진 상태로 유지됩니다. 선택하려면 \"인터넷 접근 허용\"을 켜세요.",
-    "internetAccessOffNote": "\"인터넷 접근 허용\"이 꺼져 있는 동안 꺼짐 (설정 > 환경설정).",
-    "allowExternalLookupsLabel": "온라인으로 가격 및 환율 조회",
-    "allowExternalLookupsTooltip": "켜면 Monize가 인터넷 서비스에서 증권 가격, 환율, 채권 금리, 뉴스 이미지, 기관 로고를 가져옵니다. 끄면(기본값) 온라인으로 아무것도 조회하지 않으며 Monize는 직접 입력한 가격과 환율을 사용합니다.",
     "investmentDescriptionAsCashPayeeLabel": "투자 설명을 현금 내역의 수취인으로 표시",
     "investmentDescriptionAsCashPayeeTooltip": "켜면 투자 거래에 연결된 현금 내역이 거래 설명(예: 종목명)을 수취인으로 표시하고, \"Dividend: ABC 10.00\" 같은 자동 생성 텍스트는 현금 내역의 설명으로 옮겨집니다. 설명이 없는 거래는 자동 생성된 수취인을 유지합니다. 켠 이후에 저장하는 거래에 적용되며, 기존 현금 내역은 변경되지 않습니다.",
     "timeFormatLabel": "시간 형식",

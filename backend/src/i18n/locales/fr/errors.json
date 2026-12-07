@@ -816,7 +816,6 @@
     "comparisonSelectionEmpty": "Sélectionnez au moins un titre ou un indice de marché à comparer",
     "exchangeRateNotPositive": "Le taux de change doit être supérieur à zéro",
     "embeddedSplitAmountMismatch": "Cette répartition enregistre {{ amount }}, mais {{ action }} {{ quantity }} @ {{ price }} se convertit en {{ expected }} au taux de {{ rate }}. Utilisez ce montant, ou indiquez le taux de change voulu.",
-    "externalLookupsDisabled": "Les recherches sur internet sont désactivées. Activez « Autoriser l'accès à internet » et « Rechercher les cours et les taux de change en ligne » dans Paramètres, sous Préférences, pour lire des cours depuis une page web.",
     "quoteTableInvalidUrl": "Saisissez une adresse http ou https complète, sans nom d'utilisateur ni mot de passe.",
     "quoteTablePrivateAddress": "L'adresse pointe vers un réseau privé ou local, ce qui n'est pas autorisé.",
     "quoteTableTooManyRedirects": "La page a effectué trop de redirections.",

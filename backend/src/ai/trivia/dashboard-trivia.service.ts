@@ -234,16 +234,10 @@ export class DashboardTriviaService {
       today,
     );
     const language = await this.jobLanguage(userId, preferences);
-    // The model is usually a cloud service: with the master internet switch
-    // off the day's list keeps its calculated sentences and no provider is
-    // called.
-    const aiItems =
-      preferences?.internetAccessEnabled === true
-        ? await this.phraseWithAi(userId, selected, language, {
-            avoid: this.avoidSentences(previous),
-            angle: pickTriviaAngle(userId, today),
-          })
-        : [];
+    const aiItems = await this.phraseWithAi(userId, selected, language, {
+      avoid: this.avoidSentences(previous),
+      angle: pickTriviaAngle(userId, today),
+    });
     const row: DashboardTrivia = {
       userId,
       items: mergeTriviaItems(

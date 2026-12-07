@@ -816,7 +816,6 @@
     "comparisonSelectionEmpty": "請至少選擇一檔證券或一個市場指數進行比較",
     "exchangeRateNotPositive": "匯率必須大於零",
     "embeddedSplitAmountMismatch": "此分割記錄了 {{ amount }}，但 {{ action }} {{ quantity }} @ {{ price }} 按 {{ rate }} 的匯率換算應為 {{ expected }}。請使用該金額，或說明您想使用的匯率。",
-    "externalLookupsDisabled": "網際網路查詢已關閉。如需從網頁讀取價格，請在「設定」的「偏好設定」中開啟「允許存取網際網路」與「線上查詢價格與匯率」。",
     "quoteTableInvalidUrl": "請輸入完整的 http 或 https 網址，不要包含使用者名稱或密碼。",
     "quoteTablePrivateAddress": "此網址指向私人或本機網路，這是不允許的。",
     "quoteTableTooManyRedirects": "此頁面重新導向次數過多。",

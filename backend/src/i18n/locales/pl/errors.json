@@ -816,7 +816,6 @@
     "comparisonSelectionEmpty": "Wybierz co najmniej jeden papier wartościowy lub indeks giełdowy do porównania",
     "exchangeRateNotPositive": "Kurs wymiany musi być większy od zera",
     "embeddedSplitAmountMismatch": "Ten podział zapisuje {{ amount }}, ale {{ action }} {{ quantity }} @ {{ price }} po kursie {{ rate }} daje {{ expected }}. Użyj tej kwoty lub podaj właściwy kurs wymiany.",
-    "externalLookupsDisabled": "Pobieranie z internetu jest wyłączone. Włącz „Zezwalaj na dostęp do internetu” i „Pobieraj ceny i kursy walut z internetu” w Ustawieniach, w sekcji Preferencje, aby odczytywać ceny ze strony internetowej.",
     "quoteTableInvalidUrl": "Podaj pełny adres http lub https bez nazwy użytkownika i hasła.",
     "quoteTablePrivateAddress": "Adres wskazuje na sieć prywatną lub lokalną, co jest niedozwolone.",
     "quoteTableTooManyRedirects": "Strona przekierowała zbyt wiele razy.",

@@ -16,8 +16,6 @@ import { bankSyncApi } from "@/lib/bank-sync";
 import { isUnknownSyncOutcome } from "@/lib/bank-sync-outcome";
 import { safeAuthorizationUrl } from "@/lib/bank-sync-redirect";
 import { getErrorMessage } from "@/lib/errors";
-import { internetAccessOn } from "@/lib/internet-access";
-import { usePreferencesStore } from "@/store/preferencesStore";
 import type { Account } from "@/types/account";
 import {
   BANK_SYNC_NOTIFY_SUCCESS_MODES,
@@ -82,8 +80,6 @@ export function BankSyncConnectionCard({
   const notesId = useId();
   const [notesOpen, setNotesOpen] = useState(false);
   const [autoSync, setAutoSync] = useState(connection.autoSync);
-  const online = usePreferencesStore((s) => internetAccessOn(s.preferences));
-  const tInternet = useTranslations("settings.preferences");
   const [savingAutoSync, setSavingAutoSync] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [matching, setMatching] = useState(false);
@@ -407,25 +403,16 @@ export function BankSyncConnectionCard({
       )}
 
       {showAutoSync && (
-        <div className="mt-3">
-          <div className="flex items-center gap-3">
-            {/* The master internet switch stops the daily sync: shown off
-                and disabled while it is off, the stored choice kept. */}
-            <ToggleSwitch
-              checked={autoSync && online}
-              onChange={handleAutoSync}
-              disabled={disabled || savingAutoSync || !online}
-              label={t("autoSync")}
-            />
-            <span className="text-sm text-gray-700 dark:text-gray-300">
-              {t("autoSync")}
-            </span>
-          </div>
-          {!online && (
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              {tInternet("internetAccessOffNote")}
-            </p>
-          )}
+        <div className="mt-3 flex items-center gap-3">
+          <ToggleSwitch
+            checked={autoSync}
+            onChange={handleAutoSync}
+            disabled={disabled || savingAutoSync}
+            label={t("autoSync")}
+          />
+          <span className="text-sm text-gray-700 dark:text-gray-300">
+            {t("autoSync")}
+          </span>
         </div>
       )}
 

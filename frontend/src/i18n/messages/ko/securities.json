@@ -1,6 +1,5 @@
 {
   "priceRefresh": {
-    "lookupsDisabled": "인터넷 조회가 꺼져 있어 가격을 새로 고치지 않았습니다. 설정 > 환경설정에서 \"인터넷 접근 허용\"과 \"온라인으로 가격 및 환율 조회\"를 켜거나 가격을 직접 입력하세요.",
     "noneToUpdate": "업데이트할 유가증권이 없습니다",
     "updated": "{count, plural, one {# 개의 유가증권 가격이 업데이트되었습니다} other {# 개의 유가증권 가격이 업데이트되었습니다}}",
     "partialFailure": "가격 업데이트: {updated}개 성공, {failed}개 실패{symbols}",

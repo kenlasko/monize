@@ -256,31 +256,6 @@ describe("the cron", () => {
     ]);
   });
 
-  it("skips a mailbox whose owner has the master internet switch off", async () => {
-    const h = setup();
-    const gated = new EmailReceiptPollService(
-      h.dataSource as never,
-      h.mailbox,
-      h.imap,
-      h.jobClaims,
-      h.pipeline,
-      h.ai,
-      h.attention,
-      { isInternetAllowedForUser: (id: string) => id === OTHER } as never,
-    );
-    h.mailbox.listEnabledMailboxes.mockResolvedValue([
-      { id: "mb-a", userId: USER },
-      { id: "mb-b", userId: OTHER },
-    ]);
-    h.jobClaims.claimLease.mockResolvedValue(TOKEN);
-    h.mailbox.loadConnection.mockResolvedValue(loaded({ mailboxId: "mb-b" }));
-
-    await gated.pollAll();
-
-    expect(h.jobClaims.claimLease).toHaveBeenCalledTimes(1);
-    expect(h.imap.fetchSince).toHaveBeenCalledTimes(1);
-  });
-
   it("one user's failure does not stop the next user", async () => {
     const h = setup();
     h.mailbox.listEnabledMailboxes.mockResolvedValue([

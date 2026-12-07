@@ -5,8 +5,6 @@ import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import { internetAccessOn } from '@/lib/internet-access';
-import { usePreferencesStore } from '@/store/preferencesStore';
 import { EMAIL_RECEIPT_AI_MODES, type EmailReceiptAiMode } from '@/types/email-receipts';
 
 /** The five settings every mailbox has, whichever way it logs in. */
@@ -35,8 +33,6 @@ interface MailboxSettingsFieldsProps {
  */
 export function MailboxSettingsFields({ idPrefix, values, onChange, disabled }: MailboxSettingsFieldsProps) {
   const t = useTranslations('emailReceipts.mailbox.settings');
-  const tInternet = useTranslations('settings.preferences');
-  const online = usePreferencesStore((s) => internetAccessOn(s.preferences));
 
   const aiModeOptions = EMAIL_RECEIPT_AI_MODES.map((mode) => ({ value: mode, label: t(`aiModes.${mode}`) }));
 
@@ -65,12 +61,6 @@ export function MailboxSettingsFields({ idPrefix, values, onChange, disabled }: 
         <span className="text-sm text-gray-700 dark:text-gray-300">{t('enabledLabel')}</span>
         <InfoTooltip text={t('enabledHelp')} placement="top" usePortal />
       </div>
-      {/* The setting stays editable; the poll is held off by the master switch. */}
-      {values.enabled && !online && (
-        <p className="-mt-2 text-xs text-gray-500 dark:text-gray-400">
-          {tInternet('internetAccessOffNote')}
-        </p>
-      )}
 
       <div>
         <div className="mb-1 flex items-center gap-2">

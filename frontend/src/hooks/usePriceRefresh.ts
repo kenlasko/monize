@@ -7,7 +7,6 @@ import { investmentsApi } from '@/lib/investments';
 import { createLogger } from '@/lib/logger';
 import { getErrorMessage } from '@/lib/errors';
 import {
-  externalLookupsAllowed,
   getRefreshInProgress,
   holdAutomaticPriceRefresh,
   markPricesRefreshed,
@@ -97,25 +96,16 @@ export function usePriceRefresh({
         const scopeSet = scopeSecurityIds
           ? new Set(scopeSecurityIds)
           : null;
-        const eligible = securities.filter(
-          (s) =>
-            s.isActive &&
-            !s.skipPriceUpdates &&
-            (scopeSet === null || scopeSet.has(s.id)),
-        );
-        // While internet lookups are off only a bond-linked security can be
-        // refreshed: its price is the engine's recompute, not a quote. Every
-        // other one would be refused, so it is not asked for, and the reader
-        // is told where the switch is rather than shown a failure per symbol.
-        const lookupsAllowed = externalLookupsAllowed();
-        const securityIds = eligible
-          .filter((s) => lookupsAllowed || !!s.bondProgramId)
+        const securityIds = securities
+          .filter(
+            (s) =>
+              s.isActive &&
+              !s.skipPriceUpdates &&
+              (scopeSet === null || scopeSet.has(s.id)),
+          )
           .map((s) => s.id);
-        if (securityIds.length < eligible.length) {
-          toast(t('priceRefresh.lookupsDisabled'), { duration: 8000 });
-        }
         if (securityIds.length === 0) {
-          if (eligible.length === 0) toast.success(t('priceRefresh.noneToUpdate'));
+          toast.success(t('priceRefresh.noneToUpdate'));
           return;
         }
         const result = await investmentsApi.refreshSelectedPrices(securityIds);

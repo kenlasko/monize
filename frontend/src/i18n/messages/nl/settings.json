@@ -128,7 +128,6 @@
   "preferences": {
     "heading": "Voorkeuren",
     "groups": {
-      "internet": "Internet",
       "languageRegion": "Taal & regio",
       "appearance": "Weergave",
       "datesNumbers": "Datums & getallen",
@@ -160,12 +159,6 @@
     "showWhatsNewTooltip": "Toont een samenvatting van de release-opmerkingen de eerste keer dat je je aanmeldt nadat Monize is bijgewerkt naar een nieuwe versie. Je kunt het altijd opnieuw openen door op het versienummer onder aan deze pagina of op het aanmeldscherm te klikken.",
     "lockReconciledLabel": "Afgestemde transacties vergrendelen",
     "lockReconciledTooltip": "Zolang dit uit staat, waarschuwt Monize vóór een bewerking die de datum of het bedrag van een afgestemde transactie zou verschuiven, en staat die daarna toe. Zolang het aan staat, kunnen afgestemde transacties helemaal niet worden bewerkt, verwijderd of ongedaan gemaakt. Zet het weer uit om een correctie te maken.",
-    "internetAccessLabel": "Internettoegang toestaan",
-    "internetAccessTooltip": "Hoofdschakelaar voor alles wat contact maakt met een internetdienst: online opzoeken van koersen en wisselkoersen, het opzoeken van contactgegevens van begunstigden, automatische banksynchronisatie, het controleren van bonnetjesmailboxen, dagelijkse AI-inzichten en de AI-formulering van de dashboardweetjes. Zolang deze uit staat, blijft dat allemaal uit, ongeacht de eigen instelling. Standaard uit.",
-    "internetAccessOffHelp": "Internettoegang staat uit, dus dit blijft uit. Schakel \"Internettoegang toestaan\" in om het te kiezen.",
-    "internetAccessOffNote": "Uit zolang \"Internettoegang toestaan\" uit staat (Instellingen > Voorkeuren).",
-    "allowExternalLookupsLabel": "Koersen en wisselkoersen online opzoeken",
-    "allowExternalLookupsTooltip": "Indien ingeschakeld haalt Monize effectenkoersen, wisselkoersen, obligatierentes, nieuwsafbeeldingen en logo's van instellingen op bij internetdiensten. Indien uitgeschakeld (standaard) wordt niets online opgezocht en gebruikt Monize de koersen en wisselkoersen die u zelf invoert.",
     "investmentDescriptionAsCashPayeeLabel": "Beschrijving van de belegging tonen als begunstigde van de kasboeking",
     "investmentDescriptionAsCashPayeeTooltip": "Indien ingeschakeld toont de gekoppelde kasboeking van een beleggingstransactie de beschrijving van de transactie als begunstigde (bijvoorbeeld de naam van het effect), en verhuist de gegenereerde tekst, zoals \"Dividend: ABC 10.00\", naar de beschrijving van de kasboeking. Transacties zonder beschrijving behouden de gegenereerde begunstigde. Dit geldt voor transacties die u opslaat nadat u dit hebt ingeschakeld; bestaande kasboekingen worden niet gewijzigd.",
     "timeFormatLabel": "Tijdnotatie",

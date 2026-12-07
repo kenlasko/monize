@@ -128,7 +128,6 @@
   "preferences": {
     "heading": "Tercihler",
     "groups": {
-      "internet": "İnternet",
       "languageRegion": "Dil ve Bölge",
       "appearance": "Görünüm",
       "datesNumbers": "Tarih ve Sayılar",
@@ -160,12 +159,6 @@
     "showWhatsNewTooltip": "Monize yeni bir sürüme güncellendikten sonra ilk oturum açtığınızda sürüm notlarının bir özetini gösterir. Bu sayfanın altındaki veya oturum açma ekranındaki sürüm numarasına tıklayarak istediğiniz zaman yeniden açabilirsiniz.",
     "lockReconciledLabel": "Mutabık kılınan işlemleri kilitle",
     "lockReconciledTooltip": "Bu kapalıyken Monize, mutabık kılınmış bir işlemin tarihini veya tutarını değiştirecek bir düzenlemeden önce sizi uyarır ve ardından izin verir. Açıkken mutabık kılınmış işlemler hiç düzenlenemez, silinemez ve mutabakatları geri alınamaz. Bir düzeltme yapmak için tekrar kapatın.",
-    "internetAccessLabel": "İnternet erişimine izin ver",
-    "internetAccessTooltip": "Bir internet hizmetine bağlanan her şey için ana anahtar: çevrimiçi fiyat ve döviz kuru sorguları, alıcı iletişim bilgisi araması, otomatik banka senkronizasyonu, makbuz posta kutusu denetimleri, günlük yapay zeka içgörüleri ve pano bilgilerinin yapay zeka ile ifade edilmesi. Kapalıyken, kendi ayarları ne olursa olsun hepsi kapalı kalır. Varsayılan olarak kapalı.",
-    "internetAccessOffHelp": "İnternet erişimi kapalı olduğu için bu kapalı kalır. Seçmek için \"İnternet erişimine izin ver\" seçeneğini açın.",
-    "internetAccessOffNote": "\"İnternet erişimine izin ver\" kapalıyken kapalı (Ayarlar > Tercihler).",
-    "allowExternalLookupsLabel": "Fiyatları ve döviz kurlarını çevrimiçi al",
-    "allowExternalLookupsTooltip": "Açık olduğunda Monize menkul kıymet fiyatlarını, döviz kurlarını, tahvil oranlarını, haber görsellerini ve kurum logolarını internet hizmetlerinden alır. Kapalı olduğunda (varsayılan) çevrimiçi hiçbir şey sorgulanmaz ve Monize kendi girdiğiniz fiyat ve kurları kullanır.",
     "investmentDescriptionAsCashPayeeLabel": "Yatırım açıklamasını nakit satırının alıcısı olarak göster",
     "investmentDescriptionAsCashPayeeTooltip": "Açıkken, bir yatırım işleminin bağlı nakit satırı işlemin açıklamasını alıcı olarak gösterir (örneğin menkul kıymetin adı) ve \"Dividend: ABC 10.00\" gibi oluşturulan metin nakit satırının açıklamasına taşınır. Açıklaması olmayan işlemler oluşturulan alıcıyı korur. Bu, seçeneği açtıktan sonra kaydettiğiniz işlemler için geçerlidir; mevcut nakit satırları değiştirilmez.",
     "timeFormatLabel": "Saat Biçimi",

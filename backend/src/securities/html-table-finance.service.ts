@@ -1,5 +1,4 @@
-import { Injectable, Logger, Optional } from "@nestjs/common";
-import { ExternalLookupPolicy } from "../external-lookups/external-lookup-policy";
+import { Injectable, Logger } from "@nestjs/common";
 import { Agent, fetch as undiciFetch } from "undici";
 import {
   EtfSectorWeighting,
@@ -77,9 +76,7 @@ export type QuoteTableFailure =
   | "too-large"
   | "unreachable"
   | "no-table"
-  | "ambiguous"
-  // Internet lookups are off for the caller (ExternalLookupPolicy).
-  | "lookups-disabled";
+  | "ambiguous";
 
 export class QuoteTableError extends Error {
   constructor(
@@ -219,8 +216,6 @@ export class HtmlTableFinanceService implements QuoteProvider {
   /** Page addresses that failed at the transport level, and until when. */
   private readonly failedPages = new Map<string, number>();
 
-  constructor(@Optional() private readonly lookups?: ExternalLookupPolicy) {}
-
   /**
    * Download and parse a page, throwing `QuoteTableError` with the reason.
    * The preview calls this with `preview: true`, so the user sees why, and so
@@ -233,12 +228,6 @@ export class HtmlTableFinanceService implements QuoteProvider {
   ): Promise<ParsedQuoteTable> {
     const cached = this.cache.get(target);
     if (cached && cached.expiresAt > now.getTime()) return cached.table;
-
-    // A cached table was already fetched; a new download is a lookup, refused
-    // while internet lookups are off.
-    if (this.lookups && !this.lookups.isAllowed()) {
-      throw new QuoteTableError("lookups-disabled");
-    }
 
     const running = this.pending.get(target);
     if (running) return running;
@@ -400,13 +389,6 @@ export class HtmlTableFinanceService implements QuoteProvider {
     try {
       return await this.loadTable(target);
     } catch (error) {
-      // Lookups off is the user's choice, not a fault worth a line per symbol.
-      if (
-        error instanceof QuoteTableError &&
-        error.reason === "lookups-disabled"
-      ) {
-        return null;
-      }
       this.logger.warn(
         `No price table for ${symbol}: ${
           error instanceof QuoteTableError

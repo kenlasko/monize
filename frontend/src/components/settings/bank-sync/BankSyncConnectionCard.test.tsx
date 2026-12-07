@@ -1,10 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { AxiosError, AxiosHeaders } from 'axios';
 import toast from 'react-hot-toast';
-import { cleanup } from '@testing-library/react';
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/render';
 import { BankSyncConnectionCard } from './BankSyncConnectionCard';
-import { usePreferencesStore } from '@/store/preferencesStore';
 import type { Account } from '@/types/account';
 import type {
   BankSyncAccount,
@@ -383,26 +381,6 @@ describe('BankSyncConnectionCard', () => {
   });
 
   describe('automatic sync', () => {
-    // The daily sync is an internet toggle under the master switch.
-    beforeEach(() => {
-      usePreferencesStore.setState({ preferences: { internetAccessEnabled: true } as never });
-    });
-    afterEach(() => {
-      // Unmount first: a store write with the card mounted re-renders it.
-      cleanup();
-      usePreferencesStore.setState({ preferences: null });
-    });
-
-    it('is shown off and disabled while the master internet switch is off', () => {
-      usePreferencesStore.setState({ preferences: { internetAccessEnabled: false } as never });
-      renderCard(connection({ autoSync: true }));
-
-      const toggle = screen.getByRole('switch', { name: 'Sync automatically once a day' });
-      expect(toggle).toHaveAttribute('aria-checked', 'false');
-      expect(toggle).toBeDisabled();
-      expect(screen.getByText(/Allow internet access is off/)).toBeInTheDocument();
-    });
-
     it('saves on change', async () => {
       mockUpdateConnection.mockResolvedValue(connection({ autoSync: true }));
       renderCard(connection({ autoSync: false }));

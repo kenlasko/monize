@@ -103,7 +103,6 @@ export function useServiceHarness(): ServiceHarness {
         defaultCurrency: "CAD",
         language: "fr",
         dashboardWidgets: ["trivia"],
-        internetAccessEnabled: true,
       }),
     };
     triviaRepo = {

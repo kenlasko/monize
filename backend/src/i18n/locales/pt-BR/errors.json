@@ -816,7 +816,6 @@
     "comparisonSelectionEmpty": "Selecione pelo menos um ativo ou índice de mercado para comparar",
     "exchangeRateNotPositive": "A taxa de câmbio deve ser maior que zero",
     "embeddedSplitAmountMismatch": "Esta divisão registra {{ amount }}, mas {{ action }} {{ quantity }} @ {{ price }} convertido à taxa de {{ rate }} dá {{ expected }}. Use esse valor, ou informe a taxa de câmbio que você quis dizer.",
-    "externalLookupsDisabled": "As buscas na internet estão desativadas. Ative \"Permitir acesso à internet\" e \"Buscar cotações e taxas de câmbio online\" em Configurações, em Preferências, para ler cotações de uma página da web.",
     "quoteTableInvalidUrl": "Digite um endereço http ou https completo, sem nome de usuário nem senha.",
     "quoteTablePrivateAddress": "O endereço aponta para uma rede privada ou local, o que não é permitido.",
     "quoteTableTooManyRedirects": "A página redirecionou vezes demais.",

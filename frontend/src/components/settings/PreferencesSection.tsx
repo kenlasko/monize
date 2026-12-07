@@ -191,16 +191,6 @@ export function PreferencesSection({ preferences, onPreferencesUpdated }: Prefer
     preferences.lockReconciledTransactions ?? false,
     commitPreference,
   );
-  const internetAccessEnabled = useSavedPreference(
-    'internetAccessEnabled',
-    preferences.internetAccessEnabled ?? false,
-    commitPreference,
-  );
-  const allowExternalLookups = useSavedPreference(
-    'allowExternalLookups',
-    preferences.allowExternalLookups ?? false,
-    commitPreference,
-  );
   const investmentDescriptionAsCashPayee = useSavedPreference(
     'investmentDescriptionAsCashPayee',
     preferences.investmentDescriptionAsCashPayee ?? false,
@@ -279,56 +269,7 @@ export function PreferencesSection({ preferences, onPreferencesUpdated }: Prefer
       <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">{t('heading')}</h2>
 
       <div className="space-y-6">
-        <div data-testid="internet-group">
-          <h3 className={GROUP_HEADING_CLASS}>
-            {t('groups.internet')}
-          </h3>
-          <div className="space-y-4">
-            <div className="flex items-center">
-              <label
-                htmlFor="internetAccessEnabled"
-                className="flex items-center gap-2 cursor-pointer"
-              >
-                <ToggleSwitch
-                  checked={internetAccessEnabled.value}
-                  onChange={internetAccessEnabled.set}
-                  label={t('internetAccessLabel')}
-                />
-                <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                  {t('internetAccessLabel')}
-                </span>
-              </label>
-              <InfoTooltip text={t('internetAccessTooltip')} />
-            </div>
-
-            {/* Overridden by the master switch: shown off and disabled while
-                it is off, the stored choice kept for when it is turned on. */}
-            <div className="flex items-center">
-              <label
-                htmlFor="allowExternalLookups"
-                className="flex items-center gap-2 cursor-pointer"
-              >
-                <ToggleSwitch
-                  checked={allowExternalLookups.value && internetAccessEnabled.value}
-                  onChange={allowExternalLookups.set}
-                  disabled={!internetAccessEnabled.value}
-                  label={t('allowExternalLookupsLabel')}
-                />
-                <span className="text-sm text-gray-900 dark:text-gray-100">
-                  {t('allowExternalLookupsLabel')}
-                </span>
-              </label>
-              <InfoTooltip text={t('allowExternalLookupsTooltip')} />
-            </div>
-            {!internetAccessEnabled.value && (
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                {t('internetAccessOffHelp')}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className={GROUP_DIVIDER_CLASS}>
+        <div>
           <h3 className={GROUP_HEADING_CLASS}>
             {t('groups.languageRegion')}
           </h3>
