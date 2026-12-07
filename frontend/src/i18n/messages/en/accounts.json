@@ -54,6 +54,13 @@
     },
     "accountCount": "{filtered} of {total} accounts",
     "groupCount": "{count, plural, one {# account} other {# accounts}}",
+    "groupBy": {
+      "label": "Group by",
+      "type": "Group by Type",
+      "institution": "Group by Institution",
+      "noInstitution": "No institution",
+      "unnamedInstitution": "Institution not named"
+    },
     "columns": {
       "accountName": "Account Name",
       "type": "Type",

@@ -2455,6 +2455,82 @@ describe('AccountList', () => {
     });
   });
 
+  describe('grouping by institution', () => {
+    const institutions = [
+      { id: 'inst-w', userId: 'user-1', name: 'Westpac', website: 'https://westpac.com.au', country: 'AU', hasLogo: false, logoFetchedAt: null, createdAt: '', updatedAt: '', accountCount: 2 },
+      { id: 'inst-a', userId: 'user-1', name: 'ANZ', website: 'https://anz.com.au', country: 'AU', hasLogo: false, logoFetchedAt: null, createdAt: '', updatedAt: '', accountCount: 1 },
+    ];
+    const accounts = [
+      createAccount({ id: 'w-cheq', name: 'Westpac Cheq', accountType: 'CHEQUING', institutionId: 'inst-w', currentBalance: 100 }),
+      createAccount({ id: 'w-card', name: 'Westpac Card', accountType: 'CREDIT_CARD', institutionId: 'inst-w', currentBalance: -40 }),
+      createAccount({ id: 'a-sav', name: 'ANZ Saver', accountType: 'SAVINGS', institutionId: 'inst-a', currentBalance: 500 }),
+      createAccount({ id: 'legacy', name: 'Old Account', accountType: 'SAVINGS', institution: 'Bendigo Bank', currentBalance: 7 }),
+      createAccount({ id: 'cash', name: 'Wallet', accountType: 'CASH', currentBalance: 20 }),
+    ];
+    const headers = () =>
+      Array.from(document.querySelectorAll<HTMLTableRowElement>('tr[aria-expanded]')).map(
+        (row) => row.textContent ?? '',
+      );
+    const renderList = () =>
+      render(
+        <AccountList accounts={accounts} institutions={institutions} onEdit={mockOnEdit} defaultCurrency="CAD" convertToDefault={exchangeMocks.convertToDefault} onRefresh={mockOnRefresh} />,
+      );
+
+    it('groups by account type until the reader chooses institution', () => {
+      renderList();
+      expect(screen.getByRole('button', { name: 'Group by Type' })).toHaveAttribute('aria-pressed', 'true');
+      expect(headers()[0]).toContain('Chequing');
+    });
+
+    it('files each account under its institution, named, with the unfiled ones last', () => {
+      renderList();
+      fireEvent.click(screen.getByRole('button', { name: 'Group by Institution' }));
+
+      const rows = headers();
+      expect(rows).toHaveLength(4);
+      expect(rows[0]).toContain('ANZ');
+      expect(rows[1]).toContain('Bendigo Bank');
+      expect(rows[2]).toContain('Westpac');
+      expect(rows[2]).toContain('2 accounts');
+      // The group total nets the card against the chequing account.
+      expect(rows[2]).toContain('$60.00');
+      expect(rows[3]).toContain('No institution');
+      expect(screen.getByRole('button', { name: 'Group by Institution' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('remembers the choice, and Clear Filters leaves it alone', () => {
+      renderList();
+      fireEvent.click(screen.getByRole('button', { name: 'Group by Institution' }));
+      expect(JSON.parse(localStorage.getItem('accounts.filter.groupBy') ?? 'null')).toBe('institution');
+      cleanup();
+
+      renderList();
+      expect(headers()[0]).toContain('ANZ');
+      fireEvent.change(screen.getByLabelText('Search accounts by name'), { target: { value: 'zzz' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Clear Filters' }));
+      expect(headers()[0]).toContain('ANZ');
+    });
+
+    it('collapses an institution group without folding a type group', () => {
+      renderList();
+      fireEvent.click(screen.getByRole('button', { name: 'Group by Institution' }));
+      const westpac = Array.from(document.querySelectorAll<HTMLTableRowElement>('tr[aria-expanded]')).find(
+        (row) => row.textContent?.includes('Westpac'),
+      )!;
+      fireEvent.click(westpac);
+      expect(screen.queryByText('Westpac Cheq')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Group by Type' }));
+      expect(screen.getByText('Westpac Cheq')).toBeInTheDocument();
+    });
+
+    it('falls back to a type grouping when storage holds an unknown choice', () => {
+      localStorage.setItem('accounts.filter.groupBy', JSON.stringify('payee'));
+      renderList();
+      expect(screen.getByRole('button', { name: 'Group by Type' })).toHaveAttribute('aria-pressed', 'true');
+    });
+  });
+
   describe('sort by type', () => {
     it('sorts accounts by type ascending and then toggles to descending', () => {
       const accounts = [

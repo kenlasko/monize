@@ -11,6 +11,10 @@ import {
   SEGMENTED_TOOLBAR_GROUP_CLASS,
   toolbarSegmentClass,
 } from '@/components/ui/segmented-control';
+import {
+  ACCOUNT_LIST_GROUP_BY_OPTIONS,
+  type AccountListGroupBy,
+} from './account-list-grouping';
 
 export type AccountStatusFilter = 'active' | 'closed' | '';
 export type AccountNetWorthFilter = 'included' | 'excluded' | '';
@@ -39,6 +43,9 @@ interface AccountFilterPanelProps {
   setJoint: (filter: AccountJointFilter) => void;
   /** The joint filter is offered only while something is shared to the reader. */
   showJoint: boolean;
+  /** What the rows are grouped by: a view choice, not counted as a filter. */
+  groupBy: AccountListGroupBy;
+  setGroupBy: (groupBy: AccountListGroupBy) => void;
   /** "3 of 10 accounts", drawn beside the expanded controls. */
   countLabel: string;
   onClear: () => void;
@@ -93,6 +100,8 @@ export function AccountFilterPanel(props: AccountFilterPanelProps) {
     joint,
     setJoint,
     showJoint,
+    groupBy,
+    setGroupBy,
     countLabel,
     onClear,
   } = props;
@@ -245,6 +254,20 @@ export function AccountFilterPanel(props: AccountFilterPanelProps) {
               <span>{t('list.filterJoint')}</span>
             </div>
           )}
+
+          <div role="group" aria-label={t('list.groupBy.label')} className={SEGMENTED_TOOLBAR_GROUP_CLASS}>
+            {ACCOUNT_LIST_GROUP_BY_OPTIONS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setGroupBy(value)}
+                aria-pressed={groupBy === value}
+                className={toolbarSegmentClass(groupBy === value)}
+              >
+                {t(`list.groupBy.${value}`)}
+              </button>
+            ))}
+          </div>
 
           <span className="text-sm text-gray-500 dark:text-gray-400 sm:ml-auto">{countLabel}</span>
         </div>
