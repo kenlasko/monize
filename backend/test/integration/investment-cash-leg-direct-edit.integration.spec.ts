@@ -4,7 +4,10 @@ import { DataSource } from "typeorm";
 // holding-concurrent-trades.integration.spec.ts. InvestmentTransactionsService
 // first.
 import { InvestmentTransactionsService } from "@/securities/investment-transactions.service";
-import { settlePendingHistoryWrites } from "@/action-history/action-history.service";
+import {
+  ActionHistoryService,
+  settlePendingHistoryWrites,
+} from "@/action-history/action-history.service";
 import { SecuritiesModule } from "@/securities/securities.module";
 import { SecuritiesService } from "@/securities/securities.service";
 import { settlePendingPriceWrites } from "@/securities/security-price.service";
@@ -504,6 +507,43 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
         [legacyLegId],
       );
       expect(legs).toBe(0);
+    });
+
+    it("refuses an undo that would put lines back on the cash leg", async () => {
+      // Category lines only, so the undo's own rule for lines carrying legs
+      // in other accounts does not already refuse it.
+      const lineOnlyLegId = (
+        await asUser(() =>
+          transactions.create(userId, {
+            accountId: fundingId,
+            transactionDate: "2026-01-15",
+            amount: -1000,
+            currencyCode: "USD",
+            isSplit: true,
+            splits: [
+              { amount: -600, categoryId },
+              { amount: -400, categoryId },
+            ],
+          } as never),
+        )
+      ).id;
+      await dataSource.query(
+        `UPDATE investment_transactions SET transaction_id = $1 WHERE id = $2`,
+        [lineOnlyLegId, buyId],
+      );
+      await asUser(() =>
+        transactions.update(userId, lineOnlyLegId, { splits: [] } as never),
+      );
+      await settlePendingHistoryWrites();
+
+      await expect(
+        asUser(() => module.get(ActionHistoryService).undo(userId)),
+      ).rejects.toThrow(CASH_LEG_REFUSAL);
+      const [row]: { is_split: boolean }[] = await dataSource.query(
+        `SELECT is_split FROM transactions WHERE id = $1`,
+        [lineOnlyLegId],
+      );
+      expect(row.is_split).toBe(false);
     });
 
     it("the assistant's and MCP's cards refuse the same two writes", async () => {
