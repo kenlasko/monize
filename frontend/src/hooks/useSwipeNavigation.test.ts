@@ -136,10 +136,17 @@ describe('useSwipeNavigation', () => {
       expect(result.current.isSwipePage).toBe(true);
     });
 
-    it('returns currentIndex for transactions (index 1)', () => {
-      mockPathname = '/transactions';
+    it('returns currentIndex for accounts (index 1)', () => {
+      mockPathname = '/accounts';
       const { result } = renderHook(() => useSwipeNavigation());
       expect(result.current.currentIndex).toBe(1);
+      expect(result.current.isSwipePage).toBe(true);
+    });
+
+    it('returns currentIndex for transactions (index 3, just before investments)', () => {
+      mockPathname = '/transactions';
+      const { result } = renderHook(() => useSwipeNavigation());
+      expect(result.current.currentIndex).toBe(3);
       expect(result.current.isSwipePage).toBe(true);
     });
 
@@ -223,7 +230,7 @@ describe('useSwipeNavigation', () => {
     });
 
     it('enters swiping phase on horizontal move beyond threshold', () => {
-      mockPathname = '/transactions'; // index 1, can go both left and right
+      mockPathname = '/transactions'; // index 3, can go both left and right
       renderSwipeHook();
 
       act(() => {
@@ -330,12 +337,12 @@ describe('useSwipeNavigation', () => {
         vi.advanceTimersByTime(300);
       });
 
-      expect(mockPush).toHaveBeenCalledWith('/transactions');
+      expect(mockPush).toHaveBeenCalledWith('/accounts');
       vi.useRealTimers();
     });
 
     it('navigates to previous page on swipe right that exceeds commit threshold', () => {
-      mockPathname = '/transactions'; // index 1
+      mockPathname = '/accounts'; // index 1
       vi.useFakeTimers();
       renderSwipeHook();
 
@@ -398,7 +405,7 @@ describe('useSwipeNavigation', () => {
 
   describe('velocity threshold (fast swipe commits)', () => {
     it('commits navigation for a fast short swipe', () => {
-      mockPathname = '/transactions'; // index 1
+      mockPathname = '/transactions'; // index 3
       vi.useFakeTimers();
       renderSwipeHook();
 
@@ -426,14 +433,14 @@ describe('useSwipeNavigation', () => {
         vi.advanceTimersByTime(300);
       });
 
-      expect(mockPush).toHaveBeenCalledWith('/bills');
+      expect(mockPush).toHaveBeenCalledWith('/investments');
       vi.useRealTimers();
     });
   });
 
   describe('below-threshold swipe snaps back', () => {
     it('snaps back when swipe does not exceed commit threshold or velocity', () => {
-      mockPathname = '/transactions'; // index 1
+      mockPathname = '/transactions'; // index 3
       vi.useFakeTimers();
       renderSwipeHook();
 

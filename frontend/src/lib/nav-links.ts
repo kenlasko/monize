@@ -46,10 +46,10 @@ export interface NavLinkDef {
  * shipping a bare row.
  */
 export const NAV_LINKS: NavLinkDef[] = [
-  { href: '/transactions', labelKey: 'transactions' },
-  { href: '/bills', labelKey: 'bills' },
-  { href: '/investments', labelKey: 'investments' },
   { href: '/accounts', labelKey: 'accounts' },
+  { href: '/bills', labelKey: 'bills' },
+  { href: '/transactions', labelKey: 'transactions' },
+  { href: '/investments', labelKey: 'investments' },
   { href: '/budgets', labelKey: 'budgets' },
   { href: '/reports', labelKey: 'reports' },
 ];
