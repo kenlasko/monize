@@ -27,11 +27,16 @@ import { TRANSACTION_PAYEE_NAME_MAX_LENGTH } from "./create-transaction.dto";
 import { IncomeExpenseSide } from "../../common/income-expense-posting";
 import { TAG_KEY_FILTER_OPS, TagKeyFilterOp } from "../tag-key-filter.util";
 
-class ReportCategoryScopeDto {
-  @ApiProperty({ enum: IncomeExpenseSide })
-  @IsEnum(IncomeExpenseSide)
-  reportSide: IncomeExpenseSide;
-
+/**
+ * The register's filters beyond accounts, dates, categories, payees, tags,
+ * amounts and search: entry status, entry currency, attachment presence and
+ * the KEY:VALUE tag filter. Defined once for both selection scopes, the
+ * report's and the ordinary register's select-all, so neither can omit a
+ * filter the register applies; both read them through
+ * `applyRegisterRowNarrowing` (`register-row-narrowing.ts`), the listing's
+ * own predicate.
+ */
+class RegisterNarrowingFiltersDto {
   @ApiPropertyOptional({ enum: TransactionStatus, isArray: true })
   @IsOptional()
   @IsArray()
@@ -70,7 +75,18 @@ class ReportCategoryScopeDto {
   tagKeyValue?: string;
 }
 
-export class BulkUpdateFilterDto {
+class ReportCategoryScopeDto extends RegisterNarrowingFiltersDto {
+  @ApiProperty({ enum: IncomeExpenseSide })
+  @IsEnum(IncomeExpenseSide)
+  reportSide: IncomeExpenseSide;
+}
+
+/**
+ * The register's filters for a select-all ("filter" mode) bulk command. Every
+ * filter the register's list request sends belongs here: one it lists by and
+ * this omits widens the command past the rows the person saw and confirmed.
+ */
+export class BulkUpdateFilterDto extends RegisterNarrowingFiltersDto {
   @ApiPropertyOptional({ description: "Filter by account IDs" })
   @IsOptional()
   @IsArray()

@@ -1,0 +1,226 @@
+import type { TestingModule } from "@nestjs/testing";
+import { DataSource } from "typeorm";
+import { TransactionAttachment } from "@/attachments/entities/transaction-attachment.entity";
+import { Tag } from "@/tags/entities/tag.entity";
+import { withUserContext } from "@/common/db/with-context";
+import { Currency } from "@/currencies/entities/currency.entity";
+import type {
+  BulkDeleteDto,
+  BulkUpdateDto,
+  BulkUpdateFilterDto,
+} from "@/transactions/dto/bulk-update.dto";
+import {
+  Transaction,
+  TransactionStatus,
+} from "@/transactions/entities/transaction.entity";
+import { TransactionsModule } from "@/transactions/transactions.module";
+import { TransactionsService } from "@/transactions/transactions.service";
+import { parseTagKeyFilter } from "@/transactions/tag-key-filter.util";
+import {
+  createIntegrationModule,
+  createTestUserDirect,
+} from "../helpers/integration-setup";
+import { createTestAccount } from "../helpers/test-factories";
+
+/**
+ * A select-all ("filter" mode) bulk command acts on exactly the rows the
+ * register lists under the same filters. The register's status, entry
+ * currency, attachment and KEY:VALUE tag filters were missing from the bulk
+ * filter, so a person who filtered the register, chose "select all matching"
+ * and confirmed the count it showed changed or deleted every row the other
+ * filters matched, including the rows those four filters had hidden.
+ */
+describe("Select-all bulk commands honour every register filter", () => {
+  let app: TestingModule;
+  let db: DataSource;
+  let service: TransactionsService;
+  let userId: string;
+  let accountId: string;
+
+  beforeAll(async () => {
+    app = await createIntegrationModule([TransactionsModule]);
+    db = app.get(DataSource);
+    service = app.get(TransactionsService);
+    await db.getRepository(Currency).save([
+      { code: "EUR", name: "Euro", symbol: "€", decimalPlaces: 2 },
+      { code: "USD", name: "US Dollar", symbol: "$", decimalPlaces: 2 },
+    ]);
+  });
+  afterAll(async () => {
+    await app?.close();
+  });
+  beforeEach(async () => {
+    userId = (await createTestUserDirect(db)).id;
+    accountId = (await createTestAccount(db, userId, { currencyCode: "EUR" }))
+      .id;
+  });
+
+  async function create(
+    amount: number,
+    status: TransactionStatus = TransactionStatus.UNRECONCILED,
+  ): Promise<string> {
+    const row = await service.create(userId, {
+      accountId,
+      amount,
+      currencyCode: "EUR",
+      transactionDate: "2026-11-02",
+      status,
+    });
+    return row.id;
+  }
+
+  async function tag(transactionId: string, name: string): Promise<void> {
+    const repo = db.getRepository(Tag);
+    const existing = await repo.findOneBy({ userId, name });
+    const tagRow = existing ?? (await repo.save({ userId, name }));
+    await db.query(
+      "INSERT INTO transaction_tags (transaction_id, tag_id) VALUES ($1,$2)",
+      [transactionId, tagRow.id],
+    );
+  }
+
+  /** The ids the register lists under the same filters, through its own query. */
+  async function registerIds(filters: BulkUpdateFilterDto): Promise<string[]> {
+    const rows = await service.findRegisterExportRows(userId, {
+      accountIds: filters.accountIds,
+      statuses: filters.statuses,
+      originalCurrencyCodes: filters.originalCurrencyCodes,
+      hasAttachments: filters.hasAttachments,
+      tagKeyFilter: parseTagKeyFilter(
+        filters.tagKey,
+        filters.tagKeyOp,
+        filters.tagKeyValue,
+      ),
+      includeInvestmentBrokerage: false,
+      jointAccountIds: [],
+      sortBy: "date",
+      sortDirection: "ASC",
+    });
+    return rows.map((row) => row.id).sort();
+  }
+
+  async function idsWithDescription(description: string): Promise<string[]> {
+    const rows = await db
+      .getRepository(Transaction)
+      .findBy({ userId, description });
+    return rows.map((row) => row.id).sort();
+  }
+
+  async function remainingIds(): Promise<string[]> {
+    const rows = await db.getRepository(Transaction).findBy({ userId });
+    return rows.map((row) => row.id).sort();
+  }
+
+  it("updates only the rows a tag-key filter leaves in the register", async () => {
+    await withUserContext(userId, async () => {
+      const canada = await create(-10);
+      await tag(canada, "country:Canada");
+      const france = await create(-20);
+      await tag(france, "country:France");
+      await create(-30); // no country tag at all
+
+      const filters: BulkUpdateFilterDto = {
+        accountIds: [accountId],
+        tagKey: "country",
+        tagKeyOp: "contains",
+        tagKeyValue: "can",
+      };
+      expect(await registerIds(filters)).toEqual([canada]);
+
+      const dto: BulkUpdateDto = {
+        mode: "filter",
+        filters,
+        description: "bulk-edited",
+      };
+      const result = await service.bulkUpdate(userId, dto);
+
+      expect(result.updated).toBe(1);
+      expect(await idsWithDescription("bulk-edited")).toEqual([canada]);
+    });
+  });
+
+  it("deletes only the rows a negated tag-key filter leaves in the register", async () => {
+    await withUserContext(userId, async () => {
+      const canada = await create(-10);
+      await tag(canada, "country:Canada");
+      const untagged = await create(-30);
+
+      const filters: BulkUpdateFilterDto = {
+        accountIds: [accountId],
+        tagKey: "country",
+        tagKeyOp: "noValue",
+      };
+      expect(await registerIds(filters)).toEqual([untagged]);
+
+      const dto: BulkDeleteDto = { mode: "filter", filters };
+      const result = await service.bulkDelete(userId, dto);
+
+      expect(result.deleted).toBe(1);
+      expect(await remainingIds()).toEqual([canada]);
+    });
+  });
+
+  it("deletes only the rows a status filter leaves in the register", async () => {
+    await withUserContext(userId, async () => {
+      const cleared = await create(-10, TransactionStatus.CLEARED);
+      const pending = await create(-20, TransactionStatus.UNRECONCILED);
+
+      const filters: BulkUpdateFilterDto = {
+        accountIds: [accountId],
+        statuses: [TransactionStatus.UNRECONCILED],
+      };
+      expect(await registerIds(filters)).toEqual([pending]);
+
+      const result = await service.bulkDelete(userId, {
+        mode: "filter",
+        filters,
+      });
+
+      expect(result.deleted).toBe(1);
+      expect(await remainingIds()).toEqual([cleared]);
+    });
+  });
+
+  it("updates only the rows the entry-currency and attachment filters leave in the register", async () => {
+    await withUserContext(userId, async () => {
+      const foreignAttached = await create(-10);
+      const foreignBare = await create(-20);
+      const homeAttached = await create(-30);
+      for (const id of [foreignAttached, foreignBare]) {
+        await db.query(
+          "UPDATE transactions SET original_currency_code = 'USD', original_amount = 1 WHERE id = $1",
+          [id],
+        );
+      }
+      for (const id of [foreignAttached, homeAttached]) {
+        await db.getRepository(TransactionAttachment).save({
+          userId,
+          transactionId: id,
+          filename: "receipt.txt",
+          contentType: "text/plain",
+          byteSize: 1,
+          sha256: "0".repeat(64),
+          storageKey: id,
+        });
+      }
+
+      const filters: BulkUpdateFilterDto = {
+        accountIds: [accountId],
+        originalCurrencyCodes: ["USD"],
+        hasAttachments: true,
+      };
+      expect(await registerIds(filters)).toEqual([foreignAttached]);
+
+      const result = await service.bulkUpdate(userId, {
+        mode: "filter",
+        filters,
+        description: "bulk-edited",
+      });
+
+      expect(result.updated).toBe(1);
+      expect(await idsWithDescription("bulk-edited")).toEqual([
+        foreignAttached,
+      ]);
+    });
+  });
+});
