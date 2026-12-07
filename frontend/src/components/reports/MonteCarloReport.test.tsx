@@ -1258,6 +1258,15 @@ describe('MonteCarloReport', () => {
           screen.getByRole('button', { name: /Add cash flow/i }),
         );
       });
+      // A one-time flow is nominal in its own year: no Inflate toggle.
+      expect(
+        screen.queryByRole('switch', { name: /^Inflate$/i }),
+      ).not.toBeInTheDocument();
+      await act(async () => {
+        fireEvent.change(screen.getByRole('combobox'), {
+          target: { value: 'RECURRING' },
+        });
+      });
       const inflate = screen.getByRole('switch', { name: /^Inflate$/i });
       // Default is true.
       expect(inflate).toHaveAttribute('aria-checked', 'true');
@@ -1265,6 +1274,33 @@ describe('MonteCarloReport', () => {
         fireEvent.click(inflate);
       });
       expect(inflate).toHaveAttribute('aria-checked', 'false');
+    });
+
+    it('sends inflationAdjust false after a recurring flow with Inflate on becomes one-time', async () => {
+      await renderReport();
+      await screen.findByText('Contribution phase');
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole('button', { name: /Add cash flow/i }),
+        );
+      });
+      const select = screen.getByRole('combobox');
+      await act(async () => {
+        fireEvent.change(select, { target: { value: 'RECURRING' } });
+      });
+      expect(screen.getByRole('switch', { name: /^Inflate$/i })).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+      await act(async () => {
+        fireEvent.change(select, { target: { value: 'ONE_TIME' } });
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Run simulation/i }));
+      });
+      const arg = mockApi.run.mock.calls[0][0];
+      expect(arg.cashFlows[0].flowType).toBe('ONE_TIME');
+      expect(arg.cashFlows[0].inflationAdjust).toBe(false);
     });
 
     it('updates cash flow end year (recurring) and clamps below start year', async () => {

@@ -81,6 +81,7 @@
     "firstTransaction": "Pierwsza transakcja",
     "largestTransaction": "Największa transakcja",
     "largestValue": "{amount} dnia {date}",
+    "largestUnknownRates": "Nieznane: brak kursu wymiany z {currencies} na {reportingCurrency}. Dodaj lub odśwież kursy na stronie Waluty.",
     "defaultFor": "Domyślna kategoria dla",
     "defaultForMore": "+{count} więcej",
     "description": "Opis",

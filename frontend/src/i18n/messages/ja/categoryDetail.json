@@ -81,6 +81,7 @@
     "firstTransaction": "最初の取引",
     "largestTransaction": "最大の取引",
     "largestValue": "{date} に {amount}",
+    "largestUnknownRates": "不明: {currencies} から {reportingCurrency} への為替レートがありません。通貨ページでレートを追加または更新してください。",
     "defaultFor": "デフォルトカテゴリとして設定されている支払先",
     "defaultForMore": "他 {count} 件",
     "description": "説明",

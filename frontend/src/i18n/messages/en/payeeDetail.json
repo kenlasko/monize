@@ -93,6 +93,7 @@
     "aliases": "Aliases",
     "largestTransaction": "Largest Transaction",
     "largestValue": "{amount} on {date}",
+    "largestUnknownRates": "Unknown: no exchange rate from {currencies} to {reportingCurrency}. Add or refresh rates on the Currencies page.",
     "overpaymentFor": "Overpayment Payee For",
     "website": "Website",
     "address": "Address",

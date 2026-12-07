@@ -93,6 +93,7 @@
     "aliases": "Псевдоніми",
     "largestTransaction": "Найбільша транзакція",
     "largestValue": "{amount} — {date}",
+    "largestUnknownRates": "Невідомо: немає курсу обміну з {currencies} у {reportingCurrency}. Додайте або оновіть курси на сторінці «Валюти».",
     "overpaymentFor": "Одержувач додаткових платежів для",
     "website": "Сайт",
     "address": "Адреса",

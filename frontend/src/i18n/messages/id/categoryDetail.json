@@ -81,6 +81,7 @@
     "firstTransaction": "Transaksi Pertama",
     "largestTransaction": "Transaksi Terbesar",
     "largestValue": "{amount} pada {date}",
+    "largestUnknownRates": "Tidak diketahui: tidak ada kurs dari {currencies} ke {reportingCurrency}. Tambahkan atau segarkan kurs di halaman Mata Uang.",
     "defaultFor": "Kategori Default untuk",
     "defaultForMore": "+{count} lagi",
     "description": "Deskripsi",

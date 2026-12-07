@@ -93,6 +93,7 @@
     "aliases": "エイリアス",
     "largestTransaction": "最大の取引",
     "largestValue": "{date} に {amount}",
+    "largestUnknownRates": "不明: {currencies} から {reportingCurrency} への為替レートがありません。通貨ページでレートを追加または更新してください。",
     "overpaymentFor": "繰上返済の支払先となる口座",
     "website": "ウェブサイト",
     "address": "住所",

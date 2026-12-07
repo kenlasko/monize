@@ -93,6 +93,7 @@
     "aliases": "Aliasse",
     "largestTransaction": "Größte Buchung",
     "largestValue": "{amount} am {date}",
+    "largestUnknownRates": "Unbekannt: kein Wechselkurs von {currencies} in {reportingCurrency}. Kurse auf der Seite Währungen hinzufügen oder aktualisieren.",
     "overpaymentFor": "Sondertilgungs-Empfänger für",
     "website": "Website",
     "address": "Adresse",

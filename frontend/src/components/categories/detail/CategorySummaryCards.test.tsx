@@ -45,6 +45,7 @@ function detailFixture(overrides: Partial<CategoryDetail> = {}): CategoryDetail 
     },
     accounts: [],
     largestTransaction: null,
+    largestTransactionMissingRates: null,
     defaultCategoryForPayees: [],
     ...overrides,
   };

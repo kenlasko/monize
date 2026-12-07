@@ -93,6 +93,7 @@
     "aliases": "Alias",
     "largestTransaction": "Transaksi Terbesar",
     "largestValue": "{amount} pada {date}",
+    "largestUnknownRates": "Tidak diketahui: tidak ada kurs dari {currencies} ke {reportingCurrency}. Tambahkan atau segarkan kurs di halaman Mata Uang.",
     "overpaymentFor": "Penerima Pembayaran Ekstra untuk",
     "website": "Situs web",
     "address": "Alamat",

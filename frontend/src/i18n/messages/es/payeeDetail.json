@@ -93,6 +93,7 @@
     "aliases": "Alias",
     "largestTransaction": "Transacción más grande",
     "largestValue": "{amount} el {date}",
+    "largestUnknownRates": "Desconocido: no hay tipo de cambio de {currencies} a {reportingCurrency}. Añada o actualice los tipos en la página Divisas.",
     "overpaymentFor": "Beneficiario de amortización anticipada de",
     "website": "Sitio web",
     "address": "Dirección",

@@ -453,6 +453,8 @@ export class MonteCarloSimulationService {
  *   `[startYear, endYear ?? totalYears]`.
  * - When `inflationAdjust` is true, the contribution scales by
  *   `(1 + inflation)^(t - startYear)` so its real value stays flat.
+ *   A ONE_TIME flow fires only at `t === startYear`, so the factor is 1:
+ *   it ignores `inflationAdjust` (nominal at its own year).
  */
 function sumExtraCashFlows(
   t: number,

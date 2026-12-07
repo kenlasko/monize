@@ -81,6 +81,7 @@
     "firstTransaction": "Erste Buchung",
     "largestTransaction": "Größte Buchung",
     "largestValue": "{amount} am {date}",
+    "largestUnknownRates": "Unbekannt: kein Wechselkurs von {currencies} in {reportingCurrency}. Kurse auf der Seite Währungen hinzufügen oder aktualisieren.",
     "defaultFor": "Standardkategorie für",
     "defaultForMore": "+{count} weitere",
     "description": "Beschreibung",
