@@ -2,8 +2,8 @@
 #
 # Unlike docker-compose.dev.yml this file:
 #   - inlines every env value (no .env required) using throwaway test defaults
-#   - does NOT bind-mount host source; the development image targets already
-#     bake in the source + node_modules, so runs are reproducible in CI
+#   - does NOT bind-mount host source; both test images already contain the
+#     compiled application, so runs are reproducible in CI
 #   - exposes healthchecks on every service so `docker compose up --wait`
 #     blocks until the app is actually ready to serve traffic
 #
@@ -67,7 +67,7 @@ x-backend: &backend
   build:
     context: .
     dockerfile: backend/Dockerfile
-    target: development
+    target: e2e
   image: monize-e2e-backend:local
   depends_on:
     postgres:
@@ -78,16 +78,13 @@ x-backend: &backend
     # Automatic backups. One volume for both replicas: this is what makes
     # BACKUP_SHARED_VOLUME=true above a fact rather than a claim.
     - backup-data:/data/backups
-  # Build once, then run the compiled output directly. `start:dev` (nest
-  # --watch) would recompile the whole app a second time, roughly doubling
-  # boot time on a 2-core CI runner -- and E2E needs no file watching.
-  #
+  # The image already contains the compiled backend.
   # Both replicas run db-init and db-migrate. That is deliberate: they take the
   # lifecycle advisory lock and re-read their state after acquiring it
   # (backend/src/common/db/advisory-locks.ts), so two containers starting
   # together against one database is itself part of what the cluster shard
   # proves.
-  command: sh -c "npm run build && node dist/db-init.js && node dist/db-migrate.js && node dist/main.js"
+  command: sh -c "node dist/db-init.js && node dist/db-migrate.js && node dist/main.js"
   healthcheck:
     test:
       ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3000/api/v1/health || exit 1"]
@@ -174,17 +171,19 @@ services:
       timeout: 5s
       retries: 20
 
-  # The production image the release ships (standalone `next build` output),
-  # not `next dev`. Under the dev server every shard compiled each page on its
+  # The production standalone `next build` output plus the CI bundle report.
+  # Under the dev server every shard compiled each page on its
   # first visit and ran React's development checks on every render, so test
   # time went to the compiler: its stalls were the suite's first-attempt
   # failures, and the 10s service-worker fallback fired against pages still
-  # compiling. The build costs about two minutes once per stack.
+  # compiling. CI builds the image once for all test jobs.
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
       target: production
+      args:
+        REPORT_BUNDLE_SIZES: "true"
     # Pinned like the backend's, so CI can build it once, `docker save` it and
     # load it in every E2E shard under the name this file expects.
     image: monize-e2e-frontend:local

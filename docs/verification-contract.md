@@ -416,6 +416,7 @@ Every required test must be reachable by a named job. The jobs that exist in
 | `Schema vs Migrations Drift` | `scripts/verify-schema.sh` | migration replay is a no-op on `schema.sql` |
 | `E2E Tests (shard N/4)` | Playwright, 4 shards | user-visible outcomes, browser cache state |
 | `Lighthouse audit` | Lighthouse CI on applicable pull requests, using the shared `test-images` artifact | accessibility and performance budgets |
+| `Frontend Bundle Size` | Reads metrics from the shared frontend image on pull requests | sizes of the original Next.js static and standalone output |
 
 Two structural points about this table:
 
