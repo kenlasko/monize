@@ -13,9 +13,14 @@ import { RuleConditionNode } from "./rule-condition.types";
 import { TransactionRule } from "./transaction-rule.entity";
 import { TransactionSplitService } from "../transactions/transaction-split.service";
 import { TransactionRulesApplierService } from "./transaction-rules-applier.service";
+import { RuleEffects } from "./rule-effects";
+import { openRuleTargetsPlanner } from "./rule-target-accounts";
+import { lockAccountsForBalanceWrite } from "../common/db/locks";
 
 jest.mock("../common/db/locks", () => ({
   lockTransactionRow: jest.fn().mockResolvedValue({ id: "row" }),
+  // The plan's targets, row-locked before the first write (INV-RULE-001).
+  lockAccountsForBalanceWrite: jest.fn().mockResolvedValue(undefined),
   lockTransactionRows: jest.fn().mockResolvedValue(new Map()),
   // The category write's shared owner lock (`fitCategory`).
   lockCategoryOwnerShared: jest.fn().mockResolvedValue(undefined),
@@ -518,6 +523,183 @@ describe("TransactionRulesApplierService structure writes", () => {
       ).rejects.toThrow(/splits\[0\]\.amount.*more decimal places than BTC/);
       expect(h.splits.createSplits).not.toHaveBeenCalled();
       expect(h.mock.update).not.toHaveBeenCalled();
+    });
+  });
+
+  /**
+   * INV-RULE-001: the plan read its target accounts without a lock. They are
+   * row-locked before the first write and read again; one closed since is a
+   * skipped action (`transfer_account_unavailable`), never a failed create.
+   */
+  describe("a target account closed between the plan and the write", () => {
+    const convert = rule("PRINCIPAL: *", [
+      { type: "convert_to_transfer", toAccountId: LOAN, clearCategory: true },
+    ]);
+    /** The plan's read finds the loan open; the read under the lock, closed. */
+    const closedUnderLock = (h: ReturnType<typeof harness>) => {
+      const accounts = h.mock.getRepository(Account) as { find: jest.Mock };
+      accounts.find
+        .mockResolvedValueOnce([{ id: LOAN, currencyCode: "PLN" }])
+        .mockResolvedValueOnce([]);
+    };
+
+    afterEach(() => {
+      (lockAccountsForBalanceWrite as jest.Mock).mockReset();
+      (lockAccountsForBalanceWrite as jest.Mock).mockResolvedValue(undefined);
+    });
+
+    it("locks the rules' open targets, owner-scoped, before the row's first rule write", async () => {
+      const h = harness({ amount: "-640.1500" as never });
+      const order: string[] = [];
+      (lockAccountsForBalanceWrite as jest.Mock).mockImplementation(
+        async () => {
+          order.push("lock");
+        },
+      );
+      for (const write of ["save", "update", "insert"] as const) {
+        const original = h.mock[write].getMockImplementation() as (
+          ...a: unknown[]
+        ) => Promise<never>;
+        h.mock[write].mockImplementation((async (...args: unknown[]) => {
+          order.push(write);
+          return original(...args);
+        }) as never);
+      }
+
+      // The conversion's payee is written in the patch, before the structure.
+      await run(
+        h,
+        rule("PRINCIPAL: *", [
+          {
+            type: "convert_to_transfer",
+            toAccountId: LOAN,
+            clearCategory: true,
+            payeeId: PAYEE_OVER,
+          },
+        ]),
+      );
+
+      expect(lockAccountsForBalanceWrite).toHaveBeenCalledTimes(1);
+      expect(lockAccountsForBalanceWrite).toHaveBeenCalledWith(
+        h.m,
+        [LOAN],
+        USER,
+      );
+      expect(order[0]).toBe("lock");
+      expect(order).toEqual(
+        expect.arrayContaining(["update", "save", "insert"]),
+      );
+    });
+
+    it("skips a conversion whose target closed: no counterpart, no balance, the create stands", async () => {
+      const h = harness({ amount: "-640.1500" as never });
+      closedUnderLock(h);
+
+      const { applied } = await run(h, convert);
+
+      expect(h.mock.save).not.toHaveBeenCalled();
+      expect(h.accounts.updateBalance).not.toHaveBeenCalled();
+      expect(applied.affectedAccountIds).toEqual([]);
+      expect(applied.effects.changes.structure).toBeUndefined();
+      expect(applied.effects.trace[0].skipped).toEqual([
+        expect.objectContaining({
+          type: "convert_to_transfer",
+          reason: "transfer_account_unavailable",
+        }),
+      ]);
+    });
+
+    it("skips a split whose transfer part targets it: no lines written", async () => {
+      const h = harness();
+      closedUnderLock(h);
+
+      const { applied } = await run(h, rule(SPLIT_PATTERN, [SPLIT]));
+
+      expect(h.splits.createSplits).not.toHaveBeenCalled();
+      expect(applied.affectedAccountIds).toEqual([]);
+      expect(applied.effects.trace[0].skipped).toEqual([
+        expect.objectContaining({
+          type: "split",
+          reason: "transfer_account_unavailable",
+        }),
+      ]);
+    });
+
+    it("plans no second time when the target is open under the lock", async () => {
+      const h = harness({ amount: "-640.1500" as never });
+      const planned = jest.spyOn(h.service, "planResolved");
+
+      await run(h, convert);
+
+      expect(planned).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  /** The planner behind `applyToNew` over several rows of one call. */
+  describe("openRuleTargetsPlanner", () => {
+    const A = uuid(41);
+    const B = uuid(42);
+    const transferTo = (accountId: string): RuleEffects =>
+      ({
+        changes: {
+          structure: {
+            kind: "transfer",
+            accountId,
+            clearCategory: true,
+            amount: 1,
+          },
+        },
+      }) as unknown as RuleEffects;
+    const plain = { changes: {} } as unknown as RuleEffects;
+    const manager = (open: string[]) => ({
+      getRepository: jest.fn(() => ({
+        find: jest.fn().mockResolvedValue(open.map((id) => ({ id }))),
+      })),
+    });
+    const offered = new Map([
+      [B, { currencyCode: "PLN" }],
+      [A, { currencyCode: "PLN" }],
+    ]);
+
+    afterEach(() => (lockAccountsForBalanceWrite as jest.Mock).mockClear());
+
+    it("takes no lock for a plan with no structure", async () => {
+      const plan = openRuleTargetsPlanner(
+        manager([A, B]) as never,
+        USER,
+        offered,
+      );
+      expect(await plan(async () => plain)).toBe(plain);
+      expect(lockAccountsForBalanceWrite).not.toHaveBeenCalled();
+    });
+
+    it("locks every offered target in one statement, once for all the rows of the call", async () => {
+      const m = manager([A, B]);
+      const plan = openRuleTargetsPlanner(m as never, USER, offered);
+
+      await plan(async () => transferTo(B));
+      await plan(async () => transferTo(A));
+
+      expect(lockAccountsForBalanceWrite).toHaveBeenCalledTimes(1);
+      expect(lockAccountsForBalanceWrite).toHaveBeenCalledWith(
+        m,
+        expect.arrayContaining([A, B]),
+        USER,
+      );
+    });
+
+    it("plans again without a target found closed, and the later rows never see it", async () => {
+      const plan = openRuleTargetsPlanner(manager([A]) as never, USER, offered);
+      const seen: string[][] = [];
+      const planner = async (accounts: ReadonlyMap<string, unknown>) => {
+        seen.push([...accounts.keys()]);
+        return accounts.has(B) ? transferTo(B) : transferTo(A);
+      };
+
+      expect(await plan(planner)).toEqual(transferTo(A));
+      await plan(planner);
+
+      expect(seen).toEqual([[B, A], [A], [A]]);
     });
   });
 

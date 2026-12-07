@@ -52,7 +52,10 @@ import {
   loadCategoryChains,
 } from "./rule-facts";
 import { RuleStructurePlan, SplitStructurePlan } from "./rule-structure";
-import { loadRuleTargetAccounts } from "./rule-target-accounts";
+import {
+  loadRuleTargetAccounts,
+  openRuleTargetsPlanner,
+} from "./rule-target-accounts";
 import {
   LoanFactsSource,
   answerLoanFactsLookups,
@@ -652,7 +655,14 @@ export class TransactionRulesApplierService {
       rows.map((row) => row.categoryId),
     );
 
-    const accounts = await loadRuleTargetAccounts(m, userId, rules);
+    // The targets are re-read under their row locks before the first
+    // structural write, and a plan on one closed since is made again without
+    // it (INV-RULE-001).
+    const planOnOpenTargets = openRuleTargetsPlanner(
+      m,
+      userId,
+      await loadRuleTargetAccounts(m, userId, rules),
+    );
     const applied: AppliedRuleRow[] = [];
     const lookups: PayeeLookupCache = new Map();
     const placesCache: CurrencyPlacesCache = new Map();
@@ -672,23 +682,25 @@ export class TransactionRulesApplierService {
         tagsByRow.get(row.id) ?? [],
         options.payeeTextById,
       );
-      const planned = await this.planResolved(
-        userId,
-        input,
-        rules,
-        chains,
-        {
-          ...context,
-          accounts,
-          ...(options.structuralNotAllowed
-            ? { structuralNotAllowed: true }
-            : {}),
-          ...(options.fromScheduledPosting
-            ? { fromScheduledPosting: true }
-            : {}),
-        },
-        lookups,
-        loans,
+      const planned = await planOnOpenTargets((accounts) =>
+        this.planResolved(
+          userId,
+          input,
+          rules,
+          chains,
+          {
+            ...context,
+            accounts,
+            ...(options.structuralNotAllowed
+              ? { structuralNotAllowed: true }
+              : {}),
+            ...(options.fromScheduledPosting
+              ? { fromScheduledPosting: true }
+              : {}),
+          },
+          lookups,
+          loans,
+        ),
       );
       const affected = new Set<string>();
       const settled = new Set<string>();
