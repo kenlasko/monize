@@ -35,14 +35,17 @@ const CLEARS_ALL = /\bclearAllCache\(\)/;
 
 interface Classified {
   readonly route: RegExp;
+  /** The verbs it covers; every verb when absent. */
+  readonly verbs?: readonly string[];
   readonly why: string;
 }
 
 /**
  * Routes whose writes move no money and change nothing a balance, a valuation
  * or a budget roll-up is derived from. A route is written with `:x` for every
- * interpolated segment. Each entry says why; a route that does move money is
- * never added here, its method invalidates instead.
+ * interpolated segment, and an entry names its verbs where another verb on
+ * the same route does move money. Each entry says why; a route that does move
+ * money is never added here, its method invalidates instead.
  */
 export const MOVES_NO_MONEY: readonly Classified[] = [
   { route: /^\/auth\//, why: 'sign-in, two-factor, sessions and API tokens' },
@@ -65,20 +68,38 @@ export const MOVES_NO_MONEY: readonly Classified[] = [
   { route: /^\/backup\/(?!restore(?:\/keep-original-uuids)?$)/, why: 'backup exports and settings (a restore invalidates)' },
   { route: /^\/tags(\/:x)?$/, why: 'a tag; a row keeps its amount, account, category and status' },
   { route: /^\/institutions/, why: 'institution names, logos and account grouping' },
-  { route: /^\/categories(\/:x|\/import-defaults|\/joint\/:x)?$/, why: "a category's own fields; no row's category changes (delete and reassign invalidate)" },
+  {
+    route: /^\/categories(\/:x|\/import-defaults|\/joint\/:x)?$/,
+    verbs: ['post', 'patch'],
+    why: "a category's own fields; no row's category changes (a delete moves rows and invalidates)",
+  },
   { route: /^\/currencies(\/:x(\/(activate|deactivate))?)?$/, why: 'the currency list (rates are /currencies/exchange-rates, which invalidate)' },
   { route: /^\/transaction-rules(?!\/:x\/run$)/, why: 'rule definitions, previews and explanations (a run invalidates)' },
   { route: /^\/scheduled-transactions(?!\/:x\/post$)/, why: 'a schedule is not a ledger row; scheduledTransactionsApi drops its own family (a post invalidates)' },
   { route: /^\/payroll-deductions/, why: 'deduction rules; payrollDeductionsApi drops its own family' },
   { route: /^\/budgets/, why: "a budget's configuration; budgetsApi drops its own budgets: family" },
-  { route: /^\/accounts/, why: "an account's own fields, loan terms and previews; accountsApi drops its own accounts: family" },
+  {
+    route: /^\/accounts\/(reorder-favourites|:x\/favourite|:x\/net-worth-exclusion)$/,
+    why: 'ordering and favourites; the net-worth flag is read by the accounts: family, which the method drops',
+  },
+  {
+    route: /^\/accounts\/(loan-preview|mortgage-preview|mortgage-type\/detect|:x\/mortgage-type\/detect|:x\/setup-loan-payments\/preview)$/,
+    why: 'a loan preview or detection reads without writing',
+  },
+  {
+    route: /^\/accounts\/:x\/(mortgage-rate|setup-loan-payments|payment-matching-rule|loan-fees|rate-changes(\/:x|\/apply-scheduled-payment|\/detect)?|loan-scenarios(\/:x)?)$/,
+    why: "a loan's terms, schedule, fees and scenarios: schedules and settings, not ledger rows",
+  },
   { route: /^\/import\/(qif|ofx|csv)\/(parse|duplicates|headers)$/, why: 'reads a file without writing a row' },
   { route: /^\/import\/qif\/multi-account\/parse$/, why: 'reads a file without writing a row' },
   { route: /^\/import\/column-mappings/, why: 'saved CSV column mappings' },
   { route: /^\/email-receipts?(-parsers)?\//, why: 'mailboxes, receipts and parsers; a receipt becomes money only through an approval, which invalidates' },
   { route: /^\/email-receipt-parsers$/, why: 'a parser' },
   { route: /^\/bank-sync\/(?!(accounts|connections)\/:x\/sync$)/, why: 'credentials, connections, discovery and links (a sync invalidates)' },
-  { route: /^\/securities(\/:x(\/(activate|deactivate|documents(\/:x)?))?|\/asset-options)?$/, why: "a security's listing and documents (its edit and its prices invalidate)" },
+  {
+    route: /^\/securities(\/:x\/(activate|deactivate|documents(\/:x)?)|\/asset-options)?$/,
+    why: "a security's listing state and documents (its edit and its prices invalidate)",
+  },
   { route: /^\/quote-tables\/preview$/, why: 'reads a quote table without storing it' },
   { route: /^\/bonds\/instruments\/fetch$/, why: "a bond series' terms; prices are computed by the recompute, which invalidates" },
   { route: /^\/shared-expenses\/(?!groups\/:x\/(entry-finances$|finances\/(enable$|entries\/:x\/(book|unlink)$)))/, why: 'shared groups, entries and documents; booking one into the ledger invalidates' },
@@ -103,6 +124,10 @@ export const MOVES_NO_MONEY_METHODS: Readonly<Record<string, string>> = {
   // Shares its route with the payee edit, which can backfill categories and
   // invalidates; a delete re-points no row's amount, account or category.
   '/src/lib/payees.ts#delete': "a payee; its rows keep their amount, account and category",
+  // Share their route with the security edit, which changes a valuation input
+  // (its currency, type) and invalidates.
+  '/src/lib/investments.ts#setSecurityFavourite': 'a favourite flag',
+  '/src/lib/investments.ts#deleteSecurity': 'a security no position holds (the server refuses one that is held)',
 };
 
 /**
@@ -125,6 +150,7 @@ export const CLEARS_EVERYTHING: readonly Classified[] = [
 interface Write {
   readonly file: string;
   readonly method: string;
+  readonly verb: string;
   readonly route: string;
   readonly invalidates: boolean;
   readonly clearsAll: boolean;
@@ -206,6 +232,7 @@ export function writesIn(file: string, source: string): Write[] {
       writes.push({
         file,
         method: fn ? (nameOf(fn) ?? '?') : '?',
+        verb: node.expression.name.text,
         route,
         invalidates: INVALIDATES.test(body),
         clearsAll: CLEARS_ALL.test(body),
@@ -217,19 +244,22 @@ export function writesIn(file: string, source: string): Write[] {
   return writes;
 }
 
+const covers = (entry: Classified, write: Write): boolean =>
+  entry.route.test(write.route) && (!entry.verbs || entry.verbs.includes(write.verb));
+
 /** The writes that neither invalidate nor are classified as moving no money. */
 export function unclassifiedWrites(writes: readonly Write[]): string[] {
   return writes
     .filter((write) => !write.invalidates)
     .filter((write) => !(`${write.file}#${write.method}` in MOVES_NO_MONEY_METHODS))
-    .filter((write) => !MOVES_NO_MONEY.some(({ route }) => route.test(write.route)))
+    .filter((write) => !MOVES_NO_MONEY.some((entry) => covers(entry, write)))
     .map((write) => `${write.file} -> ${write.method} (${write.route})`);
 }
 
 /** The writes on a route that must clear every cache whose method does not. */
 export function writesNotClearingAll(writes: readonly Write[]): string[] {
   return writes
-    .filter((write) => CLEARS_EVERYTHING.some(({ route }) => route.test(write.route)))
+    .filter((write) => CLEARS_EVERYTHING.some((entry) => covers(entry, write)))
     .filter((write) => !write.clearsAll)
     .map((write) => `${write.file} -> ${write.method} (${write.route})`);
 }
@@ -261,7 +291,7 @@ describe('a write that moves money drops the cached balances', () => {
     // where the next write on a reused path would be waved through.
     const writes = applicationWrites();
     const unused = [...MOVES_NO_MONEY, ...CLEARS_EVERYTHING]
-      .filter(({ route }) => !writes.some((write) => route.test(write.route)))
+      .filter((entry) => !writes.some((write) => covers(entry, write)))
       .map(({ route }) => String(route));
     const unusedMethods = Object.keys(MOVES_NO_MONEY_METHODS).filter(
       (key) => !writes.some((write) => `${write.file}#${write.method}` === key),
@@ -332,6 +362,11 @@ export const widgetsApi = {
       );
       expect(unclassifiedWrites(writes)).toEqual([]);
       expect(writesNotClearingAll(writes)).toEqual(['/src/lib/user-settings.ts -> updatePreferences (/users/preferences)']);
+    });
+
+    it('holds a verb the classification of its route does not name', () => {
+      const writes = writesIn('/src/lib/categories.ts', "export const categoriesApi = { delete: async (id: string) => { await apiClient.delete(`/categories/${id}`); } };");
+      expect(unclassifiedWrites(writes)).toEqual(['/src/lib/categories.ts -> delete (/categories/:x)']);
     });
 
     it('passes a write on a route classified as moving no money', () => {
