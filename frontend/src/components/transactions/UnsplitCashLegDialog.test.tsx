@@ -23,8 +23,8 @@ const preview: UnsplitCashLegPreview = {
   isReconciled: false,
   revision: 'R1',
   lines: [
-    { splitId: 's1', categoryName: 'Fees', isTransfer: false, transferAccountName: null, amount: -10, memo: null },
-    { splitId: 's2', categoryName: null, isTransfer: true, transferAccountName: 'Checking', amount: -990, memo: 'funding' },
+    { splitId: 's1', categoryName: 'Fees', isTransfer: false, transferAccountName: null, transferLegReconciled: false, amount: -10, memo: null },
+    { splitId: 's2', categoryName: null, isTransfer: true, transferAccountName: 'Checking', transferLegReconciled: false, amount: -990, memo: 'funding' },
   ],
 };
 
@@ -66,7 +66,7 @@ describe('UnsplitCashLegDialog', () => {
     expect(screen.queryByText(/reconciled/)).not.toBeInTheDocument();
   });
 
-  it('commits through POST, tells the surface to reload and closes', async () => {
+  it('commits through POST and tells the host it is done', async () => {
     const onClose = vi.fn();
     const onDone = vi.fn();
     await renderDialog({ onClose, onDone });
@@ -76,8 +76,10 @@ describe('UnsplitCashLegDialog', () => {
     // The commit carries the revision the shown lines were read at.
     expect(txApi.unsplitCashLeg).toHaveBeenCalledWith('leg-1', 'R1');
     expect(toast.success).toHaveBeenCalled();
+    // The host decides what follows (the next cash side, or close and reload);
+    // a commit is not a Cancel.
     expect(onDone).toHaveBeenCalledTimes(1);
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('keeps the dialog open and says why when the commit is refused', async () => {
@@ -108,7 +110,7 @@ describe('UnsplitCashLegDialog', () => {
     const reread: UnsplitCashLegPreview = {
       ...preview,
       revision: 'R2',
-      lines: [...preview.lines, { splitId: 's3', categoryName: 'Interest', isTransfer: false, transferAccountName: null, amount: 5, memo: null }],
+      lines: [...preview.lines, { splitId: 's3', categoryName: 'Interest', isTransfer: false, transferAccountName: null, transferLegReconciled: false, amount: 5, memo: null }],
     };
     txApi.unsplitCashLeg.mockRejectedValueOnce(changed);
     await renderDialog({ onClose, onDone });
@@ -149,7 +151,7 @@ describe('UnsplitCashLegDialog', () => {
     txApi.previewUnsplitCashLeg.mockResolvedValue({
       ...preview,
       lines: [
-        { splitId: 's1', categoryName: null, isTransfer: true, transferAccountName: null, amount: -1000, memo: null },
+        { splitId: 's1', categoryName: null, isTransfer: true, transferAccountName: null, transferLegReconciled: false, amount: -1000, memo: null },
       ],
     });
     await renderDialog();
@@ -160,6 +162,24 @@ describe('UnsplitCashLegDialog', () => {
     expect(
       screen.getByText("A transfer line's transaction in the other account is deleted with it."),
     ).toBeInTheDocument();
+  });
+
+  it("warns, by account, that a transfer line's reconciled transaction elsewhere is deleted", async () => {
+    txApi.previewUnsplitCashLeg.mockResolvedValue({
+      ...preview,
+      lines: [
+        preview.lines[0],
+        { ...preview.lines[1], transferLegReconciled: true },
+      ],
+    });
+    await renderDialog();
+    expect(
+      screen.getByText(
+        'The transaction in Checking that goes with a transfer line is reconciled. Deleting it changes a completed reconciliation there.',
+      ),
+    ).toBeInTheDocument();
+    // The cash side itself is not reconciled, so its own note stays away.
+    expect(screen.queryByText(/This transaction is reconciled/)).not.toBeInTheDocument();
   });
 
   it('warns that a reconciled transaction changes a completed reconciliation', async () => {
@@ -194,7 +214,12 @@ describe('offerUnsplitForRefusal and the shell host', () => {
       offered = offerUnsplitForRefusal(refusal('leg-1'), onDone);
     });
     expect(offered).toBe(true);
-    expect(useUnsplitCashLegStore.getState().request).toEqual({ cashTransactionId: 'leg-1', onDone });
+    expect(useUnsplitCashLegStore.getState().request).toMatchObject({
+      cashTransactionIds: ['leg-1'],
+      total: 1,
+      committed: false,
+      onDone,
+    });
     expect(await screen.findByText('Fees: -$10.00')).toBeInTheDocument();
     expect(txApi.previewUnsplitCashLeg).toHaveBeenCalledWith('leg-1');
 
@@ -203,5 +228,76 @@ describe('offerUnsplitForRefusal and the shell host', () => {
     });
     expect(useUnsplitCashLegStore.getState().request).toBeNull();
     expect(screen.queryByText('Un-split Cash Transaction')).not.toBeInTheDocument();
+    // Nothing was un-split, so the surface has nothing to reload.
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  const twoLegRefusal = () => ({
+    response: {
+      status: 400,
+      data: {
+        errorCode: 'INVESTMENT_CASH_LEG_SPLIT',
+        cashTransactionId: 'leg-1',
+        cashTransactionIds: ['leg-1', 'leg-2'],
+      },
+    },
+  });
+
+  it('un-splits every cash side one refusal names, one after another, then reloads the surface once', async () => {
+    txApi.previewUnsplitCashLeg.mockImplementation(async (id: string) => ({
+      ...preview,
+      transactionId: id,
+      accountName: id === 'leg-1' ? 'Brokerage Cash' : 'Other Brokerage',
+    }));
+    txApi.unsplitCashLeg.mockResolvedValue({ id: 'x' });
+    await act(async () => {
+      render(<UnsplitCashLegHost />);
+    });
+    const onDone = vi.fn();
+    await act(async () => {
+      offerUnsplitForRefusal(twoLegRefusal(), onDone);
+    });
+
+    expect(await screen.findByText('Cash transaction 1 of 2')).toBeInTheDocument();
+    expect(screen.getByText('Brokerage Cash')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Un-split' }));
+    });
+    // The first is done, but the change would still be refused on the second:
+    // no "make your change again" yet, and the surface is not reloaded yet.
+    expect(txApi.unsplitCashLeg).toHaveBeenLastCalledWith('leg-1', 'R1');
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
+
+    expect(await screen.findByText('Cash transaction 2 of 2')).toBeInTheDocument();
+    expect(screen.getByText('Other Brokerage')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Un-split' }));
+    });
+    expect(txApi.unsplitCashLeg).toHaveBeenLastCalledWith('leg-2', 'R1');
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(useUnsplitCashLegStore.getState().request).toBeNull();
+  });
+
+  it('still reloads the surface when Cancel follows an un-split of the first', async () => {
+    txApi.unsplitCashLeg.mockResolvedValue({ id: 'x' });
+    await act(async () => {
+      render(<UnsplitCashLegHost />);
+    });
+    const onDone = vi.fn();
+    await act(async () => {
+      offerUnsplitForRefusal(twoLegRefusal(), onDone);
+    });
+    await screen.findByText('Cash transaction 1 of 2');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Un-split' }));
+    });
+    await screen.findByText('Cash transaction 2 of 2');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    });
+    expect(useUnsplitCashLegStore.getState().request).toBeNull();
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 });

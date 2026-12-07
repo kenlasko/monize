@@ -24,6 +24,7 @@ import {
   UpdateRowInput,
   isUnsplitRequest,
   unsplitLegAccount,
+  unsplitReconciledLegsNote,
 } from "../../transactions/transaction-tool-prep.service";
 import { AiRelayService } from "../../ai/relay/ai-relay.service";
 import {
@@ -990,7 +991,10 @@ export class McpTransactionsTools {
               amount: line.amount,
               memo: line.memo,
               ...(line.isTransfer
-                ? { deletesTransactionIn: unsplitLegAccount(line) }
+                ? {
+                    deletesTransactionIn: unsplitLegAccount(line),
+                    transferLegReconciled: line.transferLegReconciled,
+                  }
                 : {}),
             })),
           },
@@ -1697,7 +1701,7 @@ export class McpTransactionsTools {
     const lines = preview.lines
       .map((line) =>
         line.isTransfer
-          ? `transfer with ${unsplitLegAccount(line)} ${line.amount} (its transaction in ${unsplitLegAccount(line)} is deleted too)`
+          ? `transfer with ${unsplitLegAccount(line)} ${line.amount} (its ${line.transferLegReconciled === true ? "reconciled " : ""}transaction in ${unsplitLegAccount(line)} is deleted too)`
           : `${line.categoryName ?? "Uncategorized"} ${line.amount}`,
       )
       .join(", ");
@@ -1706,7 +1710,7 @@ export class McpTransactionsTools {
       ctx,
       userId,
       action,
-      `Un-split the cash side of this investment transaction?\nAccount: ${preview.accountName}\nAmount: ${preview.amount} ${preview.currencyCode} (unchanged)\nDate: ${preview.transactionDate}\nLines removed: ${lines}${preview.isReconciled ? RECONCILED_CONFIRM_NOTE : ""}`,
+      `Un-split the cash side of this investment transaction?\nAccount: ${preview.accountName}\nAmount: ${preview.amount} ${preview.currencyCode} (unchanged)\nDate: ${preview.transactionDate}\nLines removed: ${lines}${preview.isReconciled ? RECONCILED_CONFIRM_NOTE : ""}${unsplitReconciledLegsNote(preview.lines)}`,
     );
     if (isAsk(outcome)) return outcome.ask;
     if (outcome === "relay") return toolResult(RELAY_PREVIEW_SHOWN);

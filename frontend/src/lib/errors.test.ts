@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AxiosError, AxiosHeaders } from 'axios';
 import toast from 'react-hot-toast';
-import { showErrorToast, getErrorMessage, getErrorCode, getSplitCashLegId } from './errors';
+import { showErrorToast, getErrorMessage, getErrorCode, getSplitCashLegIds } from './errors';
 
 describe('showErrorToast', () => {
   beforeEach(() => {
@@ -170,20 +170,31 @@ describe('getErrorCode', () => {
   });
 });
 
-describe('getSplitCashLegId', () => {
+describe('getSplitCashLegIds', () => {
   const refusal = (data: unknown) => ({ response: { status: 400, data } });
 
-  it('answers the cash transaction an INVESTMENT_CASH_LEG_SPLIT refusal names', () => {
+  it('answers every cash transaction an INVESTMENT_CASH_LEG_SPLIT refusal names, in order', () => {
     expect(
-      getSplitCashLegId(
-        refusal({ errorCode: 'INVESTMENT_CASH_LEG_SPLIT', cashTransactionId: 'leg-1' }),
+      getSplitCashLegIds(
+        refusal({
+          errorCode: 'INVESTMENT_CASH_LEG_SPLIT',
+          cashTransactionId: 'leg-1',
+          cashTransactionIds: ['leg-1', 'leg-2', 'leg-1', ''],
+        }),
       ),
-    ).toBe('leg-1');
+    ).toEqual(['leg-1', 'leg-2']);
   });
 
-  it('answers null for any other refusal, or one that names no row', () => {
-    expect(getSplitCashLegId(refusal({ errorCode: 'RECORD_IN_USE', cashTransactionId: 'leg-1' }))).toBeNull();
-    expect(getSplitCashLegId(refusal({ errorCode: 'INVESTMENT_CASH_LEG_SPLIT' }))).toBeNull();
-    expect(getSplitCashLegId(new Error('boom'))).toBeNull();
+  it('falls back to the single id a refusal without the list names', () => {
+    expect(
+      getSplitCashLegIds(refusal({ errorCode: 'INVESTMENT_CASH_LEG_SPLIT', cashTransactionId: 'leg-1' })),
+    ).toEqual(['leg-1']);
+  });
+
+  it('answers nothing for any other refusal, or one that names no row', () => {
+    expect(getSplitCashLegIds(refusal({ errorCode: 'RECORD_IN_USE', cashTransactionId: 'leg-1' }))).toEqual([]);
+    expect(getSplitCashLegIds(refusal({ errorCode: 'INVESTMENT_CASH_LEG_SPLIT' }))).toEqual([]);
+    expect(getSplitCashLegIds(new Error('boom'))).toEqual([]);
   });
 });
+

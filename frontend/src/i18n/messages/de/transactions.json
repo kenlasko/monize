@@ -954,6 +954,8 @@
     "success": "Aufteilung der Geldbuchung aufgehoben. Nehmen Sie Ihre Änderung erneut vor.",
     "failed": "Fehler beim Aufheben der Aufteilung der Geldbuchung",
     "changedSincePreview": "Diese Buchung wurde geändert, nachdem ihre Zeilen angezeigt wurden, daher wurde nichts entfernt. Prüfen Sie die Zeilen in ihrem jetzigen Stand und wählen Sie erneut Aufteilung aufheben.",
-    "otherAccount": "einem anderen Konto"
+    "otherAccount": "einem anderen Konto",
+    "progress": "Geldbuchung {current} von {total}",
+    "reconciledLegNote": "Die Buchung in {account}, die mit einer Überweisungszeile gelöscht wird, ist abgeglichen. Ihr Löschen ändert dort einen abgeschlossenen Abgleich."
   }
 }

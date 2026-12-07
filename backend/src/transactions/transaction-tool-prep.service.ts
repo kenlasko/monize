@@ -226,6 +226,26 @@ export function unsplitTransferClause(lines: readonly UnsplitLine[]): string {
 }
 
 /**
+ * The warning for transfer lines whose transaction in the other account is
+ * reconciled: deleting it changes a completed reconciliation there. Empty
+ * when none is.
+ */
+export function unsplitReconciledLegsNote(
+  lines: readonly UnsplitLine[],
+): string {
+  const accounts = [
+    ...new Set(
+      lines
+        .filter((l) => l.isTransfer && l.transferLegReconciled === true)
+        .map(unsplitLegAccount),
+    ),
+  ];
+  return accounts.length === 0
+    ? ""
+    : ` The transaction in ${accounts.join(", ")} that goes with it is reconciled: deleting it changes a completed reconciliation there.`;
+}
+
+/**
  * What an un-split request may carry beside its empty `splits`: the row, and
  * a flag that only qualifies a payee name, which the request has none of.
  */

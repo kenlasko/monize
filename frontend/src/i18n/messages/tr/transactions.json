@@ -954,6 +954,8 @@
     "success": "Nakit işleminin bölmesi kaldırıldı. Değişikliğinizi yeniden yapın.",
     "failed": "Nakit işleminin bölmesi kaldırılamadı",
     "changedSincePreview": "Bu işlem, satırları gösterildikten sonra değişti, bu nedenle hiçbir şey kaldırılmadı. Satırları şimdiki hâliyle gözden geçirin ve Bölmeyi Kaldır seçeneğini yeniden seçin.",
-    "otherAccount": "başka bir hesap"
+    "otherAccount": "başka bir hesap",
+    "progress": "Nakit işlemi {current}/{total}",
+    "reconciledLegNote": "Transfer satırıyla birlikte silinen {account} içindeki işlem mutabakatı yapılmış durumda. Silmek oradaki tamamlanmış mutabakatı değiştirir."
   }
 }

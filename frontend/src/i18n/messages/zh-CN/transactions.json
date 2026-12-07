@@ -954,6 +954,8 @@
     "success": "已取消现金交易的拆分。请重新进行您的更改。",
     "failed": "无法取消现金交易的拆分",
     "changedSincePreview": "显示这些明细后此交易已更改，因此未删除任何内容。请查看当前的明细，然后再次选择“取消拆分”。",
-    "otherAccount": "另一个账户"
+    "otherAccount": "另一个账户",
+    "progress": "现金交易 {current}/{total}",
+    "reconciledLegNote": "随转账明细一起删除的 {account} 中的交易已对账。删除它会更改该账户中已完成的对账。"
   }
 }

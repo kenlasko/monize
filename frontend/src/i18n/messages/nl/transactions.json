@@ -954,6 +954,8 @@
     "success": "Geldtransactie ontsplitst. Voer je wijziging opnieuw uit.",
     "failed": "Kan de geldtransactie niet ontsplitsen",
     "changedSincePreview": "Deze transactie is gewijzigd nadat de regels werden getoond, dus er is niets verwijderd. Bekijk de regels zoals ze nu zijn en kies opnieuw Ontsplitsen.",
-    "otherAccount": "een andere rekening"
+    "otherAccount": "een andere rekening",
+    "progress": "Geldtransactie {current} van {total}",
+    "reconciledLegNote": "De transactie in {account} die met een overboekingsregel wordt verwijderd, is afgestemd. Verwijderen wijzigt daar een voltooide afstemming."
   }
 }

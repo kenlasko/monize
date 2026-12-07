@@ -1004,7 +1004,7 @@ describe('useInvestmentData – delete error toast', () => {
       await result.current.handleDeleteTransaction('t1');
     });
     expect(useUnsplitCashLegStore.getState().request).toMatchObject({
-      cashTransactionId: 'leg-1',
+      cashTransactionIds: ['leg-1'],
       onDone: expect.any(Function),
     });
     expect(toast.error).not.toHaveBeenCalled();

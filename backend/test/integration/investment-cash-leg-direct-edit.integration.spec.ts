@@ -520,6 +520,28 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
       expect(legs).toBe(0);
     });
 
+    it("flags a transfer line whose transaction in the other account is reconciled", async () => {
+      await dataSource.query(
+        `UPDATE transactions SET status = 'RECONCILED' WHERE id = $1`,
+        [savingsLegId],
+      );
+      const before = await snapshot();
+      const preview = await asUser(() =>
+        transactions.previewUnsplitInvestmentCashLeg(userId, legacyLegId),
+      );
+      const byKind = Object.fromEntries(
+        preview.lines.map((line) => [
+          line.isTransfer ? "transfer" : "category",
+          line.transferLegReconciled,
+        ]),
+      );
+      // The cash leg itself is not reconciled; the Savings leg the commit
+      // would delete is, and the confirmation must be able to say so.
+      expect(preview.isReconciled).toBe(false);
+      expect(byKind).toEqual({ transfer: true, category: false });
+      expect(await snapshot()).toEqual(before);
+    });
+
     it("refuses an undo that would put lines back on the cash leg", async () => {
       // Category lines only, so the undo's own rule for lines carrying legs
       // in other accounts does not already refuse it.

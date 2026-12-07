@@ -954,6 +954,8 @@
     "success": "[XX-Cash transaction un-split. Make your change again.-XX]",
     "failed": "[XX-Failed to un-split the cash transaction-XX]",
     "changedSincePreview": "[XX-This transaction changed after its lines were shown, so nothing was removed. Review the lines as they are now and choose Un-split again.-XX]",
-    "otherAccount": "[XX-another account-XX]"
+    "otherAccount": "[XX-another account-XX]",
+    "progress": "[XX-Cash transaction {current} of {total}-XX]",
+    "reconciledLegNote": "[XX-The transaction in {account} that goes with a transfer line is reconciled. Deleting it changes a completed reconciliation there.-XX]"
   }
 }

@@ -801,6 +801,7 @@ export class AiActionBuilderService {
           categoryName: line.categoryName,
           isTransfer: line.isTransfer,
           transferAccountName: line.transferAccountName,
+          transferLegReconciled: line.transferLegReconciled,
           amount: line.amount,
           memo: line.memo,
         })),

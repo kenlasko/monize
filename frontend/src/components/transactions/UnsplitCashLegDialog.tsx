@@ -12,13 +12,20 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { transactionsApi } from '@/lib/transactions';
 import { getErrorMessage, showErrorToast } from '@/lib/errors';
 import type { UnsplitCashLegPreview } from '@/types/transaction';
-import { removesTransferLegs, unsplitCashLegLineText } from './unsplit-cash-leg-line';
+import {
+  reconciledLegAccounts,
+  removesTransferLegs,
+  unsplitCashLegLineText,
+} from './unsplit-cash-leg-line';
 
 interface UnsplitCashLegDialogProps {
   /** The split cash side a refused write of its trade named. */
   cashTransactionId: string;
+  /** Where this one sits when the refusal named several ("1 of 2"). */
+  position?: { current: number; total: number };
+  /** Cancel: nothing more is un-split. */
   onClose: () => void;
-  /** After the un-split committed: the surface reloads what it shows. */
+  /** This one was un-split: the host shows the next, or closes and reloads the surface. */
   onDone?: () => void;
 }
 
@@ -37,6 +44,7 @@ type Loaded =
  */
 export function UnsplitCashLegDialog({
   cashTransactionId,
+  position,
   onClose,
   onDone,
 }: UnsplitCashLegDialogProps) {
@@ -82,9 +90,11 @@ export function UnsplitCashLegDialog({
       // The revision the lines on screen were read at: a row changed since
       // is refused before anything is removed.
       await transactionsApi.unsplitCashLeg(cashTransactionId, preview.revision);
-      toast.success(t('unsplitCashLeg.success'));
+      // "Make your change again" only once the last one is done: before it,
+      // the change would be refused again on the next.
+      const isLast = !position || position.current >= position.total;
+      if (isLast) toast.success(t('unsplitCashLeg.success'));
       onDone?.();
-      onClose();
     } catch (error) {
       if (error instanceof AxiosError && error.response?.status === 409) {
         // What was shown is no longer what the commit would remove: read it
@@ -135,6 +145,11 @@ export function UnsplitCashLegDialog({
       )}
       {preview && (
         <div className="space-y-4">
+          {position && position.total > 1 && (
+            <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+              {t('unsplitCashLeg.progress', { current: position.current, total: position.total })}
+            </p>
+          )}
           {changedSincePreview && (
             <p className="text-sm text-amber-700 dark:text-amber-400" role="status">
               {t('unsplitCashLeg.changedSincePreview')}
@@ -177,6 +192,11 @@ export function UnsplitCashLegDialog({
               {t('unsplitCashLeg.reconciledNote')}
             </p>
           )}
+          {reconciledLegAccounts(preview.lines, t).map((account) => (
+            <p key={account} className="text-xs text-amber-700 dark:text-amber-400">
+              {t('unsplitCashLeg.reconciledLegNote', { account })}
+            </p>
+          ))}
         </div>
       )}
     </Modal>

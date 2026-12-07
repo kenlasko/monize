@@ -490,6 +490,12 @@ export interface UnsplitCashLegLine {
   isTransfer: boolean;
   /** The account whose transaction goes with the line; null when unknown. */
   transferAccountName: string | null;
+  /**
+   * That transaction in the other account is reconciled, so deleting it
+   * changes a completed reconciliation there. false for a category line;
+   * null when the server could not read it.
+   */
+  transferLegReconciled: boolean | null;
   amount: number;
   memo: string | null;
 }
