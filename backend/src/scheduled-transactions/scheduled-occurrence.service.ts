@@ -266,9 +266,14 @@ function effectiveTransferLines(
     if (!l.transferAccountId) return [];
     // Only an override line can state a received amount; the template's
     // lines have none.
-    const target = currencyOf.get(l.transferAccountId) ?? null;
+    // Ids in an override's JSON are whatever case the request used.
+    const target = currencyOf.get(l.transferAccountId.toLowerCase()) ?? null;
     const received = fromOverride
-      ? applicableReceivedAmount(l, currencyOf.get(row.accountId), target)
+      ? applicableReceivedAmount(
+          l,
+          currencyOf.get(row.accountId.toLowerCase()),
+          target,
+        )
       : null;
     return [
       {
@@ -707,8 +712,8 @@ export class ScheduledOccurrenceService {
             line.transferTargetAmount !== undefined &&
             line.transferTargetAmount !== null
           ) {
-            ids.add(row.accountId);
-            ids.add(line.transferAccountId);
+            ids.add(row.accountId.toLowerCase());
+            ids.add(line.transferAccountId.toLowerCase());
           }
         }
       }
@@ -720,7 +725,7 @@ export class ScheduledOccurrenceService {
         where: { id: In([...ids]) },
       }),
     );
-    return new Map(accounts.map((a) => [a.id, a.currencyCode]));
+    return new Map(accounts.map((a) => [a.id.toLowerCase(), a.currencyCode]));
   }
 
   private async loadOverrides(

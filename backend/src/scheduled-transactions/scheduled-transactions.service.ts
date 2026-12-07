@@ -4329,7 +4329,8 @@ export class ScheduledTransactionsService {
           ? stated.find((line) => line.id === inline.sourceSplitId)
           : undefined;
         return source &&
-          source.transferAccountId === inline.transferAccountId &&
+          source.transferAccountId?.toLowerCase() ===
+            inline.transferAccountId?.toLowerCase() &&
           Number(source.amount) === Number(inline.amount)
           ? of(source)
           : null;

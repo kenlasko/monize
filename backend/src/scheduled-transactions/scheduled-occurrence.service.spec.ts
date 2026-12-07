@@ -459,6 +459,18 @@ describe("ScheduledOccurrenceService", () => {
       ]);
     });
 
+    it("matches account ids whatever case the override stored them in", async () => {
+      const override = overrideStating({ from: "CAD", to: "USD" });
+      override.splits![0].transferAccountId = "USD-1";
+      overridesRepo.find.mockResolvedValue([override]);
+      accounts("CAD", "USD");
+
+      expect((await linesOf())[0][0]).toMatchObject({
+        receivedAmount: 28.75,
+        receivedCurrencyCode: "USD",
+      });
+    });
+
     it("reads no account when no override states a figure", async () => {
       await linesOf();
       expect(accountsRepo.find).not.toHaveBeenCalled();

@@ -154,6 +154,14 @@ describe("UpdateScheduledTransactionOverrideDto — received amount", () => {
     ).resolves.toBeDefined();
   });
 
+  it("reads an empty string as none, never as a figure", async () => {
+    const dto = (await pipe.transform(
+      withLine({ transferTargetAmount: "" }),
+      metadata,
+    )) as UpdateScheduledTransactionOverrideDto;
+    expect(dto.splits?.[0].transferTargetAmount).toBeNull();
+  });
+
   it("refuses a negative received amount", async () => {
     await expect(
       pipe.transform(withLine({ transferTargetAmount: -1 }), metadata),

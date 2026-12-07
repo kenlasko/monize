@@ -13,7 +13,7 @@ import {
   IsDateString,
   MaxLength,
 } from "class-validator";
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import { IsCalendarDate } from "../../common/validators/is-calendar-date.validator";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
 import { InvestmentSplitDto } from "../../transactions/dto/create-transaction-split.dto";
@@ -86,6 +86,9 @@ class InlineSplitDto {
       "Amount received by the target account, in its currency; cross-currency transfer lines only",
   })
   @IsOptional()
+  // An emptied field is `null`, whichever way a client spells it: an empty
+  // string skips the validators below and must not reach the service as one.
+  @Transform(({ value }: { value: unknown }) => (value === "" ? null : value))
   @ValidateIf((_o, v) => v !== null && v !== "")
   @IsMoneyAmount()
   @Min(0)
