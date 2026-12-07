@@ -40,6 +40,10 @@ import {
 import { getAllCategoryIdsWithChildren } from "../common/category-tree.util";
 import { todayYMD } from "../common/date-utils";
 import { applyTransactionSearch } from "./apply-transaction-search";
+import {
+  buildTagKeyFilterClause,
+  parseTagKeyFilter,
+} from "./tag-key-filter.util";
 import { tr } from "../i18n/translate";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
@@ -2190,6 +2194,19 @@ export class TransactionBulkUpdateService {
           });
         }),
       );
+    }
+
+    const tagKeyFilter = parseTagKeyFilter(
+      filters.tagKey,
+      filters.tagKeyOp,
+      filters.tagKeyValue,
+    );
+    if (tagKeyFilter) {
+      const { clause, params } = buildTagKeyFilterClause(
+        "transaction",
+        tagKeyFilter,
+      );
+      queryBuilder.andWhere(clause, params);
     }
   }
 

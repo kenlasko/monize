@@ -570,6 +570,9 @@ export interface BulkUpdateFilters {
   amountFrom?: number;
   amountTo?: number;
   tagIds?: string[];
+  tagKey?: string;
+  tagKeyOp?: 'hasValue' | 'noValue' | 'contains' | 'notContains';
+  tagKeyValue?: string;
 }
 
 export interface BulkUpdateData {
@@ -580,7 +583,7 @@ export interface BulkUpdateData {
     originalCurrencyCodes?: string[];
     hasAttachments?: boolean;
     tagKey?: string;
-    tagKeyOp?: 'hasValue' | 'noValue' | 'contains' | 'notContains';
+    tagKeyOp?: BulkUpdateFilters['tagKeyOp'];
     tagKeyValue?: string;
   };
   mode: 'ids' | 'filter';

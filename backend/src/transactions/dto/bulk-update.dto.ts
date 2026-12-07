@@ -27,7 +27,26 @@ import { TRANSACTION_PAYEE_NAME_MAX_LENGTH } from "./create-transaction.dto";
 import { IncomeExpenseSide } from "../../common/income-expense-posting";
 import { TAG_KEY_FILTER_OPS, TagKeyFilterOp } from "../tag-key-filter.util";
 
-class ReportCategoryScopeDto {
+class TagKeyFilterDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  tagKey?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsIn(TAG_KEY_FILTER_OPS)
+  tagKeyOp?: TagKeyFilterOp;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  tagKeyValue?: string;
+}
+
+class ReportCategoryScopeDto extends TagKeyFilterDto {
   @ApiProperty({ enum: IncomeExpenseSide })
   @IsEnum(IncomeExpenseSide)
   reportSide: IncomeExpenseSide;
@@ -51,26 +70,9 @@ class ReportCategoryScopeDto {
   @IsOptional()
   @IsBoolean()
   hasAttachments?: boolean;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  tagKey?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsIn(TAG_KEY_FILTER_OPS)
-  tagKeyOp?: TagKeyFilterOp;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  tagKeyValue?: string;
 }
 
-export class BulkUpdateFilterDto {
+export class BulkUpdateFilterDto extends TagKeyFilterDto {
   @ApiPropertyOptional({ description: "Filter by account IDs" })
   @IsOptional()
   @IsArray()

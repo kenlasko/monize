@@ -24,7 +24,7 @@ import {
   createTestCategory,
 } from "../helpers/test-factories";
 
-describe("Bulk actions from Income vs Expenses", () => {
+describe("Transaction register bulk actions", () => {
   let app: TestingModule;
   let db: DataSource;
   let service: TransactionsService;
@@ -84,6 +84,56 @@ describe("Bulk actions from Income vs Expenses", () => {
       ],
     });
   }
+
+  it("limits ordinary bulk edits and deletes to matching transaction or split tags", async () => {
+    await withUserContext(userId, async () => {
+      const tagged = await create(5);
+      const split = await mixed();
+      const retained = await create(-8);
+      const [matchingTag, otherTag] = await db.getRepository(Tag).save([
+        { userId, name: "country:Canada" },
+        { userId, name: "country:France" },
+      ]);
+      const line = await db
+        .getRepository(TransactionSplit)
+        .findOneByOrFail({ transactionId: split.id, memo: "purchase" });
+      await db.query(
+        "INSERT INTO transaction_tags (transaction_id, tag_id) VALUES ($1, $2), ($3, $4)",
+        [tagged.id, matchingTag.id, retained.id, otherTag.id],
+      );
+      await db.query(
+        "INSERT INTO transaction_split_tags (transaction_split_id, tag_id) VALUES ($1, $2)",
+        [line.id, matchingTag.id],
+      );
+
+      const selection = {
+        mode: "filter",
+        filters: {
+          accountIds: [accountId],
+          tagKey: "country",
+          tagKeyOp: "contains",
+          tagKeyValue: "can",
+        },
+      } as const satisfies BulkUpdateDto;
+      await expect(
+        service.bulkUpdate(userId, { ...selection, description: "Matched" }),
+      ).resolves.toMatchObject({ updated: 2 });
+      const edited = await db.getRepository(Transaction).findBy({
+        userId,
+        description: "Matched",
+      });
+      expect(edited.map(({ id }) => id).sort()).toEqual(
+        [tagged.id, split.id].sort(),
+      );
+
+      await expect(service.bulkDelete(userId, selection)).resolves.toEqual({
+        deleted: 2,
+      });
+      const remaining = await db.getRepository(Transaction).findBy({ userId });
+      expect(remaining.map(({ id }) => id)).toEqual([retained.id]);
+    });
+  });
+
   it("deletes a separate income posting while preserving the expense balance", async () => {
     await withUserContext(userId, async () => {
       await create(5);
