@@ -122,7 +122,8 @@
       "PL_CPI_GUS_YOY": "TÜFE, 12 ay (GUS)",
       "PL_NBP_REFERENCE": "NBP referans faizi",
       "US_CPI_U_NSA": "TÜFE (CPI-U), tüm kalemler, mevsimsellikten arındırılmamış (BLS)",
-      "US_TBILL_13W_MMY": "13 haftalık Hazine bonosu getirisi"
+      "US_TBILL_13W_MMY": "13 haftalık Hazine bonosu getirisi",
+      "US_I_BOND_INFLATION": "Seri I altı aylık enflasyon oranı (Hazine)"
     }
   },
   "portfolioMovement": {

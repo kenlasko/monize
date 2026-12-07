@@ -376,7 +376,11 @@
         "dailyFloor": "Het dagtarief (index plus opslag) ligt nooit onder {floor}",
         "discount": "Korting op de nominale waarde",
         "daily": "Elke dag: {benchmark} + {addend}, per dag opgeteld",
-        "lockout": "Een veiling binnen {days, plural, one {# werkdag} other {# werkdagen}} voor het einde van een periode wordt voor die periode niet gebruikt"
+        "lockout": "Een veiling binnen {days, plural, one {# werkdag} other {# werkdagen}} voor het einde van een periode wordt voor die periode niet gebruikt",
+        "fixedFor": "Vast {rate} voor de eerste {periods, plural, one {# periode} other {# perioden}}",
+        "afterValidPeriods": "De rente daarna stelt de uitgever later vast; tot die is aangekondigd, is de waarde onbekend",
+        "composite": "Elke 6 maanden: de vaste rente {fixedRate} gecombineerd met {benchmark}",
+        "compositeFloor": "Een gecombineerde rente onder 0 telt als 0"
       },
       "daily": "Dagelijks, {benchmark}",
       "dailyNoIndex": "Dagelijks, {benchmark}: nog geen index opgeslagen",
@@ -403,7 +407,8 @@
     },
     "indexation": {
       "inflation": "Inflatiegekoppeld: vanaf {date} (periode 2) is de rente {benchmark} + {addend}, in elke periode opnieuw berekend",
-      "floating": "Variabele rente: vanaf {date} (periode 2) is de rente {benchmark} + {addend}, in elke periode opnieuw berekend"
+      "floating": "Variabele rente: vanaf {date} (periode 2) is de rente {benchmark} + {addend}, in elke periode opnieuw berekend",
+      "composite": "Inflatiegeïndexeerd: elke periode combineert de rente de vaste rente {fixedRate} met {benchmark}, de eerste periode inbegrepen"
     },
     "interestParts": {
       "fixed": "Vaste rente (1e periode)",
@@ -442,7 +447,8 @@
       "PL_CPI_GUS_YOY": "CPI, 12 maanden (GUS)",
       "PL_NBP_REFERENCE": "NBP-referentierente",
       "US_CPI_U_NSA": "CPI-U, alle posten, niet seizoensgecorrigeerd (BLS)",
-      "US_TBILL_13W_MMY": "Rendement van 13-weeks schatkistpapier"
+      "US_TBILL_13W_MMY": "Rendement van 13-weeks schatkistpapier",
+      "US_I_BOND_INFLATION": "Halfjaarlijkse inflatievoet Series I (Treasury)"
     },
     "valuationRefusal": {
       "PURCHASE_OUTSIDE_SALE_WINDOW": "Deze serie kan alleen worden gekocht van {from} tot {to}. Deze partij is gekocht op {purchaseDate} en wordt daarom niet gewaardeerd.",
@@ -474,7 +480,9 @@
       "fixedFee": "Kosten voor vroegtijdige aflossing: {amount} per obligatie.",
       "forfeitAccrued": "Bij vroegtijdige aflossing vervalt de rente die in de lopende periode is opgebouwd.",
       "floorAllPeriods": "De kosten brengen de opbrengst in geen enkele periode onder de nominale waarde.",
-      "floorFirstPeriod": "Alleen in de eerste periode brengen de kosten de opbrengst niet onder de nominale waarde; in latere periodes geldt die ondergrens niet."
+      "floorFirstPeriod": "Alleen in de eerste periode brengen de kosten de opbrengst niet onder de nominale waarde; in latere periodes geldt die ondergrens niet.",
+      "earliestMonths": "Inwisselbaar vanaf {months, plural, one {# maand} other {# maanden}} na de uitgiftedatum.",
+      "forfeitLastMonths": "Bij inwisseling binnen {years, plural, one {# jaar} other {# jaar}} na de uitgiftedatum vervalt de rente van {months, plural, one {de laatste maand} other {de laatste # maanden}}."
     },
     "programs": {
       "OTS": "OTS: spaarobligaties van 3 maanden met vaste rente",
@@ -489,7 +497,9 @@
       "NOTE": "NOTE: Treasury notes, 2 tot 10 jaar, vaste halfjaarlijkse coupon",
       "BOND": "BOND: Treasury bonds, 20 en 30 jaar, vaste halfjaarlijkse coupon",
       "TIPS": "TIPS: tegen inflatie beschermde staatsobligaties, hoofdsom geïndexeerd op de CPI-U",
-      "FRN": "FRN: Treasury notes met variabele rente, 2 jaar, driemaandelijkse rente"
+      "FRN": "FRN: Treasury notes met variabele rente, 2 jaar, driemaandelijkse rente",
+      "I": "I: Series I-spaarobligaties, 30 jaar, vaste rente plus halfjaarlijkse inflatie",
+      "EE": "EE: Series EE-spaarobligaties, 30 jaar, vaste rente, verdubbeld na 20 jaar"
     },
     "series": {
       "title": "Uw series",

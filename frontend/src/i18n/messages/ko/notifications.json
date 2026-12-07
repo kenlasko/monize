@@ -122,7 +122,8 @@
       "PL_CPI_GUS_YOY": "소비자물가지수, 12개월 (GUS)",
       "PL_NBP_REFERENCE": "NBP 기준금리",
       "US_CPI_U_NSA": "CPI-U, 전 품목, 계절 조정 없음 (BLS)",
-      "US_TBILL_13W_MMY": "13주 미국 재무부 단기 증권 수익률"
+      "US_TBILL_13W_MMY": "13주 미국 재무부 단기 증권 수익률",
+      "US_I_BOND_INFLATION": "시리즈 I 반기 인플레이션율(재무부)"
     }
   },
   "portfolioMovement": {

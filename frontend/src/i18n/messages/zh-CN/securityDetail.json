@@ -376,7 +376,11 @@
         "dailyFloor": "每日利率（指数加利差）不会低于 {floor}",
         "discount": "相对面值的折价",
         "daily": "每天：{benchmark} + {addend}，按日累加",
-        "lockout": "计息期结束前 {days, plural, one {# 个工作日} other {# 个工作日}} 内的拍卖不用于该计息期"
+        "lockout": "计息期结束前 {days, plural, one {# 个工作日} other {# 个工作日}} 内的拍卖不用于该计息期",
+        "fixedFor": "前{periods, plural, one {#个期间} other {#个期间}}固定为{rate}",
+        "afterValidPeriods": "此后的利率由发行人日后确定；公布之前，价值未知",
+        "composite": "每6个月：固定利率{fixedRate}与{benchmark}的组合",
+        "compositeFloor": "低于0的综合利率按0计"
       },
       "daily": "每日，{benchmark}",
       "dailyNoIndex": "每日，{benchmark}：尚未保存指数",
@@ -403,7 +407,8 @@
     },
     "indexation": {
       "inflation": "与通胀挂钩：自 {date}（第 2 期）起，利率为 {benchmark} + {addend}，每期重新计算",
-      "floating": "浮动利率：自 {date}（第 2 期）起，利率为 {benchmark} + {addend}，每期重新计算"
+      "floating": "浮动利率：自 {date}（第 2 期）起，利率为 {benchmark} + {addend}，每期重新计算",
+      "composite": "通胀挂钩：每个期间（包括第一个期间）的利率由固定利率{fixedRate}与{benchmark}组合而成"
     },
     "interestParts": {
       "fixed": "固定利息（第 1 期）",
@@ -442,7 +447,8 @@
       "PL_CPI_GUS_YOY": "居民消费价格指数，12 个月 (GUS)",
       "PL_NBP_REFERENCE": "NBP 基准利率",
       "US_CPI_U_NSA": "CPI-U，所有项目，未经季节性调整 (BLS)",
-      "US_TBILL_13W_MMY": "13 周美国国库券收益率"
+      "US_TBILL_13W_MMY": "13 周美国国库券收益率",
+      "US_I_BOND_INFLATION": "I系列半年通胀率（美国财政部）"
     },
     "valuationRefusal": {
       "PURCHASE_OUTSIDE_SALE_WINDOW": "该系列只能在 {from} 至 {to} 之间购买。此份额购于 {purchaseDate},因此不予估值。",
@@ -474,7 +480,9 @@
       "fixedFee": "提前赎回费用:每份债券 {amount}。",
       "forfeitAccrued": "提前赎回时,当期已累计的利息将被没收。",
       "floorAllPeriods": "在任何期间,该费用都不会使赎回所得低于面值。",
-      "floorFirstPeriod": "仅在第一个期间,该费用不会使赎回所得低于面值;之后的期间没有这一下限。"
+      "floorFirstPeriod": "仅在第一个期间,该费用不会使赎回所得低于面值;之后的期间没有这一下限。",
+      "earliestMonths": "自发行日起{months, plural, one {#个月} other {#个月}}后可赎回。",
+      "forfeitLastMonths": "自发行日起{years, plural, one {#年} other {#年}}内赎回，将损失最后{months, plural, one {#个月} other {#个月}}的利息。"
     },
     "programs": {
       "OTS": "OTS: 3 个月固定利率储蓄债券",
@@ -489,7 +497,9 @@
       "NOTE": "NOTE：中期国债，2 至 10 年，固定半年付息",
       "BOND": "BOND：长期国债，20 年和 30 年，固定半年付息",
       "TIPS": "TIPS：通胀保值国债，本金与 CPI-U 挂钩",
-      "FRN": "FRN：浮动利率国债，2 年，按季付息"
+      "FRN": "FRN：浮动利率国债，2 年，按季付息",
+      "I": "I：I系列储蓄债券，30年，固定利率加半年通胀率",
+      "EE": "EE：EE系列储蓄债券，30年，固定利率，20年翻倍"
     },
     "series": {
       "title": "您的系列",

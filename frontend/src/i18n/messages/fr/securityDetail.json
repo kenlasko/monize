@@ -376,7 +376,11 @@
         "dailyFloor": "Le taux quotidien (indice plus marge) n'est jamais inférieur à {floor}",
         "discount": "Décote par rapport à la valeur nominale",
         "daily": "Chaque jour : {benchmark} + {addend}, cumulé jour par jour",
-        "lockout": "Une adjudication à moins de {days, plural, one {# jour ouvré} other {# jours ouvrés}} de la fin d'une période n'est pas utilisée pour cette période"
+        "lockout": "Une adjudication à moins de {days, plural, one {# jour ouvré} other {# jours ouvrés}} de la fin d'une période n'est pas utilisée pour cette période",
+        "fixedFor": "Fixe {rate} pendant {periods, plural, one {la première période} other {les # premières périodes}}",
+        "afterValidPeriods": "Le taux suivant est fixé plus tard par l'émetteur ; tant qu'il n'est pas annoncé, la valeur est inconnue",
+        "composite": "Tous les 6 mois : le taux fixe {fixedRate} combiné avec {benchmark}",
+        "compositeFloor": "Un taux combiné inférieur à 0 compte comme 0"
       },
       "daily": "Quotidien, {benchmark}",
       "dailyNoIndex": "Quotidien, {benchmark} : aucun indice enregistré pour l'instant",
@@ -403,7 +407,8 @@
     },
     "indexation": {
       "inflation": "Indexée sur l'inflation : à partir du {date} (période 2), le taux est {benchmark} + {addend}, recalculé à chaque période",
-      "floating": "Taux variable : à partir du {date} (période 2), le taux est {benchmark} + {addend}, recalculé à chaque période"
+      "floating": "Taux variable : à partir du {date} (période 2), le taux est {benchmark} + {addend}, recalculé à chaque période",
+      "composite": "Indexé sur l'inflation : à chaque période, le taux combine le taux fixe {fixedRate} avec {benchmark}, première période comprise"
     },
     "interestParts": {
       "fixed": "Intérêts fixes (1re période)",
@@ -442,7 +447,8 @@
       "PL_CPI_GUS_YOY": "Inflation IPC, 12 mois (GUS)",
       "PL_NBP_REFERENCE": "Taux de référence de la NBP",
       "US_CPI_U_NSA": "CPI-U, tous postes, non désaisonnalisé (BLS)",
-      "US_TBILL_13W_MMY": "Rendement des bons du Trésor à 13 semaines"
+      "US_TBILL_13W_MMY": "Rendement des bons du Trésor à 13 semaines",
+      "US_I_BOND_INFLATION": "Taux d'inflation semestriel de la série I (Trésor)"
     },
     "valuationRefusal": {
       "PURCHASE_OUTSIDE_SALE_WINDOW": "Cette série ne peut être achetée que du {from} au {to}. Ce lot a été acheté le {purchaseDate} ; il n'est donc pas valorisé.",
@@ -474,7 +480,9 @@
       "fixedFee": "Frais de remboursement anticipé : {amount} par obligation.",
       "forfeitAccrued": "En cas de remboursement anticipé, les intérêts courus de la période en cours sont perdus.",
       "floorAllPeriods": "Les frais ne ramènent jamais le produit sous la valeur nominale, quelle que soit la période.",
-      "floorFirstPeriod": "Seule la première période est protégée : les frais n'y ramènent pas le produit sous la valeur nominale, mais les périodes suivantes n'ont pas ce plancher."
+      "floorFirstPeriod": "Seule la première période est protégée : les frais n'y ramènent pas le produit sous la valeur nominale, mais les périodes suivantes n'ont pas ce plancher.",
+      "earliestMonths": "Remboursable à partir de {months, plural, one {# mois} other {# mois}} après la date d'émission.",
+      "forfeitLastMonths": "En cas de remboursement dans les {years, plural, one {# an} other {# ans}} suivant la date d'émission, les intérêts {months, plural, one {du dernier mois} other {des # derniers mois}} sont perdus."
     },
     "programs": {
       "OTS": "OTS : obligations d'épargne à 3 mois à taux fixe",
@@ -489,7 +497,9 @@
       "NOTE": "NOTE : obligations du Trésor à moyen terme, de 2 à 10 ans, coupon fixe semestriel",
       "BOND": "BOND : obligations du Trésor, 20 et 30 ans, coupon fixe semestriel",
       "TIPS": "TIPS : titres du Trésor protégés contre l'inflation, capital indexé sur le CPI-U",
-      "FRN": "FRN : obligations du Trésor à taux variable, 2 ans, intérêts trimestriels"
+      "FRN": "FRN : obligations du Trésor à taux variable, 2 ans, intérêts trimestriels",
+      "I": "I : obligations d'épargne série I, 30 ans, taux fixe plus inflation semestrielle",
+      "EE": "EE : obligations d'épargne série EE, 30 ans, taux fixe, doublées à 20 ans"
     },
     "series": {
       "title": "Vos séries",

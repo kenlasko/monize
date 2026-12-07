@@ -41,7 +41,9 @@
       "benchmark": "{benchmark} + {addend}",
       "floor": "基准下限 {floor}",
       "daily": "每日：{benchmark} + {addend}",
-      "discount": "相对面值的折价"
+      "discount": "相对面值的折价",
+      "fixedFor": "前{years, plural, one {#年} other {#年}}",
+      "composite": "固定{fixedRate}与{benchmark}组合"
     },
     "capitalization": {
       "NONE": "每期支付",
@@ -51,9 +53,13 @@
       "none": "仅到期赎回",
       "onDemand": "可随时申请",
       "fee": "每张债券手续费 {amount}",
-      "forfeit": "当期已累计的利息将被扣除"
+      "forfeit": "当期已累计的利息将被扣除",
+      "afterMonths": "{months, plural, one {#个月} other {#个月}}后",
+      "forfeitLastMonths": "{years, plural, one {#年} other {#年}}内损失最后{months, plural, one {#个月} other {#个月}}的利息"
     },
-    "couponsNotReinvested": "息票不再投资"
+    "couponsNotReinvested": "息票不再投资",
+    "perReferenceAmount": "每购买{amount}",
+    "rateNotAnnounced": "{years, plural, one {#年} other {#年}}后的利率尚未公布"
   },
   "history": {
     "loading": "正在加载历史...",
