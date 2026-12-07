@@ -6,10 +6,7 @@ import { ObjectLiteral, Repository, SelectQueryBuilder } from "typeorm";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { BudgetCategory } from "./entities/budget-category.entity";
-import {
-  budgetCategoryOwners,
-  CategoryTreeNode,
-} from "./budget-category-rollup.util";
+import { readCategoryOwners } from "./budget-category-rollup.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import type { BudgetPaceInput } from "./budget-velocity";
 import { roundMoney, sumMoney } from "../common/round.util";
@@ -480,26 +477,6 @@ export function emptyCategorySpending(currency: string): CategorySpending & {
  */
 const PROVISIONAL_IDS_SQL =
   "ARRAY_AGG(DISTINCT t.id::text) FILTER (WHERE t.amount_is_provisional = true)";
-
-/**
- * The categories whose rows count on another category's line
- * (`budgetCategoryOwners`), read from the person's category tree only when a
- * line includes its subcategories: an empty map otherwise, with no query.
- */
-async function readCategoryOwners(
-  manager: Repository<Transaction>["manager"],
-  userId: string,
-  linedCategoryIds: readonly string[],
-  rollupCategoryIds: readonly string[],
-): Promise<Map<string, string>> {
-  if (rollupCategoryIds.length === 0) return new Map();
-  const tree: CategoryTreeNode[] = await manager.query(
-    `SELECT id::text AS id, parent_id::text AS "parentId"
-       FROM categories WHERE user_id = $1`,
-    [userId],
-  );
-  return budgetCategoryOwners(linedCategoryIds, rollupCategoryIds, tree);
-}
 
 /**
  * `queryCategorySpending` over one range, with the figures kept apart per

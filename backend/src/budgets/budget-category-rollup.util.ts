@@ -1,3 +1,5 @@
+import type { EntityManager } from "typeorm";
+
 /**
  * Which budget line a category's rows count on, when lines may include their
  * subcategories (`docs/specs/budget-subcategory-rollup.md` section 2,
@@ -54,4 +56,24 @@ export function budgetCategoryOwners(
     }
   }
   return owners;
+}
+
+/**
+ * `budgetCategoryOwners` over the person's category tree, read only when a
+ * line includes its subcategories: an empty map otherwise, with no query.
+ * `manager` is the caller's scoped transaction's.
+ */
+export async function readCategoryOwners(
+  manager: Pick<EntityManager, "query">,
+  userId: string,
+  linedCategoryIds: readonly string[],
+  rollupCategoryIds: readonly string[],
+): Promise<Map<string, string>> {
+  if (rollupCategoryIds.length === 0) return new Map();
+  const tree: CategoryTreeNode[] = await manager.query(
+    `SELECT id::text AS id, parent_id::text AS "parentId"
+       FROM categories WHERE user_id = $1`,
+    [userId],
+  );
+  return budgetCategoryOwners(linedCategoryIds, rollupCategoryIds, tree);
 }

@@ -3745,6 +3745,89 @@ describe("BudgetsService", () => {
       expect(rent!.percentUsed).toBe(90);
     });
 
+    it("reports a subcategory's status from the line that includes it (INV-BUDGET-004)", async () => {
+      budgetsRepository.findOne.mockResolvedValue({
+        ...mockBudget,
+        categories: [
+          {
+            ...mockBudgetCategory,
+            id: "bc-gifts",
+            categoryId: "gifts",
+            amount: 300,
+            isIncome: false,
+            includeSubcategories: true,
+            category: { name: "Gifts and Donations" },
+          },
+          {
+            ...mockBudgetCategory,
+            id: "bc-birthdays",
+            categoryId: "birthdays",
+            amount: 150,
+            isIncome: false,
+            includeSubcategories: false,
+            category: { name: "Birthdays" },
+          },
+        ],
+      });
+      const tree = [
+        { id: "gifts", parentId: null },
+        { id: "charity", parentId: "gifts" },
+        { id: "birthdays", parentId: "gifts" },
+        { id: "other", parentId: null },
+      ];
+      const answer = async (sql: string) =>
+        sql.includes("FROM budgets")
+          ? [
+              {
+                currency_code: TEST_BUDGET_CURRENCY,
+                lined_category_ids: ["gifts", "birthdays"],
+                rollup_category_ids: ["gifts"],
+              },
+            ]
+          : sql.includes("FROM categories")
+            ? tree
+            : [];
+      (
+        transactionsRepository.manager as unknown as { query: jest.Mock }
+      ).query.mockImplementation(answer);
+      scopedManager.query.mockImplementation(answer);
+      transactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder({
+          getRawMany: jest
+            .fn()
+            .mockResolvedValue([
+              spendingRow("gifts", "-10"),
+              spendingRow("charity", "-50"),
+              spendingRow("birthdays", "-120"),
+            ]),
+        }),
+      );
+      splitsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder({ getRawMany: jest.fn().mockResolvedValue([]) }),
+      );
+
+      const result = await service.getCategoryBudgetStatus("user-1", [
+        "charity",
+        "birthdays",
+        "other",
+      ]);
+
+      // Charity has no line: it reads the Gifts line, which holds its rows.
+      expect(result.get("charity")).toMatchObject({
+        budgeted: 300,
+        spent: 60,
+        lineCategoryId: "gifts",
+        lineCategoryName: "Gifts and Donations",
+      });
+      // Birthdays has its own line, which keeps its rows.
+      expect(result.get("birthdays")).toMatchObject({
+        budgeted: 150,
+        spent: 120,
+        lineCategoryId: "birthdays",
+      });
+      expect(result.has("other")).toBe(false);
+    });
+
     it("excludes income categories from the result", async () => {
       const budgetWithIncomeAndExpense = {
         ...mockBudget,

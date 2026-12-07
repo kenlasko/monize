@@ -61,6 +61,7 @@ import {
   budgetExcludedAccountIds,
   transferCountsAgainstBudget,
 } from "./budget-spending.util";
+import { readCategoryOwners } from "./budget-category-rollup.util";
 import {
   budgetPaceWindow,
   projectBudgetSpending,
@@ -126,6 +127,11 @@ export interface CategoryActualRow {
   budgetCategoryId: string;
   categoryId: string | null;
   categoryName: string;
+  /**
+   * The line also counts the subcategories no closer line covers
+   * (INV-BUDGET-004), so `spent` is more than its own category's rows.
+   */
+  includeSubcategories: boolean;
   budgeted: number;
   spent: number;
   remaining: number;
@@ -1492,6 +1498,13 @@ export class BudgetsService {
         budgetedComplete: boolean;
         missingRatePairs: string[];
         budgetedMissingRatePairs: string[];
+        /**
+         * The category of the line the figures are, and its name: the asked
+         * category's own, or the ancestor's whose line includes it
+         * (INV-BUDGET-004).
+         */
+        lineCategoryId: string;
+        lineCategoryName: string;
       }
     >
   > {
@@ -1506,6 +1519,8 @@ export class BudgetsService {
         budgetedComplete: boolean;
         missingRatePairs: string[];
         budgetedMissingRatePairs: string[];
+        lineCategoryId: string;
+        lineCategoryName: string;
       }
     >();
 
@@ -1522,23 +1537,48 @@ export class BudgetsService {
       periodEnd,
     );
 
-    for (const breakdown of categoryBreakdown) {
-      if (
-        breakdown.categoryId &&
-        categoryIds.includes(breakdown.categoryId) &&
-        !breakdown.isIncome
-      ) {
-        result.set(breakdown.categoryId, {
-          budgeted: breakdown.budgeted,
-          spent: breakdown.spent,
-          remaining: breakdown.remaining,
-          percentUsed: breakdown.percentUsed,
-          valuationComplete: breakdown.valuationComplete,
-          budgetedComplete: breakdown.budgetedComplete,
-          missingRatePairs: breakdown.missingRatePairs,
-          budgetedMissingRatePairs: breakdown.budgetedMissingRatePairs,
-        });
-      }
+    // A subcategory a line includes reports that line's figures, the line its
+    // rows count on (INV-BUDGET-004), over the budget's whole set of lines.
+    const lines = budget.categories ?? [];
+    const lineCategoryIds = (filter: (bc: BudgetCategory) => boolean) =>
+      lines
+        .filter((bc) => bc.categoryId !== null && filter(bc))
+        .map((bc) => bc.categoryId as string);
+    const owners = await withScopedDb(this.dataSource, (m) =>
+      readCategoryOwners(
+        m,
+        userId,
+        lineCategoryIds(() => true),
+        lineCategoryIds((bc) => bc.includeSubcategories),
+      ),
+    );
+    const expenseLines = new Map(
+      categoryBreakdown
+        .filter((b) => b.categoryId !== null && !b.isIncome)
+        .map((b) => [b.categoryId as string, b]),
+    );
+
+    for (const categoryId of new Set(categoryIds)) {
+      const lineCategoryId = expenseLines.has(categoryId)
+        ? categoryId
+        : owners.get(categoryId);
+      const breakdown =
+        lineCategoryId === undefined
+          ? undefined
+          : expenseLines.get(lineCategoryId);
+      if (lineCategoryId === undefined || breakdown === undefined) continue;
+      result.set(categoryId, {
+        budgeted: breakdown.budgeted,
+        spent: breakdown.spent,
+        remaining: breakdown.remaining,
+        percentUsed: breakdown.percentUsed,
+        valuationComplete: breakdown.valuationComplete,
+        budgetedComplete: breakdown.budgetedComplete,
+        missingRatePairs: breakdown.missingRatePairs,
+        budgetedMissingRatePairs: breakdown.budgetedMissingRatePairs,
+        lineCategoryId,
+        lineCategoryName: breakdown.categoryName,
+      });
     }
 
     return result;
@@ -1693,6 +1733,7 @@ export class BudgetsService {
         budgetCategoryId: bc.id,
         categoryId: bc.categoryId,
         categoryName,
+        includeSubcategories: bc.includeSubcategories === true,
         planned,
         budgeted,
         spent,

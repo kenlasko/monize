@@ -67,6 +67,15 @@ its owner before folding. Conversion, missing rates, provisional counts,
 trading charges and the pace figures are therefore the owner's, unchanged in
 kind.
 
+**A category's budget status** (`POST /budgets/category-budget-status`, read
+by the transactions page and the category widget) answers a subcategory a
+line includes with that line's figures, naming the line in
+`lineCategoryId` / `lineCategoryName`; a category with its own line answers
+with its own. **The assistant and MCP** (`getLlmBudgetStatus`) list the lines
+that include their subcategories in `categoriesIncludingSubcategories`, so a
+parent's figure is never read as that category's rows alone. Each summary
+line carries `includeSubcategories`.
+
 **Transfer categories.** A subcategory has its parent's type. A descendant
 owned by a line on a Transfer category is read on that line's transfer basis,
 and is taken off the per-account transfer lines and the
