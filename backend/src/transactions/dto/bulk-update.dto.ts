@@ -152,7 +152,7 @@ export class BulkUpdateFilterDto extends RegisterNarrowingFiltersDto {
   @ApiPropertyOptional({ description: "Filter by tag IDs" })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(100)
+  @ArrayMaxSize(MAX_FILTER_IDS)
   @IsUUID("4", { each: true })
   tagIds?: string[];
 }
@@ -272,7 +272,7 @@ export class BulkUpdateDto extends BulkSelectionDto {
   })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(100)
+  @ArrayMaxSize(MAX_FILTER_IDS)
   @IsString({ each: true })
   @MaxLength(40, { each: true })
   categoryFilterIds?: string[];

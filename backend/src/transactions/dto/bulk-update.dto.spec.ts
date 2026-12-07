@@ -53,11 +53,11 @@ describe("BulkUpdateDto filter fields", () => {
     expect(errors).toHaveLength(0);
   });
 
-  it("rejects more than 100 tagIds", async () => {
+  it("rejects more tagIds than the register can send", async () => {
     const dto = buildDto({
       mode: "filter",
       filters: {
-        tagIds: Array.from({ length: 101 }, () => uuid),
+        tagIds: Array.from({ length: MAX_FILTER_IDS + 1 }, () => uuid),
       },
       description: "x",
     });
@@ -67,11 +67,11 @@ describe("BulkUpdateDto filter fields", () => {
     expect(constraintNames(errors)).toContain("arrayMaxSize");
   });
 
-  it("accepts exactly 100 tagIds", async () => {
+  it("accepts as many tagIds as the register can send", async () => {
     const dto = buildDto({
       mode: "filter",
       filters: {
-        tagIds: Array.from({ length: 100 }, () => uuid),
+        tagIds: Array.from({ length: MAX_FILTER_IDS }, () => uuid),
       },
       description: "x",
     });
@@ -214,16 +214,30 @@ describe("BulkUpdateDto categoryFilterIds", () => {
     expect(errors).toHaveLength(0);
   });
 
-  it("rejects more than 100 categoryFilterIds", async () => {
+  it("rejects more categoryFilterIds than the register can send", async () => {
     const dto = buildDto({
       mode: "ids",
       transactionIds: [uuid],
-      categoryFilterIds: Array.from({ length: 101 }, () => uuid),
+      categoryFilterIds: Array.from({ length: MAX_FILTER_IDS + 1 }, () => uuid),
       categoryId: uuid,
     });
 
     const errors = await validate(dto);
 
     expect(constraintNames(errors)).toContain("arrayMaxSize");
+  });
+
+  // page.tsx sends the register's whole category filter as categoryFilterIds;
+  // capped at 100, a select-all under a 150-category filter the register
+  // listed was refused.
+  it("accepts as many categoryFilterIds as the register can send", async () => {
+    const dto = buildDto({
+      mode: "filter",
+      filters: { categoryIds: Array.from({ length: 150 }, () => uuid) },
+      categoryFilterIds: Array.from({ length: MAX_FILTER_IDS }, () => uuid),
+      categoryId: uuid,
+    });
+
+    expect(await validate(dto)).toHaveLength(0);
   });
 });
