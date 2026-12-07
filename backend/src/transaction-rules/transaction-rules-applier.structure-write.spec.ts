@@ -579,12 +579,13 @@ describe("TransactionRulesApplierService structure writes", () => {
         ]),
       );
 
-      expect(lockAccountsForBalanceWrite).toHaveBeenCalledTimes(1);
-      expect(lockAccountsForBalanceWrite).toHaveBeenCalledWith(
-        h.m,
-        [LOAN],
-        USER,
-      );
+      // The planner's lock comes first, before any write; the conversion
+      // takes the same lock again before it reads the target (re-entrant in
+      // one transaction), never another account.
+      expect((lockAccountsForBalanceWrite as jest.Mock).mock.calls).toEqual([
+        [h.m, [LOAN], USER],
+        [h.m, [LOAN], USER],
+      ]);
       expect(order[0]).toBe("lock");
       expect(order).toEqual(
         expect.arrayContaining(["update", "save", "insert"]),
