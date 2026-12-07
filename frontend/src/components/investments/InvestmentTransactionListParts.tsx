@@ -248,6 +248,20 @@ export function InvestmentPriceValue({
   );
 }
 
+/**
+ * The figure the Total column prints, before its currency: a redemption's
+ * accrued interest moved with its proceeds, so the register shows what the
+ * cash account received rather than the stored proceeds, which are only part
+ * of it. The row's cell and the Pebble sidebar's headline both read it.
+ */
+export function investmentRowTotal(
+  tx: Pick<InvestmentTransaction, 'action' | 'totalAmount' | 'accruedInterest'>,
+): number {
+  return supportsAccruedInterest(tx.action)
+    ? redemptionTotalWithInterest(tx.totalAmount, tx.accruedInterest)
+    : tx.totalAmount;
+}
+
 export function InvestmentTotalValue({
   tx,
   formatCurrency,
@@ -260,15 +274,7 @@ export function InvestmentTotalValue({
   const amountCurrency = rowAmountCurrency(tx);
   return (
     <>
-      {formatCurrency(
-        // A redemption's accrued interest moved with its proceeds, so the
-        // register shows what the cash account received rather than the
-        // stored proceeds, which are only part of it.
-        supportsAccruedInterest(tx.action)
-          ? redemptionTotalWithInterest(tx.totalAmount, tx.accruedInterest)
-          : tx.totalAmount,
-        amountCurrency ?? undefined,
-      )}
+      {formatCurrency(investmentRowTotal(tx), amountCurrency ?? undefined)}
       {amountCurrency && amountCurrency !== defaultCurrency && (
         <span className="ml-1 font-normal">{amountCurrency}</span>
       )}

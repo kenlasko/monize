@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { RowActions } from '@/components/ui/row-actions/RowActions';
 import { InvestmentTransaction } from '@/types/investment';
@@ -23,6 +23,9 @@ import {
   useInvestmentActionInfo,
   type InvestmentActionInfo,
 } from '@/components/investments/InvestmentTransactionListParts';
+import { usePebbleFirstBlockOffset } from '@/components/transactions/variants/PebbleInspectorFrame';
+import { InvestmentPebbleInspector } from './InvestmentPebbleInspector';
+import { SecurityAvatar } from './SecurityAvatar';
 
 type FormatCurrency = (amount: number, currencyCode?: string, fractionDigits?: number) => string;
 
@@ -40,7 +43,10 @@ export interface InvestmentPebbleRegisterProps {
   defaultCurrency: string;
   formatCurrency: FormatCurrency;
   formatQuantity: (value: number) => string;
-  /** The list's long-press handlers: a click edits, a long press opens the sheet. */
+  /**
+   * The list's long-press handlers: a click inspects the trade where the
+   * sidebar is shown and edits it elsewhere; a long press opens the sheet.
+   */
   getRowHandlers: (tx: InvestmentTransaction) => LongPressRowHandlers;
   onEdit?: (tx: InvestmentTransaction) => void;
   onDuplicate?: (tx: InvestmentTransaction) => void;
@@ -48,6 +54,18 @@ export interface InvestmentPebbleRegisterProps {
   onDeleteClick: (tx: InvestmentTransaction) => void;
   /** This surface offers row actions; the row then draws them, as the tier row's Actions cell does. */
   hasActions: boolean;
+  /** This surface deletes trades, so the sidebar offers Delete. */
+  canDelete: boolean;
+  /**
+   * The selected-trade sidebar is shown (from `lg`, issue #2903). A click and
+   * Enter then select the row for it, and the row's own action buttons give
+   * way to the sidebar's, as the cash register's Pebble rows do.
+   */
+  inspectorVisible: boolean;
+  /** The selected trade; the first row when none is, or the selected one left the page. */
+  inspectedId: string | null;
+  /** Selects a trade for the sidebar (Enter on a row; a click goes through `getRowHandlers`). */
+  onInspect: (tx: InvestmentTransaction) => void;
   onCycleStatus: (tx: InvestmentTransaction) => void;
   /** The register's hidden columns; each is absent from the row too. */
   hidden: ReadonlySet<HideableColumn<'investmentRegister'>>;
@@ -62,64 +80,63 @@ interface PebbleTradeRowProps {
   actionInfo: InvestmentActionInfo;
   accountName: string | undefined;
   isFuture: boolean;
+  /** The row is the sidebar's: drawn on the inked fill, as the cash register's selected row is. */
+  inspected: boolean;
   p: InvestmentPebbleRegisterProps;
   actionLabels: { edit: string; duplicate: string; delete: string };
-}
-
-/** The security's initial on a round disc, as Pebble's payee avatar draws a payee's. */
-function SecurityAvatar({ symbol }: { symbol: string | undefined }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="h-9 w-9 text-sm shrink-0 rounded-full flex items-center justify-center font-bold bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-100"
-    >
-      {(symbol ?? '-').trim().charAt(0).toUpperCase() || '-'}
-    </span>
-  );
 }
 
 /**
  * One trade. It shows the figures the tier row shows, through the same three
  * renderers, so a SPLIT's ratio, an unpriced row and a redemption's total read
- * the same in every layout. A click edits the trade, as the tier row does;
- * there is no inspector (issue #2510), so the row keeps the tier row's Edit,
- * Duplicate and Delete buttons, the one pointer- and keyboard-reachable way
- * to them besides the long-press sheet.
+ * the same in every layout.
+ *
+ * Where the sidebar is shown (from `lg`, issue #2903) a click and Enter
+ * select the trade for it, as the cash register's Pebble row does, and the
+ * sidebar carries Edit, Duplicate and Delete. Below `lg` there is no sidebar:
+ * a click edits the trade, as the tier row does, and the row keeps the tier
+ * row's Edit, Duplicate and Delete buttons, the one pointer- and
+ * keyboard-reachable way to them besides the long-press sheet.
  */
-function PebbleTradeRow({ tx, actionInfo, accountName, isFuture, p, actionLabels }: PebbleTradeRowProps) {
+function PebbleTradeRow({ tx, actionInfo, accountName, isFuture, inspected, p, actionLabels }: PebbleTradeRowProps) {
   const isVoid = tx.status === TransactionStatus.VOID;
   const voidText = isVoid ? 'line-through' : '';
   const isVisible = (id: string) => !(p.hidden as ReadonlySet<string>).has(id);
   const symbol = tx.security?.symbol;
-  const { onEdit } = p;
+  const { onEdit, onInspect } = p;
+  const activate = p.inspectorVisible ? () => onInspect(tx) : onEdit ? () => onEdit(tx) : null;
+  // On the inked fill every text takes the row's own colour, dimmed for the
+  // secondary lines, rather than a tone chosen for a white row.
+  const muted = inspected ? 'opacity-70' : 'text-gray-500 dark:text-gray-400';
   return (
     <li
       data-testid="pebble-trade-row"
       {...p.getRowHandlers(tx)}
-      tabIndex={onEdit ? 0 : undefined}
+      tabIndex={activate ? 0 : undefined}
+      aria-current={inspected ? 'true' : undefined}
       onKeyDown={
-        onEdit
+        activate
           ? (e) => {
               // A key on the status button is the button's, not the row's.
               if (e.target !== e.currentTarget) return;
-              activateOnKey(() => onEdit(tx))(e);
+              activateOnKey(activate)(e);
             }
           : undefined
       }
-      className={`ui-pebble-row flex items-center gap-3 sm:gap-3.5 min-h-[60px] px-3 sm:px-3.5 py-2 rounded-2xl select-none touch-manipulation border-t border-gray-100 first:border-t-0 dark:border-gray-800 ${HOVER_ROW_ON_PAGE} ${onEdit ? `cursor-pointer ${INTERACTIVE_ROW_FOCUS_CLASS}` : ''} ${isVoid ? 'opacity-50' : ''} ${isFuture && !isVoid ? 'opacity-60' : ''}`}
+      className={`ui-pebble-row flex items-center gap-3 sm:gap-3.5 min-h-[60px] px-3 sm:px-3.5 py-2 rounded-2xl select-none touch-manipulation border-t border-gray-100 first:border-t-0 dark:border-gray-800 ${inspected ? 'bg-gray-900 text-gray-50 dark:bg-gray-100 dark:text-gray-900' : HOVER_ROW_ON_PAGE} ${activate ? `cursor-pointer ${INTERACTIVE_ROW_FOCUS_CLASS}` : ''} ${isVoid ? 'opacity-50' : ''} ${isFuture && !isVoid ? 'opacity-60' : ''}`}
     >
-      <SecurityAvatar symbol={symbol} />
+      <SecurityAvatar symbol={symbol} onInk={inspected} />
       <span className="min-w-0 flex-1 sm:flex-[3_1_0%]">
         <span className="flex items-baseline gap-2 min-w-0">
-          <span className={`truncate font-semibold text-[15px] text-gray-900 dark:text-gray-100 ${voidText}`}>
+          <span className={`truncate font-semibold text-[15px] ${inspected ? '' : 'text-gray-900 dark:text-gray-100'} ${voidText}`}>
             {symbol || '-'}
           </span>
-          <span className={`min-w-0 truncate text-sm font-medium ${actionInfo.color}`}>
+          <span className={`min-w-0 truncate text-sm font-medium ${inspected ? 'opacity-80' : actionInfo.color}`}>
             {actionInfo.label}
           </span>
         </span>
         {tx.security?.name && (
-          <span className="block truncate text-xs text-gray-500 dark:text-gray-400" title={tx.security.name}>
+          <span className={`block truncate text-xs ${muted}`} title={tx.security.name}>
             {tx.security.name}
           </span>
         )}
@@ -128,12 +145,12 @@ function PebbleTradeRow({ tx, actionInfo, accountName, isFuture, p, actionLabels
             Pebble row does: the same tappable control, never the row's click. */}
         {isVisible('status') && (
           <span className="sm:hidden block -ml-1 [&>button]:text-xs [&>button]:px-2">
-            <StatusCellButton status={tx.status} dense={false} onCycle={() => p.onCycleStatus(tx)} disabled={tx.account?.isClosed === true} />
+            <StatusCellButton status={tx.status} dense={false} onInk={inspected} onCycle={() => p.onCycleStatus(tx)} disabled={tx.account?.isClosed === true} />
           </span>
         )}
       </span>
       {(isVisible('shares') || isVisible('price')) && (
-        <span className={`hidden md:flex flex-col items-end shrink-0 text-sm text-gray-500 dark:text-gray-400 ${voidText}`}>
+        <span className={`hidden md:flex flex-col items-end shrink-0 text-sm ${muted} ${voidText}`}>
           <span className="whitespace-nowrap">
             {isVisible('shares') && (
               <span>
@@ -149,18 +166,20 @@ function PebbleTradeRow({ tx, actionInfo, accountName, isFuture, p, actionLabels
           </span>
         </span>
       )}
-      <span className="hidden lg:block min-w-0 lg:flex-[2_1_0%] truncate text-sm text-gray-500 dark:text-gray-400" title={accountName}>
+      {/* The sidebar beside the list from `lg` names the account, so the row
+          leaves it out until `xl` gives the columns room again. */}
+      <span className={`hidden xl:block min-w-0 xl:flex-[2_1_0%] truncate text-sm ${muted}`} title={accountName}>
         {accountName || '-'}
       </span>
       {isVisible('status') && (
         <span className="hidden sm:flex shrink-0 w-24 justify-start">
-          <StatusCellButton status={tx.status} dense={false} onCycle={() => p.onCycleStatus(tx)} disabled={tx.account?.isClosed === true} />
+          <StatusCellButton status={tx.status} dense={false} onInk={inspected} onCycle={() => p.onCycleStatus(tx)} disabled={tx.account?.isClosed === true} />
         </span>
       )}
-      <span className={`shrink-0 text-right font-semibold text-[15px] sm:min-w-28 whitespace-nowrap text-gray-900 dark:text-gray-100 ${voidText}`}>
+      <span className={`shrink-0 text-right font-semibold text-[15px] sm:min-w-28 whitespace-nowrap ${inspected ? '' : 'text-gray-900 dark:text-gray-100'} ${voidText}`}>
         <InvestmentTotalValue tx={tx} formatCurrency={p.formatCurrency} defaultCurrency={p.defaultCurrency} />
       </span>
-      {p.hasActions && (
+      {p.hasActions && !p.inspectorVisible && (
         <span className="hidden sm:flex shrink-0" onClick={(e) => e.stopPropagation()}>
           <RowActions
             actions={buildInvestmentTxActions(tx, actionLabels, {
@@ -185,7 +204,10 @@ function PebbleTradeRow({ tx, actionInfo, accountName, isFuture, p, actionLabels
  * The day title carries the date alone. A trade register has no running
  * balance, and a day's net across trades would be a client-side sum of rows
  * in their own currencies (`frontend/CLAUDE.md`, "An investment row's money").
- * There is no inspector: a click opens the editor, as the tier row does.
+ *
+ * From `lg` the selected trade's details float beside the list in the cash
+ * register's sidebar (`InvestmentPebbleInspector`, issue #2903); below it a
+ * click opens the editor, as the tier row does.
  */
 export function InvestmentPebbleRegister(p: InvestmentPebbleRegisterProps) {
   const t = useTranslations('transactions');
@@ -198,6 +220,12 @@ export function InvestmentPebbleRegister(p: InvestmentPebbleRegisterProps) {
   };
   const locale = useLocale();
   const actionInfoFor = useInvestmentActionInfo();
+  const registerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const inspected =
+    p.transactions.find((tx) => tx.id === p.inspectedId) ?? p.transactions[0] ?? null;
+  const showInspector = p.inspectorVisible && !!inspected;
+  usePebbleFirstBlockOffset(registerRef, listRef, showInspector, p.transactions);
 
   if (p.transactions.length === 0) {
     return (
@@ -256,6 +284,7 @@ export function InvestmentPebbleRegister(p: InvestmentPebbleRegisterProps) {
         actionInfo={actionInfoFor(tx.action)}
         accountName={p.accountMap.get(tx.accountId)}
         isFuture={tx.transactionDate > p.today}
+        inspected={showInspector && inspected?.id === tx.id}
         p={p}
         actionLabels={actionLabels}
       />,
@@ -264,9 +293,25 @@ export function InvestmentPebbleRegister(p: InvestmentPebbleRegisterProps) {
   flush();
 
   return (
-    <div className="ui-pebble-register px-4 pb-4">
-      {p.sortStrip}
-      {nodes}
+    <div ref={registerRef} className="ui-pebble-register flex items-start gap-6 px-4 pb-4">
+      <div ref={listRef} className="min-w-0 flex-1">
+        {p.sortStrip}
+        {nodes}
+      </div>
+      {showInspector && (
+        <InvestmentPebbleInspector
+          tx={inspected}
+          actionInfo={actionInfoFor(inspected.action)}
+          accountName={p.accountMap.get(inspected.accountId)}
+          defaultCurrency={p.defaultCurrency}
+          formatCurrency={p.formatCurrency}
+          formatQuantity={p.formatQuantity}
+          onCycleStatus={p.onCycleStatus}
+          onEdit={p.onEdit}
+          onDuplicate={p.onDuplicate}
+          onDeleteClick={p.canDelete ? p.onDeleteClick : undefined}
+        />
+      )}
     </div>
   );
 }
