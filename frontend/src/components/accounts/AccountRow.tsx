@@ -11,7 +11,8 @@ import {
 import { Account, AccountType } from '@/types/account';
 import { AccountTypePill, AccountTypeIcon } from '@/lib/account-type-meta';
 import { hasAccountDetailView } from '@/lib/account-detail-views';
-import { InstitutionLogo, InstitutionLogoData } from '@/components/institutions/InstitutionLogo';
+import type { InstitutionLogoData } from '@/components/institutions/InstitutionLogo';
+import { AccountLogo } from '@/components/accounts/shared/AccountLogo';
 import { RowActions } from '@/components/ui/row-actions/RowActions';
 import type { LongPressRowHandlers } from '@/hooks/useLongPress';
 import type { RowAction } from '@/components/ui/row-actions/rowAction';
@@ -685,8 +686,10 @@ export const AccountRow = memo(function AccountRow({
               lists. */}
           <div className={`${cellPadding} grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 items-start`}>
             {/* The brand slot the tier row shows at this density: the
-                institution's favicon, falling back to the account-type icon. */}
-            <InstitutionLogo
+                account's own icon, else the institution's favicon, falling
+                back to the account-type icon. */}
+            <AccountLogo
+              icon={account.icon}
               institution={institution}
               size={20}
               className="mt-0.5"
@@ -784,7 +787,8 @@ export const AccountRow = memo(function AccountRow({
         >
           <div className="flex items-center text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300">
             {density !== 'dense' && (
-              <InstitutionLogo
+              <AccountLogo
+                icon={account.icon}
                 institution={institution}
                 size={20}
                 className="mr-2"

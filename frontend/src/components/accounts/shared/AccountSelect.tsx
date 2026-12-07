@@ -23,12 +23,13 @@ export const AccountSelect = forwardRef<HTMLSelectElement, AccountSelectProps>(
     const institutionLogos = useInstitutionLogos();
     const decorated = useMemo(
       () =>
-        options.map(({ accountType, institutionId, ...option }) =>
+        options.map(({ accountType, institutionId, icon, ...option }) =>
           accountType
             ? {
                 ...option,
                 icon: (
                   <AccountPickerIcon
+                    icon={icon}
                     institution={institutionId ? institutionLogos.get(institutionId) : undefined}
                     accountType={accountType}
                   />

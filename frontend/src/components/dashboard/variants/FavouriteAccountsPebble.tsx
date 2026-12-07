@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { CARD_CLASS } from '@/components/ui/Card';
-import { InstitutionLogo } from '@/components/institutions/InstitutionLogo';
+import { AccountLogo } from '@/components/accounts/shared/AccountLogo';
 import { TINT_CLASS } from '@/lib/tint-class';
 import { WidgetHeading } from '../widget-meta';
 import { FavouriteAccountsStandard, ReorderToggle } from './FavouriteAccountsStandard';
@@ -19,10 +19,20 @@ const AVATAR_TINTS = [
   '[--widget-tint:var(--chart-6)]',
 ];
 
-/** The round mark at a row's left: the institution's logo, when it has one, replaces the letter disc. */
+/**
+ * The round mark at a row's left: the account's own icon, else the
+ * institution's logo when it has one, replaces the letter disc.
+ */
 function AccountAvatar({ row, index }: { row: FavouriteAccountRow; index: number }) {
-  if (row.institutionLogo?.hasLogo) {
-    return <InstitutionLogo institution={row.institutionLogo} size={40} className="h-10 w-10 flex-shrink-0" />;
+  if (row.icon || row.institutionLogo?.hasLogo) {
+    return (
+      <AccountLogo
+        icon={row.icon}
+        institution={row.institutionLogo}
+        size={40}
+        className="h-10 w-10 flex-shrink-0"
+      />
+    );
   }
   return (
     <span

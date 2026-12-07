@@ -1144,8 +1144,7 @@
     "unpriceable": "\"{{ name }}\" ücreti hesaplanamıyor: ipoteğin orijinal anaparası yok. Önce başlangıçta borç alınan tutarı girin.",
     "ambiguousLine": "Planlı ödemede \"{{ name }}\" ücretinin kategorisinde zaten birden fazla satır var. Önce fazla satırları planlı ödemeden kaldırın.",
     "mortgageOnly": "Yalnızca ipotek hesaplarının ücretleri olabilir.",
-    "mortgageScheduleOnly": "Ücretler yalnızca planlı ödemesi olan bir ipoteğe eklenebilir.",
-    "paymentMatchingUnsupported": "Ödeme eşleştirme, ücret içeren bir ipotek ödemesini henüz kapatamaz. Ödeme eşleştirmeyi kapatın veya ücretleri kaldırın."
+    "mortgageScheduleOnly": "Ücretler yalnızca planlı ödemesi olan bir ipoteğe eklenebilir."
   },
   "help": {
     "pageNotFound": "Yardım sayfası bulunamadı",

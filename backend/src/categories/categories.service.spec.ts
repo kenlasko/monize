@@ -211,6 +211,35 @@ describe("CategoriesService", () => {
       expect(result.name).toBe("Food");
     });
 
+    it("runs beforeWrite before the INSERT, and a refusal there writes nothing", async () => {
+      const order: string[] = [];
+      categoriesRepository.save.mockImplementation(() => {
+        order.push("save");
+        return Promise.resolve({ id: "new-cat", name: "Food" });
+      });
+      const beforeWrite = jest.fn().mockImplementation(() => {
+        order.push("beforeWrite");
+        return Promise.resolve();
+      });
+
+      await service.create("user-1", { name: "Food" }, { beforeWrite });
+      expect(order).toEqual(["beforeWrite", "save"]);
+      // The INSERT's own manager: a hook run on any other transaction would
+      // take its FOR SHARE locks where the write cannot see them.
+      expect(beforeWrite).toHaveBeenCalledWith(txManager);
+
+      categoriesRepository.save.mockClear();
+      const refusal = new Error("revoked");
+      await expect(
+        service.create(
+          "user-1",
+          { name: "Food" },
+          { beforeWrite: jest.fn().mockRejectedValue(refusal) },
+        ),
+      ).rejects.toBe(refusal);
+      expect(categoriesRepository.save).not.toHaveBeenCalled();
+    });
+
     it("creates a subcategory when parentId is specified and parent exists", async () => {
       const dto = { name: "Organic", parentId: "cat-1" };
       categoriesRepository.findOne.mockResolvedValue(mockCategory);

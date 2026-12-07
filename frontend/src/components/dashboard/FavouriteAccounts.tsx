@@ -219,6 +219,7 @@ export function FavouriteAccounts({ accounts, brokerageMarketValues, unpricedHol
       name: logical?.displayName ?? account.name,
       institution: account.institution || null,
       institutionLogo: account.institutionId ? institutionsById.get(account.institutionId) : undefined,
+      icon: account.icon ?? null,
       statementDueDay: isCard ? account.statementDueDay || null : null,
       statementSettlementDay: isCard ? account.statementSettlementDay || null : null,
       open: navigateTo(account),

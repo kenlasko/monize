@@ -144,6 +144,8 @@
   "form": {
     "accountName": "Nombre de Cuenta",
     "accountType": "Tipo de Cuenta",
+    "icon": "Icono",
+    "iconNone": "Sin icono",
     "currency": "Moneda",
     "currencyLocked": "La moneda está bloqueada porque esta cuenta ya tiene transacciones. Cambiarla redenominaría silenciosamente los saldos existentes.",
     "accountTypeKindLocked": "La moneda está bloqueada por las transacciones de esta cuenta, así que no puede cambiar entre Monedero cripto y un tipo de cuenta fiduciaria.",
@@ -863,8 +865,6 @@
     "unknownValue": "desconocido",
     "summaryPerPayment": "{value} por pago, {calculation}",
     "summaryAnnual": "{value} por año, {calculation}",
-    "paymentMatchingConflict": "La conciliación de pagos todavía no puede liquidar un pago que incluye gastos. Desactiva la conciliación de pagos o elimina los gastos.",
-    "paymentMatchingNote": "Esta hipoteca tiene una regla de conciliación de pagos. La conciliación de pagos todavía no puede liquidar un pago que incluye gastos, así que no se pueden añadir gastos mientras exista la regla.",
     "calculations": {
       "fixed": "Importe fijo",
       "percentCurrentBalance": "Porcentaje del saldo actual",

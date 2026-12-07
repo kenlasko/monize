@@ -656,11 +656,6 @@ export function MortgageFields({
             errors={loanFeeErrors}
             onCreateCategory={onCreateLoanFeeCategory}
           />
-          {paymentMatchingEnabled && loanFees.length > 0 && (
-            <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">
-              {t('loanFees.paymentMatchingConflict')}
-            </p>
-          )}
         </div>
       )}
     </div>

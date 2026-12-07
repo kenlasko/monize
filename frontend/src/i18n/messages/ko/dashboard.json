@@ -520,6 +520,7 @@
     "uncategorized": "미분류",
     "other": "기타",
     "insideOther": "{count, plural, other {기타에 # 카테고리}}",
+    "netRefunds": "순환불",
     "topLevelOnly": "최상위 카테고리",
     "topLevelOnlyHint": "하위 카테고리를 상위 카테고리에 합산합니다",
     "viewCallouts": "레이블",

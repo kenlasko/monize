@@ -135,6 +135,8 @@ export interface Account {
   accountNumber: string | null;
   institution: string | null;
   institutionId: string | null;
+  /** A Lucide icon name picked for the account; drawn instead of the institution's logo. */
+  icon?: string | null;
   openingBalance: number;
   currentBalance: number;
   creditLimit: number | null;
@@ -290,6 +292,7 @@ export interface CreateAccountData {
   accountNumber?: string;
   institution?: string;
   institutionId?: string | null;
+  icon?: string | null;
   openingBalance?: number;
   creditLimit?: number | null;
   interestRate?: number | null;

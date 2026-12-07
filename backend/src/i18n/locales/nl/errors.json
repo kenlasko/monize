@@ -1144,8 +1144,7 @@
     "unpriceable": "De kostenpost \"{{ name }}\" kan niet worden berekend: de hypotheek heeft geen oorspronkelijke hoofdsom. Voer eerst het oorspronkelijk geleende bedrag in.",
     "ambiguousLine": "De geplande betaling heeft al meerdere regels in de categorie van de kostenpost \"{{ name }}\". Verwijder eerst de extra regels uit de geplande betaling.",
     "mortgageOnly": "Alleen hypotheekrekeningen kunnen kosten hebben.",
-    "mortgageScheduleOnly": "Kosten kunnen alleen worden toegevoegd aan een hypotheek met een geplande betaling.",
-    "paymentMatchingUnsupported": "Betalingskoppeling kan een hypotheekbetaling met kosten nog niet verrekenen. Zet betalingskoppeling uit of verwijder de kosten."
+    "mortgageScheduleOnly": "Kosten kunnen alleen worden toegevoegd aan een hypotheek met een geplande betaling."
   },
   "help": {
     "pageNotFound": "Helppagina niet gevonden",

@@ -1,3 +1,4 @@
+import { ConflictException } from "@nestjs/common";
 import type { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 import { TransactionAttachment } from "@/attachments/entities/transaction-attachment.entity";
@@ -358,6 +359,197 @@ describe("Bulk actions from Income vs Expenses", () => {
           .every((t) => t.status !== TransactionStatus.VOID),
       ).toBe(true);
       expect(await balance()).toBe(-8);
+    });
+  });
+
+  it("changes the status of only the expense posting from the expense bar", async () => {
+    await withUserContext(userId, async () => {
+      const credit = await create(5);
+      const expense = await create(-8);
+      const data: BulkUpdateDto = {
+        ...income,
+        reportCategoryScope: { reportSide: IncomeExpenseSide.Expense },
+        status: TransactionStatus.CLEARED,
+      };
+      const preview = await service.previewReportBulk(userId, "update", data);
+      expect(preview).toMatchObject({ count: 1, partial: [] });
+      expect(
+        await service.bulkUpdate(userId, {
+          ...data,
+          previewDigest: preview.digest,
+        }),
+      ).toMatchObject({ updated: 1 });
+      const rows = await db.getRepository(Transaction).findBy({ userId });
+      expect(rows.find((t) => t.id === expense.id)?.status).toBe(
+        TransactionStatus.CLEARED,
+      );
+      expect(rows.find((t) => t.id === credit.id)?.status).toBe(
+        TransactionStatus.UNRECONCILED,
+      );
+      expect(await balance()).toBe(-3);
+    });
+  });
+
+  it("selects only the cleared income posting under a status filter", async () => {
+    await withUserContext(userId, async () => {
+      const cleared = await create(5, { status: TransactionStatus.CLEARED });
+      const pending = await create(6);
+      const expense = await create(-8, { status: TransactionStatus.CLEARED });
+      const data = {
+        ...income,
+        reportCategoryScope: {
+          reportSide: IncomeExpenseSide.Income,
+          statuses: [TransactionStatus.CLEARED],
+        },
+      };
+      const preview = await service.previewReportBulk(userId, "delete", data);
+      expect(preview).toMatchObject({ count: 1, partial: [] });
+      await service.bulkDelete(userId, {
+        ...data,
+        previewDigest: preview.digest,
+      });
+      expect(
+        (await db.getRepository(Transaction).findBy({ userId }))
+          .map((t) => t.id)
+          .sort(),
+      ).toEqual([pending.id, expense.id].sort());
+      expect(
+        await db.getRepository(Transaction).countBy({ id: cleared.id }),
+      ).toBe(0);
+      expect(await balance()).toBe(-2);
+    });
+  });
+
+  it("reviews a hand-picked split's hidden line before deleting the whole transaction", async () => {
+    await withUserContext(userId, async () => {
+      const split = await mixed();
+      const other = await create(6);
+      const data = {
+        ...income,
+        mode: "ids" as const,
+        transactionIds: [split.id, other.id],
+      };
+      const preview = await service.previewReportBulk(userId, "delete", data);
+      expect(preview.count).toBe(2);
+      expect(preview.partial.map((p) => p.id)).toEqual([split.id]);
+      expect(
+        preview.partial[0].lines.map((l) => [Number(l.amount), l.matches]),
+      ).toEqual(
+        expect.arrayContaining([
+          [5, true],
+          [-8, false],
+        ]),
+      );
+      await expect(service.bulkDelete(userId, data)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(await balance()).toBe(3);
+      const excluded = { ...data, transactionIds: [other.id] };
+      const reduced = await service.previewReportBulk(
+        userId,
+        "delete",
+        excluded,
+      );
+      expect(reduced).toMatchObject({ count: 1, partial: [] });
+      await expect(
+        service.bulkDelete(userId, { ...data, previewDigest: reduced.digest }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(
+        await service.bulkDelete(userId, {
+          ...data,
+          previewDigest: preview.digest,
+        }),
+      ).toEqual({ deleted: 2 });
+      expect(await db.getRepository(Transaction).countBy({ userId })).toBe(0);
+      expect(
+        await db
+          .getRepository(TransactionSplit)
+          .countBy({ transactionId: split.id }),
+      ).toBe(0);
+      expect(await balance()).toBe(0);
+    });
+  });
+
+  it("refuses a stale combined edit before writing the category or the status", async () => {
+    await withUserContext(userId, async () => {
+      const split = await mixed();
+      const category = await createTestCategory(db, userId, {
+        name: "Refund",
+        categoryType: "income",
+      });
+      const data = {
+        ...income,
+        categoryId: category.id,
+        status: TransactionStatus.CLEARED,
+      };
+      const before = await service.previewReportBulk(userId, "update", data);
+      await expect(service.bulkUpdate(userId, data)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      await service.update(userId, split.id, {
+        amount: -4,
+        splits: [
+          { amount: 5, memo: "receipt" },
+          { amount: -9, memo: "purchase" },
+        ],
+      });
+      await expect(
+        service.bulkUpdate(userId, { ...data, previewDigest: before.digest }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      const unchanged = await db
+        .getRepository(Transaction)
+        .findOneByOrFail({ id: split.id });
+      expect(unchanged.status).toBe(TransactionStatus.UNRECONCILED);
+      expect(
+        (
+          await db
+            .getRepository(TransactionSplit)
+            .findBy({ transactionId: split.id })
+        ).every((l) => l.categoryId === null),
+      ).toBe(true);
+      expect(await balance()).toBe(-4);
+      const after = await service.previewReportBulk(userId, "update", data);
+      expect(Number(after.partial[0].amount)).toBe(-4);
+      expect(
+        await service.bulkUpdate(userId, {
+          ...data,
+          previewDigest: after.digest,
+        }),
+      ).toMatchObject({ updated: 1, splitLinesUpdated: 1 });
+      expect(
+        (await db.getRepository(Transaction).findOneByOrFail({ id: split.id }))
+          .status,
+      ).toBe(TransactionStatus.CLEARED);
+      expect(await balance()).toBe(-4);
+    });
+  });
+
+  it("keeps ordinary register bulk actions free of a report review", async () => {
+    await withUserContext(userId, async () => {
+      const split = await mixed();
+      const separate = await create(6);
+      const ordinary = {
+        mode: "ids" as const,
+        transactionIds: [split.id, separate.id],
+      };
+      await expect(
+        service.bulkDelete(userId, {
+          ...ordinary,
+          previewDigest: "0".repeat(64),
+        }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(await balance()).toBe(3);
+      expect(
+        await service.bulkUpdate(userId, {
+          ...ordinary,
+          status: TransactionStatus.CLEARED,
+        }),
+      ).toMatchObject({ updated: 2 });
+      expect(await service.bulkDelete(userId, ordinary)).toEqual({
+        deleted: 2,
+      });
+      expect(await db.getRepository(Transaction).countBy({ userId })).toBe(0);
+      expect(await balance()).toBe(0);
     });
   });
 });

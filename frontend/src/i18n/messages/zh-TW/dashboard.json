@@ -520,6 +520,7 @@
     "uncategorized": "未分類",
     "other": "其他",
     "insideOther": "{count, plural, other {其他中有 # 個類別}}",
+    "netRefunds": "淨退款",
     "topLevelOnly": "頂層類別",
     "topLevelOnlyHint": "將子類別計入其父類別",
     "viewCallouts": "標籤",

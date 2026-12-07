@@ -112,6 +112,7 @@ describe("NetWorthService", () => {
     accountNumber: null,
     institution: null,
     institutionId: null,
+    icon: null,
     institutionRef: null,
     creditLimit: null,
     interestRate: null,

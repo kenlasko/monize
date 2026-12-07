@@ -107,7 +107,7 @@ The existing loan pricing is unchanged; it prices the **loan portion**.
 | --- | --- | --- | --- |
 | `template`, `reconfigure`, `sync` | repriced at the template's `next_due_date` (section 3) | the template's loan portion and the dated payment, as today | loan total + fees |
 | `posting` | the template's lines as stored: the bill shown is never resized | template bill minus its fee lines | loan total + fees |
-| `settlement` | not supported in this release (section 8) | | |
+| `settlement` | repriced at the matched slot, on the debt folded to it (section 8) | the dated payment at the slot, as without fees | the policy decides the loan lines; the fee lines are written as priced |
 
 - A rewrite writes a fee line only when its amount changed, and the parent when
   the bill changed, in the same transaction as the other lines.
@@ -164,19 +164,51 @@ there, so the Post and override dialogs show each occurrence's fees.
 
 Refusals, all before any write: a category that is not the caller's; a category
 twice in one request; the interest category; a value outside its bounds or on the
-wrong calculation; more than 10 fees; a mortgage that is not the caller's (404);
-a fee on a mortgage that has a payment matching rule (section 8).
+wrong calculation; more than 10 fees; a mortgage that is not the caller's (404).
+Fees and a payment matching rule combine on every path (section 8).
 
-## 8. Out of scope, and what it does today
+## 8. Settlement by payment matching
 
-- **Payment matching.** The settlement planner does not identify fee lines; a
-  fee-carrying template reads as `managedTemplate` missing, the refusal an
-  escrow line already gets, and the bank row is left for the person. So fees
-  and a matching rule are refused together (400) on every path that writes
-  either: the mortgage create, the payment setup, the rule create from Loan
-  Details (`createMatchingRule`) and the fee replace. Removing fees from a
-  mortgage with a rule is allowed. A later phase prices the fees at the slot
-  and books them as their own lines of the settled row.
+A bank debit a payment matching rule settles
+(`docs/specs/loan-installment-settlement.md`) pays the whole bill, so the
+settlement books the fee lines beside the loan lines.
+
+- **Facts.** `loadLoanSettlementFacts` reads the mortgage's fees
+  (`readLoanFees`) after the locks of the settlement spec's section 13, in
+  the same `withScopedDb` transaction as the split, the claim and the cursor.
+- **Identification.** `planLoanSettlement` passes them to
+  `identifyLoanTemplate`, so a template whose only other lines are fee lines
+  is managed. A line on a category no configured fee holds still leaves the
+  template unmanaged (`managedTemplate` missing), as an escrow line does.
+- **Pricing.** Each fee line is repriced from its terms at the matched slot
+  (`priceInstallment`, purpose `settlement`), on `debtBefore`, the ledger
+  debt less what earlier rows of the same pass repaid: the projection's
+  figure for that slot. The stored template line is not read, because the
+  bank debited what the slot charged. A `PERCENT_ORIGINAL_BALANCE` fee on a
+  mortgage that records no original principal refuses as
+  `loan_not_configured`, missing `originalPrincipal`, before the slot is
+  chosen; it is never priced as 0.
+- **Amount policy.** The fees are collected first and the policy table of
+  the settlement spec's section 8 divides the rest, `paid - fees`, against
+  the loan's booked `P`, `I`, `E`: the tolerance, the excess and the
+  shortfall are all the loan's. A row that pays no more than the fees pays
+  no part of the installment, so it refuses as
+  `installment_amount_shortfall` under either shortfall policy. A refusal's
+  `expected` is the bill, `T` plus the fees.
+- **Lines.** Principal, interest, the extra if any, then one category line
+  per fee (its category, its name as the memo, its priced amount), with the
+  row's sign; they sum to the row.
+- **Record.** The claim's `pricing` record adds `fees`
+  (`[{ categoryId, name, amount }]`, money at the currency's unit) after
+  `lines`, present only when the installment carried fees, so the record of
+  a loan without fees is unchanged. `booked`, `lines` and `difference`
+  describe the loan portion (`difference = paid - fees - booked.total`).
+- **Every path.** Fees and a matching rule are accepted together on the
+  mortgage create, the payment setup, the rule create from Loan Details and
+  the fee replace.
+
+## 8.1 Out of scope
+
 - **The rate-change sync preview** reports the loan's installment on both
   sides, fee lines left out, as the upcoming stated payments beside it are.
 - Fees on `LOAN` and `LINE_OF_CREDIT` accounts.
@@ -200,10 +232,14 @@ installment's date, and the bill is the loan portion plus its fee lines. Held by
 | The rewrite writes a changed fee line and parent = loan + fees | `backend/src/loan-installments/loan-fees.spec.ts` |
 | The projection's chain reprices the balance fee per slot and `amount` includes fees | `backend/src/loan-installments/loan-fees.spec.ts` |
 | Posting returns fee lines and a parent equal to their sum | `backend/src/scheduled-transactions/scheduled-transaction-loan.service.spec.ts` |
-| Create writes fee lines and the bill; fees with payment matching, on the interest category or on another user's category refused | `backend/src/accounts/loan-mortgage-account.service.spec.ts`, `backend/src/accounts/accounts.service.spec.ts` |
+| Create writes fee lines and the bill, with or without payment matching; fees on the interest category or on another user's category refused | `backend/src/accounts/loan-mortgage-account.service.spec.ts`, `backend/src/accounts/accounts.service.spec.ts` |
 | Replace: add, adopt, remove, reprice, parent delta, refusals before writes | `backend/src/loan-fees/loan-fees.service.spec.ts` |
 | Interest category change to a fee category refused; a fee line stays managed across a change | `backend/src/accounts/loan-interest-category.spec.ts` |
 | Client line roles with fees | `frontend/src/lib/loan-occurrence.test.ts` |
 | Drafts, inputs and client-side refusals | `frontend/src/lib/loan-fees.test.ts` |
 | Fee editor in the mortgage form and the loan detail panel | `frontend/src/components/accounts/MortgageFields.test.tsx`, `frontend/src/components/accounts/loan-detail/LoanFeesPanel.test.tsx` |
 | The replace (add, remove, refusal before writes), a fee-carrying posting and its advancement, and the one-fee-per-category index, against PostgreSQL | `backend/test/integration/mortgage-fees.integration.spec.ts` |
+| Settlement: fees repriced at the slot and on the folded debt, written as their own lines; the policy over the loan portion; a row within the fees refused; an unknown original principal named | `backend/src/loan-installments/plan-loan-settlement.spec.ts` |
+| The facts loader reads the fees after the locks | `backend/src/loan-installments/loan-settlement-facts.spec.ts` |
+| A matched bank debit settles as principal, interest and one line per fee with its claim, the next on the debt it left; a debit within the fees writes nothing, against PostgreSQL | `backend/test/integration/mortgage-fee-settlement.integration.spec.ts` |
+| A matching rule created for a fee-carrying mortgage; payment setup and create with both | `backend/src/accounts/loan-payment-matching.service.spec.ts`, `backend/src/accounts/loan-payment-setup.service.spec.ts`, `backend/src/accounts/loan-mortgage-account.service.spec.ts` |

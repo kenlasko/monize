@@ -144,6 +144,8 @@
   "form": {
     "accountName": "勘定科目名",
     "accountType": "勘定科目の種類",
+    "icon": "アイコン",
+    "iconNone": "アイコンなし",
     "currency": "通貨",
     "currencyLocked": "この勘定科目にはすでに取引があるため、通貨はロックされています。変更すると既存の残高が暗黙的に再建てになります。",
     "accountTypeKindLocked": "この勘定科目の取引により通貨がロックされているため、暗号資産ウォレットと法定通貨の勘定科目タイプの間で切り替えることはできません。",
@@ -863,8 +865,6 @@
     "unknownValue": "不明",
     "summaryPerPayment": "支払いごとに{value}、{calculation}",
     "summaryAnnual": "年間{value}、{calculation}",
-    "paymentMatchingConflict": "支払いマッチングは、費用を含む支払いをまだ決済できません。支払いマッチングをオフにするか、費用を削除してください。",
-    "paymentMatchingNote": "この住宅ローンには支払いマッチングのルールがあります。支払いマッチングは費用を含む支払いをまだ精算できないため、ルールがある間は費用を追加できません。",
     "calculations": {
       "fixed": "固定額",
       "percentCurrentBalance": "現在残高に対する割合",

@@ -520,6 +520,7 @@
     "uncategorized": "Non categorizzate",
     "other": "Altro",
     "insideOther": "{count, plural, one {# categoria in Altro} other {# categorie in Altro}}",
+    "netRefunds": "Rimborsi netti",
     "topLevelOnly": "Categorie di primo livello",
     "topLevelOnlyHint": "Conteggia le sottocategorie nella categoria principale",
     "viewCallouts": "Etichette",

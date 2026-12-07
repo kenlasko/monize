@@ -261,19 +261,11 @@ export class LoanPaymentSetupService {
 
     // Fees configured on the mortgage before its payments existed become
     // lines of the template this setup writes (docs/specs/mortgage-fees.md
-    // section 7). Payment matching cannot settle a fee-carrying bill yet, so
-    // the two are refused together before any write.
+    // section 7); payment matching settles them as lines of each bank debit
+    // (section 8).
     const loanFees = await withScopedDb(this.dataSource, (m) =>
       readLoanFees(m, account),
     );
-    if (dto.paymentMatching && loanFees.length > 0) {
-      throw new BadRequestException(
-        tr(
-          "errors.loanFees.paymentMatchingUnsupported",
-          "Payment matching cannot settle a mortgage payment that includes fees yet. Turn off payment matching or remove the fees.",
-        ),
-      );
-    }
 
     // Required by the DTO and checked again here: an undefined id in a
     // TypeORM `where` matches any row. Owned by the caller, before any write.

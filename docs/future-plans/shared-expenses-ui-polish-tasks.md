@@ -55,9 +55,14 @@ Specification: `docs/specs/shared-expenses-ui-polish.md`.
   locale after functional copy stabilizes, as the final implementation commit.
 - [x] Capture the running implementation with synthetic data; label images/video
   by the actual tested revision and distinguish older evidence.
-- [ ] Normal push to the existing feature branch; read back the PR head.
-- [ ] Add a NEW PR progress comment following Ken's requested review location;
+- [x] Normal push to the existing feature branch; read back the PR head.
+  Obsolete as a task: the work has merged (`c1f61e454` and the later
+  refinements are ancestors of `main`'s current history), so there is no branch
+  to push.
+- [x] Add a NEW PR progress comment following Ken's requested review location;
   keep issue evidence current with a new comment and do not rewrite old replies.
+  Obsolete as a task: both were publication steps of the original contribution,
+  which has merged. Nothing remains to publish from this worker.
 
 ## Resource budget
 
@@ -105,3 +110,13 @@ presented as an RLS enforcement test. Owned application and database services we
 stopped after each browser run. Publication follows these checks. The broad
 changed-test suites are not repeatedly rerun after focused corrections; CI and
 maintainer review remain separate from this local evidence.
+
+## Post-merge review (issue #2854)
+
+The group-only delivery is on `main`. Checked against the specification's
+group-only boundary: `SharedFinanceDeferredGuard` still fronts the private-finance
+controllers (`shared-finance.controller.ts`, `shared-entry-finance.controller.ts`),
+the group and expense tables, `SharedMoneyInput` and the shared-expenses E2E
+specs are present. UI-06 through UI-11 and the private FX policy remain
+deferred by the agreed narrower scope, not gaps. This review re-ran no suites;
+the verification record above is the evidence for the merged revision.

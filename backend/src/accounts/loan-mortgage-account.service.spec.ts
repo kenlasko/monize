@@ -987,15 +987,23 @@ describe("LoanMortgageAccountService", () => {
         );
       });
 
-      it("refuses fees together with payment matching before anything is written", async () => {
-        await expect(
-          service.createMortgageAccount(userId, {
-            ...makeValidMortgageDto(),
-            loanFees: fees,
-            paymentMatching: { payeePattern: "RBC MORTGAGE*" },
-          }),
-        ).rejects.toThrow(BadRequestException);
-        expect(accountsRepository.save).not.toHaveBeenCalled();
+      it("creates fees together with payment matching: the settlement books the fee lines (spec section 8)", async () => {
+        const paymentMatchingDto = { payeePattern: "RBC MORTGAGE*" };
+        const created = await service.createMortgageAccount(userId, {
+          ...makeValidMortgageDto(),
+          loanFees: fees,
+          paymentMatching: paymentMatchingDto,
+        });
+        expect(loanFeesRepository.save).toHaveBeenCalled();
+        expect(paymentMatching.createMatchingRuleReported).toHaveBeenCalledWith(
+          userId,
+          "new-acc-id",
+          paymentMatchingDto,
+        );
+        expect(created).toMatchObject({
+          paymentMatchingRuleId: "rule-1",
+          paymentMatchingError: null,
+        });
       });
 
       it("refuses a fee on the interest category before anything is written", async () => {

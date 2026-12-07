@@ -520,6 +520,7 @@
     "uncategorized": "Kategorisiz",
     "other": "Diğer",
     "insideOther": "{count, plural, other {Diğer içinde # kategori}}",
+    "netRefunds": "Net iadeler",
     "topLevelOnly": "Üst düzey kategoriler",
     "topLevelOnlyHint": "Alt kategorileri üst kategorisinde say",
     "viewCallouts": "Etiketler",

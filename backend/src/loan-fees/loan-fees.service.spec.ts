@@ -292,23 +292,6 @@ describe("LoanFeesService", () => {
   });
 
   describe("refuses before any write", () => {
-    it("a fee on a mortgage whose bank debits a payment matching rule settles", async () => {
-      accounts.findOne.mockResolvedValue(
-        mortgage({ paymentMatchingRuleId: "rule-1" } as Partial<Account>),
-      );
-      await expect(service.replace(userId, accountId, [tax])).rejects.toThrow(
-        BadRequestException,
-      );
-      expect(writes()).toBe(0);
-    });
-
-    it("but removes the fees of such a mortgage", async () => {
-      accounts.findOne.mockResolvedValue(
-        mortgage({ paymentMatchingRuleId: "rule-1" } as Partial<Account>),
-      );
-      await expect(service.replace(userId, accountId, [])).resolves.toEqual([]);
-    });
-
     it("an account that is not the caller's", async () => {
       accounts.findOne.mockResolvedValue(null);
       await expect(service.replace(userId, accountId, [tax])).rejects.toThrow(

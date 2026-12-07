@@ -520,6 +520,7 @@
     "uncategorized": "Tidak berkategori",
     "other": "Lainnya",
     "insideOther": "{count, plural, other {# kategori dalam Lainnya}}",
+    "netRefunds": "Pengembalian dana bersih",
     "topLevelOnly": "Kategori tingkat atas",
     "topLevelOnlyHint": "Hitung subkategori pada induknya",
     "viewCallouts": "Label",

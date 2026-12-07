@@ -1144,8 +1144,7 @@
     "unpriceable": "[XX-The fee \"{{ name }}\" cannot be worked out: the mortgage has no original principal. Enter the amount originally borrowed first.-XX]",
     "ambiguousLine": "[XX-The scheduled payment already has several lines in the category of the fee \"{{ name }}\". Remove the extra lines from the scheduled payment first.-XX]",
     "mortgageOnly": "[XX-Only mortgage accounts can have fees.-XX]",
-    "mortgageScheduleOnly": "[XX-Fees can only be added to a mortgage with its scheduled payment.-XX]",
-    "paymentMatchingUnsupported": "[XX-Payment matching cannot settle a mortgage payment that includes fees yet. Turn off payment matching or remove the fees.-XX]"
+    "mortgageScheduleOnly": "[XX-Fees can only be added to a mortgage with its scheduled payment.-XX]"
   },
   "help": {
     "pageNotFound": "[XX-Help page not found-XX]",

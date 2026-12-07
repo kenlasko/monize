@@ -5,6 +5,7 @@ import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { ActionHistoryService } from "./action-history.service";
 import { ActionHistory } from "./entities/action-history.entity";
 import { repriceSettledLoanTemplates } from "../loan-installments/reprice-template";
+import { NetWorthService } from "../net-worth/net-worth.service";
 import {
   ScheduledPostingMoneyRemover,
   undoScheduledPosting,
@@ -41,6 +42,7 @@ describe("ActionHistoryService: scheduled posting entries", () => {
   let service: ActionHistoryService;
   let repo: Record<string, jest.Mock>;
   let manager: Record<string, jest.Mock>;
+  let netWorth: { triggerDebouncedRecalc: jest.Mock };
 
   const entry = {
     id: "h1",
@@ -69,10 +71,12 @@ describe("ActionHistoryService: scheduled posting entries", () => {
     const scoped = createScopedDbMocks([[ActionHistory, repo]]);
     manager = scoped.manager;
     manager.update.mockResolvedValue({ affected: 1 });
+    netWorth = { triggerDebouncedRecalc: jest.fn() };
     const module = await Test.createTestingModule({
       providers: [
         ActionHistoryService,
         { provide: DataSource, useValue: scoped.dataSource },
+        { provide: NetWorthService, useValue: netWorth },
       ],
     }).compile();
     service = module.get(ActionHistoryService);
@@ -121,7 +125,7 @@ describe("ActionHistoryService: scheduled posting entries", () => {
       );
       undoTransactionCreate = jest
         .spyOn(service as any, "undoTransactionCreate")
-        .mockResolvedValue(undefined);
+        .mockResolvedValue([]);
       undoTransferCreate = jest
         .spyOn(service as any, "undoTransferCreate")
         .mockResolvedValue(undefined);
@@ -138,6 +142,25 @@ describe("ActionHistoryService: scheduled posting entries", () => {
         expect.objectContaining({ userId, entityId: "tx-1" }),
         manager,
       );
+    });
+
+    it("a posted transaction's moved accounts are recomputed after the commit (INV-RULE-001)", async () => {
+      // A rule restructured the posted row: its undo moved the row's own
+      // account and the counterpart's.
+      undoTransactionCreate.mockResolvedValue(["acc-1", "loan"]);
+      (undoScheduledPosting as jest.Mock).mockImplementation(
+        async (_action, _m, remove: ScheduledPostingMoneyRemover) => {
+          await remove({ kind: "transaction", transactionId: "tx-1" });
+          return { scheduleIds: [], securityIds: [] };
+        },
+      );
+      netWorth.triggerDebouncedRecalc.mockClear();
+
+      await service.undo(userId);
+
+      expect(
+        netWorth.triggerDebouncedRecalc.mock.calls.map(([id]) => id).sort(),
+      ).toEqual(["acc-1", "loan"]);
     });
 
     const transferLegs = {
