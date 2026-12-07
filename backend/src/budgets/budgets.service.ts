@@ -329,6 +329,11 @@ function expenseSpentTotals(
  * close has committed, never in one it just closed. Read twice: under READ
  * COMMITTED a locking read that waited out a close re-checks only the row it
  * found (now CLOSED), and its snapshot predates the period the close opened.
+ *
+ * The caller holds the budget row FOR NO KEY UPDATE, never FOR UPDATE: the
+ * close inserts the next period while holding this lock, and that insert's
+ * foreign-key check takes FOR KEY SHARE on the budget row, which FOR UPDATE
+ * would block (a deadlock) and FOR NO KEY UPDATE does not.
  */
 async function lockOpenPeriod(
   m: EntityManager,
@@ -519,9 +524,13 @@ export class BudgetsService {
     dto: CreateBudgetCategoryDto,
   ): Promise<BudgetCategory> {
     const saved = await withScopedDb(this.dataSource, async (m) => {
+      // FOR NO KEY UPDATE: two adds to one budget still queue on it, but a
+      // close's foreign-key checks (FOR KEY SHARE, when it opens the next
+      // period) do not, so holding it while `lockOpenPeriod` waits on the
+      // period a close holds cannot deadlock.
       const budget = await m.getRepository(Budget).findOne({
         where: { id: budgetId, userId },
-        lock: { mode: "pessimistic_write" },
+        lock: { mode: "for_no_key_update" },
       });
       if (!budget) {
         throw new NotFoundException(
@@ -615,9 +624,13 @@ export class BudgetsService {
     dto: CreateTransferIncomeLineDto,
   ): Promise<BudgetCategory> {
     const saved = await withScopedDb(this.dataSource, async (m) => {
+      // FOR NO KEY UPDATE: two adds to one budget still queue on it, but a
+      // close's foreign-key checks (FOR KEY SHARE, when it opens the next
+      // period) do not, so holding it while `lockOpenPeriod` waits on the
+      // period a close holds cannot deadlock.
       const budget = await m.getRepository(Budget).findOne({
         where: { id: budgetId, userId },
-        lock: { mode: "pessimistic_write" },
+        lock: { mode: "for_no_key_update" },
       });
       if (!budget) {
         throw new NotFoundException(

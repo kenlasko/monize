@@ -656,7 +656,9 @@ describe("BudgetsService", () => {
       expect(budgetsRepository.findOne).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: "budget-1", userId: "user-1" },
-          lock: { mode: "pessimistic_write" },
+          // Two adds still queue on it (NO KEY UPDATE conflicts with itself),
+          // while a close's foreign-key check (KEY SHARE) does not.
+          lock: { mode: "for_no_key_update" },
         }),
       );
       expect(accountsRepository.find).toHaveBeenCalledWith(
@@ -804,9 +806,10 @@ describe("BudgetsService", () => {
         }),
       );
       expect(result.id).toBe("new-bc");
-      // The duplicate check is read under the budget row's lock.
+      // The duplicate check is read under the budget row's lock, one a
+      // close's foreign-key check does not wait on (no deadlock).
       expect(budgetsRepository.findOne).toHaveBeenCalledWith(
-        expect.objectContaining({ lock: { mode: "pessimistic_write" } }),
+        expect.objectContaining({ lock: { mode: "for_no_key_update" } }),
       );
     });
 
