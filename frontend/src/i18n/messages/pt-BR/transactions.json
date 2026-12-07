@@ -954,6 +954,8 @@
     "success": "Divisão da transação em dinheiro desfeita. Faça sua alteração novamente.",
     "failed": "Falha ao desfazer a divisão da transação em dinheiro",
     "changedSincePreview": "Esta transação foi alterada depois que suas linhas foram exibidas, então nada foi removido. Revise as linhas como estão agora e escolha Desfazer Divisão novamente.",
-    "otherAccount": "outra conta"
+    "otherAccount": "outra conta",
+    "progress": "Transação em dinheiro {current} de {total}",
+    "reconciledLegNote": "A transação em {account} excluída com uma linha de transferência está conciliada. Excluí-la altera uma conciliação concluída nessa conta."
   }
 }

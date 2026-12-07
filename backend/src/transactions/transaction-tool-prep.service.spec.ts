@@ -9,6 +9,7 @@ import {
   isUnsplitRequest,
   unsplitLegAccount,
   unsplitTransferClause,
+  unsplitReconciledLegsNote,
 } from "./transaction-tool-prep.service";
 import { AccountsService } from "../accounts/accounts.service";
 import { TransactionsService } from "./transactions.service";
@@ -1264,6 +1265,7 @@ describe("TransactionToolPrepService", () => {
           categoryName: "Fees",
           isTransfer: false,
           transferAccountName: null,
+          transferLegReconciled: false,
           amount: -10,
           memo: null,
         },
@@ -1272,6 +1274,7 @@ describe("TransactionToolPrepService", () => {
           categoryName: null,
           isTransfer: true,
           transferAccountName: "Checking",
+          transferLegReconciled: false,
           amount: -990,
           memo: "funding",
         },
@@ -1911,6 +1914,7 @@ describe("un-split summary wording", () => {
     categoryName: null,
     isTransfer: false,
     transferAccountName: null,
+    transferLegReconciled: false,
     amount: -10,
     memo: null,
     ...over,
@@ -1937,6 +1941,27 @@ describe("un-split summary wording", () => {
     expect(unsplitLegAccount(unreadable)).toBe("another account");
     expect(unsplitTransferClause([unreadable])).toBe(
       ", and each transfer line's transaction in another account with it",
+    );
+  });
+
+  it("warns of a reconciled transaction in another account only when one is", () => {
+    expect(
+      unsplitReconciledLegsNote([
+        line({ isTransfer: true, transferAccountName: "Savings" }),
+        line({ categoryName: "Fees" }),
+      ]),
+    ).toBe("");
+    expect(
+      unsplitReconciledLegsNote([
+        line({
+          isTransfer: true,
+          transferAccountName: "Savings",
+          transferLegReconciled: true,
+        }),
+        line({ isTransfer: true, transferAccountName: "Checking" }),
+      ]),
+    ).toBe(
+      " The transaction in Savings that goes with it is reconciled: deleting it changes a completed reconciliation there.",
     );
   });
 });

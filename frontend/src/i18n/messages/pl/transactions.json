@@ -954,6 +954,8 @@
     "success": "Cofnięto podział transakcji gotówkowej. Wprowadź zmianę ponownie.",
     "failed": "Nie udało się cofnąć podziału transakcji gotówkowej",
     "changedSincePreview": "Ta transakcja zmieniła się po wyświetleniu jej wierszy, więc nic nie zostało usunięte. Przejrzyj wiersze w obecnej postaci i ponownie wybierz Cofnij Podział.",
-    "otherAccount": "innym kontem"
+    "otherAccount": "innym kontem",
+    "progress": "Transakcja gotówkowa {current} z {total}",
+    "reconciledLegNote": "Transakcja na koncie {account} usuwana razem z wierszem przelewu jest uzgodniona. Jej usunięcie zmienia tam zakończone uzgodnienie."
   }
 }

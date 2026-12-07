@@ -35,3 +35,21 @@ export function unsplitCashLegLineText(
 export function removesTransferLegs(lines: readonly UnsplitLineInput[]): boolean {
   return lines.some((line) => line.isTransfer);
 }
+
+/**
+ * The accounts whose transaction an un-split deletes while it is reconciled,
+ * once each, so the confirmation warns that a completed reconciliation there
+ * changes. "another account" stands in for a name the server could not read.
+ */
+export function reconciledLegAccounts(
+  lines: readonly UnsplitLineInput[],
+  t: TransactionsTranslator,
+): string[] {
+  return [
+    ...new Set(
+      lines
+        .filter((line) => line.isTransfer && line.transferLegReconciled === true)
+        .map((line) => line.transferAccountName || t('unsplitCashLeg.otherAccount')),
+    ),
+  ];
+}

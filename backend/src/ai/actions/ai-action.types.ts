@@ -1165,6 +1165,8 @@ export interface AiActionPreview extends ForeignEntryFields {
     /** A transfer line even when its account's name is unknown (null). */
     isTransfer: boolean;
     transferAccountName: string | null;
+    /** Its transaction in the other account is reconciled; null if unknown. */
+    transferLegReconciled: boolean | null;
     amount: number;
     memo: string | null;
   }[];

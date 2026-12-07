@@ -954,6 +954,8 @@
     "success": "已取消現金交易的拆分。請重新進行您的變更。",
     "failed": "無法取消現金交易的拆分",
     "changedSincePreview": "顯示這些明細後此交易已變更，因此未刪除任何內容。請檢視目前的明細，然後再次選擇「取消拆分」。",
-    "otherAccount": "另一個帳戶"
+    "otherAccount": "另一個帳戶",
+    "progress": "現金交易 {current}/{total}",
+    "reconciledLegNote": "隨轉帳明細一起刪除的 {account} 中的交易已對帳。刪除它會變更該帳戶中已完成的對帳。"
   }
 }

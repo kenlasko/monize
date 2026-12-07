@@ -97,13 +97,18 @@ export async function assertInvestmentCashLegsNotSplit(
 ): Promise<void> {
   const ids = cashTransactionIds.filter((id): id is string => !!id);
   if (ids.length === 0) return;
+  // Every split leg, in the order the caller named them: a write touching
+  // two (a transfer between two investment accounts) is refused once, with
+  // both, so the person un-splits them together instead of retrying twice.
   const split: { id: string }[] = await m.query(
-    `SELECT id FROM transactions WHERE id = ANY($1) AND is_split = true LIMIT 1`,
+    `SELECT id FROM transactions WHERE id = ANY($1) AND is_split = true
+      ORDER BY array_position($1::uuid[], id)`,
     [ids],
   );
   if (split.length > 0) {
-    // The code and the leg's id let a surface offer the un-split action
+    // The code and the legs' ids let a surface offer the un-split action
     // (TransactionsService.unsplitInvestmentCashLeg) where the refusal shows.
+    // cashTransactionId stays the first, for a client reading only it.
     throw new BadRequestException({
       message: tr(
         "errors.transactions.investmentCashLegSplit",
@@ -111,6 +116,7 @@ export async function assertInvestmentCashLegsNotSplit(
       ),
       errorCode: INVESTMENT_CASH_LEG_SPLIT,
       cashTransactionId: split[0].id,
+      cashTransactionIds: split.map((row) => row.id),
     });
   }
 }

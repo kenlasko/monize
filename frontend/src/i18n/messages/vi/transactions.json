@@ -954,6 +954,8 @@
     "success": "Đã bỏ chia giao dịch tiền mặt. Hãy thực hiện lại thay đổi của bạn.",
     "failed": "Không bỏ chia được giao dịch tiền mặt",
     "changedSincePreview": "Giao dịch này đã thay đổi sau khi các dòng được hiển thị, nên không có gì bị xóa. Hãy xem lại các dòng như hiện tại và chọn Bỏ Chia lần nữa.",
-    "otherAccount": "một tài khoản khác"
+    "otherAccount": "một tài khoản khác",
+    "progress": "Giao dịch tiền mặt {current}/{total}",
+    "reconciledLegNote": "Giao dịch trong {account} bị xóa cùng dòng chuyển khoản đã được đối chiếu. Xóa nó sẽ thay đổi một lần đối chiếu đã hoàn tất ở đó."
   }
 }

@@ -954,6 +954,8 @@
     "success": "Opération en espèces déventilée. Refaites votre modification.",
     "failed": "Échec de la déventilation de l'opération en espèces",
     "changedSincePreview": "Cette opération a changé après l'affichage de ses lignes, donc rien n'a été supprimé. Vérifiez les lignes telles qu'elles sont maintenant et choisissez à nouveau Déventiler.",
-    "otherAccount": "un autre compte"
+    "otherAccount": "un autre compte",
+    "progress": "Opération en espèces {current} sur {total}",
+    "reconciledLegNote": "L'opération dans {account} supprimée avec une ligne de virement est rapprochée. La supprimer modifie un rapprochement terminé dans ce compte."
   }
 }

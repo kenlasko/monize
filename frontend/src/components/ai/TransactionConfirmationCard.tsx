@@ -12,6 +12,7 @@ import { FX_RATE_DISPLAY_DECIMALS } from '@/lib/format';
 import { formatPhoneForDisplay } from '@/lib/phone-number';
 import { RuleEffectsLines } from '@/components/ai/RuleEffectsLines';
 import {
+  reconciledLegAccounts,
   removesTransferLegs,
   unsplitCashLegLineText,
 } from '@/components/transactions/unsplit-cash-leg-line';
@@ -646,6 +647,12 @@ export function TransactionConfirmationCard({
               {tTx('unsplitCashLeg.transferNote')}
             </p>
           )}
+        {type === 'delete_cash_leg_splits' &&
+          reconciledLegAccounts(preview.cashLegSplitLines ?? [], tTx).map((account) => (
+            <p key={account} className="text-xs text-amber-700 dark:text-amber-400 pt-1">
+              {tTx('unsplitCashLeg.reconciledLegNote', { account })}
+            </p>
+          ))}
         {preview.isReconciled &&
           (type === 'update_transaction' ||
             type === 'delete_transaction' ||

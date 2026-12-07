@@ -1167,6 +1167,7 @@ describe("McpTransactionsTools", () => {
           categoryName: "Fees",
           isTransfer: false,
           transferAccountName: null,
+          transferLegReconciled: false,
           amount: -10,
           memo: null,
         },
@@ -1175,6 +1176,7 @@ describe("McpTransactionsTools", () => {
           categoryName: null,
           isTransfer: true,
           transferAccountName: "Checking",
+          transferLegReconciled: false,
           amount: -990,
           memo: null,
         },
@@ -1271,6 +1273,7 @@ describe("McpTransactionsTools", () => {
               expect.objectContaining({
                 isTransfer: true,
                 transferAccountName: "Checking",
+                transferLegReconciled: false,
                 amount: -990,
               }),
             ],

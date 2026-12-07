@@ -90,13 +90,18 @@ export function getRecordInUseEntries(error: unknown): RecordInUseEntry[] | null
 export const INVESTMENT_CASH_LEG_SPLIT = 'INVESTMENT_CASH_LEG_SPLIT';
 
 /**
- * The id of the split cash transaction an INVESTMENT_CASH_LEG_SPLIT refusal
- * names, so the surface can offer to un-split it; null for any other failure.
+ * Every split cash transaction an INVESTMENT_CASH_LEG_SPLIT refusal names (a
+ * write touching two cash sides names both), so the surface can offer to
+ * un-split them together; empty for any other failure. A refusal naming only
+ * `cashTransactionId` (an older server) gives that one.
  */
-export function getSplitCashLegId(error: unknown): string | null {
-  if (getErrorCode(error) !== INVESTMENT_CASH_LEG_SPLIT) return null;
-  const data = (error as { response?: { data?: { cashTransactionId?: unknown } } }).response?.data;
-  return typeof data?.cashTransactionId === 'string' && data.cashTransactionId !== ''
-    ? data.cashTransactionId
-    : null;
+export function getSplitCashLegIds(error: unknown): string[] {
+  if (getErrorCode(error) !== INVESTMENT_CASH_LEG_SPLIT) return [];
+  const data = (
+    error as { response?: { data?: { cashTransactionId?: unknown; cashTransactionIds?: unknown } } }
+  ).response?.data;
+  const isId = (id: unknown): id is string => typeof id === 'string' && id !== '';
+  const ids = Array.isArray(data?.cashTransactionIds) ? data.cashTransactionIds.filter(isId) : [];
+  if (ids.length > 0) return [...new Set(ids)];
+  return isId(data?.cashTransactionId) ? [data.cashTransactionId] : [];
 }
