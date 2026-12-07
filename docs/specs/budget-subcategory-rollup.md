@@ -114,7 +114,9 @@ periods keep what was recorded.
   checkbox (`POST /budgets/:id/categories`, which the page did not offer
   before). The budget's lines are read under the budget row's lock in the
   write's own transaction, so two concurrent adds of one category cannot both
-  pass the duplicate check.
+  pass the duplicate check. The line gets its row in the open period in the
+  same transaction, as a transfer income line does, so the close freezes its
+  actuals (`openingLineBudgeted`, shared with period creation).
 - **The wizard**: a parent category with analysed subcategories offers
   "Include subcategories". On, the subcategory rows fold into the parent's
   row, whose history and suggestion are the sums of the folded rows'

@@ -835,6 +835,61 @@ describe("BudgetsService", () => {
       );
     });
 
+    it("gives the line a row in the open period, so its close counts it", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      categoriesRepository.findOne.mockResolvedValue(mockCategory);
+      budgetCategoriesRepository.findOne.mockResolvedValue(null);
+      budgetCategoriesRepository.save.mockImplementation(async (d) => ({
+        ...d,
+        id: "new-bc",
+      }));
+      periodsRepository.findOne.mockResolvedValue({ id: "period-open" });
+
+      await service.addCategory("user-1", "budget-1", {
+        categoryId: "cat-1",
+        amount: 300,
+      });
+
+      expect(periodsRepository.findOne).toHaveBeenCalledWith({
+        where: { budgetId: "budget-1", status: PeriodStatus.OPEN },
+      });
+      expect(periodCategoriesRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          budgetPeriodId: "period-open",
+          budgetCategoryId: "new-bc",
+          categoryId: "cat-1",
+          budgetedAmount: 300,
+          effectiveBudget: 300,
+          rolloverIn: 0,
+          actualAmount: 0,
+        }),
+      );
+    });
+
+    it("opens an income-linked budget's rolling expense line at zero, as a new period does", async () => {
+      budgetsRepository.findOne.mockResolvedValue({
+        ...mockBudget,
+        incomeLinked: true,
+      });
+      categoriesRepository.findOne.mockResolvedValue(mockCategory);
+      budgetCategoriesRepository.findOne.mockResolvedValue(null);
+      budgetCategoriesRepository.save.mockImplementation(async (d) => ({
+        ...d,
+        id: "new-bc",
+      }));
+      periodsRepository.findOne.mockResolvedValue({ id: "period-open" });
+
+      await service.addCategory("user-1", "budget-1", {
+        categoryId: "cat-1",
+        amount: 10,
+        rolloverType: RolloverType.MONTHLY,
+      });
+
+      expect(periodCategoriesRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ budgetedAmount: 0, effectiveBudget: 0 }),
+      );
+    });
+
     it("throws NotFoundException for another person's budget, with nothing written", async () => {
       budgetsRepository.findOne.mockResolvedValue(null);
 

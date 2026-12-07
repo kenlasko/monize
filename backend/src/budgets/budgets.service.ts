@@ -40,6 +40,7 @@ import { UpdateBudgetCategoryDto } from "./dto/update-budget-category.dto";
 import { BulkCategoryAmountDto } from "./dto/bulk-update-budget-categories.dto";
 import {
   effectiveLineBudget,
+  openingLineBudgeted,
   loadExpenseRolloverIn,
 } from "./budget-rollover.util";
 import {
@@ -547,7 +548,7 @@ export class BudgetsService {
         dto.bucketId ?? null,
         dto.isIncome ?? false,
       );
-      return repo.save(
+      const line = await repo.save(
         repo.create({
           ...dto,
           includeSubcategories: dto.includeSubcategories ?? false,
@@ -555,6 +556,29 @@ export class BudgetsService {
           budgetId: budget.id,
         }),
       );
+      // The open period's close freezes only the lines it has a row for, so
+      // a line added mid-period gets its row here, as a transfer income line
+      // does, or this period's actuals on it would be left out of the close.
+      const openPeriod = await m.getRepository(BudgetPeriod).findOne({
+        where: { budgetId: budget.id, status: PeriodStatus.OPEN },
+      });
+      if (openPeriod) {
+        const budgeted = openingLineBudgeted(budget, line);
+        const periodCats = m.getRepository(BudgetPeriodCategory);
+        await periodCats.save(
+          periodCats.create({
+            budgetPeriodId: openPeriod.id,
+            budgetCategoryId: line.id,
+            categoryId: line.categoryId,
+            budgetedAmount: budgeted,
+            rolloverIn: 0,
+            effectiveBudget: effectiveLineBudget(budgeted, 0),
+            actualAmount: 0,
+            rolloverOut: 0,
+          }),
+        );
+      }
+      return line;
     });
     // After the commit: the cached actuals were computed from the old lines.
     this.invalidateCategoryActuals(budgetId);
