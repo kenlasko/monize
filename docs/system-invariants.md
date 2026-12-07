@@ -10746,15 +10746,17 @@ Source of truth     the IMAP server's folder
 Enforcement         backend/src/email-receipts/imap/imap-mailbox-client.ts is the
                     only importer of imapflow; it opens the folder with
                     readOnly: true (EXAMINE) and fetches with source: true, which
-                    imapflow sends as BODY.PEEK[]. imap-source-scan.spec.ts fails
+                    imapflow sends as BODY.PEEK[]; the re-read after approval
+                    that attaches a receipt's PDFs (fetchByUids) is the same
+                    client with the same options. imap-source-scan.spec.ts fails
                     on a write call anywhere under backend/src/email-receipts/,
                     on an open without readOnly: true, and on a second importer.
 Concurrency scope   mailbox
 Retry semantics     a read repeated is a read
 Crash semantics     nothing on the server to undo
 Failure response    --
-Required tests      Present: imap-mailbox-client.spec.ts (options),
-                    imap-source-scan.spec.ts. Missing: a run against a real IMAP
+Required tests      Present: imap-mailbox-client.spec.ts (options, fetchByUids
+                    included), imap-source-scan.spec.ts. Missing: a run against a real IMAP
                     server asserting \Seen stays unset (task E1).
 Status              enforced
 ```
@@ -10810,6 +10812,12 @@ Enforcement         The proposal is AiReviewProposalInput (splits, category,
                     A parser draft (kind email_parser_draft) never reaches a
                     transaction: submit refuses the kind, and the only write is a
                     disabled parser through EmailReceiptParserToolsService.
+                    Attaching an approved email's PDFs is not a ledger write:
+                    ReceiptPdfAttachService runs only for a request already
+                    applied, writes nothing but attachments through
+                    AttachmentsService.create, and re-checks under the
+                    transaction's row lock (its precondition) that the request
+                    is still applied on that transaction.
 Concurrency scope   transaction row
 Retry semantics     a second confirm of the same card is refused by the
                     single-use claim and by markApplied
@@ -10822,7 +10830,9 @@ Required tests      Present: email-receipts-pipeline.integration.spec.ts (a
                     outside sender's pasted forward block is not the shop's;
                     the owner's forward is never auto-applied),
                     email-receipt-pipeline.profile.spec.ts ("never auto-applies a
-                    receipt whose categories the AI chose").
+                    receipt whose categories the AI chose"),
+                    email-receipt-attachments.integration.spec.ts (PDFs attach
+                    only after approval; a deleted transaction gets nothing).
 Status              enforced
 ```
 

@@ -29,14 +29,14 @@
 | ID | Task | Depends on | Status |
 |----|------|-----------|--------|
 | S1 | Q1 to Q5 answered and recorded in the proposal | -- | [x] every recommendation accepted on #2858 |
-| D1 | Migration + `schema.sql`: the four `email_receipts` columns, their CHECKs and partial index (plus `attach_pdfs` on the mailbox if Q2 says so); entity and frontend type | S1 | [ ] |
-| A1 | Manifest at ingestion: PDF parts from the `simpleParser` pass, sniffed, capped, hashed; stored as `pdf_parts` | D1 | [ ] |
-| A2 | `ImapMailboxClient.fetchByUid` (read-only, UIDVALIDITY checked, size cap) and its source-scan coverage | S1 | [ ] |
-| A3 | Attach step in the poll lease: due-receipt selection, per-part `create` with deterministic `operationId` and precondition, outcome recording, "Attach again" endpoint | A1, A2 | [ ] |
-| A4 | Source-email link on the transaction side (shape per Q3) | S1 | [ ] |
-| F1 | Receipt card: attachment status and reason, "Attach again"; transaction attachment panel: the source-email link | A3, A4 | [ ] |
-| B1 | Docs: `email-receipts.md` sections 4 and 6, `docs/system-invariants.md` mechanism text for INV-RECEIPT-001/003, `docs/external-side-effects.md` section 2 (one more caller of `create`), website page and screenshots | A3, F1 | [ ] |
-| T1 | Translate every locale (backend reasons and frontend strings) | F1 | [ ] |
+| D1 | Migration + `schema.sql`: the four `email_receipts` columns, their CHECKs and partial index (plus `attach_pdfs` on the mailbox if Q2 says so); entity and frontend type | S1 | [x] `20261206234957_email_receipt_pdf_attachments.sql`, `attach_pdfs` included |
+| A1 | Manifest at ingestion: PDF parts from the `simpleParser` pass, sniffed, capped, hashed; stored as `pdf_parts` | D1 | [x] `pdfParts` in `mail-text.util.ts` (`extractMailText`), stored by `receipt-rows.ts` |
+| A2 | `ImapMailboxClient.fetchByUid` (read-only, UIDVALIDITY checked, size cap) and its source-scan coverage | S1 | [x] `fetchByUids` (one connection per mailbox run) |
+| A3 | Attach step in the poll lease: due-receipt selection, per-part `create` with deterministic `operationId` and precondition, outcome recording, "Attach again" endpoint | A1, A2 | [x] `attach/receipt-pdf-attach.service.ts`, `POST /email-receipts/:id/attach-pdfs` |
+| A4 | Source-email link on the transaction side (shape per Q3) | S1 | [x] `sourceEmail` on the attachment list (`attachmentSourceEmailSql`) |
+| F1 | Receipt card: attachment status and reason, "Attach again"; transaction attachment panel: the source-email link | A3, A4 | [x] `ReceiptPdfAttachments` in the email dialog, the mailbox switch, "From email" on the attachment row |
+| B1 | Docs: `email-receipts.md` sections 4 and 6, `docs/system-invariants.md` mechanism text for INV-RECEIPT-001/003, `docs/external-side-effects.md` section 2 (one more caller of `create`), website page and screenshots | A3, F1 | [x] design sections 4, 6, 10a; INV-RECEIPT-001/003; side effects section 2; website page (screenshots not retaken: no shown screen holds the new state) |
+| T1 | Translate every locale (backend reasons and frontend strings) | F1 | [x] |
 
 ## Tasks
 

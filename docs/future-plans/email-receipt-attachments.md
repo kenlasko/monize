@@ -10,6 +10,7 @@ Status: **approved**, written 2026-12-06 against `main` at `b3a2066f7` for issue
 ("Go with the recommended actions", 2026-12-06): A, a mailbox toggle on by
 default, the link as a field of the attachment list, nothing for receipts
 approved before it ships, and every linked email's PDFs, settlement first.
+**Implemented** on branch `claude/issue-2858` (task list: every task done).
 
 ## 1. Goal
 
@@ -121,7 +122,8 @@ just approved does not wait for the cron. No new cron, no new lease name.
 **Per receipt, in this order:**
 
 1. **Read, outside any transaction.** A new read-only method on
-   `ImapMailboxClient`, `fetchByUid(conn, uidValidity, uid, maxBytes)`: the
+   `ImapMailboxClient`, `fetchByUids(conn, uidValidity, uids, maxBytes)`
+   (one connection for every due receipt of the mailbox): the
    folder opened with `readOnly: true`, the message fetched with
    `BODY.PEEK[]`, the same size cap, and the folder's UIDVALIDITY compared
    first. It lives in `imap-mailbox-client.ts` (the only file importing
@@ -229,7 +231,7 @@ absent; the attached PDFs stay.
 
 | ID | How this change keeps it |
 |---|---|
-| INV-RECEIPT-001 | `fetchByUid` is read-only (EXAMINE, `BODY.PEEK[]`) and lives in the one file `imap-source-scan.spec.ts` scans. |
+| INV-RECEIPT-001 | `fetchByUids` is read-only (EXAMINE, `BODY.PEEK[]`) and lives in the one file `imap-source-scan.spec.ts` scans. |
 | INV-RECEIPT-003 | No ledger write; the step runs only for a request already `applied` and re-checks it under the parent lock. |
 | INV-RECEIPT-006 | Runs inside the existing per-mailbox poll lease. |
 | INV-ATTACHMENT-001 | Every byte goes through `AttachmentsService.create`; its intent and sweep protocol is unchanged. |
@@ -243,7 +245,7 @@ receipt is written at most once per part" named, it is held by
 | Case | Kind |
 |---|---|
 | Manifest: a PDF part counted; an image, an inline part, a part over 10 MB, a `.pdf` name that sniffs as HTML not counted; at most 5 | unit (`mail-text`) |
-| `fetchByUid`: opened read-only, fetched with `BODY.PEEK[]`, UIDVALIDITY mismatch answers "gone", size cap honoured | unit + the source scan |
+| `fetchByUids`: opened read-only, fetched with `BODY.PEEK[]`, UIDVALIDITY mismatch answers "gone", size cap honoured | unit + the source scan |
 | Due-receipt selection: applied request with parts is due; proposed, dismissed, no parts, null manifest, `attached` are not | integration (real PostgreSQL, RLS on) |
 | Approve, poll: N attachments on the transaction with the manifest's hashes, status `attached` | integration |
 | Crash after the second of three writes (throw before step 4), re-run: three attachments, not five | integration |
