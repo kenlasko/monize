@@ -170,6 +170,57 @@ describe("ActionHistoryService: scheduled posting entries", () => {
       toAccountId: "acc-2",
     };
 
+    it.each([
+      [
+        "a posted transfer's two accounts",
+        { kind: "transfer", ...transferLegs },
+        ["acc-1", "acc-2"],
+      ],
+      [
+        "a posted trade's brokerage and cash accounts",
+        {
+          kind: "investment",
+          investmentTransactionId: "inv-1",
+          securityId: "sec-1",
+        },
+        ["brokerage", "cash"],
+      ],
+    ])(
+      "%s are recomputed after the commit (INV-CACHE-001)",
+      async (_label, money, accounts) => {
+        undoTransferCreate.mockResolvedValue(["acc-1", "acc-2"]);
+        undoInvestmentCreate.mockResolvedValue(["brokerage", "cash"]);
+        const order: string[] = [];
+        (undoScheduledPosting as jest.Mock).mockImplementation(
+          async (_action, _m, remove: ScheduledPostingMoneyRemover) => {
+            await remove(money as Parameters<ScheduledPostingMoneyRemover>[0]);
+            order.push("removed");
+            return { scheduleIds: [], securityIds: [] };
+          },
+        );
+        manager.update.mockImplementation(async () => {
+          order.push("marked");
+          return { affected: 1 };
+        });
+        netWorth.triggerDebouncedRecalc.mockReset();
+        netWorth.triggerDebouncedRecalc.mockImplementation((id: string) => {
+          order.push(`recompute:${id}`);
+        });
+
+        await service.undo(userId);
+
+        expect(
+          netWorth.triggerDebouncedRecalc.mock.calls.map(([id]) => id).sort(),
+        ).toEqual(accounts);
+        // After the entry is marked undone, the last write of the transaction.
+        expect(order).toEqual([
+          "removed",
+          "marked",
+          ...accounts.map((id) => `recompute:${id}`),
+        ]);
+      },
+    );
+
     it("a transfer's two legs", async () => {
       await remover({ kind: "transfer", ...transferLegs });
       expect(undoTransferCreate).toHaveBeenCalledWith(
