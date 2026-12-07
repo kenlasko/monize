@@ -9365,6 +9365,21 @@ Enforcement         invalidateBalanceCaches (frontend lib/apiCache.ts) drops the
                     TTL remains the bound rather than the mechanism;
                     docs/backend/securities-and-providers.md states which one
                     covers what.
+                    An undo or redo is a money-moving write like the one it
+                    reverses: every ActionHistoryService handler that moves a
+                    balance or a holding returns the accounts it moved (a
+                    transaction create's, edit's and delete's; a transfer's
+                    legs; an investment row's brokerage and cash accounts; a
+                    bulk change's rows; an account edit that restores the
+                    opening balance or the acquisition date; a rule run's and
+                    a scheduled posting's removed rows), and undo and redo
+                    dispatch NetWorthService.triggerDebouncedRecalc for each
+                    after the commit, never inside it
+                    (recomputeMovedAccounts), the dispatch the forward write
+                    makes. Holdings are rebuilt inside the undo's transaction,
+                    as the forward write rebuilds them, and the client clears
+                    every cache family on an undo or redo
+                    (frontend lib/action-history.ts, clearAllCache).
 Concurrency scope   per browser tab; per pod for the server-side memo's
                     entries, deployment-wide for its invalidation
 Failure response    a saved transaction drops the budget cache, so the progress
@@ -9388,11 +9403,22 @@ Required tests      Present: frontend cache-prefix-classification.guard.test.ts
                     answering it, and a refused announcement to leave the local
                     drop standing. The cross-replica hop itself is proved by the
                     CLUSTER_MODE=multi E2E shard, where the write and the read
-                    land on different replicas.
+                    land on different replicas. The "net-worth recompute after
+                    an undo or redo (INV-CACHE-001)" block of
+                    action-history.service.spec.ts requires each balance-moving
+                    undo and redo handler to dispatch the recompute for exactly
+                    the accounts it moved, after the commit, and none for a
+                    refused undo or an account edit that moves no figure;
+                    action-history.rule-run.spec.ts and
+                    action-history.scheduled-posting.spec.ts hold the same for
+                    a rule run and for a posted transaction, transfer and trade.
 Status              partial: the balance-cache guard is a route list, so a new
                     recategorising or valuation-input route is held only once it
                     is added there, and the preference and rate-refresh drops
-                    are held by unit tests, not a scan.
+                    are held by unit tests, not a scan. The undo and redo
+                    handlers' dispatch is held by unit tests per handler, not a
+                    type: a new handler that moves a balance and returns no
+                    accounts is caught only by its own test.
 ```
 
 ### INV-DAYNOTE-001 -- one note per day, written without reading first
