@@ -227,6 +227,9 @@ describe("EmailReceiptsService.list", () => {
         payeeName: "Shop",
       },
       investmentTransaction: null,
+      pdfCount: null,
+      attachmentsStatus: null,
+      attachmentsReason: null,
       createdAt: "2026-09-10T10:05:00.000Z",
     });
     expect(items[1]).toMatchObject({
@@ -236,6 +239,32 @@ describe("EmailReceiptsService.list", () => {
     });
     expect(Object.keys(items[0])).not.toContain("bodyText");
     expect(Object.keys(items[0])).not.toContain("bodyHtml");
+  });
+
+  it("answers the manifest's PDF count and the attach outcome", async () => {
+    const { service, manager } = setup();
+    manager.query.mockResolvedValue([
+      row({
+        pdf_count: 2,
+        attachments_status: "partial",
+        attachments_reason: "attachment_cap",
+      }),
+      row({ id: "receipt-2", pdf_count: 0 }),
+    ]);
+    const items = await service.list(USER, {});
+    const [sql] = manager.query.mock.calls[0];
+    // null (not recorded) stays apart from [] (no PDF part).
+    expect(sql).toContain("jsonb_array_length(r.pdf_parts)");
+    expect(items[0]).toMatchObject({
+      pdfCount: 2,
+      attachmentsStatus: "partial",
+      attachmentsReason: "attachment_cap",
+    });
+    expect(items[1]).toMatchObject({
+      pdfCount: 0,
+      attachmentsStatus: null,
+      attachmentsReason: null,
+    });
   });
 
   describe("the sender domain filter", () => {
