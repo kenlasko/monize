@@ -150,7 +150,7 @@
     "collapsedTitleWithContext": "[XX-{title} – {context}-XX]"
   },
   "bootSplash": {
-    "loading": "[XX-Loading Monize-XX]",
+    "loading": "[XX-Loading Monize AUD-XX]",
     "slowMessage": "[XX-This is taking longer than expected. Check your connection.-XX]",
     "reload": "[XX-Reload the app-XX]"
   },

@@ -105,10 +105,10 @@ describe('AppHeader', () => {
     };
   });
 
-  it('renders the Monize logo and brand name', () => {
+  it('renders the Monize AUD logo and brand name', () => {
     render(<AppHeader />);
-    expect(screen.getByText('Monize')).toBeInTheDocument();
-    expect(screen.getByAltText('Monize')).toBeInTheDocument();
+    expect(screen.getByText('Monize AUD')).toBeInTheDocument();
+    expect(screen.getByAltText('Monize AUD')).toBeInTheDocument();
   });
 
   it('renders main navigation links in desktop nav', () => {
@@ -258,7 +258,7 @@ describe('AppHeader', () => {
 
   it('navigates to dashboard when logo is clicked', () => {
     render(<AppHeader />);
-    const logoButton = screen.getByText('Monize');
+    const logoButton = screen.getByText('Monize AUD');
     fireEvent.click(logoButton);
     expect(mockPush).toHaveBeenCalledWith('/dashboard');
   });

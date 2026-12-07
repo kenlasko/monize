@@ -38,7 +38,7 @@ describe('AuthShell', () => {
     expect(getByText('form body')).toBeInTheDocument();
     // The boxed logo bakes in a white background rect and renders as a white
     // square in dark mode; the shell must use the transparent mark.
-    const logo = getByAltText('Monize') as HTMLImageElement;
+    const logo = getByAltText('Monize AUD') as HTMLImageElement;
     expect(logo.src).toContain('monize-logo-transparent');
     // Over the heading at every width, not only where the brand panel is hidden.
     expect(logo.className).not.toContain('hidden');
@@ -133,7 +133,7 @@ describe('AuthShell', () => {
   it('carries the style markers: a wordmark and rosette only the Folio and Pebble title pages print', () => {
     const { container, getByText } = renderShell(<AuthShell title="Sign in">x</AuthShell>);
     const wordmark = container.querySelector('.ui-auth-wordmark');
-    expect(wordmark).toHaveTextContent('Monize');
+    expect(wordmark).toHaveTextContent('Monize AUD');
     expect(wordmark).toHaveAttribute('aria-hidden', 'true');
     // Hidden until a style prints it; Standard keeps the logo only.
     expect(wordmark?.className).toContain('hidden');

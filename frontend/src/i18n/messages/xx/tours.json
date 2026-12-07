@@ -61,10 +61,10 @@
   },
   "intro": {
     "basics": {
-      "title": "[XX-Introduction to Monize-XX]",
+      "title": "[XX-Introduction to Monize AUD-XX]",
       "steps": {
         "welcome": {
-          "title": "[XX-Welcome to Monize-XX]",
+          "title": "[XX-Welcome to Monize AUD-XX]",
           "body": "[XX-This quick tour shows you around the core of the app. You can leave anytime by pressing **Escape** or **End tour**.-XX]"
         },
         "dashboard": {

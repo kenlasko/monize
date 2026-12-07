@@ -501,7 +501,7 @@
   "about": {
     "heading": "About",
     "description": "What this instance is running, and where to find the release notes, licence and security policy.",
-    "appName": "Monize",
+    "appName": "Monize AUD",
     "tagline": "Self-hosted personal finance management.",
     "versionLabel": "Version",
     "versionUnknown": "Unknown",

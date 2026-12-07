@@ -22,7 +22,7 @@ describe("recoveryKeyFileText", () => {
 
   it("holds the date and the application version", () => {
     expect(text).toContain("2026-11-13");
-    expect(text).toContain("Monize 1.21.0");
+    expect(text).toContain("Monize AUD 1.21.0");
   });
 
   it("says what the key restores and where to keep the file", () => {

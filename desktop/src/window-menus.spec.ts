@@ -90,7 +90,7 @@ describe("applicationMenuTemplate", () => {
   it("puts the Monize menu first, then Electron's Edit, View and Window menus", () => {
     const items: MenuItemConstructorOptions[] = [{ id: "quit" }];
     const template = applicationMenuTemplate(items);
-    expect(template[0]).toEqual({ label: "&Monize", submenu: items });
+    expect(template[0]).toEqual({ label: "&Monize AUD", submenu: items });
     expect(template.slice(1).map((entry) => entry.role)).toEqual([
       "editMenu",
       "viewMenu",

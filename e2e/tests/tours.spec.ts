@@ -19,7 +19,7 @@ test.describe('Guided tours', () => {
 
     // Start from the Getting Started card.
     await page.getByRole('button', { name: 'Take the tour' }).click();
-    await expect(page.getByText('Welcome to Monize')).toBeVisible();
+    await expect(page.getByText('Welcome to Monize AUD')).toBeVisible();
 
     const next = page.getByRole('button', { name: 'Next', exact: true });
     // The coach mark is the dialog with a step counter ("4 of 17"); an

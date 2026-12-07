@@ -97,7 +97,7 @@ describe('TourHost', () => {
     await start(CENTERED);
 
     await waitFor(() =>
-      expect(screen.getByText('Welcome to Monize')).toBeInTheDocument(),
+      expect(screen.getByText('Welcome to Monize AUD')).toBeInTheDocument(),
     );
 
     await act(async () => {
@@ -126,7 +126,7 @@ describe('TourHost', () => {
     await mountHost();
     await start(WITH_DOCS);
     await waitFor(() =>
-      expect(screen.getByText('Welcome to Monize')).toBeInTheDocument(),
+      expect(screen.getByText('Welcome to Monize AUD')).toBeInTheDocument(),
     );
     await act(async () => {
       fireEvent.click(screen.getByText('Next'));
@@ -155,7 +155,7 @@ describe('TourHost', () => {
     await mountHost();
     await start(CENTERED);
     await waitFor(() =>
-      expect(screen.getByText('Welcome to Monize')).toBeInTheDocument(),
+      expect(screen.getByText('Welcome to Monize AUD')).toBeInTheDocument(),
     );
 
     await act(async () => {
@@ -265,7 +265,7 @@ describe('TourHost', () => {
     await mountHost();
     await start(tour);
     await waitFor(() =>
-      expect(screen.getByText('Welcome to Monize')).toBeInTheDocument(),
+      expect(screen.getByText('Welcome to Monize AUD')).toBeInTheDocument(),
     );
 
     // No dimming overlay at all: the page behind stays fully visible/usable.
@@ -302,7 +302,7 @@ describe('TourHost', () => {
       await mountHost();
       await start(GATED);
       await waitFor(() =>
-        expect(screen.getByText('Welcome to Monize')).toBeInTheDocument(),
+        expect(screen.getByText('Welcome to Monize AUD')).toBeInTheDocument(),
       );
 
       await act(async () => {
@@ -325,7 +325,7 @@ describe('TourHost', () => {
       await mountHost();
       await start(GATED);
       await waitFor(() =>
-        expect(screen.getByText('Welcome to Monize')).toBeInTheDocument(),
+        expect(screen.getByText('Welcome to Monize AUD')).toBeInTheDocument(),
       );
 
       await act(async () => {
@@ -356,7 +356,7 @@ describe('TourHost', () => {
     await start(tour);
 
     await waitFor(() =>
-      expect(screen.getByText('Welcome to Monize')).toBeInTheDocument(),
+      expect(screen.getByText('Welcome to Monize AUD')).toBeInTheDocument(),
     );
     // No navigation for the route-agnostic step; the tour is not dismissed.
     expect(routerPush).not.toHaveBeenCalled();

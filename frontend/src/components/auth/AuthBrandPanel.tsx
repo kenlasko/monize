@@ -78,7 +78,7 @@ export function AuthBrandPanel({ showScreenshot = false }: AuthBrandPanelProps) 
         <span className="ui-auth-brand-puck flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1">
           <Image src="/icons/monize-logo-transparent.svg" alt="" width={32} height={32} priority />
         </span>
-        <span className="text-xl font-bold tracking-tight">Monize</span>
+        <span className="text-xl font-bold tracking-tight">Monize AUD</span>
       </div>
       <div className="relative mt-12 max-w-xl xl:mt-16">
         <p className="ui-auth-brand-title text-3xl font-extrabold leading-tight tracking-tight xl:text-4xl">
