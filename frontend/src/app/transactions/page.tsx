@@ -1454,17 +1454,20 @@ function TransactionsContent() {
     window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   }, [expandAccountInfo]);
 
+  // The report scope of a register opened from a report bar: the bar's side
+  // plus the register's row filters, read from the same `calendarFilters` the
+  // list request and `bulkUpdateFilters` read.
+  const reportCategoryScope = useMemo(() => {
+    const { reportSide, statuses, originalCurrencyCodes, hasAttachments, tagKey, tagKeyOp, tagKeyValue } = calendarFilters;
+    return reportSide ? { reportSide, statuses, originalCurrencyCodes, hasAttachments, tagKey, tagKeyOp, tagKeyValue } : undefined;
+  }, [calendarFilters]);
+
   // The selection resets on the criteria the *user* chose, not on
   // `bulkUpdateFilters`: that object falls back to every visible account when
   // no account filter is set, so it changes the moment the accounts request
   // lands, and clearing there dropped a selection the user had already made.
   // Derived from `bulkUpdateFilters` -- with only the derived account scope
   // swapped for the user's own choice -- so the two lists cannot drift apart.
-  const reportCategoryScope = useMemo(() => {
-    const { reportSide, statuses, originalCurrencyCodes, hasAttachments, tagKey, tagKeyOp, tagKeyValue } = calendarFilters;
-    return reportSide ? { reportSide, statuses, originalCurrencyCodes, hasAttachments, tagKey, tagKeyOp, tagKeyValue } : undefined;
-  }, [calendarFilters]);
-
   const selectionUserFilterKey = useMemo(
     () =>
       JSON.stringify({
