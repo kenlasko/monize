@@ -178,7 +178,7 @@ describe("BackupOffsiteDispatchService", () => {
         {
           findOne: jest
             .fn()
-            .mockResolvedValue({ userId: USER_ID, language: "pl" }),
+            .mockResolvedValue({ userId: USER_ID, language: "xx" }),
         },
       ],
       [User, usersRepo],
@@ -517,7 +517,7 @@ describe("BackupOffsiteDispatchService", () => {
 
       expect(send).toHaveBeenCalledWith({
         to: "owner@example.com",
-        recipientLang: "pl",
+        recipientLang: "xx",
         filename: FILENAME,
         body: bytes,
         sizeBytes: bytes.length,

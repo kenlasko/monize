@@ -4,17 +4,18 @@ import { tr, withTranslationLocale } from "./translate";
 import { I18nModule } from "./i18n.module";
 
 /**
- * Boots the real I18nModule and verifies the lean regional-variant model on the
- * backend: a variant catalogue (en-US) carries only the keys that differ, while
- * every other key -- and a variant that ships no catalogue at all (en-GB) --
- * falls back to `en` via `fallbackLanguage`/`fallbacks`.
+ * Boots the real I18nModule and verifies the English-only catalogue: monizeAUD
+ * ships `en` (Australian/Commonwealth spelling) and the generated `xx`
+ * pseudo-locale, and every other language tag -- the removed regional English
+ * variants and the removed translations alike -- falls back to `en` via
+ * `fallbackLanguage`.
  */
-describe("i18n regional-variant fallback (real catalogue)", () => {
+describe("i18n English-only fallback (real catalogue)", () => {
   let i18n: I18nService;
   let moduleRef: TestingModule;
 
-  // A key that en-US overrides ("favourites" -> "favorites").
   const KEY = "errors.accounts.useFavouriteUpdateEndpoint";
+  const ENGLISH = "Use the account update endpoint to change favourites";
 
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({
@@ -33,9 +34,9 @@ describe("i18n regional-variant fallback (real catalogue)", () => {
         await Promise.resolve();
         return tr(KEY, "fallback");
       });
-    expect(await Promise.all([read("en"), read("en-US")])).toEqual([
-      "Use the account update endpoint to change favourites",
-      "Use the account update endpoint to change favorites",
+    expect(await Promise.all([read("en"), read("xx")])).toEqual([
+      ENGLISH,
+      `[XX-${ENGLISH}-XX]`,
     ]);
     expect(tr(KEY, "fallback")).toBe("fallback");
     expect(
@@ -43,21 +44,14 @@ describe("i18n regional-variant fallback (real catalogue)", () => {
     ).toBe("fallback");
   });
 
-  it("serves the base (Canadian) spelling for en", () => {
-    expect(i18n.translate(KEY, { lang: "en" })).toBe(
-      "Use the account update endpoint to change favourites",
-    );
+  it("serves the Commonwealth spelling for en", () => {
+    expect(i18n.translate(KEY, { lang: "en" })).toBe(ENGLISH);
   });
 
-  it("applies the American override for en-US", () => {
-    expect(i18n.translate(KEY, { lang: "en-US" })).toBe(
-      "Use the account update endpoint to change favorites",
-    );
-  });
-
-  it("falls back to en for en-GB, which ships no backend catalogue", () => {
-    expect(i18n.translate(KEY, { lang: "en-GB" })).toBe(
-      i18n.translate(KEY, { lang: "en" }),
-    );
-  });
+  it.each(["en-US", "en-GB", "en-CA", "fr", "pl", "pt-BR"])(
+    "falls back to en for %s, which ships no catalogue",
+    (lang) => {
+      expect(i18n.translate(KEY, { lang })).toBe(ENGLISH);
+    },
+  );
 });

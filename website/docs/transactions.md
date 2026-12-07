@@ -149,7 +149,7 @@ Type the amount and as much of the rest as you like, in any order that reads nat
 
 A date can be a word such as **yesterday** or **today**, a weekday (the most recent one, counting today), or a day and month such as `3 nov`. Anything you type that is not an amount, a date, an account or a payee is kept as the description.
 
-Quick Add works in the language you chose for Monize, and English words are always understood as well. On a phone you can tap the microphone on your keyboard and dictate the line; Quick Add reads whatever the keyboard types.
+Quick Add understands English words. On a phone you can tap the microphone on your keyboard and dictate the line; Quick Add reads whatever the keyboard types.
 
 ### Reading the Chips
 

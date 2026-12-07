@@ -11,6 +11,7 @@ import { exchangeRatesApi, CurrencyLookupResult } from '@/lib/exchange-rates';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import {
   LOCALE_COOKIE,
+  HAS_LANGUAGE_CHOICE,
   SUPPORTED_LOCALES,
   detectBrowserLocale,
   resolveLocale,
@@ -116,13 +117,15 @@ export function OnboardingPreferences({
 
   return (
     <div className="space-y-6">
-      <Select
-        label={t('languageLabel')}
-        options={languageOptions}
-        value={language}
-        onChange={(e) => setLanguage(e.target.value)}
-        disabled={isSaving}
-      />
+      {HAS_LANGUAGE_CHOICE && (
+        <Select
+          label={t('languageLabel')}
+          options={languageOptions}
+          value={language}
+          onChange={(e) => setLanguage(e.target.value)}
+          disabled={isSaving}
+        />
+      )}
       <Select
         label={t('currencyLabel')}
         options={currencyOptions}

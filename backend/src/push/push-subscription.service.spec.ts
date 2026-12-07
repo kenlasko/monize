@@ -673,7 +673,7 @@ describe("PushSubscriptionService", () => {
 
     it("renders the body in the recipient's stored language", async () => {
       subscriptionRepo.find.mockResolvedValue([storedDevice()]);
-      preferenceRepo.findOne.mockResolvedValue({ language: "pl" });
+      preferenceRepo.findOne.mockResolvedValue({ language: "xx" });
       const translate = jest.fn(
         (key: string) => `PL:${key}`,
       ) as unknown as I18nService["translate"];
@@ -689,7 +689,7 @@ describe("PushSubscriptionService", () => {
 
       expect(translate).toHaveBeenCalledWith(
         "push.test.title",
-        expect.objectContaining({ lang: "pl" }),
+        expect.objectContaining({ lang: "xx" }),
       );
       const [, payload] = sender.send.mock.calls[0];
       expect(payload.title).toBe("PL:push.test.title");

@@ -12,8 +12,9 @@ import { i18nFormatter } from "./i18n-formatter";
 
 /**
  * Centralised translation catalogues for backend strings (exception messages,
- * email subjects/bodies, MCP-irrelevant prompts). Add a new locale by creating
- * a sibling folder under `src/i18n/locales/` and copying the JSON files.
+ * email subjects/bodies, MCP-irrelevant prompts). monizeAUD ships English
+ * (`locales/en/`) only, plus the generated `xx` pseudo-locale; a request for
+ * any other language resolves to English.
  *
  * Resolution order (first match wins):
  *   1. `?lang=<code>` query parameter (developer override)

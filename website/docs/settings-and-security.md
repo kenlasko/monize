@@ -15,7 +15,7 @@ Click **Settings** (the gear icon with your first name, in the top-right corner)
 | Section | What it covers |
 |---------|----------------|
 | **Profile** | Your name and email address (see [Profile](#profile)) |
-| **Preferences** | Language, appearance, dates and numbers, investments, transactions, default views, application behaviour (see [Preferences](#preferences)) |
+| **Preferences** | Default currency, appearance, dates and numbers, investments, transactions, default views, application behaviour (see [Preferences](#preferences)) |
 | **Notifications** | Email, browser push, per-notification delivery and cooldown (see [Notifications](#notifications)) |
 | **Security** | Password, two-factor authentication, backup codes, trusted devices |
 | **Connected Apps** | Apps you allowed on the OAuth consent screen, each with **Revoke** (see [Connected Apps](#connected-apps)) |
@@ -54,7 +54,6 @@ Preferences are grouped into seven blocks. **They save as you change them** -- t
 
 | Setting | Description |
 |---------|-------------|
-| **Language** | The display language for the Monize interface (see [Language](#language)) |
 | **Default Currency** | Primary currency for reporting and dashboard totals |
 
 #### Appearance
@@ -122,20 +121,9 @@ The tabs on the bar at the bottom of a phone or tablet. Choose up to three (**Ta
 
 ### Language
 
-Monize is built for multiple languages. Choose your preferred display language from the **Language** picker under **Language & Region**, and the interface -- menus, labels, buttons, messages, and email notifications -- is shown in that language.
+monizeAUD is English only. The interface, emails and notifications are written in English with Australian spelling, so there is no **Language** picker in Settings or on the sign-in screen. Dates, numbers and currency amounts still follow your **Date Format** and **Number Format** settings above.
 
-#### How It Works
-
-- **Pick once, applied everywhere** -- Your language is saved to your account preferences, so it follows you across devices and browser sessions when you sign in.
-- **Automatic detection** -- Before you set a preference, Monize detects a suitable language from your browser's settings. If your browser's language is not available, it falls back to the default language.
-- **Locale-aware formatting** -- Your language drives how dates, numbers, currency amounts, and percentages are formatted throughout the app, so they read naturally for your region. (Date and number formats can also be overridden independently -- see **Date Format** and **Number Format** above.)
-- **Right-to-left support** -- The layout adapts automatically for right-to-left languages.
-- **Email notifications** -- All transactional emails -- password reset, email verification, delegation invites, admin notifications, and bill reminders -- are sent in the recipient's stored language.
-
-#### Notes
-
-- AI assistant responses, insights, and forecasts are written in your chosen language; data values (account/category/payee names, currencies, numbers) are left as-is.
-- The set of available languages grows over time. Whichever languages are installed appear in the **Language** picker; if a particular language is not yet listed, the interface falls back to the default language.
+AI assistant responses, insights and forecasts are written in English; data values (account, category and payee names, currencies, numbers) are left as they are.
 
 ### Theme and Colour Theme
 

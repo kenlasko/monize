@@ -2541,18 +2541,18 @@ describe("CategoriesService", () => {
       const i18n = (service as unknown as { i18n: { translate: jest.Mock } })
         .i18n;
 
-      await importedNames({ language: "fr" });
+      await importedNames({ language: "xx" });
 
       expect(i18n.translate).toHaveBeenCalledWith(
         "categories.defaults.taxes.name",
-        expect.objectContaining({ lang: "fr" }),
+        expect.objectContaining({ lang: "xx" }),
       );
       // The stored preference is not consulted when a language is supplied.
       expect(preferencesRepository.findOne).not.toHaveBeenCalled();
     });
 
     it("falls back to the stored preference language when none is requested", async () => {
-      preferencesRepository.findOne.mockResolvedValue({ language: "de" });
+      preferencesRepository.findOne.mockResolvedValue({ language: "xx" });
       const i18n = (service as unknown as { i18n: { translate: jest.Mock } })
         .i18n;
 
@@ -2563,12 +2563,12 @@ describe("CategoriesService", () => {
       });
       expect(i18n.translate).toHaveBeenCalledWith(
         "categories.defaults.taxes.name",
-        expect.objectContaining({ lang: "de" }),
+        expect.objectContaining({ lang: "xx" }),
       );
     });
 
     it("ignores an unsupported language and uses the stored preference", async () => {
-      preferencesRepository.findOne.mockResolvedValue({ language: "es" });
+      preferencesRepository.findOne.mockResolvedValue({ language: "xx" });
       const i18n = (service as unknown as { i18n: { translate: jest.Mock } })
         .i18n;
 
@@ -2576,7 +2576,7 @@ describe("CategoriesService", () => {
 
       expect(i18n.translate).toHaveBeenCalledWith(
         "categories.defaults.taxes.name",
-        expect.objectContaining({ lang: "es" }),
+        expect.objectContaining({ lang: "xx" }),
       );
     });
   });

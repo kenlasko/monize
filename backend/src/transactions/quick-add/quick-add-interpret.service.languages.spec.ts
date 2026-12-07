@@ -83,6 +83,9 @@ describe("QuickAddInterpretService: languages, scripts and line length", () => {
 
   describe("Han, kana and Hangul text without spaces", () => {
     it("reads ローソンで500円 against a yen account, its 円 dropped", async () => {
+      // monizeAUD is English only, so a Japanese browser still reads with the
+      // English vocabulary: the particle で is not a filler word and stays in
+      // the memo, while the script, the amount and the currency still read.
       readerSpeaks("ja");
       const result = await service.interpret(
         USER,
@@ -97,7 +100,7 @@ describe("QuickAddInterpretService: languages, scripts and line length", () => {
         value: { id: YEN, currencyCode: "JPY" },
         source: "default",
       });
-      expect(result.memo).toBeNull();
+      expect(result.memo).toBe("で");
       expect(result.blockers).toEqual([]);
       expect(result.balance).toEqual({
         accountId: YEN,
@@ -113,7 +116,7 @@ describe("QuickAddInterpretService: languages, scripts and line length", () => {
         payeeId: LAWSON.id,
         payeeName: "ローソン",
         categoryId: undefined,
-        description: undefined,
+        description: "で",
       });
     });
 
@@ -131,7 +134,9 @@ describe("QuickAddInterpretService: languages, scripts and line length", () => {
   });
 
   describe("the reader's number and date formats", () => {
-    it("reads a German 12,50 bäckerei gestern as 12.50 yesterday", async () => {
+    it("reads a German 12,50 by the number format, with English date words only", async () => {
+      // monizeAUD is English only: a German browser no longer brings German
+      // date words, but the number format preference still reads 12,50.
       readerSpeaks("de");
       loaders.loadQuickAddCandidates.mockResolvedValue(
         candidates({ numberFormat: "de-DE", dateFormat: "DD.MM.YYYY" }),
@@ -141,24 +146,7 @@ describe("QuickAddInterpretService: languages, scripts and line length", () => {
         dto("12,50 bäckerei gestern"),
       );
       expect(result.amount).toMatchObject({ value: 12.5, source: "typed" });
-      expect(result.date).toMatchObject({ value: YESTERDAY, source: "typed" });
-      expect(result.payee).toMatchObject({
-        value: { id: null, name: "bäckerei" },
-        source: "typed",
-      });
-      expect(result.blockers).toEqual([]);
-      expect(result.balance).toMatchObject({ accountId: SAV, after: 4987.5 });
-    });
-
-    it("reads a regional locale in its base language (pt-BR reads ontem)", async () => {
-      readerSpeaks("pt-BR");
-      loaders.loadQuickAddCandidates.mockResolvedValue(
-        candidates({ numberFormat: "pt-BR", dateFormat: "DD/MM/YYYY" }),
-      );
-      const result = await service.interpret(USER, dto("12,50 padaria ontem"));
-      expect(result.amount.value).toBe(12.5);
-      expect(result.date.value).toBe(YESTERDAY);
-      expect(result.payee.value).toEqual({ id: null, name: "padaria" });
+      expect(result.date).toMatchObject({ value: TODAY, source: "default" });
     });
 
     it("understands English words in another language", async () => {

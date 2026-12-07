@@ -198,9 +198,9 @@ Once your account is created, two short screens follow before the dashboard:
 
    ![Secure Your Account: the optional two-factor setup after registration](images/getting-started-secure-account.png)
 
-2. **Set Your Preferences** asks for the **Language** of the interface and your **Default currency**. Click **Continue** to save them, or **Skip for now** to keep the defaults. Both can be changed later in Settings.
+2. **Set Your Preferences** asks for your **Default currency**. Click **Continue** to save it, or **Skip for now** to keep the default. It can be changed later in Settings.
 
-   ![Set Your Preferences: language and default currency](images/getting-started-preferences.png)
+   ![Set Your Preferences: default currency](images/getting-started-preferences.png)
 
 You then land on the dashboard. Until you dismiss it, a **Getting Started** card at the top links to the first things to set up -- your settings, your categories, your first account, and an import -- and **Take the tour** starts a short guided introduction to the app. Every guided tour can be started again later from **Settings > Guided Tours**.
 
@@ -208,13 +208,13 @@ You then land on the dashboard. Until you dismiss it, a **Getting Started** card
 
 ### Setting Your Home Currency
 
-Your default currency is the primary currency used for reporting and net worth calculations. If you skipped it during registration, or want to change it, click **Settings** (the gear icon with your name in the top-right corner), then choose **Default Currency** under **Preferences > Language & Region**. The same section holds the language, theme, date and number formats, and timezone.
+Your default currency is the primary currency used for reporting and net worth calculations. If you skipped it during registration, or want to change it, click **Settings** (the gear icon with your name in the top-right corner), then choose **Default Currency** under **Preferences > Language & Region**. The same section holds the theme, date and number formats, and timezone.
 
 ![Settings: the Preferences section with the default currency](images/settings-page.png)
 
 ### Setting Up Categories
 
-A new account starts with no categories. Open **Tools > Categories** and click **Import Default Categories** to start from a ready-made set of income and expense categories: pick your **Country** to also get its tax and benefit categories, and the **Language** the names are created in. Or click **Create Your Own** to build the list yourself. See [Categories and Payees](categories-and-payees.md) for the details.
+A new account starts with no categories. Open **Tools > Categories** and click **Import Default Categories** to start from a ready-made set of income and expense categories: pick your **Country** to also get its tax and benefit categories. Or click **Create Your Own** to build the list yourself. See [Categories and Payees](categories-and-payees.md) for the details.
 
 If you are about to import from Quicken or Microsoft Money, you can skip this: the import creates the categories your file uses.
 
@@ -343,7 +343,6 @@ A few things to know:
 
 - **The guide comes with your Monize.** The panel shows the guide for the version you are running, screenshots included, so it works without an internet connection. Each screenshot matches the light or dark theme Monize is in, and switches when you change the theme. Under each one, **View screenshot on monize.net** opens the same picture on this website.
 - **Ctrl-click, Cmd-click or middle-click the ? icon** to open the page on monize.net in a new tab instead of in the panel. If the guide cannot be loaded, the icon does that for a plain click too.
-- **The guide is in English**, whatever language Monize is set to. In another language the panel says so at the top; the buttons and labels around it are translated.
 - **Settings > Help & Support** has a **Documentation** entry that opens the panel at the start of the guide.
 
 ---

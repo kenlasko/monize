@@ -242,19 +242,19 @@ describe("BankSyncConnectionsService", () => {
         expect(bank.profile?.notes[0].text).toMatch(/^For card and BLIK/);
       });
 
-      it("gives a reader whose language is Polish the Polish text, marked as Polish", async () => {
+      it("gives a reader whose language is Polish the English text (English only)", async () => {
         readerSpeaks("pl");
         provider.listInstitutions.mockResolvedValue([
           institution({ name: PKO }),
         ]);
         const [bank] = await service.listInstitutions(USER_ID, "PL");
         expect(bank.profile?.notes.map((n) => n.lang)).toEqual([
-          "pl",
-          "pl",
-          "pl",
+          "en",
+          "en",
+          "en",
         ]);
         expect(bank.profile?.notes[0].text).toMatch(
-          /^Przy płatnościach kartą i BLIK/,
+          /^For card and BLIK payments/,
         );
         expect(preferenceRepo.findOne).toHaveBeenCalledWith({
           where: { userId: USER_ID },
@@ -1198,7 +1198,7 @@ describe("BankSyncConnectionsService", () => {
         expect(view.profile).toEqual({ id: "default", version: 1, notes: [] });
       });
 
-      it("shows the notes in the reader's language, in the list and in getView alike", async () => {
+      it("shows the notes in English, in the list and in getView alike (English only)", async () => {
         readerSpeaks("pl");
         const row = connectionRow({ institutionName: "PKO Bank Polski" });
         connectionRepo.find.mockResolvedValue([row]);
@@ -1210,11 +1210,11 @@ describe("BankSyncConnectionsService", () => {
 
         for (const view of [listed, single]) {
           expect(view.profile.notes.map((n) => n.lang)).toEqual([
-            "pl",
-            "pl",
-            "pl",
+            "en",
+            "en",
+            "en",
           ]);
-          expect(view.profile.notes[2].text).toMatch(/^Bank podaje nazwę/);
+          expect(view.profile.notes[2].text).toMatch(/^The bank gives/);
         }
       });
     });

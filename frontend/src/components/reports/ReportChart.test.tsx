@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, renderInLocale, screen, fireEvent, act } from '@/test/render';
-import frCommon from '@/i18n/messages/fr/common.json';
-import frReports from '@/i18n/messages/fr/reports.json';
+import xxCommon from '@/i18n/messages/xx/common.json';
+import xxReports from '@/i18n/messages/xx/reports.json';
 import { ReportChart } from './ReportChart';
 import { ReportViewType, GroupByType, TableColumn, MetricType } from '@/types/custom-report';
 
@@ -648,12 +648,12 @@ describe('ReportChart', () => {
     expect(pdf?.totalRow?.[1]).toBe(String(exported));
   });
 
-  it('labels the group, amount and count in the selected language', () => {
+  it('labels the group, amount and count from the active catalog', () => {
     renderInLocale(<ReportChart viewType={ReportViewType.TABLE} groupBy={GroupByType.TAG}
         data={[{ label: 'Travel', value: -50, count: 1 }]}
         tableColumns={[TableColumn.LABEL, TableColumn.VALUE, TableColumn.COUNT]} />,
-      { locale: 'fr', messages: { reports: frReports, common: frCommon } });
-    for (const name of ['Étiquette', 'Montant', 'Nombre']) {
+      { locale: 'xx', messages: { reports: xxReports, common: xxCommon } });
+    for (const name of ['[XX-Tag-XX]', '[XX-Amount-XX]', '[XX-Count-XX]']) {
       expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
     }
   });

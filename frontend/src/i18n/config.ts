@@ -1,9 +1,8 @@
 /**
  * Single source of truth for the languages Monize supports in the UI.
  *
- * To add a new language, add an entry to SUPPORTED_LOCALES and create a
- * matching messages folder at `src/i18n/messages/{code}/` (copy from `en/`
- * and translate). The backend reads its own locale list from
+ * monizeAUD is English only: `en` is the one shipped language and `xx` the
+ * development-only pseudo-locale. The backend reads its own locale list from
  * `backend/src/i18n/config.ts` -- keep the two in sync.
  *
  * See `src/i18n/messages/README.md` for the contributor flow.
@@ -32,32 +31,12 @@ export interface SupportedLocale {
 
 export const DEFAULT_LOCALE = "en";
 
+// monizeAUD ships in English only (Australian/Commonwealth spelling lives in
+// the `en` catalogs). The other languages were removed so no change ever needs
+// translating; `xx` is the generated pseudo-locale, kept as a development aid
+// for spotting strings that bypass the catalogs.
 const ALL_LOCALES: readonly SupportedLocale[] = [
-  { code: "de", label: "Deutsch", dir: "ltr" },
   { code: "en", label: "English", dir: "ltr" },
-  { code: "en-US", label: "English (US)", dir: "ltr", base: "en" },
-  // Deliberately has no `messages/en-CA/` folder: `en` is already the
-  // Canadian-flavoured base, so every key would be a duplicate. Absent is the
-  // intended state -- see `messages/README.md` "Regional variants".
-  { code: "en-CA", label: "English (Canada)", dir: "ltr", base: "en" },
-  { code: "en-GB", label: "English (UK)", dir: "ltr", base: "en" },
-  { code: "es", label: "Español", dir: "ltr" },
-  { code: "fr", label: "Français", dir: "ltr" },
-  { code: "hi", label: "हिन्दी", dir: "ltr" },
-  { code: "id", label: "Bahasa Indonesia", dir: "ltr" },
-  { code: "it", label: "Italiano", dir: "ltr" },
-  { code: "ja", label: "日本語", dir: "ltr" },
-  { code: "ko", label: "한국어", dir: "ltr" },
-  { code: "nl", label: "Nederlands", dir: "ltr" },
-  { code: "pl", label: "Polski", dir: "ltr" },
-  { code: "pt", label: "Português", dir: "ltr" },
-  { code: "pt-BR", label: "Português (Brasil)", dir: "ltr" },
-  { code: "ru", label: "Русский", dir: "ltr" },
-  { code: "tr", label: "Türkçe", dir: "ltr" },
-  { code: "uk", label: "Українська", dir: "ltr" },
-  { code: "vi", label: "Tiếng Việt", dir: "ltr" },
-  { code: "zh-CN", label: "简体中文", dir: "ltr" },
-  { code: "zh-TW", label: "繁體中文", dir: "ltr" },
   { code: "xx", label: "Pseudo (debug)", dir: "ltr", devOnly: true },
 ];
 
@@ -65,6 +44,13 @@ export const SUPPORTED_LOCALES: readonly SupportedLocale[] =
   process.env.NODE_ENV === "production"
     ? ALL_LOCALES.filter((l) => !l.devOnly)
     : ALL_LOCALES;
+
+/**
+ * Whether there is a language to choose between. In production monizeAUD
+ * ships English alone, so every language picker hides itself; outside
+ * production the `xx` pseudo-locale keeps the pickers available for QA.
+ */
+export const HAS_LANGUAGE_CHOICE: boolean = SUPPORTED_LOCALES.length > 1;
 
 export const SUPPORTED_LOCALE_CODES: readonly string[] = SUPPORTED_LOCALES.map(
   (l) => l.code,

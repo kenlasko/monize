@@ -1213,16 +1213,18 @@ describe("UsersService", () => {
       expect(result.language).toBe("en");
     });
 
-    it("seeds language from the request locale when creating default preferences", async () => {
+    it("seeds English for a request locale that does not ship (English only)", async () => {
       preferencesRow.seed(null);
       const spy = jest
         .spyOn(I18nContext, "current")
         .mockReturnValue({ lang: "pl" } as never);
 
-      const result = await service.getPreferences("user-1");
-
-      expect(result.language).toBe("pl");
-      spy.mockRestore();
+      try {
+        const result = await service.getPreferences("user-1");
+        expect(result.language).toBe("en");
+      } finally {
+        spy.mockRestore();
+      }
     });
   });
 

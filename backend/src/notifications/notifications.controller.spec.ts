@@ -51,8 +51,8 @@ describe("NotificationsController", () => {
               key: string,
               opts?: { lang?: string; defaultValue?: string },
             ) =>
-              opts?.lang === "fr" && key === "emails.test.subject"
-                ? "Monize Test Email (fr)"
+              opts?.lang === "xx" && key === "emails.test.subject"
+                ? "Monize Test Email (xx)"
                 : (opts?.defaultValue ?? key),
           },
         },
@@ -109,7 +109,7 @@ describe("NotificationsController", () => {
       });
       mockPreferencesRepo.findOne.mockResolvedValue({
         userId: "user-1",
-        language: "fr",
+        language: "xx",
       });
       mockEmailService.sendMail!.mockResolvedValue(undefined);
 
@@ -120,7 +120,7 @@ describe("NotificationsController", () => {
       });
       expect(mockEmailService.sendMail).toHaveBeenCalledWith(
         "test@example.com",
-        "Monize Test Email (fr)",
+        "Monize Test Email (xx)",
         expect.any(String),
       );
     });

@@ -2,9 +2,10 @@
  * Month names for the CSV importer's month-name date tokens (MMM).
  *
  * A bank that writes "15-Jan-2026", "15 janv. 2026" or "15.Mär.2026" names the
- * month in its own language, so the table holds every app locale's month
- * names, long and short, in both the standalone and the in-a-date form (Polish
- * and Russian decline the month inside a date). Each name is also accepted by
+ * month in its own language, so the table holds the month names of every
+ * language in `MONTH_NAME_LOCALES`, long and short, in both the standalone and
+ * the in-a-date form (Polish and Russian decline the month inside a date).
+ * Each name is also accepted by
  * any prefix of three letters or more ("Sept", "Mär", "juil"), and Latin
  * diacritics are folded on both sides ("aout", "Marz").
  *
@@ -13,7 +14,37 @@
  * is an unreadable date the import reports, never a guess.
  */
 
-import { SUPPORTED_LOCALE_CODES } from "../i18n/config";
+/**
+ * The languages whose month names a bank's CSV may use. This is a reading
+ * aid, not a UI translation: the app itself is English only, but a statement
+ * exported in another language still imports. The list is the set of
+ * languages the app was once translated into, so removing those translations
+ * did not change which dates import.
+ */
+const MONTH_NAME_LOCALES: readonly string[] = [
+  "de",
+  "en",
+  "en-US",
+  "en-CA",
+  "en-GB",
+  "es",
+  "fr",
+  "hi",
+  "id",
+  "it",
+  "ja",
+  "ko",
+  "nl",
+  "pl",
+  "pt",
+  "pt-BR",
+  "ru",
+  "tr",
+  "uk",
+  "vi",
+  "zh-CN",
+  "zh-TW",
+];
 
 /** The shortest prefix of a month name that is read as that month. */
 const MIN_PREFIX_LENGTH = 3;
@@ -61,9 +92,7 @@ function buildMonthLookup(): ReadonlyMap<string, number> {
     candidates.set(key, months);
   };
 
-  // The pseudo-locale has no month names of its own.
-  const locales = SUPPORTED_LOCALE_CODES.filter((code) => code !== "xx");
-  for (const locale of locales) {
+  for (const locale of MONTH_NAME_LOCALES) {
     for (let monthIndex = 0; monthIndex < 12; monthIndex++) {
       for (const spelling of monthSpellings(locale, monthIndex)) {
         const name = foldMonthToken(spelling);

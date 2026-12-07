@@ -72,19 +72,19 @@ describe("i18n interpolation (real catalogue)", () => {
       expect(message).not.toContain("{");
     });
 
-    it("names it in a locale whose sentence is not English", () => {
-      // Polish is the locale the report came from: the message must open with
-      // Polish and carry the identifier as quoted data, not open with the
-      // identifier itself.
+    it("names it in a locale whose catalogue is not the English source", () => {
+      // The pseudo-locale is the one non-source catalogue monizeAUD keeps: the
+      // message must open with its own text and carry the identifier as
+      // quoted data, not open with the identifier itself.
       const message = i18n.translate("errors.params.mustBeCalendarDate", {
-        lang: "pl",
+        lang: "xx",
         args: { param: "startDate" },
       }) as string;
 
       expect(message).toContain('"startDate"');
       expect(message).not.toContain("{");
       expect(message.startsWith("startDate")).toBe(false);
-      expect(message.startsWith("Wartość")).toBe(true);
+      expect(message.startsWith("[XX-The value of")).toBe(true);
     });
 
     it("interpolates both parameters of a two-parameter template", () => {

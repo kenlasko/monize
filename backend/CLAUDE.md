@@ -106,7 +106,7 @@ Each module holds `{feature}.module.ts`, controller, service, their specs, `enti
 
 Shared finance review uses `sharedReviewState`; unbooked entries remain optional (`docs/specs/shared-expenses-consumers.md`).
 
-**Every user-facing string is translated** (`nestjs-i18n`). Exception messages go through `tr(...)` (`src/i18n/translate.ts`); anything composed outside a request goes through `emailTranslator` (`src/i18n/email-translator.ts`). Catalogs in `src/i18n/locales/{locale}/*.json`; the locale list is `SUPPORTED_LOCALE_CODES` in `src/i18n/config.ts`, kept in sync with the frontend's. Develop English-first and run `npm run i18n:pseudo`; translate every other locale as the final commit on the PR (`src/i18n/locales.parity.spec.ts`). Full flow: `src/i18n/README.md`.
+**Every user-facing string is translated** (`nestjs-i18n`). Exception messages go through `tr(...)` (`src/i18n/translate.ts`); anything composed outside a request goes through `emailTranslator` (`src/i18n/email-translator.ts`). Catalogs in `src/i18n/locales/{locale}/*.json`; the locale list is `SUPPORTED_LOCALE_CODES` in `src/i18n/config.ts`, kept in sync with the frontend's. monizeAUD is English only: edit only `en` and run `npm run i18n:pseudo`; never add another language. Full flow: `src/i18n/README.md`.
 
 ## Read when the work touches it
 

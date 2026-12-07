@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
 import { Select } from '@/components/ui/Select';
-import { LOCALE_COOKIE, SUPPORTED_LOCALES } from '@/i18n/config';
+import { HAS_LANGUAGE_CHOICE, LOCALE_COOKIE, SUPPORTED_LOCALES } from '@/i18n/config';
 import { rememberPreLoginLocale } from '@/lib/pre-login-locale';
 import { preferenceCookieAttributes } from '@/lib/preference-cookie';
 
@@ -35,6 +35,9 @@ export function AuthLanguagePicker({ className }: { className?: string }) {
     rememberPreLoginLocale(next);
     router.refresh();
   };
+
+  // English is the only shipped language: there is nothing to pick.
+  if (!HAS_LANGUAGE_CHOICE) return null;
 
   return (
     <div className={className}>

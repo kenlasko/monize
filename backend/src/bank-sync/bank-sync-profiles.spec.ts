@@ -119,17 +119,16 @@ describe("the PKO BP profile", () => {
     expect(pko.operation.location).toEqual(["remittance_line"]);
   });
 
-  it("tells the reader the three things verified about how this bank's API behaves, in English and Polish", () => {
+  it("tells the reader the three things verified about how this bank's API behaves, in English", () => {
     expect(pko.notes.map((n) => [n.id, n.severity])).toEqual([
       ["gluedFields", "warning"],
       ["operationCodeLine", "info"],
       ["counterpartyOnTransfers", "info"],
     ]);
     for (const note of pko.notes) {
-      expect(Object.keys(note.text).sort()).toEqual(["en", "pl"]);
+      expect(Object.keys(note.text)).toEqual(["en"]);
     }
     expect(pko.notes[0].text.en).toMatch(/^For card and BLIK payments/);
-    expect(pko.notes[0].text.pl).toMatch(/^Przy płatnościach kartą i BLIK/);
     expect(Object.isFrozen(pko.notes)).toBe(true);
     expect(Object.isFrozen(pko.notes[0].text)).toBe(true);
     // Notes change what the reader is told, not what a row gets.
@@ -335,13 +334,13 @@ describe("profileNotesView", () => {
   const view = (lang: string) =>
     profileNotesView(pko, lang).map((n) => [n.id, n.lang]);
 
-  it("gives a reader in Polish the Polish text, and says it is Polish", () => {
+  it("gives a reader in Polish the English text, and says it is English (English only)", () => {
     const [glued] = profileNotesView(pko, "pl");
     expect(glued).toEqual({
       id: "gluedFields",
       severity: "warning",
-      text: pko.notes[0].text.pl,
-      lang: "pl",
+      text: pko.notes[0].text.en,
+      lang: "en",
     });
   });
 
@@ -380,9 +379,9 @@ describe("profileNotesView", () => {
 
   it("keeps the order of the file", () => {
     expect(view("pl")).toEqual([
-      ["gluedFields", "pl"],
-      ["operationCodeLine", "pl"],
-      ["counterpartyOnTransfers", "pl"],
+      ["gluedFields", "en"],
+      ["operationCodeLine", "en"],
+      ["counterpartyOnTransfers", "en"],
     ]);
   });
 
@@ -434,7 +433,7 @@ describe("validateBankSyncProfile", () => {
     it("are accepted with either severity, in the order written, each frozen", () => {
       const raw = valid();
       raw.notes = [
-        note("operationCodeLine", "info", { en: "One", pl: "Jeden" }),
+        note("operationCodeLine", "info", { en: "One" }),
         note("gluedFields", "warning"),
       ];
       const { notes } = validateBankSyncProfile(raw, "example.json");
@@ -442,7 +441,7 @@ describe("validateBankSyncProfile", () => {
         {
           id: "operationCodeLine",
           severity: "info",
-          text: { en: "One", pl: "Jeden" },
+          text: { en: "One" },
         },
         { id: "gluedFields", severity: "warning", text: { en: "Text" } },
       ]);
@@ -509,7 +508,7 @@ describe("validateBankSyncProfile", () => {
       ],
       [
         "text with no English",
-        (r) => (r.notes = [note("gluedFields", "info", { pl: "Tekst" })]),
+        (r) => (r.notes = [note("gluedFields", "info", {})]),
         /notes\[0\]\.text\.en: is required/,
       ],
       [
@@ -565,9 +564,10 @@ describe("validateBankSyncProfile", () => {
         /notes\[0\]\.text\.en: must be non-empty text/,
       ],
       [
-        "an optional language that is empty",
-        (r) => (r.notes = [note("gluedFields", "info", { en: "a", pl: "" })]),
-        /notes\[0\]\.text\.pl: must be non-empty text/,
+        "a language the app does not ship",
+        (r) =>
+          (r.notes = [note("gluedFields", "info", { en: "a", pl: "Tekst" })]),
+        /notes\[0\]\.text\.pl: is not a language Monize is translated into/,
       ],
       [
         "text with a line break",
@@ -1100,7 +1100,7 @@ describe("countryless SimpleFIN profiles", () => {
     expect(profile.types).toEqual([]);
     expect(profileNotesView(profile, "fr-CA")).toHaveLength(7);
     expect(
-      profileNotesView(profile, "fr-CA").every((note) => note.lang === "fr-CA"),
+      profileNotesView(profile, "fr-CA").every((note) => note.lang === "en"),
     ).toBe(true);
     expect(
       profileNotesView(profile, "de").every((note) => note.lang === "en"),
@@ -1137,61 +1137,20 @@ describe("countryless SimpleFIN profiles", () => {
   });
 });
 
-describe("SimpleFIN regional profile notes", () => {
+describe("SimpleFIN profile notes (English only)", () => {
   const profile = resolveProfile("simplefin", "", "Example Bank");
-  it.each(["en-US", "en-CA", "fr-CA", "es-ES", "fr", "es"])(
-    "serves every note directly in %s",
+  it.each(["en", "en-US", "en-CA", "fr-CA", "es-ES", "fr", "es", "pl"])(
+    "serves every note in English to a %s reader",
     (lang) => {
       const notes = profileNotesView(profile, lang);
       expect(notes).toHaveLength(7);
-      expect(notes.every((note) => note.lang === lang)).toBe(true);
+      expect(notes.every((note) => note.lang === "en")).toBe(true);
       expect(notes.map((note) => note.id)).toContain("manualAccountLinking");
     },
   );
-  it("removes the Polish SimpleFIN example and retains the English fallback", () => {
-    expect(profile.notes.every((note) => note.text.pl === undefined)).toBe(
-      true,
-    );
+  it("carries English text alone", () => {
     expect(
-      profileNotesView(profile, "pl").every((note) => note.lang === "en"),
+      profile.notes.every((note) => Object.keys(note.text).join() === "en"),
     ).toBe(true);
-  });
-  it.each([
-    ["fr-CA", "fr"],
-    ["es-ES", "es"],
-  ])(
-    "falls back from %s to %s when a profile omits the regional text",
-    (regional, base) => {
-      const raw = {
-        id: "simplefin/example-bank",
-        version: 1,
-        source: "simplefin",
-        institution: { names: ["Example Bank"] },
-        operation: { location: ["bank_transaction_code"] },
-        types: [],
-        notes: [
-          {
-            id: "example",
-            severity: "info",
-            text: { en: "English note", [base]: "Translated note" },
-          },
-        ],
-      };
-      const checked = validateBankSyncProfile(raw, "example.json");
-      expect(profileNotesView(checked, regional)[0]).toMatchObject({
-        lang: base,
-        text: "Translated note",
-      });
-    },
-  );
-  it("keeps note-only regional variants tied to supported base languages", () => {
-    expect(SUPPORTED_LOCALE_CODES).toEqual(
-      expect.arrayContaining(["fr", "es"]),
-    );
-    const note = profile.notes.find(
-      (note) => note.id === "manualAccountLinking",
-    )!;
-    expect(note.text["en-US"]).toContain("checking account");
-    expect(note.text["en-CA"]).toContain("chequing account");
   });
 });

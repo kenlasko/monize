@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render as rtlRender } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { render, screen, fireEvent } from '@/test/render';
-import esCommon from '@/i18n/messages/es/common.json';
+import xxCommon from '@/i18n/messages/xx/common.json';
 import ErrorPage from './error';
 
 vi.mock('@/lib/logger', () => ({
@@ -54,14 +54,15 @@ describe('ErrorPage', () => {
     expect(screen.getByText(/Error ID: abc123/i)).toBeInTheDocument();
   });
 
-  it('renders translated copy when the active locale is not English', () => {
+  it('renders the active catalog rather than hard-coded copy', () => {
+    // The pseudo-locale is the one non-source catalog monizeAUD keeps.
     rtlRender(
-      <NextIntlClientProvider locale="es" messages={{ common: esCommon }}>
+      <NextIntlClientProvider locale="xx" messages={{ common: xxCommon }}>
         <ErrorPage error={new Error('test error')} reset={mockReset} />
       </NextIntlClientProvider>,
     );
-    expect(screen.getByText('Algo salió mal')).toBeInTheDocument();
-    expect(screen.getByText(/Se produjo un error inesperado/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Intentar de nuevo' })).toBeInTheDocument();
+    expect(screen.getByText('[XX-Something went wrong-XX]')).toBeInTheDocument();
+    expect(screen.getByText(/\[XX-An unexpected error occurred/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '[XX-Try again-XX]' })).toBeInTheDocument();
   });
 });

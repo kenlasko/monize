@@ -4,8 +4,7 @@ import { render, renderInLocale, screen, fireEvent, within, act } from '@/test/r
 import { MonthGrid, type MonthGridDay, type MonthGridHandle } from './MonthGrid';
 import { monthGridDays } from '@/lib/calendar-month';
 import commonNs from '@/i18n/messages/en/common.json';
-import ptCommonNs from '@/i18n/messages/pt/common.json';
-import ptCalendarNs from '@/i18n/messages/pt/calendar.json';
+import calendarNs from '@/i18n/messages/en/calendar.json';
 
 const MONTH = '2026-06';
 const TODAY = '2026-06-15';
@@ -48,12 +47,14 @@ describe('MonthGrid', () => {
     // pt writes quarta and quinta alike ("qu"), and segunda and sexta alike
     // ("se"). Keyed by label, the second of each pair collides with the first,
     // and moving the week start reconciles the row into nine headers in the
-    // wrong order -- weekday names sitting over days they do not name.
-    expect(ptCommonNs.weekdaysMin).toEqual(['do', 'se', 'te', 'qu', 'qu', 'se', 'sá']);
+    // wrong order -- weekday names sitting over days they do not name. The
+    // Portuguese catalog was removed with the other languages, so the repeating
+    // abbreviations are a fixture over the English catalog.
+    const ptCommonNs = { ...commonNs, weekdaysMin: ['do', 'se', 'te', 'qu', 'qu', 'se', 'sá'] };
 
     const { rerender } = renderInLocale(grid({ weekStartsOn: 0 }), {
       locale: 'pt',
-      messages: { common: ptCommonNs, calendar: ptCalendarNs },
+      messages: { common: ptCommonNs, calendar: calendarNs },
     });
     rerender(grid({ weekStartsOn: 1 }));
 

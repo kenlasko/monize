@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { categoriesApi, type ImportDefaultsOptions } from '@/lib/categories';
-import { SUPPORTED_LOCALES } from '@/i18n/config';
+import { HAS_LANGUAGE_CHOICE, SUPPORTED_LOCALES } from '@/i18n/config';
 import { createLogger } from '@/lib/logger';
 
 const logger = createLogger('ImportDefaultCategories');
@@ -133,18 +133,20 @@ export function ImportDefaultCategoriesDialog({
           </p>
         </div>
 
-        <div>
-          <Select
-            label={t('languageLabel')}
-            options={languageOptions}
-            value={language}
-            onChange={(e) => setLanguage(e.target.value)}
-            disabled={isImporting}
-          />
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            {t('languageHelp')}
-          </p>
-        </div>
+        {HAS_LANGUAGE_CHOICE && (
+          <div>
+            <Select
+              label={t('languageLabel')}
+              options={languageOptions}
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              disabled={isImporting}
+            />
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              {t('languageHelp')}
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="mt-6 flex justify-end gap-3">

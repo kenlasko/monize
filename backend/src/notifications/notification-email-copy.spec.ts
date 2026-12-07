@@ -332,13 +332,15 @@ describe("notification email copy", () => {
     expect(notificationEmailCopy(income, englishEmailT, "en").message).toBe(
       "Net budget funding: -$25.00. Expected income to date: $100.00.",
     );
+    // monizeAUD is English only: a reader whose stored language no longer
+    // ships reads the English copy.
     const french = notificationEmailCopy(
       spending,
       emailTranslator(i18n, "fr"),
       "fr",
     );
-    expect(french.title).toBe("Activité du budget");
-    expect(french.message).toContain("Dépenses nettes");
+    expect(french.title).toBe("Budget activity");
+    expect(french.message).toContain("Net spending");
     expect(french.message).toContain("-20");
   });
 
@@ -712,7 +714,7 @@ describe("notification email copy", () => {
     },
   );
 
-  it("formats money, percentages and calendar dates in the recipient's language", () => {
+  it("formats money and percentages by the recipient's language tag, and dates in English (the one shipped language)", () => {
     expect(
       notificationEmailCopy(
         source(
@@ -740,14 +742,14 @@ describe("notification email copy", () => {
         "pl",
         { now },
       ).message,
-    ).toContain("7 wrz 2026");
+    ).toContain("Sep 7, 2026");
     expect(
       notificationEmailCopy(
         source(NotificationType.SEASONAL_SPIKE, examples.SEASONAL_SPIKE),
         englishEmailT,
         "pl",
       ).message,
-    ).toContain("grudzień");
+    ).toContain("December");
   });
 
   it("names the period a portfolio movement was measured over, not the run day", () => {
@@ -1089,13 +1091,13 @@ describe("notification email copy", () => {
       );
     });
 
-    it("names the reader's language for the date and the list of accounts", () => {
+    it("dates the consent in English and lists the accounts", () => {
       const pl = copyOf(
         NotificationType.BANK_SYNC_CONSENT_EXPIRING,
         examples.BANK_SYNC_CONSENT_EXPIRING,
         "pl",
       );
-      expect(pl.message).toContain("30 mar 2027");
+      expect(pl.message).toContain("Mar 30, 2027");
       const failed = copyOf(NotificationType.BANK_SYNC_FAILED, {
         institutionName: "Test Bank",
         failures: [

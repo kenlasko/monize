@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { act, render, renderInLocale, screen } from '@/test/render';
+import { act, render, screen } from '@/test/render';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import type { UserPreferences } from '@/types/auth';
-import frBudgetMessages from '@/i18n/messages/fr/budgets.json';
 import { BudgetProgressBar } from './BudgetProgressBar';
 
 describe('BudgetProgressBar', () => {
@@ -20,12 +19,10 @@ describe('BudgetProgressBar', () => {
     const previous = usePreferencesStore.getState().preferences;
     try {
       usePreferencesStore.setState({ preferences: { numberFormat: 'fr-FR' } as UserPreferences });
-      renderInLocale(<BudgetProgressBar percentUsed={-12.5} />, {
-        locale: 'fr', messages: { budgets: frBudgetMessages },
-      });
+      render(<BudgetProgressBar percentUsed={-12.5} />);
       const value = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 2 }).format(-0.125);
       const bar = screen.getByRole('progressbar');
-      expect(bar.getAttribute('aria-label')).toBe(`${value} utilisé`);
+      expect(bar.getAttribute('aria-label')).toBe(`${value} used`);
       expect(bar.getAttribute('aria-valuetext')).toBe(value);
       expect(bar).toHaveAttribute('aria-valuenow', '0');
     } finally {

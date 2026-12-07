@@ -87,7 +87,7 @@ npm run docs:build         # Regenerate the user docs (website/docs/) from their
 
 **A change to what a user sees or does updates its page in `website/docs/*.md`** in the same PR, regenerates the screenshots of the screens it changed (`npm run docs:screenshots` in `e2e/`), then `npm run docs:build`; `website/README.md` has the conventions.
 
-**Every user-facing string is translated.** `useTranslations('namespace')`; catalogs in `src/i18n/messages/{locale}/{namespace}.json`, new namespaces registered in `src/i18n/messages.ts`. Develop English-first and run `npm run i18n:pseudo`; translate every other locale as the final commit on the PR (`src/i18n/messages.parity.test.ts`). Compose punctuation in the catalog, not in JSX, and never write `--` in copy. Full flow: `src/i18n/messages/README.md`.
+**Every user-facing string is translated.** `useTranslations('namespace')`; catalogs in `src/i18n/messages/{locale}/{namespace}.json`, new namespaces registered in `src/i18n/messages.ts`. monizeAUD is English only: edit only `en` and run `npm run i18n:pseudo`; never add another language. Compose punctuation in the catalog, not in JSX, and never write `--` in copy. Full flow: `src/i18n/messages/README.md`.
 
 **A form round-trips the row it opened.** Each field loads from the leg it represents and at its currency's stored places (`loadedEntryAmount`), an unedited save sends back what was loaded, an emptied field is sent as `null`, and an edit offers only modes with a route that saves the row itself: switching family on an existing row calls `convertToTransfer` / `convertToTransaction`, never `createTransfer`; `docs/frontend/forms-and-formatting.md`, "Form Patterns".
 

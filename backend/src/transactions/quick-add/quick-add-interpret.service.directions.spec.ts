@@ -78,7 +78,6 @@ describe("QuickAddInterpretService: a typed kind and the accounts' directions", 
       ["paid 500 to visa", "en"],
       ["pay 500 to visa", "en"],
       ["payment 500 to visa", "en"],
-      ["bezahlt 500 an visa", "de"],
     ])(
       "%s (%s) moves 500 from the default account to Visa",
       async (text, lang) => {

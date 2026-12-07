@@ -9,7 +9,11 @@ import {
 } from "./quick-add-vocabulary";
 import { foldForComparison } from "./quick-add-text.util";
 
-/** What each supported locale must read; `xx` is the English pseudo-locale. */
+/**
+ * What each locale code must read; `xx` is the English pseudo-locale. The app
+ * ships English only, but the reader still maps any code it is handed, so the
+ * codes of the removed languages stay here as cases.
+ */
 const EXPECTED: Record<string, QuickAddVocabularyLanguage> = {
   de: "de",
   en: "en",
@@ -37,17 +41,17 @@ const EXPECTED: Record<string, QuickAddVocabularyLanguage> = {
 };
 
 describe("Quick Add vocabulary", () => {
-  it("resolves every supported locale to its own language", () => {
-    for (const code of SUPPORTED_LOCALE_CODES) {
+  it("resolves every locale code to its own language", () => {
+    for (const code of Object.keys(EXPECTED)) {
       expect([code, quickAddVocabularyLanguage(code)]).toEqual([
         code,
         EXPECTED[code],
       ]);
     }
     // A new locale fails here until it has an entry (or a reason above).
-    expect(Object.keys(EXPECTED).sort()).toEqual(
-      [...SUPPORTED_LOCALE_CODES].sort(),
-    );
+    for (const code of SUPPORTED_LOCALE_CODES) {
+      expect([code, EXPECTED[code]]).toEqual([code, expect.any(String)]);
+    }
   });
 
   it("has an entry for every base language a supported locale reads", () => {

@@ -186,7 +186,7 @@ describe("SystemAlertService", () => {
         ? {
             findOne: jest.fn(({ where }: { where: { userId: string } }) =>
               Promise.resolve({
-                language: where.userId === "admin-1" ? "pl" : "de",
+                language: where.userId === "admin-1" ? "xx" : "en",
               }),
             ),
           }
@@ -211,7 +211,7 @@ describe("SystemAlertService", () => {
       }),
     );
     expect(emailService.sendMail).toHaveBeenCalledTimes(2);
-    for (const [index, lang] of ["pl", "de"].entries()) {
+    for (const [index, lang] of ["xx", "en"].entries()) {
       const [, subject, html] = emailService.sendMail.mock.calls[index];
       expect(subject).toContain(`${lang}: backup`);
       expect(html).toContain(`${lang}: ENOSPC &lt;disk&gt;`);

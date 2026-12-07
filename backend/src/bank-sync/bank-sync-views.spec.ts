@@ -97,16 +97,16 @@ describe("toBankSyncConnectionView", () => {
     });
   });
 
-  it("carries the profile its rows are read by, notes in the reader's language", () => {
+  it("carries the profile its rows are read by, notes in English (English only)", () => {
     const row = connectionRow({ institutionName: "PKO Bank Polski" });
     const polish = toBankSyncConnectionView(row, [], "pl").profile;
     expect(polish).toMatchObject({ id: "pl/pko-bp", version: 1 });
     expect(polish.notes.map((n) => [n.id, n.severity, n.lang])).toEqual([
-      ["gluedFields", "warning", "pl"],
-      ["operationCodeLine", "info", "pl"],
-      ["counterpartyOnTransfers", "info", "pl"],
+      ["gluedFields", "warning", "en"],
+      ["operationCodeLine", "info", "en"],
+      ["counterpartyOnTransfers", "info", "en"],
     ]);
-    expect(polish.notes[0].text).toMatch(/^Przy płatnościach kartą i BLIK/);
+    expect(polish.notes[0].text).toMatch(/^For card and BLIK payments/);
 
     const german = toBankSyncConnectionView(row, [], "de").profile;
     expect(german.notes.map((n) => n.lang)).toEqual(["en", "en", "en"]);
@@ -159,5 +159,5 @@ it("shows SimpleFIN API notes for an unknown countryless institution", () => {
   );
   expect(view.profile.id).toBe("simplefin/default");
   expect(view.profile.notes).toHaveLength(7);
-  expect(view.profile.notes.every((note) => note.lang === "fr-CA")).toBe(true);
+  expect(view.profile.notes.every((note) => note.lang === "en")).toBe(true);
 });

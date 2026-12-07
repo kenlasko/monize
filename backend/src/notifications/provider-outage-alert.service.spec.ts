@@ -324,12 +324,12 @@ describe("ProviderOutageAlertService", () => {
       route({
         pending: [healthRow()],
         outageClaim: [healthRow()],
-        preferences: { userId: "admin-1", language: "pl" },
+        preferences: { userId: "admin-1", language: "xx" },
       });
       await service.sweepProviderHealth();
       expect(i18n.translate).toHaveBeenCalledWith(
         "emails.providerOutage.heading",
-        expect.objectContaining({ lang: "pl" }),
+        expect.objectContaining({ lang: "xx" }),
       );
     });
 
@@ -393,12 +393,12 @@ describe("ProviderOutageAlertService", () => {
       route({
         pending: [recovered],
         recoveryClaim: [recovered],
-        preferences: { userId: "admin-1", language: "de" },
+        preferences: { userId: "admin-1", language: "xx" },
       });
       await service.sweepProviderHealth();
       expect(i18n.translate).toHaveBeenCalledWith(
         "emails.providerRecovery.heading",
-        expect.objectContaining({ lang: "de" }),
+        expect.objectContaining({ lang: "xx" }),
       );
     });
 

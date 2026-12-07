@@ -10,6 +10,7 @@ import { userSettingsApi } from '@/lib/user-settings';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { getErrorMessage } from '@/lib/errors';
 import {
+  HAS_LANGUAGE_CHOICE,
   LOCALE_COOKIE,
   SUPPORTED_LOCALES,
   detectBrowserLocale,
@@ -75,6 +76,9 @@ export function LanguageSelector({ value, onChange }: LanguageSelectorProps) {
       }
     });
   };
+
+  // English is the only shipped language: there is nothing to pick.
+  if (!HAS_LANGUAGE_CHOICE) return null;
 
   return (
     <div>

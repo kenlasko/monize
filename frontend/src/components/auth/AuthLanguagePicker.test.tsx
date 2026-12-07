@@ -39,25 +39,26 @@ describe('AuthLanguagePicker', () => {
     expect(
       screen.getByRole('option', { name: 'English' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Polski' })).toBeInTheDocument();
-    expect(select.options.length).toBeGreaterThanOrEqual(9);
+    // Outside production the pseudo-locale is the one other choice.
+    expect(screen.getByRole('option', { name: 'Pseudo (debug)' })).toBeInTheDocument();
+    expect(select.options.length).toBe(2);
   });
 
   it('persists the chosen language to the cookie (only), flags it, and refreshes', async () => {
     render(<AuthLanguagePicker />);
 
     await act(async () => {
-      fireEvent.change(getSelect(), { target: { value: 'pl' } });
+      fireEvent.change(getSelect(), { target: { value: 'xx' } });
     });
 
     expect(Cookies.set).toHaveBeenCalledWith(
       'NEXT_LOCALE',
-      'pl',
+      'xx',
       expect.objectContaining({ sameSite: 'lax' }),
     );
     // Flags the choice as deliberate so the post-login preference sync
     // persists it to the user's stored preferences (non-demo accounts).
-    expect(sessionStorage.getItem('preLoginLocale')).toBe('pl');
+    expect(sessionStorage.getItem('preLoginLocale')).toBe('xx');
     expect(mockRefresh).toHaveBeenCalled();
   });
 

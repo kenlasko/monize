@@ -189,7 +189,7 @@ describe("BankSyncPreviewService", () => {
     payees.findByName.mockResolvedValue(null);
     payees.findPayeeByAlias.mockResolvedValue(null);
     payees.getAllAliases.mockResolvedValue([]);
-    preferenceRepo.findOne.mockResolvedValue({ language: "pl" });
+    preferenceRepo.findOne.mockResolvedValue({ language: "xx" });
     payeeRepo.find.mockResolvedValue([]);
     ledgerHolding();
 
@@ -1168,8 +1168,8 @@ describe("BankSyncPreviewService", () => {
 
     it("shows the tag the sync would add, in the user's language, among the tags", async () => {
       const [row] = (await service.build(input({}, [card()]))).rows;
-      expect(row.operationTag).toBe("pl:Card payment");
-      expect(row.tagNames).toEqual(["pl:Card payment"]);
+      expect(row.operationTag).toBe("xx:Card payment");
+      expect(row.tagNames).toEqual(["xx:Card payment"]);
       expect(preferenceRepo.findOne).toHaveBeenCalledWith({
         where: { userId: USER_ID },
       });
@@ -1212,8 +1212,8 @@ describe("BankSyncPreviewService", () => {
         )
       ).rows;
       expect(rows.map((row) => row.operationTag)).toEqual([
-        "pl:Incoming transfer",
-        "pl:Outgoing transfer",
+        "xx:Incoming transfer",
+        "xx:Outgoing transfer",
       ]);
     });
 
@@ -1257,7 +1257,7 @@ describe("BankSyncPreviewService", () => {
     });
 
     it("gives the rules a row that already carries the tag when it exists, as the write does", async () => {
-      ledgerHolding([], [], { "pl:card payment": "tag-77" });
+      ledgerHolding([], [], { "xx:card payment": "tag-77" });
       rulesApplier.loadRulesFor.mockResolvedValue([
         { id: "rule-1" },
       ] as TransactionRule[]);
@@ -1278,7 +1278,7 @@ describe("BankSyncPreviewService", () => {
     });
 
     it("drops the tag a rule removes, and does not list a tag twice", async () => {
-      ledgerHolding([], [], { "pl:card payment": "tag-77" });
+      ledgerHolding([], [], { "xx:card payment": "tag-77" });
       rulesApplier.loadRulesFor.mockResolvedValue([
         { id: "rule-1" },
       ] as TransactionRule[]);
@@ -1299,7 +1299,7 @@ describe("BankSyncPreviewService", () => {
       rulesApplier.planForRow.mockResolvedValueOnce(removing);
       rulesApplier.labelsFor.mockResolvedValue({
         ...NO_LABELS,
-        tags: { "tag-77": "pl:Card payment" },
+        tags: { "tag-77": "xx:Card payment" },
       });
       const [dropped] = (await service.build(input({}, [card()]))).rows;
       expect(dropped.tagNames).toEqual([]);
@@ -1310,7 +1310,7 @@ describe("BankSyncPreviewService", () => {
         aiReviewRequests: [],
       });
       const [once] = (await service.build(input({}, [card()]))).rows;
-      expect(once.tagNames).toEqual(["pl:Card payment"]);
+      expect(once.tagNames).toEqual(["xx:Card payment"]);
     });
   });
 
@@ -1490,7 +1490,7 @@ describe("BankSyncPreviewService", () => {
       payees.findByName.mockImplementation(async (_user, name) =>
         name === "Biedronka" ? (BIEDRONKA as never) : null,
       );
-      ledgerHolding([], [], { "pl:card payment": "tag-77" });
+      ledgerHolding([], [], { "xx:card payment": "tag-77" });
       rulesApplier.loadRulesFor.mockResolvedValue(RULES);
       const [first, second] = (
         await service.build(
@@ -1607,7 +1607,7 @@ describe("BankSyncPreviewService", () => {
     });
 
     it("carries no tag when the connection does not tag operations", async () => {
-      ledgerHolding([], [], { "pl:card payment": "tag-77" });
+      ledgerHolding([], [], { "xx:card payment": "tag-77" });
       const [row] = (
         await service.build(input({ tagOperationType: false }, [card()]))
       ).rows;
@@ -1615,7 +1615,7 @@ describe("BankSyncPreviewService", () => {
     });
 
     it("writes nothing to build it", async () => {
-      ledgerHolding([KEY_R1], [KEY_R2], { "pl:card payment": "tag-77" });
+      ledgerHolding([KEY_R1], [KEY_R2], { "xx:card payment": "tag-77" });
       await service.build(input());
       for (const call of manager.query.mock.calls) {
         expect(String(call[0])).not.toMatch(/INSERT|UPDATE|DELETE/);

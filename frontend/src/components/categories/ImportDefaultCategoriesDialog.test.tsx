@@ -90,13 +90,13 @@ describe('ImportDefaultCategoriesDialog', () => {
 
     await act(async () => {
       fireEvent.change(screen.getByLabelText('Country'), { target: { value: 'CA' } });
-      fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'fr' } });
+      fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'xx' } });
     });
     await act(async () => {
       fireEvent.click(screen.getByText('Import Categories'));
     });
 
-    expect(onConfirm).toHaveBeenCalledWith({ country: 'CA', language: 'fr' });
+    expect(onConfirm).toHaveBeenCalledWith({ country: 'CA', language: 'xx' });
   });
 
   it('omits the country when the generic set is chosen', async () => {

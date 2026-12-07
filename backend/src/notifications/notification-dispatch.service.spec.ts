@@ -93,7 +93,7 @@ describe("NotificationDispatchService", () => {
         unifiedpush: false,
         throttleMinutes: 0,
       });
-      prefRepo.findOne.mockResolvedValue({ language: "pl" });
+      prefRepo.findOne.mockResolvedValue({ language: "xx" });
       const stored = row({
         type: NotificationType.BALANCE_BELOW_THRESHOLD,
         data: {
@@ -124,11 +124,13 @@ describe("NotificationDispatchService", () => {
       await service.notify("u1", {} as never);
       const html = decode(sendMail.mock.calls[0][2]);
       expect(html).toContain("Saldo: Current");
-      expect(html).toContain("Poniżej progu: -25,00");
+      // English is the one shipped language, so the figure keeps English
+      // grouping while the copy still comes from the recipient's catalogue.
+      expect(html).toMatch(/Poniżej progu: -zł\s25\.00/);
       expect(html).not.toContain(stored.title);
       expect(stored.title).toBe("Groceries over budget");
       for (const [, options] of translate.mock.calls)
-        expect(options.lang).toBe("pl");
+        expect(options.lang).toBe("xx");
     },
   );
 
@@ -269,7 +271,7 @@ describe("NotificationDispatchService", () => {
       unifiedpush: false,
       throttleMinutes: 0,
     });
-    prefRepo.findOne.mockResolvedValue({ language: "pl" });
+    prefRepo.findOne.mockResolvedValue({ language: "xx" });
     await service.notify("u1", {} as never);
     const pushCalls = translate.mock.calls.filter(([key]) =>
       String(key).startsWith("push.notification."),
@@ -279,7 +281,7 @@ describe("NotificationDispatchService", () => {
       "push.notification.budgets.body",
     ]);
     for (const [, options] of pushCalls) {
-      expect(options).toMatchObject({ lang: "pl" });
+      expect(options).toMatchObject({ lang: "xx" });
     }
     // One recipient read serves both channels: the email frame and the push
     // body cannot disagree about the reader's language.

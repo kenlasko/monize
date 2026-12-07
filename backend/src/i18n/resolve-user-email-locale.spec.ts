@@ -18,15 +18,18 @@ describe("resolveUserEmailLocale", () => {
     };
 
   it("returns the recipient's stored concrete language", async () => {
-    const repo = makeRepo("fr");
-    await expect(resolveUserEmailLocale(repo, "u1")).resolves.toBe("fr");
+    const repo = makeRepo("xx");
+    await expect(resolveUserEmailLocale(repo, "u1")).resolves.toBe("xx");
     expect(repo.findOne).toHaveBeenCalledWith({ where: { userId: "u1" } });
   });
 
-  it("returns a regional variant when stored", async () => {
-    const repo = makeRepo("pt-BR");
-    await expect(resolveUserEmailLocale(repo, "u1")).resolves.toBe("pt-BR");
-  });
+  it.each(["fr", "pt-BR", "en-GB"])(
+    "answers English for a stored %s, which no longer ships (English only)",
+    async (language) => {
+      const repo = makeRepo(language);
+      await expect(resolveUserEmailLocale(repo, "u1")).resolves.toBe("en");
+    },
+  );
 
   it("falls back to the default locale when the user has no preferences row", async () => {
     const repo = makeRepo(undefined);
@@ -94,9 +97,9 @@ describe("resolveUserEmailFormats", () => {
    * language". Resolving it here would put that rule in two places.
    */
   it("passes the 'browser' numberFormat sentinel through unresolved", async () => {
-    const repo = makeRepo({ language: "pl", numberFormat: "browser" });
+    const repo = makeRepo({ language: "xx", numberFormat: "browser" });
     await expect(resolveUserEmailFormats(repo, "u1")).resolves.toEqual({
-      lang: "pl",
+      lang: "xx",
       numberFormat: "browser",
     });
   });

@@ -94,7 +94,7 @@ At the top of the mapping step, an options bar lets you configure:
 
 Monize auto-detects the date format by reading every row of the date column and choosing the format that reads the most of them, so a day-first statement is recognized even when its first rows fall on the 1st to the 12th. If dates appear wrong, select the correct format from the dropdown or enter a custom pattern.
 
-A month written as a word is read in any of the languages Monize is available in, in full, abbreviated or as its first three or more letters (Jan, Sept, janv., Mär). A name that could mean two different months (French "jui", for juin or juillet) is not guessed: the row is reported as an unreadable date.
+A month written as a word is read in English or in any of about twenty other languages a bank may use (such as French, German, Spanish, Polish or Japanese), in full, abbreviated or as its first three or more letters (Jan, Sept, janv., Mär). A name that could mean two different months (French "jui", for juin or juillet) is not guessed: the row is reported as an unreadable date.
 
 A row whose date cannot be read under the chosen format is never imported on a guessed date: a day above 12 under the wrong day/month order, a date that does not exist (30 February), or a row with no date at all. The review step counts these rows and names each by its row in the file, and the completed import lists them among the skipped rows.
 

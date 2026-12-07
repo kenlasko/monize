@@ -195,7 +195,7 @@ describe("BankSyncWriterService", () => {
     accountsService.recalculateCurrentBalance.mockResolvedValue(account());
     payees.findByName.mockResolvedValue(null);
     payees.findPayeeByAlias.mockResolvedValue(null);
-    preferenceRepo.findOne.mockResolvedValue({ language: "pl" });
+    preferenceRepo.findOne.mockResolvedValue({ language: "xx" });
     payeeRepo.find.mockResolvedValue([]);
     tagsService.addTransactionTags.mockResolvedValue(undefined);
     manager.create.mockImplementation((_entity: unknown, props: object) => ({
@@ -1230,11 +1230,11 @@ describe("BankSyncWriterService", () => {
       });
       expect(i18n.translate).toHaveBeenCalledWith(
         "common.bankSync.operationTypes.cardPayment",
-        expect.objectContaining({ lang: "pl", defaultValue: "Card payment" }),
+        expect.objectContaining({ lang: "xx", defaultValue: "Card payment" }),
       );
       const insert = statements("INSERT INTO tags")[0];
       expect(String(insert[0])).toContain("ON CONFLICT DO NOTHING");
-      expect(insert[1]).toEqual([USER_ID, "pl:Card payment"]);
+      expect(insert[1]).toEqual([USER_ID, "xx:Card payment"]);
       expect(tagsService.addTransactionTags).toHaveBeenCalledWith(
         manager,
         USER_ID,
@@ -1260,7 +1260,7 @@ describe("BankSyncWriterService", () => {
     });
 
     it("reuses a tag the user already has, whatever its case, and creates nothing", async () => {
-      withTags({ "pl:card payment": "tag-9" });
+      withTags({ "xx:card payment": "tag-9" });
       await service.write(input([card]));
       expect(statements("INSERT INTO tags")).toHaveLength(0);
       expect(tagsService.addTransactionTags).toHaveBeenCalledWith(
@@ -1304,7 +1304,7 @@ describe("BankSyncWriterService", () => {
       expect(tagsService.addTransactionTags).toHaveBeenCalledTimes(2);
       expect(
         statements("INSERT INTO tags").map((call) => (call[1] as string[])[1]),
-      ).toEqual(["pl:Card payment", "pl:Incoming transfer"]);
+      ).toEqual(["xx:Card payment", "xx:Incoming transfer"]);
     });
 
     it("names an unknown code after itself and does not translate it", async () => {
@@ -1335,7 +1335,7 @@ describe("BankSyncWriterService", () => {
       );
       expect(
         statements("INSERT INTO tags").map((call) => (call[1] as string[])[1]),
-      ).toEqual(["pl:Incoming transfer", "pl:Outgoing transfer"]);
+      ).toEqual(["xx:Incoming transfer", "xx:Outgoing transfer"]);
     });
 
     it("converges when another transaction creates the tag first: the insert returns nothing and the winner is read", async () => {

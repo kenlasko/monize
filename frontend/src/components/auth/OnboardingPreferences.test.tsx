@@ -98,15 +98,15 @@ describe('OnboardingPreferences', () => {
     );
   });
 
-  it('pre-selects the browser language when none is supplied', async () => {
+  it('pre-selects English for a browser language that no longer ships', async () => {
     setBrowserLanguages(['pl-PL', 'pl']);
     await renderAutoDetected();
-    expect(screen.getByLabelText('Language')).toHaveValue('pl');
+    expect(screen.getByLabelText('Language')).toHaveValue('en');
   });
 
   it('saves the detected values when the user just continues', async () => {
     setBrowserLanguages(['fr-CA', 'fr']);
-    mockUpdatePreferences.mockResolvedValue({ language: 'fr', defaultCurrency: 'CAD' });
+    mockUpdatePreferences.mockResolvedValue({ language: 'en', defaultCurrency: 'CAD' });
     await renderAutoDetected();
 
     await waitFor(() =>
@@ -118,7 +118,7 @@ describe('OnboardingPreferences', () => {
 
     await waitFor(() =>
       expect(mockUpdatePreferences).toHaveBeenCalledWith({
-        language: 'fr',
+        language: 'en',
         defaultCurrency: 'CAD',
       }),
     );
@@ -160,12 +160,12 @@ describe('OnboardingPreferences', () => {
   });
 
   it('reports a locale change so the caller performs a full navigation', async () => {
-    mockUpdatePreferences.mockResolvedValue({ language: 'pl', defaultCurrency: 'USD' });
+    mockUpdatePreferences.mockResolvedValue({ language: 'xx', defaultCurrency: 'USD' });
     const { onComplete } = await renderOnboarding();
 
     await act(async () => {
       fireEvent.change(screen.getByLabelText('Language'), {
-        target: { value: 'pl' },
+        target: { value: 'xx' },
       });
     });
     await act(async () => {
@@ -174,11 +174,11 @@ describe('OnboardingPreferences', () => {
 
     await waitFor(() =>
       expect(mockUpdatePreferences).toHaveBeenCalledWith({
-        language: 'pl',
+        language: 'xx',
         defaultCurrency: 'USD',
       }),
     );
-    // The active locale is 'en' in tests, so picking 'pl' must flag the
+    // The active locale is 'en' in tests, so picking 'xx' must flag the
     // change; the register page then does window.location.assign instead of
     // a client-side push that would reuse the cached English layout.
     expect(onComplete).toHaveBeenCalledWith({ localeChanged: true });

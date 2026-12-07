@@ -139,7 +139,7 @@ describe('PreferencesLoader', () => {
   });
 
   it('reverts the locale cookie to the stored preference and refreshes', () => {
-    mockPreferences = { ...mockPreferences, language: 'es' };
+    mockPreferences = { ...mockPreferences, language: 'xx' };
     vi.mocked(Cookies.get).mockReturnValue('en' as never);
 
     render(
@@ -150,7 +150,7 @@ describe('PreferencesLoader', () => {
 
     expect(Cookies.set).toHaveBeenCalledWith(
       'NEXT_LOCALE',
-      'es',
+      'xx',
       expect.objectContaining({ sameSite: 'lax' }),
     );
     expect(mockRefresh).toHaveBeenCalled();
@@ -158,8 +158,10 @@ describe('PreferencesLoader', () => {
 
   it('resolves a "browser" language preference to the detected locale cookie', () => {
     mockPreferences = { ...mockPreferences, language: 'browser' };
-    // Cookies.get returns undefined (cleared each test), so the cookie is set
-    // to the detected locale rather than the 'browser' sentinel.
+    // No locale cookie yet, so the cookie is set to the detected locale rather
+    // than the 'browser' sentinel. (clearAllMocks keeps an earlier test's
+    // return value, so the absence is stated here.)
+    vi.mocked(Cookies.get).mockReturnValue(undefined as never);
     render(
       <PreferencesLoader>
         <div>Child</div>
@@ -175,8 +177,8 @@ describe('PreferencesLoader', () => {
   });
 
   it('leaves the cookie alone when it already matches the stored preference', () => {
-    mockPreferences = { ...mockPreferences, language: 'es' };
-    vi.mocked(Cookies.get).mockReturnValue('es' as never);
+    mockPreferences = { ...mockPreferences, language: 'xx' };
+    vi.mocked(Cookies.get).mockReturnValue('xx' as never);
 
     render(
       <PreferencesLoader>
@@ -189,10 +191,10 @@ describe('PreferencesLoader', () => {
   });
 
   it('persists a deliberate pre-login language choice instead of reverting it', async () => {
-    sessionStorage.setItem('preLoginLocale', 'fr');
-    mockPreferences = { ...mockPreferences, language: 'es' };
-    vi.mocked(Cookies.get).mockReturnValue('fr' as never);
-    mockApiUpdatePreferences.mockResolvedValue({ language: 'fr' });
+    sessionStorage.setItem('preLoginLocale', 'en');
+    mockPreferences = { ...mockPreferences, language: 'xx' };
+    vi.mocked(Cookies.get).mockReturnValue('en' as never);
+    mockApiUpdatePreferences.mockResolvedValue({ language: 'en' });
 
     render(
       <PreferencesLoader>
@@ -201,10 +203,10 @@ describe('PreferencesLoader', () => {
     );
 
     await waitFor(() =>
-      expect(mockApiUpdatePreferences).toHaveBeenCalledWith({ language: 'fr' }),
+      expect(mockApiUpdatePreferences).toHaveBeenCalledWith({ language: 'en' }),
     );
     await waitFor(() =>
-      expect(mockStoreUpdate).toHaveBeenCalledWith({ language: 'fr' }),
+      expect(mockStoreUpdate).toHaveBeenCalledWith({ language: 'en' }),
     );
     // The cookie already holds the chosen language; it must not be reverted
     // to the stored preference, and no refresh is needed.
@@ -214,9 +216,9 @@ describe('PreferencesLoader', () => {
   });
 
   it('consumes the pre-login flag without saving when it matches the stored preference', () => {
-    sessionStorage.setItem('preLoginLocale', 'es');
-    mockPreferences = { ...mockPreferences, language: 'es' };
-    vi.mocked(Cookies.get).mockReturnValue('es' as never);
+    sessionStorage.setItem('preLoginLocale', 'xx');
+    mockPreferences = { ...mockPreferences, language: 'xx' };
+    vi.mocked(Cookies.get).mockReturnValue('xx' as never);
 
     render(
       <PreferencesLoader>
@@ -227,5 +229,19 @@ describe('PreferencesLoader', () => {
     expect(mockApiUpdatePreferences).not.toHaveBeenCalled();
     expect(Cookies.set).not.toHaveBeenCalled();
     expect(sessionStorage.getItem('preLoginLocale')).toBeNull();
+  });
+
+  it('leaves the cookie alone for a stored language that no longer ships', () => {
+    mockPreferences = { ...mockPreferences, language: 'fr' };
+    vi.mocked(Cookies.get).mockReturnValue('en' as never);
+
+    render(
+      <PreferencesLoader>
+        <div>Child</div>
+      </PreferencesLoader>,
+    );
+
+    expect(Cookies.set).not.toHaveBeenCalled();
+    expect(mockRefresh).not.toHaveBeenCalled();
   });
 });

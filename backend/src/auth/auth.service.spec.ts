@@ -409,21 +409,25 @@ describe("AuthService", () => {
       expect(savedPrefs.language).toBe("en");
     });
 
-    it("seeds the new user's language from the request locale", async () => {
+    it("seeds English for a request locale that does not ship (English only)", async () => {
       usersRepository.findOne.mockResolvedValue(null);
       const txManager = setupRegisterTransactionMock(1);
-      const spy = jest
-        .spyOn(I18nContext, "current")
-        .mockReturnValue({ lang: "pl" } as never);
+      const spy = jest.spyOn(I18nContext, "current").mockReturnValue({
+        lang: "pl",
+        t: (_k: string, o: { defaultValue: string }) => o.defaultValue,
+      } as never);
 
-      await service.register({
-        email: "polish@example.com",
-        password: "StrongPass123!",
-      });
+      try {
+        await service.register({
+          email: "polish@example.com",
+          password: "StrongPass123!",
+        });
+      } finally {
+        spy.mockRestore();
+      }
 
       const savedPrefs = txManager.save.mock.calls[1][0];
-      expect(savedPrefs.language).toBe("pl");
-      spy.mockRestore();
+      expect(savedPrefs.language).toBe("en");
     });
 
     it("throws for duplicate email", async () => {
@@ -2477,7 +2481,7 @@ describe("AuthService", () => {
       expect(result.isNewUser).toBe(false);
     });
 
-    it("seeds preferences with the request locale for a new OIDC user", async () => {
+    it("seeds English preferences for a new OIDC user whatever the request locale", async () => {
       usersRepository.findOne
         .mockResolvedValueOnce(null) // no existing by oidcSubject
         .mockResolvedValueOnce(null); // no existing by email
@@ -2487,15 +2491,20 @@ describe("AuthService", () => {
         id: "oidc-user-1",
       }));
       usersRepository.save.mockImplementation((u) => u);
-      const spy = jest
-        .spyOn(I18nContext, "current")
-        .mockReturnValue({ lang: "fr" } as never);
+      const spy = jest.spyOn(I18nContext, "current").mockReturnValue({
+        lang: "fr",
+        t: (_k: string, o: { defaultValue: string }) => o.defaultValue,
+      } as never);
 
-      await service.findOrCreateOidcUser({
-        sub: "oidc-sub-fr",
-        email: "fr@example.com",
-        email_verified: true,
-      });
+      try {
+        await service.findOrCreateOidcUser({
+          sub: "oidc-sub-fr",
+          email: "fr@example.com",
+          email_verified: true,
+        });
+      } finally {
+        spy.mockRestore();
+      }
 
       const savedPrefs = txManager.save.mock.calls.find(
         (call: unknown[]) =>
@@ -2503,8 +2512,7 @@ describe("AuthService", () => {
       )?.[0];
       expect(savedPrefs).toBeDefined();
       expect(savedPrefs.userId).toBe("oidc-user-1");
-      expect(savedPrefs.language).toBe("fr");
-      spy.mockRestore();
+      expect(savedPrefs.language).toBe("en");
     });
 
     it("creates new user with unverified email (email stored but not linked)", async () => {
