@@ -142,6 +142,43 @@ describe("BulkUpdateDto filter fields", () => {
 
     expect(constraintNames(await validate(dto))).toContain(constraint);
   });
+
+  // Every request-supplied array is bounded; these three id lists and the
+  // tags a bulk update sets were not.
+  it.each([
+    ["accountIds", { filters: { accountIds: Array(1001).fill(uuid) } }],
+    ["categoryIds", { filters: { categoryIds: Array(1001).fill(uuid) } }],
+    ["payeeIds", { filters: { payeeIds: Array(1001).fill(uuid) } }],
+    ["tagIds (set)", { tagIds: Array(101).fill(uuid) }],
+  ])("bounds %s", async (_name, body) => {
+    const dto = buildDto({ mode: "filter", description: "x", ...body });
+
+    expect(constraintNames(await validate(dto))).toContain("arrayMaxSize");
+  });
+
+  it("accepts the largest bounded id lists", async () => {
+    const dto = buildDto({
+      mode: "filter",
+      filters: {
+        accountIds: Array(1000).fill(uuid),
+        categoryIds: [...Array(999).fill(uuid), "uncategorized"],
+        payeeIds: Array(1000).fill(uuid),
+      },
+      tagIds: Array(100).fill(uuid),
+    });
+
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it("bounds the length of a category filter id", async () => {
+    const dto = buildDto({
+      mode: "filter",
+      filters: { categoryIds: ["c".repeat(41)] },
+      description: "x",
+    });
+
+    expect(constraintNames(await validate(dto))).toContain("maxLength");
+  });
 });
 
 describe("BulkUpdateDto categoryFilterIds", () => {

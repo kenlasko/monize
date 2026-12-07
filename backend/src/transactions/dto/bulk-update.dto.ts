@@ -81,15 +81,21 @@ class ReportCategoryScopeDto extends RegisterNarrowingFiltersDto {
   reportSide: IncomeExpenseSide;
 }
 
+/** Upper bound on an id list in the bulk filter. */
+const MAX_FILTER_IDS = 1000;
+
 /**
  * The register's filters for a select-all ("filter" mode) bulk command. Every
  * filter the register's list request sends belongs here: one it lists by and
  * this omits widens the command past the rows the person saw and confirmed.
  */
 export class BulkUpdateFilterDto extends RegisterNarrowingFiltersDto {
+  // With no account filter the register sends every visible account, so the
+  // bound is generous; it exists so a request cannot carry an unbounded list.
   @ApiPropertyOptional({ description: "Filter by account IDs" })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(MAX_FILTER_IDS)
   @IsUUID("4", { each: true })
   accountIds?: string[];
 
@@ -106,12 +112,15 @@ export class BulkUpdateFilterDto extends RegisterNarrowingFiltersDto {
   @ApiPropertyOptional({ description: "Filter by category IDs" })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(MAX_FILTER_IDS)
   @IsString({ each: true })
+  @MaxLength(40, { each: true })
   categoryIds?: string[];
 
   @ApiPropertyOptional({ description: "Filter by payee IDs" })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(MAX_FILTER_IDS)
   @IsUUID("4", { each: true })
   payeeIds?: string[];
 
@@ -243,6 +252,7 @@ export class BulkUpdateDto extends BulkSelectionDto {
   })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(100)
   @IsUUID("4", { each: true })
   tagIds?: string[];
 
