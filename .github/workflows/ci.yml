@@ -439,45 +439,26 @@ jobs:
   frontend-bundle-size:
     name: Frontend Bundle Size
     runs-on: ubuntu-latest
-    # Skip on the build-and-push commit so we don't double-build on main.
     if: github.event_name == 'pull_request'
-    defaults:
-      run:
-        working-directory: frontend
-    permissions:
-      contents: read
-      pull-requests: write # so the bundle-size report can be posted as a PR comment (today it only writes to the job summary)
+    needs: test-images
     steps:
-      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+      - name: Download application images
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          persist-credentials: false
-      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
-        with:
-          node-version: 24
-      - run: npm ci
-      - run: npm run build
-        env:
-          # Same env the e2e build uses so the bundle reflects production output.
-          NODE_ENV: production
+          name: test-images
+          path: ${{ runner.temp }}
+
+      - name: Load application images
+        shell: bash
+        run: zstd -d -c "$RUNNER_TEMP/test-images.tar.zst" | docker load
+
       - name: Report bundle sizes
+        # Read the report without starting the application container.
         run: |
-          {
-            echo "## Frontend bundle sizes"
-            echo
-            echo '| Path | Size |'
-            echo '|------|------|'
-            # Top 20 largest files under .next/static
-            find .next/static -type f -printf '%s\t%P\n' \
-              | sort -rn | head -20 \
-              | awk '{ printf "| %s | %.1f KB |\n", $2, $1/1024 }'
-            echo
-            echo '### Totals'
-            echo
-            TOTAL_STATIC=$(du -sb .next/static | cut -f1)
-            TOTAL_STANDALONE=$(du -sb .next/standalone 2>/dev/null | cut -f1 || echo 0)
-            printf -- '- .next/static: **%.1f MB**\n' "$(echo "$TOTAL_STATIC/1048576" | bc -l)"
-            printf -- '- .next/standalone: **%.1f MB**\n' "$(echo "$TOTAL_STANDALONE/1048576" | bc -l)"
-          } >> "$GITHUB_STEP_SUMMARY"
+          container=$(docker create monize-e2e-frontend:local)
+          trap 'docker rm "$container"' EXIT
+          docker cp "$container:/app/bundle-sizes.md" "$RUNNER_TEMP/bundle-sizes.md"
+          cat "$RUNNER_TEMP/bundle-sizes.md" >> "$GITHUB_STEP_SUMMARY"
 
   env-doc-check:
     name: Documentation vs Manifests
@@ -2120,9 +2101,9 @@ jobs:
             fi
           done
 
-  # Build the application images once for Playwright and Lighthouse. This
-  # job runs alongside the unit tests, while each consumer starts its own
-  # stack and pulls the third-party images it needs (postgres, nginx).
+  # Build the application images once for Playwright, Lighthouse, and the
+  # bundle-size report. Jobs running the app start isolated stacks and pull
+  # the third-party images they need (postgres, nginx).
   test-images:
     name: Test Images
     runs-on: ubuntu-latest
