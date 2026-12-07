@@ -937,6 +937,48 @@ describe("BudgetGeneratorService", () => {
       expect(result.categories).toHaveLength(1);
     });
 
+    it("stores includeSubcategories on a category line, never on a transfer line (issue #2910)", async () => {
+      categoriesRepository.find.mockResolvedValue([{ id: "cat-gifts" }]);
+      accountsRepository.find.mockResolvedValue([{ id: "acct-hisa" }]);
+      budgetsRepository.save.mockResolvedValue({ id: "new-budget" });
+      budgetsRepository.findOne.mockResolvedValue({ id: "new-budget" });
+
+      await service.apply("user-1", {
+        name: "B",
+        periodStart: "2026-02-01",
+        strategy: BudgetStrategy.FIXED,
+        currencyCode: "USD",
+        categories: [
+          {
+            categoryId: "cat-gifts",
+            amount: 300,
+            includeSubcategories: true,
+            rolloverType: RolloverType.NONE,
+          },
+          {
+            transferAccountId: "acct-hisa",
+            isTransfer: true,
+            amount: 100,
+            includeSubcategories: true,
+            rolloverType: RolloverType.NONE,
+          },
+        ],
+      });
+
+      expect(budgetCategoriesRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          categoryId: "cat-gifts",
+          includeSubcategories: true,
+        }),
+      );
+      expect(budgetCategoriesRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          transferAccountId: "acct-hisa",
+          includeSubcategories: false,
+        }),
+      );
+    });
+
     it("refuses a foreign category inside the one transaction, before any write", async () => {
       budgetsRepository.save.mockResolvedValue({ id: "new-budget" });
       categoriesRepository.find.mockResolvedValue([]);

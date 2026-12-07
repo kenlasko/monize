@@ -150,6 +150,7 @@ const LINE_FIELDS: [string, string][] = [
   ["notes", "notes"],
   ["sort_order", "sortOrder"],
   ["bucket_id", "bucketId"],
+  ["include_subcategories", "includeSubcategories"],
 ];
 const BUCKET_FIELDS: [string, string][] = [
   ["name", "name"],

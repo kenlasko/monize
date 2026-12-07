@@ -268,6 +268,7 @@ implied.
 | INV-BUDGET-001 | Every bucket figure is produced by one pure function | enforced |
 | INV-BUDGET-002 | A line's bucket belongs to the line's own budget, and an income line has none | enforced |
 | INV-BUDGET-003 | A closed period's bucket figures are frozen, and the next period's carry_in equals the closed period's carry_out | enforced |
+| INV-BUDGET-004 | A row counts on at most one line of a budget: its own category's, else the nearest ancestor's that includes subcategories | enforced |
 | SE-001 | Accepted contributions and shares conserve both currency totals | enforced |
 | SE-002 | Joining preserves the existing participant's history | enforced |
 | SE-003 | Group membership grants no private finance access | enforced |
@@ -12201,6 +12202,39 @@ Status              enforced
 No two-connection test of two concurrent closes exists; the matrix lists that
 kind as supporting only, and the serialising lock is the one the existing
 period close already holds.
+
+### INV-BUDGET-004 -- a row counts on one budget line
+
+```text
+Statement           A transaction, split line or investment posting with
+                    category c counts on at most one line of a budget: c's own
+                    line when the budget has one, otherwise the line of the
+                    nearest ancestor of c whose include_subcategories is true,
+                    otherwise none. The lines' actuals are therefore disjoint,
+                    and every total over them counts a row once.
+Source of truth     budget_categories.category_id, include_subcategories;
+                    categories.parent_id
+Enforcement         budgetCategoryOwners
+                    (backend/src/budgets/budget-category-rollup.util.ts) maps
+                    each covered descendant to its owner; the one actuals read,
+                    queryCategorySpendingBuckets
+                    (backend/src/budgets/budget-spending.util.ts), widens its
+                    category filter to the owned descendants and re-keys every
+                    row to its owner before folding. The owners are decided
+                    over the budget's whole set of lines, read from the
+                    database in the same statement as its currency, never over
+                    the subset of lines a caller passes.
+Concurrency scope   one read
+Retry semantics     --
+Crash semantics     --
+Failure response    --
+Required tests      budget-category-rollup.util.spec.ts (the truth table of
+                    docs/specs/budget-subcategory-rollup.md section 2, depth,
+                    a cycle) and budget-spending.util.spec.ts (re-keyed rows,
+                    a caller's subset, an incomplete descendant, a Transfer
+                    category's subtree off the per-account lines).
+Status              enforced
+```
 
 ## Shared expenses
 

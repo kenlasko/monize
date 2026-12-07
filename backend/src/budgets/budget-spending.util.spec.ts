@@ -825,6 +825,250 @@ describe("queryCategorySpending", () => {
   });
 });
 
+describe("queryCategorySpending with lines that include subcategories (INV-BUDGET-004)", () => {
+  // P > C > G and P > D (docs/specs/budget-subcategory-rollup.md section 2).
+  const TREE = [
+    { id: "P", parentId: null },
+    { id: "C", parentId: "P" },
+    { id: "G", parentId: "C" },
+    { id: "D", parentId: "P" },
+  ];
+
+  function makeQb(rows: any[]) {
+    const qb: any = {
+      select: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      groupBy: jest.fn().mockReturnThis(),
+      addGroupBy: jest.fn().mockReturnThis(),
+      innerJoin: jest.fn().mockReturnThis(),
+      leftJoin: jest.fn().mockReturnThis(),
+      setParameter: jest.fn().mockReturnThis(),
+      getRawMany: jest.fn().mockResolvedValue(rows),
+    };
+    return qb;
+  }
+
+  /** The budget's own lines, as the database reports them. */
+  function makeManager(budget: {
+    lined: string[];
+    rollup: string[];
+    transfer?: string[];
+  }) {
+    return {
+      query: jest.fn().mockImplementation(async (sql: string) =>
+        sql.includes("FROM budgets")
+          ? [
+              {
+                currency_code: "CAD",
+                lined_category_ids: budget.lined,
+                rollup_category_ids: budget.rollup,
+                transfer_category_ids: budget.transfer ?? [],
+              },
+            ]
+          : sql.includes("FROM categories")
+            ? TREE
+            : [],
+      ),
+    };
+  }
+
+  /** Repositories whose direct read returns `rows`, and whose split read none. */
+  function repos(manager: any, rows: any[]) {
+    const qbs: any[] = [];
+    const txRepo: any = {
+      manager,
+      createQueryBuilder: jest.fn().mockImplementation(() => {
+        const qb = makeQb(qbs.length === 0 ? rows : []);
+        qbs.push(qb);
+        return qb;
+      }),
+    };
+    const splitRepo: any = {
+      createQueryBuilder: jest.fn().mockImplementation(() => {
+        const qb = makeQb([]);
+        qbs.push(qb);
+        return qb;
+      }),
+    };
+    return { txRepo, splitRepo, qbs };
+  }
+
+  const row = (key: string, total: string, currencyCode = "CAD") => ({
+    key,
+    currencyCode,
+    txDate: "2026-03-10",
+    total,
+  });
+
+  /** Every category id list a read filtered by. */
+  const readIds = (qbs: any[]): string[][] =>
+    qbs.flatMap((qb) =>
+      qb.andWhere.mock.calls
+        .filter(([, params]: [string, any]) => params?.categoryIds)
+        .map(([, params]: [string, any]) => [...params.categoryIds].sort()),
+    );
+
+  it("counts each descendant once, on its closest covering line", async () => {
+    const manager = makeManager({ lined: ["P", "C"], rollup: ["P"] });
+    const { txRepo, splitRepo, qbs } = repos(manager, [
+      row("P", "-10"),
+      row("C", "-120"),
+      row("G", "-30"),
+      row("D", "-50"),
+    ]);
+
+    const result = await queryCategorySpending(
+      txRepo,
+      splitRepo,
+      "user-1",
+      [
+        makeBudgetCategory({
+          id: "bc-p",
+          categoryId: "P",
+          includeSubcategories: true,
+        }),
+        makeBudgetCategory({ id: "bc-c", categoryId: "C" }),
+      ],
+      "2026-03-01",
+      "2026-03-31",
+    );
+
+    // G has no line, and C's line covers only C: G goes up to P.
+    expect(result.spendingMap.get("P")).toBe(-90);
+    expect(result.spendingMap.get("C")).toBe(-120);
+    expect(result.spendingMap.has("G")).toBe(false);
+    expect(result.spendingMap.has("D")).toBe(false);
+    expect(readIds(qbs)[0]).toEqual(["C", "D", "G", "P"]);
+  });
+
+  it("decides the owners over the budget's whole lines when a caller passes a subset", async () => {
+    // The budget has a line on C too; the caller evaluates P alone.
+    const manager = makeManager({ lined: ["P", "C"], rollup: ["P"] });
+    const { txRepo, splitRepo, qbs } = repos(manager, [
+      row("P", "-10"),
+      row("D", "-50"),
+    ]);
+
+    const result = await queryCategorySpending(
+      txRepo,
+      splitRepo,
+      "user-1",
+      [
+        makeBudgetCategory({
+          id: "bc-p",
+          categoryId: "P",
+          includeSubcategories: true,
+        }),
+      ],
+      "2026-03-01",
+      "2026-03-31",
+      "b-1",
+    );
+
+    // C's rows are C's line's, never P's as well.
+    expect(readIds(qbs)[0]).toEqual(["D", "G", "P"]);
+    expect(result.spendingMap.get("P")).toBe(-60);
+  });
+
+  it("marks the owner incomplete when a descendant's row has no rate", async () => {
+    const manager = makeManager({ lined: ["P"], rollup: ["P"] });
+    const { txRepo, splitRepo } = repos(manager, [
+      row("P", "-10"),
+      row("D", "-5000", "JPY"),
+    ]);
+
+    const result = await queryCategorySpending(
+      txRepo,
+      splitRepo,
+      "user-1",
+      [
+        makeBudgetCategory({
+          id: "bc-p",
+          categoryId: "P",
+          includeSubcategories: true,
+        }),
+      ],
+      "2026-03-01",
+      "2026-03-31",
+    );
+
+    expect(result.spendingMap.get("P")).toBe(-10);
+    expect([...result.incompleteCategoryIds]).toEqual(["P"]);
+    expect(result.categoryMissingPairs.get("P")).toEqual(["JPY->CAD"]);
+  });
+
+  it("reads no category tree and widens nothing when no line rolls up", async () => {
+    const manager = makeManager({ lined: ["P", "C"], rollup: [] });
+    const { txRepo, splitRepo, qbs } = repos(manager, [row("P", "-10")]);
+
+    const result = await queryCategorySpending(
+      txRepo,
+      splitRepo,
+      "user-1",
+      [
+        makeBudgetCategory({ id: "bc-p", categoryId: "P" }),
+        makeBudgetCategory({ id: "bc-c", categoryId: "C" }),
+      ],
+      "2026-03-01",
+      "2026-03-31",
+    );
+
+    expect(result.spendingMap.get("P")).toBe(-10);
+    expect(readIds(qbs)[0]).toEqual(["C", "P"]);
+    expect(
+      manager.query.mock.calls.some(([sql]: [string]) =>
+        sql.includes("FROM categories"),
+      ),
+    ).toBe(false);
+  });
+
+  it("takes a Transfer category's owned descendants off the per-account lines", async () => {
+    // P is a Transfer category whose line rolls up; the budget also has a
+    // per-account transfer line, whose reads must leave P's subtree out.
+    const manager = makeManager({
+      lined: ["P"],
+      rollup: ["P"],
+      transfer: ["P"],
+    });
+    const { txRepo, splitRepo, qbs } = repos(manager, []);
+
+    await queryCategorySpending(
+      txRepo,
+      splitRepo,
+      "user-1",
+      [
+        makeBudgetCategory({
+          id: "bc-p",
+          categoryId: "P",
+          includeSubcategories: true,
+        }),
+        makeBudgetCategory({
+          id: "bc-t",
+          categoryId: null,
+          isTransfer: true,
+          transferAccountId: "acct-hisa",
+        }),
+      ],
+      "2026-03-01",
+      "2026-03-31",
+    );
+
+    const leftOut = qbs.flatMap((qb) =>
+      qb.andWhere.mock.calls
+        .filter(([, params]: [string, any]) => params?.lineTransferCategoryIds)
+        .map(([, params]: [string, any]) =>
+          [...params.lineTransferCategoryIds].sort(),
+        ),
+    );
+    expect(leftOut.length).toBeGreaterThan(0);
+    for (const ids of leftOut) expect(ids).toEqual(["C", "D", "G", "P"]);
+    // And the subtree is read on the transfer basis, with P.
+    expect(readIds(qbs)).toContainEqual(["C", "D", "G", "P"]);
+  });
+});
+
 describe("resolveCategorySpentOrNull", () => {
   function spendingOf(
     overrides: Partial<CategorySpending> = {},

@@ -44,6 +44,14 @@ export class UpdateBudgetCategoryDto {
   isIncome?: boolean;
 
   @ApiPropertyOptional({
+    description:
+      "Also count every subcategory no closer line covers (a category line only)",
+  })
+  @IsOptional()
+  @IsBoolean()
+  includeSubcategories?: boolean;
+
+  @ApiPropertyOptional({
     description: "Rollover setting (expense lines carry the signed balance)",
     enum: RolloverType,
   })

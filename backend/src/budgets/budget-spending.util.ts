@@ -6,6 +6,10 @@ import { ObjectLiteral, Repository, SelectQueryBuilder } from "typeorm";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { BudgetCategory } from "./entities/budget-category.entity";
+import {
+  budgetCategoryOwners,
+  CategoryTreeNode,
+} from "./budget-category-rollup.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import type { BudgetPaceInput } from "./budget-velocity";
 import { roundMoney, sumMoney } from "../common/round.util";
@@ -478,6 +482,26 @@ const PROVISIONAL_IDS_SQL =
   "ARRAY_AGG(DISTINCT t.id::text) FILTER (WHERE t.amount_is_provisional = true)";
 
 /**
+ * The categories whose rows count on another category's line
+ * (`budgetCategoryOwners`), read from the person's category tree only when a
+ * line includes its subcategories: an empty map otherwise, with no query.
+ */
+async function readCategoryOwners(
+  manager: Repository<Transaction>["manager"],
+  userId: string,
+  linedCategoryIds: readonly string[],
+  rollupCategoryIds: readonly string[],
+): Promise<Map<string, string>> {
+  if (rollupCategoryIds.length === 0) return new Map();
+  const tree: CategoryTreeNode[] = await manager.query(
+    `SELECT id::text AS id, parent_id::text AS "parentId"
+       FROM categories WHERE user_id = $1`,
+    [userId],
+  );
+  return budgetCategoryOwners(linedCategoryIds, rollupCategoryIds, tree);
+}
+
+/**
  * `queryCategorySpending` over one range, with the figures kept apart per
  * bucket: `bucketOf(txDate)` names the bucket (a day, a month) of each
  * date-grouped row. Netting, conversion at the row's own date, excluded
@@ -513,6 +537,8 @@ export async function queryCategorySpendingBuckets(
     config: unknown;
     transfer_account_ids?: string[] | null;
     transfer_category_ids?: string[] | null;
+    lined_category_ids?: string[] | null;
+    rollup_category_ids?: string[] | null;
   }> = await manager.query(
     `SELECT b.currency_code, b.config,
             ARRAY(
@@ -524,7 +550,16 @@ export async function queryCategorySpendingBuckets(
               SELECT DISTINCT bc.category_id::text FROM budget_categories bc
                 JOIN categories c ON c.id = bc.category_id
               WHERE bc.budget_id = b.id AND ${categoryTypeIs("c", "transfer")}
-            ) AS transfer_category_ids
+            ) AS transfer_category_ids,
+            ARRAY(
+              SELECT DISTINCT bc.category_id::text FROM budget_categories bc
+              WHERE bc.budget_id = b.id AND bc.category_id IS NOT NULL
+            ) AS lined_category_ids,
+            ARRAY(
+              SELECT DISTINCT bc.category_id::text FROM budget_categories bc
+              WHERE bc.budget_id = b.id AND bc.category_id IS NOT NULL
+                AND bc.include_subcategories = true
+            ) AS rollup_category_ids
        FROM budgets b WHERE b.id = $1`,
     [budgetId],
   );
@@ -535,6 +570,25 @@ export async function queryCategorySpendingBuckets(
   const categoryIds = budgetCategories
     .filter((bc) => bc.categoryId !== null)
     .map((bc) => bc.categoryId as string);
+  // INV-BUDGET-004: a descendant category's rows count on the nearest line
+  // that includes its subcategories, unless it has a line of its own. The
+  // owners are decided over the budget's WHOLE set of lines, read from the
+  // database as the transfer categories below are, so a caller passing a
+  // subset cannot hand a child line's rows to its parent as well
+  // (docs/specs/budget-subcategory-rollup.md section 2).
+  const owners = await readCategoryOwners(
+    manager,
+    userId,
+    [...(budgetRows[0]?.lined_category_ids ?? []), ...categoryIds],
+    [
+      ...(budgetRows[0]?.rollup_category_ids ?? []),
+      ...budgetCategories
+        .filter((bc) => bc.categoryId !== null && bc.includeSubcategories)
+        .map((bc) => bc.categoryId as string),
+    ],
+  );
+  const ownedBy = (ownerIds: ReadonlySet<string>): string[] =>
+    [...owners].filter(([, owner]) => ownerIds.has(owner)).map(([id]) => id);
   const transferBudgetCategories = budgetCategories.filter(
     (bc) => isTransferLine(bc) && !bc.isIncome,
   );
@@ -563,9 +617,16 @@ export async function queryCategorySpendingBuckets(
   // Expense category takes nothing away from them (section 5).
   // Read off the budget's own lines, as the toggle's named accounts are, so a
   // caller passing a subset of lines cannot widen a per-account figure.
-  const lineTransferCategoryIds: string[] = (
+  const linedTransferCategoryIds: string[] = (
     budgetRows[0]?.transfer_category_ids ?? []
   ).filter((id): id is string => typeof id === "string");
+  // A subcategory has its parent's type, so the descendants a Transfer
+  // category's line owns are read on that line too, and the overlap rule
+  // takes them off the per-account lines with it (spec section 3).
+  const lineTransferCategoryIds: string[] = [
+    ...linedTransferCategoryIds,
+    ...ownedBy(new Set(linedTransferCategoryIds)),
+  ];
   const leaveLinedTransferCategories = <T extends ObjectLiteral>(
     qb: SelectQueryBuilder<T>,
     column: string,
@@ -703,15 +764,25 @@ export async function queryCategorySpendingBuckets(
     );
     categoryRows.push(...postingRows);
   };
+  // The line categories plus the descendants they own; each row is keyed to
+  // its owner below, before anything is folded.
+  const readIds = [...categoryIds, ...ownedBy(new Set(categoryIds))];
   // In turn, not together: one transaction, one connection.
   await readCategoryRows(
-    categoryIds.filter((id) => !transferTyped.has(id)),
+    readIds.filter((id) => !transferTyped.has(id)),
     false,
   );
   await readCategoryRows(
-    categoryIds.filter((id) => transferTyped.has(id)),
+    readIds.filter((id) => transferTyped.has(id)),
     true,
   );
+  const ownedCategoryRows: SpendingRow[] =
+    owners.size === 0
+      ? categoryRows
+      : categoryRows.map((row) => ({
+          ...row,
+          key: owners.get(row.key) ?? row.key,
+        }));
 
   if (transferBudgetCategories.length > 0) {
     const window: OutgoingTransferWindow = {
@@ -827,7 +898,11 @@ export async function queryCategorySpendingBuckets(
   const basisOf = (row: SpendingRow) =>
     partRateBasis(row, row.currencyCode, row.txDate, currency);
   const foreignCurrencies = new Set<string>();
-  for (const row of [...categoryRows, ...transferRows, ...incomeTransferRows]) {
+  for (const row of [
+    ...ownedCategoryRows,
+    ...transferRows,
+    ...incomeTransferRows,
+  ]) {
     if (row.currencyCode === currency) continue;
     if (toOwnRate(basisOf(row).own_rate) === null) {
       foreignCurrencies.add(row.currencyCode);
@@ -902,7 +977,7 @@ export async function queryCategorySpendingBuckets(
     }
     return grouped;
   };
-  const categoryByBucket = groupByBucket(categoryRows);
+  const categoryByBucket = groupByBucket(ownedCategoryRows);
   const transferByBucket = groupByBucket(transferRows);
   // A source both a line names and the toggle sweeps cannot exist (the toggle
   // leaves out every named account), so each row is one or the other.

@@ -480,45 +480,60 @@ export class BudgetsService {
     });
   }
 
+  /**
+   * Adds a category line. The budget, the category, the one-line-per-category
+   * rule and the bucket rule are checked in the write's own transaction, under
+   * the budget row's lock, so two concurrent adds of one category cannot both
+   * pass the duplicate check and a refusal has written nothing.
+   */
   async addCategory(
     userId: string,
     budgetId: string,
     dto: CreateBudgetCategoryDto,
   ): Promise<BudgetCategory> {
-    const budget = await this.findOne(userId, budgetId);
-
-    const category = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Category).findOne({
-        where: { id: dto.categoryId, userId },
-      }),
-    );
-
-    if (!category) {
-      throw new NotFoundException(
-        tr(
-          "errors.budgets.categoryNotFound",
-          `Category with ID ${dto.categoryId} not found`,
-          { id: dto.categoryId },
-        ),
-      );
-    }
-
-    const existing = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(BudgetCategory).findOne({
-        where: { budgetId: budget.id, categoryId: dto.categoryId },
-      }),
-    );
-
-    if (existing) {
-      throw new BadRequestException(
-        tr(
-          "errors.budgets.categoryAlreadyInBudget",
-          "This category is already in the budget",
-        ),
-      );
-    }
-
     const saved = await withScopedDb(this.dataSource, async (m) => {
+      const budget = await m.getRepository(Budget).findOne({
+        where: { id: budgetId, userId },
+        lock: { mode: "pessimistic_write" },
+      });
+      if (!budget) {
+        throw new NotFoundException(
+          tr(
+            "errors.budgets.notFound",
+            `Budget with ID ${budgetId} not found`,
+            {
+              id: budgetId,
+            },
+          ),
+        );
+      }
+
+      const category = await m.getRepository(Category).findOne({
+        where: { id: dto.categoryId, userId },
+      });
+      if (!category) {
+        throw new NotFoundException(
+          tr(
+            "errors.budgets.categoryNotFound",
+            `Category with ID ${dto.categoryId} not found`,
+            { id: dto.categoryId },
+          ),
+        );
+      }
+
+      const repo = m.getRepository(BudgetCategory);
+      const existing = await repo.findOne({
+        where: { budgetId: budget.id, categoryId: dto.categoryId },
+      });
+      if (existing) {
+        throw new BadRequestException(
+          tr(
+            "errors.budgets.categoryAlreadyInBudget",
+            "This category is already in the budget",
+          ),
+        );
+      }
+
       // INV-BUDGET-002: the membership check shares the write's transaction.
       await assertBucketAssignable(
         m,
@@ -526,17 +541,17 @@ export class BudgetsService {
         dto.bucketId ?? null,
         dto.isIncome ?? false,
       );
-      const repo = m.getRepository(BudgetCategory);
       return repo.save(
         repo.create({
           ...dto,
+          includeSubcategories: dto.includeSubcategories ?? false,
           bucketId: dto.bucketId ?? null,
           budgetId: budget.id,
         }),
       );
     });
     // After the commit: the cached actuals were computed from the old lines.
-    this.invalidateCategoryActuals(budget.id);
+    this.invalidateCategoryActuals(budgetId);
     return saved;
   }
 
@@ -695,6 +710,10 @@ export class BudgetsService {
       budgetCategory.alertCriticalPercent = dto.alertCriticalPercent;
     if (dto.notes !== undefined) budgetCategory.notes = dto.notes;
     if (dto.sortOrder !== undefined) budgetCategory.sortOrder = dto.sortOrder;
+    // A transfer line has no category to roll up (spec section 1).
+    if (dto.includeSubcategories !== undefined)
+      budgetCategory.includeSubcategories =
+        budgetCategory.categoryId !== null && dto.includeSubcategories;
 
     // Truth table D: absent = unchanged, null = cleared, a bucket id = set. The
     // check runs on the row as it would become (`updateCategory`), so flipping

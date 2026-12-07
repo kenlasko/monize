@@ -362,6 +362,9 @@ export class BudgetGeneratorService {
               isTransfer: !!line.transferAccountId,
               amount: line.amount,
               isIncome: line.isIncome ?? false,
+              // A transfer line has no category to roll up (spec section 1).
+              includeSubcategories:
+                !line.transferAccountId && (line.includeSubcategories ?? false),
               categoryGroup: line.categoryGroup ?? null,
               rolloverType: line.rolloverType,
               rolloverCap: line.rolloverCap ?? null,

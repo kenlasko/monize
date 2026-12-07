@@ -156,6 +156,7 @@ describe("BudgetsService", () => {
     rolloverCap: null,
     flexGroup: null,
     bucketId: null,
+    includeSubcategories: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,
@@ -802,6 +803,48 @@ describe("BudgetsService", () => {
         }),
       );
       expect(result.id).toBe("new-bc");
+      // The duplicate check is read under the budget row's lock.
+      expect(budgetsRepository.findOne).toHaveBeenCalledWith(
+        expect.objectContaining({ lock: { mode: "pessimistic_write" } }),
+      );
+    });
+
+    it("stores includeSubcategories, false when absent (issue #2910)", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      categoriesRepository.findOne.mockResolvedValue(mockCategory);
+      budgetCategoriesRepository.findOne.mockResolvedValue(null);
+      budgetCategoriesRepository.save.mockImplementation((d) => d);
+
+      await service.addCategory("user-1", "budget-1", {
+        categoryId: "cat-1",
+        amount: 300,
+        includeSubcategories: true,
+      });
+      await service.addCategory("user-1", "budget-1", {
+        categoryId: "cat-1",
+        amount: 300,
+      });
+
+      expect(budgetCategoriesRepository.create).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ includeSubcategories: true }),
+      );
+      expect(budgetCategoriesRepository.create).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ includeSubcategories: false }),
+      );
+    });
+
+    it("throws NotFoundException for another person's budget, with nothing written", async () => {
+      budgetsRepository.findOne.mockResolvedValue(null);
+
+      await expect(
+        service.addCategory("user-1", "budget-1", {
+          categoryId: "cat-1",
+          amount: 100,
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(budgetCategoriesRepository.save).not.toHaveBeenCalled();
     });
 
     it("throws NotFoundException when category does not exist", async () => {
@@ -843,6 +886,45 @@ describe("BudgetsService", () => {
   });
 
   describe("updateCategory", () => {
+    it("sets includeSubcategories on a category line (issue #2910)", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      budgetCategoriesRepository.findOne.mockResolvedValue({
+        ...mockBudgetCategory,
+        includeSubcategories: false,
+      });
+      budgetCategoriesRepository.save.mockImplementation((data) => data);
+
+      const result = await service.updateCategory(
+        "user-1",
+        "budget-1",
+        "bc-1",
+        { includeSubcategories: true },
+      );
+
+      expect(result.includeSubcategories).toBe(true);
+    });
+
+    it("keeps includeSubcategories false on a transfer line", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      budgetCategoriesRepository.findOne.mockResolvedValue({
+        ...mockBudgetCategory,
+        categoryId: null,
+        transferAccountId: "acct-hisa",
+        isTransfer: true,
+        includeSubcategories: false,
+      });
+      budgetCategoriesRepository.save.mockImplementation((data) => data);
+
+      const result = await service.updateCategory(
+        "user-1",
+        "budget-1",
+        "bc-1",
+        { includeSubcategories: true },
+      );
+
+      expect(result.includeSubcategories).toBe(false);
+    });
+
     it("updates budget category fields", async () => {
       budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
       budgetCategoriesRepository.findOne.mockResolvedValue({
