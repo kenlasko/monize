@@ -90,6 +90,16 @@ describe('markEmailHtml', () => {
     expect(out).toContain('data-mz-line="total"');
   });
 
+  it('drops every pragma of the email: a refresh must not navigate a same-origin frame, marked or not', () => {
+    const html =
+      '<head><meta http-equiv="refresh" content="0;url=/api/v1/auth/logout"><META HTTP-EQUIV="Refresh" content="1"></head><body><p>Total 1</p></body>';
+    for (const marks of [new Map(), marksOf([[1, [{ kind: 'line', field: 'total' }]]])]) {
+      const { html: out } = markEmailHtml(html, ['Total 1'], marks);
+      expect(out.toLowerCase()).not.toContain('http-equiv');
+      expect(out).not.toContain('/api/v1/auth/logout');
+    }
+  });
+
   it('leaves the document as it was when nothing is marked', () => {
     const { html: out, missing } = markEmailHtml('<p>Hi</p>', ['Hi'], new Map());
     expect(missing).toEqual([]);

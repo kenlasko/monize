@@ -225,6 +225,7 @@ export interface MarkedEmailHtml {
  */
 export function markEmailHtml(html: string, lines: readonly string[], marks: LineMarks): MarkedEmailHtml {
   const doc = new DOMParser().parseFromString(html, 'text/html');
+  dropPragmas(doc);
   const wanted = [...marks.keys()].filter((line) => line > 0 && line <= lines.length);
   if (wanted.length === 0) return { html: serialize(doc), missing: [] };
 
@@ -287,6 +288,17 @@ export function markEmailHtml(html: string, lines: readonly string[], marks: Lin
   }
   for (const [node, byOffset] of perNode) wrapNode(doc, node, byOffset);
   return { html: serialize(doc), missing };
+}
+
+/**
+ * Every `<meta http-equiv>` of the email is dropped. The preview frame is
+ * same-origin (`EmailPreviewFrame`), so a `refresh` to one of this app's own
+ * addresses would load it in the frame with the reader's cookies, which an
+ * opaque-origin frame never sends. The frame's own policy meta comes before
+ * the email (`buildEmailFrameDocument`) and is not the email's to remove.
+ */
+function dropPragmas(doc: Document): void {
+  for (const meta of doc.querySelectorAll('meta[http-equiv]')) meta.remove();
 }
 
 function serialize(doc: Document): string {
