@@ -110,8 +110,9 @@ import {
 import { transferPayeeLabel } from "./transfer-payee-label.util";
 import {
   assertVoidTransitionAllowedOnRow,
-  investmentCashLegLockedError,
-  isInvestmentCashLeg,
+  assertNoInvestmentCashLeg,
+  editChangesCashLegFigures,
+  editReplacesSplits,
   applyVoidTransitionToMirrorLeg,
   assertMirrorLegVoidTransitionMutable,
 } from "./void-status-transition.util";
@@ -1456,6 +1457,31 @@ export class TransactionsService {
       }
     }
 
+    // The cash leg of an investment transaction is the trade's: the card
+    // refuses what update() will refuse, through the same judgement
+    // (editChangesCashLegFigures, then assertNoInvestmentCashLeg).
+    const cashLegPlaces =
+      foreignEntryPlaces ??
+      (await this.currencyPlacesLoader()([existing.currencyCode]));
+    if (
+      editChangesCashLegFigures(
+        existing,
+        {
+          amount,
+          transactionDate: input.transactionDate,
+          replacesSplits: input.splitsAccompany === true,
+        },
+        moneyDecimalsFor(
+          precisionCurrencyFor(cashLegPlaces, existing.currencyCode)
+            .decimalPlaces,
+        ),
+      )
+    ) {
+      await withScopedDb(this.dataSource, (m) =>
+        assertNoInvestmentCashLeg(m, [transactionId]),
+      );
+    }
+
     // A value difference, not a field being present: a model resends fields it
     // does not change, and a tag edit must not then commit the whole snapshot.
     const fieldsDiffer =
@@ -1999,6 +2025,16 @@ export class TransactionsService {
     const splitParent = parentSplit
       ? await this.findOne(userId, parentSplit.transactionId)
       : null;
+    // The rows the delete would take (the row, its transfer counterpart or
+    // split parent), asked the check the delete paths ask: removeAny's pair
+    // delete, remove() and the bulk delete all refuse a cash leg among them.
+    await withScopedDb(this.dataSource, (m) =>
+      assertNoInvestmentCashLeg(m, [
+        transactionId,
+        existing.isTransfer ? existing.linkedTransactionId : null,
+        parentSplit?.transactionId,
+      ]),
+    );
     return {
       transactionId,
       ...(splitParent
@@ -4089,33 +4125,32 @@ export class TransactionsService {
       // the trade re-totals the leg under them, and deleting the trade would
       // strand their counterparts (INV-TRANSFER-001). An empty array on a
       // row that is not split changes nothing.
-      const changesSplits =
-        Array.isArray(splits) && (splits.length > 0 || locked.isSplit);
-      const crossesVoid =
-        updateData.status !== undefined &&
-        (updateData.status === TransactionStatus.VOID) !==
-          (locked.status === TransactionStatus.VOID);
-      const changesAmount =
-        updateData.amount !== undefined &&
-        roundMoney(Number(updateData.amount), decimals) !==
-          roundMoney(Number(locked.amount), decimals);
+      // The same judgement previewUpdate makes (editChangesCashLegFigures,
+      // assertNoInvestmentCashLeg), so a card and its commit cannot disagree.
+      if (
+        editChangesCashLegFigures(
+          locked,
+          {
+            amount:
+              updateData.amount === undefined
+                ? undefined
+                : Number(updateData.amount),
+            accountId: updateData.accountId,
+            transactionDate:
+              updateData.transactionDate === undefined
+                ? undefined
+                : String(updateData.transactionDate),
+            status: updateData.status,
+            replacesSplits: editReplacesSplits(splits, locked.isSplit),
+          },
+          decimals,
+        )
+      ) {
+        await assertNoInvestmentCashLeg(m, [id]);
+      }
       const changesAccount =
         updateData.accountId !== undefined &&
         updateData.accountId !== locked.accountId;
-      const changesDate =
-        updateData.transactionDate !== undefined &&
-        String(updateData.transactionDate).slice(0, 10) !==
-          String(locked.transactionDate).slice(0, 10);
-      if (
-        (crossesVoid ||
-          changesAmount ||
-          changesAccount ||
-          changesDate ||
-          changesSplits) &&
-        (await isInvestmentCashLeg(m, id))
-      ) {
-        throw investmentCashLegLockedError();
-      }
       // Same refusal as previewUpdate: a new parent amount with the old split
       // lines would leave the lines not summing to it. Value compare, because
       // forms resend an unchanged amount.
@@ -4714,13 +4749,7 @@ export class TransactionsService {
       // it before the split routes refused one) is refused like the leg
       // itself, as the bulk delete does over its expanded set: deleting it
       // would leave the trade with no cash side.
-      if (
-        (await isInvestmentCashLeg(m, id)) ||
-        (parentSplit &&
-          (await isInvestmentCashLeg(m, parentSplit.transactionId)))
-      ) {
-        throw investmentCashLegLockedError();
-      }
+      await assertNoInvestmentCashLeg(m, [id, parentSplit?.transactionId]);
       // Safety net for removeAny's unlocked routing read: a transfer leg that
       // is not a split's line is deleted with its counterpart, never alone
       // (a lone delete leaves a half transfer, INV-TRANSFER-001). Same

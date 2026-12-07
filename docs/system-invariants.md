@@ -743,6 +743,12 @@ Enforcement         Every absolute recompute takes the account lock before readi
                     rule-run-candidates.ts). The assistant, MCP and the joint
                     register reach the same methods. What remains editable (payee,
                     memo, category, tags, reconciliation state) moves no balance.
+                    The assistant's and MCP's cards (TransactionToolPrepService
+                    over previewUpdate, previewDelete and previewUpdateTransfer)
+                    refuse what the commit refuses through the same two helpers,
+                    editChangesCashLegFigures and assertNoInvestmentCashLeg
+                    (void-status-transition.util.ts), so a card is never offered
+                    for a write its commit refuses.
                     The register edit and the investment edit both row-lock the
                     cash leg (lockTransactionRow) and compare against the locked
                     row, so an edit resent from a form built before the trade
@@ -779,8 +785,8 @@ Required tests      Source scan: common/db/derived-state-writers.guard.spec.ts -
                     a delete (no ownerless cash row, the loser refused 409 or
                     404): backend/test/integration/investment-edit-race.integration.spec.ts.
                     The cash leg edited, split or deleted through the transaction
-                    routes, and a register edit racing an edit of its trade on two
-                    connections:
+                    routes and through the assistant's and MCP's cards, and a
+                    register edit racing an edit of its trade on two connections:
                     backend/test/integration/investment-cash-leg-direct-edit.integration.spec.ts.
 Status              enforced
 ```

@@ -10,6 +10,9 @@ import { assertReconciledRowsMutable } from "./reconciled-lock.util";
 import {
   applyVoidTransitionToMirrorLeg,
   assertMirrorLegVoidTransitionMutable,
+  assertNoInvestmentCashLeg,
+  editChangesCashLegFigures,
+  editReplacesSplits,
 } from "./void-status-transition.util";
 
 jest.mock("../common/db/locks", () =>
@@ -168,5 +171,67 @@ describe("void-status-transition mirror leg and the strict lock", () => {
       });
       expect(accounts.updateBalance).toHaveBeenCalledWith("account-2", -100);
     });
+  });
+});
+
+/**
+ * The one judgement an investment cash leg's edit and its card share
+ * (TransactionsService.update and previewUpdate): a value difference in a
+ * figure the trade owns, then whether the row is a cash leg.
+ */
+describe("the investment cash-leg checks", () => {
+  const row = {
+    amount: "-1000.00000000",
+    accountId: "account-1",
+    transactionDate: "2026-01-15",
+    status: TransactionStatus.UNRECONCILED,
+  };
+
+  it.each([
+    ["an amount", { amount: -900 }],
+    ["an account", { accountId: "account-2" }],
+    ["a date", { transactionDate: "2026-01-16" }],
+    ["a VOID crossing", { status: TransactionStatus.VOID }],
+    ["a split set", { replacesSplits: true }],
+  ])("counts %s as a change", (_label, edit) => {
+    expect(editChangesCashLegFigures(row, edit, 4)).toBe(true);
+  });
+
+  it("does not count resent figures or a non-VOID status as a change", () => {
+    expect(
+      editChangesCashLegFigures(
+        row,
+        {
+          amount: -1000,
+          accountId: "account-1",
+          transactionDate: "2026-01-15T00:00:00.000Z",
+          status: TransactionStatus.CLEARED,
+          replacesSplits: false,
+        },
+        4,
+      ),
+    ).toBe(false);
+  });
+
+  it("reads an empty split array as a change only on a split row", () => {
+    expect(editReplacesSplits(undefined, true)).toBe(false);
+    expect(editReplacesSplits([], false)).toBe(false);
+    expect(editReplacesSplits([], true)).toBe(true);
+    expect(editReplacesSplits([{}], false)).toBe(true);
+  });
+
+  it("refuses when any named row is a cash leg, skipping absent ids", async () => {
+    const query = jest.fn(async (_sql: string, [id]: string[]) =>
+      id === "leg" ? [{ id: "inv-1" }] : [],
+    );
+    const m = { query } as unknown as EntityManager;
+
+    await expect(
+      assertNoInvestmentCashLeg(m, ["plain", null, undefined]),
+    ).resolves.toBeUndefined();
+    await expect(
+      assertNoInvestmentCashLeg(m, ["plain", "leg"]),
+    ).rejects.toThrow(/cash side of an investment transaction/);
+    expect(query).toHaveBeenCalledTimes(3);
   });
 });

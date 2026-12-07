@@ -3,6 +3,7 @@ import { EntityManager } from "typeorm";
 import { Transaction, TransactionStatus } from "./entities/transaction.entity";
 import { TransactionSplit } from "./entities/transaction-split.entity";
 import { isTransactionInFuture } from "../common/date-utils";
+import { roundMoney } from "../common/round.util";
 import { tr } from "../i18n/translate";
 import { lockTransactionRow, LockedTransactionRow } from "../common/db/locks";
 import { assertReconciledRowsMutable } from "./reconciled-lock.util";
@@ -60,6 +61,81 @@ export function investmentCashLegLockedError(): BadRequestException {
       "errors.transactions.investmentCashLegLocked",
       "This transaction is the cash side of an investment transaction. Change or delete the investment transaction instead, so both sides change together.",
     ),
+  );
+}
+
+/**
+ * Refuse when any of these rows is an investment's cash leg. The one check
+ * every write that would change or remove such a row asks, and the one its
+ * preview asks, so the two cannot disagree. Absent ids are skipped.
+ */
+export async function assertNoInvestmentCashLeg(
+  m: EntityManager,
+  transactionIds: readonly (string | null | undefined)[],
+): Promise<void> {
+  for (const id of transactionIds) {
+    if (id && (await isInvestmentCashLeg(m, id))) {
+      throw investmentCashLegLockedError();
+    }
+  }
+}
+
+/** The row an edit is judged against (the locked row, or the preview's read). */
+export interface CashLegFigures {
+  readonly amount: number | string;
+  readonly accountId: string;
+  readonly transactionDate: string;
+  readonly status: string | null;
+}
+
+/** What an edit would set; an absent field is not a change. */
+export interface CashLegFigureEdit {
+  readonly amount?: number;
+  readonly accountId?: string;
+  readonly transactionDate?: string;
+  readonly status?: string | null;
+  /** The edit replaces the split set (`editReplacesSplits`). */
+  readonly replacesSplits?: boolean;
+}
+
+/** An edit's split array changes the set: lines given, or a split row emptied. */
+export function editReplacesSplits(
+  splits: readonly unknown[] | null | undefined,
+  rowIsSplit: boolean,
+): boolean {
+  return Array.isArray(splits) && (splits.length > 0 || rowIsSplit);
+}
+
+/**
+ * Whether an edit changes a figure a trade owns on its cash leg: the amount
+ * (at `decimals`), the account, the date, the VOID boundary or the split set.
+ * A value difference, never a field being present: forms resend every field.
+ */
+export function editChangesCashLegFigures(
+  row: CashLegFigures,
+  edit: CashLegFigureEdit,
+  decimals: number,
+): boolean {
+  const crossesVoid =
+    edit.status !== undefined &&
+    (edit.status === TransactionStatus.VOID) !==
+      (row.status === TransactionStatus.VOID);
+  const changesAmount =
+    edit.amount !== undefined &&
+    roundMoney(Number(edit.amount), decimals) !==
+      roundMoney(Number(row.amount), decimals);
+  const changesAccount =
+    edit.accountId !== undefined && edit.accountId !== row.accountId;
+  const changesDate =
+    edit.transactionDate !== undefined &&
+    String(edit.transactionDate).slice(0, 10) !==
+      String(row.transactionDate).slice(0, 10);
+  return (
+    crossesVoid ||
+    changesAmount ||
+    changesAccount ||
+    changesDate ||
+    edit.replacesSplits === true
   );
 }
 

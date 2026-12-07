@@ -74,10 +74,7 @@ import {
   LockedTransactionRow,
 } from "../common/db/locks";
 import { assertReconciledRowsMutable } from "./reconciled-lock.util";
-import {
-  investmentCashLegLockedError,
-  isInvestmentCashLeg,
-} from "./void-status-transition.util";
+import { assertNoInvestmentCashLeg } from "./void-status-transition.util";
 import { removeLockedTransactionLeg } from "./remove-transaction-leg";
 import { retotalSplitParent } from "./split-parent-total";
 import { carryRecordedReceivedAmounts } from "./split-received-amount.util";
@@ -1292,9 +1289,7 @@ export class TransactionSplitService {
       // An investment's cash leg is the trade's: a split line on it would
       // move money the trade never paid, or re-total the leg away from the
       // trade's total (INV-TRANSFER-001), so it is refused before any write.
-      if (await isInvestmentCashLeg(m, parent.id)) {
-        throw investmentCashLegLockedError();
-      }
+      await assertNoInvestmentCashLeg(m, [parent.id]);
 
       // Every line is in the parent account's currency, held to its places.
       const places = await loadCurrencyPlaces(m, [transaction.currencyCode]);
@@ -1534,9 +1529,7 @@ export class TransactionSplitService {
       // An investment's cash leg is the trade's: a split line on it would
       // move money the trade never paid, or re-total the leg away from the
       // trade's total (INV-TRANSFER-001), so it is refused before any write.
-      if (await isInvestmentCashLeg(m, parent.id)) {
-        throw investmentCashLegLockedError();
-      }
+      await assertNoInvestmentCashLeg(m, [parent.id]);
 
       // The line's category is the person's and fits the line: a category
       // line takes only Income or Expense, a transfer line any type
@@ -1782,9 +1775,7 @@ export class TransactionSplitService {
       // An investment's cash leg is the trade's: a split line on it would
       // move money the trade never paid, or re-total the leg away from the
       // trade's total (INV-TRANSFER-001), so it is refused before any write.
-      if (await isInvestmentCashLeg(m, lockedParent.id)) {
-        throw investmentCashLegLockedError();
-      }
+      await assertNoInvestmentCashLeg(m, [lockedParent.id]);
 
       const split = await m.getRepository(TransactionSplit).findOne({
         where: { id: splitId, transactionId: transaction.id },
