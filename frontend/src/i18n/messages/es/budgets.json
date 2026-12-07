@@ -231,6 +231,8 @@
     "analysisPeriodHint": "¿Cuántos meses de historial de transacciones debemos analizar para sugerir montos de presupuesto?",
     "budgetProfile": "Perfil de presupuesto",
     "analyzeButton": "Analizar mis gastos",
+    "skipButton": "Omitir análisis",
+    "skipHint": "¿Prefiere introducir sus propios importes? Omita el análisis para ver todas las categorías y cuentas sin nada completado.",
     "analysisPeriods": {
       "3": "3 meses",
       "6": "6 meses",
@@ -273,7 +275,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Error al analizar los gastos"
+      "analyzeFailed": "Error al analizar los gastos",
+      "skipFailed": "No se pudieron cargar sus categorías y cuentas"
     }
   },
   "lineNames": {
@@ -296,6 +299,7 @@
   "wizardCategories": {
     "title": "Revisar categorías",
     "noAnalysis": "Sin datos de análisis. Vuelve atrás y ejecuta el análisis primero.",
+    "skippedHint": "No se analizó ningún gasto. Marque cada línea que quiera en el presupuesto e introduzca su importe.",
     "tableHeaders": {
       "income": "Ingresos",
       "expenses": "Gastos",

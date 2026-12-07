@@ -231,6 +231,8 @@
     "analysisPeriodHint": "Ile miesięcy historii transakcji mamy przeanalizować, aby zaproponować kwoty budżetu?",
     "budgetProfile": "Profil budżetu",
     "analyzeButton": "Przeanalizuj moje wydatki",
+    "skipButton": "Pomiń analizę",
+    "skipHint": "Wolisz wpisać własne kwoty? Pomiń analizę, aby wyświetlić wszystkie kategorie i konta bez wypełnionych wartości.",
     "analysisPeriods": {
       "3": "3 miesiące",
       "6": "6 miesięcy",
@@ -273,7 +275,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Nie udało się przeanalizować wydatków"
+      "analyzeFailed": "Nie udało się przeanalizować wydatków",
+      "skipFailed": "Nie udało się wczytać kategorii i kont"
     }
   },
   "lineNames": {
@@ -296,6 +299,7 @@
   "wizardCategories": {
     "title": "Przejrzyj kategorie",
     "noAnalysis": "Brak danych analizy. Wróć i najpierw uruchom analizę.",
+    "skippedHint": "Nie przeanalizowano żadnych wydatków. Zaznacz każdą pozycję, którą chcesz mieć w budżecie, i wpisz jej kwotę.",
     "tableHeaders": {
       "income": "Przychody",
       "expenses": "Wydatki",

@@ -231,6 +231,8 @@
     "analysisPeriodHint": "Bütçe tutarları önermek için kaç aylık işlem geçmişini analiz edelim?",
     "budgetProfile": "Bütçe Profili",
     "analyzeButton": "Harcamalarımı Analiz Et",
+    "skipButton": "Analizi Atla",
+    "skipHint": "Tutarları kendiniz mi girmek istersiniz? Tüm kategorileri ve hesapları boş olarak listelemek için analizi atlayın.",
     "analysisPeriods": {
       "3": "3 ay",
       "6": "6 ay",
@@ -273,7 +275,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Harcamalar analiz edilemedi"
+      "analyzeFailed": "Harcamalar analiz edilemedi",
+      "skipFailed": "Kategorileriniz ve hesaplarınız yüklenemedi"
     }
   },
   "lineNames": {
@@ -296,6 +299,7 @@
   "wizardCategories": {
     "title": "Kategorileri İncele",
     "noAnalysis": "Analiz verisi yok. Geri dönün ve önce analizi çalıştırın.",
+    "skippedHint": "Harcama analiz edilmedi. Bütçede istediğiniz her satırı işaretleyin ve tutarını girin.",
     "tableHeaders": {
       "income": "Gelir",
       "expenses": "Giderler",

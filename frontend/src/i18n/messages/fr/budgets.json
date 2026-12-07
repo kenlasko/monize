@@ -231,6 +231,8 @@
     "analysisPeriodHint": "Combien de mois d'historique de transactions devons-nous analyser pour suggérer des montants budgétaires ?",
     "budgetProfile": "Profil budgétaire",
     "analyzeButton": "Analyser mes dépenses",
+    "skipButton": "Ignorer l'analyse",
+    "skipHint": "Vous préférez saisir vos propres montants ? Ignorez l'analyse pour afficher toutes vos catégories et tous vos comptes sans aucun montant renseigné.",
     "analysisPeriods": {
       "3": "3 mois",
       "6": "6 mois",
@@ -273,7 +275,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Échec de l'analyse des dépenses"
+      "analyzeFailed": "Échec de l'analyse des dépenses",
+      "skipFailed": "Impossible de charger vos catégories et vos comptes"
     }
   },
   "lineNames": {
@@ -296,6 +299,7 @@
   "wizardCategories": {
     "title": "Réviser les catégories",
     "noAnalysis": "Aucune donnée d'analyse. Revenez en arrière et lancez l'analyse d'abord.",
+    "skippedHint": "Aucune dépense n'a été analysée. Cochez chaque ligne à inclure dans le budget et saisissez son montant.",
     "tableHeaders": {
       "income": "Revenus",
       "expenses": "Dépenses",
