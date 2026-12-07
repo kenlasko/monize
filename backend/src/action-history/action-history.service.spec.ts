@@ -6071,6 +6071,31 @@ describe("ActionHistoryService", () => {
       },
     );
 
+    it("a bulk update's undo recomputes a row recorded without its account in the account it sits in", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        entityType: "bulk_transaction",
+        action: "bulk_update",
+        entityId: null,
+        beforeData: {
+          transactions: [{ id: "tx-1", status: "UNRECONCILED" }],
+        },
+        afterData: { transactions: [{ id: "tx-1", status: "VOID" }] },
+      });
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      mockLockedRows({
+        "tx-1": { account_id: "acc-9", amount: "-10", status: "VOID" },
+      });
+
+      await service.undo(userId);
+
+      expectRecomputedAfterCommit(["acc-9"]);
+      expect(mockQueryRunner.query).toHaveBeenCalledWith(
+        expect.stringContaining("SET current_balance = $1"),
+        [expect.anything(), "acc-9"],
+      );
+    });
+
     it("an account edit's undo that moves no figure recomputes nothing", async () => {
       mockRepository.findOne.mockResolvedValue(
         accountEdit(

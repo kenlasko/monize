@@ -2762,7 +2762,10 @@ export class ActionHistoryService {
         }
       }
 
-      accountIds.add(txData.accountId);
+      // A partner row recorded without its account (its row was not read at
+      // the time) is recomputed in the account the locked row sits in.
+      const accountId = txData.accountId ?? locked.get(txData.id)?.accountId;
+      if (accountId) accountIds.add(accountId);
     }
 
     for (const accountId of accountIds) {
