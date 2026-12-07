@@ -1,4 +1,9 @@
-import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  OmitType,
+  PartialType,
+} from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import {
   ArrayMaxSize,
@@ -195,6 +200,17 @@ export class TestEmailReceiptParserDto {
   @Type(() => ComponentDraftDto)
   componentDrafts?: ComponentDraftDto[];
 }
+
+/**
+ * Body of `POST /email-receipt-parsers/read`, the profile editor's live
+ * preview: a test without `componentDrafts`. The preview is allowed four times
+ * the rate of `test`, so the one input that makes a read re-read the user's
+ * other stored emails stays on `test` (the whitelist refuses it here).
+ */
+export class ReadEmailReceiptParserDto extends OmitType(
+  TestEmailReceiptParserDto,
+  ["componentDrafts"] as const,
+) {}
 
 /**
  * Most emails one "draft a parser with AI" request names (the schema's CHECK):

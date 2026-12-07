@@ -56,6 +56,7 @@ import {
 import {
   ApproveEmailReceiptParserDto,
   CreateEmailReceiptParserDto,
+  ReadEmailReceiptParserDto,
   TestEmailReceiptParserDto,
   UpdateEmailReceiptParserDto,
 } from "./dto/email-receipt-parser.dto";
@@ -464,7 +465,7 @@ export class EmailReceiptParsersService {
    */
   async read(
     userId: string,
-    dto: TestEmailReceiptParserDto,
+    dto: ReadEmailReceiptParserDto,
   ): Promise<EmailReceiptParserReadResult> {
     return this.dryRun(userId, dto, false);
   }

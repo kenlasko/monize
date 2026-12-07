@@ -22,6 +22,7 @@ import {
   DraftParserWithAiDto,
   GenerateParserWithAiDto,
   PreviewEmailReceiptParserDto,
+  ReadEmailReceiptParserDto,
   TestEmailReceiptParserDto,
   UpdateEmailReceiptParserDto,
 } from "./dto/email-receipt-parser.dto";
@@ -86,7 +87,7 @@ export class EmailReceiptParsersController {
   })
   read(
     @Request() req: { user: { id: string } },
-    @Body() dto: TestEmailReceiptParserDto,
+    @Body() dto: ReadEmailReceiptParserDto,
   ) {
     return this.parsers.read(req.user.id, dto);
   }
