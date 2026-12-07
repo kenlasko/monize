@@ -1144,8 +1144,7 @@
     "unpriceable": "Biaya \"{{ name }}\" tidak dapat dihitung: hipotek tidak memiliki pokok pinjaman awal. Masukkan dulu jumlah yang awalnya dipinjam.",
     "ambiguousLine": "Pembayaran terjadwal sudah memiliki beberapa baris dalam kategori biaya \"{{ name }}\". Hapus dulu baris tambahan dari pembayaran terjadwal.",
     "mortgageOnly": "Hanya akun hipotek yang dapat memiliki biaya.",
-    "mortgageScheduleOnly": "Biaya hanya dapat ditambahkan ke hipotek yang memiliki pembayaran terjadwal.",
-    "paymentMatchingUnsupported": "Pencocokan pembayaran belum dapat melunasi pembayaran hipotek yang mencakup biaya. Matikan pencocokan pembayaran atau hapus biayanya."
+    "mortgageScheduleOnly": "Biaya hanya dapat ditambahkan ke hipotek yang memiliki pembayaran terjadwal."
   },
   "help": {
     "pageNotFound": "Halaman bantuan tidak ditemukan",

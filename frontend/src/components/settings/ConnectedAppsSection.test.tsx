@@ -85,6 +85,10 @@ describe('ConnectedAppsSection', () => {
     await renderSection();
 
     expect(screen.getByText('No connected apps')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'How this works' })).toHaveAttribute(
+      'href',
+      'https://www.monize.net/docs/settings-and-security#connected-apps',
+    );
   });
 
   it('never renders a failed read as an empty list, and retries on request', async () => {

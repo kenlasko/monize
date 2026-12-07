@@ -145,6 +145,7 @@ export function AiReviewInbox() {
         icon={<InboxIcon />}
         title={narrowed ? t('empty.filteredTitle') : t('empty.title')}
         description={narrowed ? t('empty.filteredBody') : t('empty.body')}
+        help={narrowed ? undefined : 'aiReviewInbox'}
       />
     );
   } else {

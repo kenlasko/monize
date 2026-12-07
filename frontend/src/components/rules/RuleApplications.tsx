@@ -109,7 +109,14 @@ export function RuleApplications({ ruleId, options }: RuleApplicationsProps) {
       </div>
     );
   } else if (state.applications.length === 0) {
-    body = <EmptyState className="py-6" title={t('empty.title')} description={t('empty.body')} />;
+    body = (
+      <EmptyState
+        className="py-6"
+        title={t('empty.title')}
+        description={t('empty.body')}
+        help='rulesHistory'
+      />
+    );
   } else {
     body = (
       <div className="max-h-96 overflow-auto">

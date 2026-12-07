@@ -304,6 +304,10 @@ describe('PaymentMatchingPanel', () => {
   it('says when nothing has been settled yet', async () => {
     await renderPanel();
     expect(screen.getByText('No installments settled yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'How this works' })).toHaveAttribute(
+      'href',
+      'https://www.monize.net/docs/accounts#payment-matching',
+    );
   });
 
   it('renders a failed settlements request as an error with a retry, never as an empty list', async () => {

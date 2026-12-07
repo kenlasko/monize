@@ -117,7 +117,9 @@ export interface LoanTemplateSplits {
  * refuses before pricing when there is none); the extra is the template's
  * standing extra line, never grown toward the account's configured extra;
  * LINEAR and INTEREST_ONLY derive the installment from the method, as the
- * template purpose does.
+ * template purpose does. A mortgage's fee lines are repriced from their terms
+ * at the slot (`docs/specs/mortgage-fees.md` section 8): the bank debited
+ * what the slot charged, not what the template last stored.
  *
  * `sync` is the rate-change sync (spec 7.5, `LoanRateChangesService
  * .buildScheduledUpdate`): a template rewrite at the template's own
@@ -665,15 +667,15 @@ export function priceInstallment(
   const { extraPrincipalSplit } = template;
 
   // The fee lines (INV-LOAN-011, mortgage-fees spec section 5): a template
-  // rewrite reprices each from its terms at this date; a posting keeps the
-  // lines it was shown, because the bill shown is never resized, and a
-  // settlement prices no fee (its template carries none it manages). The
-  // loan pricing below divides only what is left: the loan portion.
+  // rewrite and a settlement reprice each from its terms at this date (a
+  // settlement's is the matched slot, on the debt folded to it); a posting
+  // keeps the lines it was shown, because the bill shown is never resized.
+  // The loan pricing below divides only what is left: the loan portion.
   const fees = priceFeeLines(template.feeLines ?? [], {
     debt,
     loanAccount,
     frequency,
-    reprice: purpose !== "posting" && purpose !== "settlement",
+    reprice: purpose !== "posting",
   });
   if (fees.kind === "unknown") {
     return { kind: "declined", reason: fees.reason };

@@ -34,6 +34,60 @@ describe("Shared group overview", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
+  it("links the first-run screen to the guide's section on creating a group", async () => {
+    vi.mocked(sharedExpensesApi.overview).mockResolvedValue({
+      groups: [],
+      totals: [],
+    });
+    await act(async () => render(<SharedExpensesPage />));
+    expect(
+      screen.getByText("Your first shared expense starts here"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "How this works" }),
+    ).toHaveAttribute(
+      "href",
+      "https://www.monize.net/docs/shared-expenses#creating-a-group",
+    );
+  });
+
+  it("says no group matches, without the first-run copy or guide link, when a search or the Archived tab empties the list", async () => {
+    vi.mocked(sharedExpensesApi.overview).mockResolvedValue({
+      groups: [sharedGroupFixture({ id: "group-1", name: "Trip" })],
+      totals: [],
+    });
+    await act(async () => render(<SharedExpensesPage />));
+    await act(async () =>
+      fireEvent.change(screen.getByLabelText("Search groups"), {
+        target: { value: "Nothing matches" },
+      }),
+    );
+    expect(screen.queryByText("Trip", { exact: true })).not.toBeInTheDocument();
+    expect(screen.getByText("No groups match")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Your first shared expense starts here"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "How this works" }),
+    ).not.toBeInTheDocument();
+    await act(async () =>
+      fireEvent.change(screen.getByLabelText("Search groups"), {
+        target: { value: "" },
+      }),
+    );
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: /^Archived/ })),
+    );
+    expect(screen.queryByText("Trip", { exact: true })).not.toBeInTheDocument();
+    expect(screen.getByText("No groups match")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Your first shared expense starts here"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "How this works" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("returns to an existing page when a refresh removes the last page", async () => {
     const groups = Array.from({ length: 26 }, (_, i) =>
       sharedGroupFixture({

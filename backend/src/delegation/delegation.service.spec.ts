@@ -1515,6 +1515,58 @@ describe("DelegationService", () => {
       expect(usersRepo.save).not.toHaveBeenCalled();
     });
 
+    it("decides 'no other owner' under the login lock, in the transaction that writes (INV-DELEGATION-001)", async () => {
+      delegatesRepo.findOne.mockResolvedValue({
+        id: "g1",
+        delegateUserId: DELEGATE_ID,
+      });
+      const delegate = {
+        id: DELEGATE_ID,
+        oidcSubject: null,
+        isDelegateOnly: true,
+      };
+      usersRepo.findOne.mockResolvedValue(delegate);
+      usersRepo.save.mockResolvedValue(delegate);
+      const order: string[] = [];
+      dataSource.transaction.mockImplementation(async (...args: unknown[]) => {
+        order.push("tx");
+        const fn = args[args.length - 1] as (m: unknown) => Promise<unknown>;
+        return fn(scopedManager);
+      });
+      delegatesRepo.count = jest.fn().mockImplementation(() => {
+        order.push("count");
+        return Promise.resolve(0);
+      });
+      usersRepo.save.mockImplementation(() => {
+        order.push("save");
+        return Promise.resolve(delegate);
+      });
+
+      await service.resetDelegatePassword(OWNER_ID, "g1");
+
+      // The delegation re-read FOR SHARE (a revoke waits), then the login
+      // FOR NO KEY UPDATE (conflicts with createDelegate's FOR UPDATE).
+      expect(delegatesRepo.findOne).toHaveBeenLastCalledWith({
+        where: { id: "g1", ownerUserId: OWNER_ID, status: "active" },
+        lock: { mode: "pessimistic_read" },
+      });
+      expect(usersRepo.findOne).toHaveBeenCalledWith({
+        where: { id: DELEGATE_ID },
+        lock: { mode: "for_no_key_update" },
+      });
+      // Every count that decides "no other owner" runs in the same
+      // transaction as the save, before it: the ownership check is the only
+      // transaction ahead of it.
+      const save = order.indexOf("save");
+      const writeTx = order.lastIndexOf("tx", save);
+      expect(order.slice(writeTx, save + 1)).toEqual([
+        "tx",
+        "count",
+        "count",
+        "save",
+      ]);
+    });
+
     it("refuses when the delegate is a delegate for another owner too", async () => {
       delegatesRepo.findOne.mockResolvedValue({
         id: "g1",

@@ -9,6 +9,7 @@ import {
   LoanSettlementFacts,
 } from "./loan-settlement-facts";
 import { occurrenceSlotsInRange } from "./occurrence-slots";
+import { LoanFeeTerms } from "./loan-fees";
 import {
   applyAmountPolicy,
   LoanSettlementRow,
@@ -106,6 +107,8 @@ describe("planLoanSettlement", () => {
     extra?: number;
     schedule?: Partial<ScheduledTransaction>;
     splits?: ScheduledTransactionSplit[];
+    /** The mortgage's configured fees (`loan_fees`). */
+    fees?: LoanFeeTerms[];
     rateChanges?: LoanRateChange[];
     claims?: LoanOccurrenceClaim[];
     postedRowIds?: string[];
@@ -184,6 +187,7 @@ describe("planLoanSettlement", () => {
       loanAccount: account,
       schedule,
       splits,
+      fees: fixture.fees ?? [],
       rateChanges: fixture.rateChanges ?? [],
       slots,
       claims: fixture.claims ?? [],
@@ -1699,6 +1703,305 @@ describe("planLoanSettlement", () => {
         interest: 364.6,
         outcome: "exact",
       });
+    });
+  });
+
+  describe("mortgage fees (docs/specs/mortgage-fees.md section 8, INV-LOAN-011)", () => {
+    const insuranceCategoryId = "cat-insurance";
+    const defaultCategoryId = "cat-default-insurance";
+    const insurance: LoanFeeTerms = {
+      categoryId: insuranceCategoryId,
+      name: "Mortgage insurance",
+      calculation: "FIXED",
+      basis: "PER_PAYMENT",
+      amount: 50,
+      rate: null,
+    };
+    // 0.5 % a year of the debt at the slot: 300,000 * 0.005 / 12 = 125.00.
+    const defaultInsurance: LoanFeeTerms = {
+      categoryId: defaultCategoryId,
+      name: "Default insurance",
+      calculation: "PERCENT_CURRENT_BALANCE",
+      basis: "ANNUAL",
+      amount: null,
+      rate: 0.5,
+    };
+    const feeSplit = (
+      id: string,
+      categoryId: string,
+      amount: number,
+      memo: string,
+    ) =>
+      ({
+        id,
+        scheduledTransactionId: scheduleId,
+        transferAccountId: null,
+        categoryId,
+        amount: -amount,
+        memo,
+      }) as unknown as ScheduledTransactionSplit;
+
+    /**
+     * The 9.1 LINEAR loan with two fee lines. The template stores the balance
+     * fee at a stale 130.00, so a settlement that read the stored line rather
+     * than repricing it at the slot would book the wrong figure.
+     */
+    const feeFacts = (fixture: Parameters<typeof makeFacts>[0] = {}) =>
+      makeFacts({
+        schedule: { amount: -(1333.3333 + 50 + 130) },
+        splits: [
+          {
+            id: "split-principal",
+            scheduledTransactionId: scheduleId,
+            transferAccountId: loanId,
+            categoryId: null,
+            amount: -833.3333,
+            memo: "Principal",
+          },
+          {
+            id: "split-interest",
+            scheduledTransactionId: scheduleId,
+            transferAccountId: null,
+            categoryId: interestCategoryId,
+            amount: -500,
+            memo: "Interest",
+          },
+          feeSplit(
+            "split-fee-1",
+            insuranceCategoryId,
+            50,
+            "Mortgage insurance",
+          ),
+          feeSplit("split-fee-2", defaultCategoryId, 130, "Default insurance"),
+        ] as unknown as ScheduledTransactionSplit[],
+        fees: [insurance, defaultInsurance],
+        ...fixture,
+      });
+
+    /** The written lines, fee lines included, summed back to the row. */
+    const written = (result: ReturnType<typeof plan>) => {
+      if (!result.ok) throw new Error(`expected a plan, got ${result.reason}`);
+      return sumMoney(
+        result.structure.parts.map((part) => part.amount),
+        4,
+      );
+    };
+
+    it.each([
+      ["F1 exact", -1508.33, {}, [833.33, 500, 0, "exact"]],
+      ["F2 tolerance", -1508.35, {}, [833.33, 500.02, 0, "tolerance"]],
+      ["F3 excess", -1708.33, {}, [833.33, 500, 200, "extra_principal"]],
+      [
+        "F4 excess refused",
+        -1708.33,
+        { excess: "refuse" },
+        "installment_amount_excess",
+      ],
+      ["F5 shortfall", -1400, {}, "installment_amount_shortfall"],
+      [
+        "F6 interest first over the loan portion",
+        -1400,
+        { shortfall: "interest_first" },
+        [725, 500, 0, "interest_first"],
+      ],
+    ] as Array<[string, number, Partial<LoanSettlementAction>, unknown]>)(
+      "%s: a row of %p gives %p",
+      (_name, amount, overrides, expected) => {
+        const result = plan(amount, feeFacts(), overrides);
+        expect(lines(result)).toEqual(expected);
+        if (result.ok) expect(written(result)).toBe(amount);
+      },
+    );
+
+    it("reprices the fee lines at the slot and writes each as its own category line", () => {
+      const result = plan(-1508.33, feeFacts());
+      if (!result.ok) throw new Error(result.reason);
+      expect(result.structure.parts).toEqual([
+        {
+          amount: -833.33,
+          categoryId: null,
+          transferAccountId: loanId,
+          payeeId: null,
+          memo: "Principal",
+        },
+        {
+          amount: -500,
+          categoryId: interestCategoryId,
+          transferAccountId: null,
+          payeeId: null,
+          memo: "Interest",
+        },
+        {
+          amount: -50,
+          categoryId: insuranceCategoryId,
+          transferAccountId: null,
+          payeeId: null,
+          memo: "Mortgage insurance",
+        },
+        {
+          amount: -125,
+          categoryId: defaultCategoryId,
+          transferAccountId: null,
+          payeeId: null,
+          memo: "Default insurance",
+        },
+      ]);
+      expect(result.settlement).toMatchObject({
+        booked: { principal: 833.33, interest: 500, extra: 0, total: 1333.33 },
+        paid: 1508.33,
+        difference: 0,
+        fees: [
+          {
+            categoryId: insuranceCategoryId,
+            name: "Mortgage insurance",
+            amount: 50,
+          },
+          {
+            categoryId: defaultCategoryId,
+            name: "Default insurance",
+            amount: 125,
+          },
+        ],
+        feeTotal: 175,
+      });
+    });
+
+    it("an excess or a shortfall names the whole bill, fees included, as expected", () => {
+      expect(plan(-1400, feeFacts())).toEqual({
+        ok: false,
+        reason: "installment_amount_shortfall",
+        detail: { dueDate: "2024-01-01", expected: 1508.33, paid: 1400 },
+      });
+      expect(plan(-1708.33, feeFacts(), { excess: "refuse" })).toEqual({
+        ok: false,
+        reason: "installment_amount_excess",
+        detail: {
+          dueDate: "2024-01-01",
+          expected: 1508.33,
+          paid: 1708.33,
+          debtBefore: 300000,
+        },
+      });
+    });
+
+    it("a row that pays no more than the fees is a shortfall even under interest_first", () => {
+      for (const amount of [-175, -100]) {
+        expect(
+          plan(amount, feeFacts(), { shortfall: "interest_first" }),
+        ).toEqual({
+          ok: false,
+          reason: "installment_amount_shortfall",
+          detail: { dueDate: "2024-01-01", expected: 1508.33, paid: -amount },
+        });
+      }
+      // One minor unit beyond the fees is the loan portion, all interest.
+      expect(
+        lines(plan(-175.01, feeFacts(), { shortfall: "interest_first" })),
+      ).toEqual([0, 0.01, 0, "interest_first"]);
+    });
+
+    it("prices the balance fee on the debt folded to the slot (7.2)", () => {
+      const first: PriorSettlement = {
+        loanAccountId: loanId,
+        rowDate: "2024-01-03",
+        dueDate: "2024-01-01",
+        principal: 833.33,
+        extraPrincipal: 0,
+      };
+      // debtBefore 299,166.67: interest 498.61 (L9), the balance fee
+      // 299,166.67 * 0.005 / 12 = 124.6528 -> 124.65; bill 1,506.59.
+      const settlement = planned(
+        plan(-1506.59, feeFacts(), {}, { date: "2024-02-02" }, [first]),
+      );
+      expect(settlement).toMatchObject({
+        dueDate: "2024-02-01",
+        debtBefore: 299166.67,
+        principal: 833.33,
+        interest: 498.61,
+        outcome: "exact",
+        fees: [
+          { categoryId: insuranceCategoryId, amount: 50 },
+          { categoryId: defaultCategoryId, amount: 124.65 },
+        ],
+        feeTotal: 174.65,
+      });
+    });
+
+    it("a fee on the original principal of a mortgage that records none is loan_not_configured, naming it", () => {
+      const admin: LoanFeeTerms = {
+        categoryId: insuranceCategoryId,
+        name: "Admin fee",
+        calculation: "PERCENT_ORIGINAL_BALANCE",
+        basis: "PER_PAYMENT",
+        amount: null,
+        rate: 0.02,
+      };
+      const facts = feeFacts({
+        account: annuityAccount({
+          accountType: AccountType.MORTGAGE,
+          originalPrincipal: null,
+          openingBalance: 0,
+        }),
+        debt: 200000,
+        fees: [admin],
+        splits: [
+          {
+            id: "split-principal",
+            scheduledTransactionId: scheduleId,
+            transferAccountId: loanId,
+            categoryId: null,
+            amount: -500,
+            memo: "Principal",
+          },
+          {
+            id: "split-interest",
+            scheduledTransactionId: scheduleId,
+            transferAccountId: null,
+            categoryId: interestCategoryId,
+            amount: -1000,
+            memo: "Interest",
+          },
+          feeSplit("split-fee-1", insuranceCategoryId, 40, "Admin fee"),
+        ] as unknown as ScheduledTransactionSplit[],
+      });
+      expect(plan(-1540, facts)).toEqual({
+        ok: false,
+        reason: "loan_not_configured",
+        detail: { missing: ["originalPrincipal"] },
+      });
+    });
+
+    it("a fee line whose fee is not configured still leaves the template unmanaged", () => {
+      expect(plan(-1508.33, feeFacts({ fees: [] }))).toEqual({
+        ok: false,
+        reason: "loan_not_configured",
+        detail: { missing: ["managedTemplate"] },
+      });
+    });
+
+    it("the pricing record carries the fee lines; one without fees has no fees key", () => {
+      const record = pricingColumn(planned(plan(-1508.35, feeFacts())));
+      expect(record).toMatchObject({
+        booked: { total: "1333.33" },
+        paid: "1508.35",
+        difference: "0.02",
+        outcome: "tolerance",
+        lines: { principal: "833.33", interest: "500.02", extra: "0.00" },
+        fees: [
+          {
+            categoryId: insuranceCategoryId,
+            name: "Mortgage insurance",
+            amount: "50.00",
+          },
+          {
+            categoryId: defaultCategoryId,
+            name: "Default insurance",
+            amount: "125.00",
+          },
+        ],
+      });
+      expect(Object.keys(record).slice(-1)).toEqual(["fees"]);
+      expect(pricingColumn(planned(plan(-1333.33)))).not.toHaveProperty("fees");
     });
   });
 

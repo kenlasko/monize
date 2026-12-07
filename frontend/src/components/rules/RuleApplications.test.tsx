@@ -178,6 +178,10 @@ describe('RuleApplications', () => {
     api.getApplications.mockResolvedValue([]);
     await renderApplications();
     expect(screen.getByText('This rule has not changed anything yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'How this works' })).toHaveAttribute(
+      'href',
+      'https://www.monize.net/docs/rules#a-rules-history',
+    );
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 

@@ -1638,6 +1638,16 @@ describe('SecurityBondCard: a program-linked security (spec bond-program-securit
     expect(within(onSale).getByText('28 days')).toBeInTheDocument();
   });
 
+  it('says no series is on sale and links the guide section that explains why', async () => {
+    await mountCollapsed();
+    const onSale = screen.getByRole('region', { name: 'On sale now' });
+    expect(within(onSale).getByText('No series is on sale today.')).toBeInTheDocument();
+    expect(within(onSale).getByRole('link', { name: 'How this works' })).toHaveAttribute(
+      'href',
+      'https://www.monize.net/docs/investments#on-sale-now',
+    );
+  });
+
   it('shows a month-counted term in months', async () => {
     getOffer.mockResolvedValue(offerOf([offerSeries()]));
     await mountCollapsed();

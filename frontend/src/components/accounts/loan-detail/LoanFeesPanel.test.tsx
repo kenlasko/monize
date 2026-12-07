@@ -69,7 +69,16 @@ describe('LoanFeesPanel', () => {
     expect(screen.getByText(/per year/)).toBeInTheDocument();
   });
 
-  it('says so when the mortgage has no fees', async () => {
+  it('lists the fees of a mortgage with a payment matching rule without a conflict note', async () => {
+    mockList.mockResolvedValue([TAX]);
+    await act(async () => {
+      render(<LoanFeesPanel account={{ ...MORTGAGE, paymentMatchingRuleId: 'rule-1' } as Account} />);
+    });
+    expect(screen.getByText('Property tax')).toBeInTheDocument();
+    expect(screen.queryByText(/payment matching rule/i)).not.toBeInTheDocument();
+  });
+
+    it('says so when the mortgage has no fees', async () => {
     mockList.mockResolvedValue([]);
     await act(async () => {
       render(<LoanFeesPanel account={MORTGAGE} />);

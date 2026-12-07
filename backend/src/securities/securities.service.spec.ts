@@ -2575,6 +2575,23 @@ describe("SecuritiesService", () => {
 
       expect(result).toHaveLength(0);
     });
+
+    it("escapes LIKE metacharacters so _ and % match literally", async () => {
+      const andWhere = jest.fn().mockReturnThis();
+      securitiesRepository.createQueryBuilder.mockReturnValue({
+        where: jest.fn().mockReturnThis(),
+        andWhere,
+        orderBy: jest.fn().mockReturnThis(),
+        take: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue([]),
+      });
+
+      await service.search("user-1", "A_B%\\");
+
+      expect(andWhere).toHaveBeenCalledWith(expect.stringContaining("LIKE"), {
+        query: "%A\\_B\\%\\\\%",
+      });
+    });
   });
 
   describe("getCountryOptions", () => {
@@ -3003,6 +3020,19 @@ describe("SecuritiesService", () => {
         .mockReturnValueOnce(qb({ getMany: [secA] }));
       const result = await service.resolveBySymbolOrName("user-1", "appl");
       expect(result.match).toBe(secA);
+    });
+
+    it("escapes LIKE metacharacters in the substring step", async () => {
+      const partial = qb({ getMany: [] });
+      securitiesRepository.createQueryBuilder
+        .mockReturnValueOnce(qb({ getOne: null }))
+        .mockReturnValueOnce(qb({ getMany: [] }))
+        .mockReturnValueOnce(partial);
+      await service.resolveBySymbolOrName("user-1", " BRK_B% ");
+      expect(partial.andWhere).toHaveBeenCalledWith(
+        expect.stringContaining("LIKE"),
+        { like: "%BRK\\_B\\%%" },
+      );
     });
 
     it("returns candidates for an ambiguous substring match", async () => {
