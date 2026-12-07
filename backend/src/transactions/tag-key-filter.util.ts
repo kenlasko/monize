@@ -1,6 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { tr } from "../i18n/translate";
 import { containsLikePattern } from "./transaction-search.util";
+import { boundCodePoints } from "../oauth/client-identity";
 
 /**
  * Filtering transactions by a KEY:VALUE tag key (see
@@ -137,7 +138,7 @@ export function parseTagKeyFilter(
 ): TagKeyFilter | undefined {
   const key = (tagKey ?? "").trim();
   if (key === "") return undefined;
-  if (key.length > 100) {
+  if (Array.from(key).length > 100) {
     throw new BadRequestException(
       tr(
         "errors.params.maxLength",
@@ -160,7 +161,9 @@ export function parseTagKeyFilter(
   if (tagKeyOpNeedsValue(op)) {
     value = (tagKeyValue ?? "").trim();
     if (value === "") return undefined;
-    value = value.slice(0, 200).trim();
+    // Code points, not UTF-16 units: a unit slice can split an emoji into a
+    // lone surrogate that matches nothing.
+    value = boundCodePoints(value, 200).trim();
   }
 
   return { key, op, value };

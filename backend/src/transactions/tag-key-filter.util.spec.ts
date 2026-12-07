@@ -43,6 +43,19 @@ describe("parseTagKeyFilter", () => {
     expect(filter?.value).toHaveLength(200);
   });
 
+  it("measures the key in code points, as the column and the DTO caps do", () => {
+    const key = "\u{1F600}".repeat(100);
+    expect(parseTagKeyFilter(key, "hasValue")?.key).toBe(key);
+    expect(() => parseTagKeyFilter(key + "a", "hasValue")).toThrow();
+  });
+
+  it("caps the term at 200 code points, never splitting a surrogate pair", () => {
+    const term = "a".repeat(199) + "\u{1F600}" + "b";
+    const filter = parseTagKeyFilter("country", "contains", term);
+    expect(filter?.value).toBe("a".repeat(199) + "\u{1F600}");
+    expect(Array.from(filter?.value ?? "")).toHaveLength(200);
+  });
+
   it("ignores a term for hasValue / noValue and defaults the op to hasValue", () => {
     expect(parseTagKeyFilter("country", "noValue", "usa")).toEqual({
       key: "country",
