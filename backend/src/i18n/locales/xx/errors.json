@@ -870,6 +870,7 @@
     "revisionConflict": "[XX-This rule was changed elsewhere. Reload it and try again-XX]",
     "reorderMismatch": "[XX-The list of rules has changed. Reload it and try again-XX]",
     "previewChanged": "[XX-The transactions or the rule changed since the preview. Review the new preview and run again-XX]",
+    "targetAccountChanged": "[XX-An account this rule moves money into was closed or removed since the preview. Review the new preview and run again-XX]",
     "ruleInvalid": "[XX-This rule is not valid, so it cannot be run. Open it and repair it first-XX]",
     "dateRangeInvalid": "[XX-The start date must not be after the end date-XX]",
     "activeWindowInvalid": "[XX-The first active date must not be after the last active date-XX]",

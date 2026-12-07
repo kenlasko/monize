@@ -399,9 +399,11 @@ describe("TransactionConversionService", () => {
       await service.convertToTransfer(USER, ROW, transferDto);
 
       expect(accountsService.updateBalance).not.toHaveBeenCalled();
+      // Both legs' accounts take a row, so each is checked open under its
+      // balance-write lock (INV-BALANCE-001).
       expect(accountsService.recalculateCurrentBalance.mock.calls).toEqual([
-        [USER, CHEQUING],
-        [USER, SAVINGS],
+        [USER, CHEQUING, { openOnly: true }],
+        [USER, SAVINGS, { openOnly: true }],
       ]);
     });
 

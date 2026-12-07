@@ -214,7 +214,9 @@ as today, then the structure, on the caller's manager:
   written on its counterpart leg.
 
 `convertRowToTransfer` refuses (rolling the transaction back) a row whose
-locked amount is no longer the planned counterpart `amount`. Both return the
+locked amount is no longer the planned counterpart `amount`, and a target
+account it finds closed under the target's balance-write lock, whatever the
+row's date. Both return the
 accounts whose balance moved. `applyToNew` returns them per
 row, and every caller dispatches the net-worth recompute after its commit
 (INV-CACHE-001); none is dispatched inside the transaction.
@@ -225,7 +227,11 @@ The run previews the structure, includes it in the fingerprint, and writes it
 through the same `writeEffects`. Before its first write it row-locks every
 target account of its plan in one ascending-id statement, after the candidate
 rows' locks, so two runs converting in opposite directions cannot take two
-accounts in opposite orders (`docs/concurrency-and-idempotency.md`, section 8). The undo entry records, per structural row,
+accounts in opposite orders (`docs/concurrency-and-idempotency.md`, section 8).
+The targets are read again under those locks; one closed or deleted since the
+plan refuses the run with `PREVIEW_CHANGED` (409) before any write, because the
+run commits only the plan that was previewed and the new plan would skip the
+action as `transfer_account_unavailable`. The undo entry records, per structural row,
 the kind, the counterpart leg ids and, for a split, the ids of the lines the run
 wrote. Undo removes the counterpart legs (each
 balance reversed by `deletionBalanceEffect`, the rows deleted conditionally),

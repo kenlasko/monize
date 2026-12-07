@@ -519,6 +519,7 @@
     },
     "errors": {
       "PREVIEW_CHANGED": "Les transactions ou la règle ont changé depuis l’aperçu. Examinez le nouvel aperçu et exécutez à nouveau.",
+      "PREVIEW_CHANGED_TARGET_ACCOUNT": "Un compte vers lequel cette règle transfère de l'argent a été clôturé ou supprimé depuis l'aperçu. Vérifiez le nouvel aperçu puis relancez.",
       "RUN_TOO_LARGE": "Cette exécution modifie trop de transactions pour être annulée en une seule étape. Réduisez les comptes ou les dates et réessayez.",
       "INVALID_RULE": "Cette règle n’est pas valide, elle ne peut donc pas être exécutée. Ouvrez-la et réparez-la d’abord.",
       "DATE_RANGE_INVALID": "La date de début ne doit pas être postérieure à la date de fin.",

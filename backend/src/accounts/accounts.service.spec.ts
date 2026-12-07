@@ -5301,6 +5301,31 @@ describe("AccountsService", () => {
       expect(result.currentBalance).toBe(150.5);
     });
 
+    it("refuses a closed account under the lock when openOnly, before writing (INV-BALANCE-001)", async () => {
+      const query = stageRecalc([{ balance: "150.5", isClosed: true }]);
+      await expect(
+        service.recalculateCurrentBalance("user-1", "account-1", {
+          openOnly: true,
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(
+        query.mock.calls.some((c) =>
+          String(c[0]).startsWith("UPDATE accounts SET current_balance"),
+        ),
+      ).toBe(false);
+    });
+
+    it("recomputes a closed account when openOnly is not asked (a repair, a delete)", async () => {
+      const query = stageRecalc([{ balance: "150.5", isClosed: true }]);
+      accountsRepository.findOneOrFail.mockResolvedValue({ ...mockAccount });
+      await service.recalculateCurrentBalance("user-1", "account-1");
+      expect(
+        query.mock.calls.some((c) =>
+          String(c[0]).startsWith("UPDATE accounts SET current_balance"),
+        ),
+      ).toBe(true);
+    });
+
     it("writes a BTC wallet's recomputed balance at its eight places (INV-MONEY-001)", async () => {
       const query = stageRecalc([{ balance: "0.01247493", decimalPlaces: 8 }]);
       accountsRepository.findOneOrFail.mockResolvedValue({ ...mockAccount });

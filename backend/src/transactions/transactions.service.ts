@@ -945,9 +945,13 @@ export class TransactionsService {
 
         if (savedTransaction.status !== TransactionStatus.VOID) {
           if (isTransactionInFuture(createTransactionDto.transactionDate)) {
+            // Open under the balance-write lock, as updateBalance checks it:
+            // assertAccountOpen above read the account before this lock, so a
+            // close committed since is refused here (INV-BALANCE-001).
             await this.accountsService.recalculateCurrentBalance(
               userId,
               createTransactionDto.accountId,
+              { openOnly: true },
             );
           } else {
             await this.accountsService.updateBalance(
@@ -4411,7 +4415,12 @@ export class TransactionsService {
           ...new Set([oldLockedAccountId, newAccountId]),
         ].sort();
         for (const accId of affectedAccounts) {
-          await this.accountsService.recalculateCurrentBalance(userId, accId);
+          // The account the row moves into is checked open under this lock
+          // (the open check above read it before), as updateBalance checks it
+          // on a past-dated row (INV-BALANCE-001).
+          await this.accountsService.recalculateCurrentBalance(userId, accId, {
+            openOnly: accId === newAccountId && accId !== oldLockedAccountId,
+          });
         }
       } else if (wasVoid && !isVoid) {
         await this.accountsService.updateBalance(newAccountId, newAmount);

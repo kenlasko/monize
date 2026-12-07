@@ -237,7 +237,7 @@ implied.
 | INV-CHARGE-004 | A charge line holds an expense category and a distribution an income category | partial |
 | INV-CHARGE-005 | An investment row's categories reach a category figure through one shared query, and its linked cash row never does | partial |
 | INV-CHARGE-006 | A trading charge is in its category and inside the gain; a category changes no investment figure, and both sides say so | partial |
-| INV-RULE-001 | A transaction rule never changes the matched row's amount, account, date or status; the only balance it moves is a structural action's counterpart | partial |
+| INV-RULE-001 | A transaction rule never changes the matched row's amount, account, date or status; the only balance it moves is a structural action's counterpart | enforced |
 | INV-RULE-002 | A transaction rule applies inside the transaction that inserts the row, on every creation path | partial |
 | INV-RULE-003 | The preview, the draft test and the commit of a transaction rule are one planner, and a run commits only the plan the person previewed | partial |
 | INV-RULE-004 | A transaction rule is evaluated only for a row whose date is known and inside the rule's active window | partial |
@@ -682,6 +682,22 @@ Enforcement         Every absolute recompute takes the account lock before readi
                     read and its write. The atomic delta path (updateBalance) is
                     unchanged. A VOID transfer moves neither balance
                     (transaction-transfer.service.ts skips both updateBalance calls).
+                    A closed account takes no new row: updateBalance refuses
+                    it (is_closed = false is a predicate of its UPDATE), and
+                    the future-dated form of the same write,
+                    recalculateCurrentBalance with openOnly, refuses it under
+                    its balance-write lock before the recompute. Every writer
+                    that adds a row to an account passes openOnly on its
+                    future-dated branch (TransactionsService create and an edit
+                    that moves the row in, a transfer create and a transfer edit
+                    that moves a leg in, a split's transfer lines on create,
+                    split save and an added line, the conversion to a
+                    transfer; convertRowToTransfer checks it under the same
+                    lock), so a close that committed after the writer's own
+                    open check, while it waited on the account, is refused
+                    rather than receiving a future-dated row. A recompute that
+                    repairs or removes (a delete, an undo, the nightly fold)
+                    leaves it off.
                     A deletion removes every row it would orphan: the bulk delete
                     expands a selected split-transfer leg (whose link names its
                     split parent, not a mirror) to the parent and every sibling
@@ -740,6 +756,12 @@ Required tests      Source scan: common/db/derived-state-writers.guard.spec.ts -
                     only sanctioned services write current_balance, and each reads
                     under a lock. Two-connection (delta interleaved with a recompute,
                     the delta must survive): backend/test/integration/balance-delta-recompute.integration.spec.ts.
+                    A real account close racing each future-dated write into the
+                    account (create, a split create, a transfer, an edit and a
+                    transfer edit that move a row in, a split save, an added
+                    split line, a conversion to a transfer), each refused with
+                    nothing written:
+                    backend/test/integration/closed-account-future-write.integration.spec.ts.
                     Bulk delete of a split-transfer leg, parent, both legs and a
                     cross-owner leg, on the schema's ON DELETE actions:
                     backend/test/integration/bulk-delete-split-leg.integration.spec.ts.
@@ -10538,12 +10560,24 @@ Enforcement         The action list is a closed union: RULE_ACTION_TYPES and
                     assigns amount, account, date or status. The target
                     account's balance moves through AccountsService.updateBalance
                     (recalculateCurrentBalance for a future-dated row), by the
-                    counterpart's amount, never by a hand-rolled sum. The write
+                    counterpart's amount, never by a hand-rolled sum;
+                    convertRowToTransfer reads the target under that
+                    balance-write lock and refuses a closed one for every date
+                    (recalculateCurrentBalance does not check it), and a split's
+                    transfer line is refused by the split service's open check.
+                    The write
                     returns the accounts it moved (affectedAccountIds) and the
                     callers dispatch the net-worth recompute after the commit
                     (INV-CACHE-001). The run takes the row-lock of every target
                     account of its plan in one ascending-id statement
-                    (lockAccountsForBalanceWrite) before its first write. A
+                    (lockRuleTargetsFindUnavailable, which takes
+                    lockAccountsForBalanceWrite) before its first write and
+                    reads them again under it; a target closed or deleted since
+                    the plan refuses the run with 409 PREVIEW_CHANGED before any
+                    write, carrying the fingerprint a preview now returns (in
+                    which the action is skipped as transfer_account_unavailable).
+                    The run is not re-planned into that skip: it commits only
+                    the plan that was previewed (INV-RULE-003). A
                     create or an import (applyToNew) plans from target accounts
                     read without a lock; the first time a row's plan has a
                     structure, before that row's first rule write, every target
@@ -10610,13 +10644,10 @@ Failure response    A submitted action outside the union is refused by
                     re-read under the target's row lock, which the close holds
                     until it commits). A manual run is not re-planned (it commits
                     only the plan previewed, INV-RULE-003): a target closed
-                    between its plan and its account locks fails the balance
-                    write of a row dated today or earlier and rolls the whole run
-                    back, which writes nothing. Known gap: for a future-dated
-                    row the run's conversion recomputes the target's balance
-                    (recalculateCurrentBalance), which does not check that the
-                    account is open, so that race writes a counterpart into a
-                    closed account (no test). Known gap (accepted):
+                    between its plan and its account locks, whatever the row's
+                    date, refuses the run with 409 PREVIEW_CHANGED
+                    (errors.transactionRules.targetAccountChanged) before any
+                    write, and the client previews again. Known gap (accepted):
                     the auto-post cron posts a schedule as its owner without
                     actorIsNotOwner, so a schedule an acting delegate (bills
                     section) created or edited still runs the owner's structural
@@ -10680,24 +10711,38 @@ Required tests      Present: rule-effects.spec.ts ("changes only category, payee
                     backend/test/integration/joint-accounts.integration.spec.ts
                     assert that a member's create gets no counterpart, no owner
                     balance change and no owner account in the response.
-                    Missing: a two-connection test of the run's account-lock
-                    order (transaction-rules-run.structure-commit.spec.ts asserts
-                    only that the locks are taken once, before the first write);
-                    a test of a manual run whose target account is closed
-                    between its plan and its locks.
-Status              partial
+                    backend/test/integration/transaction-rules-run-target-lock.integration.spec.ts
+                    races a real close, on its own connection, against a
+                    manual run waiting on the target's lock: a past-dated and a
+                    future-dated conversion and a split are each refused with
+                    PREVIEW_CHANGED, carrying a fresh preview's fingerprint, and
+                    write no counterpart, line or balance; and two runs
+                    splitting into the same two accounts in opposite part
+                    orders, held at each one's first balance write, both commit
+                    (with the run's up-front account locks removed, one
+                    deadlocks). transaction-rules-run.structure-commit.spec.ts
+                    ("a target account closed between the preview and the
+                    run's locks") asserts the refusal before any write and the
+                    after-commit dispatch withheld; convert-to-transfer.spec.ts
+                    ("bound for a closed target", "future-dated and bound for a
+                    closed target", "reads the target under its balance-write
+                    lock") asserts the conversion's own refusal.
+Status              enforced
 ```
 
-Status is `partial` because a manual rule run is not re-planned (it commits only
-the plan that was previewed, INV-RULE-003): a target account closed between the
-run's plan and its locks still rolls the whole run back, and a future-dated
-conversion's counterpart is written through `recalculateCurrentBalance`, which
-does not check that the account is open. It becomes `enforced` when the manual
-run refuses or skips a closed target with a test. (Closed: the undo of a
-structural run, and of a create a rule restructured, dispatches the net-worth
-recompute for every account it moved after the commit; and a target account
-closed while a create or an import waits on it skips the action, recorded as
-`transfer_account_unavailable`, and the create commits.)
+Status is `enforced`. The last gaps closed: a manual run now reads its target
+accounts again under the locks it takes before its first write and refuses, with
+409 `PREVIEW_CHANGED` and nothing written, when one closed since the plan
+(rather than rolling back on a generic closed-account error, or, for a
+future-dated row, writing a counterpart into the closed account through
+`recalculateCurrentBalance`); `convertRowToTransfer` refuses a closed target
+under its lock for every date; and the run's account-lock order has its
+two-connection test. Earlier: the undo of a structural run, and of a create a
+rule restructured, dispatches the net-worth recompute for every account it moved
+after the commit; and a target account closed while a create or an import waits
+on it skips the action, recorded as `transfer_account_unavailable`, and the
+create commits. The accepted auto-post gap above is a stated limitation, not an
+open defect.
 
 Lock order, stated as the code has it: a run takes its transaction-row locks
 (`lockTransactionRows`, ascending id), then every target account at once in
@@ -10751,9 +10796,10 @@ Retry semantics     A refused commit writes nothing; the client previews again
                     and commits the new fingerprint.
 Crash semantics     The re-plan, the comparison and the writes share one
                     transaction.
-Failure response    409 PREVIEW_CHANGED with the new fingerprint; a conversion
-                    whose row amount moved since the plan is refused and rolls
-                    the transaction back.
+Failure response    409 PREVIEW_CHANGED with the new fingerprint, also when a
+                    target account closed between the plan and the run's account
+                    locks; a conversion whose row amount moved since the plan is
+                    refused and rolls the transaction back.
 Required tests      Present: rule-run-fingerprint.spec.ts;
                     transaction-rules-run.structural.spec.ts (the preview lists
                     the parts and the conversion with its amount, the
@@ -10766,18 +10812,20 @@ Required tests      Present: rule-run-fingerprint.spec.ts;
                     planned one"); backend/test/integration/transaction-rules-structural.integration.spec.ts
                     ("refuses a commit when the row's amount changed since the
                     preview").
-                    Missing: no source-scanning guard fails a second evaluator of
-                    a rule's condition or actions outside rule-effects.ts; the
-                    fingerprint does not cover the target account's open or
-                    closed state, which is read again at the write (a target
-                    closed in between rolls the create or run back, see
+                    The target accounts' open state is not in the fingerprint;
+                    the run reads it again under the account locks it takes
+                    before its first write and refuses with PREVIEW_CHANGED when
+                    a target closed since the plan
+                    (transaction-rules-run.structure-commit.spec.ts and
+                    transaction-rules-run-target-lock.integration.spec.ts, see
                     INV-RULE-001).
+                    Missing: no source-scanning guard fails a second evaluator of
+                    a rule's condition or actions outside rule-effects.ts.
 Status              partial
 ```
 
 The status is `partial` because "one planner" is held by the call structure and
-the tests above, not by a guard that fails on a second evaluator, and because the
-fingerprint is not over the target accounts' state.
+the tests above, not by a guard that fails on a second evaluator.
 
 ### INV-RULE-004 -- a rule is evaluated only for a row dated inside its active window
 

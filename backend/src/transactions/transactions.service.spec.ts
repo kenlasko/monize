@@ -9995,9 +9995,12 @@ describe("TransactionsService", () => {
       } as any);
 
       // When any future date is involved, recalculate from scratch
+      // The row stays in its account: not the open-only form a row moving
+      // into an account takes (INV-BALANCE-001).
       expect(accountsService.recalculateCurrentBalance).toHaveBeenCalledWith(
         "user-1",
         "account-1",
+        { openOnly: false },
       );
       expect(accountsService.updateBalance).not.toHaveBeenCalled();
     });
@@ -10037,9 +10040,12 @@ describe("TransactionsService", () => {
       } as any);
 
       // When any future date is involved, recalculate from scratch
+      // The row stays in its account: not the open-only form a row moving
+      // into an account takes (INV-BALANCE-001).
       expect(accountsService.recalculateCurrentBalance).toHaveBeenCalledWith(
         "user-1",
         "account-1",
+        { openOnly: false },
       );
       expect(accountsService.updateBalance).not.toHaveBeenCalled();
     });

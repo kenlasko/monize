@@ -4489,13 +4489,17 @@ describe("TransactionTransferService", () => {
         );
 
         // When any future date is involved, recalculate from scratch
+        // No leg moves into another account, so neither recompute is the
+        // open-only form a moved-into account takes (INV-BALANCE-001).
         expect(accountsService.recalculateCurrentBalance).toHaveBeenCalledWith(
           "user-1",
           "from-account",
+          { openOnly: false },
         );
         expect(accountsService.recalculateCurrentBalance).toHaveBeenCalledWith(
           "user-1",
           "to-account",
+          { openOnly: false },
         );
         expect(accountsService.updateBalance).not.toHaveBeenCalled();
       });
@@ -4520,13 +4524,17 @@ describe("TransactionTransferService", () => {
         );
 
         // When any future date is involved, recalculate from scratch
+        // No leg moves into another account, so neither recompute is the
+        // open-only form a moved-into account takes (INV-BALANCE-001).
         expect(accountsService.recalculateCurrentBalance).toHaveBeenCalledWith(
           "user-1",
           "from-account",
+          { openOnly: false },
         );
         expect(accountsService.recalculateCurrentBalance).toHaveBeenCalledWith(
           "user-1",
           "to-account",
+          { openOnly: false },
         );
         expect(accountsService.updateBalance).not.toHaveBeenCalled();
       });

@@ -519,6 +519,7 @@
     },
     "errors": {
       "PREVIEW_CHANGED": "自預覽產生後，交易或規則已變更。請查看新的預覽後再次執行。",
+      "PREVIEW_CHANGED_TARGET_ACCOUNT": "自預覽以來，此規則轉入資金的帳戶已被關閉或刪除。請查看新的預覽後重新執行。",
       "RUN_TOO_LARGE": "此次執行變更的交易過多，無法一步復原。請縮小帳戶或日期範圍後重試。",
       "INVALID_RULE": "此規則無效，因此無法執行。請先開啟並修復它。",
       "DATE_RANGE_INVALID": "開始日期不能晚於結束日期。",

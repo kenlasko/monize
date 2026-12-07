@@ -1,13 +1,17 @@
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import { EntityManager } from "typeorm";
 import { Account } from "../accounts/entities/account.entity";
-import { lockTransactionRow } from "../common/db/locks";
+import {
+  lockAccountsForBalanceWrite,
+  lockTransactionRow,
+} from "../common/db/locks";
 import { TransactionTag } from "../tags/entities/transaction-tag.entity";
 import { convertRowToTransfer } from "./convert-to-transfer";
 import { Transaction, TransactionStatus } from "./entities/transaction.entity";
 
 jest.mock("../common/db/locks", () => ({
   lockTransactionRow: jest.fn(),
+  lockAccountsForBalanceWrite: jest.fn(),
 }));
 
 const USER = "user-1";
@@ -233,6 +237,18 @@ describe("convertRowToTransfer", () => {
     ["its own account", { id: ROW }, { accountId: LOAN }, undefined],
     ["a missing target", { id: ROW }, {}, null],
     ["another currency", { id: ROW }, {}, { id: LOAN, currencyCode: "EUR" }],
+    [
+      "bound for a closed target",
+      { id: ROW },
+      {},
+      { id: LOAN, currencyCode: "PLN", isClosed: true },
+    ],
+    [
+      "future-dated and bound for a closed target",
+      { id: ROW },
+      { transactionDate: "2999-01-01" },
+      { id: LOAN, currencyCode: "PLN", isClosed: true },
+    ],
   ])(
     "refuses before writing when the row is %s",
     async (_name, locked, rowOver, target) => {
@@ -245,8 +261,35 @@ describe("convertRowToTransfer", () => {
       expect(h.m.save).not.toHaveBeenCalled();
       expect(h.m.update).not.toHaveBeenCalled();
       expect(h.accounts.updateBalance).not.toHaveBeenCalled();
+      expect(h.accounts.recalculateCurrentBalance).not.toHaveBeenCalled();
     },
   );
+
+  it("reads the target under its balance-write lock, after the row's lock", async () => {
+    const h = harness();
+    const order: string[] = [];
+    (lockTransactionRow as jest.Mock).mockImplementation(async () => {
+      order.push("row");
+      return { id: ROW };
+    });
+    (lockAccountsForBalanceWrite as jest.Mock).mockImplementation(async () => {
+      order.push("target");
+    });
+    h.m.findOne.mockImplementation(async (entity: unknown) => {
+      if (entity === Account) {
+        order.push("read target");
+        return { id: LOAN, currencyCode: "PLN" };
+      }
+      return row();
+    });
+    await convert(h);
+    expect(lockAccountsForBalanceWrite).toHaveBeenCalledWith(
+      h.em,
+      [LOAN],
+      USER,
+    );
+    expect(order).toEqual(["row", "target", "read target"]);
+  });
 
   it("writes nothing when the row's amount is no longer the planned one", async () => {
     // The plan (and a run's fingerprint) said 640.15; the locked row now says 650.

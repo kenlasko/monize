@@ -1,7 +1,6 @@
 import { DataSource } from "typeorm";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { repriceSettledLoanTemplates } from "../loan-installments/reprice-template";
-import { lockAccountsForBalanceWrite } from "../common/db/locks";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionStatus } from "../transactions/entities/transaction-status.enum";
@@ -11,7 +10,10 @@ import { RuleConditionNode } from "./rule-condition.types";
 import { RuleEffects } from "./rule-effects";
 import { loadAttachmentPresence } from "./rule-facts";
 import { CandidateUnit, loadCandidateUnits } from "./rule-run-candidates";
-import { loadRuleTargetAccounts } from "./rule-target-accounts";
+import {
+  loadRuleTargetAccounts,
+  lockRuleTargetsFindUnavailable,
+} from "./rule-target-accounts";
 import { TransactionRule } from "./transaction-rule.entity";
 import { toRuleResponses } from "./transaction-rule-view";
 import { TransactionRulesApplierService } from "./transaction-rules-applier.service";
@@ -21,10 +23,6 @@ import { TransactionRulesService } from "./transaction-rules.service";
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
 );
-jest.mock("../common/db/locks", () => ({
-  ...jest.requireActual("../common/db/locks"),
-  lockAccountsForBalanceWrite: jest.fn(),
-}));
 jest.mock("./rule-run-candidates", () => ({
   ...jest.requireActual("./rule-run-candidates"),
   loadCandidateUnits: jest.fn(),
@@ -35,6 +33,7 @@ jest.mock("./rule-facts", () => ({
 }));
 jest.mock("./rule-target-accounts", () => ({
   loadRuleTargetAccounts: jest.fn(),
+  lockRuleTargetsFindUnavailable: jest.fn(),
 }));
 jest.mock("./transaction-rule-view", () => ({ toRuleResponses: jest.fn() }));
 jest.mock("../transactions/reconciled-lock.util", () => ({
@@ -156,8 +155,10 @@ function setup(units: CandidateUnit[], actions: RuleAction[]) {
     rules: {},
   });
   const order: string[] = [];
-  (lockAccountsForBalanceWrite as jest.Mock).mockImplementation(async () => {
+  // The run's account locks, and the targets found closed under them.
+  (lockRuleTargetsFindUnavailable as jest.Mock).mockImplementation(async () => {
     order.push("lock");
+    return [];
   });
   const writeEffects = jest
     .spyOn(applier, "writeEffects")
@@ -268,8 +269,8 @@ describe("TransactionRulesRunService: committing a structural run", () => {
     // One statement for the whole run, over both rows' targets (the helper
     // sorts and dedups: ascending id, `common/db/locks.ts`), never one lock
     // per row as each write went.
-    expect(lockAccountsForBalanceWrite).toHaveBeenCalledTimes(1);
-    const [, ids, userId] = (lockAccountsForBalanceWrite as jest.Mock).mock
+    expect(lockRuleTargetsFindUnavailable).toHaveBeenCalledTimes(1);
+    const [, userId, ids] = (lockRuleTargetsFindUnavailable as jest.Mock).mock
       .calls[0];
     expect([...new Set(ids)].sort()).toEqual([LOAN, SAVINGS].sort());
     expect(userId).toBe(USER);
@@ -285,8 +286,8 @@ describe("TransactionRulesRunService: committing a structural run", () => {
     const preview = await service.previewRun(USER, RULE_ID, {});
     await service.run(USER, RULE_ID, { fingerprint: preview.fingerprint });
     expect(
-      (lockAccountsForBalanceWrite as jest.Mock).mock.calls.every(
-        ([, ids]: [unknown, string[]]) => ids.length === 0,
+      (lockRuleTargetsFindUnavailable as jest.Mock).mock.calls.every(
+        ([, , ids]: [unknown, string, string[]]) => ids.length === 0,
       ),
     ).toBe(true);
   });
@@ -313,6 +314,71 @@ describe("TransactionRulesRunService: committing a structural run", () => {
     ).rejects.toMatchObject({ response: { errorCode: "PREVIEW_CHANGED" } });
     expect(writeEffects).not.toHaveBeenCalled();
     expect(triggerDebouncedRecalc).not.toHaveBeenCalled();
+  });
+
+  describe("a target account closed between the preview and the run's locks (INV-RULE-001)", () => {
+    it("refuses with PREVIEW_CHANGED before any write, carrying the fingerprint a preview now returns", async () => {
+      const { service, writeEffects, triggerDebouncedRecalc, record } = setup(
+        [unit(row("a", -640.15))],
+        CONVERT,
+      );
+      const preview = await service.previewRun(USER, RULE_ID, {});
+      // The run's own plan still sees the loan open (read without a lock);
+      // under the lock it is closed, so every read after it omits it.
+      (lockRuleTargetsFindUnavailable as jest.Mock).mockImplementation(
+        async () => {
+          (loadRuleTargetAccounts as jest.Mock).mockResolvedValue(new Map());
+          return [LOAN];
+        },
+      );
+
+      const refusal = service.run(USER, RULE_ID, {
+        fingerprint: preview.fingerprint,
+      });
+      await expect(refusal).rejects.toMatchObject({
+        status: 409,
+        response: {
+          errorCode: "PREVIEW_CHANGED",
+          reason: "target_account_unavailable",
+          message: expect.stringContaining("closed or removed"),
+        },
+      });
+      const { response } = (await refusal.then(
+        () => {
+          throw new Error("the run was not refused");
+        },
+        (e: unknown) => e,
+      )) as { response: { fingerprint: string } };
+      expect(writeEffects).not.toHaveBeenCalled();
+      expect(triggerDebouncedRecalc).not.toHaveBeenCalled();
+      expect(record).not.toHaveBeenCalled();
+
+      const now = await service.previewRun(USER, RULE_ID, {});
+      expect(response.fingerprint).toBe(now.fingerprint);
+      expect(response.fingerprint).not.toBe(preview.fingerprint);
+      expect(now.skipped).toEqual([
+        expect.objectContaining({
+          transactionId: "a",
+          reason: "transfer_account_unavailable",
+        }),
+      ]);
+    });
+
+    it("checks the targets the plan writes into, and commits when they are open", async () => {
+      const { service, writeEffects } = setup(
+        [unit(row("a", -640.15))],
+        CONVERT,
+      );
+      const preview = await service.previewRun(USER, RULE_ID, {});
+      (lockRuleTargetsFindUnavailable as jest.Mock).mockResolvedValue([]);
+      await service.run(USER, RULE_ID, { fingerprint: preview.fingerprint });
+      expect(lockRuleTargetsFindUnavailable).toHaveBeenCalledWith(
+        expect.anything(),
+        USER,
+        [LOAN],
+      );
+      expect(writeEffects).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("dispatches nothing for a run that moves no balance", async () => {

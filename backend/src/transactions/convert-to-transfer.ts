@@ -4,7 +4,10 @@ import { AccountsService } from "../accounts/accounts.service";
 import { fitCategory } from "../categories/category-fit";
 import { Account } from "../accounts/entities/account.entity";
 import { isTransactionInFuture } from "../common/date-utils";
-import { lockTransactionRow } from "../common/db/locks";
+import {
+  lockAccountsForBalanceWrite,
+  lockTransactionRow,
+} from "../common/db/locks";
 import { assertAmountPrecision } from "../common/amount-precision.util";
 import {
   loadCurrencyPlaces,
@@ -105,10 +108,18 @@ export async function convertRowToTransfer(
   if (row.accountId === targetAccountId) {
     throw refuse("the target is its own account");
   }
+  // The target is read under the balance-write lock its balance change takes
+  // (re-entrant: a rule's create or run already holds it), after the row's
+  // lock, so a close committed before it is seen here and one after it waits
+  // for this transaction. A closed target is refused for every date: a
+  // future-dated row's recalculateCurrentBalance does not check it
+  // (INV-RULE-001).
+  await lockAccountsForBalanceWrite(m, [targetAccountId], userId);
   const target = await m.findOne(Account, {
     where: { id: targetAccountId, userId },
   });
   if (!target) throw refuse("the target account was not found");
+  if (target.isClosed) throw refuse("the target account is closed");
   if (target.currencyCode.toUpperCase() !== row.currencyCode.toUpperCase()) {
     throw refuse("the accounts hold different currencies");
   }

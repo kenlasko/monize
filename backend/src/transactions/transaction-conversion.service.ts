@@ -253,6 +253,12 @@ export class TransactionConversionService {
         affectedAccountIds,
         anyFuture:
           reversal.needsRecalc || isTransactionInFuture(dto.transactionDate),
+        // The legs' accounts take a row each: open under the lock on the
+        // recompute too, as updateBalance checks them on the delta path.
+        legAccountIds:
+          legs.from.status === TransactionStatus.VOID
+            ? new Set<string>()
+            : new Set([dto.fromAccountId, dto.toAccountId]),
         deltas: [
           [locked.accountId, reversal.delta],
           ...(legs.from.status === TransactionStatus.VOID
@@ -480,12 +486,23 @@ export class TransactionConversionService {
     input: {
       affectedAccountIds: ReadonlySet<string>;
       anyFuture: boolean;
+      /**
+       * The accounts a leg is written into. Each is refused when closed under
+       * its balance-write lock: the open check before the transaction read it
+       * without one, so a close committed since is seen only here
+       * (INV-BALANCE-001).
+       */
+      legAccountIds: ReadonlySet<string>;
       deltas: readonly [string, number][];
     },
   ): Promise<void> {
     if (input.anyFuture) {
       for (const accountId of [...input.affectedAccountIds].sort()) {
-        await this.accountsService.recalculateCurrentBalance(userId, accountId);
+        await this.accountsService.recalculateCurrentBalance(
+          userId,
+          accountId,
+          { openOnly: input.legAccountIds.has(accountId) },
+        );
       }
       return;
     }

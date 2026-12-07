@@ -519,6 +519,7 @@
     },
     "errors": {
       "PREVIEW_CHANGED": "Transaksi atau aturan berubah sejak pratinjau. Tinjau pratinjau baru lalu jalankan lagi.",
+      "PREVIEW_CHANGED_TARGET_ACCOUNT": "Akun tujuan uang dari aturan ini telah ditutup atau dihapus sejak pratinjau. Tinjau pratinjau baru lalu jalankan lagi.",
       "RUN_TOO_LARGE": "Proses ini mengubah terlalu banyak transaksi untuk dibatalkan dalam satu langkah. Persempit akun atau tanggal lalu coba lagi.",
       "INVALID_RULE": "Aturan ini tidak valid, sehingga tidak dapat dijalankan. Buka dan perbaiki terlebih dahulu.",
       "DATE_RANGE_INVALID": "Tanggal mulai tidak boleh setelah tanggal akhir.",

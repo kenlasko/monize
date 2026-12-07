@@ -519,6 +519,7 @@
     },
     "errors": {
       "PREVIEW_CHANGED": "自预览生成后，交易或规则已更改。请查看新的预览后再次运行。",
+      "PREVIEW_CHANGED_TARGET_ACCOUNT": "自预览以来，此规则转入资金的账户已被关闭或删除。请查看新的预览后重新运行。",
       "RUN_TOO_LARGE": "此次运行更改的交易过多，无法一步撤销。请缩小账户或日期范围后重试。",
       "INVALID_RULE": "此规则无效，因此无法运行。请先打开并修复它。",
       "DATE_RANGE_INVALID": "开始日期不能晚于结束日期。",

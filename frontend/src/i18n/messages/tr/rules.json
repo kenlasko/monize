@@ -519,6 +519,7 @@
     },
     "errors": {
       "PREVIEW_CHANGED": "Önizlemeden sonra işlemler veya kural değişti. Yeni önizlemeyi inceleyin ve yeniden çalıştırın.",
+      "PREVIEW_CHANGED_TARGET_ACCOUNT": "Bu kuralın para aktardığı bir hesap önizlemeden sonra kapatıldı veya kaldırıldı. Yeni önizlemeyi inceleyin ve yeniden çalıştırın.",
       "RUN_TOO_LARGE": "Bu çalıştırma, tek adımda geri alınamayacak kadar çok işlemi değiştiriyor. Hesapları veya tarihleri daraltıp yeniden deneyin.",
       "INVALID_RULE": "Bu kural geçerli değil, bu yüzden çalıştırılamaz. Önce kuralı açıp onarın.",
       "DATE_RANGE_INVALID": "Başlangıç tarihi bitiş tarihinden sonra olamaz.",

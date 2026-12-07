@@ -870,6 +870,7 @@
     "revisionConflict": "Questa regola è stata modificata altrove. Ricaricala e riprova",
     "reorderMismatch": "L'elenco delle regole è cambiato. Ricaricalo e riprova",
     "previewChanged": "Le transazioni o la regola sono cambiate dopo l'anteprima. Controlla la nuova anteprima ed esegui di nuovo",
+    "targetAccountChanged": "Un conto verso cui questa regola sposta denaro è stato chiuso o rimosso dopo l'anteprima. Controlla la nuova anteprima ed esegui di nuovo",
     "ruleInvalid": "Questa regola non è valida e non può essere eseguita. Aprila e correggila prima",
     "dateRangeInvalid": "La data di inizio non deve essere successiva alla data di fine",
     "activeWindowInvalid": "La prima data attiva non deve essere successiva all'ultima data attiva",
