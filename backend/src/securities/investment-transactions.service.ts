@@ -33,7 +33,6 @@ import {
   lockHoldingScope,
   LockedInvestmentTransactionRow,
 } from "../common/db/locks";
-import { unsplitInvestmentCashLeg } from "../transactions/investment-cash-leg-split.util";
 import { lockUnchangedInvestmentRow } from "./investment-row-lock.util";
 import {
   applyVoidTransitionToMirrorLeg,
@@ -1200,17 +1199,6 @@ export class InvestmentTransactionsService {
 
     // Refuse before the first write: a rejected command must not already have written.
     await assertReconciledRowsMutable(manager, userId, [row]);
-    // A leg split before the split routes refused it would be re-totalled
-    // under lines that no longer add up, or skipped by the VOID mirror: it
-    // returns to a plain row first, its transfer lines' legs removed.
-    if (row.isSplit && (moved || voidChanged)) {
-      await unsplitInvestmentCashLeg(
-        manager,
-        userId,
-        cashTransactionId,
-        this.accountsService,
-      );
-    }
 
     if (moved || voidChanged) {
       const effect = deletionBalanceEffect(row);
@@ -1261,14 +1249,6 @@ export class InvestmentTransactionsService {
       // The cash row an edit replaces or a delete removes is still a
       // reconciled row: the strict lock applies before the first delete.
       await assertReconciledRowsMutable(manager, userId, [cashTransaction]);
-      // Its split lines' legs go with it, as a split parent's do in the
-      // register's delete, never left behind unlinked (INV-TRANSFER-001).
-      await unsplitInvestmentCashLeg(
-        manager,
-        userId,
-        transactionId,
-        this.accountsService,
-      );
       const removed = await manager.delete(Transaction, {
         id: transactionId,
         userId,
@@ -5289,19 +5269,6 @@ export class InvestmentTransactionsService {
           );
         }
       }
-      // The mirror below leaves a split parent alone, so a cash leg split
-      // before the split routes refused it would not cross with its trade:
-      // it returns to a plain row first, its transfer lines' legs removed.
-      for (const leg of legs) {
-        if (leg.transactionId) {
-          await unsplitInvestmentCashLeg(
-            manager,
-            userId,
-            leg.transactionId,
-            this.accountsService,
-          );
-        }
-      }
 
       // Voiding an acquisition (or restoring a removal) can leave a removal
       // uncovered: refused after the mutation, in this transaction
@@ -6740,15 +6707,6 @@ export class InvestmentTransactionsService {
         await assertReconciledRowsMutable(manager, userId, [
           ...cashTransactions.values(),
         ]);
-        // Each split line's leg goes with its cash leg (INV-TRANSFER-001).
-        for (const cashTx of cashTransactions.values()) {
-          await unsplitInvestmentCashLeg(
-            manager,
-            userId,
-            cashTx.id,
-            this.accountsService,
-          );
-        }
 
         for (const cashTx of cashTransactions.values()) {
           const removed = await manager.delete(Transaction, {
