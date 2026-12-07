@@ -363,7 +363,20 @@ function dropPragmas(doc: Document): void {
   for (const element of doc.querySelectorAll('a[target], area[target], form[target]')) element.removeAttribute('target');
   for (const base of doc.querySelectorAll('base')) base.remove();
   // An SVG (or MathML) link ignores the HTML `<base target>` and opens in its
-  // own frame: it keeps its text, but no address.
+  // own frame. Removing only its address is not enough: a `<set>` or
+  // `<animate>` can write it back without any script. So no such link is left
+  // at all (its contents stay, unwrapped), no animation may aim at an address,
+  // and no other element of those namespaces keeps one.
+  for (const link of doc.querySelectorAll('a')) {
+    if (link.namespaceURI === XHTML) continue;
+    // Moved node by node (never parsed): the link's contents take its place.
+    while (link.firstChild) link.parentNode?.insertBefore(link.firstChild, link);
+    link.remove();
+  }
+  for (const animation of doc.querySelectorAll('set, animate, animateMotion, animateTransform, discard')) {
+    const target = (animation.getAttribute('attributeName') ?? '').toLowerCase();
+    if (animation.namespaceURI !== XHTML && (target === '' || target.endsWith('href'))) animation.remove();
+  }
   for (const element of doc.querySelectorAll('[href]')) {
     if (element.namespaceURI !== XHTML) element.removeAttribute('href');
   }

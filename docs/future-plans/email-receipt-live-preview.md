@@ -181,8 +181,9 @@ and its three views unchanged.
 5. Drop every `<meta http-equiv>` of the email, every `target` on its links,
    areas and forms, and its own `<base>` (a `refresh`, or a click on a
    `target="_self"` link, to one of the app's own addresses would load it in
-   the same-origin frame with the reader's cookies), the `href` of every SVG
-   or MathML link (which ignores the HTML base target), serialize the document and pass it to the frame as
+   the same-origin frame with the reader's cookies), every SVG or MathML link
+   (which ignores the HTML base target; unwrapped, not just stripped, since
+   an SVG `<set>` can write an `href` back), serialize the document and pass it to the frame as
    `srcDoc`, behind the same CSP meta prefix as `buildEmailFrameDocument`.
 
 When the frame loads, and when the focused field changes, the editor rewrites

@@ -140,15 +140,27 @@ describe('markEmailHtml', () => {
       '<p><a href="/ok">html</a></p><svg><a href="/settings/security"><text>View</text></a><a xlink:href="/x" xmlns:xlink="http://www.w3.org/1999/xlink"><text>Old</text></a></svg>';
     const { html: out } = markEmailHtml(html, [], new Map());
     const doc = parse(out);
-    const svgLinks = [...doc.querySelectorAll('svg a')];
-    expect(svgLinks).toHaveLength(2);
-    for (const link of svgLinks) {
-      expect(link.hasAttribute('href')).toBe(false);
-      expect(link.hasAttributeNS('http://www.w3.org/1999/xlink', 'href')).toBe(false);
-    }
+    expect(doc.querySelectorAll('svg a')).toHaveLength(0);
+    expect([...doc.querySelectorAll('svg text')].map((t) => t.textContent)).toEqual(['View', 'Old']);
     expect(out).not.toContain('/settings/security');
+    expect(out).not.toContain('"/x"');
     // An HTML link keeps its address: the frame's base target and the sandbox stop it.
     expect(doc.querySelector('p a')?.getAttribute('href')).toBe('/ok');
+  });
+
+  it('leaves no SVG link for an animation to give an address back to', () => {
+    const html =
+      '<svg><a><set attributeName="href" to="/settings/security"/><animate attributeName="xlink:href" values="/x"/><text>View</text></a><circle><animate attributeName="r" values="1;2"/></circle></svg><math><mi href="/m">x</mi></math>';
+    const { html: out } = markEmailHtml(html, [], new Map());
+    const doc = parse(out);
+    expect(doc.querySelector('svg a')).toBeNull();
+    expect(doc.querySelector('svg text')?.textContent).toBe('View');
+    expect(doc.querySelector('set')).toBeNull();
+    expect(out).not.toContain('/settings/security');
+    expect(out).not.toContain('"/x"');
+    expect(doc.querySelector('mi')?.hasAttribute('href')).toBe(false);
+    // An animation of anything but an address stays.
+    expect(doc.querySelector('circle animate')?.getAttribute('attributeName')).toBe('r');
   });
 
   it('reads a <br> as the end of a line, as the server does', () => {
