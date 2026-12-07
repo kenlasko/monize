@@ -31,6 +31,7 @@ const sources = import.meta.glob('/src/**/*.{ts,tsx}', {
 
 const MUTATIONS = new Set(['post', 'put', 'patch', 'delete']);
 const INVALIDATES = /\binvalidateBalanceCaches\(\)|\bclearAllCache\(\)/;
+const CLEARS_ALL = /\bclearAllCache\(\)/;
 
 interface Classified {
   readonly route: RegExp;
@@ -104,11 +105,29 @@ export const MOVES_NO_MONEY_METHODS: Readonly<Record<string, string>> = {
   '/src/lib/payees.ts#delete': "a payee; its rows keep their amount, account and category",
 };
 
+/**
+ * Writes that change what every cached figure is denominated in, dated by or
+ * built from, so no prefix is narrow enough: their method calls
+ * `clearAllCache()`, not only `invalidateBalanceCaches()`. A rate refresh is
+ * not here: a rate is a valuation input, the balance families are what it
+ * moves, and the general rule above holds it.
+ */
+export const CLEARS_EVERYTHING: readonly Classified[] = [
+  { route: /^\/users\/preferences$/, why: 'the reporting currency and the timezone every figure is converted into and dated by' },
+  { route: /^\/users\/delete-data$/, why: 'deletes every row the user has' },
+  { route: /^\/import\/(qif|ofx|csv)(\/multi-account)?$/, why: 'an import creates accounts, categories, payees, tags, securities and schedules' },
+  { route: /^\/backup\/restore$/, why: 'a restore replaces everything' },
+  { route: /^\/action-history\/(undo|redo)$/, why: 'an undo reverses a write to any entity' },
+  { route: /^\/ai\/actions\/confirm$/, why: 'the assistant can write any entity' },
+  { route: /^\/ai-review-requests\/approve-batch$/, why: 'each approval writes what its proposal changed' },
+];
+
 interface Write {
   readonly file: string;
   readonly method: string;
   readonly route: string;
   readonly invalidates: boolean;
+  readonly clearsAll: boolean;
 }
 
 const printer = ts.createPrinter({ removeComments: true });
@@ -184,7 +203,13 @@ export function writesIn(file: string, source: string): Write[] {
       }
       const body = fn ? printer.printNode(ts.EmitHint.Unspecified, fn, sourceFile) : '';
       const route = node.arguments[0] ? routeOf(node.arguments[0]).replace(/[^/]*:x[^/]*/g, (segment) => (segment.startsWith('bulk-') ? 'bulk-:x' : ':x')) : ':x';
-      writes.push({ file, method: fn ? (nameOf(fn) ?? '?') : '?', route, invalidates: INVALIDATES.test(body) });
+      writes.push({
+        file,
+        method: fn ? (nameOf(fn) ?? '?') : '?',
+        route,
+        invalidates: INVALIDATES.test(body),
+        clearsAll: CLEARS_ALL.test(body),
+      });
     }
     ts.forEachChild(node, visit);
   };
@@ -201,6 +226,14 @@ export function unclassifiedWrites(writes: readonly Write[]): string[] {
     .map((write) => `${write.file} -> ${write.method} (${write.route})`);
 }
 
+/** The writes on a route that must clear every cache whose method does not. */
+export function writesNotClearingAll(writes: readonly Write[]): string[] {
+  return writes
+    .filter((write) => CLEARS_EVERYTHING.some(({ route }) => route.test(write.route)))
+    .filter((write) => !write.clearsAll)
+    .map((write) => `${write.file} -> ${write.method} (${write.route})`);
+}
+
 const applicationWrites = (): Write[] =>
   Object.entries(sources)
     .filter(([path]) => !/\.test\.tsx?$/.test(path) && !path.startsWith('/src/test/'))
@@ -213,6 +246,27 @@ describe('a write that moves money drops the cached balances', () => {
     // the return. If the route truly moves no money, classify it in
     // MOVES_NO_MONEY with the reason.
     expect(unclassifiedWrites(applicationWrites())).toEqual([]);
+  });
+
+  it('clears every cache on a write that changes what every figure is derived from', () => {
+    // A reporting-currency or timezone change, an import, a restore, an undo
+    // or an assistant action: call `clearAllCache()` after the await. Which
+    // fields of a preference save trigger it is a branch a scan cannot
+    // evaluate; user-settings.test.ts holds that.
+    expect(writesNotClearingAll(applicationWrites())).toEqual([]);
+  });
+
+  it('has no classification that no write uses', () => {
+    // A route renamed or removed leaves its entry behind, and a stale entry is
+    // where the next write on a reused path would be waved through.
+    const writes = applicationWrites();
+    const unused = [...MOVES_NO_MONEY, ...CLEARS_EVERYTHING]
+      .filter(({ route }) => !writes.some((write) => route.test(write.route)))
+      .map(({ route }) => String(route));
+    const unusedMethods = Object.keys(MOVES_NO_MONEY_METHODS).filter(
+      (key) => !writes.some((write) => `${write.file}#${write.method}` === key),
+    );
+    expect([...unused, ...unusedMethods]).toEqual([]);
   });
 
   it('still finds the writes it is meant to police', () => {
@@ -269,6 +323,15 @@ export const widgetsApi = {
         widgetsModule('move: async (id: string) => {\n    // invalidateBalanceCaches()\n    await apiClient.post(`${itemPath(id)}/move`);\n  },'),
       );
       expect(unclassifiedWrites(writes)).toHaveLength(1);
+    });
+
+    it('holds a preference save that drops only the balance families', () => {
+      const writes = writesIn(
+        '/src/lib/user-settings.ts',
+        "export const userSettingsApi = { updatePreferences: async () => { await apiClient.patch('/users/preferences'); invalidateBalanceCaches(); } };",
+      );
+      expect(unclassifiedWrites(writes)).toEqual([]);
+      expect(writesNotClearingAll(writes)).toEqual(['/src/lib/user-settings.ts -> updatePreferences (/users/preferences)']);
     });
 
     it('passes a write on a route classified as moving no money', () => {
