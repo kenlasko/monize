@@ -794,9 +794,13 @@ export class TransactionSplitService {
       } else if (dateStr && isTransactionInFuture(dateStr)) {
         // The transfer counterpart is created under `userId` above, so its
         // account is the caller's -- scope the balance-write lock to that owner.
+        // Checked open under that lock, as updateBalance checks it on a
+        // past-dated line: assertTransferTargetOpen read the account before
+        // it (INV-BALANCE-001).
         await this.accountsService.recalculateCurrentBalance(
           userId!,
           split.transferAccountId!,
+          { openOnly: true },
         );
       } else {
         await this.accountsService.updateBalance(
@@ -1673,9 +1677,11 @@ export class TransactionSplitService {
         if (parent.status === TransactionStatus.VOID) {
           // Recorded, not applied.
         } else if (isTransactionInFuture(parent.transactionDate)) {
+          // Open under the lock, as on the bulk creation path above.
           await this.accountsService.recalculateCurrentBalance(
             userId,
             splitDto.transferAccountId,
+            { openOnly: true },
           );
         } else {
           await this.accountsService.updateBalance(

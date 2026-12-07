@@ -1182,13 +1182,18 @@ export class TransactionTransferService {
         // Each leg's account is owned by ITS account's owner, which for a
         // cross-owner transfer differs from the acting user -- scope each lock
         // to that owner, never to the caller (maintainer review, PR #1095).
+        // Each is checked open under its lock, as updateBalance checks a
+        // past-dated leg: assertAccountsOpen read both before the locks, so a
+        // close committed since is refused here (INV-BALANCE-001).
         await this.accountsService.recalculateCurrentBalance(
           fromOwnerId,
           fromAccountId,
+          { openOnly: true },
         );
         await this.accountsService.recalculateCurrentBalance(
           toOwnerId,
           toAccountId,
+          { openOnly: true },
         );
       } else {
         await this.accountsService.updateBalance(fromAccountId, -amount);
@@ -2582,8 +2587,19 @@ export class TransactionTransferService {
               newToAccountId,
             ]),
           ].sort();
+          // An account a leg moves INTO is checked open under its lock, as
+          // updateBalance checks it on a past-dated pair: assertAccountsOpen
+          // read it before (INV-BALANCE-001).
+          const movedInto = new Set(
+            [
+              newFromAccountId !== oldFromAccountId ? newFromAccountId : null,
+              newToAccountId !== oldToAccountId ? newToAccountId : null,
+            ].filter((id): id is string => id !== null),
+          );
           for (const accId of allAccounts) {
-            await this.accountsService.recalculateCurrentBalance(userId, accId);
+            await this.accountsService.recalculateCurrentBalance(userId, accId, {
+              openOnly: movedInto.has(accId),
+            });
           }
         } else if (!isVoid) {
           // Re-apply only when the pair is included after the update. Becoming

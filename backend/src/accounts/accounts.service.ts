@@ -2109,22 +2109,30 @@ export class AccountsService {
    * loaded before the transaction would also write back every other column from
    * that snapshot, so a concurrent rename or opening-balance edit would be
    * reverted by a balance recalculation.
+   *
+   * `openOnly` is `updateBalance`'s refusal for the future-dated form of the
+   * same write: a write that puts a row into the account passes it, and a
+   * closed account is refused under the lock above, before the recompute, so
+   * a close that committed while the write waited is seen here (the write's
+   * own open check read the account before it). A recompute that only
+   * repairs or removes (a delete, an undo, the nightly fold) leaves it off.
    */
   async recalculateCurrentBalance(
     userId: string,
     accountId: string,
+    options: { openOnly?: boolean } = {},
   ): Promise<Account> {
     // The currency's places ride along, so the recompute rounds at the
     // account's own precision without a second read.
     const balanceSql = `SELECT COALESCE(a.opening_balance, 0) + COALESCE(SUM(t.amount), 0) as balance,
-            c.decimal_places as "decimalPlaces"
+            c.decimal_places as "decimalPlaces", a.is_closed AS "isClosed"
        FROM accounts a
        LEFT JOIN currencies c ON c.code = a.currency_code
        LEFT JOIN transactions t ON t.account_id = a.id
          AND ${LEDGER_MOVEMENT_PREDICATE}
          AND t.transaction_date <= $2
       WHERE a.id = $1
-      GROUP BY a.id, a.opening_balance, c.decimal_places`;
+      GROUP BY a.id, a.opening_balance, c.decimal_places, a.is_closed`;
 
     const today = todayYMD();
 
@@ -2135,6 +2143,7 @@ export class AccountsService {
       const result: {
         balance: string;
         decimalPlaces?: number | string | null;
+        isClosed?: boolean;
       }[] = await m.query(balanceSql, [accountId, today]);
       if (result.length === 0) {
         throw new NotFoundException(
@@ -2142,6 +2151,14 @@ export class AccountsService {
             "errors.accounts.accountWithIdNotFound",
             `Account with ID ${accountId} not found`,
             { id: accountId },
+          ),
+        );
+      }
+      if (options.openOnly && result[0].isClosed === true) {
+        throw new BadRequestException(
+          tr(
+            "errors.accounts.modifyBalanceClosed",
+            "Cannot modify balance of a closed account",
           ),
         );
       }
