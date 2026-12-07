@@ -731,6 +731,26 @@ Enforcement         Every absolute recompute takes the account lock before readi
                     cannot orphan the edit's cash row (A26-H04). The controller,
                     the assistant's actions and the MCP tool all reach update() /
                     remove(); undo takes the same lock (action-history.service.ts).
+                    The cash leg itself, reached through the ordinary transaction
+                    paths, is the trade's: TransactionsService.update refuses a
+                    change of amount, account, date, VOID-ness or split set on it
+                    and remove(), removeAny() and the bulk delete refuse it
+                    (investmentCashLegLocked, void-status-transition.util.ts);
+                    the bulk update writes only payee, category, memo, tags and a
+                    non-VOID status and skips a VOID crossing; the split routes
+                    refuse it; transfer and conversion routes refuse it; a rule
+                    run never selects it (investmentLinkedTransactionExclusion in
+                    rule-run-candidates.ts). The assistant, MCP and the joint
+                    register reach the same methods. What remains editable (payee,
+                    memo, category, tags, reconciliation state) moves no balance.
+                    The register edit and the investment edit both row-lock the
+                    cash leg (lockTransactionRow) and compare against the locked
+                    row, so an edit resent from a form built before the trade
+                    changed is refused rather than written. Undo of a register
+                    edit restores the row's snapshot, whose amount, account, date
+                    and VOID-ness the edit could not change; undo is LIFO, so a
+                    later investment edit is undone first and the snapshot's
+                    figures are the trade's again when it is restored.
 Concurrency scope   per account
 Retry semantics     A recompute is idempotent against another recompute and, under
                     the lock, against a concurrent delta.
@@ -758,6 +778,10 @@ Required tests      Source scan: common/db/derived-state-writers.guard.spec.ts -
                     equals the ledger, the second refused 409) and an edit racing
                     a delete (no ownerless cash row, the loser refused 409 or
                     404): backend/test/integration/investment-edit-race.integration.spec.ts.
+                    The cash leg edited, split or deleted through the transaction
+                    routes, and a register edit racing an edit of its trade on two
+                    connections:
+                    backend/test/integration/investment-cash-leg-direct-edit.integration.spec.ts.
 Status              enforced
 ```
 
@@ -1136,6 +1160,15 @@ Enforcement         The balance decision is made once per pair, keyed on VOID.
                     the removed leg through removeLockedTransactionLeg; a VOID
                     row moves nothing in either direction:
                     backend/test/integration/transaction-conversion.integration.spec.ts.
+                    An investment's cash leg never carries split lines: the
+                    register edit (TransactionsService.update with splits),
+                    updateSplits, addSplit and removeSplit refuse it under the
+                    parent's row lock, before any write, with
+                    investmentCashLegLocked. A transfer line on the leg put
+                    money in another account the trade never paid there, and
+                    deleting the trade deleted the leg and left that line's
+                    counterpart unlinked with its amount still in the balance:
+                    backend/test/integration/investment-cash-leg-direct-edit.integration.spec.ts.
 Concurrency scope   per transfer pair
 Failure response    consistent balances across the pair on every VOID transition.
 Required tests      Per status-changing path, both legs' balances stay consistent
