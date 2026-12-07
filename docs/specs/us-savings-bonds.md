@@ -325,4 +325,5 @@ To verify, and not built:
 | Adapter | unit, fixtures | series code grammar, `seriesCodeFor`, `programOf`; each program fetched from its saved page; every refusal of section 5; templates parse once filled |
 | Benchmark | unit, fixture | the Fiscal Data rows parsed; negative rate kept; a row whose combined rate disagrees refused; `coveredThrough` |
 | Golden | golden | section 6 through the adapter's templates |
+| Performance | unit | a 20-year I and EE lot valued over ~7,100 days inside R1's per-day budget: each period end and each in-period month is computed once per lot (`engine/monthly-compound.ts` memo), never per day |
 | Guards | guard | `adapter-docs.guard.spec.ts`, `no-automatic-bonds.guard.spec.ts` (`fixedRate` added to the per-series keys), `country-agnostic.guard.spec.ts` |

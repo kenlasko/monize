@@ -56,15 +56,24 @@ export function unitRound(
   }
 }
 
-/** How many units of face make up one reference amount; whole by the parser. */
+const unitsPerReferenceOf = new WeakMap<BondTerms, ExactDecimal>();
+
+/**
+ * How many units of face make up one reference amount; whole by the parser.
+ * Parsed once per terms document: a series of days rounds every day's figures.
+ */
 export function unitsPerReference(terms: BondTerms): ExactDecimal {
+  const known = unitsPerReferenceOf.get(terms);
+  if (known !== undefined) return known;
   const { referenceAmount } = terms.rounding;
   if (referenceAmount === undefined) {
     throw new RangeError("A REFERENCE_AMOUNT basis has no reference amount");
   }
-  return ExactDecimal.parse(referenceAmount).div(
+  const units = ExactDecimal.parse(referenceAmount).div(
     ExactDecimal.parse(terms.instrument.faceValue),
   );
+  unitsPerReferenceOf.set(terms, units);
+  return units;
 }
 
 /**

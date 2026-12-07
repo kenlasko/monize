@@ -50,16 +50,84 @@ function floored(
   );
 }
 
+/**
+ * Figures already computed for a terms document. A value is a pure function of
+ * the terms, the rates of the periods so far and the whole months into the
+ * current one, and it only changes on the first of a month, so a series of
+ * days asks for the same few figures again and again; without this every day
+ * re-ran the chain from the first period and the root of 3.2.
+ *
+ * The cache is a trie over the rate objects of the chain: a lot's rates are
+ * resolved once and shared by every day, so following them by identity is one
+ * map lookup per period. A rate that is equal but not the same object only
+ * misses the cache and is computed again; it is never confused with another.
+ * Bounded: a trie that outgrows `MEMO_LIMIT` nodes (many assumed scenarios over
+ * one long-lived terms object) is dropped and rebuilt.
+ */
+interface ChainNode {
+  /** The rounded value of a reference amount at the end of this chain's last period. */
+  readonly value: ExactDecimal;
+  readonly next: Map<ExactDecimal, ChainNode>;
+  /** The value `months` whole months into a period at a rate, from this chain's end. */
+  readonly within: Map<ExactDecimal, Map<number, ExactDecimal>>;
+}
+
+interface Memo {
+  readonly root: ChainNode;
+  nodes: number;
+}
+
+const MEMO_LIMIT = 20_000;
+const memos = new WeakMap<BondTerms, Memo>();
+
+function memoOf(terms: BondTerms): Memo {
+  const known = memos.get(terms);
+  if (known !== undefined && known.nodes < MEMO_LIMIT) return known;
+  const memo: Memo = {
+    root: {
+      value: referenceAmountOf(terms),
+      next: new Map(),
+      within: new Map(),
+    },
+    nodes: 1,
+  };
+  memos.set(terms, memo);
+  return memo;
+}
+
+/** The node at the end of `periods`, each period end rounded (and floored) once. */
+function chainEnd(
+  terms: BondTerms,
+  periods: readonly PricedPeriod[],
+): ChainNode {
+  const memo = memoOf(terms);
+  let node = memo.root;
+  periods.forEach(({ rate }, i) => {
+    let child = node.next.get(rate);
+    if (child === undefined) {
+      child = {
+        value: floored(
+          terms,
+          i + 1,
+          toMoney(terms, node.value.mul(growthOf(terms, rate))),
+        ),
+        next: new Map(),
+        within: new Map(),
+      };
+      node.next.set(rate, child);
+      memo.nodes += 1;
+    }
+    node = child;
+  });
+  return node;
+}
+
 /** The value of a reference amount at the end of the last of `periods`, each period end rounded. */
 function referenceBase(
   terms: BondTerms,
   periods: readonly PricedPeriod[],
 ): ExactDecimal {
-  return periods.reduce(
-    (value, { rate }, i) =>
-      floored(terms, i + 1, toMoney(terms, value.mul(growthOf(terms, rate)))),
-    referenceAmountOf(terms),
-  );
+  return chainEnd(terms, periods).value;
 }
 
 /** The value of a reference amount `months` whole months into `current`, rounded. */
@@ -71,12 +139,22 @@ function referenceValue(
 ): ExactDecimal {
   const periodMonths = monthsOf(terms);
   if (months >= periodMonths) return referenceBase(terms, [...prior, current]);
-  return toMoney(
+  const node = chainEnd(terms, prior);
+  let byMonths = node.within.get(current.rate);
+  if (byMonths === undefined) {
+    byMonths = new Map();
+    node.within.set(current.rate, byMonths);
+  }
+  const known = byMonths.get(months);
+  if (known !== undefined) return known;
+  const value = toMoney(
     terms,
-    referenceBase(terms, prior).mul(
+    node.value.mul(
       fractionalPower(growthOf(terms, current.rate), months, periodMonths),
     ),
   );
+  byMonths.set(months, value);
+  return value;
 }
 
 /** Whole calendar months from `start` to `asOf`, never negative. */
