@@ -1,9 +1,10 @@
 import {
+  GlobCaptureRanges,
   GlobCaptures,
   GlobToken,
   MAX_CAPTURE_VALUE_LENGTH,
   MAX_GLOB_LENGTH,
-  matchGlobWithCaptures,
+  matchGlobWithCaptureRanges,
   parseGlob,
 } from "../../transaction-rules/rule-glob-capture";
 
@@ -73,7 +74,10 @@ function clean(value: string): string {
  * the run and the others (stars included) take nothing, so `*order #{orderid}*`
  * captures the text after "order #" rather than an empty string.
  */
-function matchGreedy(text: string, pattern: string): GlobCaptures | null {
+function matchGreedy(
+  text: string,
+  pattern: string,
+): { captures: GlobCaptures; ranges: GlobCaptureRanges } | null {
   const parsed = parseGlob(pattern);
   // A pattern without a capture has nothing for this strategy to add.
   if (parsed.captureNames.length === 0) return null;
@@ -81,7 +85,8 @@ function matchGreedy(text: string, pattern: string): GlobCaptures | null {
   const lower = text.toLowerCase();
   // Case folding can change the length; slice the original text only when
   // the offsets still line up.
-  const source = lower.length === text.length ? text : lower;
+  const aligned = lower.length === text.length;
+  const source = aligned ? text : lower;
 
   const last = lits.length - 1;
   const head = lits[0];
@@ -104,19 +109,19 @@ function matchGreedy(text: string, pattern: string): GlobCaptures | null {
   }
 
   const out: Record<string, string> = Object.create(null);
+  const ranges: Record<string, readonly [number, number]> = Object.create(null);
   for (let i = 0; i < gaps.length; i++) {
     const begin = i === 0 ? head.length : starts[i] + lits[i].length;
     const names = gaps[i].flatMap((token) =>
       token.kind === "capture" ? [token.name] : [],
     );
     names.forEach((name, index) => {
-      out[name] =
-        index === names.length - 1
-          ? clean(source.slice(begin, starts[i + 1]))
-          : "";
+      const owner = index === names.length - 1;
+      out[name] = owner ? clean(source.slice(begin, starts[i + 1])) : "";
+      if (owner && aligned) ranges[name] = [begin, starts[i + 1]];
     });
   }
-  return Object.freeze(out);
+  return { captures: Object.freeze(out), ranges: Object.freeze(ranges) };
 }
 
 /**
@@ -132,12 +137,62 @@ const LITERAL_STAR_OUT = new RegExp(LITERAL_STAR, "g");
 /** What a value is trimmed of: whitespace and the `*` and `_` a mail client leaves around bold and italic text. */
 const WRAPPING = /^[\s*_]+|[\s*_]+$/g;
 
-function readable(captures: GlobCaptures): GlobCaptures {
+/** What `WRAPPING` and the matcher's trim take from the front of a run: whitespace, `*`, `_`, and a literal star. */
+const LEADING_WRAPPING = /^[\s*_\uE000]*/;
+
+/**
+ * Where a captured value lies in the line a pattern part read: the part (0 for
+ * a one-line pattern; the part of a multi-line pattern that holds the capture)
+ * and the `[start, end)` offsets of the value as returned, trims included.
+ */
+export interface CaptureSpan {
+  part: number;
+  start: number;
+  end: number;
+}
+
+/**
+ * The spans of a reading, keyed by the frozen captures object the reading
+ * returned. A side table, so `GlobCaptures` (shared with the rule matcher and
+ * every `accept` callback) keeps its shape, and a reading that is not kept is
+ * collected with its captures.
+ */
+const SPANS = new WeakMap<GlobCaptures, ReadonlyMap<string, CaptureSpan>>();
+
+/**
+ * Where capture `name` of a reading lies, for a trace that shows it: undefined
+ * when the value is empty, when the reading did not come from
+ * `matchReceiptPattern` / `matchReceiptLines`, or when the value could not be
+ * placed exactly (lower-casing changed the line's length).
+ */
+export function captureSpan(
+  captures: GlobCaptures,
+  name: string,
+): CaptureSpan | undefined {
+  return SPANS.get(captures)?.get(name);
+}
+
+function readable(
+  read: { captures: GlobCaptures; ranges: GlobCaptureRanges },
+  line: string,
+): GlobCaptures {
   const out: Record<string, string> = Object.create(null);
-  for (const [name, value] of Object.entries(captures)) {
-    out[name] = value.replace(LITERAL_STAR_OUT, "*").replace(WRAPPING, "");
+  const spans = new Map<string, CaptureSpan>();
+  for (const [name, value] of Object.entries(read.captures)) {
+    const shown = value.replace(LITERAL_STAR_OUT, "*").replace(WRAPPING, "");
+    out[name] = shown;
+    const range = read.ranges[name];
+    if (range === undefined || shown === "") continue;
+    const run = line.slice(range[0], range[1]);
+    const start = range[0] + (LEADING_WRAPPING.exec(run)?.[0].length ?? 0);
+    const end = start + shown.length;
+    // Placed only when the line really holds the value there.
+    if (line.slice(start, end) === shown)
+      spans.set(name, { part: 0, start, end });
   }
-  return Object.freeze(out);
+  const frozen = Object.freeze(out);
+  SPANS.set(frozen, spans);
+  return frozen;
 }
 
 /**
@@ -151,10 +206,10 @@ function* readings(pattern: string, line: string): Generator<GlobCaptures> {
   }
   const glob = pattern.replace(LITERAL_STAR_IN_PATTERN, LITERAL_STAR);
   const text = line.replace(/\*/g, LITERAL_STAR);
-  const lazy = matchGlobWithCaptures(text, glob);
-  if (lazy !== null) yield readable(lazy);
+  const lazy = matchGlobWithCaptureRanges(text, glob);
+  if (lazy !== null) yield readable(lazy, line);
   const greedy = matchGreedy(text, glob);
-  if (greedy !== null) yield readable(greedy);
+  if (greedy !== null) yield readable(greedy, line);
 }
 
 /**
@@ -232,6 +287,11 @@ function firstAccepted(
         reading,
       ),
     );
+    const spans = new Map(SPANS.get(merged));
+    for (const [name, span] of SPANS.get(reading) ?? []) {
+      spans.set(name, { ...span, part: index });
+    }
+    SPANS.set(next, spans);
     const found = firstAccepted(parts, index + 1, next, accept);
     if (found !== null) return found;
   }

@@ -276,6 +276,7 @@ function readTradeAmount(
     (captures) =>
       captures.amount !== undefined &&
       parseTradeNumber(captures.amount, MONEY_DECIMALS) !== null,
+    "amount",
   );
   if (found === null) return null;
   const read = parseTradeNumber(found.captures.amount, MONEY_DECIMALS);
@@ -305,6 +306,7 @@ function readText(
     entries,
     lines,
     (captures) => hasCapture(name)(captures) && accept(captures[name].trim()),
+    name,
   );
   return found === null
     ? null
@@ -421,6 +423,7 @@ export function parseTradeLinesTraced(
     (captures) =>
       captures.amount !== undefined &&
       parseTradeNumber(captures.amount, PRICE_DECIMALS) !== null,
+    "amount",
   );
   const priceRead = priceFound
     ? parseTradeNumber(priceFound.captures.amount, PRICE_DECIMALS)

@@ -151,6 +151,22 @@ export interface EmailReceiptParserTestResult {
 }
 
 /**
+ * What the profile editor's live preview shows (`POST
+ * /email-receipt-parsers/read`): a test's reading without the search for a
+ * bank transaction, so it is cheap enough to ask for as a profile is typed.
+ */
+export type EmailReceiptParserReadResult = Pick<
+  EmailReceiptParserTestResult,
+  | "parsed"
+  | "trace"
+  | "outcome"
+  | "trade"
+  | "component"
+  | "links"
+  | "componentDraftsExhausted"
+>;
+
+/**
  * The parsers a user owns (design sections 5 and 8): create, edit under a
  * compare-and-swap revision, approve, delete, and test a draft definition
  * against a stored email without writing anything. A definition is validated by
@@ -434,6 +450,30 @@ export class EmailReceiptParsersService {
     userId: string,
     dto: TestEmailReceiptParserDto,
   ): Promise<EmailReceiptParserTestResult> {
+    return this.dryRun(
+      userId,
+      dto,
+      true,
+    ) as Promise<EmailReceiptParserTestResult>;
+  }
+
+  /**
+   * A test without the bank-transaction search: what the definition reads from
+   * the email and where, for the editor to mark as it is typed. The same dry run
+   * as `test`, so the two never read an email differently. Reads only.
+   */
+  async read(
+    userId: string,
+    dto: TestEmailReceiptParserDto,
+  ): Promise<EmailReceiptParserReadResult> {
+    return this.dryRun(userId, dto, false);
+  }
+
+  private async dryRun(
+    userId: string,
+    dto: TestEmailReceiptParserDto,
+    withMatch: boolean,
+  ): Promise<EmailReceiptParserTestResult | EmailReceiptParserReadResult> {
     const definition = validDefinition(dto.definition);
     return withScopedDb(this.dataSource, async (m) => {
       const receipt = await m.getRepository(EmailReceipt).findOne({
@@ -478,9 +518,10 @@ export class EmailReceiptParsersService {
         receipt,
         payee,
         draftReader,
+        { match: withMatch },
       );
       const { parsed, trace, outcome, match, candidates, hit } = run;
-      return {
+      const reading: EmailReceiptParserReadResult = {
         ...(draftReader
           ? { componentDraftsExhausted: draftReader.exhausted }
           : {}),
@@ -490,6 +531,10 @@ export class EmailReceiptParsersService {
         parsed,
         trace,
         outcome,
+      };
+      if (!withMatch) return reading;
+      return {
+        ...reading,
         match,
         matchTrace: buildMatchTrace(
           run.purchaseDate,

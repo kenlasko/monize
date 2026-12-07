@@ -125,6 +125,8 @@ describe("fields read with a multi-line pattern", () => {
         { line: 3, text: "$333" },
         { line: 4, text: "Paid" },
       ],
+      // The amount is on the pattern's second part, line 3, after the "$".
+      value: { line: 3, start: 1, end: 4 },
     });
   });
 
