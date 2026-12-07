@@ -284,6 +284,8 @@ The instance administrator also sees an **Admin** menu with **User Management**,
 
 ### Header Buttons
 
+The left-hand end of the bar has a **Back** arrow that returns you to the screen you were on before, as a browser's Back button would. It is greyed out on the first screen you open.
+
 The right-hand side of the bar holds:
 
 - **Search** -- The magnifying glass (a **Search or jump to** field in the Folio and Pebble styles) opens the command palette (see [Searching the Guide](#searching-the-guide)) to find an account, payee, category, bill, security, report, setting or transaction from anywhere; the same box opens with **Ctrl+K** (**Cmd+K** on a Mac)

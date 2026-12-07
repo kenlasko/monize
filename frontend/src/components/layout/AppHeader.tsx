@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/Button';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { ActionHistoryPanel } from '@/components/layout/ActionHistoryPanel';
 import { HelpMenu } from '@/components/layout/HelpMenu';
+import { BackButton } from '@/components/layout/BackButton';
 import { MobileNavDrawer } from '@/components/layout/MobileNavDrawer';
 import { CollapsedHeaderTitleView } from '@/components/layout/CollapsedHeaderTitleView';
 import { HEADER_SURFACE_CLASS } from '@/components/layout/FloatingPageBar';
@@ -262,6 +263,7 @@ export function AppHeader() {
       <div className="px-4 sm:px-6 lg:px-12">
         <div className="flex justify-between h-16">
           <div className="flex items-center max-xl:min-w-0 max-xl:flex-1 max-xl:pr-2">
+            <BackButton />
             {collapsedTitle ? (
               <CollapsedHeaderTitleView content={collapsedTitle} />
             ) : (
