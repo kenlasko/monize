@@ -203,7 +203,9 @@
       "viewInAccountTitle": "[XX-Click to view in {name}-XX]",
       "splitWithCount": "[XX-Split ({count})-XX]",
       "overBudgetTitle": "[XX-Over budget: {percent} used ({spent} / {budgeted})-XX]",
-      "approachingLimitTitle": "[XX-Approaching limit: {percent} used ({remaining} remaining)-XX]"
+      "approachingLimitTitle": "[XX-Approaching limit: {percent} used ({remaining} remaining)-XX]",
+      "overBudgetTitleIn": "[XX-{name} is over budget: {percent} used ({spent} / {budgeted})-XX]",
+      "approachingLimitTitleIn": "[XX-{name} is approaching its limit: {percent} used ({remaining} remaining)-XX]"
     },
     "itemNamePlural": "[XX-transactions-XX]",
     "folio": {

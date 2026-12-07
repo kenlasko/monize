@@ -203,7 +203,9 @@
       "viewInAccountTitle": "Klicken, um in {name} anzuzeigen",
       "splitWithCount": "Aufgeteilt ({count})",
       "overBudgetTitle": "Budget überschritten: {percent} verbraucht ({spent} / {budgeted})",
-      "approachingLimitTitle": "Limit fast erreicht: {percent} verbraucht ({remaining} verbleibend)"
+      "approachingLimitTitle": "Limit fast erreicht: {percent} verbraucht ({remaining} verbleibend)",
+      "overBudgetTitleIn": "{name}: Budget überschritten, {percent} verbraucht ({spent} / {budgeted})",
+      "approachingLimitTitleIn": "{name}: Limit fast erreicht, {percent} verbraucht ({remaining} verbleibend)"
     },
     "itemNamePlural": "Buchungen",
     "folio": {

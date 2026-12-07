@@ -203,7 +203,9 @@
       "viewInAccountTitle": "Kliknij, aby wyświetlić w {name}",
       "splitWithCount": "Podzielona ({count})",
       "overBudgetTitle": "Przekroczono budżet: wykorzystano {percent} ({spent} / {budgeted})",
-      "approachingLimitTitle": "Zbliżasz się do limitu: wykorzystano {percent} (pozostało {remaining})"
+      "approachingLimitTitle": "Zbliżasz się do limitu: wykorzystano {percent} (pozostało {remaining})",
+      "overBudgetTitleIn": "{name}: Przekroczono budżet, wykorzystano {percent} ({spent} / {budgeted})",
+      "approachingLimitTitleIn": "{name}: Zbliżasz się do limitu, wykorzystano {percent} (pozostało {remaining})"
     },
     "itemNamePlural": "transakcji",
     "folio": {

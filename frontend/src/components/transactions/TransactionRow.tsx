@@ -848,6 +848,13 @@ export const TransactionRow = memo(function TransactionRow({
         ) : transaction.category ? (
           (() => {
             const budgetStatus = budgetStatusMap?.[transaction.category!.id];
+            // A subcategory a parent's line includes reads that line's
+            // figures; the tooltip names the line they belong to.
+            const budgetLineName =
+              budgetStatus?.lineCategoryId !== undefined &&
+              budgetStatus.lineCategoryId !== transaction.category!.id
+                ? (budgetStatus.lineCategoryName ?? null)
+                : null;
             // A partial figure (a row with no exchange rate) must not light an
             // over-budget or approaching-limit dot: a neutral dot says why.
             const budgetIndicator = budgetStatus && figuresUnknown(budgetStatus) && budgetStatus.budgeted > 0 ? (
@@ -866,15 +873,17 @@ export const TransactionRow = memo(function TransactionRow({
                 }`}
                 title={
                   budgetStatus.percentUsed > 100
-                    ? t('list.row.overBudgetTitle', {
+                    ? t(budgetLineName ? 'list.row.overBudgetTitleIn' : 'list.row.overBudgetTitle', {
                         percent: formatPercent(budgetStatus.percentUsed, 0),
                         spent: formatCurrency(budgetStatus.spent, transaction.currencyCode),
                         budgeted: formatCurrency(budgetStatus.budgeted, transaction.currencyCode),
+                        ...(budgetLineName ? { name: budgetLineName } : {}),
                       })
                     : budgetStatus.percentUsed >= 80
-                      ? t('list.row.approachingLimitTitle', {
+                      ? t(budgetLineName ? 'list.row.approachingLimitTitleIn' : 'list.row.approachingLimitTitle', {
                           percent: formatPercent(budgetStatus.percentUsed, 0),
                           remaining: formatCurrency(budgetStatus.remaining, transaction.currencyCode),
+                          ...(budgetLineName ? { name: budgetLineName } : {}),
                         })
                       : undefined
                 }

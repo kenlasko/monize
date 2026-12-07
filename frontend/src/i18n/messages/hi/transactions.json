@@ -203,7 +203,9 @@
       "viewInAccountTitle": "{name} में देखने के लिए क्लिक करें",
       "splitWithCount": "विभाजन ({count})",
       "overBudgetTitle": "बजट से अधिक: {percent} उपयोग किया गया ({spent} / {budgeted})",
-      "approachingLimitTitle": "सीमा के करीब: {percent} उपयोग किया गया ({remaining} शेष)"
+      "approachingLimitTitle": "सीमा के करीब: {percent} उपयोग किया गया ({remaining} शेष)",
+      "overBudgetTitleIn": "{name}: बजट से अधिक, {percent} उपयोग किया गया ({spent} / {budgeted})",
+      "approachingLimitTitleIn": "{name}: सीमा के करीब, {percent} उपयोग किया गया ({remaining} शेष)"
     },
     "itemNamePlural": "लेन-देन",
     "folio": {

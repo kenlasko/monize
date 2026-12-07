@@ -203,7 +203,9 @@
       "viewInAccountTitle": "{name} içinde görüntülemek için tıklayın",
       "splitWithCount": "Bölünmüş ({count})",
       "overBudgetTitle": "Bütçe aşıldı: {percent} kullanıldı ({spent} / {budgeted})",
-      "approachingLimitTitle": "Limite yaklaşılıyor: {percent} kullanıldı ({remaining} kaldı)"
+      "approachingLimitTitle": "Limite yaklaşılıyor: {percent} kullanıldı ({remaining} kaldı)",
+      "overBudgetTitleIn": "{name}: Bütçe aşıldı, {percent} kullanıldı ({spent} / {budgeted})",
+      "approachingLimitTitleIn": "{name}: Limite yaklaşılıyor, {percent} kullanıldı ({remaining} kaldı)"
     },
     "itemNamePlural": "işlemler",
     "folio": {

@@ -203,7 +203,9 @@
       "viewInAccountTitle": "點擊以在{name}中檢視",
       "splitWithCount": "分割（{count}）",
       "overBudgetTitle": "超出預算：已用 {percent}（{spent} / {budgeted}）",
-      "approachingLimitTitle": "接近上限：已用 {percent}（剩餘 {remaining}）"
+      "approachingLimitTitle": "接近上限：已用 {percent}（剩餘 {remaining}）",
+      "overBudgetTitleIn": "{name}：超出預算，已用 {percent}（{spent} / {budgeted}）",
+      "approachingLimitTitleIn": "{name}：接近上限，已用 {percent}（剩餘 {remaining}）"
     },
     "itemNamePlural": "筆交易",
     "folio": {

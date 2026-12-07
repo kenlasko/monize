@@ -203,7 +203,9 @@
       "viewInAccountTitle": "Klik om te bekijken in {name}",
       "splitWithCount": "Gesplitst ({count})",
       "overBudgetTitle": "Budget overschreden: {percent} gebruikt ({spent} / {budgeted})",
-      "approachingLimitTitle": "Limiet bijna bereikt: {percent} gebruikt ({remaining} resterend)"
+      "approachingLimitTitle": "Limiet bijna bereikt: {percent} gebruikt ({remaining} resterend)",
+      "overBudgetTitleIn": "{name}: Budget overschreden, {percent} gebruikt ({spent} / {budgeted})",
+      "approachingLimitTitleIn": "{name}: Limiet bijna bereikt, {percent} gebruikt ({remaining} resterend)"
     },
     "itemNamePlural": "transacties",
     "folio": {

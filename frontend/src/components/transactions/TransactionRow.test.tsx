@@ -451,6 +451,31 @@ describe('TransactionRow', () => {
     expect(document.querySelector('[title^="Approaching limit"]')).not.toBeNull();
   });
 
+  it('names the parent line a subcategory is counted in (issue #2910)', () => {
+    renderRow({
+      budgetStatusMap: {
+        c1: {
+          budgeted: 300,
+          spent: 360,
+          remaining: -60,
+          percentUsed: 120,
+          lineCategoryId: 'c-gifts',
+          lineCategoryName: 'Gifts and Donations',
+        } as any,
+      },
+    });
+    expect(document.querySelector('[title^="Gifts and Donations is over budget"]')).not.toBeNull();
+  });
+
+  it('keeps the plain title for the category\'s own line', () => {
+    renderRow({
+      budgetStatusMap: {
+        c1: { budgeted: 100, spent: 85, remaining: 15, percentUsed: 85, lineCategoryId: 'c1', lineCategoryName: 'Food' } as any,
+      },
+    });
+    expect(document.querySelector('[title^="Approaching limit"]')).not.toBeNull();
+  });
+
   it('renders dense density without normal extras', () => {
     renderRow({ density: 'dense' });
     // Dense uses 'C', 'R', 'V', circle for status; here Pending renders as circle

@@ -203,7 +203,9 @@
       "viewInAccountTitle": "Fai clic per visualizzare in {name}",
       "splitWithCount": "Suddivisa ({count})",
       "overBudgetTitle": "Budget superato: {percent} utilizzato ({spent} / {budgeted})",
-      "approachingLimitTitle": "Limite vicino: {percent} utilizzato ({remaining} rimanente)"
+      "approachingLimitTitle": "Limite vicino: {percent} utilizzato ({remaining} rimanente)",
+      "overBudgetTitleIn": "{name}: Budget superato, {percent} utilizzato ({spent} / {budgeted})",
+      "approachingLimitTitleIn": "{name}: Limite vicino, {percent} utilizzato ({remaining} rimanente)"
     },
     "itemNamePlural": "transazioni",
     "folio": {

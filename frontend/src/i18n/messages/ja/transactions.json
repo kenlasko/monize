@@ -203,7 +203,9 @@
       "viewInAccountTitle": "クリックして{name}で表示",
       "splitWithCount": "分割（{count}）",
       "overBudgetTitle": "予算超過：{percent} 使用（{spent} / {budgeted}）",
-      "approachingLimitTitle": "上限に近づいています：{percent} 使用（残り {remaining}）"
+      "approachingLimitTitle": "上限に近づいています：{percent} 使用（残り {remaining}）",
+      "overBudgetTitleIn": "{name}：予算超過、{percent} 使用（{spent} / {budgeted}）",
+      "approachingLimitTitleIn": "{name}：上限に近づいています、{percent} 使用（残り {remaining}）"
     },
     "itemNamePlural": "件の取引",
     "folio": {
