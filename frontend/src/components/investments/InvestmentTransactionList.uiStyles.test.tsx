@@ -288,6 +288,32 @@ describe('the brokerage register in Pebble on a desktop width (issue #2510)', ()
     expect(within(row).queryByText('Cleared')).toBeNull();
   });
 
+  it.each(['DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'CAPITAL_GAIN_LONG', 'RETURN_OF_CAPITAL'])(
+    'shows a %s as its total alone, never as "0 @ <amount>" (issue #2902)',
+    (action) => {
+      renderList([makeTx({ action, quantity: 0, price: 42.5, totalAmount: 42.5 })]);
+      const row = screen.getByTestId('pebble-trade-row');
+      expect(within(row).queryByText('@')).toBeNull();
+      expect(within(row).queryByText('0')).toBeNull();
+      expect(within(row).getAllByText('$42.50')).toHaveLength(1);
+    },
+  );
+
+  it('shows a SPLIT as its ratio alone, with no price', () => {
+    renderList([makeTx({ action: 'SPLIT', quantity: 2, price: null, totalAmount: 0 })]);
+    const row = screen.getByTestId('pebble-trade-row');
+    expect(within(row).getByText('2:1')).toBeInTheDocument();
+    expect(within(row).queryByText('@')).toBeNull();
+    expect(within(row).queryByText('-')).toBeNull();
+  });
+
+  it('keeps "<shares> @ <price>" on a reinvested dividend, which bought shares', () => {
+    renderList([makeTx({ action: 'REINVEST', quantity: 3, price: 20, totalAmount: 60 })]);
+    const row = screen.getByTestId('pebble-trade-row');
+    expect(within(row).getByText('3')).toBeInTheDocument();
+    expect(within(row).getByText('@')).toBeInTheDocument();
+  });
+
   it('draws the Today divider ahead of the first block dated today or earlier', () => {
     const { container } = renderList([makeTx({ id: 'f', transactionDate: '2024-01-20' }), ...DAYS]);
     const labels = Array.from(container.querySelectorAll('section')).map((s) => s.getAttribute('aria-label'));
