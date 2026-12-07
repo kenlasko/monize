@@ -171,9 +171,10 @@ and its three views unchanged.
    frame ("Line 14 is in the email's text but not in its HTML; see the Text
    view"). This happens mainly when a text-source profile reads a text part
    that the HTML does not contain.
-5. Drop every `<meta http-equiv>` of the email (a `refresh` to one of the
-   app's own addresses would load it in the same-origin frame with the
-   reader's cookies), serialize the document and pass it to the frame as
+5. Drop every `<meta http-equiv>` of the email, every `target` on its links,
+   areas and forms, and its own `<base>` (a `refresh`, or a click on a
+   `target="_self"` link, to one of the app's own addresses would load it in
+   the same-origin frame with the reader's cookies), serialize the document and pass it to the frame as
    `srcDoc`, behind the same CSP meta prefix as `buildEmailFrameDocument`.
 
 When the frame loads, and when the focused field changes, the editor rewrites

@@ -258,7 +258,11 @@ export function ParserLivePreview({
 
           {live.failure && (
             <div role="alert" className="space-y-2">
-              <p className="text-sm text-amber-800 dark:text-amber-200">{live.failure.refused ? t('refused') : t('failed')}</p>
+              <p className="text-sm text-amber-800 dark:text-amber-200">
+                {live.result === null
+                  ? t(live.failure.refused ? 'refusedFirst' : 'failedFirst')
+                  : t(live.failure.refused ? 'refused' : 'failed')}
+              </p>
               {!live.failure.refused && live.failure.message !== '' && (
                 <p className="text-xs text-amber-800 dark:text-amber-200">{live.failure.message}</p>
               )}

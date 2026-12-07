@@ -100,6 +100,24 @@ describe('markEmailHtml', () => {
     }
   });
 
+  it('drops every link target and the email’s own base, so a click cannot navigate the same-origin frame', () => {
+    const html =
+      '<base href="https://evil.example/" target="_self"><a href="/app/path" target="_self">a</a><a href="/x" target="_top">b</a><map><area href="/y" target="_self"></map><form target="_self"></form>';
+    const { html: out } = markEmailHtml(html, [], new Map());
+    const doc = parse(out);
+    expect(doc.querySelector('[target]')).toBeNull();
+    expect(doc.querySelector('base')).toBeNull();
+    expect(doc.querySelectorAll('a')).toHaveLength(2);
+  });
+
+  it('reads a <br> as the end of a line, as the server does', () => {
+    const { html: out, missing } = markEmailHtml('<td>Order<br>Total</td>', ['Order Total'], marksOf([
+      [1, [{ kind: 'value', field: 'total', start: 6, end: 11 }]],
+    ]));
+    expect(missing).toEqual([]);
+    expect(parse(out).querySelector('[data-mz-value]')?.textContent).toBe('Total');
+  });
+
   it('leaves the document as it was when nothing is marked', () => {
     const { html: out, missing } = markEmailHtml('<p>Hi</p>', ['Hi'], new Map());
     expect(missing).toEqual([]);

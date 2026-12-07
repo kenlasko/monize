@@ -107,6 +107,31 @@ describe('useParserLiveRead', () => {
     expect(result.current.failure).toMatchObject({ refused: true, message: expect.stringContaining('capture_missing') });
   });
 
+  it('forgets a failure once the same version is read again, and is pending while it is', async () => {
+    const retried = deferred<unknown>();
+    api.read
+      .mockRejectedValueOnce(new Error('Network Error'))
+      .mockReturnValueOnce(new Promise(() => {}))
+      .mockReturnValueOnce(retried.promise);
+    const { result, rerender } = renderHook(({ d }) => useParserLiveRead(d, 'r-1', ''), {
+      initialProps: { d: def('K {amount}') },
+    });
+    await advance(LIVE_READ_DELAY_MS);
+    expect(result.current.failure).not.toBeNull();
+    // Typed a character and took it back: the same version is asked for again.
+    rerender({ d: def('K2 {amount}') });
+    await advance(LIVE_READ_DELAY_MS);
+    rerender({ d: def('K {amount}') });
+    await advance(LIVE_READ_DELAY_MS);
+    expect(result.current.failure).toBeNull();
+    expect(result.current.pending).toBe(true);
+    await act(async () => {
+      retried.resolve(reading('K'));
+    });
+    expect(result.current.current).toBe(true);
+    expect(result.current.failure).toBeNull();
+  });
+
   it('reports a request that failed as a failure, never as nothing read', async () => {
     api.read.mockRejectedValue(new Error('Network Error'));
     const { result } = renderHook(() => useParserLiveRead(def('A {amount}'), 'r-1', ''));

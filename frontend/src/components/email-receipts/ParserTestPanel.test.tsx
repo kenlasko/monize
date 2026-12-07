@@ -241,6 +241,12 @@ describe('ParserTestPanel', () => {
     expect(screen.queryByText('Transaction match')).not.toBeInTheDocument();
   });
 
+  it('never asks for an email when one is chosen, even one it cannot name', async () => {
+    await renderPanel({ initial: 'r-unknown' });
+    expect(screen.queryByText(/Choose an email in the preview/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Test' })).toBeEnabled();
+  });
+
   it('tests the email it is given as soon as it has one', async () => {
     await renderPanel({ initial: 'r-2' });
     expect(screen.getByRole('button', { name: 'Test' })).toBeEnabled();

@@ -234,7 +234,7 @@ function ParserEditorForm({
   const [serverFields, setServerFields] = useState<ProfileFieldProblem[]>([]);
   const saveErrorRef = useRef<HTMLDivElement>(null);
   // The email the profile is tried on: the preview shows it and the Test panel tests it.
-  const { receipts, loadFailed: receiptsFailed } = useStoredReceiptChoices();
+  const { receipts, loadFailed: receiptsFailed } = useStoredReceiptChoices(initialReceiptId);
   const [receiptId, setReceiptId] = useState(initialReceiptId ?? '');
   const chosenReceipt = receipts?.find((receipt) => receipt.id === receiptId);
   // The field being edited, as the preview's marks name it; null while the focus is on an input that reads nothing.

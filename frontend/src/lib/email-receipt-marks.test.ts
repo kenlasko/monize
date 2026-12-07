@@ -119,6 +119,15 @@ describe('the header marks', () => {
     ]);
   });
 
+  it('marks nothing in a subject whose length lower-casing changes, rather than marking the wrong letters', () => {
+    expect(subjectMarks('\u0130ade Order 123', ['order'])).toEqual([]);
+  });
+
+  it('compares domains as the server does, trailing dots dropped', () => {
+    expect(senderMark('a@shop.example', ['shop.example.'])).not.toBeNull();
+    expect(senderMark('a@shop.example.', ['shop.example'])).not.toBeNull();
+  });
+
   it('marks the sender’s domain when a profile domain or its parent covers it', () => {
     expect(senderMark('a@mail.shop.example', ['shop.example'])).toEqual({ kind: 'value', field: 'sender', start: 2, end: 19 });
     expect(senderMark('a@shop.example', ['SHOP.example'])).not.toBeNull();

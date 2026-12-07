@@ -33,6 +33,8 @@ interface EmailPreviewFrameProps {
  */
 export function EmailPreviewFrame({ html, title, focusField, scrollRequest = 0 }: EmailPreviewFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null);
+  // Where the reader had scrolled the email: a reload (the marks moved) with no field to go to returns there.
+  const readerScroll = useRef(0);
   // The focus rules start empty: a change of field rewrites them in place, never the document.
   const srcDoc = useMemo(
     () =>
@@ -40,15 +42,19 @@ export function EmailPreviewFrame({ html, title, focusField, scrollRequest = 0 }
     [html],
   );
 
-  const applyFocus = useCallback((scroll: boolean) => {
+  const applyFocus = useCallback((scroll: boolean, reloaded = false) => {
     const doc = frameRef.current?.contentDocument;
     if (!doc) return;
     const style = doc.getElementById(FOCUS_STYLE_ID);
     if (style) style.textContent = focusStyles(focusField);
-    if (!scroll || focusField === null) return;
-    const target = doc.querySelector(focusSelector(focusField));
     const scroller = doc.scrollingElement;
-    if (!target || !scroller || typeof scroller.scrollTo !== 'function') return;
+    if (!scroller || typeof scroller.scrollTo !== 'function') return;
+    const target = scroll && focusField !== null ? doc.querySelector(focusSelector(focusField)) : null;
+    if (!target) {
+      // Nothing to bring into view: a new document goes back to where the reader was.
+      if (reloaded) scroller.scrollTo({ top: readerScroll.current, behavior: 'auto' });
+      return;
+    }
     // The frame's own document scrolls, not `scrollIntoView`, which would scroll the dialog around it too.
     const rect = target.getBoundingClientRect();
     const height = doc.defaultView?.innerHeight ?? 0;
@@ -72,7 +78,13 @@ export function EmailPreviewFrame({ html, title, focusField, scrollRequest = 0 }
       srcDoc={srcDoc}
       referrerPolicy="no-referrer"
       // A new document (the pattern being typed moved the marks) starts without the focus rules.
-      onLoad={() => applyFocus(true)}
+      onLoad={() => {
+        applyFocus(true, true);
+        const doc = frameRef.current?.contentDocument;
+        doc?.addEventListener('scroll', () => {
+          readerScroll.current = doc.scrollingElement?.scrollTop ?? 0;
+        });
+      }}
       className="h-[28rem] w-full resize-y rounded-lg border border-gray-200 bg-white dark:border-gray-700 lg:h-[calc(100dvh-16rem)]"
     />
   );

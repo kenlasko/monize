@@ -82,10 +82,14 @@ export function buildLineMarks(trace: ReceiptTrace | ReceiptTradeTrace | undefin
  */
 export function subjectMarks(subject: string, words: readonly string[]): LineMark[] {
   const haystack = subject.toLowerCase();
+  // Lower-casing can change a string's length (a Turkish "İ"); offsets into the
+  // folded copy would then miss the subject as shown, so nothing is marked
+  // (the server's capture offsets are withheld by the same rule).
+  if (haystack.length !== subject.length) return [];
   const out: LineMark[] = [];
   for (const word of words) {
     const needle = word.trim().toLowerCase();
-    if (needle === '') continue;
+    if (needle === '' || needle.length !== word.trim().length) continue;
     for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + needle.length)) {
       out.push({ kind: 'value', field: SUBJECT_FIELD, start: at, end: at + needle.length });
     }
@@ -101,9 +105,10 @@ export function subjectMarks(subject: string, words: readonly string[]): LineMar
 export function senderMark(address: string, domains: readonly string[]): LineMark | null {
   const at = address.lastIndexOf('@');
   if (at === -1) return null;
-  const domain = address.slice(at + 1).toLowerCase();
+  // As the server compares them (`normalizeDomain`): trimmed, lower-cased, no trailing dot.
+  const domain = address.slice(at + 1).trim().toLowerCase().replace(/\.+$/, '');
   const covered = domains.some((entry) => {
-    const wanted = entry.trim().toLowerCase();
+    const wanted = entry.trim().toLowerCase().replace(/\.+$/, '');
     return wanted !== '' && (domain === wanted || domain.endsWith(`.${wanted}`));
   });
   return covered ? { kind: 'value', field: SENDER_FIELD, start: at + 1, end: address.length } : null;

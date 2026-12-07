@@ -57,11 +57,16 @@ export function useParserLiveRead(
     latestKey.current = key;
     if (key === '' || definition === null) return;
     const controller = new AbortController();
+    // A failure is about one attempt: a new attempt for the same key (the form typed away and back) clears it.
+    const clearFailure = () => setFailure((previous) => (previous !== null && previous.key === key ? null : previous));
     const timer = setTimeout(() => {
+      clearFailure();
       emailReceiptsApi.parsers
         .read({ definition, receiptId, ...(payeeId !== '' ? { payeeId } : {}) }, controller.signal)
         .then((result) => {
-          if (latestKey.current === key) setAnswer({ key, result });
+          if (latestKey.current !== key) return;
+          clearFailure();
+          setAnswer({ key, result });
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted || latestKey.current !== key) return;

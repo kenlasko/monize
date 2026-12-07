@@ -46,6 +46,9 @@ export const BLOCK_ELEMENTS: ReadonlySet<string> = new Set(
   ].map((tag) => tag.toUpperCase()),
 );
 
+/** The line-ending elements that never contain text. */
+const VOID_BREAKS = new Set(['BR', 'HR']);
+
 function blockOf(node: Node): Element | null {
   for (let at = node.parentElement; at !== null; at = at.parentElement) {
     if (BLOCK_ELEMENTS.has(at.tagName)) return at;
@@ -85,18 +88,26 @@ function isSkipped(node: Node): boolean {
 function foldDocument(doc: Document): Folded {
   const out: Folded = { text: '', nodes: [], offsets: [] };
   const parts: string[] = [];
-  const walker = doc.createTreeWalker(doc.body ?? doc.documentElement, NodeFilter.SHOW_TEXT);
+  const walker = doc.createTreeWalker(doc.body ?? doc.documentElement, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   let lastWasSpace = true;
   let lastBlock: Element | null | undefined;
-  for (let node = walker.nextNode() as Text | null; node !== null; node = walker.nextNode() as Text | null) {
+  const separate = () => {
+    if (lastWasSpace) return;
+    parts.push(' ');
+    out.nodes.push(null);
+    out.offsets.push(0);
+    lastWasSpace = true;
+  };
+  for (let current = walker.nextNode(); current !== null; current = walker.nextNode()) {
+    // A void element that ends a line (`<br>`, `<hr>`) holds no text, so no text node has it as a block.
+    if (current.nodeType === Node.ELEMENT_NODE) {
+      if (VOID_BREAKS.has((current as Element).tagName)) separate();
+      continue;
+    }
+    const node = current as Text;
     if (isSkipped(node)) continue;
     const block = blockOf(node);
-    if (lastBlock !== undefined && block !== lastBlock && !lastWasSpace) {
-      parts.push(' ');
-      out.nodes.push(null);
-      out.offsets.push(0);
-      lastWasSpace = true;
-    }
+    if (lastBlock !== undefined && block !== lastBlock) separate();
     lastBlock = block;
     const data = node.data;
     for (let i = 0; i < data.length; i++) {
@@ -291,7 +302,8 @@ export function markEmailHtml(html: string, lines: readonly string[], marks: Lin
 }
 
 /**
- * Every `<meta http-equiv>` of the email is dropped. The preview frame is
+ * Every `<meta http-equiv>` of the email is dropped, and every way it has to
+ * name where a link opens. The preview frame is
  * same-origin (`EmailPreviewFrame`), so a `refresh` to one of this app's own
  * addresses would load it in the frame with the reader's cookies, which an
  * opaque-origin frame never sends. The frame's own policy meta comes before
@@ -299,6 +311,12 @@ export function markEmailHtml(html: string, lines: readonly string[], marks: Lin
  */
 function dropPragmas(doc: Document): void {
   for (const meta of doc.querySelectorAll('meta[http-equiv]')) meta.remove();
+  // A link's own target (`_self`) would navigate the frame itself to the
+  // address, cookies included; without one, the frame's `<base target="_blank">`
+  // applies and the sandbox, which allows no popups, opens nothing. The email's
+  // own `<base>` goes too, so nothing of the email decides where a link points.
+  for (const element of doc.querySelectorAll('a[target], area[target], form[target]')) element.removeAttribute('target');
+  for (const base of doc.querySelectorAll('base')) base.remove();
 }
 
 function serialize(doc: Document): string {

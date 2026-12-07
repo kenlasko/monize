@@ -485,6 +485,8 @@
       },
       "refused": "[XX-The marks are from an earlier version of the profile: the server cannot read it as it is now.-XX]",
       "failed": "[XX-The email could not be read again, so the marks are from an earlier version of the profile.-XX]",
+      "refusedFirst": "[XX-The server cannot read the profile as it is now, so nothing is marked yet.-XX]",
+      "failedFirst": "[XX-The email could not be read with the profile, so nothing is marked yet.-XX]",
       "emailFailed": "[XX-This email could not be loaded.-XX]",
       "frameTitle": "[XX-The email with what the profile reads marked-XX]",
       "missingLines": "[XX-{count, plural, one {Line {lines} is} other {Lines {lines} are}} marked in the Text view only: the HTML of this email does not hold {count, plural, one {it} other {them}}.-XX]",

@@ -83,9 +83,11 @@ export function ParserTestPanel({ definition, payeeId, receiptId, receipt, categ
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <p className="min-w-0 flex-1 break-words text-sm text-gray-700 dark:text-gray-300">
-          {receipt
-            ? t('testing', { subject: receipt.subject, sender: receipt.fromAddress, date: formatDate(receipt.effectiveDate) })
-            : t('chooseInPreview')}
+          {receiptId === ''
+            ? t('chooseInPreview')
+            : receipt
+              ? t('testing', { subject: receipt.subject, sender: receipt.fromAddress, date: formatDate(receipt.effectiveDate) })
+              : null}
         </p>
         <Button
           type="button"

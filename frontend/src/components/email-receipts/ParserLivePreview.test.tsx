@@ -188,6 +188,21 @@ describe('ParserLivePreview', () => {
     expect(screen.getByTitle('The email with what the profile reads marked').getAttribute('srcdoc')).toContain('data-mz-value="total"');
   });
 
+  it('says nothing is marked yet when the very first read is refused, without speaking of earlier marks', async () => {
+    api.read.mockRejectedValue(
+      new AxiosError('Bad Request', '400', undefined, undefined, {
+        status: 400,
+        statusText: 'Bad Request',
+        data: { message: 'The parser definition is not valid: total[0]: capture_missing' },
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      }),
+    );
+    await renderPreview();
+    expect(screen.getByText('The server cannot read the profile as it is now, so nothing is marked yet.')).toBeInTheDocument();
+    expect(screen.queryByText(/earlier version/)).not.toBeInTheDocument();
+  });
+
   it('says when this profile would not read the email at all', async () => {
     api.read.mockResolvedValue({ parsed: PARSED_RECEIPT, trace, outcome: 'skip_line' });
     await renderPreview();

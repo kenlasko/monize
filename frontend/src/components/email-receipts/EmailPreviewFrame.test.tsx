@@ -58,6 +58,27 @@ describe('EmailPreviewFrame', () => {
     expect(doc.getElementById(FOCUS_STYLE_ID)?.textContent).toBe('');
   });
 
+  it('returns a reloaded email to where the reader had scrolled when no field is focused', async () => {
+    render(<EmailPreviewFrame html="<p>x</p>" title="Email" focusField={null} />);
+    const frame = screen.getByTitle('Email') as HTMLIFrameElement;
+    const { doc, scrollTo } = fillFrame(frame);
+    await act(async () => {
+      fireEvent.load(frame);
+    });
+    // The reader scrolls the email.
+    (doc.scrollingElement as unknown as { scrollTop: number }).scrollTop = 420;
+    await act(async () => {
+      doc.dispatchEvent(new Event('scroll'));
+    });
+    // The marks moved: the frame loads a new document, which starts at the top.
+    const next = fillFrame(frame);
+    await act(async () => {
+      fireEvent.load(frame);
+    });
+    expect(next.scrollTo).toHaveBeenLastCalledWith({ top: 420, behavior: 'auto' });
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
+  });
+
   it('does nothing when the focused field marked nothing', async () => {
     const { rerender } = render(<EmailPreviewFrame html="<p>x</p>" title="Email" focusField={null} />);
     const frame = screen.getByTitle('Email') as HTMLIFrameElement;
