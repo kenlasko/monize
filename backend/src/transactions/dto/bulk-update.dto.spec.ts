@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { validate, ValidationError } from "class-validator";
 import { plainToInstance } from "class-transformer";
-import { BulkUpdateDto } from "./bulk-update.dto";
+import { BulkUpdateDto, MAX_FILTER_IDS } from "./bulk-update.dto";
 
 function buildDto(data: any): BulkUpdateDto {
   return plainToInstance(BulkUpdateDto, data, {
@@ -146,9 +146,18 @@ describe("BulkUpdateDto filter fields", () => {
   // Every request-supplied array is bounded; these three id lists and the
   // tags a bulk update sets were not.
   it.each([
-    ["accountIds", { filters: { accountIds: Array(1001).fill(uuid) } }],
-    ["categoryIds", { filters: { categoryIds: Array(1001).fill(uuid) } }],
-    ["payeeIds", { filters: { payeeIds: Array(1001).fill(uuid) } }],
+    [
+      "accountIds",
+      { filters: { accountIds: Array(MAX_FILTER_IDS + 1).fill(uuid) } },
+    ],
+    [
+      "categoryIds",
+      { filters: { categoryIds: Array(MAX_FILTER_IDS + 1).fill(uuid) } },
+    ],
+    [
+      "payeeIds",
+      { filters: { payeeIds: Array(MAX_FILTER_IDS + 1).fill(uuid) } },
+    ],
     ["tagIds (set)", { tagIds: Array(101).fill(uuid) }],
   ])("bounds %s", async (_name, body) => {
     const dto = buildDto({ mode: "filter", description: "x", ...body });
@@ -160,9 +169,9 @@ describe("BulkUpdateDto filter fields", () => {
     const dto = buildDto({
       mode: "filter",
       filters: {
-        accountIds: Array(1000).fill(uuid),
-        categoryIds: [...Array(999).fill(uuid), "uncategorized"],
-        payeeIds: Array(1000).fill(uuid),
+        accountIds: Array(MAX_FILTER_IDS).fill(uuid),
+        categoryIds: [...Array(MAX_FILTER_IDS - 1).fill(uuid), "uncategorized"],
+        payeeIds: Array(MAX_FILTER_IDS).fill(uuid),
       },
       tagIds: Array(100).fill(uuid),
     });

@@ -82,7 +82,7 @@ class ReportCategoryScopeDto extends RegisterNarrowingFiltersDto {
 }
 
 /** Upper bound on an id list in the bulk filter. */
-const MAX_FILTER_IDS = 1000;
+export const MAX_FILTER_IDS = 10_000;
 
 /**
  * The register's filters for a select-all ("filter" mode) bulk command. Every
