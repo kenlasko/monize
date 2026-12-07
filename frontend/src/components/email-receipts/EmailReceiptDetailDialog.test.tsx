@@ -4,7 +4,7 @@ import { render, screen, fireEvent, act, within } from '@/test/render';
 import { EmailReceiptDetailDialog } from './EmailReceiptDetailDialog';
 import { makeDetail, PARSED_DIVIDEND, PARSED_RECEIPT, PARSED_TRADE } from './email-receipts-fixtures';
 
-const api = vi.hoisted(() => ({ get: vi.fn(), link: vi.fn() }));
+const api = vi.hoisted(() => ({ get: vi.fn(), link: vi.fn(), attachPdfs: vi.fn() }));
 const txApi = vi.hoisted(() => ({ getAll: vi.fn() }));
 vi.mock('@/lib/email-receipts-api', () => ({ emailReceiptsApi: { receipts: api } }));
 const cache = vi.hoisted(() => ({ clearAllCache: vi.fn() }));
@@ -66,6 +66,30 @@ describe('EmailReceiptDetailDialog', () => {
         { id: 'tx-p', transactionDate: '2026-09-02', payeeName: 'Allegro', amount: '-25.0000', currencyCode: 'USD', description: null, isTransfer: false, isVoid: false },
       ],
       pagination: { page: 1, limit: 50, total: 1, totalPages: 1, hasMore: false },
+    });
+  });
+
+  describe("the email's PDFs", () => {
+    it('shows what became of them, and reloads the email after Attach again', async () => {
+      api.get.mockResolvedValue(
+        makeDetail({ displayState: 'applied', pdfCount: 1, attachmentsStatus: 'unavailable', attachmentsReason: 'message_gone' }),
+      );
+      api.attachPdfs.mockResolvedValue({ busy: false, attached: 0 });
+      await renderDialog();
+      const section = screen.getByRole('region', { name: 'PDF attachments' });
+      expect(section).toHaveTextContent(/no longer in the mailbox/);
+      await act(async () => {
+        fireEvent.click(within(section).getByRole('button', { name: 'Attach again' }));
+      });
+      expect(api.attachPdfs).toHaveBeenCalledWith('r-1');
+      expect(api.get).toHaveBeenCalledTimes(2);
+      expect(onChanged).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not shown for a trade email, whose investment transaction takes no attachment', async () => {
+      api.get.mockResolvedValue(makeDetail({ isTrade: true, pdfCount: 1, attachmentsStatus: null }));
+      await renderDialog();
+      expect(screen.queryByRole('region', { name: 'PDF attachments' })).not.toBeInTheDocument();
     });
   });
 

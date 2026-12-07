@@ -64,6 +64,7 @@ describe('MailboxForm', () => {
         aiMode: 'off',
         autoApply: false,
         profileProposalsCountTowardAiLimit: true,
+        attachPdfs: true,
       });
       expect(onSaved).toHaveBeenCalledWith(makeMailbox());
       expect(toast.success).toHaveBeenCalledWith('Mailbox saved');
@@ -160,6 +161,17 @@ describe('MailboxForm', () => {
       await click(toggle);
       await click(screen.getByRole('button', { name: 'Save mailbox' }));
       expect(api.upsert.mock.calls[0][0]).toMatchObject({ profileProposalsCountTowardAiLimit: false });
+    });
+
+    it('saves the switch that attaches approved emails\' PDFs, on by default', async () => {
+      api.upsert.mockResolvedValue(makeMailbox({ attachPdfs: false }));
+      await renderForm(makeMailbox());
+      const toggle = screen.getByRole('switch', { name: 'Attach PDF receipts to the transaction after approval' });
+      expect(toggle).toBeChecked();
+      await click(toggle);
+      await click(screen.getByRole('button', { name: 'Save mailbox' }));
+      expect(api.upsert.mock.calls[0][0]).toMatchObject({ attachPdfs: false });
+      expect(screen.getByRole('switch', { name: 'Attach PDF receipts to the transaction after approval' })).not.toBeChecked();
     });
 
     it('explains the limit switch in its tooltip, and that every proposal still waits for approval', async () => {

@@ -51,6 +51,7 @@ export function OAuthMailboxPanel({ mailbox, providers, onChanged }: OAuthMailbo
     aiMode: mailbox.aiMode,
     autoApply: mailbox.autoApply,
     profileProposalsCountTowardAiLimit: mailbox.profileProposalsCountTowardAiLimit,
+    attachPdfs: mailbox.attachPdfs,
   });
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -62,7 +63,8 @@ export function OAuthMailboxPanel({ mailbox, providers, onChanged }: OAuthMailbo
     settings.enabled !== baseline.enabled ||
     settings.aiMode !== baseline.aiMode ||
     settings.autoApply !== baseline.autoApply ||
-    settings.profileProposalsCountTowardAiLimit !== baseline.profileProposalsCountTowardAiLimit;
+    settings.profileProposalsCountTowardAiLimit !== baseline.profileProposalsCountTowardAiLimit ||
+    settings.attachPdfs !== baseline.attachPdfs;
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -79,6 +81,7 @@ export function OAuthMailboxPanel({ mailbox, providers, onChanged }: OAuthMailbo
         ...(settings.profileProposalsCountTowardAiLimit !== baseline.profileProposalsCountTowardAiLimit
           ? { profileProposalsCountTowardAiLimit: settings.profileProposalsCountTowardAiLimit }
           : {}),
+        ...(settings.attachPdfs !== baseline.attachPdfs ? { attachPdfs: settings.attachPdfs } : {}),
       });
       setBaseline(saved);
       setSettings({
@@ -87,6 +90,7 @@ export function OAuthMailboxPanel({ mailbox, providers, onChanged }: OAuthMailbo
         aiMode: saved.aiMode,
         autoApply: saved.autoApply,
         profileProposalsCountTowardAiLimit: saved.profileProposalsCountTowardAiLimit,
+        attachPdfs: saved.attachPdfs,
       });
       onChanged(saved);
       toast.success(t('saved'));

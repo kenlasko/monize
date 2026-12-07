@@ -65,6 +65,23 @@ export const EMAIL_RECEIPT_DISPLAY_STATES = [
 ] as const;
 export type EmailReceiptDisplayState = (typeof EMAIL_RECEIPT_DISPLAY_STATES)[number];
 
+/**
+ * How attaching an approved email's PDFs to its transaction ended
+ * (docs/future-plans/email-receipt-attachments.md section 5): `pending` waits
+ * for the mailbox, the other four are final until "Attach again".
+ */
+export const EMAIL_RECEIPT_ATTACHMENTS_STATUSES = ['pending', 'attached', 'partial', 'unavailable', 'failed'] as const;
+export type EmailReceiptAttachmentsStatus = (typeof EMAIL_RECEIPT_ATTACHMENTS_STATUSES)[number];
+
+/** Why an attach step ended `partial`, `unavailable` or `failed`. */
+export const EMAIL_RECEIPT_ATTACHMENTS_REASONS = [
+  'message_gone',
+  'attachment_cap',
+  'part_rejected',
+  'mailbox_unreachable',
+] as const;
+export type EmailReceiptAttachmentsReason = (typeof EMAIL_RECEIPT_ATTACHMENTS_REASONS)[number];
+
 export const EMAIL_RECEIPT_PARSER_STATUSES = ['draft', 'approved'] as const;
 export type EmailReceiptParserStatus = (typeof EMAIL_RECEIPT_PARSER_STATUSES)[number];
 
@@ -156,6 +173,8 @@ export interface EmailReceiptMailbox {
    * limit when it is confirmed. The user's own switch; an AI-built proposal always counts.
    */
   profileProposalsCountTowardAiLimit: boolean;
+  /** Whether an approved email's PDF parts are attached to its transaction (default on). */
+  attachPdfs: boolean;
   passwordSet: boolean;
   encryptionConfigured: boolean;
   authMethod: EmailReceiptAuthMethod;
@@ -182,6 +201,8 @@ export interface UpsertEmailReceiptMailboxPayload {
   autoApply: boolean;
   /** Omit to keep the stored value. */
   profileProposalsCountTowardAiLimit?: boolean;
+  /** Omit to keep the stored value. */
+  attachPdfs?: boolean;
 }
 
 /** `PATCH /email-receipts/mailbox/settings`: the settings an OAuth mailbox has. */
@@ -191,6 +212,7 @@ export interface UpdateEmailReceiptMailboxSettingsPayload {
   aiMode?: EmailReceiptAiMode;
   autoApply?: boolean;
   profileProposalsCountTowardAiLimit?: boolean;
+  attachPdfs?: boolean;
 }
 
 /** `POST /email-receipts/mailbox/test`: a draft; a field left out is read from the stored mailbox. */
@@ -217,6 +239,14 @@ export interface EmailReceiptPollResult {
   /** Stored emails the pipeline acted on. */
   processed: number;
   error?: string;
+}
+
+/** `POST /email-receipts/:id/attach-pdfs`. */
+export interface EmailReceiptAttachPdfsResult {
+  /** A poll held the mailbox: the step runs on the next one. */
+  busy: boolean;
+  /** PDFs this run attached, across every email it was due for. */
+  attached: number;
 }
 
 /** Why one uploaded archive file was refused; `null` on a file that was read. */
@@ -396,6 +426,17 @@ export interface EmailReceiptListItem {
   transaction: EmailReceiptTransactionSummary | null;
   /** A trade email's ledger row; null for every other email and for a trade email that accounts for none yet. Absent from a server that predates it. */
   investmentTransaction?: EmailReceiptInvestmentSummary | null;
+  /**
+   * How many PDF parts the email's manifest records: `null` when none was
+   * recorded (an archive import, a mailbox with PDF attachments off, an email
+   * stored before they existed), which is never attached; 0 when it has none.
+   * Absent from an older server, which reads as null.
+   */
+  pdfCount?: number | null;
+  /** How attaching the PDFs after approval ended; null while it has not run. */
+  attachmentsStatus?: EmailReceiptAttachmentsStatus | null;
+  /** Why it ended `partial`, `unavailable` or `failed`; else null. */
+  attachmentsReason?: EmailReceiptAttachmentsReason | null;
   createdAt: string;
 }
 

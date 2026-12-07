@@ -96,7 +96,9 @@
       "autoApplyLabel": "Apply proposals automatically",
       "autoApplyHelp": "Off by default. A proposal whose item categories the AI chose always waits for your approval. A proposal is applied without asking only when all of these hold: an approved profile read the whole email, the transaction was found by an order number or a reference, or by exact amount and payee, with a single candidate, and the proposal adds up to the cent. A trade confirmation is booked without asking only when its trade profile is approved, it read the whole trade, the price agrees with the shares and the total (a cash dividend that states only its amount has nothing to check), and your ledger does not already hold a matching trade. Everything else waits for your approval.",
       "profileLimitLabel": "Count profile proposals toward the daily AI limit",
-      "profileLimitHelp": "On by default: an edit a profile proposes from an email is counted in the daily limit of AI-proposed changes, like any other AI proposal. Turn it off when a large batch of stored emails would otherwise use the limit up. Only proposals from profiles are exempt; every proposal still waits for your approval."
+      "profileLimitHelp": "On by default: an edit a profile proposes from an email is counted in the daily limit of AI-proposed changes, like any other AI proposal. Turn it off when a large batch of stored emails would otherwise use the limit up. Only proposals from profiles are exempt; every proposal still waits for your approval.",
+      "attachPdfsLabel": "Attach PDF receipts to the transaction after approval",
+      "attachPdfsHelp": "On by default: once you approve an email's proposal, the PDFs it carries (an invoice, an order confirmation) are read again from the mailbox and attached to the transaction. Only emails read while this is on are attached; turning it off attaches nothing new."
     },
     "status": {
       "lastPolled": "Last poll",
@@ -1096,7 +1098,24 @@
     "aiTradeHeading": "Trade the AI agent proposes",
     "aiTradeReader": "None: the AI agent reads it as a trade",
     "noAiTradeTransaction": "None yet: the trade is booked when you approve the AI agent's proposal.",
-    "tradeProposalHeading": "What its proposal would book"
+    "tradeProposalHeading": "What its proposal would book",
+    "pdfs": {
+      "heading": "PDF attachments",
+      "beforeApproval": "{count, plural, one {This email carries # PDF. It is attached to the transaction once you approve the proposal.} other {This email carries # PDFs. They are attached to the transaction once you approve the proposal.}}",
+      "waiting": "{count, plural, one {Waiting for the mailbox: the email's PDF is attached to the transaction at the next mailbox check.} other {Waiting for the mailbox: the email's # PDFs are attached to the transaction at the next mailbox check.}}",
+      "attached": "{count, plural, one {The email's PDF is attached to the transaction.} other {The email's # PDFs are attached to the transaction.}}",
+      "reasons": {
+        "attachment_cap": "Not every PDF was attached: the transaction already holds as many attachments as it can. Remove one of its attachments, then press Attach again.",
+        "part_rejected": "Not every PDF was attached: a file was over 10 MB, was not a PDF, or no longer matched the email as it was first read. Download it from the email and attach it to the transaction by hand.",
+        "message_gone": "The email is no longer in the mailbox (deleted or moved), so its PDFs could not be read again. Download them from the email and attach them to the transaction by hand, or put the email back and press Attach again.",
+        "mailbox_unreachable": "The mailbox could not be reached after several attempts, so the PDFs were not attached. Check the mailbox's connection, then press Attach again."
+      },
+      "reasonUnknown": "Not every PDF was attached ({reason}).",
+      "attachAgain": "Attach again",
+      "attachRan": "The mailbox was read again; this email shows the outcome.",
+      "attachBusy": "The mailbox is being checked right now; the PDFs are attached when that check finishes.",
+      "attachFailed": "The PDFs could not be attached again."
+    }
   },
   "picker": {
     "heading": "Choose the transaction",

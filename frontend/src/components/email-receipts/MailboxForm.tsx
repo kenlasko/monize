@@ -56,6 +56,7 @@ export function MailboxForm({ mailbox, onSaved }: MailboxFormProps) {
     aiMode: mailbox?.aiMode ?? 'off',
     autoApply: mailbox?.autoApply ?? false,
     profileProposalsCountTowardAiLimit: mailbox?.profileProposalsCountTowardAiLimit ?? true,
+    attachPdfs: mailbox?.attachPdfs ?? true,
   });
 
   const [isSaving, setIsSaving] = useState(false);
@@ -80,7 +81,8 @@ export function MailboxForm({ mailbox, onSaved }: MailboxFormProps) {
     settings.enabled !== view.enabled ||
     settings.aiMode !== view.aiMode ||
     settings.autoApply !== view.autoApply ||
-    settings.profileProposalsCountTowardAiLimit !== view.profileProposalsCountTowardAiLimit;
+    settings.profileProposalsCountTowardAiLimit !== view.profileProposalsCountTowardAiLimit ||
+    settings.attachPdfs !== view.attachPdfs;
   const canSave = hasLogin && isDirty && !(passwordRequired && !hasPassword);
 
   const applyView = (next: EmailReceiptMailbox) => {
@@ -98,6 +100,7 @@ export function MailboxForm({ mailbox, onSaved }: MailboxFormProps) {
       aiMode: next.aiMode,
       autoApply: next.autoApply,
       profileProposalsCountTowardAiLimit: next.profileProposalsCountTowardAiLimit,
+      attachPdfs: next.attachPdfs,
     });
   };
 
@@ -114,6 +117,7 @@ export function MailboxForm({ mailbox, onSaved }: MailboxFormProps) {
       aiMode: settings.aiMode,
       autoApply: settings.autoApply,
       profileProposalsCountTowardAiLimit: settings.profileProposalsCountTowardAiLimit,
+      attachPdfs: settings.attachPdfs,
     };
     setIsSaving(true);
     setSaveError(null);

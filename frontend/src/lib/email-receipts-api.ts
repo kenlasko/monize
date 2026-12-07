@@ -4,6 +4,7 @@ import { receiptSearchParams } from './receipt-search';
 import { AI_REVIEW_APPROVE_BATCH_MAX } from '@/types/email-receipts';
 import type {
   EmailReceiptApproveResult,
+  EmailReceiptAttachPdfsResult,
   EmailReceiptBulkApprovable,
   EmailReceiptBulkFilter,
   EmailReceiptBulkPayload,
@@ -344,6 +345,17 @@ export const emailReceiptsApi = {
 
     remove: async (id: string): Promise<void> => {
       await apiClient.delete(`${RECEIPTS}/${id}`);
+    },
+
+    /**
+     * "Attach again": set a `partial`, `unavailable` or `failed` attach outcome
+     * back to pending and run the attach step now. `busy` means a poll held the
+     * mailbox, so the step waits for the next one; `attached` counts the PDFs
+     * this run wrote. An attachment is not a ledger write: no cache to clear.
+     */
+    attachPdfs: async (id: string): Promise<EmailReceiptAttachPdfsResult> => {
+      const response = await apiClient.post<EmailReceiptAttachPdfsResult>(`${RECEIPTS}/${id}/attach-pdfs`);
+      return response.data;
     },
 
     /**
