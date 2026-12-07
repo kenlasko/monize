@@ -147,14 +147,14 @@ function referenceValue(
   }
   const known = byMonths.get(months);
   if (known !== undefined) return known;
-  const value = toMoney(
+  const inPeriod = toMoney(
     terms,
     node.value.mul(
       fractionalPower(growthOf(terms, current.rate), months, periodMonths),
     ),
   );
-  byMonths.set(months, value);
-  return value;
+  byMonths.set(months, inPeriod);
+  return inPeriod;
 }
 
 /** Whole calendar months from `start` to `asOf`, never negative. */
