@@ -116,7 +116,11 @@ periods keep what was recorded.
   write's own transaction, so two concurrent adds of one category cannot both
   pass the duplicate check. The line gets its row in the open period in the
   same transaction, as a transfer income line does, so the close freezes its
-  actuals (`openingLineBudgeted`, shared with period creation).
+  actuals (`openingLineBudgeted`, shared with period creation). The open
+  period is read `FOR UPDATE` (`lockOpenPeriod`, after the budget row: the
+  close locks only the period, so the order cannot deadlock), so a line added
+  while the month closes lands in the period the close opened, never in the
+  one it froze.
 - **The wizard**: a parent category with analysed subcategories offers
   "Include subcategories". On, the subcategory rows fold into the parent's
   row, whose history and suggestion are the sums of the folded rows'

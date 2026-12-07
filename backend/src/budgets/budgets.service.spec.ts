@@ -721,6 +721,7 @@ describe("BudgetsService", () => {
 
       expect(periodsRepository.findOne).toHaveBeenCalledWith({
         where: { budgetId: "budget-1", status: PeriodStatus.OPEN },
+        lock: { mode: "pessimistic_write" },
       });
       expect(periodCategoriesRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -852,6 +853,7 @@ describe("BudgetsService", () => {
 
       expect(periodsRepository.findOne).toHaveBeenCalledWith({
         where: { budgetId: "budget-1", status: PeriodStatus.OPEN },
+        lock: { mode: "pessimistic_write" },
       });
       expect(periodCategoriesRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -863,6 +865,31 @@ describe("BudgetsService", () => {
           rolloverIn: 0,
           actualAmount: 0,
         }),
+      );
+    });
+
+    it("writes the row into the period a close opened while it waited", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      categoriesRepository.findOne.mockResolvedValue(mockCategory);
+      budgetCategoriesRepository.findOne.mockResolvedValue(null);
+      budgetCategoriesRepository.save.mockImplementation(async (d) => ({
+        ...d,
+        id: "new-bc",
+      }));
+      // The locking read waited out a close: the period it found is CLOSED
+      // now, and its snapshot predates the next one. The second read sees it.
+      periodsRepository.findOne
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: "period-next" });
+
+      await service.addCategory("user-1", "budget-1", {
+        categoryId: "cat-1",
+        amount: 300,
+      });
+
+      expect(periodsRepository.findOne).toHaveBeenCalledTimes(2);
+      expect(periodCategoriesRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ budgetPeriodId: "period-next" }),
       );
     });
 

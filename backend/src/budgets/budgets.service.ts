@@ -5,7 +5,7 @@ import {
   BadRequestException,
 } from "@nestjs/common";
 import { tr } from "../i18n/translate";
-import { DataSource, In } from "typeorm";
+import { DataSource, EntityManager, In } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { Budget } from "./entities/budget.entity";
 import {
@@ -322,6 +322,26 @@ function expenseSpentTotals(
   };
 }
 
+/**
+ * The budget's OPEN period, locked (`FOR UPDATE`) for a write that gives a new
+ * line its row there. A close holds the same lock while it freezes the period
+ * and opens the next, so the row lands in the period that is open once the
+ * close has committed, never in one it just closed. Read twice: under READ
+ * COMMITTED a locking read that waited out a close re-checks only the row it
+ * found (now CLOSED), and its snapshot predates the period the close opened.
+ */
+async function lockOpenPeriod(
+  m: EntityManager,
+  budgetId: string,
+): Promise<BudgetPeriod | null> {
+  const find = () =>
+    m.getRepository(BudgetPeriod).findOne({
+      where: { budgetId, status: PeriodStatus.OPEN },
+      lock: { mode: "pessimistic_write" },
+    });
+  return (await find()) ?? (await find());
+}
+
 @Injectable()
 export class BudgetsService {
   // Short-lived cache to dedup concurrent computeCategoryActuals calls
@@ -559,9 +579,7 @@ export class BudgetsService {
       // The open period's close freezes only the lines it has a row for, so
       // a line added mid-period gets its row here, as a transfer income line
       // does, or this period's actuals on it would be left out of the close.
-      const openPeriod = await m.getRepository(BudgetPeriod).findOne({
-        where: { budgetId: budget.id, status: PeriodStatus.OPEN },
-      });
+      const openPeriod = await lockOpenPeriod(m, budget.id);
       if (openPeriod) {
         const budgeted = openingLineBudgeted(budget, line);
         const periodCats = m.getRepository(BudgetPeriodCategory);
@@ -640,9 +658,7 @@ export class BudgetsService {
       // The open period's close freezes only the lines it has a row for, so a
       // line added mid-period gets its row here, or this period's income from
       // it would be left out of `actual_income`.
-      const openPeriod = await m.getRepository(BudgetPeriod).findOne({
-        where: { budgetId, status: PeriodStatus.OPEN },
-      });
+      const openPeriod = await lockOpenPeriod(m, budgetId);
       if (openPeriod) {
         const periodCats = m.getRepository(BudgetPeriodCategory);
         await periodCats.save(
