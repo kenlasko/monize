@@ -31,9 +31,9 @@ import {
  *
  * The interleaving is forced with a hook, not timing: the breach check is the
  * one collaborator the claim calls between its verification and its write, so
- * its stub runs the owner's reset to commit on its own connection before
- * letting the claim continue (`test/helpers/race.ts`, a `pauseBefore` hook
- * placed before the lock under test).
+ * the `isBreached` stub below runs the owner's reset to commit on its own
+ * connection before letting the claim continue. The hook sits before the lock
+ * under test, as `test/helpers/race.ts` asks of a barrier.
  */
 describe("Delegate claim against an owner's password reset (integration)", () => {
   jest.setTimeout(120000);

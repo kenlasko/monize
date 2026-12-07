@@ -651,11 +651,21 @@ describe("AuthService", () => {
           { fullAccount: true },
           ConflictException,
         ],
+        [
+          "given a second factor",
+          { twoFactor: true, twoFactorSecret: "encrypted-secret" },
+          ForbiddenException,
+        ],
       ])(
         "refuses a claim whose row was %s before the write, with no tokens and no save",
         async (_label, change, refusal) => {
           const row = await claimRow();
-          const { rotated, fullAccount, ...columns } = change;
+          const { rotated, fullAccount, twoFactor, ...columns } = change;
+          if (twoFactor) {
+            preferencesRepository.findOne
+              .mockResolvedValueOnce(null)
+              .mockResolvedValueOnce({ twoFactorEnabled: true });
+          }
           const locked = {
             ...row,
             ...columns,

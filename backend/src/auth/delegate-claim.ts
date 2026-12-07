@@ -55,15 +55,17 @@ export interface DelegateClaimWrite {
  *
  * The claim proved the temporary password against a row it read unlocked,
  * which an owner's reset can rotate before the claim writes. So the write
- * locks the login `FOR NO KEY UPDATE` -- the mode the owner's reset takes, so
- * the two serialize on the row -- and decides again from the locked row:
+ * locks the login `FOR NO KEY UPDATE` -- which conflicts with the reset's
+ * UPDATE of the row, so a reset either committed before this read or waits
+ * for the claim's commit -- and decides again from the locked row:
  * still claimable, not locked out, and the proof still opens the stored hash.
  * When the hash is the one already verified the bcrypt is not repeated; when
  * it changed, the proof is checked against the new one, and the old temporary
- * password fails it. NO KEY, as the reset takes it: a refresh-token insert's
+ * password fails it. NO KEY, not `FOR UPDATE`: a refresh-token insert's
  * `FOR KEY SHARE` on the login does not wait on it. The claim locks no other
- * row and reads the delegations unlocked, so it cannot close a cycle with the
- * reset (delegation, then login) or a link (`createDelegate`, login only).
+ * row and reads the delegations unlocked, so it cannot close a cycle with a
+ * reset (which, where it locks, takes the delegation before the login) or a
+ * link (`createDelegate`, the login only).
  *
  * The write is `update` of the columns a claim owns (CONC-008), never `save`
  * of the snapshot read before the lock, which would write the reset's hash

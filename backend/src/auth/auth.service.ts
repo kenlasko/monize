@@ -296,6 +296,15 @@ export class AuthService {
     );
   }
 
+  private delegateClaimRequiresTwoFactor(): ForbiddenException {
+    return new ForbiddenException(
+      tr(
+        "errors.auth.delegateClaimRequiresTwoFactorSignIn",
+        "This shared account uses two-factor authentication. Sign in with your password and authentication code instead of registering.",
+      ),
+    );
+  }
+
   // RLS: register/login/refresh/verify/OIDC lookups are public, pre-identity
   // paths -- they run with no req.user and before the RequestContextInterceptor
   // scope exists, and they must resolve or create users across the whole table
@@ -383,6 +392,17 @@ export class AuthService {
         throw this.delegateClaimPasswordRequired();
       }
 
+      // A second factor is not proven by the password alone; claiming would
+      // issue tokens without it, so a 2FA delegate signs in instead. Asked
+      // here before the breach lookup and the hash, and again on the locked
+      // row.
+      const claimPreferences = await this.scoped(UserPreference, (repo) =>
+        repo.findOne({ where: { userId: existingUser.id } }),
+      );
+      if (isTwoFactorActive(claimPreferences, existingUser)) {
+        throw this.delegateClaimRequiresTwoFactor();
+      }
+
       const breached = await this.passwordBreachService.isBreached(password);
       if (breached) {
         throw new BadRequestException(
@@ -420,6 +440,9 @@ export class AuthService {
         );
       }
       if (outcome.kind === "locked") {
+        this.logger.warn(
+          `Delegate claim refused: account locked for user ${existingUser.id}`,
+        );
         throw new ForbiddenException(
           tr(
             "errors.auth.accountTemporarilyLocked",
@@ -428,15 +451,13 @@ export class AuthService {
         );
       }
       if (outcome.kind === "wrongPassword") {
+        this.logger.warn(
+          `Delegate claim refused: password changed before the write for user ${existingUser.id}`,
+        );
         throw this.delegateClaimPasswordRequired();
       }
       if (outcome.kind === "twoFactorActive") {
-        throw new ForbiddenException(
-          tr(
-            "errors.auth.delegateClaimRequiresTwoFactorSignIn",
-            "This shared account uses two-factor authentication. Sign in with your password and authentication code instead of registering.",
-          ),
-        );
+        throw this.delegateClaimRequiresTwoFactor();
       }
       const upgraded = outcome.user;
 
