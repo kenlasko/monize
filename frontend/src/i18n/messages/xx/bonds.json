@@ -41,7 +41,9 @@
       "benchmark": "[XX-{benchmark} + {addend}-XX]",
       "floor": "[XX-Benchmark floor {floor}-XX]",
       "daily": "[XX-Daily: {benchmark} + {addend}-XX]",
-      "discount": "[XX-Discount to face value-XX]"
+      "discount": "[XX-Discount to face value-XX]",
+      "fixedFor": "[XX-For the first {years, plural, one {# year} other {# years}}-XX]",
+      "composite": "[XX-Fixed {fixedRate} combined with {benchmark}-XX]"
     },
     "capitalization": {
       "NONE": "[XX-Paid out each period-XX]",
@@ -51,9 +53,13 @@
       "none": "[XX-At maturity only-XX]",
       "onDemand": "[XX-On demand-XX]",
       "fee": "[XX-Fee {amount} per bond-XX]",
-      "forfeit": "[XX-Interest accrued in the period is forfeited-XX]"
+      "forfeit": "[XX-Interest accrued in the period is forfeited-XX]",
+      "afterMonths": "[XX-After {months, plural, one {# month} other {# months}}-XX]",
+      "forfeitLastMonths": "[XX-Last {months, plural, one {# month} other {# months}} of interest forfeited within {years, plural, one {# year} other {# years}}-XX]"
     },
-    "couponsNotReinvested": "[XX-Coupons not reinvested-XX]"
+    "couponsNotReinvested": "[XX-Coupons not reinvested-XX]",
+    "perReferenceAmount": "[XX-Per {amount} bought-XX]",
+    "rateNotAnnounced": "[XX-The rate after {years, plural, one {# year} other {# years}} is not announced yet-XX]"
   },
   "history": {
     "loading": "[XX-Loading the history...-XX]",

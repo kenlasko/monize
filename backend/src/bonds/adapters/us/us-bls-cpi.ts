@@ -6,6 +6,7 @@ import {
 } from "../../bond-adapter";
 import { daysInMonth } from "../../domain/calendar-date";
 import { ExactDecimal } from "../../domain/exact-decimal";
+import { jsonFieldReaders } from "./json-fields";
 
 /** The only host the CPI fetch talks to. */
 export const BLS_HOST = "api.bls.gov";
@@ -27,18 +28,7 @@ function refuse(reason: string): BenchmarkFetchError {
   return new BenchmarkFetchError(`BLS CPI: ${reason}`);
 }
 
-function objectOf(value: unknown, what: string): Record<string, unknown> {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    throw refuse(`${what} is not an object`);
-  }
-  return value as Record<string, unknown>;
-}
-
-function text(row: Record<string, unknown>, field: string): string {
-  const value = row[field];
-  if (typeof value !== "string") throw refuse(`${field} is not a string`);
-  return value.trim();
-}
+const { objectOf, text } = jsonFieldReaders(refuse);
 
 /**
  * The observations of a BLS API answer, one per month, dated the first of the

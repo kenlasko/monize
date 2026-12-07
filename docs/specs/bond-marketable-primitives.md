@@ -597,8 +597,10 @@ Decisions made in Phase 4 (implementation):
 
 ## 8. P8 savings-bond primitives (later phase)
 
-Designed here so that the US adapter can declare the programs; implemented in a
-later phase (the country spec's plan, phase 5). Each row is one union member.
+Designed here so that the US adapter can declare the programs; specified in full
+and implemented from `docs/specs/us-savings-bonds.md` (phase 5), which settles
+the reference amount (25 USD for Series I, not 100) and where each field lives.
+Each row is one union member.
 
 | Primitive | Definition |
 | --- | --- |

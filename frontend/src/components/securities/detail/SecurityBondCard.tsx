@@ -22,7 +22,12 @@ import type {
   BondProjectionMissing,
   SecurityBondValuation,
 } from '@/types/bond';
-import { ACTION_LABEL_KEYS, benchmarkLabel } from './bond-labels';
+import {
+  ACTION_LABEL_KEYS,
+  benchmarkLabel,
+  fixedPartEveryPeriod,
+  readsInflation,
+} from './bond-labels';
 import { SecurityBondProgramCard } from './SecurityBondProgramCard';
 import { SecurityBondScenarioPanel } from './SecurityBondScenarioPanel';
 import { SecurityBondSeriesTable } from './SecurityBondSeriesTable';
@@ -458,7 +463,8 @@ export function SecurityBondCard({
           <SecurityBondScenarioPanel
             securityId={security.id}
             benchmarkId={scenarioBenchmark}
-            inflation={rule.type === 'INFLATION_PLUS_MARGIN_AS_RATE'}
+            inflation={readsInflation(rule)}
+            fixedThroughout={fixedPartEveryPeriod(rule)}
             currency={currency}
             asOf={asOf}
             selected={assume ? assume.value : null}

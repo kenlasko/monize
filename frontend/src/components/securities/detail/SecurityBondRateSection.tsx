@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { TABLE_BODY_CLASS, TABLE_CLASS, Td, Th } from "@/components/ui/Table";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useNumberFormat } from "@/hooks/useNumberFormat";
-import { benchmarkLabel, rateRuleLines } from "./bond-labels";
+import { benchmarkLabel, penaltyText, rateRuleLines } from "./bond-labels";
 import { SecurityBondInterestChart } from "./SecurityBondInterestChart";
 import {
   RATE_SOURCE_VARIANT,
@@ -106,6 +106,13 @@ export function SecurityBondRateSection({
     if (r.type === "FIXED" || r.benchmarkId === null || r.addend === null)
       return null;
     if (!second) return null;
+    if (r.type === "FIXED_PLUS_INFLATION_COMPOSITE") {
+      // The composite changes every period, the first included.
+      return t("bond.indexation.composite", {
+        benchmark: benchmarkName(r.benchmarkId),
+        fixedRate: pct(r.addend),
+      });
+    }
     return t(
       r.type === "INFLATION_PLUS_MARGIN_AS_RATE"
         ? "bond.indexation.inflation"
@@ -122,14 +129,23 @@ export function SecurityBondRateSection({
   // whether the face value floors the proceeds in every period or the first only.
   const redemptionLines = (r: BondRedemptionTerms | null): string[] => {
     if (r === null) return [];
-    const lines = r.penalties.map((penalty) =>
-      penalty.type === "FIXED_FEE_PER_UNIT"
-        ? t("bond.redemption.fixedFee", {
-            // A decimal string is converted only at the formatting boundary.
-            amount: formatCurrency(Number(penalty.amount), currency),
-          })
-        : t("bond.redemption.forfeitAccrued"),
-    );
+    const lines =
+      r.earliestMonthsAfterPurchase === undefined ||
+      r.earliestMonthsAfterPurchase === 0
+        ? []
+        : [
+            t("bond.redemption.earliestMonths", {
+              months: r.earliestMonthsAfterPurchase,
+            }),
+          ];
+    for (const penalty of r.penalties) {
+      lines.push(
+        // A decimal string is converted only at the formatting boundary.
+        penaltyText(t, penalty, (amount) =>
+          formatCurrency(Number(amount), currency),
+        ),
+      );
+    }
     if (r.proceedsFloor !== null) {
       lines.push(
         t(

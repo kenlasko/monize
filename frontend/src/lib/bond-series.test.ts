@@ -189,6 +189,7 @@ describe('programFacts', () => {
     periodMonths: 12,
     periodCount: 10,
     lengthDays: null,
+    referenceAmount: null,
     rateRule: { type: 'INFLATION_PLUS_MARGIN_AS_RATE', benchmarkId: 'CPI', annualRate: null, firstPeriodRate: '0.0560', addend: '0.0200', benchmarkFloor: '0' },
     capitalization: 'COMPOUND_AT_PERIOD_END',
     redemption: {

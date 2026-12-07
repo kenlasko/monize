@@ -59,15 +59,22 @@ export interface BondProgramSummary {
   readonly listsAuctions: boolean;
 }
 
-/** Whether the country's installed adapter lists its auctions. */
+/**
+ * Whether the country's installed adapter lists the auctions of the program: a
+ * program sold in sale windows (`soldInWindows`, a US savings bond) lists none
+ * though its country does.
+ */
 function listsAuctionsOf(
   countryCode: string,
+  programCode: string,
   adapters: readonly BondAdapter[] = INSTALLED_BOND_ADAPTERS,
 ): boolean {
   const adapter = adapters.find((a) => a.countryCode === countryCode);
   return (
     adapter?.auctionsNear !== undefined &&
-    adapter.seriesProviderId !== undefined
+    adapter.seriesProviderId !== undefined &&
+    adapter.programs.find((p) => p.programCode === programCode)
+      ?.soldInWindows !== true
   );
 }
 
@@ -241,7 +248,7 @@ export class BondCatalogService implements OnApplicationBootstrap {
         faceValue: templateFaceValueOf(key),
         cashPriced: templateCashPricedOf(key),
         indexedPrincipal: templateIndexedPrincipalOf(key),
-        listsAuctions: listsAuctionsOf(r.issuer_country_code),
+        listsAuctions: listsAuctionsOf(r.issuer_country_code, r.program_code),
       };
     });
   }

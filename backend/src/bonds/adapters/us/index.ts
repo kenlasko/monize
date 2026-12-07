@@ -8,13 +8,26 @@ import { registerCalendar } from "../../domain/calendar-registry";
 import type { CalendarRegistry } from "../../domain/calendar-registry";
 import { programOf } from "./cusip";
 import { fetchBlsCpi } from "./us-bls-cpi";
-import { US_CPI_U_NSA, US_TBILL_13W_MMY, usBenchmarks } from "./us-benchmarks";
+import {
+  US_CPI_U_NSA,
+  US_I_BOND_INFLATION,
+  US_TBILL_13W_MMY,
+  usBenchmarks,
+} from "./us-benchmarks";
+import { fetchIBondInflation } from "./us-i-bond-inflation";
 import { fetchTbill13w } from "./us-tbill-13w";
 import { todayInTimezone } from "../../../common/date-utils";
 import { auctionsNear } from "./series/auctions-near";
 import { fetchSeries } from "./series/fetch-series";
 import { SERIES_PROVIDER } from "./series/series-source";
 import { SERIES_TEMPLATES } from "./series/templates";
+import {
+  isSavingsProgram,
+  readSavingsCode,
+  savingsSeriesCodeFor,
+} from "./savings/savings-code";
+import { SAVINGS_TEMPLATES } from "./savings/savings-templates";
+import { isValidYMD } from "../../domain/calendar-date";
 import { usCalendar } from "./us-calendar";
 
 export { usCalendar } from "./us-calendar";
@@ -29,9 +42,10 @@ export function registerUsCalendars(
 }
 
 /** One program per product template: the structure is the template's, the series are a person's. */
-const programs: readonly BondProgramDefinition[] = Object.values(
-  SERIES_TEMPLATES,
-).map(({ structure: { instrument, rateRule, rest }, infoUrl }) => ({
+const programs: readonly BondProgramDefinition[] = [
+  ...Object.values(SERIES_TEMPLATES),
+  ...Object.values(SAVINGS_TEMPLATES),
+].map(({ structure: { instrument, rateRule, rest }, infoUrl }) => ({
   issuerCountryCode: instrument.issuerCountryCode as string,
   issuerCode: instrument.issuerCode as string,
   programCode: instrument.programCode as string,
@@ -43,6 +57,7 @@ const programs: readonly BondProgramDefinition[] = Object.values(
   indexedPrincipal:
     (rest.principalRule as { type?: string } | undefined)?.type ===
     "INDEX_RATIO",
+  soldInWindows: isSavingsProgram(instrument.programCode as string),
   infoUrl,
 }));
 
@@ -56,7 +71,14 @@ export const UNITED_STATES_BOND_ADAPTER: BondAdapter = {
   fetchSeries: (seriesCode: string, fetch: BondFetch) =>
     fetchSeries(seriesCode, fetch),
   seriesProviderId: SERIES_PROVIDER,
-  programOf,
+  programOf: (seriesCode: string) =>
+    readSavingsCode(seriesCode)?.program ?? programOf(seriesCode),
+  // Only a savings bond's code follows from its sale date; a marketable
+  // security's is chosen from the auctions (`auctionsNear`).
+  seriesCodeFor: (programCode: string, saleDate: string) =>
+    isSavingsProgram(programCode) && isValidYMD(saleDate)
+      ? savingsSeriesCodeFor(programCode, saleDate)
+      : null,
   auctionsNear: (programCode: string, date: string, fetch: BondFetch) =>
     auctionsNear(programCode, date, fetch),
   async fetchBenchmark(code: string, fetch: BondFetch) {
@@ -65,6 +87,11 @@ export const UNITED_STATES_BOND_ADAPTER: BondAdapter = {
         return fetchBlsCpi(fetch, todayInTimezone(US_TIMEZONE) as string);
       case US_TBILL_13W_MMY:
         return fetchTbill13w(fetch, todayInTimezone(US_TIMEZONE) as string);
+      case US_I_BOND_INFLATION:
+        return fetchIBondInflation(
+          fetch,
+          todayInTimezone(US_TIMEZONE) as string,
+        );
       default:
         throw new BenchmarkFetchError(
           `The US adapter has no benchmark ${code}`,

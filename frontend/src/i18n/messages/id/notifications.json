@@ -122,7 +122,8 @@
       "PL_CPI_GUS_YOY": "IHK, 12 bulan (GUS)",
       "PL_NBP_REFERENCE": "Suku bunga acuan NBP",
       "US_CPI_U_NSA": "CPI-U, semua item, tanpa penyesuaian musiman (BLS)",
-      "US_TBILL_13W_MMY": "Imbal hasil surat utang Treasury 13 minggu"
+      "US_TBILL_13W_MMY": "Imbal hasil surat utang Treasury 13 minggu",
+      "US_I_BOND_INFLATION": "Tingkat inflasi semesteran Seri I (Treasury)"
     }
   },
   "portfolioMovement": {

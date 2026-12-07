@@ -17,6 +17,7 @@ import {
 } from "./domain/bond-terms";
 import { enumerateMonthKeys } from "./domain/calendar-date";
 import { ExactDecimal } from "./domain/exact-decimal";
+import { unitsPerReference } from "./engine/rounding";
 import {
   BondReferenceData,
   BondTermsSource,
@@ -36,7 +37,7 @@ export interface BondOfferProjection {
    * coupon bond included and not reinvested; null when any amount is unknown.
    */
   readonly maturityValue: string | null;
-  /** (cash received - price paid) / price paid, 4 places; the price is the face value, or the issue price of a discount bill; null with the cash. */
+  /** (cash received - price paid) / price paid, 4 places; the price is the face bought, or the issue price of a discount bill; null with the cash. */
   readonly totalReturn: string | null;
   /** The yearly rate r with (1 + r)^years = cash / face, 4 places; a comparison figure. */
   readonly annualizedReturn: string | null;
@@ -72,6 +73,12 @@ export interface BondOfferSeries {
   /** The terms' redemption policy; null when redeemable at maturity only. */
   readonly redemption: Redemption | null;
   readonly termsSource: BondTermsSource;
+  /**
+   * The face the projection buys when it is one reference amount rather than
+   * one bond (a savings bond's 25.00 USD, whose unit of face is one cent);
+   * null when it is one bond.
+   */
+  readonly referenceAmount: string | null;
   readonly projection: BondOfferProjection;
 }
 
@@ -261,9 +268,10 @@ export class BondOfferService {
     assume: ReadonlyMap<string, string> | undefined,
   ): BondOfferSeries {
     const { terms, instrument } = reference;
+    const units = unitsProjected(terms);
     const valuation = this.valuation.valueLotFrom(
       reference,
-      { purchaseDate: today, quantity: 1 },
+      { purchaseDate: today, quantity: units },
       today,
       assumptionsFor(terms, assume),
     );
@@ -283,9 +291,27 @@ export class BondOfferService {
       redemption:
         terms.redemption.type === "ON_DEMAND" ? terms.redemption : null,
       termsSource: terms.source,
-      projection: projectionOf(terms, valuation),
+      referenceAmount:
+        terms.rounding.basis === "REFERENCE_AMOUNT"
+          ? ExactDecimal.parse(terms.instrument.faceValue)
+              .mul(ExactDecimal.fromInt(units))
+              .toFixed(terms.rounding.moneyDecimals)
+          : null,
+      projection: projectionOf(terms, valuation, units),
     };
   }
+}
+
+/**
+ * How many units of face the projection buys: one bond, or, on the
+ * `REFERENCE_AMOUNT` basis, one reference amount, because one unit of a
+ * savings bond is a cent the money grid cannot value
+ * (`docs/specs/us-savings-bonds.md` section 9).
+ */
+function unitsProjected(terms: BondTerms): number {
+  return terms.rounding.basis === "REFERENCE_AMOUNT"
+    ? Number(unitsPerReference(terms).toFixed(0))
+    : 1;
 }
 
 /** The assumptions for the benchmarks the series reads; none for a fixed rate and principal, and none for a benchmark it does not read. */
@@ -321,6 +347,7 @@ function cashReceived(valuation: BondValuation): ExactDecimal | null {
 function projectionOf(
   terms: BondTerms,
   valuation: BondValuation,
+  units: number,
 ): BondOfferProjection {
   const base = {
     projected: valuation.rateSchedule.some((e) => e.rateSource === "PROJECTED"),
@@ -336,11 +363,11 @@ function projectionOf(
       annualizedReturn: null,
     };
   }
-  // What one bond costs today: the issue price of a discount bill (it pays the
-  // face value at maturity), the face value of every other product.
+  // What the projected units cost today: the issue price of a discount bill
+  // (it pays the face value at maturity), the face value of every other product.
   const face = ExactDecimal.parse(
     terms.instrument.issuePrice ?? terms.instrument.faceValue,
-  );
+  ).mul(ExactDecimal.fromInt(units));
   const length = scheduleMonthsOf(terms.schedule);
   const months = length.periodMonths * length.periodCount;
   const days = scheduleDaysOf(terms.schedule);
@@ -382,7 +409,9 @@ function historySeriesOf(version: number, terms: BondTerms): BondHistorySeries {
           ? rule.margin
           : rule.type === "DAILY_INDEX_PLUS_SPREAD"
             ? rule.spread
-            : null,
+            : rule.type === "FIXED_PLUS_INFLATION_COMPOSITE"
+              ? rule.fixedRate
+              : null,
     fee: fee?.type === "FIXED_FEE_PER_UNIT" ? fee.amount : null,
     proceedsFloor: floor === null ? null : floor.appliesTo,
     termsVersion: version,
@@ -408,9 +437,15 @@ function coverageOf(
   series: readonly BondHistorySeries[],
   validFrom: string | undefined,
 ): BondHistoryCoverage {
+  // Every month a window spans: a savings bond's fixed rate is sold for six.
   const stored = new Set(
     series.flatMap((s) =>
-      s.saleWindow ? [s.saleWindow.from.slice(0, 7)] : [],
+      s.saleWindow
+        ? enumerateMonthKeys(
+            s.saleWindow.from.slice(0, 7),
+            s.saleWindow.to.slice(0, 7),
+          )
+        : [],
     ),
   );
   if (stored.size === 0) return { from: null, to: null, missingMonths: [] };

@@ -41,7 +41,9 @@
       "benchmark": "{benchmark} + {addend}",
       "floor": "Нижня межа показника {floor}",
       "daily": "Щоденно: {benchmark} + {addend}",
-      "discount": "Дисконт до номінальної вартості"
+      "discount": "Дисконт до номінальної вартості",
+      "fixedFor": "На перші {years, plural, one {# рік} few {# років} many {# року} other {# роки}}",
+      "composite": "Фіксована {fixedRate} у поєднанні з {benchmark}"
     },
     "capitalization": {
       "NONE": "Виплачуються в кожному періоді",
@@ -51,9 +53,13 @@
       "none": "Лише при погашенні",
       "onDemand": "На вимогу",
       "fee": "Комісія {amount} за облігацію",
-      "forfeit": "Відсотки, нараховані за період, втрачаються"
+      "forfeit": "Відсотки, нараховані за період, втрачаються",
+      "afterMonths": "Через {months, plural, one {# місяць} few {# місяців} many {# місяця} other {# місяці}}",
+      "forfeitLastMonths": "Відсотки за {months, plural, one {останній місяць} few {останні # місяців} many {останні # місяця} other {останні # місяці}} втрачаються протягом {years, plural, one {# року} few {# років} many {# року} other {# років}}"
     },
-    "couponsNotReinvested": "Купони не реінвестуються"
+    "couponsNotReinvested": "Купони не реінвестуються",
+    "perReferenceAmount": "За кожні куплені {amount}",
+    "rateNotAnnounced": "Ставку після {years, plural, one {# року} few {# років} many {# року} other {# років}} ще не оголошено"
   },
   "history": {
     "loading": "Завантаження історії...",

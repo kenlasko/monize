@@ -41,7 +41,9 @@
       "benchmark": "{benchmark} + {addend}",
       "floor": "Mức sàn của chỉ số {floor}",
       "daily": "Hằng ngày: {benchmark} + {addend}",
-      "discount": "Chiết khấu so với mệnh giá"
+      "discount": "Chiết khấu so với mệnh giá",
+      "fixedFor": "Trong {years, plural, one {# năm} other {# năm}} đầu",
+      "composite": "Cố định {fixedRate} kết hợp với {benchmark}"
     },
     "capitalization": {
       "NONE": "Trả mỗi kỳ",
@@ -51,9 +53,13 @@
       "none": "Chỉ khi đáo hạn",
       "onDemand": "Theo yêu cầu",
       "fee": "Phí {amount} mỗi trái phiếu",
-      "forfeit": "Tiền lãi tích lũy trong kỳ bị mất"
+      "forfeit": "Tiền lãi tích lũy trong kỳ bị mất",
+      "afterMonths": "Sau {months, plural, one {# tháng} other {# tháng}}",
+      "forfeitLastMonths": "Mất tiền lãi {months, plural, one {# tháng} other {# tháng}} cuối nếu trong vòng {years, plural, one {# năm} other {# năm}}"
     },
-    "couponsNotReinvested": "Coupon không tái đầu tư"
+    "couponsNotReinvested": "Coupon không tái đầu tư",
+    "perReferenceAmount": "Cho mỗi {amount} mua",
+    "rateNotAnnounced": "Lãi suất sau {years, plural, one {# năm} other {# năm}} chưa được công bố"
   },
   "history": {
     "loading": "Đang tải lịch sử...",

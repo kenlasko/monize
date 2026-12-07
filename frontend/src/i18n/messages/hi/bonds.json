@@ -41,7 +41,9 @@
       "benchmark": "{benchmark} + {addend}",
       "floor": "बेंचमार्क की न्यूनतम सीमा {floor}",
       "daily": "दैनिक: {benchmark} + {addend}",
-      "discount": "अंकित मूल्य पर छूट"
+      "discount": "अंकित मूल्य पर छूट",
+      "fixedFor": "पहले {years, plural, one {# वर्ष} other {# वर्षों}} के लिए",
+      "composite": "निश्चित {fixedRate} और {benchmark} का संयोजन"
     },
     "capitalization": {
       "NONE": "हर अवधि में भुगतान",
@@ -51,9 +53,13 @@
       "none": "केवल परिपक्वता पर",
       "onDemand": "माँग पर",
       "fee": "प्रति बॉन्ड शुल्क {amount}",
-      "forfeit": "अवधि में अर्जित ब्याज समाप्त हो जाता है"
+      "forfeit": "अवधि में अर्जित ब्याज समाप्त हो जाता है",
+      "afterMonths": "{months, plural, one {# महीने} other {# महीनों}} के बाद",
+      "forfeitLastMonths": "{years, plural, one {# वर्ष} other {# वर्षों}} के भीतर अंतिम {months, plural, one {# महीने} other {# महीनों}} का ब्याज ज़ब्त"
     },
-    "couponsNotReinvested": "कूपन पुनर्निवेशित नहीं"
+    "couponsNotReinvested": "कूपन पुनर्निवेशित नहीं",
+    "perReferenceAmount": "प्रति {amount} की खरीद",
+    "rateNotAnnounced": "{years, plural, one {# वर्ष} other {# वर्षों}} के बाद की दर अभी घोषित नहीं हुई है"
   },
   "history": {
     "loading": "इतिहास लोड हो रहा है...",

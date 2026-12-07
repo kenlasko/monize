@@ -122,7 +122,8 @@
       "PL_CPI_GUS_YOY": "CPI, 12 tháng (GUS)",
       "PL_NBP_REFERENCE": "Lãi suất tham chiếu NBP",
       "US_CPI_U_NSA": "CPI-U, tất cả các mục, không điều chỉnh theo mùa (BLS)",
-      "US_TBILL_13W_MMY": "Lợi suất tín phiếu Kho bạc 13 tuần"
+      "US_TBILL_13W_MMY": "Lợi suất tín phiếu Kho bạc 13 tuần",
+      "US_I_BOND_INFLATION": "Tỷ lệ lạm phát nửa năm của Series I (Kho bạc)"
     }
   },
   "portfolioMovement": {
