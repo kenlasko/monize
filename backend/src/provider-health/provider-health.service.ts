@@ -16,10 +16,16 @@ import {
   ProviderCircuitSnapshot,
 } from "./provider-circuit";
 import {
+  ExternalLookupsDisabledError,
   ProviderUnavailableError,
   isProviderUnavailable,
 } from "./provider-unavailable.error";
-import { MIN_OUTAGE_MS, providerLabel } from "./providers";
+import {
+  MIN_OUTAGE_MS,
+  isExternalLookupProvider,
+  providerLabel,
+} from "./providers";
+import { ExternalLookupPolicy } from "../external-lookups/external-lookup-policy";
 
 /**
  * How often a still-failing provider's row is refreshed while it is down.
@@ -114,11 +120,28 @@ export class ProviderHealthService {
    *   without it Nest refuses to construct the service and the container never
    *   boots -- while every spec, which uses `new`, stays green.
    *   `provider-health.module.spec.ts` is the regression test.
+   * @param lookups the internet lookup opt-in. Always injected in the app
+   *   (`provider-health.module.spec.ts` holds it); optional only so the specs
+   *   that construct the breaker with `new` keep testing the breaker alone.
    */
   constructor(
     private readonly dataSource: DataSource,
     @Optional() private readonly now: () => number = Date.now,
+    @Optional() private readonly lookups?: ExternalLookupPolicy,
   ) {}
+
+  /**
+   * Whether the caller may reach this provider at all: a value provider is
+   * refused while internet lookups are off. Checked before the breaker, so a
+   * refusal takes no slot and counts nothing.
+   */
+  private lookupsRefused(provider: string): boolean {
+    return (
+      this.lookups !== undefined &&
+      isExternalLookupProvider(provider) &&
+      !this.lookups.isAllowed()
+    );
+  }
 
   private circuit(provider: string): ProviderCircuit {
     const existing = this.circuits.get(provider);
@@ -142,6 +165,9 @@ export class ProviderHealthService {
    * was meant to save.
    */
   assertAvailable(provider: string): ProviderAdmission {
+    if (this.lookupsRefused(provider)) {
+      throw new ExternalLookupsDisabledError(providerLabel(provider));
+    }
     const decision = this.circuit(provider).beforeRequest();
     if (decision.allowed) {
       return decision.state === "half-open" ? "probe" : "open-gate";
@@ -163,6 +189,7 @@ export class ProviderHealthService {
    * `snapshot()` when you genuinely only want to look.
    */
   tryRequest(provider: string): ProviderAdmission | "refused" {
+    if (this.lookupsRefused(provider)) return "refused";
     const decision = this.circuit(provider).beforeRequest();
     if (!decision.allowed) return "refused";
     return decision.state === "half-open" ? "probe" : "open-gate";
@@ -220,6 +247,7 @@ export class ProviderHealthService {
    * client uses this in place of `tryRequest`.
    */
   wouldRefuse(provider: string): boolean {
+    if (this.lookupsRefused(provider)) return true;
     return this.circuit(provider).wouldRefuse();
   }
 

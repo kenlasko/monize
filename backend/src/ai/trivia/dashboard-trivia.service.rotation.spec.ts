@@ -138,6 +138,7 @@ describe("DashboardTriviaService", () => {
         prefRepo.findOne.mockResolvedValue({
           language: "fr",
           dashboardWidgets: ["trivia"],
+          internetAccessEnabled: true,
         });
         jest.setSystemTime(new Date("2026-11-19T20:00:00Z"));
         await service.getTrivia(userId);

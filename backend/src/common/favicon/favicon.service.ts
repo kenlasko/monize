@@ -1,4 +1,5 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
+import { ExternalLookupPolicy } from "../../external-lookups/external-lookup-policy";
 
 export interface FetchedLogo {
   data: Buffer;
@@ -25,6 +26,8 @@ export class FaviconService {
   // misbehaving upstream returning something huge.
   private static readonly MAX_BYTES = 512 * 1024;
 
+  constructor(@Optional() private readonly lookups?: ExternalLookupPolicy) {}
+
   /**
    * Build the gstatic faviconV2 URL for a website, requested at 256px.
    */
@@ -42,6 +45,8 @@ export class FaviconService {
    * can treat the logo as best-effort and never fail the surrounding operation.
    */
   async fetchFavicon(website: string): Promise<FetchedLogo | null> {
+    // No logo while internet lookups are off: the same null as any failure.
+    if (this.lookups && !this.lookups.isAllowed()) return null;
     const url = this.buildFaviconUrl(website);
     const controller = new AbortController();
     const timer = setTimeout(

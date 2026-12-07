@@ -1,3 +1,4 @@
+import { In } from "typeorm";
 import { Logger, NotFoundException } from "@nestjs/common";
 import {
   SecurityPriceService,
@@ -720,6 +721,39 @@ describe("SecurityPriceService", () => {
 
       expect(ctx).toMatchObject({ system: true });
       expect(ctx).not.toHaveProperty("userId");
+    });
+
+    describe("with the internet lookup opt-in", () => {
+      const withLookups = (enabled: string[]) =>
+        new SecurityPriceService(
+          scopedDataSource as never,
+          netWorthService as never,
+          (service as unknown as { providers: never }).providers,
+          fetchSync as never,
+          undefined,
+          { enabledUserIds: () => new Set(enabled) } as never,
+        );
+
+      it("reads only the securities of owners who allow lookups", async () => {
+        securitiesRepository.find.mockResolvedValue([]);
+
+        await withLookups(["user-1"]).refreshAllPrices();
+
+        const where = securitiesRepository.find.mock.calls[0][0].where;
+        expect(where.isActive).toBe(true);
+        expect(where.userId).toEqual(In(["user-1"]));
+      });
+
+      it("reads and fetches nothing while nobody allows lookups", async () => {
+        const fetchSpy = jest.fn();
+        global.fetch = fetchSpy as never;
+
+        const result = await withLookups([]).refreshAllPrices();
+
+        expect(securitiesRepository.find).not.toHaveBeenCalled();
+        expect(fetchSpy).not.toHaveBeenCalled();
+        expect(result.totalSecurities).toBe(0);
+      });
     });
 
     it("returns empty summary when no active securities exist", async () => {

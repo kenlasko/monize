@@ -50,6 +50,7 @@ describe("PayeeContactLookupService", () => {
       findOne: jest.fn().mockResolvedValue({
         userId,
         payeeContactLookupEnabled: true,
+        internetAccessEnabled: true,
         language: "en-CA",
         defaultCurrency: "CAD",
       }),
@@ -63,6 +64,20 @@ describe("PayeeContactLookupService", () => {
       ],
     }).compile();
     service = module.get(PayeeContactLookupService);
+  });
+
+  it("returns disabled without calling the provider while the master internet switch is off", async () => {
+    preferenceRepo.findOne.mockResolvedValue({
+      userId,
+      payeeContactLookupEnabled: true,
+      internetAccessEnabled: false,
+    });
+
+    await expect(service.lookup(userId, { name: "Acme" })).resolves.toEqual({
+      reason: "disabled",
+      suggestions: [],
+    });
+    expect(provider.lookup).not.toHaveBeenCalled();
   });
 
   it("returns disabled without calling the provider when the preference is off", async () => {
@@ -129,6 +144,7 @@ describe("PayeeContactLookupService", () => {
       preferenceRepo.findOne.mockResolvedValue({
         userId,
         payeeContactLookupEnabled: true,
+        internetAccessEnabled: true,
         language: "en",
         defaultCurrency: "USD",
       });
@@ -145,6 +161,7 @@ describe("PayeeContactLookupService", () => {
       preferenceRepo.findOne.mockResolvedValue({
         userId,
         payeeContactLookupEnabled: true,
+        internetAccessEnabled: true,
         language: "pt-br",
         defaultCurrency: "BRL",
       });
@@ -163,6 +180,7 @@ describe("PayeeContactLookupService", () => {
       preferenceRepo.findOne.mockResolvedValue({
         userId,
         payeeContactLookupEnabled: true,
+        internetAccessEnabled: true,
         language: null,
         defaultCurrency: null,
       });
@@ -382,6 +400,7 @@ describe("PayeeContactLookupService", () => {
       preferenceRepo.findOne.mockResolvedValue({
         userId,
         payeeContactLookupEnabled: true,
+        internetAccessEnabled: true,
         language: "en",
         numberFormat: "en-US",
         defaultCurrency: "USD",
@@ -405,6 +424,7 @@ describe("PayeeContactLookupService", () => {
       preferenceRepo.findOne.mockResolvedValue({
         userId,
         payeeContactLookupEnabled: true,
+        internetAccessEnabled: true,
         language: "en",
         numberFormat: "en-GB",
         defaultCurrency: "GBP",

@@ -59,6 +59,16 @@ describe("QuoteTablePreviewController", () => {
     );
   });
 
+  it("says internet lookups are off, as the person's own setting to change", async () => {
+    loadTable.mockRejectedValueOnce(new QuoteTableError("lookups-disabled"));
+    await expect(
+      controller.preview({ url: "https://example.com/x" }),
+    ).rejects.toMatchObject({
+      status: 400,
+      message: expect.stringContaining("Internet lookups are turned off"),
+    });
+  });
+
   it("returns the newest rows first with the table's span", async () => {
     loadTable.mockResolvedValueOnce(table(20));
 

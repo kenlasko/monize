@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import { renderHook, act } from '@/test/render';
 import { usePriceRefresh } from './usePriceRefresh';
 import {
@@ -40,7 +41,7 @@ const sec = (id: string, overrides: Record<string, unknown> = {}) => ({
 });
 
 vi.mock('react-hot-toast', () => ({
-  default: { success: vi.fn(), error: vi.fn() },
+  default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
 
 vi.mock('@/lib/logger', () => ({
@@ -73,6 +74,9 @@ describe('usePriceRefresh', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     __resetPriceRefreshStateForTesting();
+    usePreferencesStore.setState({
+      preferences: { allowExternalLookups: true, internetAccessEnabled: true } as never,
+    });
   });
 
   it('returns isRefreshing and trigger functions', () => {
@@ -95,6 +99,70 @@ describe('usePriceRefresh', () => {
     expect(investmentsApi.getSecurities).toHaveBeenCalled();
     expect(investmentsApi.refreshSelectedPrices).toHaveBeenCalledWith(['s-1']);
     expect(toast.success).toHaveBeenCalled();
+  });
+
+  describe('while internet lookups are off', () => {
+    beforeEach(() => {
+      usePreferencesStore.setState({ preferences: { allowExternalLookups: false } as never });
+    });
+
+    it('asks the server for nothing and says where the switch is', async () => {
+      vi.mocked(investmentsApi.getSecurities).mockResolvedValue([sec('s-1')] as any);
+
+      const { result } = renderHook(() => usePriceRefresh());
+      await act(async () => {
+        await result.current.triggerManualRefresh();
+      });
+
+      expect(investmentsApi.refreshSelectedPrices).not.toHaveBeenCalled();
+      expect(toast).toHaveBeenCalledWith(expect.stringContaining('Internet lookups are off'), expect.anything());
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('still recomputes a bond-linked security, which needs no quote', async () => {
+      vi.mocked(investmentsApi.getSecurities).mockResolvedValue([
+        sec('s-1'),
+        sec('edo', { securityType: 'BOND', bondProgramId: 'p-1' }),
+      ] as any);
+      vi.mocked(investmentsApi.refreshSelectedPrices).mockResolvedValue({
+        updated: 1, failed: 0, totalSecurities: 1, skipped: 0, results: [], lastUpdated: '',
+      });
+
+      const { result } = renderHook(() => usePriceRefresh());
+      await act(async () => {
+        await result.current.triggerManualRefresh();
+      });
+
+      expect(investmentsApi.refreshSelectedPrices).toHaveBeenCalledWith(['edo']);
+      expect(toast).toHaveBeenCalledWith(expect.stringContaining('Internet lookups are off'), expect.anything());
+    });
+
+    it('asks for no quotes while the master internet switch is off, even with lookups on', async () => {
+      usePreferencesStore.setState({
+        preferences: { allowExternalLookups: true, internetAccessEnabled: false } as never,
+      });
+      vi.mocked(investmentsApi.getSecurities).mockResolvedValue([sec('s-1')] as any);
+
+      const { result } = renderHook(() => usePriceRefresh());
+      await act(async () => {
+        await result.current.triggerManualRefresh();
+      });
+
+      expect(investmentsApi.refreshSelectedPrices).not.toHaveBeenCalled();
+    });
+
+    it('reads a cached preferences copy without the field as off', async () => {
+      usePreferencesStore.setState({ preferences: {} as never });
+      vi.mocked(investmentsApi.getSecurities).mockResolvedValue([sec('s-1')] as any);
+
+      const { result } = renderHook(() => usePriceRefresh());
+      await act(async () => {
+        await result.current.triggerManualRefresh();
+      });
+
+      expect(investmentsApi.refreshSelectedPrices).not.toHaveBeenCalled();
+    });
   });
 
   it('limits refresh to scopeSecurityIds when provided', async () => {
@@ -447,6 +515,9 @@ describe('usePriceRefresh and the automatic interval', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     __resetPriceRefreshStateForTesting();
+    usePreferencesStore.setState({
+      preferences: { allowExternalLookups: true, internetAccessEnabled: true } as never,
+    });
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(DURING_NYSE);
   });

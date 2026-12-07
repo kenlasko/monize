@@ -182,6 +182,11 @@ const WITH_CONTEXT_ALLOWLIST = [
   "src/email-receipts/poll/email-receipt-poll.service.ts",
   "src/emergency-access/emergency-access-claim.controller.ts",
   "src/emergency-access/emergency-access-monitor.service.ts",
+  // The internet lookup opt-in: reads which users allow outbound lookups, a
+  // set across every user, for a synchronous gate that every request and cron
+  // consults. A single SELECT, outside the caller's transaction, with no
+  // caller identity that could own a cross-user read.
+  "src/external-lookups/external-lookup-policy.ts",
   "src/import/mny/mny-import-job.service.ts",
   "src/import/mny/mny-import.service.ts",
   "src/import/mny/mny-staging.service.ts",

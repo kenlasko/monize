@@ -80,6 +80,20 @@ describe("HtmlTableFinanceService", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("downloads nothing while internet lookups are off, and answers null", async () => {
+    const gated = new HtmlTableFinanceService({
+      isAllowed: () => false,
+    } as never);
+
+    await expect(
+      gated.fetchQuote("KRUG", null, { quoteUrl: ARIVA }),
+    ).resolves.toBeNull();
+    await expect(gated.loadTable(ARIVA)).rejects.toMatchObject({
+      reason: "lookups-disabled",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("quotes the newest row of the page, in the currency the cells name", async () => {
     fetchMock.mockResolvedValueOnce(htmlResponse(page));
 

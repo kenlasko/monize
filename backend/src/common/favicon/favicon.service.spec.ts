@@ -26,6 +26,30 @@ describe("FaviconService", () => {
     arrayBuffer: async () => (opts.body ?? new Uint8Array([1, 2, 3])).buffer,
   });
 
+  describe("while internet lookups are off", () => {
+    it("answers null without a request", async () => {
+      const fetchSpy = jest.fn();
+      global.fetch = fetchSpy as never;
+      const gated = new FaviconService({ isAllowed: () => false } as never);
+
+      await expect(
+        gated.fetchFavicon("https://example.com"),
+      ).resolves.toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it("fetches once they are on", async () => {
+      global.fetch = jest
+        .fn()
+        .mockResolvedValue(mockResponse({ contentType: "image/png" })) as never;
+      const gated = new FaviconService({ isAllowed: () => true } as never);
+
+      await expect(
+        gated.fetchFavicon("https://example.com"),
+      ).resolves.not.toBeNull();
+    });
+  });
+
   describe("buildFaviconUrl()", () => {
     it("builds a gstatic faviconV2 URL with the encoded website at 256px", () => {
       const url = service.buildFaviconUrl("https://www.td.com");

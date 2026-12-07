@@ -50,6 +50,13 @@ Preferences are grouped into seven blocks. **They save as you change them** -- t
 
 ![The Preferences section](images/settings-preferences.png)
 
+#### Internet
+
+| Setting | Description |
+|---------|-------------|
+| **Allow internet access** | The master switch, off by default. While it is off, Monize contacts no internet service for you, whatever the other settings below and elsewhere say: no online prices or exchange rates, no payee contact lookup, no automatic bank sync, no automatic receipt mailbox checks, no daily AI insights, and the dashboard trivia keeps its calculated sentences. Each of those settings is shown off while the master switch is off, and keeps its own choice for when you turn it back on. Things you start yourself, such as **Sync now** or asking the AI assistant a question, still work. |
+| **Look up prices and exchange rates online** | Off by default, and available only while **Allow internet access** is on. When on, Monize fetches security quotes and price history, exchange rates, bond rates, news pictures and institution logos. When off, enter prices and exchange rates yourself and Monize uses those. |
+
 #### Language & Region
 
 | Setting | Description |
@@ -875,7 +882,7 @@ Options before generating:
 | Item | Description |
 |------|-------------|
 | **Version** and **API version** | The web app's and the backend's versions. Click the version to read its release notes. If the two differ, Monize warns you -- it usually means an upgrade only partly rolled out and the lagging service needs a restart or redeploy. |
-| **Updates** | Whether a newer release exists, with a link to it. Controlled by `UPDATE_CHECK_ENABLED` on the server. |
+| **Updates** | Whether a newer release exists, with a link to it. Off unless `UPDATE_CHECK_ENABLED=true` is set on the server. |
 | **What's new** | This version's release notes, read without leaving the app |
 | **All releases** | Every release and its notes on GitHub |
 | **Licence** | Monize is free software under the GNU AGPL v3 |
