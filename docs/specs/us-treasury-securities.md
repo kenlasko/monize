@@ -43,7 +43,7 @@ Cross-check reference (conventions only, never figures or code): QuantLib
 | `BOND` | Treasury bonds (fixed coupon) | as `NOTE` | 3 |
 | `TIPS` | Treasury Inflation-Protected Securities | as `NOTE` with principal rule `INDEX_RATIO` on `US_CPI_U_NSA` | 4 |
 | `FRN` | Floating Rate Notes | `DAILY_INDEX_PLUS_SPREAD` on `US_TBILL_13W_MMY`, `COUPON_DATES` (3 months), `ACTUAL_360_DAILY_SUM` | 4 |
-| `I`, `EE` | Savings bonds | section 8 of the primitives spec | 5 (designed only) |
+| `I`, `EE` | Savings bonds (book-entry, I from May 2003, EE from May 2005) | `docs/specs/us-savings-bonds.md`: `WHOLE_MONTHS_COMPOUND` on `FIRST_OF_PURCHASE_MONTH`, `FIXED_PLUS_INFLATION_COMPOSITE` on `US_I_BOND_INFLATION` (I), `FIXED` for 40 periods with a value floor (EE) | 5 |
 
 Issuer code `US_TREASURY`, currency `USD`, marketability `MARKETABLE` for every
 auctioned security. One unit is 100 USD of face value (the purchase increment of
