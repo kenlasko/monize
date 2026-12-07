@@ -4082,8 +4082,15 @@ export class TransactionsService {
         decimals,
       );
       // The cash leg of an investment transaction is owned by the trade: a
-      // VOID crossing, a real amount or account change is refused before any
-      // write. Value compare against the locked row; forms resend every field.
+      // VOID crossing, a real amount, account or date change, or a split set
+      // is refused before any write. Value compare against the locked row;
+      // forms resend every field. A split set is structural: its transfer
+      // lines move money into accounts the trade never paid, a later edit of
+      // the trade re-totals the leg under them, and deleting the trade would
+      // strand their counterparts (INV-TRANSFER-001). An empty array on a
+      // row that is not split changes nothing.
+      const changesSplits =
+        Array.isArray(splits) && (splits.length > 0 || locked.isSplit);
       const crossesVoid =
         updateData.status !== undefined &&
         (updateData.status === TransactionStatus.VOID) !==
@@ -4100,7 +4107,11 @@ export class TransactionsService {
         String(updateData.transactionDate).slice(0, 10) !==
           String(locked.transactionDate).slice(0, 10);
       if (
-        (crossesVoid || changesAmount || changesAccount || changesDate) &&
+        (crossesVoid ||
+          changesAmount ||
+          changesAccount ||
+          changesDate ||
+          changesSplits) &&
         (await isInvestmentCashLeg(m, id))
       ) {
         throw investmentCashLegLockedError();

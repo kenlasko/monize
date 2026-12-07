@@ -2147,6 +2147,15 @@ describe("TransactionsService", () => {
         ["an amount change", { amount: -400 }],
         ["an account change", { accountId: "account-2" }],
         ["a date change", { transactionDate: "2001-02-03" }],
+        [
+          "a split set",
+          {
+            splits: [
+              { amount: -300, categoryId: "cat-1" },
+              { amount: -200, transferAccountId: "account-2" },
+            ],
+          },
+        ],
       ])("refuses %s before writing", async (_label, dto) => {
         asCashLeg();
 
@@ -2155,6 +2164,31 @@ describe("TransactionsService", () => {
         ).rejects.toThrow(/cash side of an investment transaction/);
 
         expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+        expect(mockQueryRunner.manager.delete).not.toHaveBeenCalled();
+        expect(accountsService.updateBalance).not.toHaveBeenCalled();
+      });
+
+      it("refuses emptying the split set of a cash leg that is split", async () => {
+        asCashLeg();
+        lockedRow = { ...cashLeg, isSplit: true };
+
+        await expect(
+          service.update("user-1", "tx-1", { splits: [] } as any),
+        ).rejects.toThrow(/cash side of an investment transaction/);
+
+        expect(mockQueryRunner.manager.delete).not.toHaveBeenCalled();
+        expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      });
+
+      it("accepts an empty split set on a cash leg that is not split", async () => {
+        asCashLeg();
+        mockQueryRunner.manager.findOne.mockResolvedValueOnce({ ...cashLeg });
+
+        await service.update("user-1", "tx-1", {
+          splits: [],
+          description: "x",
+        } as any);
+
         expect(accountsService.updateBalance).not.toHaveBeenCalled();
       });
 

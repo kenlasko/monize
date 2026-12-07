@@ -74,6 +74,10 @@ import {
   LockedTransactionRow,
 } from "../common/db/locks";
 import { assertReconciledRowsMutable } from "./reconciled-lock.util";
+import {
+  investmentCashLegLockedError,
+  isInvestmentCashLeg,
+} from "./void-status-transition.util";
 import { removeLockedTransactionLeg } from "./remove-transaction-leg";
 import { retotalSplitParent } from "./split-parent-total";
 import { carryRecordedReceivedAmounts } from "./split-received-amount.util";
@@ -1285,6 +1289,12 @@ export class TransactionSplitService {
       // Strict reconciled lock: replacing a reconciled parent's split set
       // rewrites the row the statement was matched against.
       await assertReconciledRowsMutable(m, userId, [parent]);
+      // An investment's cash leg is the trade's: a split line on it would
+      // move money the trade never paid, or re-total the leg away from the
+      // trade's total (INV-TRANSFER-001), so it is refused before any write.
+      if (await isInvestmentCashLeg(m, parent.id)) {
+        throw investmentCashLegLockedError();
+      }
 
       // Every line is in the parent account's currency, held to its places.
       const places = await loadCurrencyPlaces(m, [transaction.currencyCode]);
@@ -1521,6 +1531,12 @@ export class TransactionSplitService {
 
       // Strict reconciled lock, before the split set is read or written.
       await assertReconciledRowsMutable(m, userId, [parent]);
+      // An investment's cash leg is the trade's: a split line on it would
+      // move money the trade never paid, or re-total the leg away from the
+      // trade's total (INV-TRANSFER-001), so it is refused before any write.
+      if (await isInvestmentCashLeg(m, parent.id)) {
+        throw investmentCashLegLockedError();
+      }
 
       // The line's category is the person's and fits the line: a category
       // line takes only Income or Expense, a transfer line any type
@@ -1763,6 +1779,12 @@ export class TransactionSplitService {
 
       // Strict reconciled lock, before the split is read or removed.
       await assertReconciledRowsMutable(m, userId, [lockedParent]);
+      // An investment's cash leg is the trade's: a split line on it would
+      // move money the trade never paid, or re-total the leg away from the
+      // trade's total (INV-TRANSFER-001), so it is refused before any write.
+      if (await isInvestmentCashLeg(m, lockedParent.id)) {
+        throw investmentCashLegLockedError();
+      }
 
       const split = await m.getRepository(TransactionSplit).findOne({
         where: { id: splitId, transactionId: transaction.id },
