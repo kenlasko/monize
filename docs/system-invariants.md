@@ -75,6 +75,7 @@ implied.
 | INV-SPLITFX-002 | A split line's recorded received amount survives every rewrite that does not change the line | enforced |
 | INV-SPLITFX-003 | Only the owner's read carries a split line's counterpart | enforced |
 | INV-REGISTER-001 | A row's running balance is the same figure whichever way the date register runs, and no balance is shown under any other order | enforced |
+| INV-REGISTER-002 | A select-all bulk update or delete never reaches a row the register hid under the same filters | partial |
 | INV-REDEEM-001 | A redemption's accrued interest moves cash once and is income once | enforced |
 | INV-RECONCILE-001 | While the strict lock is on, a reconciled transaction is not altered | enforced |
 | INV-DELEGATION-001 | A grantee's write is authorized in the transaction that writes it, and a revoke is final | enforced |
@@ -833,6 +834,66 @@ answers "what does the reader see first", while `INVESTMENT_REPLAY_ORDER` answer
 "what happened first". The running balance is the one figure that depends on the
 first of those, which is why the sort and the balance are one invariant rather
 than two.
+
+### INV-REGISTER-002 -- a select-all bulk command never reaches a row the register hid
+
+```text
+Statement           "Select all matching" followed by a bulk update or a bulk
+                    delete writes only rows the register lists under the same
+                    filters. The count the person confirms is the register's
+                    total, so a row outside it is a row they never saw.
+Source of truth     the register's list filters (the page's calendarFilters
+                    plus its date range) and the listing's own predicates.
+Enforcement         Client: bulkSelectionFilters (frontend
+                    lib/bulk-selection-filters.ts) derives the select-all
+                    payload by spreading the register's own list filters, so a
+                    filter added to the register reaches the bulk request, and
+                    the API's forbidNonWhitelisted refuses one the bulk DTO
+                    does not know instead of ignoring it.
+                    Server: BulkUpdateFilterDto carries every register filter;
+                    the status, entry-currency, attachment and KEY:VALUE tag
+                    filters are one DTO base (RegisterNarrowingFiltersDto)
+                    shared with the report scope, parsed with
+                    parseTagKeyFilter and applied by applyRegisterRowNarrowing
+                    (transactions/register-row-narrowing.ts), the predicate the
+                    paged listing and the running balance's id subquery call
+                    too. The bulk filter also applies the listing's brokerage
+                    exclusion (brokerageExclusionForEntity).
+Concurrency scope   one bulk command's selection, read before its write
+                    transaction as before
+Retry semantics     unchanged: a retried select-all resolves the selection
+                    again under the same filters.
+Failure response    a tag-key contains/notContains filter without a term is a
+                    400, as on the register; an unknown filter field is a 400.
+Required tests      PG integration (required):
+                    backend/test/integration/bulk-select-all-register-filters.integration.spec.ts
+                    runs a select-all update and delete under a tag-key
+                    (contains, noValue), status, entry-currency and attachment
+                    filter, asserts the register's own query lists exactly the
+                    expected rows, and that the command changes only those.
+                    Unit: register-row-narrowing.spec.ts,
+                    transaction-bulk-update.service.spec.ts (every filter
+                    reaches the selection query), bulk-update.dto.spec.ts
+                    (accepted and bounded), frontend
+                    bulk-selection-filters.test.ts and the transactions
+                    page.test.tsx select-all delete payload.
+Status              partial
+```
+
+Why partial: the property holds in the direction that loses data (a select-all
+never reaches a row the register hid), but in three documented cases the
+command selects FEWER rows than the register lists and counts, so the
+confirmed count can exceed the rows changed. The bulk category filter's
+"uncategorized" arm matches only whole rows, not a split parent with an
+uncategorised line, and its "transfer" arm matches only whole transfer rows,
+not a split carrying a transfer line (the `shortcut:` in
+`applyCategoryFilters` of `transaction-bulk-update.service.ts`; widening either
+lets a recategorisation rewrite a split's hidden lines, split-bulk-update.md
+I2, and waits on the maintainer's decision). And the ordinary register lists
+joint-account rows another member owns, which the bulk path, scoped to the
+caller's own rows, does not touch. The category, payee, tag-id, amount and
+search arms are still the bulk service's own clauses (the same parser for
+search), equivalent to the listing's today but not shared with it.
 
 ### INV-HOLDING-001 -- a holding is a deterministic ledger replay
 
