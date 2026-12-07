@@ -21,9 +21,21 @@ import type { SearchTerm } from "./transaction-search-query.util";
  * once.
  */
 
-/** Escapes LIKE metacharacters; shared with the tag-key filter and email receipts. */
+/** Escapes LIKE metacharacters; shared with other modules' LIKE filters (email receipts, warranties, attachments, trade listings). */
 export function escapeLikePattern(input: string): string {
   return input.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+}
+
+/**
+ * A LIKE pattern matching `value` anywhere in the column: the value escaped
+ * once (escapeLikePattern) and wrapped in `%`. The one place in the
+ * transactions and reports modules a contains pattern is built
+ * (INV-SEARCH-001): the search builder and the tag-key filter bind what it
+ * returns, and transaction-search.guard.spec.ts fails a `%` wrapped around
+ * a value anywhere else in those two modules.
+ */
+export function containsLikePattern(value: string): string {
+  return `%${escapeLikePattern(value)}%`;
 }
 
 /**
@@ -143,7 +155,7 @@ function textMatch(ctx: ClauseContext, term: SearchTerm): TextMatch {
     const param = ctx.bind(globPattern(term.value));
     return (column) => `${column} ILIKE ${param}`;
   }
-  const param = ctx.bind(`%${escapeLikePattern(term.value)}%`);
+  const param = ctx.bind(containsLikePattern(term.value));
   return (column) => `${column} ILIKE ${param}`;
 }
 
@@ -226,7 +238,7 @@ function referenceCondition(ctx: ClauseContext, term: SearchTerm): string {
 function anyCondition(ctx: ClauseContext, term: SearchTerm): string {
   const t = ctx.t;
   const s = SPLIT_ROW;
-  const p = ctx.bind(`%${escapeLikePattern(term.value.trim())}%`);
+  const p = ctx.bind(containsLikePattern(term.value.trim()));
   const rowArms = [
     `${t}.description ILIKE ${p}`,
     `${t}.payeeName ILIKE ${p}`,
@@ -473,7 +485,7 @@ function chargeLineSql(t: string, kinds: readonly string[]): string {
  */
 function investmentAnyCondition(ctx: ClauseContext, term: SearchTerm): string {
   const t = ctx.t;
-  const p = ctx.bind(`%${escapeLikePattern(term.value.trim())}%`);
+  const p = ctx.bind(containsLikePattern(term.value.trim()));
   const arms = [
     `${t}.description ILIKE ${p}`,
     actionArms(t, (column) => `${column} ILIKE ${p}`),

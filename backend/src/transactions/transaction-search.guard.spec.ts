@@ -26,8 +26,56 @@ const DOOR = new Set([
 const BUILDER_IMPORT =
   /\b(?:parseTransactionSearch|buildTransactionSearchWhere|parseInvestmentSearch|buildInvestmentSearchWhere)\b/;
 
-/** A hand-built LIKE pattern around a search-like value. */
-const HAND_PATTERN = /`%\$\{[^}]*search[^}]*\}%?`/i;
+/** A string literal with nothing interpolated into it. */
+const PLAIN_LITERAL = String.raw`(?:'[^'\n]*'|"[^"\n]*"|` + "`[^`$\\n]*`)";
+
+/** A quoted `%`, alone. */
+const PERCENT = String.raw`(['"` + "`])%\\1";
+
+/**
+ * A hand-built LIKE pattern: a `%` wrapped around a non-literal, in every
+ * spelling a query parameter or a SQL fragment takes. Outside the door no
+ * file in the scanned modules builds one; the builder binds its own through
+ * containsLikePattern.
+ */
+const HAND_PATTERNS: readonly RegExp[] = [
+  // `%${q}%`, `%${q}`, `${q}%`: a % that opens or closes a template beside
+  // an interpolation (a label such as `${pct}% of total` is not a pattern)
+  /`%\$\{|\}%`|%\$\{/,
+  // '%' + q, '%' + `${q}`, q + '%' (the other operand not a plain literal)
+  new RegExp(String.raw`${PERCENT}\s*\+(?!\s*${PLAIN_LITERAL})`),
+  new RegExp(String.raw`(?<!${PLAIN_LITERAL}\s*)\+\s*` + PERCENT),
+  // '%'.concat(q), q.concat('%'), CONCAT(LOWER(:q), '%')
+  new RegExp(String.raw`${PERCENT}\s*\.\s*concat\s*\(`),
+  new RegExp(String.raw`\bconcat\s*\((?:[^()]|\([^()]*\))*${PERCENT}`, "i"),
+  // ['%', q, '%'].join(''), [q, '%'].join(''), [q].join('%')
+  new RegExp(String.raw`\[[^\]]*${PERCENT}[^\]]*\]\s*\.\s*join\b`),
+  new RegExp(String.raw`\.\s*join\s*\(\s*${PERCENT}\s*\)`),
+  // '%' || :q || '%' in SQL
+  /'%'\s*\|\||\|\|\s*'%'/,
+];
+
+function isHandPattern(line: string): boolean {
+  return HAND_PATTERNS.some((pattern) => pattern.test(line));
+}
+
+/**
+ * The 0-based lines of `lines` that hold a hand-built pattern. A
+ * concatenation the formatter wrapped (`q +` above `'%'`, or `'%'` above
+ * `+ q`) is read as the two lines joined, and reported at the first.
+ */
+function handPatternLines(lines: readonly string[]): number[] {
+  const found: number[] = [];
+  lines.forEach((line, index) => {
+    const next = lines[index + 1];
+    const joined =
+      next !== undefined &&
+      (/\+\s*$/.test(line) || /^\s*\+/.test(next)) &&
+      isHandPattern(`${line.trimEnd()} ${next.trimStart()}`);
+    if (isHandPattern(line) || joined) found.push(index);
+  });
+  return found;
+}
 
 /**
  * Blanks line and block comments, keeping line count and length, so prose
@@ -134,7 +182,7 @@ describe("transaction search has one door (INV-SEARCH-001)", () => {
     }
   });
 
-  it("never hand-builds a LIKE pattern around a search string", () => {
+  it("never hand-builds a LIKE pattern outside the builder", () => {
     // The transactions module, where the search string lives, and the custom
     // report engine, whose text filters go through the door too (audit A26-L12).
     const offenders = files
@@ -145,16 +193,14 @@ describe("transaction search has one door (INV-SEARCH-001)", () => {
       )
       .filter((file) => !DOOR.has(file.rel))
       .flatMap((file) =>
-        file.lines
-          .map((line, index) => ({ line, index }))
-          .filter(({ line }) => HAND_PATTERN.test(line))
-          .map(({ index }) => `${file.rel}:${index + 1}`),
+        handPatternLines(file.lines).map((index) => `${file.rel}:${index + 1}`),
       );
     if (offenders.length > 0) {
       throw new Error(
-        `A search string is escaped once, inside the clause builder; pass ` +
-          `the raw string to applyTransactionSearch instead of wrapping it ` +
-          `in %...% here:\n  ${offenders.join("\n  ")}`,
+        `A LIKE pattern is built once, beside the clause builder: pass a ` +
+          `search string raw to applyTransactionSearch, and bind ` +
+          `containsLikePattern(value) for any other contains filter, instead ` +
+          `of wrapping a value in %...% here:\n  ${offenders.join("\n  ")}`,
       );
     }
   });
@@ -169,26 +215,72 @@ describe("transaction search has one door (INV-SEARCH-001)", () => {
           'import { buildInvestmentSearchWhere } from "./transaction-search.util";',
         ),
       ).toBe(true);
-      expect(HAND_PATTERN.test("const p = `%${filters.search.trim()}%`;")).toBe(
-        true,
-      );
-      expect(HAND_PATTERN.test("search: `%${safeSearchText}%`,")).toBe(true);
     });
 
-    it("leaves unrelated LIKE patterns alone", () => {
-      expect(HAND_PATTERN.test("`%${escapeLikePattern(domain)}`")).toBe(false);
-      expect(HAND_PATTERN.test("`%${escapeLikePattern(filter.value)}%`")).toBe(
-        false,
-      );
+    it.each([
+      ["const p = `%${filters.search.trim()}%`;"],
+      ["search: `%${safeSearchText}%`,"],
+      ["const p = `%${q}%`;"],
+      ["params.term = `${term}%`;"],
+      ["const like = `%${escapeLikePattern(text)}`;"],
+      // Escaping first does not make a hand-built pattern the builder's: the
+      // tag-key filter's former spelling, now containsLikePattern.
+      [
+        'params[`${p}Val`] = `%${escapeLikePattern((filter.value ?? "").trim())}%`;',
+      ],
+      ["const like = `%${escapeLikePattern(domain)}`;"],
+      ["const like = `%${escapeLikePattern(fn({ a }))}%`;"],
+      ["const p = '%' + q + '%';"],
+      ['const p = "%" + filters.text;'],
+      ["const p = q + '%';"],
+      ["const p = '%'.concat(q, '%');"],
+      ["const p = q.concat('%');"],
+      ["const p = ['%', q, '%'].join('');"],
+      ["const p = ['', q, ''].join('%');"],
+      ["const p = [q, '%'].join('');"],
+      ["params.q = '%' + `${filters.text}` + '%';"],
+      ["qb.andWhere(\"x ILIKE CONCAT(LOWER(:q), '%')\");"],
+      ["qb.andWhere(\"t.payee_name ILIKE '%' || :q || '%'\", { q });"],
+      ["qb.andWhere(`t.memo LIKE CONCAT('%', :q, '%')`, { q });"],
+      ["const sql = `WHERE description ILIKE $1 || '%'`;"],
+      ["const p = '%' +"],
+      ["  q}%`;"],
+    ])("catches a hand-built pattern: %s", (line) => {
+      expect(isHandPattern(line)).toBe(true);
+    });
+
+    it.each([
+      ["const sql = `SELECT 1 FROM t WHERE name ILIKE $1`;"],
+      ["const label = `${a} ${b}`;"],
+      ["const literal = '%abc%';"],
+      ["const both = '%' + '%';"],
+      ["const week = (day + 7) % 7;"],
+      ["const tpl = `${a}-${b}`;"],
+      ["const label = `${share.toFixed(1)}% of income`;"],
+      ["const label = `(${pct}%)`;"],
+      ['params[`${p}Val`] = containsLikePattern((filter.value ?? "").trim());'],
+    ])("leaves what is not a pattern around a value alone: %s", (line) => {
+      expect(isHandPattern(line)).toBe(false);
+    });
+
+    it.each([
+      [["const like =", "  escapeLikePattern(q) +", "  '%';"]],
+      [["const like = '%'", "  + q;"]],
+    ])("reads a wrapped concatenation as one: %j", (lines) => {
+      expect(handPatternLines(lines)).not.toEqual([]);
+    });
+
+    it("does not join lines that only add literals", () => {
+      expect(handPatternLines(["const s = 'a' +", "  '%';"])).toEqual([]);
     });
 
     it("ignores prose but keeps code, line for line", () => {
       const prose =
         "// never write `%${search}%` by hand\n/* parseTransactionSearch */";
       const code = "const p = `%${search}%`;";
-      expect(HAND_PATTERN.test(blankComments(prose))).toBe(false);
+      expect(isHandPattern(blankComments(prose))).toBe(false);
       expect(BUILDER_IMPORT.test(blankComments(prose))).toBe(false);
-      expect(HAND_PATTERN.test(blankComments(code))).toBe(true);
+      expect(isHandPattern(blankComments(code))).toBe(true);
       expect(blankComments(prose).split("\n")).toHaveLength(
         prose.split("\n").length,
       );
