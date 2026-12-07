@@ -39,6 +39,14 @@ const TRUSTED_DEVICE_COOKIE_KEY = derivePurposeKey(
   TEST_JWT_SECRET,
   "trusted-device-cookie",
 );
+/**
+ * Let the work `forgotPassword` detached from its response (token issue, email)
+ * run out against the resolved mocks before asserting on it.
+ */
+function flushDetachedWork(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
 function encryptTrustedDeviceCookieForTest(plaintext: string): string {
   return encrypt(plaintext, TRUSTED_DEVICE_COOKIE_KEY);
 }
@@ -794,6 +802,76 @@ describe("AuthController", () => {
       } as any);
 
       expect(result.message).toContain("If an account exists");
+      await flushDetachedWork();
+      expect(emailService.sendMail).not.toHaveBeenCalled();
+    });
+
+    // #2885: the response must not wait on the token write or on SMTP, or its
+    // timing tells an eligible account from any other address.
+    it("answers before the reset token is issued or the email is delivered", async () => {
+      let issue!: (v: unknown) => void;
+      authService.generateResetToken.mockReturnValue(
+        new Promise((resolve) => {
+          issue = resolve;
+        }),
+      );
+      let deliver!: () => void;
+      emailService.sendMail.mockReturnValue(
+        new Promise<void>((resolve) => {
+          deliver = resolve;
+        }),
+      );
+
+      const result = await controller.forgotPassword({
+        email: "test@example.com",
+      } as any);
+
+      expect(result.message).toContain("If an account exists");
+      expect(authService.generateResetToken).toHaveBeenCalledWith(
+        "test@example.com",
+      );
+      expect(emailService.sendMail).not.toHaveBeenCalled();
+
+      // The detached delivery still runs to completion once the token is in.
+      issue({
+        token: "reset-token-123",
+        user: { id: "user-1", email: "test@example.com", firstName: "Test" },
+      });
+      await flushDetachedWork();
+      expect(emailService.sendMail).toHaveBeenCalledWith(
+        "test@example.com",
+        "Monize Password Reset",
+        expect.stringContaining("reset-password?token=reset-token-123"),
+      );
+      deliver();
+    });
+
+    it("answers identically for an eligible account and an unknown address", async () => {
+      authService.generateResetToken.mockResolvedValueOnce({
+        token: "reset-token-123",
+        user: { id: "user-1", email: "test@example.com", firstName: "Test" },
+      });
+      const eligible = await controller.forgotPassword({
+        email: "test@example.com",
+      } as any);
+      authService.generateResetToken.mockResolvedValueOnce(null);
+      const unknown = await controller.forgotPassword({
+        email: "nobody@example.com",
+      } as any);
+
+      expect(eligible).toEqual(unknown);
+    });
+
+    it("logs, and does not reject, when issuing the reset token fails", async () => {
+      authService.generateResetToken.mockRejectedValue(new Error("db down"));
+
+      const result = await controller.forgotPassword({
+        email: "test@example.com",
+      } as any);
+      await flushDetachedWork();
+
+      expect(result.message).toContain("If an account exists");
+      expect(emailService.sendMail).not.toHaveBeenCalled();
     });
 
     it("sends email when user exists and smtp is configured", async () => {
@@ -805,6 +883,8 @@ describe("AuthController", () => {
       const result = await controller.forgotPassword({
         email: "test@example.com",
       } as any);
+
+      await flushDetachedWork();
 
       expect(emailService.sendMail).toHaveBeenCalledWith(
         "test@example.com",
@@ -824,6 +904,8 @@ describe("AuthController", () => {
       const result = await controller.forgotPassword({
         email: "test@example.com",
       } as any);
+
+      await flushDetachedWork();
 
       expect(result.message).toContain("If an account exists");
     });
@@ -3428,6 +3510,7 @@ describe("AuthController", () => {
       const r = await controller.forgotPassword({
         email: "x@y.z",
       } as never);
+      await flushDetachedWork();
       expect(r.message).toContain("If an account exists");
       expect(authService.generateResetToken).not.toHaveBeenCalled();
     });
@@ -3439,6 +3522,7 @@ describe("AuthController", () => {
       });
       emailService.getStatus.mockReturnValue({ configured: false });
       await controller.forgotPassword({ email: "x@y.z" } as never);
+      await flushDetachedWork();
       expect(emailService.sendMail).not.toHaveBeenCalled();
     });
 
@@ -3451,6 +3535,7 @@ describe("AuthController", () => {
       const r = await controller.forgotPassword({
         email: "x@y.z",
       } as never);
+      await flushDetachedWork();
       expect(r.message).toContain("If an account exists");
     });
 
@@ -3463,6 +3548,7 @@ describe("AuthController", () => {
       const r = await controller.forgotPassword({
         email: "x@y.z",
       } as never);
+      await flushDetachedWork();
       expect(r.message).toContain("If an account exists");
     });
 
@@ -3472,6 +3558,7 @@ describe("AuthController", () => {
         user: { email: "x@y.z" },
       });
       await controller.forgotPassword({ email: "x@y.z" } as never);
+      await flushDetachedWork();
       expect(emailService.sendMail).toHaveBeenCalled();
     });
 
@@ -3480,6 +3567,7 @@ describe("AuthController", () => {
       const r = await controller.forgotPassword({
         email: "x@y.z",
       } as never);
+      await flushDetachedWork();
       expect(r.message).toContain("If an account exists");
       expect(emailService.sendMail).not.toHaveBeenCalled();
     });

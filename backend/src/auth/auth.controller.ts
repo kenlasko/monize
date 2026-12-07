@@ -963,9 +963,29 @@ export class AuthController {
       };
     }
 
-    const result = await this.authService.generateResetToken(dto.email);
+    // Issuing the token and sending the email run after the response, so its
+    // timing does not depend on whether the address has an account or on how
+    // long SMTP takes (#2885). `deliverPasswordReset` handles its own errors.
+    void this.deliverPasswordReset(dto.email);
 
-    if (result && this.emailService.getStatus().configured) {
+    // SECURITY: Always return success to prevent account enumeration
+    return {
+      message:
+        "If an account exists with that email, a password reset link has been sent.",
+    };
+  }
+
+  /**
+   * Issue a reset token for `email` and mail its link, when the address belongs
+   * to an account that can sign in with a password and SMTP is configured.
+   * Detached from the forgot-password request: nothing awaits it, so every
+   * failure is logged here and never reaches the caller.
+   */
+  private async deliverPasswordReset(email: string): Promise<void> {
+    try {
+      const result = await this.authService.generateResetToken(email);
+      if (!result || !this.emailService.getStatus().configured) return;
+
       const frontendUrl = this.configService.get<string>(
         "PUBLIC_APP_URL",
         "http://localhost:3000",
@@ -986,26 +1006,17 @@ export class AuthController {
         resetUrl,
         t,
       );
-
-      try {
-        await this.emailService.sendMail(
-          result.user.email!,
-          t("emails.passwordReset.subject", "Monize Password Reset"),
-          html,
-        );
-      } catch (error) {
-        this.logger.error(
-          "Failed to send password reset email",
-          error instanceof Error ? error.stack : error,
-        );
-      }
+      await this.emailService.sendMail(
+        result.user.email!,
+        t("emails.passwordReset.subject", "Monize Password Reset"),
+        html,
+      );
+    } catch (error) {
+      this.logger.error(
+        "Failed to send password reset email",
+        error instanceof Error ? error.stack : error,
+      );
     }
-
-    // SECURITY: Always return success to prevent account enumeration
-    return {
-      message:
-        "If an account exists with that email, a password reset link has been sent.",
-    };
   }
 
   @Post("reset-password")

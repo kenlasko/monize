@@ -5,6 +5,7 @@ import {
   BadRequestException,
   ConflictException,
   Logger,
+  OnModuleInit,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { ConfigService } from "@nestjs/config";
@@ -17,6 +18,11 @@ import {
   Repository,
 } from "typeorm";
 import * as bcrypt from "bcryptjs";
+import {
+  decoyPasswordHash,
+  PASSWORD_HASH_ROUNDS,
+  verifyPassword,
+} from "./password-verification";
 import * as crypto from "crypto";
 
 import { User } from "../users/entities/user.entity";
@@ -86,7 +92,7 @@ function adoptOidcIdentity(
 }
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit {
   private readonly logger = new Logger(AuthService.name);
   private jwtSecret: string;
   /** Derived key for CSRF HMAC -- cryptographically isolated from the JWT signing key */
@@ -112,6 +118,14 @@ export class AuthService {
     this.csrfKey = derivePurposeKey(this.jwtSecret, "csrf-token");
     this.loginDeviceKey = derivePurposeKey(this.jwtSecret, "login-device");
     this.oidcPasswordLogin = oidcPasswordLoginAllowed(this.configService);
+  }
+
+  /**
+   * Make the sign-in decoy hash at boot, so the first sign-in for an unknown
+   * address does not pay for it and take twice as long as a wrong password.
+   */
+  onModuleInit(): void {
+    void decoyPasswordHash();
   }
 
   /**
@@ -412,7 +426,7 @@ export class AuthService {
           ),
         );
       }
-      const newPasswordHash = await bcrypt.hash(password, 12);
+      const newPasswordHash = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
 
       // Everything above read the row unlocked; an owner's reset can rotate
       // the password before this point. The write re-decides on the locked
@@ -482,8 +496,7 @@ export class AuthService {
     }
 
     // Hash password
-    const saltRounds = 12;
-    const passwordHash = await bcrypt.hash(password, saltRounds);
+    const passwordHash = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
 
     // Capture the browser-detected UI language (resolved by the proxy and
     // forwarded as x-locale) so it is persisted at account creation and the
@@ -596,7 +609,11 @@ export class AuthService {
       }),
     );
 
+    // Every refusal below spends the one bcrypt comparison a wrong password
+    // costs, so the response time does not tell an attacker whether the
+    // address has an account, an SSO-only login or a lock (#2885).
     if (!user || !user.passwordHash) {
+      await verifyPassword(password, null);
       this.logger.warn("Login failed: no matching account");
       throw new UnauthorizedException(
         tr("errors.auth.invalidCredentials", "Invalid credentials"),
@@ -609,6 +626,7 @@ export class AuthService {
     // the password plus the normal lockout and 2FA challenge below is the
     // fallback sign-in.
     if (user.authProvider === "oidc" && !this.oidcPasswordLogin) {
+      await verifyPassword(password, user.passwordHash);
       this.logger.warn(
         `Login failed: password sign-in refused for SSO user ${user.id}`,
       );
@@ -625,6 +643,7 @@ export class AuthService {
     if (user.lockedUntil && user.lockedUntil > new Date()) {
       knownDeviceKey = await this.sparedKnownDevice(user, loginDeviceCookies);
       if (!knownDeviceKey) {
+        await verifyPassword(password, user.passwordHash);
         this.logger.warn(`Login failed: account locked for user ${user.id}`);
         throw new ForbiddenException(
           tr(
@@ -635,9 +654,9 @@ export class AuthService {
       }
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+    const credentialsMatch = await verifyPassword(password, user.passwordHash);
 
-    if (!isPasswordValid && knownDeviceKey) {
+    if (!credentialsMatch && knownDeviceKey) {
       // Counted on the device's own budget; the lock already stands.
       this.logger.warn(
         `Login failed: invalid password from a known device for user ${user.id}`,
@@ -647,7 +666,7 @@ export class AuthService {
       );
     }
 
-    if (!isPasswordValid) {
+    if (!credentialsMatch) {
       this.logger.warn(`Login failed: invalid password for user ${user.id}`);
       // Increment the counter and apply the lockout in one guarded statement,
       // deriving both from what the database committed rather than from the
