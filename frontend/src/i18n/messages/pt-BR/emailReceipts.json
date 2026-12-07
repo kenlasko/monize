@@ -485,6 +485,8 @@
       },
       "refused": "As marcações são de uma versão anterior do analisador: o servidor não consegue lê-lo como está agora.",
       "failed": "Não foi possível ler o e-mail novamente, então as marcações são de uma versão anterior do analisador.",
+      "refusedFirst": "O servidor não consegue ler o analisador como está agora, então nada está marcado ainda.",
+      "failedFirst": "Não foi possível ler o e-mail com o analisador, então nada está marcado ainda.",
       "emailFailed": "Não foi possível carregar este e-mail.",
       "frameTitle": "O e-mail com o que o analisador lê marcado",
       "missingLines": "{count, plural, one {A linha {lines} está marcada} other {As linhas {lines} estão marcadas}} apenas na visualização Texto: o HTML deste e-mail não {count, plural, one {a contém} other {as contém}}.",

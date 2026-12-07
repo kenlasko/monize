@@ -485,6 +485,8 @@
       },
       "refused": "Các dấu đánh dấu thuộc về phiên bản trước của trình phân tích: máy chủ không thể đọc nó ở trạng thái hiện tại.",
       "failed": "Không thể đọc lại email, nên các dấu đánh dấu thuộc về phiên bản trước của trình phân tích.",
+      "refusedFirst": "Máy chủ không thể đọc trình phân tích ở trạng thái hiện tại, nên chưa có gì được đánh dấu.",
+      "failedFirst": "Không thể đọc email bằng trình phân tích, nên chưa có gì được đánh dấu.",
       "emailFailed": "Không thể tải email này.",
       "frameTitle": "Email với những gì trình phân tích đọc được đã đánh dấu",
       "missingLines": "{count, plural, one {Dòng {lines} được đánh dấu} other {Các dòng {lines} được đánh dấu}} chỉ trong dạng xem Văn bản: HTML của email này không có {count, plural, one {dòng đó} other {các dòng đó}}.",

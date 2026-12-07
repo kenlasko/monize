@@ -485,6 +485,8 @@
       },
       "refused": "İşaretler ayrıştırıcının önceki bir sürümüne ait: sunucu onu şu anki haliyle okuyamıyor.",
       "failed": "E-posta yeniden okunamadı, bu yüzden işaretler ayrıştırıcının önceki bir sürümüne ait.",
+      "refusedFirst": "Sunucu ayrıştırıcıyı şu anki haliyle okuyamıyor, bu yüzden henüz hiçbir şey işaretlenmedi.",
+      "failedFirst": "E-posta ayrıştırıcıyla okunamadı, bu yüzden henüz hiçbir şey işaretlenmedi.",
       "emailFailed": "Bu e-posta yüklenemedi.",
       "frameTitle": "Ayrıştırıcının okuduğu şeyin işaretlendiği e-posta",
       "missingLines": "{count, plural, one {{lines}. satır} other {{lines}. satırlar}} yalnızca Metin görünümünde işaretli: bu e-postanın HTML'i {count, plural, one {onu} other {bunları}} içermiyor.",

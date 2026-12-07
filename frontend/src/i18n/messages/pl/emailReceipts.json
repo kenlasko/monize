@@ -485,6 +485,8 @@
       },
       "refused": "Zaznaczenia pochodzą z wcześniejszej wersji parsera: serwer nie może go odczytać w obecnym kształcie.",
       "failed": "Nie udało się ponownie odczytać wiadomości, więc zaznaczenia pochodzą z wcześniejszej wersji parsera.",
+      "refusedFirst": "Serwer nie może odczytać parsera w obecnym kształcie, więc nic nie jest jeszcze zaznaczone.",
+      "failedFirst": "Nie udało się odczytać wiadomości za pomocą parsera, więc nic nie jest jeszcze zaznaczone.",
       "emailFailed": "Nie udało się wczytać tej wiadomości.",
       "frameTitle": "Wiadomość z zaznaczeniem tego, co odczytuje parser",
       "missingLines": "{count, plural, one {Wiersz {lines} jest zaznaczony} few {Wiersze {lines} są zaznaczone} many {Wierszy {lines} jest zaznaczonych} other {Wiersza {lines} jest zaznaczone}} tylko w widoku Tekst: HTML tej wiadomości {count, plural, one {go} few {ich} many {ich} other {ich}} nie zawiera.",

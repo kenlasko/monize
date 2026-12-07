@@ -485,6 +485,8 @@
       },
       "refused": "Les marques proviennent d'une version antérieure du profil : le serveur ne peut pas le lire tel qu'il est maintenant.",
       "failed": "L'e-mail n'a pas pu être relu, les marques proviennent donc d'une version antérieure du profil.",
+      "refusedFirst": "Le serveur ne peut pas lire le profil tel qu'il est maintenant, rien n'est donc encore marqué.",
+      "failedFirst": "L'e-mail n'a pas pu être lu avec le profil, rien n'est donc encore marqué.",
       "emailFailed": "Cet e-mail n'a pas pu être chargé.",
       "frameTitle": "L'e-mail avec ce que lit le profil marqué",
       "missingLines": "{count, plural, one {La ligne {lines} est marquée} other {Les lignes {lines} sont marquées}} uniquement dans la vue Texte : le HTML de cet e-mail ne {count, plural, one {la contient} other {les contient}} pas.",

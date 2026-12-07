@@ -485,6 +485,8 @@
       },
       "refused": "Tanda berasal dari versi profil sebelumnya: server tidak dapat membacanya seperti sekarang.",
       "failed": "Surel tidak dapat dibaca ulang, jadi tanda berasal dari versi profil sebelumnya.",
+      "refusedFirst": "Server tidak dapat membaca profil seperti sekarang, jadi belum ada yang ditandai.",
+      "failedFirst": "Surel tidak dapat dibaca dengan profil ini, jadi belum ada yang ditandai.",
       "emailFailed": "Surel ini tidak dapat dimuat.",
       "frameTitle": "Surel dengan tanda pada apa yang dibaca profil",
       "missingLines": "{count, plural, one {Baris {lines} ditandai} other {Baris {lines} ditandai}} hanya di tampilan Teks: HTML surel ini tidak memuat{count, plural, one {nya} other {nya}}.",

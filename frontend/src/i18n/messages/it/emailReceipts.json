@@ -485,6 +485,8 @@
       },
       "refused": "Le evidenziazioni provengono da una versione precedente del profilo: il server non può leggerlo così com'è ora.",
       "failed": "Non è stato possibile rileggere l'email, quindi le evidenziazioni provengono da una versione precedente del profilo.",
+      "refusedFirst": "Il server non può leggere il profilo così com'è ora, quindi non è ancora evidenziato nulla.",
+      "failedFirst": "Non è stato possibile leggere l'email con il profilo, quindi non è ancora evidenziato nulla.",
       "emailFailed": "Impossibile caricare questa email.",
       "frameTitle": "L'email con evidenziato ciò che legge il profilo",
       "missingLines": "{count, plural, one {La riga {lines} è evidenziata} other {Le righe {lines} sono evidenziate}} solo nella vista Testo: l'HTML di questa email non {count, plural, one {la contiene} other {le contiene}}.",

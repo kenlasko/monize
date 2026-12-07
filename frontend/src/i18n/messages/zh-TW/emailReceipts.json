@@ -485,6 +485,8 @@
       },
       "refused": "標記來自解析器的早期版本：伺服器無法依其現在的樣子讀取它。",
       "failed": "無法重新讀取郵件，因此標記來自解析器的早期版本。",
+      "refusedFirst": "伺服器無法依解析器現在的樣子讀取它，因此尚未標記任何內容。",
+      "failedFirst": "無法用解析器讀取郵件，因此尚未標記任何內容。",
       "emailFailed": "無法載入這封郵件。",
       "frameTitle": "已標出解析器所讀內容的郵件",
       "missingLines": "{count, plural, one {第 {lines} 行} other {第 {lines} 行}}僅在文字檢視中標出：這封郵件的 HTML 中沒有{count, plural, one {該行} other {這些行}}。",

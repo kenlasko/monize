@@ -485,6 +485,8 @@
       },
       "refused": "Die Markierungen stammen von einer früheren Version des Profils: Der Server kann es in seinem jetzigen Zustand nicht lesen.",
       "failed": "Die E-Mail konnte nicht erneut gelesen werden, daher stammen die Markierungen von einer früheren Version des Profils.",
+      "refusedFirst": "Der Server kann das Profil in seinem jetzigen Zustand nicht lesen, daher ist noch nichts markiert.",
+      "failedFirst": "Die E-Mail konnte mit dem Profil nicht gelesen werden, daher ist noch nichts markiert.",
       "emailFailed": "Diese E-Mail konnte nicht geladen werden.",
       "frameTitle": "Die E-Mail mit markierten Stellen, die das Profil liest",
       "missingLines": "{count, plural, one {Zeile {lines} wird} other {Zeilen {lines} werden}} nur in der Textansicht markiert: Das HTML dieser E-Mail enthält {count, plural, one {sie} other {sie}} nicht.",

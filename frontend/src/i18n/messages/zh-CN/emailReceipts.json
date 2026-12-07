@@ -485,6 +485,8 @@
       },
       "refused": "标记来自解析器的早期版本：服务器无法按其现在的样子读取它。",
       "failed": "无法重新读取邮件，因此标记来自解析器的早期版本。",
+      "refusedFirst": "服务器无法按解析器现在的样子读取它，因此尚未标记任何内容。",
+      "failedFirst": "无法用解析器读取邮件，因此尚未标记任何内容。",
       "emailFailed": "无法加载这封邮件。",
       "frameTitle": "已标出解析器所读内容的邮件",
       "missingLines": "{count, plural, one {第 {lines} 行} other {第 {lines} 行}}仅在文本视图中标出：这封邮件的 HTML 中没有{count, plural, one {该行} other {这些行}}。",

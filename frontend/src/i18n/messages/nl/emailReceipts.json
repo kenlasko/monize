@@ -485,6 +485,8 @@
       },
       "refused": "De markeringen komen van een eerdere versie van het profiel: de server kan het niet lezen zoals het nu is.",
       "failed": "De e-mail kon niet opnieuw worden gelezen, dus de markeringen komen van een eerdere versie van het profiel.",
+      "refusedFirst": "De server kan het profiel niet lezen zoals het nu is, dus er is nog niets gemarkeerd.",
+      "failedFirst": "De e-mail kon niet met het profiel worden gelezen, dus er is nog niets gemarkeerd.",
       "emailFailed": "Deze e-mail kon niet worden geladen.",
       "frameTitle": "De e-mail met gemarkeerd wat het profiel leest",
       "missingLines": "{count, plural, one {Regel {lines} is} other {Regels {lines} zijn}} alleen in de Tekstweergave gemarkeerd: de HTML van deze e-mail bevat {count, plural, one {die} other {die}} niet.",

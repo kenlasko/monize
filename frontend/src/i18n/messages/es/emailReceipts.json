@@ -485,6 +485,8 @@
       },
       "refused": "Las marcas son de una versión anterior del perfil: el servidor no puede leerlo tal como está ahora.",
       "failed": "No se pudo leer el correo de nuevo, así que las marcas son de una versión anterior del perfil.",
+      "refusedFirst": "El servidor no puede leer el perfil tal como está ahora, así que todavía no hay nada marcado.",
+      "failedFirst": "No se pudo leer el correo con el perfil, así que todavía no hay nada marcado.",
       "emailFailed": "No se pudo cargar este correo.",
       "frameTitle": "El correo con lo que lee el perfil marcado",
       "missingLines": "{count, plural, one {La línea {lines} está marcada} other {Las líneas {lines} están marcadas}} solo en la vista de texto: el HTML de este correo no {count, plural, one {la contiene} other {las contiene}}.",
