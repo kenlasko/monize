@@ -1352,3 +1352,13 @@ route metadata and signed tokens for all four controllers. UI regressions cover
 read-only rows and the missing-grant case. Feed category visibility remains the
 existing Budgets-section policy; this decision does not add account/category
 filtering or grant delegates access to the owner's delivery destinations.
+
+## 17. The Windows column (desktop app)
+
+monizeAUD runs as the Windows desktop app, which raises native notifications from the unread rows the page publishes (`docs/frontend/shell-contract.md`, "Native notifications"). The matrix gains a **Windows** column so a person chooses per category which rows reach Windows.
+
+- **Data model.** `notification_preferences.desktop BOOLEAN NOT NULL DEFAULT true` (migration `20261207114829_notification_preferences_desktop`). `DEFAULT TRUE` because the desktop app raised every unread row before the column existed; an absent row resolves to the category default, `desktop: true` for every category. Exported, so `desktop: keep` in `support-backup-rules.ts`.
+- **Support.** `NOTIFICATION_CATEGORY_CHANNELS` exposes `desktop` for every category: every row reaches the bell, so every row can reach Windows.
+- **Delivery.** No server dispatch reads the column and `resolveNotificationDelivery` is unchanged. The page reads it on each poll and leaves muted categories out of the snapshot. It needs no device and no internet, does not consult `allow_external_lookups` or the internet master switch, and the cooldown does not gate it.
+- **UI.** A live toggle only where `receivesNotificationsNatively()` is true; elsewhere disabled with `desktopUnavailable`.
+- **Tests.** `notification-preference.service.spec.ts` (defaults, the twelfth upsert parameter), `NotificationPreferencesMatrix.test.tsx` (the column), `shell-notifications.test.ts` and `useShellNotificationBridge.test.ts` (the filter, and the last good read kept on failure).

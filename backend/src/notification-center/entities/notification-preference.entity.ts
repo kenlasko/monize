@@ -75,6 +75,18 @@ export class NotificationPreference {
   @Column({ type: "boolean", default: false })
   unifiedpush: boolean;
 
+  /**
+   * Per-category Windows notifications: whether the desktop app raises a
+   * native notification for this category's unread rows. No server dispatch
+   * reads it; the page does, and leaves a switched-off category out of what it
+   * hands the shell (`docs/frontend/shell-contract.md`, "Native
+   * notifications"). Local to this PC, so it needs neither a device nor the
+   * internet. Defaults on -- the desktop app raised every unread row before the
+   * column existed.
+   */
+  @Column({ type: "boolean", default: true })
+  desktop: boolean;
+
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;
 

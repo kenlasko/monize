@@ -1,4 +1,5 @@
 import { safeNotificationTarget } from '@/lib/notification-target';
+import type { NotificationChannelPreference } from '@/lib/notification-preferences';
 import type { ShellNotificationRow } from '@/lib/shell';
 import type { Notification, NotificationCategory } from '@/types/notification';
 
@@ -78,20 +79,48 @@ export function nativeCopyKey(category: NotificationCategory | undefined): strin
 }
 
 /**
+ * The categories whose Windows switch is off in the notification matrix: the
+ * rows the shell must not be handed. Only an explicit `false` on a category
+ * that exposes the channel counts; an absent field (an older backend) or a
+ * category the matrix does not list stays on, as every row was before the
+ * switch existed.
+ */
+export function desktopMutedCategories(
+  preferences: readonly NotificationChannelPreference[],
+): ReadonlySet<NotificationCategory> {
+  return new Set(
+    preferences
+      .filter(
+        (preference) =>
+          preference.desktop === false &&
+          (preference.supportedChannels?.desktop ?? true),
+      )
+      .map((preference) => preference.category),
+  );
+}
+
+/**
  * The rows the shell is handed: every unread row the bell shows (the list
- * endpoint already leaves dismissed rows out), with the generic copy for its
- * category and a target the page itself vouches for.
+ * endpoint already leaves dismissed rows out) whose category's Windows switch
+ * is on, with the generic copy for its category and a target the page itself
+ * vouches for. A raised row whose category is switched off later drops out of
+ * the next snapshot, so the shell closes it.
  *
  * Not filtered by the matrix's Push column: that switch governs Web Push, and
- * in the desktop window, which has no push device, it is not a live control,
- * so honouring it would obey a setting the reader cannot change there.
+ * in the desktop window, which has no push device, it is not a live control.
+ * The Windows column is the desktop window's own switch.
  */
 export function shellNotificationRows(
   notifications: readonly Notification[],
   copy: (key: string) => { title: string; body: string },
+  muted: ReadonlySet<NotificationCategory> = new Set(),
 ): ShellNotificationRow[] {
   return notifications
     .filter((notification) => !notification.isRead)
+    .filter(
+      (notification) =>
+        notification.category === undefined || !muted.has(notification.category),
+    )
     .map((notification) => ({
       id: notification.id,
       createdAt: notification.createdAt,

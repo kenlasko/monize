@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import enNotifications from '@/i18n/messages/en/notifications.json';
 import type { Notification, NotificationCategory } from '@/types/notification';
+import type { NotificationChannelPreference } from '@/lib/notification-preferences';
 import {
   bridgeIdentity,
+  desktopMutedCategories,
   NATIVE_COPY_FALLBACK_KEY,
   NATIVE_COPY_KEY,
   nativeCopyKey,
@@ -109,6 +111,56 @@ describe('shellNotificationRows', () => {
     expect(nativeCopyKey('NOT_A_CATEGORY' as NotificationCategory)).toBe(
       NATIVE_COPY_FALLBACK_KEY,
     );
+  });
+
+  it('leaves out the rows of a category whose Windows switch is off', () => {
+    const rows = shellNotificationRows(
+      [
+        notification({ id: 'bill', category: 'PAYMENTS' }),
+        notification({ id: 'budget', category: 'BUDGETS' }),
+        notification({ id: 'old', category: undefined }),
+      ],
+      copy,
+      new Set<NotificationCategory>(['BUDGETS']),
+    );
+    expect(rows.map((row) => row.id)).toEqual(['bill', 'old']);
+  });
+});
+
+function preference(
+  overrides: Partial<NotificationChannelPreference>,
+): NotificationChannelPreference {
+  return {
+    category: 'PAYMENTS',
+    email: true,
+    emailNotification: false,
+    push: false,
+    unifiedpush: false,
+    desktop: true,
+    throttleMinutes: 0,
+    ...overrides,
+  };
+}
+
+describe('desktopMutedCategories', () => {
+  it('mutes only a category switched off where the channel is supported', () => {
+    const muted = desktopMutedCategories([
+      preference({ category: 'PAYMENTS', desktop: true }),
+      preference({ category: 'BUDGETS', desktop: false }),
+      preference({ category: 'BALANCES', desktop: undefined }),
+      preference({
+        category: 'BONDS',
+        desktop: false,
+        supportedChannels: {
+          email: true,
+          emailNotification: true,
+          push: true,
+          unifiedpush: true,
+          desktop: false,
+        },
+      }),
+    ]);
+    expect([...muted]).toEqual(['BUDGETS']);
   });
 });
 

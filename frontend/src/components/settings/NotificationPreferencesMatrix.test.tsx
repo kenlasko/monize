@@ -50,8 +50,8 @@ const liveUnifiedDevice = {
 };
 
 describe('NotificationPreferencesMatrix', () => {
-  const allChannels = { email: true, emailNotification: true, push: true, unifiedpush: true };
-  const pushOnly = { email: false, emailNotification: false, push: true, unifiedpush: true };
+  const allChannels = { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true };
+  const pushOnly = { email: false, emailNotification: false, push: true, unifiedpush: true, desktop: true };
 
   beforeEach(() => {
     list.mockReset().mockResolvedValue([
@@ -94,9 +94,9 @@ describe('NotificationPreferencesMatrix', () => {
     // permanent ticks spending a sixth of a phone's width.
     expect(screen.queryByText('In-app')).toBeNull();
     expect(screen.queryByText('Always shown in the bell')).toBeNull();
-    // report + alert + push + unifiedpush for the two full rows (8), push +
-    // unifiedpush only for SYSTEM (2) = 10.
-    expect(screen.getAllByRole('switch')).toHaveLength(10);
+    // report + alert + push + unifiedpush + Windows for the two full rows
+    // (10), push + unifiedpush + Windows for SYSTEM (3) = 13.
+    expect(screen.getAllByRole('switch')).toHaveLength(13);
     // One cooldown select per row.
     expect(screen.getAllByRole('combobox')).toHaveLength(3);
   });
@@ -108,13 +108,14 @@ describe('NotificationPreferencesMatrix', () => {
     expect(
       screen.getAllByText('Not applicable for this notification type'),
     ).toHaveLength(2);
-    // SYSTEM exposes push and unifiedpush (indices 8, 9). Push self-gates on the
-    // live web-push device; unifiedpush is disabled with no UnifiedPush device.
+    // SYSTEM exposes push, unifiedpush and Windows (indices 10, 11, 12). Push
+    // self-gates on the live web-push device; unifiedpush is disabled with no
+    // UnifiedPush device.
     const switches = screen.getAllByRole('switch');
-    expect(switches).toHaveLength(10);
-    expect(switches[8]).not.toBeDisabled(); // SYSTEM push
-    expect(switches[9]).toBeDisabled(); // SYSTEM unifiedpush (no UP device)
-    await act(async () => fireEvent.click(switches[8]));
+    expect(switches).toHaveLength(13);
+    expect(switches[10]).not.toBeDisabled(); // SYSTEM push
+    expect(switches[11]).toBeDisabled(); // SYSTEM unifiedpush (no UP device)
+    await act(async () => fireEvent.click(switches[10]));
     await waitFor(() =>
       expect(update).toHaveBeenCalledWith('SYSTEM', { push: true }),
     );
@@ -129,6 +130,7 @@ describe('NotificationPreferencesMatrix', () => {
       emailNotification: true,
       push: true,
       unifiedpush: true,
+      desktop: true,
     };
     list.mockResolvedValue([
       { category: 'BANK_SYNC', email: true, emailNotification: true, push: true, unifiedpush: false, throttleMinutes: 0, supportedChannels: bankSyncChannels },
@@ -142,16 +144,19 @@ describe('NotificationPreferencesMatrix', () => {
     expect(
       screen.getAllByText('Not applicable for this notification type'),
     ).toHaveLength(2);
-    // Immediate email, push and UnifiedPush for each row.
+    // Immediate email, push, UnifiedPush and Windows for each row; a row
+    // without the Windows field (an older backend) reads as on.
     const switches = screen.getAllByRole('switch');
-    expect(switches).toHaveLength(6);
+    expect(switches).toHaveLength(8);
     expect(switches.map((control) => control.getAttribute('aria-checked'))).toEqual([
       'true',
       'true',
       'false',
+      'true',
       'false',
       'false',
       'false',
+      'true',
     ]);
     await act(async () => fireEvent.click(switches[1]));
     await waitFor(() =>
@@ -159,13 +164,13 @@ describe('NotificationPreferencesMatrix', () => {
     );
   });
 
-  it('renders the BONDS row with all four channels', async () => {
+  it('renders the BONDS row with every channel', async () => {
     list.mockResolvedValue([
       { category: 'BONDS', email: true, emailNotification: true, push: true, unifiedpush: false, throttleMinutes: 0, supportedChannels: allChannels },
     ]);
     await renderMatrix();
     expect(screen.getByText('Bonds')).toBeInTheDocument();
-    expect(screen.getAllByRole('switch')).toHaveLength(4);
+    expect(screen.getAllByRole('switch')).toHaveLength(5);
     expect(screen.queryByText('Not applicable for this notification type')).toBeNull();
     await act(async () => fireEvent.click(screen.getAllByRole('switch')[2]));
     await waitFor(() =>
@@ -173,13 +178,13 @@ describe('NotificationPreferencesMatrix', () => {
     );
   });
 
-  it('renders the AI_REVIEW row with all four channels', async () => {
+  it('renders the AI_REVIEW row with every channel', async () => {
     list.mockResolvedValue([
       { category: 'AI_REVIEW', email: true, emailNotification: true, push: true, unifiedpush: false, throttleMinutes: 0, supportedChannels: allChannels },
     ]);
     await renderMatrix();
     expect(screen.getByText('AI review proposals')).toBeInTheDocument();
-    expect(screen.getAllByRole('switch')).toHaveLength(4);
+    expect(screen.getAllByRole('switch')).toHaveLength(5);
     await act(async () => fireEvent.click(screen.getAllByRole('switch')[2]));
     await waitFor(() =>
       expect(update).toHaveBeenCalledWith('AI_REVIEW', { push: false }),
@@ -196,6 +201,72 @@ describe('NotificationPreferencesMatrix', () => {
     await waitFor(() =>
       expect(update).toHaveBeenCalledWith('PAYMENTS', { unifiedpush: true }),
     );
+  });
+
+  describe('the Windows column', () => {
+    const withDesktop = { ...allChannels, desktop: true };
+
+    beforeEach(() => {
+      list.mockResolvedValue([
+        { category: 'PAYMENTS', email: true, emailNotification: false, push: false, unifiedpush: false, desktop: true, throttleMinutes: 0, supportedChannels: withDesktop },
+        { category: 'BUDGETS', email: true, emailNotification: false, push: false, unifiedpush: false, desktop: false, throttleMinutes: 0, supportedChannels: withDesktop },
+      ]);
+    });
+
+    afterEach(() => {
+      delete window.__MONIZE_SHELL__;
+      delete window.__MONIZE_SHELL_NOTIFICATIONS__;
+    });
+
+    it('turns one category off and on inside the desktop app', async () => {
+      window.__MONIZE_SHELL__ = { kind: 'electron', version: '1.0.0' };
+      window.__MONIZE_SHELL_NOTIFICATIONS__ = { publish: vi.fn() };
+      await renderMatrix();
+
+      const bills = screen.getByRole('switch', {
+        name: 'Windows notifications for Bills and scheduled',
+      });
+      const budgets = screen.getByRole('switch', {
+        name: 'Windows notifications for Budgets',
+      });
+      expect(bills).toHaveAttribute('aria-checked', 'true');
+      expect(budgets).toHaveAttribute('aria-checked', 'false');
+      expect(bills).not.toBeDisabled();
+
+      await act(async () => fireEvent.click(bills));
+      await waitFor(() =>
+        expect(update).toHaveBeenCalledWith('PAYMENTS', { desktop: false }),
+      );
+      await act(async () => fireEvent.click(budgets));
+      await waitFor(() =>
+        expect(update).toHaveBeenCalledWith('BUDGETS', { desktop: true }),
+      );
+      expect(
+        screen.queryByText('Windows notifications appear only in the Monize desktop app.'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('is not a live control outside the desktop app, and says why', async () => {
+      await renderMatrix();
+      expect(
+        screen.getByRole('switch', { name: 'Windows notifications for Bills and scheduled' }),
+      ).toBeDisabled();
+      expect(
+        screen.getByText('Windows notifications appear only in the Monize desktop app.'),
+      ).toBeInTheDocument();
+    });
+
+    it('reads a row from an older backend, without the field, as on', async () => {
+      window.__MONIZE_SHELL__ = { kind: 'electron', version: '1.0.0' };
+      window.__MONIZE_SHELL_NOTIFICATIONS__ = { publish: vi.fn() };
+      list.mockResolvedValue([
+        { category: 'PAYMENTS', email: true, emailNotification: false, push: false, unifiedpush: false, throttleMinutes: 0, supportedChannels: withDesktop },
+      ]);
+      await renderMatrix();
+      expect(
+        screen.getByRole('switch', { name: 'Windows notifications for Bills and scheduled' }),
+      ).toHaveAttribute('aria-checked', 'true');
+    });
   });
 
   it('disables the UnifiedPush column when no UnifiedPush device is live', async () => {

@@ -72,6 +72,12 @@ export interface CategoryChannelSupport {
    * chooses the two transports independently.
    */
   unifiedpush: boolean;
+  /**
+   * Windows notifications: raised by the desktop app from the unread rows the
+   * page reads, never by a server dispatch. Every category's rows reach the
+   * bell, so every category can reach Windows.
+   */
+  desktop: boolean;
 }
 
 /**
@@ -93,18 +99,21 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
     emailNotification: true,
     push: true,
     unifiedpush: true,
+    desktop: true,
   },
   [NotificationCategory.BUDGETS]: {
     email: true,
     emailNotification: true,
     push: true,
     unifiedpush: true,
+    desktop: true,
   },
   [NotificationCategory.SYSTEM]: {
     email: false,
     emailNotification: false,
     push: true,
     unifiedpush: true,
+    desktop: true,
   },
   // Balance crossings, portfolio movement and GEM signal changes are all
   // user-facing financial news (like a bill), so every channel is a live
@@ -116,18 +125,21 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
     emailNotification: true,
     push: true,
     unifiedpush: true,
+    desktop: true,
   },
   [NotificationCategory.INVESTMENTS]: {
     email: true,
     emailNotification: true,
     push: true,
     unifiedpush: true,
+    desktop: true,
   },
   [NotificationCategory.STRATEGIES]: {
     email: true,
     emailNotification: true,
     push: true,
     unifiedpush: true,
+    desktop: true,
   },
   // Bank sync has no report-mode digest, so its report-email cell is not
   // applicable (like SYSTEM's); the immediate email and both push wires are
@@ -137,12 +149,14 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
     emailNotification: true,
     push: true,
     unifiedpush: true,
+    desktop: true,
   },
   [NotificationCategory.BANK_SYNC_ACTIVITY]: {
     email: false,
     emailNotification: true,
     push: true,
     unifiedpush: true,
+    desktop: true,
   },
   // Receipts waiting for a profile or a fix: user-facing, so every channel is a
   // live control (the producer goes through the dispatch seam).
@@ -151,6 +165,7 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
     emailNotification: true,
     push: true,
     unifiedpush: true,
+    desktop: true,
   },
   // Bond maturities, coupons, rate resets and missing data are user-facing
   // financial news: every channel is a live control.
@@ -159,6 +174,7 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
     emailNotification: true,
     push: true,
     unifiedpush: true,
+    desktop: true,
   },
   // AI review proposals waiting for approval or about to expire: user-facing,
   // so every channel is a live control (the producer goes through the dispatch
@@ -168,6 +184,7 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
     emailNotification: true,
     push: true,
     unifiedpush: true,
+    desktop: true,
   },
   // Warranty expiry reminders: user-facing, so every channel is a live control
   // (the producer goes through the dispatch seam).
@@ -176,12 +193,14 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
     emailNotification: true,
     push: true,
     unifiedpush: true,
+    desktop: true,
   },
   [NotificationCategory.WARRANTIES]: {
     email: true,
     emailNotification: true,
     push: true,
     unifiedpush: true,
+    desktop: true,
   },
   // Security notices have no report-mode digest (like bank sync): the report
   // email cell is not applicable, the immediate email and both push wires are live.
@@ -190,6 +209,7 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
     emailNotification: true,
     push: true,
     unifiedpush: true,
+    desktop: true,
   },
 };
 
@@ -199,6 +219,7 @@ export interface CategoryChannelDefaults {
   emailNotification: boolean;
   push: boolean;
   unifiedpush: boolean;
+  desktop: boolean;
 }
 
 /**
@@ -220,6 +241,7 @@ const GLOBAL_DEFAULTS: CategoryChannelDefaults = {
   emailNotification: false,
   push: false,
   unifiedpush: false,
+  desktop: true,
 };
 
 export const NOTIFICATION_CATEGORY_DEFAULTS: Readonly<
@@ -236,6 +258,7 @@ export const NOTIFICATION_CATEGORY_DEFAULTS: Readonly<
     emailNotification: true,
     push: true,
     unifiedpush: false,
+    desktop: true,
   },
   [NotificationCategory.BANK_SYNC_ACTIVITY]: GLOBAL_DEFAULTS,
   // Receipts waiting for a profile or a fix keep the global rule: the bell and
@@ -254,6 +277,7 @@ export const NOTIFICATION_CATEGORY_DEFAULTS: Readonly<
     emailNotification: true,
     push: true,
     unifiedpush: false,
+    desktop: true,
   },
   [NotificationCategory.SHARED_EXPENSES]: GLOBAL_DEFAULTS,
 };
@@ -272,6 +296,8 @@ export interface NotificationChannelPreference {
   emailNotification: boolean;
   push: boolean;
   unifiedpush: boolean;
+  /** Windows notifications from the desktop app (read by the page). */
+  desktop: boolean;
   throttleMinutes: number;
   /**
    * Which channels this category exposes as live controls. Server-authoritative
@@ -287,6 +313,7 @@ export interface NotificationPreferencePatch {
   emailNotification?: boolean;
   push?: boolean;
   unifiedpush?: boolean;
+  desktop?: boolean;
   throttleMinutes?: number;
 }
 
@@ -439,6 +466,7 @@ export class NotificationPreferenceService {
     const push = patch.push === undefined ? null : patch.push;
     const unifiedpush =
       patch.unifiedpush === undefined ? null : patch.unifiedpush;
+    const desktop = patch.desktop === undefined ? null : patch.desktop;
     const throttle =
       patch.throttleMinutes === undefined
         ? null
@@ -454,11 +482,12 @@ export class NotificationPreferenceService {
       await manager.query(
         `INSERT INTO notification_preferences
            (user_id, category, email, email_notification, throttle_minutes,
-            push, unifiedpush)
+            push, unifiedpush, desktop)
          VALUES ($1, $2, COALESCE($3::boolean, $8::boolean),
                  COALESCE($4::boolean, $9::boolean), COALESCE($5, 0),
                  COALESCE($6::boolean, $10::boolean),
-                 COALESCE($7::boolean, $11::boolean))
+                 COALESCE($7::boolean, $11::boolean),
+                 COALESCE($12::boolean, $13::boolean))
          ON CONFLICT (user_id, category) DO UPDATE SET
            email = COALESCE($3, notification_preferences.email),
            email_notification =
@@ -466,7 +495,8 @@ export class NotificationPreferenceService {
            throttle_minutes =
              COALESCE($5, notification_preferences.throttle_minutes),
            push = COALESCE($6, notification_preferences.push),
-           unifiedpush = COALESCE($7, notification_preferences.unifiedpush)`,
+           unifiedpush = COALESCE($7, notification_preferences.unifiedpush),
+           desktop = COALESCE($12, notification_preferences.desktop)`,
         [
           userId,
           category,
@@ -479,6 +509,8 @@ export class NotificationPreferenceService {
           defaults.emailNotification,
           defaults.push,
           defaults.unifiedpush,
+          desktop,
+          defaults.desktop,
         ],
       );
       const row = await manager.getRepository(NotificationPreference).findOne({
@@ -502,6 +534,7 @@ export class NotificationPreferenceService {
         : defaults.emailNotification,
       push: row ? row.push : defaults.push,
       unifiedpush: row ? row.unifiedpush : defaults.unifiedpush,
+      desktop: row ? row.desktop : defaults.desktop,
       throttleMinutes: row ? this.clampThrottle(row.throttleMinutes) : 0,
       supportedChannels: NOTIFICATION_CATEGORY_CHANNELS[category],
     };

@@ -4,9 +4,12 @@ import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
 import { notificationsApi } from '@/lib/notifications';
+import { notificationPreferencesApi } from '@/lib/notification-preferences';
+import type { NotificationCategory } from '@/types/notification';
 import { publishNotificationsToShell, receivesNotificationsNatively } from '@/lib/shell';
 import {
   bridgeIdentity,
+  desktopMutedCategories,
   nextShellPollDelay,
   shellNotificationRows,
 } from '@/lib/shell-notifications';
@@ -23,7 +26,9 @@ const logger = createLogger('ShellNotificationBridge');
  * these are the bell's own requests, through `apiClient` with its refresh and
  * CSRF handling, so the shell never touches a credential. The full list is
  * read, as the bell reads it, because that read is what materializes bill
- * reminders. The shell decides what is new and keeps that across reloads; this
+ * reminders. Each poll also reads the notification matrix and leaves out the
+ * categories whose Windows switch is off, so a change there applies within a
+ * minute. Both reads go to the backend on this PC, never the internet. The shell decides what is new and keeps that across reloads; this
  * only reports what is there.
  *
  * Mounted once, in the authenticated shell; a no-op outside a shell that
@@ -59,16 +64,27 @@ export function useShellNotificationBridge(): void {
     let cancelled = false;
     let failures = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // The last matrix read that succeeded. A failed read keeps it rather than
+    // dropping the filter, so a switched-off category does not start
+    // interrupting because one request failed; before any read, nothing is off.
+    let muted: ReadonlySet<NotificationCategory> = new Set();
 
     const poll = async () => {
       try {
-        const notifications = await notificationsApi.list();
+        const [notifications, preferences] = await Promise.all([
+          notificationsApi.list(),
+          notificationPreferencesApi.list().catch((error) => {
+            logger.debug('Could not read notification preferences for the shell', error);
+            return null;
+          }),
+        ]);
         // Signed out or switched while the request was out: these rows are
         // the previous person's, and the next identity's effect publishes.
         if (cancelled) return;
+        if (preferences !== null) muted = desktopMutedCategories(preferences);
         publishNotificationsToShell({
           identity,
-          rows: shellNotificationRows(notifications, copy.current),
+          rows: shellNotificationRows(notifications, copy.current, muted),
         });
         failures = 0;
       } catch (error) {

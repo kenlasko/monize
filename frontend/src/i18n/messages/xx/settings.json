@@ -419,14 +419,16 @@
     },
     "preferences": {
       "heading": "[XX-How to notify me-XX]",
-      "description": "[XX-Choose which kinds Monize sends by email or push, and how often.-XX]",
+      "description": "[XX-Choose which kinds Monize sends by email, push or Windows notification, and how often.-XX]",
       "categoryHeader": "[XX-Notification-XX]",
       "channels": {
         "emailReport": "[XX-Email (report)-XX]",
         "emailNotification": "[XX-Email (alert)-XX]",
         "push": "[XX-Push-XX]",
         "unifiedpush": "[XX-UnifiedPush-XX]",
-        "unifiedpushHint": "[XX-Notifications are delivered through a distributor app you run yourself, such as ntfy, instead of a browser vendor's push service. Register an endpoint in that app to use this channel.-XX]"
+        "unifiedpushHint": "[XX-Notifications are delivered through a distributor app you run yourself, such as ntfy, instead of a browser vendor's push service. Register an endpoint in that app to use this channel.-XX]",
+        "desktop": "[XX-Windows-XX]",
+        "desktopHint": "[XX-Shown as a Windows notification on this PC while Monize is running, including when it is minimised to the tray. Works offline and is not affected by the cooldown.-XX]"
       },
       "categories": {
         "PAYMENTS": "[XX-Bills and scheduled-XX]",
@@ -449,9 +451,11 @@
       "emailNotificationToggleLabel": "[XX-Alert email for {category}-XX]",
       "pushToggleLabel": "[XX-Push for {category}-XX]",
       "unifiedpushToggleLabel": "[XX-UnifiedPush for {category}-XX]",
+      "desktopToggleLabel": "[XX-Windows notifications for {category}-XX]",
       "saveFailed": "[XX-Could not save that setting-XX]",
       "emailUnavailable": "[XX-Turn on email notifications above to send these by email.-XX]",
       "pushUnavailable": "[XX-No device is registered for push, so this channel cannot deliver.-XX]",
+      "desktopUnavailable": "[XX-Windows notifications appear only in the Monize desktop app.-XX]",
       "throttle": {
         "label": "[XX-Cooldown-XX]",
         "ariaLabel": "[XX-Cooldown for {category}-XX]",

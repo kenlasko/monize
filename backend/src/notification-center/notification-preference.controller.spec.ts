@@ -92,6 +92,15 @@ describe("NotificationPreferenceController", () => {
     );
   });
 
+  it("accepts a body that only switches Windows notifications", () => {
+    controller.update(req, NotificationCategory.PAYMENTS, { desktop: false });
+    expect(preferences.updatePreference).toHaveBeenCalledWith(
+      "u1",
+      NotificationCategory.PAYMENTS,
+      expect.objectContaining({ desktop: false, email: undefined }),
+    );
+  });
+
   it("refuses a category the matrix does not expose", () => {
     // Every current enum member is exposed, so the defensive guard is exercised
     // with a value that could only reach it past the ParseEnumPipe -- a future

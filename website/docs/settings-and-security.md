@@ -296,12 +296,13 @@ The preference matrix chooses which channel carries each kind of notification, a
 | **Email (alert)** | An immediate email, one per event |
 | **Push** | Browser push to your registered devices |
 | **UnifiedPush** | Push to your own UnifiedPush distributor |
+| **Windows** | A Windows notification on this PC while Monize is running, the window minimised to the tray included. Clicking it opens the notification's page. It needs no device and no internet, works with **Allow internet access** off, and is not affected by the cooldown. On by default for every category; switch a category off to keep it in the bell only. |
 
 A cell whose channel does not apply to that category renders as *not applicable* rather than as a dead toggle. A channel that cannot deliver says why: *"Turn on email notifications above to send these by email"*, or *"No device is registered for push, so this channel cannot deliver."*
 
 **Cooldown**
 
-Each category carries its own cooldown: **Off**, 5 minutes, 15 minutes, 30 minutes, 1 hour, 6 hours, or 24 hours. Within the window, a second alert or push from the same group is skipped. It gates the two interrupting channels (alert email and push) and never the report email, and never the bell.
+Each category carries its own cooldown: **Off**, 5 minutes, 15 minutes, 30 minutes, 1 hour, 6 hours, or 24 hours. Within the window, a second alert or push from the same group is skipped. It gates the two interrupting channels (alert email and push) and never the report email, the Windows column or the bell.
 
 Every cell and cooldown saves as you change it.
 

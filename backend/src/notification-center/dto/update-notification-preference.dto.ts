@@ -28,6 +28,11 @@ export class UpdateNotificationPreferenceDto {
   @IsBoolean()
   unifiedpush?: boolean;
 
+  /** Per-category Windows notifications raised by the desktop app. */
+  @IsOptional()
+  @IsBoolean()
+  desktop?: boolean;
+
   /** Cooldown window in minutes; 0 disables. Bounded so it cannot suppress for longer than a day. */
   @IsOptional()
   @IsInt()

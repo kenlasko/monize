@@ -43,6 +43,8 @@ export interface CategoryChannelSupport {
   push: boolean;
   /** UnifiedPush/ntfy (the same wire as push, to a distributor endpoint). */
   unifiedpush: boolean;
+  /** Windows notifications raised by the desktop app from the unread rows. */
+  desktop: boolean;
 }
 
 /**
@@ -56,22 +58,22 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
   NotificationCategory,
   CategoryChannelSupport
 > = {
-  PAYMENTS: { email: true, emailNotification: true, push: true, unifiedpush: true },
-  BUDGETS: { email: true, emailNotification: true, push: true, unifiedpush: true },
-  SYSTEM: { email: false, emailNotification: false, push: true, unifiedpush: true },
-  BALANCES: { email: true, emailNotification: true, push: true, unifiedpush: true },
-  INVESTMENTS: { email: true, emailNotification: true, push: true, unifiedpush: true },
-  STRATEGIES: { email: true, emailNotification: true, push: true, unifiedpush: true },
+  PAYMENTS: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
+  BUDGETS: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
+  SYSTEM: { email: false, emailNotification: false, push: true, unifiedpush: true, desktop: true },
+  BALANCES: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
+  INVESTMENTS: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
+  STRATEGIES: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
   // No report-mode digest for bank sync, so its report-email cell is not applicable.
-  BANK_SYNC: { email: false, emailNotification: true, push: true, unifiedpush: true },
-  BANK_SYNC_ACTIVITY: { email: false, emailNotification: true, push: true, unifiedpush: true },
-  EMAIL_RECEIPTS: { email: true, emailNotification: true, push: true, unifiedpush: true },
-  BONDS: { email: true, emailNotification: true, push: true, unifiedpush: true },
-  AI_REVIEW: { email: true, emailNotification: true, push: true, unifiedpush: true },
-  SHARED_EXPENSES: { email: true, emailNotification: true, push: true, unifiedpush: true },
-  WARRANTIES: { email: true, emailNotification: true, push: true, unifiedpush: true },
+  BANK_SYNC: { email: false, emailNotification: true, push: true, unifiedpush: true, desktop: true },
+  BANK_SYNC_ACTIVITY: { email: false, emailNotification: true, push: true, unifiedpush: true, desktop: true },
+  EMAIL_RECEIPTS: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
+  BONDS: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
+  AI_REVIEW: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
+  SHARED_EXPENSES: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
+  WARRANTIES: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
   // No report-mode digest for security notices, like bank sync.
-  SECURITY: { email: false, emailNotification: true, push: true, unifiedpush: true },
+  SECURITY: { email: false, emailNotification: true, push: true, unifiedpush: true, desktop: true },
 };
 
 /**
@@ -98,6 +100,12 @@ export interface NotificationChannelPreference {
   emailNotification: boolean;
   push: boolean;
   unifiedpush: boolean;
+  /**
+   * Windows notifications raised by the desktop app. Absent on a response
+   * from a backend that predates the column, which read as on (the desktop
+   * app raised every unread row before it existed).
+   */
+  desktop?: boolean;
   throttleMinutes: number;
   /**
    * Which channels this category exposes as live controls, from the server.
@@ -113,6 +121,7 @@ export interface NotificationPreferencePatch {
   emailNotification?: boolean;
   push?: boolean;
   unifiedpush?: boolean;
+  desktop?: boolean;
   throttleMinutes?: number;
 }
 

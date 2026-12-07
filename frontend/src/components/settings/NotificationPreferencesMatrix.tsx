@@ -17,6 +17,7 @@ import { currentDeviceFingerprint, pushApi, type PushDevice } from '@/lib/push';
 import type { NotificationCategory } from '@/types/notification';
 import { createLogger } from '@/lib/logger';
 import { subscribePushDevices } from '@/lib/pushDevicesSignal';
+import { receivesNotificationsNatively } from '@/lib/shell';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
 const logger = createLogger('NotificationPreferencesMatrix');
@@ -35,6 +36,11 @@ interface NotificationPreferencesMatrixProps {
  * the immediate ALERT), push is the browser channel, UnifiedPush the
  * distributor one, and the cooldown gates the interrupting channels (alert
  * email + push + UnifiedPush).
+ *
+ * Windows is the desktop app's own channel: the page leaves a switched-off
+ * category's unread rows out of what it hands the shell, so it needs no device
+ * and no internet, and the cooldown (a server dispatch's gate) does not apply.
+ * It is a live control only where the shell raises native notifications.
  *
  * In-app is deliberately NOT a column: the bell shows every notification and
  * there is nothing to choose, so a column of permanent ticks spent a sixth of a
@@ -185,6 +191,9 @@ export function NotificationPreferencesMatrix({
   // Whether the server holds a live row for the endpoint THIS browser is
   // holding. Distinct from `pushAvailable`: a reader whose phone is registered
   // has a working channel and still nothing on the machine in front of them.
+  // The Windows column is a real control only inside the desktop app, where
+  // the shell raises what the page hands it.
+  const desktopAvailable = receivesNotificationsNatively();
   const registeredHere =
     thisDevice !== null &&
     live.some((device) => device.endpointFingerprint === thisDevice);
@@ -201,7 +210,7 @@ export function NotificationPreferencesMatrix({
         {t('description')}
       </p>
 
-      <div className="grid grid-cols-1 gap-y-3 md:grid-cols-[minmax(0,1fr)_repeat(5,minmax(0,max-content))] md:gap-x-4 md:gap-y-0">
+      <div className="grid grid-cols-1 gap-y-3 md:grid-cols-[minmax(0,1fr)_repeat(6,minmax(0,max-content))] md:gap-x-4 md:gap-y-0">
         <ColumnHeader label={t('categoryHeader')} align="left" />
         <ColumnHeader label={t('channels.emailReport')} />
         <ColumnHeader label={t('channels.emailNotification')} />
@@ -209,6 +218,10 @@ export function NotificationPreferencesMatrix({
         <ColumnHeader
           label={t('channels.unifiedpush')}
           hint={t('channels.unifiedpushHint')}
+        />
+        <ColumnHeader
+          label={t('channels.desktop')}
+          hint={t('channels.desktopHint')}
         />
         <ColumnHeader label={t('throttle.label')} hint={t('throttle.hint')} />
 
@@ -312,6 +325,28 @@ export function NotificationPreferencesMatrix({
                 )}
               </MatrixCell>
 
+              <MatrixCell label={t('channels.desktop')}>
+                {support.desktop ? (
+                  <ToggleSwitch
+                    // Absent from an older backend: the desktop app raised
+                    // every unread row before the column existed.
+                    checked={row.desktop ?? true}
+                    disabled={saving || !desktopAvailable}
+                    onChange={() =>
+                      applyPatch(
+                        row.category,
+                        { desktop: !(row.desktop ?? true) },
+                        row,
+                      )
+                    }
+                    label={t('desktopToggleLabel', { category: categoryLabel })}
+                    size="sm"
+                  />
+                ) : (
+                  <NotApplicable label={t('channelNotApplicable')} />
+                )}
+              </MatrixCell>
+
               <MatrixCell label={t('throttle.label')}>
                 <select
                   value={String(row.throttleMinutes)}
@@ -368,11 +403,18 @@ export function NotificationPreferencesMatrix({
           </span>{' '}
           {t('channels.unifiedpushHint')}
         </li>
+        <li>
+          <span className="font-medium text-gray-500 dark:text-gray-400">
+            {t('channels.desktop')}
+          </span>{' '}
+          {t('channels.desktopHint')}
+        </li>
       </ul>
 
       <div className="mt-3 space-y-2 text-xs text-gray-400 dark:text-gray-500">
         {!emailAvailable && <p>{t('emailUnavailable')}</p>}
         {!pushAvailable && <p>{t('pushUnavailable')}</p>}
+        {!desktopAvailable && <p>{t('desktopUnavailable')}</p>}
         {/* The one action on this surface that can turn the push column into a
             real control for the machine the reader is sitting at. It renders
             itself away -- hint and all -- when it could not help. */}

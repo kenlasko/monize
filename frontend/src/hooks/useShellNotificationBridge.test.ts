@@ -5,10 +5,15 @@ import { SHELL_POLL_INTERVAL_MS } from '@/lib/shell-notifications';
 import { useShellNotificationBridge } from './useShellNotificationBridge';
 
 const mockList = vi.fn();
+const mockPreferences = vi.fn();
 const publish = vi.fn();
 
 vi.mock('@/lib/notifications', () => ({
   notificationsApi: { list: () => mockList() },
+}));
+
+vi.mock('@/lib/notification-preferences', () => ({
+  notificationPreferencesApi: { list: () => mockPreferences() },
 }));
 
 vi.mock('@/lib/logger', () => ({
@@ -49,6 +54,7 @@ describe('useShellNotificationBridge', () => {
     vi.useFakeTimers({ shouldAdvanceTime: false });
     vi.clearAllMocks();
     mockList.mockResolvedValue([ROW, { ...ROW, id: 'n-2', isRead: true }]);
+    mockPreferences.mockResolvedValue([]);
     window.__MONIZE_SHELL__ = { kind: 'electron', version: '1.0.0' };
     window.__MONIZE_SHELL_NOTIFICATIONS__ = { publish };
     signIn('user-1');
@@ -107,6 +113,37 @@ describe('useShellNotificationBridge', () => {
     });
     expect(mockList).toHaveBeenCalledTimes(2);
     expect(publish).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves out a category whose Windows switch is off', async () => {
+    mockPreferences.mockResolvedValue([{ category: 'PAYMENTS', desktop: false }]);
+    renderHook(() => useShellNotificationBridge());
+    await flush();
+
+    expect(publish).toHaveBeenCalledWith({ identity: 'user-1', rows: [] });
+  });
+
+  it('keeps the last matrix it read when a later read fails', async () => {
+    mockPreferences
+      .mockResolvedValueOnce([{ category: 'PAYMENTS', desktop: false }])
+      .mockRejectedValueOnce(new Error('502'));
+    renderHook(() => useShellNotificationBridge());
+    await flush();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SHELL_POLL_INTERVAL_MS);
+    });
+
+    expect(publish).toHaveBeenCalledTimes(2);
+    expect(publish).toHaveBeenLastCalledWith({ identity: 'user-1', rows: [] });
+  });
+
+  it('still publishes when the matrix cannot be read at all', async () => {
+    mockPreferences.mockRejectedValue(new Error('502'));
+    renderHook(() => useShellNotificationBridge());
+    await flush();
+
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish.mock.calls[0][0].rows).toHaveLength(1);
   });
 
   it('tells the shell nobody is signed in, and stops polling, on sign-out', async () => {

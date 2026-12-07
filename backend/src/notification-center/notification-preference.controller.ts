@@ -98,6 +98,7 @@ export class NotificationPreferenceController {
       dto.emailNotification === undefined &&
       dto.push === undefined &&
       dto.unifiedpush === undefined &&
+      dto.desktop === undefined &&
       dto.throttleMinutes === undefined
     ) {
       throw new BadRequestException(
@@ -112,6 +113,7 @@ export class NotificationPreferenceController {
       emailNotification: dto.emailNotification,
       push: dto.push,
       unifiedpush: dto.unifiedpush,
+      desktop: dto.desktop,
       throttleMinutes: dto.throttleMinutes,
     });
   }

@@ -24,6 +24,7 @@ const GLOBAL_DEFAULT = {
   emailNotification: false,
   push: false,
   unifiedpush: false,
+  desktop: true,
 };
 const PINNED_DEFAULTS: Record<
   NotificationCategory,
@@ -32,6 +33,7 @@ const PINNED_DEFAULTS: Record<
     emailNotification: boolean;
     push: boolean;
     unifiedpush: boolean;
+    desktop: boolean;
   }
 > = {
   [NotificationCategory.PAYMENTS]: GLOBAL_DEFAULT,
@@ -46,6 +48,7 @@ const PINNED_DEFAULTS: Record<
     emailNotification: true,
     push: true,
     unifiedpush: false,
+    desktop: true,
   },
   // What only reports: the bell alone.
   [NotificationCategory.BANK_SYNC_ACTIVITY]: GLOBAL_DEFAULT,
@@ -62,6 +65,7 @@ const PINNED_DEFAULTS: Record<
     emailNotification: true,
     push: true,
     unifiedpush: false,
+    desktop: true,
   },
   [NotificationCategory.SHARED_EXPENSES]: GLOBAL_DEFAULT,
 };
@@ -198,6 +202,7 @@ describe("NotificationPreferenceService", () => {
           emailNotification: true,
           push: true,
           unifiedpush: true,
+          desktop: false,
           throttleMinutes: 30,
         },
       ]);
@@ -210,6 +215,7 @@ describe("NotificationPreferenceService", () => {
         emailNotification: true,
         push: true,
         unifiedpush: true,
+        desktop: false,
         throttleMinutes: 30,
         supportedChannels:
           NOTIFICATION_CATEGORY_CHANNELS[NotificationCategory.PAYMENTS],
@@ -222,6 +228,7 @@ describe("NotificationPreferenceService", () => {
         emailNotification: false,
         push: false,
         unifiedpush: false,
+        desktop: true,
         throttleMinutes: 0,
         supportedChannels:
           NOTIFICATION_CATEGORY_CHANNELS[NotificationCategory.BUDGETS],
@@ -238,12 +245,14 @@ describe("NotificationPreferenceService", () => {
         emailNotification: false,
         push: false,
         unifiedpush: false,
+        desktop: true,
         throttleMinutes: 0,
         supportedChannels: {
           email: false,
           emailNotification: false,
           push: true,
           unifiedpush: true,
+          desktop: true,
         },
       });
     });
@@ -298,6 +307,8 @@ describe("NotificationPreferenceService", () => {
         false,
         false,
         false,
+        null, // desktop: not in the patch
+        true, // first-write desktop = default
       ]);
       expect(result).toEqual({
         category: NotificationCategory.PAYMENTS,
@@ -338,6 +349,8 @@ describe("NotificationPreferenceService", () => {
         false,
         false,
         false,
+        null, // desktop: not in the patch
+        true, // first-write desktop = default
       ]);
     });
 
@@ -366,6 +379,8 @@ describe("NotificationPreferenceService", () => {
         false,
         false,
         false,
+        null, // desktop: not in the patch
+        true, // first-write desktop = default
       ]);
     });
 
@@ -395,7 +410,45 @@ describe("NotificationPreferenceService", () => {
         false,
         false,
         false,
+        null, // desktop: not in the patch
+        true, // first-write desktop = default
       ]);
+    });
+
+    it("writes the Windows channel independently (the twelfth param)", async () => {
+      notifPrefRepo.findOne.mockResolvedValue({
+        email: true,
+        emailNotification: false,
+        push: false,
+        unifiedpush: false,
+        desktop: false,
+        throttleMinutes: 0,
+      });
+      const result = await service.updatePreference(
+        "u1",
+        NotificationCategory.PAYMENTS,
+        { desktop: false },
+      );
+      const [sql, params] = query.mock.calls[0];
+      expect(String(sql)).toContain(
+        "desktop = COALESCE($12, notification_preferences.desktop)",
+      );
+      expect(params).toEqual([
+        "u1",
+        NotificationCategory.PAYMENTS,
+        null,
+        null,
+        null,
+        null,
+        null,
+        true,
+        false,
+        false,
+        false,
+        false, // desktop: the patch
+        true, // first-write desktop = default
+      ]);
+      expect(result.desktop).toBe(false);
     });
 
     it("clamps a throttle window above the cap before writing", async () => {
@@ -422,6 +475,8 @@ describe("NotificationPreferenceService", () => {
         false,
         false,
         false,
+        null, // desktop: not in the patch
+        true, // first-write desktop = default
       ]);
     });
 
@@ -449,6 +504,8 @@ describe("NotificationPreferenceService", () => {
         false,
         false,
         false,
+        null, // desktop: not in the patch
+        true, // first-write desktop = default
       ]);
     });
   });
@@ -546,6 +603,7 @@ describe("NotificationPreferenceService", () => {
           emailNotification: true,
           push: true,
           unifiedpush: false,
+          desktop: true,
           throttleMinutes: 0,
           supportedChannels:
             NOTIFICATION_CATEGORY_CHANNELS[NotificationCategory.BANK_SYNC],
@@ -556,6 +614,7 @@ describe("NotificationPreferenceService", () => {
           emailNotification: false,
           push: false,
           unifiedpush: false,
+          desktop: true,
           throttleMinutes: 0,
           supportedChannels:
             NOTIFICATION_CATEGORY_CHANNELS[
@@ -586,6 +645,8 @@ describe("NotificationPreferenceService", () => {
         true, // first-write emailNotification = default
         true, // first-write push = default (overridden by the patch above)
         false, // first-write unifiedpush = default
+        null, // desktop
+        true, // first-write desktop = default
       ]);
     });
   });

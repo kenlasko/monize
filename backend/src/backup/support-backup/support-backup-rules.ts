@@ -634,6 +634,7 @@ export const RULES: Record<string, TableRules> = {
     unifiedpush: keep, // UnifiedPush channel flag
     created_at: keep,
     updated_at: keep,
+    desktop: keep, // Windows notification channel flag
   },
   notification_reminders: {
     id: keep,

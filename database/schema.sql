@@ -2789,6 +2789,12 @@ CREATE TABLE notification_preferences (
     unifiedpush BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    -- Per-category Windows notifications raised by the desktop app from the
+    -- unread rows the page hands it (migration
+    -- 20261207114829_notification_preferences_desktop). Read by the page, not a
+    -- server dispatch. DEFAULT TRUE: the desktop app raised every unread row
+    -- before the column existed.
+    desktop BOOLEAN NOT NULL DEFAULT true,
     PRIMARY KEY (user_id, category)
 );
 
