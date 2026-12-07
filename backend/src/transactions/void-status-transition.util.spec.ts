@@ -10,6 +10,7 @@ import { assertReconciledRowsMutable } from "./reconciled-lock.util";
 import {
   applyVoidTransitionToMirrorLeg,
   assertMirrorLegVoidTransitionMutable,
+  assertInvestmentCashLegsNotSplit,
   assertNoInvestmentCashLeg,
   editChangesCashLegFigures,
   editReplacesSplits,
@@ -233,5 +234,25 @@ describe("the investment cash-leg checks", () => {
       assertNoInvestmentCashLeg(m, ["plain", "leg"]),
     ).rejects.toThrow(/cash side of an investment transaction/);
     expect(query).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("assertInvestmentCashLegsNotSplit", () => {
+  it("refuses a trade whose cash leg carries split lines, skipping absent ids", async () => {
+    const query = jest.fn(async (_sql: string, [ids]: string[][]) =>
+      ids.includes("split-leg") ? [{ id: "split-leg" }] : [],
+    );
+    const m = { query } as unknown as EntityManager;
+
+    await expect(
+      assertInvestmentCashLegsNotSplit(m, [null, undefined]),
+    ).resolves.toBeUndefined();
+    expect(query).not.toHaveBeenCalled();
+    await expect(
+      assertInvestmentCashLegsNotSplit(m, ["plain-leg"]),
+    ).resolves.toBeUndefined();
+    await expect(
+      assertInvestmentCashLegsNotSplit(m, ["plain-leg", "split-leg"]),
+    ).rejects.toThrow(/split into lines/);
   });
 });

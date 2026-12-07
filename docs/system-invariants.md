@@ -1178,7 +1178,16 @@ Enforcement         The balance decision is made once per pair, keyed on VOID.
                     amount on its transfer line's leg (updateSplitTransferLeg,
                     which re-totals the parent) and a single delete of that leg
                     (remove(), which deletes a split line's leg with its parent)
-                    are refused the same way:
+                    are refused the same way. Such a leg returns to a plain row
+                    through the register edit with an empty split array, which
+                    removes each transfer line's leg with its balance and keeps
+                    the leg's amount. Until then every write of its trade is
+                    refused before it writes (assertInvestmentCashLegsNotSplit,
+                    investmentCashLegSplit: update, updateStatus, remove,
+                    removeAll and the update and delete previews in
+                    investment-transactions.service.ts), since a delete would
+                    strand the lines' legs, an edit re-total the leg under them
+                    and the VOID mirror skip a split parent:
                     backend/test/integration/investment-cash-leg-direct-edit.integration.spec.ts.
 Concurrency scope   per transfer pair
 Failure response    consistent balances across the pair on every VOID transition.

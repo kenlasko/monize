@@ -80,6 +80,37 @@ export async function assertNoInvestmentCashLeg(
   }
 }
 
+/**
+ * Refuse a write of an investment transaction whose cash leg carries split
+ * lines. The split routes refuse a cash leg now, but one split before they
+ * did can still exist, and every write of its trade would mishandle it: a
+ * delete strands each transfer line's leg, an edit re-totals the leg under
+ * lines that no longer add up, and the VOID mirror skips a split parent. The
+ * repair is the register edit with an empty split array, which removes the
+ * lines and their legs and keeps the leg's amount. Asked by the trade's
+ * commits and by its previews, so the two cannot disagree. Absent ids are
+ * skipped.
+ */
+export async function assertInvestmentCashLegsNotSplit(
+  m: EntityManager,
+  cashTransactionIds: readonly (string | null | undefined)[],
+): Promise<void> {
+  const ids = cashTransactionIds.filter((id): id is string => !!id);
+  if (ids.length === 0) return;
+  const split: { id: string }[] = await m.query(
+    `SELECT id FROM transactions WHERE id = ANY($1) AND is_split = true LIMIT 1`,
+    [ids],
+  );
+  if (split.length > 0) {
+    throw new BadRequestException(
+      tr(
+        "errors.transactions.investmentCashLegSplit",
+        "The cash side of this investment transaction is split into lines, which a cash side cannot be. Remove its split lines first (update the cash transaction with an empty list of splits), then change or delete the investment transaction.",
+      ),
+    );
+  }
+}
+
 /** The row an edit is judged against (the locked row, or the preview's read). */
 export interface CashLegFigures {
   readonly amount: number | string;

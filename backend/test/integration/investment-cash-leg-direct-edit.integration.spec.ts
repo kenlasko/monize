@@ -452,39 +452,58 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
       await repaired({ legAmount: -1000, legStatus: "UNRECONCILED" });
     });
 
-    it("deleting its trade takes the transfer line's leg with it", async () => {
+    const SPLIT_LEG_REFUSAL = /split into lines/;
+
+    it("refuses its trade's edit, VOID change and delete, cards included, until it is emptied", async () => {
+      const before = await snapshot();
+      await expect(
+        asUser(() =>
+          investments.update(userId, buyId, { price: 110 } as never),
+        ),
+      ).rejects.toThrow(SPLIT_LEG_REFUSAL);
+      await expect(
+        asUser(() => investments.updateStatus(userId, buyId, "VOID" as never)),
+      ).rejects.toThrow(SPLIT_LEG_REFUSAL);
+      await expect(
+        asUser(() => investments.remove(userId, buyId)),
+      ).rejects.toThrow(SPLIT_LEG_REFUSAL);
+      await expect(
+        asUser(() =>
+          investments.previewUpdateInvestmentTransaction(userId, buyId, {
+            price: 110,
+          }),
+        ),
+      ).rejects.toThrow(SPLIT_LEG_REFUSAL);
+      await expect(
+        asUser(() =>
+          investments.previewDeleteInvestmentTransaction(userId, buyId),
+        ),
+      ).rejects.toThrow(SPLIT_LEG_REFUSAL);
+      expect(await snapshot()).toEqual(before);
+
+      // The repair the message names. The assistant's and MCP's card does not
+      // refuse it as a cash-leg write (the commit accepts an emptying); the
+      // tools refuse an empty split set on any row by their own split rule.
+      await expect(
+        asUser(() =>
+          prep.prepareUpdate(userId, {
+            transactionId: legacyLegId,
+            splits: [],
+          }),
+        ),
+      ).rejects.toThrow(/at least 2 splits/);
+      // Through the register edit, then the trade's delete leaves nothing
+      // behind in Savings.
+      await asUser(() =>
+        transactions.update(userId, legacyLegId, { splits: [] } as never),
+      );
+      await repaired({ legAmount: -1000, legStatus: "UNRECONCILED" });
       await asUser(() => investments.remove(userId, buyId));
       const [{ legs }]: { legs: number }[] = await dataSource.query(
         `SELECT count(*)::int AS legs FROM transactions WHERE id = $1`,
         [legacyLegId],
       );
       expect(legs).toBe(0);
-      const [{ savingsRows }]: { savingsRows: number }[] =
-        await dataSource.query(
-          `SELECT count(*)::int AS "savingsRows" FROM transactions
-            WHERE account_id = $1`,
-          [savingsId],
-        );
-      expect(savingsRows).toBe(0);
-      const [savings]: { balance: string }[] = await dataSource.query(
-        `SELECT current_balance AS balance FROM accounts WHERE id = $1`,
-        [savingsId],
-      );
-      expect(Number(savings.balance)).toBe(0);
-    });
-
-    it("editing its trade's figures returns it to a plain leg first", async () => {
-      await asUser(() =>
-        investments.update(userId, buyId, { price: 110 } as never),
-      );
-      await repaired({ legAmount: -1100, legStatus: "UNRECONCILED" });
-    });
-
-    it("voiding its trade voids the whole cash side", async () => {
-      await asUser(() =>
-        investments.updateStatus(userId, buyId, "VOID" as never),
-      );
-      await repaired({ legAmount: -1000, legStatus: "VOID" });
     });
 
     it("the assistant's and MCP's cards refuse the same two writes", async () => {
