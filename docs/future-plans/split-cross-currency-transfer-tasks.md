@@ -13,6 +13,10 @@ Plan: [`split-cross-currency-transfer.md`](./split-cross-currency-transfer.md). 
 - [x] Translate the new error message into every locale.
 - [x] Screenshot of a split with a cross-currency transfer line (`split-transaction-cross-currency` in
   `e2e/docs-screenshots/transactions.spec.ts`).
-- [ ] Received amounts on scheduled transaction splits (own tables; out of scope of the first spec).
-  Assessed in [`docs/specs/scheduled-split-received-amount.md`](../specs/scheduled-split-received-amount.md),
-  which is proposed and awaits sign-off; nothing is implemented.
+- [x] Received amounts on scheduled transaction splits (out of scope of the first spec), to
+  [`docs/specs/scheduled-split-received-amount.md`](../specs/scheduled-split-received-amount.md),
+  approved on issue #2853: at posting and on an occurrence override, no migration (plan phase 4).
+  - [x] Post route and override storage, pair derived on the server.
+  - [x] Occurrence read model, balance forecast, delegate mask.
+  - [x] Post and override dialogs.
+  - [x] `docs/system-invariants.md`, `docs/financial-semantics.md`, user documentation.

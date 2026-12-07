@@ -92,6 +92,7 @@ received amount needs no rate.
 
 ## 7. Out of scope
 
-Scheduled transactions, their overrides and the Post dialog store split lines
-in their own tables with no received amount; they convert when the occurrence
-posts.
+Scheduled transactions were out of scope here. Their occurrences now state a
+received amount at posting and on an override, under
+[`scheduled-split-received-amount.md`](./scheduled-split-received-amount.md);
+a schedule's template still stores none.

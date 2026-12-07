@@ -1,6 +1,10 @@
 import { SplitRow } from '@/components/transactions/SplitEditor';
 import { OverrideSplit } from '@/types/scheduled-transaction';
 import type { Account } from '@/types/account';
+import {
+  crossCurrencyTransferTarget,
+  receivedAmountToSend,
+} from '@/components/transactions/split-transfer-currency';
 
 /**
  * Serialize a SplitRow array into the OverrideSplit shape used by both the
@@ -15,7 +19,7 @@ export function toOverrideSplits(
      * Each transfer line's received amount to send (`receivedAmountToSend`):
      * only a cross-currency line's, stated against the schedule's currency.
      */
-    transferTargetAmountOf?: (split: SplitRow) => number | undefined;
+    transferTargetAmountOf?: (split: SplitRow) => number | null | undefined;
   } = {},
 ): OverrideSplit[] {
   return splits.map((s) => ({
@@ -55,6 +59,21 @@ function occurrenceInvestment(
   if (!investment) return investment;
   const { charges: _charges, incomeCategoryId: _incomeCategoryId, ...rest } = investment;
   return rest;
+}
+
+/**
+ * What an occurrence's dialog sends for a line's received amount: the figure
+ * shown on a cross-currency transfer line, `null` when that field is empty
+ * (an emptied field asks for the market conversion, and must not be read as
+ * "keep the override's figure"), and nothing for every other line.
+ */
+export function occurrenceReceivedAmount(
+  split: SplitRow,
+  accounts: Account[],
+  scheduleCurrencyCode: string,
+): number | null | undefined {
+  if (!crossCurrencyTransferTarget(split, accounts, scheduleCurrencyCode)) return undefined;
+  return receivedAmountToSend(split, accounts, scheduleCurrencyCode) ?? null;
 }
 
 /**

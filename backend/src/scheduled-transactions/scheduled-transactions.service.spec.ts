@@ -9485,6 +9485,24 @@ describe("ScheduledTransactionsService", () => {
         expect(postedLine().transferTargetAmount).toBe(28.75);
       });
 
+      it("converts at the market rate when the dialog's field was emptied", async () => {
+        arrange(overrideWith(stated));
+        await service.post(userId, stId, {
+          amount: -100,
+          isSplit: true,
+          splits: [
+            {
+              sourceSplitId: "os-1",
+              transferAccountId: "usd-1",
+              amount: -40,
+              transferTargetAmount: null,
+            } as any,
+            { sourceSplitId: "os-2", categoryId: "cat-1", amount: -60 } as any,
+          ],
+        });
+        expect(postedLine().transferTargetAmount).toBeUndefined();
+      });
+
       it("re-converts an inline line whose amount moved off the override's", async () => {
         arrange(overrideWith(stated));
         await service.post(userId, stId, {

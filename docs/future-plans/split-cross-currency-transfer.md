@@ -54,3 +54,29 @@ observe. The task list is
 - `website/docs/transactions.md` (Split Transactions), then `npm run docs:build`.
 - `docs/financial-semantics.md` section 5.
 - The one new backend error key in every locale; `npm run i18n:pseudo`.
+
+## Phase 4: scheduled occurrences (issue #2853)
+
+Executes [`docs/specs/scheduled-split-received-amount.md`](../specs/scheduled-split-received-amount.md).
+Assumptions, verified 2026-12-07: a posting builds its split from the inline
+lines, else the override's, else the template's, and hands it to
+`TransactionsService.create`; an override's lines are JSONB, so no migration is
+needed; `ScheduledTransactionsService.update` re-keys override lines with
+`rekeyOverrideSplits`, which spreads each stored line.
+
+- Backend: `statedSplitTransferCounterpart` (extracted from
+  `resolveSplitTransferAmount`); `transferTargetAmount` on `InlineSplitDto` and
+  `OverrideSplitDto`; `stampOverrideReceivedAmounts` and
+  `applicableReceivedAmount` (`scheduled-split-received-amount.ts`);
+  `overrideReceivedAmounts` in `post`; `receivedAmount` on
+  `OccurrenceTransferLine`; `deltaFor` and the forecast's gap rule; the
+  delegate mask.
+- Frontend: `crossCurrencyTransfers` on the Post and override dialogs' editor;
+  `overrideSplitsForEditing` and `occurrenceReceivedAmount`
+  (`splitSerialization.ts`).
+- Run: `npm run test:unit -- scheduled-split-received-amount split-transfer-stated-amount scheduled-occurrence balance-forecast`,
+  the integration spec `scheduled-split-received-amount`, and
+  `npm run test -- src/components/scheduled-transactions`.
+  Observe: a bill in a CAD account with a transfer line to a USD account posts
+  the typed received amount, and with none and no rate is refused with nothing
+  written.

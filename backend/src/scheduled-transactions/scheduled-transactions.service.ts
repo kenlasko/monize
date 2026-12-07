@@ -4786,13 +4786,16 @@ export class ScheduledTransactionsService {
               transferAccountId: split.transferAccountId || undefined,
               investment: split.investment,
               amount: Number(split.amount),
-              // What the dialog says arrived; a line that states nothing and
-              // continues an override line keeps that line's figure
-              // (INV-SCHEDSPLITFX-001).
+              // What the dialog says arrived. A line that omits the field and
+              // continues an override line keeps that line's figure; `null`
+              // is the dialog's emptied field, which asks for the market
+              // conversion (INV-SCHEDSPLITFX-001).
               transferTargetAmount:
-                split.transferTargetAmount ??
-                overrideReceived.continuing(split) ??
-                undefined,
+                split.transferTargetAmount === null
+                  ? undefined
+                  : (split.transferTargetAmount ??
+                    overrideReceived.continuing(split) ??
+                    undefined),
               memo: split.memo || undefined,
             };
           }),

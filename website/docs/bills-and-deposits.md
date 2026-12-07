@@ -78,6 +78,8 @@ The note under the **Transfer Amount**, and the **Estimated** label's tooltip in
 
 Like regular transactions, scheduled transactions support splits across multiple categories. Choose **Split** at the top of the form (or click **Split Transaction**) to add multiple category/amount rows; the rows must add up to the **Total Amount**. **Cancel Split** returns to a single category.
 
+A **Transfer** row whose account is in another currency is converted at the exchange rate for the date the occurrence is posted. To record what your bank actually credited instead, enter the **Amount Received** when you post the occurrence or in **Edit Occurrence** (see [Posting a Transaction](#posting-a-transaction)); the schedule itself keeps one amount per row.
+
 ### Transfer Scheduling
 
 You can schedule recurring transfers between accounts (e.g., a monthly transfer from chequing to savings). Choose **Transfer**, then the **From Account**, the **To Account**, and the **Transfer Amount**. You may optionally also assign a **Category**: the transfer is still not counted as income or expense, but it will appear in the monthly category breakdown (useful for tracking recurring investment contributions).
@@ -174,6 +176,8 @@ The **Table** and **Calendar** buttons switch between the list and a month calen
 
 To record an occurrence yourself, click **Post Transaction** on its row. The **Post Transaction** dialog lets you change the **Transaction Date**, the **Amount**, the **Category**, the **Description**, and the **Reference Number** for this posting only, or split it with **Split this transaction**. It shows what the posting does to the account's balance, and warns you when posting on that date would take an account below zero or over its credit limit. When the schedule has a **Payment Website**, the dialog shows it as a link (**Payment website**) that opens the site in a new tab, so you can pay the bill before you post it.
 
+When a split's **Transfer** row sends money to an account in another currency, the row shows two amounts, as it does on a [split transaction](transactions.md#split-transactions): the **Transfer Amount** in the bill's currency and the **Amount Received** in the other account's currency. The amount received is filled in from the exchange rate for the transaction date, less the account's foreign-transaction fee; change it to what your bank actually credited and that is what the other account receives. Leave it empty and the transfer is converted at the exchange rate for the date.
+
 ![The Post Transaction dialog](images/bills-post-transaction.png)
 
 Click **Post Transaction** to create the transaction and advance the schedule to its next due date. Clicking an item in the dashboard's [Upcoming Bills](dashboard.md#upcoming-bills) widget opens the same dialog.
@@ -221,6 +225,8 @@ You can modify or skip individual occurrences of a scheduled transaction without
 6. Click **Save Override** (or **Update Override** for one you changed before)
 
 ![The Edit Occurrence dialog](images/bills-edit-occurrence.png)
+
+A split's **Transfer** row to an account in another currency shows an **Amount Received** here too. Enter it when you already know what that occurrence will credit: it is used when the occurrence is posted, by you or automatically, and the receiving account's balance forecast counts it. If you later move the bill or the row to an account in a different currency, the saved amount no longer applies and the transfer is converted at the exchange rate again.
 
 The override only affects that single occurrence. All other future occurrences follow the original schedule. **Reset to Default** removes the override. When you later edit a schedule that has overrides, Monize asks whether to **Keep Modifications** or **Delete All Modifications**.
 

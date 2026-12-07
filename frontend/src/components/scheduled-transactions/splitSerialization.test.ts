@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { overrideSplitsForEditing, toOverrideSplits } from './splitSerialization';
+import {
+  occurrenceReceivedAmount,
+  overrideSplitsForEditing,
+  toOverrideSplits,
+} from './splitSerialization';
 import type { Account } from '@/types/account';
 import { toSplitRows, type SplitRow } from '@/components/transactions/SplitEditor';
 
@@ -294,6 +298,30 @@ describe('received amounts on an occurrence\'s transfer lines (INV-SCHEDSPLITFX-
     const [row] = toSplitRows(overrideSplitsForEditing([line], accounts, scheduleCurrency));
     expect(row.transferTargetAmount).toBeUndefined();
     expect(row.transferTargetFromCurrency).toBeUndefined();
+  });
+
+  it('sends the shown figure, an explicit none for an emptied field, and nothing off a cross-currency line', () => {
+    const transfer = (overrides: Partial<SplitRow>) =>
+      ({ id: '1', splitType: 'transfer', transferAccountId: 'usd-1', amount: -40, memo: '', ...overrides }) as SplitRow;
+    expect(
+      occurrenceReceivedAmount(
+        transfer({ transferTargetAmount: 28.75, transferTargetFromCurrency: 'CAD' }),
+        accounts,
+        'CAD',
+      ),
+    ).toBe(28.75);
+    expect(occurrenceReceivedAmount(transfer({}), accounts, 'CAD')).toBeNull();
+    // Same currency on both sides: the line has no figure of its own.
+    expect(
+      occurrenceReceivedAmount(transfer({ transferAccountId: 'cad-1' }), accounts, 'CAD'),
+    ).toBeUndefined();
+    expect(
+      occurrenceReceivedAmount(
+        { id: '2', splitType: 'category', categoryId: 'cat-1', amount: -60, memo: '' } as SplitRow,
+        accounts,
+        'CAD',
+      ),
+    ).toBeUndefined();
   });
 
   it('keys each line as the dialogs always have', () => {

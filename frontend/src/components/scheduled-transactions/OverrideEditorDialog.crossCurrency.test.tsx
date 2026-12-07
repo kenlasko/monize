@@ -164,6 +164,6 @@ describe('OverrideEditorDialog: a transfer line to an account in another currenc
     await renderEditor(overrideStating({ ...stated, transferTargetFromCurrency: 'USD' }));
     expect(receivedField().value).toBe('');
 
-    expect(transferLineOf(await save(mockUpdateOverride)).transferTargetAmount).toBeUndefined();
+    expect(transferLineOf(await save(mockUpdateOverride)).transferTargetAmount).toBeNull();
   });
 });

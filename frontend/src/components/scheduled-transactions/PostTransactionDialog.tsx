@@ -15,8 +15,11 @@ import { Combobox } from '@/components/ui/Combobox';
 import { Modal } from '@/components/ui/Modal';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { SplitEditor, SplitRow, createEmptySplits, toSplitRows } from '@/components/transactions/SplitEditor';
-import { overrideSplitsForEditing, toOverrideSplits } from './splitSerialization';
-import { receivedAmountToSend } from '@/components/transactions/split-transfer-currency';
+import {
+  occurrenceReceivedAmount,
+  overrideSplitsForEditing,
+  toOverrideSplits,
+} from './splitSerialization';
 import { bookSplitRowsAtMinorUnit } from '@/lib/minor-unit-booking';
 import {
   ScheduledTransaction,
@@ -1013,7 +1016,7 @@ export function PostTransactionDialog({
             isSplit,
             splits: isSplit ? toOverrideSplits(postSplits, {
                   transferTargetAmountOf: (split) =>
-                    receivedAmountToSend(split, accounts, scheduledTransaction.currencyCode),
+                    occurrenceReceivedAmount(split, accounts, scheduledTransaction.currencyCode),
                 }) : undefined,
           };
 

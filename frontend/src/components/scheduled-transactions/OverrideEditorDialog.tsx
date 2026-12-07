@@ -16,8 +16,11 @@ import { ArrowsRightLeftIcon } from '@heroicons/react/24/outline';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { SplitEditor, SplitRow, createEmptySplits, toSplitRows } from '@/components/transactions/SplitEditor';
-import { overrideSplitsForEditing, toOverrideSplits } from './splitSerialization';
-import { receivedAmountToSend } from '@/components/transactions/split-transfer-currency';
+import {
+  occurrenceReceivedAmount,
+  overrideSplitsForEditing,
+  toOverrideSplits,
+} from './splitSerialization';
 import { bookSplitRowsAtMinorUnit } from '@/lib/minor-unit-booking';
 import {
   LoanOccurrenceMissing,
@@ -691,7 +694,7 @@ export function OverrideEditorDialog({
             isSplit,
             splits: isSplit ? toOverrideSplits(splits, {
                   transferTargetAmountOf: (split) =>
-                    receivedAmountToSend(split, accounts, scheduledTransaction.currencyCode),
+                    occurrenceReceivedAmount(split, accounts, scheduledTransaction.currencyCode),
                 }) : null,
             autoPost: autoPostChoice,
           };

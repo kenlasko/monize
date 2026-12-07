@@ -157,9 +157,9 @@ describe('PostTransactionDialog: a transfer line to an account in another curren
     expect(line.amount).toBe(-40);
   });
 
-  it('sends none when the field is left empty, so the server converts at the market rate', async () => {
+  it('sends an explicit none when the field is left empty, so the server converts at the market rate', async () => {
     await renderDialog();
-    expect(transferLineOf(await post()).transferTargetAmount).toBeUndefined();
+    expect(transferLineOf(await post()).transferTargetAmount).toBeNull();
   });
 
   it("opens on the override's figure and posts it back, never naming the pair", async () => {
@@ -177,6 +177,6 @@ describe('PostTransactionDialog: a transfer line to an account in another curren
     // Stated while the target was a USD account: the posting would ignore it.
     await renderDialog(overrideStating({ ...stated, transferTargetToCurrency: 'USD' }));
     expect(receivedField().value).toBe('');
-    expect(transferLineOf(await post()).transferTargetAmount).toBeUndefined();
+    expect(transferLineOf(await post()).transferTargetAmount).toBeNull();
   });
 });
