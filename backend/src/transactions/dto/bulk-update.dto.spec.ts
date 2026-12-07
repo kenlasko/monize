@@ -165,6 +165,14 @@ describe("BulkUpdateDto filter fields", () => {
     expect(constraintNames(await validate(dto))).toContain("arrayMaxSize");
   });
 
+  // The register's own list request cannot carry more UUIDs in one list than
+  // fit in Node's 16 KiB header limit (37 bytes each with the comma), so the
+  // bulk filter accepts no more than that: each id costs a category walk and
+  // a query parameter, and a larger cap only amplifies one request.
+  it("caps an id list at what the register's list request can carry", () => {
+    expect(MAX_FILTER_IDS).toBe(442);
+  });
+
   it("accepts the largest bounded id lists", async () => {
     const dto = buildDto({
       mode: "filter",

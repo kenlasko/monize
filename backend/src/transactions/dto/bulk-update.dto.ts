@@ -81,8 +81,14 @@ class ReportCategoryScopeDto extends RegisterNarrowingFiltersDto {
   reportSide: IncomeExpenseSide;
 }
 
-/** Upper bound on an id list in the bulk filter. */
-export const MAX_FILTER_IDS = 10_000;
+/**
+ * Upper bound on an id list in the bulk filter: the most the register's own
+ * list request can carry, so a select-all accepts exactly what the register
+ * could list and no more. That request sends each list comma-joined in its
+ * query string, inside Node's default 16 KiB request-header limit, at 37 bytes
+ * per UUID with its separator; no id list it can send is longer than this.
+ */
+export const MAX_FILTER_IDS = Math.floor((16 * 1024) / 37);
 
 /**
  * The register's filters for a select-all ("filter" mode) bulk command. Every
@@ -90,8 +96,7 @@ export const MAX_FILTER_IDS = 10_000;
  * this omits widens the command past the rows the person saw and confirmed.
  */
 export class BulkUpdateFilterDto extends RegisterNarrowingFiltersDto {
-  // With no account filter the register sends every visible account, so the
-  // bound is generous; it exists so a request cannot carry an unbounded list.
+  // With no account filter the register sends every visible account.
   @ApiPropertyOptional({ description: "Filter by account IDs" })
   @IsOptional()
   @IsArray()
