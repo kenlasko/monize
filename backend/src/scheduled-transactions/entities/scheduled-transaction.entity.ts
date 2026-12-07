@@ -208,6 +208,15 @@ export class ScheduledTransaction {
   @Column({ name: "amount_is_estimated", default: false })
   amountIsEstimated: boolean;
 
+  /**
+   * An acting delegate wrote the schedule last (create or edit). Its
+   * automatic posting is then a non-owner's write: the owner's structural
+   * rule actions are skipped on the posted row (INV-RULE-001). Set from the
+   * verified identity only, never from a request field.
+   */
+  @Column({ name: "written_by_delegate", default: false })
+  writtenByDelegate: boolean;
+
   @Column({ type: "int", name: "reminder_days_before", default: 3 })
   reminderDaysBefore: number;
 

@@ -1192,6 +1192,10 @@ CREATE TABLE scheduled_transactions (
     -- (docs/specs/scheduled-amount-estimate.md). Plain schedules only, never
     -- auto-posted; `amount` is the snapshot for the next occurrence.
     amount_is_estimated BOOLEAN NOT NULL DEFAULT false,
+    -- An acting delegate wrote the schedule last (INV-RULE-001): its automatic
+    -- posting skips the owner's structural rule actions, as the delegate's
+    -- own post would.
+    written_by_delegate BOOLEAN NOT NULL DEFAULT false,
     -- The rule a 'CUSTOM' schedule repeats by, in its canonical form
     -- (CustomRecurrence, backend/src/common/custom-recurrence.ts;
     -- docs/specs/custom-recurrence.md); NULL for every other frequency. The
@@ -1335,6 +1339,9 @@ CREATE TABLE scheduled_transaction_overrides (
     auto_post BOOLEAN,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    -- An acting delegate wrote this override last (INV-RULE-001): the
+    -- occurrence's automatic posting skips the owner's structural rules.
+    written_by_delegate BOOLEAN NOT NULL DEFAULT false,
     -- An occurrence's IDENTITY is its recurrence slot, so that is what is
     -- unique: `override_date` is the day the occurrence was moved TO, an
     -- attribute of the override rather than its name. Keyed on override_date
