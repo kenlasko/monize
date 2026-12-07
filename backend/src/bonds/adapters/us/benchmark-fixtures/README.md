@@ -13,4 +13,4 @@ a file with a recorded response and delete its line here.
 
 | File | Status | What it is |
 | --- | --- | --- |
-| `fiscaldata-i-bonds-1998-09.json` | RECORDED | The Fiscal Data `i_bonds_interest_rates` answer for `filter=issue_year_month:eq:1998-09&sort=earning_period_start&page[size]=200`, saved verbatim on 2026-12-07: 58 earning periods from 1998-09-01 to the period ending 2027-04-30, with the negative rates of May 2009 (-2.78 %) and May 2015 (-0.80 %). Read by `../us-i-bond-inflation.spec.ts`. |
+| `fiscaldata-i-bonds-1998-09.json` | RECORDED | The Fiscal Data `i_bonds_interest_rates` answer for `filter=issue_year_month:eq:1998-09&sort=earning_period_start&page[size]=200`, saved verbatim on 2026-12-07 (the same rows the fetch now asks for with `filter=issue_year_month:in:(1998-09)&sort=issue_year_month,earning_period_start&page[size]=1000` until the 2027-09 link begins): 58 earning periods from 1998-09-01 to the period ending 2027-04-30, with the negative rates of May 2009 (-2.78 %) and May 2015 (-0.80 %). Read by `../us-i-bond-inflation.spec.ts`. |

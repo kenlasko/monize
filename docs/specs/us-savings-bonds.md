@@ -207,9 +207,15 @@ EE    as I, with
 - **Benchmark `US_I_BOND_INFLATION`** (`STEP`, `RATE_FRACTION`, publisher
   Treasury, host `api.fiscaldata.treasury.gov`, provider `fiscaldata`): the
   semiannual inflation rate, one observation per announcement, dated the first
-  day of its earning period. Read from the Fiscal Data rows of the oldest issue
-  month (`issue_year_month:eq:1998-09`), which has a row for every earning
-  period. Each row states the fixed rate, the inflation rate and the combined
+  day of its earning period. Read from the Fiscal Data rows of a chain of issue
+  months, one every 29 years from the oldest (`1998-09`, `2027-09`, `2056-09`,
+  each once it has begun), in one GET (`issue_year_month:in:(...)`). A bond
+  earns for 30 years, so each issue month has a row for every earning period
+  until its maturity and each link begins a year before the one before it
+  matures: the 1998-09 rows stop in September 2028 and the 2027-09 rows carry
+  on. Where two links overlap they must state the same rate, and a link that
+  begins after the coverage so far is refused; a link with no rows yet leaves
+  the coverage where the older links end. Each row states the fixed rate, the inflation rate and the combined
   rate, so each is cross-checked by the formula of 3.3; a row that disagrees, a
   repeated or unordered period, a start that is not the first of a month and a
   value that is not a decimal are refused. `coveredThrough` is the end of the

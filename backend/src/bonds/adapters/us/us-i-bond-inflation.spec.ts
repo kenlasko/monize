@@ -6,7 +6,8 @@ import { UNITED_STATES_BOND_ADAPTER } from ".";
 import {
   compositeRate,
   fetchIBondInflation,
-  I_BOND_INFLATION_URL,
+  iBondInflationUrl,
+  issueMonthsRead,
   parseIBondInflation,
 } from "./us-i-bond-inflation";
 
@@ -155,13 +156,13 @@ describe("the Series I inflation rate (US_I_BOND_INFLATION)", () => {
       calls.push(url);
       return { status: 200, body: bytes(recorded()), url };
     }, TODAY);
-    expect(calls).toEqual([I_BOND_INFLATION_URL]);
-    expect(I_BOND_INFLATION_URL).toBe(
+    const url =
       "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/od/i_bonds_interest_rates" +
-        "?filter=issue_year_month:eq:1998-09&sort=earning_period_start&page%5Bsize%5D=200",
-    );
+      "?filter=issue_year_month:in:(1998-09)&sort=issue_year_month,earning_period_start&page%5Bsize%5D=1000";
+    expect(calls).toEqual([url]);
+    expect(iBondInflationUrl(TODAY)).toBe(url);
     expect(result.coveredThrough).toBe("2027-04-30");
-    expect(result.sourceUrl).toBe(I_BOND_INFLATION_URL);
+    expect(result.sourceUrl).toBe(url);
 
     await expect(
       fetchIBondInflation(
@@ -193,5 +194,100 @@ describe("the Series I inflation rate (US_I_BOND_INFLATION)", () => {
       async (url) => ({ status: 200, body: bytes(recorded()), url }),
     );
     expect(result.observations.length).toBeGreaterThan(50);
+  });
+});
+
+describe("the Series I inflation rate after the first bonds mature (September 2028)", () => {
+  // Constructed: the recorded 1998-09 rows, continued to their maturity, and
+  // the rows of the second link of the chain, 2027-09, as Fiscal Data writes
+  // an issue month (its first period runs to the next rate change).
+  const AFTER = "2028-12-15";
+  const row = (
+    issueMonth: string,
+    fixed: string,
+    start: string,
+    end: string,
+    inflation: string,
+  ): Row => ({
+    earning_period: start.slice(0, 7),
+    earning_period_start: start,
+    earning_period_end: end,
+    issue_year_month: issueMonth,
+    fixed_rate: fixed,
+    semi_annual_inflation_rate: inflation,
+    combined_rate: compositeRate(
+      ExactDecimal.parse(fixed).div(ExactDecimal.fromInt(100)),
+      ExactDecimal.parse(inflation).div(ExactDecimal.fromInt(100)),
+    )
+      .mul(ExactDecimal.fromInt(100))
+      .toFixed(2),
+  });
+  const first = (): Row[] => [
+    ...recorded().data,
+    row("1998-09", "3.40", "2027-05-01", "2027-10-31", "1.50"),
+    row("1998-09", "3.40", "2027-11-01", "2028-04-30", "1.20"),
+    // The last period ends at maturity, before the next rate change.
+    row("1998-09", "3.40", "2028-05-01", "2028-08-31", "1.10"),
+  ];
+  const second = (overrides: Record<string, string> = {}): Row[] => [
+    row("2027-09", "1.00", "2027-09-01", "2027-10-31", "1.50"),
+    row(
+      "2027-09",
+      "1.00",
+      "2027-11-01",
+      "2028-04-30",
+      overrides["2027-11-01"] ?? "1.20",
+    ),
+    row("2027-09", "1.00", "2028-05-01", "2028-10-31", "1.10"),
+    row("2027-09", "1.00", "2028-11-01", "2029-04-30", "0.90"),
+  ];
+  const answer = (data: Row[]): Answer => ({
+    data,
+    meta: { "total-count": data.length },
+  });
+
+  it("reads one issue month every 29 years from 1998-09", () => {
+    expect(issueMonthsRead("2027-08-31")).toEqual(["1998-09"]);
+    expect(issueMonthsRead("2027-09-01")).toEqual(["1998-09", "2027-09"]);
+    expect(issueMonthsRead("2056-09-01")).toEqual([
+      "1998-09",
+      "2027-09",
+      "2056-09",
+    ]);
+    expect(iBondInflationUrl(AFTER)).toContain(
+      "filter=issue_year_month:in:(1998-09,2027-09)",
+    );
+  });
+
+  it("continues the rates with the next issue month, each period once", () => {
+    const { observations, coveredThrough } = parse(
+      answer([...first(), ...second()]),
+      AFTER,
+    );
+    expect(coveredThrough).toBe("2029-04-30");
+    expect(observations.slice(-4)).toEqual([
+      { observationDate: "2027-05-01", value: "0.015", publishedOn: null },
+      { observationDate: "2027-11-01", value: "0.012", publishedOn: null },
+      { observationDate: "2028-05-01", value: "0.011", publishedOn: null },
+      { observationDate: "2028-11-01", value: "0.009", publishedOn: null },
+    ]);
+    const dates = observations.map((o) => o.observationDate);
+    expect(new Set(dates).size).toBe(dates.length);
+  });
+
+  it("without the next issue month's rows yet, the coverage ends where the first bonds stop", () => {
+    expect(parse(answer(first()), AFTER).coveredThrough).toBe("2028-08-31");
+  });
+
+  it("refuses two issue months that state different rates for one period", () => {
+    expect(() =>
+      parse(answer([...first(), ...second({ "2027-11-01": "1.30" })]), AFTER),
+    ).toThrow("states another rate for 2027-11-01");
+  });
+
+  it("refuses a next issue month that leaves a gap", () => {
+    expect(() =>
+      parse(answer([...first(), ...second().slice(3)]), AFTER),
+    ).toThrow("begins after 2028-08-31");
   });
 });

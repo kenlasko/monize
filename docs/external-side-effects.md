@@ -603,8 +603,8 @@ CPI, the BLS CPI-U levels (`api.bls.gov`, provider `bls`, one GET of
 13-week Treasury bill auctions (`www.treasurydirect.gov`, provider
 `treasurydirect`, `TA_WS/securities/auctioned`) and the Series I semiannual
 inflation rates (`api.fiscaldata.treasury.gov`, provider `fiscaldata`, one GET
-of `v1/accounting/od/i_bonds_interest_rates` for the issue month 1998-09, no
-key) and writes them to `benchmark_values`; it has no effect at the publisher to
+of `v1/accounting/od/i_bonds_interest_rates` for the issue months 1998-09,
+2027-09 and every 29 years after, once each has begun, no key) and writes them to `benchmark_values`; it has no effect at the publisher to
 undo. Each outbound call is gated by the `nbp`, `gus`, `bls`, `treasurydirect` or `fiscaldata` circuit breaker
 (`ProviderHealthService`) through `SeriesHttp.gated`, limited to the https hosts
 the adapter declares (no other host, no redirect off them), with a 30 s timeout
