@@ -5675,10 +5675,12 @@ export class TransactionsService {
       originalCurrencyCodes: normalizeCurrencyCodes(
         merged.originalCurrencyCodes,
       ),
+      // From the merged filters, as every other narrowing filter is: read from
+      // the scope alone, a tag key sent in `filters` was silently dropped.
       tagKeyFilter: parseTagKeyFilter(
-        scope.tagKey,
-        scope.tagKeyOp,
-        scope.tagKeyValue,
+        merged.tagKey,
+        merged.tagKeyOp,
+        merged.tagKeyValue,
       ),
       includeInvestmentBrokerage: false,
       jointAccountIds: [],

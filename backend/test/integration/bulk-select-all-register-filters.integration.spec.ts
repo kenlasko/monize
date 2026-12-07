@@ -215,6 +215,30 @@ describe("Select-all bulk commands honour every register filter", () => {
     });
   });
 
+  // The report scope read the tag key from reportCategoryScope alone, so one
+  // sent in `filters` (where the DTO accepts it) was dropped and the command
+  // deleted every expense posting in range.
+  it("honours a tag key sent in filters on a report-scoped delete", async () => {
+    await withUserContext(userId, async () => {
+      const trip = await create(-10);
+      await tag(trip, "trip:Rome");
+      const other = await create(-20);
+
+      const result = await service.bulkDelete(userId, {
+        mode: "filter",
+        filters: {
+          accountIds: [accountId],
+          tagKey: "trip",
+          tagKeyOp: "hasValue",
+        },
+        reportCategoryScope: { reportSide: IncomeExpenseSide.Expense },
+      });
+
+      expect(result.deleted).toBe(1);
+      expect(await remainingIds()).toEqual([other]);
+    });
+  });
+
   it("updates only the rows the entry-currency and attachment filters leave in the register", async () => {
     await withUserContext(userId, async () => {
       const foreignAttached = await create(-10);
