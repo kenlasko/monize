@@ -1454,14 +1454,14 @@
         "testFailed": "Modeltest mislukt"
       },
       "costCurrencies": {
-        "USD": "USD - US Dollar",
+        "USD": "USD - Amerikaanse dollar",
         "EUR": "EUR - Euro",
-        "GBP": "GBP - British Pound",
-        "CAD": "CAD - Canadian Dollar",
-        "AUD": "AUD - Australian Dollar",
-        "JPY": "JPY - Japanese Yen",
-        "CNY": "CNY - Chinese Yuan",
-        "INR": "INR - Indian Rupee"
+        "GBP": "GBP - Brits pond",
+        "CAD": "CAD - Canadese dollar",
+        "AUD": "AUD - Australische dollar",
+        "JPY": "JPY - Japanse yen",
+        "CNY": "CNY - Chinese yuan",
+        "INR": "INR - Indiase roepie"
       },
       "validation": {
         "displayNameMax": "Weergavenaam mag maximaal 100 tekens bevatten",

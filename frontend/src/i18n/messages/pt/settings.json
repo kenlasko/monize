@@ -1454,14 +1454,14 @@
         "testFailed": "Falha no teste do modelo"
       },
       "costCurrencies": {
-        "USD": "USD - US Dollar",
+        "USD": "USD - Dólar americano",
         "EUR": "EUR - Euro",
-        "GBP": "GBP - British Pound",
-        "CAD": "CAD - Canadian Dollar",
-        "AUD": "AUD - Australian Dollar",
-        "JPY": "JPY - Japanese Yen",
-        "CNY": "CNY - Chinese Yuan",
-        "INR": "INR - Indian Rupee"
+        "GBP": "GBP - Libra esterlina",
+        "CAD": "CAD - Dólar canadiano",
+        "AUD": "AUD - Dólar australiano",
+        "JPY": "JPY - Iene japonês",
+        "CNY": "CNY - Yuan chinês",
+        "INR": "INR - Rupia indiana"
       },
       "validation": {
         "displayNameMax": "O nome a apresentar não pode ter mais de 100 caracteres",
