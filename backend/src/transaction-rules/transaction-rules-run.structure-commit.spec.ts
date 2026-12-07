@@ -339,6 +339,7 @@ describe("TransactionRulesRunService: committing a structural run", () => {
         status: 409,
         response: {
           errorCode: "PREVIEW_CHANGED",
+          reason: "target_account_unavailable",
           message: expect.stringContaining("closed or removed"),
         },
       });

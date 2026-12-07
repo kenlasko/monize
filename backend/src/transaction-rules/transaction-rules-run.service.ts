@@ -375,6 +375,9 @@ export class TransactionRulesRunService {
             "An account this rule moves money into was closed or removed since the preview. Review the new preview and run again",
           ),
           errorCode: "PREVIEW_CHANGED",
+          // What changed, so a client can say it (the new preview names the
+          // rows, skipped as transfer_account_unavailable).
+          reason: "target_account_unavailable",
           fingerprint: now.preview.fingerprint,
         });
       }

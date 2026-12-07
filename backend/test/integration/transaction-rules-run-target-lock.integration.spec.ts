@@ -195,7 +195,10 @@ describe("Transaction rule run: target account locks (integration)", () => {
       const reason = (outcome.a as PromiseRejectedResult).reason;
       expect(reason).toMatchObject({
         status: 409,
-        response: expect.objectContaining({ errorCode: "PREVIEW_CHANGED" }),
+        response: expect.objectContaining({
+          errorCode: "PREVIEW_CHANGED",
+          reason: "target_account_unavailable",
+        }),
       });
       // The 409 carries the fingerprint a preview now returns, in which the
       // closed account's action is skipped.
