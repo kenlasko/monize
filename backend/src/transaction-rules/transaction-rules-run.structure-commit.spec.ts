@@ -342,9 +342,12 @@ describe("TransactionRulesRunService: committing a structural run", () => {
           message: expect.stringContaining("closed or removed"),
         },
       });
-      const { response } = await refusal.catch(
-        (e: { response: { fingerprint: string } }) => e,
-      );
+      const { response } = (await refusal.then(
+        () => {
+          throw new Error("the run was not refused");
+        },
+        (e: unknown) => e,
+      )) as { response: { fingerprint: string } };
       expect(writeEffects).not.toHaveBeenCalled();
       expect(triggerDebouncedRecalc).not.toHaveBeenCalled();
       expect(record).not.toHaveBeenCalled();
