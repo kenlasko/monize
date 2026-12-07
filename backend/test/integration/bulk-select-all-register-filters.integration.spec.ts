@@ -21,7 +21,10 @@ import {
   createIntegrationModule,
   createTestUserDirect,
 } from "../helpers/integration-setup";
-import { createTestAccount } from "../helpers/test-factories";
+import {
+  createTestAccount,
+  createTestCategory,
+} from "../helpers/test-factories";
 
 /**
  * A select-all ("filter" mode) bulk command acts on exactly the rows the
@@ -236,6 +239,65 @@ describe("Select-all bulk commands honour every register filter", () => {
 
       expect(result.deleted).toBe(1);
       expect(await remainingIds()).toEqual([other]);
+    });
+  });
+
+  // The category expansion now returns only the person's own categories and
+  // binds them as one array. A filter naming a category that is not theirs
+  // must select nothing on the register and in the bulk command, never fall
+  // back to "no category filter"; a real parent still reaches its child.
+  it("selects a category's subtree, and nothing for a category that is not the person's", async () => {
+    await withUserContext(userId, async () => {
+      const parent = await createTestCategory(db, userId, { name: "Food" });
+      const child = await createTestCategory(db, userId, {
+        name: "Groceries",
+        parentId: parent.id,
+      });
+      const filed = await service.create(userId, {
+        accountId,
+        amount: -10,
+        currencyCode: "EUR",
+        transactionDate: "2026-11-02",
+        categoryId: child.id,
+      });
+      await create(-20);
+
+      const byParent: BulkUpdateFilterDto = {
+        accountIds: [accountId],
+        categoryIds: [parent.id],
+      };
+      const listed = await service.findRegisterExportRows(userId, {
+        accountIds: [accountId],
+        categoryIds: [parent.id],
+        includeInvestmentBrokerage: false,
+        jointAccountIds: [],
+        sortBy: "date",
+        sortDirection: "ASC",
+      });
+      expect(listed.map((row) => row.id)).toEqual([filed.id]);
+      const updated = await service.bulkUpdate(userId, {
+        mode: "filter",
+        filters: byParent,
+        description: "bulk-edited",
+      });
+      expect(updated.updated).toBe(1);
+
+      const foreign = "d290f1ee-6c54-4b01-90e6-d701748f0851";
+      const none = await service.findRegisterExportRows(userId, {
+        accountIds: [accountId],
+        categoryIds: [foreign],
+        includeInvestmentBrokerage: false,
+        jointAccountIds: [],
+        sortBy: "date",
+        sortDirection: "ASC",
+      });
+      expect(none).toEqual([]);
+      const deleted = await service.bulkDelete(userId, {
+        mode: "filter",
+        filters: { accountIds: [accountId], categoryIds: [foreign] },
+      });
+      expect(deleted.deleted).toBe(0);
+      expect((await remainingIds()).length).toBe(2);
     });
   });
 

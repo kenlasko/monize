@@ -4837,7 +4837,7 @@ describe("TransactionsService", () => {
       expect(categoriesRepository.find).toHaveBeenCalled();
       // Category IDs are now passed inline via Brackets
       expect(mockQb.where).toHaveBeenCalledWith(
-        "transaction.categoryId IN (:...filterCategoryIds)",
+        "transaction.categoryId = ANY(:filterCategoryIds)",
         {
           filterCategoryIds: expect.arrayContaining(["cat-1", "cat-1-child"]),
         },
@@ -4867,7 +4867,6 @@ describe("TransactionsService", () => {
       // The WHERE condition should reference splits.categoryId (main alias)
       expect(mockQb.orWhere).toHaveBeenCalledWith(
         expect.stringContaining("splits.categoryId"),
-        expect.anything(),
       );
     });
 
@@ -6181,7 +6180,7 @@ describe("TransactionsService", () => {
         expect(idsQb.andWhere).toHaveBeenCalledWith(expect.any(Brackets));
         // Category IDs are expanded to include children
         expect(idsQb.where).toHaveBeenCalledWith(
-          "bf.categoryId IN (:...bfCatIds)",
+          "bf.categoryId = ANY(:bfCatIds)",
           { bfCatIds: expect.arrayContaining(["cat-1", "cat-1-child"]) },
         );
       });
@@ -7391,7 +7390,7 @@ describe("TransactionsService", () => {
       );
       // Category IDs are now passed inline via Brackets
       expect(mockQb.where).toHaveBeenCalledWith(
-        "transaction.categoryId IN (:...summaryCategoryIds)",
+        "transaction.categoryId = ANY(:summaryCategoryIds)",
         {
           summaryCategoryIds: expect.arrayContaining(["cat-1", "cat-child"]),
         },

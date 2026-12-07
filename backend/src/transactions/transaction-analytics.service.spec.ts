@@ -1513,7 +1513,7 @@ describe("TransactionAnalyticsService", () => {
 
         // Should pass category IDs inline via Brackets
         expect(mockQueryBuilder.where).toHaveBeenCalledWith(
-          "transaction.categoryId IN (:...summaryCategoryIds)",
+          "transaction.categoryId = ANY(:summaryCategoryIds)",
           {
             summaryCategoryIds: expect.arrayContaining([
               "cat-1",
@@ -1997,7 +1997,7 @@ describe("TransactionAnalyticsService", () => {
         ]);
 
         expect(mockQueryBuilder.where).toHaveBeenCalledWith(
-          "transaction.categoryId IN (:...summaryCategoryIds)",
+          "transaction.categoryId = ANY(:summaryCategoryIds)",
           { summaryCategoryIds: ["cat-1"] },
         );
       });
@@ -2016,7 +2016,7 @@ describe("TransactionAnalyticsService", () => {
         ]);
 
         expect(mockQueryBuilder.where).toHaveBeenCalledWith(
-          "transaction.categoryId IN (:...summaryCategoryIds)",
+          "transaction.categoryId = ANY(:summaryCategoryIds)",
           {
             summaryCategoryIds: expect.arrayContaining([
               "root",
@@ -2043,7 +2043,7 @@ describe("TransactionAnalyticsService", () => {
         ]);
 
         expect(mockQueryBuilder.where).toHaveBeenCalledWith(
-          "transaction.categoryId IN (:...summaryCategoryIds)",
+          "transaction.categoryId = ANY(:summaryCategoryIds)",
           {
             summaryCategoryIds: expect.arrayContaining([
               "cat-a",
@@ -2921,7 +2921,7 @@ describe("TransactionAnalyticsService", () => {
       ]);
 
       expect(mockQueryBuilder.where).toHaveBeenCalledWith(
-        "transaction.categoryId IN (:...summaryCategoryIds)",
+        "transaction.categoryId = ANY(:summaryCategoryIds)",
         {
           summaryCategoryIds: expect.arrayContaining(["cat-1", "cat-child"]),
         },

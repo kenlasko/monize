@@ -3977,7 +3977,7 @@ describe("TransactionBulkUpdateService", () => {
       // Only regular categories, so first condition uses "where" not "orWhere"
       expect(mockWhereBuilder.where).toHaveBeenCalled();
       expect(innerMockWhereBuilder.where).toHaveBeenCalledWith(
-        "transaction.categoryId IN (:...filterCategoryIds)",
+        "transaction.categoryId = ANY(:filterCategoryIds)",
         expect.objectContaining({ filterCategoryIds: expect.any(Array) }),
       );
     });
@@ -4339,12 +4339,11 @@ describe("TransactionBulkUpdateService", () => {
       );
       // Inner brackets for regular category IDs
       expect(innerMockWhereBuilder.where).toHaveBeenCalledWith(
-        "transaction.categoryId IN (:...filterCategoryIds)",
+        "transaction.categoryId = ANY(:filterCategoryIds)",
         expect.objectContaining({ filterCategoryIds: expect.any(Array) }),
       );
       expect(innerMockWhereBuilder.orWhere).toHaveBeenCalledWith(
-        "filterSplits.categoryId IN (:...filterCategoryIds)",
-        expect.objectContaining({ filterCategoryIds: expect.any(Array) }),
+        "filterSplits.categoryId = ANY(:filterCategoryIds)",
       );
     });
 

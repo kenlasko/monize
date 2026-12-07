@@ -2667,23 +2667,25 @@ export class TransactionsService {
               "(transaction.isTransfer = true OR splits.transferAccountId IS NOT NULL)",
             );
           }
-          if (uniqueCategoryIds.length > 0) {
+          // Keyed on the filter naming real ids, not on the expansion: real
+          // ids none of which is the person's expand to nothing and must
+          // match no row, never drop the arm (getAllCategoryIdsWithChildren).
+          if (regularCategoryIds.length > 0) {
             const method = hasCondition ? "orWhere" : "where";
             hasCondition = true;
             // Filter on the main "splits" alias so that only matching split
             // rows are hydrated.  Non-matching splits are excluded from the
             // response, which lets the frontend detect partial amounts and
             // display a filtered total.  The edit form fetches the full
-            // transaction via getById, so it still sees all splits.
+            // transaction via getById, so it still sees all splits. One array
+            // parameter for both arms, never a placeholder per id.
             qb[method](
               new Brackets((inner) => {
                 inner
-                  .where("transaction.categoryId IN (:...filterCategoryIds)", {
+                  .where("transaction.categoryId = ANY(:filterCategoryIds)", {
                     filterCategoryIds: uniqueCategoryIds,
                   })
-                  .orWhere("splits.categoryId IN (:...filterCategoryIds)", {
-                    filterCategoryIds: uniqueCategoryIds,
-                  });
+                  .orWhere("splits.categoryId = ANY(:filterCategoryIds)");
               }),
             );
           }
@@ -3220,15 +3222,17 @@ export class TransactionsService {
         ),
       );
     }
-    if (expandedCategoryIds.length > 0) {
+    // On the filter naming real ids, not on the expansion, which is empty when
+    // none of them is the person's: that arm matches nothing, as the listing's.
+    if (hasRegularCategories) {
       categoryArms.push((qb) =>
         qb.orWhere(
           new Brackets((cat) => {
             cat
-              .where("sa.categoryId IN (:...saCatIds)", {
+              .where("sa.categoryId = ANY(:saCatIds)", {
                 saCatIds: expandedCategoryIds,
               })
-              .orWhere("saSplits.categoryId IN (:...saCatIds)");
+              .orWhere("saSplits.categoryId = ANY(:saCatIds)");
           }),
         ),
       );
@@ -3418,15 +3422,17 @@ export class TransactionsService {
             );
             hasCondition = true;
           }
-          if (expandedIds.length > 0) {
+          // As the listing's arm: keyed on real ids being named, so an empty
+          // expansion matches nothing rather than dropping the arm.
+          if (regularIds.length > 0) {
             const method = hasCondition ? "orWhere" : "where";
             outer[method](
               new Brackets((inner) => {
                 inner
-                  .where("bf.categoryId IN (:...bfCatIds)", {
+                  .where("bf.categoryId = ANY(:bfCatIds)", {
                     bfCatIds: expandedIds,
                   })
-                  .orWhere("bfSplits.categoryId IN (:...bfCatIds)");
+                  .orWhere("bfSplits.categoryId = ANY(:bfCatIds)");
               }),
             );
           }

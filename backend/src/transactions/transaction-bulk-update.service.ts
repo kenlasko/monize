@@ -1396,8 +1396,9 @@ export class TransactionBulkUpdateService {
       dto.categoryFilterIds ??
       (dto.mode === "filter" ? dto.filters?.categoryIds : undefined);
     if (!categoryIds || categoryIds.length === 0) return undefined;
-    const expanded = await this.expandRealCategoryIds(m, userId, categoryIds);
-    return expanded.length > 0 ? expanded : undefined;
+    // Undefined (pseudo-ids only) leaves the lines unrestricted; an empty
+    // expansion of real ids restricts to no line at all.
+    return this.expandRealCategoryIds(m, userId, categoryIds);
   }
 
   /**
@@ -2226,17 +2227,20 @@ export class TransactionBulkUpdateService {
    * The real (non-pseudo) category ids of a filter, descendant-expanded.
    * Written once so the selection predicate (applyCategoryFilters) and the
    * split-line recategorization restriction (resolveCategoryRestriction)
-   * cannot drift apart. Returns [] when the filter holds only pseudo-ids.
+   * cannot drift apart. Returns undefined when the filter holds only
+   * pseudo-ids (no real-category arm), and an EMPTY array when it names real
+   * ids none of which is the person's category: that arm then matches nothing,
+   * never everything.
    */
   private async expandRealCategoryIds(
     m: EntityManager,
     userId: string,
     categoryIds: string[],
-  ): Promise<string[]> {
+  ): Promise<string[] | undefined> {
     const regularCategoryIds = categoryIds.filter(
       (id) => id !== "uncategorized" && id !== "transfer",
     );
-    if (regularCategoryIds.length === 0) return [];
+    if (regularCategoryIds.length === 0) return undefined;
     return getAllCategoryIdsWithChildren(
       m.getRepository(Category),
       userId,
@@ -2260,20 +2264,21 @@ export class TransactionBulkUpdateService {
 
     let hasCondition = false;
 
-    // Expansion always contains its seed ids, so a non-empty real-id filter
-    // yields a non-empty expansion and the outer condition is unchanged.
-    const uniqueCategoryIds = await this.expandRealCategoryIds(
+    // Undefined when the filter names no real category. An empty array still
+    // adds its arm: real ids none of which is the person's match no row, and
+    // dropping the arm would widen the selection to every row.
+    const realCategoryIds = await this.expandRealCategoryIds(
       m,
       userId,
       categoryIds,
     );
 
-    if (hasUncategorized || hasTransfer || uniqueCategoryIds.length > 0) {
+    if (hasUncategorized || hasTransfer || realCategoryIds !== undefined) {
       if (hasUncategorized) {
         queryBuilder.leftJoin("transaction.account", "filterAccount");
       }
 
-      if (uniqueCategoryIds.length > 0) {
+      if (realCategoryIds !== undefined) {
         queryBuilder.leftJoin("transaction.splits", "filterSplits");
       }
 
@@ -2298,25 +2303,23 @@ export class TransactionBulkUpdateService {
             // once the maintainer decides what a bulk edit of such a split does.
             qb[method]("transaction.isTransfer = true");
           }
-          if (uniqueCategoryIds.length > 0) {
+          if (realCategoryIds !== undefined) {
             const method = hasCondition ? "orWhere" : "where";
             hasCondition = true;
+            // One array parameter for both arms, never a placeholder per id.
             qb[method](
               new Brackets((inner) => {
                 inner
-                  .where("transaction.categoryId IN (:...filterCategoryIds)", {
-                    filterCategoryIds: uniqueCategoryIds,
+                  .where("transaction.categoryId = ANY(:filterCategoryIds)", {
+                    filterCategoryIds: realCategoryIds,
                   })
-                  .orWhere(
-                    "filterSplits.categoryId IN (:...filterCategoryIds)",
-                    { filterCategoryIds: uniqueCategoryIds },
-                  );
+                  .orWhere("filterSplits.categoryId = ANY(:filterCategoryIds)");
               }),
             );
           }
         }),
       );
     }
-    return uniqueCategoryIds.length > 0;
+    return realCategoryIds !== undefined;
   }
 }
