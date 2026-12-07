@@ -39,6 +39,11 @@ EXPOSE 3000
 
 CMD ["npm", "run", "start:dev"]
 
+# Compile once before the E2E image is saved and shared with the test runners.
+FROM development AS e2e
+
+RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build
+
 # Builder stage (uses slim/glibc to avoid Alpine musl stalling under QEMU arm64 emulation)
 FROM mirror.gcr.io/library/node:24-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS builder
 

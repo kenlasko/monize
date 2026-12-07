@@ -31,6 +31,13 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
+# Measure the original Next.js directories when building the CI test image.
+ARG REPORT_BUNDLE_SIZES=false
+RUN mkdir /ci-output && \
+    if [ "$REPORT_BUNDLE_SIZES" = true ]; then \
+      bash scripts/report-bundle-sizes.sh > /ci-output/bundle-sizes.md; \
+    fi
+
 # Production stage (uses standalone output)
 FROM mirror.gcr.io/library/node:24-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53 AS production
 ARG GIT_SHA
@@ -76,6 +83,11 @@ RUN addgroup -g 1001 -S nodejs && \
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+
+RUN --mount=type=bind,from=builder,source=/ci-output,target=/run/bundle-report \
+    if [ -f /run/bundle-report/bundle-sizes.md ]; then \
+      cp /run/bundle-report/bundle-sizes.md ./bundle-sizes.md; \
+    fi
 
 # Console formatter preloaded before the standalone server so that every line
 # the container emits -- including Next.js's own startup banner -- carries an
