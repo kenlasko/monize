@@ -214,7 +214,7 @@ implied.
 | INV-PORTMOVE-007 | A portfolio movement's external flow is converted at the date each amount crossed the boundary | enforced |
 | INV-PORTMOVE-008 | A late close restates a portfolio movement's baseline instead of being booked as the period's move, and a carried close never withholds it | enforced |
 | INV-RLS-001 | Enforced mode refuses to run on a role that can bypass RLS | enforced |
-| INV-CACHE-001 | A money-moving write invalidates every derived cache | partial |
+| INV-CACHE-001 | A money-moving write invalidates every derived cache | enforced |
 | INV-DAYNOTE-001 | A calendar date is covered by at most one of a user's notes, and a save never reads first | enforced |
 | INV-PAYEE-001 | A contact lookup never overwrites a value the user entered, and the automatic one runs at most once per payee | enforced |
 | INV-PAYEE-002 | Google Places requests in one Pacific calendar month never exceed the cap for the key's owner | enforced |
@@ -9388,9 +9388,17 @@ Required tests      Present: frontend cache-prefix-classification.guard.test.ts
                     requires every cache prefix to declare itself transaction-
                     derived (and be dropped) or reference-data (and be kept), so a
                     new family cannot default to stale; balance-cache.guard.test.ts
-                    requires every balance-writing API method to invalidate
-                    (its route list names the reassign, the category backfill
-                    and the price routes); the same classification guard fails
+                    parses every apiClient.post|put|patch|delete call in src/,
+                    works out its route, and fails one whose API method does
+                    not invalidate unless the route is classified, with its
+                    reason, as moving no money (MOVES_NO_MONEY), so a new
+                    write is held from its first commit; it requires
+                    clearAllCache() on the routes that change what every
+                    figure is derived from (CLEARS_EVERYTHING: the reporting
+                    currency and timezone save, data deletion, imports, a
+                    restore, undo and redo, an assistant action, a review
+                    approval) and fails a classification no write uses; the
+                    same classification guard fails
                     a getCached or setCache call outside apiCache.ts; one lib
                     case per channel (categories, payees, tags, investments,
                     exchange-rates, user-settings, import, import-mny) and a
@@ -9412,13 +9420,16 @@ Required tests      Present: frontend cache-prefix-classification.guard.test.ts
                     action-history.rule-run.spec.ts and
                     action-history.scheduled-posting.spec.ts hold the same for
                     a rule run and for a posted transaction, transfer and trade.
-Status              partial: the balance-cache guard is a route list, so a new
-                    recategorising or valuation-input route is held only once it
-                    is added there, and the preference and rate-refresh drops
-                    are held by unit tests, not a scan. The undo and redo
-                    handlers' dispatch is held by unit tests per handler, not a
-                    type: a new handler that moves a balance and returns no
-                    accounts is caught only by its own test.
+                    A new handler cannot skip it: movedAccountIds is a required
+                    field of MovedAccountId (action-history/moved-account.ts),
+                    the brand recalculateBalance and rebuildHoldings return, so
+                    every executeUndo case states it or tsc fails, and
+                    moved-account.guard.spec.ts fails a method that drops a
+                    recompute's accounts or runs one without returning them.
+                    Which fields of a preference save clear the cache is a
+                    branch a scan cannot evaluate; user-settings.test.ts holds
+                    it.
+Status              enforced
 ```
 
 ### INV-DAYNOTE-001 -- one note per day, written without reading first
