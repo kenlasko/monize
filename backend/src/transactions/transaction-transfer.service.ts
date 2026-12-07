@@ -2596,9 +2596,13 @@ export class TransactionTransferService {
             ].filter((id): id is string => id !== null),
           );
           for (const accId of allAccounts) {
-            await this.accountsService.recalculateCurrentBalance(userId, accId, {
-              openOnly: movedInto.has(accId),
-            });
+            await this.accountsService.recalculateCurrentBalance(
+              userId,
+              accId,
+              {
+                openOnly: movedInto.has(accId),
+              },
+            );
           }
         } else if (!isVoid) {
           // Re-apply only when the pair is included after the update. Becoming
