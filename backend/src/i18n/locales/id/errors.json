@@ -868,6 +868,7 @@
     "revisionConflict": "Aturan ini diubah di tempat lain. Muat ulang lalu coba lagi",
     "reorderMismatch": "Daftar aturan telah berubah. Muat ulang lalu coba lagi",
     "previewChanged": "Transaksi atau aturan berubah sejak pratinjau. Tinjau pratinjau baru lalu jalankan lagi",
+    "targetAccountChanged": "Akun tujuan uang dari aturan ini telah ditutup atau dihapus sejak pratinjau. Tinjau pratinjau baru lalu jalankan lagi",
     "ruleInvalid": "Aturan ini tidak valid sehingga tidak dapat dijalankan. Buka dan perbaiki terlebih dahulu",
     "dateRangeInvalid": "Tanggal mulai tidak boleh setelah tanggal akhir",
     "activeWindowInvalid": "Tanggal aktif pertama tidak boleh setelah tanggal aktif terakhir",

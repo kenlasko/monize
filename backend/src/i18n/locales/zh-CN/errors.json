@@ -868,6 +868,7 @@
     "revisionConflict": "此规则已在别处被修改。请重新加载后再试",
     "reorderMismatch": "规则列表已更改。请重新加载后再试",
     "previewChanged": "自预览以来，交易或规则已发生变化。请查看新的预览后重新运行",
+    "targetAccountChanged": "自预览以来，此规则转入资金的账户已被关闭或删除。请查看新的预览后重新运行",
     "ruleInvalid": "此规则无效，无法运行。请先打开并修复它",
     "dateRangeInvalid": "开始日期不能晚于结束日期",
     "activeWindowInvalid": "生效起始日期不能晚于生效结束日期",

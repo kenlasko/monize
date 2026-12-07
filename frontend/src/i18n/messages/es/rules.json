@@ -519,6 +519,7 @@
     },
     "errors": {
       "PREVIEW_CHANGED": "Las transacciones o la regla han cambiado desde la vista previa. Revisa la nueva vista previa y ejecuta de nuevo.",
+      "PREVIEW_CHANGED_TARGET_ACCOUNT": "Una cuenta a la que esta regla mueve dinero se ha cerrado o eliminado desde la vista previa. Revisa la nueva vista previa y vuelve a ejecutar.",
       "RUN_TOO_LARGE": "Esta ejecución cambia demasiadas transacciones para deshacerse en un solo paso. Acota las cuentas o las fechas e inténtalo de nuevo.",
       "INVALID_RULE": "Esta regla no es válida, así que no se puede ejecutar. Ábrela y repárala primero.",
       "DATE_RANGE_INVALID": "La fecha de inicio no puede ser posterior a la fecha de fin.",

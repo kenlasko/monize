@@ -868,6 +868,7 @@
     "revisionConflict": "Cette règle a été modifiée ailleurs. Rechargez-la et réessayez",
     "reorderMismatch": "La liste des règles a changé. Rechargez-la et réessayez",
     "previewChanged": "Les transactions ou la règle ont changé depuis l'aperçu. Vérifiez le nouvel aperçu puis relancez",
+    "targetAccountChanged": "Un compte vers lequel cette règle transfère de l'argent a été clôturé ou supprimé depuis l'aperçu. Vérifiez le nouvel aperçu puis relancez",
     "ruleInvalid": "Cette règle n'est pas valide et ne peut pas être exécutée. Ouvrez-la et réparez-la d'abord",
     "dateRangeInvalid": "La date de début ne doit pas être postérieure à la date de fin",
     "activeWindowInvalid": "La première date active ne doit pas être postérieure à la dernière date active",

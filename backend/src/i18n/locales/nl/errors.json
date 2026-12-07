@@ -868,6 +868,7 @@
     "revisionConflict": "Deze regel is elders gewijzigd. Laad hem opnieuw en probeer het nogmaals",
     "reorderMismatch": "De lijst met regels is gewijzigd. Laad hem opnieuw en probeer het nogmaals",
     "previewChanged": "De transacties of de regel zijn gewijzigd sinds het voorbeeld. Bekijk het nieuwe voorbeeld en voer opnieuw uit",
+    "targetAccountChanged": "Een rekening waarnaar deze regel geld boekt, is sinds het voorbeeld gesloten of verwijderd. Bekijk het nieuwe voorbeeld en voer opnieuw uit",
     "ruleInvalid": "Deze regel is ongeldig en kan niet worden uitgevoerd. Open de regel en herstel hem eerst",
     "dateRangeInvalid": "De begindatum mag niet na de einddatum liggen",
     "activeWindowInvalid": "De eerste actieve datum mag niet na de laatste actieve datum liggen",

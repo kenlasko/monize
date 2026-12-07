@@ -519,6 +519,7 @@
     },
     "errors": {
       "PREVIEW_CHANGED": "Các giao dịch hoặc quy tắc đã thay đổi kể từ bản xem trước. Hãy xem bản xem trước mới và chạy lại.",
+      "PREVIEW_CHANGED_TARGET_ACCOUNT": "Một tài khoản mà quy tắc này chuyển tiền vào đã bị đóng hoặc xóa kể từ bản xem trước. Hãy xem lại bản xem trước mới và chạy lại.",
       "RUN_TOO_LARGE": "Lần chạy này thay đổi quá nhiều giao dịch để hoàn tác trong một bước. Hãy thu hẹp tài khoản hoặc ngày rồi thử lại.",
       "INVALID_RULE": "Quy tắc này không hợp lệ nên không thể chạy. Hãy mở và sửa nó trước.",
       "DATE_RANGE_INVALID": "Ngày bắt đầu không được sau ngày kết thúc.",

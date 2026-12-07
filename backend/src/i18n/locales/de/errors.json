@@ -868,6 +868,7 @@
     "revisionConflict": "Diese Regel wurde anderswo geändert. Laden Sie sie neu und versuchen Sie es erneut",
     "reorderMismatch": "Die Liste der Regeln hat sich geändert. Laden Sie sie neu und versuchen Sie es erneut",
     "previewChanged": "Die Transaktionen oder die Regel haben sich seit der Vorschau geändert. Prüfen Sie die neue Vorschau und führen Sie die Regel erneut aus",
+    "targetAccountChanged": "Ein Konto, auf das diese Regel Geld bucht, wurde seit der Vorschau geschlossen oder entfernt. Prüfen Sie die neue Vorschau und führen Sie die Regel erneut aus",
     "ruleInvalid": "Diese Regel ist ungültig und kann nicht ausgeführt werden. Öffnen Sie sie und reparieren Sie sie zuerst",
     "dateRangeInvalid": "Das Startdatum darf nicht nach dem Enddatum liegen",
     "activeWindowInvalid": "Das erste Aktivdatum darf nicht nach dem letzten Aktivdatum liegen",

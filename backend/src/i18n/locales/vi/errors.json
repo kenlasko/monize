@@ -868,6 +868,7 @@
     "revisionConflict": "Quy tắc này đã được thay đổi ở nơi khác. Hãy tải lại rồi thử lại",
     "reorderMismatch": "Danh sách quy tắc đã thay đổi. Hãy tải lại rồi thử lại",
     "previewChanged": "Các giao dịch hoặc quy tắc đã thay đổi kể từ bản xem trước. Hãy xem lại bản xem trước mới và chạy lại",
+    "targetAccountChanged": "Một tài khoản mà quy tắc này chuyển tiền vào đã bị đóng hoặc xóa kể từ bản xem trước. Hãy xem lại bản xem trước mới và chạy lại",
     "ruleInvalid": "Quy tắc này không hợp lệ nên không thể chạy. Hãy mở và sửa quy tắc trước",
     "dateRangeInvalid": "Ngày bắt đầu không được sau ngày kết thúc",
     "activeWindowInvalid": "Ngày hoạt động đầu tiên không được sau ngày hoạt động cuối cùng",

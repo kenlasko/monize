@@ -519,6 +519,7 @@
     },
     "errors": {
       "PREVIEW_CHANGED": "Die Buchungen oder die Regel haben sich seit der Vorschau geändert. Prüfe die neue Vorschau und führe erneut aus.",
+      "PREVIEW_CHANGED_TARGET_ACCOUNT": "Ein Konto, auf das diese Regel Geld bucht, wurde seit der Vorschau geschlossen oder entfernt. Prüfen Sie die neue Vorschau und führen Sie die Regel erneut aus.",
       "RUN_TOO_LARGE": "Diese Ausführung ändert zu viele Buchungen, um in einem Schritt rückgängig gemacht zu werden. Schränke die Konten oder den Zeitraum ein und versuche es erneut.",
       "INVALID_RULE": "Diese Regel ist nicht gültig und kann daher nicht ausgeführt werden. Öffne sie und repariere sie zuerst.",
       "DATE_RANGE_INVALID": "Das Startdatum darf nicht nach dem Enddatum liegen.",

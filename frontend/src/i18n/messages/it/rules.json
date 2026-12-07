@@ -519,6 +519,7 @@
     },
     "errors": {
       "PREVIEW_CHANGED": "Le transazioni o la regola sono cambiate dopo l’anteprima. Controlla la nuova anteprima ed esegui di nuovo.",
+      "PREVIEW_CHANGED_TARGET_ACCOUNT": "Un conto verso cui questa regola sposta denaro è stato chiuso o rimosso dopo l'anteprima. Controlla la nuova anteprima ed esegui di nuovo.",
       "RUN_TOO_LARGE": "Questa esecuzione modifica troppe transazioni per essere annullata in un solo passaggio. Restringi i conti o le date e riprova.",
       "INVALID_RULE": "Questa regola non è valida, quindi non può essere eseguita. Aprila e riparala prima.",
       "DATE_RANGE_INVALID": "La data di inizio non può essere successiva alla data di fine.",

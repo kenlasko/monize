@@ -868,6 +868,7 @@
     "revisionConflict": "Esta regra foi alterada noutro local. Recarregue-a e tente novamente",
     "reorderMismatch": "A lista de regras mudou. Recarregue-a e tente novamente",
     "previewChanged": "As transações ou a regra mudaram desde a pré-visualização. Reveja a nova pré-visualização e execute novamente",
+    "targetAccountChanged": "Uma conta para a qual esta regra move dinheiro foi encerrada ou removida desde a pré-visualização. Reveja a nova pré-visualização e execute novamente",
     "ruleInvalid": "Esta regra não é válida, por isso não pode ser executada. Abra-a e repare-a primeiro",
     "dateRangeInvalid": "A data de início não pode ser posterior à data de fim",
     "activeWindowInvalid": "A primeira data ativa não pode ser posterior à última data ativa",

@@ -868,6 +868,7 @@
     "revisionConflict": "此規則已在別處被修改。請重新載入後再試",
     "reorderMismatch": "規則清單已變更。請重新載入後再試",
     "previewChanged": "自預覽以來，交易或規則已變更。請查看新的預覽後重新執行",
+    "targetAccountChanged": "自預覽以來，此規則轉入資金的帳戶已被關閉或刪除。請查看新的預覽後重新執行",
     "ruleInvalid": "此規則無效，無法執行。請先開啟並修復它",
     "dateRangeInvalid": "開始日期不能晚於結束日期",
     "activeWindowInvalid": "生效起始日期不能晚於生效結束日期",

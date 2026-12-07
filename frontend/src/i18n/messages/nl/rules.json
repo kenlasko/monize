@@ -519,6 +519,7 @@
     },
     "errors": {
       "PREVIEW_CHANGED": "De transacties of de regel zijn gewijzigd sinds het voorbeeld. Bekijk het nieuwe voorbeeld en voer opnieuw uit.",
+      "PREVIEW_CHANGED_TARGET_ACCOUNT": "Een rekening waarnaar deze regel geld boekt, is sinds het voorbeeld gesloten of verwijderd. Bekijk het nieuwe voorbeeld en voer opnieuw uit.",
       "RUN_TOO_LARGE": "Deze uitvoering wijzigt te veel transacties om in één stap ongedaan te maken. Beperk de rekeningen of datums en probeer het opnieuw.",
       "INVALID_RULE": "Deze regel is niet geldig en kan dus niet worden uitgevoerd. Open hem en herstel hem eerst.",
       "DATE_RANGE_INVALID": "De begindatum mag niet na de einddatum liggen.",

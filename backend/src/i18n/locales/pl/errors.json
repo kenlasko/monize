@@ -868,6 +868,7 @@
     "revisionConflict": "Ta reguła została zmieniona gdzie indziej. Załaduj ją ponownie i spróbuj jeszcze raz",
     "reorderMismatch": "Lista reguł uległa zmianie. Załaduj ją ponownie i spróbuj jeszcze raz",
     "previewChanged": "Transakcje lub reguła zmieniły się od czasu podglądu. Sprawdź nowy podgląd i uruchom ponownie",
+    "targetAccountChanged": "Konto, na które ta reguła przenosi pieniądze, zostało zamknięte lub usunięte od czasu podglądu. Sprawdź nowy podgląd i uruchom ponownie",
     "ruleInvalid": "Ta reguła jest nieprawidłowa, więc nie można jej uruchomić. Otwórz ją i najpierw ją napraw",
     "dateRangeInvalid": "Data początkowa nie może być późniejsza niż data końcowa",
     "activeWindowInvalid": "Pierwsza data aktywności nie może być późniejsza niż ostatnia data aktywności",
