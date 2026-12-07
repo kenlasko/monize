@@ -1189,8 +1189,15 @@ function TransactionsContent() {
     if (filters.filterSearch) f.search = filters.filterSearch;
     if (filters.filterAmountFrom) f.amountFrom = parseFloat(filters.filterAmountFrom);
     if (filters.filterAmountTo) f.amountTo = parseFloat(filters.filterAmountTo);
+    // Report selections send these fields in reportCategoryScope.
+    const { reportSide, tagKey, tagKeyOp, tagKeyValue } = calendarFilters;
+    if (!reportSide && tagKey?.trim()) {
+      f.tagKey = tagKey;
+      f.tagKeyOp = tagKeyOp;
+      f.tagKeyValue = tagKeyValue;
+    }
     return f;
-  }, [filters.filterAccountIds, filters.filteredAccounts, filters.filterCategoryIds, filters.filterPayeeIds, filters.filterTagIds, filters.filterStartDate, filters.filterEndDate, filters.filterSearch, filters.filterAmountFrom, filters.filterAmountTo]);
+  }, [filters.filterAccountIds, filters.filteredAccounts, filters.filterCategoryIds, filters.filterPayeeIds, filters.filterTagIds, filters.filterStartDate, filters.filterEndDate, filters.filterSearch, filters.filterAmountFrom, filters.filterAmountTo, calendarFilters]);
 
   // The currency decimals registry's version: a coin's places (and so its
   // money precision) come from `GET /currencies`, which can answer after the
