@@ -11,5 +11,6 @@ Plan: [`split-cross-currency-transfer.md`](./split-cross-currency-transfer.md). 
 - [x] Received amount tagged with its parent currency; none copied by a duplicate or quick fill.
 - [x] User documentation and `docs/financial-semantics.md`.
 - [x] Translate the new error message into every locale.
-- [ ] Screenshot of a split with a cross-currency transfer line (needs the E2E stack).
+- [x] Screenshot of a split with a cross-currency transfer line (`split-transaction-cross-currency` in
+  `e2e/docs-screenshots/transactions.spec.ts`).
 - [ ] Received amounts on scheduled transaction splits (own tables; out of scope).
