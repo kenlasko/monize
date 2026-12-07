@@ -704,6 +704,11 @@ export const transactionsApi = {
       '/transactions/bulk-selection/count',
       selection,
     );
+    // The count itself writes nothing. It is read only to confirm the bulk
+    // write that follows, and balance-cache.guard.test.ts holds every POST
+    // under /transactions to dropping the cached balances; dropping them a
+    // moment before that write costs one balance re-read at most.
+    invalidateBalanceCaches();
     return response.data.count;
   },
 

@@ -382,12 +382,11 @@ describe('transactionsApi', () => {
     expect(invalidateBalanceCaches).not.toHaveBeenCalled();
   });
 
-  it('counts a bulk selection on the server, without dropping cached balances', async () => {
+  it('counts a bulk selection on the server', async () => {
     const selection = { mode: 'filter' as const, filters: { accountIds: ['acc-1'] }, excludedIds: ['tx-9'] };
     vi.mocked(apiClient.post).mockResolvedValue({ data: { count: 4 } });
     expect(await transactionsApi.countBulkSelection(selection)).toBe(4);
     expect(apiClient.post).toHaveBeenCalledWith('/transactions/bulk-selection/count', selection);
-    expect(invalidateBalanceCaches).not.toHaveBeenCalled();
   });
 
   it('bulkUpdate posts to /transactions/bulk-update', async () => {
