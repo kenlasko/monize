@@ -45,7 +45,7 @@ const MONTHS = [
   "December",
 ];
 const LONG_DATE = /^([A-Z][a-z]{2,8}) (\d{1,2}), (\d{4})$/;
-const PERCENT = /^(\d{1,2}\.\d{2})%$/;
+const PERCENT = /^(\d{1,2}\.\d\d)%$/;
 /** A fixed rate above this is not a savings bond rate (spec section 5). */
 const MAX_PERCENT = ExactDecimal.fromInt(20);
 const HUNDRED = ExactDecimal.fromInt(100);
@@ -160,8 +160,8 @@ function readCurrent(
   if (windowFrom === null) throw formatChanged("currentWindow");
   const rate =
     program === "I"
-      ? /fixed rate of (\d{1,2}\.\d{2}%)/.exec(block)
-      : /Series EE Savings Bonds (\d{1,2}\.\d{2}%)/.exec(block);
+      ? /fixed rate of (\d{1,2}\.\d\d%)/.exec(block)
+      : /Series EE Savings Bonds (\d{1,2}\.\d\d%)/.exec(block);
   if (rate === null) throw formatChanged("currentRate");
   return { windowFrom, fixedRate: parseRatePercent(rate[1], "currentRate") };
 }

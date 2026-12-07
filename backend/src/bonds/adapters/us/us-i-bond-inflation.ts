@@ -6,6 +6,7 @@ import {
 } from "../../bond-adapter";
 import { addDays, isValidYMD } from "../../domain/calendar-date";
 import { ExactDecimal } from "../../domain/exact-decimal";
+import { jsonFieldReaders } from "./json-fields";
 
 /** The only host the Series I inflation fetch talks to. */
 export const FISCAL_DATA_HOST = "api.fiscaldata.treasury.gov";
@@ -35,18 +36,7 @@ function refuse(reason: string): BenchmarkFetchError {
   return new BenchmarkFetchError(`Series I inflation: ${reason}`);
 }
 
-function objectOf(value: unknown, what: string): Record<string, unknown> {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    throw refuse(`${what} is not an object`);
-  }
-  return value as Record<string, unknown>;
-}
-
-function text(row: Record<string, unknown>, field: string): string {
-  const value = row[field];
-  if (typeof value !== "string") throw refuse(`${field} is not a string`);
-  return value.trim();
-}
+const { objectOf, text } = jsonFieldReaders(refuse);
 
 function percentOf(row: Record<string, unknown>, field: string): ExactDecimal {
   const value = text(row, field);
