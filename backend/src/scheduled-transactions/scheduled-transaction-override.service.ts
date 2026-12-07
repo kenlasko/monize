@@ -164,6 +164,8 @@ export class ScheduledTransactionOverrideService {
     createDto: CreateScheduledTransactionOverrideDto,
     investmentProvenance?: OverrideInvestmentProvenance,
     amountCurrencyCode?: string,
+    /** An acting delegate writes it (INV-RULE-001); verified identity only. */
+    actor: { writtenByDelegate?: boolean } = {},
   ): Promise<ScheduledTransactionOverride> {
     return withScopedDb(this.dataSource, async (m) => {
       // First lock: the category-owner lock before the schedule's row lock
@@ -249,6 +251,7 @@ export class ScheduledTransactionOverrideService {
         investmentPrice: createDto.investmentPrice ?? null,
         investmentTotalAmount: createDto.investmentTotalAmount ?? null,
         autoPost: createDto.autoPost ?? null,
+        writtenByDelegate: actor.writtenByDelegate === true,
       });
 
       try {
@@ -356,6 +359,11 @@ export class ScheduledTransactionOverrideService {
     updateDto: UpdateScheduledTransactionOverrideDto,
     investmentProvenance?: OverrideInvestmentProvenance,
     amountCurrencyCode?: string,
+    /**
+     * Who writes it: an acting delegate marks it, the owner's own save clears
+     * it, an internal write (undefined) leaves it (INV-RULE-001).
+     */
+    actor: { writtenByDelegate?: boolean } = {},
   ): Promise<ScheduledTransactionOverride> {
     const override = await this.findOverride(
       scheduledTransactionId,
@@ -399,6 +407,8 @@ export class ScheduledTransactionOverrideService {
       override.investmentTotalAmount = updateDto.investmentTotalAmount;
     if (updateDto.autoPost !== undefined)
       override.autoPost = updateDto.autoPost;
+    if (actor.writtenByDelegate !== undefined)
+      override.writtenByDelegate = actor.writtenByDelegate;
 
     return withScopedDb(this.dataSource, async (m) => {
       // First lock: the category-owner lock before the schedule's row lock

@@ -142,6 +142,14 @@ export class ScheduledTransactionOverride {
   @Column({ type: "boolean", name: "auto_post", nullable: true })
   autoPost: boolean | null;
 
+  /**
+   * An acting delegate wrote this override last: the occurrence's automatic
+   * posting skips the owner's structural rule actions (INV-RULE-001). Set
+   * from the verified identity only.
+   */
+  @Column({ type: "boolean", name: "written_by_delegate", default: false })
+  writtenByDelegate: boolean;
+
   @ApiProperty({ description: "When this override was created" })
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;

@@ -348,6 +348,8 @@ export const RULES: Record<string, TableRules> = {
     total_occurrences: keep,
     is_active: keep,
     auto_post: keep,
+    // Whose write the template is (INV-RULE-001): a flag, nothing to mask.
+    written_by_delegate: keep,
     reminder_days_before: keep,
     last_posted_date: keep,
     is_split: keep,
@@ -407,6 +409,8 @@ export const RULES: Record<string, TableRules> = {
     investment_total_amount: scale,
     // This occurrence's auto-post choice: a flag, nothing to mask.
     auto_post: keep,
+    // Whose write the override is (INV-RULE-001): a flag, nothing to mask.
+    written_by_delegate: keep,
     created_at: keep,
     updated_at: keep,
   },

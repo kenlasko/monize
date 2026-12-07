@@ -290,6 +290,8 @@ describe("claimLoanOccurrence", () => {
         investmentPrice: null,
         investmentTotalAmount: null,
         autoPost: null,
+        // Put back with whose write it was (INV-RULE-001).
+        writtenByDelegate: false,
       },
     ]);
     // Read before the advance and again after it, on the schedule's overrides.
