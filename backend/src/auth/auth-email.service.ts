@@ -14,6 +14,7 @@ import * as crypto from "crypto";
 
 import { User } from "../users/entities/user.entity";
 import { hashToken } from "./crypto.util";
+import { PASSWORD_HASH_ROUNDS } from "./password-verification";
 import { PasswordBreachService } from "./password-breach.service";
 import {
   localPasswordUsable,
@@ -147,8 +148,7 @@ export class AuthEmailService {
     // SECURITY: Hash the incoming token to compare against stored hash
     const hashedToken = hashToken(token);
 
-    const saltRounds = 12;
-    const passwordHash = await bcrypt.hash(newPassword, saltRounds);
+    const passwordHash = await bcrypt.hash(newPassword, PASSWORD_HASH_ROUNDS);
 
     // M11: Atomic UPDATE...WHERE to prevent TOCTOU race condition. The
     // standing credentials go in the same transaction, so an invalid token

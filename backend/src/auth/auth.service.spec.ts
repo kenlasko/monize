@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import { DataSource, In } from "typeorm";
 import bcrypt from "bcryptjs";
+import { decoyPasswordHash } from "./password-verification";
 import * as otplib from "otplib";
 import * as QRCode from "qrcode";
 import { AuthService } from "./auth.service";
@@ -1018,7 +1019,10 @@ describe("AuthService", () => {
       await expect(
         service.login({ email: "test@example.com", password: "ValidPass123!" }),
       ).rejects.toThrow(/Invalid credentials/);
-      expect(compare).not.toHaveBeenCalled();
+      // The comparison still runs, so the refusal costs what a wrong password
+      // does (#2885), but its answer is never used: the right password is
+      // refused all the same.
+      expect(compare).toHaveBeenCalledTimes(1);
       expect(usersRepository.save).not.toHaveBeenCalled();
       expect(refreshTokensRepository.save).not.toHaveBeenCalled();
     });
@@ -1164,6 +1168,83 @@ describe("AuthService", () => {
 
       expect(result).not.toHaveProperty("requires2FA");
       expect(result.accessToken).toBeDefined();
+    });
+
+    it("makes the sign-in decoy hash at boot", async () => {
+      const hash = jest.spyOn(bcrypt, "hash");
+      service.onModuleInit();
+      await decoyPasswordHash();
+      // Memoized per process: made at most once whichever call got there first.
+      expect(hash.mock.calls.length).toBeLessThanOrEqual(1);
+      hash.mockRestore();
+    });
+
+    describe("a refused sign-in spends the same verification work (#2885)", () => {
+      const ATTEMPT = "Wrong-Pass-1!";
+      let ownHash: string;
+      beforeAll(async () => {
+        ownHash = await bcrypt.hash("Correct-Pass-1!", 4);
+      });
+
+      // [label, the row the lookup returns, the hash the one comparison uses]
+      const cases: Array<
+        [string, () => Record<string, unknown> | null, "decoy" | "own"]
+      > = [
+        ["no account for the address", () => null, "decoy"],
+        [
+          "an SSO-only account with no password",
+          () => ({ ...mockUser, authProvider: "oidc", passwordHash: null }),
+          "decoy",
+        ],
+        [
+          "an SSO account that kept a password hash",
+          () => ({ ...mockUser, authProvider: "oidc", passwordHash: ownHash }),
+          "own",
+        ],
+        [
+          "a locked account",
+          () => ({
+            ...mockUser,
+            passwordHash: ownHash,
+            lockedUntil: new Date(Date.now() + 60_000),
+          }),
+          "own",
+        ],
+        [
+          "a wrong password on an active account",
+          () => ({ ...mockUser, passwordHash: ownHash }),
+          "own",
+        ],
+        [
+          "a wrong password on a deactivated account",
+          () => ({ ...mockUser, passwordHash: ownHash, isActive: false }),
+          "own",
+        ],
+      ];
+
+      it.each(cases)(
+        "%s: exactly one bcrypt comparison of the attempt",
+        async (_label, row, against) => {
+          usersRepository.findOne.mockResolvedValue(row());
+          stageFailedAttempt({ attempts: 1 });
+          const compare = jest.spyOn(bcrypt, "compare");
+          compare.mockClear();
+
+          await expect(
+            service.login({ email: "test@example.com", password: ATTEMPT }),
+          ).rejects.toThrow();
+
+          expect(compare).toHaveBeenCalledTimes(1);
+          const [plain, hash] = compare.mock.calls[0] as [string, string];
+          expect(plain).toBe(ATTEMPT);
+          if (against === "own") {
+            expect(hash).toBe(ownHash);
+          } else {
+            // The decoy's cost is pinned in password-verification.spec.ts.
+            expect(hash).toBe(await decoyPasswordHash());
+          }
+        },
+      );
     });
 
     it("rejects login when account is locked", async () => {
