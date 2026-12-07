@@ -102,10 +102,46 @@ export async function assertInvestmentCashLegsNotSplit(
     [ids],
   );
   if (split.length > 0) {
+    // The code and the leg's id let a surface offer the un-split action
+    // (TransactionsService.unsplitInvestmentCashLeg) where the refusal shows.
+    throw new BadRequestException({
+      message: tr(
+        "errors.transactions.investmentCashLegSplit",
+        "The cash side of this investment transaction is split into lines, which a cash side cannot be. Un-split its cash transaction first (the Un-split action, or an update of that transaction with an empty list of splits), then change or delete the investment transaction.",
+      ),
+      errorCode: INVESTMENT_CASH_LEG_SPLIT,
+      cashTransactionId: split[0].id,
+    });
+  }
+}
+
+/** The `errorCode` of the refusal above, which the app answers with Un-split. */
+export const INVESTMENT_CASH_LEG_SPLIT = "INVESTMENT_CASH_LEG_SPLIT";
+
+/**
+ * The precondition of the un-split action, asked by its preview and, inside
+ * the write's own transaction, by its commit: the row is an investment's cash
+ * leg (a split on any other row is edited in the register) and it carries
+ * split lines to remove.
+ */
+export async function assertSplitInvestmentCashLeg(
+  m: EntityManager,
+  transactionId: string,
+  isSplit: boolean,
+): Promise<void> {
+  if (!(await isInvestmentCashLeg(m, transactionId))) {
     throw new BadRequestException(
       tr(
-        "errors.transactions.investmentCashLegSplit",
-        "The cash side of this investment transaction is split into lines, which a cash side cannot be. Remove its split lines first (update the cash transaction with an empty list of splits), then change or delete the investment transaction.",
+        "errors.transactions.unsplitNotInvestmentCashLeg",
+        "Only the cash side of an investment transaction is un-split this way. Edit the split lines of any other transaction in the register.",
+      ),
+    );
+  }
+  if (!isSplit) {
+    throw new BadRequestException(
+      tr(
+        "errors.transactions.unsplitNothingToRemove",
+        "This transaction has no split lines to remove.",
       ),
     );
   }

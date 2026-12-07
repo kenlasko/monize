@@ -2134,6 +2134,29 @@ describe("TransactionsService", () => {
       });
     });
 
+    describe("unsplitInvestmentCashLeg", () => {
+      it("is the register edit with an empty split array, its precondition asked inside the write", async () => {
+        const update = jest
+          .spyOn(service, "update")
+          .mockResolvedValue({ id: "tx-1" } as any);
+
+        await service.unsplitInvestmentCashLeg("user-1", "tx-1", {
+          expectedRevision: "R1",
+        });
+
+        expect(update).toHaveBeenCalledWith(
+          "user-1",
+          "tx-1",
+          { splits: [] },
+          {
+            expectedRevision: "R1",
+            beforeWrite: expect.any(Function),
+          },
+        );
+        update.mockRestore();
+      });
+    });
+
     describe("the cash leg of an investment transaction", () => {
       const cashLeg = { ...mockTx, amount: -500, isTransfer: false };
       const asCashLeg = () => {

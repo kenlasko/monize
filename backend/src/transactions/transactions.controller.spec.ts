@@ -185,6 +185,30 @@ describe("TransactionsController", () => {
       );
       expect(result).toEqual({ id: uuid3 });
     });
+
+    it("previews and runs the un-split of an investment's cash side on the shared service methods", async () => {
+      mockService.previewUnsplitInvestmentCashLeg = jest
+        .fn()
+        .mockResolvedValue({ transactionId: uuid3, lines: [] });
+      mockService.unsplitInvestmentCashLeg = jest
+        .fn()
+        .mockResolvedValue({ id: uuid3 });
+
+      await expect(
+        controller.previewUnsplitCashLeg(mockReq, uuid3),
+      ).resolves.toEqual({ transactionId: uuid3, lines: [] });
+      expect(mockService.previewUnsplitInvestmentCashLeg).toHaveBeenCalledWith(
+        "user-1",
+        uuid3,
+      );
+      await expect(controller.unsplitCashLeg(mockReq, uuid3)).resolves.toEqual({
+        id: uuid3,
+      });
+      expect(mockService.unsplitInvestmentCashLeg).toHaveBeenCalledWith(
+        "user-1",
+        uuid3,
+      );
+    });
   });
 
   describe("create()", () => {

@@ -582,6 +582,94 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
       ).rejects.toThrow(/split into lines/);
     });
 
+    it("the un-split action removes its lines and their legs, then frees the trade", async () => {
+      const preview = await asUser(() =>
+        transactions.previewUnsplitInvestmentCashLeg(userId, legacyLegId),
+      );
+      expect(
+        preview.lines.map((line) => ({
+          categoryName: line.categoryName,
+          transferAccountName: line.transferAccountName,
+          amount: line.amount,
+        })),
+      ).toEqual(
+        expect.arrayContaining([
+          {
+            categoryName: "Groceries",
+            transferAccountName: null,
+            amount: -600,
+          },
+          { categoryName: null, transferAccountName: "Savings", amount: -400 },
+        ]),
+      );
+
+      await asUser(() =>
+        transactions.unsplitInvestmentCashLeg(userId, legacyLegId, {
+          expectedRevision: preview.revision,
+        }),
+      );
+      await repaired({ legAmount: -1000, legStatus: "UNRECONCILED" });
+
+      // Its undo would put the lines back on a cash leg: refused.
+      await settlePendingHistoryWrites();
+      await expect(
+        asUser(() => module.get(ActionHistoryService).undo(userId)),
+      ).rejects.toThrow();
+      await repaired({ legAmount: -1000, legStatus: "UNRECONCILED" });
+
+      await asUser(() =>
+        investments.update(userId, buyId, { price: 110 } as never),
+      );
+      await repaired({ legAmount: -1100, legStatus: "UNRECONCILED" });
+    });
+
+    it("the un-split action refuses any other row, and a cash leg with no lines", async () => {
+      const plainId = (
+        await asUser(() =>
+          transactions.create(userId, {
+            accountId: fundingId,
+            transactionDate: "2026-01-20",
+            amount: -50,
+            currencyCode: "USD",
+          } as never),
+        )
+      ).id;
+      for (const id of [plainId, savingsLegId]) {
+        await expect(
+          asUser(() =>
+            transactions.previewUnsplitInvestmentCashLeg(userId, id),
+          ),
+        ).rejects.toThrow(/Only the cash side of an investment transaction/);
+        await expect(
+          asUser(() => transactions.unsplitInvestmentCashLeg(userId, id)),
+        ).rejects.toThrow(/Only the cash side of an investment transaction/);
+      }
+      await asUser(() =>
+        transactions.update(userId, legacyLegId, { splits: [] } as never),
+      );
+      await expect(
+        asUser(() =>
+          transactions.previewUnsplitInvestmentCashLeg(userId, legacyLegId),
+        ),
+      ).rejects.toThrow(/no split lines to remove/);
+      await expect(
+        asUser(() =>
+          transactions.unsplitInvestmentCashLeg(userId, legacyLegId),
+        ),
+      ).rejects.toThrow(/no split lines to remove/);
+    });
+
+    it("names the cash leg in the refusal of its trade, for the app's Un-split offer", async () => {
+      await expect(
+        asUser(() => investments.remove(userId, buyId)),
+      ).rejects.toMatchObject({
+        response: {
+          errorCode: "INVESTMENT_CASH_LEG_SPLIT",
+          cashTransactionId: legacyLegId,
+        },
+      });
+    });
+
     it("the assistant's and MCP's cards refuse the same two writes", async () => {
       const before = await snapshot();
       await expect(

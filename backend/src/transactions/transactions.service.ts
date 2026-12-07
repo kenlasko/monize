@@ -111,6 +111,7 @@ import { transferPayeeLabel } from "./transfer-payee-label.util";
 import {
   assertVoidTransitionAllowedOnRow,
   assertNoInvestmentCashLeg,
+  assertSplitInvestmentCashLeg,
   editChangesCashLegFigures,
   editReplacesSplits,
   applyVoidTransitionToMirrorLeg,
@@ -585,6 +586,30 @@ export interface UpdateTransactionPreview extends ForeignEntryFields {
 }
 
 /** Resolved preview of a proposed transaction deletion (display-only). */
+/**
+ * What un-splitting an investment's cash leg removes, for the confirmation
+ * every surface shows (the app's dialog, the assistant's card, MCP).
+ */
+export interface UnsplitCashLegPreview {
+  transactionId: string;
+  accountName: string;
+  amount: number;
+  currencyCode: string;
+  transactionDate: string;
+  payeeName: string | null;
+  isReconciled: boolean;
+  /** The row's revision the confirmation was built on (`readTransactionRevision`). */
+  revision: string | null;
+  /** Each line removed; a transfer line takes its leg in that account with it. */
+  lines: {
+    splitId: string;
+    categoryName: string | null;
+    transferAccountName: string | null;
+    amount: number;
+    memo: string | null;
+  }[];
+}
+
 export interface DeleteTransactionPreview {
   transactionId: string;
   accountName: string;
@@ -2027,6 +2052,77 @@ export class TransactionsService {
    * return a display-only preview of what will be removed. The actual deletion
    * (including any transfer/split side effects) is handled by `remove()`.
    */
+  /**
+   * What the un-split action will remove from an investment's cash leg that
+   * was split before the split routes refused one (INV-TRANSFER-001). The
+   * same precondition the commit asks (assertSplitInvestmentCashLeg).
+   */
+  async previewUnsplitInvestmentCashLeg(
+    userId: string,
+    transactionId: string,
+  ): Promise<UnsplitCashLegPreview> {
+    // Read first: an edit landing between the two reads then makes the
+    // signed revision older than the row, which the commit refuses.
+    const revision = await withScopedDb(this.dataSource, (m) =>
+      readTransactionRevision(m, transactionId),
+    );
+    const existing = await this.findOne(userId, transactionId);
+    await withScopedDb(this.dataSource, (m) =>
+      assertSplitInvestmentCashLeg(m, transactionId, existing.isSplit),
+    );
+    return {
+      transactionId,
+      accountName: existing.account?.name ?? "",
+      amount: Number(existing.amount),
+      currencyCode: existing.currencyCode,
+      transactionDate: existing.transactionDate,
+      payeeName: existing.payeeName ?? null,
+      isReconciled: existing.isReconciled,
+      revision,
+      lines: (existing.splits ?? []).map((line) => ({
+        splitId: line.id,
+        categoryName: line.category?.name ?? null,
+        transferAccountName: line.transferAccount?.name ?? null,
+        amount: Number(line.amount),
+        memo: line.memo ?? null,
+      })),
+    };
+  }
+
+  /**
+   * Un-split an investment's cash leg: the one write every surface calls.
+   * It is the register edit with an empty split array, the repair the
+   * refusals name, so it runs under that edit's locks and refusals: each
+   * line goes, a transfer line's leg in the other account with its balance
+   * (deleteSplitSideEffects), the leg keeps its amount, which is the trade's,
+   * and update() dispatches the recompute of every account it moved after
+   * its commit (INV-CACHE-001). The precondition is asked inside that
+   * transaction, under the row lock, before anything is written. Its undo
+   * is refused (action-history: lines are never put back on a cash leg).
+   */
+  async unsplitInvestmentCashLeg(
+    userId: string,
+    transactionId: string,
+    options: { expectedRevision?: string | null } = {},
+  ): Promise<Transaction> {
+    return this.update(
+      userId,
+      transactionId,
+      { splits: [] },
+      {
+        expectedRevision: options.expectedRevision,
+        beforeWrite: async (m) => {
+          const locked = await lockTransactionRow(m, transactionId, userId);
+          await assertSplitInvestmentCashLeg(
+            m,
+            transactionId,
+            locked?.isSplit === true,
+          );
+        },
+      },
+    );
+  }
+
   async previewDelete(
     userId: string,
     transactionId: string,

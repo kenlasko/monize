@@ -2183,4 +2183,44 @@ export class TransactionsController {
   ) {
     return this.conversionService.convertToTransaction(req.user.id, id, dto);
   }
+
+  @Get(":id/unsplit-cash-leg")
+  @ApiOperation({
+    summary:
+      "Preview un-splitting the cash side of an investment transaction: the split lines it removes",
+  })
+  @ApiParam({ name: "id", description: "Transaction UUID" })
+  @ApiResponse({ status: 200, description: "The lines the un-split removes" })
+  @ApiResponse({
+    status: 400,
+    description: "Not an investment's cash side, or it has no split lines",
+  })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @ApiResponse({ status: 404, description: "Transaction not found" })
+  previewUnsplitCashLeg(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return this.transactionsService.previewUnsplitInvestmentCashLeg(
+      req.user.id,
+      id,
+    );
+  }
+
+  @Post(":id/unsplit-cash-leg")
+  @ApiOperation({
+    summary:
+      "Remove the split lines of an investment transaction's cash side, each transfer line's leg with them; the amount stays the trade's",
+  })
+  @ApiParam({ name: "id", description: "Transaction UUID" })
+  @ApiResponse({ status: 201, description: "The un-split cash transaction" })
+  @ApiResponse({
+    status: 400,
+    description: "Not an investment's cash side, or it has no split lines",
+  })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @ApiResponse({ status: 404, description: "Transaction not found" })
+  unsplitCashLeg(@Request() req, @Param("id", ParseUUIDPipe) id: string) {
+    return this.transactionsService.unsplitInvestmentCashLeg(req.user.id, id);
+  }
 }
