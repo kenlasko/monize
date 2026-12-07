@@ -10,6 +10,7 @@ import { SecuritiesService } from "@/securities/securities.service";
 import { settlePendingPriceWrites } from "@/securities/security-price.service";
 import { TransactionsModule } from "@/transactions/transactions.module";
 import { TransactionsService } from "@/transactions/transactions.service";
+import { TransactionToolPrepService } from "@/transactions/transaction-tool-prep.service";
 import {
   Account,
   AccountSubType,
@@ -56,6 +57,7 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
   let module: TestingModule;
   let investments: InvestmentTransactionsService;
   let transactions: TransactionsService;
+  let prep: TransactionToolPrepService;
   let dataSource: DataSource;
   let userId: string;
   let brokerageId: string;
@@ -78,6 +80,7 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
     ]);
     investments = module.get(InvestmentTransactionsService);
     transactions = module.get(TransactionsService);
+    prep = module.get(TransactionToolPrepService);
     dataSource = module.get(DataSource);
   });
 
@@ -381,6 +384,77 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
         ),
       ).rejects.toThrow(CASH_LEG_REFUSAL);
       expect(await snapshot()).toEqual(before);
+    });
+
+    it("the assistant's and MCP's cards refuse the same two writes", async () => {
+      const before = await snapshot();
+      await expect(
+        asUser(() => prep.prepareDelete(userId, savingsLegId)),
+      ).rejects.toThrow(CASH_LEG_REFUSAL);
+      await expect(
+        asUser(() =>
+          prep.prepareUpdate(userId, {
+            transactionId: savingsLegId,
+            amount: 300,
+          }),
+        ),
+      ).rejects.toThrow(CASH_LEG_REFUSAL);
+      expect(await snapshot()).toEqual(before);
+    });
+  });
+
+  describe("the assistant's and MCP's previews", () => {
+    // Both build their cards through TransactionToolPrepService; each card
+    // must refuse what its commit (update / removeAny) refuses, with the same
+    // message, and offer what the commit accepts.
+    it.each([
+      ["an amount change", { amount: -900 }],
+      ["a date change", { date: "2026-01-16" }],
+      [
+        "a split set",
+        {
+          splits: [
+            { categoryName: "Groceries", amount: -600 },
+            { categoryName: "Groceries", amount: -400 },
+          ],
+        },
+      ],
+    ])(
+      "refuses %s on the cash leg, as the commit does",
+      async (_label, edit) => {
+        await expect(
+          asUser(() =>
+            prep.prepareUpdate(userId, { transactionId: cashLegId, ...edit }),
+          ),
+        ).rejects.toThrow(CASH_LEG_REFUSAL);
+        expect(await state()).toEqual(asTrade());
+      },
+    );
+
+    it("offers a payee edit that resends the unchanged amount and date", async () => {
+      const result = await asUser(() =>
+        prep.prepareUpdate(userId, {
+          transactionId: cashLegId,
+          amount: -1000,
+          date: "2026-01-15",
+          payeeName: "Broker",
+        }),
+      );
+      expect(result.kind).toBe("standard");
+    });
+
+    it("refuses deleting the cash leg, one card or a batch", async () => {
+      await expect(
+        asUser(() => prep.prepareDelete(userId, cashLegId)),
+      ).rejects.toThrow(CASH_LEG_REFUSAL);
+      const bulk = await asUser(() =>
+        prep.prepareDeleteBulk(userId, [cashLegId]),
+      );
+      expect(bulk.okRows).toEqual([]);
+      expect(bulk.skipped).toEqual([
+        { index: 0, reason: expect.stringMatching(CASH_LEG_REFUSAL) },
+      ]);
+      expect(await state()).toEqual(asTrade());
     });
   });
 
