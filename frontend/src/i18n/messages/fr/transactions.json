@@ -931,5 +931,29 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "Voir les transactions supprimées"
+  },
+  "unsplitCashLeg": {
+    "title": "Déventiler l'Opération en Espèces",
+    "question": "Le côté espèces de cette opération de placement est ventilé en lignes, donc l'opération de placement ne peut être ni modifiée ni supprimée tant qu'il n'est pas déventilé. Supprimer ces lignes ? Le montant reste celui de l'opération de placement.",
+    "account": "Compte",
+    "date": "Date",
+    "payee": "Bénéficiaire",
+    "amount": "Montant",
+    "amountUnchanged": "{amount} (inchangé)",
+    "linesRemoved": "Lignes Supprimées",
+    "categoryLine": "{category} : {amount}",
+    "transferLine": "Virement avec {account} : {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Non catégorisé",
+    "transferNote": "L'opération d'une ligne de virement dans l'autre compte est supprimée avec elle.",
+    "reconciledNote": "Cette opération est rapprochée. La déventiler modifie un rapprochement terminé.",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "confirm": "Déventiler",
+    "loadFailed": "Échec du chargement des lignes de ventilation",
+    "success": "Opération en espèces déventilée. Refaites votre modification.",
+    "failed": "Échec de la déventilation de l'opération en espèces",
+    "changedSincePreview": "Cette opération a changé après l'affichage de ses lignes, donc rien n'a été supprimé. Vérifiez les lignes telles qu'elles sont maintenant et choisissez à nouveau Déventiler.",
+    "otherAccount": "un autre compte"
   }
 }

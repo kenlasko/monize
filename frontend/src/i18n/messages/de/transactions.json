@@ -931,5 +931,29 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "Gelöschte Transaktionen anzeigen"
+  },
+  "unsplitCashLeg": {
+    "title": "Aufteilung der Geldbuchung aufheben",
+    "question": "Die Geldseite dieser Wertpapierbuchung ist in Zeilen aufgeteilt, daher kann die Wertpapierbuchung erst geändert oder gelöscht werden, wenn die Aufteilung aufgehoben ist. Diese Zeilen entfernen? Der Betrag bleibt der der Wertpapierbuchung.",
+    "account": "Konto",
+    "date": "Datum",
+    "payee": "Zahlungsempfänger",
+    "amount": "Betrag",
+    "amountUnchanged": "{amount} (unverändert)",
+    "linesRemoved": "Entfernte Zeilen",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "Überweisung mit {account}: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Nicht kategorisiert",
+    "transferNote": "Die Buchung einer Überweisungszeile im anderen Konto wird mit ihr gelöscht.",
+    "reconciledNote": "Diese Buchung ist abgeglichen. Das Aufheben der Aufteilung ändert einen abgeschlossenen Abgleich.",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "confirm": "Aufteilung aufheben",
+    "loadFailed": "Fehler beim Laden der Aufteilungszeilen",
+    "success": "Aufteilung der Geldbuchung aufgehoben. Nehmen Sie Ihre Änderung erneut vor.",
+    "failed": "Fehler beim Aufheben der Aufteilung der Geldbuchung",
+    "changedSincePreview": "Diese Buchung wurde geändert, nachdem ihre Zeilen angezeigt wurden, daher wurde nichts entfernt. Prüfen Sie die Zeilen in ihrem jetzigen Stand und wählen Sie erneut Aufteilung aufheben.",
+    "otherAccount": "einem anderen Konto"
   }
 }

@@ -85,3 +85,18 @@ export function getRecordInUseEntries(error: unknown): RecordInUseEntry[] | null
   const data = (error as { response?: { data?: { errors?: unknown } } }).response?.data;
   return Array.isArray(data?.errors) ? (data.errors as RecordInUseEntry[]) : null;
 }
+
+/** The `errorCode` of a write refused because the trade's cash side is split. */
+export const INVESTMENT_CASH_LEG_SPLIT = 'INVESTMENT_CASH_LEG_SPLIT';
+
+/**
+ * The id of the split cash transaction an INVESTMENT_CASH_LEG_SPLIT refusal
+ * names, so the surface can offer to un-split it; null for any other failure.
+ */
+export function getSplitCashLegId(error: unknown): string | null {
+  if (getErrorCode(error) !== INVESTMENT_CASH_LEG_SPLIT) return null;
+  const data = (error as { response?: { data?: { cashTransactionId?: unknown } } }).response?.data;
+  return typeof data?.cashTransactionId === 'string' && data.cashTransactionId !== ''
+    ? data.cashTransactionId
+    : null;
+}

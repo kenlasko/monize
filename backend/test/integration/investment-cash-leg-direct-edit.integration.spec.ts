@@ -484,9 +484,10 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
       ).rejects.toThrow(SPLIT_LEG_REFUSAL);
       expect(await snapshot()).toEqual(before);
 
-      // The repair the message names. The assistant's and MCP's card does not
-      // refuse it as a cash-leg write (the commit accepts an emptying); the
-      // tools refuse an empty split set on any row by their own split rule.
+      // The repair the message names. The assistant's and MCP's tools read an
+      // empty split set as the un-split, its own card: an ordinary update
+      // card refuses it, and the un-split card lists every line it removes
+      // (the transfer line naming Savings) without writing anything.
       await expect(
         asUser(() =>
           prep.prepareUpdate(userId, {
@@ -494,7 +495,17 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
             splits: [],
           }),
         ),
-      ).rejects.toThrow(/at least 2 splits/);
+      ).rejects.toThrow(/un-splits the cash side/);
+      const card = await asUser(() =>
+        prep.prepareUnsplit(userId, {
+          transactionId: legacyLegId,
+          splits: [],
+        }),
+      );
+      expect(card.transactionId).toBe(legacyLegId);
+      expect(card.lines).toHaveLength(splitLines().length);
+      expect(card.lines.map((l) => l.transferAccountName)).toContain("Savings");
+      expect(await snapshot()).toEqual(before);
       // Through the register edit, then the trade's delete leaves nothing
       // behind in Savings.
       await asUser(() =>
@@ -589,6 +600,7 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
       expect(
         preview.lines.map((line) => ({
           categoryName: line.categoryName,
+          isTransfer: line.isTransfer,
           transferAccountName: line.transferAccountName,
           amount: line.amount,
         })),
@@ -596,10 +608,16 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
         expect.arrayContaining([
           {
             categoryName: "Groceries",
+            isTransfer: false,
             transferAccountName: null,
             amount: -600,
           },
-          { categoryName: null, transferAccountName: "Savings", amount: -400 },
+          {
+            categoryName: null,
+            isTransfer: true,
+            transferAccountName: "Savings",
+            amount: -400,
+          },
         ]),
       );
 

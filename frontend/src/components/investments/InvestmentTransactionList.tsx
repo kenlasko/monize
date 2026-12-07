@@ -22,6 +22,7 @@ import {
 import { TransactionStatus } from '@/types/transaction';
 import { investmentsApi } from '@/lib/investments';
 import { getErrorMessage } from '@/lib/errors';
+import { offerUnsplitForRefusal } from '@/store/unsplitCashLegStore';
 import { nextCycleStatus } from '@/lib/transaction-status-cycle';
 import { StatusCellButton } from '@/components/transactions/StatusCellButton';
 import toast from 'react-hot-toast';
@@ -587,7 +588,9 @@ export function InvestmentTransactionList({
       toast.success(tStatus('list.status.changed', { status: statusLabels[nextStatus] }));
       onStatusChanged?.();
     } catch (error) {
-      toast.error(getErrorMessage(error, tStatus('list.status.updateError')));
+      if (!offerUnsplitForRefusal(error, onStatusChanged)) {
+        toast.error(getErrorMessage(error, tStatus('list.status.updateError')));
+      }
     }
   }, [onStatusChanged, tStatus]);
 

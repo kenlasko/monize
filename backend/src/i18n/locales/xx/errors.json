@@ -933,6 +933,7 @@
     "investmentCashLegSplit": "[XX-The cash side of this investment transaction is split into lines, which a cash side cannot be. Un-split its cash transaction first (the Un-split action, or an update of that transaction with an empty list of splits), then change or delete the investment transaction.-XX]",
     "unsplitNotInvestmentCashLeg": "[XX-Only the cash side of an investment transaction is un-split this way. Edit the split lines of any other transaction in the register.-XX]",
     "unsplitNothingToRemove": "[XX-This transaction has no split lines to remove.-XX]",
+    "unsplitOnItsOwn": "[XX-An empty list of splits un-splits the cash side of an investment transaction. Send it as a single update of that transaction, with no other change.-XX]",
     "transferLegDeleteTransfer": "[XX-This is one side of a transfer. Delete the transfer instead.-XX]",
     "investmentCashLegStatusLocked": "[XX-This transaction is the cash side of an investment transaction. Void or restore it by changing the investment transaction's status, so both sides change together.-XX]",
     "notFoundById": "[XX-Transaction with ID {{ id }} not found-XX]",

@@ -931,5 +931,29 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "Visualizza transazioni eliminate"
+  },
+  "unsplitCashLeg": {
+    "title": "Rimuovi Suddivisione dall'Operazione in Contanti",
+    "question": "Il lato contanti di questa operazione di investimento è suddiviso in righe, quindi l'operazione di investimento non può essere modificata né eliminata finché la suddivisione non viene rimossa. Rimuovere queste righe? L'importo resta quello dell'operazione di investimento.",
+    "account": "Conto",
+    "date": "Data",
+    "payee": "Beneficiario",
+    "amount": "Importo",
+    "amountUnchanged": "{amount} (invariato)",
+    "linesRemoved": "Righe Rimosse",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "Trasferimento con {account}: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Non categorizzate",
+    "transferNote": "L'operazione di una riga di trasferimento nell'altro conto viene eliminata con essa.",
+    "reconciledNote": "Questa operazione è riconciliata. Rimuoverne la suddivisione modifica una riconciliazione completata.",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "confirm": "Rimuovi Suddivisione",
+    "loadFailed": "Impossibile caricare le righe di suddivisione",
+    "success": "Suddivisione rimossa dall'operazione in contanti. Ripeti la modifica.",
+    "failed": "Impossibile rimuovere la suddivisione dall'operazione in contanti",
+    "changedSincePreview": "Questa operazione è cambiata dopo che le sue righe sono state mostrate, quindi non è stato rimosso nulla. Controlla le righe come sono ora e scegli di nuovo Rimuovi Suddivisione.",
+    "otherAccount": "un altro conto"
   }
 }

@@ -12,6 +12,7 @@ import { CategoryBudgetStatus } from '@/types/budget';
 import { transactionsApi } from '@/lib/transactions';
 import { investmentsApi } from '@/lib/investments';
 import { getErrorMessage } from '@/lib/errors';
+import { offerUnsplitForRefusal } from '@/store/unsplitCashLegStore';
 import { splitTransferParent } from '@/lib/split-transfer-leg';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ListTopToolbar, LIST_TOOLBAR_BUTTON_CLASS } from '@/components/ui/ListTopToolbar';
@@ -536,7 +537,10 @@ export function TransactionList({
       onDeleted?.(transaction.id);
       onRefresh?.();
     } catch (error) {
-      toast.error(getErrorMessage(error, t('list.delete.error')));
+      // A trade whose cash side is split is offered its un-split instead.
+      if (!offerUnsplitForRefusal(error, onRefresh)) {
+        toast.error(getErrorMessage(error, t('list.delete.error')));
+      }
     } finally {
       setDeletingId(null);
     }

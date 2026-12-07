@@ -19,6 +19,7 @@ import { HelpPanelLoader } from '@/components/help/HelpPanelLoader';
 import { HelpSearchShortcut } from '@/components/help/HelpSearchShortcut';
 import { CommandPaletteShortcut } from '@/components/command-palette/CommandPaletteShortcut';
 import { KeyboardShortcutsHost } from '@/components/help/KeyboardShortcutsHost';
+import { UnsplitCashLegHost } from '@/components/transactions/UnsplitCashLegHost';
 import { useHelpStore } from '@/store/helpStore';
 import { useSwipeNavigation } from '@/hooks/useSwipeNavigation';
 import { useScrollToTopOnNavigation } from '@/hooks/useScrollToTopOnNavigation';
@@ -103,6 +104,7 @@ export function SwipeShell({ children, httpsHeadersActive = false }: SwipeShellP
       <HelpSearchShortcut />
       <CommandPaletteShortcut />
       <KeyboardShortcutsHost />
+      <UnsplitCashLegHost />
     </div>
   );
 }

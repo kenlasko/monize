@@ -53,6 +53,7 @@ export type AiActionType =
   | "create_investment_transactions"
   | "update_transaction"
   | "delete_transaction"
+  | "delete_cash_leg_splits"
   | "update_investment_transaction"
   | "delete_investment_transaction"
   | "create_transfer"
@@ -80,6 +81,7 @@ export const AI_ACTION_TYPES: AiActionType[] = [
   "create_investment_transactions",
   "update_transaction",
   "delete_transaction",
+  "delete_cash_leg_splits",
   "update_investment_transaction",
   "delete_investment_transaction",
   "create_transfer",
@@ -628,6 +630,19 @@ export interface DeleteTransactionDescriptor extends BaseDescriptor {
 }
 
 /**
+ * Un-split an investment's cash side (TransactionsService.
+ * unsplitInvestmentCashLeg): its split lines go, each transfer line's leg in
+ * the other account with them. A `delete_*` type on purpose, since it removes
+ * rows, so an MCP round with no human answer is refused (INV-MCP-005).
+ */
+export interface DeleteCashLegSplitsDescriptor extends BaseDescriptor {
+  type: "delete_cash_leg_splits";
+  transactionId: string;
+  /** The row's revision the card was built on; the commit refuses another. */
+  expectedRevision: string | null;
+}
+
+/**
  * Edit an existing investment transaction. Carries the full resolved resulting
  * state (mirroring `CreateInvestmentTransactionDescriptor`) plus the id.
  */
@@ -1027,6 +1042,7 @@ export type AiActionDescriptor =
   | CreateInvestmentTransactionsDescriptor
   | UpdateTransactionDescriptor
   | DeleteTransactionDescriptor
+  | DeleteCashLegSplitsDescriptor
   | UpdateInvestmentTransactionDescriptor
   | DeleteInvestmentTransactionDescriptor
   | CreateTransferDescriptor
@@ -1140,6 +1156,18 @@ export interface AiActionRulePreview extends AiActionRuleState {
  * the action will do.
  */
 export interface AiActionPreview extends ForeignEntryFields {
+  /**
+   * delete_cash_leg_splits: the split lines the un-split removes; a transfer
+   * line names the account whose leg goes with it.
+   */
+  cashLegSplitLines?: {
+    categoryName: string | null;
+    /** A transfer line even when its account's name is unknown (null). */
+    isTransfer: boolean;
+    transferAccountName: string | null;
+    amount: number;
+    memo: string | null;
+  }[];
   accountName?: string;
   amount?: number;
   currencyCode?: string;

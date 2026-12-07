@@ -9,6 +9,7 @@ import { investmentsApi } from '@/lib/investments';
 import { transactionsApi } from '@/lib/transactions';
 import { invalidateBalanceCaches } from '@/lib/apiCache';
 import { getErrorMessage } from '@/lib/errors';
+import { offerUnsplitForRefusal } from '@/store/unsplitCashLegStore';
 import { editCashRow } from '@/lib/cash-row-edit';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useFormModal } from '@/hooks/useFormModal';
@@ -329,7 +330,9 @@ export function InvestmentRegisterPanel({
         await investmentsApi.deleteTransaction(id);
         afterWrite();
       } catch (error) {
-        toast.error(getErrorMessage(error, t('register.deleteFailed')));
+        if (!offerUnsplitForRefusal(error, afterWrite)) {
+          toast.error(getErrorMessage(error, t('register.deleteFailed')));
+        }
       }
     },
     [afterWrite, t],

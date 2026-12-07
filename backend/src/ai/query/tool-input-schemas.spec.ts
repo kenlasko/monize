@@ -1026,6 +1026,38 @@ describe("tool-input-schemas", () => {
     });
   });
 
+  describe("manageTransactionsSchema (split line counts)", () => {
+    const TXID = "11111111-1111-4111-8111-111111111111";
+    const oneLine = [{ categoryName: "Dining", amount: -5 }];
+
+    it("accepts an empty list on an update, the un-split of an investment's cash side", () => {
+      expect(
+        manageTransactionsSchema.safeParse({
+          operation: "update",
+          items: [{ transactionId: TXID, splits: [] }],
+        }).success,
+      ).toBe(true);
+    });
+
+    it("refuses an empty list on a create, and a single line on either", () => {
+      for (const [operation, splits] of [
+        ["create", []],
+        ["create", oneLine],
+        ["update", oneLine],
+      ] as const) {
+        const parsed = manageTransactionsSchema.safeParse({
+          operation,
+          items: [
+            operation === "create"
+              ? { accountName: "Checking", amount: -5, splits }
+              : { transactionId: TXID, splits },
+          ],
+        });
+        expect(parsed.success).toBe(false);
+      }
+    });
+  });
+
   describe("manageTransactionsSchema (foreign-currency entries)", () => {
     const TXID = "11111111-1111-4111-8111-111111111111";
 

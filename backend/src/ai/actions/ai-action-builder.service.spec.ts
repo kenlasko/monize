@@ -1199,6 +1199,76 @@ describe("AiActionBuilderService", () => {
     });
   });
 
+  it("builds a delete_cash_leg_splits card signed on the row's revision, listing every line it removes", () => {
+    const action = builder.buildDeleteCashLegSplits("u1", {
+      transactionId: "leg1",
+      accountName: "Brokerage Cash",
+      amount: -1000,
+      currencyCode: "USD",
+      transactionDate: "2025-04-02",
+      payeeName: "Broker",
+      isReconciled: true,
+      revision: "2025-04-02 10:00:00.123456+00",
+      lines: [
+        {
+          splitId: "s1",
+          categoryName: "Fees",
+          isTransfer: false,
+          transferAccountName: null,
+          amount: -10,
+          memo: null,
+        },
+        {
+          splitId: "s2",
+          categoryName: null,
+          isTransfer: true,
+          transferAccountName: "Checking",
+          amount: -990,
+          memo: "funding",
+        },
+      ],
+    });
+
+    expect(action.type).toBe("delete_cash_leg_splits");
+    // A delete_* type: an MCP round with no human answer is refused for it
+    // (needsHumanAnswer reads the prefix).
+    expect(action.type.startsWith("delete_")).toBe(true);
+    expect(action.descriptor).toEqual({
+      type: "delete_cash_leg_splits",
+      userId: "u1",
+      actionId: action.actionId,
+      expiresAt: action.expiresAt,
+      transactionId: "leg1",
+      expectedRevision: "2025-04-02 10:00:00.123456+00",
+    });
+    expect(signing.sign).toHaveBeenCalledWith(action.descriptor);
+    expect(action.signature).toBe("sig-123");
+    expect(action.preview).toEqual({
+      accountName: "Brokerage Cash",
+      amount: -1000,
+      currencyCode: "USD",
+      transactionDate: "2025-04-02",
+      payeeName: "Broker",
+      isReconciled: true,
+      cashLegSplitLines: [
+        {
+          categoryName: "Fees",
+          isTransfer: false,
+          transferAccountName: null,
+          amount: -10,
+          memo: null,
+        },
+        {
+          categoryName: null,
+          isTransfer: true,
+          transferAccountName: "Checking",
+          amount: -990,
+          memo: "funding",
+        },
+      ],
+    });
+  });
+
   it("builds an update_investment_transaction action", () => {
     const preview: UpdateInvestmentTransactionPreview = {
       transactionId: "it1",

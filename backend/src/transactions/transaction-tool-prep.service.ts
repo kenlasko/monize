@@ -14,6 +14,7 @@ import {
   CreateTransactionPreview,
   UpdateTransactionPreview,
   DeleteTransactionPreview,
+  UnsplitCashLegPreview,
 } from "./transactions.service";
 import {
   TransactionTransferService,
@@ -188,6 +189,61 @@ export type PrepareUpdateResult =
       splits?: ResolvedSplitLine[];
     }
   | { kind: "transfer"; preview: UpdateTransferPreview };
+
+/**
+ * An update item whose `splits` is an empty array asks to un-split an
+ * investment's cash side (`TransactionsService.unsplitInvestmentCashLeg`): the
+ * repair the refusal of its trade names. No other edit of a row empties its
+ * split set through the tools, which require two lines or more.
+ */
+export function isUnsplitRequest(item: { splits?: unknown }): boolean {
+  return Array.isArray(item.splits) && item.splits.length === 0;
+}
+
+type UnsplitLine = UnsplitCashLegPreview["lines"][number];
+
+/**
+ * The account an un-split transfer line's leg sits in, as the model reads
+ * it: its name, or "another account" when the name cannot be read (the line
+ * is still a transfer, and that leg is still deleted).
+ */
+export function unsplitLegAccount(line: UnsplitLine): string {
+  return line.transferAccountName || "another account";
+}
+
+/**
+ * The clause an un-split's summary adds for its transfer lines, naming the
+ * accounts whose transaction goes with them; empty when no line is one, so
+ * the model never warns of a deletion the commit does not make.
+ */
+export function unsplitTransferClause(lines: readonly UnsplitLine[]): string {
+  const accounts = [
+    ...new Set(lines.filter((l) => l.isTransfer).map(unsplitLegAccount)),
+  ];
+  return accounts.length === 0
+    ? ""
+    : `, and each transfer line's transaction in ${accounts.join(", ")} with it`;
+}
+
+/**
+ * What an un-split request may carry beside its empty `splits`: the row, and
+ * a flag that only qualifies a payee name, which the request has none of.
+ */
+const UNSPLIT_REQUEST_FIELDS: ReadonlySet<string> = new Set([
+  "transactionId",
+  "splits",
+  "createPayeeIfMissing",
+]);
+
+/** The refusal of an un-split request sent beside anything else, or in a batch. */
+function unsplitOnItsOwnError(): BadRequestException {
+  return new BadRequestException(
+    tr(
+      "errors.transactions.unsplitOnItsOwn",
+      "An empty list of splits un-splits the cash side of an investment transaction. Send it as a single update of that transaction, with no other change.",
+    ),
+  );
+}
 
 export interface PrepareUpdateBulkResult {
   okRows: BatchUpdateTransactionRow[];
@@ -688,6 +744,33 @@ export class TransactionToolPrepService {
   }
 
   /**
+   * The card for an un-split request (`isUnsplitRequest`), from the preview
+   * the app's dialog reads (`previewUnsplitInvestmentCashLeg`): the lines it
+   * removes and the accounts their legs sit in. Takes the tool's item as the
+   * model sent it, so a field the update mapping does not carry (an
+   * attachment, an account) is refused with the rest rather than dropped.
+   */
+  async prepareUnsplit(
+    userId: string,
+    item: object,
+  ): Promise<UnsplitCashLegPreview> {
+    const { transactionId } = item as { transactionId?: unknown };
+    const others = Object.entries(item).filter(
+      ([key, value]) =>
+        !UNSPLIT_REQUEST_FIELDS.has(key) &&
+        value !== undefined &&
+        !(Array.isArray(value) && value.length === 0),
+    );
+    if (others.length > 0 || typeof transactionId !== "string") {
+      throw unsplitOnItsOwnError();
+    }
+    return this.transactionsService.previewUnsplitInvestmentCashLeg(
+      userId,
+      transactionId,
+    );
+  }
+
+  /**
    * Resolve + preview a single update, auto-detecting a transfer. Throws on
    * failure (single card path / single-item resolution failure).
    */
@@ -695,6 +778,9 @@ export class TransactionToolPrepService {
     userId: string,
     item: UpdateRowInput,
   ): Promise<PrepareUpdateResult> {
+    // An un-split is its own single card (prepareUnsplit); a batch row
+    // reaching here is refused, never read as a split edit with no lines.
+    if (isUnsplitRequest(item)) throw unsplitOnItsOwnError();
     const existing = await this.transactionsService.findOne(
       userId,
       item.transactionId,

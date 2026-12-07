@@ -77,6 +77,24 @@ function buildActionBuilderMock(): Record<string, jest.Mock> {
     buildCreateTransfer: build("create_transfer"),
     buildUpdateTransfer: buildEdit("update_transfer"),
     buildBatchActions: build("batch_actions"),
+    // The un-split card signs the row and its revision, as the real one does.
+    buildDeleteCashLegSplits: jest.fn(
+      (
+        _userId: string,
+        preview: { transactionId: string; revision: string | null },
+      ) => ({
+        type: "delete_cash_leg_splits",
+        preview: {},
+        descriptor: {
+          type: "delete_cash_leg_splits",
+          userId: "u1",
+          actionId: `action-${++minted}`,
+          expiresAt: 1_700_000_000_000 + minted,
+          transactionId: preview.transactionId,
+          expectedRevision: preview.revision,
+        },
+      }),
+    ),
   };
 }
 
@@ -123,6 +141,7 @@ describe("McpTransactionsTools", () => {
       updateSplits: jest.fn().mockResolvedValue([]),
       remove: jest.fn().mockResolvedValue(undefined),
       removeAny: jest.fn().mockResolvedValue([]),
+      unsplitInvestmentCashLeg: jest.fn().mockResolvedValue({ id: "t1" }),
       previewUpdate: jest.fn(),
       previewDelete: jest.fn(),
       createTransfer: jest.fn(),
@@ -181,6 +200,7 @@ describe("McpTransactionsTools", () => {
       prepareUpdateEach: jest.fn(),
       prepareDelete: jest.fn(),
       prepareDeleteBulk: jest.fn(),
+      prepareUnsplit: jest.fn(),
       transferToBatchRow: jest.fn((p) => p),
     };
 
@@ -1128,6 +1148,159 @@ describe("McpTransactionsTools", () => {
         expect.any(Array),
         expect.any(Array),
       );
+    });
+  });
+
+  describe("manage_transactions: an empty splits list un-splits an investment's cash side", () => {
+    const unsplitPreview = {
+      transactionId: "t1",
+      accountName: "Brokerage Cash",
+      amount: -1000,
+      currencyCode: "USD",
+      transactionDate: "2025-02-01",
+      payeeName: null,
+      isReconciled: true,
+      revision: "R1",
+      lines: [
+        {
+          splitId: "s1",
+          categoryName: "Fees",
+          isTransfer: false,
+          transferAccountName: null,
+          amount: -10,
+          memo: null,
+        },
+        {
+          splitId: "s2",
+          categoryName: null,
+          isTransfer: true,
+          transferAccountName: "Checking",
+          amount: -990,
+          memo: null,
+        },
+      ],
+    };
+    const unsplitArgs = {
+      operation: "update",
+      items: [{ transactionId: "t1", splits: [] }],
+    };
+    const answering = (action: "accept" | "decline") => {
+      server.server.getClientCapabilities.mockReturnValue({
+        elicitation: { form: {} },
+      });
+      elicitInput.mockResolvedValue({ action });
+    };
+
+    beforeEach(() => {
+      ctx.setUser({ userId: "u1", scopes: "write" });
+      prepService.prepareUnsplit.mockResolvedValue(unsplitPreview);
+    });
+
+    it("commits through the one service method on the revision the card was built on, once accepted", async () => {
+      answering("accept");
+      const result = await handlers["manage_transactions"](unsplitArgs, ctx);
+      expect(prepService.prepareUnsplit).toHaveBeenCalledWith("u1", {
+        transactionId: "t1",
+        splits: [],
+      });
+      expect(prepService.prepareUpdate).not.toHaveBeenCalled();
+      const message = elicitInput.mock.calls[0][0].message as string;
+      expect(message).toContain("Un-split the cash side");
+      expect(message).toContain("(unchanged)");
+      expect(message).toContain("Fees -10");
+      expect(message).toContain("its transaction in Checking is deleted too");
+      expect(message).toContain("reconciled");
+      expect(transactionsService.unsplitInvestmentCashLeg).toHaveBeenCalledWith(
+        "u1",
+        "t1",
+        { expectedRevision: "R1" },
+      );
+      expect(transactionsService.update).not.toHaveBeenCalled();
+      expect(result.structuredContent).toEqual({ id: "t1", count: 1 });
+    });
+
+    it("writes nothing when the dialog is declined", async () => {
+      answering("decline");
+      const result = await handlers["manage_transactions"](unsplitArgs, ctx);
+      expect(result.isError).toBe(true);
+      expect(
+        transactionsService.unsplitInvestmentCashLeg,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("refuses it when no human can answer, as every delete_* card is (INV-MCP-005)", async () => {
+      // The default client advertises no elicitation.
+      const result = await handlers["manage_transactions"](unsplitArgs, ctx);
+      expect(result.isError).toBe(true);
+      expect(
+        transactionsService.unsplitInvestmentCashLeg,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("offers the card to the web chat on a relay turn and writes nothing itself", async () => {
+      relayService.emitPendingAction.mockResolvedValue(true);
+      await handlers["manage_transactions"](unsplitArgs, ctx);
+      expect(relayService.emitPendingAction).toHaveBeenCalledWith(
+        "u1",
+        expect.objectContaining({ type: "delete_cash_leg_splits" }),
+        undefined,
+      );
+      expect(
+        transactionsService.unsplitInvestmentCashLeg,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("previews on a dryRun through the same preparation, without a write", async () => {
+      const result = await handlers["manage_transactions"](
+        { ...unsplitArgs, dryRun: true },
+        ctx,
+      );
+      expect(prepService.prepareUnsplit).toHaveBeenCalledWith("u1", {
+        transactionId: "t1",
+        splits: [],
+      });
+      expect(result.structuredContent).toMatchObject({
+        dryRun: true,
+        previews: [
+          {
+            status: "ok",
+            unsplit: true,
+            amount: -1000,
+            removedSplits: [
+              expect.objectContaining({ categoryName: "Fees", amount: -10 }),
+              expect.objectContaining({
+                isTransfer: true,
+                transferAccountName: "Checking",
+                amount: -990,
+              }),
+            ],
+          },
+        ],
+      });
+      expect(
+        transactionsService.unsplitInvestmentCashLeg,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("surfaces the preparation's refusal and writes nothing", async () => {
+      answering("accept");
+      prepService.prepareUnsplit.mockRejectedValue(
+        new BadRequestException(
+          "An empty list of splits un-splits the cash side of an investment transaction. Send it as a single update of that transaction, with no other change.",
+        ),
+      );
+      const result = await handlers["manage_transactions"](
+        {
+          operation: "update",
+          items: [{ transactionId: "t1", splits: [], description: "x" }],
+        },
+        ctx,
+      );
+      expect(result.isError).toBe(true);
+      expect(JSON.stringify(result.content)).toContain("single update");
+      expect(
+        transactionsService.unsplitInvestmentCashLeg,
+      ).not.toHaveBeenCalled();
     });
   });
 
