@@ -7,7 +7,7 @@ import { Banner } from '@/components/rules/RuleEditorBanners';
 import { RuleRunFilterFields } from '@/components/rules/RuleRunFilterFields';
 import { RuleRunAiReviewOutcome, RuleRunPreviewTable, RuleRunSkippedList } from '@/components/rules/RuleRunPreviewTable';
 import type { RuleOption } from '@/components/rules/use-rule-options';
-import { useRuleRunErrorMessage } from '@/components/rules/use-rule-run-error';
+import { previewChangedKey, useRuleRunErrorMessage } from '@/components/rules/use-rule-run-error';
 import { useRunAccountOptions } from '@/components/rules/use-run-account-options';
 import { Button } from '@/components/ui/Button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -127,7 +127,7 @@ function RunRuleBody({ rule, accountOptions, onClose }: RunRuleDialogProps & { r
         // Nothing was written. The 409 carries a fingerprint too, but only a
         // preview the reader has seen may be confirmed, so fetch a new one.
         setRun({ status: 'idle' });
-        setNotice(t('errors.PREVIEW_CHANGED'));
+        setNotice(t(`errors.${previewChangedKey(error)}`));
         await loadPreview(sent);
         return;
       }

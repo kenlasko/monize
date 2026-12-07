@@ -519,6 +519,7 @@
     },
     "errors": {
       "PREVIEW_CHANGED": "The transactions or the rule changed since the preview. Review the new preview and run again.",
+      "PREVIEW_CHANGED_TARGET_ACCOUNT": "An account this rule moves money into was closed or removed since the preview. Review the new preview and run again.",
       "RUN_TOO_LARGE": "This run changes too many transactions to be undone in one step. Narrow the accounts or the dates and try again.",
       "INVALID_RULE": "This rule is not valid, so it cannot be run. Open it and repair it first.",
       "DATE_RANGE_INVALID": "The start date must not be after the end date.",
