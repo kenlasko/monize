@@ -73,7 +73,18 @@
     "descriptionLabel": "설명 (선택 사항)",
     "submitCreate": "카테고리 만들기",
     "submitUpdate": "카테고리 업데이트",
-    "typeTransfer": "이체"
+    "typeTransfer": "이체",
+    "colours": {
+      "red": "빨강",
+      "orange": "주황",
+      "yellow": "노랑",
+      "green": "초록",
+      "teal": "청록",
+      "blue": "파랑",
+      "purple": "보라",
+      "pink": "분홍",
+      "grey": "회색"
+    }
   },
   "list": {
     "emptyHeading": "카테고리를 찾을 수 없음",

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { budgetsApi } from '@/lib/budgets';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { getErrorMessage } from '@/lib/errors';
-import { STRATEGY_LABELS, BUDGET_TYPE_LABELS } from './utils/budget-labels';
+import { strategyLabel, budgetTypeLabel } from './utils/budget-labels';
 import type { WizardState } from './BudgetWizard';
 import type { ApplyBudgetBucketData, ApplyBudgetCategoryData } from '@/types/budget';
 import { BudgetWizardBucketReview, liveBucketKey, withBucketKey } from './BudgetWizardBuckets';
@@ -167,7 +167,7 @@ export function BudgetWizardReview({
           <div>
             <dt className="text-sm text-gray-500 dark:text-gray-400">{t('wizardReview.fields.type')}</dt>
             <dd className="text-sm font-medium text-gray-900 dark:text-gray-100">
-              {BUDGET_TYPE_LABELS[state.budgetType] ?? state.budgetType}
+              {budgetTypeLabel(t, state.budgetType)}
             </dd>
           </div>
           <div>
@@ -175,7 +175,7 @@ export function BudgetWizardReview({
               {t('wizardReview.fields.strategy')}
             </dt>
             <dd className="text-sm font-medium text-gray-900 dark:text-gray-100">
-              {state.strategy ? (STRATEGY_LABELS[state.strategy] ?? state.strategy) : t('wizardReview.strategyNotSelected')}
+              {state.strategy ? strategyLabel(t, state.strategy) : t('wizardReview.strategyNotSelected')}
             </dd>
           </div>
           <div>
@@ -208,7 +208,7 @@ export function BudgetWizardReview({
                 {t('wizardReview.fields.incomeLinked')}
               </dt>
               <dd className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                {formatCurrency(state.baseIncome, state.currencyCode)}/mo
+                {t('wizardReview.perMonth', { amount: formatCurrency(state.baseIncome, state.currencyCode) })}
               </dd>
             </div>
           )}

@@ -191,14 +191,18 @@
       "filterByCategory": "{name}でフィルター",
       "filterByTag": "タグ{name}でフィルター",
       "transfer": "振替",
-      "transferTitle": "{direction} {name}への振替",
+      "transferTitle": "{direction, select, to {{name}への振替} other {{name}からの振替}}",
       "split": "分割",
       "uncategorized": "未分類",
       "splitMore": "+{count}件",
       "filteredAmountTitle": "フィルター適用金額（取引全体: {amount}）",
       "viewButton": "表示",
       "editButton": "編集",
-      "deleteButton": "削除"
+      "deleteButton": "削除",
+      "viewInAccountTitle": "クリックして{name}で表示",
+      "splitWithCount": "分割（{count}）",
+      "overBudgetTitle": "予算超過：{percent} 使用（{spent} / {budgeted}）",
+      "approachingLimitTitle": "上限に近づいています：{percent} 使用（残り {remaining}）"
     },
     "itemNamePlural": "件の取引",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "別の口座",
     "progress": "現金取引 {current} / {total}",
     "reconciledLegNote": "振替明細とともに削除される {account} の取引は照合済みです。削除すると、その口座の完了した照合が変わります。"
-  }
+  },
+  "unknownAccount": "不明"
 }

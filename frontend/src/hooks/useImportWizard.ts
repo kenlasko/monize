@@ -1337,12 +1337,12 @@ export function useImportWizard() {
   // Expense only: a child takes its parent's type, and a file's category goes
   // on category rows (INV-CATEGORY-001).
   const parentCategoryOptions = useMemo(() => {
-    const options = [{ value: '', label: 'No parent (top-level)' }];
+    const options = [{ value: '', label: t('mapCategories.noParent') }];
     buildCategoryTree(categoriesForHolder(categories, 'category')).forEach(({ category }) => {
       options.push({ value: category.id, label: getCategoryPath(category, categories) });
     });
     return withCategoryIcons(options, categories);
-  }, [categories]);
+  }, [categories, t]);
 
   const getAccountOptions = () => {
     const transferableAccounts = accounts.filter(

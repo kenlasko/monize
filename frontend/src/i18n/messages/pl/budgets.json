@@ -211,7 +211,9 @@
       "under": "Poniżej tempa budżetu",
       "on_track": "Zgodnie z planem",
       "over": "Powyżej tempa budżetu"
-    }
+    },
+    "perDay": "{amount}/dzień",
+    "perDaySuffix": "/dzień"
   },
   "wizard": {
     "steps": {
@@ -317,7 +319,13 @@
       "COMFORTABLE": "Komfortowy",
       "ON_TRACK": "Zgodny z planem",
       "AGGRESSIVE": "Agresywny"
-    }
+    },
+    "groupShort": {
+      "NEED": "P",
+      "WANT": "Z",
+      "SAVING": "O"
+    },
+    "fixedBadge": "Stały"
   },
   "wizardStrategy": {
     "title": "Skonfiguruj swój budżet",
@@ -420,7 +428,8 @@
     "toasts": {
       "created": "Budżet utworzony pomyślnie",
       "failed": "Nie udało się utworzyć budżetu"
-    }
+    },
+    "perMonth": "{amount}/mies."
   },
   "wizardBuckets": {
     "title": "Koperty",
@@ -582,7 +591,8 @@
         "deleteFailed": "Nie udało się usunąć budżetu",
         "loadFailed": "Nie udało się załadować budżetu",
         "periodFailed": "Nie udało się załadować okresu"
-      }
+      },
+      "subtitle": "Budżet {strategy} - {currency}"
     },
     "edit": {
       "subtitlePrefix": "Edycja: ",

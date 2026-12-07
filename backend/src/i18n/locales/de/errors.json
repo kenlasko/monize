@@ -661,7 +661,7 @@
     "notFound": "Terminierte Buchung mit ID {{ id }} nicht gefunden",
     "occurrenceAlreadyPosted": "Dieser Vorgang wurde bereits gebucht.",
     "noOccurrencesLeft": "Dieser Zeitplan hat keine Termine mehr, die gebucht oder übersprungen werden können.",
-    "changedConcurrently": "The scheduled transaction changed during the operation. Reload it and retry.",
+    "changedConcurrently": "Die terminierte Buchung wurde während des Vorgangs geändert. Laden Sie sie neu und versuchen Sie es erneut.",
     "fxPlainOnly": "Eine abweichende Währung ist nur bei einer einfachen terminierten Buchung möglich, nicht bei einer Aufteilung, Überweisung oder Investition",
     "fxRateUnavailable": "Für {{ from }} zu {{ to }} ist am {{ date }} kein Wechselkurs verfügbar. Geben Sie den Betrag in {{ to }} ein, um ihn zu buchen.",
     "investmentActionRequired": "Investmentaktion ist für terminierte Investmentbuchungen erforderlich",

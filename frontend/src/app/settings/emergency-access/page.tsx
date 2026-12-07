@@ -590,14 +590,9 @@ function EmergencyAccessSection() {
               {t('alreadyGranted.heading')}
             </h2>
             <p className="text-sm text-red-700 dark:text-red-300 mb-3">
-              On{' '}
-              {formatTimestamp(
-                view.grantedAt,
-                userTimezone,
-                dateFormat,
-                timeFormat,
-              )}
-              , {t('alreadyGranted.description')}
+              {t('alreadyGranted.descriptionWithDate', {
+                date: formatTimestamp(view.grantedAt, userTimezone, dateFormat, timeFormat),
+              })}
             </p>
             <Button
               variant="danger"

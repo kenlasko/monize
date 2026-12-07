@@ -191,14 +191,18 @@
       "filterByCategory": "Фильтр по {name}",
       "filterByTag": "Фильтр по тегу {name}",
       "transfer": "Перевод",
-      "transferTitle": "Перевод {direction} {name}",
+      "transferTitle": "{direction, select, to {Перевод на {name}} other {Перевод из {name}}}",
       "split": "Разделённая",
       "uncategorized": "Без категории",
       "splitMore": "+{count} ещё",
       "filteredAmountTitle": "Отфильтрованная сумма (полная проводка: {amount})",
       "viewButton": "Просмотр",
       "editButton": "Изменить",
-      "deleteButton": "Удалить"
+      "deleteButton": "Удалить",
+      "viewInAccountTitle": "Нажмите, чтобы открыть в {name}",
+      "splitWithCount": "Разделённая ({count})",
+      "overBudgetTitle": "Превышение бюджета: использовано {percent} ({spent} / {budgeted})",
+      "approachingLimitTitle": "Приближение к лимиту: использовано {percent} (осталось {remaining})"
     },
     "itemNamePlural": "проводки",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "другим счётом",
     "progress": "Денежная операция {current} из {total}",
     "reconciledLegNote": "Операция на счёте {account}, удаляемая вместе со строкой перевода, сверена. Её удаление изменяет завершённую сверку на этом счёте."
-  }
+  },
+  "unknownAccount": "Неизвестно"
 }

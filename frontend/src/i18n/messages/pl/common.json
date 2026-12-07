@@ -149,7 +149,9 @@
   },
   "combobox": {
     "createOption": "Utwórz \"{value}\"",
-    "deleteOption": "Usuń „{value}”"
+    "deleteOption": "Usuń „{value}”",
+    "selectOrType": "Wybierz lub wpisz...",
+    "aliasMatch": "alias: {keyword}"
   },
   "iconSelect": {
     "filter": "Szukaj...",
@@ -174,7 +176,13 @@
     "openCalculator": "Otwórz kalkulator",
     "calculator": "Kalkulator",
     "toggleSign": "Zmień znak",
-    "apply": "Zastosuj"
+    "apply": "Zastosuj",
+    "operators": {
+      "plus": "Dodaj operator dodawania",
+      "minus": "Dodaj operator odejmowania",
+      "multiply": "Dodaj operator mnożenia",
+      "divide": "Dodaj operator dzielenia"
+    }
   },
   "dateInput": {
     "shortcutsTitle": "Skróty klawiszowe",
@@ -336,5 +344,11 @@
     },
     "title": "Nie można usunąć \"{name}\"",
     "close": "Zamknij"
+  },
+  "notFoundPage": {
+    "title": "Nie znaleziono strony",
+    "description": "Strona, której szukasz, nie istnieje lub została przeniesiona.",
+    "goToDashboard": "Przejdź do pulpitu",
+    "signIn": "Zaloguj się"
   }
 }

@@ -419,7 +419,8 @@
     "colHoldings": "Vị thế",
     "total": "Tổng",
     "tooltipNative": "Nguyên bản:",
-    "tooltipConverted": "Đã quy đổi:"
+    "tooltipConverted": "Đã quy đổi:",
+    "tooltipShare": "{percent} danh mục đầu tư ({count} vị thế)"
   },
   "customReport": {
     "basicInformation": "Thông tin cơ bản",
@@ -669,7 +670,13 @@
     "fieldTag": "Thẻ",
     "fieldText": "Văn bản",
     "categoryUncategorized": "Chưa phân loại",
-    "categoryTransfers": "Chuyển tiền"
+    "categoryTransfers": "Chuyển tiền",
+    "selectPlaceholder": {
+      "account": "Chọn tài khoản...",
+      "category": "Chọn danh mục...",
+      "payee": "Chọn người nhận...",
+      "tag": "Chọn thẻ..."
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "Phân tích nhóm linh hoạt",
@@ -823,7 +830,8 @@
     "toasts": {
       "loadFailed": "Không thể tải báo cáo",
       "runFailed": "Không thể chạy báo cáo"
-    }
+    },
+    "currencyBase": "Cơ sở"
   },
   "investmentPerformance": {
     "pdfTitle": "Hiệu suất đầu tư",
@@ -1153,7 +1161,8 @@
     "tooltipRow10th": "Phân vị 10",
     "tooltipRecurring": "Định kỳ · năm {startYear}–{endYear}",
     "tooltipRecurringOpen": "Định kỳ · năm {startYear}+",
-    "tooltipInflated": " (đã điều chỉnh lạm phát)"
+    "tooltipInflated": " (đã điều chỉnh lạm phát)",
+    "cashFlowFallbackName": "Dòng tiền"
   },
   "monteCarloResults": {
     "colYear": "Năm",
@@ -1417,7 +1426,9 @@
     "csvUnknownCost": "Không rõ",
     "unknownBasisReason": "Không thể tính khoản lãi/lỗ này: vị thế có cổ phiếu được thêm vào mà không có chi phí, nên không biết chi phí của số cổ phiếu đã bán. Hãy mở giao dịch đã thêm chúng và nhập giá.",
     "knownPart": "Phần đã biết: {amount}",
-    "unknownCostNotice": "{count, plural, one {# giao dịch bán} other {# giao dịch bán}} có chi phí không rõ, vì cổ phiếu được thêm vào mà không có giá. Không có lãi/lỗ nào được đưa ra cho {count, plural, one {giao dịch đó} other {các giao dịch đó}}, nên tổng lãi/lỗ chỉ hiển thị phần đã biết."
+    "unknownCostNotice": "{count, plural, one {# giao dịch bán} other {# giao dịch bán}} có chi phí không rõ, vì cổ phiếu được thêm vào mà không có giá. Không có lãi/lỗ nào được đưa ra cho {count, plural, one {giao dịch đó} other {các giao dịch đó}}, nên tổng lãi/lỗ chỉ hiển thị phần đã biết.",
+    "gainerCount": "{count} khoản lãi",
+    "loserCount": "{count} khoản lỗ"
   },
   "recurringExpenses": {
     "recurringExpenses": "Chi phí định kỳ",
@@ -1921,6 +1932,59 @@
     "errors": {
       "loadScenarioFailed": "Không thể tải kịch bản.",
       "simulationFailed": "Mô phỏng thất bại."
+    },
+    "metricHeader": "Chỉ số",
+    "csvGroup": "Nhóm",
+    "cached": "đã lưu đệm",
+    "rerun": "Chạy lại",
+    "running": "Đang chạy…",
+    "scenarioMissing": "Kịch bản không còn tồn tại",
+    "retry": "Thử lại",
+    "yes": "Có",
+    "no": "Không",
+    "truncated": "Đang hiển thị {max} kịch bản đầu tiên trong số {total}. Bạn có thể so sánh tối đa {max} kịch bản cùng lúc.",
+    "groups": {
+      "identity": "Nhận dạng",
+      "inputs": "Đầu vào",
+      "finalDistribution": "Phân phối cuối cùng",
+      "finalYearBands": "Dải phân vị năm cuối",
+      "performance": "Tóm tắt hiệu suất",
+      "outcome": "Kết quả"
+    },
+    "metrics": {
+      "withPercentile": "{label} ({percentile})",
+      "finalYearBand": "{percentile} (năm cuối)",
+      "name": "Tên",
+      "lastRunAt": "Lần chạy gần nhất",
+      "startingValue": "Giá trị ban đầu",
+      "yearsToRetirement": "Số năm đến khi nghỉ hưu",
+      "annualContribution": "Đóng góp hằng năm",
+      "contributionGrowthRate": "Tăng trưởng đóng góp",
+      "yearsInRetirement": "Số năm nghỉ hưu",
+      "annualWithdrawal": "Rút tiền hằng năm",
+      "expectedReturn": "Lợi nhuận kỳ vọng",
+      "volatility": "Biến động",
+      "inflationRate": "Tỷ lệ lạm phát",
+      "simulationCount": "Số lần mô phỏng",
+      "accountCount": "Tài khoản",
+      "showRealValues": "Hiển thị theo giá trị hiện tại",
+      "useHistoricalReturns": "Lợi nhuận lịch sử",
+      "targetValue": "Giá trị mục tiêu",
+      "mean": "Trung bình",
+      "median": "Trung vị",
+      "stdev": "Độ lệch chuẩn",
+      "depletionRate": "Tỷ lệ cạn vốn",
+      "successRate": "Tỷ lệ thành công",
+      "twrNominal": "Lợi nhuận theo thời gian (danh nghĩa)",
+      "twrReal": "Lợi nhuận theo thời gian (thực)",
+      "endBalanceNominal": "Số dư cuối kỳ (danh nghĩa)",
+      "endBalanceReal": "Số dư cuối kỳ (thực)",
+      "meanReturnNominal": "Lợi nhuận bình quân năm (danh nghĩa)",
+      "annualizedVolatility": "Biến động quy năm",
+      "maxDrawdown": "Mức sụt giảm tối đa",
+      "maxDrawdownExcludingCashflows": "Sụt giảm tối đa (trừ dòng tiền)",
+      "safeWithdrawalRate": "Tỷ lệ rút tiền an toàn",
+      "perpetualWithdrawalRate": "Tỷ lệ rút tiền vĩnh viễn"
     }
   },
   "editReport": {
@@ -2025,7 +2089,175 @@
     "sortDirection": {
       "ASC": "Tăng dần",
       "DESC": "Giảm dần"
-    }
+    },
+    "columns": {
+      "symbol": {
+        "label": "Mã",
+        "description": "Mã chứng khoán của công ty."
+      },
+      "name": {
+        "label": "Tên",
+        "description": "Tên của khoản đầu tư."
+      },
+      "securityType": {
+        "label": "Loại",
+        "description": "Loại đầu tư, chẳng hạn như cổ phiếu, ETF, quỹ tương hỗ hoặc trái phiếu."
+      },
+      "currency": {
+        "label": "Tiền tệ",
+        "description": "Loại tiền tệ làm cơ sở cho thông tin được hiển thị."
+      },
+      "account": {
+        "label": "Tài khoản",
+        "description": "Tài khoản đầu tư nắm giữ chứng khoán này."
+      },
+      "quantity": {
+        "label": "Số lượng",
+        "description": "Số cổ phần bạn nắm giữ của một chứng khoán."
+      },
+      "averageCost": {
+        "label": "Giá vốn bình quân",
+        "description": "Giá vốn bình quân trên mỗi cổ phần, bao gồm hoa hồng, mà bạn đã trả cho chứng khoán này."
+      },
+      "costBasis": {
+        "label": "Cơ sở chi phí",
+        "description": "Tổng chi phí, bao gồm hoa hồng và phí, của tất cả cổ phần của một khoản đầu tư."
+      },
+      "lastPrice": {
+        "label": "Giá gần nhất",
+        "description": "Giá giao dịch gần nhất của chứng khoán."
+      },
+      "marketValue": {
+        "label": "Giá trị thị trường",
+        "description": "Giá trị thị trường của khoản đầu tư theo giá gần nhất."
+      },
+      "gain": {
+        "label": "Lãi/lỗ",
+        "description": "Lãi hoặc lỗ của bạn đối với chứng khoán này. Giá trị thị trường hiện tại cộng thu nhập, trừ cơ sở chi phí."
+      },
+      "gainPercent": {
+        "label": "%Lãi/lỗ",
+        "description": "Tỷ lệ phần trăm lãi hoặc lỗ của khoản đầu tư dựa trên chi phí."
+      },
+      "priceAppreciation": {
+        "label": "Tăng giá",
+        "description": "Lãi hoặc lỗ của bạn do biến động giá. Giá trị thị trường hiện tại trừ cơ sở chi phí."
+      },
+      "portfolioPercent": {
+        "label": "% danh mục đầu tư",
+        "description": "Tỷ lệ phần trăm tổng danh mục đầu tư của bạn được đầu tư vào chứng khoán này theo giá trị thị trường."
+      },
+      "open": {
+        "label": "Mở cửa",
+        "description": "Giá giao dịch đầu tiên của chứng khoán trong ngày giao dịch."
+      },
+      "dayHigh": {
+        "label": "Cao nhất (Cao nhất ngày)",
+        "description": "Giá giao dịch cao nhất của chứng khoán trong ngày."
+      },
+      "dayLow": {
+        "label": "Thấp nhất (Thấp nhất ngày)",
+        "description": "Giá giao dịch thấp nhất của chứng khoán trong ngày."
+      },
+      "previousClose": {
+        "label": "Đóng cửa",
+        "description": "Giá giao dịch cuối cùng của chứng khoán trong ngày giao dịch trước đó."
+      },
+      "change": {
+        "label": "Thay đổi",
+        "description": "Chênh lệch trên mỗi cổ phần giữa giá đóng cửa ngày trước và giá gần nhất."
+      },
+      "changePercent": {
+        "label": "%Thay đổi",
+        "description": "Chênh lệch phần trăm giữa giá đóng cửa ngày trước và giá hiện tại."
+      },
+      "todaysTotalChange": {
+        "label": "Tổng thay đổi hôm nay",
+        "description": "Lãi hoặc lỗ của bạn hôm nay: thay đổi trên mỗi cổ phần kể từ lần đóng cửa trước nhân với số cổ phần của bạn."
+      },
+      "volume": {
+        "label": "Khối lượng",
+        "description": "Tổng số đơn vị của khoản đầu tư được giao dịch trong ngày giao dịch gần nhất."
+      },
+      "lastTransactionDate": {
+        "label": "Ngày giao dịch gần nhất",
+        "description": "Ngày gần nhất khoản đầu tư được giao dịch."
+      },
+      "income": {
+        "label": "Thu nhập",
+        "description": "Tiền lãi, cổ tức và phân phối lãi vốn bạn đã nhận từ một khoản đầu tư, dù được trả bằng tiền mặt hay tái đầu tư."
+      },
+      "commissions": {
+        "label": "Phí và thuế",
+        "description": "Phí và thuế của mọi giao dịch và phân phối của một khoản đầu tư. Phí và thuế của một giao dịch nằm trong cơ sở chi phí hoặc tiền bán của giao dịch đó, nên cũng nằm trong lãi/lỗ."
+      },
+      "purchases": {
+        "label": "Mua vào",
+        "description": "Tổng chi phí mua vào (không bao gồm thu nhập tái đầu tư) của khoản đầu tư này."
+      },
+      "sales": {
+        "label": "Bán ra",
+        "description": "Tổng số tiền bán ra của khoản đầu tư này."
+      },
+      "reinvestments": {
+        "label": "Tái đầu tư",
+        "description": "Tổng thu nhập tái đầu tư của khoản đầu tư này: chi phí của số cổ phần mà mỗi lần tái đầu tư đã thêm vào. Cũng được tính vào Thu nhập."
+      },
+      "realizedGains": {
+        "label": "Lãi đã thực hiện",
+        "description": "Lãi từ các cổ phần đã thực sự bán. Không bao gồm thay đổi giá trị của các cổ phần bạn vẫn nắm giữ."
+      },
+      "exchangeRate": {
+        "label": "Tỷ giá",
+        "description": "Tỷ giá dùng để quy đổi khoản đầu tư này sang tiền tệ cơ sở của bạn."
+      },
+      "lastUpdated": {
+        "label": "Cập nhật lần cuối",
+        "description": "Ngày của giá được lưu gần nhất cho chứng khoán này."
+      },
+      "fiftyTwoWeekHigh": {
+        "label": "Cao nhất 52 tuần",
+        "description": "Giá giao dịch cao nhất của chứng khoán trong 52 tuần qua (từ lịch sử giá đã lưu)."
+      },
+      "fiftyTwoWeekLow": {
+        "label": "Thấp nhất 52 tuần",
+        "description": "Giá giao dịch thấp nhất của chứng khoán trong 52 tuần qua (từ lịch sử giá đã lưu)."
+      },
+      "totalReturn1Week": {
+        "label": "Tổng lợi nhuận - 1 tuần",
+        "description": "Tỷ suất lợi nhuận một tuần (Modified Dietz): giá trị thị trường hiện tại cộng thu nhập và tiền bán, trừ giá trị thị trường đầu kỳ và tiền mua, chia cho giá trị thị trường đầu kỳ cộng tiền mua và trừ tiền bán, mỗi khoản được gia quyền theo số ngày đã đầu tư."
+      },
+      "totalReturn4Weeks": {
+        "label": "Tổng lợi nhuận - 4 tuần",
+        "description": "Tỷ suất lợi nhuận đầu tư bốn tuần."
+      },
+      "totalReturn3Month": {
+        "label": "Tổng lợi nhuận - 3 tháng",
+        "description": "Tỷ suất lợi nhuận đầu tư ba tháng."
+      },
+      "totalReturn1Year": {
+        "label": "Tổng lợi nhuận - 1 năm",
+        "description": "Tỷ suất lợi nhuận đầu tư một năm."
+      },
+      "totalReturn3Year": {
+        "label": "Tổng lợi nhuận - 3 năm",
+        "description": "Tỷ suất lợi nhuận đầu tư ba năm."
+      },
+      "totalReturnYtd": {
+        "label": "Tổng lợi nhuận - Từ đầu năm",
+        "description": "Tỷ suất lợi nhuận đầu tư từ đầu năm đến nay."
+      },
+      "totalReturnAllDates": {
+        "label": "Tổng lợi nhuận - Mọi ngày",
+        "description": "Tỷ suất lợi nhuận đầu tư trong toàn bộ thời gian nắm giữ."
+      },
+      "totalAnnualizedReturn": {
+        "label": "Tổng lợi nhuận hằng năm",
+        "description": "Tỷ suất lợi nhuận đầu tư hằng năm, được dự phóng hoặc tính bình quân cho một năm."
+      }
+    },
+    "removeColumn": "Xóa {column}",
+    "addColumn": "Thêm {column}"
   },
   "monteCarloSaveAs": {
     "nameRequired": "Tên là bắt buộc"
@@ -2110,5 +2342,15 @@
     "item": "Khoản mục",
     "amount": "Số tiền",
     "share": "Tỷ trọng"
+  },
+  "reportValidation": {
+    "nameRequired": "Tên là bắt buộc",
+    "transferMeasureWithBudgetVariance": "Không thể kết hợp thước đo chuyển khoản với chênh lệch ngân sách",
+    "customStartRequired": "Ngày bắt đầu là bắt buộc cho khung thời gian tùy chỉnh",
+    "customEndRequired": "Ngày kết thúc là bắt buộc cho khung thời gian tùy chỉnh"
+  },
+  "securityFallback": {
+    "symbol": "Không xác định",
+    "name": "Chứng khoán không xác định"
   }
 }

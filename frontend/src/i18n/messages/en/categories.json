@@ -73,7 +73,18 @@
     "descriptionLabel": "Description (optional)",
     "submitCreate": "Create Category",
     "submitUpdate": "Update Category",
-    "typeTransfer": "Transfer"
+    "typeTransfer": "Transfer",
+    "colours": {
+      "red": "Red",
+      "orange": "Orange",
+      "yellow": "Yellow",
+      "green": "Green",
+      "teal": "Teal",
+      "blue": "Blue",
+      "purple": "Purple",
+      "pink": "Pink",
+      "grey": "Grey"
+    }
   },
   "list": {
     "emptyHeading": "No categories found",

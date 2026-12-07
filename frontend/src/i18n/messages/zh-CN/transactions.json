@@ -191,14 +191,18 @@
       "filterByCategory": "按 {name} 筛选",
       "filterByTag": "按标签 {name} 筛选",
       "transfer": "转账",
-      "transferTitle": "转账 {direction} {name}",
+      "transferTitle": "{direction, select, to {转账至 {name}} other {自 {name} 转入}}",
       "split": "拆分",
       "uncategorized": "未分类",
       "splitMore": "+{count} 项",
       "filteredAmountTitle": "筛选后金额（完整交易：{amount}）",
       "viewButton": "查看",
       "editButton": "编辑",
-      "deleteButton": "删除"
+      "deleteButton": "删除",
+      "viewInAccountTitle": "点击在{name}中查看",
+      "splitWithCount": "拆分（{count}）",
+      "overBudgetTitle": "超出预算：已用 {percent}（{spent} / {budgeted}）",
+      "approachingLimitTitle": "接近限额：已用 {percent}（剩余 {remaining}）"
     },
     "itemNamePlural": "笔交易",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "另一个账户",
     "progress": "现金交易 {current}/{total}",
     "reconciledLegNote": "随转账明细一起删除的 {account} 中的交易已对账。删除它会更改该账户中已完成的对账。"
-  }
+  },
+  "unknownAccount": "未知"
 }

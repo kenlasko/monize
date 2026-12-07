@@ -149,7 +149,9 @@
   },
   "combobox": {
     "createOption": "Створити \"{value}\"",
-    "deleteOption": "Видалити «{value}»"
+    "deleteOption": "Видалити «{value}»",
+    "selectOrType": "Виберіть або введіть...",
+    "aliasMatch": "псевдонім: {keyword}"
   },
   "iconSelect": {
     "filter": "Пошук...",
@@ -174,7 +176,13 @@
     "openCalculator": "Відкрити калькулятор",
     "calculator": "Калькулятор",
     "toggleSign": "Змінити знак",
-    "apply": "Застосувати"
+    "apply": "Застосувати",
+    "operators": {
+      "plus": "Додати оператор додавання",
+      "minus": "Додати оператор віднімання",
+      "multiply": "Додати оператор множення",
+      "divide": "Додати оператор ділення"
+    }
   },
   "dateInput": {
     "shortcutsTitle": "Комбінації клавіш",
@@ -336,5 +344,11 @@
     },
     "title": "Не можна видалити \"{name}\"",
     "close": "Закрити"
+  },
+  "notFoundPage": {
+    "title": "Сторінку не знайдено",
+    "description": "Сторінка, яку ви шукаєте, не існує або була переміщена.",
+    "goToDashboard": "Перейти до панелі керування",
+    "signIn": "Увійти"
   }
 }

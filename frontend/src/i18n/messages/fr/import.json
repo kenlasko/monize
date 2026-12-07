@@ -84,8 +84,9 @@
     "investmentLabel": "(Investissement)",
     "total": "Total :",
     "filesCount": "{count} fichiers,",
-    "transactionCount": "{count} transaction{plural}",
-    "totalTransactionCount": "{count} transactions"
+    "transactionCount": "{count, plural, one {# transaction} other {# transactions}}",
+    "totalTransactionCount": "{count} transactions",
+    "dateRange": "{start} au {end}"
   },
   "csvMapping": {
     "heading": "Mappage des colonnes CSV",
@@ -228,7 +229,9 @@
     "newParentCategoryName": "Nom de la nouvelle catégorie parente",
     "newParentCategoryPlaceholder": "ex. Frais & charges",
     "loanPrefix": "Prêt :",
-    "arrow": "→"
+    "arrow": "→",
+    "noParent": "Aucun parent (niveau supérieur)",
+    "unknownLoanAccount": "Inconnu"
   },
   "mapSecurities": {
     "heading": "Mapper les titres",
@@ -311,7 +314,9 @@
     "unreadableDateFileRow": "{kind, select, qif {Ligne {line} : \"{rawDate}\"} other {Transaction {line} : \"{rawDate}\"}}",
     "missingDateFileRow": "{kind, select, qif {Ligne {line} : aucune date} other {Transaction {line} : aucune date}}",
     "unreadableDatesFileGoBack": "Corrigez ces dates dans le fichier, puis importez-le de nouveau.",
-    "importButton": "Importer les transactions"
+    "importButton": "Importer les transactions",
+    "fileTransactions": "{count, plural, one {# transaction} other {# transactions}}",
+    "filesTotal": "{files, plural, one {# fichier} other {# fichiers}}, {transactions, plural, one {# transaction} other {# transactions}}"
   },
   "complete": {
     "heading": "Importation terminée",
@@ -365,7 +370,7 @@
     "loanSetupHeading": "Configurer les paiements récurrents",
     "loanSetupDescription": "Les comptes de prêt/prêt hypothécaire suivants ont été importés sans paiements récurrents. Configurez des paiements récurrents pour continuer à suivre votre remboursement.",
     "setUpPayments": "Configurer les paiements",
-    "scheduledPaymentsConfigured": "Paiements récurrents configurés pour {count} compte{plural}.",
+    "scheduledPaymentsConfigured": "Paiements récurrents configurés pour {count, plural, one {# compte} other {# comptes}}.",
     "viewInvestments": "Voir les investissements",
     "viewTransactions": "Voir les transactions",
     "importMoreFiles": "Importer d'autres fichiers",
@@ -373,12 +378,13 @@
     "bondRowsWithoutSeries": "{count, plural, one {# achat d'obligation a été importé sans série. Choisissez sa série dans les lots d'obligations du titre.} other {# achats d'obligations ont été importés sans série. Choisissez leur série dans les lots d'obligations du titre.}}",
     "skipReasonKeptExisting": "Votre transaction existante a été gardée à la place",
     "skipReasonPossibleDuplicate": "Ressemble à une transaction déjà présente dans le compte",
-    "duplicatesDecided": "Doublons possibles : {merged, plural, one {# fusionné avec votre transaction existante} many {# fusionnés avec vos transactions existantes} other {# fusionnés avec vos transactions existantes}}, {replaced, plural, one {# importé à la place de celle que vous aviez} many {# importés à la place de celles que vous aviez} other {# importés à la place de celles que vous aviez}}."
+    "duplicatesDecided": "Doublons possibles : {merged, plural, one {# fusionné avec votre transaction existante} many {# fusionnés avec vos transactions existantes} other {# fusionnés avec vos transactions existantes}}, {replaced, plural, one {# importé à la place de celle que vous aviez} many {# importés à la place de celles que vous aviez} other {# importés à la place de celles que vous aviez}}.",
+    "unknownAccount": "Inconnu"
   },
   "multiAccountReview": {
     "heading": "Importation QIF multi-comptes",
-    "description": "Ce fichier contient {accounts} compte{accountsPlural}, {categories} catégori{categoriesPlural}{tagsSection} et {transactions} transaction{transactionsPlural}. Les catégories, comptes{tagsCreated} et transactions seront créés automatiquement.",
-    "tagsSection": ", {count} étiquette{tagsPlural}",
+    "description": "Ce fichier contient {accounts, plural, one {# compte} other {# comptes}}, {categories, plural, one {# catégorie} other {# catégories}}{tagsSection} et {transactions, plural, one {# transaction} other {# transactions}}. Les catégories, comptes{tagsCreated} et transactions seront créés automatiquement.",
+    "tagsSection": ", {count, plural, one {# étiquette} other {# étiquettes}}",
     "tagsCreated": ", étiquettes,",
     "currencyForNewAccounts": "Devise pour les nouveaux comptes",
     "dateFormat": "Format de date",
@@ -389,13 +395,14 @@
     "incomeLabel": "Revenus ({count})",
     "tagsHeading": "Étiquettes ({count})",
     "sampleDates": "Exemples de dates : {dates} (détecté comme {format})",
-    "securitiesNotice": "Ce fichier contient {count} titre{plural} à mapper avant l'importation.",
+    "securitiesNotice": "Ce fichier contient {count, plural, one {# titre} other {# titres}} à mapper avant l'importation.",
     "nextMapSecurities": "Suivant : mapper les titres",
     "importAll": "Tout importer",
-    "transactionCount": "{count} transaction{plural}",
+    "transactionCount": "{count, plural, one {# transaction} other {# transactions}}",
     "chooseAccountType": "Choisir un type",
     "accountTypeFor": "Type de compte pour {name}",
-    "accountTypesNeeded": "Le fichier n'indique pas le type {count, plural, one {de # compte} other {de # comptes}}. Choisissez un type pour chacun avant l'importation."
+    "accountTypesNeeded": "Le fichier n'indique pas le type {count, plural, one {de # compte} other {de # comptes}}. Choisissez un type pour chacun avant l'importation.",
+    "dateRange": "{start} au {end}"
   },
   "navigation": {
     "back": "Retour",

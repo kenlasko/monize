@@ -18,6 +18,7 @@ import {
   InvestmentReportRow,
   InvestmentGroupBy,
   INVESTMENT_COLUMN_MAP,
+  investmentColumnLabel,
   InvestmentColumnType,
   InvestmentCellValue,
 } from '@/types/investment-report';
@@ -238,7 +239,7 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
     const grouped = result.groupBy !== InvestmentGroupBy.NONE;
     const headers = [
       ...(grouped ? [groupHeadings[result.groupBy]] : []),
-      ...cols.map((key) => INVESTMENT_COLUMN_MAP[key]?.label ?? key),
+      ...cols.map((key) => investmentColumnLabel(t, key)),
     ];
     const rows = result.groups.flatMap((g) =>
       g.rows.map((row) => [
@@ -371,7 +372,7 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
                   aria-pressed={currencyMode === 'base'}
                   className={segmentClass(currencyMode === 'base')}
                 >
-                  {result?.baseCurrency || 'Base'}
+                  {result?.baseCurrency || t('investmentReportViewer.currencyBase')}
                 </button>
               </div>
             </div>
@@ -472,7 +473,7 @@ export function InvestmentReportViewer({ reportId }: InvestmentReportViewerProps
                           align={numeric ? 'right' : 'left'}
                           className="px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase whitespace-nowrap"
                         >
-                          {col?.label ?? key}
+                          {investmentColumnLabel(t, key)}
                         </SortableHeader>
                       );
                     })}

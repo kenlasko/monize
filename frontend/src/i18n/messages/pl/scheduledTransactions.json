@@ -432,5 +432,9 @@
     "noBasis": "Wybierz odbiorcę i kategorię, aby oszacować kwotę na podstawie ich historii płatności.",
     "pending": "Kwota jest obliczana na podstawie historii płatności odbiorcy i kategorii."
   },
-  "chargesFromSchedule": "Każde wystąpienie księguje opłaty, podatki i kategorię przychodu z harmonogramu. Edytuj harmonogram, aby je zmienić."
+  "chargesFromSchedule": "Każde wystąpienie księguje opłaty, podatki i kategorię przychodu z harmonogramu. Edytuj harmonogram, aby je zmienić.",
+  "filterChips": {
+    "unknownPayee": "Nieznany odbiorca",
+    "unknownAccount": "Nieznane konto"
+  }
 }

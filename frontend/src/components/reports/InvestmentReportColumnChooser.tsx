@@ -3,7 +3,8 @@
 import { useMemo } from 'react';
 import {
   INVESTMENT_REPORT_COLUMNS,
-  INVESTMENT_COLUMN_MAP,
+  investmentColumnLabel,
+  investmentColumnDescription,
 } from '@/types/investment-report';
 import { useTranslations } from 'next-intl';
 import { useDragReorder, dropIndicatorClass } from '@/hooks/useDragReorder';
@@ -56,7 +57,7 @@ export function InvestmentReportColumnChooser({
             </li>
           )}
           {value.map((key, index) => {
-            const col = INVESTMENT_COLUMN_MAP[key];
+            const label = investmentColumnLabel(t, key);
             return (
               <li
                 key={key}
@@ -70,11 +71,11 @@ export function InvestmentReportColumnChooser({
                   ⠿
                 </span>
                 <span className="flex-1 text-gray-900 dark:text-gray-100">
-                  {col?.label ?? key}
+                  {label}
                 </span>
                 <button
                   type="button"
-                  aria-label={`Remove ${col?.label ?? key}`}
+                  aria-label={t('investmentReportLabels.removeColumn', { column: label })}
                   onClick={() => remove(key)}
                   className="text-gray-400 hover:text-red-600 dark:hover:text-red-400"
                 >
@@ -104,16 +105,16 @@ export function InvestmentReportColumnChooser({
             <li key={col.key} className="flex items-start gap-2 px-3 py-2 text-sm">
               <button
                 type="button"
-                aria-label={`Add ${col.label}`}
+                aria-label={t('investmentReportLabels.addColumn', { column: investmentColumnLabel(t, col.key) })}
                 onClick={() => add(col.key)}
                 className="mt-0.5 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium leading-none"
               >
                 +
               </button>
               <div className="flex-1">
-                <div className="text-gray-900 dark:text-gray-100">{col.label}</div>
+                <div className="text-gray-900 dark:text-gray-100">{investmentColumnLabel(t, col.key)}</div>
                 <div className="text-xs text-gray-500 dark:text-gray-400">
-                  {col.description}
+                  {investmentColumnDescription(t, col.key)}
                 </div>
               </div>
             </li>

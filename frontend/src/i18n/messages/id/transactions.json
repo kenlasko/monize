@@ -191,14 +191,18 @@
       "filterByCategory": "Filter berdasarkan {name}",
       "filterByTag": "Filter berdasarkan tag {name}",
       "transfer": "Transfer",
-      "transferTitle": "Transfer {direction} {name}",
+      "transferTitle": "{direction, select, to {Transfer ke {name}} other {Transfer dari {name}}}",
       "split": "Terbagi",
       "uncategorized": "Belum Dikategorikan",
       "splitMore": "+{count} lagi",
       "filteredAmountTitle": "Jumlah terfilter (transaksi penuh: {amount})",
       "viewButton": "Lihat",
       "editButton": "Edit",
-      "deleteButton": "Hapus"
+      "deleteButton": "Hapus",
+      "viewInAccountTitle": "Klik untuk melihat di {name}",
+      "splitWithCount": "Terbagi ({count})",
+      "overBudgetTitle": "Melebihi anggaran: {percent} terpakai ({spent} / {budgeted})",
+      "approachingLimitTitle": "Mendekati batas: {percent} terpakai ({remaining} tersisa)"
     },
     "itemNamePlural": "transaksi",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "akun lain",
     "progress": "Transaksi kas {current} dari {total}",
     "reconciledLegNote": "Transaksi di {account} yang ikut terhapus bersama baris transfer sudah direkonsiliasi. Menghapusnya mengubah rekonsiliasi yang sudah selesai di sana."
-  }
+  },
+  "unknownAccount": "Tidak diketahui"
 }

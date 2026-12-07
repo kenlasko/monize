@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { ReportError } from '@/components/reports/ReportError';
 import { useBudgetPartialReason } from '@/hooks/useBudgetPartialReason';
 import { BudgetSummaryCards } from './BudgetSummaryCards';
@@ -14,7 +15,7 @@ import { BudgetZeroBasedBar } from './BudgetZeroBasedBar';
 import { Budget503020Summary } from './Budget503020Summary';
 import { BudgetBucketSummary, type BudgetBucketStatusState } from './BudgetBucketSummary';
 import { BudgetScenarioPlanner } from './BudgetScenarioPlanner';
-import { STRATEGY_LABELS, STRATEGY_DESCRIPTIONS } from './utils/budget-labels';
+import { strategyLabel, strategyDescription } from './utils/budget-labels';
 import { ProvisionalDataNotice } from '@/components/reports/ProvisionalDataNotice';
 import type { BudgetSummary, BudgetTrendPoint, BudgetVelocity } from '@/types/budget';
 
@@ -58,6 +59,7 @@ export function BudgetDashboard({
   formatCurrency,
   onCategoryClick,
 }: BudgetDashboardProps) {
+  const t = useTranslations('budgets');
   const partialReasonOf = useBudgetPartialReason();
   const { periodStart, periodEnd } = summary;
 
@@ -84,10 +86,10 @@ export function BudgetDashboard({
       {/* Strategy info bar */}
       <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-sm">
         <span className="font-medium text-blue-700 dark:text-blue-300">
-          {STRATEGY_LABELS[strategy] ?? strategy}
+          {strategyLabel(t, strategy)}
         </span>
         <span className="hidden sm:inline text-blue-600 dark:text-blue-400">
-          &mdash; {STRATEGY_DESCRIPTIONS[strategy] ?? ''}
+          &mdash; {strategyDescription(t, strategy)}
         </span>
       </div>
 

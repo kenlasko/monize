@@ -419,7 +419,8 @@
     "colHoldings": "[XX-Holdings-XX]",
     "total": "[XX-Total-XX]",
     "tooltipNative": "[XX-Native:-XX]",
-    "tooltipConverted": "[XX-Converted:-XX]"
+    "tooltipConverted": "[XX-Converted:-XX]",
+    "tooltipShare": "[XX-{percent} of portfolio ({count, plural, one {# holding} other {# holdings}})-XX]"
   },
   "customReport": {
     "basicInformation": "[XX-Basic Information-XX]",
@@ -669,7 +670,13 @@
     "fieldTag": "[XX-Tag-XX]",
     "fieldText": "[XX-Text-XX]",
     "categoryUncategorized": "[XX-Uncategorized-XX]",
-    "categoryTransfers": "[XX-Transfers-XX]"
+    "categoryTransfers": "[XX-Transfers-XX]",
+    "selectPlaceholder": {
+      "account": "[XX-Select Account...-XX]",
+      "category": "[XX-Select Category...-XX]",
+      "payee": "[XX-Select Payee...-XX]",
+      "tag": "[XX-Select Tag...-XX]"
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "[XX-Flex Group Analysis-XX]",
@@ -823,7 +830,8 @@
     "toasts": {
       "loadFailed": "[XX-Failed to load report-XX]",
       "runFailed": "[XX-Failed to run report-XX]"
-    }
+    },
+    "currencyBase": "[XX-Base-XX]"
   },
   "investmentPerformance": {
     "pdfTitle": "[XX-Investment Performance-XX]",
@@ -1153,7 +1161,8 @@
     "tooltipRow10th": "[XX-10th percentile-XX]",
     "tooltipRecurring": "[XX-Recurring · year {startYear}–{endYear}-XX]",
     "tooltipRecurringOpen": "[XX-Recurring · year {startYear}+-XX]",
-    "tooltipInflated": "[XX- (inflated)-XX]"
+    "tooltipInflated": "[XX- (inflated)-XX]",
+    "cashFlowFallbackName": "[XX-Cash flow-XX]"
   },
   "monteCarloResults": {
     "colYear": "[XX-Year-XX]",
@@ -1417,7 +1426,9 @@
     "csvUnknownCost": "[XX-Unknown-XX]",
     "unknownBasisReason": "[XX-This gain cannot be worked out: the position holds shares that were added with no cost, so what the sold shares cost is unknown. Open the transaction that added them and enter their price.-XX]",
     "knownPart": "[XX-Known part: {amount}-XX]",
-    "unknownCostNotice": "[XX-{count, plural, one {# sale has} other {# sales have}} an unknown cost, because shares were added with no price. No gain is given for {count, plural, one {it} other {them}}, so the gain totals show only the known part.-XX]"
+    "unknownCostNotice": "[XX-{count, plural, one {# sale has} other {# sales have}} an unknown cost, because shares were added with no price. No gain is given for {count, plural, one {it} other {them}}, so the gain totals show only the known part.-XX]",
+    "gainerCount": "[XX-{count, plural, one {# gain} other {# gains}}-XX]",
+    "loserCount": "[XX-{count, plural, one {# loss} other {# losses}}-XX]"
   },
   "recurringExpenses": {
     "recurringExpenses": "[XX-Recurring Expenses-XX]",
@@ -1921,6 +1932,59 @@
     "errors": {
       "loadScenarioFailed": "[XX-Failed to load scenario.-XX]",
       "simulationFailed": "[XX-Simulation failed.-XX]"
+    },
+    "metricHeader": "[XX-Metric-XX]",
+    "csvGroup": "[XX-Group-XX]",
+    "cached": "[XX-cached-XX]",
+    "rerun": "[XX-Re-run-XX]",
+    "running": "[XX-Running…-XX]",
+    "scenarioMissing": "[XX-Scenario no longer exists-XX]",
+    "retry": "[XX-Retry-XX]",
+    "yes": "[XX-Yes-XX]",
+    "no": "[XX-No-XX]",
+    "truncated": "[XX-Showing the first {max} of {total} scenarios. You can compare up to {max} at a time.-XX]",
+    "groups": {
+      "identity": "[XX-Identity-XX]",
+      "inputs": "[XX-Inputs-XX]",
+      "finalDistribution": "[XX-Final distribution-XX]",
+      "finalYearBands": "[XX-Final-year percentile bands-XX]",
+      "performance": "[XX-Performance summary-XX]",
+      "outcome": "[XX-Outcome-XX]"
+    },
+    "metrics": {
+      "withPercentile": "[XX-{label} ({percentile})-XX]",
+      "finalYearBand": "[XX-{percentile} (final year)-XX]",
+      "name": "[XX-Name-XX]",
+      "lastRunAt": "[XX-Last run-XX]",
+      "startingValue": "[XX-Starting value-XX]",
+      "yearsToRetirement": "[XX-Years to retirement-XX]",
+      "annualContribution": "[XX-Annual contribution-XX]",
+      "contributionGrowthRate": "[XX-Contribution growth-XX]",
+      "yearsInRetirement": "[XX-Years in retirement-XX]",
+      "annualWithdrawal": "[XX-Annual withdrawal-XX]",
+      "expectedReturn": "[XX-Expected return-XX]",
+      "volatility": "[XX-Volatility-XX]",
+      "inflationRate": "[XX-Inflation rate-XX]",
+      "simulationCount": "[XX-Simulations-XX]",
+      "accountCount": "[XX-Accounts-XX]",
+      "showRealValues": "[XX-Show in today's value-XX]",
+      "useHistoricalReturns": "[XX-Historical returns-XX]",
+      "targetValue": "[XX-Target value-XX]",
+      "mean": "[XX-Mean-XX]",
+      "median": "[XX-Median-XX]",
+      "stdev": "[XX-Std dev-XX]",
+      "depletionRate": "[XX-Depletion rate-XX]",
+      "successRate": "[XX-Success rate-XX]",
+      "twrNominal": "[XX-Time-weighted return (nominal)-XX]",
+      "twrReal": "[XX-Time-weighted return (real)-XX]",
+      "endBalanceNominal": "[XX-End balance (nominal)-XX]",
+      "endBalanceReal": "[XX-End balance (real)-XX]",
+      "meanReturnNominal": "[XX-Annual mean return (nominal)-XX]",
+      "annualizedVolatility": "[XX-Annualized volatility-XX]",
+      "maxDrawdown": "[XX-Maximum drawdown-XX]",
+      "maxDrawdownExcludingCashflows": "[XX-Max drawdown (excl. cash flows)-XX]",
+      "safeWithdrawalRate": "[XX-Safe withdrawal rate-XX]",
+      "perpetualWithdrawalRate": "[XX-Perpetual withdrawal rate-XX]"
     }
   },
   "editReport": {
@@ -2025,7 +2089,175 @@
     "sortDirection": {
       "ASC": "[XX-Ascending-XX]",
       "DESC": "[XX-Descending-XX]"
-    }
+    },
+    "columns": {
+      "symbol": {
+        "label": "[XX-Symbol-XX]",
+        "description": "[XX-Company ticker symbol.-XX]"
+      },
+      "name": {
+        "label": "[XX-Name-XX]",
+        "description": "[XX-The name of the investment.-XX]"
+      },
+      "securityType": {
+        "label": "[XX-Type-XX]",
+        "description": "[XX-Type of investment, such as stock, ETF, mutual fund, or bond.-XX]"
+      },
+      "currency": {
+        "label": "[XX-Currency-XX]",
+        "description": "[XX-The currency the information displayed is based on.-XX]"
+      },
+      "account": {
+        "label": "[XX-Account-XX]",
+        "description": "[XX-The investment account that holds this security.-XX]"
+      },
+      "quantity": {
+        "label": "[XX-Quantity-XX]",
+        "description": "[XX-The number of shares you hold of a given security.-XX]"
+      },
+      "averageCost": {
+        "label": "[XX-Average Cost-XX]",
+        "description": "[XX-The average cost per share, including commissions, that you paid for this security.-XX]"
+      },
+      "costBasis": {
+        "label": "[XX-Cost Basis-XX]",
+        "description": "[XX-The total cost, including commissions and fees, of all shares of an investment.-XX]"
+      },
+      "lastPrice": {
+        "label": "[XX-Last Price-XX]",
+        "description": "[XX-The most recent price at which the security traded.-XX]"
+      },
+      "marketValue": {
+        "label": "[XX-Market Value-XX]",
+        "description": "[XX-Market value of your investment at the last price.-XX]"
+      },
+      "gain": {
+        "label": "[XX-Gain-XX]",
+        "description": "[XX-Your gain or loss on this security. Current market value plus income, minus cost basis.-XX]"
+      },
+      "gainPercent": {
+        "label": "[XX-%Gain-XX]",
+        "description": "[XX-The percentage of profit or loss on an investment based on its cost.-XX]"
+      },
+      "priceAppreciation": {
+        "label": "[XX-Price Appreciation-XX]",
+        "description": "[XX-Your gain or loss due to price fluctuations. Current market value minus cost basis.-XX]"
+      },
+      "portfolioPercent": {
+        "label": "[XX-% of portfolio-XX]",
+        "description": "[XX-The percentage of your total portfolio invested in this security by market value.-XX]"
+      },
+      "open": {
+        "label": "[XX-Open-XX]",
+        "description": "[XX-The first price at which a security traded on the trading day.-XX]"
+      },
+      "dayHigh": {
+        "label": "[XX-High (Day High)-XX]",
+        "description": "[XX-The highest price at which a security traded during the day.-XX]"
+      },
+      "dayLow": {
+        "label": "[XX-Low (Day Low)-XX]",
+        "description": "[XX-The lowest price at which a security traded during the day.-XX]"
+      },
+      "previousClose": {
+        "label": "[XX-Close-XX]",
+        "description": "[XX-The last price at which a security traded on the previous trading day.-XX]"
+      },
+      "change": {
+        "label": "[XX-Change-XX]",
+        "description": "[XX-Per-share difference between the preceding day's close and the most recent price.-XX]"
+      },
+      "changePercent": {
+        "label": "[XX-%Change-XX]",
+        "description": "[XX-The percentage difference between the preceding day's close and the current price.-XX]"
+      },
+      "todaysTotalChange": {
+        "label": "[XX-Today's Total Change-XX]",
+        "description": "[XX-Your gain or loss today: the per-share change since the previous close multiplied by your shares.-XX]"
+      },
+      "volume": {
+        "label": "[XX-Volume-XX]",
+        "description": "[XX-The total units of an investment traded on the most recent trading day.-XX]"
+      },
+      "lastTransactionDate": {
+        "label": "[XX-Last Transaction Date-XX]",
+        "description": "[XX-The last date the investment was traded.-XX]"
+      },
+      "income": {
+        "label": "[XX-Income-XX]",
+        "description": "[XX-Interest, dividends and capital gains distributions you have received for an investment, whether paid in cash or reinvested.-XX]"
+      },
+      "commissions": {
+        "label": "[XX-Fees and Taxes-XX]",
+        "description": "[XX-The fees and taxes of every trade and distribution of an investment. A trade's are inside its cost basis or its proceeds, so they are also inside the gain.-XX]"
+      },
+      "purchases": {
+        "label": "[XX-Purchases-XX]",
+        "description": "[XX-The cost of your total purchases (excluding reinvested income) of this investment.-XX]"
+      },
+      "sales": {
+        "label": "[XX-Sales-XX]",
+        "description": "[XX-The total sales you have made for this investment.-XX]"
+      },
+      "reinvestments": {
+        "label": "[XX-Reinvestments-XX]",
+        "description": "[XX-The total reinvested income for this investment: the cost of the shares each reinvestment added. Also counted in Income.-XX]"
+      },
+      "realizedGains": {
+        "label": "[XX-Realized Gains-XX]",
+        "description": "[XX-The gain from shares actually sold. Does not include the change in value of shares you still hold.-XX]"
+      },
+      "exchangeRate": {
+        "label": "[XX-Exchange Rate-XX]",
+        "description": "[XX-Exchange rate used to convert this investment to your base currency.-XX]"
+      },
+      "lastUpdated": {
+        "label": "[XX-Last Updated-XX]",
+        "description": "[XX-The date of the most recent stored price for this security.-XX]"
+      },
+      "fiftyTwoWeekHigh": {
+        "label": "[XX-52-Week High-XX]",
+        "description": "[XX-The highest price at which a security traded over the past 52 weeks (from stored price history).-XX]"
+      },
+      "fiftyTwoWeekLow": {
+        "label": "[XX-52-Week Low-XX]",
+        "description": "[XX-The lowest price at which a security traded over the past 52 weeks (from stored price history).-XX]"
+      },
+      "totalReturn1Week": {
+        "label": "[XX-Total Return - 1 Week-XX]",
+        "description": "[XX-One-week percentage return (Modified Dietz): current market value plus income and sales, minus beginning market value and purchases, divided by beginning market value plus purchases and minus sales, each weighted by the days it was invested.-XX]"
+      },
+      "totalReturn4Weeks": {
+        "label": "[XX-Total Return - 4 Weeks-XX]",
+        "description": "[XX-Four-week percentage return on investment.-XX]"
+      },
+      "totalReturn3Month": {
+        "label": "[XX-Total Return - 3 Month-XX]",
+        "description": "[XX-Three-month percentage return on investment.-XX]"
+      },
+      "totalReturn1Year": {
+        "label": "[XX-Total Return - 1 Year-XX]",
+        "description": "[XX-One-year percentage return on investment.-XX]"
+      },
+      "totalReturn3Year": {
+        "label": "[XX-Total Return - 3 Year-XX]",
+        "description": "[XX-Three-year percentage return on investment.-XX]"
+      },
+      "totalReturnYtd": {
+        "label": "[XX-Total Return - YTD-XX]",
+        "description": "[XX-Year-to-date percentage return on investment.-XX]"
+      },
+      "totalReturnAllDates": {
+        "label": "[XX-Total Return - All Dates-XX]",
+        "description": "[XX-Percentage return on investment across all dates held.-XX]"
+      },
+      "totalAnnualizedReturn": {
+        "label": "[XX-Total Annualized Return-XX]",
+        "description": "[XX-Annual percentage return on investment, projected or averaged to one year.-XX]"
+      }
+    },
+    "removeColumn": "[XX-Remove {column}-XX]",
+    "addColumn": "[XX-Add {column}-XX]"
   },
   "monteCarloSaveAs": {
     "nameRequired": "[XX-Name is required-XX]"
@@ -2110,5 +2342,15 @@
     "item": "[XX-Item-XX]",
     "amount": "[XX-Amount-XX]",
     "share": "[XX-Share-XX]"
+  },
+  "reportValidation": {
+    "nameRequired": "[XX-Name is required-XX]",
+    "transferMeasureWithBudgetVariance": "[XX-A transfer measure cannot be combined with a budget variance-XX]",
+    "customStartRequired": "[XX-Start date is required for custom timeframe-XX]",
+    "customEndRequired": "[XX-End date is required for custom timeframe-XX]"
+  },
+  "securityFallback": {
+    "symbol": "[XX-Unknown-XX]",
+    "name": "[XX-Unknown Security-XX]"
   }
 }

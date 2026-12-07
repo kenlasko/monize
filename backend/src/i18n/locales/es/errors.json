@@ -661,7 +661,7 @@
     "notFound": "Transacción planificada con ID {{ id }} no encontrada",
     "occurrenceAlreadyPosted": "Esta ocurrencia ya se ha registrado.",
     "noOccurrencesLeft": "Esta programación no tiene más ocurrencias que registrar u omitir.",
-    "changedConcurrently": "The scheduled transaction changed during the operation. Reload it and retry.",
+    "changedConcurrently": "La transacción planificada cambió durante la operación. Vuelva a cargarla e inténtelo de nuevo.",
     "fxPlainOnly": "Solo se puede usar otra moneda en una transacción planificada simple, no en un desglose, una transferencia ni una inversión",
     "fxRateUnavailable": "No hay un tipo de cambio disponible de {{ from }} a {{ to }} el {{ date }}. Introduce el importe en {{ to }} para registrarlo.",
     "investmentActionRequired": "Se requiere acción de inversión para las transacciones de inversión planificadas",

@@ -298,7 +298,8 @@
       "yearly": "Anual"
     },
     "toasts": {
-      "setupComplete": "Pagamentos agendados configurados para {account}"
+      "setupComplete": "Pagamentos agendados configurados para {account}",
+      "setupFailed": "Falha ao configurar os pagamentos"
     },
     "firstInstallment": "Primeira prestação",
     "firstInstallmentHelp": "Este crédito à habitação não tem um pagamento fixo: cada prestação é calculada a partir do saldo, da taxa e do prazo de amortização. Esta é a que vence a {date}, incluindo qualquer capital adicional.",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "Desativado automaticamente: a associação de pagamentos liquida esta fatura a partir do próprio débito do banco, por isso não deve também ser lançada por si própria.",
       "payeePatternRequired": "Introduza um padrão de beneficiário que inclua um carácter universal *"
+    },
+    "confidenceLevels": {
+      "high": "Alta",
+      "medium": "Média",
+      "low": "Baixa"
     }
   },
   "mortgageFields": {

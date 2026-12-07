@@ -132,7 +132,8 @@
       "aliasAdded": "Alias hinzugefügt",
       "sourceDeleted": "\"{name}\" gelöscht",
       "failed": "Zahlungsempfänger konnten nicht zusammengeführt werden"
-    }
+    },
+    "targetPlaceholder": "Ziel-Zahlungsempfänger auswählen..."
   },
   "categoryAutoAssign": {
     "title": "Standardkategorien automatisch zuweisen",
@@ -170,7 +171,8 @@
       "backfilled": "{count, plural, one {# Transaktion kategorisiert} other {# Transaktionen kategorisiert}}",
       "loadFailed": "Vorschläge konnten nicht geladen werden",
       "applyFailed": "Kategoriezuweisungen konnten nicht angewendet werden"
-    }
+    },
+    "transactionCount": "{count, plural, one {# Buchung} other {# Buchungen}}"
   },
   "autoMerge": {
     "title": "Zahlungsempfänger automatisch zusammenführen",
@@ -263,7 +265,10 @@
       "deactivated": "{count, plural, one {# Zahlungsempfänger deaktiviert} other {# Zahlungsempfänger deaktiviert}}",
       "loadFailed": "Vorschau konnte nicht geladen werden",
       "deactivateFailed": "Zahlungsempfänger konnten nicht deaktiviert werden"
-    }
+    },
+    "rangeMin": "6 Monate",
+    "rangeMid": "5 Jahre",
+    "rangeMax": "10 Jahre"
   },
   "reactivate": {
     "title": "Zahlungsempfänger reaktivieren",

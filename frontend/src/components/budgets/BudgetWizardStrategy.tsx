@@ -9,7 +9,7 @@ import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { NumericInput } from '@/components/ui/NumericInput';
 import { Select } from '@/components/ui/Select';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
-import { STRATEGY_LABELS } from './utils/budget-labels';
+import { strategyLabel } from './utils/budget-labels';
 import { TransfersInAsIncomeToggle } from './TransfersInAsIncomeToggle';
 import { getCurrencySymbol } from '@/lib/format';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -202,7 +202,7 @@ export function BudgetWizardStrategy({
         {/* Strategy summary */}
         <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
           <div className="text-sm font-medium text-blue-700 dark:text-blue-300">
-            {t('wizardStrategy.strategyPrefix', { strategy: state.strategy ? (STRATEGY_LABELS[state.strategy] ?? state.strategy) : t('wizardStrategy.strategyNotSelected') })}
+            {t('wizardStrategy.strategyPrefix', { strategy: state.strategy ? strategyLabel(t, state.strategy) : t('wizardStrategy.strategyNotSelected') })}
           </div>
           <div className="text-sm text-blue-600 dark:text-blue-400 mt-1">
             {state.strategy && t(`wizardStrategy.strategyDescriptions.${state.strategy}`)}

@@ -132,7 +132,8 @@
       "aliasAdded": "[XX-alias added-XX]",
       "sourceDeleted": "[XX-\"{name}\" deleted-XX]",
       "failed": "[XX-Failed to merge payees-XX]"
-    }
+    },
+    "targetPlaceholder": "[XX-Select target payee...-XX]"
   },
   "categoryAutoAssign": {
     "title": "[XX-Auto-Assign Default Categories-XX]",
@@ -170,7 +171,8 @@
       "backfilled": "[XX-{count, plural, one {Categorized # transaction} other {Categorized # transactions}}-XX]",
       "loadFailed": "[XX-Failed to load suggestions-XX]",
       "applyFailed": "[XX-Failed to apply category assignments-XX]"
-    }
+    },
+    "transactionCount": "[XX-{count, plural, one {# transaction} other {# transactions}}-XX]"
   },
   "autoMerge": {
     "title": "[XX-Auto-Merge Payees-XX]",
@@ -263,7 +265,10 @@
       "deactivated": "[XX-{count, plural, one {Deactivated # payee} other {Deactivated # payees}}-XX]",
       "loadFailed": "[XX-Failed to load preview-XX]",
       "deactivateFailed": "[XX-Failed to deactivate payees-XX]"
-    }
+    },
+    "rangeMin": "[XX-6 months-XX]",
+    "rangeMid": "[XX-5 years-XX]",
+    "rangeMax": "[XX-10 years-XX]"
   },
   "reactivate": {
     "title": "[XX-Reactivate Payee-XX]",

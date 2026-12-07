@@ -85,7 +85,8 @@
     "total": "Toplam:",
     "filesCount": "{count} dosya,",
     "transactionCount": "{count} işlem",
-    "totalTransactionCount": "{count} işlem"
+    "totalTransactionCount": "{count} işlem",
+    "dateRange": "{start} - {end}"
   },
   "csvMapping": {
     "heading": "CSV Sütun Eşleştirmesi",
@@ -228,7 +229,9 @@
     "newParentCategoryName": "Yeni üst kategori adı",
     "newParentCategoryPlaceholder": "ör. Ücretler ve Masraflar",
     "loanPrefix": "Kredi:",
-    "arrow": "→"
+    "arrow": "→",
+    "noParent": "Üst kategori yok (en üst düzey)",
+    "unknownLoanAccount": "Bilinmiyor"
   },
   "mapSecurities": {
     "heading": "Menkul Kıymetleri Eşleştir",
@@ -311,7 +314,9 @@
     "unreadableDateFileRow": "{kind, select, qif {Satır {line}: \"{rawDate}\"} other {İşlem {line}: \"{rawDate}\"}}",
     "missingDateFileRow": "{kind, select, qif {Satır {line}: tarih yok} other {İşlem {line}: tarih yok}}",
     "unreadableDatesFileGoBack": "Bu tarihleri dosyada düzeltin ve dosyayı yeniden içe aktarın.",
-    "importButton": "İşlemleri İçe Aktar"
+    "importButton": "İşlemleri İçe Aktar",
+    "fileTransactions": "{count, plural, one {# işlem} other {# işlem}}",
+    "filesTotal": "{files, plural, one {# dosya} other {# dosya}}, {transactions, plural, one {# işlem} other {# işlem}}"
   },
   "complete": {
     "heading": "İçe Aktarma Tamamlandı",
@@ -373,7 +378,8 @@
     "bondRowsWithoutSeries": "{count, plural, one {# tahvil alımı seri olmadan içe aktarıldı. Serisini menkul kıymetin tahvil lotlarında seçin.} other {# tahvil alımı seri olmadan içe aktarıldı. Serilerini menkul kıymetin tahvil lotlarında seçin.}}",
     "skipReasonKeptExisting": "Bunun yerine mevcut işleminiz korundu",
     "skipReasonPossibleDuplicate": "Hesapta zaten bulunan bir işleme benziyor",
-    "duplicatesDecided": "Olası mükerrerler: {merged, plural, one {# tanesi mevcut işleminizle birleştirildi} other {# tanesi mevcut işlemlerinizle birleştirildi}}, {replaced, plural, one {# tanesi sizdekinin yerine içe aktarıldı} other {# tanesi sizdekilerin yerine içe aktarıldı}}."
+    "duplicatesDecided": "Olası mükerrerler: {merged, plural, one {# tanesi mevcut işleminizle birleştirildi} other {# tanesi mevcut işlemlerinizle birleştirildi}}, {replaced, plural, one {# tanesi sizdekinin yerine içe aktarıldı} other {# tanesi sizdekilerin yerine içe aktarıldı}}.",
+    "unknownAccount": "Bilinmiyor"
   },
   "multiAccountReview": {
     "heading": "Çok Hesaplı QIF İçe Aktarma",
@@ -395,7 +401,8 @@
     "transactionCount": "{count} işlem",
     "chooseAccountType": "Bir tür seçin",
     "accountTypeFor": "{name} için hesap türü",
-    "accountTypesNeeded": "Dosya {count, plural, other {# hesabın}} türünü belirtmiyor. İçe aktarmadan önce her biri için bir tür seçin."
+    "accountTypesNeeded": "Dosya {count, plural, other {# hesabın}} türünü belirtmiyor. İçe aktarmadan önce her biri için bir tür seçin.",
+    "dateRange": "{start} - {end}"
   },
   "navigation": {
     "back": "Geri",

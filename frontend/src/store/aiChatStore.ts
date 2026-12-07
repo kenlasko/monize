@@ -45,9 +45,18 @@ export interface ChatMessage {
   error?: string;
 }
 
+/**
+ * What the assistant is doing, rendered in the reader's language by the chat
+ * UI: the store holds no display text, only the phase and, while a tool runs,
+ * the tool's name.
+ */
+export type ThinkingPhase = '' | 'analyzing' | 'thinking' | 'tool';
+
 export interface ThinkingState {
   active: boolean;
-  message: string;
+  phase: ThinkingPhase;
+  /** The running tool's name while `phase` is `'tool'`. */
+  tool?: string;
   // Live streamed text from the model — accumulates per iteration as the
   // backend emits assistant_text deltas. Reset on each new tool_start so the
   // user sees the next "thinking" pass cleanly.
@@ -62,7 +71,7 @@ export interface ThinkingState {
 
 const IDLE_THINKING: ThinkingState = {
   active: false,
-  message: '',
+  phase: '',
   liveText: '',
   tools: [],
 };
@@ -216,7 +225,7 @@ export const useAiChatStore = create<AiChatState>()(
           isLoading: true,
           thinking: {
             active: true,
-            message: 'Analyzing your question...',
+            phase: 'analyzing',
             liveText: '',
             tools: [],
           },
@@ -504,7 +513,10 @@ export const useAiChatStore = create<AiChatState>()(
                 set((state) => ({
                   thinking: {
                     ...state.thinking,
-                    message: event.message || 'Thinking...',
+                    // The server's own text is English-only; a non-empty one
+                    // has only ever meant it is analyzing the question.
+                    phase: event.message ? 'analyzing' : 'thinking',
+                    tool: undefined,
                   },
                 }));
                 break;
@@ -527,7 +539,8 @@ export const useAiChatStore = create<AiChatState>()(
                 set((state) => ({
                   thinking: {
                     ...state.thinking,
-                    message: `Looking up ${event.name?.replace(/_/g, ' ')}...`,
+                    phase: 'tool',
+                    tool: event.name || '',
                     liveText: '',
                     tools: [
                       ...state.thinking.tools,

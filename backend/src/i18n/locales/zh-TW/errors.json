@@ -661,7 +661,7 @@
     "notFound": "找不到 ID 為 {{ id }} 的定期交易",
     "occurrenceAlreadyPosted": "此次記帳已完成。",
     "noOccurrencesLeft": "此排程已沒有可記帳或略過的期次。",
-    "changedConcurrently": "The scheduled transaction changed during the operation. Reload it and retry.",
+    "changedConcurrently": "排程交易在作業期間已變更。請重新載入後再試一次。",
     "fxPlainOnly": "只有一般定期交易才能使用其他貨幣，分割、轉帳和投資均不支援",
     "fxRateUnavailable": "{{ date }} 沒有從 {{ from }} 到 {{ to }} 的可用匯率。請以 {{ to }} 輸入金額後再過帳。",
     "investmentActionRequired": "定期投資交易需要投資操作",

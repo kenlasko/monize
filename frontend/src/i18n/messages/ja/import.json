@@ -84,8 +84,9 @@
     "investmentLabel": "（投資）",
     "total": "合計:",
     "filesCount": "{count} 件のファイル、",
-    "transactionCount": "{count} 件の取引{plural}",
-    "totalTransactionCount": "{count} 件の取引"
+    "transactionCount": "{count} 件の取引",
+    "totalTransactionCount": "{count} 件の取引",
+    "dateRange": "{start}～{end}"
   },
   "csvMapping": {
     "heading": "CSV 列マッピング",
@@ -228,7 +229,9 @@
     "newParentCategoryName": "新しい親カテゴリ名",
     "newParentCategoryPlaceholder": "例: 手数料・費用",
     "loanPrefix": "ローン:",
-    "arrow": "→"
+    "arrow": "→",
+    "noParent": "親なし（最上位）",
+    "unknownLoanAccount": "不明"
   },
   "mapSecurities": {
     "heading": "有価証券のマッピング",
@@ -311,7 +314,9 @@
     "unreadableDateFileRow": "{kind, select, qif {{line} 行目: \"{rawDate}\"} other {取引 {line}: \"{rawDate}\"}}",
     "missingDateFileRow": "{kind, select, qif {{line} 行目: 日付なし} other {取引 {line}: 日付なし}}",
     "unreadableDatesFileGoBack": "ファイル内のこれらの日付を修正して、もう一度インポートしてください。",
-    "importButton": "取引をインポート"
+    "importButton": "取引をインポート",
+    "fileTransactions": "{count} 件の取引",
+    "filesTotal": "{files} 件のファイル、{transactions} 件の取引"
   },
   "complete": {
     "heading": "インポート完了",
@@ -365,7 +370,7 @@
     "loanSetupHeading": "定期支払いの設定",
     "loanSetupDescription": "以下のローン/住宅ローン勘定科目は定期支払いなしでインポートされました。ローンの進捗状況を引き続き追跡するために定期支払いを設定してください。",
     "setUpPayments": "支払いを設定",
-    "scheduledPaymentsConfigured": "{count} 件の勘定科目{plural}に定期支払いを設定しました。",
+    "scheduledPaymentsConfigured": "{count} 件の口座に定期支払いを設定しました。",
     "viewInvestments": "投資を表示",
     "viewTransactions": "取引を表示",
     "importMoreFiles": "さらにファイルをインポート",
@@ -373,12 +378,13 @@
     "bondRowsWithoutSeries": "{count, plural, other {#件の債券購入がシリーズなしでインポートされました。銘柄の債券ロットでシリーズを選択してください。}}",
     "skipReasonKeptExisting": "代わりに既存の取引を残しました",
     "skipReasonPossibleDuplicate": "この勘定科目に既にある取引と同じようです",
-    "duplicatesDecided": "重複の可能性: {merged, plural, other {# 件を既存の取引にマージ}}、{replaced, plural, other {# 件を既存の取引の代わりにインポート}}。"
+    "duplicatesDecided": "重複の可能性: {merged, plural, other {# 件を既存の取引にマージ}}、{replaced, plural, other {# 件を既存の取引の代わりにインポート}}。",
+    "unknownAccount": "不明"
   },
   "multiAccountReview": {
     "heading": "複数勘定科目 QIF インポート",
-    "description": "このファイルには {accounts} 件の勘定科目{accountsPlural}、{categories} 件のカテゴリ{categoriesPlural}{tagsSection}、{transactions} 件の取引{transactionsPlural}が含まれています。カテゴリ、勘定科目{tagsCreated}および取引は自動的に作成されます。",
-    "tagsSection": "、{count} 件のタグ{tagsPlural}",
+    "description": "このファイルには {accounts} 件の口座、{categories} 件のカテゴリ{tagsSection}、{transactions} 件の取引が含まれています。カテゴリ、口座{tagsCreated}および取引は自動的に作成されます。",
+    "tagsSection": "、{count} 件のタグ",
     "tagsCreated": "、タグ、",
     "currencyForNewAccounts": "新しい勘定科目の通貨",
     "dateFormat": "日付形式",
@@ -389,13 +395,14 @@
     "incomeLabel": "収入（{count} 件）",
     "tagsHeading": "タグ（{count} 件）",
     "sampleDates": "サンプル日付: {dates}（{format} として検出）",
-    "securitiesNotice": "このファイルにはインポート前にマッピングが必要な {count} 件の有価証券{plural}が含まれています。",
+    "securitiesNotice": "このファイルにはインポート前にマッピングが必要な {count} 件の有価証券が含まれています。",
     "nextMapSecurities": "次へ: 有価証券のマッピング",
     "importAll": "すべてインポート",
-    "transactionCount": "{count} 件の取引{plural}",
+    "transactionCount": "{count} 件の取引",
     "chooseAccountType": "種類を選択",
     "accountTypeFor": "{name} の口座の種類",
-    "accountTypesNeeded": "ファイルに {count, plural, other {# 件の口座}}の種類が記載されていません。インポートする前にそれぞれの種類を選択してください。"
+    "accountTypesNeeded": "ファイルに {count, plural, other {# 件の口座}}の種類が記載されていません。インポートする前にそれぞれの種類を選択してください。",
+    "dateRange": "{start}～{end}"
   },
   "navigation": {
     "back": "戻る",

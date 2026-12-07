@@ -191,14 +191,18 @@
       "filterByCategory": "Lọc theo {name}",
       "filterByTag": "Lọc theo thẻ {name}",
       "transfer": "Chuyển khoản",
-      "transferTitle": "Chuyển khoản {direction} {name}",
+      "transferTitle": "{direction, select, to {Chuyển khoản đến {name}} other {Chuyển khoản từ {name}}}",
       "split": "Phần chia",
       "uncategorized": "Chưa phân loại",
       "splitMore": "+{count} thêm",
       "filteredAmountTitle": "Số tiền đã lọc (giao tác đầy đủ: {amount})",
       "viewButton": "Xem",
       "editButton": "Chỉnh sửa",
-      "deleteButton": "Xóa"
+      "deleteButton": "Xóa",
+      "viewInAccountTitle": "Nhấp để xem trong {name}",
+      "splitWithCount": "Chia tách ({count})",
+      "overBudgetTitle": "Vượt ngân sách: đã dùng {percent} ({spent} / {budgeted})",
+      "approachingLimitTitle": "Sắp đạt giới hạn: đã dùng {percent} (còn lại {remaining})"
     },
     "itemNamePlural": "giao tác",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "một tài khoản khác",
     "progress": "Giao dịch tiền mặt {current}/{total}",
     "reconciledLegNote": "Giao dịch trong {account} bị xóa cùng dòng chuyển khoản đã được đối chiếu. Xóa nó sẽ thay đổi một lần đối chiếu đã hoàn tất ở đó."
-  }
+  },
+  "unknownAccount": "Không xác định"
 }

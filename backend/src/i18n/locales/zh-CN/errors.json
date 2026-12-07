@@ -661,7 +661,7 @@
     "notFound": "未找到 ID 为 {{ id }} 的计划交易",
     "occurrenceAlreadyPosted": "该次记账已完成。",
     "noOccurrencesLeft": "此计划已没有可记账或跳过的周期。",
-    "changedConcurrently": "The scheduled transaction changed during the operation. Reload it and retry.",
+    "changedConcurrently": "定期交易在操作过程中已更改。请重新加载后重试。",
     "fxPlainOnly": "只有普通计划交易才能使用其他货币，拆分、转账和投资均不支持",
     "fxRateUnavailable": "{{ date }} 没有从 {{ from }} 到 {{ to }} 的可用汇率。请以 {{ to }} 输入金额后再过账。",
     "investmentActionRequired": "计划投资交易需要投资操作",

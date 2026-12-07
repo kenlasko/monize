@@ -149,7 +149,9 @@
   },
   "combobox": {
     "createOption": "\"{value}\" を作成",
-    "deleteOption": "「{value}」を削除"
+    "deleteOption": "「{value}」を削除",
+    "selectOrType": "選択または入力...",
+    "aliasMatch": "エイリアス: {keyword}"
   },
   "iconSelect": {
     "filter": "検索...",
@@ -174,7 +176,13 @@
     "openCalculator": "電卓を開く",
     "calculator": "電卓",
     "toggleSign": "符号を変更",
-    "apply": "適用"
+    "apply": "適用",
+    "operators": {
+      "plus": "プラス演算子を追加",
+      "minus": "マイナス演算子を追加",
+      "multiply": "乗算演算子を追加",
+      "divide": "除算演算子を追加"
+    }
   },
   "dateInput": {
     "shortcutsTitle": "キーボードショートカット",
@@ -336,5 +344,11 @@
     },
     "title": "「{name}」は削除できません",
     "close": "閉じる"
+  },
+  "notFoundPage": {
+    "title": "ページが見つかりません",
+    "description": "お探しのページは存在しないか、移動された可能性があります。",
+    "goToDashboard": "ダッシュボードへ移動",
+    "signIn": "サインイン"
   }
 }

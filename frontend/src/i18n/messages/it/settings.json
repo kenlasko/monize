@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "Accesso di emergenza già concesso",
-      "description": "i tuoi contatti designati hanno ricevuto magic link per prendere il controllo dell'account. Se non era intenzionale, cancella lo stato di concessione qui sotto per invalidare i link in sospeso.",
-      "clearButton": "Cancella stato di concessione"
+      "clearButton": "Cancella stato di concessione",
+      "descriptionWithDate": "Il {date}, i tuoi contatti designati hanno ricevuto magic link per prendere il controllo dell'account. Se non era intenzionale, cancella lo stato di concessione qui sotto per invalidare i link in sospeso."
     },
     "loadError": "Impossibile caricare le impostazioni di accesso di emergenza.",
     "settings": {

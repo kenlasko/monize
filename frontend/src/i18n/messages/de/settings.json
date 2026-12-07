@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "Notfallzugang bereits gewährt",
-      "description": "Ihre festgelegten Kontakte haben Magic Links erhalten, um das Konto zu übernehmen. Falls dies unbeabsichtigt war, löschen Sie den gewährten Status unten, um ausstehende Links ungültig zu machen.",
-      "clearButton": "Gewährten Status löschen"
+      "clearButton": "Gewährten Status löschen",
+      "descriptionWithDate": "Am {date} haben Ihre festgelegten Kontakte Magic Links erhalten, um das Konto zu übernehmen. Falls dies unbeabsichtigt war, löschen Sie den gewährten Status unten, um ausstehende Links ungültig zu machen."
     },
     "loadError": "Einstellungen für den Notfallzugang konnten nicht geladen werden.",
     "settings": {
@@ -1454,14 +1454,14 @@
         "testFailed": "Modelltest fehlgeschlagen"
       },
       "costCurrencies": {
-        "USD": "USD - US Dollar",
+        "USD": "USD - US-Dollar",
         "EUR": "EUR - Euro",
-        "GBP": "GBP - British Pound",
-        "CAD": "CAD - Canadian Dollar",
-        "AUD": "AUD - Australian Dollar",
-        "JPY": "JPY - Japanese Yen",
-        "CNY": "CNY - Chinese Yuan",
-        "INR": "INR - Indian Rupee"
+        "GBP": "GBP - Britisches Pfund",
+        "CAD": "CAD - Kanadischer Dollar",
+        "AUD": "AUD - Australischer Dollar",
+        "JPY": "JPY - Japanischer Yen",
+        "CNY": "CNY - Chinesischer Yuan",
+        "INR": "INR - Indische Rupie"
       },
       "validation": {
         "displayNameMax": "Der Anzeigename darf höchstens 100 Zeichen lang sein",

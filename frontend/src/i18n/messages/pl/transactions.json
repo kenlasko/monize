@@ -191,14 +191,18 @@
       "filterByCategory": "Filtruj według {name}",
       "filterByTag": "Filtruj według tagu {name}",
       "transfer": "Przelew",
-      "transferTitle": "Przelew {direction} {name}",
+      "transferTitle": "{direction, select, to {Przelew do {name}} other {Przelew z {name}}}",
       "split": "Podział",
       "uncategorized": "Bez kategorii",
       "splitMore": "+{count} więcej",
       "filteredAmountTitle": "Kwota po filtrowaniu (cała transakcja: {amount})",
       "viewButton": "Zobacz",
       "editButton": "Edytuj",
-      "deleteButton": "Usuń"
+      "deleteButton": "Usuń",
+      "viewInAccountTitle": "Kliknij, aby wyświetlić w {name}",
+      "splitWithCount": "Podzielona ({count})",
+      "overBudgetTitle": "Przekroczono budżet: wykorzystano {percent} ({spent} / {budgeted})",
+      "approachingLimitTitle": "Zbliżasz się do limitu: wykorzystano {percent} (pozostało {remaining})"
     },
     "itemNamePlural": "transakcji",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "innym kontem",
     "progress": "Transakcja gotówkowa {current} z {total}",
     "reconciledLegNote": "Transakcja na koncie {account} usuwana razem z wierszem przelewu jest uzgodniona. Jej usunięcie zmienia tam zakończone uzgodnienie."
-  }
+  },
+  "unknownAccount": "Nieznane"
 }

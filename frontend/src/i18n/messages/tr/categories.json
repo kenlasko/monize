@@ -73,7 +73,18 @@
     "descriptionLabel": "Açıklama (isteğe bağlı)",
     "submitCreate": "Kategori Oluştur",
     "submitUpdate": "Kategoriyi Güncelle",
-    "typeTransfer": "Transfer"
+    "typeTransfer": "Transfer",
+    "colours": {
+      "red": "Kırmızı",
+      "orange": "Turuncu",
+      "yellow": "Sarı",
+      "green": "Yeşil",
+      "teal": "Turkuaz",
+      "blue": "Mavi",
+      "purple": "Mor",
+      "pink": "Pembe",
+      "grey": "Gri"
+    }
   },
   "list": {
     "emptyHeading": "Kategori bulunamadı",

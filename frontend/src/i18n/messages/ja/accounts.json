@@ -298,7 +298,8 @@
       "yearly": "毎年"
     },
     "toasts": {
-      "setupComplete": "{account} の定期支払いが設定されました"
+      "setupComplete": "{account} の定期支払いが設定されました",
+      "setupFailed": "支払いの設定に失敗しました"
     },
     "firstInstallment": "初回の返済額",
     "firstInstallmentHelp": "この住宅ローンには固定の返済額がありません。各回の返済額は残高、金利、償還期間から計算されます。これは {date} が期日の返済額で、追加の元金を含みます。",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "自動的に無効化されました。支払いマッチングは銀行自身の引き落としからこの請求を決済するため、請求自体も記帳してはいけません。",
       "payeePatternRequired": "* ワイルドカードを含む受取人パターンを入力してください"
+    },
+    "confidenceLevels": {
+      "high": "高",
+      "medium": "中",
+      "low": "低"
     }
   },
   "mortgageFields": {

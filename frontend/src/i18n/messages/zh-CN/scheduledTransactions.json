@@ -432,5 +432,9 @@
     "noBasis": "请选择收款方和类别，以根据其付款记录估算金额。",
     "pending": "金额根据收款方和类别的付款记录计算。"
   },
-  "chargesFromSchedule": "每次发生都会记入计划的费用、税款和收入类别。如需更改，请编辑计划。"
+  "chargesFromSchedule": "每次发生都会记入计划的费用、税款和收入类别。如需更改，请编辑计划。",
+  "filterChips": {
+    "unknownPayee": "未知收款人",
+    "unknownAccount": "未知账户"
+  }
 }

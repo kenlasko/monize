@@ -419,7 +419,8 @@
     "colHoldings": "持倉",
     "total": "總計",
     "tooltipNative": "原幣：",
-    "tooltipConverted": "換算後："
+    "tooltipConverted": "換算後：",
+    "tooltipShare": "占投資組合的 {percent}（{count} 個持倉）"
   },
   "customReport": {
     "basicInformation": "基本資訊",
@@ -669,7 +670,13 @@
     "fieldTag": "標籤",
     "fieldText": "文字",
     "categoryUncategorized": "未分類",
-    "categoryTransfers": "轉帳"
+    "categoryTransfers": "轉帳",
+    "selectPlaceholder": {
+      "account": "選擇帳戶...",
+      "category": "選擇類別...",
+      "payee": "選擇收款人...",
+      "tag": "選擇標籤..."
+    }
   },
   "flexGroupAnalysis": {
     "pdfTitle": "彈性群組分析",
@@ -823,7 +830,8 @@
     "toasts": {
       "loadFailed": "載入報表失敗",
       "runFailed": "執行報表失敗"
-    }
+    },
+    "currencyBase": "基準"
   },
   "investmentPerformance": {
     "pdfTitle": "投資績效",
@@ -1153,7 +1161,8 @@
     "tooltipRow10th": "第 10 百分位",
     "tooltipRecurring": "固定 · 第 {startYear}–{endYear} 年",
     "tooltipRecurringOpen": "固定 · 第 {startYear} 年起",
-    "tooltipInflated": "（通膨調整後）"
+    "tooltipInflated": "（通膨調整後）",
+    "cashFlowFallbackName": "現金流量"
   },
   "monteCarloResults": {
     "colYear": "年度",
@@ -1417,7 +1426,9 @@
     "csvUnknownCost": "未知",
     "unknownBasisReason": "無法計算此收益：該持倉包含未記錄成本而新增的股份，因此已賣出股份的成本未知。請開啟新增這些股份的交易並輸入其價格。",
     "knownPart": "已知部分：{amount}",
-    "unknownCostNotice": "{count, plural, one {# 筆賣出} other {# 筆賣出}}的成本未知，因為新增股份時沒有價格。{count, plural, one {該筆} other {這些}}不提供收益，因此收益合計只顯示已知部分。"
+    "unknownCostNotice": "{count, plural, one {# 筆賣出} other {# 筆賣出}}的成本未知，因為新增股份時沒有價格。{count, plural, one {該筆} other {這些}}不提供收益，因此收益合計只顯示已知部分。",
+    "gainerCount": "{count} 筆獲利",
+    "loserCount": "{count} 筆虧損"
   },
   "recurringExpenses": {
     "recurringExpenses": "固定支出",
@@ -1921,6 +1932,59 @@
     "errors": {
       "loadScenarioFailed": "載入情境失敗。",
       "simulationFailed": "模擬失敗。"
+    },
+    "metricHeader": "指標",
+    "csvGroup": "分組",
+    "cached": "已快取",
+    "rerun": "重新執行",
+    "running": "正在執行…",
+    "scenarioMissing": "該情境已不存在",
+    "retry": "重試",
+    "yes": "是",
+    "no": "否",
+    "truncated": "顯示 {total} 個情境中的前 {max} 個。一次最多可比較 {max} 個。",
+    "groups": {
+      "identity": "識別",
+      "inputs": "輸入",
+      "finalDistribution": "最終分佈",
+      "finalYearBands": "最後一年的百分位區間",
+      "performance": "績效摘要",
+      "outcome": "結果"
+    },
+    "metrics": {
+      "withPercentile": "{label} ({percentile})",
+      "finalYearBand": "{percentile}（最後一年）",
+      "name": "名稱",
+      "lastRunAt": "上次執行",
+      "startingValue": "初始價值",
+      "yearsToRetirement": "距退休年數",
+      "annualContribution": "年度提撥",
+      "contributionGrowthRate": "提撥成長",
+      "yearsInRetirement": "退休年數",
+      "annualWithdrawal": "年度提領",
+      "expectedReturn": "預期報酬",
+      "volatility": "波動率",
+      "inflationRate": "通膨率",
+      "simulationCount": "模擬次數",
+      "accountCount": "帳戶",
+      "showRealValues": "以今日價值顯示",
+      "useHistoricalReturns": "歷史報酬",
+      "targetValue": "目標價值",
+      "mean": "平均值",
+      "median": "中位數",
+      "stdev": "標準差",
+      "depletionRate": "耗盡率",
+      "successRate": "成功率",
+      "twrNominal": "時間加權報酬（名目）",
+      "twrReal": "時間加權報酬（實質）",
+      "endBalanceNominal": "期末餘額（名目）",
+      "endBalanceReal": "期末餘額（實質）",
+      "meanReturnNominal": "年均報酬（名目）",
+      "annualizedVolatility": "年化波動率",
+      "maxDrawdown": "最大回撤",
+      "maxDrawdownExcludingCashflows": "最大回撤（不含現金流）",
+      "safeWithdrawalRate": "安全提領率",
+      "perpetualWithdrawalRate": "永續提領率"
     }
   },
   "editReport": {
@@ -2025,7 +2089,175 @@
     "sortDirection": {
       "ASC": "遞增",
       "DESC": "遞減"
-    }
+    },
+    "columns": {
+      "symbol": {
+        "label": "代號",
+        "description": "公司股票代號。"
+      },
+      "name": {
+        "label": "名稱",
+        "description": "投資的名稱。"
+      },
+      "securityType": {
+        "label": "類型",
+        "description": "投資類型，例如股票、ETF、共同基金或債券。"
+      },
+      "currency": {
+        "label": "幣別",
+        "description": "所顯示資訊所依據的幣別。"
+      },
+      "account": {
+        "label": "帳戶",
+        "description": "持有此證券的投資帳戶。"
+      },
+      "quantity": {
+        "label": "數量",
+        "description": "您持有的某證券股數。"
+      },
+      "averageCost": {
+        "label": "平均成本",
+        "description": "您為此證券支付的每股平均成本（含手續費）。"
+      },
+      "costBasis": {
+        "label": "成本基礎",
+        "description": "某項投資全部股份的總成本（含手續費與費用）。"
+      },
+      "lastPrice": {
+        "label": "最新價格",
+        "description": "此證券最近一次成交的價格。"
+      },
+      "marketValue": {
+        "label": "市值",
+        "description": "以最新價格計算的投資市值。"
+      },
+      "gain": {
+        "label": "損益",
+        "description": "您在此證券上的損益。目前市值加上收入，減去成本基礎。"
+      },
+      "gainPercent": {
+        "label": "報酬率",
+        "description": "以成本計算的投資損益百分比。"
+      },
+      "priceAppreciation": {
+        "label": "價格增值",
+        "description": "因價格波動產生的損益。目前市值減去成本基礎。"
+      },
+      "portfolioPercent": {
+        "label": "占投資組合比例",
+        "description": "依市值計算，您的總投資組合中投資於此證券的百分比。"
+      },
+      "open": {
+        "label": "開盤價",
+        "description": "此證券在交易日的第一筆成交價格。"
+      },
+      "dayHigh": {
+        "label": "最高價（當日最高）",
+        "description": "此證券當日的最高成交價格。"
+      },
+      "dayLow": {
+        "label": "最低價（當日最低）",
+        "description": "此證券當日的最低成交價格。"
+      },
+      "previousClose": {
+        "label": "收盤價",
+        "description": "此證券在前一個交易日的最後成交價格。"
+      },
+      "change": {
+        "label": "漲跌",
+        "description": "前一日收盤價與最新價格之間的每股差額。"
+      },
+      "changePercent": {
+        "label": "漲跌幅",
+        "description": "前一日收盤價與目前價格之間的百分比差異。"
+      },
+      "todaysTotalChange": {
+        "label": "今日總變動",
+        "description": "您今天的損益：自前一收盤價以來的每股變動乘以您的股數。"
+      },
+      "volume": {
+        "label": "成交量",
+        "description": "最近一個交易日此投資的成交總量。"
+      },
+      "lastTransactionDate": {
+        "label": "最後交易日期",
+        "description": "此投資最後一次交易的日期。"
+      },
+      "income": {
+        "label": "收入",
+        "description": "您從某項投資收到的利息、股利及資本利得分配，無論以現金支付或再投資。"
+      },
+      "commissions": {
+        "label": "費用與稅金",
+        "description": "某項投資每筆交易與分配的費用與稅金。交易的費用與稅金包含在其成本基礎或賣出所得中，因此也包含在損益中。"
+      },
+      "purchases": {
+        "label": "買進",
+        "description": "您對此投資的總買進成本（不含再投資收入）。"
+      },
+      "sales": {
+        "label": "賣出",
+        "description": "您對此投資的總賣出金額。"
+      },
+      "reinvestments": {
+        "label": "再投資",
+        "description": "此投資的再投資收入總額：每次再投資所增加股份的成本。也計入收入。"
+      },
+      "realizedGains": {
+        "label": "已實現損益",
+        "description": "實際賣出股份所得的損益。不包括您仍持有股份的價值變動。"
+      },
+      "exchangeRate": {
+        "label": "匯率",
+        "description": "將此投資換算為您基準幣別所使用的匯率。"
+      },
+      "lastUpdated": {
+        "label": "最後更新",
+        "description": "此證券最近一次儲存價格的日期。"
+      },
+      "fiftyTwoWeekHigh": {
+        "label": "52週最高價",
+        "description": "此證券過去52週內的最高成交價格（來自已儲存的價格歷史）。"
+      },
+      "fiftyTwoWeekLow": {
+        "label": "52週最低價",
+        "description": "此證券過去52週內的最低成交價格（來自已儲存的價格歷史）。"
+      },
+      "totalReturn1Week": {
+        "label": "總報酬率 - 1週",
+        "description": "一週報酬率（修正迪茲法）：目前市值加上收入與賣出，減去期初市值與買進，再除以期初市值加買進減賣出，各項皆依投資天數加權。"
+      },
+      "totalReturn4Weeks": {
+        "label": "總報酬率 - 4週",
+        "description": "四週投資報酬率。"
+      },
+      "totalReturn3Month": {
+        "label": "總報酬率 - 3個月",
+        "description": "三個月投資報酬率。"
+      },
+      "totalReturn1Year": {
+        "label": "總報酬率 - 1年",
+        "description": "一年投資報酬率。"
+      },
+      "totalReturn3Year": {
+        "label": "總報酬率 - 3年",
+        "description": "三年投資報酬率。"
+      },
+      "totalReturnYtd": {
+        "label": "總報酬率 - 年初至今",
+        "description": "年初至今的投資報酬率。"
+      },
+      "totalReturnAllDates": {
+        "label": "總報酬率 - 所有日期",
+        "description": "所有持有日期內的投資報酬率。"
+      },
+      "totalAnnualizedReturn": {
+        "label": "年化總報酬率",
+        "description": "推估或平均至一年的年度投資報酬率。"
+      }
+    },
+    "removeColumn": "移除{column}",
+    "addColumn": "新增{column}"
   },
   "monteCarloSaveAs": {
     "nameRequired": "名稱為必填"
@@ -2110,5 +2342,15 @@
     "item": "項目",
     "amount": "金額",
     "share": "佔比"
+  },
+  "reportValidation": {
+    "nameRequired": "名稱為必填",
+    "transferMeasureWithBudgetVariance": "轉帳衡量指標不能與預算差異合併使用",
+    "customStartRequired": "自訂時間範圍需要開始日期",
+    "customEndRequired": "自訂時間範圍需要結束日期"
+  },
+  "securityFallback": {
+    "symbol": "未知",
+    "name": "未知證券"
   }
 }

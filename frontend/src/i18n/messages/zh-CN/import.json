@@ -84,8 +84,9 @@
     "investmentLabel": "（投资）",
     "total": "合计：",
     "filesCount": "{count} 个文件，",
-    "transactionCount": "{count} 笔交易{plural}",
-    "totalTransactionCount": "{count} 笔交易"
+    "transactionCount": "{count} 笔交易",
+    "totalTransactionCount": "{count} 笔交易",
+    "dateRange": "{start} 至 {end}"
   },
   "csvMapping": {
     "heading": "CSV 列映射",
@@ -228,7 +229,9 @@
     "newParentCategoryName": "新父分类名称",
     "newParentCategoryPlaceholder": "例如：费用与收费",
     "loanPrefix": "贷款：",
-    "arrow": "→"
+    "arrow": "→",
+    "noParent": "无父级（顶级）",
+    "unknownLoanAccount": "未知"
   },
   "mapSecurities": {
     "heading": "映射证券",
@@ -311,7 +314,9 @@
     "unreadableDateFileRow": "{kind, select, qif {第 {line} 行：\"{rawDate}\"} other {交易 {line}：\"{rawDate}\"}}",
     "missingDateFileRow": "{kind, select, qif {第 {line} 行：无日期} other {交易 {line}：无日期}}",
     "unreadableDatesFileGoBack": "请在文件中更正这些日期后重新导入。",
-    "importButton": "导入交易"
+    "importButton": "导入交易",
+    "fileTransactions": "{count} 笔交易",
+    "filesTotal": "{files} 个文件，{transactions} 笔交易"
   },
   "complete": {
     "heading": "导入完成",
@@ -365,7 +370,7 @@
     "loanSetupHeading": "设置定期还款",
     "loanSetupDescription": "以下贷款/抵押贷款账户已导入但未配置定期还款。设置定期还款以继续追踪贷款进度。",
     "setUpPayments": "设置还款",
-    "scheduledPaymentsConfigured": "已为 {count} 个账户{plural}配置定期还款。",
+    "scheduledPaymentsConfigured": "已为 {count} 个账户配置定期还款。",
     "viewInvestments": "查看投资",
     "viewTransactions": "查看交易",
     "importMoreFiles": "导入更多文件",
@@ -373,12 +378,13 @@
     "bondRowsWithoutSeries": "{count, plural, other {有 # 笔债券买入在没有系列的情况下导入。请在该证券的债券批次中选择系列。}}",
     "skipReasonKeptExisting": "已改为保留您现有的交易",
     "skipReasonPossibleDuplicate": "看起来与账户中已有的交易相似",
-    "duplicatesDecided": "可能重复：{merged, plural, other {# 条已合并到您现有的交易}}，{replaced, plural, other {# 条已导入并替换您原有的交易}}。"
+    "duplicatesDecided": "可能重复：{merged, plural, other {# 条已合并到您现有的交易}}，{replaced, plural, other {# 条已导入并替换您原有的交易}}。",
+    "unknownAccount": "未知"
   },
   "multiAccountReview": {
     "heading": "多账户 QIF 导入",
-    "description": "此文件包含 {accounts} 个账户{accountsPlural}、{categories} 个分类{categoriesPlural}{tagsSection}和 {transactions} 笔交易{transactionsPlural}。分类、账户{tagsCreated}和交易将自动创建。",
-    "tagsSection": "、{count} 个标签{tagsPlural}",
+    "description": "此文件包含 {accounts} 个账户、{categories} 个分类{tagsSection}和 {transactions} 笔交易。分类、账户{tagsCreated}和交易将自动创建。",
+    "tagsSection": "、{count} 个标签",
     "tagsCreated": "、标签，",
     "currencyForNewAccounts": "新账户货币",
     "dateFormat": "日期格式",
@@ -389,13 +395,14 @@
     "incomeLabel": "收入（{count}）",
     "tagsHeading": "标签（{count}）",
     "sampleDates": "示例日期：{dates}（检测为 {format}）",
-    "securitiesNotice": "此文件包含 {count} 种证券{plural}，需要在导入前进行映射。",
+    "securitiesNotice": "此文件包含 {count} 种证券，需要在导入前进行映射。",
     "nextMapSecurities": "下一步：映射证券",
     "importAll": "全部导入",
-    "transactionCount": "{count} 笔交易{plural}",
+    "transactionCount": "{count} 笔交易",
     "chooseAccountType": "选择类型",
     "accountTypeFor": "{name} 的账户类型",
-    "accountTypesNeeded": "文件未说明 {count, plural, other {# 个账户}}的类型。导入前请为每个账户选择类型。"
+    "accountTypesNeeded": "文件未说明 {count, plural, other {# 个账户}}的类型。导入前请为每个账户选择类型。",
+    "dateRange": "{start} 至 {end}"
   },
   "navigation": {
     "back": "上一步",

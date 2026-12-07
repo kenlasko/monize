@@ -298,7 +298,8 @@
       "yearly": "Anual"
     },
     "toasts": {
-      "setupComplete": "Pagos planificados configurados para {account}"
+      "setupComplete": "Pagos planificados configurados para {account}",
+      "setupFailed": "No se pudieron configurar los pagos"
     },
     "firstInstallment": "Primera cuota",
     "firstInstallmentHelp": "Esta hipoteca no tiene un pago fijo: cada cuota se calcula a partir del saldo, el tipo de interés y el periodo de amortización. Esta es la que vence el {date}, incluido cualquier capital adicional.",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "Desactivado automáticamente: la coincidencia de pagos liquida esta factura a partir del propio adeudo del banco, por lo que no debe registrarse también por sí sola.",
       "payeePatternRequired": "Introduce un patrón de beneficiario que incluya un comodín *"
+    },
+    "confidenceLevels": {
+      "high": "Alta",
+      "medium": "Media",
+      "low": "Baja"
     }
   },
   "mortgageFields": {

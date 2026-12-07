@@ -191,14 +191,18 @@
       "filterByCategory": "Filter by {name}",
       "filterByTag": "Filter by tag {name}",
       "transfer": "Transfer",
-      "transferTitle": "Transfer {direction} {name}",
+      "transferTitle": "{direction, select, to {Transfer to {name}} other {Transfer from {name}}}",
       "split": "Split",
       "uncategorized": "Uncategorized",
       "splitMore": "+{count} more",
       "filteredAmountTitle": "Filtered amount (full transaction: {amount})",
       "viewButton": "View",
       "editButton": "Edit",
-      "deleteButton": "Delete"
+      "deleteButton": "Delete",
+      "viewInAccountTitle": "Click to view in {name}",
+      "splitWithCount": "Split ({count})",
+      "overBudgetTitle": "Over budget: {percent} used ({spent} / {budgeted})",
+      "approachingLimitTitle": "Approaching limit: {percent} used ({remaining} remaining)"
     },
     "itemNamePlural": "transactions",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "another account",
     "progress": "Cash transaction {current} of {total}",
     "reconciledLegNote": "The transaction in {account} that goes with a transfer line is reconciled. Deleting it changes a completed reconciliation there."
-  }
+  },
+  "unknownAccount": "Unknown"
 }

@@ -149,7 +149,9 @@
   },
   "combobox": {
     "createOption": "Maak \"{value}\" aan",
-    "deleteOption": "\"{value}\" verwijderen"
+    "deleteOption": "\"{value}\" verwijderen",
+    "selectOrType": "Selecteer of typ...",
+    "aliasMatch": "alias: {keyword}"
   },
   "iconSelect": {
     "filter": "Zoeken...",
@@ -174,7 +176,13 @@
     "openCalculator": "Calculator openen",
     "calculator": "Calculator",
     "toggleSign": "Teken wijzigen",
-    "apply": "Toepassen"
+    "apply": "Toepassen",
+    "operators": {
+      "plus": "Plusoperator toevoegen",
+      "minus": "Minoperator toevoegen",
+      "multiply": "Vermenigvuldigingsoperator toevoegen",
+      "divide": "Delingsoperator toevoegen"
+    }
   },
   "dateInput": {
     "shortcutsTitle": "Sneltoetsen",
@@ -336,5 +344,11 @@
     },
     "title": "\"{name}\" kan niet worden verwijderd",
     "close": "Sluiten"
+  },
+  "notFoundPage": {
+    "title": "Pagina niet gevonden",
+    "description": "De pagina die je zoekt bestaat niet of is verplaatst.",
+    "goToDashboard": "Naar dashboard",
+    "signIn": "Inloggen"
   }
 }

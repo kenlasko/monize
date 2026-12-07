@@ -73,7 +73,18 @@
     "descriptionLabel": "Description (optionnel)",
     "submitCreate": "Créer la catégorie",
     "submitUpdate": "Mettre à jour la catégorie",
-    "typeTransfer": "Virement"
+    "typeTransfer": "Virement",
+    "colours": {
+      "red": "Rouge",
+      "orange": "Orange",
+      "yellow": "Jaune",
+      "green": "Vert",
+      "teal": "Sarcelle",
+      "blue": "Bleu",
+      "purple": "Violet",
+      "pink": "Rose",
+      "grey": "Gris"
+    }
   },
   "list": {
     "emptyHeading": "Aucune catégorie trouvée",

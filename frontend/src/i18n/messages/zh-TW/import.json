@@ -84,8 +84,9 @@
     "investmentLabel": "（投資）",
     "total": "總計：",
     "filesCount": "{count} 個檔案，",
-    "transactionCount": "{count} 筆交易{plural}",
-    "totalTransactionCount": "{count} 筆交易"
+    "transactionCount": "{count} 筆交易",
+    "totalTransactionCount": "{count} 筆交易",
+    "dateRange": "{start} 至 {end}"
   },
   "csvMapping": {
     "heading": "CSV 欄位對應",
@@ -228,7 +229,9 @@
     "newParentCategoryName": "新父類別名稱",
     "newParentCategoryPlaceholder": "例如：費用與收費",
     "loanPrefix": "貸款：",
-    "arrow": "→"
+    "arrow": "→",
+    "noParent": "無上層（最上層）",
+    "unknownLoanAccount": "未知"
   },
   "mapSecurities": {
     "heading": "對應證券",
@@ -311,7 +314,9 @@
     "unreadableDateFileRow": "{kind, select, qif {第 {line} 行：\"{rawDate}\"} other {交易 {line}：\"{rawDate}\"}}",
     "missingDateFileRow": "{kind, select, qif {第 {line} 行：無日期} other {交易 {line}：無日期}}",
     "unreadableDatesFileGoBack": "請在檔案中更正這些日期後重新匯入。",
-    "importButton": "匯入交易"
+    "importButton": "匯入交易",
+    "fileTransactions": "{count} 筆交易",
+    "filesTotal": "{files} 個檔案，{transactions} 筆交易"
   },
   "complete": {
     "heading": "匯入完成",
@@ -365,7 +370,7 @@
     "loanSetupHeading": "設定定期還款",
     "loanSetupDescription": "以下貸款/抵押貸款科目已匯入但尚未設定排程還款。請設定定期還款以繼續追蹤您的貸款進度。",
     "setUpPayments": "設定還款",
-    "scheduledPaymentsConfigured": "已為 {count} 個科目{plural}設定排程還款。",
+    "scheduledPaymentsConfigured": "已為 {count} 個帳戶設定排程還款。",
     "viewInvestments": "查看投資",
     "viewTransactions": "查看交易",
     "importMoreFiles": "匯入更多檔案",
@@ -373,12 +378,13 @@
     "bondRowsWithoutSeries": "{count, plural, other {有 # 筆債券買入在沒有系列的情況下匯入。請在該證券的債券批次中選擇系列。}}",
     "skipReasonKeptExisting": "已改為保留您現有的交易",
     "skipReasonPossibleDuplicate": "看起來與帳戶中已有的交易相似",
-    "duplicatesDecided": "可能重複：{merged, plural, other {# 筆已合併到您現有的交易}}，{replaced, plural, other {# 筆已匯入並取代您原有的交易}}。"
+    "duplicatesDecided": "可能重複：{merged, plural, other {# 筆已合併到您現有的交易}}，{replaced, plural, other {# 筆已匯入並取代您原有的交易}}。",
+    "unknownAccount": "未知"
   },
   "multiAccountReview": {
     "heading": "多科目 QIF 匯入",
-    "description": "此檔案包含 {accounts} 個科目{accountsPlural}、{categories} 個類別{categoriesPlural}{tagsSection}和 {transactions} 筆交易{transactionsPlural}。類別、科目{tagsCreated}和交易將自動建立。",
-    "tagsSection": "、{count} 個標籤{tagsPlural}",
+    "description": "此檔案包含 {accounts} 個帳戶、{categories} 個類別{tagsSection}和 {transactions} 筆交易。類別、帳戶{tagsCreated}和交易將自動建立。",
+    "tagsSection": "、{count} 個標籤",
     "tagsCreated": "、標籤、",
     "currencyForNewAccounts": "新科目的貨幣",
     "dateFormat": "日期格式",
@@ -389,13 +395,14 @@
     "incomeLabel": "收入（{count}）",
     "tagsHeading": "標籤（{count}）",
     "sampleDates": "範例日期：{dates}（偵測格式：{format}）",
-    "securitiesNotice": "此檔案包含 {count} 種證券{plural}，需在匯入前進行對應。",
+    "securitiesNotice": "此檔案包含 {count} 種證券，需在匯入前進行對應。",
     "nextMapSecurities": "下一步：對應證券",
     "importAll": "全部匯入",
-    "transactionCount": "{count} 筆交易{plural}",
+    "transactionCount": "{count} 筆交易",
     "chooseAccountType": "選擇類型",
     "accountTypeFor": "{name} 的科目類型",
-    "accountTypesNeeded": "檔案未說明 {count, plural, other {# 個科目}}的類型。匯入前請為每個科目選擇類型。"
+    "accountTypesNeeded": "檔案未說明 {count, plural, other {# 個科目}}的類型。匯入前請為每個科目選擇類型。",
+    "dateRange": "{start} 至 {end}"
   },
   "navigation": {
     "back": "上一步",

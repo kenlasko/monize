@@ -432,5 +432,9 @@
     "noBasis": "Escolha um favorecido e uma categoria para estimar o valor a partir do histórico de pagamentos deles.",
     "pending": "O valor é calculado a partir do histórico de pagamentos do favorecido e da categoria."
   },
-  "chargesFromSchedule": "Cada ocorrência lança as taxas, os impostos e a categoria de receita do agendamento. Edite o agendamento para alterá-los."
+  "chargesFromSchedule": "Cada ocorrência lança as taxas, os impostos e a categoria de receita do agendamento. Edite o agendamento para alterá-los.",
+  "filterChips": {
+    "unknownPayee": "Beneficiário desconhecido",
+    "unknownAccount": "Conta desconhecida"
+  }
 }

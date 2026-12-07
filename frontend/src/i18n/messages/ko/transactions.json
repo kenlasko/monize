@@ -191,14 +191,18 @@
       "filterByCategory": "{name}으로 필터링",
       "filterByTag": "태그 {name}으로 필터링",
       "transfer": "이체",
-      "transferTitle": "{name}으로(부터) {direction} 이체",
+      "transferTitle": "{direction, select, to {{name}(으)로 이체} other {{name}에서 이체}}",
       "split": "분할",
       "uncategorized": "미분류",
       "splitMore": "+{count}개 더",
       "filteredAmountTitle": "필터링된 금액 (전체 거래: {amount})",
       "viewButton": "보기",
       "editButton": "편집",
-      "deleteButton": "삭제"
+      "deleteButton": "삭제",
+      "viewInAccountTitle": "클릭하여 {name}에서 보기",
+      "splitWithCount": "분할 ({count})",
+      "overBudgetTitle": "예산 초과: {percent} 사용 ({spent} / {budgeted})",
+      "approachingLimitTitle": "한도 근접: {percent} 사용 ({remaining} 남음)"
     },
     "itemNamePlural": "거래",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "다른 계좌",
     "progress": "현금 거래 {current}/{total}",
     "reconciledLegNote": "이체 줄과 함께 삭제되는 {account}의 거래는 대사가 완료되었습니다. 삭제하면 그곳의 완료된 대사가 변경됩니다."
-  }
+  },
+  "unknownAccount": "알 수 없음"
 }

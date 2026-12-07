@@ -191,14 +191,18 @@
       "filterByCategory": "Filtra per {name}",
       "filterByTag": "Filtra per etichetta {name}",
       "transfer": "Trasferimento",
-      "transferTitle": "Trasferimento {direction} {name}",
+      "transferTitle": "{direction, select, to {Trasferimento a {name}} other {Trasferimento da {name}}}",
       "split": "Suddivisione",
       "uncategorized": "Non categorizzata",
       "splitMore": "+{count} altre",
       "filteredAmountTitle": "Importo filtrato (transazione completa: {amount})",
       "viewButton": "Visualizza",
       "editButton": "Modifica",
-      "deleteButton": "Elimina"
+      "deleteButton": "Elimina",
+      "viewInAccountTitle": "Fai clic per visualizzare in {name}",
+      "splitWithCount": "Suddivisa ({count})",
+      "overBudgetTitle": "Budget superato: {percent} utilizzato ({spent} / {budgeted})",
+      "approachingLimitTitle": "Limite vicino: {percent} utilizzato ({remaining} rimanente)"
     },
     "itemNamePlural": "transazioni",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "un altro conto",
     "progress": "Operazione in contanti {current} di {total}",
     "reconciledLegNote": "L'operazione in {account} che viene eliminata con una riga di trasferimento è riconciliata. Eliminarla modifica una riconciliazione completata in quel conto."
-  }
+  },
+  "unknownAccount": "Sconosciuto"
 }

@@ -132,7 +132,8 @@
       "aliasAdded": "takma ad eklendi",
       "sourceDeleted": "\"{name}\" silindi",
       "failed": "Alacaklılar birleştirilemedi"
-    }
+    },
+    "targetPlaceholder": "Hedef alacaklıyı seçin..."
   },
   "categoryAutoAssign": {
     "title": "Varsayılan Kategorileri Otomatik Ata",
@@ -170,7 +171,8 @@
       "backfilled": "{count, plural, one {# işlem kategorize edildi} other {# işlem kategorize edildi}}",
       "loadFailed": "Öneriler yüklenemedi",
       "applyFailed": "Kategori atamaları uygulanamadı"
-    }
+    },
+    "transactionCount": "{count, plural, one {# işlem} other {# işlem}}"
   },
   "autoMerge": {
     "title": "Alacaklıları Otomatik Birleştir",
@@ -263,7 +265,10 @@
       "deactivated": "{count, plural, one {# alacaklı devre dışı bırakıldı} other {# alacaklı devre dışı bırakıldı}}",
       "loadFailed": "Önizleme yüklenemedi",
       "deactivateFailed": "Alacaklılar devre dışı bırakılamadı"
-    }
+    },
+    "rangeMin": "6 ay",
+    "rangeMid": "5 yıl",
+    "rangeMax": "10 yıl"
   },
   "reactivate": {
     "title": "Alacaklıyı Yeniden Etkinleştir",

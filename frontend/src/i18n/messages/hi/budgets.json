@@ -211,7 +211,9 @@
       "under": "बजट गति से कम",
       "on_track": "पटरी पर",
       "over": "बजट गति से अधिक"
-    }
+    },
+    "perDay": "{amount}/दिन",
+    "perDaySuffix": "/दिन"
   },
   "wizard": {
     "steps": {
@@ -317,7 +319,13 @@
       "COMFORTABLE": "आरामदायक",
       "ON_TRACK": "पटरी पर",
       "AGGRESSIVE": "आक्रामक"
-    }
+    },
+    "groupShort": {
+      "NEED": "ज",
+      "WANT": "इ",
+      "SAVING": "ब"
+    },
+    "fixedBadge": "निश्चित"
   },
   "wizardStrategy": {
     "title": "अपना बजट कॉन्फ़िगर करें",
@@ -420,7 +428,8 @@
     "toasts": {
       "created": "बजट सफलतापूर्वक बनाया गया",
       "failed": "बजट बनाने में विफल"
-    }
+    },
+    "perMonth": "{amount}/माह"
   },
   "wizardBuckets": {
     "title": "बकेट",
@@ -582,7 +591,8 @@
         "deleteFailed": "बजट हटाने में विफल",
         "loadFailed": "बजट लोड करने में विफल",
         "periodFailed": "अवधि लोड करने में विफल"
-      }
+      },
+      "subtitle": "{strategy} बजट - {currency}"
     },
     "edit": {
       "subtitlePrefix": "संपादित करें: ",

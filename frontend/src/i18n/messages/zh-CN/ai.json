@@ -39,6 +39,11 @@
       "totalTooLarge": "附件超过总大小限制（{maxMb} MB）。",
       "unsupportedType": "{filename} 不是支持的文件类型。",
       "readFailed": "无法读取 {filename}。请重试。"
+    },
+    "thinking": {
+      "analyzing": "正在分析您的问题...",
+      "thinking": "正在思考...",
+      "tool": "正在查询{tool}..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "输入",
     "resultLabel": "结果",
     "toolFailedAriaLabel": "工具执行失败",
-    "toolSucceededAriaLabel": "工具执行成功"
+    "toolSucceededAriaLabel": "工具执行成功",
+    "tools": {
+      "list_transactions": "交易",
+      "list_accounts": "账户",
+      "list_investment_transactions": "投资交易",
+      "compare_periods": "期间比较",
+      "get_budget_status": "预算状态",
+      "calculate": "计算",
+      "render_chart": "图表",
+      "manage_transactions": "管理交易",
+      "categorize_transaction": "交易分类",
+      "manage_payees": "管理收款人",
+      "manage_securities": "管理证券",
+      "lookup_securities": "查询证券"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "创建此交易？",

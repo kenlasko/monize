@@ -149,7 +149,9 @@
   },
   "combobox": {
     "createOption": "Tạo \"{value}\"",
-    "deleteOption": "Xóa \"{value}\""
+    "deleteOption": "Xóa \"{value}\"",
+    "selectOrType": "Chọn hoặc nhập...",
+    "aliasMatch": "bí danh: {keyword}"
   },
   "iconSelect": {
     "filter": "Tìm kiếm...",
@@ -174,7 +176,13 @@
     "openCalculator": "Mở máy tính",
     "calculator": "Máy tính",
     "toggleSign": "Đổi dấu",
-    "apply": "Áp dụng"
+    "apply": "Áp dụng",
+    "operators": {
+      "plus": "Thêm toán tử cộng",
+      "minus": "Thêm toán tử trừ",
+      "multiply": "Thêm toán tử nhân",
+      "divide": "Thêm toán tử chia"
+    }
   },
   "dateInput": {
     "shortcutsTitle": "Phím tắt bàn phím",
@@ -336,5 +344,11 @@
     },
     "title": "Không thể xóa \"{name}\"",
     "close": "Đóng"
+  },
+  "notFoundPage": {
+    "title": "Không tìm thấy trang",
+    "description": "Trang bạn đang tìm không tồn tại hoặc đã được di chuyển.",
+    "goToDashboard": "Đi tới Bảng điều khiển",
+    "signIn": "Đăng nhập"
   }
 }

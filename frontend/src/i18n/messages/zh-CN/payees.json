@@ -132,7 +132,8 @@
       "aliasAdded": "别名已添加",
       "sourceDeleted": "\"{name}\"已删除",
       "failed": "合并收款人失败"
-    }
+    },
+    "targetPlaceholder": "选择目标收款人..."
   },
   "categoryAutoAssign": {
     "title": "自动分配默认分类",
@@ -170,7 +171,8 @@
       "backfilled": "{count, plural, one {已分类 # 笔交易} other {已分类 # 笔交易}}",
       "loadFailed": "加载建议失败",
       "applyFailed": "应用分类分配失败"
-    }
+    },
+    "transactionCount": "{count} 笔交易"
   },
   "autoMerge": {
     "title": "自动合并收款人",
@@ -263,7 +265,10 @@
       "deactivated": "{count, plural, one {已停用 # 个收款人} other {已停用 # 个收款人}}",
       "loadFailed": "加载预览失败",
       "deactivateFailed": "停用收款人失败"
-    }
+    },
+    "rangeMin": "6个月",
+    "rangeMid": "5年",
+    "rangeMax": "10年"
   },
   "reactivate": {
     "title": "重新激活收款人",

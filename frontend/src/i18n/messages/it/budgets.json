@@ -211,7 +211,9 @@
       "under": "Sotto il ritmo del budget",
       "on_track": "In linea",
       "over": "Oltre il ritmo del budget"
-    }
+    },
+    "perDay": "{amount}/giorno",
+    "perDaySuffix": "/giorno"
   },
   "wizard": {
     "steps": {
@@ -317,7 +319,13 @@
       "COMFORTABLE": "Comodo",
       "ON_TRACK": "In linea",
       "AGGRESSIVE": "Aggressivo"
-    }
+    },
+    "groupShort": {
+      "NEED": "N",
+      "WANT": "D",
+      "SAVING": "R"
+    },
+    "fixedBadge": "Fisso"
   },
   "wizardStrategy": {
     "title": "Configura il tuo budget",
@@ -420,7 +428,8 @@
     "toasts": {
       "created": "Budget creato con successo",
       "failed": "Impossibile creare il budget"
-    }
+    },
+    "perMonth": "{amount}/mese"
   },
   "wizardBuckets": {
     "title": "Buste",
@@ -582,7 +591,8 @@
         "deleteFailed": "Impossibile eliminare il budget",
         "loadFailed": "Impossibile caricare il budget",
         "periodFailed": "Impossibile caricare il periodo"
-      }
+      },
+      "subtitle": "Budget {strategy} - {currency}"
     },
     "edit": {
       "subtitlePrefix": "Modifica: ",

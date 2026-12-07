@@ -211,7 +211,9 @@
       "under": "예산 진도 미달",
       "on_track": "진도 적절",
       "over": "예산 진도 초과"
-    }
+    },
+    "perDay": "{amount}/일",
+    "perDaySuffix": "/일"
   },
   "wizard": {
     "steps": {
@@ -317,7 +319,13 @@
       "COMFORTABLE": "여유",
       "ON_TRACK": "적정",
       "AGGRESSIVE": "적극"
-    }
+    },
+    "groupShort": {
+      "NEED": "필",
+      "WANT": "선",
+      "SAVING": "저"
+    },
+    "fixedBadge": "고정"
   },
   "wizardStrategy": {
     "title": "예산 구성",
@@ -420,7 +428,8 @@
     "toasts": {
       "created": "예산이 성공적으로 만들어졌습니다",
       "failed": "예산 만들기에 실패했습니다"
-    }
+    },
+    "perMonth": "{amount}/월"
   },
   "wizardBuckets": {
     "title": "버킷",
@@ -582,7 +591,8 @@
         "deleteFailed": "예산 삭제에 실패했습니다",
         "loadFailed": "예산 로드에 실패했습니다",
         "periodFailed": "기간 로드에 실패했습니다"
-      }
+      },
+      "subtitle": "{strategy} 예산 - {currency}"
     },
     "edit": {
       "subtitlePrefix": "편집: ",

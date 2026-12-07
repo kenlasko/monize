@@ -191,14 +191,18 @@
       "filterByCategory": "Фільтрувати за {name}",
       "filterByTag": "Фільтрувати за тегом {name}",
       "transfer": "Переказ",
-      "transferTitle": "Переказ {direction} {name}",
+      "transferTitle": "{direction, select, to {Переказ на {name}} other {Переказ з {name}}}",
       "split": "Розподіл",
       "uncategorized": "Без категорії",
       "splitMore": "+{count} ще",
       "filteredAmountTitle": "Відфільтрована сума (повна транзакція: {amount})",
       "viewButton": "Переглянути",
       "editButton": "Редагувати",
-      "deleteButton": "Видалити"
+      "deleteButton": "Видалити",
+      "viewInAccountTitle": "Натисніть, щоб переглянути в {name}",
+      "splitWithCount": "Розподіл ({count})",
+      "overBudgetTitle": "Перевищення бюджету: використано {percent} ({spent} / {budgeted})",
+      "approachingLimitTitle": "Наближення до ліміту: використано {percent} (залишилось {remaining})"
     },
     "itemNamePlural": "транзакцій",
     "folio": {
@@ -957,5 +961,6 @@
     "otherAccount": "іншим рахунком",
     "progress": "Грошова операція {current} з {total}",
     "reconciledLegNote": "Операція на рахунку {account}, що видаляється разом із рядком переказу, звірена. Її видалення змінює завершену звірку на цьому рахунку."
-  }
+  },
+  "unknownAccount": "Невідомо"
 }
