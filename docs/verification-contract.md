@@ -415,7 +415,7 @@ Every required test must be reachable by a named job. The jobs that exist in
 | `Frontend Lint & Type Check` | eslint, tsc | frontend conventions |
 | `Schema vs Migrations Drift` | `scripts/verify-schema.sh` | migration replay is a no-op on `schema.sql` |
 | `E2E Tests (shard N/4)` | Playwright, 4 shards | user-visible outcomes, browser cache state |
-| `Lighthouse audit` | Lighthouse CI | accessibility and performance budgets |
+| `Lighthouse audit` | Lighthouse CI on applicable pull requests, using the shared `test-images` artifact | accessibility and performance budgets |
 
 Two structural points about this table:
 
