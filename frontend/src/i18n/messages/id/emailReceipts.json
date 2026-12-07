@@ -96,7 +96,9 @@
       "autoApplyLabel": "Terapkan usulan secara otomatis",
       "autoApplyHelp": "Nonaktif secara default. Usulan yang kategori itemnya dipilih oleh AI selalu menunggu persetujuan Anda. Usulan diterapkan tanpa bertanya hanya jika semua hal berikut terpenuhi: profil yang disetujui membaca seluruh surel, transaksi ditemukan lewat nomor pesanan atau referensi, atau lewat jumlah dan penerima yang persis sama, dengan satu kandidat saja, dan usulan itu pas sampai ke sen. Konfirmasi perdagangan dicatat tanpa bertanya hanya jika profil perdagangannya sudah disetujui, profil itu membaca seluruh perdagangan, harganya cocok dengan jumlah saham dan total (dividen tunai yang hanya menyebut jumlahnya tidak memiliki apa pun untuk diperiksa), dan akun Anda belum memuat perdagangan yang sama. Semua yang lain menunggu persetujuan Anda.",
       "profileLimitLabel": "Hitung usulan profil dalam batas harian AI",
-      "profileLimitHelp": "Aktif secara default: perubahan yang diusulkan profil dari sebuah surel dihitung dalam batas harian perubahan yang diusulkan AI, seperti usulan AI lainnya. Nonaktifkan bila satu kelompok besar surel tersimpan akan menghabiskan batas. Hanya usulan dari profil yang dikecualikan; setiap usulan tetap menunggu persetujuan Anda."
+      "profileLimitHelp": "Aktif secara default: perubahan yang diusulkan profil dari sebuah surel dihitung dalam batas harian perubahan yang diusulkan AI, seperti usulan AI lainnya. Nonaktifkan bila satu kelompok besar surel tersimpan akan menghabiskan batas. Hanya usulan dari profil yang dikecualikan; setiap usulan tetap menunggu persetujuan Anda.",
+      "attachPdfsLabel": "Lampirkan struk PDF ke transaksi setelah disetujui",
+      "attachPdfsHelp": "Aktif secara bawaan: setelah Anda menyetujui usulan sebuah email, PDF yang dibawanya (faktur, konfirmasi pesanan) dibaca lagi dari kotak surat dan dilampirkan ke transaksi. Hanya email yang dibaca selama ini aktif yang dilampirkan; menonaktifkannya tidak melampirkan apa pun yang baru."
     },
     "status": {
       "lastPolled": "Pemeriksaan terakhir",
@@ -1096,7 +1098,24 @@
     "aiTradeHeading": "Transaksi yang diusulkan agen AI",
     "aiTradeReader": "Tidak ada: agen AI membacanya sebagai transaksi",
     "noAiTradeTransaction": "Belum ada: transaksi dicatat saat Anda menyetujui usulan agen AI.",
-    "tradeProposalHeading": "Yang akan dicatat oleh usulannya"
+    "tradeProposalHeading": "Yang akan dicatat oleh usulannya",
+    "pdfs": {
+      "heading": "Lampiran PDF",
+      "beforeApproval": "{count, plural, other {Email ini membawa # PDF. PDF dilampirkan ke transaksi setelah Anda menyetujui usulannya.}}",
+      "waiting": "{count, plural, other {Menunggu kotak surat: # PDF dari email ini dilampirkan ke transaksi pada pemeriksaan kotak surat berikutnya.}}",
+      "attached": "{count, plural, other {# PDF dari email ini sudah dilampirkan ke transaksi.}}",
+      "reasons": {
+        "attachment_cap": "Tidak semua PDF dilampirkan: transaksi sudah memiliki lampiran sebanyak yang dapat ditampungnya. Hapus salah satu lampirannya, lalu tekan Lampirkan lagi.",
+        "part_rejected": "Tidak semua PDF dilampirkan: sebuah file lebih dari 10 MB, bukan PDF, atau tidak lagi cocok dengan email seperti saat pertama dibaca. Unduh dari email dan lampirkan ke transaksi secara manual.",
+        "message_gone": "Email tidak lagi ada di kotak surat (dihapus atau dipindahkan), jadi PDF-nya tidak dapat dibaca lagi. Unduh dari email dan lampirkan ke transaksi secara manual, atau kembalikan email itu dan tekan Lampirkan lagi.",
+        "mailbox_unreachable": "Kotak surat tidak dapat dijangkau setelah beberapa percobaan, jadi PDF tidak dilampirkan. Periksa koneksi kotak surat, lalu tekan Lampirkan lagi."
+      },
+      "reasonUnknown": "Tidak semua PDF dilampirkan ({reason}).",
+      "attachAgain": "Lampirkan lagi",
+      "attachRan": "Kotak surat telah dibaca lagi; email ini menampilkan hasilnya.",
+      "attachBusy": "Kotak surat sedang diperiksa; PDF dilampirkan setelah pemeriksaan itu selesai.",
+      "attachFailed": "PDF tidak dapat dilampirkan lagi."
+    }
   },
   "picker": {
     "heading": "Pilih transaksi",

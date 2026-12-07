@@ -82,5 +82,6 @@
     "pageCount": "{count, plural, other {# trang}}",
     "page": "Trang {page} / {total}",
     "open": "Xem trước {name}"
-  }
+  },
+  "fromEmail": "Từ email: {subject}"
 }

@@ -522,7 +522,9 @@
     "tradeAccountedFor": "Questa email corrisponde già a una transazione di investimento, quindi non viene riletta.",
     "tradeLinkedElsewhere": "Un'altra email corrisponde già a quella transazione.",
     "parserAccountNotFound": "Un conto indicato in questo profilo delle operazioni non è uno dei tuoi conti di intermediazione aperti.",
-    "generateSamplesForKind": "Un profilo di ricevute si genera da samples (ogni email con la transazione che ha pagato); un profilo delle operazioni da tradeReceiptIds. Invia quello del tipo scelto, non l'altro."
+    "generateSamplesForKind": "Un profilo di ricevute si genera da samples (ogni email con la transazione che ha pagato); un profilo delle operazioni da tradeReceiptIds. Invia quello del tipo scelto, non l'altro.",
+    "noPdfParts": "Questa email non ha alcun PDF da allegare.",
+    "attachNotApplied": "Approva la proposta di questa email prima di allegarne i PDF."
   },
   "emergencyAccess": {
     "smtpNotConfigured": "L'email non è configurata. L'accesso di emergenza non può essere abilitato finché SMTP non è configurato.",

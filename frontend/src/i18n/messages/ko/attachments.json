@@ -82,5 +82,6 @@
     "pageCount": "{count, plural, other {#페이지}}",
     "page": "{total}페이지 중 {page}페이지",
     "open": "{name} 미리보기"
-  }
+  },
+  "fromEmail": "이메일에서: {subject}"
 }

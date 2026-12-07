@@ -522,7 +522,9 @@
     "tradeAccountedFor": "이 이메일은 이미 투자 거래에 대응되므로 다시 읽지 않습니다.",
     "tradeLinkedElsewhere": "다른 이메일이 이미 해당 거래에 대응됩니다.",
     "parserAccountNotFound": "이 거래 프로필에 지정된 계좌가 열려 있는 증권 계좌가 아닙니다.",
-    "generateSamplesForKind": "영수증 프로필은 samples(각 이메일과 그 이메일이 결제한 거래)로, 거래 프로필은 tradeReceiptIds로 생성됩니다. 종류에 맞는 것만 보내고 다른 것은 보내지 마세요."
+    "generateSamplesForKind": "영수증 프로필은 samples(각 이메일과 그 이메일이 결제한 거래)로, 거래 프로필은 tradeReceiptIds로 생성됩니다. 종류에 맞는 것만 보내고 다른 것은 보내지 마세요.",
+    "noPdfParts": "이 이메일에는 첨부할 PDF가 없습니다.",
+    "attachNotApplied": "PDF를 첨부하기 전에 이 이메일의 제안을 승인하세요."
   },
   "emergencyAccess": {
     "smtpNotConfigured": "이메일이 구성되지 않았습니다. SMTP가 설정될 때까지 긴급 접근을 활성화할 수 없습니다.",

@@ -82,5 +82,6 @@
     "pageCount": "{count, plural, other {# 頁}}",
     "page": "第 {page} 頁，共 {total} 頁",
     "open": "預覽 {name}"
-  }
+  },
+  "fromEmail": "來自郵件：{subject}"
 }

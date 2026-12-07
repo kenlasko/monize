@@ -96,7 +96,9 @@
       "autoApplyLabel": "Aplicar propostas automaticamente",
       "autoApplyHelp": "Desativado por predefinição. Uma proposta cujas categorias dos artigos foram escolhidas pela IA aguarda sempre a sua aprovação. Uma proposta só é aplicada sem perguntar quando todas estas condições se verificam: um perfil aprovado leu o e-mail inteiro, a transação foi encontrada por um número de encomenda, por uma referência ou pelo montante e beneficiário exatos com um único candidato, e a proposta soma ao cêntimo. Uma confirmação de negociação só é registada sem perguntar quando o seu perfil de negociações está aprovado, leu a negociação inteira, o preço bate certo com as unidades e o total (um dividendo em dinheiro que indica apenas o seu montante não tem nada a verificar), e as suas contas ainda não contêm uma negociação igual. Tudo o resto aguarda a sua aprovação.",
       "profileLimitLabel": "Contar as propostas dos perfis para o limite diário de IA",
-      "profileLimitHelp": "Ativado por predefinição: uma alteração que um perfil propõe a partir de um e-mail conta para o limite diário de alterações propostas pela IA, como qualquer outra proposta da IA. Desative quando um grande lote de e-mails guardados esgotaria de outro modo o limite. Só as propostas dos perfis estão isentas; todas as propostas continuam a aguardar a sua aprovação."
+      "profileLimitHelp": "Ativado por predefinição: uma alteração que um perfil propõe a partir de um e-mail conta para o limite diário de alterações propostas pela IA, como qualquer outra proposta da IA. Desative quando um grande lote de e-mails guardados esgotaria de outro modo o limite. Só as propostas dos perfis estão isentas; todas as propostas continuam a aguardar a sua aprovação.",
+      "attachPdfsLabel": "Anexar os recibos PDF à transação após a aprovação",
+      "attachPdfsHelp": "Ativado por predefinição: depois de aprovar a proposta de um email, os PDF que este contém (uma fatura, uma confirmação de encomenda) são lidos novamente da caixa de correio e anexados à transação. Só são anexados os emails lidos enquanto isto está ativado; desativá-lo não anexa nada de novo."
     },
     "status": {
       "lastPolled": "Última consulta",
@@ -1096,7 +1098,24 @@
     "aiTradeHeading": "Operação proposta pelo agente de IA",
     "aiTradeReader": "Nenhum: o agente de IA lê-a como uma operação",
     "noAiTradeTransaction": "Nenhuma ainda: a operação é registada quando aprovar a proposta do agente de IA.",
-    "tradeProposalHeading": "O que a proposta registaria"
+    "tradeProposalHeading": "O que a proposta registaria",
+    "pdfs": {
+      "heading": "Anexos PDF",
+      "beforeApproval": "{count, plural, one {Este email contém # PDF. É anexado à transação quando aprovar a proposta.} other {Este email contém # PDF. São anexados à transação quando aprovar a proposta.}}",
+      "waiting": "{count, plural, one {A aguardar a caixa de correio: o PDF do email é anexado à transação na próxima verificação da caixa de correio.} other {A aguardar a caixa de correio: os # PDF do email são anexados à transação na próxima verificação da caixa de correio.}}",
+      "attached": "{count, plural, one {O PDF do email está anexado à transação.} other {Os # PDF do email estão anexados à transação.}}",
+      "reasons": {
+        "attachment_cap": "Nem todos os PDF foram anexados: a transação já tem tantos anexos quantos consegue conter. Remova um dos anexos e prima Anexar novamente.",
+        "part_rejected": "Nem todos os PDF foram anexados: um ficheiro tinha mais de 10 MB, não era um PDF ou já não correspondia ao email tal como foi lido da primeira vez. Transfira-o do email e anexe-o manualmente à transação.",
+        "message_gone": "O email já não está na caixa de correio (eliminado ou movido), pelo que os PDF não puderam ser lidos novamente. Transfira-os do email e anexe-os manualmente à transação, ou reponha o email e prima Anexar novamente.",
+        "mailbox_unreachable": "Não foi possível aceder à caixa de correio após várias tentativas, pelo que os PDF não foram anexados. Verifique a ligação da caixa de correio e prima Anexar novamente."
+      },
+      "reasonUnknown": "Nem todos os PDF foram anexados ({reason}).",
+      "attachAgain": "Anexar novamente",
+      "attachRan": "A caixa de correio foi lida novamente; este email mostra o resultado.",
+      "attachBusy": "A caixa de correio está a ser verificada neste momento; os PDF são anexados quando essa verificação terminar.",
+      "attachFailed": "Não foi possível anexar novamente os PDF."
+    }
   },
   "picker": {
     "heading": "Escolha a transação",

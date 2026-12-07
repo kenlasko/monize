@@ -96,7 +96,9 @@
       "autoApplyLabel": "Vorschläge automatisch anwenden",
       "autoApplyHelp": "Standardmäßig aus. Ein Vorschlag, dessen Artikelkategorien die KI gewählt hat, wartet immer auf Ihre Freigabe. Ein Vorschlag wird nur dann ohne Nachfrage angewendet, wenn alles Folgende zutrifft: Ein freigegebenes Profil hat die ganze E-Mail gelesen, die Buchung wurde über eine Bestellnummer oder eine Referenz gefunden oder über genauen Betrag und Empfänger, mit genau einem Kandidaten, und der Vorschlag geht auf den Cent auf. Eine Handelsbestätigung wird nur dann ohne Nachfrage gebucht, wenn ihr Handelsprofil freigegeben ist, es den ganzen Handel gelesen hat, der Kurs zu den Anteilen und der Summe passt (eine Bardividende, die nur ihren Betrag nennt, hat nichts zu prüfen) und deine Konten noch keinen passenden Handel enthalten. Alles andere wartet auf deine Freigabe.",
       "profileLimitLabel": "Vorschläge von Profilen auf das tägliche KI-Limit anrechnen",
-      "profileLimitHelp": "Standardmäßig an: Eine Änderung, die ein Profil aus einer E-Mail vorschlägt, zählt wie jeder andere KI-Vorschlag zum Tageslimit KI-vorgeschlagener Änderungen. Schalte es aus, wenn ein großer Stapel gespeicherter E-Mails das Limit sonst aufbrauchen würde. Nur Vorschläge von Profilen sind ausgenommen; jeder Vorschlag wartet weiterhin auf deine Freigabe."
+      "profileLimitHelp": "Standardmäßig an: Eine Änderung, die ein Profil aus einer E-Mail vorschlägt, zählt wie jeder andere KI-Vorschlag zum Tageslimit KI-vorgeschlagener Änderungen. Schalte es aus, wenn ein großer Stapel gespeicherter E-Mails das Limit sonst aufbrauchen würde. Nur Vorschläge von Profilen sind ausgenommen; jeder Vorschlag wartet weiterhin auf deine Freigabe.",
+      "attachPdfsLabel": "PDF-Belege nach der Genehmigung an die Buchung anhängen",
+      "attachPdfsHelp": "Standardmäßig an: Sobald Sie den Vorschlag einer E-Mail genehmigen, werden die enthaltenen PDFs (eine Rechnung, eine Bestellbestätigung) erneut aus dem Postfach gelesen und an die Buchung angehängt. Angehängt werden nur E-Mails, die gelesen wurden, während dies an ist; ausschalten hängt nichts Neues mehr an."
     },
     "status": {
       "lastPolled": "Letzter Abruf",
@@ -1096,7 +1098,24 @@
     "aiTradeHeading": "Vom KI-Agenten vorgeschlagener Handel",
     "aiTradeReader": "Keins: Der KI-Agent liest sie als Handel",
     "noAiTradeTransaction": "Noch keine: Der Trade wird gebucht, wenn du den Vorschlag des KI-Agenten freigibst.",
-    "tradeProposalHeading": "Was der Vorschlag buchen würde"
+    "tradeProposalHeading": "Was der Vorschlag buchen würde",
+    "pdfs": {
+      "heading": "PDF-Anhänge",
+      "beforeApproval": "{count, plural, one {Diese E-Mail enthält # PDF. Es wird an die Buchung angehängt, sobald Sie den Vorschlag genehmigen.} other {Diese E-Mail enthält # PDFs. Sie werden an die Buchung angehängt, sobald Sie den Vorschlag genehmigen.}}",
+      "waiting": "{count, plural, one {Warten auf das Postfach: Das PDF der E-Mail wird bei der nächsten Abfrage des Postfachs an die Buchung angehängt.} other {Warten auf das Postfach: Die # PDFs der E-Mail werden bei der nächsten Abfrage des Postfachs an die Buchung angehängt.}}",
+      "attached": "{count, plural, one {Das PDF der E-Mail ist an die Buchung angehängt.} other {Die # PDFs der E-Mail sind an die Buchung angehängt.}}",
+      "reasons": {
+        "attachment_cap": "Nicht alle PDFs wurden angehängt: Die Buchung hat bereits so viele Anhänge, wie sie aufnehmen kann. Entfernen Sie einen ihrer Anhänge und klicken Sie dann auf Erneut anhängen.",
+        "part_rejected": "Nicht alle PDFs wurden angehängt: Eine Datei war größer als 10 MB, war kein PDF oder stimmte nicht mehr mit der E-Mail überein, wie sie zuerst gelesen wurde. Laden Sie sie aus der E-Mail herunter und hängen Sie sie von Hand an die Buchung an.",
+        "message_gone": "Die E-Mail ist nicht mehr im Postfach (gelöscht oder verschoben), daher konnten ihre PDFs nicht erneut gelesen werden. Laden Sie sie aus der E-Mail herunter und hängen Sie sie von Hand an die Buchung an, oder legen Sie die E-Mail zurück und klicken Sie auf Erneut anhängen.",
+        "mailbox_unreachable": "Das Postfach war nach mehreren Versuchen nicht erreichbar, daher wurden die PDFs nicht angehängt. Prüfen Sie die Verbindung des Postfachs und klicken Sie dann auf Erneut anhängen."
+      },
+      "reasonUnknown": "Nicht alle PDFs wurden angehängt ({reason}).",
+      "attachAgain": "Erneut anhängen",
+      "attachRan": "Das Postfach wurde erneut gelesen; diese E-Mail zeigt das Ergebnis.",
+      "attachBusy": "Das Postfach wird gerade abgefragt; die PDFs werden angehängt, sobald diese Abfrage fertig ist.",
+      "attachFailed": "Die PDFs konnten nicht erneut angehängt werden."
+    }
   },
   "picker": {
     "heading": "Buchung auswählen",

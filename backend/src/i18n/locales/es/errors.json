@@ -522,7 +522,9 @@
     "tradeAccountedFor": "Este correo ya corresponde a una transacción de inversión, así que no se vuelve a leer.",
     "tradeLinkedElsewhere": "Otro correo ya corresponde a esa transacción.",
     "parserAccountNotFound": "Una cuenta indicada en este perfil de operaciones no es una de tus cuentas de corretaje abiertas.",
-    "generateSamplesForKind": "Un perfil de recibos se genera a partir de samples (cada correo con la transacción que pagó); un perfil de operaciones, a partir de tradeReceiptIds. Envía el que corresponde al tipo, y no el otro."
+    "generateSamplesForKind": "Un perfil de recibos se genera a partir de samples (cada correo con la transacción que pagó); un perfil de operaciones, a partir de tradeReceiptIds. Envía el que corresponde al tipo, y no el otro.",
+    "noPdfParts": "Este correo no tiene ningún PDF que adjuntar.",
+    "attachNotApplied": "Aprueba la propuesta de este correo antes de adjuntar sus PDF."
   },
   "emergencyAccess": {
     "smtpNotConfigured": "El correo electrónico no está configurado. El acceso de emergencia no puede habilitarse hasta que se configure SMTP.",

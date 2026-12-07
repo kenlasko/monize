@@ -96,7 +96,9 @@
       "autoApplyLabel": "Appliquer les propositions automatiquement",
       "autoApplyHelp": "Désactivé par défaut. Une proposition dont l'IA a choisi les catégories d'articles attend toujours votre approbation. Une proposition est appliquée sans demander uniquement lorsque toutes ces conditions sont réunies : un profil approuvé a lu l'e-mail en entier, la transaction a été trouvée par un numéro de commande ou une référence, ou par montant et bénéficiaire exacts, avec un seul candidat, et la proposition tombe juste au centime. Une confirmation d'opération est enregistrée sans demander uniquement lorsque son profil d'opérations est approuvé, qu'il a lu l'opération en entier, que le prix correspond aux parts et au total (un dividende en espèces qui n'indique que son montant n'a rien à vérifier), et que vos comptes ne contiennent pas déjà une opération identique. Tout le reste attend votre approbation.",
       "profileLimitLabel": "Compter les propositions des profils dans la limite quotidienne de l'IA",
-      "profileLimitHelp": "Activé par défaut : une modification qu'un profil propose à partir d'un e-mail compte dans la limite quotidienne de modifications proposées par l'IA, comme toute autre proposition de l'IA. Désactivez-le quand un gros lot d'e-mails enregistrés épuiserait la limite. Seules les propositions issues de profils sont exemptées ; chaque proposition attend toujours votre approbation."
+      "profileLimitHelp": "Activé par défaut : une modification qu'un profil propose à partir d'un e-mail compte dans la limite quotidienne de modifications proposées par l'IA, comme toute autre proposition de l'IA. Désactivez-le quand un gros lot d'e-mails enregistrés épuiserait la limite. Seules les propositions issues de profils sont exemptées ; chaque proposition attend toujours votre approbation.",
+      "attachPdfsLabel": "Joindre les reçus PDF à la transaction après approbation",
+      "attachPdfsHelp": "Activé par défaut : une fois la proposition d'un e-mail approuvée, ses PDF (une facture, une confirmation de commande) sont relus dans la boîte aux lettres et joints à la transaction. Seuls les e-mails lus pendant que ce réglage est activé sont joints ; le désactiver ne joint plus rien de nouveau."
     },
     "status": {
       "lastPolled": "Dernière relève",
@@ -1096,7 +1098,24 @@
     "aiTradeHeading": "Opération proposée par l'agent IA",
     "aiTradeReader": "Aucun : l'agent IA la lit comme une opération",
     "noAiTradeTransaction": "Aucune pour l'instant : l'opération est enregistrée quand vous approuvez la proposition de l'agent IA.",
-    "tradeProposalHeading": "Ce que sa proposition enregistrerait"
+    "tradeProposalHeading": "Ce que sa proposition enregistrerait",
+    "pdfs": {
+      "heading": "Pièces jointes PDF",
+      "beforeApproval": "{count, plural, one {Cet e-mail contient # PDF. Il est joint à la transaction dès que vous approuvez la proposition.} other {Cet e-mail contient # PDF. Ils sont joints à la transaction dès que vous approuvez la proposition.}}",
+      "waiting": "{count, plural, one {En attente de la boîte aux lettres : le PDF de l'e-mail est joint à la transaction lors de la prochaine relève.} other {En attente de la boîte aux lettres : les # PDF de l'e-mail sont joints à la transaction lors de la prochaine relève.}}",
+      "attached": "{count, plural, one {Le PDF de l'e-mail est joint à la transaction.} other {Les # PDF de l'e-mail sont joints à la transaction.}}",
+      "reasons": {
+        "attachment_cap": "Tous les PDF n'ont pas été joints : la transaction a déjà autant de pièces jointes qu'elle peut en contenir. Retirez l'une de ses pièces jointes, puis cliquez sur Joindre à nouveau.",
+        "part_rejected": "Tous les PDF n'ont pas été joints : un fichier dépassait 10 Mo, n'était pas un PDF ou ne correspondait plus à l'e-mail tel qu'il a été lu la première fois. Téléchargez-le depuis l'e-mail et joignez-le vous-même à la transaction.",
+        "message_gone": "L'e-mail n'est plus dans la boîte aux lettres (supprimé ou déplacé), ses PDF n'ont donc pas pu être relus. Téléchargez-les depuis l'e-mail et joignez-les vous-même à la transaction, ou remettez l'e-mail en place et cliquez sur Joindre à nouveau.",
+        "mailbox_unreachable": "La boîte aux lettres est restée injoignable après plusieurs tentatives, les PDF n'ont donc pas été joints. Vérifiez la connexion de la boîte aux lettres, puis cliquez sur Joindre à nouveau."
+      },
+      "reasonUnknown": "Tous les PDF n'ont pas été joints ({reason}).",
+      "attachAgain": "Joindre à nouveau",
+      "attachRan": "La boîte aux lettres a été relue ; cet e-mail indique le résultat.",
+      "attachBusy": "La boîte aux lettres est en cours de relève ; les PDF sont joints quand elle se termine.",
+      "attachFailed": "Les PDF n'ont pas pu être joints à nouveau."
+    }
   },
   "picker": {
     "heading": "Choisir la transaction",

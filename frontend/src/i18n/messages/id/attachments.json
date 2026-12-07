@@ -82,5 +82,6 @@
     "pageCount": "{count, plural, other {# halaman}}",
     "page": "Halaman {page} dari {total}",
     "open": "Pratinjau {name}"
-  }
+  },
+  "fromEmail": "Dari email: {subject}"
 }

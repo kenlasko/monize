@@ -522,7 +522,9 @@
     "tradeAccountedFor": "Deze e-mail hoort al bij een beleggingstransactie en wordt daarom niet opnieuw gelezen.",
     "tradeLinkedElsewhere": "Een andere e-mail hoort al bij die transactie.",
     "parserAccountNotFound": "Een rekening die in dit transactieprofiel staat, is geen van je open beleggingsrekeningen.",
-    "generateSamplesForKind": "Een bonprofiel wordt gemaakt uit samples (elke e-mail met de transactie die hij betaalde), een transactieprofiel uit tradeReceiptIds. Stuur het veld dat bij de soort hoort, en niet het andere."
+    "generateSamplesForKind": "Een bonprofiel wordt gemaakt uit samples (elke e-mail met de transactie die hij betaalde), een transactieprofiel uit tradeReceiptIds. Stuur het veld dat bij de soort hoort, en niet het andere.",
+    "noPdfParts": "Deze e-mail heeft geen pdf om toe te voegen.",
+    "attachNotApplied": "Keur het voorstel van deze e-mail goed voordat u de pdf's toevoegt."
   },
   "emergencyAccess": {
     "smtpNotConfigured": "E-mail is niet geconfigureerd. Noodtoegang kan pas worden ingeschakeld als SMTP is ingesteld.",

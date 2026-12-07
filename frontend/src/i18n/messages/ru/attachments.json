@@ -82,5 +82,6 @@
     "pageCount": "{count, plural, one {# страница} few {# страницы} many {# страниц} other {# страницы}}",
     "page": "Страница {page} из {total}",
     "open": "Предпросмотр {name}"
-  }
+  },
+  "fromEmail": "Из письма: {subject}"
 }

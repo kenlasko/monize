@@ -82,5 +82,6 @@
     "pageCount": "{count, plural, one {# sayfa} other {# sayfa}}",
     "page": "Sayfa {page} / {total}",
     "open": "{name} önizlemesi"
-  }
+  },
+  "fromEmail": "E-postadan: {subject}"
 }

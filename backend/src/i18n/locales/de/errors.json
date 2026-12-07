@@ -522,7 +522,9 @@
     "tradeAccountedFor": "Diese E-Mail steht bereits für eine Investmenttransaktion und wird daher nicht erneut gelesen.",
     "tradeLinkedElsewhere": "Eine andere E-Mail steht bereits für diese Transaktion.",
     "parserAccountNotFound": "Ein in diesem Handelsprofil genanntes Konto ist keines deiner offenen Depotkonten.",
-    "generateSamplesForKind": "Ein Belegprofil wird aus samples erzeugt (jede E-Mail mit der Transaktion, die sie bezahlt hat), ein Handelsprofil aus tradeReceiptIds. Sende das passende Feld für die Art und nicht das andere."
+    "generateSamplesForKind": "Ein Belegprofil wird aus samples erzeugt (jede E-Mail mit der Transaktion, die sie bezahlt hat), ein Handelsprofil aus tradeReceiptIds. Sende das passende Feld für die Art und nicht das andere.",
+    "noPdfParts": "Diese E-Mail enthält kein PDF zum Anhängen.",
+    "attachNotApplied": "Genehmigen Sie den Vorschlag dieser E-Mail, bevor Sie ihre PDFs anhängen."
   },
   "emergencyAccess": {
     "smtpNotConfigured": "E-Mail ist nicht konfiguriert. Notfallzugriff kann erst aktiviert werden, wenn SMTP eingerichtet ist.",

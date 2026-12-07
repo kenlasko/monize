@@ -522,7 +522,9 @@
     "tradeAccountedFor": "Ce courriel correspond déjà à une opération de placement ; il n'est donc pas relu.",
     "tradeLinkedElsewhere": "Un autre courriel correspond déjà à cette opération.",
     "parserAccountNotFound": "Un compte nommé dans ce profil d'opérations n'est pas l'un de vos comptes de courtage ouverts.",
-    "generateSamplesForKind": "Un profil de reçus se génère à partir de samples (chaque courriel avec l'opération qu'il a réglée) ; un profil d'opérations, à partir de tradeReceiptIds. Envoyez celui qui correspond au type, et pas l'autre."
+    "generateSamplesForKind": "Un profil de reçus se génère à partir de samples (chaque courriel avec l'opération qu'il a réglée) ; un profil d'opérations, à partir de tradeReceiptIds. Envoyez celui qui correspond au type, et pas l'autre.",
+    "noPdfParts": "Cet e-mail n'a aucun PDF à joindre.",
+    "attachNotApplied": "Approuvez la proposition de cet e-mail avant de joindre ses PDF."
   },
   "emergencyAccess": {
     "smtpNotConfigured": "L'e-mail n'est pas configuré. L'accès d'urgence ne peut pas être activé tant que SMTP n'est pas configuré.",

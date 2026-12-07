@@ -96,7 +96,9 @@
       "autoApplyLabel": "Stosuj propozycje automatycznie",
       "autoApplyHelp": "Domyślnie wyłączone. Propozycja, w której kategorie pozycji wybrała AI, zawsze czeka na Twoje zatwierdzenie. Propozycja jest stosowana bez pytania tylko wtedy, gdy spełnione jest wszystko naraz: zatwierdzony profil odczytał całą wiadomość, transakcję znaleziono po numerze zamówienia, po referencji albo po dokładnej kwocie i odbiorcy przy jednym kandydacie, a propozycja zgadza się co do grosza. Potwierdzenie transakcji jest księgowane bez pytania tylko wtedy, gdy jego profil transakcji jest zatwierdzony, odczytał całą transakcję, cena zgadza się z liczbą jednostek i sumą (dywidenda pieniężna, która podaje tylko swoją kwotę, nie ma czego sprawdzać), a Twoje konta nie zawierają jeszcze takiej samej transakcji. Wszystko inne czeka na Twoją akceptację.",
       "profileLimitLabel": "Wliczaj propozycje profili do dziennego limitu AI",
-      "profileLimitHelp": "Domyślnie włączone: zmiana, którą profil proponuje na podstawie wiadomości, jest wliczana do dziennego limitu zmian proponowanych przez AI, jak każda inna propozycja AI. Wyłącz tę opcję, gdy duża partia zapisanych wiadomości w innym razie wyczerpałaby limit. Zwolnione są tylko propozycje z profili; każda propozycja nadal czeka na Twoją akceptację."
+      "profileLimitHelp": "Domyślnie włączone: zmiana, którą profil proponuje na podstawie wiadomości, jest wliczana do dziennego limitu zmian proponowanych przez AI, jak każda inna propozycja AI. Wyłącz tę opcję, gdy duża partia zapisanych wiadomości w innym razie wyczerpałaby limit. Zwolnione są tylko propozycje z profili; każda propozycja nadal czeka na Twoją akceptację.",
+      "attachPdfsLabel": "Dołączaj paragony PDF do transakcji po zatwierdzeniu",
+      "attachPdfsHelp": "Domyślnie włączone: po zatwierdzeniu propozycji z e-maila zawarte w nim pliki PDF (faktura, potwierdzenie zamówienia) są ponownie odczytywane ze skrzynki i dołączane do transakcji. Dołączane są tylko e-maile odczytane, gdy ta opcja była włączona; wyłączenie jej sprawia, że nic nowego nie jest dołączane."
     },
     "status": {
       "lastPolled": "Ostatnie sprawdzenie",
@@ -1096,7 +1098,24 @@
     "aiTradeHeading": "Transakcja proponowana przez agenta AI",
     "aiTradeReader": "Brak: agent AI odczytuje ją jako transakcję",
     "noAiTradeTransaction": "Jeszcze brak: transakcja zostanie zaksięgowana po zatwierdzeniu propozycji agenta AI.",
-    "tradeProposalHeading": "Co zaksięgowałaby jego propozycja"
+    "tradeProposalHeading": "Co zaksięgowałaby jego propozycja",
+    "pdfs": {
+      "heading": "Załączniki PDF",
+      "beforeApproval": "{count, plural, one {Ten e-mail zawiera # plik PDF. Zostanie dołączony do transakcji po zatwierdzeniu propozycji.} few {Ten e-mail zawiera # pliki PDF. Zostaną dołączone do transakcji po zatwierdzeniu propozycji.} many {Ten e-mail zawiera # plików PDF. Zostaną dołączone do transakcji po zatwierdzeniu propozycji.} other {Ten e-mail zawiera # pliku PDF. Zostaną dołączone do transakcji po zatwierdzeniu propozycji.}}",
+      "waiting": "{count, plural, one {Oczekiwanie na skrzynkę: plik PDF z e-maila zostanie dołączony do transakcji przy następnym sprawdzeniu skrzynki.} few {Oczekiwanie na skrzynkę: # pliki PDF z e-maila zostaną dołączone do transakcji przy następnym sprawdzeniu skrzynki.} many {Oczekiwanie na skrzynkę: # plików PDF z e-maila zostanie dołączonych do transakcji przy następnym sprawdzeniu skrzynki.} other {Oczekiwanie na skrzynkę: # pliku PDF z e-maila zostanie dołączone do transakcji przy następnym sprawdzeniu skrzynki.}}",
+      "attached": "{count, plural, one {Plik PDF z e-maila jest dołączony do transakcji.} few {# pliki PDF z e-maila są dołączone do transakcji.} many {# plików PDF z e-maila jest dołączonych do transakcji.} other {# pliku PDF z e-maila jest dołączone do transakcji.}}",
+      "reasons": {
+        "attachment_cap": "Nie dołączono wszystkich plików PDF: transakcja ma już tyle załączników, ile może pomieścić. Usuń jeden z jej załączników, a następnie kliknij Dołącz ponownie.",
+        "part_rejected": "Nie dołączono wszystkich plików PDF: plik był większy niż 10 MB, nie był plikiem PDF lub nie zgadzał się już z e-mailem odczytanym za pierwszym razem. Pobierz go z e-maila i dołącz ręcznie do transakcji.",
+        "message_gone": "E-maila nie ma już w skrzynce (usunięty lub przeniesiony), więc nie udało się ponownie odczytać jego plików PDF. Pobierz je z e-maila i dołącz ręcznie do transakcji albo przywróć e-mail i kliknij Dołącz ponownie.",
+        "mailbox_unreachable": "Po kilku próbach nie udało się połączyć ze skrzynką, więc pliki PDF nie zostały dołączone. Sprawdź połączenie skrzynki, a następnie kliknij Dołącz ponownie."
+      },
+      "reasonUnknown": "Nie dołączono wszystkich plików PDF ({reason}).",
+      "attachAgain": "Dołącz ponownie",
+      "attachRan": "Skrzynka została odczytana ponownie; ten e-mail pokazuje wynik.",
+      "attachBusy": "Skrzynka jest właśnie sprawdzana; pliki PDF zostaną dołączone po zakończeniu tego sprawdzania.",
+      "attachFailed": "Nie udało się ponownie dołączyć plików PDF."
+    }
   },
   "picker": {
     "heading": "Wybierz transakcję",

@@ -522,7 +522,9 @@
     "tradeAccountedFor": "Email này đã tương ứng với một giao dịch đầu tư, nên không được đọc lại.",
     "tradeLinkedElsewhere": "Một email khác đã tương ứng với giao dịch đó.",
     "parserAccountNotFound": "Một tài khoản được nêu trong hồ sơ giao dịch này không phải là tài khoản môi giới đang mở của bạn.",
-    "generateSamplesForKind": "Hồ sơ biên lai được tạo từ samples (mỗi email kèm giao dịch nó đã thanh toán); hồ sơ giao dịch được tạo từ tradeReceiptIds. Hãy gửi trường phù hợp với loại, không gửi trường còn lại."
+    "generateSamplesForKind": "Hồ sơ biên lai được tạo từ samples (mỗi email kèm giao dịch nó đã thanh toán); hồ sơ giao dịch được tạo từ tradeReceiptIds. Hãy gửi trường phù hợp với loại, không gửi trường còn lại.",
+    "noPdfParts": "Email này không có tệp PDF nào để đính kèm.",
+    "attachNotApplied": "Hãy phê duyệt đề xuất của email này trước khi đính kèm các tệp PDF của nó."
   },
   "emergencyAccess": {
     "smtpNotConfigured": "Email chưa được cấu hình. Không thể bật truy cập khẩn cấp cho đến khi SMTP được thiết lập.",

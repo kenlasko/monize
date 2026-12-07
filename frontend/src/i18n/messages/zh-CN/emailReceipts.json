@@ -96,7 +96,9 @@
       "autoApplyLabel": "自动应用提议",
       "autoApplyHelp": "默认关闭。由 AI 选择商品类别的提议始终等待你的批准。仅当以下条件全部满足时，提议才会不经询问直接应用：已批准的配置文件读取了整封邮件；通过订单号或参考号，或通过完全一致的金额和收款人找到了交易，且只有一个候选；提议的合计精确到最小货币单位。仅当交易配置文件已批准、读取了完整的交易、价格与份数和合计相符（只写明金额的现金股息无需核对），且您的账户中尚无相同的交易时，交易确认邮件才会不经询问直接记账。其他情况都会等待您的批准。",
       "profileLimitLabel": "将配置文件的提议计入每日 AI 上限",
-      "profileLimitHelp": "默认开启：配置文件根据邮件提出的修改，与其他 AI 提议一样，计入 AI 提议更改的每日上限。如果大批已保存的邮件会耗尽该上限，请将其关闭。只有来自配置文件的提议可免计；每条提议仍需等待您的批准。"
+      "profileLimitHelp": "默认开启：配置文件根据邮件提出的修改，与其他 AI 提议一样，计入 AI 提议更改的每日上限。如果大批已保存的邮件会耗尽该上限，请将其关闭。只有来自配置文件的提议可免计；每条提议仍需等待您的批准。",
+      "attachPdfsLabel": "批准后将 PDF 收据附加到交易",
+      "attachPdfsHelp": "默认开启：批准某封邮件的提议后，会从邮箱重新读取其中的 PDF（发票、订单确认）并附加到交易。只有在此项开启期间读取的邮件才会被附加；关闭后不再附加任何新文件。"
     },
     "status": {
       "lastPolled": "上次检查",
@@ -1096,7 +1098,24 @@
     "aiTradeHeading": "AI 代理提议的交易",
     "aiTradeReader": "无：AI 代理将其作为交易读取",
     "noAiTradeTransaction": "暂无：批准 AI 代理的提议后会记账这笔交易。",
-    "tradeProposalHeading": "其提议将记入的内容"
+    "tradeProposalHeading": "其提议将记入的内容",
+    "pdfs": {
+      "heading": "PDF 附件",
+      "beforeApproval": "{count, plural, other {这封邮件带有 # 个 PDF。批准提议后会附加到交易。}}",
+      "waiting": "{count, plural, other {正在等待邮箱：邮件的 # 个 PDF 将在下次检查邮箱时附加到交易。}}",
+      "attached": "{count, plural, other {邮件的 # 个 PDF 已附加到交易。}}",
+      "reasons": {
+        "attachment_cap": "并非所有 PDF 都已附加：该交易的附件已达上限。请删除其中一个附件，然后点击“重新附加”。",
+        "part_rejected": "并非所有 PDF 都已附加：某个文件超过 10 MB、不是 PDF，或与首次读取时的邮件不再一致。请从邮件中下载它并手动附加到交易。",
+        "message_gone": "邮件已不在邮箱中（已删除或移动），因此无法重新读取其中的 PDF。请从邮件中下载并手动附加到交易，或将邮件放回原处后点击“重新附加”。",
+        "mailbox_unreachable": "多次尝试后仍无法连接邮箱，因此 PDF 未附加。请检查邮箱的连接，然后点击“重新附加”。"
+      },
+      "reasonUnknown": "并非所有 PDF 都已附加（{reason}）。",
+      "attachAgain": "重新附加",
+      "attachRan": "已重新读取邮箱；这封邮件会显示结果。",
+      "attachBusy": "正在检查邮箱；检查完成后会附加 PDF。",
+      "attachFailed": "无法重新附加 PDF。"
+    }
   },
   "picker": {
     "heading": "选择交易",

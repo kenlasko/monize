@@ -522,7 +522,9 @@
     "tradeAccountedFor": "このメールはすでに投資取引に対応しているため、再度読み取られません。",
     "tradeLinkedElsewhere": "別のメールがすでにその取引に対応しています。",
     "parserAccountNotFound": "この取引プロファイルで指定された口座は、開設中の証券口座ではありません。",
-    "generateSamplesForKind": "レシートプロファイルは samples（各メールと、それが支払った取引）から、取引プロファイルは tradeReceiptIds から生成されます。種類に合うほうだけを送信してください。"
+    "generateSamplesForKind": "レシートプロファイルは samples（各メールと、それが支払った取引）から、取引プロファイルは tradeReceiptIds から生成されます。種類に合うほうだけを送信してください。",
+    "noPdfParts": "このメールには添付するPDFがありません。",
+    "attachNotApplied": "PDFを添付する前に、このメールの提案を承認してください。"
   },
   "emergencyAccess": {
     "smtpNotConfigured": "メールが設定されていません。SMTPが設定されるまで緊急アクセスは有効にできません。",

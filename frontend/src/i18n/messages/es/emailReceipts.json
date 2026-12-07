@@ -96,7 +96,9 @@
       "autoApplyLabel": "Aplicar las propuestas automáticamente",
       "autoApplyHelp": "Desactivado por defecto. Una propuesta cuyas categorías de artículos eligió la IA siempre espera tu aprobación. Una propuesta se aplica sin preguntar solo cuando se cumple todo lo siguiente: un perfil aprobado leyó todo el correo, la transacción se encontró por un número de pedido o una referencia, o por importe y beneficiario exactos, con un único candidato, y la propuesta cuadra al céntimo. Una confirmación de operación se registra sin preguntar solo cuando su perfil de operaciones está aprobado, leyó la operación completa, el precio cuadra con las participaciones y el total (un dividendo en efectivo que solo indica su importe no tiene nada que comprobar), y tus cuentas aún no contienen una operación igual. Todo lo demás espera tu aprobación.",
       "profileLimitLabel": "Contar las propuestas de perfiles en el límite diario de la IA",
-      "profileLimitHelp": "Activado por defecto: una edición que un perfil propone a partir de un correo cuenta en el límite diario de cambios propuestos por la IA, como cualquier otra propuesta de la IA. Desactívalo cuando un lote grande de correos guardados agotaría el límite. Solo las propuestas de perfiles están exentas; toda propuesta sigue esperando tu aprobación."
+      "profileLimitHelp": "Activado por defecto: una edición que un perfil propone a partir de un correo cuenta en el límite diario de cambios propuestos por la IA, como cualquier otra propuesta de la IA. Desactívalo cuando un lote grande de correos guardados agotaría el límite. Solo las propuestas de perfiles están exentas; toda propuesta sigue esperando tu aprobación.",
+      "attachPdfsLabel": "Adjuntar los recibos PDF a la transacción tras la aprobación",
+      "attachPdfsHelp": "Activado de forma predeterminada: cuando apruebas la propuesta de un correo, los PDF que contiene (una factura, una confirmación de pedido) se vuelven a leer del buzón y se adjuntan a la transacción. Solo se adjuntan los correos leídos mientras esto está activado; desactivarlo no adjunta nada nuevo."
     },
     "status": {
       "lastPolled": "Última consulta",
@@ -1096,7 +1098,24 @@
     "aiTradeHeading": "Operación que propone el agente de IA",
     "aiTradeReader": "Ninguno: el agente de IA lo lee como una operación",
     "noAiTradeTransaction": "Ninguna todavía: la operación se registra al aprobar la propuesta del agente de IA.",
-    "tradeProposalHeading": "Lo que registraría su propuesta"
+    "tradeProposalHeading": "Lo que registraría su propuesta",
+    "pdfs": {
+      "heading": "Adjuntos PDF",
+      "beforeApproval": "{count, plural, one {Este correo contiene # PDF. Se adjunta a la transacción cuando apruebes la propuesta.} other {Este correo contiene # PDF. Se adjuntan a la transacción cuando apruebes la propuesta.}}",
+      "waiting": "{count, plural, one {Esperando al buzón: el PDF del correo se adjunta a la transacción en la próxima consulta del buzón.} other {Esperando al buzón: los # PDF del correo se adjuntan a la transacción en la próxima consulta del buzón.}}",
+      "attached": "{count, plural, one {El PDF del correo está adjunto a la transacción.} other {Los # PDF del correo están adjuntos a la transacción.}}",
+      "reasons": {
+        "attachment_cap": "No se adjuntaron todos los PDF: la transacción ya tiene tantos adjuntos como admite. Quita uno de sus adjuntos y pulsa Adjuntar de nuevo.",
+        "part_rejected": "No se adjuntaron todos los PDF: un archivo superaba los 10 MB, no era un PDF o ya no coincidía con el correo tal como se leyó la primera vez. Descárgalo del correo y adjúntalo a mano a la transacción.",
+        "message_gone": "El correo ya no está en el buzón (se eliminó o se movió), así que sus PDF no se pudieron volver a leer. Descárgalos del correo y adjúntalos a mano a la transacción, o vuelve a poner el correo y pulsa Adjuntar de nuevo.",
+        "mailbox_unreachable": "No se pudo acceder al buzón tras varios intentos, así que los PDF no se adjuntaron. Comprueba la conexión del buzón y pulsa Adjuntar de nuevo."
+      },
+      "reasonUnknown": "No se adjuntaron todos los PDF ({reason}).",
+      "attachAgain": "Adjuntar de nuevo",
+      "attachRan": "Se volvió a leer el buzón; este correo muestra el resultado.",
+      "attachBusy": "Ahora mismo se está consultando el buzón; los PDF se adjuntan cuando termine esa consulta.",
+      "attachFailed": "No se pudieron volver a adjuntar los PDF."
+    }
   },
   "picker": {
     "heading": "Elige la transacción",

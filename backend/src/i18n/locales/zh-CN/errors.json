@@ -522,7 +522,9 @@
     "tradeAccountedFor": "此邮件已对应一笔投资交易，因此不会再次读取。",
     "tradeLinkedElsewhere": "另一封邮件已对应该交易。",
     "parserAccountNotFound": "此交易配置中指定的账户不是您未关闭的经纪账户之一。",
-    "generateSamplesForKind": "收据配置由 samples 生成（每封邮件及其支付的交易）；交易配置由 tradeReceiptIds 生成。请只发送与类型对应的那一项，不要发送另一项。"
+    "generateSamplesForKind": "收据配置由 samples 生成（每封邮件及其支付的交易）；交易配置由 tradeReceiptIds 生成。请只发送与类型对应的那一项，不要发送另一项。",
+    "noPdfParts": "这封邮件没有可附加的 PDF。",
+    "attachNotApplied": "请先批准这封邮件的提议，再附加其 PDF。"
   },
   "emergencyAccess": {
     "smtpNotConfigured": "邮件未配置。在设置 SMTP 之前，无法启用紧急访问。",

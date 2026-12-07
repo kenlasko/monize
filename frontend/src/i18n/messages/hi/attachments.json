@@ -82,5 +82,6 @@
     "pageCount": "{count, plural, one {# पृष्ठ} other {# पृष्ठ}}",
     "page": "पृष्ठ {page} / {total}",
     "open": "{name} का पूर्वावलोकन"
-  }
+  },
+  "fromEmail": "ईमेल से: {subject}"
 }

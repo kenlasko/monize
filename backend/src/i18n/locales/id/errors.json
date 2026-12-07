@@ -522,7 +522,9 @@
     "tradeAccountedFor": "Email ini sudah mewakili sebuah transaksi investasi, jadi tidak dibaca ulang.",
     "tradeLinkedElsewhere": "Email lain sudah mewakili transaksi tersebut.",
     "parserAccountNotFound": "Akun yang disebut dalam profil transaksi ini bukan salah satu akun pialang Anda yang terbuka.",
-    "generateSamplesForKind": "Profil struk dibuat dari samples (setiap email beserta transaksi yang dibayarnya); profil transaksi dari tradeReceiptIds. Kirim yang sesuai dengan jenisnya, bukan yang lain."
+    "generateSamplesForKind": "Profil struk dibuat dari samples (setiap email beserta transaksi yang dibayarnya); profil transaksi dari tradeReceiptIds. Kirim yang sesuai dengan jenisnya, bukan yang lain.",
+    "noPdfParts": "Email ini tidak memiliki PDF untuk dilampirkan.",
+    "attachNotApplied": "Setujui usulan email ini sebelum melampirkan PDF-nya."
   },
   "emergencyAccess": {
     "smtpNotConfigured": "Email belum dikonfigurasi. Akses darurat tidak dapat diaktifkan hingga SMTP dikonfigurasi.",

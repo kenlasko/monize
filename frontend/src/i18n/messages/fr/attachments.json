@@ -82,5 +82,6 @@
     "pageCount": "{count, plural, one {# page} other {# pages}}",
     "page": "Page {page} sur {total}",
     "open": "Aperçu de {name}"
-  }
+  },
+  "fromEmail": "De l'e-mail : {subject}"
 }
