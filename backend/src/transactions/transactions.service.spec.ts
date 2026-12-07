@@ -12700,8 +12700,11 @@ describe("TransactionsService", () => {
           },
         });
       const lastTagKeyFilter = () =>
-        (build.mock.calls.at(-1)?.[2] as { tagKeyFilter?: unknown })
-          .tagKeyFilter;
+        (
+          build.mock.calls[build.mock.calls.length - 1]?.[2] as {
+            tagKeyFilter?: unknown;
+          }
+        ).tagKeyFilter;
 
       // The bulk edit reaches the rows the register shows: an empty term is
       // no tag-key condition on both, never LIKE '%%' (every row carrying
