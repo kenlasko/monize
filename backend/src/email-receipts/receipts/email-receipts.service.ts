@@ -176,6 +176,9 @@ interface ItemRow {
   inv_quantity?: string | number | null;
   inv_total?: string | number | null;
   inv_currency?: string | null;
+  pdf_count?: number | null;
+  attachments_status?: EmailReceiptListItem["attachmentsStatus"];
+  attachments_reason?: EmailReceiptListItem["attachmentsReason"];
 }
 
 interface DetailRow extends ItemRow {
@@ -207,7 +210,10 @@ const ITEM_COLUMNS = `r.id, r.from_address, r.from_domain, r.subject, r.received
        TO_CHAR(it.transaction_date, 'YYYY-MM-DD') AS inv_date,
        it.action AS inv_action, its.symbol AS inv_symbol,
        it.quantity AS inv_quantity, ${TRADE_ROW_AMOUNT_SQL} AS inv_total,
-       its.currency_code AS inv_currency`;
+       its.currency_code AS inv_currency,
+       CASE WHEN jsonb_typeof(r.pdf_parts) = 'array'
+            THEN jsonb_array_length(r.pdf_parts) END AS pdf_count,
+       r.attachments_status, r.attachments_reason`;
 
 const ITEM_JOINS = `FROM email_receipts r
        LEFT JOIN email_receipt_parsers p
@@ -275,6 +281,12 @@ function toListItem(row: ItemRow): EmailReceiptListItem {
             currencyCode: row.inv_currency ?? "",
           }
         : null,
+    pdfCount:
+      row.pdf_count === null || row.pdf_count === undefined
+        ? null
+        : Number(row.pdf_count),
+    attachmentsStatus: row.attachments_status ?? null,
+    attachmentsReason: row.attachments_reason ?? null,
     createdAt: iso(row.created_at),
   };
 }
