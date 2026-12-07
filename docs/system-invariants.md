@@ -11199,7 +11199,9 @@ Enforcement         transaction-search.guard.spec.ts fails an import of the
                     reads a contains / notContains with a blank term as no
                     condition (the register sends one before the term is
                     typed), and buildTagKeyFilterClause throws on one
-                    (tag-key-filter.util.spec.ts). The custom report's text
+                    (tag-key-filter.util.spec.ts). Both ordinary and
+                    report-scoped bulk selections use the same parser and
+                    clause as the register. The custom report's text
                     filters (the legacy searchText and the filter-group `text`
                     condition) go through the door at split grain (audit
                     A26-L12); before, they were a second LIKE door with `%` and

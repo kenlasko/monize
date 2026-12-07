@@ -710,6 +710,14 @@ describe('useTransactionFilters - derived data and options', () => {
     });
     expect(result.current.activeFilterCount).toBe(1);
   });
+
+  it('does not count a whitespace-only tag key', () => {
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    act(() => {
+      result.current.setFilterTagKey('   ');
+    });
+    expect(result.current.activeFilterCount).toBe(0);
+  });
 });
 
 describe('useTransactionFilters - sync effects when entity lists change', () => {

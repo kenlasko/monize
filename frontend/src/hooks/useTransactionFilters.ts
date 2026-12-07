@@ -462,7 +462,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
     const tagKeyUnfinished =
       (filterTagKeyOp === 'contains' || filterTagKeyOp === 'notContains') &&
       filterTagKeyValue.trim() === '';
-    if (filterTagKey && !tagKeyUnfinished) count++;
+    if (filterTagKey.trim() && !tagKeyUnfinished) count++;
     if (filterHasAttachments) count++;
     return count;
   }, [reportSide, filterAccountIds, filterCategoryIds, filterPayeeIds, filterTagIds, filterStatuses, filterOriginalCurrencyCodes, filterStartDate, filterEndDate, filterSearch, filterAmountFrom, filterAmountTo, filterTagKey, filterTagKeyOp, filterTagKeyValue, filterHasAttachments]);
