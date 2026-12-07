@@ -64,6 +64,31 @@ describe('markEmailHtml', () => {
     expect(doc.querySelector('a')?.getAttribute('data-mz-line')).toBe('orderId');
   });
 
+  it('finds a link line the server cut, and an image whose alt holds invisible characters', () => {
+    const long = `https://shop.example/track?${'x'.repeat(700)}`;
+    // The server prints the address cut to fit the line: MAX_LINE_LENGTH - 2 inside the brackets.
+    const printed = `<${long.slice(0, 498)}>`;
+    const html = `<a href="${long}">Track</a><img alt="Lo\u200bgo  mark" src="data:,">`;
+    const { html: out, missing } = markEmailHtml(html, ['Track', printed, '[image: Logo mark]'], marksOf([
+      [2, [{ kind: 'line', field: 'linkKey' }]],
+      [3, [{ kind: 'line', field: 'payee' }]],
+    ]));
+    expect(missing).toEqual([]);
+    const doc = parse(out);
+    expect(doc.querySelector('a')?.getAttribute('data-mz-line')).toBe('linkKey');
+    expect(doc.querySelector('img')?.getAttribute('data-mz-line')).toBe('payee');
+  });
+
+  it('places the same email the same way when only the marks change', () => {
+    const html = '<p>Total 1</p><p>Pen 2</p>';
+    const lines = ['Total 1', 'Pen 2'];
+    const first = markEmailHtml(html, lines, marksOf([[1, [{ kind: 'line', field: 'total' }]]]));
+    const second = markEmailHtml(html, lines, marksOf([[2, [{ kind: 'item', field: 'items', tint: 0 }]]]));
+    expect(parse(first.html).querySelector('[data-mz-line]')?.textContent).toBe('Total 1');
+    expect(parse(second.html).querySelector('[data-mz-item]')?.textContent).toBe('Pen 2');
+    expect(parse(second.html).querySelector('[data-mz-line]')).toBeNull();
+  });
+
   it('reports a line the HTML does not hold instead of guessing', () => {
     const { missing } = markEmailHtml('<p>Hello</p>', ['Hello', 'Only in the text part'], marksOf([
       [2, [{ kind: 'line', field: 'total' }]],
@@ -108,6 +133,22 @@ describe('markEmailHtml', () => {
     expect(doc.querySelector('[target]')).toBeNull();
     expect(doc.querySelector('base')).toBeNull();
     expect(doc.querySelectorAll('a')).toHaveLength(2);
+  });
+
+  it('takes the address off every SVG link, which would open in the frame whatever the base says', () => {
+    const html =
+      '<p><a href="/ok">html</a></p><svg><a href="/settings/security"><text>View</text></a><a xlink:href="/x" xmlns:xlink="http://www.w3.org/1999/xlink"><text>Old</text></a></svg>';
+    const { html: out } = markEmailHtml(html, [], new Map());
+    const doc = parse(out);
+    const svgLinks = [...doc.querySelectorAll('svg a')];
+    expect(svgLinks).toHaveLength(2);
+    for (const link of svgLinks) {
+      expect(link.hasAttribute('href')).toBe(false);
+      expect(link.hasAttributeNS('http://www.w3.org/1999/xlink', 'href')).toBe(false);
+    }
+    expect(out).not.toContain('/settings/security');
+    // An HTML link keeps its address: the frame's base target and the sandbox stop it.
+    expect(doc.querySelector('p a')?.getAttribute('href')).toBe('/ok');
   });
 
   it('reads a <br> as the end of a line, as the server does', () => {

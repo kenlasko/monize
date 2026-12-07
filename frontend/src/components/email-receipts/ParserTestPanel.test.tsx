@@ -232,6 +232,29 @@ describe('ParserTestPanel', () => {
     expect(screen.queryByText('Transaction match')).not.toBeInTheDocument();
   });
 
+  it('does not bring back an old result when the same email is chosen again', async () => {
+    api.test.mockResolvedValue({ parsed: PARSED_RECEIPT, match: { kind: 'unmatched' }, candidateCount: 0, transaction: null });
+    await renderPanel();
+    await choose('r-1');
+    await runTest();
+    expect(screen.getByText('Transaction match')).toBeInTheDocument();
+    await choose('r-2');
+    await choose('r-1');
+    expect(screen.queryByText('Transaction match')).not.toBeInTheDocument();
+  });
+
+  it('shows the spinner only on the email being tested', async () => {
+    api.test.mockReturnValue(new Promise(() => {}));
+    await renderPanel();
+    await choose('r-1');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Test' }));
+    });
+    expect(screen.getByRole('button', { name: /Test/ })).toBeDisabled();
+    await choose('r-2');
+    expect(screen.getByRole('button', { name: 'Test' })).toBeEnabled();
+  });
+
   it('shows the server refusal, such as a definition that is not valid, as an alert', async () => {
     api.test.mockRejectedValue({ response: { data: { message: 'The profile definition is not valid: total[0]: capture_missing' } } });
     await renderPanel();

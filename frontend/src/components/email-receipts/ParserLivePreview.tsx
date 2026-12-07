@@ -9,7 +9,7 @@ import { Select } from '@/components/ui/Select';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useParserLiveRead } from '@/hooks/useParserLiveRead';
-import { INVISIBLE_CHARACTERS, markEmailHtml } from '@/lib/email-html-marks';
+import { foldLine, markEmailHtml } from '@/lib/email-html-marks';
 import {
   buildLineMarks,
   ITEMS_FIELD,
@@ -36,9 +36,6 @@ const logger = createLogger('ParserLivePreview');
 
 type PreviewView = 'html' | 'text';
 
-const INVISIBLE_ALL = new RegExp(INVISIBLE_CHARACTERS.source, 'g');
-/** A subject as the server reads it as line 0 (`normalizeLine`), so the trace's offsets land on it. */
-const foldSubject = (subject: string): string => subject.replace(INVISIBLE_ALL, '').replace(/\s+/g, ' ').trim();
 
 interface ParserLivePreviewProps {
   /** The stored emails to choose from; null while they load or after they failed. */
@@ -56,6 +53,8 @@ interface ParserLivePreviewProps {
   /** The profile's subject words and sender domains, marked in the header. */
   subjectWords: readonly string[];
   domains: readonly string[];
+  /** The preview is folded away: it asks the server nothing until it is shown again. */
+  paused?: boolean;
 }
 
 /** The fields a legend lists, in the order the Test panel's "Matched by" lists them. */
@@ -91,6 +90,7 @@ export function ParserLivePreview({
   onFocusField,
   subjectWords,
   domains,
+  paused = false,
 }: ParserLivePreviewProps) {
   const t = useTranslations('emailReceipts.editor.preview');
   const tTest = useTranslations('emailReceipts.test');
@@ -119,11 +119,13 @@ export function ParserLivePreview({
   }, [receiptId]);
 
   const detail = loaded !== null && loaded.id === receiptId ? loaded.detail : undefined;
-  const live = useParserLiveRead(definition, receiptId, payeeId);
+  const live = useParserLiveRead(definition, receiptId, payeeId, paused);
   const trace = live.result?.trade?.trace ?? live.result?.trace;
   const marks = useMemo(() => buildLineMarks(trace), [trace]);
 
-  const readsHtml = definition?.source === 'html';
+  // The lines the marks were read from: the reading's own source, not the form's now
+  // (the JSON may not parse, or the source may have changed since that reading).
+  const readsHtml = (live.result !== null ? live.source : (definition?.source ?? 'text')) === 'html';
   const sourceLines = detail ? (readsHtml ? detail.lines.html : detail.lines.text) : null;
   const html = detail ? (detail.bodyHtml ?? (looksLikeHtml(detail.bodyText) ? detail.bodyText : null)) : null;
   const shown: PreviewView = view === 'html' && html !== null ? 'html' : 'text';
@@ -133,7 +135,8 @@ export function ParserLivePreview({
     [shown, html, sourceLines, marks],
   );
 
-  const subject = detail ? foldSubject(detail.subject) : '';
+  // The subject as the server reads it as line 0 (`normalizeLine`), so the trace's offsets land on it.
+  const subject = detail ? foldLine(detail.subject) : '';
   const subjectLineMarks = useMemo<LineMark[]>(
     () => [...(marks.get(0) ?? []), ...subjectMarks(subject, subjectWords)],
     [marks, subject, subjectWords],

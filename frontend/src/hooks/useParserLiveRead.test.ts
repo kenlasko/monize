@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { act, renderHook } from '@/test/render';
-import { LIVE_READ_DELAY_MS, useParserLiveRead } from './useParserLiveRead';
+import { LIVE_READ_DELAY_MS, LIVE_READ_RETRY_MS, useParserLiveRead } from './useParserLiveRead';
 import type { ReceiptParserDefinition } from '@/types/email-receipts';
 
 const api = vi.hoisted(() => ({ read: vi.fn() }));
@@ -146,6 +146,59 @@ describe('useParserLiveRead', () => {
     await advance(LIVE_READ_DELAY_MS * 2);
     expect(api.read).not.toHaveBeenCalled();
     expect(result.current.pending).toBe(false);
+  });
+
+  it('keeps the source a reading read, while the form says otherwise or cannot be read', async () => {
+    api.read.mockResolvedValueOnce(reading('html'));
+    const html = { ...def('Total {amount}'), source: 'html' } as ReceiptParserDefinition;
+    const { result, rerender } = renderHook(({ d }) => useParserLiveRead(d, 'r-1', ''), {
+      initialProps: { d: html as ReceiptParserDefinition | null },
+    });
+    await advance(LIVE_READ_DELAY_MS);
+    expect(result.current.source).toBe('html');
+    // The JSON stops parsing: the reading stays, and so does what it read.
+    rerender({ d: null });
+    expect(result.current.result).toEqual(reading('html'));
+    expect(result.current.source).toBe('html');
+  });
+
+  it('asks nothing while paused, and reads when shown again', async () => {
+    api.read.mockResolvedValue(reading('x'));
+    const { result, rerender } = renderHook(({ paused }) => useParserLiveRead(def('A {amount}'), 'r-1', '', paused), {
+      initialProps: { paused: true },
+    });
+    await advance(LIVE_READ_DELAY_MS * 3);
+    expect(api.read).not.toHaveBeenCalled();
+    expect(result.current.pending).toBe(false);
+    rerender({ paused: false });
+    await advance(LIVE_READ_DELAY_MS);
+    expect(api.read).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits out a rate-limit refusal and tries once more before saying it failed', async () => {
+    const limited = () =>
+      new AxiosError('Too Many Requests', '429', undefined, undefined, {
+        status: 429,
+        statusText: 'Too Many Requests',
+        data: { message: 'ThrottlerException: Too Many Requests' },
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      });
+    api.read.mockRejectedValueOnce(limited()).mockResolvedValueOnce(reading('after'));
+    const { result } = renderHook(() => useParserLiveRead(def('A {amount}'), 'r-1', ''));
+    await advance(LIVE_READ_DELAY_MS);
+    expect(result.current.failure).toBeNull();
+    expect(result.current.pending).toBe(true);
+    await advance(LIVE_READ_RETRY_MS);
+    expect(api.read).toHaveBeenCalledTimes(2);
+    expect(result.current.result).toEqual(reading('after'));
+
+    api.read.mockReset();
+    api.read.mockRejectedValue(limited());
+    const second = renderHook(() => useParserLiveRead(def('B {amount}'), 'r-1', ''));
+    await advance(LIVE_READ_DELAY_MS + LIVE_READ_RETRY_MS);
+    expect(api.read).toHaveBeenCalledTimes(2);
+    expect(second.result.current.failure).toMatchObject({ refused: false });
   });
 
   it('drops the reading of another email when the email changes', async () => {

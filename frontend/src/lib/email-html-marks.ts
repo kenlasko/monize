@@ -126,30 +126,60 @@ function foldDocument(doc: Document): Folded {
 }
 
 /** What one line was found as: a range of the folded text, or an element (an image, a link). */
-type Placement = { from: number; to: number } | { element: Element };
+/**
+ * What one line was found as: a range of the folded text, or the `index`-th
+ * image or link of the document (an index, not the element, so a placement
+ * holds for every parse of the same HTML).
+ */
+type Placement = { from: number; to: number } | { element: 'img' | 'a'; index: number };
+
+const INVISIBLE_ALL = new RegExp(INVISIBLE_CHARACTERS.source, 'g');
+
+/** A text as the server makes a line of it (`normalizeLine`, uncut): invisible characters dropped, whitespace folded, trimmed. */
+export function foldLine(text: string): string {
+  return text.replace(INVISIBLE_ALL, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * The server cuts a long value to fit a line (a link's address inside its
+ * brackets: `MAX_LINE_LENGTH - 2`, less a split surrogate): a line this long
+ * may be the start of the attribute it came from.
+ */
+const CUT_AT_LEAST = 497;
+
+/** Whether an attribute value, folded as a line, is what a line printed: equal, or a value the line was cut from. */
+function sameValue(attribute: string | null, printed: string): boolean {
+  const value = foldLine(attribute ?? '');
+  return value === printed || (printed.length >= CUT_AT_LEAST && value.startsWith(printed));
+}
 
 /**
  * Where each line lies in the document, searching forward from where the
  * previous line was found; a line not found after it is looked for from the
  * start (the lines of a text part can come in another order), and is missing
- * when it is nowhere.
+ * when it is nowhere. Every line is placed, marked or not, so a repeated line
+ * resolves to its own occurrence.
  */
 function placeLines(doc: Document, folded: Folded, lines: readonly string[]): Map<number, Placement> {
   const placed = new Map<number, Placement>();
-  const usedElements = new Set<Element>();
+  const images = [...doc.querySelectorAll('img')];
+  const links = [...doc.querySelectorAll('a[href]')];
+  const used = { img: new Set<number>(), a: new Set<number>() };
   let cursor = 0;
   lines.forEach((line, index) => {
     if (line === '') return;
     const image = IMAGE_LINE.exec(line);
     const link = image ? null : LINK_LINE.exec(line);
     if (image || link) {
-      const candidates = image
-        ? [...doc.querySelectorAll('img')].filter((el) => (el.getAttribute('alt') ?? '').replace(/\s+/g, ' ').trim() === image[1])
-        : [...doc.querySelectorAll('a[href]')].filter((el) => el.getAttribute('href') === link![1]);
-      const element = candidates.find((el) => !usedElements.has(el));
-      if (element) {
-        usedElements.add(element);
-        placed.set(index + 1, { element });
+      const kind = image ? 'img' : 'a';
+      const list = image ? images : links;
+      const printed = image ? image[1] : link![1];
+      const found = list.findIndex(
+        (el, at) => !used[kind].has(at) && sameValue(el.getAttribute(image ? 'alt' : 'href'), printed),
+      );
+      if (found !== -1) {
+        used[kind].add(found);
+        placed.set(index + 1, { element: kind, index: found });
         return;
       }
       // A link line may also just be printed text: fall through to the text search.
@@ -164,6 +194,13 @@ function placeLines(doc: Document, folded: Folded, lines: readonly string[]): Ma
   });
   return placed;
 }
+
+/**
+ * The placements of the last email and lines placed. Typing changes the marks,
+ * not the email: a new reading re-parses and re-wraps the email but does not
+ * search it again for every line, which for a large email is the costly part.
+ */
+let lastPlacement: { html: string; lines: readonly string[]; placed: Map<number, Placement> } | null = null;
 
 /** One character's marks, as the attributes its `<mark>` carries. */
 type CharMarks = Map<string, Set<string>>;
@@ -242,7 +279,13 @@ export function markEmailHtml(html: string, lines: readonly string[], marks: Lin
   if (wanted.length === 0) return { html: serialize(doc), missing: [] };
 
   const folded = foldDocument(doc);
-  const placed = placeLines(doc, folded, lines);
+  let placed: Map<number, Placement>;
+  if (lastPlacement !== null && lastPlacement.html === html && lastPlacement.lines === lines) {
+    placed = lastPlacement.placed;
+  } else {
+    placed = placeLines(doc, folded, lines);
+    lastPlacement = { html, lines, placed };
+  }
   const missing: number[] = [];
   const perNode = new Map<Text, Map<number, { marks: CharMarks; tint?: number }>>();
 
@@ -285,7 +328,8 @@ export function markEmailHtml(html: string, lines: readonly string[], marks: Lin
       continue;
     }
     if ('element' in where) {
-      markElement(where.element, lineMarks);
+      const element = doc.querySelectorAll(where.element === 'img' ? 'img' : 'a[href]')[where.index];
+      if (element) markElement(element, lineMarks);
       continue;
     }
     for (const mark of lineMarks) {
@@ -318,7 +362,18 @@ function dropPragmas(doc: Document): void {
   // own `<base>` goes too, so nothing of the email decides where a link points.
   for (const element of doc.querySelectorAll('a[target], area[target], form[target]')) element.removeAttribute('target');
   for (const base of doc.querySelectorAll('base')) base.remove();
+  // An SVG (or MathML) link ignores the HTML `<base target>` and opens in its
+  // own frame: it keeps its text, but no address.
+  for (const element of doc.querySelectorAll('[href]')) {
+    if (element.namespaceURI !== XHTML) element.removeAttribute('href');
+  }
+  for (const element of doc.querySelectorAll('*')) {
+    if (element.hasAttributeNS(XLINK, 'href')) element.removeAttributeNS(XLINK, 'href');
+  }
 }
+
+const XHTML = 'http://www.w3.org/1999/xhtml';
+const XLINK = 'http://www.w3.org/1999/xlink';
 
 function serialize(doc: Document): string {
   return `<!doctype html>${doc.documentElement.outerHTML}`;

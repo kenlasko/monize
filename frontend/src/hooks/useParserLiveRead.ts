@@ -4,15 +4,20 @@ import { useEffect, useRef, useState } from 'react';
 import { AxiosError } from 'axios';
 import { emailReceiptsApi } from '@/lib/email-receipts-api';
 import { getErrorMessage } from '@/lib/errors';
-import type { EmailReceiptParserReadResult, ReceiptParserDefinition } from '@/types/email-receipts';
+import type { EmailReceiptParserReadResult, ReceiptLinesSource, ReceiptParserDefinition } from '@/types/email-receipts';
 
 /** How long typing must pause before the email is read again with what is on the form. */
 export const LIVE_READ_DELAY_MS = 400;
 
-/** What a read of the form's definition answered: kept with the request it answers. */
+/** How long to wait before the one retry of a read the server's rate limit refused, when it names no wait itself. */
+export const LIVE_READ_RETRY_MS = 10_000;
+const MAX_RETRY_MS = 60_000;
+
+/** What a read of the form's definition answered: kept with the request it answers, and the lines it read. */
 interface Answer {
   key: string;
   result: EmailReceiptParserReadResult;
+  source: ReceiptLinesSource;
 }
 
 interface Failure {
@@ -25,6 +30,11 @@ interface Failure {
 export interface ParserLiveRead {
   /** The newest reading that arrived, which may be of an earlier version of the form (`current`). */
   result: EmailReceiptParserReadResult | null;
+  /**
+   * The lines that reading read (the definition's `source` when it was asked
+   * for): its line numbers are numbers of these lines, whatever the form says now.
+   */
+  source: ReceiptLinesSource | null;
   /** The reading is of the form as it is now. */
   current: boolean;
   /** A read of the form as it is now is waiting for typing to pause or for its answer. */
@@ -41,12 +51,15 @@ export interface ParserLiveRead {
  * the answer to the form as it is: an older answer arriving late never
  * replaces a newer one. A refused definition or a failed request is reported
  * as such and the last reading is kept, marked as not current, never shown as
- * "nothing was read".
+ * "nothing was read". A read the rate limit refuses (429) is retried once,
+ * after the wait the server names; only a second refusal is a failure.
+ * `paused` (the preview is folded away) asks nothing until it is shown again.
  */
 export function useParserLiveRead(
   definition: ReceiptParserDefinition | null,
   receiptId: string,
   payeeId: string,
+  paused = false,
 ): ParserLiveRead {
   const key = receiptId === '' || definition === null ? '' : `${receiptId}\u0000${payeeId}\u0000${JSON.stringify(definition)}`;
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -55,32 +68,39 @@ export function useParserLiveRead(
 
   useEffect(() => {
     latestKey.current = key;
-    if (key === '' || definition === null) return;
+    if (key === '' || definition === null || paused) return;
     const controller = new AbortController();
+    const source: ReceiptLinesSource = definition.source === 'html' ? 'html' : 'text';
     // A failure is about one attempt: a new attempt for the same key (the form typed away and back) clears it.
     const clearFailure = () => setFailure((previous) => (previous !== null && previous.key === key ? null : previous));
-    const timer = setTimeout(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const send = (retried: boolean) => {
       clearFailure();
       emailReceiptsApi.parsers
         .read({ definition, receiptId, ...(payeeId !== '' ? { payeeId } : {}) }, controller.signal)
         .then((result) => {
           if (latestKey.current !== key) return;
           clearFailure();
-          setAnswer({ key, result });
+          setAnswer({ key, result, source });
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted || latestKey.current !== key) return;
-          const refused = error instanceof AxiosError && error.response?.status === 400;
-          setFailure({ key, message: getErrorMessage(error, ''), refused });
+          const status = error instanceof AxiosError ? error.response?.status : undefined;
+          if (status === 429 && !retried) {
+            timer = setTimeout(() => send(true), retryDelay(error as AxiosError));
+            return;
+          }
+          setFailure({ key, message: getErrorMessage(error, ''), refused: status === 400 });
         });
-    }, LIVE_READ_DELAY_MS);
+    };
+    timer = setTimeout(() => send(false), LIVE_READ_DELAY_MS);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
     // `key` carries the definition, the email and the payee: the effect runs when one of them changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, paused]);
 
   // A reading of another email is no reading of this one.
   const sameEmail = answer !== null && answer.key.startsWith(`${receiptId}\u0000`);
@@ -89,8 +109,15 @@ export function useParserLiveRead(
   const failed = failure !== null && failure.key === key ? failure : null;
   return {
     result,
+    source: sameEmail ? answer.source : null,
     current,
-    pending: key !== '' && !current && failed === null,
+    pending: key !== '' && !paused && !current && failed === null,
     failure: failed,
   };
+}
+
+/** The wait a 429 names in `Retry-After` (seconds), bounded; `LIVE_READ_RETRY_MS` when it names none. */
+function retryDelay(error: AxiosError): number {
+  const header = Number(error.response?.headers?.['retry-after']);
+  return Number.isFinite(header) && header > 0 ? Math.min(header * 1000, MAX_RETRY_MS) : LIVE_READ_RETRY_MS;
 }

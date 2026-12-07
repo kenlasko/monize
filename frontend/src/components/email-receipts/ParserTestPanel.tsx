@@ -44,16 +44,26 @@ export function ParserTestPanel({ definition, payeeId, receiptId, receipt, categ
   const { formatDate } = useDateFormat();
   const { formatCurrency } = useNumberFormat();
 
-  const [isTesting, setIsTesting] = useState(false);
+  // The email a test is running on, so its spinner never shows against another one.
+  const [testingId, setTestingId] = useState<string | null>(null);
   const [answer, setAnswer] = useState<{ receiptId: string; result: EmailReceiptParserTestResult } | null>(null);
   const [failure, setFailure] = useState<{ receiptId: string; message: string } | null>(null);
+  // Another email clears what was shown: coming back to one must not bring back a result
+  // for a definition that may have changed since (a late answer is still dropped by its id).
+  const [shownFor, setShownFor] = useState(receiptId);
+  if (shownFor !== receiptId) {
+    setShownFor(receiptId);
+    setAnswer(null);
+    setFailure(null);
+  }
   const result = answer !== null && answer.receiptId === receiptId ? answer.result : null;
   const error = failure !== null && failure.receiptId === receiptId ? failure.message : null;
+  const isTesting = testingId !== null && testingId === receiptId;
 
   const handleTest = async () => {
     if (receiptId === '' || definition === null) return;
     const tested = receiptId;
-    setIsTesting(true);
+    setTestingId(tested);
     setFailure(null);
     setAnswer(null);
     try {
@@ -66,7 +76,7 @@ export function ParserTestPanel({ definition, payeeId, receiptId, receipt, categ
     } catch (err) {
       setFailure({ receiptId: tested, message: getErrorMessage(err, t('failed')) });
     } finally {
-      setIsTesting(false);
+      setTestingId((current) => (current === tested ? null : current));
     }
   };
 

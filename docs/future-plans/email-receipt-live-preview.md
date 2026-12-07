@@ -111,7 +111,9 @@ map.
    skipped. It returns `{ outcome, parsed, trade?, links?, component?, trace }`
    with no `match`, `matchTrace`, `candidateCount` or `transaction`. The
    throttle is 120/min, which covers about two calls a second while typing
-   once the client debounces. It is not `@PatScope("read")`: the editor signs
+   once the client debounces. Its body is `ReadEmailReceiptParserDto`, the
+   test's without `componentDrafts`, so the read that re-reads other stored
+   emails stays at `test`'s rate. It is not `@PatScope("read")`: the editor signs
    in with its session, and a token's read scope stays the reviewed list in
    `pat-access.routes.guard.spec.ts`. Like `test`, it reads only; the component and
    link reads stay because they are reads. Both endpoints share one code path,
@@ -126,8 +128,13 @@ Each response is kept with its request key (the serialized definition plus the
 receipt id) and adopted only if that key is still current
 (`docs/frontend/api-and-cache.md`). A refusal from the validator (400) keeps
 the last marks, dims them and says they are from an earlier version, and
-shows the problems with `ParserProblems`. Any other failure (a 429 included)
-is said as a failure with its message, and the last marks stay, dimmed. A failed request is never shown as "nothing
+shows the problems with `ParserProblems`. Any other failure
+is said as a failure with its message, and the last marks stay, dimmed. A
+429 is retried once after the server's `Retry-After` (10 s when it names
+none); only a second one is a failure. A reading keeps the `source` it read,
+and the pane numbers its marks on those lines even when the form's JSON stops
+parsing or names the other source. Nothing is read while the preview is
+folded away below `lg`. A failed request is never shown as "nothing
 matched".
 
 The JSON mode feeds the same hook, because `definition` already comes from
@@ -174,7 +181,8 @@ and its three views unchanged.
 5. Drop every `<meta http-equiv>` of the email, every `target` on its links,
    areas and forms, and its own `<base>` (a `refresh`, or a click on a
    `target="_self"` link, to one of the app's own addresses would load it in
-   the same-origin frame with the reader's cookies), serialize the document and pass it to the frame as
+   the same-origin frame with the reader's cookies), the `href` of every SVG
+   or MathML link (which ignores the HTML base target), serialize the document and pass it to the frame as
    `srcDoc`, behind the same CSP meta prefix as `buildEmailFrameDocument`.
 
 When the frame loads, and when the focused field changes, the editor rewrites

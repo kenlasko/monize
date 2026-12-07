@@ -106,6 +106,46 @@ describe('ParserLivePreview', () => {
     expect(within(list).getByText('Pen 1.00').closest('li')?.className).toContain('bg-emerald');
   });
 
+  it('keeps drawing a reading on the lines it read when the JSON stops parsing', async () => {
+    let setDef: (d: ReceiptParserDefinition | null) => void = () => {};
+    function Host() {
+      const [d, setD] = useState<ReceiptParserDefinition | null>({ ...definition, source: 'html' } as ReceiptParserDefinition);
+      setDef = setD;
+      return (
+        <ParserLivePreview
+          receipts={receipts}
+          loadFailed={false}
+          receiptId="r-1"
+          onReceiptChange={vi.fn()}
+          definition={d}
+          payeeId=""
+          focusField={null}
+          onFocusField={onFocusField}
+          subjectWords={[]}
+          domains={[]}
+        />
+      );
+    }
+    await act(async () => {
+      render(<Host />);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIVE_READ_DELAY_MS);
+    });
+    await showText();
+    await act(async () => {
+      setDef(null);
+    });
+    // Still the three HTML lines, not the two text lines.
+    const list = screen.getByRole('list', { name: 'The lines the profile reads, numbered' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('asks the server nothing while folded away', async () => {
+    await renderPreview({ paused: true });
+    expect(api.read).not.toHaveBeenCalled();
+  });
+
   it('reads the HTML lines when the profile reads the HTML part', async () => {
     await renderPreview({ definition: { ...definition, source: 'html' } as ReceiptParserDefinition });
     await showText();

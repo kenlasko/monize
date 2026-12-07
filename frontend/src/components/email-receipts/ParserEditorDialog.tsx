@@ -23,6 +23,7 @@ import { Select } from '@/components/ui/Select';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import type { ReceiptParserLookups, ReceiptParserLookupsState } from '@/hooks/useReceiptParserLookups';
+import { useIsLgUp } from '@/hooks/useIsMobile';
 import { useStoredReceiptChoices } from '@/hooks/useStoredReceiptChoices';
 import { fieldForInput } from '@/lib/email-receipt-marks';
 import { emailReceiptsApi } from '@/lib/email-receipts-api';
@@ -241,6 +242,8 @@ function ParserEditorForm({
   const [focusField, setFocusField] = useState<string | null>(null);
   // Below lg the email stacks above the form; it can be folded away to give the form the screen.
   const [previewOpen, setPreviewOpen] = useState(true);
+  // From lg up the email is always shown, whatever the fold button (hidden there) says.
+  const isWide = useIsLgUp();
 
   const change: ParserFormChange = (changes) =>
     setForm((prev) => ({ ...prev, ...(typeof changes === 'function' ? changes(prev) : changes) }));
@@ -406,6 +409,7 @@ function ParserEditorForm({
           onFocusField={setFocusField}
           subjectWords={subjectWords}
           domains={domains}
+          paused={!previewOpen && !isWide}
         />
       </div>
     </aside>
