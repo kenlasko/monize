@@ -49,6 +49,9 @@ import {
   startedPeriods,
 } from "./rate-resolution";
 import { proceedsLot, windowRefusal } from "./redemption";
+import type { BondTerms } from "../domain/bond-terms";
+import { isMonthlyCompound } from "../domain/monthly-terms";
+import { wholeMonthsBetween } from "./monthly-compound";
 
 export interface RateInputs {
   readonly prior: readonly PricedPeriod[];
@@ -74,6 +77,38 @@ export function inputsFor(
     prior.push({ period: earlier.period, rate: earlier.rate });
   }
   return { prior, current };
+}
+
+/**
+ * `inputsFor`, or, under `WHOLE_MONTHS_COMPOUND` in the first month of a period
+ * whose own rate is unknown, the earlier periods with that rate taken as zero:
+ * no interest is added before the first day of the period's second month, so
+ * the value is the period's start value, which only the earlier rates decide
+ * (`docs/specs/us-savings-bonds.md` 3.2, `m = 0`). The zero is never reported
+ * as the period's rate; the rate schedule still says it is unknown.
+ */
+function inputsOnDay(
+  terms: BondTerms,
+  compounding: boolean,
+  rates: readonly PeriodRate[],
+  current: SchedulePeriod,
+  asOf: string,
+): RateInputs | null {
+  const inputs = inputsFor(compounding, rates, current.index);
+  if (
+    inputs !== null ||
+    !isMonthlyCompound(terms) ||
+    wholeMonthsBetween(current.start, asOf) !== 0
+  ) {
+    return inputs;
+  }
+  return inputsFor(
+    compounding,
+    rates.map((r, i) =>
+      i === current.index - 1 ? { ...r, rate: ExactDecimal.ZERO } : r,
+    ),
+    current.index,
+  );
 }
 
 export type LotInput = Omit<BondEngineInput, "asOf">;
@@ -536,7 +571,7 @@ export function figuresOn(
     gross = open.gross;
     grossLot = open.grossLot;
   } else if (current) {
-    const inputs = inputsFor(compounding, rates, current.index);
+    const inputs = inputsOnDay(terms, compounding, rates, current, asOf);
     if (inputs) {
       const lotCost = costOf(p, quantity);
       const value = valueAt(
