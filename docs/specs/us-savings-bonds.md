@@ -255,6 +255,11 @@ As INV-BOND-002; nothing is defaulted.
   every figure that needs it is null, and `missing` names the benchmark, the
   period's first day and the publisher. A later period is projected only from
   an assumption (supplied, or the newest observation) and is marked `PROJECTED`.
+  Exception: in the first month of such a period (`m = 0`) no interest of the
+  period has been added, so the value is the period's start value, which only
+  the earlier rates decide; it is shown, while the period's rate stays unknown
+  in the rate schedule and in `missing`. The same holds for a Series EE period
+  after `validPeriods` (S12, May 2027; S13, May 2026).
 - A Series EE period after `validPeriods` with no announced rate: its rate is
   unknown (`rateSource` null), the value of a day in it is null with
   `earlyRedemptionRefusal: RATE_UNKNOWN`, the maturity value is unknown. This is

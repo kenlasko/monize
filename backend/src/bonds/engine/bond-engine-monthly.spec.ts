@@ -238,7 +238,7 @@ describe("WHOLE_MONTHS_COMPOUND: the inflation rate is missing", () => {
         terms,
         "2025-01-20",
         2500,
-        "2027-01-15",
+        "2027-02-01",
         covered("2026-10-31"),
       ),
     );
@@ -253,6 +253,36 @@ describe("WHOLE_MONTHS_COMPOUND: the inflation rate is missing", () => {
       },
     ]);
     expect(v.valuationComplete).toBe(false);
+  });
+
+  it("the first month of a period with no rate is the period's start value, which only earlier rates decide", () => {
+    const v = valueBondLot(
+      monthlyInput(
+        terms,
+        "2025-01-20",
+        2500,
+        "2027-01-31",
+        covered("2026-10-31"),
+      ),
+    );
+    // m = 0: PV(4) = round(26.47 x (1 + 0.0456 / 2)) = 27.07; no interest of period 5 yet.
+    expect(v.grossValue).toBe("27.07");
+    // Month 24 pays month 21 (period 4): 26.47 x 1.0228 ^ (3/6) = 26.7700.
+    expect(v.earlyRedemptionValue).toBe("26.77");
+    // The zero the value used is never reported as the period's rate.
+    expect(v.rateSchedule[4]).toMatchObject({
+      start: "2027-01-01",
+      annualRate: null,
+      rateSource: null,
+      interest: null,
+    });
+    expect(v.missing).toEqual([
+      {
+        benchmarkId: MONTHLY_BENCHMARK,
+        observation: "2027-01-01",
+        publisher: "Test publisher",
+      },
+    ]);
   });
 
   it("a period that has not started is projected from the newest rate, never taken as known", () => {
