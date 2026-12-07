@@ -1,4 +1,5 @@
 import { investmentsApi } from '@/lib/investments';
+import { externalLookupsOn } from '@/lib/internet-access';
 import { createLogger } from '@/lib/logger';
 import {
   AUTO_PRICE_REFRESH_INTERVAL_MS,
@@ -30,12 +31,13 @@ let heldNotification: { lastUpdated?: string } | null = null;
 
 /**
  * Whether the signed-in user allows the server to fetch prices from the
- * internet (`allowExternalLookups`, off by default). While it is off no
+ * internet (the master `internetAccessEnabled` switch and
+ * `allowExternalLookups`, both off by default). While either is off no
  * refresh asks the server: every quote would be refused, and the prices the
  * user entered are the ones to show.
  */
 export function externalLookupsAllowed(): boolean {
-  return usePreferencesStore.getState().preferences?.allowExternalLookups === true;
+  return externalLookupsOn(usePreferencesStore.getState().preferences);
 }
 
 export function getRefreshInProgress(): boolean {

@@ -206,7 +206,9 @@ describe('SecurityDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // The header's refresh asks for quotes only while internet lookups are on.
-    usePreferencesStore.setState({ preferences: { allowExternalLookups: true } as never });
+    usePreferencesStore.setState({
+      preferences: { allowExternalLookups: true, internetAccessEnabled: true } as never,
+    });
     searchParams.current = new URLSearchParams();
     routeParams.current = { id: 'sec-1' };
     mockGetSecurityDetail.mockResolvedValue(detailFixture());

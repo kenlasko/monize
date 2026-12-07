@@ -128,6 +128,7 @@
   "preferences": {
     "heading": "Préférences",
     "groups": {
+      "internet": "Internet",
       "languageRegion": "Langue et région",
       "appearance": "Apparence",
       "datesNumbers": "Dates et nombres",
@@ -159,6 +160,10 @@
     "showWhatsNewTooltip": "Affiche un résumé des notes de version lors de votre première connexion après la mise à jour de Monize vers une nouvelle version. Vous pouvez toujours le rouvrir en cliquant sur le numéro de version en bas de cette page ou sur l'écran de connexion.",
     "lockReconciledLabel": "Verrouiller les transactions rapprochées",
     "lockReconciledTooltip": "Lorsque cette option est désactivée, Monize vous avertit avant une modification qui changerait la date ou le montant d'une transaction rapprochée, puis l'autorise. Lorsqu'elle est activée, les transactions rapprochées ne peuvent plus être modifiées, supprimées, ni voir leur rapprochement annulé. Désactivez-la à nouveau pour effectuer une correction.",
+    "internetAccessLabel": "Autoriser l'accès à internet",
+    "internetAccessTooltip": "Interrupteur principal de tout ce qui contacte un service internet : recherches en ligne des cours et taux de change, recherche des coordonnées des bénéficiaires, synchronisation bancaire automatique, relève des boîtes de reçus, analyses IA quotidiennes et formulation par IA des anecdotes du tableau de bord. Tant qu'il est désactivé, tout cela reste désactivé, quel que soit son propre réglage. Désactivé par défaut.",
+    "internetAccessOffHelp": "L'accès à internet est désactivé, cette option reste donc désactivée. Activez « Autoriser l'accès à internet » pour la choisir.",
+    "internetAccessOffNote": "Désactivé tant que « Autoriser l'accès à internet » est désactivé (Paramètres > Préférences).",
     "allowExternalLookupsLabel": "Rechercher les cours et les taux de change en ligne",
     "allowExternalLookupsTooltip": "Lorsque cette option est activée, Monize récupère les cours des titres, les taux de change, les taux obligataires, les images d'actualités et les logos des institutions auprès de services internet. Lorsqu'elle est désactivée (par défaut), rien n'est recherché en ligne et Monize utilise les cours et taux que vous saisissez vous-même.",
     "investmentDescriptionAsCashPayeeLabel": "Afficher la description de l'investissement comme bénéficiaire du mouvement de trésorerie",

@@ -172,6 +172,8 @@ describe("BankSyncCronService", () => {
     expect(sql).toContain("SELECT DISTINCT c.user_id");
     expect(sql).toContain("c.status = 'active'");
     expect(sql).toContain("c.auto_sync = true");
+    // Only users with the master internet switch on are synced.
+    expect(sql).toContain("internet_pref.internet_access_enabled = true");
     expect(sql).toContain("a.account_id IS NOT NULL");
   });
 

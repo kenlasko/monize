@@ -816,7 +816,7 @@
     "comparisonSelectionEmpty": "Selecteer minstens één effect of marktindex om te vergelijken",
     "exchangeRateNotPositive": "De wisselkoers moet groter zijn dan nul",
     "embeddedSplitAmountMismatch": "Deze splitsing registreert {{ amount }}, maar {{ action }} {{ quantity }} @ {{ price }} komt tegen een koers van {{ rate }} uit op {{ expected }}. Gebruik dat bedrag, of geef de bedoelde wisselkoers op.",
-    "externalLookupsDisabled": "Internetopzoekingen staan uit. Schakel ze in via Instellingen, onder Voorkeuren, om koersen van een webpagina te lezen.",
+    "externalLookupsDisabled": "Internetopzoekingen staan uit. Schakel \"Internettoegang toestaan\" en \"Koersen en wisselkoersen online opzoeken\" in via Instellingen, onder Voorkeuren, om koersen van een webpagina te lezen.",
     "quoteTableInvalidUrl": "Voer een volledig http- of https-adres in zonder gebruikersnaam of wachtwoord.",
     "quoteTablePrivateAddress": "Het adres verwijst naar een privé- of lokaal netwerk, wat niet is toegestaan.",
     "quoteTableTooManyRedirects": "De pagina is te vaak omgeleid.",

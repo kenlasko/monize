@@ -128,6 +128,7 @@
   "preferences": {
     "heading": "偏好设置",
     "groups": {
+      "internet": "互联网",
       "languageRegion": "语言与地区",
       "appearance": "外观",
       "datesNumbers": "日期与数字",
@@ -159,6 +160,10 @@
     "showWhatsNewTooltip": "在 Monize 更新到新版本后，您首次登录时显示版本说明摘要。您随时可以通过点击本页面底部或登录界面上的版本号重新打开它。",
     "lockReconciledLabel": "锁定已对账交易",
     "lockReconciledTooltip": "关闭时，如果某项修改会改变已对账交易的日期或金额，Monize 会先提醒你，然后仍允许修改。开启时，已对账交易完全不能编辑、删除或取消对账。要更正请再次关闭。",
+    "internetAccessLabel": "允许访问互联网",
+    "internetAccessTooltip": "所有联系互联网服务的功能的总开关：在线查询价格和汇率、收款人联系方式查询、自动银行同步、收据邮箱检查、每日 AI 洞察，以及仪表板趣闻的 AI 措辞。关闭时，无论各自的设置如何，这些功能都保持关闭。默认关闭。",
+    "internetAccessOffHelp": "互联网访问已关闭，因此此项保持关闭。请开启“允许访问互联网”后再选择。",
+    "internetAccessOffNote": "在“允许访问互联网”关闭期间保持关闭（设置 > 偏好设置）。",
     "allowExternalLookupsLabel": "在线查询价格和汇率",
     "allowExternalLookupsTooltip": "开启后，Monize 会从互联网服务获取证券价格、汇率、债券利率、新闻图片和机构标志。关闭时（默认），不会在线查询任何内容，Monize 将使用您自行输入的价格和汇率。",
     "investmentDescriptionAsCashPayeeLabel": "将投资说明显示为现金记录的收款方",

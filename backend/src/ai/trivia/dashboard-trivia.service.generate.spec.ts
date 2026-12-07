@@ -40,10 +40,26 @@ describe("DashboardTriviaService", () => {
   });
 
   describe("generateForUser", () => {
+    it("calls no model while the master internet switch is off, and keeps the calculated list", async () => {
+      prefRepo.findOne.mockResolvedValue({
+        language: "en",
+        dashboardWidgets: ["trivia"],
+        internetAccessEnabled: false,
+      });
+      await service.generateForUser(userId, "UTC");
+      expect(ai.complete).not.toHaveBeenCalled();
+      const row = triviaRepo.upsert.mock.calls[0]?.[0];
+      expect(row).toBeDefined();
+      expect(
+        row.items.every((item: { source: string }) => item.source !== "ai"),
+      ).toBe(true);
+    });
+
     it("has the job write in the browser's language for a reader following it", async () => {
       prefRepo.findOne.mockResolvedValue({
         language: "browser",
         dashboardWidgets: ["trivia"],
+        internetAccessEnabled: true,
       });
       triviaRepo.findOne.mockResolvedValue({ language: "ja" });
       await service.generateForUser(userId, "UTC");

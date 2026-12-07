@@ -1,4 +1,5 @@
 import { Module, forwardRef } from "@nestjs/common";
+import { ExternalLookupsModule } from "../external-lookups/external-lookups.module";
 import { AiModule } from "../ai/ai.module";
 import { AiReviewModule } from "../ai-review/ai-review.module";
 import { AiReviewQueueModule } from "../ai-review/ai-review-queue.module";
@@ -59,6 +60,9 @@ import { EmailReceiptProfileBatchService } from "./receipts/email-receipt-profil
 @Module({
   imports: [
     EncryptionModule,
+    // ExternalLookupPolicy: the automatic poll is held off while the owner's
+    // master internet switch is off.
+    ExternalLookupsModule,
     SingleUseTokenModule,
     AiModule,
     AiReviewModule,

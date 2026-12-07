@@ -1,6 +1,6 @@
 {
   "priceRefresh": {
-    "lookupsDisabled": "Le ricerche su internet sono disattivate, quindi i prezzi non sono stati aggiornati. Attiva \"Cerca prezzi e tassi di cambio online\" in Impostazioni > Preferenze oppure inserisci i prezzi manualmente.",
+    "lookupsDisabled": "Le ricerche su internet sono disattivate, quindi i prezzi non sono stati aggiornati. Attiva \"Consenti accesso a internet\" e \"Cerca prezzi e tassi di cambio online\" in Impostazioni > Preferenze oppure inserisci i prezzi manualmente.",
     "noneToUpdate": "Nessun titolo da aggiornare",
     "updated": "{count, plural, one {# quotazione titolo aggiornata} other {# quotazioni titoli aggiornate}}",
     "partialFailure": "Quotazioni aggiornate: {updated} riuscite, {failed} fallite{symbols}",

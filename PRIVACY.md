@@ -9,12 +9,17 @@ Some features contact other services, listed below. Nothing on this page is
 contacted by your browser: the web app talks only to its own Monize server,
 and the server makes the requests.
 
+Internet access is off by default. Until you turn on **Allow internet access**
+in Settings > Preferences, the server contacts none of the services below on
+your behalf except Have I Been Pwned (and, in Monize for Windows, its own update check); exchange rates, prices, bond data and
+logos also need **Look up prices and exchange rates online**.
+
 ## Contacted Without Any Setup
 
 | Service | Why, and when | What it receives |
 | --- | --- | --- |
 | [Frankfurter](https://frankfurter.dev) (European Central Bank rates), then Yahoo Finance for a rate Frankfurter does not have | Exchange rates for the currencies in use: at startup when the stored rates are old, and on weekdays after the markets close | Currency codes and dates |
-| GitHub (`api.github.com`) | A server checks for a new Monize version at startup and every 12 hours. `UPDATE_CHECK_ENABLED=false` turns it off. | The request alone: your IP address and the user agent `Monize-UpdateCheck` |
+| GitHub (`api.github.com`) | Only when `UPDATE_CHECK_ENABLED=true` (off by default): a server checks for a new Monize version at startup and every 12 hours. | The request alone: your IP address and the user agent `Monize-UpdateCheck` |
 | GitHub releases (`github.com`) | Monize for Windows checks for an update once after it starts and when you choose **Check for updates**. It downloads a newer version, and installs it only when you click **Restart now**. | The request alone: your IP address and the app's user agent |
 | [Have I Been Pwned](https://haveibeenpwned.com/Passwords) (`api.pwnedpasswords.com`) | When a password is set or changed, to warn about a password that appears in known breaches | The first five characters of the password's SHA-1 hash. Never the password, and never the whole hash. |
 

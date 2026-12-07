@@ -816,7 +816,7 @@
     "comparisonSelectionEmpty": "Selecione pelo menos um título ou índice de mercado para comparar",
     "exchangeRateNotPositive": "A taxa de câmbio deve ser maior do que zero",
     "embeddedSplitAmountMismatch": "Esta parcela regista {{ amount }}, mas {{ action }} {{ quantity }} @ {{ price }} converte-se em {{ expected }} à taxa de {{ rate }}. Use esse montante, ou indique a taxa de câmbio que pretendia.",
-    "externalLookupsDisabled": "As pesquisas na internet estão desativadas. Ative-as em Definições, em Preferências, para ler cotações de uma página web.",
+    "externalLookupsDisabled": "As pesquisas na internet estão desativadas. Ative \"Permitir acesso à internet\" e \"Obter cotações e taxas de câmbio online\" em Definições, em Preferências, para ler cotações de uma página web.",
     "quoteTableInvalidUrl": "Introduza um endereço http ou https completo, sem nome de utilizador nem palavra-passe.",
     "quoteTablePrivateAddress": "O endereço aponta para uma rede privada ou local, o que não é permitido.",
     "quoteTableTooManyRedirects": "A página redirecionou demasiadas vezes.",

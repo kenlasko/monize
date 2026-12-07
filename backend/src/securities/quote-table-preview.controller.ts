@@ -124,7 +124,7 @@ export class QuoteTablePreviewController {
         return new BadRequestException(
           tr(
             "errors.securities.externalLookupsDisabled",
-            "Internet lookups are turned off. Turn them on in Settings, under Preferences, to read prices from a web page.",
+            "Internet lookups are turned off. Turn on Allow internet access and Look up prices and exchange rates online in Settings, under Preferences, to read prices from a web page.",
           ),
         );
       case "invalid-url":

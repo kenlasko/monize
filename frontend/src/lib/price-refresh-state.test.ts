@@ -58,7 +58,9 @@ describe('runAutomaticPriceRefresh', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     __resetPriceRefreshStateForTesting();
-    usePreferencesStore.setState({ preferences: { allowExternalLookups: true } as never });
+    usePreferencesStore.setState({
+      preferences: { allowExternalLookups: true, internetAccessEnabled: true } as never,
+    });
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(DURING_NYSE);
   });

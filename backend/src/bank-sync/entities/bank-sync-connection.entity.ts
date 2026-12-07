@@ -88,7 +88,7 @@ export class BankSyncConnection {
   @Column({ type: "timestamptz", name: "valid_until", nullable: true })
   validUntil: Date | null;
 
-  @Column({ type: "boolean", name: "auto_sync", default: true })
+  @Column({ type: "boolean", name: "auto_sync", default: false })
   autoSync: boolean;
 
   /** How the daily sync reports a successful run (spec bank-sync-notifications section 3). */

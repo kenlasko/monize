@@ -142,6 +142,7 @@ describe("payee contact lookup, end to end over Google Places", () => {
           findOne: jest.fn().mockResolvedValue({
             userId: "u1",
             payeeContactLookupEnabled: true,
+            internetAccessEnabled: true,
             language: "en-CA",
             defaultCurrency: "CAD",
           }),

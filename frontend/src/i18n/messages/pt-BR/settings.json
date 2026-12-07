@@ -128,6 +128,7 @@
   "preferences": {
     "heading": "Preferências",
     "groups": {
+      "internet": "Internet",
       "languageRegion": "Idioma e região",
       "appearance": "Aparência",
       "datesNumbers": "Datas e números",
@@ -159,6 +160,10 @@
     "showWhatsNewTooltip": "Mostra um resumo das notas de versão na primeira vez que você faz login após o Monize ser atualizado para uma nova versão. Você sempre pode reabri-lo clicando no número da versão na parte inferior desta página ou na tela de login.",
     "lockReconciledLabel": "Bloquear transações reconciliadas",
     "lockReconciledTooltip": "Enquanto esta opção estiver desativada, o Monize avisa antes de uma edição que alteraria a data ou o valor de uma transação reconciliada e depois a permite. Enquanto estiver ativada, as transações reconciliadas não podem ser editadas, excluídas nem ter a reconciliação desfeita. Desative-a novamente para fazer uma correção.",
+    "internetAccessLabel": "Permitir acesso à internet",
+    "internetAccessTooltip": "Chave principal para tudo o que acessa um serviço da internet: buscas online de cotações e taxas de câmbio, busca de contatos de favorecidos, sincronização bancária automática, verificação das caixas de recibos, insights diários de IA e a redação por IA das curiosidades do painel. Enquanto estiver desativada, tudo isso fica desativado, seja qual for a configuração própria. Desativada por padrão.",
+    "internetAccessOffHelp": "O acesso à internet está desativado, então isto fica desativado. Ative \"Permitir acesso à internet\" para escolher.",
+    "internetAccessOffNote": "Desativado enquanto \"Permitir acesso à internet\" estiver desativado (Configurações > Preferências).",
     "allowExternalLookupsLabel": "Buscar cotações e taxas de câmbio online",
     "allowExternalLookupsTooltip": "Quando ativado, o Monize busca cotações de títulos, taxas de câmbio, taxas de títulos públicos, imagens de notícias e logotipos de instituições em serviços da internet. Quando desativado (padrão), nada é buscado online e o Monize usa as cotações e taxas que você informar.",
     "investmentDescriptionAsCashPayeeLabel": "Mostrar a descrição do investimento como beneficiário do lançamento em dinheiro",

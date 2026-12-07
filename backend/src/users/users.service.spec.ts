@@ -1167,6 +1167,7 @@ describe("UsersService", () => {
       ["budgetDigestDay", 5],
       ["showCreatedAt", true],
       ["allowExternalLookups", true],
+      ["internetAccessEnabled", true],
       ["timeFormat", "24h"],
       ["defaultQuoteProvider", "yahoo"],
       ["defaultMapProvider", "google"],
@@ -1187,14 +1188,35 @@ describe("UsersService", () => {
     );
 
     it("applies a saved internet lookup choice to this replica's gate", async () => {
-      preferencesRow.seed({ ...mockPreferences, allowExternalLookups: false });
+      preferencesRow.seed({
+        ...mockPreferences,
+        allowExternalLookups: false,
+        internetAccessEnabled: true,
+      });
 
       await service.updatePreferences("user-1", { allowExternalLookups: true });
 
-      expect(externalLookupPolicy.setForUser).toHaveBeenCalledWith(
-        "user-1",
-        true,
-      );
+      expect(externalLookupPolicy.setForUser).toHaveBeenCalledWith("user-1", {
+        internetAccess: true,
+        lookups: true,
+      });
+    });
+
+    it("passes the master internet switch to the gate when only it changes", async () => {
+      preferencesRow.seed({
+        ...mockPreferences,
+        allowExternalLookups: true,
+        internetAccessEnabled: true,
+      });
+
+      await service.updatePreferences("user-1", {
+        internetAccessEnabled: false,
+      });
+
+      expect(externalLookupPolicy.setForUser).toHaveBeenCalledWith("user-1", {
+        internetAccess: false,
+        lookups: true,
+      });
     });
 
     it("leaves the internet lookup gate alone when the choice is not sent", async () => {

@@ -1,6 +1,6 @@
 {
   "priceRefresh": {
-    "lookupsDisabled": "Pobieranie z internetu jest wyłączone, więc ceny nie zostały odświeżone. Włącz „Pobieraj ceny i kursy walut z internetu” w Ustawienia > Preferencje albo wprowadź ceny samodzielnie.",
+    "lookupsDisabled": "Pobieranie z internetu jest wyłączone, więc ceny nie zostały odświeżone. Włącz „Zezwalaj na dostęp do internetu” i „Pobieraj ceny i kursy walut z internetu” w Ustawienia > Preferencje albo wprowadź ceny samodzielnie.",
     "noneToUpdate": "Brak papierów wartościowych do zaktualizowania",
     "updated": "{count, plural, one {Zaktualizowano # cenę papieru wartościowego} few {Zaktualizowano # ceny papierów wartościowych} many {Zaktualizowano # cen papierów wartościowych} other {Zaktualizowano # cen papierów wartościowych}}",
     "partialFailure": "Aktualizacja cen — udane: {updated}, nieudane: {failed}{symbols}",

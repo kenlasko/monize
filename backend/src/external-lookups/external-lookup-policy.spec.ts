@@ -39,8 +39,11 @@ describe("ExternalLookupPolicy", () => {
   let now: number;
   let policy: ExternalLookupPolicy;
 
+  /** Users with the master switch and online lookups both on. */
   const optedIn = (...ids: string[]) =>
-    manager.query.mockResolvedValue(ids.map((user_id) => ({ user_id })));
+    manager.query.mockResolvedValue(
+      ids.map((user_id) => ({ user_id, allow_external_lookups: true })),
+    );
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -69,7 +72,7 @@ describe("ExternalLookupPolicy", () => {
     optedIn(ALICE);
     await policy.refresh();
     const [sql, params] = manager.query.mock.calls[0];
-    expect(String(sql)).toContain("allow_external_lookups = $1");
+    expect(String(sql)).toContain("internet_access_enabled = $1");
     expect(params).toEqual([true]);
     expect([...policy.enabledUserIds()]).toEqual([ALICE]);
   });
@@ -83,6 +86,17 @@ describe("ExternalLookupPolicy", () => {
     expect(policy.isAllowedForUser(BOB)).toBe(false);
   });
 
+  it("refuses lookups for a user with the master switch on but lookups off", async () => {
+    manager.query.mockResolvedValue([
+      { user_id: ALICE, allow_external_lookups: false },
+    ]);
+    await policy.refresh();
+    expect(asUser(ALICE, () => policy.isAllowed())).toBe(false);
+    expect(asSystem(() => policy.isAllowed())).toBe(false);
+    expect(policy.isInternetAllowedForUser(ALICE)).toBe(true);
+    expect(policy.isInternetAllowedForUser(BOB)).toBe(false);
+  });
+
   it("admits a deployment-wide job while anybody has opted in", async () => {
     optedIn(BOB);
     await policy.refresh();
@@ -92,10 +106,16 @@ describe("ExternalLookupPolicy", () => {
 
   it("applies a saved choice on this replica at once", async () => {
     await policy.refresh();
-    policy.setForUser(ALICE, true);
+    policy.setForUser(ALICE, { internetAccess: true, lookups: true });
     expect(asUser(ALICE, () => policy.isAllowed())).toBe(true);
-    policy.setForUser(ALICE, false);
+    expect(policy.isInternetAllowedForUser(ALICE)).toBe(true);
+    policy.setForUser(ALICE, { internetAccess: true, lookups: false });
     expect(asUser(ALICE, () => policy.isAllowed())).toBe(false);
+    expect(policy.isInternetAllowedForUser(ALICE)).toBe(true);
+    // The master switch overrides the lookup toggle.
+    policy.setForUser(ALICE, { internetAccess: false, lookups: true });
+    expect(asUser(ALICE, () => policy.isAllowed())).toBe(false);
+    expect(policy.isInternetAllowedForUser(ALICE)).toBe(false);
   });
 
   it("re-reads in the background once the copy is older than the TTL", async () => {

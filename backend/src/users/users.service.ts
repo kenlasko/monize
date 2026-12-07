@@ -313,6 +313,9 @@ export class UsersService {
     if (dto.allowExternalLookups !== undefined) {
       patch.allowExternalLookups = dto.allowExternalLookups;
     }
+    if (dto.internetAccessEnabled !== undefined) {
+      patch.internetAccessEnabled = dto.internetAccessEnabled;
+    }
     if (dto.weekStartsOn !== undefined) {
       patch.weekStartsOn = dto.weekStartsOn;
     }
@@ -469,8 +472,14 @@ export class UsersService {
     // After the commit, so this replica's lookup gate never runs ahead of the
     // stored preference; before the rate refresh below, so turning lookups on
     // and changing currency in one save fetches the new rates.
-    if (dto.allowExternalLookups !== undefined) {
-      this.applyExternalLookupChoice(userId, saved.allowExternalLookups);
+    if (
+      dto.allowExternalLookups !== undefined ||
+      dto.internetAccessEnabled !== undefined
+    ) {
+      this.applyExternalLookupChoice(userId, {
+        internetAccess: saved.internetAccessEnabled === true,
+        lookups: saved.allowExternalLookups === true,
+      });
     }
 
     // Fetch fresh exchange rates whenever the user picks a new default
@@ -506,11 +515,14 @@ export class UsersService {
    * the services above, so UsersModule takes no new import; a failure only
    * delays the change until the gate's next re-read.
    */
-  private applyExternalLookupChoice(userId: string, allowed: boolean): void {
+  private applyExternalLookupChoice(
+    userId: string,
+    choice: { internetAccess: boolean; lookups: boolean },
+  ): void {
     try {
       this.moduleRef
         .get(ExternalLookupPolicy, { strict: false })
-        .setForUser(userId, allowed);
+        .setForUser(userId, choice);
     } catch (err) {
       this.logger.warn(
         `Could not resolve ExternalLookupPolicy after a preference change: ${err.message}`,

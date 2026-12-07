@@ -1,6 +1,6 @@
 {
   "priceRefresh": {
-    "lookupsDisabled": "Internetabfragen sind deaktiviert, daher wurden die Kurse nicht aktualisiert. Aktivieren Sie „Kurse und Wechselkurse online abrufen“ unter Einstellungen > Präferenzen oder geben Sie die Kurse selbst ein.",
+    "lookupsDisabled": "Internetabfragen sind deaktiviert, daher wurden die Kurse nicht aktualisiert. Aktivieren Sie „Internetzugriff erlauben“ und „Kurse und Wechselkurse online abrufen“ unter Einstellungen > Präferenzen oder geben Sie die Kurse selbst ein.",
     "noneToUpdate": "Keine Wertpapiere zu aktualisieren",
     "updated": "{count, plural, one {# Wertpapierkurs aktualisiert} other {# Wertpapierkurse aktualisiert}}",
     "partialFailure": "Kurse aktualisiert: {updated} erfolgreich, {failed} fehlgeschlagen{symbols}",

@@ -74,7 +74,9 @@ describe('usePriceRefresh', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     __resetPriceRefreshStateForTesting();
-    usePreferencesStore.setState({ preferences: { allowExternalLookups: true } as never });
+    usePreferencesStore.setState({
+      preferences: { allowExternalLookups: true, internetAccessEnabled: true } as never,
+    });
   });
 
   it('returns isRefreshing and trigger functions', () => {
@@ -134,6 +136,20 @@ describe('usePriceRefresh', () => {
 
       expect(investmentsApi.refreshSelectedPrices).toHaveBeenCalledWith(['edo']);
       expect(toast).toHaveBeenCalledWith(expect.stringContaining('Internet lookups are off'), expect.anything());
+    });
+
+    it('asks for no quotes while the master internet switch is off, even with lookups on', async () => {
+      usePreferencesStore.setState({
+        preferences: { allowExternalLookups: true, internetAccessEnabled: false } as never,
+      });
+      vi.mocked(investmentsApi.getSecurities).mockResolvedValue([sec('s-1')] as any);
+
+      const { result } = renderHook(() => usePriceRefresh());
+      await act(async () => {
+        await result.current.triggerManualRefresh();
+      });
+
+      expect(investmentsApi.refreshSelectedPrices).not.toHaveBeenCalled();
     });
 
     it('reads a cached preferences copy without the field as off', async () => {
@@ -499,7 +515,9 @@ describe('usePriceRefresh and the automatic interval', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     __resetPriceRefreshStateForTesting();
-    usePreferencesStore.setState({ preferences: { allowExternalLookups: true } as never });
+    usePreferencesStore.setState({
+      preferences: { allowExternalLookups: true, internetAccessEnabled: true } as never,
+    });
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(DURING_NYSE);
   });

@@ -211,6 +211,12 @@ export interface UserPreferences {
    * copy cached before the field existed has none; absent reads as off.
    */
   allowExternalLookups?: boolean;
+  /**
+   * Master internet switch. Off by default; while it is off nothing the server
+   * does on its own reaches the internet for this user, whatever the other
+   * internet toggles store. Absent reads as off.
+   */
+  internetAccessEnabled?: boolean;
   language: string;
   createdAt: string;
   updatedAt: string;
@@ -355,6 +361,7 @@ export interface UpdatePreferencesData {
   investmentDescriptionAsCashPayee?: boolean;
   payeeContactLookupEnabled?: boolean;
   allowExternalLookups?: boolean;
+  internetAccessEnabled?: boolean;
   language?: string;
 }
 

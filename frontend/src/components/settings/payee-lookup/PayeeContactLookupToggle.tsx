@@ -7,6 +7,7 @@ import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { userSettingsApi } from '@/lib/user-settings';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { getErrorMessage } from '@/lib/errors';
+import { internetAccessOn } from '@/lib/internet-access';
 
 interface PayeeContactLookupToggleProps {
   disabled?: boolean;
@@ -51,7 +52,10 @@ export function PayeeContactLookupToggle({
   // `!lookupAvailable`, which would read "not known" as "nothing can answer".
   const usable = lookupAvailable !== false;
   const t = useTranslations('settings.payeeLookup.automatic');
+  const tInternet = useTranslations('settings.preferences');
   const preferences = usePreferencesStore((s) => s.preferences);
+  // The master internet switch: while it is off no automatic lookup runs.
+  const online = internetAccessOn(preferences);
   const updatePreferencesStore = usePreferencesStore((s) => s.updatePreferences);
   const enabled = preferences?.payeeContactLookupEnabled ?? false;
   const [saving, setSaving] = useState(false);
@@ -82,7 +86,7 @@ export function PayeeContactLookupToggle({
             {t('title')}
           </p>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            {usable ? t('subtitle') : t('noSource')}
+            {!online ? tInternet('internetAccessOffNote') : usable ? t('subtitle') : t('noSource')}
           </p>
         </div>
         <ToggleSwitch
@@ -90,9 +94,9 @@ export function PayeeContactLookupToggle({
           // lookup would do. The stored preference is deliberately NOT written
           // to false: switching a source back on should restore the setting
           // the user chose, not silently leave it off.
-          checked={enabled && usable}
+          checked={enabled && usable && online}
           onChange={handleToggle}
-          disabled={disabled || saving || !usable}
+          disabled={disabled || saving || !usable || !online}
           label={t('toggleLabel')}
         />
       </div>

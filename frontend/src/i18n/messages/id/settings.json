@@ -128,6 +128,7 @@
   "preferences": {
     "heading": "Preferensi",
     "groups": {
+      "internet": "Internet",
       "languageRegion": "Bahasa & Wilayah",
       "appearance": "Tampilan",
       "datesNumbers": "Tanggal & Angka",
@@ -159,6 +160,10 @@
     "showWhatsNewTooltip": "Menampilkan ringkasan catatan rilis saat pertama kali Anda masuk setelah Monize diperbarui ke versi baru. Anda selalu dapat membukanya kembali dengan mengeklik nomor versi di bagian bawah halaman ini atau di layar masuk.",
     "lockReconciledLabel": "Kunci transaksi yang direkonsiliasi",
     "lockReconciledTooltip": "Saat ini nonaktif, Monize memperingatkan Anda sebelum perubahan yang akan menggeser tanggal atau jumlah transaksi yang direkonsiliasi, lalu mengizinkannya. Saat aktif, transaksi yang direkonsiliasi sama sekali tidak dapat diedit, dihapus, atau dibatalkan rekonsiliasinya. Nonaktifkan lagi untuk melakukan koreksi.",
+    "internetAccessLabel": "Izinkan akses internet",
+    "internetAccessTooltip": "Sakelar utama untuk semua yang menghubungi layanan internet: pencarian harga dan kurs online, pencarian kontak penerima, sinkronisasi bank otomatis, pemeriksaan kotak surat struk, wawasan AI harian, dan penyusunan kalimat trivia dasbor oleh AI. Selama nonaktif, semuanya tetap nonaktif, apa pun pengaturannya sendiri. Nonaktif secara bawaan.",
+    "internetAccessOffHelp": "Akses internet nonaktif, jadi ini tetap nonaktif. Aktifkan \"Izinkan akses internet\" untuk memilihnya.",
+    "internetAccessOffNote": "Nonaktif selama \"Izinkan akses internet\" nonaktif (Pengaturan > Preferensi).",
     "allowExternalLookupsLabel": "Cari harga dan kurs secara online",
     "allowExternalLookupsTooltip": "Jika aktif, Monize mengambil harga sekuritas, kurs mata uang, suku bunga obligasi, gambar berita, dan logo institusi dari layanan internet. Jika nonaktif (bawaan), tidak ada yang dicari secara online dan Monize menggunakan harga dan kurs yang Anda masukkan sendiri.",
     "investmentDescriptionAsCashPayeeLabel": "Tampilkan deskripsi investasi sebagai penerima baris kas",

@@ -206,6 +206,14 @@ export class UpdatePreferencesDto {
 
   @ApiPropertyOptional({
     description:
+      "Master switch for every feature that reaches the internet. While off, each internet setting reads as off. Off by default.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  internetAccessEnabled?: boolean;
+
+  @ApiPropertyOptional({
+    description:
       "Show the What's New release-notes popup automatically after an upgrade",
   })
   @IsOptional()

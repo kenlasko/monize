@@ -128,6 +128,7 @@
   "preferences": {
     "heading": "Sở thích",
     "groups": {
+      "internet": "Internet",
       "languageRegion": "Ngôn ngữ & Khu vực",
       "appearance": "Giao diện",
       "datesNumbers": "Ngày & Số",
@@ -159,6 +160,10 @@
     "showWhatsNewTooltip": "Hiển thị bản tóm tắt ghi chú phát hành trong lần đầu tiên bạn đăng nhập sau khi Monize cập nhật lên phiên bản mới. Bạn luôn có thể mở lại bằng cách nhấp vào số phiên bản ở cuối trang này hoặc trên màn hình đăng nhập.",
     "lockReconciledLabel": "Khóa giao dịch đã đối soát",
     "lockReconciledTooltip": "Khi tùy chọn này tắt, Monize cảnh báo trước khi có chỉnh sửa làm thay đổi ngày hoặc số tiền của một giao dịch đã đối soát, rồi vẫn cho phép. Khi bật, giao dịch đã đối soát hoàn toàn không thể chỉnh sửa, xóa hay hủy đối soát. Hãy tắt lại để thực hiện chỉnh sửa.",
+    "internetAccessLabel": "Cho phép truy cập internet",
+    "internetAccessTooltip": "Công tắc chính cho mọi thứ kết nối với dịch vụ internet: tra cứu giá và tỷ giá trực tuyến, tra cứu liên hệ người nhận, đồng bộ ngân hàng tự động, kiểm tra hộp thư biên lai, thông tin AI hằng ngày và cách diễn đạt bằng AI cho mẩu thông tin trên bảng điều khiển. Khi tắt, tất cả đều tắt, bất kể cài đặt riêng. Mặc định tắt.",
+    "internetAccessOffHelp": "Truy cập internet đang tắt nên mục này vẫn tắt. Hãy bật \"Cho phép truy cập internet\" để chọn.",
+    "internetAccessOffNote": "Tắt khi \"Cho phép truy cập internet\" đang tắt (Cài đặt > Tùy chọn).",
     "allowExternalLookupsLabel": "Tra cứu giá và tỷ giá trực tuyến",
     "allowExternalLookupsTooltip": "Khi bật, Monize lấy giá chứng khoán, tỷ giá hối đoái, lãi suất trái phiếu, hình ảnh tin tức và logo tổ chức từ các dịch vụ internet. Khi tắt (mặc định), không có gì được tra cứu trực tuyến và Monize dùng giá và tỷ giá do bạn tự nhập.",
     "investmentDescriptionAsCashPayeeLabel": "Hiển thị mô tả khoản đầu tư làm người nhận của dòng tiền mặt",

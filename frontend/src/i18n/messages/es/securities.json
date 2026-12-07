@@ -1,6 +1,6 @@
 {
   "priceRefresh": {
-    "lookupsDisabled": "Las consultas por internet están desactivadas, por lo que los precios no se actualizaron. Active «Consultar precios y tipos de cambio en línea» en Configuración > Preferencias o introduzca los precios usted mismo.",
+    "lookupsDisabled": "Las consultas por internet están desactivadas, por lo que los precios no se actualizaron. Active «Permitir acceso a internet» y «Consultar precios y tipos de cambio en línea» en Configuración > Preferencias o introduzca los precios usted mismo.",
     "noneToUpdate": "No hay valores para actualizar",
     "updated": "{count, plural, one {# precio de valor actualizado} other {# precios de valores actualizados}}",
     "partialFailure": "Precios actualizados: {updated} correctos, {failed} fallidos{symbols}",

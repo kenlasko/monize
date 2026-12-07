@@ -100,6 +100,7 @@ vi.mock('@/store/preferencesStore', () => {
       defaultCurrency: 'CAD',
       // The page's refresh asks for quotes only while internet lookups are on.
       allowExternalLookups: true,
+      internetAccessEnabled: true,
     },
     isLoaded: true,
     _hasHydrated: true,
