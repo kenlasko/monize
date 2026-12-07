@@ -54,6 +54,19 @@ describe('blankWizardAnalysis (issue #2911)', () => {
     expect(result.transfers[2]).toMatchObject({ accountName: 'TFSA', accountType: 'SAVINGS', suggested: 0 });
   });
 
+  it('offers a liability only as a destination, never as a source of income', () => {
+    const accounts = [
+      account({ id: 'chq', name: 'Chequing' }),
+      account({ id: 'card', name: 'Visa', accountType: 'CREDIT_CARD' }),
+      account({ id: 'loan', name: 'Car Loan', accountType: 'LOAN' }),
+      account({ id: 'mtg', name: 'Mortgage', accountType: 'MORTGAGE' }),
+      account({ id: 'loc', name: 'HELOC', accountType: 'LINE_OF_CREDIT' }),
+    ];
+    const result = blankWizardAnalysis([], accounts, '2026-03-01');
+    expect(result.transfers.map((tr) => tr.accountId)).toEqual(['loan', 'chq', 'loc', 'mtg', 'card']);
+    expect(result.incomeTransfers.map((tr) => tr.accountId)).toEqual(['chq']);
+  });
+
   it('records that no months were analyzed', () => {
     expect(blankWizardAnalysis([], [], '2026-03-01').analysisWindow).toEqual({
       startDate: '2026-03-01',

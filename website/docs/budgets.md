@@ -38,7 +38,7 @@ The analysis looks at how each category's spending is distributed month by month
 
 #### Starting without the analysis
 
-Click **Skip Analysis** (beside **Analyze My Spending**) instead to go straight to step 2 with nothing suggested. The **Analysis Period** and **Budget Profile** choices are not used. Step 2 then lists every category you have and every open account, none of them ticked and with no **Trend / Median** column or profile buttons: tick each line you want in the budget and type its amount. Steps 3 and 4 work as usual, except that **Base Monthly Income** starts empty rather than estimated.
+Click **Skip Analysis** (beside **Analyze My Spending**) instead to go straight to step 2 with nothing suggested. The **Analysis Period** and **Budget Profile** choices are not used. Step 2 then lists every category you have and every open account (a credit card, loan, mortgage or line of credit only under **Transfers / Savings**, never under **Transfers In (Income)**), none of them ticked and with no **Trend / Median** column or profile buttons: tick each line you want in the budget and type its amount. Steps 3 and 4 work as usual, except that **Base Monthly Income** starts empty rather than estimated.
 
 ### Step 2: Review Categories
 

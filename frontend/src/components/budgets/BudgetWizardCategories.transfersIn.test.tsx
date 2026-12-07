@@ -124,6 +124,7 @@ describe('BudgetWizardCategories: transfers in', () => {
       isTransfer: true,
       isIncome: true,
       amount: 2000,
+      rolloverType: 'NONE',
     });
     expect(update.selectedTransfers.has('acc-hisa')).toBe(false);
   });

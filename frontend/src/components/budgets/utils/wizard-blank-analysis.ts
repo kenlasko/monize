@@ -1,6 +1,6 @@
 import { isIncomeCategory } from '@/lib/category-type';
 import { buildCategoryLabelMap } from '@/lib/categoryUtils';
-import type { Account } from '@/types/account';
+import { LIABILITY_ACCOUNT_TYPES, type Account } from '@/types/account';
 import type { Category } from '@/types/category';
 import type {
   CategoryAnalysis,
@@ -45,6 +45,8 @@ function isTransferLineAccount(account: Account): boolean {
 /**
  * The wizard's line list when the person skips the spending analysis: every
  * category they have and every open account, in name order, with no history.
+ * Every such account can take an outgoing transfer line; only the ones that
+ * hold money are offered under Transfers In.
  * It has the analysis response's shape so the later steps read one source.
  */
 export function blankWizardAnalysis(
@@ -63,20 +65,27 @@ export function blankWizardAnalysis(
     }))
     .sort((a, b) => compareCategoryPaths(a.categoryName, b.categoryName));
 
-  const transfers: TransferAnalysis[] = accounts
+  const open = accounts
     .filter(isTransferLineAccount)
-    .map((a) => ({
-      ...NO_HISTORY,
-      accountId: a.id,
-      accountName: a.name,
-      accountType: a.accountType,
-    }))
-    .sort((a, b) => a.accountName.localeCompare(b.accountName));
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const asLine = (a: Account): TransferAnalysis => ({
+    ...NO_HISTORY,
+    accountId: a.id,
+    accountName: a.name,
+    accountType: a.accountType,
+  });
+  const transfers = open.map(asLine);
+  // A transfer in counted as income is drawn from money held (a savings
+  // reserve), so a card, loan or line of credit is offered only as a
+  // destination, never as a source of income.
+  const incomeTransfers = open
+    .filter((a) => !LIABILITY_ACCOUNT_TYPES.has(a.accountType))
+    .map(asLine);
 
   return {
     categories: lines,
     transfers,
-    incomeTransfers: transfers,
+    incomeTransfers,
     estimatedMonthlyIncome: 0,
     totalBudgeted: 0,
     totalTransfers: 0,
