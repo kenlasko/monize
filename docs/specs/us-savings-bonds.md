@@ -197,9 +197,13 @@ EE    as I, with
   ("November 1, 2026") and a percent. Refused before any write (INV-BOND-006):
   a table that is not found, a row that is not a date and a percent, a date that
   is not 1 May or 1 November, a repeated date (`SOURCE_FORMAT_CHANGED`); a rate
-  outside 0 to 20 percent, or a fixed rate that disagrees with the page's own
-  "Current Interest Rate" block when the window is the current one
-  (`SOURCE_INCONSISTENT`); a window the table does not list
+  outside 0 to 20 percent, or a page whose "Current Interest Rate" block
+  disagrees with the table's row for the block's window, or names a window the
+  table does not list (`SOURCE_INCONSISTENT`). This is checked on every fetch,
+  whichever window is asked for: a page whose two parts disagree is not trusted
+  for any window, so in the hours a 1 May or 1 November update could leave the
+  block ahead of the table, every fetch is refused and succeeds once the page is
+  whole again; a window the table does not list
   (`SERIES_NOT_PUBLISHED`); a window before the template's first validated one,
   2003-05 for `I` and 2005-05 for `EE` (`TEMPLATE_NOT_VALIDATED`). The filled
   template goes through `parseBondTerms`; `termsVersion` 1, `publishedAt` the
