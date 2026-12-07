@@ -1730,6 +1730,17 @@ describe("ActionHistoryService", () => {
     });
   });
 
+  /**
+   * One fixture for every raw query but the read asking whether the row is
+   * an investment's cash leg, which finds no owner: an undo that restores
+   * split lines asks it (assertNoInvestmentCashLeg), and a single
+   * `mockResolvedValue` would answer it with the balance fixture.
+   */
+  const notACashLeg =
+    (rows: unknown[]) =>
+    async (sql: string): Promise<unknown[]> =>
+      /FROM investment_transactions WHERE transaction_id/.test(sql) ? [] : rows;
+
   describe("undo transaction update", () => {
     it("should restore transaction fields from beforeData", async () => {
       const updateAction = {
@@ -1843,6 +1854,46 @@ describe("ActionHistoryService", () => {
       });
     });
 
+    it("refuses to put split lines back on an investment's cash leg", async () => {
+      // The undo of the emptying that repaired a cash leg split before the
+      // split routes refused one (INV-TRANSFER-001).
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        entityType: "transaction",
+        action: "update",
+        entityId: "tx-1",
+        beforeData: {
+          accountId: "acc-1",
+          isSplit: true,
+          splits: [
+            { id: "s1", categoryId: "cat-1", amount: -60, memo: null },
+            { id: "s2", categoryId: "cat-2", amount: -40, memo: null },
+          ],
+        },
+        afterData: { accountId: "acc-1", isSplit: false, splits: [] },
+      });
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        id: "tx-1",
+        userId,
+        accountId: "acc-1",
+      });
+      mockQueryRunner.query.mockImplementation(async (sql: string) =>
+        /FROM investment_transactions WHERE transaction_id/.test(sql)
+          ? [{ id: "inv-1" }]
+          : [{ opening_balance: "0", tx_sum: "0" }],
+      );
+
+      await expect(service.undo(userId)).rejects.toThrow(
+        /cash side of an investment transaction/,
+      );
+      expect(mockQueryRunner.manager.delete).not.toHaveBeenCalled();
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalledWith(
+        expect.anything(),
+        "tx-1",
+        expect.anything(),
+      );
+    });
+
     it("should restore splits when beforeData contains splits", async () => {
       const updateAction = {
         ...mockAction,
@@ -1867,9 +1918,9 @@ describe("ActionHistoryService", () => {
       mockQueryRunner.manager.create.mockImplementation((_, data) => data);
       mockQueryRunner.manager.save.mockResolvedValue({});
       mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
-      mockQueryRunner.query.mockResolvedValue([
-        { opening_balance: "0", tx_sum: "100" },
-      ]);
+      mockQueryRunner.query.mockImplementation(
+        notACashLeg([{ opening_balance: "0", tx_sum: "100" }]),
+      );
 
       const result = await service.undo(userId);
 
@@ -1930,9 +1981,9 @@ describe("ActionHistoryService", () => {
         mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
         mockQueryRunner.manager.delete.mockResolvedValue({ affected: 1 });
         mockQueryRunner.manager.create.mockImplementation((_, data) => data);
-        mockQueryRunner.query.mockResolvedValue([
-          { opening_balance: "0", tx_sum: "0" },
-        ]);
+        mockQueryRunner.query.mockImplementation(
+          notACashLeg([{ opening_balance: "0", tx_sum: "0" }]),
+        );
       };
 
       describe("a split-line tag change (its exact record, splitTagPlaces)", () => {

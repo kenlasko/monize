@@ -47,6 +47,7 @@ import {
   undoScheduledPosting,
 } from "./scheduled-posting-undo";
 import { SCHEDULED_POSTING_ENTITY_TYPE } from "../scheduled-transactions/scheduled-posting-history";
+import { assertNoInvestmentCashLeg } from "../transactions/void-status-transition.util";
 import {
   LegBalanceWriter,
   removeLockedTransactionLeg,
@@ -1611,6 +1612,12 @@ export class ActionHistoryService {
       );
     if (restoreSplits) {
       assertSplitLegsUndoable(before.splits, action.afterData?.splits);
+      // Lines put back on an investment's cash leg would make it a split
+      // parent again, which no route may (INV-TRANSFER-001): the undo of the
+      // emptying that repaired one is refused like a split write.
+      if (Array.isArray(before.splits) && before.splits.length > 0) {
+        await assertNoInvestmentCashLeg(manager, [action.entityId]);
+      }
     } else {
       assertLegFollowedFieldsUnchanged(before, action.afterData);
     }

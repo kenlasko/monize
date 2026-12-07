@@ -109,8 +109,10 @@ import {
 import { transferPayeeLabel } from "./transfer-payee-label.util";
 import {
   assertVoidTransitionAllowedOnRow,
-  investmentCashLegLockedError,
-  isInvestmentCashLeg,
+  assertNoInvestmentCashLeg,
+  assertSplitInvestmentCashLeg,
+  editChangesCashLegFigures,
+  editReplacesSplits,
   applyVoidTransitionToMirrorLeg,
   assertMirrorLegVoidTransitionMutable,
 } from "./void-status-transition.util";
@@ -583,6 +585,30 @@ export interface UpdateTransactionPreview extends ForeignEntryFields {
 }
 
 /** Resolved preview of a proposed transaction deletion (display-only). */
+/**
+ * What un-splitting an investment's cash leg removes, for the confirmation
+ * every surface shows (the app's dialog, the assistant's card, MCP).
+ */
+export interface UnsplitCashLegPreview {
+  transactionId: string;
+  accountName: string;
+  amount: number;
+  currencyCode: string;
+  transactionDate: string;
+  payeeName: string | null;
+  isReconciled: boolean;
+  /** The row's revision the confirmation was built on (`readTransactionRevision`). */
+  revision: string | null;
+  /** Each line removed; a transfer line takes its leg in that account with it. */
+  lines: {
+    splitId: string;
+    categoryName: string | null;
+    transferAccountName: string | null;
+    amount: number;
+    memo: string | null;
+  }[];
+}
+
 export interface DeleteTransactionPreview {
   transactionId: string;
   accountName: string;
@@ -1294,6 +1320,12 @@ export class TransactionsService {
        */
       splitsAccompany?: boolean;
       /**
+       * The split lines that accompany the edit, when the caller has them: an
+       * empty array takes lines off rather than putting them on
+       * (`editReplacesSplits`), which on an investment cash leg is allowed.
+       */
+      splitLines?: readonly unknown[];
+      /**
        * Tag names to add to the transaction (created at confirm when the user
        * has none by that name). A name the transaction already carries is not a
        * change.
@@ -1335,6 +1367,37 @@ export class TransactionsService {
         ),
       );
     }
+    // The cash leg of an investment transaction is the trade's: the card
+    // refuses what update() will refuse, through the same judgement
+    // (editChangesCashLegFigures, then assertNoInvestmentCashLeg), and first,
+    // as update() does, before any split-set refusal.
+    const replacesSplits =
+      input.splitLines !== undefined
+        ? editReplacesSplits(input.splitLines)
+        : input.splitsAccompany === true;
+    const assertCashLegEdit = async (editAmount?: number): Promise<void> => {
+      const places = await this.currencyPlacesLoader()([existing.currencyCode]);
+      const decimals = moneyDecimalsFor(
+        precisionCurrencyFor(places, existing.currencyCode).decimalPlaces,
+      );
+      if (
+        editChangesCashLegFigures(
+          existing,
+          {
+            amount: editAmount,
+            transactionDate: input.transactionDate,
+            replacesSplits,
+          },
+          decimals,
+        )
+      ) {
+        await withScopedDb(this.dataSource, (m) =>
+          assertNoInvestmentCashLeg(m, [transactionId]),
+        );
+      }
+    };
+    await assertCashLegEdit(input.amount);
+
     if (existing.isSplit && !input.splitsAccompany) {
       if (input.categoryId !== undefined) {
         throw new BadRequestException(
@@ -1458,6 +1521,9 @@ export class TransactionsService {
         );
       }
     }
+
+    // Again on the amount the entry worked out, which a rate alone can move.
+    await assertCashLegEdit(amount);
 
     // A value difference, not a field being present: a model resends fields it
     // does not change, and a tag edit must not then commit the whole snapshot.
@@ -1989,6 +2055,77 @@ export class TransactionsService {
    * return a display-only preview of what will be removed. The actual deletion
    * (including any transfer/split side effects) is handled by `remove()`.
    */
+  /**
+   * What the un-split action will remove from an investment's cash leg that
+   * was split before the split routes refused one (INV-TRANSFER-001). The
+   * same precondition the commit asks (assertSplitInvestmentCashLeg).
+   */
+  async previewUnsplitInvestmentCashLeg(
+    userId: string,
+    transactionId: string,
+  ): Promise<UnsplitCashLegPreview> {
+    // Read first: an edit landing between the two reads then makes the
+    // signed revision older than the row, which the commit refuses.
+    const revision = await withScopedDb(this.dataSource, (m) =>
+      readTransactionRevision(m, transactionId),
+    );
+    const existing = await this.findOne(userId, transactionId);
+    await withScopedDb(this.dataSource, (m) =>
+      assertSplitInvestmentCashLeg(m, transactionId, existing.isSplit),
+    );
+    return {
+      transactionId,
+      accountName: existing.account?.name ?? "",
+      amount: Number(existing.amount),
+      currencyCode: existing.currencyCode,
+      transactionDate: existing.transactionDate,
+      payeeName: existing.payeeName ?? null,
+      isReconciled: existing.isReconciled,
+      revision,
+      lines: (existing.splits ?? []).map((line) => ({
+        splitId: line.id,
+        categoryName: line.category?.name ?? null,
+        transferAccountName: line.transferAccount?.name ?? null,
+        amount: Number(line.amount),
+        memo: line.memo ?? null,
+      })),
+    };
+  }
+
+  /**
+   * Un-split an investment's cash leg: the one write every surface calls.
+   * It is the register edit with an empty split array, the repair the
+   * refusals name, so it runs under that edit's locks and refusals: each
+   * line goes, a transfer line's leg in the other account with its balance
+   * (deleteSplitSideEffects), the leg keeps its amount, which is the trade's,
+   * and update() dispatches the recompute of every account it moved after
+   * its commit (INV-CACHE-001). The precondition is asked inside that
+   * transaction, under the row lock, before anything is written. Its undo
+   * is refused (action-history: lines are never put back on a cash leg).
+   */
+  async unsplitInvestmentCashLeg(
+    userId: string,
+    transactionId: string,
+    options: { expectedRevision?: string | null } = {},
+  ): Promise<Transaction> {
+    return this.update(
+      userId,
+      transactionId,
+      { splits: [] },
+      {
+        expectedRevision: options.expectedRevision,
+        beforeWrite: async (m) => {
+          const locked = await lockTransactionRow(m, transactionId, userId);
+          await assertSplitInvestmentCashLeg(
+            m,
+            transactionId,
+            locked?.isSplit === true,
+          );
+        },
+      },
+    );
+  }
+
   async previewDelete(
     userId: string,
     transactionId: string,
@@ -2002,6 +2139,16 @@ export class TransactionsService {
     const splitParent = parentSplit
       ? await this.findOne(userId, parentSplit.transactionId)
       : null;
+    // The rows the delete would take (the row, its transfer counterpart or
+    // split parent), asked the check the delete paths ask: removeAny's pair
+    // delete, remove() and the bulk delete all refuse a cash leg among them.
+    await withScopedDb(this.dataSource, (m) =>
+      assertNoInvestmentCashLeg(m, [
+        transactionId,
+        existing.isTransfer ? existing.linkedTransactionId : null,
+        parentSplit?.transactionId,
+      ]),
+    );
     return {
       transactionId,
       ...(splitParent
@@ -4023,29 +4170,39 @@ export class TransactionsService {
         decimals,
       );
       // The cash leg of an investment transaction is owned by the trade: a
-      // VOID crossing, a real amount or account change is refused before any
-      // write. Value compare against the locked row; forms resend every field.
-      const crossesVoid =
-        updateData.status !== undefined &&
-        (updateData.status === TransactionStatus.VOID) !==
-          (locked.status === TransactionStatus.VOID);
-      const changesAmount =
-        updateData.amount !== undefined &&
-        roundMoney(Number(updateData.amount), decimals) !==
-          roundMoney(Number(locked.amount), decimals);
+      // VOID crossing, a real amount, account or date change, or a split set
+      // is refused before any write. Value compare against the locked row;
+      // forms resend every field. A split set is structural: its transfer
+      // lines move money into accounts the trade never paid and a later edit
+      // of the trade re-totals the leg under them (INV-TRANSFER-001). An
+      // empty array takes lines off, which is allowed: the leg keeps its
+      // amount and returns to a plain row.
+      // The same judgement previewUpdate makes (editChangesCashLegFigures,
+      // assertNoInvestmentCashLeg), so a card and its commit cannot disagree.
+      if (
+        editChangesCashLegFigures(
+          locked,
+          {
+            amount:
+              updateData.amount === undefined
+                ? undefined
+                : Number(updateData.amount),
+            accountId: updateData.accountId,
+            transactionDate:
+              updateData.transactionDate === undefined
+                ? undefined
+                : String(updateData.transactionDate),
+            status: updateData.status,
+            replacesSplits: editReplacesSplits(splits),
+          },
+          decimals,
+        )
+      ) {
+        await assertNoInvestmentCashLeg(m, [id]);
+      }
       const changesAccount =
         updateData.accountId !== undefined &&
         updateData.accountId !== locked.accountId;
-      const changesDate =
-        updateData.transactionDate !== undefined &&
-        String(updateData.transactionDate).slice(0, 10) !==
-          String(locked.transactionDate).slice(0, 10);
-      if (
-        (crossesVoid || changesAmount || changesAccount || changesDate) &&
-        (await isInvestmentCashLeg(m, id))
-      ) {
-        throw investmentCashLegLockedError();
-      }
       // Same refusal as previewUpdate: a new parent amount with the old split
       // lines would leave the lines not summing to it. Value compare, because
       // forms resend an unchanged amount.
@@ -4644,9 +4801,12 @@ export class TransactionsService {
       }
       // Strict reconciled lock, before the delete and any split cleanup.
       await assertReconciledRowsMutable(m, userId, [locked]);
-      if (await isInvestmentCashLeg(m, id)) {
-        throw investmentCashLegLockedError();
-      }
+      // A split line's leg is deleted with its parent (removeParentTransaction),
+      // so a parent that is an investment's cash leg (a split set written on
+      // it before the split routes refused one) is refused like the leg
+      // itself, as the bulk delete does over its expanded set: deleting it
+      // would leave the trade with no cash side.
+      await assertNoInvestmentCashLeg(m, [id, parentSplit?.transactionId]);
       // Safety net for removeAny's unlocked routing read: a transfer leg that
       // is not a split's line is deleted with its counterpart, never alone
       // (a lone delete leaves a half transfer, INV-TRANSFER-001). Same

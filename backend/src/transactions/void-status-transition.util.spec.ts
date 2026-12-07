@@ -10,6 +10,11 @@ import { assertReconciledRowsMutable } from "./reconciled-lock.util";
 import {
   applyVoidTransitionToMirrorLeg,
   assertMirrorLegVoidTransitionMutable,
+  assertInvestmentCashLegsNotSplit,
+  assertSplitInvestmentCashLeg,
+  assertNoInvestmentCashLeg,
+  editChangesCashLegFigures,
+  editReplacesSplits,
 } from "./void-status-transition.util";
 
 jest.mock("../common/db/locks", () =>
@@ -167,6 +172,127 @@ describe("void-status-transition mirror leg and the strict lock", () => {
         status: TransactionStatus.VOID,
       });
       expect(accounts.updateBalance).toHaveBeenCalledWith("account-2", -100);
+    });
+  });
+});
+
+/**
+ * The one judgement an investment cash leg's edit and its card share
+ * (TransactionsService.update and previewUpdate): a value difference in a
+ * figure the trade owns, then whether the row is a cash leg.
+ */
+describe("the investment cash-leg checks", () => {
+  const row = {
+    amount: "-1000.00000000",
+    accountId: "account-1",
+    transactionDate: "2026-01-15",
+    status: TransactionStatus.UNRECONCILED,
+  };
+
+  it.each([
+    ["an amount", { amount: -900 }],
+    ["an account", { accountId: "account-2" }],
+    ["a date", { transactionDate: "2026-01-16" }],
+    ["a VOID crossing", { status: TransactionStatus.VOID }],
+    ["a split set", { replacesSplits: true }],
+  ])("counts %s as a change", (_label, edit) => {
+    expect(editChangesCashLegFigures(row, edit, 4)).toBe(true);
+  });
+
+  it("does not count resent figures or a non-VOID status as a change", () => {
+    expect(
+      editChangesCashLegFigures(
+        row,
+        {
+          amount: -1000,
+          accountId: "account-1",
+          transactionDate: "2026-01-15T00:00:00.000Z",
+          status: TransactionStatus.CLEARED,
+          replacesSplits: false,
+        },
+        4,
+      ),
+    ).toBe(false);
+  });
+
+  it("reads only split lines given as a split change, never an emptying", () => {
+    expect(editReplacesSplits(undefined)).toBe(false);
+    expect(editReplacesSplits(null)).toBe(false);
+    expect(editReplacesSplits([])).toBe(false);
+    expect(editReplacesSplits([{}])).toBe(true);
+  });
+
+  it("refuses when any named row is a cash leg, skipping absent ids", async () => {
+    const query = jest.fn(async (_sql: string, [id]: string[]) =>
+      id === "leg" ? [{ id: "inv-1" }] : [],
+    );
+    const m = { query } as unknown as EntityManager;
+
+    await expect(
+      assertNoInvestmentCashLeg(m, ["plain", null, undefined]),
+    ).resolves.toBeUndefined();
+    await expect(
+      assertNoInvestmentCashLeg(m, ["plain", "leg"]),
+    ).rejects.toThrow(/cash side of an investment transaction/);
+    expect(query).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("assertInvestmentCashLegsNotSplit", () => {
+  it("refuses a trade whose cash leg carries split lines, skipping absent ids", async () => {
+    const query = jest.fn(async (_sql: string, [ids]: string[][]) =>
+      ids.includes("split-leg") ? [{ id: "split-leg" }] : [],
+    );
+    const m = { query } as unknown as EntityManager;
+
+    await expect(
+      assertInvestmentCashLegsNotSplit(m, [null, undefined]),
+    ).resolves.toBeUndefined();
+    expect(query).not.toHaveBeenCalled();
+    await expect(
+      assertInvestmentCashLegsNotSplit(m, ["plain-leg"]),
+    ).resolves.toBeUndefined();
+    await expect(
+      assertInvestmentCashLegsNotSplit(m, ["plain-leg", "split-leg"]),
+    ).rejects.toThrow(/split into lines/);
+  });
+});
+
+describe("assertSplitInvestmentCashLeg", () => {
+  const managerOwnedBy = (owner: string | null) =>
+    ({
+      query: jest.fn(async () => (owner ? [{ id: owner }] : [])),
+    }) as unknown as EntityManager;
+
+  it("passes a split cash leg", async () => {
+    await expect(
+      assertSplitInvestmentCashLeg(managerOwnedBy("inv-1"), "leg", true),
+    ).resolves.toBeUndefined();
+  });
+
+  it("refuses a row no investment owns, split or not", async () => {
+    await expect(
+      assertSplitInvestmentCashLeg(managerOwnedBy(null), "row", true),
+    ).rejects.toThrow(/Only the cash side of an investment transaction/);
+  });
+
+  it("refuses a cash leg with no lines to remove", async () => {
+    await expect(
+      assertSplitInvestmentCashLeg(managerOwnedBy("inv-1"), "leg", false),
+    ).rejects.toThrow(/no split lines to remove/);
+  });
+
+  it("names the leg and a code in the refusal of its trade", async () => {
+    const m = {
+      query: jest.fn(async () => [{ id: "split-leg" }]),
+    } as unknown as EntityManager;
+    await expect(
+      assertInvestmentCashLegsNotSplit(m, ["split-leg"]),
+    ).rejects.toMatchObject({
+      response: {
+        errorCode: "INVESTMENT_CASH_LEG_SPLIT",
+        cashTransactionId: "split-leg",
+      },
     });
   });
 });

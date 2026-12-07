@@ -36,6 +36,7 @@ import {
 import { lockUnchangedInvestmentRow } from "./investment-row-lock.util";
 import {
   applyVoidTransitionToMirrorLeg,
+  assertInvestmentCashLegsNotSplit,
   assertMirrorLegVoidTransitionMutable,
 } from "../transactions/void-status-transition.util";
 import { assertStatusChangeAccountsOpen } from "../transactions/closed-account-status.util";
@@ -2521,6 +2522,10 @@ export class InvestmentTransactionsService {
     const existing = await this.findOne(userId, transactionId);
     // update() refuses an edit of a deactivated security's row (#2323).
     if (existing.security) assertSecurityActive(existing.security);
+    // The refusal update() makes on a split cash leg, asked of the card too.
+    await withScopedDb(this.dataSource, (m) =>
+      assertInvestmentCashLegsNotSplit(m, [existing.transactionId]),
+    );
 
     const hasChange =
       input.action !== undefined ||
@@ -2629,6 +2634,21 @@ export class InvestmentTransactionsService {
     this.assertNotEmbedded(existing);
     // remove() refuses it too (#2323).
     if (existing.security) assertSecurityActive(existing.security);
+    // The refusal remove() makes on a split cash leg, asked of the card too,
+    // over the same rows: the row and the transfer leg deleted with it.
+    await withScopedDb(this.dataSource, async (m) => {
+      const linkedLeg = existing.linkedTransactionId
+        ? // includes VOID rows: records read -- remove() loads the paired leg
+          // whatever its status.
+          await m.getRepository(InvestmentTransaction).findOne({
+            where: { id: existing.linkedTransactionId, userId },
+          })
+        : null;
+      await assertInvestmentCashLegsNotSplit(m, [
+        existing.transactionId,
+        linkedLeg?.transactionId,
+      ]);
+    });
     return {
       transactionId,
       accountName: existing.account?.name ?? "",
@@ -5269,6 +5289,12 @@ export class InvestmentTransactionsService {
           );
         }
       }
+      // The VOID mirror leaves a split parent alone, so a cash leg split
+      // before the split routes refused it would not cross with its trade.
+      await assertInvestmentCashLegsNotSplit(
+        manager,
+        legs.map((leg) => leg.transactionId),
+      );
 
       // Voiding an acquisition (or restoring a removal) can leave a removal
       // uncovered: refused after the mutation, in this transaction
@@ -5575,6 +5601,11 @@ export class InvestmentTransactionsService {
       // so it has to still be the row as it is now: a concurrent edit or delete
       // is refused before anything is written (A26-H04).
       await lockUnchangedInvestmentRow(manager, userId, transaction);
+      // A cash leg split before the split routes refused it is repaired in
+      // the register first; this edit would re-total it under its lines.
+      await assertInvestmentCashLegsNotSplit(manager, [
+        transaction.transactionId,
+      ]);
       // A closed account's rows keep their status (issue #2681), before the
       // first write. Value compare, because the form resends the status.
       if (
@@ -6252,6 +6283,12 @@ export class InvestmentTransactionsService {
       )) {
         await lockUnchangedInvestmentRow(manager, userId, leg);
       }
+      // Deleting a cash leg that carries split lines would strand each
+      // transfer line's leg: it is repaired in the register first.
+      await assertInvestmentCashLegsNotSplit(
+        manager,
+        legsToRemove.map((leg) => leg.transactionId),
+      );
 
       // The row's charge lines as they are under the lock, for the undo
       // snapshot. A concurrent edit that replaced the lines with others of the
@@ -6706,6 +6743,9 @@ export class InvestmentTransactionsService {
 
         await assertReconciledRowsMutable(manager, userId, [
           ...cashTransactions.values(),
+        ]);
+        await assertInvestmentCashLegsNotSplit(manager, [
+          ...cashTransactions.keys(),
         ]);
 
         for (const cashTx of cashTransactions.values()) {

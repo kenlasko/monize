@@ -2092,6 +2092,15 @@ describe("TransactionSplitService", () => {
   });
 
   describe("removeSplit", () => {
+    /**
+     * The raw queries a removal issued, less the read asking whether the
+     * parent is an investment's cash leg (which writes nothing).
+     */
+    const writeQueryCalls = (): unknown[][] =>
+      (mockQueryRunner.manager.query as jest.Mock).mock.calls.filter(
+        ([sql]) => !String(sql).includes("FROM investment_transactions"),
+      );
+
     it("removes a category split from a transaction with more than 2 splits", async () => {
       const transaction = { ...mockTransaction } as Transaction;
       lockParent(transaction);
@@ -2854,7 +2863,7 @@ describe("TransactionSplitService", () => {
         expect(mockQueryRunner.manager.remove).not.toHaveBeenCalled();
         expect(mockQueryRunner.manager.delete).not.toHaveBeenCalled();
         expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
-        expect(mockQueryRunner.manager.query).not.toHaveBeenCalled();
+        expect(writeQueryCalls()).toEqual([]);
         expect(accountsService.updateBalance).not.toHaveBeenCalled();
       }
 
@@ -2996,12 +3005,12 @@ describe("TransactionSplitService", () => {
 
       await service.removeSplit(transaction, "split-1", "user-1");
 
-      const query = mockQueryRunner.manager.query as jest.Mock;
-      expect(query).toHaveBeenCalledTimes(1);
-      expect(query).toHaveBeenCalledWith(
-        expect.stringContaining("INSERT INTO transaction_tags"),
-        ["tx-1", "split-2", "user-1"],
-      );
+      expect(writeQueryCalls()).toEqual([
+        [
+          expect.stringContaining("INSERT INTO transaction_tags"),
+          ["tx-1", "split-2", "user-1"],
+        ],
+      ]);
     });
 
     it("carries nothing when two lines remain", async () => {
@@ -3019,7 +3028,73 @@ describe("TransactionSplitService", () => {
 
       await service.removeSplit(transaction, "split-1", "user-1");
 
-      expect(mockQueryRunner.manager.query).not.toHaveBeenCalled();
+      expect(writeQueryCalls()).toEqual([]);
+    });
+  });
+
+  describe("the cash leg of an investment transaction", () => {
+    // The trade owns its cash leg: a split line on it would move money the
+    // trade never paid, or re-total the leg away from the trade's total.
+    const asCashLeg = (): Transaction => {
+      const transaction = { ...mockTransaction } as Transaction;
+      lockParent(transaction);
+      (mockQueryRunner.manager.query as jest.Mock).mockImplementation(
+        async (sql: string) =>
+          String(sql).includes(
+            "FROM investment_transactions WHERE transaction_id",
+          )
+            ? [{ id: "inv-1" }]
+            : [],
+      );
+      return transaction;
+    };
+
+    const expectNothingWritten = (): void => {
+      expect(mockQueryRunner.manager.delete).not.toHaveBeenCalled();
+      expect(mockQueryRunner.manager.remove).not.toHaveBeenCalled();
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      expect(splitsRepository.save).not.toHaveBeenCalled();
+      expect(accountsService.updateBalance).not.toHaveBeenCalled();
+    };
+
+    it("refuses replacing its split set before writing", async () => {
+      const transaction = asCashLeg();
+
+      await expect(
+        service.updateSplits(
+          transaction,
+          [
+            { amount: -70, categoryId: "cat-1" },
+            { amount: -30, transferAccountId: "account-2" },
+          ],
+          "user-1",
+        ),
+      ).rejects.toThrow(/cash side of an investment transaction/);
+      expectNothingWritten();
+    });
+
+    it("refuses adding a split line before writing", async () => {
+      const transaction = asCashLeg();
+
+      await expect(
+        service.addSplit(
+          transaction,
+          { amount: -30, transferAccountId: "account-2" },
+          "user-1",
+        ),
+      ).rejects.toThrow(/cash side of an investment transaction/);
+      expectNothingWritten();
+    });
+
+    it("refuses removing a split line before writing", async () => {
+      const transaction = asCashLeg();
+      splitsRepository.findOne.mockResolvedValue({ ...mockSplit });
+
+      await expect(
+        service.removeSplit(transaction, "split-1", "user-1"),
+      ).rejects.toThrow(/cash side of an investment transaction/);
+      expectNothingWritten();
     });
   });
 

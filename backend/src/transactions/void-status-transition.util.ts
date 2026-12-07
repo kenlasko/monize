@@ -3,6 +3,7 @@ import { EntityManager } from "typeorm";
 import { Transaction, TransactionStatus } from "./entities/transaction.entity";
 import { TransactionSplit } from "./entities/transaction-split.entity";
 import { isTransactionInFuture } from "../common/date-utils";
+import { roundMoney } from "../common/round.util";
 import { tr } from "../i18n/translate";
 import { lockTransactionRow, LockedTransactionRow } from "../common/db/locks";
 import { assertReconciledRowsMutable } from "./reconciled-lock.util";
@@ -60,6 +61,152 @@ export function investmentCashLegLockedError(): BadRequestException {
       "errors.transactions.investmentCashLegLocked",
       "This transaction is the cash side of an investment transaction. Change or delete the investment transaction instead, so both sides change together.",
     ),
+  );
+}
+
+/**
+ * Refuse when any of these rows is an investment's cash leg. The one check
+ * every write that would change or remove such a row asks, and the one its
+ * preview asks, so the two cannot disagree. Absent ids are skipped.
+ */
+export async function assertNoInvestmentCashLeg(
+  m: EntityManager,
+  transactionIds: readonly (string | null | undefined)[],
+): Promise<void> {
+  for (const id of transactionIds) {
+    if (id && (await isInvestmentCashLeg(m, id))) {
+      throw investmentCashLegLockedError();
+    }
+  }
+}
+
+/**
+ * Refuse a write of an investment transaction whose cash leg carries split
+ * lines. The split routes refuse a cash leg now, but one split before they
+ * did can still exist, and every write of its trade would mishandle it: a
+ * delete strands each transfer line's leg, an edit re-totals the leg under
+ * lines that no longer add up, and the VOID mirror skips a split parent. The
+ * repair is the register edit with an empty split array, which removes the
+ * lines and their legs and keeps the leg's amount. Asked by the trade's
+ * commits and by its previews, so the two cannot disagree. Absent ids are
+ * skipped.
+ */
+export async function assertInvestmentCashLegsNotSplit(
+  m: EntityManager,
+  cashTransactionIds: readonly (string | null | undefined)[],
+): Promise<void> {
+  const ids = cashTransactionIds.filter((id): id is string => !!id);
+  if (ids.length === 0) return;
+  const split: { id: string }[] = await m.query(
+    `SELECT id FROM transactions WHERE id = ANY($1) AND is_split = true LIMIT 1`,
+    [ids],
+  );
+  if (split.length > 0) {
+    // The code and the leg's id let a surface offer the un-split action
+    // (TransactionsService.unsplitInvestmentCashLeg) where the refusal shows.
+    throw new BadRequestException({
+      message: tr(
+        "errors.transactions.investmentCashLegSplit",
+        "The cash side of this investment transaction is split into lines, which a cash side cannot be. Un-split its cash transaction first (the Un-split action, or an update of that transaction with an empty list of splits), then change or delete the investment transaction.",
+      ),
+      errorCode: INVESTMENT_CASH_LEG_SPLIT,
+      cashTransactionId: split[0].id,
+    });
+  }
+}
+
+/** The `errorCode` of the refusal above, which the app answers with Un-split. */
+export const INVESTMENT_CASH_LEG_SPLIT = "INVESTMENT_CASH_LEG_SPLIT";
+
+/**
+ * The precondition of the un-split action, asked by its preview and, inside
+ * the write's own transaction, by its commit: the row is an investment's cash
+ * leg (a split on any other row is edited in the register) and it carries
+ * split lines to remove.
+ */
+export async function assertSplitInvestmentCashLeg(
+  m: EntityManager,
+  transactionId: string,
+  isSplit: boolean,
+): Promise<void> {
+  if (!(await isInvestmentCashLeg(m, transactionId))) {
+    throw new BadRequestException(
+      tr(
+        "errors.transactions.unsplitNotInvestmentCashLeg",
+        "Only the cash side of an investment transaction is un-split this way. Edit the split lines of any other transaction in the register.",
+      ),
+    );
+  }
+  if (!isSplit) {
+    throw new BadRequestException(
+      tr(
+        "errors.transactions.unsplitNothingToRemove",
+        "This transaction has no split lines to remove.",
+      ),
+    );
+  }
+}
+
+/** The row an edit is judged against (the locked row, or the preview's read). */
+export interface CashLegFigures {
+  readonly amount: number | string;
+  readonly accountId: string;
+  readonly transactionDate: string;
+  readonly status: string | null;
+}
+
+/** What an edit would set; an absent field is not a change. */
+export interface CashLegFigureEdit {
+  readonly amount?: number;
+  readonly accountId?: string;
+  readonly transactionDate?: string;
+  readonly status?: string | null;
+  /** The edit puts split lines on the row (`editReplacesSplits`). */
+  readonly replacesSplits?: boolean;
+}
+
+/**
+ * An edit's split array puts lines on the row. An empty array is not one: it
+ * takes the lines off, which on a cash leg split before the split routes
+ * refused it is the way back to a plain row (the leg keeps its amount, and
+ * each transfer line's leg is removed with its balance).
+ */
+export function editReplacesSplits(
+  splits: readonly unknown[] | null | undefined,
+): boolean {
+  return Array.isArray(splits) && splits.length > 0;
+}
+
+/**
+ * Whether an edit changes a figure a trade owns on its cash leg: the amount
+ * (at `decimals`), the account, the date, the VOID boundary or the split set.
+ * A value difference, never a field being present: forms resend every field.
+ */
+export function editChangesCashLegFigures(
+  row: CashLegFigures,
+  edit: CashLegFigureEdit,
+  decimals: number,
+): boolean {
+  const crossesVoid =
+    edit.status !== undefined &&
+    (edit.status === TransactionStatus.VOID) !==
+      (row.status === TransactionStatus.VOID);
+  const changesAmount =
+    edit.amount !== undefined &&
+    roundMoney(Number(edit.amount), decimals) !==
+      roundMoney(Number(row.amount), decimals);
+  const changesAccount =
+    edit.accountId !== undefined && edit.accountId !== row.accountId;
+  const changesDate =
+    edit.transactionDate !== undefined &&
+    String(edit.transactionDate).slice(0, 10) !==
+      String(row.transactionDate).slice(0, 10);
+  return (
+    crossesVoid ||
+    changesAmount ||
+    changesAccount ||
+    changesDate ||
+    edit.replacesSplits === true
   );
 }
 

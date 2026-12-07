@@ -8,10 +8,7 @@ import {
   Logger,
 } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
-import {
-  investmentCashLegLockedError,
-  isInvestmentCashLeg,
-} from "./void-status-transition.util";
+import { assertNoInvestmentCashLeg } from "./void-status-transition.util";
 import { assertStatusChangeAccountsOpen } from "./closed-account-status.util";
 import { Transaction, TransactionStatus } from "./entities/transaction.entity";
 import { TransactionSplit } from "./entities/transaction-split.entity";
@@ -1885,6 +1882,14 @@ export class TransactionTransferService {
     // leaves the commit's settlement alone, so the preview does too.
     const amountChanged =
       input.amount !== undefined && newAmount !== oldFromAmount;
+    // A split transfer line's leg re-totals its parent on a new amount, which
+    // updateSplitTransferLeg refuses when the parent is an investment's cash
+    // leg; the card refuses it through the same check.
+    if (amountChanged && linkedTransaction.isSplit) {
+      await withScopedDb(this.dataSource, (m) =>
+        assertNoInvestmentCashLeg(m, [linkedTransaction.id]),
+      );
+    }
     if (
       (exchangeRate === null ? amountChanged : input.amount !== undefined) &&
       fromTransaction.currencyCode !== toTransaction.currencyCode &&
@@ -2063,11 +2068,7 @@ export class TransactionTransferService {
 
       // An investment cash leg belongs to its trade: refuse the pair, as the
       // single and bulk deletes do (before anything is written).
-      for (const legId of locked.keys()) {
-        if (await isInvestmentCashLeg(m, legId)) {
-          throw investmentCashLegLockedError();
-        }
-      }
+      await assertNoInvestmentCashLeg(m, [...locked.keys()]);
 
       // Strict reconciled lock. Both legs are one movement of money, so a
       // reconciled leg refuses the deletion of the pair -- deleting only the
@@ -2131,9 +2132,7 @@ export class TransactionTransferService {
       // An investment cash leg belongs to its trade, on either side of the
       // pair: refuse under this leg's lock, before any write (both legs share
       // one transaction, so a refusal on the second rolls back the first).
-      if (await isInvestmentCashLeg(m, leg.id)) {
-        throw investmentCashLegLockedError();
-      }
+      await assertNoInvestmentCashLeg(m, [leg.id]);
       // Strict reconciled lock, under the leg's own owner's setting: a
       // reconciled leg refuses the deletion of the pair, as on the same-owner
       // path (A26-M11). Both legs run in one transaction, so a refusal on the
@@ -3561,6 +3560,13 @@ export class TransactionTransferService {
         userId,
         writesParent ? [lockedParent, lockedLeg] : [lockedLeg],
       );
+      // A new amount re-totals the parent: when the parent is an
+      // investment's cash leg (a split set written on it before the split
+      // routes refused one), that would move the leg away from the trade's
+      // total. Refused before any write.
+      if (amountChanged) {
+        await assertNoInvestmentCashLeg(m, [lockedParent.id]);
+      }
       if (
         updateDto.status !== undefined &&
         updateDto.status !== lockedLeg.status

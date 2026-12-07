@@ -2134,6 +2134,29 @@ describe("TransactionsService", () => {
       });
     });
 
+    describe("unsplitInvestmentCashLeg", () => {
+      it("is the register edit with an empty split array, its precondition asked inside the write", async () => {
+        const update = jest
+          .spyOn(service, "update")
+          .mockResolvedValue({ id: "tx-1" } as any);
+
+        await service.unsplitInvestmentCashLeg("user-1", "tx-1", {
+          expectedRevision: "R1",
+        });
+
+        expect(update).toHaveBeenCalledWith(
+          "user-1",
+          "tx-1",
+          { splits: [] },
+          {
+            expectedRevision: "R1",
+            beforeWrite: expect.any(Function),
+          },
+        );
+        update.mockRestore();
+      });
+    });
+
     describe("the cash leg of an investment transaction", () => {
       const cashLeg = { ...mockTx, amount: -500, isTransfer: false };
       const asCashLeg = () => {
@@ -2147,6 +2170,15 @@ describe("TransactionsService", () => {
         ["an amount change", { amount: -400 }],
         ["an account change", { accountId: "account-2" }],
         ["a date change", { transactionDate: "2001-02-03" }],
+        [
+          "a split set",
+          {
+            splits: [
+              { amount: -300, categoryId: "cat-1" },
+              { amount: -200, transferAccountId: "account-2" },
+            ],
+          },
+        ],
       ])("refuses %s before writing", async (_label, dto) => {
         asCashLeg();
 
@@ -2155,6 +2187,31 @@ describe("TransactionsService", () => {
         ).rejects.toThrow(/cash side of an investment transaction/);
 
         expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+        expect(mockQueryRunner.manager.delete).not.toHaveBeenCalled();
+        expect(accountsService.updateBalance).not.toHaveBeenCalled();
+      });
+
+      it("accepts emptying the split set of a cash leg that is split", async () => {
+        // The way back to a plain leg for one split before the split routes
+        // refused it: the amount stays the trade's.
+        asCashLeg();
+        lockedRow = { ...cashLeg, isSplit: true };
+        mockQueryRunner.manager.findOne.mockResolvedValueOnce({ ...cashLeg });
+
+        await service.update("user-1", "tx-1", { splits: [] } as any);
+
+        expect(accountsService.updateBalance).not.toHaveBeenCalled();
+      });
+
+      it("accepts an empty split set on a cash leg that is not split", async () => {
+        asCashLeg();
+        mockQueryRunner.manager.findOne.mockResolvedValueOnce({ ...cashLeg });
+
+        await service.update("user-1", "tx-1", {
+          splits: [],
+          description: "x",
+        } as any);
+
         expect(accountsService.updateBalance).not.toHaveBeenCalled();
       });
 
