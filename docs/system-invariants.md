@@ -5549,6 +5549,15 @@ Enforcement         resolvePeriodRates (backend/src/bonds/engine/rate-resolution
                     such null also makes valuationComplete false); a future
                     period is PROJECTED from a named assumption, structured as
                     { benchmarkId, value, basis, observation }.
+                    One bounded exception, under WHOLE_MONTHS_COMPOUND only
+                    (US savings bonds, docs/specs/us-savings-bonds.md 7): in
+                    the first whole month (m = 0) of a started period with no
+                    rate, inputsOnDay (engine/prepared-lot.ts) passes 0 as that
+                    period's rate so the earlier periods can be valued. The
+                    value is PV(k-1) x (1 + r)^(0/n), so the placeholder cannot
+                    move it; the period's rate stays null in the rate schedule
+                    and in `missing`, valuationComplete stays false, and from
+                    the second month the value is null again.
 Concurrency scope   --
 Retry semantics     -- (computed on read)
 Crash semantics     -- (nothing stored)
@@ -5564,7 +5573,11 @@ Failure response    null with the missing observation named; a future cash
                     and lastFetchedAt are returned as benchmarkCoverage.
 Required tests      bond-engine.spec.ts truth-table rows (spec section 4), the
                     STEP coverage rule, the UNKNOWN cash flow and
-                    projectionMissing cases, and the NBP coverage cases.
+                    projectionMissing cases, and the NBP coverage cases; for
+                    the m = 0 exception, bond-engine-monthly.spec.ts ("the
+                    first month of a period with no rate", and the second
+                    month unknown) and the savings goldens S12b and S13
+                    (adapters/us/savings-cases.json).
 Status              enforced (engine, read by bond-valuation.service.ts and by
                     the bond_engine price sync in bond-price.service.ts, which
                     writes no price for a day whose lots lack a gross value)
