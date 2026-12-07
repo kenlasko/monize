@@ -633,6 +633,63 @@ describe("AuthService", () => {
         expect(failedAttemptWrites()[0][1][0]).toBe("deleg-guard");
       });
 
+      // The write re-reads the row under its lock; each of these changed
+      // between the claim's unlocked check and that read.
+      it.each<[string, Record<string, unknown>, unknown]>([
+        [
+          "rotated by an owner's reset",
+          { rotated: true },
+          UnauthorizedException,
+        ],
+        [
+          "locked out",
+          { lockedUntil: new Date(Date.now() + 60_000) },
+          ForbiddenException,
+        ],
+        [
+          "promoted to a full account",
+          { fullAccount: true },
+          ConflictException,
+        ],
+        [
+          "given a second factor",
+          { twoFactor: true, twoFactorSecret: "encrypted-secret" },
+          ForbiddenException,
+        ],
+      ])(
+        "refuses a claim whose row was %s before the write, with no tokens and no save",
+        async (_label, change, refusal) => {
+          const row = await claimRow();
+          const { rotated, fullAccount, twoFactor, ...columns } = change;
+          if (twoFactor) {
+            preferencesRepository.findOne
+              .mockResolvedValueOnce(null)
+              .mockResolvedValueOnce({ twoFactorEnabled: true });
+          }
+          const locked = {
+            ...row,
+            ...columns,
+            ...(rotated
+              ? { passwordHash: await bcrypt.hash("Owner-Reset-7!xY", 4) }
+              : {}),
+          };
+          usersRepository.findOne
+            .mockResolvedValueOnce(row)
+            .mockResolvedValueOnce(locked);
+          if (fullAccount) {
+            delegationService.isFullAccount
+              .mockResolvedValueOnce(false)
+              .mockResolvedValueOnce(true);
+          }
+
+          await expect(claim()).rejects.toThrow(refusal as never);
+          expect(usersRepository.save).not.toHaveBeenCalled();
+          expect(usersRepository.update).not.toHaveBeenCalled();
+          expect(refreshTokensRepository.save).not.toHaveBeenCalled();
+          expect(failedAttemptWrites()).toHaveLength(rotated ? 1 : 0);
+        },
+      );
+
       it("refuses a claim on a delegate with active 2FA, with no tokens and no save", async () => {
         await claimRow({ twoFactorSecret: "encrypted-secret" });
         preferencesRepository.findOne.mockResolvedValue({

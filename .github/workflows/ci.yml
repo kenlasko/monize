@@ -2120,15 +2120,11 @@ jobs:
             fi
           done
 
-  # Runs the Playwright suite against a full stack (postgres + backend +
-  # frontend) brought up via docker-compose.e2e.yml. Runs chromium + firefox.
-  # Builds the E2E stack's two application images once, for every shard to
-  # load. Each shard used to build both itself, and the frontend is a full
-  # `next build`. It needs nothing, so it runs beside the unit tests that the
-  # shards wait for anyway and stays off the critical path. The third-party
-  # images (postgres, nginx) are small and each shard still pulls them.
-  e2e-images:
-    name: E2E Images
+  # Build the application images once for Playwright and Lighthouse. This
+  # job runs alongside the unit tests, while each consumer starts its own
+  # stack and pulls the third-party images it needs (postgres, nginx).
+  test-images:
+    name: Test Images
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -2141,28 +2137,29 @@ jobs:
       - name: Build application images
         run: docker compose -f docker-compose.e2e.yml build
       - name: Save application images
+        shell: bash
         run: |
           docker save monize-e2e-backend:local monize-e2e-frontend:local \
-            | zstd -T0 -3 -o "$RUNNER_TEMP/e2e-images.tar.zst"
-          ls -lh "$RUNNER_TEMP/e2e-images.tar.zst"
+            | zstd -T0 -3 -o "$RUNNER_TEMP/test-images.tar.zst"
+          ls -lh "$RUNNER_TEMP/test-images.tar.zst"
       - name: Upload application images
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
-          name: e2e-images
-          path: ${{ runner.temp }}/e2e-images.tar.zst
+          name: test-images
+          path: ${{ runner.temp }}/test-images.tar.zst
           # Already zstd-compressed; a second pass would only cost time.
           compression-level: 0
           retention-days: 1
 
-  # Gates releases: build-and-push lists this job in its needs, so a red E2E
-  # run blocks the container build/push. Retries (2 in CI) absorb flakiness.
+  # Gates publishing through prepare-release and prepare-preview. Retries
+  # (2 in CI) absorb flakiness.
   e2e-tests:
     name: E2E Tests (shard ${{ matrix.shard }}/4${{ matrix.cluster == 'true' && ', cluster' || '' }})
     runs-on: ubuntu-latest
     # The backend/frontend unit-test gate. The browsers come from the pinned
     # Playwright image (scripts/e2e-playwright.sh), so no job has to warm a
     # browser cache first.
-    needs: [backend-unit-tests, frontend-unit-tests, frontend-coverage, e2e-images]
+    needs: [backend-unit-tests, frontend-unit-tests, frontend-coverage, test-images]
     # Shard across 4 runners. Each shard brings up its OWN isolated stack
     # (postgres + backend + frontend, plus a second backend and a load balancer
     # on the cluster shard) below, so there is no shared database state between
@@ -2205,16 +2202,17 @@ jobs:
         with:
           node-version: 24
 
-      # Built once by the e2e-images job; loaded here under the names
+      # Built once by the test-images job; loaded here under the names
       # docker-compose.e2e.yml pins, so `up --no-build` below starts them as is.
       - name: Download application images
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: e2e-images
+          name: test-images
           path: ${{ runner.temp }}
 
       - name: Load application images
-        run: zstd -d -c "$RUNNER_TEMP/e2e-images.tar.zst" | docker load
+        shell: bash
+        run: zstd -d -c "$RUNNER_TEMP/test-images.tar.zst" | docker load
 
       # No Docker Hub login: the images come from mirror.gcr.io, Google's mirror
       # of the official images (Dockerfiles, docker-compose.e2e.yml).
@@ -2342,4 +2340,69 @@ jobs:
 
       - name: Stop services
         if: always()
+        run: docker compose -f docker-compose.e2e.yml down -v
+
+  # Audit public routes on pull requests, alongside Playwright.
+  lighthouse:
+    name: Lighthouse audit
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    needs: test-images
+    permissions:
+      contents: read
+      pull-requests: write # so treosh/lighthouse-ci-action can comment audit summaries on the PR
+    steps:
+      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Check Lighthouse paths
+        id: lighthouse-paths
+        # HEAD is the PR merge commit. Its first parent is the base revision
+        # used for that merge, so the diff covers the PR's changes only.
+        run: |
+          changed_paths=$(git diff --name-only HEAD^1 HEAD -- frontend/ backend/ docker-compose.e2e.yml .github/workflows/ci.yml)
+          if [[ -n "$changed_paths" ]]; then
+            echo 'audit=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        if: steps.lighthouse-paths.outputs.audit == 'true'
+        with:
+          node-version: 24
+
+      - name: Download application images
+        if: steps.lighthouse-paths.outputs.audit == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-images
+          path: ${{ runner.temp }}
+
+      - name: Load application images
+        if: steps.lighthouse-paths.outputs.audit == 'true'
+        shell: bash
+        run: zstd -d -c "$RUNNER_TEMP/test-images.tar.zst" | docker load
+
+      - name: Pull third-party images
+        if: steps.lighthouse-paths.outputs.audit == 'true'
+        run: scripts/pull-ci-images.sh -f docker-compose.e2e.yml
+
+      - name: Start application stack
+        if: steps.lighthouse-paths.outputs.audit == 'true'
+        run: docker compose -f docker-compose.e2e.yml up -d --no-build --wait --wait-timeout 600
+
+      - name: Run Lighthouse CI
+        if: steps.lighthouse-paths.outputs.audit == 'true'
+        uses: treosh/lighthouse-ci-action@512cc908a55bfb0ad231facca52adf3d3a651df4 # v12
+        with:
+          urls: |
+            http://localhost:3001/login
+            http://localhost:3001/forgot-password
+          configPath: ./.github/lighthouse/lighthouserc.json
+          uploadArtifacts: true
+          temporaryPublicStorage: false
+
+      - name: Stop services
+        if: always() && steps.lighthouse-paths.outputs.audit == 'true'
         run: docker compose -f docker-compose.e2e.yml down -v

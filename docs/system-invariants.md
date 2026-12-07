@@ -77,7 +77,7 @@ implied.
 | INV-REGISTER-001 | A row's running balance is the same figure whichever way the date register runs, and no balance is shown under any other order | enforced |
 | INV-REDEEM-001 | A redemption's accrued interest moves cash once and is income once | enforced |
 | INV-RECONCILE-001 | While the strict lock is on, a reconciled transaction is not altered | enforced |
-| INV-DELEGATION-001 | A grantee's write is authorized in the transaction that writes it, and a revoke is final | partial |
+| INV-DELEGATION-001 | A grantee's write is authorized in the transaction that writes it, and a revoke is final | enforced |
 | INV-FX-001 | An unavailable rate never becomes 1:1, a rate from after the date, or an unboundedly old one | partial |
 | INV-FX-002 | A row that carries its own exchange rate is converted at that rate on every surface | enforced |
 | INV-FX-003 | A currency pair is stored in one orientation | partial |
@@ -255,7 +255,7 @@ implied.
 | INV-SEARCH-004 | Matching a search never multiplies a counted row | enforced |
 | INV-SEARCH-005 | The assistant's totals and rows read the search string alike | enforced |
 | INV-WTY-001 | A warranty never writes a ledger row, a balance or a holding | enforced |
-| INV-WTY-002 | Every warranty status a surface prints is the server's, from one function | partial |
+| INV-WTY-002 | Every warranty status a surface prints is the server's, from one function | enforced |
 | INV-WTY-003 | An attachment has exactly one transaction, warranty, shared-group or shared-entry parent; a transaction's attachments include linked warranty documents through one fragment | enforced |
 | INV-WTY-004 | Each warranty reminder threshold notifies once per (warranty, expiry date, threshold), across replicas | enforced |
 | INV-WTY-005 | A warranty or claim write naming a row the caller does not own is refused before the write | enforced |
@@ -1383,23 +1383,33 @@ Enforcement         CrossOwnerAccessService.assertAccessStillHeld, on the
                     re-reads categories_can_create FOR SHARE on the
                     delegation). Delegation section and capability flags are
                     one conditional UPDATE keyed on the owner (A26-M05);
-                    createDelegate's link reads the login FOR UPDATE.
-Concurrency scope   per delegation
+                    createDelegate's link reads the login FOR UPDATE, and
+                    resetDelegatePassword decides "no other owner" in the
+                    transaction that writes the credential, after the
+                    delegation FOR SHARE and the login FOR NO KEY UPDATE (which
+                    conflicts with the link's FOR UPDATE but not with a token
+                    rotation's foreign-key FOR KEY SHARE).
+Concurrency scope   per delegation; per login for a link against a reset
 Failure response    404 / 403, nothing written.
 Required tests      Under the unprivileged role with RLS enforced, the owner's
                     change committed between the grantee's authorization and the
                     write: backend/test/integration/delegated-write-recheck.integration.spec.ts.
-Status              partial
+                    A link and a reset of one login forced to interleave on its
+                    row lock, in both orders:
+                    backend/test/integration/delegate-password-reset-race.integration.spec.ts.
+Status              enforced
 ```
 
-Open, by design of the 2026-10 remediation split: `resetDelegatePassword` still
-checks "no other owner" in one transaction and writes the credential in another
-(its write half is changed by the auth stream; the link side of the
-serialization, `createDelegate` locking the login, is in place). The joint
-category create is closed: `JointCategoriesService.create` passes a
-`beforeWrite` hook to `CategoriesService.create`, and the recheck spec commits
-a revoke, a withdrawn capability and an un-shared account between its
-authorization and its write.
+Both gaps left open by the 2026-10 remediation split are closed. The joint
+category create passes a `beforeWrite` hook to `CategoriesService.create`, and
+the recheck spec commits a revoke, a withdrawn capability and an un-shared
+account between its authorization and its write. `resetDelegatePassword`
+re-reads the delegation, locks the login and counts the login's other owners
+inside the transaction that writes the credential, so a link that commits first
+refuses the reset (403, password unchanged) and a link that comes second finds
+the login already delegated and leaves the credential alone. Only the link waits
+on that lock: an account or a delegation the login itself comes to own is
+inserted under the foreign key's FOR KEY SHARE, which does not conflict with it.
 
 ### INV-RECONCILE-001 -- while the strict lock is on, a reconciled transaction is not altered
 
@@ -2728,6 +2738,28 @@ Enforcement         securities/providers/quote-currency.util.ts decides it once:
                     failed, was refused, or answered about another currency
                     (refuseForeignCurrency) leaves the month to be asked again
                     (A26-L20).
+                    The transaction-derived writers (upsertTransactionPrice,
+                    backfillTransactionPrices) and the valuation fallback that
+                    reproduces them (NetWorthService.loadTxPriceSeries) average
+                    only rows passing tradePriceInSecurityCurrencySql
+                    (securities/trade-price-currency.util.ts): a row whose own
+                    exchange_rate converts it (positive, not 1), or whose
+                    settlement currency is the security's: the linked cash
+                    row's, the split parent's for an embedded line, and for a
+                    row with neither the account the API resolves its rate
+                    against (resolveSettlementCurrencyPair: the funding
+                    account, else a brokerage's linked cash account, else the
+                    row's own). Such a price is used as stored: every writer
+                    already holds it in the security's currency and the rate
+                    is for its cash leg, so applying the rate again would
+                    convert it twice. A cross-currency row at rate 1 (an
+                    import's crossCurrencyTradeUnconverted trade, its price
+                    still in the account's currency) contributes nothing; a
+                    date left with no such row gets no transaction-derived
+                    price. upsertTransactionPrice deletes the one the day had,
+                    and backfillTransactionPrices deletes a transaction-sourced
+                    row on any day that has trades but none qualifying (a day
+                    with no trade at all is left alone).
 Known gap           **Unverifiable is accepted, not refused.** A provider that
                     reports no currency (MSN's chart series routinely does not,
                     and its Quotes endpoint only sometimes does), or a security
@@ -2739,6 +2771,25 @@ Known gap           **Unverifiable is accepted, not refused.** A provider that
                     from the database. Closing that is a column on
                     security_prices plus a migration, which this entry does not
                     claim.
+                    **A trade price's currency is inferred, not recorded.** No
+                    column says which currency investment_transactions.price
+                    is in, so the filter reads it off the rate and the
+                    settlement currency and is conservative where they cannot
+                    say. A cross-currency row at rate 1 whose price is in
+                    fact the security's is left out with the unconverted ones:
+                    a QIF/OFX trade the importer found no rate for (it posts
+                    no cash and keeps the default 1), a QIF/OFX reinvestment
+                    (cash-free, never rated), a KMyMoney trade with no cash
+                    split, an API trade given an explicit rate of 1 or settled
+                    across a 1:1 peg. Such a day gets no transaction-derived
+                    price. And a row written before the filter stays until a
+                    backfill or an edit of its day's trades runs (both now
+                    delete it). It cannot catch the reverse: a Money
+                    trade left unconverted and then paired with a funding row
+                    in a third currency (applyInvestmentCashSources) stores
+                    that row's ratio as its rate, so its account-currency
+                    price passes. Telling those apart needs the row to record
+                    the currency its price is in, which no column does.
 Concurrency scope   security
 Retry semantics     A refusal is deterministic for a given provider answer, so a
                     retry refuses again until the security's currency, symbol or
@@ -2764,7 +2815,24 @@ Required tests      Present: providers/quote-currency.util.spec.ts (the table:
                     that a group whose representative refuses still prices the
                     members the answer fits (refresh and backfill); and
                     frontend usePriceRefresh.test.tsx, that the refusal reason
-                    reaches the toast.
+                    reaches the toast. For the transaction-derived path,
+                    trade-price-currency.util.spec.ts, the
+                    security-price.service.spec.ts cases that both reads (the
+                    average and the source action) carry the predicate and
+                    that the backfill's cleanup deletes only transaction
+                    sources, net-worth.service.spec.ts that all three fallback
+                    reads carry it, and backend/test/integration/
+                    transaction-price-currency.integration.spec.ts against
+                    PostgreSQL: a USD security in a CAD brokerage, where the
+                    converted row, the row settled in USD at rate 1, a
+                    cash-free REINVEST in a brokerage whose linked cash is
+                    USD, a row funded from a USD account with no cash row, and
+                    a CAD security at rate 1 are stored, the unconverted
+                    rate-1 row (with and without a cash row) is not, a mixed
+                    day averages only its converted row, both writers delete
+                    an old row on an unconverted day (the backfill sparing a
+                    day with no trade), and loadValuationSeries' fallback
+                    (window and pre-window boundary) agrees.
                     Owed: an integration test that a refused refresh leaves the
                     previous row intact.
 Status              partial
@@ -2786,9 +2854,14 @@ date (`resolveFxRate` over the file's `CRNC_EXCHG` rows) and carries the rate as
 that date is used (`MnyMarketRateService`: stored history, then the rate provider)
 with a `crossCurrencyTradeMarketRate` warning; with neither, the row is still
 stored in the account's currency at rate 1, with a `crossCurrencyTradeUnconverted`
-warning. The guard that would keep such a row out of `security_prices` (average
-only rows whose rate is not 1 or whose account currency is the security's) belongs
-in `security-price.service.ts` and is left to the securities stream.
+warning. Such a row is now kept out of `security_prices`: the transaction-derived
+writers average only rows whose own rate converts them or whose settlement
+currency is the security's (`tradePriceInSecurityCurrencySql`), and use the price
+as stored rather than converting it again; the backfill also removes a row it
+stored for such a day before the filter. The entry stays partial for the
+unverifiable-provider gap, for a trade price's currency being inferred rather than
+recorded (the conservative exclusions and the third-currency funding case named
+under Known gap), and for the owed refused-refresh integration test above.
 
 ### INV-PORTRESULT-001 -- a period change is not a return
 
@@ -6836,6 +6909,21 @@ Enforcement         backend/src/auth/credential-revocation.ts.
                     at error with the account id and rethrown, never reported as a
                     clean reset. POST /auth/tokens carries
                     @RequireStepUp("personal-access-token") under StepUpGuard.
+                    A replaced temporary password does not claim the login
+                    either: the /register claim of a delegate-only login
+                    (commitDelegateClaim, auth/delegate-claim.ts) writes in one
+                    transaction that locks the login FOR NO KEY UPDATE,
+                    re-verifies the proof against the locked row's hash when it
+                    is not the one already checked, and writes only the claim's
+                    columns (CONC-008); it used to save the snapshot it had
+                    verified against, over a reset that committed in between.
+                    That closes the order where the reset commits first. The
+                    other order (the claim commits first, then a reset that
+                    passed its "no other owner" check on an unlocked read saves
+                    its snapshot over the claimed login) is closed only once
+                    resetDelegatePassword decides and writes under the same
+                    lock (PR #2877, INV-DELEGATION-001); until then the reset's
+                    UPDATE waits for the claim's lock and then writes anyway.
 Concurrency scope   per account
 Failure response    a failed OAuth sweep after the commit surfaces as an error; the
                     password has changed and the log line names the account whose
@@ -6854,7 +6942,12 @@ Required tests      Unit: auth-email.service.spec.ts, users.service.spec.ts,
                     owner-of-delegate reset), and installs a statement-level
                     BEFORE UPDATE trigger on personal_access_tokens to assert a
                     failed PAT revocation leaves the admin and delegate resets'
-                    password, and the disable, unchanged. Still owed: a
+                    password, and the disable, unchanged.
+                    test/integration/delegate-claim-reset-race.integration.spec.ts
+                    commits an owner's reset between a delegate claim's password
+                    check and its write, under the unprivileged role, and asserts
+                    the claim with the old temporary password is refused and the
+                    reset's hash stands. Still owed: a
                     real-database test that a PAT minted before a reset is refused
                     by the bearer guard after it.
 Status              enforced
@@ -10347,7 +10440,17 @@ Enforcement         The action list is a closed union: RULE_ACTION_TYPES and
                     callers dispatch the net-worth recompute after the commit
                     (INV-CACHE-001). The run takes the row-lock of every target
                     account of its plan in one ascending-id statement
-                    (lockAccountsForBalanceWrite) before its first write. Undo of
+                    (lockAccountsForBalanceWrite) before its first write. A
+                    create or an import (applyToNew) plans from target accounts
+                    read without a lock; the first time a row's plan has a
+                    structure, before that row's first rule write, every target
+                    the rules name is row-locked in one ascending statement with
+                    the same balance-write lock and read again
+                    (openRuleTargetsPlanner, lockRuleTargetsFindUnavailable); a
+                    target closed or deleted since is dropped and the row planned
+                    once more, so the action is skipped as
+                    transfer_account_unavailable, exactly as for an account
+                    closed before the plan, and the create commits. Undo of
                     a manual run removes the counterpart legs with
                     deletionBalanceEffect and restores the row from its snapshot
                     (backend/src/action-history/rule-run-undo.ts); before any
@@ -10399,10 +10502,18 @@ Failure response    A submitted action outside the union is refused by
                     rule-validation.ts before any write. loadRulesFor drops a
                     stored rule whose view is invalid, so it is never applied. A
                     refused structural action is a skipped action with a reason
-                    and never throws on a create or import path. Known gap: a
-                    target account closed between the plan and the write makes
-                    the counterpart create fail and the surrounding transaction
-                    roll back, instead of a skipped action. Known gap (accepted):
+                    and never throws on a create or import path, including a
+                    target account closed between the plan and the write (it is
+                    re-read under the target's row lock, which the close holds
+                    until it commits). A manual run is not re-planned (it commits
+                    only the plan previewed, INV-RULE-003): a target closed
+                    between its plan and its account locks fails the balance
+                    write of a row dated today or earlier and rolls the whole run
+                    back, which writes nothing. Known gap: for a future-dated
+                    row the run's conversion recomputes the target's balance
+                    (recalculateCurrentBalance), which does not check that the
+                    account is open, so that race writes a counterpart into a
+                    closed account (no test). Known gap (accepted):
                     the auto-post cron posts a schedule as its owner without
                     actorIsNotOwner, so a schedule an acting delegate (bills
                     section) created or edited still runs the owner's structural
@@ -10437,7 +10548,16 @@ Required tests      Present: rule-effects.spec.ts ("changes only category, payee
                     the conversion's counterpart and a split's legs and puts the
                     loan balance back, and refuses redo; "a split run undone
                     after the lines were replaced" refuses with
-                    RULE_RUN_UNDO_STRUCTURE_CHANGED and changes nothing);
+                    RULE_RUN_UNDO_STRUCTURE_CHANGED and changes nothing; "a
+                    target account closed while the create waits on it" races a
+                    real close, on its own connection, against a converting and
+                    a splitting create: each create commits as a plain row, with
+                    no counterpart and no loan movement);
+                    transaction-rules-applier.structure-write.spec.ts ("a target
+                    account closed between the plan and the write",
+                    "openRuleTargetsPlanner") asserts the lock before the row's
+                    first rule write, once per call, the skip with
+                    transfer_account_unavailable, and the single re-plan;
                     action-history.service.spec.ts ("a create that wrote legs in
                     other accounts", "redo of a create that wrote legs in other
                     accounts") and rule-run-undo.spec.ts ("when the row's
@@ -10460,25 +10580,34 @@ Required tests      Present: rule-effects.spec.ts ("changes only category, payee
                     Missing: a two-connection test of the run's account-lock
                     order (transaction-rules-run.structure-commit.spec.ts asserts
                     only that the locks are taken once, before the first write);
-                    a test for the target account closed between plan and
-                    write.
+                    a test of a manual run whose target account is closed
+                    between its plan and its locks.
 Status              partial
 ```
 
-Status is `partial` because the closed-target-account race rolls the create back
-instead of skipping the action. It becomes `enforced` when that is closed with a
-test. (The undo of a structural run, and of a create a rule restructured, now
-dispatches the net-worth recompute for every account it moved after the commit.)
+Status is `partial` because a manual rule run is not re-planned (it commits only
+the plan that was previewed, INV-RULE-003): a target account closed between the
+run's plan and its locks still rolls the whole run back, and a future-dated
+conversion's counterpart is written through `recalculateCurrentBalance`, which
+does not check that the account is open. It becomes `enforced` when the manual
+run refuses or skips a closed target with a test. (Closed: the undo of a
+structural run, and of a create a rule restructured, dispatches the net-worth
+recompute for every account it moved after the commit; and a target account
+closed while a create or an import waits on it skips the action, recorded as
+`transfer_account_unavailable`, and the create commits.)
 
 Lock order, stated as the code has it: a run takes its transaction-row locks
 (`lockTransactionRows`, ascending id), then every target account at once in
 ascending id order, before its first write. That is the order the other
 transaction writers use (a row, then the account whose balance it moves), and it
 is not the "accounts before transactions" of `docs/concurrency-and-idempotency.md`
-section 5 rule 1, which no existing writer follows. The create path still locks
-a conversion's target account as its balance delta runs, after its own insert and
-before the source account's delta, the order the pre-existing transfer-split
-create path has.
+section 5 rule 1, which no existing writer follows. A create or an import locks
+every target account its rules name, in one ascending statement, the first time a
+row's plan has a structure (`openRuleTargetsPlanner`): after its own insert and
+the loan facts' schedule and account locks, and before the rules' payee
+creation, field patch and tags and the source account's delta. That is the
+run's order (accounts locked before its payee creation and writes); before this,
+the create locked one target as its balance delta ran, after those writes.
 
 ### INV-RULE-003 -- the preview, the draft test and the commit of a rule are one planner, and a run commits only the plan that was previewed
 
@@ -11261,30 +11390,48 @@ Enforcement         On the server, warrantyStatus holds the only date
                     today, status and daysLeft. On the client,
                     WarrantyStatusBadge, WarrantyList, WarrantyDetailCard and
                     WarrantiesExpiringWidget print status and daysLeft, and
-                    their unit tests pin that. No source scan forbids a date
-                    comparison in those components.
+                    their unit tests pin that.
+                    frontend/src/components/warranties/warranty-status.guard.test.ts
+                    scans every warranty surface, comments blanked: every
+                    non-test source under frontend/src/components/warranties/
+                    and frontend/src/app/warranties/, and every component
+                    file named for a warranty (WarrantiesExpiringWidget,
+                    TransactionWarrantiesLine, TransactionLinkWarrantyDialog,
+                    WarrantyBadge, SharedWarrantyPicker). It fails a
+                    relational or equality comparison with expiresOn or any
+                    `today` on either side, the operands read out to the
+                    expression boundary through brackets, `??` and `?.` (an
+                    equality against null, undefined or an empty string, or a
+                    typeof check, is presence and passes); localeCompare on
+                    expiresOn; new Date, Date(), Date.now, Date.parse,
+                    Date.UTC or Temporal.Now; a read of today
+                    (useFinancialToday, financialTodayYmd,
+                    getLocalDateString, getDateStringInTimezone); an import of
+                    date-fns, dayjs, moment or luxon; and a call of a named
+                    date comparison or clock helper (isBefore, isAfter,
+                    differenceInDays, startOfToday, formatDistanceToNow and
+                    the rest of its list). The scan is lexical: an alias of
+                    expiresOn is caught when it meets a today, not when it
+                    meets another local name. A date a surface starts from
+                    is Warranty.today, the server's. The form's helpers in
+                    frontend/src/lib/warranties.ts (warrantyTermEndDate,
+                    expiresBeforePurchase) work on two input dates and decide
+                    no status; they are outside the scan.
 Concurrency scope   --
 Retry semantics     --
 Crash semantics     --
 Failure response    A dated warranty without expires_on (which
                     chk_warranty_expiry makes impossible) throws rather than
                     being given a status.
-Required tests      Present: warranty-status.util.spec.ts (truth table A,
-                    example 1, the bounds agreement),
-                    WarrantyStatusBadge.test.tsx,
-                    WarrantiesExpiringWidget.test.tsx. Missing: a source scan
-                    over the warranty components and the widget.
-Status              partial
+Required tests      warranty-status.util.spec.ts (truth table A, example 1,
+                    the bounds agreement), WarrantyStatusBadge.test.tsx,
+                    WarrantiesExpiringWidget.test.tsx, and the source scan
+                    warranty-status.guard.test.ts with a planted fixture per
+                    banned name and per comparison spelling, and the
+                    surfaces' own presence checks, JSX and generics as its
+                    positive control.
+Status              enforced
 ```
-
-Status is `partial` because the client half holds by unit tests and review, not
-by a scan: a component that compared `expiresOn` with today to pick a colour or
-a sort group would pass every test above. A read on 2026-10-21 found no `Date`
-built in those components; the form's duration helper (`warrantyTermEndDate`
-in `frontend/src/lib/warranties.ts`) turns a term into a date and decides no
-status. It becomes `enforced` when a scan fails a comparison of `expiresOn`, a
-`new Date` or a financial-today read in `frontend/src/components/warranties/`
-and the widget.
 
 ### INV-WTY-003 -- an attachment has exactly one parent
 

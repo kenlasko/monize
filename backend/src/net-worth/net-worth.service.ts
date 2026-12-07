@@ -30,6 +30,7 @@ import {
   MARKET_PRICED_TRADE_ACTIONS,
 } from "../securities/investment-replay.util";
 import { Security } from "../securities/entities/security.entity";
+import { tradePriceInSecurityCurrencySql } from "../securities/trade-price-currency.util";
 import { invalidatePortfolioSummary } from "../securities/portfolio-summary-memo";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
@@ -3764,7 +3765,9 @@ export class NetWorthService {
    * disposal (a `SELL`/`REDEEM` at $0, which the service allows) is a real
    * observation the writer stores, so excluding it with `price > 0` would let
    * the fallback carry an older price forward where the writer would not
-   * (review MZ-1242-R10).
+   * (review MZ-1242-R10). The writer's currency filter is here too
+   * (`tradePriceInSecurityCurrencySql`, INV-PRICE-001): a cross-currency trade
+   * at rate 1 is in the account's currency, so it values no position.
    *
    * Bounded to the window plus one pre-window observation, as the stored loader
    * is. The aggregate is applied *after* the date predicates rather than over
@@ -3784,14 +3787,15 @@ export class NetWorthService {
 
     const rows = await this.scopedQuery<TransactionPriceRow>(
       `WITH boundary_dates AS (
-         SELECT DISTINCT ON (security_id) security_id, transaction_date
-           FROM investment_transactions
-          WHERE security_id = ANY($1::UUID[])
-            AND action = ANY($2)
-            AND price IS NOT NULL
-            AND status != 'VOID'
-            AND transaction_date < $3::DATE
-          ORDER BY security_id, transaction_date DESC
+         SELECT DISTINCT ON (bt.security_id) bt.security_id, bt.transaction_date
+           FROM investment_transactions bt
+          WHERE bt.security_id = ANY($1::UUID[])
+            AND bt.action = ANY($2)
+            AND bt.price IS NOT NULL
+            AND bt.status != 'VOID'
+            AND bt.transaction_date < $3::DATE
+            AND ${tradePriceInSecurityCurrencySql("bt")}
+          ORDER BY bt.security_id, bt.transaction_date DESC
        ),
        boundary AS (
          SELECT it.security_id, it.transaction_date,
@@ -3803,19 +3807,21 @@ export class NetWorthService {
           WHERE it.action = ANY($2)
             AND it.price IS NOT NULL
             AND it.status != 'VOID'
+            AND ${tradePriceInSecurityCurrencySql("it")}
           GROUP BY it.security_id, it.transaction_date
        ),
        windowed AS (
-         SELECT security_id, transaction_date,
-                ROUND(AVG(price::numeric), 6) AS price
-           FROM investment_transactions
-          WHERE security_id = ANY($1::UUID[])
-            AND action = ANY($2)
-            AND price IS NOT NULL
-            AND status != 'VOID'
-            AND transaction_date >= $3::DATE
-            AND transaction_date <= $4::DATE
-          GROUP BY security_id, transaction_date
+         SELECT wt.security_id, wt.transaction_date,
+                ROUND(AVG(wt.price::numeric), 6) AS price
+           FROM investment_transactions wt
+          WHERE wt.security_id = ANY($1::UUID[])
+            AND wt.action = ANY($2)
+            AND wt.price IS NOT NULL
+            AND wt.status != 'VOID'
+            AND wt.transaction_date >= $3::DATE
+            AND wt.transaction_date <= $4::DATE
+            AND ${tradePriceInSecurityCurrencySql("wt")}
+          GROUP BY wt.security_id, wt.transaction_date
        )
        SELECT security_id, transaction_date, price FROM boundary
        UNION ALL

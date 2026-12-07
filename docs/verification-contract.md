@@ -109,7 +109,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-CRYPTO-001 an account's type and its currency's kind agree | **required** | -- | required | **required** | -- | -- | -- | -- |
 | INV-CRYPTO-002 a coin is priced only through its pair | **required** | -- | -- | -- | -- | -- | -- | -- |
 | INV-MONEY-001 precision is the currency's | **required** | **required** | **required** (`backend/test/integration/money-precision.integration.spec.ts`) | -- | -- | -- | -- | -- |
-| INV-PRICE-001 price in the security's currency | **required** | supporting | required (not yet met) | -- | -- | -- | **required** | optional |
+| INV-PRICE-001 price in the security's currency | **required** | supporting | required (transaction-derived path: `backend/test/integration/transaction-price-currency.integration.spec.ts`; a refused refresh leaving the previous row: not yet met) | -- | -- | -- | **required** | optional |
 | INV-TRADE-001 executed total is the fact | **required** | -- | required | -- | -- | -- | -- | optional |
 | INV-PORTRESULT-001 period change is not a return | **required** | -- | optional | -- | -- | -- | -- | optional |
 | INV-PORTRESULT-002 cash is not an investment | **required** | **required** | **required** | -- | -- | -- | -- | optional |
@@ -256,7 +256,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-SEARCH-004 search never inflates an aggregate | -- | -- | **required** | -- | -- | -- | -- | -- |
 | INV-SEARCH-005 assistant totals and rows agree | -- | required | **required** | -- | -- | -- | -- | -- |
 | INV-WTY-001 a warranty never moves money | -- | **required** | -- | -- | -- | -- | -- | -- |
-| INV-WTY-002 every warranty status is the server's | **required** | required (not yet met) | -- | -- | -- | -- | -- | optional |
+| INV-WTY-002 every warranty status is the server's | **required** | required | -- | -- | -- | -- | -- | optional |
 | INV-WTY-003 an attachment has exactly one parent | required | required | **required** | -- | -- | -- | -- | optional |
 | INV-WTY-004 one warranty reminder per threshold | required | -- | required | **required** | -- | -- | -- | -- |
 | INV-WTY-005 a warranty refusal before the write | required | -- | **required** | -- | -- | -- | -- | -- |
@@ -415,7 +415,7 @@ Every required test must be reachable by a named job. The jobs that exist in
 | `Frontend Lint & Type Check` | eslint, tsc | frontend conventions |
 | `Schema vs Migrations Drift` | `scripts/verify-schema.sh` | migration replay is a no-op on `schema.sql` |
 | `E2E Tests (shard N/4)` | Playwright, 4 shards | user-visible outcomes, browser cache state |
-| `Lighthouse audit` | Lighthouse CI | accessibility and performance budgets |
+| `Lighthouse audit` | Lighthouse CI on applicable pull requests, using the shared `test-images` artifact | accessibility and performance budgets |
 
 Two structural points about this table:
 

@@ -113,7 +113,7 @@ export function BondHistoryBody({
       );
     }
     if (answer.series.length === 0) {
-      return <EmptyState title={t('history.empty')} />;
+      return <EmptyState title={t('history.empty')} help='bondTermsHistory' />;
     }
     const { coverage } = answer;
     const rateName = t('history.rate');

@@ -422,6 +422,29 @@ The tabs below hold the rest:
 | **Documents** | Links to the security's paperwork: factsheet, KIID, prospectus, annual reports, tax documents, research |
 | **News** | Recent news about the security from the price provider |
 
+### Government Bonds
+
+A bond linked to a government bond programme (a Polish savings bond or a US Treasury security; see the **Bond kind** and **Country** fields under [Security Fields](#security-fields)) is valued from its terms of issue rather than from a market price, and its detail page changes to match:
+
+- The **Overview** tab starts with **Your series** (each series you hold, valued on the date you pick), **The bond kind** (the terms of its newest series) and **On sale now**.
+- The **Price history** tab becomes **Terms history**.
+
+The bond data on both comes from the issuer's official source. Monize reads it when you press **Refresh** on the security's page, when you record a purchase that needs a series it does not hold yet, and every day for a bond kind with **Fetch new series of this bond kind automatically** turned on (in **The bond kind** card or the security's form).
+
+#### On Sale Now
+
+**On sale now** lists every series of the security's bond kind that can be bought today, side by side: its sale window, length, first-period rate and how the rate is set, how interest is paid, the early redemption terms, and what one bond bought today and held to maturity is worth. **Total return** and **Annualized return** compare products of different lengths; the annualized figure is a comparison, not a promise. For a bond that pays coupons, the maturity value adds every coupon paid, without reinvesting them.
+
+A rate that depends on a benchmark (inflation, a central bank rate) is unknown for the periods that have not started. Those periods are valued at the values in **Assumptions**, prefilled with the latest published value; change one to see what it does to every row, or use **Use the latest published values** to go back. A figure that rests on an assumption carries a **Projected** badge.
+
+*No series is on sale today* means no series of this bond kind has a sale window that includes today among the series Monize holds. The issuer may have nothing on sale, or Monize has not read the current offer yet: press **Refresh** on the security's page to read it.
+
+#### Terms History
+
+**Terms history** charts how the terms changed from one sale month to the next: the first-period rate (or annual rate) and the margin or spread, with the series you hold marked, and the early redemption fee. A month with no stored series is a gap in the line, never a value drawn from its neighbours, and the months missing from the catalog are listed. Below the charts, **Every stored series** lists each series by year, the ones you hold highlighted.
+
+*No series of this product is stored yet* means Monize holds no series of this bond kind. Each **Refresh** on the security's page fetches up to eight missing series, newest first, and **Fetch new series of this bond kind automatically** fills the rest day by day, oldest first.
+
 ---
 
 ## Price Updates

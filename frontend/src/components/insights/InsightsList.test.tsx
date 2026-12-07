@@ -78,6 +78,10 @@ describe('InsightsList', () => {
         screen.getByText(/No insights generated yet/),
       ).toBeInTheDocument();
     });
+    expect(screen.getByRole('link', { name: 'How this works' })).toHaveAttribute(
+      'href',
+      'https://www.monize.net/docs/ai#financial-insights',
+    );
   });
 
   it('shows generate button in empty state', async () => {
@@ -173,6 +177,9 @@ describe('InsightsList', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Type' }), { target: { value: 'trend' } });
     expect(within(severity).getByRole('button', { name: 'All (1)' })).toBeInTheDocument();
     expect(within(severity).getByRole('button', { name: 'Alerts (0)' })).toBeInTheDocument();
+    // A filter that empties the list is not a first run: no guide link.
+    expect(screen.getByText('No insights match your current filters.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'How this works' })).not.toBeInTheDocument();
     await act(async () => {});
     expect(mockGetInsights.mock.calls.length).toBe(reads);
   });

@@ -101,6 +101,7 @@ describe('AiReviewInbox', () => {
     expect(api.list).toHaveBeenLastCalledWith('applied');
     expect(screen.getByRole('button', { name: 'Applied' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('No requests with this status')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'How this works' })).not.toBeInTheDocument();
   });
 
   it('explains where requests come from when the inbox is empty', async () => {
@@ -108,6 +109,10 @@ describe('AiReviewInbox', () => {
     expect(screen.getByText('No review requests')).toBeInTheDocument();
     expect(screen.getByText(/rule with the Ask for an AI review action/)).toBeInTheDocument();
     expect(screen.getByText(/MCP client such as the relay agent/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'How this works' })).toHaveAttribute(
+      'href',
+      'https://www.monize.net/docs/email-receipts#reviewing-and-approving-proposals',
+    );
   });
 
   it('keeps the tour anchor on the inbox while it is empty', async () => {

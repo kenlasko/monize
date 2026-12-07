@@ -294,7 +294,7 @@ export function BondOfferTab({ countryCode, programCode, refreshVersion = 0 }: B
 
   const renderTable = () => {
     if (rows.length === 0) {
-      return <EmptyState title={t('offer.empty')} />;
+      return <EmptyState title={t('offer.empty')} help='bondsOnSale' />;
     }
     return (
       <div className="overflow-x-auto scrollbar-slim" aria-busy={isPending || isLoading}>

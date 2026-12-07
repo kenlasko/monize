@@ -12,6 +12,7 @@ import {
   In,
   Not,
   DataSource,
+  EntityManager,
   EntityTarget,
   ObjectLiteral,
 } from "typeorm";
@@ -734,21 +735,26 @@ export class DelegationService {
     // every user alive -- which is the permissive answer on all three call
     // sites: it offers the Joint toggle for a credential identity, and hands
     // the owner a password reset for a login that is not theirs.
-    return withSystemContext(async () => {
-      const [ownsAccounts, ownsDelegations, user] = await Promise.all([
-        this.scoped(Account, (repo) => repo.count({ where: { userId } })),
-        this.scoped(AccountDelegate, (repo) =>
-          repo.count({ where: { ownerUserId: userId } }),
-        ),
-        this.scoped(User, (repo) =>
-          repo.findOne({
-            where: { id: userId },
-            select: ["id", "role"],
-          }),
-        ),
-      ]);
-      return ownsAccounts > 0 || ownsDelegations > 0 || user?.role === "admin";
-    });
+    //
+    // One transaction, statements in turn: the delegate claim asks this inside
+    // its own write transaction, which this joins.
+    return withSystemContext(() =>
+      withScopedDb(this.dataSource, async (manager) => {
+        const ownsAccounts = await manager
+          .getRepository(Account)
+          .count({ where: { userId } });
+        const ownsDelegations = await manager
+          .getRepository(AccountDelegate)
+          .count({ where: { ownerUserId: userId } });
+        const user = await manager.getRepository(User).findOne({
+          where: { id: userId },
+          select: ["id", "role"],
+        });
+        return (
+          ownsAccounts > 0 || ownsDelegations > 0 || user?.role === "admin"
+        );
+      }),
+    );
   }
 
   /**
@@ -770,22 +776,41 @@ export class DelegationService {
     // `users` row, invisible from the owner's session. The null it returned
     // under enforcement short-circuited to `false`, so the owner was told they
     // could never reset a password they had provisioned themselves.
-    return withSystemContext(async () => {
-      const user = await this.scoped(User, (repo) =>
-        repo.findOne({
+    return withSystemContext(() =>
+      withScopedDb(this.dataSource, async (manager) => {
+        const user = await manager.getRepository(User).findOne({
           where: { id: delegateUserId },
-          select: ["id", "isDelegateOnly"],
-        }),
-      );
-      if (!user || !user.isDelegateOnly) return false;
-      if (await this.isFullAccount(delegateUserId)) return false;
-      const delegationCount = await this.scoped(AccountDelegate, (repo) =>
-        repo.count({
-          where: { delegateUserId },
-        }),
-      );
-      return delegationCount <= 1;
-    });
+          select: ["id", "isDelegateOnly", "role"],
+        });
+        if (!user) return false;
+        return this.ownerMayResetDelegatePassword(manager, user);
+      }),
+    );
+  }
+
+  /**
+   * The `canOwnerResetDelegatePassword` rule over `user`'s row, on `manager`:
+   * the one definition the Shared Access listing reads and the reset decides
+   * on inside its own write transaction. Cross-user reads, so `manager` runs
+   * under the system context.
+   */
+  private async ownerMayResetDelegatePassword(
+    manager: EntityManager,
+    user: Pick<User, "id" | "isDelegateOnly" | "role">,
+  ): Promise<boolean> {
+    if (!user.isDelegateOnly || user.role === "admin") return false;
+    const ownsAccounts = await manager
+      .getRepository(Account)
+      .count({ where: { userId: user.id } });
+    if (ownsAccounts > 0) return false;
+    const ownsDelegations = await manager
+      .getRepository(AccountDelegate)
+      .count({ where: { ownerUserId: user.id } });
+    if (ownsDelegations > 0) return false;
+    const delegationCount = await manager
+      .getRepository(AccountDelegate)
+      .count({ where: { delegateUserId: user.id } });
+    return delegationCount <= 1;
   }
 
   async listDelegates(ownerUserId: string) {
@@ -1493,56 +1518,82 @@ export class DelegationService {
     // own login -- invisible and unwritable from the owner's session. Left
     // scoped, the lookup returned null and the endpoint answered "Delegate not
     // found" for a delegate sitting right there in the list.
-    const delegate = await this.systemScoped(User, (repo) =>
-      repo.findOne({
-        where: { id: delegation.delegateUserId },
-      }),
-    );
-    if (!delegate) {
-      throw new NotFoundException(
-        tr("errors.delegation.delegateNotFound", "Delegate not found"),
-      );
-    }
-    if (delegate.oidcSubject) {
-      throw new BadRequestException(
-        tr(
-          "errors.delegation.cannotResetSsoPassword",
-          "Cannot reset password for an SSO delegate account",
-        ),
-      );
-    }
-    if (!(await this.canOwnerResetDelegatePassword(delegate.id))) {
-      throw new ForbiddenException(
-        tr(
-          "errors.delegation.delegateManagesOwnPassword",
-          "This delegate manages their own password (they have their own Monize account or delegated access elsewhere). Only they can change it.",
-        ),
-      );
-    }
-
-    const temporaryPassword = generateReadablePassword();
-    delegate.passwordHash = await bcrypt.hash(
-      temporaryPassword,
-      this.BCRYPT_ROUNDS,
-    );
-    delegate.mustChangePassword = true;
-    delegate.resetToken = null;
-    delegate.resetTokenExpiry = null;
-    // Owner-driven reset is an explicit recovery action: clear any lockout
-    // so a locked-out delegate can sign in with the new password.
-    delegate.failedLoginAttempts = 0;
-    delegate.lockedUntil = null;
-    // Same reach: the sessions being cut are the delegate's, and
-    // `refresh_tokens` is keyed to them. A scoped UPDATE matched nothing, so
-    // the old password's sessions survived a reset that reported success --
-    // the one outcome a credential rotation must never have.
+    //
+    // "No other owner" is decided in the transaction that writes the
+    // credential, under a lock on the login (INV-DELEGATION-001, A26-M05).
+    // `createDelegate` links a login to a second owner while holding that row
+    // FOR UPDATE; this FOR NO KEY UPDATE conflicts with it, so a link and a
+    // reset of the same login serialize: a link that committed first is
+    // counted below and refuses the reset, and a link that comes second sees
+    // this owner's delegation and leaves the credential alone. NO KEY, not
+    // FOR UPDATE: a concurrent refresh-token rotation inserts a row whose
+    // foreign key takes FOR KEY SHARE on the login, while the revocation below
+    // waits on that rotation's token row -- FOR UPDATE would deadlock the two.
+    // The delegation is locked first, FOR SHARE, in the order a revoke takes
+    // the same two rows (delegation, then login), so a revoke waits for the
+    // reset or the reset sees the delegation gone. Only the link waits on
+    // the login lock: an account or delegation the login itself comes to own
+    // is inserted under the foreign key's FOR KEY SHARE, which this does not
+    // conflict with.
+    //
+    // bcrypt runs after the refusals, under the lock, as in `createDelegate`:
+    // a refused reset costs no hash.
+    //
     // The password, PATs and trusted devices are one transaction, so a reset
     // whose revocation fails leaves the old password in place; the refresh
     // sessions converge and the OAuth grants go after the commit
     // (`credential-revocation.ts`).
-    await withSystemContext(() =>
+    const { delegateUserId, temporaryPassword } = await withSystemContext(() =>
       withScopedDb(this.dataSource, async (manager) => {
+        const stillHeld = await manager.getRepository(AccountDelegate).findOne({
+          where: { id: delegationId, ownerUserId, status: "active" },
+          lock: { mode: "pessimistic_read" },
+        });
+        if (!stillHeld) {
+          throw new NotFoundException(
+            tr("errors.delegation.delegateNotFound", "Delegate not found"),
+          );
+        }
+        const delegate = await manager.getRepository(User).findOne({
+          where: { id: stillHeld.delegateUserId },
+          lock: { mode: "for_no_key_update" },
+        });
+        if (!delegate) {
+          throw new NotFoundException(
+            tr("errors.delegation.delegateNotFound", "Delegate not found"),
+          );
+        }
+        if (delegate.oidcSubject) {
+          throw new BadRequestException(
+            tr(
+              "errors.delegation.cannotResetSsoPassword",
+              "Cannot reset password for an SSO delegate account",
+            ),
+          );
+        }
+        if (!(await this.ownerMayResetDelegatePassword(manager, delegate))) {
+          throw new ForbiddenException(
+            tr(
+              "errors.delegation.delegateManagesOwnPassword",
+              "This delegate manages their own password (they have their own Monize account or delegated access elsewhere). Only they can change it.",
+            ),
+          );
+        }
+
+        const password = generateReadablePassword();
+        delegate.passwordHash = await bcrypt.hash(password, this.BCRYPT_ROUNDS);
+        delegate.mustChangePassword = true;
+        delegate.resetToken = null;
+        delegate.resetTokenExpiry = null;
+        // Owner-driven reset is an explicit recovery action: clear any
+        // lockout so a locked-out delegate can sign in with the new password.
+        delegate.failedLoginAttempts = 0;
+        delegate.lockedUntil = null;
         await manager.getRepository(User).save(delegate);
+        // Same reach: the sessions being cut are the delegate's, and
+        // `refresh_tokens` is keyed to them. A scoped UPDATE matched nothing,
+        // so the old password's sessions survived a reset that reported
+        // success -- the one outcome a credential rotation must never have.
         await manager
           .getRepository(RefreshToken)
           .update(
@@ -1550,6 +1601,7 @@ export class DelegationService {
             { isRevoked: true },
           );
         await revokeStandingCredentials(manager, delegate.id);
+        return { delegateUserId: delegate.id, temporaryPassword: password };
       }),
     );
     // The blanket UPDATE above misses a successor a concurrent rotation
@@ -1558,13 +1610,13 @@ export class DelegationService {
     await withSystemContext(() =>
       revokeRefreshSessionsAfterCommit(
         this.dataSource,
-        delegate.id,
+        delegateUserId,
         this.logger,
       ),
     );
     await revokeOAuthGrantsAfterCommit(
       this.moduleRef,
-      delegate.id,
+      delegateUserId,
       this.logger,
     );
 
