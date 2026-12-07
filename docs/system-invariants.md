@@ -840,8 +840,9 @@ than two.
 ```text
 Statement           "Select all matching" followed by a bulk update or a bulk
                     delete writes only rows the register lists under the same
-                    filters. The count the person confirms is the register's
-                    total, so a row outside it is a row they never saw.
+                    filters, and the count the person confirms is the number
+                    of transactions the command acts on, never the register's
+                    total.
 Source of truth     the register's list filters (the page's calendarFilters
                     plus its date range) and the listing's own predicates.
 Enforcement         Client: bulkSelectionFilters (frontend
@@ -859,12 +860,29 @@ Enforcement         Client: bulkSelectionFilters (frontend
                     paged listing and the running balance's id subquery call
                     too. The bulk filter also applies the listing's brokerage
                     exclusion (brokerageExclusionForEntity).
+                    The count: the bulk update and delete confirmations show
+                    POST /transactions/bulk-selection/count
+                    (TransactionsService.countBulkSelection), the length of
+                    the id list the write's own selection resolves
+                    (TransactionBulkUpdateService.countSelection over
+                    resolveTransactionIds; a report scope counts the
+                    distinct transactions of reportBulkPostings, the postings
+                    its write reads). The bulk selection is narrower than the
+                    register in three places, and the count follows it: the
+                    "uncategorized" and "transfer" category arms take whole
+                    rows only, never a split carrying such a line
+                    (split-bulk-update.md I2), and the selection is the
+                    caller's own rows, never another joint member's. The
+                    page opens neither confirmation until the count has
+                    answered, and opens none when it fails.
 Concurrency scope   one bulk command's selection, read before its write
                     transaction as before
 Retry semantics     unchanged: a retried select-all resolves the selection
                     again under the same filters.
-Failure response    a tag-key contains/notContains filter without a term is a
-                    400, as on the register; an unknown filter field is a 400.
+Failure response    a tag-key contains/notContains filter without a term is no
+                    condition, as on the register (parseTagKeyFilter); an
+                    unknown filter field is a 400. A count that fails opens no
+                    confirmation.
 Required tests      PG integration (required):
                     backend/test/integration/bulk-select-all-register-filters.integration.spec.ts
                     runs a select-all update and delete under a tag-key
@@ -875,28 +893,32 @@ Required tests      PG integration (required):
                     sent in filters on a report-scoped delete, a category
                     subtree and a category that is not the person's (nothing
                     selected, never everything), and a 70,000-id exclusion
-                    list bound as one parameter.
+                    list bound as one parameter. Its "confirmed count" cases
+                    assert count == rows changed where the register lists one
+                    more: a split with one uncategorised line under
+                    "uncategorized", a split with a transfer line under
+                    "transfer", another joint member's row, and a
+                    report-scoped selection.
                     Unit: register-row-narrowing.spec.ts,
                     transaction-bulk-update.service.spec.ts (every filter
-                    reaches the selection query), bulk-update.dto.spec.ts
-                    (accepted and bounded), frontend
-                    bulk-selection-filters.test.ts and the transactions
-                    page.test.tsx select-all delete payload.
+                    reaches the selection query; the count is the resolved
+                    ids), transactions.service.spec.ts and
+                    transactions.controller.spec.ts (the count route),
+                    bulk-update.dto.spec.ts (accepted and bounded), frontend
+                    bulk-selection-filters.test.ts, transactions.test.ts and
+                    the transactions page.test.tsx select-all delete payload
+                    and its confirmation at the server's count.
 Status              partial
 ```
 
-Why partial: the property holds in the direction that loses data (a select-all
-never reaches a row the register hid), but in three documented cases the
-command selects FEWER rows than the register lists and counts, so the
-confirmed count can exceed the rows changed. The bulk category filter's
-"uncategorized" arm matches only whole rows, not a split parent with an
-uncategorised line, and its "transfer" arm matches only whole transfer rows,
-not a split carrying a transfer line (the `shortcut:` in
-`applyCategoryFilters` of `transaction-bulk-update.service.ts`; widening either
-lets a recategorisation rewrite a split's hidden lines, split-bulk-update.md
-I2, and waits on the maintainer's decision). And the ordinary register lists
-joint-account rows another member owns, which the bulk path, scoped to the
-caller's own rows, does not touch. The category, payee, tag-id, amount and
+Why partial: the bulk selection is deliberately narrower than the register in
+three places (the maintainer's decision on #2886 was to narrow the count to
+the bulk scope rather than widen the write): the "uncategorized" and
+"transfer" arms (the `shortcut:` in `applyCategoryFilters` of
+`transaction-bulk-update.service.ts`; widening either lets a recategorisation
+rewrite a split's hidden lines, split-bulk-update.md I2) and another joint
+member's rows. The confirmation counts the bulk scope, so the person confirms
+what changes. The category, payee, tag-id, amount and
 search arms are still the bulk service's own clauses (the same parser for
 search), not shared with the listing. They had already drifted once: the tag
 arm joined a split line's tags off its own alias, so line 1's category and

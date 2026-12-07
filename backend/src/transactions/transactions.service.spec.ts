@@ -12683,6 +12683,39 @@ describe("TransactionsService", () => {
       expect(query.getRawMany).not.toHaveBeenCalled();
     });
 
+    // The confirmed count of a select-all is the count the write acts on.
+    it("counts a report-scoped selection by the distinct transactions its write reads", async () => {
+      const { query } = registerQuery();
+      query.getRawMany.mockResolvedValue([
+        { transactionId: "split", splitId: "line-1" },
+        { transactionId: "split", splitId: "line-2" },
+        { transactionId: "plain", splitId: null },
+      ]);
+      jest.spyOn(service["dataSource"], "transaction").mockImplementation(((
+        ...args: unknown[]
+      ) =>
+        (args[args.length - 1] as (m: unknown) => unknown)({
+          query: jest.fn(),
+        })) as never);
+
+      await expect(service.countBulkSelection("user-1", income)).resolves.toBe(
+        2,
+      );
+    });
+
+    it("counts an ordinary selection through the bulk write's own selection", async () => {
+      const count = jest
+        .spyOn(service["bulkUpdateService"], "countSelection")
+        .mockResolvedValue(4);
+      const dto = {
+        mode: "filter" as const,
+        filters: { accountIds: ["acct-1"] },
+      };
+
+      await expect(service.countBulkSelection("user-1", dto)).resolves.toBe(4);
+      expect(count).toHaveBeenCalledWith("user-1", dto);
+    });
+
     it("reads an unfinished tag-key contains as no condition, as the register list does", async () => {
       const { build } = registerQuery();
       jest.spyOn(service["dataSource"], "transaction").mockImplementation(((

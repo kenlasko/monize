@@ -285,6 +285,7 @@ const mockGetSummary = vi.fn();
 const mockGetById = vi.fn();
 const mockBulkDelete = vi.fn();
 const mockBulkUpdate = vi.fn();
+const mockCountBulkSelection = vi.fn();
 const mockGetMonthlyTotals = vi.fn();
 const mockConfirmAmount = vi.fn();
 
@@ -296,6 +297,7 @@ vi.mock('@/lib/transactions', () => ({
     getById: (...args: any[]) => mockGetById(...args),
     bulkDelete: (...args: any[]) => mockBulkDelete(...args),
     bulkUpdate: (...args: any[]) => mockBulkUpdate(...args),
+    countBulkSelection: (...args: any[]) => mockCountBulkSelection(...args),
     getMonthlyTotals: (...args: any[]) => mockGetMonthlyTotals(...args),
     confirmAmount: (...args: any[]) => mockConfirmAmount(...args),
     // Used by the payee/category info widgets that mount on single-entity filters
@@ -753,6 +755,10 @@ describe('TransactionsPage', () => {
     vi.clearAllMocks();
     mockGetAll.mockResolvedValue({ data: [], pagination: { page: 1, totalPages: 1, total: 0 } });
     mockGetAllForExport.mockResolvedValue([]);
+    // The server count of the rows a bulk command acts on (INV-REGISTER-002).
+    mockCountBulkSelection.mockImplementation(async (selection: any) =>
+      selection.mode === 'ids' ? selection.transactionIds.length : 1,
+    );
     mockGetSummary.mockResolvedValue({ totalIncome: 0, totalExpenses: 0, netCashFlow: 0, transactionCount: 0 });
     mockGetAllAccounts.mockResolvedValue([]);
     mockGetAllCategories.mockResolvedValue([]);
@@ -3245,7 +3251,10 @@ describe('TransactionsPage', () => {
       });
       fireEvent.click(screen.getByTestId('select-all-matching'));
 
-      fireEvent.click(screen.getByTestId('bulk-delete-btn'));
+      // Opening the confirmation first reads the server's count of the rows.
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('bulk-delete-btn'));
+      });
       await act(async () => {
         fireEvent.click(await screen.findByTestId('confirm-delete'));
       });
@@ -3265,6 +3274,64 @@ describe('TransactionsPage', () => {
           }),
         );
       });
+    });
+
+    // The register counts 3 rows, but the bulk command acts on fewer (another
+    // joint member's row, or a split the uncategorized / transfer arm does
+    // not take). The confirmation asks about the server's count of the rows
+    // the command will change, never the register's total.
+    it('confirms a select-all delete at the count the bulk command will act on', async () => {
+      mockCountBulkSelection.mockResolvedValue(2);
+      mockBulkDelete.mockResolvedValue({ deleted: 2 });
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('select-tx-1')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByTestId('select-tx-1'));
+      await waitFor(() => {
+        expect(screen.getByTestId('select-all-matching')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByTestId('select-all-matching'));
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('bulk-delete-btn'));
+      });
+
+      const dialog = await screen.findByTestId('confirm-dialog');
+      expect(dialog).toHaveTextContent('delete 2 transactions');
+      expect(dialog).not.toHaveTextContent('delete 3 transactions');
+      expect(mockCountBulkSelection).toHaveBeenCalledWith(
+        expect.objectContaining({ mode: 'filter' }),
+      );
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('confirm-delete'));
+      });
+      expect(mockBulkDelete).toHaveBeenCalledWith(
+        expect.objectContaining({ mode: 'filter' }),
+      );
+    });
+
+    it('opens no confirmation when the count cannot be read', async () => {
+      const failure = new Error('offline');
+      mockCountBulkSelection.mockRejectedValue(failure);
+      const { showErrorToast } = await import('@/lib/errors');
+
+      render(<TransactionsPage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('select-tx-1')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByTestId('select-tx-1'));
+      fireEvent.click(await screen.findByTestId('select-all-matching'));
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('bulk-delete-btn'));
+      });
+
+      expect(screen.queryByTestId('confirm-dialog')).not.toBeInTheDocument();
+      expect(showErrorToast).toHaveBeenCalledWith(failure, 'Failed to load transactions');
+      expect(mockBulkDelete).not.toHaveBeenCalled();
     });
 
     it('carries the active category filter as categoryFilterIds on a hand-picked (ids mode) selection', async () => {
@@ -4438,6 +4505,10 @@ describe('TransactionsPage Quick Add', () => {
     vi.clearAllMocks();
     mockGetAll.mockResolvedValue({ data: [], pagination: { page: 1, totalPages: 1, total: 0 } });
     mockGetAllForExport.mockResolvedValue([]);
+    // The server count of the rows a bulk command acts on (INV-REGISTER-002).
+    mockCountBulkSelection.mockImplementation(async (selection: any) =>
+      selection.mode === 'ids' ? selection.transactionIds.length : 1,
+    );
     mockGetSummary.mockResolvedValue({ totalIncome: 0, totalExpenses: 0, netCashFlow: 0, transactionCount: 0 });
     mockGetAllAccounts.mockResolvedValue(mockAccounts);
     mockGetAllCategories.mockResolvedValue(mockCategories);

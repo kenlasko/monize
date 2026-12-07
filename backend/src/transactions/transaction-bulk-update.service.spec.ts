@@ -4680,6 +4680,25 @@ describe("TransactionBulkUpdateService", () => {
       );
     });
 
+    // The confirmed count is the length of the very id list the write
+    // resolves, so a row the selection leaves out is not counted either.
+    it("counts a selection by the ids the write would resolve", async () => {
+      const resolveQb = createMockQueryBuilder({
+        getMany: jest.fn().mockResolvedValue([{ id: "tx-1" }, { id: "tx-2" }]),
+      });
+      transactionsRepository.createQueryBuilder.mockReturnValueOnce(resolveQb);
+
+      await expect(
+        service.countSelection(userId, {
+          mode: "filter",
+          filters: { categoryIds: ["transfer"] },
+        }),
+      ).resolves.toBe(2);
+      expect(resolveQb.andWhere).toHaveBeenCalledWith(
+        brokerageExclusionForEntity("bulkAccount"),
+      );
+    });
+
     // parseTagKeyFilter reads a contains with no term as no condition (the
     // register sends one before the term is typed), so the selection adds no
     // tag-key clause, exactly as the register's listing does.

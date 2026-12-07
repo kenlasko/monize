@@ -35,6 +35,7 @@ import { ActionHistoryService } from "../action-history/action-history.service";
 import {
   BulkUpdateDto,
   BulkDeleteDto,
+  BulkSelectionDto,
   BulkUpdateFilterDto,
 } from "./dto/bulk-update.dto";
 import { getAllCategoryIdsWithChildren } from "../common/category-tree.util";
@@ -1184,9 +1185,23 @@ export class TransactionBulkUpdateService {
     return fields as Partial<Transaction>;
   }
 
+  /**
+   * How many transactions a bulk update or delete of this selection will act
+   * on: the count the confirmation shows. It is the length of the very id list
+   * the write resolves (`resolveTransactionIds`), so the two cannot drift. The
+   * register's own total can be larger: the bulk selection is scoped to the
+   * caller's own rows (never another joint member's), and its "uncategorized"
+   * and "transfer" category arms take whole rows only, not a split carrying
+   * such a line (INV-REGISTER-002). A report-scoped selection is counted by
+   * TransactionsService.countBulkSelection from the postings its write reads.
+   */
+  async countSelection(userId: string, dto: BulkSelectionDto): Promise<number> {
+    return (await this.resolveTransactionIds(userId, dto)).length;
+  }
+
   private async resolveTransactionIds(
     userId: string,
-    dto: BulkUpdateDto | BulkDeleteDto,
+    dto: BulkSelectionDto,
   ): Promise<string[]> {
     if (dto.mode === "ids") {
       if (!dto.transactionIds || dto.transactionIds.length === 0) {

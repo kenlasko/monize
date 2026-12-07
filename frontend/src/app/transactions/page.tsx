@@ -259,6 +259,7 @@ function TransactionsContent() {
     if (isLgUp && chartCollapsed) setChartCollapsed(false);
   }, [accountWidgetCollapsed, setAccountWidgetCollapsed, isLgUp, chartCollapsed, setChartCollapsed]);
   const [showBulkUpdate, setShowBulkUpdate] = useState(false);
+  const [bulkConfirmCount, setBulkConfirmCount] = useState(0);
   const [reportReview, setReportReview] = useState<{ action: 'delete' | 'update'; data: BulkUpdateData; selectionKey: string } | null>(null);
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
   const [bulkSelectMode, setBulkSelectMode] = useState(false);
@@ -1537,13 +1538,40 @@ function TransactionsContent() {
     return executeBulkUpdate(data);
   };
 
-  const openBulkDelete = () => {
+  // The count a bulk confirmation asks the person to confirm: the rows the
+  // command will act on, counted by the server through the write's own
+  // selection. The register's total can be larger -- the bulk command never
+  // touches another joint member's rows, and its uncategorized / transfer
+  // category arms take whole rows only (INV-REGISTER-002). A report scope is
+  // the exception: its selection is the register's own query and its review
+  // previews the postings itself.
+  const countForConfirmation = async (): Promise<number | null> => {
+    if (reportCategoryScope) return selection.selectionCount;
+    try {
+      return await transactionsApi.countBulkSelection(selection.buildSelectionPayload());
+    } catch (error) {
+      showErrorToast(error, t('toasts.loadFailed'));
+      return null;
+    }
+  };
+
+  const openBulkUpdate = async () => {
+    const count = await countForConfirmation();
+    if (count === null) return;
+    setBulkConfirmCount(count);
+    setShowBulkUpdate(true);
+  };
+
+  const openBulkDelete = async () => {
     if (reportCategoryScope) {
       const data = { ...selection.buildSelectionPayload(), filters: bulkUpdateFilters, reportCategoryScope };
       setReportReview({ action: 'delete', data, selectionKey });
-    } else {
-      setShowBulkDeleteConfirm(true);
+      return;
     }
+    const count = await countForConfirmation();
+    if (count === null) return;
+    setBulkConfirmCount(count);
+    setShowBulkDeleteConfirm(true);
   };
 
   const executeBulkDelete = async (payload: BulkDeleteData) => {
@@ -2117,7 +2145,7 @@ function TransactionsContent() {
             totalMatching={pagination?.total ?? 0}
             onSelectAllMatching={selection.selectAllMatchingTransactions}
             onClearSelection={() => { selection.clearSelection(); setBulkSelectMode(false); }}
-            onBulkUpdate={() => setShowBulkUpdate(true)}
+            onBulkUpdate={openBulkUpdate}
             onBulkDelete={openBulkDelete}
           />
         )}
@@ -2127,7 +2155,7 @@ function TransactionsContent() {
           isOpen={showBulkUpdate}
           onClose={() => setShowBulkUpdate(false)}
           onSubmit={handleBulkUpdate}
-          selectionCount={selection.selectionCount}
+          selectionCount={bulkConfirmCount}
         />
 
         {reportReview && reportReview.selectionKey === selectionKey && (
@@ -2149,7 +2177,7 @@ function TransactionsContent() {
           onCancel={() => setShowBulkDeleteConfirm(false)}
           onConfirm={() => executeBulkDelete(selection.buildSelectionPayload())}
           title={t('page.bulkDelete.title')}
-          message={t('page.bulkDelete.message', { count: selection.selectionCount })}
+          message={t('page.bulkDelete.message', { count: bulkConfirmCount })}
           confirmLabel={tc('delete')}
           variant="danger"
         />

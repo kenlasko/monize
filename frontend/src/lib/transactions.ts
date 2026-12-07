@@ -691,6 +691,22 @@ export const transactionsApi = {
     return response.data;
   },
 
+  /**
+   * How many transactions a bulk update or delete of this selection will act
+   * on, resolved by the write's own selection on the server. A confirmation
+   * shows this, never the register's total: the bulk command is scoped more
+   * narrowly in documented cases (INV-REGISTER-002).
+   */
+  countBulkSelection: async (
+    selection: Pick<BulkUpdateData, 'mode' | 'transactionIds' | 'filters' | 'excludedIds'>,
+  ): Promise<number> => {
+    const response = await apiClient.post<{ count: number }>(
+      '/transactions/bulk-selection/count',
+      selection,
+    );
+    return response.data.count;
+  },
+
   // Bulk update transactions
   bulkUpdate: async (data: BulkUpdateData): Promise<BulkUpdateResult> => {
     const response = await apiClient.post<BulkUpdateResult>(

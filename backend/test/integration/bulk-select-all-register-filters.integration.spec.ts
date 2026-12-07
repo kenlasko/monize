@@ -423,4 +423,180 @@ describe("Select-all bulk commands honour every register filter", () => {
       ]);
     });
   });
+
+  /**
+   * The count a select-all's confirmation shows is the count the bulk command
+   * acts on (countBulkSelection, through the write's own selection), not the
+   * register's total. In each case below the register lists one row more
+   * than the bulk command touches, and the confirmed count follows the bulk.
+   */
+  describe("the confirmed count is the rows the command changes", () => {
+    async function registerTotal(
+      filters: BulkUpdateFilterDto,
+      jointAccountIds: string[] = [],
+    ): Promise<number> {
+      const rows = await service.findRegisterExportRows(userId, {
+        accountIds: filters.accountIds,
+        categoryIds: filters.categoryIds,
+        includeInvestmentBrokerage: false,
+        jointAccountIds,
+        sortBy: "date",
+        sortDirection: "ASC",
+      });
+      return rows.length;
+    }
+
+    it("leaves a split parent with one uncategorised line out of an uncategorized select-all", async () => {
+      await withUserContext(userId, async () => {
+        const food = await createTestCategory(db, userId, { name: "Food" });
+        await create(-10); // a plain uncategorised row
+        await service.create(userId, {
+          accountId,
+          amount: -30,
+          currencyCode: "EUR",
+          transactionDate: "2026-11-02",
+          splits: [
+            { amount: -10, categoryId: food.id },
+            { amount: -20, memo: "no category" },
+          ],
+        });
+        const filters: BulkUpdateFilterDto = {
+          accountIds: [accountId],
+          categoryIds: ["uncategorized"],
+        };
+        expect(await registerTotal(filters)).toBe(2);
+
+        const count = await service.countBulkSelection(userId, {
+          mode: "filter",
+          filters,
+        });
+        const result = await service.bulkUpdate(userId, {
+          mode: "filter",
+          filters,
+          description: "bulk-edited",
+        });
+
+        expect(count).toBe(1);
+        expect(result.updated).toBe(count);
+      });
+    });
+
+    it("leaves a split carrying a transfer line out of a transfer select-all", async () => {
+      await withUserContext(userId, async () => {
+        const savings = (
+          await createTestAccount(db, userId, { currencyCode: "EUR" })
+        ).id;
+        const food = await createTestCategory(db, userId, { name: "Food" });
+        await service.createTransfer(userId, {
+          fromAccountId: accountId,
+          toAccountId: savings,
+          amount: 5,
+          transactionDate: "2026-11-02",
+          fromCurrencyCode: "EUR",
+        });
+        await service.create(userId, {
+          accountId,
+          amount: -30,
+          currencyCode: "EUR",
+          transactionDate: "2026-11-02",
+          splits: [
+            { amount: -10, categoryId: food.id },
+            { amount: -20, transferAccountId: savings },
+          ],
+        });
+        const filters: BulkUpdateFilterDto = {
+          accountIds: [accountId],
+          categoryIds: ["transfer"],
+        };
+        expect(await registerTotal(filters)).toBe(2);
+
+        const count = await service.countBulkSelection(userId, {
+          mode: "filter",
+          filters,
+        });
+        const result = await service.bulkUpdate(userId, {
+          mode: "filter",
+          filters,
+          description: "bulk-edited",
+        });
+
+        expect(count).toBe(1);
+        expect(result.updated).toBe(count);
+      });
+    });
+
+    it("leaves another joint member's rows out", async () => {
+      const ownerId = (await createTestUserDirect(db)).id;
+      const jointAccountId = (
+        await createTestAccount(db, ownerId, { currencyCode: "EUR" })
+      ).id;
+      const [delegation] = await db.query(
+        `INSERT INTO account_delegates (owner_user_id, delegate_user_id, status)
+         VALUES ($1, $2, 'active') RETURNING id`,
+        [ownerId, userId],
+      );
+      await db.query(
+        `INSERT INTO account_delegate_grants
+           (delegation_id, account_id, can_read, can_create, can_edit, can_delete, is_joint)
+         VALUES ($1, $2, true, true, true, true, true)`,
+        [delegation.id, jointAccountId],
+      );
+      const ownersRow = await withUserContext(ownerId, () =>
+        service.create(ownerId, {
+          accountId: jointAccountId,
+          amount: -15,
+          currencyCode: "EUR",
+          transactionDate: "2026-11-02",
+        }),
+      );
+
+      await withUserContext(userId, async () => {
+        await create(-10);
+        const filters: BulkUpdateFilterDto = {
+          accountIds: [accountId, jointAccountId],
+        };
+        expect(await registerTotal(filters, [jointAccountId])).toBe(2);
+
+        const count = await service.countBulkSelection(userId, {
+          mode: "filter",
+          filters,
+        });
+        const result = await service.bulkUpdate(userId, {
+          mode: "filter",
+          filters,
+          description: "bulk-edited",
+        });
+
+        expect(count).toBe(1);
+        expect(result.updated).toBe(count);
+      });
+      const [owners] = await db.query(
+        "SELECT description FROM transactions WHERE id = $1",
+        [ownersRow.id],
+      );
+      expect(owners.description).not.toBe("bulk-edited");
+    });
+
+    it("counts a report-scoped selection by the postings its write reads", async () => {
+      await withUserContext(userId, async () => {
+        await create(-10);
+        await create(-20);
+        await create(30); // income: outside the expense scope
+        const selection = {
+          mode: "filter" as const,
+          filters: { accountIds: [accountId] },
+          reportCategoryScope: { reportSide: IncomeExpenseSide.Expense },
+        };
+
+        const count = await service.countBulkSelection(userId, selection);
+        const result = await service.bulkUpdate(userId, {
+          ...selection,
+          description: "bulk-edited",
+        });
+
+        expect(count).toBe(2);
+        expect(result.updated).toBe(count);
+      });
+    });
+  });
 });

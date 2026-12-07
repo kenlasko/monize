@@ -5752,6 +5752,24 @@ export class TransactionsService {
     };
   }
 
+  /**
+   * The count a select-all's confirmation shows: the rows the bulk command
+   * will act on, resolved by the write's own selection (INV-REGISTER-002).
+   */
+  async countBulkSelection(
+    userId: string,
+    dto: BulkSelectionDto,
+  ): Promise<number> {
+    if (!dto.reportCategoryScope) {
+      return this.bulkUpdateService.countSelection(userId, dto);
+    }
+    // A report scope's write acts on the transactions of these postings.
+    const postings = await withScopedDb(this.dataSource, (m) =>
+      this.reportBulkPostings(m, userId, dto),
+    );
+    return new Set(postings.map((row) => row.transactionId)).size;
+  }
+
   async bulkUpdate(
     userId: string,
     dto: BulkUpdateDto,
