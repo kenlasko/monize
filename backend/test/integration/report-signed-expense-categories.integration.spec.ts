@@ -377,6 +377,13 @@ describe("signed expenses in Spending by Category (integration)", () => {
         deductible: 30,
       });
       expect(taxSummary.allExpenses).toEqual([{ name: "Medical", total: 30 }]);
+      // The annual reports agree with Income vs Expenses for the same month.
+      const monthly = await withUserContext(userId, () =>
+        income.getIncomeVsExpenses(userId, `${year}-03-01`, `${year}-03-31`),
+      );
+      expect(monthly.data).toEqual([
+        expect.objectContaining({ income: 120, expenses: 30 }),
+      ]);
     },
   );
 

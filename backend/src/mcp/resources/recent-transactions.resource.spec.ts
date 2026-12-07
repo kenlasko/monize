@@ -251,4 +251,23 @@ describe("McpRecentTransactionsResource", () => {
     const args = analyticsService.getSummary.mock.calls[0];
     expect(args[9]).toBe(true);
   });
+
+  it("excludes asset appraisals from both summary totals", async () => {
+    ctx.setUser({ userId: "u1", scopes: "read" });
+    transactionsService.findAll.mockResolvedValue({
+      data: [],
+      pagination: { total: 0, hasMore: false },
+    });
+    analyticsService.getSummary.mockResolvedValue({});
+
+    await handler("monize://recent-transactions", ctx);
+
+    expect(analyticsService.getSummary.mock.calls[0][13]).toEqual({
+      excludeAssetValueChanges: true,
+    });
+    expect(analyticsService.getLlmFlowTotals).toHaveBeenCalledWith(
+      "u1",
+      expect.objectContaining({ excludeAssetValueChanges: true }),
+    );
+  });
 });

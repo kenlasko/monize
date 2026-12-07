@@ -382,7 +382,7 @@ MCP clients can also read these resources for context:
 |----------|-------------|
 | **Account List** | All accounts with current balances |
 | **Category Tree** | Full category hierarchy |
-| **Recent Transactions** | Summarized transactions from the last 30 days |
+| **Recent Transactions** | Summarized transactions from the last 30 days. The income, expense, and cash flow totals exclude entries in configured asset valuation categories; the listed transactions still show them |
 | **Financial Summary** | Net worth and current-month income, expenses, and cash flow. Monthly cash figures exclude entries in configured asset valuation categories |
 
 ### MCP Prompts
