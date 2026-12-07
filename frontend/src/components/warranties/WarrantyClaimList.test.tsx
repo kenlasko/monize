@@ -93,6 +93,10 @@ describe('WarrantyClaimList', () => {
     mockListClaims.mockResolvedValue([]);
     await renderList();
     expect(screen.getByText('No claims yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'How this works' })).toHaveAttribute(
+      'href',
+      'https://www.monize.net/docs/warranties#claims',
+    );
   });
 
   it('says a failed list failed, never that there are none, and retries', async () => {

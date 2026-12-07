@@ -132,6 +132,46 @@ describe("Shared group live filters", () => {
     );
     expect(screen.getByText("First page")).toBeInTheDocument();
   });
+  it("says no expense matches, without the first-run copy or guide link, when a filter empties the list", async () => {
+    const initial = sharedGroupFixture({
+      id: "group",
+      entries: [sharedEntryFixture({ title: "Dinner" })],
+      entryCount: 1,
+    });
+    vi.mocked(sharedExpensesApi.groups).mockResolvedValue([initial]);
+    vi.mocked(sharedExpensesApi.group).mockImplementation(
+      (_id, _offset, filters) =>
+        Promise.resolve(
+          filters?.search ? { ...initial, entries: [], entryCount: 0 } : initial,
+        ),
+    );
+    await act(async () => render(<SharedGroupPage />));
+    expect(screen.getByRole("row", { name: /Dinner/ })).toBeInTheDocument();
+    await act(async () =>
+      fireEvent.change(screen.getByLabelText("Search descriptions and notes"), {
+        target: { value: "Coffee" },
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("row", { name: /Dinner/ }),
+      ).not.toBeInTheDocument(),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "No expenses match" }),
+      ).toBeInTheDocument(),
+    );
+    expect(
+      screen.getByText("Clear the search or the filters to see every expense."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "No expenses yet" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "How this works" }),
+    ).not.toBeInTheDocument();
+  });
   it("does not label a pending filter lookup as an empty result", async () => {
     const empty = sharedGroupFixture({
       id: "group",
@@ -153,6 +193,12 @@ describe("Shared group live filters", () => {
       name: "No expenses yet",
     });
     expect(emptyHeading).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "How this works" }),
+    ).toHaveAttribute(
+      "href",
+      "https://www.monize.net/docs/shared-expenses#recording-an-expense",
+    );
     await act(async () =>
       fireEvent.change(screen.getByLabelText("Search descriptions and notes"), {
         target: { value: "Coffee" },

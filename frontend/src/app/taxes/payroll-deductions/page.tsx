@@ -209,6 +209,7 @@ function PayrollDeductionsContent() {
               title={t('emptyState.title')}
               description={t('emptyState.body')}
               action={<Button onClick={openCreate}>{t('emptyState.createButton')}</Button>}
+              help='payrollDeductionRules'
             />
           ) : (
             <PayrollDeductionRuleList rules={rules} onEdit={openEdit} onDelete={setDeleteRule} />

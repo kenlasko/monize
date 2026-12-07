@@ -108,7 +108,7 @@ export function ConnectedAppsSection() {
       )}
 
       {state.status === 'ready' && state.apps.length === 0 && (
-        <EmptyState title={t('emptyTitle')} description={t('emptyDescription')} />
+        <EmptyState title={t('emptyTitle')} description={t('emptyDescription')} help='connectedApps' />
       )}
 
       {state.status === 'ready' && state.apps.length > 0 && (

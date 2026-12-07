@@ -105,6 +105,10 @@ describe('BudgetBucketEditor', () => {
       renderMemory();
       expect(screen.getByText('No buckets yet')).toBeInTheDocument();
       expect(screen.queryByTestId('bucket-target-summary')).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'How this works' })).toHaveAttribute(
+        'href',
+        'https://www.monize.net/docs/budgets#buckets',
+      );
     });
 
     it('adds a bucket through the form and hands the host the new list', async () => {

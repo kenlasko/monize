@@ -108,6 +108,17 @@ describe('SecurityBondTermsTab', () => {
     expect(within(region).getByRole('button', { name: /2025/ })).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('says no series is stored yet and links the guide section on filling the history', async () => {
+    getHistory.mockResolvedValue({ countryCode: 'PL', programs: [] });
+    await mount();
+    const region = screen.getByRole('region', { name: 'History of RETAIL terms' });
+    expect(within(region).getByText('No series of this product is stored yet.')).toBeInTheDocument();
+    expect(within(region).getByRole('link', { name: 'How this works' })).toHaveAttribute(
+      'href',
+      'https://www.monize.net/docs/investments#terms-history',
+    );
+  });
+
   it('reads the history for the program\'s own country', async () => {
     getValuation.mockResolvedValue({
       ...valuation,

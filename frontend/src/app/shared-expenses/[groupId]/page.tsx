@@ -130,6 +130,12 @@ function GroupContent({ groupId }: { groupId: string }) {
     endDate: "",
   });
   const key = JSON.stringify({ groupId, offset, search, type, filters });
+  const narrowed =
+    !!search ||
+    !!type ||
+    !!filters.participantId ||
+    !!filters.startDate ||
+    !!filters.endDate;
   const data = useReportData(
     () =>
       sharedExpensesApi.group(groupId, offset, {
@@ -509,8 +515,16 @@ function GroupContent({ groupId }: { groupId: string }) {
                   fresh ? (
                     <EmptyState
                       icon={<UsersIcon />}
-                      title={t("emptyEntries")}
-                      description={t("emptyEntriesHelp")}
+                      {...(narrowed
+                        ? {
+                            title: t("noMatchingEntries"),
+                            description: t("noMatchingEntriesHelp"),
+                          }
+                        : {
+                            title: t("emptyEntries"),
+                            description: t("emptyEntriesHelp"),
+                            help: "sharedExpenseRecording" as const,
+                          })}
                     />
                   ) : undefined
                 }
