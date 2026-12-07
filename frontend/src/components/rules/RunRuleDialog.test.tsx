@@ -273,6 +273,24 @@ describe('RunRuleDialog', () => {
     expect(screen.getByText('2 transactions were changed.')).toBeInTheDocument();
   });
 
+  it('on PREVIEW_CHANGED for a closed target account says that an account was closed, not that the rows changed', async () => {
+    mocks.rules.run.mockRejectedValueOnce(
+      refused(409, {
+        errorCode: 'PREVIEW_CHANGED',
+        reason: 'target_account_unavailable',
+        fingerprint: 'c'.repeat(64),
+      }),
+    );
+    await renderDialog();
+    await preview();
+    mocks.rules.previewRun.mockResolvedValueOnce(makePreview({ fingerprint: NEW_FP }));
+    await confirm();
+
+    expect(screen.getByText(/An account this rule moves money into was closed or removed since the preview/)).toBeInTheDocument();
+    expect(screen.queryByText(/The transactions or the rule changed since the preview/)).not.toBeInTheDocument();
+    expect(mocks.rules.previewRun).toHaveBeenCalledTimes(2);
+  });
+
   it('shows the refresh failing instead of an old preview when the second preview cannot load', async () => {
     mocks.rules.run.mockRejectedValue(refused(409, { errorCode: 'PREVIEW_CHANGED' }));
     await renderDialog();
