@@ -1,6 +1,6 @@
 import Cookies from 'js-cookie';
 import apiClient, { attemptTokenRefresh } from './api';
-import { dedupe, invalidateCache } from './apiCache';
+import { clearAllCache, dedupe, invalidateCache } from './apiCache';
 import type {
   AiProviderConfig,
   CreateAiProviderConfig,
@@ -230,6 +230,10 @@ export const aiApi = {
       '/ai/actions/confirm',
       body,
     );
+    // The assistant can write any entity, money included: every caller (the
+    // chat, the review inbox) is covered here, not only the ones that clear
+    // the cache themselves.
+    clearAllCache();
     return response.data;
   },
 

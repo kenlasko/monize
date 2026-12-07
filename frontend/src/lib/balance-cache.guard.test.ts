@@ -1,147 +1,279 @@
 import { describe, it, expect } from 'vitest';
+import ts from 'typescript';
 
 /**
- * Guard test for the balance-cache rule in `docs/frontend/api-and-cache.md`.
+ * Guard test for the balance-cache rule in `docs/frontend/api-and-cache.md`
+ * (INV-CACHE-001).
  *
- * `accountsApi.getAll` caches for two minutes, so any write that moves money
+ * `accountsApi.getAll` caches for two minutes, so any write that moves money,
+ * or changes what a balance, a valuation or a budget roll-up is derived from,
  * has to call `invalidateBalanceCaches()` (or `clearAllCache()`) before it
  * returns. A write that skips it leaves the Accounts page showing the
- * pre-write balance until the entry ages out or the browser reloads -- and
- * navigating back to the page does not fix it, because the page's refetch on
- * mount is served from that same cache.
+ * pre-write balance until the entry ages out or the browser reloads, and
+ * navigating back does not fix it: the page's refetch on mount is served from
+ * that same cache.
  *
- * This was originally missed on `scheduledTransactionsApi.post`, which
- * invalidated only `scheduled:`. A test around that one method would not have
- * caught the identical omission sitting in `updateSplits`, `addSplit`,
- * `deleteSplit` and the import endpoints, so this scans the source instead --
- * the pattern used by `src/test/ui-conventions.test.ts`.
- *
- * Modelled on that file: add an endpoint here when a new route starts writing
- * transaction rows.
+ * The rule is checked against every write the client makes, not a list of the
+ * routes known to move money. Each `apiClient.post|put|patch|delete` call in
+ * the application source is found by parsing it, its route is worked out from
+ * the literal, the module's string constants and its path helpers, and the API
+ * method around it must invalidate, unless the route is declared below as one
+ * that moves no money. A new write is therefore held from its first commit: it
+ * invalidates, or somebody classifies its route, with a reason, in
+ * `MOVES_NO_MONEY`. (The list this replaced named the money routes instead, so
+ * a route nobody added to it was never checked.)
  */
-const sources = import.meta.glob('/src/lib/*.ts', {
+const sources = import.meta.glob('/src/**/*.{ts,tsx}', {
   query: '?raw',
   eager: true,
   import: 'default',
 }) as Record<string, string>;
 
-/** Routes whose writes change a balance the Accounts page reads. */
-const BALANCE_WRITING_ROUTES = [
-  /['`]\/transactions/,
-  /['`]\/scheduled-transactions\/\$\{[^}]+\}\/post['`]/,
-  /['`]\/investment-transactions/,
-  /['`]\/import\/(qif|ofx|csv)['`]/,
-  // Bank sync: the two sync routes create transaction rows from the bank's
-  // booked entries. The credential, connection and link writes move none.
-  /['`]\/bank-sync\/(accounts|connections)\/\$\{[^}]+\}\/sync['`]/,
-  // Rewrites category_id on transaction rows, which moves budget roll-ups.
-  /['`]\/categories\/\$\{[^}]+\}\/reassign['`]/,
-  // Backfills category_id on existing transactions.
-  /['`]\/payees\/category-suggestions\/apply['`]/,
-  // A stored close values every holding, so it moves every portfolio total.
-  /['`]\/securities\/\$\{[^}]+\}\/prices/,
-  // A quote refresh stores closes too, manual or automatic (every 15 minutes
-  // while a market is open and the site is).
-  /['`]\/securities\/prices\/refresh/,
+const MUTATIONS = new Set(['post', 'put', 'patch', 'delete']);
+const INVALIDATES = /\binvalidateBalanceCaches\(\)|\bclearAllCache\(\)/;
+
+interface Classified {
+  readonly route: RegExp;
+  readonly why: string;
+}
+
+/**
+ * Routes whose writes move no money and change nothing a balance, a valuation
+ * or a budget roll-up is derived from. A route is written with `:x` for every
+ * interpolated segment. Each entry says why; a route that does move money is
+ * never added here, its method invalidates instead.
+ */
+export const MOVES_NO_MONEY: readonly Classified[] = [
+  { route: /^\/auth\//, why: 'sign-in, two-factor, sessions and API tokens' },
+  { route: /^\/admin\//, why: 'user administration' },
+  { route: /^\/oauth-connections\//, why: 'a connected app' },
+  { route: /^\/users\/(profile|change-password|delete-account)$/, why: 'profile and credentials (preferences and data deletion invalidate)' },
+  { route: /^\/notifications(\/|$)/, why: 'notifications, reminders and their preferences' },
+  { route: /^\/push\//, why: 'push devices' },
+  { route: /^\/updates\//, why: "what's new and the tours" },
+  { route: /^\/ai\/(configs|query|insights)/, why: 'provider settings, a question, insights (a confirmed action is /ai/actions/confirm)' },
+  { route: /^\/ai-review-requests\/:x\/dismiss$/, why: 'dismissing a proposal writes no row' },
+  { route: /^\/payee-lookup\//, why: 'the payee lookup provider settings' },
+  { route: /^\/emergency-access\//, why: 'emergency contacts and claims' },
+  { route: /^\/delegation\//, why: 'delegates and their grants' },
+  { route: /^\/warranties/, why: 'a warranty and its claims, which no balance sums' },
+  { route: /^\/reports\//, why: 'saved report definitions and their runs' },
+  { route: /^\/monte-carlo\//, why: 'retirement scenarios' },
+  { route: /^\/strategies\//, why: 'investment strategy settings and signals' },
+  { route: /^\/calendar\//, why: 'calendar day notes' },
+  { route: /^\/backup\/(?!restore$)/, why: 'backup exports and settings (a restore invalidates)' },
+  { route: /^\/tags(\/:x)?$/, why: 'a tag; a row keeps its amount, account, category and status' },
+  { route: /^\/institutions/, why: 'institution names, logos and account grouping' },
+  { route: /^\/categories(\/:x|\/import-defaults|\/joint\/:x)?$/, why: "a category's own fields; no row's category changes (delete and reassign invalidate)" },
+  { route: /^\/currencies(\/:x(\/(activate|deactivate))?)?$/, why: 'the currency list (rates are /currencies/exchange-rates, which invalidate)' },
+  { route: /^\/transaction-rules(?!\/:x\/run$)/, why: 'rule definitions, previews and explanations (a run invalidates)' },
+  { route: /^\/scheduled-transactions(?!\/:x\/post$)/, why: 'a schedule is not a ledger row; scheduledTransactionsApi drops its own family (a post invalidates)' },
+  { route: /^\/payroll-deductions/, why: 'deduction rules; payrollDeductionsApi drops its own family' },
+  { route: /^\/budgets/, why: "a budget's configuration; budgetsApi drops its own budgets: family" },
+  { route: /^\/accounts/, why: "an account's own fields, loan terms and previews; accountsApi drops its own accounts: family" },
+  { route: /^\/import\/(qif|ofx|csv)\/(parse|duplicates|headers)$/, why: 'reads a file without writing a row' },
+  { route: /^\/import\/qif\/multi-account\/parse$/, why: 'reads a file without writing a row' },
+  { route: /^\/import\/column-mappings/, why: 'saved CSV column mappings' },
+  { route: /^\/email-receipts?(-parsers)?\//, why: 'mailboxes, receipts and parsers; a receipt becomes money only through an approval, which invalidates' },
+  { route: /^\/email-receipt-parsers$/, why: 'a parser' },
+  { route: /^\/bank-sync\/(?!(accounts|connections)\/:x\/sync$)/, why: 'credentials, connections, discovery and links (a sync invalidates)' },
+  { route: /^\/securities(\/:x(\/(activate|deactivate|documents(\/:x)?))?|\/asset-options)?$/, why: "a security's listing and documents (its edit and its prices invalidate)" },
+  { route: /^\/quote-tables\/preview$/, why: 'reads a quote table without storing it' },
+  { route: /^\/bonds\/instruments\/fetch$/, why: "a bond series' terms; prices are computed by the recompute, which invalidates" },
+  { route: /^\/shared-expenses\/(?!groups\/:x\/(entry-finances$|finances\/(enable$|entries\/:x\/(book|unlink)$)))/, why: 'shared groups, entries and documents; booking one into the ledger invalidates' },
+  { route: /^\/net-worth\/recalculate$/, why: 'recomputes snapshots from the ledger; netWorthApi drops its own family' },
+  { route: /^\/payees(?!\/(:x$|category-suggestions\/apply$))/, why: "payees, aliases and merges re-point a row's payee only (a default-category backfill invalidates)" },
+  { route: /^\/attachments\//, why: 'a receipt or document attached to a row changes nothing a balance sums' },
+  { route: /^\/transactions\/quick-add\/interpret$/, why: 'reads the typed line; the save goes through the create, which invalidates' },
+  { route: /^\/transactions\/:x\/(clear|reconcile|unreconcile)$/, why: 'clearing and reconciling touch neither the amount nor the VOID flag (voiding is /status, which invalidates)' },
+  { route: /^\/transactions\/bulk-:x\/preview$/, why: 'reviewing a bulk selection reads it' },
 ];
 
 /**
- * Sub-routes that hang off a balance-affecting path but write no money. A
- * receipt attached to a transaction changes nothing any balance sums. Quick
- * Add's interpret call is a POST only to keep the typed line out of URLs; it
- * reads and writes nothing, and its save goes through the policed create calls.
+ * Writes whose route is built at run time, so a route pattern cannot name
+ * them: classified by `file#method`.
  */
-const NO_MONEY_ROUTES = [/\/attachments/, /\/quick-add\/interpret/];
+export const MOVES_NO_MONEY_METHODS: Readonly<Record<string, string>> = {
+  '/src/lib/attachments.ts#upload': 'a file attached to a row (the route is the parent, built by attachmentParentPath)',
+  '/src/lib/import-binary-client.ts#parse': 'stages and reads a Money or KMyMoney file',
+  '/src/lib/import-binary-client.ts#start':
+    'starts the job; the rows land after it returns, and getJob clears every cache when the job ends',
+  '/src/lib/import-binary-client.ts#discardStagedFile': 'deletes a staged file',
+  // Shares its route with the payee edit, which can backfill categories and
+  // invalidates; a delete re-points no row's amount, account or category.
+  '/src/lib/payees.ts#delete': "a payee; its rows keep their amount, account and category",
+};
 
-/**
- * Writes on a balance-affecting route that move no money, so they are allowed
- * to leave the cache in place. `AccountsService.getProjectedBalance` -- and its
- * `onlyBalanceAffecting` helper on the backend -- is the definition being
- * tracked: a balance sums every non-VOID, non-child transaction. Clearing and
- * reconciling touch neither the amount nor the VOID flag. (Voiding goes through
- * `updateStatus`, which is *not* on this list and does invalidate.)
- */
-const NO_MONEY_MOVED = ['markCleared', 'reconcile', 'unreconcile'];
-
-const INVALIDATES = /invalidateBalanceCaches\(\)|clearAllCache\(\)/;
-// Reviewing a bulk selection posts its filters without changing a transaction.
-// Remove only that call so a second write in the same method stays covered.
-const REPORT_PREVIEW_POST = /apiClient\.post(?:<[^>]+>)?\(\s*`\/transactions\/bulk-\$\{action\}\/preview`/g;
-const MUTATION = /apiClient\.(post|put|patch|delete)/;
-
-/**
- * Split a feature API module into its `name: async (...) => { ... },` methods.
- * They are all one indent level inside the exported object literal, so the
- * two-space `},` that closes one is an unambiguous terminator.
- */
-function methodsOf(source: string): { name: string; body: string }[] {
-  const lines = source.split('\n');
-  const methods: { name: string; body: string }[] = [];
-  let current: { name: string; body: string[] } | null = null;
-
-  for (const line of lines) {
-    const start = /^ {2}([a-zA-Z][a-zA-Z0-9_]*): async /.exec(line);
-    if (start) {
-      if (current) methods.push({ name: current.name, body: current.body.join('\n') });
-      current = { name: start[1], body: [line] };
-      continue;
-    }
-    if (!current) continue;
-    current.body.push(line);
-    if (/^ {2}\},?$/.test(line)) {
-      methods.push({ name: current.name, body: current.body.join('\n') });
-      current = null;
-    }
-  }
-  if (current) methods.push({ name: current.name, body: current.body.join('\n') });
-  return methods;
+interface Write {
+  readonly file: string;
+  readonly method: string;
+  readonly route: string;
+  readonly invalidates: boolean;
 }
 
-describe('a write that moves money drops the cached balances', () => {
-  it('has no balance-writing API method that skips invalidation', () => {
-    const offenders: string[] = [];
+const printer = ts.createPrinter({ removeComments: true });
 
-    for (const [path, source] of Object.entries(sources)) {
-      if (/\.test\.ts$/.test(path)) continue;
-      for (const { name, body } of methodsOf(source)) {
-        if (NO_MONEY_MOVED.includes(name)) continue;
-        if (!MUTATION.test(body.replace(REPORT_PREVIEW_POST, ''))) continue;
-        if (NO_MONEY_ROUTES.some((route) => route.test(body))) continue;
-        if (!BALANCE_WRITING_ROUTES.some((route) => route.test(body))) continue;
-        if (INVALIDATES.test(body)) continue;
-        offenders.push(`${path} -> ${name}`);
+const isFunctionLike = (node: ts.Node): node is ts.FunctionLikeDeclaration =>
+  ts.isArrowFunction(node) ||
+  ts.isFunctionExpression(node) ||
+  ts.isFunctionDeclaration(node) ||
+  ts.isMethodDeclaration(node);
+
+/** The name a function is known by: its own, or the property or const it initialises. */
+function nameOf(fn: ts.FunctionLikeDeclaration): string | null {
+  if (fn.name && ts.isIdentifier(fn.name)) return fn.name.text;
+  const parent = fn.parent;
+  if ((ts.isPropertyAssignment(parent) || ts.isVariableDeclaration(parent)) && ts.isIdentifier(parent.name)) {
+    return parent.name.text;
+  }
+  return null;
+}
+
+/** Every `apiClient.post|put|patch|delete(...)` call in one source, with its route and method. */
+export function writesIn(file: string, source: string): Write[] {
+  const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+
+  // Module-level string constants and one-expression path helpers.
+  const constants = new Map<string, string>();
+  const helpers = new Map<string, ts.Expression>();
+  for (const statement of sourceFile.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      const init = declaration.initializer;
+      if (!ts.isIdentifier(declaration.name) || !init) continue;
+      if (ts.isStringLiteral(init) || ts.isNoSubstitutionTemplateLiteral(init)) {
+        constants.set(declaration.name.text, init.text);
+      } else if (ts.isArrowFunction(init) && !ts.isBlock(init.body)) {
+        helpers.set(declaration.name.text, init.body);
       }
     }
+  }
 
-    // Each of these writes transaction rows. Add `invalidateBalanceCaches()`
-    // after the await, before the return.
-    expect(offenders).toEqual([]);
+  const routeOf = (node: ts.Expression): string => {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
+    if (ts.isIdentifier(node)) return constants.get(node.text) ?? ':x';
+    if (ts.isTemplateExpression(node)) {
+      return (
+        node.head.text +
+        node.templateSpans.map((span) => routeOf(span.expression) + span.literal.text).join('')
+      );
+    }
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      const body = helpers.get(node.expression.text);
+      if (body) return routeOf(body);
+    }
+    return ':x';
+  };
+
+  const writes: Write[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      ts.isIdentifier(node.expression.expression) &&
+      node.expression.expression.text === 'apiClient' &&
+      MUTATIONS.has(node.expression.name.text)
+    ) {
+      // The API method: the nearest named function around the call.
+      let fn: ts.FunctionLikeDeclaration | null = null;
+      for (let parent = node.parent; !ts.isSourceFile(parent); parent = parent.parent) {
+        if (isFunctionLike(parent) && nameOf(parent)) {
+          fn = parent;
+          break;
+        }
+      }
+      const body = fn ? printer.printNode(ts.EmitHint.Unspecified, fn, sourceFile) : '';
+      const route = node.arguments[0] ? routeOf(node.arguments[0]).replace(/[^/]*:x[^/]*/g, (segment) => (segment.startsWith('bulk-') ? 'bulk-:x' : ':x')) : ':x';
+      writes.push({ file, method: fn ? (nameOf(fn) ?? '?') : '?', route, invalidates: INVALIDATES.test(body) });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return writes;
+}
+
+/** The writes that neither invalidate nor are classified as moving no money. */
+export function unclassifiedWrites(writes: readonly Write[]): string[] {
+  return writes
+    .filter((write) => !write.invalidates)
+    .filter((write) => !(`${write.file}#${write.method}` in MOVES_NO_MONEY_METHODS))
+    .filter((write) => !MOVES_NO_MONEY.some(({ route }) => route.test(write.route)))
+    .map((write) => `${write.file} -> ${write.method} (${write.route})`);
+}
+
+const applicationWrites = (): Write[] =>
+  Object.entries(sources)
+    .filter(([path]) => !/\.test\.tsx?$/.test(path) && !path.startsWith('/src/test/'))
+    .flatMap(([path, source]) => writesIn(path, source));
+
+describe('a write that moves money drops the cached balances', () => {
+  it('has no write that skips invalidation without being classified as moving no money', () => {
+    // Each of these writes somewhere a balance, a valuation or a budget is
+    // derived from: add `invalidateBalanceCaches()` after the await, before
+    // the return. If the route truly moves no money, classify it in
+    // MOVES_NO_MONEY with the reason.
+    expect(unclassifiedWrites(applicationWrites())).toEqual([]);
   });
 
-  it('still matches the methods it is meant to police', () => {
-    // Were a module renamed, or the object-literal style replaced, the check
-    // above would pass trivially over an empty set. This fails first and says
-    // what to update.
-    const covered = Object.entries(sources)
-      .filter(([path]) => !/\.test\.ts$/.test(path))
-      .flatMap(([, source]) => methodsOf(source))
-      .filter(({ body }) => BALANCE_WRITING_ROUTES.some((r) => r.test(body)))
-      .filter(({ body }) => MUTATION.test(body))
-      .map(({ name }) => name);
+  it('still finds the writes it is meant to police', () => {
+    // Were the client renamed or its calls reshaped, the check above would
+    // pass over an empty set. This fails first and says what to update.
+    const writes = applicationWrites();
+    expect(writes.length).toBeGreaterThan(250);
+    const invalidating = new Set(writes.filter((w) => w.invalidates).map((w) => `${w.file}#${w.method}`));
+    for (const method of [
+      '/src/lib/scheduled-transactions.ts#post',
+      '/src/lib/transactions.ts#bulkUpdate',
+      '/src/lib/transactions.ts#updateSplits',
+      '/src/lib/transactions.ts#createTransfer',
+      '/src/lib/import.ts#importCsv',
+      '/src/lib/investments.ts#createTransaction',
+      '/src/lib/bank-sync.ts#syncAccount',
+      '/src/lib/categories.ts#reassignTransactions',
+      '/src/lib/payees.ts#applyCategorySuggestions',
+      '/src/lib/investments.ts#createSecurityPrice',
+      '/src/lib/investments.ts#refreshPrices',
+      '/src/lib/transaction-rules-api.ts#run',
+      '/src/lib/email-receipts-api.ts#approveRequests',
+    ]) {
+      expect(invalidating).toContain(method);
+    }
+  });
 
-    expect(covered).toContain('post'); // scheduledTransactionsApi.post
-    expect(covered).toContain('bulkUpdate');
-    expect(covered).toContain('bulkDelete');
-    expect(covered).toContain('updateSplits');
-    expect(covered).toContain('createTransfer');
-    expect(covered).toContain('importCsv');
-    expect(covered).toContain('createTransaction'); // investmentsApi
-    expect(covered).toContain('syncAccount'); // bankSyncApi
-    expect(covered).toContain('syncConnection'); // bankSyncApi
-    expect(covered).toContain('reassignTransactions'); // categoriesApi
-    expect(covered).toContain('applyCategorySuggestions'); // payeesApi
-    expect(covered).toContain('createSecurityPrice'); // investmentsApi
-    expect(covered).toContain('refreshSelectedPrices'); // investmentsApi
-    expect(covered).toContain('refreshPrices'); // investmentsApi
+  describe('the scan itself', () => {
+    const widgetsModule = (body: string) => `
+import apiClient from './api';
+const BASE = '/widgets';
+const itemPath = (id: string) => \`\${BASE}/\${id}\`;
+export const widgetsApi = {
+  ${body}
+};`;
+
+    it('holds a new write on a route nobody classified', () => {
+      const writes = writesIn('/src/lib/widgets.ts', widgetsModule('move: async (id: string) => { await apiClient.post(`${itemPath(id)}/move`); },'));
+      expect(writes.map((w) => w.route)).toEqual(['/widgets/:x/move']);
+      expect(unclassifiedWrites(writes)).toEqual(['/src/lib/widgets.ts -> move (/widgets/:x/move)']);
+    });
+
+    it('passes the same write once its method invalidates', () => {
+      const writes = writesIn(
+        '/src/lib/widgets.ts',
+        widgetsModule('move: async (id: string) => { await apiClient.post(`${itemPath(id)}/move`); invalidateBalanceCaches(); },'),
+      );
+      expect(unclassifiedWrites(writes)).toEqual([]);
+    });
+
+    it('is not satisfied by an invalidation named only in a comment', () => {
+      const writes = writesIn(
+        '/src/lib/widgets.ts',
+        widgetsModule('move: async (id: string) => {\n    // invalidateBalanceCaches()\n    await apiClient.post(`${itemPath(id)}/move`);\n  },'),
+      );
+      expect(unclassifiedWrites(writes)).toHaveLength(1);
+    });
+
+    it('passes a write on a route classified as moving no money', () => {
+      const writes = writesIn('/src/lib/tags.ts', "export const tagsApi = { create: async () => { await apiClient.post('/tags'); } };");
+      expect(unclassifiedWrites(writes)).toEqual([]);
+    });
   });
 });

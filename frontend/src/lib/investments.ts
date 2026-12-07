@@ -370,7 +370,9 @@ export const investmentsApi = {
       holdingsUpdated: number;
       holdingsDeleted: number;
     }>('/holdings/rebuild');
-    invalidateCache('investments:');
+    // Rebuilt holdings revalue every brokerage account the Accounts page and
+    // the dashboard total read, not only the investment reads.
+    invalidateBalanceCaches();
     return response.data;
   },
 
@@ -1255,8 +1257,9 @@ export const investmentsApi = {
     const response = await apiClient.post<BondPriceRecompute>(
       `/bonds/securities/${securityId}/recompute`,
     );
+    // Stored closes value every holding, as a manual price does.
     if (response.data?.written > 0 || response.data?.deleted > 0) {
-      invalidateCache('investments:');
+      invalidateBalanceCaches();
     }
     return response.data;
   },

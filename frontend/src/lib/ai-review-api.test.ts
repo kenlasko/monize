@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import apiClient from './api';
 import { aiReviewApi } from './ai-review-api';
+import { getCached, setCache } from './apiCache';
 
 vi.mock('./api', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
@@ -24,6 +25,13 @@ describe('aiReviewApi', () => {
     vi.mocked(apiClient.post).mockResolvedValue({ data: answer });
     expect(await aiReviewApi.approveBatch(['r-1', 'r-2'])).toEqual(answer);
     expect(apiClient.post).toHaveBeenCalledWith('/ai-review-requests/approve-batch', { ids: ['r-1', 'r-2'] });
+  });
+
+  it('drops every cached read after a batch approval, since each one writes its proposal (INV-CACHE-001)', async () => {
+    setCache('accounts:all:false', [{ id: 'a-1' }]);
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { results: [], approved: 0, failed: 0 } });
+    await aiReviewApi.approveBatch(['r-1']);
+    expect(getCached('accounts:all:false')).toBeUndefined();
   });
 
   it('posts a dismissal to the request', async () => {
