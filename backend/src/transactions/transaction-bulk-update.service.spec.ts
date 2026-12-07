@@ -4013,7 +4013,7 @@ describe("TransactionBulkUpdateService", () => {
 
       expect(result.updated).toBe(1);
       expect(resolveQb.andWhere).toHaveBeenCalledWith(
-        "transaction.payeeId IN (:...payeeIds)",
+        "transaction.payeeId = ANY(:payeeIds)",
         { payeeIds: ["payee-1"] },
       );
     });
@@ -4481,7 +4481,7 @@ describe("TransactionBulkUpdateService", () => {
 
       expect(result.updated).toBe(1);
       expect(resolveQb.andWhere).toHaveBeenCalledWith(
-        "transaction.id NOT IN (:...excludedIds)",
+        "NOT (transaction.id = ANY(:excludedIds))",
         { excludedIds: ["tx-1", "tx-3"] },
       );
     });
@@ -4515,7 +4515,7 @@ describe("TransactionBulkUpdateService", () => {
       await service.bulkUpdate(userId, dto);
 
       expect(resolveQb.andWhere).not.toHaveBeenCalledWith(
-        "transaction.id NOT IN (:...excludedIds)",
+        "NOT (transaction.id = ANY(:excludedIds))",
         expect.anything(),
       );
     });
@@ -4582,12 +4582,11 @@ describe("TransactionBulkUpdateService", () => {
         "filterSplitTags",
       );
       expect(innerTagBuilder.where).toHaveBeenCalledWith(
-        "filterTags.id IN (:...filterTagIds)",
+        "filterTags.id = ANY(:filterTagIds)",
         { filterTagIds: ["tag-1"] },
       );
       expect(innerTagBuilder.orWhere).toHaveBeenCalledWith(
-        "filterSplitTags.id IN (:...filterTagIds)",
-        { filterTagIds: ["tag-1"] },
+        "filterSplitTags.id = ANY(:filterTagIds)",
       );
     });
 

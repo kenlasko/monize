@@ -301,6 +301,30 @@ describe("Select-all bulk commands honour every register filter", () => {
     });
   });
 
+  // The DTO allows an exclusion list far longer than PostgreSQL's 65,535 bind
+  // parameters; bound one placeholder per id, such a select-all failed.
+  it("binds a long exclusion list as one parameter", async () => {
+    await withUserContext(userId, async () => {
+      const kept = await create(-10);
+      const changed = await create(-20);
+      const excludedIds = Array.from(
+        { length: 70_000 },
+        (_, i) => `00000000-0000-4000-8000-${i.toString(16).padStart(12, "0")}`,
+      );
+      excludedIds.push(kept);
+
+      const result = await service.bulkUpdate(userId, {
+        mode: "filter",
+        filters: { accountIds: [accountId] },
+        excludedIds,
+        description: "bulk-edited",
+      });
+
+      expect(result.updated).toBe(1);
+      expect(await idsWithDescription("bulk-edited")).toEqual([changed]);
+    });
+  });
+
   it("updates only the rows the entry-currency and attachment filters leave in the register", async () => {
     await withUserContext(userId, async () => {
       const foreignAttached = await create(-10);

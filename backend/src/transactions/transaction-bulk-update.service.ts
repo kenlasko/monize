@@ -1217,7 +1217,9 @@ export class TransactionBulkUpdateService {
       await this.applyFilters(m, queryBuilder, userId, dto.filters || {});
 
       if (dto.excludedIds && dto.excludedIds.length > 0) {
-        queryBuilder.andWhere("transaction.id NOT IN (:...excludedIds)", {
+        // One array parameter: an exclusion list may run to many thousand
+        // ids, past PostgreSQL's 65,535 bind parameters as placeholders.
+        queryBuilder.andWhere("NOT (transaction.id = ANY(:excludedIds))", {
           excludedIds: dto.excludedIds,
         });
       }
@@ -2139,8 +2141,10 @@ export class TransactionBulkUpdateService {
       "bulk",
     );
 
+    // Each request-supplied id list binds as ONE array parameter
+    // (`= ANY(:ids)`), never a placeholder per id.
     if (filters.accountIds && filters.accountIds.length > 0) {
-      queryBuilder.andWhere("transaction.accountId IN (:...accountIds)", {
+      queryBuilder.andWhere("transaction.accountId = ANY(:accountIds)", {
         accountIds: filters.accountIds,
       });
     }
@@ -2168,7 +2172,7 @@ export class TransactionBulkUpdateService {
     }
 
     if (filters.payeeIds && filters.payeeIds.length > 0) {
-      queryBuilder.andWhere("transaction.payeeId IN (:...payeeIds)", {
+      queryBuilder.andWhere("transaction.payeeId = ANY(:payeeIds)", {
         payeeIds: filters.payeeIds,
       });
     }
@@ -2213,11 +2217,9 @@ export class TransactionBulkUpdateService {
       queryBuilder.leftJoin("tagSplits.tags", "filterSplitTags");
       queryBuilder.andWhere(
         new Brackets((qb) => {
-          qb.where("filterTags.id IN (:...filterTagIds)", {
+          qb.where("filterTags.id = ANY(:filterTagIds)", {
             filterTagIds: filters.tagIds,
-          }).orWhere("filterSplitTags.id IN (:...filterTagIds)", {
-            filterTagIds: filters.tagIds,
-          });
+          }).orWhere("filterSplitTags.id = ANY(:filterTagIds)");
         }),
       );
     }
