@@ -1,0 +1,197 @@
+import { readFileSync } from "fs";
+import { join } from "path";
+import { BenchmarkFetchError } from "../../bond-adapter";
+import { ExactDecimal } from "../../domain/exact-decimal";
+import { UNITED_STATES_BOND_ADAPTER } from ".";
+import {
+  compositeRate,
+  fetchIBondInflation,
+  I_BOND_INFLATION_URL,
+  parseIBondInflation,
+} from "./us-i-bond-inflation";
+
+type Row = Record<string, unknown>;
+type Answer = { data: Row[]; meta: Row };
+
+const TODAY = "2026-12-07";
+/** Saved verbatim from api.fiscaldata.treasury.gov on 2026-12-07. */
+const recorded = (): Answer =>
+  JSON.parse(
+    readFileSync(
+      join(__dirname, "benchmark-fixtures", "fiscaldata-i-bonds-1998-09.json"),
+      "utf8",
+    ),
+  );
+
+const withRow = (index: number, change: Row): Answer => {
+  const answer = recorded();
+  answer.data[index] = { ...answer.data[index], ...change };
+  return answer;
+};
+
+const parse = (answer: unknown, today = TODAY) =>
+  parseIBondInflation(JSON.stringify(answer), today);
+
+const bytes = (value: unknown) =>
+  new TextEncoder().encode(JSON.stringify(value));
+
+describe("the Series I inflation rate (US_I_BOND_INFLATION)", () => {
+  it("reads one observation per earning period, dated its first day", () => {
+    const { observations, coveredThrough } = parse(recorded());
+    expect(observations).toHaveLength(58);
+    expect(observations[0]).toEqual({
+      observationDate: "1998-09-01",
+      value: "0.0062",
+      publishedOn: null,
+    });
+    expect(observations.slice(-3)).toEqual([
+      { observationDate: "2025-11-01", value: "0.0156", publishedOn: null },
+      { observationDate: "2026-05-01", value: "0.0167", publishedOn: null },
+      { observationDate: "2026-11-01", value: "0.0204", publishedOn: null },
+    ]);
+    expect(coveredThrough).toBe("2027-04-30");
+  });
+
+  it("keeps a negative rate, never floored or dropped", () => {
+    const { observations } = parse(recorded());
+    const byDate = new Map(
+      observations.map((o) => [o.observationDate, o.value]),
+    );
+    expect(byDate.get("2009-05-01")).toBe("-0.0278");
+    expect(byDate.get("2015-05-01")).toBe("-0.008");
+  });
+
+  it("is the composite of 31 CFR 359.14, floored at zero", () => {
+    const d = (text: string) => ExactDecimal.parse(text);
+    expect(compositeRate(d("0.014"), d("0.0204")).toFixed(4)).toBe("0.0551");
+    expect(compositeRate(d("0.02"), d("0.0028")).toFixed(4)).toBe("0.0257");
+    expect(compositeRate(d("0"), d("-0.008")).toFixed(4)).toBe("0.0000");
+  });
+
+  it.each([
+    [
+      "a combined rate that is not the composite",
+      () => withRow(57, { combined_rate: "7.56" }),
+      "not the composite",
+    ],
+    [
+      "a rate that is not a percent",
+      () => withRow(3, { semi_annual_inflation_rate: "1.7" }),
+      "not a percent",
+    ],
+    [
+      "a row of another issue month",
+      () => withRow(3, { issue_year_month: "2026-11" }),
+      "another issue month",
+    ],
+    [
+      "a period that does not start on the first",
+      () => withRow(3, { earning_period_start: "1999-11-02" }),
+      "malformed earning period",
+    ],
+    [
+      "a date that is not a date",
+      () => withRow(3, { earning_period_end: "2000-02-30" }),
+      "not a date",
+    ],
+    [
+      "a missing period",
+      () => {
+        const answer = recorded();
+        answer.data.splice(20, 1);
+        answer.meta["total-count"] = answer.data.length;
+        return answer;
+      },
+      "does not follow",
+    ],
+    [
+      "a repeated period",
+      () => {
+        const answer = recorded();
+        answer.data.splice(20, 0, answer.data[20]);
+        answer.meta["total-count"] = answer.data.length;
+        return answer;
+      },
+      "does not follow",
+    ],
+    [
+      "unordered periods",
+      () => {
+        const answer = recorded();
+        answer.data.reverse();
+        return answer;
+      },
+      "does not follow",
+    ],
+    [
+      "a truncated answer",
+      () => {
+        const answer = recorded();
+        answer.meta["total-count"] = 59;
+        return answer;
+      },
+      "every row",
+    ],
+    ["no rows", () => ({ data: [], meta: { "total-count": 0 } }), "no rows"],
+    [
+      "a value that is a number",
+      () => withRow(3, { semi_annual_inflation_rate: 1.76 }),
+      "not a string",
+    ],
+  ])("refuses %s", (_name, answer, message) => {
+    expect(() => parse(answer())).toThrow(message);
+  });
+
+  it("refuses a period that starts after today, and an answer that is not JSON", () => {
+    expect(() => parse(recorded(), "2026-10-31")).toThrow("is after");
+    expect(() => parseIBondInflation("<html>", TODAY)).toThrow("not JSON");
+    expect(() => parse([1])).toThrow("not an object");
+    expect(() => parse({ meta: {} })).toThrow("no data array");
+  });
+
+  it("fetches the one URL and refuses a status, a host and a size", async () => {
+    const calls: string[] = [];
+    const result = await fetchIBondInflation(async (url) => {
+      calls.push(url);
+      return { status: 200, body: bytes(recorded()), url };
+    }, TODAY);
+    expect(calls).toEqual([I_BOND_INFLATION_URL]);
+    expect(I_BOND_INFLATION_URL).toBe(
+      "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/od/i_bonds_interest_rates" +
+        "?filter=issue_year_month:eq:1998-09&sort=earning_period_start&page%5Bsize%5D=200",
+    );
+    expect(result.coveredThrough).toBe("2027-04-30");
+    expect(result.sourceUrl).toBe(I_BOND_INFLATION_URL);
+
+    await expect(
+      fetchIBondInflation(
+        async () => ({ status: 503, body: new Uint8Array() }),
+        TODAY,
+      ),
+    ).rejects.toThrow(BenchmarkFetchError);
+    await expect(
+      fetchIBondInflation(
+        async () => ({
+          status: 200,
+          body: bytes(recorded()),
+          url: "https://example.com/",
+        }),
+        TODAY,
+      ),
+    ).rejects.toThrow("another host");
+    await expect(
+      fetchIBondInflation(
+        async () => ({ status: 200, body: new Uint8Array(1024 * 1024 + 1) }),
+        TODAY,
+      ),
+    ).rejects.toThrow("too large");
+  });
+
+  it("is fetched through the adapter by its code", async () => {
+    const result = await UNITED_STATES_BOND_ADAPTER.fetchBenchmark(
+      "US_I_BOND_INFLATION",
+      async (url) => ({ status: 200, body: bytes(recorded()), url }),
+    );
+    expect(result.observations.length).toBeGreaterThan(50);
+  });
+});

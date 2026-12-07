@@ -8,7 +8,13 @@ import { registerCalendar } from "../../domain/calendar-registry";
 import type { CalendarRegistry } from "../../domain/calendar-registry";
 import { programOf } from "./cusip";
 import { fetchBlsCpi } from "./us-bls-cpi";
-import { US_CPI_U_NSA, US_TBILL_13W_MMY, usBenchmarks } from "./us-benchmarks";
+import {
+  US_CPI_U_NSA,
+  US_I_BOND_INFLATION,
+  US_TBILL_13W_MMY,
+  usBenchmarks,
+} from "./us-benchmarks";
+import { fetchIBondInflation } from "./us-i-bond-inflation";
 import { fetchTbill13w } from "./us-tbill-13w";
 import { todayInTimezone } from "../../../common/date-utils";
 import { auctionsNear } from "./series/auctions-near";
@@ -81,6 +87,11 @@ export const UNITED_STATES_BOND_ADAPTER: BondAdapter = {
         return fetchBlsCpi(fetch, todayInTimezone(US_TIMEZONE) as string);
       case US_TBILL_13W_MMY:
         return fetchTbill13w(fetch, todayInTimezone(US_TIMEZONE) as string);
+      case US_I_BOND_INFLATION:
+        return fetchIBondInflation(
+          fetch,
+          todayInTimezone(US_TIMEZONE) as string,
+        );
       default:
         throw new BenchmarkFetchError(
           `The US adapter has no benchmark ${code}`,
