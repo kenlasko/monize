@@ -386,6 +386,107 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
       expect(await snapshot()).toEqual(before);
     });
 
+    /**
+     * What a repair or a write of the trade must leave: Savings holds no leg
+     * the trade's cash side no longer pays, the cash side is a plain row
+     * owned by the BUY, and each account's balance is its ledger.
+     */
+    async function repaired(expected: {
+      legAmount: number;
+      legStatus: string;
+    }): Promise<void> {
+      const [leg]: {
+        amount: string;
+        is_split: boolean;
+        status: string;
+        lines: number;
+        owner: string | null;
+      }[] = await dataSource.query(
+        `SELECT t.amount, t.is_split, t.status,
+                (SELECT count(*)::int FROM transaction_splits s
+                  WHERE s.transaction_id = t.id) AS lines,
+                (SELECT it.id FROM investment_transactions it
+                  WHERE it.transaction_id = t.id) AS owner
+           FROM transactions t WHERE t.id = $1`,
+        [legacyLegId],
+      );
+      expect({
+        amount: Number(leg.amount),
+        isSplit: leg.is_split,
+        status: leg.status,
+        lines: leg.lines,
+        owner: leg.owner,
+      }).toEqual({
+        amount: expected.legAmount,
+        isSplit: false,
+        status: expected.legStatus,
+        lines: 0,
+        owner: buyId,
+      });
+      const accounts: { id: string; balance: string; ledger: string }[] =
+        await dataSource.query(
+          `SELECT a.id, a.current_balance AS balance,
+                  a.opening_balance + COALESCE((
+                    SELECT SUM(t.amount) FROM transactions t
+                     WHERE t.account_id = a.id AND t.status <> 'VOID'
+                       AND t.parent_transaction_id IS NULL), 0) AS ledger
+             FROM accounts a WHERE a.id = ANY($1)`,
+          [[fundingId, savingsId]],
+        );
+      for (const a of accounts) {
+        expect(Number(a.balance)).toBeCloseTo(Number(a.ledger), 4);
+      }
+      const [{ savingsRows }]: { savingsRows: number }[] =
+        await dataSource.query(
+          `SELECT count(*)::int AS "savingsRows" FROM transactions
+            WHERE account_id = $1`,
+          [savingsId],
+        );
+      expect(savingsRows).toBe(0);
+    }
+
+    it("a register edit that empties its split set returns it to a plain leg", async () => {
+      await asUser(() =>
+        transactions.update(userId, legacyLegId, { splits: [] } as never),
+      );
+      await repaired({ legAmount: -1000, legStatus: "UNRECONCILED" });
+    });
+
+    it("deleting its trade takes the transfer line's leg with it", async () => {
+      await asUser(() => investments.remove(userId, buyId));
+      const [{ legs }]: { legs: number }[] = await dataSource.query(
+        `SELECT count(*)::int AS legs FROM transactions WHERE id = $1`,
+        [legacyLegId],
+      );
+      expect(legs).toBe(0);
+      const [{ savingsRows }]: { savingsRows: number }[] =
+        await dataSource.query(
+          `SELECT count(*)::int AS "savingsRows" FROM transactions
+            WHERE account_id = $1`,
+          [savingsId],
+        );
+      expect(savingsRows).toBe(0);
+      const [savings]: { balance: string }[] = await dataSource.query(
+        `SELECT current_balance AS balance FROM accounts WHERE id = $1`,
+        [savingsId],
+      );
+      expect(Number(savings.balance)).toBe(0);
+    });
+
+    it("editing its trade's figures returns it to a plain leg first", async () => {
+      await asUser(() =>
+        investments.update(userId, buyId, { price: 110 } as never),
+      );
+      await repaired({ legAmount: -1100, legStatus: "UNRECONCILED" });
+    });
+
+    it("voiding its trade voids the whole cash side", async () => {
+      await asUser(() =>
+        investments.updateStatus(userId, buyId, "VOID" as never),
+      );
+      await repaired({ legAmount: -1000, legStatus: "VOID" });
+    });
+
     it("the assistant's and MCP's cards refuse the same two writes", async () => {
       const before = await snapshot();
       await expect(
