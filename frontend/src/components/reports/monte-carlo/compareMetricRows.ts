@@ -24,7 +24,12 @@ function ranInput(
 
 export type MetricRow = {
   key: string;
-  label: string;
+  /** Key in the `reports` namespace; resolved by `metricRowLabel`. */
+  labelKey: string;
+  /** ICU arguments for `labelKey`. */
+  labelValues?: Record<string, string>;
+  /** A percentile band (p10, p50, p90) appended to the label. */
+  percentile?: string;
   format: RowFormat;
   /**
    * Returns the cell value for a scenario column. Return `null` when the
@@ -37,7 +42,8 @@ export type MetricRow = {
 
 export type RowGroup = {
   key: string;
-  label: string;
+  /** Key in the `reports` namespace. */
+  labelKey: string;
   rows: MetricRow[];
 };
 
@@ -58,7 +64,22 @@ export type RowGroup = {
 export type CompareCellFormatters = NumberFormatters & {
   formatInstant: (isoInstant: string) => string;
   neverLabel: string;
+  yesLabel: string;
+  noLabel: string;
 };
+
+/** The `reports` namespace translator, as much of it as the labels need. */
+type ReportsTranslator = (key: string, values?: Record<string, string>) => string;
+
+const M = 'monteCarloComparePage.metrics';
+
+/** A row's label in the reader's language, with its percentile band if any. */
+export function metricRowLabel(t: ReportsTranslator, row: MetricRow): string {
+  const label = t(row.labelKey, row.labelValues);
+  return row.percentile
+    ? t(`${M}.withPercentile`, { label, percentile: row.percentile })
+    : label;
+}
 
 export function formatPercent(
   value: number | null,
@@ -80,7 +101,7 @@ export function formatCellValue(
   }
   if (value === null) return '—';
   if (format === 'text') return String(value);
-  if (format === 'boolean') return value ? 'Yes' : 'No';
+  if (format === 'boolean') return value ? formatters.yesLabel : formatters.noLabel;
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   if (format === 'currency') return formatters.formatCurrency(value);
   if (format === 'percent') return formatPercent(value, formatters);
@@ -98,67 +119,56 @@ const fromBand = (
   ctx.result ? pick(ctx.result.performanceSummary)[key] : null;
 
 const PERFORMANCE_METRICS: Array<{
-  label: string;
   format: 'currency' | 'percent';
   pick: (s: SimulationResult['performanceSummary']) => PercentileBand;
   keyBase: string;
 }> = [
   {
-    label: 'Time-weighted return (nominal)',
     format: 'percent',
     pick: (s) => s.twrNominal,
     keyBase: 'twrNominal',
   },
   {
-    label: 'Time-weighted return (real)',
     format: 'percent',
     pick: (s) => s.twrReal,
     keyBase: 'twrReal',
   },
   {
-    label: 'End balance (nominal)',
     format: 'currency',
     pick: (s) => s.endBalanceNominal,
     keyBase: 'endBalanceNominal',
   },
   {
-    label: 'End balance (real)',
     format: 'currency',
     pick: (s) => s.endBalanceReal,
     keyBase: 'endBalanceReal',
   },
   {
-    label: 'Annual mean return (nominal)',
     format: 'percent',
     pick: (s) => s.meanReturnNominal,
     keyBase: 'meanReturnNominal',
   },
   {
-    label: 'Annualized volatility',
     format: 'percent',
     pick: (s) => s.annualizedVolatility,
     keyBase: 'annualizedVolatility',
   },
   {
-    label: 'Maximum drawdown',
     format: 'percent',
     pick: (s) => s.maxDrawdown,
     keyBase: 'maxDrawdown',
   },
   {
-    label: 'Max drawdown (excl. cash flows)',
     format: 'percent',
     pick: (s) => s.maxDrawdownExcludingCashflows,
     keyBase: 'maxDrawdownExcludingCashflows',
   },
   {
-    label: 'Safe withdrawal rate',
     format: 'percent',
     pick: (s) => s.safeWithdrawalRate,
     keyBase: 'safeWithdrawalRate',
   },
   {
-    label: 'Perpetual withdrawal rate',
     format: 'percent',
     pick: (s) => s.perpetualWithdrawalRate,
     keyBase: 'perpetualWithdrawalRate',
@@ -166,10 +176,11 @@ const PERFORMANCE_METRICS: Array<{
 ];
 
 const performanceRows: MetricRow[] = PERFORMANCE_METRICS.flatMap(
-  ({ label, format, pick, keyBase }, metricIdx) =>
+  ({ format, pick, keyBase }, metricIdx) =>
     (['p10', 'p50', 'p90'] as const).map<MetricRow>((p, pIdx) => ({
       key: `${keyBase}.${p}`,
-      label: `${label} (${p})`,
+      labelKey: `${M}.${keyBase}`,
+      percentile: p,
       format,
       accessor: fromBand(pick, p),
       subgroupStart: pIdx === 0 && metricIdx > 0,
@@ -179,17 +190,17 @@ const performanceRows: MetricRow[] = PERFORMANCE_METRICS.flatMap(
 export const ROW_GROUPS: RowGroup[] = [
   {
     key: 'identity',
-    label: 'Identity',
+    labelKey: 'monteCarloComparePage.groups.identity',
     rows: [
       {
         key: 'name',
-        label: 'Name',
+        labelKey: `${M}.name`,
         format: 'text',
         accessor: (ctx) => ctx.scenario.name,
       },
       {
         key: 'lastRunAt',
-        label: 'Last run',
+        labelKey: `${M}.lastRunAt`,
         format: 'instant',
         // Prefer the freshly-returned run timestamp so Re-run reflects
         // immediately; fall back to the persisted scenario value.
@@ -199,89 +210,89 @@ export const ROW_GROUPS: RowGroup[] = [
   },
   {
     key: 'inputs',
-    label: 'Inputs',
+    labelKey: 'monteCarloComparePage.groups.inputs',
     rows: [
       {
         key: 'startingValue',
-        label: 'Starting value',
+        labelKey: `${M}.startingValue`,
         format: 'currency',
         accessor: (ctx) => ranInput(ctx, 'startingValue'),
       },
       {
         key: 'yearsToRetirement',
-        label: 'Years to retirement',
+        labelKey: `${M}.yearsToRetirement`,
         format: 'number',
         accessor: (ctx) => ctx.scenario.yearsToRetirement,
       },
       {
         key: 'annualContribution',
-        label: 'Annual contribution',
+        labelKey: `${M}.annualContribution`,
         format: 'currency',
         accessor: (ctx) => Number(ctx.scenario.annualContribution),
       },
       {
         key: 'contributionGrowthRate',
-        label: 'Contribution growth',
+        labelKey: `${M}.contributionGrowthRate`,
         format: 'percent',
         accessor: (ctx) => Number(ctx.scenario.contributionGrowthRate),
       },
       {
         key: 'yearsInRetirement',
-        label: 'Years in retirement',
+        labelKey: `${M}.yearsInRetirement`,
         format: 'number',
         accessor: (ctx) => ctx.scenario.yearsInRetirement,
       },
       {
         key: 'annualWithdrawal',
-        label: 'Annual withdrawal',
+        labelKey: `${M}.annualWithdrawal`,
         format: 'currency',
         accessor: (ctx) => Number(ctx.scenario.annualWithdrawal),
       },
       {
         key: 'expectedReturn',
-        label: 'Expected return',
+        labelKey: `${M}.expectedReturn`,
         format: 'percent',
         accessor: (ctx) => ranInput(ctx, 'expectedReturn'),
       },
       {
         key: 'volatility',
-        label: 'Volatility',
+        labelKey: `${M}.volatility`,
         format: 'percent',
         accessor: (ctx) => ranInput(ctx, 'volatility'),
       },
       {
         key: 'inflationRate',
-        label: 'Inflation rate',
+        labelKey: `${M}.inflationRate`,
         format: 'percent',
         accessor: (ctx) => Number(ctx.scenario.inflationRate),
       },
       {
         key: 'simulationCount',
-        label: 'Simulations',
+        labelKey: `${M}.simulationCount`,
         format: 'number',
         accessor: (ctx) => ctx.scenario.simulationCount,
       },
       {
         key: 'accountCount',
-        label: 'Accounts',
+        labelKey: `${M}.accountCount`,
         format: 'number',
         accessor: (ctx) => ctx.scenario.accountIds.length,
       },
       {
         key: 'showRealValues',
-        label: "Show in today's value",
+        labelKey: `${M}.showRealValues`,
         format: 'boolean',
         accessor: (ctx) => ctx.scenario.showRealValues,
       },
       {
         key: 'useHistoricalReturns',
-        label: 'Historical returns',
+        labelKey: `${M}.useHistoricalReturns`,
         format: 'boolean',
         accessor: (ctx) => ctx.scenario.useHistoricalReturns,
       },
       {
         key: 'targetValue',
-        label: 'Target value',
+        labelKey: `${M}.targetValue`,
         format: 'currency',
         accessor: (ctx) =>
           ctx.scenario.targetValue == null
@@ -292,29 +303,29 @@ export const ROW_GROUPS: RowGroup[] = [
   },
   {
     key: 'finalDistribution',
-    label: 'Final distribution',
+    labelKey: 'monteCarloComparePage.groups.finalDistribution',
     rows: [
       {
         key: 'mean',
-        label: 'Mean',
+        labelKey: `${M}.mean`,
         format: 'currency',
         accessor: (ctx) => ctx.result?.finalDistribution.mean ?? null,
       },
       {
         key: 'median',
-        label: 'Median',
+        labelKey: `${M}.median`,
         format: 'currency',
         accessor: (ctx) => ctx.result?.finalDistribution.median ?? null,
       },
       {
         key: 'stdev',
-        label: 'Std dev',
+        labelKey: `${M}.stdev`,
         format: 'currency',
         accessor: (ctx) => ctx.result?.finalDistribution.stdev ?? null,
       },
       {
         key: 'depletionRate',
-        label: 'Depletion rate',
+        labelKey: `${M}.depletionRate`,
         format: 'percent',
         accessor: (ctx) => ctx.result?.finalDistribution.depletionRate ?? null,
       },
@@ -322,26 +333,27 @@ export const ROW_GROUPS: RowGroup[] = [
   },
   {
     key: 'finalYearBands',
-    label: 'Final-year percentile bands',
+    labelKey: 'monteCarloComparePage.groups.finalYearBands',
     rows: (['p10', 'p25', 'p50', 'p75', 'p90'] as const).map((p) => ({
       key: `finalYear.${p}`,
-      label: `${p} (final year)`,
+      labelKey: `${M}.finalYearBand`,
+      labelValues: { percentile: p },
       format: 'currency',
       accessor: (ctx) => last(ctx.result?.percentiles[p]),
     })),
   },
   {
     key: 'performance',
-    label: 'Performance summary',
+    labelKey: 'monteCarloComparePage.groups.performance',
     rows: performanceRows,
   },
   {
     key: 'outcome',
-    label: 'Outcome',
+    labelKey: 'monteCarloComparePage.groups.outcome',
     rows: [
       {
         key: 'successRate',
-        label: 'Success rate',
+        labelKey: `${M}.successRate`,
         format: 'percent',
         accessor: (ctx) => ctx.result?.successRate ?? null,
       },

@@ -25,7 +25,7 @@ import {
   CompareColumn,
   CompareMetricTable,
 } from './CompareMetricTable';
-import { ROW_GROUPS, formatCellValue } from './compareMetricRows';
+import { ROW_GROUPS, formatCellValue, metricRowLabel } from './compareMetricRows';
 import { CARD_CLASS } from '@/components/ui/Card';
 
 const logger = createLogger('MonteCarloCompare');
@@ -61,11 +61,21 @@ export function CompareScenariosView({ ids }: CompareScenariosViewProps) {
   const { formatCurrency, formatNumber, formatPercent } = useNumberFormat();
   const { formatDateTime } = useDateFormat();
   const neverLabel = t('monteCarloComparePage.never');
+  const yesLabel = t('monteCarloComparePage.yes');
+  const noLabel = t('monteCarloComparePage.no');
   // One bundle for the pure comparison module, which formats currency, counts,
   // percentages and run times, each in the reader's own locale and format.
   const cellFormatters = useMemo(
-    () => ({ formatCurrency, formatNumber, formatPercent, formatInstant: formatDateTime, neverLabel }),
-    [formatCurrency, formatNumber, formatPercent, formatDateTime, neverLabel],
+    () => ({
+      formatCurrency,
+      formatNumber,
+      formatPercent,
+      formatInstant: formatDateTime,
+      neverLabel,
+      yesLabel,
+      noLabel,
+    }),
+    [formatCurrency, formatNumber, formatPercent, formatDateTime, neverLabel, yesLabel, noLabel],
   );
 
   const dedupedIds = useMemo(() => Array.from(new Set(ids)), [ids]);
@@ -266,16 +276,16 @@ export function CompareScenariosView({ ids }: CompareScenariosViewProps) {
 
   const handleDownloadCsv = () => {
     const headers = [
-      'Group',
-      'Metric',
+      t('monteCarloComparePage.csvGroup'),
+      t('monteCarloComparePage.metricHeader'),
       ...exportableColumns.map((c) => c.scenario?.name ?? c.id),
     ];
     const rows: (string | number | boolean | null | undefined)[][] = [];
     for (const group of ROW_GROUPS) {
       for (const row of group.rows) {
         rows.push([
-          group.label,
-          row.label,
+          t(group.labelKey),
+          metricRowLabel(t, row),
           ...exportableColumns.map((c) =>
             formatCellValue(
               row.accessor({ scenario: c.scenario!, result: c.result }),
@@ -293,8 +303,10 @@ export function CompareScenariosView({ ids }: CompareScenariosViewProps) {
     <div className="space-y-4">
       {truncated && (
         <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded p-3 text-sm text-amber-800 dark:text-amber-200">
-          Showing the first {MAX_COMPARE_SCENARIOS} of {dedupedIds.length}{' '}
-          scenarios. You can compare up to {MAX_COMPARE_SCENARIOS} at a time.
+          {t('monteCarloComparePage.truncated', {
+            max: MAX_COMPARE_SCENARIOS,
+            total: dedupedIds.length,
+          })}
         </div>
       )}
       <div className="flex justify-end">

@@ -79,6 +79,8 @@ const fmts = {
   formatPercent: (n: number, d = 2) => `${n.toFixed(d)}%`,
   formatInstant: (iso: string) => `I(${iso})`,
   neverLabel: 'Never',
+  yesLabel: 'Yes',
+  noLabel: 'No',
 };
 
 describe('CompareMetricTable', () => {
