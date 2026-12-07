@@ -13,4 +13,6 @@ Plan: [`split-cross-currency-transfer.md`](./split-cross-currency-transfer.md). 
 - [x] Translate the new error message into every locale.
 - [x] Screenshot of a split with a cross-currency transfer line (`split-transaction-cross-currency` in
   `e2e/docs-screenshots/transactions.spec.ts`).
-- [ ] Received amounts on scheduled transaction splits (own tables; out of scope).
+- [ ] Received amounts on scheduled transaction splits (own tables; out of scope of the first spec).
+  Assessed in [`docs/specs/scheduled-split-received-amount.md`](../specs/scheduled-split-received-amount.md),
+  which is proposed and awaits sign-off; nothing is implemented.

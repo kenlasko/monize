@@ -1,0 +1,226 @@
+# Spec: received amounts on scheduled split transfer lines
+
+Status: **proposed, not approved**. Nothing here is implemented. It is the
+assessment issue #2853 asked for, written for sign-off; section 10 lists the
+decisions a maintainer has to make before any code is written.
+
+It continues [`split-cross-currency-transfer.md`](./split-cross-currency-transfer.md),
+whose section 7 left scheduled transactions out of scope. Read that spec,
+`docs/financial-semantics.md` sections 2 and 5, and INV-OCCURRENCE-003 and
+INV-SPLITFX-001 to -003 in `docs/system-invariants.md` first.
+
+## 1. What exists today (verified against the tree, 2026-12-07)
+
+- A scheduled split's lines live in `scheduled_transaction_splits`; an
+  occurrence override replaces them with the `splits` JSONB of
+  `scheduled_transaction_overrides`; the Post dialog may send its own inline
+  lines (`InlineSplitDto` in `post-scheduled-transaction.dto.ts`). None of the
+  three carries a received amount.
+- `ScheduledTransactionsService.post` builds the posted split from the inline
+  lines, else the override's, else the template's, and hands it to
+  `TransactionsService.create`. A cross-currency transfer line is therefore
+  converted by `resolveSplitTransferAmount` at the market rate for the posting
+  date, and refused with `transferRateUnavailable` when there is none.
+- A plain scheduled transfer has no received amount either: `post` calls
+  `prepareTransfer` with the sent amount alone.
+- The three scheduled editors (`ScheduledTransactionForm`, `OverrideEditorDialog`,
+  `PostTransactionDialog`) render `SplitEditor` without `crossCurrencyTransfers`,
+  so a transfer line to another currency shows one amount.
+- `ScheduledOccurrenceService` reports an occurrence's `transferLines` as
+  `{ transferAccountId, amount, categoryId }` in the schedule's currency.
+  `BalanceForecastService` withholds the forecast of an account that only
+  receives such a line in another currency (gap `crossCurrencyTransfer`); it
+  does not convert it.
+
+The consequence a user meets: posting a bill whose split sends CAD to a USD
+account credits the market conversion, and the amount the bank actually
+credited can only be entered by editing the posted transaction afterwards.
+
+## 2. The question that decides the design
+
+The first spec defines a received amount as a fact about one transfer: what
+arrived. A posted transaction can hold that fact. A schedule describes
+occurrences that have not happened, so there are three places a figure could
+live, and they are not equally sound:
+
+| Level | What the figure would mean | Storage | Assessment |
+|---|---|---|---|
+| A. The posting | What this occurrence credited, stated as it is posted | none (request field) | A fact at the moment it exists. Recommended. |
+| B. One occurrence's override | What this one occurrence is expected to credit | a key in the override's `splits` JSONB | A dated expectation for one occurrence. Recommended. |
+| C. The template line | What every future occurrence credits | new columns on `scheduled_transaction_splits` | A standing fixed rate. Not recommended; see 2.1. |
+
+### 2.1 Why the template is the weak place
+
+A template line that fixes both the amount sent and the amount received fixes
+the rate for every future date. That is the opposite of INV-FX-001 (a rate for
+a date is the newest observation on or before it), and it would make a split
+line able to do what a plain scheduled transfer cannot.
+
+The other reading, a fixed received amount with a floating sent amount ("send
+whatever buys 500.00 USD"), is the `original_amount` design of a plain
+foreign-currency bill. `resolveScheduleFx` already refuses it for a split, for
+a reason that still holds: the lines must sum to the parent's total, so a line
+re-derived when the rate moves changes the total of a split whose other lines
+did not move.
+
+Level C is therefore specified below (section 6) so it can be chosen, but the
+recommendation is A and B without it.
+
+## 3. Proposed invariants
+
+Would be catalogued as INV-SCHEDSPLITFX-001 to -003.
+
+- **INV-SCHEDSPLITFX-001 (posting).** A posted occurrence's cross-currency
+  transfer line credits the received amount stated for it, through the same
+  code as a hand-entered split (`resolveSplitTransferAmount`, INV-SPLITFX-001):
+  the inline line's figure first, else the override line's when it still
+  applies (002), else the market conversion for the posting date. No rate and
+  no stated figure refuses the posting before anything is written, as today.
+  The refusals of INV-SPLITFX-001 (b) apply unchanged: a figure on a line that
+  is not a transfer, a same-currency figure that differs, zero on one side only.
+- **INV-SCHEDSPLITFX-002 (a stored figure belongs to one pair and one amount).**
+  A received amount stored on an override line is stored with the currency
+  pair it was stated for (`transferTargetFromCurrency`, `transferTargetToCurrency`,
+  derived on the server from the two accounts, never accepted from the
+  request). At posting and on every read it applies only while the schedule's
+  account and the line's target still have those currencies and the line's
+  amount is the one it was stated against; otherwise it is ignored and the
+  line converts at the market rate. This is the rule the investment lines
+  already follow for `exchangeRateFromCurrency` / `exchangeRateToCurrency`.
+- **INV-SCHEDSPLITFX-003 (the occurrence says what it would credit).**
+  `OccurrenceTransferLine` gains `receivedAmount: number | null` and
+  `receivedCurrencyCode: string | null`: the figure that applies under 002, or
+  `null` when none is stated. A consumer never derives one from `amount`. This
+  extends INV-OCCURRENCE-003: every surface reads the line's received amount
+  from `ScheduledOccurrenceService`, not from the override JSON.
+
+Unchanged: the line `amount` stays in the schedule's currency and the lines
+still sum to the occurrence's total; `effectiveAmount` and
+`settlementAccountId` do not move; an auto-posted occurrence has no dialog and
+uses the override's figure when one applies, else the market rate.
+
+## 4. Truth table: what a cross-currency line credits at posting
+
+| Inline line states one | Override line states one | Override pair and amount still match | Market rate for the date | Credited |
+|---|---|---|---|---|
+| yes | any | any | any | the inline figure, implied rate stored |
+| no | yes | yes | any | the override figure, implied rate stored |
+| no | yes | no | yes | market conversion |
+| no | no | -- | yes | market conversion |
+| no | yes | no | no | refused, `transferRateUnavailable` |
+| no | no | -- | no | refused, `transferRateUnavailable` |
+
+A same-currency line ignores the table: both sides move the same amount, and a
+stated figure that differs is refused.
+
+## 5. Numerical examples
+
+Schedule in a CAD account, monthly, total -100.00: a transfer line of -40.00 to
+a USD account and a category line of -60.00. Market rate CAD to USD 0.73.
+
+| Case | Stated | Counterpart | Stored rate |
+|---|---|---|---|
+| Posted from the dialog, nothing typed | prefill 29.20 | +29.20 USD | 0.73 |
+| Posted from the dialog, 28.75 typed | 28.75 inline | +28.75 USD | 0.71875 |
+| Override states 28.75, auto-posted | 28.75 override | +28.75 USD | 0.71875 |
+| Override states 28.75, then the line is edited to -50.00 | none applies | +36.50 USD | 0.73 |
+| Override states 28.75, then the target becomes a EUR account | none applies | market CAD to EUR | market |
+| No rate for the date, nothing stated | -- | refused | -- |
+| No rate for the date, 28.75 typed | 28.75 inline | +28.75 USD | 0.71875 |
+
+## 6. Schema
+
+**Levels A and B need no DDL.** The inline figure is a request field. The
+override's lines are JSONB; the three new keys (`transferTargetAmount`,
+`transferTargetFromCurrency`, `transferTargetToCurrency`) are optional, so
+every stored override reads as "none stated" and no backfill is needed. The
+DTO bounds the figure as `CreateTransactionSplitDto.transferTargetAmount`
+does (`@IsMoneyAmount`, `@Min(0)`, the same maximum).
+
+**Level C, only if chosen**, is one migration with `database/schema.sql` in
+the same commit (checklist in `database/CLAUDE.md`):
+
+```sql
+ALTER TABLE scheduled_transaction_splits
+  ADD COLUMN IF NOT EXISTS transfer_target_amount NUMERIC(24, 8),
+  ADD COLUMN IF NOT EXISTS transfer_target_from_currency VARCHAR(3),
+  ADD COLUMN IF NOT EXISTS transfer_target_to_currency VARCHAR(3);
+ALTER TABLE scheduled_transaction_splits
+  ADD CONSTRAINT chk_scheduled_split_target_amount CHECK (
+    transfer_target_amount IS NULL
+    OR (kind = 'transfer' AND transfer_target_amount >= 0
+        AND transfer_target_from_currency IS NOT NULL
+        AND transfer_target_to_currency IS NOT NULL)
+  );
+```
+
+Nullable with no default, so existing rows mean "none stated"; the statements
+are written to the guard recipes in `docs/database-migrations.md` so the
+migration replays as a no-op on `schema.sql`. The table's RLS policy is by parent and is not
+touched. `ScheduledTransactionsService.update` deletes and recreates the split
+rows on every save, so the form resends the figure and `createSplits` writes
+it with the pair derived from the accounts; the backup column rules in
+`backend/src/backup/support-backup/support-backup-rules.ts` gain the three
+columns. Posting adds one row to the truth table, below the override and above
+the market rate, under the same pair-and-amount test.
+
+## 7. Surfaces (grep every consumer in the same commit)
+
+- **Post dialog**: `SplitEditor` with `crossCurrencyTransfers`; the pair is
+  prefilled by `useSplitTransferFxAutofill` for the posting date, from the
+  override's figure when one applies. Sends `transferTargetAmount` per line.
+- **Override editor**: the same pair; saves the figure into the override line.
+  `rekeyOverrideSplits` keeps it when a template save re-keys the lines.
+- **Schedule form**: unchanged under A and B (one amount per line, as today).
+- **Occurrence read model** (`GET /scheduled-transactions/occurrences`,
+  `findAll`): `transferLines` carry `receivedAmount` / `receivedCurrencyCode`.
+- **Balance forecast**: an account that only receives a cross-currency line
+  is charted by the line's `receivedAmount` when one applies. With none it
+  keeps today's `crossCurrencyTransfer` gap, whose message already names the
+  pair. Converting it at the latest rate instead is a separate change that
+  would also cover plain scheduled transfers; it is not proposed here.
+- **Budgets, AI forecast, upcoming bills, reminders**: read `amount` in the
+  schedule's currency and are unaffected; the LLM shape of an occurrence gains
+  the two fields so the assistant does not restate a market conversion as the
+  expected credit.
+- **AI action and MCP posting, auto-post cron, email receipt posting**: build
+  the post DTO without inline lines, so they take the override's figure or the
+  market rate through the same branch; no separate rule.
+- **Delegation**: `DelegateScheduledTransferMaskInterceptor` masks a transfer
+  line's target from a delegate who cannot see it; it must drop the received
+  figure and its currency with it.
+- **Undo**: undoing a posting removes the rows it created, so it needs no new
+  comparison; a test confirms the counterpart goes with it.
+
+## 8. Missing data
+
+No rate and nothing stated: the editor leaves the received field empty; the
+posting is refused with `transferRateUnavailable`, which names the pair
+(unchanged). A stated figure needs no rate. A stored figure that no
+longer applies is not an error: the editor shows the prefill for the current
+pair instead, and the read model reports `null`.
+
+## 9. Test matrix
+
+| Claim | Test |
+|---|---|
+| 001: inline figure credited, implied rate stored | integration, real PostgreSQL: post with an inline `transferTargetAmount`, assert counterpart amount, rate and both balances |
+| 001: refusal writes nothing | integration: no rate and nothing stated; the occurrence claim, the schedule cursor and both balances are unchanged |
+| 001: refusals of INV-SPLITFX-001 (b) on the post route | unit, DTO and service |
+| 002: override figure applies, and stops applying when the amount or pair moves | unit on the resolver; integration for the auto-post path |
+| 002: pair derived on the server, a request's pair ignored | unit, override DTO with `forbidNonWhitelisted` |
+| 002: a template save keeps an override's figure | unit on `rekeyOverrideSplits` |
+| 003: `transferLines` carry the applicable figure or `null` | unit on `ScheduledOccurrenceService` |
+| 003: the forecast uses it and keeps the gap without one | unit on `BalanceForecastService` |
+| Delegate mask drops the figure | unit on the interceptor |
+| Editors | `PostTransactionDialog` and `OverrideEditorDialog` component tests; one E2E case posting a typed received amount and reloading |
+
+## 10. Decisions needed
+
+1. **Levels.** A and B only (recommended, no migration), or also C (the
+   migration in section 6)?
+2. **Forecast.** Use a stated received amount for the receiving account and
+   keep the gap otherwise (recommended), or leave the forecast alone entirely?
+3. **Delivery.** One PR for the backend (post route, override, occurrence read
+   model) and one for the editors and documentation, each from a plan in
+   `docs/future-plans/` (recommended), or a single PR?
