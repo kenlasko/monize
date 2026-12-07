@@ -1509,7 +1509,9 @@ Statement           An override line's transferTargetAmount is stored beside
                     that pair; otherwise, and for a figure with no recorded
                     pair, it is ignored. A line a posting would refuse is
                     refused when the override is saved; a same-currency line
-                    stores no figure.
+                    stores no figure. The override editor saves only a figure
+                    the user typed or the override already held, never one it
+                    prefilled from a rate (transferTargetDerived).
 Source of truth     scheduled_transaction_overrides.splits (JSONB).
 Enforcement         stampOverrideReceivedAmounts inside the override's write
                     transaction, after lockOverrideTransferAccounts, on the
@@ -1527,7 +1529,9 @@ Required tests      scheduled-split-received-amount.spec.ts;
                     scheduled-transaction-override.service.spec.ts "a transfer
                     line's received amount"; scheduled-transaction-override.dto.spec.ts
                     "received amount"; the integration "pair is not the
-                    accounts' pair" case; splitSerialization.test.ts.
+                    accounts' pair" case; splitSerialization.test.ts;
+                    OverrideEditorDialog.crossCurrency.test.tsx "saves no
+                    figure for a prefill the user left alone".
 Status              enforced
 ```
 
@@ -1542,10 +1546,13 @@ Statement           An occurrence's transfer line carries receivedAmount and
                     account that only receives such a line by the stated figure
                     and keeps its crossCurrencyTransfer gap without one. A
                     delegate who cannot read the target account is sent neither
-                    the figure nor its pair.
+                    the figure nor its pair. The client's cash-flow forecast
+                    reads the figure from the override's splits and applies the
+                    same pair test, so the two forecasts agree.
 Source of truth     ScheduledOccurrenceService (INV-OCCURRENCE-003).
 Enforcement         effectiveTransferLines; BalanceForecastService and
                     deltaFor (accounts/balance-forecast.util.ts);
+                    statedLineCredit (frontend lib/forecast.ts);
                     DelegateScheduledTransferMaskInterceptor, which also walks
                     the overrides a schedule carries.
 Concurrency scope   --
@@ -1556,6 +1563,7 @@ Failure response    The fields are absent; the forecast reports the gap with
 Required tests      scheduled-occurrence.service.spec.ts "a transfer line's
                     stated received amount"; balance-forecast.service.spec.ts
                     "a line into an account in another currency";
+                    forecast.test.ts "a line stating what the target receives";
                     delegate-scheduled-transfer-mask.interceptor.spec.ts.
 Status              enforced
 ```

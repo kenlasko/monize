@@ -129,7 +129,8 @@ a USD account and a category line of -60.00. Market rate CAD to USD 0.73.
 | Posted from the dialog, nothing typed | prefill 29.20 | +29.20 USD | 0.73 |
 | Posted from the dialog, 28.75 typed | 28.75 inline | +28.75 USD | 0.71875 |
 | Override states 28.75, auto-posted | 28.75 override | +28.75 USD | 0.71875 |
-| Override states 28.75, posted from the dialog with the line changed to -50.00 and the field left as filled | prefill 36.50 | +36.50 USD | 0.73 |
+| Override states 28.75, posted from the dialog with the line changed to -50.00 | 28.75 inline (a stated figure is not re-priced when the amount moves; the user corrects it) | +28.75 USD | 0.575 |
+| Nothing stated, posted from the dialog with the line changed to -50.00 | prefill 36.50, re-derived | +36.50 USD | 0.73 |
 | Override states 28.75, then the target becomes a EUR account | none applies | market CAD to EUR | market |
 | No rate for the date, nothing stated | -- | refused | -- |
 | No rate for the date, 28.75 typed | 28.75 inline | +28.75 USD | 0.71875 |
@@ -172,16 +173,29 @@ the market rate, under the same pair-and-amount test.
 
 ## 7. Surfaces (grep every consumer in the same commit)
 
-- **Post dialog**: `SplitEditor` with `crossCurrencyTransfers`; the pair is
-  prefilled by `useSplitTransferFxAutofill` for the posting date, from the
-  override's figure when one applies. Sends `transferTargetAmount` per line.
-- **Override editor**: the same pair; saves the figure into the override line.
-  `rekeyOverrideSplits` keeps it when a template save re-keys the lines.
+- **Post dialog**: `SplitEditor` with `crossCurrencyTransfers`; the field
+  opens on the override's figure when one applies, else it is prefilled by
+  `useSplitTransferFxAutofill` for the posting date. Sends what the field
+  holds, prefill included: its date is the posting date, so the prefill is
+  what the posting converts to anyway. An emptied field is sent as `null`.
+- **Override editor**: the same pair, but it saves only a figure the user
+  typed or the override already stored (`occurrenceReceivedAmount` with
+  `statedOnly`); a prefill the user left alone (`transferTargetDerived`) is
+  saved as none. Saving the day's conversion would pin it for every later
+  posting of the occurrence, the standing rate section 2.1 rejects.
+  `rekeyOverrideSplits` keeps a stored figure when a template save re-keys
+  the lines.
 - **Schedule form**: unchanged under A and B (one amount per line, as today).
-- **Occurrence read model** (`GET /scheduled-transactions/occurrences`,
-  `findAll`): `transferLines` carry `receivedAmount` / `receivedCurrencyCode`.
-- **Balance forecast**: an account that only receives a cross-currency line
-  is charted by the line's `receivedAmount` when one applies. With none it
+- **Occurrence read model**: the server-side `ResolvedScheduledOccurrence`
+  carries `receivedAmount` / `receivedCurrencyCode` on its `transferLines`.
+  That shape is not sent to the client: the client reads the figure and its
+  pair from the override's `splits`, which `findAll` and the override routes
+  return, and applies the same pair test.
+- **Balance forecast**, on both sides: the server's `BalanceForecastService`
+  and the client's `frontend/src/lib/forecast.ts` (`statedLineCredit`, behind
+  the Bills page, the dashboard widget and the Post dialog's projected
+  balance). An account that only receives a cross-currency line
+  is charted by the line's stated figure when one applies. With none it
   keeps today's `crossCurrencyTransfer` gap, whose message already names the
   pair. Converting it at the latest rate instead is a separate change that
   would also cover plain scheduled transfers; it is not proposed here.
@@ -218,7 +232,9 @@ pair instead, and the read model reports `null`.
 | 003: `transferLines` carry the applicable figure or none | `scheduled-occurrence.service.spec.ts` "a transfer line's stated received amount" |
 | 003: the forecast uses it and keeps the gap without one | `balance-forecast.service.spec.ts` "a line into an account in another currency" |
 | 003: the delegate mask drops the figure | `delegate-scheduled-transfer-mask.interceptor.spec.ts` |
-| Editors load, show and send the figure | `splitSerialization.test.ts`; `PostTransactionDialog.crossCurrency.test.tsx`; `OverrideEditorDialog.crossCurrency.test.tsx` |
+| Editors load, show and send the figure; the override editor saves no prefill | `splitSerialization.test.ts`; `PostTransactionDialog.crossCurrency.test.tsx`; `OverrideEditorDialog.crossCurrency.test.tsx` |
+| 003: the client forecast charts a stated figure and withholds otherwise | `frontend/src/lib/forecast.test.ts` "a line stating what the target receives" |
+| An empty string is none on both routes | `post-scheduled-transaction.dto.spec.ts`; `scheduled-transaction-override.dto.spec.ts` |
 
 ## 10. Decisions (issue #2853, 2026-12-07)
 
