@@ -21,7 +21,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { budgetsApi } from '@/lib/budgets';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { getErrorMessage } from '@/lib/errors';
-import { STRATEGY_LABELS } from '@/components/budgets/utils/budget-labels';
+import { strategyLabel } from '@/components/budgets/utils/budget-labels';
 import { figuresUnknown } from '@/components/budgets/utils/line-completeness';
 import type {
   Budget,
@@ -314,7 +314,7 @@ function BudgetDetailContent() {
               onSelect={(id) => router.push(`/budgets/${id}`)}
             />
           }
-          subtitle={`${STRATEGY_LABELS[summary.budget.strategy] ?? summary.budget.strategy} budget - ${currencyCode}`}
+          subtitle={t('pages.detail.subtitle', { strategy: strategyLabel(t, summary.budget.strategy), currency: currencyCode })}
           help="budgets"
           actions={
             <div className="flex items-center gap-3">

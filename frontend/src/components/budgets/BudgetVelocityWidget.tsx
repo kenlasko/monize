@@ -102,7 +102,7 @@ function BudgetVelocityWidgetStandard({
             {t('velocity.dailyBurnRate')}
           </div>
           <div className="ui-bud-fig text-lg font-semibold text-gray-900 dark:text-gray-100">
-            {velocity.dailyBurnRate === null ? <UnknownAmount reason="displayFx" reasonText={missingRate} /> : <>{formatCurrency(velocity.dailyBurnRate)}/day</>}
+            {velocity.dailyBurnRate === null ? <UnknownAmount reason="displayFx" reasonText={missingRate} /> : <>{t('velocity.perDay', { amount: formatCurrency(velocity.dailyBurnRate) })}</>}
           </div>
         </div>
         <div>
@@ -116,7 +116,7 @@ function BudgetVelocityWidgetStandard({
             <UnknownAmount reasonText={withheldReason} />
           ) : (
             <div className="ui-bud-fig text-lg font-semibold text-green-600 dark:text-green-400">
-              {formatCurrency(velocity.safeDailySpend)}/day
+              {t('velocity.perDay', { amount: formatCurrency(velocity.safeDailySpend) })}
             </div>
           )}
         </div>

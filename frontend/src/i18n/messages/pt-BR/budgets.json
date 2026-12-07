@@ -211,7 +211,9 @@
       "under": "Abaixo do ritmo do orçamento",
       "on_track": "No rumo",
       "over": "Acima do ritmo do orçamento"
-    }
+    },
+    "perDay": "{amount}/dia",
+    "perDaySuffix": "/dia"
   },
   "wizard": {
     "steps": {
@@ -317,7 +319,13 @@
       "COMFORTABLE": "Confortável",
       "ON_TRACK": "No Rumo",
       "AGGRESSIVE": "Ambicioso"
-    }
+    },
+    "groupShort": {
+      "NEED": "N",
+      "WANT": "D",
+      "SAVING": "P"
+    },
+    "fixedBadge": "Fixo"
   },
   "wizardStrategy": {
     "title": "Configure Seu Orçamento",
@@ -420,7 +428,8 @@
     "toasts": {
       "created": "Orçamento criado com sucesso",
       "failed": "Falha ao criar orçamento"
-    }
+    },
+    "perMonth": "{amount}/mês"
   },
   "wizardBuckets": {
     "title": "Caixinhas",
@@ -582,7 +591,8 @@
         "deleteFailed": "Falha ao excluir orçamento",
         "loadFailed": "Falha ao carregar orçamento",
         "periodFailed": "Falha ao carregar período"
-      }
+      },
+      "subtitle": "Orçamento {strategy} - {currency}"
     },
     "edit": {
       "subtitlePrefix": "Editar: ",

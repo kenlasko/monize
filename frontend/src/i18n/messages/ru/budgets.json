@@ -211,7 +211,9 @@
       "under": "Ниже темпа бюджета",
       "on_track": "В рамках плана",
       "over": "Выше темпа бюджета"
-    }
+    },
+    "perDay": "{amount}/день",
+    "perDaySuffix": "/день"
   },
   "wizard": {
     "steps": {
@@ -317,7 +319,13 @@
       "COMFORTABLE": "Комфортный",
       "ON_TRACK": "В рамках плана",
       "AGGRESSIVE": "Агрессивный"
-    }
+    },
+    "groupShort": {
+      "NEED": "П",
+      "WANT": "Ж",
+      "SAVING": "С"
+    },
+    "fixedBadge": "Фикс."
   },
   "wizardStrategy": {
     "title": "Настройте ваш бюджет",
@@ -420,7 +428,8 @@
     "toasts": {
       "created": "Бюджет успешно создан",
       "failed": "Не удалось создать бюджет"
-    }
+    },
+    "perMonth": "{amount}/мес."
   },
   "wizardBuckets": {
     "title": "Конверты",
@@ -582,7 +591,8 @@
         "deleteFailed": "Не удалось удалить бюджет",
         "loadFailed": "Не удалось загрузить бюджет",
         "periodFailed": "Не удалось загрузить период"
-      }
+      },
+      "subtitle": "Бюджет «{strategy}» - {currency}"
     },
     "edit": {
       "subtitlePrefix": "Изменить: ",
