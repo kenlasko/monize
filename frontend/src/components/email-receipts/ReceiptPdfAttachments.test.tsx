@@ -10,7 +10,10 @@ vi.mock('@/lib/email-receipts-api', () => ({
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
-type Fields = Pick<EmailReceiptListItem, 'id' | 'displayState' | 'pdfCount' | 'attachmentsStatus' | 'attachmentsReason'>;
+type Fields = Pick<
+  EmailReceiptListItem,
+  'id' | 'displayState' | 'pdfCount' | 'attachmentsStatus' | 'attachmentsReason' | 'mailboxAttachPdfs'
+>;
 
 const receipt = (overrides: Partial<Fields> = {}): Fields => ({
   id: 'r-1',
@@ -18,6 +21,7 @@ const receipt = (overrides: Partial<Fields> = {}): Fields => ({
   pdfCount: 2,
   attachmentsStatus: null,
   attachmentsReason: null,
+  mailboxAttachPdfs: true,
   ...overrides,
 });
 
@@ -50,6 +54,33 @@ describe('ReceiptPdfAttachments', () => {
     expect(screen.queryByRole('button', { name: 'Attach again' })).not.toBeInTheDocument();
   });
 
+  it.each(['dismissed', 'expired', 'request_missing'] as const)(
+    'promises nothing for a %s proposal, which can no longer be approved',
+    (displayState) => {
+      const { container } = renderIt(receipt({ displayState }));
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
+
+  it('says the switch is off instead of waiting, when the mailbox attaches nothing', () => {
+    renderIt(receipt({ attachmentsStatus: 'pending', mailboxAttachPdfs: false }));
+    expect(screen.getByTestId('receipt-pdfs-status')).toHaveTextContent(/^Attaching PDFs is off for this mailbox/);
+  });
+
+  it('offers Attach again only while the email is approved and the switch is on', () => {
+    const { rerender } = renderIt(
+      receipt({ attachmentsStatus: 'failed', attachmentsReason: 'mailbox_unreachable', displayState: 'dismissed' }),
+    );
+    expect(screen.queryByRole('button', { name: 'Attach again' })).not.toBeInTheDocument();
+    rerender(
+      <ReceiptPdfAttachments
+        receipt={receipt({ attachmentsStatus: 'failed', attachmentsReason: 'mailbox_unreachable', mailboxAttachPdfs: false })}
+        onAttached={onAttached}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Attach again' })).not.toBeInTheDocument();
+  });
+
   it('waits for the mailbox once approved, whether the step has not run or is pending', () => {
     const { rerender } = renderIt(receipt());
     expect(screen.getByTestId('receipt-pdfs-status')).toHaveTextContent(/^Waiting for the mailbox: the email's 2 PDFs/);
@@ -75,9 +106,13 @@ describe('ReceiptPdfAttachments', () => {
     expect(screen.getByRole('button', { name: 'Attach again' })).toBeInTheDocument();
   });
 
-  it('names an outcome it has no wording for rather than hiding it', () => {
-    renderIt(receipt({ attachmentsStatus: 'failed', attachmentsReason: null }));
-    expect(screen.getByTestId('receipt-pdfs-status')).toHaveTextContent('Not every PDF was attached (failed).');
+  it.each([
+    ['partial', 'Not every PDF was attached.'],
+    ['unavailable', 'The PDFs could not be read again from the mailbox.'],
+    ['failed', 'The PDFs could not be attached.'],
+  ] as const)('words a %s outcome with no reason in translated copy, never the raw code', (status, text) => {
+    renderIt(receipt({ attachmentsStatus: status, attachmentsReason: null }));
+    expect(screen.getByTestId('receipt-pdfs-status')).toHaveTextContent(text);
   });
 
   it('runs Attach again and asks the dialog to reload', async () => {

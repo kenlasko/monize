@@ -1103,14 +1103,19 @@
       "heading": "PDF ekleri",
       "beforeApproval": "{count, plural, other {Bu e-postada # PDF var. Öneriyi onayladığınızda işleme eklenir.}}",
       "waiting": "{count, plural, other {Posta kutusu bekleniyor: e-postanın # PDF'i posta kutusunun bir sonraki kontrolünde işleme eklenir.}}",
+      "switchedOff": "Bu posta kutusu için PDF ekleme kapalı, bu yüzden e-postanın PDF'leri eklenmiyor. Eklemek için Posta kutusu sekmesinde PDF makbuzları onaydan sonra işleme ekle ayarını açın.",
       "attached": "{count, plural, other {E-postanın # PDF'i işleme eklendi.}}",
       "reasons": {
         "attachment_cap": "PDF'lerin hepsi eklenmedi: işlem zaten alabileceği kadar eke sahip. Eklerinden birini kaldırın, ardından Yeniden ekle'ye basın.",
         "part_rejected": "PDF'lerin hepsi eklenmedi: bir dosya 10 MB'tan büyüktü, PDF değildi veya e-postanın ilk okunduğu hâliyle artık eşleşmiyordu. Dosyayı e-postadan indirip işleme elle ekleyin.",
-        "message_gone": "E-posta artık posta kutusunda değil (silinmiş veya taşınmış), bu yüzden PDF'leri yeniden okunamadı. Bunları e-postadan indirip işleme elle ekleyin ya da e-postayı geri koyup Yeniden ekle'ye basın.",
+        "message_gone": "E-posta artık posta kutusu klasöründe değil (silinmiş veya taşınmış), bu yüzden PDF'leri yeniden okunamadı. E-postayı klasöre geri koyup Yeniden ekle'ye basın ya da e-posta başka bir yerde duruyorsa veya gönderen yeniden gönderebilirse PDF'lerini işleme elle ekleyin.",
         "mailbox_unreachable": "Birkaç denemeden sonra posta kutusuna ulaşılamadı, bu yüzden PDF'ler eklenmedi. Posta kutusunun bağlantısını kontrol edin, ardından Yeniden ekle'ye basın."
       },
-      "reasonUnknown": "PDF'lerin hepsi eklenmedi ({reason}).",
+      "statusFallback": {
+        "partial": "PDF'lerin hepsi eklenmedi.",
+        "unavailable": "PDF'ler posta kutusundan yeniden okunamadı.",
+        "failed": "PDF'ler eklenemedi."
+      },
       "attachAgain": "Yeniden ekle",
       "attachRan": "Posta kutusu yeniden okundu; sonucu bu e-posta gösteriyor.",
       "attachBusy": "Posta kutusu şu anda kontrol ediliyor; PDF'ler bu kontrol bittiğinde eklenir.",

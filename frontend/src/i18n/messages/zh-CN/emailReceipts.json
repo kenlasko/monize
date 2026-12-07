@@ -1103,14 +1103,19 @@
       "heading": "PDF 附件",
       "beforeApproval": "{count, plural, other {这封邮件带有 # 个 PDF。批准提议后会附加到交易。}}",
       "waiting": "{count, plural, other {正在等待邮箱：邮件的 # 个 PDF 将在下次检查邮箱时附加到交易。}}",
+      "switchedOff": "此邮箱已关闭 PDF 附加，因此邮件的 PDF 不会被附加。如需附加，请在“邮箱”选项卡中开启“批准后将 PDF 收据附加到交易”。",
       "attached": "{count, plural, other {邮件的 # 个 PDF 已附加到交易。}}",
       "reasons": {
         "attachment_cap": "并非所有 PDF 都已附加：该交易的附件已达上限。请删除其中一个附件，然后点击“重新附加”。",
         "part_rejected": "并非所有 PDF 都已附加：某个文件超过 10 MB、不是 PDF，或与首次读取时的邮件不再一致。请从邮件中下载它并手动附加到交易。",
-        "message_gone": "邮件已不在邮箱中（已删除或移动），因此无法重新读取其中的 PDF。请从邮件中下载并手动附加到交易，或将邮件放回原处后点击“重新附加”。",
+        "message_gone": "邮件已不在邮箱文件夹中（已删除或移动），因此无法重新读取其中的 PDF。请将其放回文件夹后点击“重新附加”；如果您在别处仍保留这封邮件，或发件人可以重新发送，也可以手动将其 PDF 附加到交易。",
         "mailbox_unreachable": "多次尝试后仍无法连接邮箱，因此 PDF 未附加。请检查邮箱的连接，然后点击“重新附加”。"
       },
-      "reasonUnknown": "并非所有 PDF 都已附加（{reason}）。",
+      "statusFallback": {
+        "partial": "并非所有 PDF 都已附加。",
+        "unavailable": "无法从邮箱重新读取 PDF。",
+        "failed": "无法附加 PDF。"
+      },
       "attachAgain": "重新附加",
       "attachRan": "已重新读取邮箱；这封邮件会显示结果。",
       "attachBusy": "正在检查邮箱；检查完成后会附加 PDF。",

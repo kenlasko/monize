@@ -1103,14 +1103,19 @@
       "heading": "PDF attachments",
       "beforeApproval": "{count, plural, one {This email carries # PDF. It is attached to the transaction once you approve the proposal.} other {This email carries # PDFs. They are attached to the transaction once you approve the proposal.}}",
       "waiting": "{count, plural, one {Waiting for the mailbox: the email's PDF is attached to the transaction at the next mailbox check.} other {Waiting for the mailbox: the email's # PDFs are attached to the transaction at the next mailbox check.}}",
+      "switchedOff": "Attaching PDFs is off for this mailbox, so the email's PDFs are not attached. Turn on Attach PDF receipts to the transaction after approval on the Mailbox tab to attach them.",
       "attached": "{count, plural, one {The email's PDF is attached to the transaction.} other {The email's # PDFs are attached to the transaction.}}",
       "reasons": {
         "attachment_cap": "Not every PDF was attached: the transaction already holds as many attachments as it can. Remove one of its attachments, then press Attach again.",
         "part_rejected": "Not every PDF was attached: a file was over 10 MB, was not a PDF, or no longer matched the email as it was first read. Download it from the email and attach it to the transaction by hand.",
-        "message_gone": "The email is no longer in the mailbox (deleted or moved), so its PDFs could not be read again. Download them from the email and attach them to the transaction by hand, or put the email back and press Attach again.",
+        "message_gone": "The email is no longer in the mailbox folder (deleted or moved), so its PDFs could not be read again. Put it back in the folder and press Attach again, or, if you still have it elsewhere or the sender can resend it, attach its PDFs to the transaction by hand.",
         "mailbox_unreachable": "The mailbox could not be reached after several attempts, so the PDFs were not attached. Check the mailbox's connection, then press Attach again."
       },
-      "reasonUnknown": "Not every PDF was attached ({reason}).",
+      "statusFallback": {
+        "partial": "Not every PDF was attached.",
+        "unavailable": "The PDFs could not be read again from the mailbox.",
+        "failed": "The PDFs could not be attached."
+      },
       "attachAgain": "Attach again",
       "attachRan": "The mailbox was read again; this email shows the outcome.",
       "attachBusy": "The mailbox is being checked right now; the PDFs are attached when that check finishes.",

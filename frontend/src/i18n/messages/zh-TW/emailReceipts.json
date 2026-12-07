@@ -1103,14 +1103,19 @@
       "heading": "PDF 附件",
       "beforeApproval": "{count, plural, other {這封郵件附有 # 個 PDF。核准提議後會附加到交易。}}",
       "waiting": "{count, plural, other {正在等待信箱：郵件的 # 個 PDF 將在下次檢查信箱時附加到交易。}}",
+      "switchedOff": "此信箱已關閉 PDF 附加，因此郵件的 PDF 不會被附加。如需附加，請在「信箱」分頁中開啟「核准後將 PDF 收據附加到交易」。",
       "attached": "{count, plural, other {郵件的 # 個 PDF 已附加到交易。}}",
       "reasons": {
         "attachment_cap": "並非所有 PDF 都已附加：此交易的附件已達上限。請刪除其中一個附件，然後按「重新附加」。",
         "part_rejected": "並非所有 PDF 都已附加：某個檔案超過 10 MB、不是 PDF，或與首次讀取時的郵件不再一致。請從郵件下載並手動附加到交易。",
-        "message_gone": "郵件已不在信箱中（已刪除或移動），因此無法重新讀取其中的 PDF。請從郵件下載並手動附加到交易，或將郵件放回原處後按「重新附加」。",
+        "message_gone": "郵件已不在信箱資料夾中（已刪除或移動），因此無法重新讀取其中的 PDF。請將其放回資料夾後按「重新附加」；如果您在別處仍保留這封郵件，或寄件人可以重新寄送，也可以手動將其 PDF 附加到交易。",
         "mailbox_unreachable": "多次嘗試後仍無法連線到信箱，因此 PDF 未附加。請檢查信箱的連線，然後按「重新附加」。"
       },
-      "reasonUnknown": "並非所有 PDF 都已附加（{reason}）。",
+      "statusFallback": {
+        "partial": "並非所有 PDF 都已附加。",
+        "unavailable": "無法從信箱重新讀取 PDF。",
+        "failed": "無法附加 PDF。"
+      },
       "attachAgain": "重新附加",
       "attachRan": "已重新讀取信箱；這封郵件會顯示結果。",
       "attachBusy": "正在檢查信箱；檢查完成後會附加 PDF。",

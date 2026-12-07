@@ -1103,14 +1103,19 @@
       "heading": "PDF-Anhänge",
       "beforeApproval": "{count, plural, one {Diese E-Mail enthält # PDF. Es wird an die Buchung angehängt, sobald Sie den Vorschlag genehmigen.} other {Diese E-Mail enthält # PDFs. Sie werden an die Buchung angehängt, sobald Sie den Vorschlag genehmigen.}}",
       "waiting": "{count, plural, one {Warten auf das Postfach: Das PDF der E-Mail wird bei der nächsten Abfrage des Postfachs an die Buchung angehängt.} other {Warten auf das Postfach: Die # PDFs der E-Mail werden bei der nächsten Abfrage des Postfachs an die Buchung angehängt.}}",
+      "switchedOff": "Das Anhängen von PDFs ist für dieses Postfach ausgeschaltet, daher werden die PDFs der E-Mail nicht angehängt. Schalten Sie auf der Registerkarte Postfach PDF-Belege nach der Genehmigung an die Buchung anhängen ein, um sie anzuhängen.",
       "attached": "{count, plural, one {Das PDF der E-Mail ist an die Buchung angehängt.} other {Die # PDFs der E-Mail sind an die Buchung angehängt.}}",
       "reasons": {
         "attachment_cap": "Nicht alle PDFs wurden angehängt: Die Buchung hat bereits so viele Anhänge, wie sie aufnehmen kann. Entfernen Sie einen ihrer Anhänge und klicken Sie dann auf Erneut anhängen.",
         "part_rejected": "Nicht alle PDFs wurden angehängt: Eine Datei war größer als 10 MB, war kein PDF oder stimmte nicht mehr mit der E-Mail überein, wie sie zuerst gelesen wurde. Laden Sie sie aus der E-Mail herunter und hängen Sie sie von Hand an die Buchung an.",
-        "message_gone": "Die E-Mail ist nicht mehr im Postfach (gelöscht oder verschoben), daher konnten ihre PDFs nicht erneut gelesen werden. Laden Sie sie aus der E-Mail herunter und hängen Sie sie von Hand an die Buchung an, oder legen Sie die E-Mail zurück und klicken Sie auf Erneut anhängen.",
+        "message_gone": "Die E-Mail ist nicht mehr im Postfachordner (gelöscht oder verschoben), daher konnten ihre PDFs nicht erneut gelesen werden. Legen Sie sie zurück in den Ordner und klicken Sie auf Erneut anhängen, oder hängen Sie ihre PDFs von Hand an die Buchung an, wenn Sie die E-Mail noch anderswo haben oder der Absender sie erneut senden kann.",
         "mailbox_unreachable": "Das Postfach war nach mehreren Versuchen nicht erreichbar, daher wurden die PDFs nicht angehängt. Prüfen Sie die Verbindung des Postfachs und klicken Sie dann auf Erneut anhängen."
       },
-      "reasonUnknown": "Nicht alle PDFs wurden angehängt ({reason}).",
+      "statusFallback": {
+        "partial": "Nicht alle PDFs wurden angehängt.",
+        "unavailable": "Die PDFs konnten nicht erneut aus dem Postfach gelesen werden.",
+        "failed": "Die PDFs konnten nicht angehängt werden."
+      },
       "attachAgain": "Erneut anhängen",
       "attachRan": "Das Postfach wurde erneut gelesen; diese E-Mail zeigt das Ergebnis.",
       "attachBusy": "Das Postfach wird gerade abgefragt; die PDFs werden angehängt, sobald diese Abfrage fertig ist.",

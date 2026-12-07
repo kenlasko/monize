@@ -1103,14 +1103,19 @@
       "heading": "Załączniki PDF",
       "beforeApproval": "{count, plural, one {Ten e-mail zawiera # plik PDF. Zostanie dołączony do transakcji po zatwierdzeniu propozycji.} few {Ten e-mail zawiera # pliki PDF. Zostaną dołączone do transakcji po zatwierdzeniu propozycji.} many {Ten e-mail zawiera # plików PDF. Zostaną dołączone do transakcji po zatwierdzeniu propozycji.} other {Ten e-mail zawiera # pliku PDF. Zostaną dołączone do transakcji po zatwierdzeniu propozycji.}}",
       "waiting": "{count, plural, one {Oczekiwanie na skrzynkę: plik PDF z e-maila zostanie dołączony do transakcji przy następnym sprawdzeniu skrzynki.} few {Oczekiwanie na skrzynkę: # pliki PDF z e-maila zostaną dołączone do transakcji przy następnym sprawdzeniu skrzynki.} many {Oczekiwanie na skrzynkę: # plików PDF z e-maila zostanie dołączonych do transakcji przy następnym sprawdzeniu skrzynki.} other {Oczekiwanie na skrzynkę: # pliku PDF z e-maila zostanie dołączone do transakcji przy następnym sprawdzeniu skrzynki.}}",
+      "switchedOff": "Dołączanie plików PDF jest wyłączone dla tej skrzynki, więc pliki PDF z e-maila nie są dołączane. Aby je dołączyć, włącz Dołączaj paragony PDF do transakcji po zatwierdzeniu na karcie Skrzynka pocztowa.",
       "attached": "{count, plural, one {Plik PDF z e-maila jest dołączony do transakcji.} few {# pliki PDF z e-maila są dołączone do transakcji.} many {# plików PDF z e-maila jest dołączonych do transakcji.} other {# pliku PDF z e-maila jest dołączone do transakcji.}}",
       "reasons": {
         "attachment_cap": "Nie dołączono wszystkich plików PDF: transakcja ma już tyle załączników, ile może pomieścić. Usuń jeden z jej załączników, a następnie kliknij Dołącz ponownie.",
         "part_rejected": "Nie dołączono wszystkich plików PDF: plik był większy niż 10 MB, nie był plikiem PDF lub nie zgadzał się już z e-mailem odczytanym za pierwszym razem. Pobierz go z e-maila i dołącz ręcznie do transakcji.",
-        "message_gone": "E-maila nie ma już w skrzynce (usunięty lub przeniesiony), więc nie udało się ponownie odczytać jego plików PDF. Pobierz je z e-maila i dołącz ręcznie do transakcji albo przywróć e-mail i kliknij Dołącz ponownie.",
+        "message_gone": "E-maila nie ma już w folderze skrzynki (usunięty lub przeniesiony), więc nie udało się ponownie odczytać jego plików PDF. Przenieś go z powrotem do folderu i kliknij Dołącz ponownie albo, jeśli masz go jeszcze gdzie indziej lub nadawca może go wysłać ponownie, dołącz jego pliki PDF ręcznie do transakcji.",
         "mailbox_unreachable": "Po kilku próbach nie udało się połączyć ze skrzynką, więc pliki PDF nie zostały dołączone. Sprawdź połączenie skrzynki, a następnie kliknij Dołącz ponownie."
       },
-      "reasonUnknown": "Nie dołączono wszystkich plików PDF ({reason}).",
+      "statusFallback": {
+        "partial": "Nie dołączono wszystkich plików PDF.",
+        "unavailable": "Nie udało się ponownie odczytać plików PDF ze skrzynki.",
+        "failed": "Nie udało się dołączyć plików PDF."
+      },
       "attachAgain": "Dołącz ponownie",
       "attachRan": "Skrzynka została odczytana ponownie; ten e-mail pokazuje wynik.",
       "attachBusy": "Skrzynka jest właśnie sprawdzana; pliki PDF zostaną dołączone po zakończeniu tego sprawdzania.",

@@ -1103,14 +1103,19 @@
       "heading": "Anexos em PDF",
       "beforeApproval": "{count, plural, one {Este e-mail traz # PDF. Ele é anexado à transação quando você aprovar a proposta.} other {Este e-mail traz # PDFs. Eles são anexados à transação quando você aprovar a proposta.}}",
       "waiting": "{count, plural, one {Aguardando a caixa de correio: o PDF do e-mail é anexado à transação na próxima verificação da caixa.} other {Aguardando a caixa de correio: os # PDFs do e-mail são anexados à transação na próxima verificação da caixa.}}",
+      "switchedOff": "Anexar PDFs está desativado para esta caixa de correio, então os PDFs do e-mail não são anexados. Ative Anexar os recibos em PDF à transação após a aprovação na aba Caixa de e-mail para anexá-los.",
       "attached": "{count, plural, one {O PDF do e-mail está anexado à transação.} other {Os # PDFs do e-mail estão anexados à transação.}}",
       "reasons": {
         "attachment_cap": "Nem todos os PDFs foram anexados: a transação já tem o máximo de anexos que comporta. Remova um dos anexos e clique em Anexar de novo.",
         "part_rejected": "Nem todos os PDFs foram anexados: um arquivo tinha mais de 10 MB, não era um PDF ou não correspondia mais ao e-mail como foi lido da primeira vez. Baixe-o do e-mail e anexe-o manualmente à transação.",
-        "message_gone": "O e-mail não está mais na caixa de correio (excluído ou movido), então os PDFs não puderam ser lidos de novo. Baixe-os do e-mail e anexe-os manualmente à transação, ou coloque o e-mail de volta e clique em Anexar de novo.",
+        "message_gone": "O e-mail não está mais na pasta da caixa de correio (excluído ou movido), então os PDFs não puderam ser lidos de novo. Coloque-o de volta na pasta e clique em Anexar de novo ou, se você ainda o tiver em outro lugar ou o remetente puder reenviá-lo, anexe os PDFs manualmente à transação.",
         "mailbox_unreachable": "Não foi possível acessar a caixa de correio após várias tentativas, então os PDFs não foram anexados. Verifique a conexão da caixa de correio e clique em Anexar de novo."
       },
-      "reasonUnknown": "Nem todos os PDFs foram anexados ({reason}).",
+      "statusFallback": {
+        "partial": "Nem todos os PDFs foram anexados.",
+        "unavailable": "Não foi possível ler os PDFs de novo na caixa de correio.",
+        "failed": "Não foi possível anexar os PDFs."
+      },
       "attachAgain": "Anexar de novo",
       "attachRan": "A caixa de correio foi lida de novo; este e-mail mostra o resultado.",
       "attachBusy": "A caixa de correio está sendo verificada agora; os PDFs são anexados quando essa verificação terminar.",

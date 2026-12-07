@@ -179,6 +179,11 @@ export interface EmailReceiptListItem {
   attachmentsStatus: EmailReceiptAttachmentsStatus | null;
   /** Why it ended `partial`, `unavailable` or `failed`; else null. */
   attachmentsReason: EmailReceiptAttachmentsReason | null;
+  /**
+   * Whether the email's mailbox has "Attach PDF receipts" on. While it is off
+   * no attach step runs, so a due email is not waiting for the next check.
+   */
+  mailboxAttachPdfs: boolean;
   createdAt: string;
 }
 

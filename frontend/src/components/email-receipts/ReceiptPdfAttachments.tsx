@@ -6,14 +6,21 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { emailReceiptsApi } from '@/lib/email-receipts-api';
 import { getErrorMessage } from '@/lib/errors';
-import type { EmailReceiptListItem } from '@/types/email-receipts';
+import type {
+  EmailReceiptAttachmentsStatus,
+  EmailReceiptDisplayState,
+  EmailReceiptListItem,
+} from '@/types/email-receipts';
 
 /** The outcomes "Attach again" resets; `pending` and `attached` are not offered it. */
-const RETRYABLE = new Set(['partial', 'unavailable', 'failed']);
+const RETRYABLE: ReadonlySet<EmailReceiptAttachmentsStatus> = new Set(['partial', 'unavailable', 'failed']);
+
+/** The request states that can still end in an approval; a dismissed or expired one cannot. */
+const AWAITING_APPROVAL: ReadonlySet<EmailReceiptDisplayState> = new Set(['proposed', 'pending_ai']);
 
 type ReceiptPdfFields = Pick<
   EmailReceiptListItem,
-  'id' | 'displayState' | 'pdfCount' | 'attachmentsStatus' | 'attachmentsReason'
+  'id' | 'displayState' | 'pdfCount' | 'attachmentsStatus' | 'attachmentsReason' | 'mailboxAttachPdfs'
 >;
 
 interface ReceiptPdfAttachmentsProps {
@@ -30,7 +37,11 @@ interface ReceiptPdfAttachmentsProps {
  *
  * Nothing renders for an email whose manifest was not recorded (`pdfCount`
  * null: an archive import, a mailbox with the switch off, an email stored
- * before the feature) or that carries no PDF: there is nothing to attach.
+ * before the feature), that carries no PDF, or whose proposal can no longer be
+ * approved (dismissed, expired): there is nothing to attach, and saying the
+ * PDFs will be attached would promise what cannot happen. While the mailbox's
+ * switch is off no attach step runs, so the email says that instead of
+ * "waiting", and "Attach again" (which needs the step) is not offered.
  */
 export function ReceiptPdfAttachments({ receipt, onAttached }: ReceiptPdfAttachmentsProps) {
   const t = useTranslations('emailReceipts.detail.pdfs');
@@ -43,18 +54,24 @@ export function ReceiptPdfAttachments({ receipt, onAttached }: ReceiptPdfAttachm
   const status = receipt.attachmentsStatus ?? null;
   const reason = receipt.attachmentsReason ?? null;
   const applied = receipt.displayState === 'applied';
+  // Absent (an older server) reads as on: that server had no switch.
+  const switchedOn = receipt.mailboxAttachPdfs !== false;
+  const retryable = status !== null && RETRYABLE.has(status);
 
   let message: string;
   if (status === 'attached') {
     message = t('attached', { count });
-  } else if (status !== null && RETRYABLE.has(status)) {
+  } else if (retryable) {
     const reasonKey = reason === null ? null : `reasons.${reason}`;
-    message = reasonKey !== null && t.has(reasonKey) ? t(reasonKey) : t('reasonUnknown', { reason: reason ?? status });
+    message = reasonKey !== null && t.has(reasonKey) ? t(reasonKey) : t(`statusFallback.${status}`);
   } else if (status === 'pending' || applied) {
-    message = t('waiting', { count });
-  } else {
+    message = switchedOn ? t('waiting', { count }) : t('switchedOff');
+  } else if (receipt.displayState !== null && AWAITING_APPROVAL.has(receipt.displayState)) {
     message = t('beforeApproval', { count });
+  } else {
+    return null;
   }
+  const canRetry = retryable && applied && switchedOn;
 
   const handleAttachAgain = async () => {
     setBusy(true);
@@ -79,7 +96,7 @@ export function ReceiptPdfAttachments({ receipt, onAttached }: ReceiptPdfAttachm
         <p className="min-w-0 text-gray-700 dark:text-gray-300" data-testid="receipt-pdfs-status">
           {message}
         </p>
-        {status !== null && RETRYABLE.has(status) && (
+        {canRetry && (
           <Button variant="outline" size="sm" isLoading={busy} disabled={busy} onClick={() => void handleAttachAgain()}>
             {t('attachAgain')}
           </Button>

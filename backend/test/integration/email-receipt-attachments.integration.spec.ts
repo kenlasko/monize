@@ -14,6 +14,7 @@ import { JobClaimModule } from "@/common/jobs/job-claim.module";
 import { withUserContext } from "@/common/db/with-context";
 import { EncryptionService } from "@/common/encryption/encryption.service";
 import { ReceiptPdfAttachService } from "@/email-receipts/attach/receipt-pdf-attach.service";
+import { EmailReceiptsService } from "@/email-receipts/receipts/email-receipts.service";
 import { EmailReceiptsModule } from "@/email-receipts/email-receipts.module";
 import {
   ImapMailboxClient,
@@ -94,6 +95,7 @@ describe("email receipt PDF attachments (integration)", () => {
   let db: DataSource;
   let attach: ReceiptPdfAttachService;
   let attachments: AttachmentsService;
+  let receipts: EmailReceiptsService;
   let imap: ImapMailboxClient;
   let encryption: EncryptionService;
 
@@ -231,6 +233,7 @@ describe("email receipt PDF attachments (integration)", () => {
     db = harness.owner;
     attach = module.get(ReceiptPdfAttachService);
     attachments = module.get(AttachmentsService);
+    receipts = module.get(EmailReceiptsService);
     imap = module.get(ImapMailboxClient);
     encryption = module.get(EncryptionService);
     source = orderMail();
@@ -305,6 +308,21 @@ describe("email receipt PDF attachments (integration)", () => {
       { receiptId, subject: "Your order 123" },
       { receiptId, subject: "Your order 123" },
     ]);
+
+    // The email's own view answers the outcome and the mailbox's switch.
+    const shown = await asAlice(() => receipts.get(aliceId, receiptId));
+    expect(shown).toMatchObject({
+      pdfCount: 2,
+      attachmentsStatus: "attached",
+      attachmentsReason: null,
+      mailboxAttachPdfs: true,
+    });
+    await db.query(
+      "UPDATE email_receipt_mailboxes SET attach_pdfs = false WHERE id = $1",
+      [mailboxId],
+    );
+    const [item] = await asAlice(() => receipts.list(aliceId, {}));
+    expect(item).toMatchObject({ id: receiptId, mailboxAttachPdfs: false });
   });
 
   it("a rerun after a crash before the outcome was recorded writes nothing twice", async () => {

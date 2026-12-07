@@ -1103,14 +1103,19 @@
       "heading": "Anexos PDF",
       "beforeApproval": "{count, plural, one {Este email contém # PDF. É anexado à transação quando aprovar a proposta.} other {Este email contém # PDF. São anexados à transação quando aprovar a proposta.}}",
       "waiting": "{count, plural, one {A aguardar a caixa de correio: o PDF do email é anexado à transação na próxima verificação da caixa de correio.} other {A aguardar a caixa de correio: os # PDF do email são anexados à transação na próxima verificação da caixa de correio.}}",
+      "switchedOff": "Anexar PDF está desativado para esta caixa de correio, pelo que os PDF do email não são anexados. Ative Anexar os recibos PDF à transação após a aprovação no separador Caixa de correio para os anexar.",
       "attached": "{count, plural, one {O PDF do email está anexado à transação.} other {Os # PDF do email estão anexados à transação.}}",
       "reasons": {
         "attachment_cap": "Nem todos os PDF foram anexados: a transação já tem tantos anexos quantos consegue conter. Remova um dos anexos e prima Anexar novamente.",
         "part_rejected": "Nem todos os PDF foram anexados: um ficheiro tinha mais de 10 MB, não era um PDF ou já não correspondia ao email tal como foi lido da primeira vez. Transfira-o do email e anexe-o manualmente à transação.",
-        "message_gone": "O email já não está na caixa de correio (eliminado ou movido), pelo que os PDF não puderam ser lidos novamente. Transfira-os do email e anexe-os manualmente à transação, ou reponha o email e prima Anexar novamente.",
+        "message_gone": "O email já não está na pasta da caixa de correio (eliminado ou movido), pelo que os PDF não puderam ser lidos novamente. Reponha-o na pasta e prima Anexar novamente ou, se ainda o tiver noutro sítio ou o remetente o puder reenviar, anexe os PDF manualmente à transação.",
         "mailbox_unreachable": "Não foi possível aceder à caixa de correio após várias tentativas, pelo que os PDF não foram anexados. Verifique a ligação da caixa de correio e prima Anexar novamente."
       },
-      "reasonUnknown": "Nem todos os PDF foram anexados ({reason}).",
+      "statusFallback": {
+        "partial": "Nem todos os PDF foram anexados.",
+        "unavailable": "Não foi possível ler novamente os PDF da caixa de correio.",
+        "failed": "Não foi possível anexar os PDF."
+      },
       "attachAgain": "Anexar novamente",
       "attachRan": "A caixa de correio foi lida novamente; este email mostra o resultado.",
       "attachBusy": "A caixa de correio está a ser verificada neste momento; os PDF são anexados quando essa verificação terminar.",

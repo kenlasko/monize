@@ -179,6 +179,7 @@ interface ItemRow {
   pdf_count?: number | null;
   attachments_status?: EmailReceiptListItem["attachmentsStatus"];
   attachments_reason?: EmailReceiptListItem["attachmentsReason"];
+  mailbox_attach_pdfs?: boolean | null;
 }
 
 interface DetailRow extends ItemRow {
@@ -213,7 +214,9 @@ const ITEM_COLUMNS = `r.id, r.from_address, r.from_domain, r.subject, r.received
        its.currency_code AS inv_currency,
        CASE WHEN jsonb_typeof(r.pdf_parts) = 'array'
             THEN jsonb_array_length(r.pdf_parts) END AS pdf_count,
-       r.attachments_status, r.attachments_reason`;
+       r.attachments_status, r.attachments_reason,
+       (SELECT rmb.attach_pdfs FROM email_receipt_mailboxes rmb
+         WHERE rmb.id = r.mailbox_id AND rmb.user_id = r.user_id) AS mailbox_attach_pdfs`;
 
 const ITEM_JOINS = `FROM email_receipts r
        LEFT JOIN email_receipt_parsers p
@@ -287,6 +290,7 @@ function toListItem(row: ItemRow): EmailReceiptListItem {
         : Number(row.pdf_count),
     attachmentsStatus: row.attachments_status ?? null,
     attachmentsReason: row.attachments_reason ?? null,
+    mailboxAttachPdfs: row.mailbox_attach_pdfs === true,
     createdAt: iso(row.created_at),
   };
 }

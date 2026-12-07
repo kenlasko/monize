@@ -1103,14 +1103,19 @@
       "heading": "Pdf-bijlagen",
       "beforeApproval": "{count, plural, one {Deze e-mail bevat # pdf. Die wordt aan de transactie toegevoegd zodra u het voorstel goedkeurt.} other {Deze e-mail bevat # pdf's. Die worden aan de transactie toegevoegd zodra u het voorstel goedkeurt.}}",
       "waiting": "{count, plural, one {Wachten op de mailbox: de pdf van de e-mail wordt bij de volgende controle van de mailbox aan de transactie toegevoegd.} other {Wachten op de mailbox: de # pdf's van de e-mail worden bij de volgende controle van de mailbox aan de transactie toegevoegd.}}",
+      "switchedOff": "Pdf's toevoegen staat uit voor deze mailbox, dus de pdf's van de e-mail worden niet toegevoegd. Zet PDF-bonnen na goedkeuring aan de transactie toevoegen aan op het tabblad Mailbox om ze toe te voegen.",
       "attached": "{count, plural, one {De pdf van de e-mail is aan de transactie toegevoegd.} other {De # pdf's van de e-mail zijn aan de transactie toegevoegd.}}",
       "reasons": {
         "attachment_cap": "Niet elke pdf is toegevoegd: de transactie heeft al zoveel bijlagen als ze kan bevatten. Verwijder een van de bijlagen en klik daarna op Opnieuw toevoegen.",
         "part_rejected": "Niet elke pdf is toegevoegd: een bestand was groter dan 10 MB, was geen pdf of kwam niet meer overeen met de e-mail zoals die eerst werd gelezen. Download het uit de e-mail en voeg het zelf aan de transactie toe.",
-        "message_gone": "De e-mail staat niet meer in de mailbox (verwijderd of verplaatst), dus de pdf's konden niet opnieuw worden gelezen. Download ze uit de e-mail en voeg ze zelf aan de transactie toe, of zet de e-mail terug en klik op Opnieuw toevoegen.",
+        "message_gone": "De e-mail staat niet meer in de map van de mailbox (verwijderd of verplaatst), dus de pdf's konden niet opnieuw worden gelezen. Zet hem terug in de map en klik op Opnieuw toevoegen, of voeg de pdf's zelf aan de transactie toe als u de e-mail nog ergens anders hebt of de afzender hem opnieuw kan sturen.",
         "mailbox_unreachable": "De mailbox was na meerdere pogingen niet bereikbaar, dus de pdf's zijn niet toegevoegd. Controleer de verbinding van de mailbox en klik daarna op Opnieuw toevoegen."
       },
-      "reasonUnknown": "Niet elke pdf is toegevoegd ({reason}).",
+      "statusFallback": {
+        "partial": "Niet elke pdf is toegevoegd.",
+        "unavailable": "De pdf's konden niet opnieuw uit de mailbox worden gelezen.",
+        "failed": "De pdf's konden niet worden toegevoegd."
+      },
       "attachAgain": "Opnieuw toevoegen",
       "attachRan": "De mailbox is opnieuw gelezen; deze e-mail toont het resultaat.",
       "attachBusy": "De mailbox wordt nu gecontroleerd; de pdf's worden toegevoegd zodra die controle klaar is.",

@@ -88,7 +88,7 @@ Each row's actions depend on its state: **Approve** a proposal from here, **Choo
 | The email is no longer in the mailbox | Download the PDFs from the email wherever you kept it and attach them by hand, or put the email back in the folder and **Attach again**. |
 | The mailbox could not be reached after several attempts | Check the mailbox's connection (the **Last error** on the **Mailbox** tab), then **Attach again**. |
 
-Emails read before this feature, emails from **Import archived emails** and emails read while **Attach PDF receipts to the transaction after approval** is off are not attached. A trade confirmation's PDFs are not attached either: an investment transaction takes no attachment.
+Emails read before this feature, emails from **Import archived emails** and emails read while **Attach PDF receipts to the transaction after approval** is off are not attached. While that switch is off, nothing is attached at all, and an approved email says so instead of waiting. A trade confirmation's PDFs are not attached either: an investment transaction takes no attachment.
 
 ![An email's details: the Best Buy order read by its profile, matched by amount and payee to the bank transaction, with the items and the categories it proposes](images/email-receipts-email-detail.png)
 

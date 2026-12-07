@@ -1103,14 +1103,19 @@
       "heading": "Lampiran PDF",
       "beforeApproval": "{count, plural, other {Email ini membawa # PDF. PDF dilampirkan ke transaksi setelah Anda menyetujui usulannya.}}",
       "waiting": "{count, plural, other {Menunggu kotak surat: # PDF dari email ini dilampirkan ke transaksi pada pemeriksaan kotak surat berikutnya.}}",
+      "switchedOff": "Melampirkan PDF dinonaktifkan untuk kotak surat ini, jadi PDF email tidak dilampirkan. Aktifkan Lampirkan struk PDF ke transaksi setelah disetujui di tab Kotak surel untuk melampirkannya.",
       "attached": "{count, plural, other {# PDF dari email ini sudah dilampirkan ke transaksi.}}",
       "reasons": {
         "attachment_cap": "Tidak semua PDF dilampirkan: transaksi sudah memiliki lampiran sebanyak yang dapat ditampungnya. Hapus salah satu lampirannya, lalu tekan Lampirkan lagi.",
         "part_rejected": "Tidak semua PDF dilampirkan: sebuah file lebih dari 10 MB, bukan PDF, atau tidak lagi cocok dengan email seperti saat pertama dibaca. Unduh dari email dan lampirkan ke transaksi secara manual.",
-        "message_gone": "Email tidak lagi ada di kotak surat (dihapus atau dipindahkan), jadi PDF-nya tidak dapat dibaca lagi. Unduh dari email dan lampirkan ke transaksi secara manual, atau kembalikan email itu dan tekan Lampirkan lagi.",
+        "message_gone": "Email tidak lagi ada di folder kotak surat (dihapus atau dipindahkan), jadi PDF-nya tidak dapat dibaca lagi. Kembalikan ke folder dan tekan Lampirkan lagi, atau, jika Anda masih menyimpannya di tempat lain atau pengirim dapat mengirimnya ulang, lampirkan PDF-nya ke transaksi secara manual.",
         "mailbox_unreachable": "Kotak surat tidak dapat dijangkau setelah beberapa percobaan, jadi PDF tidak dilampirkan. Periksa koneksi kotak surat, lalu tekan Lampirkan lagi."
       },
-      "reasonUnknown": "Tidak semua PDF dilampirkan ({reason}).",
+      "statusFallback": {
+        "partial": "Tidak semua PDF dilampirkan.",
+        "unavailable": "PDF tidak dapat dibaca lagi dari kotak surat.",
+        "failed": "PDF tidak dapat dilampirkan."
+      },
       "attachAgain": "Lampirkan lagi",
       "attachRan": "Kotak surat telah dibaca lagi; email ini menampilkan hasilnya.",
       "attachBusy": "Kotak surat sedang diperiksa; PDF dilampirkan setelah pemeriksaan itu selesai.",

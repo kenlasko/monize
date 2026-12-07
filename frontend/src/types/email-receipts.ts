@@ -437,6 +437,8 @@ export interface EmailReceiptListItem {
   attachmentsStatus?: EmailReceiptAttachmentsStatus | null;
   /** Why it ended `partial`, `unavailable` or `failed`; else null. */
   attachmentsReason?: EmailReceiptAttachmentsReason | null;
+  /** Whether the email's mailbox has "Attach PDF receipts" on; while it is off nothing is attached. */
+  mailboxAttachPdfs?: boolean;
   createdAt: string;
 }
 

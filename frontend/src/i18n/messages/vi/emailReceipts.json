@@ -1103,14 +1103,19 @@
       "heading": "Tệp PDF đính kèm",
       "beforeApproval": "{count, plural, other {Email này có # tệp PDF. Chúng được đính kèm vào giao dịch khi bạn phê duyệt đề xuất.}}",
       "waiting": "{count, plural, other {Đang chờ hộp thư: # tệp PDF của email sẽ được đính kèm vào giao dịch ở lần kiểm tra hộp thư tiếp theo.}}",
+      "switchedOff": "Tính năng đính kèm PDF đang tắt cho hộp thư này, nên các tệp PDF của email không được đính kèm. Hãy bật Đính kèm biên lai PDF vào giao dịch sau khi phê duyệt trong thẻ Hộp thư để đính kèm chúng.",
       "attached": "{count, plural, other {# tệp PDF của email đã được đính kèm vào giao dịch.}}",
       "reasons": {
         "attachment_cap": "Không phải mọi tệp PDF đều được đính kèm: giao dịch đã có số tệp đính kèm tối đa. Hãy xóa một tệp đính kèm của giao dịch, rồi nhấn Đính kèm lại.",
         "part_rejected": "Không phải mọi tệp PDF đều được đính kèm: một tệp lớn hơn 10 MB, không phải PDF hoặc không còn khớp với email như khi được đọc lần đầu. Hãy tải tệp đó từ email và đính kèm thủ công vào giao dịch.",
-        "message_gone": "Email không còn trong hộp thư (đã bị xóa hoặc di chuyển), nên không thể đọc lại các tệp PDF của nó. Hãy tải chúng từ email và đính kèm thủ công vào giao dịch, hoặc đặt email trở lại rồi nhấn Đính kèm lại.",
+        "message_gone": "Email không còn trong thư mục của hộp thư (đã bị xóa hoặc di chuyển), nên không thể đọc lại các tệp PDF của nó. Hãy đặt email trở lại thư mục rồi nhấn Đính kèm lại, hoặc nếu bạn vẫn còn email ở nơi khác hay người gửi có thể gửi lại, hãy đính kèm thủ công các tệp PDF vào giao dịch.",
         "mailbox_unreachable": "Không thể kết nối với hộp thư sau nhiều lần thử, nên các tệp PDF chưa được đính kèm. Hãy kiểm tra kết nối của hộp thư, rồi nhấn Đính kèm lại."
       },
-      "reasonUnknown": "Không phải mọi tệp PDF đều được đính kèm ({reason}).",
+      "statusFallback": {
+        "partial": "Không phải mọi tệp PDF đều được đính kèm.",
+        "unavailable": "Không thể đọc lại các tệp PDF từ hộp thư.",
+        "failed": "Không thể đính kèm các tệp PDF."
+      },
       "attachAgain": "Đính kèm lại",
       "attachRan": "Hộp thư đã được đọc lại; email này hiển thị kết quả.",
       "attachBusy": "Hộp thư đang được kiểm tra; các tệp PDF sẽ được đính kèm khi lần kiểm tra đó xong.",

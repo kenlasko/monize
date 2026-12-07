@@ -1103,14 +1103,19 @@
       "heading": "Pièces jointes PDF",
       "beforeApproval": "{count, plural, one {Cet e-mail contient # PDF. Il est joint à la transaction dès que vous approuvez la proposition.} other {Cet e-mail contient # PDF. Ils sont joints à la transaction dès que vous approuvez la proposition.}}",
       "waiting": "{count, plural, one {En attente de la boîte aux lettres : le PDF de l'e-mail est joint à la transaction lors de la prochaine relève.} other {En attente de la boîte aux lettres : les # PDF de l'e-mail sont joints à la transaction lors de la prochaine relève.}}",
+      "switchedOff": "L'ajout des PDF est désactivé pour cette boîte aux lettres, les PDF de l'e-mail ne sont donc pas joints. Activez Joindre les reçus PDF à la transaction après approbation dans l'onglet Boîte mail pour les joindre.",
       "attached": "{count, plural, one {Le PDF de l'e-mail est joint à la transaction.} other {Les # PDF de l'e-mail sont joints à la transaction.}}",
       "reasons": {
         "attachment_cap": "Tous les PDF n'ont pas été joints : la transaction a déjà autant de pièces jointes qu'elle peut en contenir. Retirez l'une de ses pièces jointes, puis cliquez sur Joindre à nouveau.",
         "part_rejected": "Tous les PDF n'ont pas été joints : un fichier dépassait 10 Mo, n'était pas un PDF ou ne correspondait plus à l'e-mail tel qu'il a été lu la première fois. Téléchargez-le depuis l'e-mail et joignez-le vous-même à la transaction.",
-        "message_gone": "L'e-mail n'est plus dans la boîte aux lettres (supprimé ou déplacé), ses PDF n'ont donc pas pu être relus. Téléchargez-les depuis l'e-mail et joignez-les vous-même à la transaction, ou remettez l'e-mail en place et cliquez sur Joindre à nouveau.",
+        "message_gone": "L'e-mail n'est plus dans le dossier de la boîte aux lettres (supprimé ou déplacé), ses PDF n'ont donc pas pu être relus. Remettez-le dans le dossier et cliquez sur Joindre à nouveau, ou, si vous l'avez encore ailleurs ou si l'expéditeur peut le renvoyer, joignez vous-même ses PDF à la transaction.",
         "mailbox_unreachable": "La boîte aux lettres est restée injoignable après plusieurs tentatives, les PDF n'ont donc pas été joints. Vérifiez la connexion de la boîte aux lettres, puis cliquez sur Joindre à nouveau."
       },
-      "reasonUnknown": "Tous les PDF n'ont pas été joints ({reason}).",
+      "statusFallback": {
+        "partial": "Tous les PDF n'ont pas été joints.",
+        "unavailable": "Les PDF n'ont pas pu être relus dans la boîte aux lettres.",
+        "failed": "Les PDF n'ont pas pu être joints."
+      },
       "attachAgain": "Joindre à nouveau",
       "attachRan": "La boîte aux lettres a été relue ; cet e-mail indique le résultat.",
       "attachBusy": "La boîte aux lettres est en cours de relève ; les PDF sont joints quand elle se termine.",

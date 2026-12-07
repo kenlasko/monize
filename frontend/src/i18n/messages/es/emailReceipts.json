@@ -1103,14 +1103,19 @@
       "heading": "Adjuntos PDF",
       "beforeApproval": "{count, plural, one {Este correo contiene # PDF. Se adjunta a la transacción cuando apruebes la propuesta.} other {Este correo contiene # PDF. Se adjuntan a la transacción cuando apruebes la propuesta.}}",
       "waiting": "{count, plural, one {Esperando al buzón: el PDF del correo se adjunta a la transacción en la próxima consulta del buzón.} other {Esperando al buzón: los # PDF del correo se adjuntan a la transacción en la próxima consulta del buzón.}}",
+      "switchedOff": "Adjuntar PDF está desactivado para este buzón, así que los PDF del correo no se adjuntan. Activa Adjuntar los recibos PDF a la transacción tras la aprobación en la pestaña Buzón para adjuntarlos.",
       "attached": "{count, plural, one {El PDF del correo está adjunto a la transacción.} other {Los # PDF del correo están adjuntos a la transacción.}}",
       "reasons": {
         "attachment_cap": "No se adjuntaron todos los PDF: la transacción ya tiene tantos adjuntos como admite. Quita uno de sus adjuntos y pulsa Adjuntar de nuevo.",
         "part_rejected": "No se adjuntaron todos los PDF: un archivo superaba los 10 MB, no era un PDF o ya no coincidía con el correo tal como se leyó la primera vez. Descárgalo del correo y adjúntalo a mano a la transacción.",
-        "message_gone": "El correo ya no está en el buzón (se eliminó o se movió), así que sus PDF no se pudieron volver a leer. Descárgalos del correo y adjúntalos a mano a la transacción, o vuelve a poner el correo y pulsa Adjuntar de nuevo.",
+        "message_gone": "El correo ya no está en la carpeta del buzón (se eliminó o se movió), así que sus PDF no se pudieron volver a leer. Vuelve a ponerlo en la carpeta y pulsa Adjuntar de nuevo o, si aún lo tienes en otro sitio o el remitente puede reenviarlo, adjunta sus PDF a mano a la transacción.",
         "mailbox_unreachable": "No se pudo acceder al buzón tras varios intentos, así que los PDF no se adjuntaron. Comprueba la conexión del buzón y pulsa Adjuntar de nuevo."
       },
-      "reasonUnknown": "No se adjuntaron todos los PDF ({reason}).",
+      "statusFallback": {
+        "partial": "No se adjuntaron todos los PDF.",
+        "unavailable": "No se pudieron volver a leer los PDF del buzón.",
+        "failed": "No se pudieron adjuntar los PDF."
+      },
       "attachAgain": "Adjuntar de nuevo",
       "attachRan": "Se volvió a leer el buzón; este correo muestra el resultado.",
       "attachBusy": "Ahora mismo se está consultando el buzón; los PDF se adjuntan cuando termine esa consulta.",
