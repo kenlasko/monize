@@ -284,8 +284,12 @@ As INV-BOND-002; nothing is defaulted.
 ## 9. Surfaces
 
 - `GET /bonds/offer` values one reference amount (25.00 or 12.50 USD), not one
-  cent, for a series on the `REFERENCE_AMOUNT` basis; its return is on that
-  cost. A Series EE projection to maturity is unknown (periods 41 to 60).
+  cent, for a series on the `REFERENCE_AMOUNT` basis, and names it in
+  `referenceAmount`; its return is on that cost. A Series EE projection to
+  maturity is unknown (periods 41 to 60), and the offer says the rate after 20
+  years is not announced yet.
+- The history reports a Series I fixed rate as its `addend`, and a six-month
+  sale window covers each of its months.
 - The rate rule description carries the fixed rate as the addend of a
   `FIXED_PLUS_INFLATION_COMPOSITE` rule; the client labels it "Fixed rate" and
   the benchmark "Semiannual inflation".
