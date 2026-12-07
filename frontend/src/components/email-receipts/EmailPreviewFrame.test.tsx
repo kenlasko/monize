@@ -65,9 +65,15 @@ describe('EmailPreviewFrame', () => {
     await act(async () => {
       fireEvent.load(frame);
     });
-    // The reader scrolls the email.
+    // The frame's own scroll (to a field) is not the reader's: it is not remembered.
+    (doc.scrollingElement as unknown as { scrollTop: number }).scrollTop = 999;
+    await act(async () => {
+      doc.dispatchEvent(new Event('scroll'));
+    });
+    // The reader scrolls the email with the wheel.
     (doc.scrollingElement as unknown as { scrollTop: number }).scrollTop = 420;
     await act(async () => {
+      doc.dispatchEvent(new Event('wheel'));
       doc.dispatchEvent(new Event('scroll'));
     });
     // The marks moved: the frame loads a new document, which starts at the top.

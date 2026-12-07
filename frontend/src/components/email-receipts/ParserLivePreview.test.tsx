@@ -165,7 +165,7 @@ describe('ParserLivePreview', () => {
   it('names the lines of a text-part profile that the HTML does not hold', async () => {
     api.get.mockResolvedValue(detail({ bodyHtml: '<p>Something else entirely</p>' }));
     await renderPreview();
-    expect(screen.getByText(/Lines 1, 2 are marked in the Text view only/)).toBeInTheDocument();
+    expect(screen.getByText(/Lines 1 and 2 are marked in the Text view only/)).toBeInTheDocument();
   });
 
   it('lists what was read; choosing an entry focuses that field', async () => {

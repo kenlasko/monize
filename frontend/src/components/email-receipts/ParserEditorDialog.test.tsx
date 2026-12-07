@@ -163,6 +163,20 @@ describe('ParserEditorDialog', () => {
       expect(chip).toHaveAttribute('aria-pressed', 'false');
     });
 
+    it('names an email older than the newest ones from the preview’s own load of it, fetched once', async () => {
+      api.list.mockResolvedValue([makeReceipt({ id: 'r-new', subject: 'Newest order' })]);
+      api.get.mockResolvedValue({
+        ...makeReceipt({ id: 'r-old', subject: 'An older order' }),
+        bodyText: 'Total 9.99',
+        bodyHtml: null,
+        lines: { text: ['Total 9.99'], html: null },
+      });
+      await renderEditor({ initialReceiptId: 'r-old' });
+      expect(screen.getByText(/Testing An older order/)).toBeInTheDocument();
+      expect((screen.getByLabelText('Email') as HTMLSelectElement).value).toBe('r-old');
+      expect(api.get).toHaveBeenCalledTimes(1);
+    });
+
     it('tests the email chosen beside the form', async () => {
       api.test.mockResolvedValue({ parsed: PARSED_RECEIPT, match: { kind: 'unmatched' }, candidateCount: 0, transaction: null });
       await renderEditor({ initialReceiptId: 'r-1' });

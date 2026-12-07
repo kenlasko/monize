@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MatchTraceView } from '@/components/email-receipts/MatchTraceView';
 import { ParsedReceiptView } from '@/components/email-receipts/ParsedReceiptView';
@@ -49,13 +49,18 @@ export function ParserTestPanel({ definition, payeeId, receiptId, receipt, categ
   const [answer, setAnswer] = useState<{ receiptId: string; result: EmailReceiptParserTestResult } | null>(null);
   const [failure, setFailure] = useState<{ receiptId: string; message: string } | null>(null);
   // Another email clears what was shown: coming back to one must not bring back a result
-  // for a definition that may have changed since (a late answer is still dropped by its id).
+  // for a definition that may have changed since.
   const [shownFor, setShownFor] = useState(receiptId);
   if (shownFor !== receiptId) {
     setShownFor(receiptId);
     setAnswer(null);
     setFailure(null);
   }
+  // The email chosen now, for a reply that arrives after the choice moved on.
+  const chosenRef = useRef(receiptId);
+  useEffect(() => {
+    chosenRef.current = receiptId;
+  }, [receiptId]);
   const result = answer !== null && answer.receiptId === receiptId ? answer.result : null;
   const error = failure !== null && failure.receiptId === receiptId ? failure.message : null;
   const isTesting = testingId !== null && testingId === receiptId;
@@ -72,9 +77,10 @@ export function ParserTestPanel({ definition, payeeId, receiptId, receipt, categ
         receiptId: tested,
         ...(payeeId !== '' ? { payeeId } : {}),
       });
-      setAnswer({ receiptId: tested, result: reply });
+      // A reply for an email no longer chosen would replace that email's own answer: it is dropped.
+      if (chosenRef.current === tested) setAnswer({ receiptId: tested, result: reply });
     } catch (err) {
-      setFailure({ receiptId: tested, message: getErrorMessage(err, t('failed')) });
+      if (chosenRef.current === tested) setFailure({ receiptId: tested, message: getErrorMessage(err, t('failed')) });
     } finally {
       setTestingId((current) => (current === tested ? null : current));
     }

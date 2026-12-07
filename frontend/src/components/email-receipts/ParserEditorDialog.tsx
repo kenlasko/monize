@@ -51,7 +51,12 @@ import {
   type ProfileField,
   type ProfileFieldProblem,
 } from '@/lib/receipt-parser-required';
-import { RECEIPT_PARSER_LIMITS, type EmailReceiptParser, type ReceiptParserDefinition } from '@/types/email-receipts';
+import {
+  RECEIPT_PARSER_LIMITS,
+  type EmailReceiptListItem,
+  type EmailReceiptParser,
+  type ReceiptParserDefinition,
+} from '@/types/email-receipts';
 
 type EditorMode = 'form' | 'json';
 
@@ -235,8 +240,15 @@ function ParserEditorForm({
   const [serverFields, setServerFields] = useState<ProfileFieldProblem[]>([]);
   const saveErrorRef = useRef<HTMLDivElement>(null);
   // The email the profile is tried on: the preview shows it and the Test panel tests it.
-  const { receipts, loadFailed: receiptsFailed } = useStoredReceiptChoices(initialReceiptId);
+  const { receipts: newest, loadFailed: receiptsFailed } = useStoredReceiptChoices();
   const [receiptId, setReceiptId] = useState(initialReceiptId ?? '');
+  // The chosen email as the preview loaded it: named in the picker and the Test panel even
+  // when it is older than the newest emails the list holds.
+  const [loadedEmail, setLoadedEmail] = useState<EmailReceiptListItem | null>(null);
+  const receipts =
+    newest !== null && loadedEmail !== null && !newest.some((receipt) => receipt.id === loadedEmail.id)
+      ? [loadedEmail, ...newest]
+      : newest;
   const chosenReceipt = receipts?.find((receipt) => receipt.id === receiptId);
   // The field being edited, as the preview's marks name it; null while the focus is on an input that reads nothing.
   const [focusField, setFocusField] = useState<string | null>(null);
@@ -410,6 +422,7 @@ function ParserEditorForm({
           subjectWords={subjectWords}
           domains={domains}
           paused={!previewOpen && !isWide}
+          onEmailLoaded={setLoadedEmail}
         />
       </div>
     </aside>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { EmailPreviewFrame } from '@/components/email-receipts/EmailPreviewFrame';
 import { MarkedEmailLines, MarkedText } from '@/components/email-receipts/MarkedEmailLines';
 import { ParserProblems } from '@/components/email-receipts/ParserProblems';
@@ -55,6 +55,8 @@ interface ParserLivePreviewProps {
   domains: readonly string[];
   /** The preview is folded away: it asks the server nothing until it is shown again. */
   paused?: boolean;
+  /** The chosen email has loaded: the editor names it from this when it is older than its list. */
+  onEmailLoaded?: (email: EmailReceiptListItem) => void;
 }
 
 /** The fields a legend lists, in the order the Test panel's "Matched by" lists them. */
@@ -91,11 +93,13 @@ export function ParserLivePreview({
   subjectWords,
   domains,
   paused = false,
+  onEmailLoaded,
 }: ParserLivePreviewProps) {
   const t = useTranslations('emailReceipts.editor.preview');
   const tTest = useTranslations('emailReceipts.test');
   const tFields = useTranslations('emailReceipts.test.matchedBy.fields');
   const { formatDate } = useDateFormat();
+  const format = useFormatter();
   const [loaded, setLoaded] = useState<{ id: string; detail: EmailReceiptDetail | null } | null>(null);
   const [view, setView] = useState<PreviewView>('html');
   const [scrollRequest, setScrollRequest] = useState(0);
@@ -107,7 +111,9 @@ export function ParserLivePreview({
     emailReceiptsApi.receipts
       .get(receiptId)
       .then((detail) => {
-        if (!cancelled) setLoaded({ id: receiptId, detail });
+        if (cancelled) return;
+        setLoaded({ id: receiptId, detail });
+        onEmailLoaded?.(detail);
       })
       .catch((error) => {
         logger.error(error);
@@ -116,6 +122,8 @@ export function ParserLivePreview({
     return () => {
       cancelled = true;
     };
+    // Only a change of email loads one; the callback is the editor's and may be recreated each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [receiptId]);
 
   const detail = loaded !== null && loaded.id === receiptId ? loaded.detail : undefined;
@@ -289,7 +297,11 @@ export function ParserLivePreview({
           </div>
           {shown === 'html' && marked !== null && marked.missing.length > 0 && (
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              {t('missingLines', { count: marked.missing.length, lines: marked.missing.join(', ') })}
+              {t('missingLines', {
+                count: marked.missing.length,
+                // The list is the reader's language's, not a comma written here.
+                lines: format.list(marked.missing.map(String), { type: 'conjunction' }),
+              })}
             </p>
           )}
         </>

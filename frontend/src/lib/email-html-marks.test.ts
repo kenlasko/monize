@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { focusSelector, focusStyles, markEmailHtml } from './email-html-marks';
 import type { LineMark } from './email-receipt-marks';
 
@@ -195,6 +195,57 @@ describe('markEmailHtml', () => {
       [2, [{ kind: 'item', field: 'items', tint: 1 }]],
     ]));
     expect([...parse(out).querySelectorAll('[data-mz-item]')].map((el) => el.getAttribute('data-mz-tint'))).toEqual(['0', '1']);
+  });
+});
+
+describe('markup that changes when it is parsed again', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** A parser whose re-parses grow a refresh, as a mutation-XSS payload does in a real browser. */
+  function mutatingParser(times: number) {
+    const original = DOMParser.prototype.parseFromString;
+    let calls = 0;
+    vi.spyOn(DOMParser.prototype, 'parseFromString').mockImplementation(function (this: DOMParser, text, type) {
+      const doc = original.call(this, text, type);
+      calls += 1;
+      if (calls > 1 && calls <= times + 1) {
+        const meta = doc.createElement('meta');
+        meta.setAttribute('http-equiv', 'refresh');
+        meta.setAttribute('content', '0;url=/api/v1/x');
+        doc.head.appendChild(meta);
+      }
+      return doc;
+    });
+  }
+
+  it('cleans again what a re-parse brings back, until it holds still', () => {
+    mutatingParser(1);
+    const { html: out, unsafe } = markEmailHtml('<p>Total 1</p>', ['Total 1'], new Map([[1, [{ kind: 'line', field: 'total' }]]]));
+    expect(unsafe).toBeUndefined();
+    expect(out).not.toContain('http-equiv');
+    expect(out).toContain('data-mz-line="total"');
+  });
+
+  it('shows the lines as text, and marks nothing, when the email never holds still', () => {
+    mutatingParser(99);
+    const lines = ['Total 1', '<b>not markup</b>'];
+    const { html: out, unsafe, missing } = markEmailHtml('<p>Total 1</p>', lines, new Map([[1, [{ kind: 'line', field: 'total' }]]]));
+    expect(unsafe).toBe(true);
+    expect(missing).toEqual([1]);
+    vi.restoreAllMocks();
+    const doc = parse(out);
+    expect(doc.querySelector('pre')?.textContent).toBe('Total 1\n<b>not markup</b>');
+    expect(doc.querySelector('b')).toBeNull();
+    expect(doc.querySelector('meta')).toBeNull();
+  });
+
+  it('draws an item on an image with its tint', () => {
+    const { html: out } = markEmailHtml('<img alt="Widget" src="data:,">', ['[image: Widget]'], new Map([
+      [1, [{ kind: 'item', field: 'items', tint: 1 }]],
+    ]));
+    expect(parse(out).querySelector('img')?.getAttribute('data-mz-tint')).toBe('1');
   });
 });
 

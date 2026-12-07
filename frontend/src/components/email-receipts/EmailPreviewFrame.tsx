@@ -31,6 +31,9 @@ interface EmailPreviewFrameProps {
  *
  * The receipt detail dialog keeps `EmailHtmlFrame` and its empty sandbox.
  */
+/** How long after the reader's own input a scroll of the frame is still theirs. */
+const READER_INPUT_MS = 1000;
+
 export function EmailPreviewFrame({ html, title, focusField, scrollRequest = 0 }: EmailPreviewFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   // Where the reader had scrolled the email: a reload (the marks moved) with no field to go to returns there.
@@ -81,8 +84,18 @@ export function EmailPreviewFrame({ html, title, focusField, scrollRequest = 0 }
       onLoad={() => {
         applyFocus(true, true);
         const doc = frameRef.current?.contentDocument;
-        doc?.addEventListener('scroll', () => {
-          readerScroll.current = doc.scrollingElement?.scrollTop ?? 0;
+        if (!doc) return;
+        // Only the reader's own scrolling is remembered, never the frame's scroll to a field:
+        // a scroll counts when it follows a wheel, a touch, a key or a pointer within a moment.
+        let lastInput = 0;
+        const input = () => {
+          lastInput = Date.now();
+        };
+        for (const type of ['wheel', 'touchstart', 'touchmove', 'keydown', 'pointerdown'] as const) {
+          doc.addEventListener(type, input, { passive: true });
+        }
+        doc.addEventListener('scroll', () => {
+          if (Date.now() - lastInput < READER_INPUT_MS) readerScroll.current = doc.scrollingElement?.scrollTop ?? 0;
         });
       }}
       className="h-[28rem] w-full resize-y rounded-lg border border-gray-200 bg-white dark:border-gray-700 lg:h-[calc(100dvh-16rem)]"

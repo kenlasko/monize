@@ -27,7 +27,7 @@ import type { LineMark, LineMarks, MarkKind } from '@/lib/email-receipt-marks';
  * `backend/src/email-receipts/parsing/receipt-lines.ts`, which
  * `email-html-marks.contract.test.ts` holds this to).
  */
-export const INVISIBLE_CHARACTERS = /͏|[­؜᠎​-‏‪-‮⁠-⁤⁦-⁯﻿]/;
+export const INVISIBLE_CHARACTERS = /\u034F|[\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF]/;
 
 /** Elements whose text the server never reads as lines. */
 const SKIPPED = new Set(['HEAD', 'TITLE', 'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
@@ -258,10 +258,14 @@ function markElement(element: Element, marks: readonly LineMark[]): void {
     const fields = new Set((current ?? '').split(' ').filter(Boolean));
     fields.add(mark.field);
     element.setAttribute(attr, [...fields].sort().join(' '));
+    // An item's fill is its tint, as on a wrapped run: without one no rule draws it.
+    if (mark.tint !== undefined) element.setAttribute('data-mz-tint', String(mark.tint));
   }
 }
 
 export interface MarkedEmailHtml {
+  /** The email's HTML did not stay clean through a re-parse: `html` is its lines as text instead. */
+  unsafe?: boolean;
   /** The whole document, marks drawn in, serialized: give it to the frame's `srcDoc` behind its policy. */
   html: string;
   /** The marked lines (1-based) that could not be found in the HTML. */
@@ -273,10 +277,10 @@ export interface MarkedEmailHtml {
  * `html`. Line 0, the subject, is not in the body and is left to the caller.
  */
 export function markEmailHtml(html: string, lines: readonly string[], marks: LineMarks): MarkedEmailHtml {
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  dropPragmas(doc);
   const wanted = [...marks.keys()].filter((line) => line > 0 && line <= lines.length);
-  if (wanted.length === 0) return { html: serialize(doc), missing: [] };
+  const doc = cleanDocument(html);
+  if (doc === null) return asPlainLines(lines, wanted);
+  if (wanted.length === 0) return checked(serialize(doc), lines, wanted, []);
 
   const folded = foldDocument(doc);
   let placed: Map<number, Placement>;
@@ -343,7 +347,7 @@ export function markEmailHtml(html: string, lines: readonly string[], marks: Lin
     }
   }
   for (const [node, byOffset] of perNode) wrapNode(doc, node, byOffset);
-  return { html: serialize(doc), missing };
+  return checked(serialize(doc), lines, wanted, missing);
 }
 
 /**
@@ -382,7 +386,7 @@ function dropPragmas(doc: Document): void {
     while (link.firstChild) link.parentNode?.insertBefore(link.firstChild, link);
     link.remove();
   }
-  for (const animation of doc.querySelectorAll('set, animate, animateMotion, animateTransform, discard')) {
+  for (const animation of doc.querySelectorAll([...ANIMATIONS].join(', '))) {
     const target = (animation.getAttribute('attributeName') ?? '').toLowerCase();
     if (animation.namespaceURI !== XHTML && (target === '' || target.endsWith('href'))) animation.remove();
   }
@@ -395,7 +399,68 @@ function dropPragmas(doc: Document): void {
 }
 
 const XHTML = 'http://www.w3.org/1999/xhtml';
+/** SVG elements that can write an attribute, an address included, without any script. */
+const ANIMATIONS: ReadonlySet<string> = new Set(['set', 'animate', 'animateMotion', 'animateTransform', 'discard']);
 const XLINK = 'http://www.w3.org/1999/xlink';
+
+/** How many times the email is cleaned and re-parsed before it is judged not to settle. */
+const CLEAN_ROUNDS = 3;
+
+const parse = (html: string): Document => new DOMParser().parseFromString(html, 'text/html');
+
+/**
+ * Anything left that could make the same-origin frame navigate or hide markup
+ * from the cleanup: what `dropPragmas` removes. Zero for a clean document.
+ */
+function hasDanger(doc: Document): boolean {
+  if (doc.querySelector('template, base, meta[http-equiv], a[target], area[target], form[target]')) return true;
+  for (const element of doc.querySelectorAll('*')) {
+    if (element.namespaceURI === XHTML) continue;
+    if (element.localName === 'a' || element.hasAttribute('href') || element.hasAttributeNS(XLINK, 'href')) return true;
+    if (ANIMATIONS.has(element.localName)) {
+      const target = (element.getAttribute('attributeName') ?? '').toLowerCase();
+      if (target === '' || target.endsWith('href')) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The email cleaned, and cleaned again from its own serialization until a
+ * parse of what the frame will be given finds nothing to remove: HTML does not
+ * survive parse and serialize unchanged, and markup a first parse saw as text
+ * (in foreign content, say) can be an element in the next. Null when it does
+ * not settle within `CLEAN_ROUNDS`.
+ */
+function cleanDocument(html: string): Document | null {
+  let doc = parse(html);
+  for (let round = 0; round < CLEAN_ROUNDS; round++) {
+    dropPragmas(doc);
+    const reparsed = parse(serialize(doc));
+    if (!hasDanger(reparsed)) return reparsed;
+    doc = reparsed;
+  }
+  return null;
+}
+
+/**
+ * The marked document, once more parsed as the frame will parse it: marks
+ * moved text into new elements, so the round trip is checked again. An email
+ * that does not hold still is shown as its lines, as text, and nothing marked.
+ */
+function checked(html: string, lines: readonly string[], wanted: number[], missing: number[]): MarkedEmailHtml {
+  return hasDanger(parse(html)) ? asPlainLines(lines, wanted) : { html, missing };
+}
+
+/** The lines the profile read, as text in a document of their own: no markup of the email at all. */
+function asPlainLines(lines: readonly string[], wanted: number[]): MarkedEmailHtml {
+  // Built, not parsed: nothing of the parser it stands in for is trusted here.
+  const doc = document.implementation.createHTMLDocument('');
+  const pre = doc.createElement('pre');
+  pre.textContent = lines.join('\n');
+  doc.body.appendChild(pre);
+  return { html: serialize(doc), missing: [...wanted].sort((a, b) => a - b), unsafe: true };
+}
 
 function serialize(doc: Document): string {
   return `<!doctype html>${doc.documentElement.outerHTML}`;
