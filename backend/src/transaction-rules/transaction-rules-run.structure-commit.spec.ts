@@ -156,12 +156,10 @@ function setup(units: CandidateUnit[], actions: RuleAction[]) {
   });
   const order: string[] = [];
   // The run's account locks, and the targets found closed under them.
-  (lockRuleTargetsFindUnavailable as jest.Mock).mockImplementation(
-    async () => {
-      order.push("lock");
-      return [];
-    },
-  );
+  (lockRuleTargetsFindUnavailable as jest.Mock).mockImplementation(async () => {
+    order.push("lock");
+    return [];
+  });
   const writeEffects = jest
     .spyOn(applier, "writeEffects")
     .mockImplementation(async (_m, _u, _id, effects, _s, affected) => {

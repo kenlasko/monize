@@ -228,9 +228,7 @@ describe("Transaction rule run: target account locks (integration)", () => {
     it("refuses a conversion of a past-dated row, and writes nothing", async () => {
       const row = await create(PAST, -640.15, "PRINCIPAL 640,15");
       const rule = await convertRule();
-      const preview = await asAlice(() =>
-        run.previewRun(aliceId, rule.id, {}),
-      );
+      const preview = await asAlice(() => run.previewRun(aliceId, rule.id, {}));
       expect(preview.matched).toHaveLength(1);
 
       const outcome = await runWhileClosing(rule.id, preview.fingerprint);
@@ -242,9 +240,7 @@ describe("Transaction rule run: target account locks (integration)", () => {
     it("refuses a conversion of a future-dated row, and writes no counterpart into the closed account", async () => {
       const row = await create(FUTURE, -640.15, "PRINCIPAL 640,15");
       const rule = await convertRule();
-      const preview = await asAlice(() =>
-        run.previewRun(aliceId, rule.id, {}),
-      );
+      const preview = await asAlice(() => run.previewRun(aliceId, rule.id, {}));
       expect(preview.matched).toHaveLength(1);
 
       const outcome = await runWhileClosing(rule.id, preview.fingerprint);
@@ -263,9 +259,7 @@ describe("Transaction rule run: target account locks (integration)", () => {
           ],
         },
       ]);
-      const preview = await asAlice(() =>
-        run.previewRun(aliceId, rule.id, {}),
-      );
+      const preview = await asAlice(() => run.previewRun(aliceId, rule.id, {}));
       expect(preview.matched).toHaveLength(1);
 
       const outcome = await runWhileClosing(rule.id, preview.fingerprint);
