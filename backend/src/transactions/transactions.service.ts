@@ -4121,10 +4121,10 @@ export class TransactionsService {
       // VOID crossing, a real amount, account or date change, or a split set
       // is refused before any write. Value compare against the locked row;
       // forms resend every field. A split set is structural: its transfer
-      // lines move money into accounts the trade never paid, a later edit of
-      // the trade re-totals the leg under them, and deleting the trade would
-      // strand their counterparts (INV-TRANSFER-001). An empty array on a
-      // row that is not split changes nothing.
+      // lines move money into accounts the trade never paid and a later edit
+      // of the trade re-totals the leg under them (INV-TRANSFER-001). An
+      // empty array takes lines off, which is allowed: the leg keeps its
+      // amount and returns to a plain row.
       // The same judgement previewUpdate makes (editChangesCashLegFigures,
       // assertNoInvestmentCashLeg), so a card and its commit cannot disagree.
       if (
@@ -4141,7 +4141,7 @@ export class TransactionsService {
                 ? undefined
                 : String(updateData.transactionDate),
             status: updateData.status,
-            replacesSplits: editReplacesSplits(splits, locked.isSplit),
+            replacesSplits: editReplacesSplits(splits),
           },
           decimals,
         )

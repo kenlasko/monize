@@ -2168,16 +2168,16 @@ describe("TransactionsService", () => {
         expect(accountsService.updateBalance).not.toHaveBeenCalled();
       });
 
-      it("refuses emptying the split set of a cash leg that is split", async () => {
+      it("accepts emptying the split set of a cash leg that is split", async () => {
+        // The way back to a plain leg for one split before the split routes
+        // refused it: the amount stays the trade's.
         asCashLeg();
         lockedRow = { ...cashLeg, isSplit: true };
+        mockQueryRunner.manager.findOne.mockResolvedValueOnce({ ...cashLeg });
 
-        await expect(
-          service.update("user-1", "tx-1", { splits: [] } as any),
-        ).rejects.toThrow(/cash side of an investment transaction/);
+        await service.update("user-1", "tx-1", { splits: [] } as any);
 
-        expect(mockQueryRunner.manager.delete).not.toHaveBeenCalled();
-        expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+        expect(accountsService.updateBalance).not.toHaveBeenCalled();
       });
 
       it("accepts an empty split set on a cash leg that is not split", async () => {

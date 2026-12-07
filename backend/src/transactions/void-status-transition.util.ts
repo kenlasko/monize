@@ -94,16 +94,20 @@ export interface CashLegFigureEdit {
   readonly accountId?: string;
   readonly transactionDate?: string;
   readonly status?: string | null;
-  /** The edit replaces the split set (`editReplacesSplits`). */
+  /** The edit puts split lines on the row (`editReplacesSplits`). */
   readonly replacesSplits?: boolean;
 }
 
-/** An edit's split array changes the set: lines given, or a split row emptied. */
+/**
+ * An edit's split array puts lines on the row. An empty array is not one: it
+ * takes the lines off, which on a cash leg split before the split routes
+ * refused it is the way back to a plain row (the leg keeps its amount, and
+ * each transfer line's leg is removed with its balance).
+ */
 export function editReplacesSplits(
   splits: readonly unknown[] | null | undefined,
-  rowIsSplit: boolean,
 ): boolean {
-  return Array.isArray(splits) && (splits.length > 0 || rowIsSplit);
+  return Array.isArray(splits) && splits.length > 0;
 }
 
 /**

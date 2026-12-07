@@ -213,11 +213,11 @@ describe("the investment cash-leg checks", () => {
     ).toBe(false);
   });
 
-  it("reads an empty split array as a change only on a split row", () => {
-    expect(editReplacesSplits(undefined, true)).toBe(false);
-    expect(editReplacesSplits([], false)).toBe(false);
-    expect(editReplacesSplits([], true)).toBe(true);
-    expect(editReplacesSplits([{}], false)).toBe(true);
+  it("reads only split lines given as a split change, never an emptying", () => {
+    expect(editReplacesSplits(undefined)).toBe(false);
+    expect(editReplacesSplits(null)).toBe(false);
+    expect(editReplacesSplits([])).toBe(false);
+    expect(editReplacesSplits([{}])).toBe(true);
   });
 
   it("refuses when any named row is a cash leg, skipping absent ids", async () => {
