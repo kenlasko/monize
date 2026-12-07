@@ -309,6 +309,12 @@ The list holds as many entries as the cash form's quick fill: set it under **Set
 
 Whichever of the two you edited last is what gets saved; reopening the transaction later and editing only the description does not re-trigger either recalculation.
 
+### Un-splitting a Split Cash Transaction
+
+The cash side of an investment transaction is one amount: the trade's. Monize no longer lets you split it into category or transfer lines, but a cash transaction split before that change, often by an import, can still carry lines. While it does, Monize refuses to change, void or delete the investment transaction, because doing so would leave the lines' amounts, and any transfer line's transaction in another account, out of step with the trade.
+
+When you hit that refusal (saving the investment transaction, changing its status, or deleting it from either register), Monize offers to **Un-split** the cash transaction instead. The dialog lists every line that will be removed, names the account of each transfer line, whose transaction in that account is deleted with it, and shows the amount, which stays exactly as it is. It also warns you when the cash transaction is reconciled. Approve it, then make your change to the investment transaction again. An un-split cannot be undone from the action history; the lines would have to be entered again by hand. The [AI Assistant](ai.md#making-changes) and the MCP server can make the same change, through a confirmation card that lists the same lines.
+
 ---
 
 ## Securities Management
