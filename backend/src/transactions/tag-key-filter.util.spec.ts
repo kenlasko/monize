@@ -1,10 +1,83 @@
+import { BadRequestException } from "@nestjs/common";
 import {
   buildTagKeyFilterClause,
+  parseTagKeyFilter,
   tagFilterExistsSql,
   tagKeyOpNeedsValue,
 } from "./tag-key-filter.util";
 
+describe("parseTagKeyFilter", () => {
+  it("returns undefined when no key is given", () => {
+    expect(parseTagKeyFilter(undefined, "contains", "usa")).toBeUndefined();
+    expect(parseTagKeyFilter("   ", "contains", "usa")).toBeUndefined();
+  });
+
+  it.each(["contains", "notContains"])(
+    "treats %s with an empty or whitespace-only term as no condition",
+    (op) => {
+      // The register's term box appears only after the operator is picked,
+      // and the list reloads on that pick, so the first request of every
+      // contains / notContains filter arrives with no term. A LIKE '%%' would
+      // match (or, negated, exclude) every row carrying the key.
+      expect(parseTagKeyFilter("country", op, undefined)).toBeUndefined();
+      expect(parseTagKeyFilter("country", op, "")).toBeUndefined();
+      expect(parseTagKeyFilter("country", op, "   ")).toBeUndefined();
+    },
+  );
+
+  it("keeps a finished contains / notContains condition, trimmed", () => {
+    expect(parseTagKeyFilter(" country ", "contains", " usa ")).toEqual({
+      key: "country",
+      op: "contains",
+      value: "usa",
+    });
+    expect(parseTagKeyFilter("country", "notContains", "usa")).toEqual({
+      key: "country",
+      op: "notContains",
+      value: "usa",
+    });
+  });
+
+  it("caps the term at 200 characters", () => {
+    const filter = parseTagKeyFilter("country", "contains", "a".repeat(300));
+    expect(filter?.value).toHaveLength(200);
+  });
+
+  it("ignores a term for hasValue / noValue and defaults the op to hasValue", () => {
+    expect(parseTagKeyFilter("country", "noValue", "usa")).toEqual({
+      key: "country",
+      op: "noValue",
+      value: undefined,
+    });
+    expect(parseTagKeyFilter("country", undefined, undefined)).toEqual({
+      key: "country",
+      op: "hasValue",
+      value: undefined,
+    });
+  });
+
+  it("rejects an over-long key and an unknown op", () => {
+    expect(() => parseTagKeyFilter("k".repeat(101), "hasValue")).toThrow(
+      BadRequestException,
+    );
+    expect(() => parseTagKeyFilter("country", "bogus")).toThrow(
+      BadRequestException,
+    );
+  });
+});
+
 describe("buildTagKeyFilterClause", () => {
+  it.each(["contains", "notContains"] as const)(
+    "refuses to build %s with an empty term rather than bind LIKE '%%'",
+    (op) => {
+      for (const value of [undefined, "", "   "]) {
+        expect(() =>
+          buildTagKeyFilterClause("t", { key: "country", op, value }),
+        ).toThrow(/term/);
+      }
+    },
+  );
+
   it("binds the key (never interpolates) and matches transaction + split tags", () => {
     const { clause, params } = buildTagKeyFilterClause("t", {
       key: "country",

@@ -2452,9 +2452,12 @@ describe("TransactionsController", () => {
       await expect(callWithTagKey("country", "bogus")).rejects.toThrow();
     });
 
-    it("requires a value for contains / notContains", async () => {
-      await expect(callWithTagKey("country", "contains")).rejects.toThrow();
-      await expect(callWithTagKey("country", "notContains")).rejects.toThrow();
+    it("passes no condition for a contains / notContains with no term yet", async () => {
+      mockService.findAll.mockResolvedValue({ data: [], total: 0 });
+      await callWithTagKey("country", "contains");
+      await callWithTagKey("country", "notContains", "   ");
+      expect(mockService.findAll.mock.calls[0][17]).toBeUndefined();
+      expect(mockService.findAll.mock.calls[1][17]).toBeUndefined();
     });
   });
 
