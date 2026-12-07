@@ -1897,7 +1897,14 @@ export class ReportsService {
       // A line that includes its subcategories is set against the rows of
       // the descendants it owns as well (INV-BUDGET-004): fold them into its
       // row first, as the budget page counts them.
-      const data = this.foldBudgetLineRows(rows, budget, categoryMap, conv);
+      const inScope = new Set(filters?.categoryIds ?? []);
+      const { rows: data, uncovered } = this.foldBudgetLineRows(
+        rows,
+        budget,
+        categoryMap,
+        conv,
+        inScope,
+      );
       // Linked allocations already use income for the whole report window.
       const linked = budget.incomeLinked
         ? await this.budgetIncomeForWindow(userId, budget, startDate, endDate)
@@ -1932,7 +1939,6 @@ export class ReportsService {
         (filters?.payeeIds?.length ?? 0) > 0 ||
         !!filters?.searchText ||
         (filters?.filterGroups?.length ?? 0) > 0;
-      const inScope = new Set(filters?.categoryIds ?? []);
       const seen = new Set(data.map((row) => row.point.id));
       let includesLinkedIncome = false;
       for (const bc of budget.categories || []) {
@@ -1942,7 +1948,10 @@ export class ReportsService {
           config.categoryType !== ReportCategoryType.INCOME &&
           config.categoryType !== ReportCategoryType.UNCATEGORIZED &&
           (!narrowed || seen.has(bc.categoryId)) &&
-          (!inScope.size || inScope.has(bc.categoryId))
+          (!inScope.size || inScope.has(bc.categoryId)) &&
+          // A category filter that leaves out part of what the line counts
+          // would set its whole plan against part of its actual.
+          !uncovered.has(bc.categoryId)
         ) {
           if (linked && !linked.complete && Number(bc.amount) !== 0) {
             budgetMap.set(bc.categoryId, null);
@@ -2061,13 +2070,20 @@ export class ReportsService {
     }
   }
 
-  /** `foldOwnedCategoryRows` for the expense lines of `budget`. */
+  /**
+   * `foldOwnedCategoryRows` for the expense lines of `budget`. Under a
+   * category filter (`inScope`, not widened to descendants) a line is folded
+   * only when the filter holds it and every descendant it owns; the lines it
+   * does not cover whole come back in `uncovered`, to be left unbudgeted, and
+   * their subcategories' rows stay their own.
+   */
   private foldBudgetLineRows(
     rows: ReportRow[],
     budget: Budget,
     categoryMap: Map<string, Category>,
     conv: RowConverter,
-  ): ReportRow[] {
+    inScope: ReadonlySet<string>,
+  ): { rows: ReportRow[]; uncovered: Set<string> } {
     const lines = (budget.categories ?? []).filter(
       (bc) => bc.categoryId !== null,
     );
@@ -2084,24 +2100,38 @@ export class ReportsService {
         parentId: c.parentId,
       })),
     );
+    const uncovered = new Set<string>();
+    if (inScope.size > 0) {
+      for (const [id, owner] of owners) {
+        if (!inScope.has(id) || !inScope.has(owner)) uncovered.add(owner);
+      }
+    }
     const expenseOwners = new Map(
-      [...owners].filter(([, owner]) => expenseLineIds.has(owner)),
+      [...owners].filter(
+        ([, owner]) => expenseLineIds.has(owner) && !uncovered.has(owner),
+      ),
     );
-    return foldOwnedCategoryRows(rows, expenseOwners, conv.places, (id) => {
-      const category = categoryMap.get(id);
-      if (!category) return { label: id };
-      return {
-        label: this.formatCategoryLabel(
-          category.parentId
-            ? {
-                ...category,
-                parent: categoryMap.get(category.parentId) ?? null,
-              }
-            : category,
-        ) as string,
-        color: category.color || undefined,
-      };
-    });
+    const folded = foldOwnedCategoryRows(
+      rows,
+      expenseOwners,
+      conv.places,
+      (id) => {
+        const category = categoryMap.get(id);
+        if (!category) return { label: id };
+        return {
+          label: this.formatCategoryLabel(
+            category.parentId
+              ? {
+                  ...category,
+                  parent: categoryMap.get(category.parentId) ?? null,
+                }
+              : category,
+          ) as string,
+          color: category.color || undefined,
+        };
+      },
+    );
+    return { rows: folded, uncovered };
   }
 
   /** The headline figures (`summarizeRows`), complete unless a row was left out. */
