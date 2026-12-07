@@ -870,7 +870,12 @@ Required tests      PG integration (required):
                     runs a select-all update and delete under a tag-key
                     (contains, noValue), status, entry-currency and attachment
                     filter, asserts the register's own query lists exactly the
-                    expected rows, and that the command changes only those.
+                    expected rows, and that the command changes only those;
+                    also a lower-case currency code in both scopes, a tag key
+                    sent in filters on a report-scoped delete, a category
+                    subtree and a category that is not the person's (nothing
+                    selected, never everything), and a 70,000-id exclusion
+                    list bound as one parameter.
                     Unit: register-row-narrowing.spec.ts,
                     transaction-bulk-update.service.spec.ts (every filter
                     reaches the selection query), bulk-update.dto.spec.ts
