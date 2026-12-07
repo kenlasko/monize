@@ -48,7 +48,7 @@ export function hashToken(token: string): string {
 }
 
 /**
- * Compare two `hashToken` digests in constant time.
+ * Compare two serialized credential hashes of equal length in constant time.
  *
  * `hashToken`'s comparison partner, and it lives beside it so the next caller finds
  * it rather than reaching for `===`. A digest is a credential-derived value, and
@@ -57,9 +57,9 @@ export function hashToken(token: string): string {
  * site, but deciding case by case makes the property an argument each time;
  * constant time costs nothing here and makes it a property instead.
  *
- * The length mismatch is answered first because `timingSafeEqual` throws on
- * unequal lengths, and it is not a secret: both sides are SHA-256 hex, so anything
- * else is malformed input rather than a near miss.
+ * Check the public format length first because `timingSafeEqual` throws on
+ * unequal lengths. Callers compare hashes from the same format, such as
+ * SHA-256 hex digests or serialized bcrypt hashes.
  */
 export function tokenHashesEqual(a: string | null, b: string | null): boolean {
   if (a == null || b == null) return false;

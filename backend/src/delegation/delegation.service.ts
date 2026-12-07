@@ -735,21 +735,26 @@ export class DelegationService {
     // every user alive -- which is the permissive answer on all three call
     // sites: it offers the Joint toggle for a credential identity, and hands
     // the owner a password reset for a login that is not theirs.
-    return withSystemContext(async () => {
-      const [ownsAccounts, ownsDelegations, user] = await Promise.all([
-        this.scoped(Account, (repo) => repo.count({ where: { userId } })),
-        this.scoped(AccountDelegate, (repo) =>
-          repo.count({ where: { ownerUserId: userId } }),
-        ),
-        this.scoped(User, (repo) =>
-          repo.findOne({
-            where: { id: userId },
-            select: ["id", "role"],
-          }),
-        ),
-      ]);
-      return ownsAccounts > 0 || ownsDelegations > 0 || user?.role === "admin";
-    });
+    //
+    // One transaction, statements in turn: the delegate claim asks this inside
+    // its own write transaction, which this joins.
+    return withSystemContext(() =>
+      withScopedDb(this.dataSource, async (manager) => {
+        const ownsAccounts = await manager
+          .getRepository(Account)
+          .count({ where: { userId } });
+        const ownsDelegations = await manager
+          .getRepository(AccountDelegate)
+          .count({ where: { ownerUserId: userId } });
+        const user = await manager.getRepository(User).findOne({
+          where: { id: userId },
+          select: ["id", "role"],
+        });
+        return (
+          ownsAccounts > 0 || ownsDelegations > 0 || user?.role === "admin"
+        );
+      }),
+    );
   }
 
   /**
