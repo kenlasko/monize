@@ -96,8 +96,10 @@ describe("electron-builder.yml", () => {
     // downloads differences with.
     expect(nsis).not.toMatch(/differentialPackage:\s*false/);
     expect(block("win")).toMatch(/target: nsis\n\s+arch:\n\s+- x64\n/);
+    // monizeAUD updates from its own releases, never upstream Monize's: an
+    // update from there would replace the Australian changes.
     expect(block("publish")).toMatch(
-      /provider: github\n\s+owner: kenlasko\n\s+repo: monize\n/,
+      /provider: github\n\s+owner: zBeagles\n\s+repo: monizeAUD\n/,
     );
     expect(config).not.toMatch(/^electronVersion:/m);
     expect(pkg.devDependencies.electron).toMatch(/^\d+\.\d+\.\d+$/);
