@@ -1,5 +1,6 @@
 import type { ContactLookupSource } from './payee';
 import type { InvestmentAction } from './investment';
+import type { UnsplitCashLegLine } from './transaction';
 import type { RuleAction, RuleConditionNode, RuleTrigger } from './transaction-rule';
 import type { RuleStructurePlan } from './transaction-rule-run';
 import type {
@@ -267,6 +268,9 @@ export const AI_ACTION_TYPES = [
   'create_investment_transactions',
   'update_transaction',
   'delete_transaction',
+  // Un-split an investment's cash side: removes its split lines, each
+  // transfer line's transaction in the other account with them.
+  'delete_cash_leg_splits',
   'update_investment_transaction',
   'delete_investment_transaction',
   'create_transfer',
@@ -425,6 +429,11 @@ export interface PendingActionPreview extends PendingActionForeignEntry {
   isReconciled?: boolean;
   /** A delete of a split transfer's receiving leg removes only that line from this split. */
   splitLine?: { payeeName: string | null; transactionDate: string };
+  /**
+   * delete_cash_leg_splits: the lines the un-split removes; a transfer line
+   * names the account whose transaction goes with it.
+   */
+  cashLegSplitLines?: Omit<UnsplitCashLegLine, 'splitId'>[];
   /**
    * Category-split lines for a split create_transaction / update_transaction.
    * When present the card shows the breakdown in place of the single category.

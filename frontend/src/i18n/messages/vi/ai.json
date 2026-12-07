@@ -39,6 +39,11 @@
       "totalTooLarge": "Tệp đính kèm vượt quá giới hạn tổng kích thước ({maxMb} MB).",
       "unsupportedType": "{filename} không phải là loại tệp được hỗ trợ.",
       "readFailed": "Không thể đọc {filename}. Hãy thử lại."
+    },
+    "thinking": {
+      "analyzing": "Đang phân tích câu hỏi của bạn...",
+      "thinking": "Đang suy nghĩ...",
+      "tool": "Đang tra cứu {tool}..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "Đầu vào",
     "resultLabel": "Kết quả",
     "toolFailedAriaLabel": "Công cụ thất bại",
-    "toolSucceededAriaLabel": "Công cụ thành công"
+    "toolSucceededAriaLabel": "Công cụ thành công",
+    "tools": {
+      "list_transactions": "Giao dịch",
+      "list_accounts": "Tài khoản",
+      "list_investment_transactions": "Giao dịch đầu tư",
+      "compare_periods": "So sánh kỳ",
+      "get_budget_status": "Tình trạng ngân sách",
+      "calculate": "Tính toán",
+      "render_chart": "Biểu đồ",
+      "manage_transactions": "Quản lý giao dịch",
+      "categorize_transaction": "Phân loại giao dịch",
+      "manage_payees": "Quản lý người nhận",
+      "manage_securities": "Quản lý chứng khoán",
+      "lookup_securities": "Tra cứu chứng khoán"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "Tạo giao dịch này?",
@@ -192,8 +211,10 @@
     "deletedSecurities": "{count, plural, =0 {Không có chứng khoán nào được xóa} other {Đã xóa # chứng khoán}}",
     "updateTransactionTitle": "Chỉnh sửa giao dịch này?",
     "deleteTransactionTitle": "Xóa giao dịch này?",
+    "unsplitCashLegTitle": "Bỏ chia giao dịch tiền mặt này?",
     "updatedTransaction": "Đã cập nhật giao dịch",
     "deletedTransaction": "Đã xóa giao dịch",
+    "unsplitCashLeg": "Đã bỏ chia giao dịch tiền mặt",
     "updateInvestmentTransactionTitle": "Chỉnh sửa giao dịch đầu tư này?",
     "deleteInvestmentTransactionTitle": "Xóa giao dịch đầu tư này?",
     "updatedInvestmentTransaction": "Đã cập nhật giao dịch đầu tư",

@@ -149,7 +149,9 @@
   },
   "combobox": {
     "createOption": "[XX-Create \"{value}\"-XX]",
-    "deleteOption": "[XX-Delete \"{value}\"-XX]"
+    "deleteOption": "[XX-Delete \"{value}\"-XX]",
+    "selectOrType": "[XX-Select or type...-XX]",
+    "aliasMatch": "[XX-alias: {keyword}-XX]"
   },
   "iconSelect": {
     "filter": "[XX-Search...-XX]",
@@ -174,7 +176,13 @@
     "openCalculator": "[XX-Open calculator-XX]",
     "calculator": "[XX-Calculator-XX]",
     "toggleSign": "[XX-Change sign-XX]",
-    "apply": "[XX-Apply-XX]"
+    "apply": "[XX-Apply-XX]",
+    "operators": {
+      "plus": "[XX-Add plus operator-XX]",
+      "minus": "[XX-Add minus operator-XX]",
+      "multiply": "[XX-Add multiply operator-XX]",
+      "divide": "[XX-Add divide operator-XX]"
+    }
   },
   "dateInput": {
     "shortcutsTitle": "[XX-Keyboard shortcuts-XX]",
@@ -336,5 +344,11 @@
     },
     "title": "[XX-Cannot delete \"{name}\"-XX]",
     "close": "[XX-Close-XX]"
+  },
+  "notFoundPage": {
+    "title": "[XX-Page not found-XX]",
+    "description": "[XX-The page you're looking for doesn't exist or has been moved.-XX]",
+    "goToDashboard": "[XX-Go to Dashboard-XX]",
+    "signIn": "[XX-Sign In-XX]"
   }
 }

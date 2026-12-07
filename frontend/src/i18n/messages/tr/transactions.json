@@ -191,14 +191,18 @@
       "filterByCategory": "{name} kategorisine göre filtrele",
       "filterByTag": "{name} etiketine göre filtrele",
       "transfer": "Transfer",
-      "transferTitle": "{name} {direction} Transfer",
+      "transferTitle": "{direction, select, to {{name} hesabına transfer} other {{name} hesabından transfer}}",
       "split": "Bölünmüş",
       "uncategorized": "Kategorisiz",
       "splitMore": "+{count} daha",
       "filteredAmountTitle": "Filtrelenmiş tutar (tam işlem: {amount})",
       "viewButton": "Görüntüle",
       "editButton": "Düzenle",
-      "deleteButton": "Sil"
+      "deleteButton": "Sil",
+      "viewInAccountTitle": "{name} içinde görüntülemek için tıklayın",
+      "splitWithCount": "Bölünmüş ({count})",
+      "overBudgetTitle": "Bütçe aşıldı: {percent} kullanıldı ({spent} / {budgeted})",
+      "approachingLimitTitle": "Limite yaklaşılıyor: {percent} kullanıldı ({remaining} kaldı)"
     },
     "itemNamePlural": "işlemler",
     "folio": {
@@ -931,5 +935,32 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "Silinen işlemleri görüntüle"
-  }
+  },
+  "unsplitCashLeg": {
+    "title": "Nakit İşleminin Bölmesini Kaldır",
+    "question": "Bu yatırım işleminin nakit tarafı satırlara bölünmüş, bu yüzden bölme kaldırılana kadar yatırım işlemi değiştirilemez veya silinemez. Bu satırlar kaldırılsın mı? Tutar, yatırım işleminin tutarı olarak kalır.",
+    "account": "Hesap",
+    "date": "Tarih",
+    "payee": "Alacaklı",
+    "amount": "Miktar",
+    "amountUnchanged": "{amount} (değişmedi)",
+    "linesRemoved": "Kaldırılan Satırlar",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "{account} ile transfer: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Kategorisiz",
+    "transferNote": "Bir transfer satırının diğer hesaptaki işlemi de onunla birlikte silinir.",
+    "reconciledNote": "Bu işlemde mutabakat sağlandı. Bölmeyi kaldırmak tamamlanmış bir mutabakatı değiştirir.",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "confirm": "Bölmeyi Kaldır",
+    "loadFailed": "Bölme satırları yüklenemedi",
+    "success": "Nakit işleminin bölmesi kaldırıldı. Değişikliğinizi yeniden yapın.",
+    "failed": "Nakit işleminin bölmesi kaldırılamadı",
+    "changedSincePreview": "Bu işlem, satırları gösterildikten sonra değişti, bu nedenle hiçbir şey kaldırılmadı. Satırları şimdiki hâliyle gözden geçirin ve Bölmeyi Kaldır seçeneğini yeniden seçin.",
+    "otherAccount": "başka bir hesap",
+    "progress": "Nakit işlemi {current}/{total}",
+    "reconciledLegNote": "Transfer satırıyla birlikte silinen {account} içindeki işlem mutabakatı yapılmış durumda. Silmek oradaki tamamlanmış mutabakatı değiştirir."
+  },
+  "unknownAccount": "Bilinmiyor"
 }

@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "[XX-Emergency access already granted-XX]",
-      "description": "[XX-your designated contacts received magic links to take over the account. If this was unintended, clear the granted state below to void outstanding links.-XX]",
-      "clearButton": "[XX-Clear granted state-XX]"
+      "clearButton": "[XX-Clear granted state-XX]",
+      "descriptionWithDate": "[XX-On {date}, your designated contacts received magic links to take over the account. If this was unintended, clear the granted state below to void outstanding links.-XX]"
     },
     "loadError": "[XX-Unable to load emergency access settings.-XX]",
     "settings": {

@@ -7,6 +7,8 @@ import { readPageSnapshot } from '@/lib/page-snapshot';
 import { useHiddenColumnsStore } from '@/store/hiddenColumnsStore';
 import { payeesApi } from '@/lib/payees';
 import { categoriesApi } from '@/lib/categories';
+import toast from 'react-hot-toast';
+import { useUnsplitCashLegStore } from '@/store/unsplitCashLegStore';
 
 // --- API mocks ---
 const mockDeleteTransaction = vi.fn();
@@ -987,6 +989,39 @@ describe('useInvestmentData – delete error toast', () => {
       await result.current.handleDeleteTransaction('t1');
     });
     expect(result.current.pagination?.total).toBe(0);
+  });
+
+  it('offers to un-split a split cash side instead of the error toast', async () => {
+    mockDeleteTransaction.mockRejectedValue({
+      response: {
+        status: 400,
+        data: { message: 'split', errorCode: 'INVESTMENT_CASH_LEG_SPLIT', cashTransactionId: 'leg-1' },
+      },
+    });
+    const { result } = renderHook(() => useInvestmentData());
+    await act(async () => { await new Promise(res => setTimeout(res, 0)); });
+    await act(async () => {
+      await result.current.handleDeleteTransaction('t1');
+    });
+    expect(useUnsplitCashLegStore.getState().request).toMatchObject({
+      cashTransactionIds: ['leg-1'],
+      onDone: expect.any(Function),
+    });
+    expect(toast.error).not.toHaveBeenCalled();
+    act(() => useUnsplitCashLegStore.getState().close());
+  });
+
+  it('still toasts any other refusal', async () => {
+    mockDeleteTransaction.mockRejectedValue({
+      response: { status: 400, data: { message: 'would cause holdings to go negative' } },
+    });
+    const { result } = renderHook(() => useInvestmentData());
+    await act(async () => { await new Promise(res => setTimeout(res, 0)); });
+    await act(async () => {
+      await result.current.handleDeleteTransaction('t1');
+    });
+    expect(toast.error).toHaveBeenCalledWith('would cause holdings to go negative');
+    expect(useUnsplitCashLegStore.getState().request).toBeNull();
   });
 });
 

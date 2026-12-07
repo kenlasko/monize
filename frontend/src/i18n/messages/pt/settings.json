@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "Acesso de emergência já concedido",
-      "description": "os seus contactos designados receberam ligações mágicas para assumir a conta. Se isto não foi intencional, limpe o estado de concessão abaixo para invalidar as ligações pendentes.",
-      "clearButton": "Limpar estado de concessão"
+      "clearButton": "Limpar estado de concessão",
+      "descriptionWithDate": "Em {date}, os seus contactos designados receberam ligações mágicas para assumir a conta. Se isto não foi intencional, limpe o estado de concessão abaixo para invalidar as ligações pendentes."
     },
     "loadError": "Não foi possível carregar as definições de acesso de emergência.",
     "settings": {
@@ -1454,14 +1454,14 @@
         "testFailed": "Falha no teste do modelo"
       },
       "costCurrencies": {
-        "USD": "USD - US Dollar",
+        "USD": "USD - Dólar americano",
         "EUR": "EUR - Euro",
-        "GBP": "GBP - British Pound",
-        "CAD": "CAD - Canadian Dollar",
-        "AUD": "AUD - Australian Dollar",
-        "JPY": "JPY - Japanese Yen",
-        "CNY": "CNY - Chinese Yuan",
-        "INR": "INR - Indian Rupee"
+        "GBP": "GBP - Libra esterlina",
+        "CAD": "CAD - Dólar canadiano",
+        "AUD": "AUD - Dólar australiano",
+        "JPY": "JPY - Iene japonês",
+        "CNY": "CNY - Yuan chinês",
+        "INR": "INR - Rupia indiana"
       },
       "validation": {
         "displayNameMax": "O nome a apresentar não pode ter mais de 100 caracteres",

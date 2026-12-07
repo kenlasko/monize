@@ -619,9 +619,8 @@ export const FINANCIAL_TOOLS: AiToolDefinition[] = [
               },
               splits: {
                 type: "array",
-                minItems: 2,
                 description:
-                  "Category splits (create/update). Provide >= 2 lines instead of a single categoryName; the amounts must sum to the transaction amount.",
+                  "Category splits (create/update). Provide >= 2 lines instead of a single categoryName; the amounts must sum to the transaction amount. On update, an empty list un-splits the cash side of an investment transaction (alone, nothing else in the item).",
                 items: {
                   type: "object",
                   properties: {

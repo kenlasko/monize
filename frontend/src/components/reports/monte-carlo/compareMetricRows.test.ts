@@ -2,8 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
   formatPercent,
   formatCellValue,
+  metricRowLabel,
   ROW_GROUPS,
 } from './compareMetricRows';
+import enReports from '@/i18n/messages/en/reports.json';
 import type {
   MonteCarloScenario,
   SimulationResult,
@@ -87,6 +89,8 @@ const fmts = {
   formatPercent: (n: number, d = 2) => `${n.toFixed(d)}%`,
   formatInstant: (iso: string) => `I(${iso})`,
   neverLabel: 'Never',
+  yesLabel: 'Yes',
+  noLabel: 'No',
 };
 
 describe('formatPercent', () => {
@@ -211,5 +215,37 @@ describe('ROW_GROUPS', () => {
   it('emits 30 performance rows (10 metrics × p10/p50/p90)', () => {
     const perf = ROW_GROUPS.find((g) => g.key === 'performance')!;
     expect(perf.rows.length).toBe(30);
+  });
+});
+
+describe('metricRowLabel', () => {
+  // A plain resolver over the English catalog: a label key that is missing
+  // from it throws, so a row added without its translation fails here rather
+  // than rendering the raw key.
+  const t = (key: string, values?: Record<string, string>): string => {
+    const raw = key
+      .split('.')
+      .reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], enReports);
+    if (typeof raw !== 'string') throw new Error(`missing reports key: ${key}`);
+    return raw.replace(/\{(\w+)\}/g, (_, name: string) => values?.[name] ?? `{${name}}`);
+  };
+
+  it('resolves every group and row label from the reports catalog', () => {
+    for (const group of ROW_GROUPS) {
+      expect(t(group.labelKey)).not.toBe('');
+      for (const row of group.rows) {
+        expect(metricRowLabel(t, row)).not.toMatch(/monteCarloComparePage/);
+      }
+    }
+  });
+
+  it('appends the percentile band to a performance metric', () => {
+    const row = ROW_GROUPS.find((g) => g.key === 'performance')!.rows[0];
+    expect(metricRowLabel(t, row)).toBe('Time-weighted return (nominal) (p10)');
+  });
+
+  it('names the percentile in a final-year band', () => {
+    const row = ROW_GROUPS.find((g) => g.key === 'finalYearBands')!.rows[2];
+    expect(metricRowLabel(t, row)).toBe('p50 (final year)');
   });
 });

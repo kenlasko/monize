@@ -149,7 +149,9 @@
   },
   "combobox": {
     "createOption": "Criar \"{value}\"",
-    "deleteOption": "Eliminar «{value}»"
+    "deleteOption": "Eliminar «{value}»",
+    "selectOrType": "Selecione ou escreva...",
+    "aliasMatch": "alias: {keyword}"
   },
   "iconSelect": {
     "filter": "Pesquisar...",
@@ -174,7 +176,13 @@
     "openCalculator": "Abrir calculadora",
     "calculator": "Calculadora",
     "toggleSign": "Alterar sinal",
-    "apply": "Aplicar"
+    "apply": "Aplicar",
+    "operators": {
+      "plus": "Adicionar operador de soma",
+      "minus": "Adicionar operador de subtração",
+      "multiply": "Adicionar operador de multiplicação",
+      "divide": "Adicionar operador de divisão"
+    }
   },
   "dateInput": {
     "shortcutsTitle": "Atalhos de teclado",
@@ -336,5 +344,11 @@
     },
     "title": "Não é possível eliminar \"{name}\"",
     "close": "Fechar"
+  },
+  "notFoundPage": {
+    "title": "Página não encontrada",
+    "description": "A página que procura não existe ou foi movida.",
+    "goToDashboard": "Ir para o painel",
+    "signIn": "Iniciar sessão"
   }
 }

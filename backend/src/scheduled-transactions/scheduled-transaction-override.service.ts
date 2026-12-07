@@ -43,6 +43,7 @@ import {
 } from "../common/currency-places.util";
 import { FIAT_MONEY_DECIMALS } from "../common/round.util";
 import { tr } from "../i18n/translate";
+import { readOverridePostingContent } from "./schedule-posting-content";
 
 /** PostgreSQL's unique-violation SQLSTATE. */
 const UNIQUE_VIOLATION = "23505";
@@ -164,6 +165,8 @@ export class ScheduledTransactionOverrideService {
     createDto: CreateScheduledTransactionOverrideDto,
     investmentProvenance?: OverrideInvestmentProvenance,
     amountCurrencyCode?: string,
+    /** An acting delegate writes it (INV-RULE-001); verified identity only. */
+    actor: { writtenByDelegate?: boolean } = {},
   ): Promise<ScheduledTransactionOverride> {
     return withScopedDb(this.dataSource, async (m) => {
       // First lock: the category-owner lock before the schedule's row lock
@@ -249,6 +252,7 @@ export class ScheduledTransactionOverrideService {
         investmentPrice: createDto.investmentPrice ?? null,
         investmentTotalAmount: createDto.investmentTotalAmount ?? null,
         autoPost: createDto.autoPost ?? null,
+        writtenByDelegate: actor.writtenByDelegate === true,
       });
 
       try {
@@ -356,6 +360,12 @@ export class ScheduledTransactionOverrideService {
     updateDto: UpdateScheduledTransactionOverrideDto,
     investmentProvenance?: OverrideInvestmentProvenance,
     amountCurrencyCode?: string,
+    /**
+     * Who writes it: an acting delegate's change to what posts marks it, the
+     * owner's own change clears it, an internal write (undefined) or a write
+     * that leaves what posts unchanged leaves it (INV-RULE-001).
+     */
+    actor: { writtenByDelegate?: boolean } = {},
   ): Promise<ScheduledTransactionOverride> {
     const override = await this.findOverride(
       scheduledTransactionId,
@@ -399,8 +409,17 @@ export class ScheduledTransactionOverrideService {
       override.investmentTotalAmount = updateDto.investmentTotalAmount;
     if (updateDto.autoPost !== undefined)
       override.autoPost = updateDto.autoPost;
-
     return withScopedDb(this.dataSource, async (m) => {
+      // What the occurrence posts and its marker, read inside this write
+      // before it when a person writes: the save below writes the whole
+      // entity read above, so the marker it carries is the one stored now,
+      // and changes only when this write changes what posts (INV-RULE-001;
+      // schedule-posting-content.ts). An internal write leaves the marker.
+      const before =
+        actor.writtenByDelegate !== undefined
+          ? await readOverridePostingContent(m, overrideId)
+          : null;
+      if (before) override.writtenByDelegate = before.writtenByDelegate;
       // First lock: the category-owner lock before the schedule's row lock
       // the checks below take (`common/db/locks.ts`).
       await lockOverrideCategoryOwner(m, scheduledTransactionId, override);
@@ -445,7 +464,25 @@ export class ScheduledTransactionOverrideService {
           override.splits,
         );
       }
-      return m.getRepository(ScheduledTransactionOverride).save(override);
+      const saved = await m
+        .getRepository(ScheduledTransactionOverride)
+        .save(override);
+      // An acting delegate's change to what posts marks it, the owner's own
+      // change clears it; an auto-post toggle, a date move or an unchanged
+      // resend leaves it.
+      if (
+        before &&
+        actor.writtenByDelegate !== undefined &&
+        before.writtenByDelegate !== actor.writtenByDelegate &&
+        (await readOverridePostingContent(m, overrideId))?.content !==
+          before.content
+      ) {
+        await m.update(ScheduledTransactionOverride, overrideId, {
+          writtenByDelegate: actor.writtenByDelegate,
+        });
+        saved.writtenByDelegate = actor.writtenByDelegate;
+      }
+      return saved;
     });
   }
 

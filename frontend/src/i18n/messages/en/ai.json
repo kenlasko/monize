@@ -39,6 +39,11 @@
       "totalTooLarge": "Attachments exceed the total size limit ({maxMb} MB).",
       "unsupportedType": "{filename} isn't a supported file type.",
       "readFailed": "Couldn't read {filename}. Try again."
+    },
+    "thinking": {
+      "analyzing": "Analyzing your question...",
+      "thinking": "Thinking...",
+      "tool": "Looking up {tool}..."
     }
   },
   "notConfigured": {
@@ -65,12 +70,27 @@
     "inputLabel": "Input",
     "resultLabel": "Result",
     "toolFailedAriaLabel": "Tool failed",
-    "toolSucceededAriaLabel": "Tool succeeded"
+    "toolSucceededAriaLabel": "Tool succeeded",
+    "tools": {
+      "list_transactions": "Transactions",
+      "list_accounts": "Accounts",
+      "list_investment_transactions": "Investment Transactions",
+      "compare_periods": "Period Comparison",
+      "get_budget_status": "Budget Status",
+      "calculate": "Calculation",
+      "render_chart": "Chart",
+      "manage_transactions": "Manage Transactions",
+      "categorize_transaction": "Categorize Transaction",
+      "manage_payees": "Manage Payees",
+      "manage_securities": "Manage Securities",
+      "lookup_securities": "Look Up Securities"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "Create this transaction?",
     "updateTransactionTitle": "Apply this transaction edit?",
     "deleteTransactionTitle": "Delete this transaction?",
+    "unsplitCashLegTitle": "Un-split this cash transaction?",
     "categorizeTitle": "Update this category?",
     "createPayeeTitle": "Create this payee?",
     "account": "Account",
@@ -109,6 +129,7 @@
     "createdTransaction": "Transaction created",
     "updatedTransaction": "Transaction updated",
     "deletedTransaction": "Transaction deleted",
+    "unsplitCashLeg": "Cash transaction un-split",
     "categorized": "Category updated",
     "createdPayee": "Payee created",
     "viewTransaction": "View transaction",

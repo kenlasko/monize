@@ -211,7 +211,9 @@
       "under": "予算ペース以下",
       "on_track": "順調",
       "over": "予算ペース超過"
-    }
+    },
+    "perDay": "{amount}/日",
+    "perDaySuffix": "/日"
   },
   "wizard": {
     "steps": {
@@ -317,7 +319,13 @@
       "COMFORTABLE": "ゆとりあり",
       "ON_TRACK": "標準",
       "AGGRESSIVE": "積極的"
-    }
+    },
+    "groupShort": {
+      "NEED": "必",
+      "WANT": "欲",
+      "SAVING": "貯"
+    },
+    "fixedBadge": "固定"
   },
   "wizardStrategy": {
     "title": "予算を設定する",
@@ -420,7 +428,8 @@
     "toasts": {
       "created": "予算が正常に作成されました",
       "failed": "予算の作成に失敗しました"
-    }
+    },
+    "perMonth": "{amount}/月"
   },
   "wizardBuckets": {
     "title": "バケット",
@@ -582,7 +591,8 @@
         "deleteFailed": "予算の削除に失敗しました",
         "loadFailed": "予算の読み込みに失敗しました",
         "periodFailed": "期間の読み込みに失敗しました"
-      }
+      },
+      "subtitle": "{strategy}予算 - {currency}"
     },
     "edit": {
       "subtitlePrefix": "編集：",

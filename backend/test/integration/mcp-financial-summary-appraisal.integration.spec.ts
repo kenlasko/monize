@@ -5,6 +5,7 @@ import { Account, AccountType } from "@/accounts/entities/account.entity";
 import { todayYMD } from "@/common/date-utils";
 import { withUserContext } from "@/common/db/with-context";
 import { McpFinancialSummaryResource } from "@/mcp/resources/financial-summary.resource";
+import { McpRecentTransactionsResource } from "@/mcp/resources/recent-transactions.resource";
 import { mcpTestCtx } from "@/mcp/testing/mcp-test-context";
 import { SharedReviewService } from "@/shared-expenses/shared-review.service";
 import { TransactionSplit } from "@/transactions/entities/transaction-split.entity";
@@ -23,7 +24,7 @@ import {
   createTestCategory,
 } from "../helpers/test-factories";
 
-describe("MCP financial summary with a physical asset revaluation", () => {
+describe("MCP financial summary and recent transactions with a physical asset revaluation", () => {
   let app: TestingModule;
   let db: DataSource;
   const registerResource = jest.fn();
@@ -38,6 +39,11 @@ describe("MCP financial summary with a physical asset revaluation", () => {
       app.get(TransactionAnalyticsService),
     );
     resource.register({ registerResource } as never);
+    new McpRecentTransactionsResource(
+      new SharedReviewService(db),
+      app.get(TransactionsService),
+      app.get(TransactionAnalyticsService),
+    ).register({ registerResource } as never);
   });
 
   afterAll(async () => {
@@ -146,6 +152,32 @@ describe("MCP financial summary with a physical asset revaluation", () => {
         totalsCurrency: "USD",
         fxComplete: true,
       });
+
+      // The 30-day resource leaves the appraisal out of its totals but still
+      // lists it among the recent rows.
+      const recentUri = "monize://recent-transactions";
+      const [, , , recentHandler] = registerResource.mock.calls.find(
+        ([name, address]) =>
+          name === "recent-transactions" && address === recentUri,
+      )!;
+      const recent = await withUserContext<{ contents: { text: string }[] }>(
+        userId,
+        () => recentHandler(recentUri, mcpTestCtx({ userId, scopes: "read" })),
+      );
+      const { summary, recentTransactions } = JSON.parse(
+        recent.contents[0].text,
+      );
+      expect(summary).toMatchObject({
+        ...expected,
+        byCurrency: { USD: expected },
+        totalsCurrency: "USD",
+        fxComplete: true,
+      });
+      expect(
+        recentTransactions.filter(
+          (row: { amount: number }) => row.amount === delta,
+        ),
+      ).toHaveLength(delta ? 1 : 0);
     },
   );
 });

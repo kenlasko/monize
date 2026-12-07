@@ -118,9 +118,9 @@
     "noHoldings": "Không có khoản nắm giữ trong danh mục của bạn.",
     "accountIncomplete": "Một phần: tổng của tài khoản này bỏ qua các khoản nắm giữ không thể định giá bằng {currency}.",
     "gainPartialCaption": "Chỉ tính trên các khoản nắm giữ có giá",
-    "accountSummary": "{accounts} tài khoản{accountsPlural} với {positions} vị thế{positionsPlural}",
-    "positionsWithCash": "{count} vị thế{plural} + Tiền mặt",
-    "positions": "{count} vị thế{plural}",
+    "accountSummary": "{accounts} tài khoản với {positions} vị thế",
+    "positionsWithCash": "{count} vị thế + Tiền mặt",
+    "positions": "{count} vị thế",
     "cashLabel": "Tiền mặt",
     "availableBalance": "Số dư khả dụng",
     "cashClickTitle": "Nhấp để xem giao dịch tài khoản tiền mặt",
@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, other {# khoản phân phối có khoản khấu trừ}} được ghi trước khi các khoản khấu trừ được trừ vào số tiền phân phối. Mở từng khoản để chọn điều đã xảy ra.",
     "chargeReviewShow": "Hiển thị chúng",
     "chargeReviewShowing": "{count, plural, =0 {Không còn khoản phân phối nào cần xem lại.} other {Đang hiển thị # khoản phân phối có khoản khấu trừ cần xem lại.}}",
-    "chargeReviewShowAll": "Hiển thị tất cả giao dịch"
+    "chargeReviewShowAll": "Hiển thị tất cả giao dịch",
+    "inspector": {
+      "label": "Giao dịch đã chọn",
+      "subtitle": "{action} · {date}",
+      "security": "Chứng khoán",
+      "cashAccount": "Tài khoản tiền mặt",
+      "gross": "Tổng",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "Lãi dồn tích",
+      "description": "Mô tả"
+    }
   },
   "transactionForm": {
     "actionBuy": "Mua",

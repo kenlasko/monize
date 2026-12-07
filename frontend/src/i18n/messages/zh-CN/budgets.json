@@ -211,7 +211,9 @@
       "under": "低于预算进度",
       "on_track": "进度正常",
       "over": "超出预算进度"
-    }
+    },
+    "perDay": "{amount}/天",
+    "perDaySuffix": "/天"
   },
   "wizard": {
     "steps": {
@@ -317,7 +319,13 @@
       "COMFORTABLE": "宽松",
       "ON_TRACK": "正常",
       "AGGRESSIVE": "激进"
-    }
+    },
+    "groupShort": {
+      "NEED": "需",
+      "WANT": "欲",
+      "SAVING": "储"
+    },
+    "fixedBadge": "固定"
   },
   "wizardStrategy": {
     "title": "配置您的预算",
@@ -420,7 +428,8 @@
     "toasts": {
       "created": "预算已成功创建",
       "failed": "创建预算失败"
-    }
+    },
+    "perMonth": "{amount}/月"
   },
   "wizardBuckets": {
     "title": "资金桶",
@@ -582,7 +591,8 @@
         "deleteFailed": "删除预算失败",
         "loadFailed": "加载预算失败",
         "periodFailed": "加载周期失败"
-      }
+      },
+      "subtitle": "{strategy}预算 - {currency}"
     },
     "edit": {
       "subtitlePrefix": "编辑：",

@@ -298,7 +298,8 @@
       "yearly": "Tahunan"
     },
     "toasts": {
-      "setupComplete": "Pembayaran terjadwal telah diatur untuk {account}"
+      "setupComplete": "Pembayaran terjadwal telah diatur untuk {account}",
+      "setupFailed": "Gagal menyiapkan pembayaran"
     },
     "firstInstallment": "Angsuran Pertama",
     "firstInstallmentHelp": "KPR ini tidak memiliki pembayaran tetap: setiap angsuran dihitung dari saldo, suku bunga, dan periode amortisasi. Ini adalah angsuran yang jatuh tempo {date}, termasuk pokok tambahan.",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "Dimatikan secara otomatis: pencocokan pembayaran melunasi tagihan ini dari debit bank itu sendiri, jadi tagihan ini tidak boleh ikut memposting dirinya sendiri.",
       "payeePatternRequired": "Masukkan pola penerima pembayaran yang menyertakan karakter pengganti *"
+    },
+    "confidenceLevels": {
+      "high": "Tinggi",
+      "medium": "Sedang",
+      "low": "Rendah"
     }
   },
   "mortgageFields": {

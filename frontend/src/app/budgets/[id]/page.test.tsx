@@ -126,16 +126,6 @@ vi.mock('@/components/ui/ConfirmDialog', () => ({
     ) : null,
 }));
 
-vi.mock('@/components/budgets/utils/budget-labels', () => ({
-  STRATEGY_LABELS: {
-    FIXED: 'Fixed',
-    ROLLOVER: 'Rollover',
-    ZERO_BASED: 'Zero-Based',
-    FIFTY_THIRTY_TWENTY: '50/30/20',
-    BUCKET: 'Bucket',
-  },
-}));
-
 // Mock components
 let capturedOnCategoryClick: ((budgetCategoryId: string) => void) | undefined;
 vi.mock('@/components/budgets/BudgetDashboard', () => ({

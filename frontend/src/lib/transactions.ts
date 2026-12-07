@@ -29,6 +29,7 @@ import {
   TransactionExportRow,
   DeletedTransactionsQuery,
   PaginatedDeletedTransactions,
+  UnsplitCashLegPreview,
 } from '@/types/transaction';
 import { dedupe, invalidateBalanceCaches } from './apiCache';
 import { API_MAX_PAGE_LIMIT } from './api-page-limits';
@@ -626,6 +627,33 @@ export const transactionsApi = {
     const response = await apiClient.post<Transaction>(
       `/transactions/${transactionId}/convert-to-transaction`,
       data,
+    );
+    invalidateBalanceCaches();
+    return response.data;
+  },
+
+  // What un-splitting an investment's cash side removes (the refusal
+  // INVESTMENT_CASH_LEG_SPLIT names the row). Uncached: the confirmation must
+  // list the lines as they are now.
+  previewUnsplitCashLeg: async (
+    transactionId: string,
+  ): Promise<UnsplitCashLegPreview> => {
+    const response = await apiClient.get<UnsplitCashLegPreview>(
+      `/transactions/${transactionId}/unsplit-cash-leg`,
+    );
+    return response.data;
+  },
+
+  // Remove those lines, each transfer line's transaction in the other account
+  // with it; the amount stays the trade's. `expectedRevision` is the preview's
+  // `revision`: a row changed since is refused with 409 before anything goes.
+  unsplitCashLeg: async (
+    transactionId: string,
+    expectedRevision: string | null,
+  ): Promise<Transaction> => {
+    const response = await apiClient.post<Transaction>(
+      `/transactions/${transactionId}/unsplit-cash-leg`,
+      { expectedRevision },
     );
     invalidateBalanceCaches();
     return response.data;

@@ -84,8 +84,9 @@
     "investmentLabel": "(Investment)",
     "total": "Total:",
     "filesCount": "{count} files,",
-    "transactionCount": "{count} transaction{plural}",
-    "totalTransactionCount": "{count} transactions"
+    "transactionCount": "{count, plural, one {# transaction} other {# transactions}}",
+    "totalTransactionCount": "{count} transactions",
+    "dateRange": "{start} to {end}"
   },
   "csvMapping": {
     "heading": "CSV Column Mapping",
@@ -228,7 +229,9 @@
     "newParentCategoryName": "New parent category name",
     "newParentCategoryPlaceholder": "e.g., Fees & Charges",
     "loanPrefix": "Loan:",
-    "arrow": "→"
+    "arrow": "→",
+    "noParent": "No parent (top-level)",
+    "unknownLoanAccount": "Unknown"
   },
   "mapSecurities": {
     "heading": "Map Securities",
@@ -311,7 +314,9 @@
     "unreadableDateFileRow": "{kind, select, qif {Line {line}: \"{rawDate}\"} other {Transaction {line}: \"{rawDate}\"}}",
     "missingDateFileRow": "{kind, select, qif {Line {line}: no date} other {Transaction {line}: no date}}",
     "unreadableDatesFileGoBack": "Correct these dates in the file and import it again.",
-    "importButton": "Import Transactions"
+    "importButton": "Import Transactions",
+    "fileTransactions": "{count, plural, one {# transaction} other {# transactions}}",
+    "filesTotal": "{files, plural, one {# file} other {# files}}, {transactions, plural, one {# transaction} other {# transactions}}"
   },
   "complete": {
     "heading": "Import Complete",
@@ -365,7 +370,7 @@
     "loanSetupHeading": "Set Up Recurring Payments",
     "loanSetupDescription": "The following loan/mortgage accounts were imported without scheduled payments. Set up recurring payments to continue tracking your loan progress.",
     "setUpPayments": "Set Up Payments",
-    "scheduledPaymentsConfigured": "Scheduled payments configured for {count} account{plural}.",
+    "scheduledPaymentsConfigured": "Scheduled payments configured for {count, plural, one {# account} other {# accounts}}.",
     "viewInvestments": "View Investments",
     "viewTransactions": "View Transactions",
     "importMoreFiles": "Import More Files",
@@ -373,12 +378,13 @@
     "bondRowsWithoutSeries": "{count, plural, one {# bond purchase was imported without a series. Choose its series in the security's bond lots.} other {# bond purchases were imported without a series. Choose their series in the security's bond lots.}}",
     "skipReasonKeptExisting": "Kept your existing transaction instead",
     "skipReasonPossibleDuplicate": "Looks like a transaction already in the account",
-    "duplicatesDecided": "Possible duplicates: {merged, plural, one {# merged into your existing transaction} other {# merged into your existing transactions}}, {replaced, plural, one {# imported in place of the one you had} other {# imported in place of the ones you had}}."
+    "duplicatesDecided": "Possible duplicates: {merged, plural, one {# merged into your existing transaction} other {# merged into your existing transactions}}, {replaced, plural, one {# imported in place of the one you had} other {# imported in place of the ones you had}}.",
+    "unknownAccount": "Unknown"
   },
   "multiAccountReview": {
     "heading": "Multi-Account QIF Import",
-    "description": "This file contains {accounts} account{accountsPlural}, {categories} categor{categoriesPlural}{tagsSection}, and {transactions} transaction{transactionsPlural}. Categories, accounts{tagsCreated} and transactions will be created automatically.",
-    "tagsSection": ", {count} tag{tagsPlural}",
+    "description": "This file contains {accounts, plural, one {# account} other {# accounts}}, {categories, plural, one {# category} other {# categories}}{tagsSection}, and {transactions, plural, one {# transaction} other {# transactions}}. Categories, accounts{tagsCreated} and transactions will be created automatically.",
+    "tagsSection": ", {count, plural, one {# tag} other {# tags}}",
     "tagsCreated": ", tags,",
     "currencyForNewAccounts": "Currency for New Accounts",
     "dateFormat": "Date Format",
@@ -389,13 +395,14 @@
     "incomeLabel": "Income ({count})",
     "tagsHeading": "Tags ({count})",
     "sampleDates": "Sample dates: {dates} (detected as {format})",
-    "securitiesNotice": "This file contains {count} securit{plural} that need to be mapped before import.",
+    "securitiesNotice": "This file contains {count, plural, one {# security} other {# securities}} that need to be mapped before import.",
     "nextMapSecurities": "Next: Map Securities",
     "importAll": "Import All",
-    "transactionCount": "{count} transaction{plural}",
+    "transactionCount": "{count, plural, one {# transaction} other {# transactions}}",
     "chooseAccountType": "Choose a type",
     "accountTypeFor": "Account type for {name}",
-    "accountTypesNeeded": "The file does not say what type {count, plural, one {# account is} other {# accounts are}}. Choose a type for each before importing."
+    "accountTypesNeeded": "The file does not say what type {count, plural, one {# account is} other {# accounts are}}. Choose a type for each before importing.",
+    "dateRange": "{start} to {end}"
   },
   "navigation": {
     "back": "Back",

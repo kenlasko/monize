@@ -63,6 +63,7 @@ import {
   CreateInvestmentTransactionsDescriptor,
   UpdateTransactionDescriptor,
   DeleteTransactionDescriptor,
+  DeleteCashLegSplitsDescriptor,
   UpdateInvestmentTransactionDescriptor,
   DeleteInvestmentTransactionDescriptor,
   CreateTransferDescriptor,
@@ -403,6 +404,8 @@ export class AiActionsService {
         return this.executeUpdateTransaction(userId, descriptor);
       case "delete_transaction":
         return this.executeDeleteTransaction(userId, descriptor);
+      case "delete_cash_leg_splits":
+        return this.executeDeleteCashLegSplits(userId, descriptor);
       case "update_investment_transaction":
         return this.executeUpdateInvestmentTransaction(userId, descriptor);
       case "delete_investment_transaction":
@@ -882,6 +885,20 @@ export class AiActionsService {
   ): Promise<ConfirmActionResult> {
     await this.transactionsService.removeAny(userId, descriptor.transactionId);
     return { type: "delete_transaction", id: descriptor.transactionId };
+  }
+
+  private async executeDeleteCashLegSplits(
+    userId: string,
+    descriptor: DeleteCashLegSplitsDescriptor,
+  ): Promise<ConfirmActionResult> {
+    // The one write every surface calls; it refuses (409) a row that changed
+    // after the card was built.
+    const transaction = await this.transactionsService.unsplitInvestmentCashLeg(
+      userId,
+      descriptor.transactionId,
+      { expectedRevision: descriptor.expectedRevision },
+    );
+    return { type: "delete_cash_leg_splits", id: transaction.id };
   }
 
   private async executeUpdateInvestmentTransaction(

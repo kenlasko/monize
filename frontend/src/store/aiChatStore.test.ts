@@ -59,7 +59,7 @@ describe('aiChatStore', () => {
     useAiChatStore.setState({
       messages: [],
       isLoading: false,
-      thinking: { active: false, message: '', liveText: '', tools: [] },
+      thinking: { active: false, phase: '', liveText: '', tools: [] },
       _abortController: null,
       _activeAssistantId: null,
       _relayPollCancel: null,
@@ -729,16 +729,31 @@ describe('aiChatStore', () => {
   });
 
   describe('thinking & tool events', () => {
-    it('updates the thinking message on a thinking event', () => {
+    it('starts a submitted question in the analyzing phase', () => {
       useAiChatStore.getState().submit('Q');
-      capturedCallbacks?.onEvent({ type: 'thinking', message: 'Working on it' });
-      expect(useAiChatStore.getState().thinking.message).toBe('Working on it');
+      expect(useAiChatStore.getState().thinking.phase).toBe('analyzing');
     });
 
-    it('falls back to "Thinking..." when no message is supplied', () => {
+    it('keeps the analyzing phase on a thinking event that carries text', () => {
+      // The store holds a phase, never the server's English text: the chat
+      // UI renders the phase in the reader's language.
+      useAiChatStore.getState().submit('Q');
+      capturedCallbacks?.onEvent({ type: 'thinking', message: 'Working on it' });
+      expect(useAiChatStore.getState().thinking.phase).toBe('analyzing');
+      expect(useAiChatStore.getState().thinking).not.toHaveProperty('message');
+    });
+
+    it('moves to the thinking phase when no message is supplied', () => {
       useAiChatStore.getState().submit('Q');
       capturedCallbacks?.onEvent({ type: 'thinking' } as any);
-      expect(useAiChatStore.getState().thinking.message).toBe('Thinking...');
+      expect(useAiChatStore.getState().thinking.phase).toBe('thinking');
+    });
+
+    it('records the running tool by name, not as display text', () => {
+      useAiChatStore.getState().submit('Q');
+      capturedCallbacks?.onEvent({ type: 'tool_start', name: 'list_accounts' } as any);
+      expect(useAiChatStore.getState().thinking.phase).toBe('tool');
+      expect(useAiChatStore.getState().thinking.tool).toBe('list_accounts');
     });
 
     it('accumulates assistant_text into thinking.liveText', () => {

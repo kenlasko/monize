@@ -298,7 +298,8 @@
       "yearly": "Co rok"
     },
     "toasts": {
-      "setupComplete": "Skonfigurowano zaplanowane spłaty dla {account}"
+      "setupComplete": "Skonfigurowano zaplanowane spłaty dla {account}",
+      "setupFailed": "Nie udało się skonfigurować płatności"
     },
     "firstInstallment": "Pierwsza rata",
     "firstInstallmentHelp": "Ten kredyt hipoteczny nie ma stałej płatności: każda rata wynika z salda, oprocentowania i okresu amortyzacji. To rata z terminem {date}, łącznie z ewentualną dodatkową spłatą kapitału.",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "Wyłączone automatycznie: dopasowywanie płatności rozlicza ten rachunek na podstawie własnego obciążenia banku, więc nie może się on też księgować samodzielnie.",
       "payeePatternRequired": "Podaj wzorzec odbiorcy zawierający symbol wieloznaczny *"
+    },
+    "confidenceLevels": {
+      "high": "Wysoka",
+      "medium": "Średnia",
+      "low": "Niska"
     }
   },
   "mortgageFields": {

@@ -191,14 +191,18 @@
       "filterByCategory": "[XX-Filter by {name}-XX]",
       "filterByTag": "[XX-Filter by tag {name}-XX]",
       "transfer": "[XX-Transfer-XX]",
-      "transferTitle": "[XX-Transfer {direction} {name}-XX]",
+      "transferTitle": "[XX-{direction, select, to {Transfer to {name}} other {Transfer from {name}}}-XX]",
       "split": "[XX-Split-XX]",
       "uncategorized": "[XX-Uncategorized-XX]",
       "splitMore": "[XX-+{count} more-XX]",
       "filteredAmountTitle": "[XX-Filtered amount (full transaction: {amount})-XX]",
       "viewButton": "[XX-View-XX]",
       "editButton": "[XX-Edit-XX]",
-      "deleteButton": "[XX-Delete-XX]"
+      "deleteButton": "[XX-Delete-XX]",
+      "viewInAccountTitle": "[XX-Click to view in {name}-XX]",
+      "splitWithCount": "[XX-Split ({count})-XX]",
+      "overBudgetTitle": "[XX-Over budget: {percent} used ({spent} / {budgeted})-XX]",
+      "approachingLimitTitle": "[XX-Approaching limit: {percent} used ({remaining} remaining)-XX]"
     },
     "itemNamePlural": "[XX-transactions-XX]",
     "folio": {
@@ -931,5 +935,32 @@
     "accountCategoryCaption": "[XX-{account} · {category}-XX]",
     "amountWithCode": "[XX-{amount} {code}-XX]",
     "viewLink": "[XX-View deleted transactions-XX]"
-  }
+  },
+  "unsplitCashLeg": {
+    "title": "[XX-Un-split Cash Transaction-XX]",
+    "question": "[XX-The cash side of this investment transaction is split into lines, so the investment transaction cannot be changed or deleted until it is un-split. Remove these lines? The amount stays the investment transaction's.-XX]",
+    "account": "[XX-Account-XX]",
+    "date": "[XX-Date-XX]",
+    "payee": "[XX-Payee-XX]",
+    "amount": "[XX-Amount-XX]",
+    "amountUnchanged": "[XX-{amount} (unchanged)-XX]",
+    "linesRemoved": "[XX-Lines Removed-XX]",
+    "categoryLine": "[XX-{category}: {amount}-XX]",
+    "transferLine": "[XX-Transfer with {account}: {amount}-XX]",
+    "lineWithMemo": "[XX-{line} ({memo})-XX]",
+    "uncategorized": "[XX-Uncategorized-XX]",
+    "transferNote": "[XX-A transfer line's transaction in the other account is deleted with it.-XX]",
+    "reconciledNote": "[XX-This transaction is reconciled. Un-splitting it changes a completed reconciliation.-XX]",
+    "cancel": "[XX-Cancel-XX]",
+    "close": "[XX-Close-XX]",
+    "confirm": "[XX-Un-split-XX]",
+    "loadFailed": "[XX-Failed to load the split lines-XX]",
+    "success": "[XX-Cash transaction un-split. Make your change again.-XX]",
+    "failed": "[XX-Failed to un-split the cash transaction-XX]",
+    "changedSincePreview": "[XX-This transaction changed after its lines were shown, so nothing was removed. Review the lines as they are now and choose Un-split again.-XX]",
+    "otherAccount": "[XX-another account-XX]",
+    "progress": "[XX-Cash transaction {current} of {total}-XX]",
+    "reconciledLegNote": "[XX-The transaction in {account} that goes with a transfer line is reconciled. Deleting it changes a completed reconciliation there.-XX]"
+  },
+  "unknownAccount": "[XX-Unknown-XX]"
 }

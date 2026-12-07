@@ -156,6 +156,8 @@ Beyond answering questions, the assistant can make changes on your behalf -- cre
 
 Adding or removing tags on a transaction keeps every other tag it carries and changes nothing else on it; on a transfer both sides change. A name you have no tag for yet is created when you approve the card, and the card marks it as new. When the assistant rewrites a split transaction's lines, each line keeps the tags of the line it replaces. The assistant can also add or remove tags on a single line of a split transaction without touching its amounts or categories. When that line is a transfer to another account, the matching transaction in that account gets the same change, and the card names that account. Undo puts back exactly the tags the change touched, on the line and in the other account.
 
+When an investment transaction cannot be changed because its cash side is split into lines (see [Un-splitting a Split Cash Transaction](investments.md#un-splitting-a-split-cash-transaction)), ask the assistant to un-split it. Its card lists every line that goes, names the account whose transaction goes with each transfer line, and shows the amount, which does not change. The card is a removal, so an MCP client that cannot show you a confirmation dialog is refused it, as it is a delete.
+
 The assistant can also list your securities, all of them or only the active or the deactivated ones, and deactivate or reactivate a security. As on the Securities page, a security is deactivated only once no account holds any of its shares; the assistant tells you so instead of preparing a card.
 
 The assistant can also record a purchase paid in another currency, the way the transaction form does. Tell it what you paid (say EUR 100) and, if you know it, what your account was charged (USD 110) or the exchange rate. Given the amount charged, it works out the rate; given a rate, it works out the amount, including the account's foreign transaction fee if it has one; given neither, it uses the market rate for the date. If the amount charged and the rate disagree, it tells you rather than changing either figure. The card shows what you paid and the rate, and says where the rate came from. The same works when editing a transaction: the amount your account was charged stays as it is unless you change it or the rate, and asking for the transaction to be recorded in the account's own currency removes the foreign amount. Transfers between accounts in different currencies take an exchange rate or the amount received instead.
@@ -380,7 +382,7 @@ MCP clients can also read these resources for context:
 |----------|-------------|
 | **Account List** | All accounts with current balances |
 | **Category Tree** | Full category hierarchy |
-| **Recent Transactions** | Summarized transactions from the last 30 days |
+| **Recent Transactions** | Summarized transactions from the last 30 days. The income, expense, and cash flow totals exclude entries in configured asset valuation categories; the listed transactions still show them |
 | **Financial Summary** | Net worth and current-month income, expenses, and cash flow. Monthly cash figures exclude entries in configured asset valuation categories |
 
 ### MCP Prompts

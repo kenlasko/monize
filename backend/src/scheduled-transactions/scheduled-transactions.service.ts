@@ -111,6 +111,7 @@ import {
   claimedSlotsFrom,
   ScheduleCursorChange,
 } from "./schedule-cursor";
+import { readSchedulePostingContent } from "./schedule-posting-content";
 import {
   SCHEDULED_POSTING_ACTION,
   SCHEDULED_POSTING_ENTITY_TYPE,
@@ -1159,8 +1160,9 @@ export class ScheduledTransactionsService {
   async create(
     userId: string,
     createDto: CreateScheduledTransactionDto,
+    options: { actorIsDelegate?: boolean } = {},
   ): Promise<ScheduledTransaction> {
-    const result = await this.createWithoutHistory(userId, createDto);
+    const result = await this.createWithoutHistory(userId, createDto, options);
     this.recordCreated(userId, result);
     return result;
   }
@@ -1186,6 +1188,12 @@ export class ScheduledTransactionsService {
   async createWithoutHistory(
     userId: string,
     createDto: CreateScheduledTransactionDto,
+    /**
+     * An acting delegate writes the schedule: recorded on the row, so its
+     * automatic posting skips the owner's structural rules (INV-RULE-001).
+     * From the verified identity only.
+     */
+    options: { actorIsDelegate?: boolean } = {},
   ): Promise<ScheduledTransaction> {
     if (createDto.isInvestment && createDto.isTransfer) {
       throw new BadRequestException(
@@ -1415,6 +1423,7 @@ export class ScheduledTransactionsService {
         ...transactionData,
         amount: scheduleAmount,
         amountIsEstimated: createDto.amountIsEstimated === true,
+        writtenByDelegate: options.actorIsDelegate === true,
         // The DTO accepts "example.com"; the post dialog links to it, and a
         // schemeless href resolves relative to the current page.
         paymentWebsite: normalizeWebsite(createDto.paymentWebsite) ?? null,
@@ -3605,6 +3614,16 @@ export class ScheduledTransactionsService {
           ),
         );
       }
+      // What the schedule posts, read under the row lock before this write
+      // touches anything: whose write its automatic posting is follows a
+      // change to it, never a pause, a date move or a resent form
+      // (INV-RULE-001; schedule-posting-content.ts).
+      // Skipped when the marker already names this editor's kind.
+      const postingContentBefore =
+        options.actorIsDelegate !== undefined &&
+        current.writtenByDelegate !== options.actorIsDelegate
+          ? await readSchedulePostingContent(m, id)
+          : null;
       // Ownership of a payee or security this write stores; a value the row
       // already holds is not re-judged (forms resend it unchanged).
       const writtenPayeeId = fieldsToUpdate.payeeId as
@@ -3961,6 +3980,20 @@ export class ScheduledTransactionsService {
               .update(loanAccount.id, accountUpdate);
           }
         }
+      }
+
+      // Whose write the schedule's automatic posting is (INV-RULE-001): this
+      // editor's, only when this write changed what it posts. An acting
+      // delegate's change marks it, the owner's own change clears it, and a
+      // pause, a date move or an unchanged resend leaves it as it was.
+      if (
+        postingContentBefore !== null &&
+        options.actorIsDelegate !== undefined &&
+        (await readSchedulePostingContent(m, id)) !== postingContentBefore
+      ) {
+        await m.update(ScheduledTransaction, id, {
+          writtenByDelegate: options.actorIsDelegate,
+        });
       }
     });
 
@@ -5138,6 +5171,18 @@ export class ScheduledTransactionsService {
           ),
         );
       }
+      // Whose write the posted row is (INV-RULE-001). A person's post is the
+      // poster's: a delegate acting as the owner says so. The cron's
+      // automatic post has no actor of its own, so it is the write of
+      // whoever last wrote what it posts, read under the locks above: the
+      // schedule, and this occurrence's override. Either written by an acting
+      // delegate skips the owner's structural rules, as the delegate's own
+      // post would.
+      const actorIsNotOwner =
+        options.actorIsNotOwner === true ||
+        (options.requireActiveAutoPost === true &&
+          (current.writtenByDelegate === true ||
+            lockedOverride?.writtenByDelegate === true));
       if (
         !sameOverrideMutationBasis(storedOverride, lockedOverride) ||
         (storedOverride?.updatedAt?.getTime() ?? null) !==
@@ -5519,9 +5564,7 @@ export class ScheduledTransactionsService {
             fromScheduledPosting: true,
             // The posting's own entry, after the commit, undoes the row.
             recordHistory: false,
-            ...(options.actorIsNotOwner === true
-              ? { actorIsNotOwner: true }
-              : {}),
+            ...(actorIsNotOwner ? { actorIsNotOwner: true } : {}),
           },
         );
         await this.recordClaimTransaction(m, claimId, created.id);
@@ -6084,6 +6127,8 @@ export class ScheduledTransactionsService {
     userId: string,
     scheduledTransactionId: string,
     createDto: CreateScheduledTransactionOverrideDto,
+    /** An acting delegate writes it (INV-RULE-001); verified identity only. */
+    options: { actorIsDelegate?: boolean } = {},
   ): Promise<ScheduledTransactionOverride> {
     const scheduled = await this.findOne(userId, scheduledTransactionId);
     // A new override inherits the base scheduled splits (their id, rate and
@@ -6102,6 +6147,7 @@ export class ScheduledTransactionsService {
       createDto,
       investmentProvenance,
       scheduled.currencyCode,
+      { writtenByDelegate: options.actorIsDelegate },
     );
   }
 
@@ -6142,6 +6188,11 @@ export class ScheduledTransactionsService {
     scheduledTransactionId: string,
     overrideId: string,
     updateDto: UpdateScheduledTransactionOverrideDto,
+    /**
+     * Who edits it: an acting delegate marks it, the owner clears it,
+     * undefined (an internal write) leaves it (INV-RULE-001).
+     */
+    options: { actorIsDelegate?: boolean } = {},
   ): Promise<ScheduledTransactionOverride> {
     const scheduled = await this.findOne(userId, scheduledTransactionId);
     // Provenance belongs to the rate+pair tuple (issue #1167 re-review). A resent
@@ -6168,6 +6219,7 @@ export class ScheduledTransactionsService {
       updateDto,
       investmentProvenance,
       scheduled.currencyCode,
+      { writtenByDelegate: options.actorIsDelegate },
     );
   }
 

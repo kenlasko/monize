@@ -191,14 +191,18 @@
       "filterByCategory": "Filteren op {name}",
       "filterByTag": "Filteren op label {name}",
       "transfer": "Overboeking",
-      "transferTitle": "Overboeking {direction} {name}",
+      "transferTitle": "{direction, select, to {Overboeking naar {name}} other {Overboeking van {name}}}",
       "split": "Splitsing",
       "uncategorized": "Zonder categorie",
       "splitMore": "+{count} meer",
       "filteredAmountTitle": "Gefilterd bedrag (volledige transactie: {amount})",
       "viewButton": "Bekijken",
       "editButton": "Bewerken",
-      "deleteButton": "Verwijderen"
+      "deleteButton": "Verwijderen",
+      "viewInAccountTitle": "Klik om te bekijken in {name}",
+      "splitWithCount": "Gesplitst ({count})",
+      "overBudgetTitle": "Budget overschreden: {percent} gebruikt ({spent} / {budgeted})",
+      "approachingLimitTitle": "Limiet bijna bereikt: {percent} gebruikt ({remaining} resterend)"
     },
     "itemNamePlural": "transacties",
     "folio": {
@@ -931,5 +935,32 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "Verwijderde transacties bekijken"
-  }
+  },
+  "unsplitCashLeg": {
+    "title": "Geldtransactie Ontsplitsen",
+    "question": "De geldkant van deze beleggingstransactie is in regels gesplitst, dus de beleggingstransactie kan pas worden gewijzigd of verwijderd als die is ontsplitst. Deze regels verwijderen? Het bedrag blijft dat van de beleggingstransactie.",
+    "account": "Rekening",
+    "date": "Datum",
+    "payee": "Begunstigde",
+    "amount": "Bedrag",
+    "amountUnchanged": "{amount} (ongewijzigd)",
+    "linesRemoved": "Verwijderde Regels",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "Overboeking met {account}: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Niet gecategoriseerd",
+    "transferNote": "De transactie van een overboekingsregel in de andere rekening wordt mee verwijderd.",
+    "reconciledNote": "Deze transactie is afgestemd. Ontsplitsen wijzigt een voltooide afstemming.",
+    "cancel": "Annuleren",
+    "close": "Sluiten",
+    "confirm": "Ontsplitsen",
+    "loadFailed": "Kan de splitsregels niet laden",
+    "success": "Geldtransactie ontsplitst. Voer je wijziging opnieuw uit.",
+    "failed": "Kan de geldtransactie niet ontsplitsen",
+    "changedSincePreview": "Deze transactie is gewijzigd nadat de regels werden getoond, dus er is niets verwijderd. Bekijk de regels zoals ze nu zijn en kies opnieuw Ontsplitsen.",
+    "otherAccount": "een andere rekening",
+    "progress": "Geldtransactie {current} van {total}",
+    "reconciledLegNote": "De transactie in {account} die met een overboekingsregel wordt verwijderd, is afgestemd. Verwijderen wijzigt daar een voltooide afstemming."
+  },
+  "unknownAccount": "Onbekend"
 }

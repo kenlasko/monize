@@ -39,6 +39,11 @@
       "totalTooLarge": "Вложения превышают общий лимит размера ({maxMb} МБ).",
       "unsupportedType": "{filename} — неподдерживаемый тип файла.",
       "readFailed": "Не удалось прочитать {filename}. Попробуйте ещё раз."
+    },
+    "thinking": {
+      "analyzing": "Анализирую ваш вопрос...",
+      "thinking": "Думаю...",
+      "tool": "Ищу {tool}..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "Ввод",
     "resultLabel": "Результат",
     "toolFailedAriaLabel": "Инструмент завершился с ошибкой",
-    "toolSucceededAriaLabel": "Инструмент успешно выполнен"
+    "toolSucceededAriaLabel": "Инструмент успешно выполнен",
+    "tools": {
+      "list_transactions": "Проводки",
+      "list_accounts": "Счета",
+      "list_investment_transactions": "Инвестиционные операции",
+      "compare_periods": "Сравнение периодов",
+      "get_budget_status": "Состояние бюджета",
+      "calculate": "Расчёт",
+      "render_chart": "Диаграмма",
+      "manage_transactions": "Управление проводками",
+      "categorize_transaction": "Категоризация проводки",
+      "manage_payees": "Управление получателями",
+      "manage_securities": "Управление ценными бумагами",
+      "lookup_securities": "Поиск ценных бумаг"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "Создать эту транзакцию?",
@@ -192,8 +211,10 @@
     "deletedSecurities": "{count, plural, =0 {Ценные бумаги не удалены} one {Удалена # ценная бумага} other {Удалено # ценных бумаг}}",
     "updateTransactionTitle": "Изменить эту транзакцию?",
     "deleteTransactionTitle": "Удалить эту транзакцию?",
+    "unsplitCashLegTitle": "Снять разделение с этой денежной операции?",
     "updatedTransaction": "Транзакция обновлена",
     "deletedTransaction": "Транзакция удалена",
+    "unsplitCashLeg": "Разделение с денежной операции снято",
     "updateInvestmentTransactionTitle": "Изменить эту инвестиционную операцию?",
     "deleteInvestmentTransactionTitle": "Удалить эту инвестиционную операцию?",
     "updatedInvestmentTransaction": "Инвестиционная операция обновлена",

@@ -432,5 +432,9 @@
     "noBasis": "請選擇收款對象和類別，以根據其付款紀錄估算金額。",
     "pending": "金額根據收款對象和類別的付款紀錄計算。"
   },
-  "chargesFromSchedule": "每次發生都會記入排程的費用、稅款和收入類別。如需變更，請編輯排程。"
+  "chargesFromSchedule": "每次發生都會記入排程的費用、稅款和收入類別。如需變更，請編輯排程。",
+  "filterChips": {
+    "unknownPayee": "未知收款人",
+    "unknownAccount": "未知帳戶"
+  }
 }

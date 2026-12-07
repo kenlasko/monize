@@ -211,7 +211,9 @@
       "under": "Dưới tiến độ ngân sách",
       "on_track": "Đúng tiến độ",
       "over": "Vượt tiến độ ngân sách"
-    }
+    },
+    "perDay": "{amount}/ngày",
+    "perDaySuffix": "/ngày"
   },
   "wizard": {
     "steps": {
@@ -317,7 +319,13 @@
       "COMFORTABLE": "Thoải mái",
       "ON_TRACK": "Đúng tiến độ",
       "AGGRESSIVE": "Tích cực"
-    }
+    },
+    "groupShort": {
+      "NEED": "C",
+      "WANT": "M",
+      "SAVING": "T"
+    },
+    "fixedBadge": "Cố định"
   },
   "wizardStrategy": {
     "title": "Cấu hình ngân sách của bạn",
@@ -420,7 +428,8 @@
     "toasts": {
       "created": "Tạo ngân sách thành công",
       "failed": "Tạo ngân sách thất bại"
-    }
+    },
+    "perMonth": "{amount}/tháng"
   },
   "wizardBuckets": {
     "title": "Hũ",
@@ -582,7 +591,8 @@
         "deleteFailed": "Xóa ngân sách thất bại",
         "loadFailed": "Tải ngân sách thất bại",
         "periodFailed": "Tải kỳ thất bại"
-      }
+      },
+      "subtitle": "Ngân sách {strategy} - {currency}"
     },
     "edit": {
       "subtitlePrefix": "Chỉnh sửa: ",

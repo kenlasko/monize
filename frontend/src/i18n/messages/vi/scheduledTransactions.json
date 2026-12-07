@@ -432,5 +432,9 @@
     "noBasis": "Chọn người nhận và danh mục để ước tính số tiền từ lịch sử thanh toán của chúng.",
     "pending": "Số tiền được tính từ lịch sử thanh toán của người nhận và danh mục."
   },
-  "chargesFromSchedule": "Mỗi lần phát sinh ghi nhận phí, thuế và danh mục thu nhập của lịch. Hãy sửa lịch để thay đổi chúng."
+  "chargesFromSchedule": "Mỗi lần phát sinh ghi nhận phí, thuế và danh mục thu nhập của lịch. Hãy sửa lịch để thay đổi chúng.",
+  "filterChips": {
+    "unknownPayee": "Người nhận không xác định",
+    "unknownAccount": "Tài khoản không xác định"
+  }
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Transaction, TransactionStatus } from '@/types/transaction';
 import { HOVER_ROW_ON_PAGE } from '@/components/ui/Card';
@@ -26,6 +26,13 @@ import {
 } from '../register-style-data';
 import type { SortDirection } from '@/hooks/useSortableTable';
 import { DayClosingBalance } from './DayClosingBalance';
+import {
+  PEBBLE_INSPECTOR_DELETE_PILL,
+  PEBBLE_INSPECTOR_PILL,
+  PebbleInspectorAside,
+  PebbleInspectorRow,
+  usePebbleFirstBlockOffset,
+} from './PebbleInspectorFrame';
 import { InspectorAttachments, InspectorSplits, InspectorWarranties } from './PebbleInspectorDetails';
 import { AttachmentBadge } from '@/components/transactions/AttachmentBadge';
 import { WarrantyBadge, rowHasWarranties } from '@/components/transactions/WarrantyBadge';
@@ -373,18 +380,6 @@ const PebbleRow = React.memo(function PebbleRow({
   );
 });
 
-function InspectorRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-4 min-h-12 border-t border-gray-100 dark:border-gray-800">
-      <dt className="text-gray-500 dark:text-gray-400">{label}</dt>
-      <dd className="min-w-0 text-right font-semibold">{children}</dd>
-    </div>
-  );
-}
-
-const PILL =
-  'rounded-full h-11 px-5 font-semibold bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700';
-
 function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
   const t = useTranslations('transactions');
   const tc = useTranslations('common');
@@ -408,18 +403,7 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
   const showConfirm =
     isProvisionalAmount(tx) && !!p.onConfirmAmount && (p.canConfirmAmount?.(tx) ?? false);
   return (
-    // Sticky against the window, so it follows the list. It only sticks once
-    // the page title has scrolled away, which is when the floating page bar
-    // has slid in under the header, so the offset clears both: the header's
-    // still-visible part (4rem less --app-header-offset as it slides away) and
-    // the bar (~4rem), plus a gap. Its own height is capped to what is left,
-    // scrolling inside when the details run longer. At rest its top margin
-    // drops it past the sort strip and the first day's heading, so it lines
-    // up with the first row's block rather than with the strip above.
-    <aside
-      aria-label={t('list.pebble.inspectorLabel')}
-      className="ui-pebble-inspector hidden lg:flex mt-[var(--ui-pebble-first-block,0px)] lg:w-[22rem] xl:w-[24rem] shrink-0 self-start sticky top-[calc(8.5rem+env(safe-area-inset-top)-var(--app-header-offset,0px))] max-h-[calc(100dvh-9.5rem-env(safe-area-inset-top)+var(--app-header-offset,0px))] overflow-y-auto flex-col gap-4 rounded-[28px] bg-white p-7 text-gray-900 shadow-card dark:bg-gray-900 dark:text-gray-100 dark:shadow-card-dark"
-    >
+    <PebbleInspectorAside label={t('list.pebble.inspectorLabel')}>
       <div className="flex items-center gap-3.5">
         <PayeeAvatar tx={tx} label={label} color={color} size="lg" onPayeeClick={p.onPayeeClick} />
         <div className="min-w-0">
@@ -436,29 +420,29 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
         <ProvisionalAmountBadge transaction={tx} align="start" />
       </div>
       <dl className="flex flex-col">
-        <InspectorRow label={t('list.header.date')}>{formatDate(tx.transactionDate)}</InspectorRow>
-        {categoryLabel && <InspectorRow label={t('list.header.category')}>{categoryLabel}</InspectorRow>}
-        {tx.account?.name && <InspectorRow label={t('list.header.account')}>{tx.account.name}</InspectorRow>}
-        <InspectorRow label={t('list.header.status')}>
+        <PebbleInspectorRow label={t('list.header.date')}>{formatDate(tx.transactionDate)}</PebbleInspectorRow>
+        {categoryLabel && <PebbleInspectorRow label={t('list.header.category')}>{categoryLabel}</PebbleInspectorRow>}
+        {tx.account?.name && <PebbleInspectorRow label={t('list.header.account')}>{tx.account.name}</PebbleInspectorRow>}
+        <PebbleInspectorRow label={t('list.header.status')}>
           <StatusCellButton
             status={tx.status}
             dense={false}
             onCycle={() => p.onCycleStatus(tx)}
             disabled={tx.account?.isClosed === true}
           />
-        </InspectorRow>
+        </PebbleInspectorRow>
         {p.showRunningBalance && balance !== undefined && (
-          <InspectorRow label={t('list.pebble.balanceAfter')}>
+          <PebbleInspectorRow label={t('list.pebble.balanceAfter')}>
             {formatCurrency(balance, tx.currencyCode)}
-          </InspectorRow>
+          </PebbleInspectorRow>
         )}
         {tx.description && (
-          <InspectorRow label={t('list.header.description')}>
+          <PebbleInspectorRow label={t('list.header.description')}>
             <LinkifiedText text={tx.description} />
-          </InspectorRow>
+          </PebbleInspectorRow>
         )}
         {tx.tags && tx.tags.length > 0 && (
-          <InspectorRow label={t('list.header.tags')}>{tx.tags.map((tag) => tag.name).join(', ')}</InspectorRow>
+          <PebbleInspectorRow label={t('list.header.tags')}>{tx.tags.map((tag) => tag.name).join(', ')}</PebbleInspectorRow>
         )}
       </dl>
       <InspectorSplits
@@ -474,7 +458,7 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
           {showConfirm && (
             <button
               type="button"
-              className={PILL}
+              className={PEBBLE_INSPECTOR_PILL}
               title={t('provisional.confirmActionTitle')}
               onClick={() => p.onConfirmAmount?.(tx)}
             >
@@ -482,17 +466,17 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
             </button>
           )}
           {showEdit && (
-            <button type="button" className={PILL} onClick={() => p.onEdit?.(tx)}>
+            <button type="button" className={PEBBLE_INSPECTOR_PILL} onClick={() => p.onEdit?.(tx)}>
               {tc('edit')}
             </button>
           )}
           {showCopy && (
-            <button type="button" className={PILL} onClick={() => p.onDuplicate?.(tx)}>
+            <button type="button" className={PEBBLE_INSPECTOR_PILL} onClick={() => p.onDuplicate?.(tx)}>
               {t('row.copyOptions.copy')}
             </button>
           )}
           {showSchedule && (
-            <button type="button" className={PILL} onClick={() => p.onScheduleRecurring?.(tx)}>
+            <button type="button" className={PEBBLE_INSPECTOR_PILL} onClick={() => p.onScheduleRecurring?.(tx)}>
               {t('row.copyOptions.scheduleRecurring')}
             </button>
           )}
@@ -500,7 +484,7 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
             <button
               type="button"
               disabled={p.deletingId === tx.id}
-              className="ml-auto rounded-full h-11 px-5 font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 disabled:opacity-50"
+              className={PEBBLE_INSPECTOR_DELETE_PILL}
               onClick={() => p.onDeleteClick(tx)}
             >
               {tc('delete')}
@@ -508,37 +492,8 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
           )}
         </div>
       )}
-    </aside>
+    </PebbleInspectorAside>
   );
-}
-
-/**
- * Publishes, as `--ui-pebble-first-block` on the register, how far below the
- * list column's top its first day block starts. The sort strip can wrap and a
- * today divider can come first, so the distance is measured, not assumed.
- */
-function useFirstBlockOffset(
-  registerRef: React.RefObject<HTMLDivElement | null>,
-  listRef: React.RefObject<HTMLDivElement | null>,
-  active: boolean,
-  transactions: Transaction[],
-) {
-  useLayoutEffect(() => {
-    const register = registerRef.current;
-    const list = listRef.current;
-    if (!active || !register || !list) return;
-    const measure = () => {
-      const first = list.querySelector('ul');
-      const offset = first
-        ? first.getBoundingClientRect().top - list.getBoundingClientRect().top
-        : 0;
-      register.style.setProperty('--ui-pebble-first-block', `${Math.max(0, Math.round(offset))}px`);
-    };
-    measure();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    observer?.observe(list);
-    return () => observer?.disconnect();
-  }, [registerRef, listRef, active, transactions]);
 }
 
 export function PebbleRegister(p: PebbleRegisterProps) {
@@ -657,7 +612,7 @@ export function PebbleRegister(p: PebbleRegisterProps) {
   flush();
 
   const showInspector = p.inspectorVisible && !!inspected;
-  useFirstBlockOffset(registerRef, listRef, showInspector, p.transactions);
+  usePebbleFirstBlockOffset(registerRef, listRef, showInspector, p.transactions);
 
   return (
     <div ref={registerRef} className="ui-pebble-register flex items-start gap-6 px-4 pb-4">

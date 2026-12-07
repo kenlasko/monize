@@ -11,6 +11,11 @@ import { foreignEntryText } from '@/components/ai/foreign-entry-text';
 import { FX_RATE_DISPLAY_DECIMALS } from '@/lib/format';
 import { formatPhoneForDisplay } from '@/lib/phone-number';
 import { RuleEffectsLines } from '@/components/ai/RuleEffectsLines';
+import {
+  reconciledLegAccounts,
+  removesTransferLegs,
+  unsplitCashLegLineText,
+} from '@/components/transactions/unsplit-cash-leg-line';
 
 interface TransactionConfirmationCardProps {
   action: PendingAction;
@@ -38,6 +43,8 @@ export function TransactionConfirmationCard({
   cancelLabel,
 }: TransactionConfirmationCardProps) {
   const t = useTranslations('ai');
+  // The un-split card lists its lines in the words the app's dialog uses.
+  const tTx = useTranslations('transactions');
   const { formatCurrency, formatCurrencyPrecise, formatQuantity, formatBytes, formatNumber } =
     useNumberFormat();
   const { formatDate } = useDateFormat();
@@ -61,6 +68,7 @@ export function TransactionConfirmationCard({
     create_transaction: t('confirmAction.createTransactionTitle'),
     update_transaction: t('confirmAction.updateTransactionTitle'),
     delete_transaction: t('confirmAction.deleteTransactionTitle'),
+    delete_cash_leg_splits: t('confirmAction.unsplitCashLegTitle'),
     categorize_transaction: t('confirmAction.categorizeTitle'),
     create_investment_transaction: t(
       'confirmAction.createInvestmentTransactionTitle',
@@ -200,6 +208,29 @@ export function TransactionConfirmationCard({
         });
       });
     }
+  } else if (type === 'delete_cash_leg_splits') {
+    if (preview.accountName)
+      rows.push({ label: t('confirmAction.account'), value: preview.accountName });
+    if (preview.transactionDate)
+      rows.push({ label: t('confirmAction.date'), value: preview.transactionDate });
+    if (preview.payeeName)
+      rows.push({ label: t('confirmAction.payee'), value: preview.payeeName });
+    // The amount is the trade's and stays; only the lines go.
+    if (preview.amount !== undefined)
+      rows.push({
+        label: t('confirmAction.amount'),
+        value: tTx('unsplitCashLeg.amountUnchanged', {
+          amount: formatCurrency(preview.amount, preview.currencyCode),
+        }),
+      });
+    (preview.cashLegSplitLines ?? []).forEach((line, i) => {
+      rows.push({
+        label: i === 0 ? tTx('unsplitCashLeg.linesRemoved') : '',
+        value: unsplitCashLegLineText(line, tTx, (amount) =>
+          formatCurrency(amount, preview.currencyCode),
+        ),
+      });
+    });
   } else if (type === 'categorize_transaction') {
     if (preview.payeeName)
       rows.push({ label: t('confirmAction.payee'), value: preview.payeeName });
@@ -555,7 +586,10 @@ export function TransactionConfirmationCard({
           ? { href: highlightHref('/payees'), label: t('confirmAction.viewPayees') }
           : isTagWriteType
             ? { href: '/tags', label: t('confirmAction.viewTags') }
-            : isCashTxType || isTransferType || type === 'categorize_transaction'
+            : isCashTxType ||
+                isTransferType ||
+                type === 'categorize_transaction' ||
+                type === 'delete_cash_leg_splits'
             ? {
                 // Deep-link to the affected transaction so the list jumps to and
                 // flashes that row; fall back to the unfiltered list if the id
@@ -570,6 +604,7 @@ export function TransactionConfirmationCard({
     create_transaction: t('confirmAction.createdTransaction'),
     update_transaction: t('confirmAction.updatedTransaction'),
     delete_transaction: t('confirmAction.deletedTransaction'),
+    delete_cash_leg_splits: t('confirmAction.unsplitCashLeg'),
     categorize_transaction: t('confirmAction.categorized'),
     create_investment_transaction: t(
       'confirmAction.createdInvestmentTransaction',
@@ -606,9 +641,22 @@ export function TransactionConfirmationCard({
         {rows.map((row, i) => (
           <Row key={i} label={row.label} value={row.value} />
         ))}
+        {type === 'delete_cash_leg_splits' &&
+          removesTransferLegs(preview.cashLegSplitLines ?? []) && (
+            <p className="text-xs text-amber-700 dark:text-amber-400 pt-1">
+              {tTx('unsplitCashLeg.transferNote')}
+            </p>
+          )}
+        {type === 'delete_cash_leg_splits' &&
+          reconciledLegAccounts(preview.cashLegSplitLines ?? [], tTx).map((account) => (
+            <p key={account} className="text-xs text-amber-700 dark:text-amber-400 pt-1">
+              {tTx('unsplitCashLeg.reconciledLegNote', { account })}
+            </p>
+          ))}
         {preview.isReconciled &&
           (type === 'update_transaction' ||
-            type === 'delete_transaction') && (
+            type === 'delete_transaction' ||
+            type === 'delete_cash_leg_splits') && (
             <p className="text-xs text-amber-700 dark:text-amber-400 pt-1">
               {t('confirmAction.reconciledWarning')}
             </p>

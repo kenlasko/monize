@@ -39,6 +39,11 @@
       "totalTooLarge": "Os anexos excedem o limite de tamanho total ({maxMb} MB).",
       "unsupportedType": "{filename} não é um tipo de arquivo suportado.",
       "readFailed": "Não foi possível ler {filename}. Tente novamente."
+    },
+    "thinking": {
+      "analyzing": "Analisando sua pergunta...",
+      "thinking": "Pensando...",
+      "tool": "Buscando {tool}..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "Entrada",
     "resultLabel": "Resultado",
     "toolFailedAriaLabel": "Ferramenta falhou",
-    "toolSucceededAriaLabel": "Ferramenta bem-sucedida"
+    "toolSucceededAriaLabel": "Ferramenta bem-sucedida",
+    "tools": {
+      "list_transactions": "Transações",
+      "list_accounts": "Contas",
+      "list_investment_transactions": "Transações de Investimento",
+      "compare_periods": "Comparação de Períodos",
+      "get_budget_status": "Status do Orçamento",
+      "calculate": "Cálculo",
+      "render_chart": "Gráfico",
+      "manage_transactions": "Gerenciar Transações",
+      "categorize_transaction": "Categorizar Transação",
+      "manage_payees": "Gerenciar Beneficiários",
+      "manage_securities": "Gerenciar Títulos",
+      "lookup_securities": "Buscar Títulos"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "Criar esta transação?",
@@ -192,8 +211,10 @@
     "activeStateInactive": "Inativo",
     "updateTransactionTitle": "Editar esta transação?",
     "deleteTransactionTitle": "Excluir esta transação?",
+    "unsplitCashLegTitle": "Desfazer a divisão desta transação em dinheiro?",
     "updatedTransaction": "Transação atualizada",
     "deletedTransaction": "Transação excluída",
+    "unsplitCashLeg": "Divisão da transação em dinheiro desfeita",
     "updateInvestmentTransactionTitle": "Editar esta transação de investimento?",
     "deleteInvestmentTransactionTitle": "Excluir esta transação de investimento?",
     "updatedInvestmentTransaction": "Transação de investimento atualizada",

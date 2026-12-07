@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { investmentsApi } from '@/lib/investments';
 import { getErrorMessage } from '@/lib/errors';
+import { offerUnsplitForRefusal } from '@/store/unsplitCashLegStore';
 import { transactionsApi } from '@/lib/transactions';
 import { invalidateBalanceCaches } from '@/lib/apiCache';
 import { editCashRow } from '@/lib/cash-row-edit';
@@ -701,9 +702,11 @@ export function useInvestmentData() {
       refreshAfterWrite();
     } catch (error) {
       logger.error('Failed to delete transaction:', error);
-      // Surface the backend's reason (e.g. "would cause holdings to go
-      // negative") via toast instead of a native browser alert.
-      toast.error(getErrorMessage(error, t('page.toastDeleteFailed')));
+      // A split cash side is offered its un-split; any other reason (e.g.
+      // "would cause holdings to go negative") is a toast, not a native alert.
+      if (!offerUnsplitForRefusal(error, refreshAfterWrite)) {
+        toast.error(getErrorMessage(error, t('page.toastDeleteFailed')));
+      }
       loadAllPortfolioData(selectedAccountIds, currentPage, transactionFilters, { sort: brokerageSort });
     }
   };

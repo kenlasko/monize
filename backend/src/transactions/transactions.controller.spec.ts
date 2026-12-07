@@ -202,12 +202,20 @@ describe("TransactionsController", () => {
         "user-1",
         uuid3,
       );
-      await expect(controller.unsplitCashLeg(mockReq, uuid3)).resolves.toEqual({
+      const revision = "2026-12-07T14:03:12.749123";
+      await expect(
+        controller.unsplitCashLeg(mockReq, uuid3, {
+          expectedRevision: revision,
+        }),
+      ).resolves.toEqual({
         id: uuid3,
       });
+      // The revision the preview answered reaches the write, which refuses a
+      // row changed since (409) before removing anything.
       expect(mockService.unsplitInvestmentCashLeg).toHaveBeenCalledWith(
         "user-1",
         uuid3,
+        { expectedRevision: revision },
       );
     });
   });

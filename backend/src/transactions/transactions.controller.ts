@@ -68,6 +68,7 @@ import { TransactionConversionService } from "./transaction-conversion.service";
 import { ConvertToTransferDto } from "./dto/convert-to-transfer.dto";
 import { MarkClearedDto } from "./dto/mark-cleared.dto";
 import { UpdateTransactionStatusDto } from "./dto/update-transaction-status.dto";
+import { UnsplitCashLegDto } from "./dto/unsplit-cash-leg.dto";
 import {
   parseIds,
   parseUuids,
@@ -2248,7 +2249,17 @@ export class TransactionsController {
   })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 404, description: "Transaction not found" })
-  unsplitCashLeg(@Request() req, @Param("id", ParseUUIDPipe) id: string) {
-    return this.transactionsService.unsplitInvestmentCashLeg(req.user.id, id);
+  @ApiResponse({
+    status: 409,
+    description: "The transaction changed after the preview was read",
+  })
+  unsplitCashLeg(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: UnsplitCashLegDto,
+  ) {
+    return this.transactionsService.unsplitInvestmentCashLeg(req.user.id, id, {
+      expectedRevision: dto.expectedRevision,
+    });
   }
 }

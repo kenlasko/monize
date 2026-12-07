@@ -180,6 +180,11 @@ export type PrunedScheduleOverride = Pick<
 > & {
   /** Absent from a snapshot recorded before the column existed: follows the schedule. */
   readonly autoPost?: boolean | null;
+  /**
+   * An acting delegate wrote the override last (INV-RULE-001), put back with
+   * it. Absent from a snapshot recorded before the column existed: false.
+   */
+  readonly writtenByDelegate?: boolean;
 };
 
 /**
@@ -229,6 +234,7 @@ export function prunedScheduleOverride(
     investmentPrice: override.investmentPrice ?? null,
     investmentTotalAmount: override.investmentTotalAmount ?? null,
     autoPost: override.autoPost ?? null,
+    writtenByDelegate: override.writtenByDelegate === true,
   };
 }
 

@@ -298,7 +298,8 @@
       "yearly": "每年"
     },
     "toasts": {
-      "setupComplete": "已为 {account} 设置计划还款"
+      "setupComplete": "已为 {account} 设置计划还款",
+      "setupFailed": "设置还款失败"
     },
     "firstInstallment": "首期还款",
     "firstInstallmentHelp": "此按揭没有固定还款额：每期还款根据余额、利率和摊还期限计算。这是 {date} 到期的一期，包含任何额外本金。",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "已自动关闭：付款匹配会根据银行自身的扣款结清此账单，因此该账单不应再自行记账。",
       "payeePatternRequired": "请输入包含 * 通配符的收款人模式"
+    },
+    "confidenceLevels": {
+      "high": "高",
+      "medium": "中",
+      "low": "低"
     }
   },
   "mortgageFields": {

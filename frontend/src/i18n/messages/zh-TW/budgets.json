@@ -211,7 +211,9 @@
       "under": "低於預算進度",
       "on_track": "進度正常",
       "over": "超出預算進度"
-    }
+    },
+    "perDay": "{amount}/天",
+    "perDaySuffix": "/天"
   },
   "wizard": {
     "steps": {
@@ -317,7 +319,13 @@
       "COMFORTABLE": "寬裕",
       "ON_TRACK": "進度正常",
       "AGGRESSIVE": "積極"
-    }
+    },
+    "groupShort": {
+      "NEED": "必",
+      "WANT": "想",
+      "SAVING": "儲"
+    },
+    "fixedBadge": "固定"
   },
   "wizardStrategy": {
     "title": "設定您的預算",
@@ -420,7 +428,8 @@
     "toasts": {
       "created": "預算建立成功",
       "failed": "建立預算失敗"
-    }
+    },
+    "perMonth": "{amount}/月"
   },
   "wizardBuckets": {
     "title": "資金桶",
@@ -582,7 +591,8 @@
         "deleteFailed": "刪除預算失敗",
         "loadFailed": "載入預算失敗",
         "periodFailed": "載入期間失敗"
-      }
+      },
+      "subtitle": "{strategy}預算 - {currency}"
     },
     "edit": {
       "subtitlePrefix": "編輯：",

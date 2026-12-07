@@ -73,7 +73,18 @@
     "descriptionLabel": "Опис (необов'язково)",
     "submitCreate": "Створити категорію",
     "submitUpdate": "Оновити категорію",
-    "typeTransfer": "Переказ"
+    "typeTransfer": "Переказ",
+    "colours": {
+      "red": "Червоний",
+      "orange": "Помаранчевий",
+      "yellow": "Жовтий",
+      "green": "Зелений",
+      "teal": "Бірюзовий",
+      "blue": "Синій",
+      "purple": "Фіолетовий",
+      "pink": "Рожевий",
+      "grey": "Сірий"
+    }
   },
   "list": {
     "emptyHeading": "Категорій не знайдено",

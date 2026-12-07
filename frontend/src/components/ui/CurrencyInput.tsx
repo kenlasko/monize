@@ -18,10 +18,10 @@ import { Modal } from './Modal';
 import { Button } from './Button';
 
 const CALCULATOR_OPERATORS = [
-  { label: '+', value: '+', ariaLabel: 'Add plus operator' },
-  { label: '\u2212', value: '-', ariaLabel: 'Add minus operator' },
-  { label: '\u00D7', value: '*', ariaLabel: 'Add multiply operator' },
-  { label: '\u00F7', value: '/', ariaLabel: 'Add divide operator' },
+  { label: '+', value: '+', ariaKey: 'plus' },
+  { label: '\u2212', value: '-', ariaKey: 'minus' },
+  { label: '\u00D7', value: '*', ariaKey: 'multiply' },
+  { label: '\u00F7', value: '/', ariaKey: 'divide' },
 ] as const;
 
 interface CurrencyInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value' | 'type'> {
@@ -480,12 +480,12 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
             />
 
             <div className="flex items-center gap-1.5 mb-4">
-              {CALCULATOR_OPERATORS.map(({ label: opLabel, value: opValue, ariaLabel }) => (
+              {CALCULATOR_OPERATORS.map(({ label: opLabel, value: opValue, ariaKey }) => (
                 <button
                   key={opValue}
                   type="button"
                   tabIndex={-1}
-                  aria-label={ariaLabel}
+                  aria-label={t(`currencyInput.operators.${ariaKey}`)}
                   onMouseDown={(e) => {
                     e.preventDefault();
                     insertOperator(opValue);

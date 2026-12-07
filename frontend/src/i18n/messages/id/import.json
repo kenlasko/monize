@@ -85,7 +85,8 @@
     "total": "Total:",
     "filesCount": "{count} file,",
     "transactionCount": "{count} transaksi",
-    "totalTransactionCount": "{count} transaksi"
+    "totalTransactionCount": "{count} transaksi",
+    "dateRange": "{start} hingga {end}"
   },
   "csvMapping": {
     "heading": "Pemetaan Kolom CSV",
@@ -228,7 +229,9 @@
     "newParentCategoryName": "Nama kategori induk baru",
     "newParentCategoryPlaceholder": "mis., Biaya & Tagihan",
     "loanPrefix": "Pinjaman:",
-    "arrow": "→"
+    "arrow": "→",
+    "noParent": "Tanpa induk (tingkat atas)",
+    "unknownLoanAccount": "Tidak diketahui"
   },
   "mapSecurities": {
     "heading": "Petakan Sekuritas",
@@ -311,7 +314,9 @@
     "unreadableDateFileRow": "{kind, select, qif {Baris {line}: \"{rawDate}\"} other {Transaksi {line}: \"{rawDate}\"}}",
     "missingDateFileRow": "{kind, select, qif {Baris {line}: tanpa tanggal} other {Transaksi {line}: tanpa tanggal}}",
     "unreadableDatesFileGoBack": "Perbaiki tanggal ini di dalam file, lalu impor lagi.",
-    "importButton": "Impor Transaksi"
+    "importButton": "Impor Transaksi",
+    "fileTransactions": "{count} transaksi",
+    "filesTotal": "{files} file, {transactions} transaksi"
   },
   "complete": {
     "heading": "Impor Selesai",
@@ -373,7 +378,8 @@
     "bondRowsWithoutSeries": "{count, plural, other {# pembelian obligasi diimpor tanpa seri. Pilih serinya di lot obligasi sekuritas.}}",
     "skipReasonKeptExisting": "Transaksi Anda yang sudah ada dipertahankan sebagai gantinya",
     "skipReasonPossibleDuplicate": "Mirip dengan transaksi yang sudah ada di akun",
-    "duplicatesDecided": "Kemungkinan duplikat: {merged, plural, other {# digabungkan ke transaksi Anda yang sudah ada}}, {replaced, plural, other {# diimpor menggantikan transaksi yang Anda miliki}}."
+    "duplicatesDecided": "Kemungkinan duplikat: {merged, plural, other {# digabungkan ke transaksi Anda yang sudah ada}}, {replaced, plural, other {# diimpor menggantikan transaksi yang Anda miliki}}.",
+    "unknownAccount": "Tidak diketahui"
   },
   "multiAccountReview": {
     "heading": "Impor QIF Multi-Akun",
@@ -395,7 +401,8 @@
     "transactionCount": "{count} transaksi",
     "chooseAccountType": "Pilih jenis",
     "accountTypeFor": "Jenis akun untuk {name}",
-    "accountTypesNeeded": "File tidak menyebutkan jenis {count, plural, other {# akun}}. Pilih jenis untuk masing-masing sebelum mengimpor."
+    "accountTypesNeeded": "File tidak menyebutkan jenis {count, plural, other {# akun}}. Pilih jenis untuk masing-masing sebelum mengimpor.",
+    "dateRange": "{start} hingga {end}"
   },
   "navigation": {
     "back": "Kembali",

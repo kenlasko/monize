@@ -845,11 +845,16 @@ export const manageTransactionsSchema = z
         }
       }
       if (hasSplits) {
-        if (item.splits!.length < 2) {
+        // An empty list on an update un-splits an investment's cash side
+        // (isUnsplitRequest), the repair its trade's refusal names.
+        const unsplit =
+          value.operation === "update" && item.splits!.length === 0;
+        if (item.splits!.length < 2 && !unsplit) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: path("splits"),
-            message: "A split transaction needs at least 2 split lines.",
+            message:
+              "A split transaction needs at least 2 split lines. (An empty list on an update un-splits the cash side of an investment transaction.)",
           });
         }
         if (item.categoryName !== undefined) {

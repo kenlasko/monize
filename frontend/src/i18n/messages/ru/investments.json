@@ -118,9 +118,9 @@
     "noHoldings": "Нет активов в вашем портфеле.",
     "accountIncomplete": "Частично: итоги этого счёта не включают позиции, которые не удалось оценить в {currency}.",
     "gainPartialCaption": "Только по позициям с ценой",
-    "accountSummary": "{accounts} счёт{accountsPlural} с {positions} позици{positionsPlural}",
-    "positionsWithCash": "{count} позици{plural} + Наличные",
-    "positions": "{count} позици{plural}",
+    "accountSummary": "{accounts, plural, one {# счёт} few {# счёта} many {# счетов} other {# счёта}} с {positions, plural, one {# позицией} few {# позициями} many {# позициями} other {# позициями}}",
+    "positionsWithCash": "{count, plural, one {# позиция} few {# позиции} many {# позиций} other {# позиции}} + Наличные",
+    "positions": "{count, plural, one {# позиция} few {# позиции} many {# позиций} other {# позиции}}",
     "cashLabel": "Наличные",
     "availableBalance": "Доступный остаток",
     "cashClickTitle": "Нажмите для просмотра проводок кассового счёта",
@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, one {У # выплаты есть удержание, записанное} few {У # выплат есть удержание, записанное} many {У # выплат есть удержание, записанное} other {У # выплаты есть удержание, записанное}} до того, как удержания стали вычитаться из суммы выплаты. Откройте каждую, чтобы выбрать, что произошло.",
     "chargeReviewShow": "Показать их",
     "chargeReviewShowing": "{count, plural, =0 {Выплат для проверки не осталось.} one {Показана # выплата, удержание по которой требует проверки.} few {Показаны # выплаты, удержание по которым требует проверки.} many {Показаны # выплат, удержание по которым требует проверки.} other {Показаны # выплаты, удержание по которым требует проверки.}}",
-    "chargeReviewShowAll": "Показать все проводки"
+    "chargeReviewShowAll": "Показать все проводки",
+    "inspector": {
+      "label": "Выбранная операция",
+      "subtitle": "{action} · {date}",
+      "security": "Ценная бумага",
+      "cashAccount": "Денежный счёт",
+      "gross": "Брутто",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "Накопленный процент",
+      "description": "Описание"
+    }
   },
   "transactionForm": {
     "actionBuy": "Покупка",

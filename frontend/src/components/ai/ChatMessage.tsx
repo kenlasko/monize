@@ -2,6 +2,7 @@
 
 import { memo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { aiToolLabel } from './tool-labels';
 import { AssistantMarkdown } from './AssistantMarkdown';
 import { ResultChart } from './ResultChart';
 import { TransactionConfirmationCard } from './TransactionConfirmationCard';
@@ -48,25 +49,10 @@ interface ChatMessageProps {
   error?: string;
 }
 
-const TOOL_LABELS: Record<string, string> = {
-  list_transactions: 'Transactions',
-  list_accounts: 'Accounts',
-  list_investment_transactions: 'Investment Transactions',
-  compare_periods: 'Period Comparison',
-  get_budget_status: 'Budget Status',
-  calculate: 'Calculation',
-  render_chart: 'Chart',
-  manage_transactions: 'Manage Transactions',
-  categorize_transaction: 'Categorize Transaction',
-  manage_payees: 'Manage Payees',
-  manage_securities: 'Manage Securities',
-  lookup_securities: 'Look Up Securities',
-};
-
 function ToolDetails({ tool }: { tool: ToolInfo }) {
   const t = useTranslations('ai');
   const [expanded, setExpanded] = useState(false);
-  const label = TOOL_LABELS[tool.name] || tool.name;
+  const label = aiToolLabel(t, tool.name);
   const hasInput = tool.input && Object.keys(tool.input).length > 0;
   const hasSummary = !!tool.summary;
   const hasDetails = hasInput || hasSummary;

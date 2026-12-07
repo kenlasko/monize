@@ -752,6 +752,10 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     // Restored with auto_post: undoing an edit that switched the estimate on
     // must not leave an estimated schedule auto-posting (issue #2096).
     "amount_is_estimated",
+    // Restored with the template it marks: undoing an edit puts back whose
+    // write the schedule is, so its automatic posting runs the owner's
+    // structural rules only on the owner's own template (INV-RULE-001).
+    "written_by_delegate",
     "reminder_days_before",
     "last_posted_date",
     "is_split",

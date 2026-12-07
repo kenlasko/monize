@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import '@/lib/zodConfig';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -20,7 +20,7 @@ import {
   CreateInvestmentReportData,
   InvestmentGroupBy,
   InvestmentSortDirection,
-  INVESTMENT_COLUMN_MAP,
+  investmentColumnLabel,
   GROUP_BY_LABELS,
   SORT_DIRECTION_LABELS,
 } from '@/types/investment-report';
@@ -46,8 +46,8 @@ const DEFAULT_COLUMNS = [
   'gainPercent',
 ];
 
-const schema = z.object({
-  name: z.string().min(1, 'Name is required').max(100),
+const buildSchema = (t: (key: string) => string) => z.object({
+  name: z.string().min(1, t('reportValidation.nameRequired')).max(100),
   description: z.string().optional(),
   icon: z.string().optional(),
   backgroundColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional().nullable(),
@@ -58,7 +58,7 @@ const schema = z.object({
   isFavourite: z.boolean().optional(),
 });
 
-type FormData = z.infer<typeof schema>;
+type FormData = z.infer<ReturnType<typeof buildSchema>>;
 
 interface InvestmentReportFormProps {
   report?: InvestmentReport;
@@ -72,6 +72,7 @@ export function InvestmentReportForm({
   onCancel,
 }: InvestmentReportFormProps) {
   const t = useTranslations('reports');
+  const schema = useMemo(() => buildSchema(t), [t]);
   const tSecurity = useTranslations('securityDetail');
   const mainAccountName = useMainAccountName();
   const accountIcon = useAccountPickerIcon();
@@ -170,7 +171,7 @@ export function InvestmentReportForm({
     { value: '', label: t('investmentReportForm.defaultSortBy') },
     ...columns.map((key) => ({
       value: key,
-      label: INVESTMENT_COLUMN_MAP[key]?.label ?? key,
+      label: investmentColumnLabel(t, key),
     })),
   ];
   const accountOptions = accounts

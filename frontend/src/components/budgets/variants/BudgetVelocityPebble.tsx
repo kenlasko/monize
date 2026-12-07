@@ -64,7 +64,7 @@ export function BudgetVelocityPebble({ velocity, formatCurrency }: BudgetVelocit
           ) : (
             <>
               {formatCurrency(velocity.safeDailySpend)}
-              <span className="ml-1 text-base font-semibold">/day</span>
+              <span className="ml-1 text-base font-semibold">{t('velocity.perDaySuffix')}</span>
             </>
           )}
         </div>
@@ -73,7 +73,7 @@ export function BudgetVelocityPebble({ velocity, formatCurrency }: BudgetVelocit
         <div>
           <dt className="text-sm text-gray-500 dark:text-gray-400">{t('velocity.dailyBurnRate')}</dt>
           <dd className="ui-bud-block-figure text-xl text-gray-900 dark:text-gray-100">
-            {velocity.dailyBurnRate === null ? <UnknownAmount reason="displayFx" reasonText={missingRate} /> : <>{formatCurrency(velocity.dailyBurnRate)}/day</>}
+            {velocity.dailyBurnRate === null ? <UnknownAmount reason="displayFx" reasonText={missingRate} /> : <>{t('velocity.perDay', { amount: formatCurrency(velocity.dailyBurnRate) })}</>}
           </dd>
         </div>
         <div>

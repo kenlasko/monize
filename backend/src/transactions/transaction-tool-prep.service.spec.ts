@@ -4,7 +4,13 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from "@nestjs/common";
-import { TransactionToolPrepService } from "./transaction-tool-prep.service";
+import {
+  TransactionToolPrepService,
+  isUnsplitRequest,
+  unsplitLegAccount,
+  unsplitTransferClause,
+  unsplitReconciledLegsNote,
+} from "./transaction-tool-prep.service";
 import { AccountsService } from "../accounts/accounts.service";
 import { TransactionsService } from "./transactions.service";
 import { TransactionTransferService } from "./transaction-transfer.service";
@@ -1243,6 +1249,110 @@ describe("TransactionToolPrepService", () => {
     });
   });
 
+  describe("un-splitting an investment's cash side (an empty splits list)", () => {
+    const unsplitPreview = {
+      transactionId: "t1",
+      accountName: "Brokerage Cash",
+      amount: -1000,
+      currencyCode: "USD",
+      transactionDate: "2026-02-01",
+      payeeName: null,
+      isReconciled: false,
+      revision: "R1",
+      lines: [
+        {
+          splitId: "s1",
+          categoryName: "Fees",
+          isTransfer: false,
+          transferAccountName: null,
+          transferLegReconciled: false,
+          amount: -10,
+          memo: null,
+        },
+        {
+          splitId: "s2",
+          categoryName: null,
+          isTransfer: true,
+          transferAccountName: "Checking",
+          transferLegReconciled: false,
+          amount: -990,
+          memo: "funding",
+        },
+      ],
+    };
+
+    beforeEach(() => {
+      transactions.previewUnsplitInvestmentCashLeg = jest
+        .fn()
+        .mockResolvedValue(unsplitPreview);
+    });
+
+    it("reads only an empty array as the request", () => {
+      expect(isUnsplitRequest({ splits: [] })).toBe(true);
+      expect(isUnsplitRequest({})).toBe(false);
+      expect(
+        isUnsplitRequest({ splits: [{ categoryName: "Dining", amount: -1 }] }),
+      ).toBe(false);
+    });
+
+    it("previews through the method the app's dialog and the commit's precondition share", async () => {
+      const preview = await service.prepareUnsplit(userId, {
+        transactionId: "t1",
+        splits: [],
+        createPayeeIfMissing: false,
+        addTagNames: [],
+      });
+      expect(transactions.previewUnsplitInvestmentCashLeg).toHaveBeenCalledWith(
+        userId,
+        "t1",
+      );
+      expect(preview).toBe(unsplitPreview);
+    });
+
+    it.each([
+      ["an amount", { amount: -5 }],
+      ["a category", { categoryName: "Dining" }],
+      ["a tag", { addTagNames: ["Trip"] }],
+      ["an attachment", { attachments: ["receipt.pdf"] }],
+      ["an account, which the update mapping drops", { accountName: "X" }],
+    ])(
+      "refuses %s sent beside it, before reading anything",
+      async (_label, extra) => {
+        await expect(
+          service.prepareUnsplit(userId, {
+            transactionId: "t1",
+            splits: [],
+            ...extra,
+          }),
+        ).rejects.toThrow(BadRequestException);
+        expect(
+          transactions.previewUnsplitInvestmentCashLeg,
+        ).not.toHaveBeenCalled();
+      },
+    );
+
+    it("refuses it as an ordinary edit, so no surface reads it as a split set with no lines", async () => {
+      await expect(
+        service.prepareUpdate(userId, { transactionId: "t1", splits: [] }),
+      ).rejects.toThrow(/single update of that transaction/);
+      expect(transactions.previewUpdate).not.toHaveBeenCalled();
+    });
+
+    it("skips it in a batch by its index and prepares the other rows", async () => {
+      const result = await service.prepareUpdateEach(userId, [
+        { transactionId: "t1", splits: [] },
+        { transactionId: "t1", amount: -5 },
+      ]);
+      expect(result.skipped).toEqual([
+        { index: 0, reason: expect.stringMatching(/single update/) },
+      ]);
+      expect(result.previewRows.map((row) => row.status)).toEqual([
+        "error",
+        "ok",
+      ]);
+    });
+  });
+
   describe("prepareUpdateEach", () => {
     it("previews a transfer tag edit as its own card, which the bulk preview skips", async () => {
       const transferTx = {
@@ -1795,5 +1905,63 @@ describe("TransactionToolPrepService", () => {
         exchangeRateSource: "derived",
       });
     });
+  });
+});
+
+describe("un-split summary wording", () => {
+  const line = (over: Partial<Parameters<typeof unsplitLegAccount>[0]>) => ({
+    splitId: "s",
+    categoryName: null,
+    isTransfer: false,
+    transferAccountName: null,
+    transferLegReconciled: false,
+    amount: -10,
+    memo: null,
+    ...over,
+  });
+
+  it("names no deletion in another account when no line is a transfer", () => {
+    expect(
+      unsplitTransferClause([line({ categoryName: "Fees" }), line({})]),
+    ).toBe("");
+  });
+
+  it("names each account whose transaction goes with a transfer line, once", () => {
+    expect(
+      unsplitTransferClause([
+        line({ isTransfer: true, transferAccountName: "Savings" }),
+        line({ isTransfer: true, transferAccountName: "Savings" }),
+        line({ categoryName: "Fees" }),
+      ]),
+    ).toBe(", and each transfer line's transaction in Savings with it");
+  });
+
+  it("still warns for a transfer line whose account's name could not be read", () => {
+    const unreadable = line({ isTransfer: true, transferAccountName: null });
+    expect(unsplitLegAccount(unreadable)).toBe("another account");
+    expect(unsplitTransferClause([unreadable])).toBe(
+      ", and each transfer line's transaction in another account with it",
+    );
+  });
+
+  it("warns of a reconciled transaction in another account only when one is", () => {
+    expect(
+      unsplitReconciledLegsNote([
+        line({ isTransfer: true, transferAccountName: "Savings" }),
+        line({ categoryName: "Fees" }),
+      ]),
+    ).toBe("");
+    expect(
+      unsplitReconciledLegsNote([
+        line({
+          isTransfer: true,
+          transferAccountName: "Savings",
+          transferLegReconciled: true,
+        }),
+        line({ isTransfer: true, transferAccountName: "Checking" }),
+      ]),
+    ).toBe(
+      " The transaction in Savings that goes with it is reconciled: deleting it changes a completed reconciliation there.",
+    );
   });
 });

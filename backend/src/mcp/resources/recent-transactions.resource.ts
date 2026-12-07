@@ -80,7 +80,10 @@ export class McpRecentTransactionsResource {
             ),
             // Exclude investment-linked cash transactions so BUY/SELL/
             // DIVIDEND side-effects don't skew the MCP "recent activity"
-            // summary with uncategorised spending/income.
+            // summary with uncategorised spending/income. Both totals also
+            // exclude physical asset appraisals, which move no cash
+            // (docs/specs/physical-asset-revaluation.md); the listed rows
+            // below still show them.
             this.analyticsService.getSummary(
               user.userId,
               undefined,
@@ -92,6 +95,10 @@ export class McpRecentTransactionsResource {
               undefined,
               undefined,
               true,
+              undefined,
+              undefined,
+              undefined,
+              { excludeAssetValueChanges: true },
             ),
             // The summary's totals add each currency's numbers as they stand;
             // these are converted into the default currency at each row's own
@@ -100,6 +107,7 @@ export class McpRecentTransactionsResource {
               startDate: startDateStr,
               endDate,
               excludeTransfers: false,
+              excludeAssetValueChanges: true,
             }),
           ]);
 

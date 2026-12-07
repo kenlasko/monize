@@ -73,7 +73,18 @@
     "descriptionLabel": "विवरण (वैकल्पिक)",
     "submitCreate": "श्रेणी बनाएं",
     "submitUpdate": "श्रेणी अपडेट करें",
-    "typeTransfer": "ट्रांसफर"
+    "typeTransfer": "ट्रांसफर",
+    "colours": {
+      "red": "लाल",
+      "orange": "नारंगी",
+      "yellow": "पीला",
+      "green": "हरा",
+      "teal": "हरित-नील",
+      "blue": "नीला",
+      "purple": "बैंगनी",
+      "pink": "गुलाबी",
+      "grey": "धूसर"
+    }
   },
   "list": {
     "emptyHeading": "कोई श्रेणी नहीं मिली",

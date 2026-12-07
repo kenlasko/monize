@@ -298,7 +298,8 @@
       "yearly": "Yıllık"
     },
     "toasts": {
-      "setupComplete": "{account} için zamanlanmış ödemeler ayarlandı"
+      "setupComplete": "{account} için zamanlanmış ödemeler ayarlandı",
+      "setupFailed": "Ödemeler ayarlanamadı"
     },
     "firstInstallment": "İlk Taksit",
     "firstInstallmentHelp": "Bu konut kredisinin sabit bir ödemesi yok: her taksit bakiye, faiz oranı ve amortisman süresinden hesaplanır. Bu, ek anapara dahil {date} vadeli taksittir.",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "Otomatik olarak kapatıldı: ödeme eşleştirme bu faturayı bankanın kendi çekimiyle kapatır, bu nedenle faturanın kendisi de ayrıca işlenmemelidir.",
       "payeePatternRequired": "* joker karakteri içeren bir alacaklı deseni girin"
+    },
+    "confidenceLevels": {
+      "high": "Yüksek",
+      "medium": "Orta",
+      "low": "Düşük"
     }
   },
   "mortgageFields": {

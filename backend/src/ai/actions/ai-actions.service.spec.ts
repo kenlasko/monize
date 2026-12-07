@@ -19,6 +19,7 @@ import {
   CreateInvestmentTransactionsDescriptor,
   UpdateTransactionDescriptor,
   DeleteTransactionDescriptor,
+  DeleteCashLegSplitsDescriptor,
   UpdateInvestmentTransactionDescriptor,
   DeleteInvestmentTransactionDescriptor,
   TransactionRowDescriptor,
@@ -85,6 +86,7 @@ describe("AiActionsService", () => {
       updateSplits: jest.fn().mockResolvedValue([]),
       remove: jest.fn().mockResolvedValue(undefined),
       removeAny: jest.fn().mockResolvedValue([]),
+      unsplitInvestmentCashLeg: jest.fn().mockResolvedValue({ id: TX }),
       createBulk: jest.fn(),
       createTransfer: jest.fn().mockResolvedValue({
         fromTransaction: { id: "tf-1" },
@@ -1863,6 +1865,38 @@ describe("AiActionsService", () => {
     const result = await service.confirm(USER, dtoFor(descriptor));
     expect(transactions.removeAny).toHaveBeenCalledWith(USER, TX);
     expect(result).toEqual({ type: "delete_transaction", id: TX });
+  });
+
+  describe("delete_cash_leg_splits", () => {
+    const unsplitDescriptor = (): DeleteCashLegSplitsDescriptor => ({
+      type: "delete_cash_leg_splits",
+      userId: USER,
+      actionId: "act-unsplit",
+      expiresAt: Date.now() + 60_000,
+      transactionId: TX,
+      expectedRevision: "R1",
+    });
+
+    it("commits through the one service method every surface calls, on the revision the card showed", async () => {
+      const result = await service.confirm(USER, dtoFor(unsplitDescriptor()));
+      expect(transactions.unsplitInvestmentCashLeg).toHaveBeenCalledWith(
+        USER,
+        TX,
+        { expectedRevision: "R1" },
+      );
+      expect(transactions.update).not.toHaveBeenCalled();
+      expect(result).toEqual({ type: "delete_cash_leg_splits", id: TX });
+    });
+
+    it("refuses a card whose transaction was swapped after signing", async () => {
+      const dto = dtoFor(unsplitDescriptor());
+      const tampered = {
+        ...dto,
+        descriptor: { ...dto.descriptor, transactionId: "another-row" },
+      };
+      await expect(service.confirm(USER, tampered)).rejects.toThrow();
+      expect(transactions.unsplitInvestmentCashLeg).not.toHaveBeenCalled();
+    });
   });
 
   it("updates an investment transaction (account id is not forwarded)", async () => {

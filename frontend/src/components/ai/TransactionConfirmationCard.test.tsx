@@ -1049,6 +1049,100 @@ describe('TransactionConfirmationCard', () => {
       ).toHaveAttribute('href', '/transactions?targetTransactionId=tx-1');
     });
 
+    it('renders a delete_cash_leg_splits card: every line it removes, the amount that stays, the legs that go', () => {
+      render(
+        <TransactionConfirmationCard
+          action={makeAction({
+            type: 'delete_cash_leg_splits',
+            descriptor: { type: 'delete_cash_leg_splits' },
+            preview: {
+              accountName: 'Brokerage Cash',
+              amount: -1000,
+              currencyCode: 'USD',
+              transactionDate: '2026-02-01',
+              payeeName: null,
+              isReconciled: true,
+              cashLegSplitLines: [
+                { categoryName: 'Fees', isTransfer: false, transferAccountName: null, transferLegReconciled: false, amount: -10, memo: null },
+                { categoryName: null, isTransfer: true, transferAccountName: 'Checking', transferLegReconciled: false, amount: -990, memo: null },
+              ],
+            },
+          })}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(screen.getByText('Un-split this cash transaction?')).toBeInTheDocument();
+      expect(screen.getByText('Brokerage Cash')).toBeInTheDocument();
+      expect(screen.getByText('-$1,000.00 (unchanged)')).toBeInTheDocument();
+      expect(screen.getByText('Lines Removed')).toBeInTheDocument();
+      expect(screen.getByText('Fees: -$10.00')).toBeInTheDocument();
+      expect(screen.getByText('Transfer with Checking: -$990.00')).toBeInTheDocument();
+      expect(
+        screen.getByText("A transfer line's transaction in the other account is deleted with it."),
+      ).toBeInTheDocument();
+      // A cash transaction's card has a category row; this one has none.
+      expect(screen.queryByText('Category')).not.toBeInTheDocument();
+      expect(screen.getByText(/reconciled/i)).toBeInTheDocument();
+    });
+
+    it("warns, by account, that the card deletes a reconciled transaction in another account", () => {
+      render(
+        <TransactionConfirmationCard
+          action={makeAction({
+            type: 'delete_cash_leg_splits',
+            descriptor: { type: 'delete_cash_leg_splits' },
+            preview: {
+              accountName: 'Brokerage Cash',
+              amount: -1000,
+              currencyCode: 'USD',
+              transactionDate: '2026-02-01',
+              payeeName: null,
+              isReconciled: false,
+              cashLegSplitLines: [
+                { categoryName: null, isTransfer: true, transferAccountName: 'Checking', transferLegReconciled: true, amount: -600, memo: null },
+                { categoryName: null, isTransfer: true, transferAccountName: null, transferLegReconciled: true, amount: -400, memo: null },
+              ],
+            },
+          })}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(
+        screen.getByText(
+          'The transaction in Checking that goes with a transfer line is reconciled. Deleting it changes a completed reconciliation there.',
+        ),
+      ).toBeInTheDocument();
+      // An account whose name could not be read is still warned about.
+      expect(
+        screen.getByText(
+          'The transaction in another account that goes with a transfer line is reconciled. Deleting it changes a completed reconciliation there.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('links a confirmed un-split to the cash transaction it kept', () => {
+      render(
+        <TransactionConfirmationCard
+          action={makeAction({
+            type: 'delete_cash_leg_splits',
+            descriptor: { type: 'delete_cash_leg_splits' },
+            status: 'confirmed',
+            resultId: 'leg-1',
+            preview: { accountName: 'Brokerage Cash', amount: -1000, currencyCode: 'USD', cashLegSplitLines: [] },
+          })}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(screen.getByText('Cash transaction un-split')).toBeInTheDocument();
+      expect(screen.getByRole('link')).toHaveAttribute(
+        'href',
+        '/transactions?targetTransactionId=leg-1',
+      );
+    });
+
     it('renders a delete_transaction card and offers no view link on success', () => {
       render(
         <TransactionConfirmationCard

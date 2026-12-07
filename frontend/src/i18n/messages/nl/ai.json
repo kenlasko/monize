@@ -39,6 +39,11 @@
       "totalTooLarge": "Bijlagen overschrijden de totale groottelimiet ({maxMb} MB).",
       "unsupportedType": "{filename} is geen ondersteund bestandstype.",
       "readFailed": "Kan {filename} niet lezen. Probeer het opnieuw."
+    },
+    "thinking": {
+      "analyzing": "Je vraag wordt geanalyseerd...",
+      "thinking": "Bezig met nadenken...",
+      "tool": "{tool} opzoeken..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "Invoer",
     "resultLabel": "Resultaat",
     "toolFailedAriaLabel": "Tool mislukt",
-    "toolSucceededAriaLabel": "Tool geslaagd"
+    "toolSucceededAriaLabel": "Tool geslaagd",
+    "tools": {
+      "list_transactions": "Transacties",
+      "list_accounts": "Rekeningen",
+      "list_investment_transactions": "Beleggingstransacties",
+      "compare_periods": "Periodevergelijking",
+      "get_budget_status": "Budgetstatus",
+      "calculate": "Berekening",
+      "render_chart": "Grafiek",
+      "manage_transactions": "Transacties beheren",
+      "categorize_transaction": "Transactie categoriseren",
+      "manage_payees": "Begunstigden beheren",
+      "manage_securities": "Waardepapieren beheren",
+      "lookup_securities": "Waardepapieren opzoeken"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "Deze transactie aanmaken?",
@@ -192,8 +211,10 @@
     "activeStateInactive": "Inactief",
     "updateTransactionTitle": "Deze transactie bewerken?",
     "deleteTransactionTitle": "Deze transactie verwijderen?",
+    "unsplitCashLegTitle": "Deze geldtransactie ontsplitsen?",
     "updatedTransaction": "Transactie bijgewerkt",
     "deletedTransaction": "Transactie verwijderd",
+    "unsplitCashLeg": "Geldtransactie ontsplitst",
     "updateInvestmentTransactionTitle": "Deze beleggingstransactie bewerken?",
     "deleteInvestmentTransactionTitle": "Deze beleggingstransactie verwijderen?",
     "updatedInvestmentTransaction": "Beleggingstransactie bijgewerkt",

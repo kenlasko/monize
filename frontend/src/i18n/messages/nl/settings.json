@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "Noodtoegang al verleend",
-      "description": "jouw aangewezen contactpersonen hebben magische links ontvangen om het account over te nemen. Als dit niet de bedoeling was, wis dan de verleende status hieronder om openstaande links ongeldig te maken.",
-      "clearButton": "Verleende status wissen"
+      "clearButton": "Verleende status wissen",
+      "descriptionWithDate": "Op {date} hebben jouw aangewezen contactpersonen magische links ontvangen om het account over te nemen. Als dit niet de bedoeling was, wis dan de verleende status hieronder om openstaande links ongeldig te maken."
     },
     "loadError": "Kan instellingen voor noodtoegang niet laden.",
     "settings": {
@@ -1454,14 +1454,14 @@
         "testFailed": "Modeltest mislukt"
       },
       "costCurrencies": {
-        "USD": "USD - US Dollar",
+        "USD": "USD - Amerikaanse dollar",
         "EUR": "EUR - Euro",
-        "GBP": "GBP - British Pound",
-        "CAD": "CAD - Canadian Dollar",
-        "AUD": "AUD - Australian Dollar",
-        "JPY": "JPY - Japanese Yen",
-        "CNY": "CNY - Chinese Yuan",
-        "INR": "INR - Indian Rupee"
+        "GBP": "GBP - Brits pond",
+        "CAD": "CAD - Canadese dollar",
+        "AUD": "AUD - Australische dollar",
+        "JPY": "JPY - Japanse yen",
+        "CNY": "CNY - Chinese yuan",
+        "INR": "INR - Indiase roepie"
       },
       "validation": {
         "displayNameMax": "Weergavenaam mag maximaal 100 tekens bevatten",

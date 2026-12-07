@@ -191,14 +191,18 @@
       "filterByCategory": "Фильтр по {name}",
       "filterByTag": "Фильтр по тегу {name}",
       "transfer": "Перевод",
-      "transferTitle": "Перевод {direction} {name}",
+      "transferTitle": "{direction, select, to {Перевод на {name}} other {Перевод из {name}}}",
       "split": "Разделённая",
       "uncategorized": "Без категории",
       "splitMore": "+{count} ещё",
       "filteredAmountTitle": "Отфильтрованная сумма (полная проводка: {amount})",
       "viewButton": "Просмотр",
       "editButton": "Изменить",
-      "deleteButton": "Удалить"
+      "deleteButton": "Удалить",
+      "viewInAccountTitle": "Нажмите, чтобы открыть в {name}",
+      "splitWithCount": "Разделённая ({count})",
+      "overBudgetTitle": "Превышение бюджета: использовано {percent} ({spent} / {budgeted})",
+      "approachingLimitTitle": "Приближение к лимиту: использовано {percent} (осталось {remaining})"
     },
     "itemNamePlural": "проводки",
     "folio": {
@@ -931,5 +935,32 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "Показать удалённые транзакции"
-  }
+  },
+  "unsplitCashLeg": {
+    "title": "Снять Разделение с Денежной Операции",
+    "question": "Денежная сторона этой инвестиционной операции разделена на строки, поэтому инвестиционную операцию нельзя изменить или удалить, пока разделение не снято. Удалить эти строки? Сумма остаётся суммой инвестиционной операции.",
+    "account": "Счёт",
+    "date": "Дата",
+    "payee": "Получатель",
+    "amount": "Сумма",
+    "amountUnchanged": "{amount} (без изменений)",
+    "linesRemoved": "Удаляемые Строки",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "Перевод с {account}: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Без категории",
+    "transferNote": "Операция строки перевода на другом счёте удаляется вместе с ней.",
+    "reconciledNote": "Эта операция согласована. Снятие разделения изменит завершённое согласование.",
+    "cancel": "Отмена",
+    "close": "Закрыть",
+    "confirm": "Снять Разделение",
+    "loadFailed": "Не удалось загрузить строки разделения",
+    "success": "Разделение с денежной операции снято. Внесите изменение ещё раз.",
+    "failed": "Не удалось снять разделение с денежной операции",
+    "changedSincePreview": "Эта операция изменилась после показа её строк, поэтому ничего не было удалено. Проверьте строки в текущем виде и снова выберите «Снять Разделение».",
+    "otherAccount": "другим счётом",
+    "progress": "Денежная операция {current} из {total}",
+    "reconciledLegNote": "Операция на счёте {account}, удаляемая вместе со строкой перевода, сверена. Её удаление изменяет завершённую сверку на этом счёте."
+  },
+  "unknownAccount": "Неизвестно"
 }

@@ -432,5 +432,9 @@
     "noBasis": "Escolha um beneficiário e uma categoria para estimar o montante a partir do respetivo histórico de pagamentos.",
     "pending": "O montante é calculado a partir do histórico de pagamentos do beneficiário e da categoria."
   },
-  "chargesFromSchedule": "Cada ocorrência regista as comissões, os impostos e a categoria de receita do agendamento. Edite o agendamento para os alterar."
+  "chargesFromSchedule": "Cada ocorrência regista as comissões, os impostos e a categoria de receita do agendamento. Edite o agendamento para os alterar.",
+  "filterChips": {
+    "unknownPayee": "Beneficiário desconhecido",
+    "unknownAccount": "Conta desconhecida"
+  }
 }

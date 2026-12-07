@@ -132,7 +132,8 @@
       "aliasAdded": "alias ditambahkan",
       "sourceDeleted": "\"{name}\" dihapus",
       "failed": "Gagal menggabungkan penerima"
-    }
+    },
+    "targetPlaceholder": "Pilih penerima tujuan..."
   },
   "categoryAutoAssign": {
     "title": "Tetapkan Kategori Default Otomatis",
@@ -170,7 +171,8 @@
       "backfilled": "{count, plural, one {Dikategorikan # transaksi} other {Dikategorikan # transaksi}}",
       "loadFailed": "Gagal memuat saran",
       "applyFailed": "Gagal menerapkan penugasan kategori"
-    }
+    },
+    "transactionCount": "{count} transaksi"
   },
   "autoMerge": {
     "title": "Gabungkan Penerima Otomatis",
@@ -263,7 +265,10 @@
       "deactivated": "{count, plural, one {Dinonaktifkan # penerima} other {Dinonaktifkan # penerima}}",
       "loadFailed": "Gagal memuat pratinjau",
       "deactivateFailed": "Gagal menonaktifkan penerima"
-    }
+    },
+    "rangeMin": "6 bulan",
+    "rangeMid": "5 tahun",
+    "rangeMax": "10 tahun"
   },
   "reactivate": {
     "title": "Aktifkan Kembali Penerima",

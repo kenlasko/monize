@@ -85,10 +85,10 @@ interface BudgetWizardCategoriesProps {
 
 const PROFILE_VALUES: BudgetProfile[] = ['COMFORTABLE', 'ON_TRACK', 'AGGRESSIVE'];
 
-const CATEGORY_GROUP_OPTIONS: Array<{ value: CategoryGroup; label: string; short: string; activeClass: string }> = [
-  { value: 'NEED', label: 'Need', short: 'N', activeClass: 'bg-blue-600 text-white' },
-  { value: 'WANT', label: 'Want', short: 'W', activeClass: 'bg-purple-600 text-white' },
-  { value: 'SAVING', label: 'Saving', short: 'S', activeClass: 'bg-green-600 text-white' },
+const CATEGORY_GROUP_OPTIONS: Array<{ value: CategoryGroup; activeClass: string }> = [
+  { value: 'NEED', activeClass: 'bg-blue-600 text-white' },
+  { value: 'WANT', activeClass: 'bg-purple-600 text-white' },
+  { value: 'SAVING', activeClass: 'bg-green-600 text-white' },
 ];
 
 function CategoryGroupPicker({
@@ -98,13 +98,14 @@ function CategoryGroupPicker({
   value: CategoryGroup;
   onChange: (group: CategoryGroup) => void;
 }) {
+  const t = useTranslations('budgets');
   return (
     <div className="flex flex-shrink-0 rounded overflow-hidden border border-gray-300 dark:border-gray-600">
       {CATEGORY_GROUP_OPTIONS.map((opt) => (
         <button
           key={opt.value}
           type="button"
-          title={opt.label}
+          title={t(`categoryForm.groupOptions.${opt.value}`)}
           onClick={(e) => { e.preventDefault(); onChange(opt.value); }}
           className={`px-1.5 py-0.5 text-[10px] font-semibold leading-none transition-colors ${
             value === opt.value
@@ -112,7 +113,7 @@ function CategoryGroupPicker({
               : 'bg-white text-gray-400 hover:text-gray-600 dark:bg-gray-800 dark:text-gray-500 dark:hover:text-gray-300'
           }`}
         >
-          {opt.short}
+          {t(`wizardCategories.groupShort.${opt.value}`)}
         </button>
       ))}
     </div>
@@ -126,6 +127,7 @@ export function BudgetWizardCategories({
   onBack,
 }: BudgetWizardCategoriesProps) {
   const t = useTranslations('budgets');
+  const tc = useTranslations('common');
   const { formatCurrency, formatPercentTrimmed } = useNumberFormat();
   const {
     analysisResult,
@@ -434,11 +436,11 @@ export function BudgetWizardCategories({
                 {transfer.accountName}
               </span>
               <span className="text-xs bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-300 px-1.5 py-0.5 rounded hidden sm:inline flex-shrink-0">
-                {transfer.accountType.replace(/_/g, ' ')}
+                {tc(`accountTypes.${transfer.accountType}`)}
               </span>
               {transfer.isFixed && (
                 <span className="hidden sm:inline text-xs bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400 px-1.5 py-0.5 rounded flex-shrink-0">
-                  Fixed
+                  {t('wizardCategories.fixedBadge')}
                 </span>
               )}
             </label>
@@ -517,7 +519,7 @@ export function BudgetWizardCategories({
               </span>
               {cat.isFixed && (
                 <span className="hidden sm:inline text-xs bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400 px-1.5 py-0.5 rounded flex-shrink-0">
-                  Fixed
+                  {t('wizardCategories.fixedBadge')}
                 </span>
               )}
             </label>

@@ -191,14 +191,18 @@
       "filterByCategory": "{name} से फ़िल्टर करें",
       "filterByTag": "टैग {name} से फ़िल्टर करें",
       "transfer": "ट्रांसफर",
-      "transferTitle": "ट्रांसफर {direction} {name}",
+      "transferTitle": "{direction, select, to {{name} को ट्रांसफर} other {{name} से ट्रांसफर}}",
       "split": "विभाजन",
       "uncategorized": "अवर्गीकृत",
       "splitMore": "+{count} और",
       "filteredAmountTitle": "फ़िल्टर की गई राशि (पूर्ण लेन-देन: {amount})",
       "viewButton": "देखें",
       "editButton": "संपादित करें",
-      "deleteButton": "हटाएं"
+      "deleteButton": "हटाएं",
+      "viewInAccountTitle": "{name} में देखने के लिए क्लिक करें",
+      "splitWithCount": "विभाजन ({count})",
+      "overBudgetTitle": "बजट से अधिक: {percent} उपयोग किया गया ({spent} / {budgeted})",
+      "approachingLimitTitle": "सीमा के करीब: {percent} उपयोग किया गया ({remaining} शेष)"
     },
     "itemNamePlural": "लेन-देन",
     "folio": {
@@ -931,5 +935,32 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "हटाए गए लेनदेन देखें"
-  }
+  },
+  "unsplitCashLeg": {
+    "title": "नकद लेन-देन का विभाजन हटाएँ",
+    "question": "इस निवेश लेन-देन का नकद पक्ष पंक्तियों में विभाजित है, इसलिए विभाजन हटाए जाने तक निवेश लेन-देन बदला या हटाया नहीं जा सकता। ये पंक्तियाँ हटाएँ? राशि निवेश लेन-देन की ही रहती है।",
+    "account": "खाता",
+    "date": "तिथि",
+    "payee": "भुगतानकर्ता",
+    "amount": "राशि",
+    "amountUnchanged": "{amount} (अपरिवर्तित)",
+    "linesRemoved": "हटाई जाने वाली पंक्तियाँ",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "{account} के साथ स्थानांतरण: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "अवर्गीकृत",
+    "transferNote": "स्थानांतरण पंक्ति का दूसरे खाते वाला लेन-देन भी उसके साथ हटा दिया जाता है।",
+    "reconciledNote": "यह लेन-देन समाधानित है। इसका विभाजन हटाने से पूर्ण किया गया समाधान बदल जाता है।",
+    "cancel": "रद्द करें",
+    "close": "बंद करें",
+    "confirm": "विभाजन हटाएँ",
+    "loadFailed": "विभाजन पंक्तियाँ लोड करने में विफल",
+    "success": "नकद लेन-देन का विभाजन हटा दिया गया। अपना बदलाव फिर से करें।",
+    "failed": "नकद लेन-देन का विभाजन हटाने में विफल",
+    "changedSincePreview": "इस लेन-देन की पंक्तियाँ दिखाए जाने के बाद इसमें बदलाव हुआ, इसलिए कुछ भी नहीं हटाया गया। पंक्तियों को उनकी वर्तमान स्थिति में देखें और फिर से विभाजन हटाएँ चुनें।",
+    "otherAccount": "किसी अन्य खाते",
+    "progress": "नकद लेन-देन {total} में से {current}",
+    "reconciledLegNote": "स्थानांतरण पंक्ति के साथ हटाया जाने वाला {account} का लेन-देन मिलान किया हुआ है। उसे हटाने से वहाँ का पूरा हो चुका मिलान बदल जाता है।"
+  },
+  "unknownAccount": "अज्ञात"
 }

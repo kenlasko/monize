@@ -41,15 +41,15 @@ interface CategoryFormProps {
 }
 
 const colourPalette = [
-  { value: '#ef4444', label: 'Red' },
-  { value: '#f97316', label: 'Orange' },
-  { value: '#eab308', label: 'Yellow' },
-  { value: '#22c55e', label: 'Green' },
-  { value: '#14b8a6', label: 'Teal' },
-  { value: '#3b82f6', label: 'Blue' },
-  { value: '#8b5cf6', label: 'Purple' },
-  { value: '#ec4899', label: 'Pink' },
-  { value: '#6b7280', label: 'Grey' },
+  { value: '#ef4444', labelKey: 'red' },
+  { value: '#f97316', labelKey: 'orange' },
+  { value: '#eab308', labelKey: 'yellow' },
+  { value: '#22c55e', labelKey: 'green' },
+  { value: '#14b8a6', labelKey: 'teal' },
+  { value: '#3b82f6', labelKey: 'blue' },
+  { value: '#8b5cf6', labelKey: 'purple' },
+  { value: '#ec4899', labelKey: 'pink' },
+  { value: '#6b7280', labelKey: 'grey' },
 ];
 
 export function CategoryForm({ category, categories, onSubmit, onCancel, onDirtyChange, submitRef }: CategoryFormProps) {
@@ -239,7 +239,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
               >
                 <option value="">{hasParent ? t('form.colourInherit') : t('form.colourNone')}</option>
                 {colourPalette.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  <option key={opt.value} value={opt.value}>{t(`form.colours.${opt.labelKey}`)}</option>
                 ))}
               </select>
             </div>
@@ -276,7 +276,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
                     : 'border-transparent hover:border-gray-400 dark:hover:border-gray-500 hover:scale-110'
                 }`}
                 style={{ backgroundColor: opt.value }}
-                title={opt.label}
+                title={t(`form.colours.${opt.labelKey}`)}
               />
             ))}
           </div>

@@ -313,6 +313,26 @@ describe('transactionsApi', () => {
     expect(result.id).toBe('tx-1');
   });
 
+  it('previewUnsplitCashLeg reads what the un-split removes, uncached and without invalidating', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { transactionId: 'tx-1', lines: [] } });
+    const result = await transactionsApi.previewUnsplitCashLeg('tx-1');
+    expect(apiClient.get).toHaveBeenCalledWith('/transactions/tx-1/unsplit-cash-leg');
+    expect(result.transactionId).toBe('tx-1');
+    expect(invalidateBalanceCaches).not.toHaveBeenCalled();
+  });
+
+  it('unsplitCashLeg posts to the same path and drops the balance caches it moved', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { id: 'tx-1' } });
+    const result = await transactionsApi.unsplitCashLeg('tx-1', '2026-12-07T14:03:12.749123');
+    // The preview's revision travels with the commit so the server can refuse
+    // a row changed since the lines were shown.
+    expect(apiClient.post).toHaveBeenCalledWith('/transactions/tx-1/unsplit-cash-leg', {
+      expectedRevision: '2026-12-07T14:03:12.749123',
+    });
+    expect(invalidateBalanceCaches).toHaveBeenCalledTimes(1);
+    expect(result.id).toBe('tx-1');
+  });
+
   it('updateTransfer patches /transactions/:id/transfer', async () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { from: {}, to: {} } });
     await transactionsApi.updateTransfer('tx-1', { amount: 200 } as any);

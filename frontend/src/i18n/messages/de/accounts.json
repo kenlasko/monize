@@ -298,7 +298,8 @@
       "yearly": "Jährlich"
     },
     "toasts": {
-      "setupComplete": "Terminierte Zahlungen für {account} eingerichtet"
+      "setupComplete": "Terminierte Zahlungen für {account} eingerichtet",
+      "setupFailed": "Zahlungen konnten nicht eingerichtet werden"
     },
     "firstInstallment": "Erste Rate",
     "firstInstallmentHelp": "Diese Hypothek hat keine feste Zahlung: Jede Rate ergibt sich aus dem Saldo, dem Zinssatz und der Tilgungsdauer. Dies ist die am {date} fällige Rate, einschließlich einer eventuellen Sondertilgung.",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "Automatisch deaktiviert: Der Zahlungsabgleich begleicht diese Rechnung anhand der eigenen Abbuchung der Bank, daher darf sie nicht zusätzlich selbst gebucht werden.",
       "payeePatternRequired": "Gib ein Zahlungsempfänger-Muster mit einem *-Platzhalter ein"
+    },
+    "confidenceLevels": {
+      "high": "Hoch",
+      "medium": "Mittel",
+      "low": "Niedrig"
     }
   },
   "mortgageFields": {

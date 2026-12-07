@@ -11,6 +11,7 @@ import {
   ROW_GROUPS,
   ScenarioContext,
   formatCellValue,
+  metricRowLabel,
   type CompareCellFormatters,
 } from './compareMetricRows';
 
@@ -40,6 +41,7 @@ export function CompareMetricTable({
   onRemove,
   onRerun,
 }: CompareMetricTableProps) {
+  const t = useTranslations('reports');
   return (
     <div className={`${CARD_CLASS} overflow-x-auto`}>
       <table className="min-w-full text-sm">
@@ -49,7 +51,7 @@ export function CompareMetricTable({
               className="sticky left-0 z-10 bg-gray-50 dark:bg-gray-900 px-3 py-3 text-left font-medium text-gray-500 dark:text-gray-400 min-w-[220px]"
               scope="col"
             >
-              Metric
+              {t('monteCarloComparePage.metricHeader')}
             </th>
             {columns.map((col) => (
               <th
@@ -124,7 +126,7 @@ function ColumnHeader({
         <div className="flex items-center gap-2">
           {column.fromCache && (
             <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
-              cached
+              {t('monteCarloComparePage.cached')}
             </span>
           )}
           <button
@@ -132,13 +134,13 @@ function ColumnHeader({
             onClick={onRerun}
             className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
           >
-            Re-run
+            {t('monteCarloComparePage.rerun')}
           </button>
         </div>
       )}
       {column.status === 'loading' && (
         <span className="text-xs text-gray-500 dark:text-gray-400">
-          Running…
+          {t('monteCarloComparePage.running')}
         </span>
       )}
     </div>
@@ -165,7 +167,7 @@ function GroupBlock({
           className="bg-gray-100 dark:bg-gray-900/60 px-0 py-0 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
         >
           <span className="sticky left-0 inline-block px-3 py-2">
-            {group.label}
+            {t(group.labelKey)}
           </span>
         </td>
       </tr>
@@ -182,7 +184,7 @@ function GroupBlock({
             scope="row"
             className="sticky left-0 z-10 bg-white dark:bg-gray-800 px-3 py-1.5 text-left font-normal text-gray-700 dark:text-gray-300"
           >
-            {row.label}
+            {metricRowLabel(t, row)}
           </th>
           {columns.map((col) => {
             if (col.status === 'loading' && !col.scenario) {
@@ -201,7 +203,7 @@ function GroupBlock({
                   key={col.id}
                   className="px-3 py-1.5 text-xs text-amber-700 dark:text-amber-400 italic"
                 >
-                  Scenario no longer exists
+                  {t('monteCarloComparePage.scenarioMissing')}
                 </td>
               );
             }
@@ -217,7 +219,7 @@ function GroupBlock({
                       variant="outline"
                       onClick={() => onRetry(col.id)}
                     >
-                      Retry
+                      {t('monteCarloComparePage.retry')}
                     </Button>
                   </div>
                 </td>

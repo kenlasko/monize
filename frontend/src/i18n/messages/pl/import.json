@@ -85,7 +85,8 @@
     "total": "Razem:",
     "filesCount": "{count} plików,",
     "transactionCount": "{count, plural, one {# transakcja} few {# transakcje} many {# transakcji} other {# transakcji}}",
-    "totalTransactionCount": "{count} transakcji"
+    "totalTransactionCount": "{count} transakcji",
+    "dateRange": "{start} – {end}"
   },
   "csvMapping": {
     "heading": "Mapowanie kolumn CSV",
@@ -228,7 +229,9 @@
     "newParentCategoryName": "Nazwa nowej kategorii nadrzędnej",
     "newParentCategoryPlaceholder": "np. Opłaty i prowizje",
     "loanPrefix": "Pożyczka:",
-    "arrow": "→"
+    "arrow": "→",
+    "noParent": "Brak nadrzędnej (najwyższy poziom)",
+    "unknownLoanAccount": "Nieznane"
   },
   "mapSecurities": {
     "heading": "Przypisz papiery wartościowe",
@@ -311,7 +314,9 @@
     "unreadableDateFileRow": "{kind, select, qif {Wiersz {line}: \"{rawDate}\"} other {Transakcja {line}: \"{rawDate}\"}}",
     "missingDateFileRow": "{kind, select, qif {Wiersz {line}: brak daty} other {Transakcja {line}: brak daty}}",
     "unreadableDatesFileGoBack": "Popraw te daty w pliku i zaimportuj go ponownie.",
-    "importButton": "Import transakcji"
+    "importButton": "Import transakcji",
+    "fileTransactions": "{count, plural, one {# transakcja} few {# transakcje} many {# transakcji} other {# transakcji}}",
+    "filesTotal": "{files, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}, {transactions, plural, one {# transakcja} few {# transakcje} many {# transakcji} other {# transakcji}}"
   },
   "complete": {
     "heading": "Import zakończony",
@@ -373,7 +378,8 @@
     "bondRowsWithoutSeries": "{count, plural, one {# zakup obligacji zaimportowano bez serii. Wybierz serię w partiach obligacji tego papieru.} few {# zakupy obligacji zaimportowano bez serii. Wybierz serie w partiach obligacji tego papieru.} many {# zakupów obligacji zaimportowano bez serii. Wybierz serie w partiach obligacji tego papieru.} other {# zakupu obligacji zaimportowano bez serii. Wybierz serie w partiach obligacji tego papieru.}}",
     "skipReasonKeptExisting": "zamiast tego zachowano istniejącą transakcję",
     "skipReasonPossibleDuplicate": "wygląda jak transakcja, która jest już na koncie",
-    "duplicatesDecided": "Możliwe duplikaty: {merged, plural, one {# scalony z istniejącą transakcją} few {# scalone z istniejącymi transakcjami} many {# scalonych z istniejącymi transakcjami} other {# scalonego z istniejącymi transakcjami}}, {replaced, plural, one {# zaimportowany w miejsce posiadanej transakcji} few {# zaimportowane w miejsce posiadanych transakcji} many {# zaimportowanych w miejsce posiadanych transakcji} other {# zaimportowanego w miejsce posiadanych transakcji}}."
+    "duplicatesDecided": "Możliwe duplikaty: {merged, plural, one {# scalony z istniejącą transakcją} few {# scalone z istniejącymi transakcjami} many {# scalonych z istniejącymi transakcjami} other {# scalonego z istniejącymi transakcjami}}, {replaced, plural, one {# zaimportowany w miejsce posiadanej transakcji} few {# zaimportowane w miejsce posiadanych transakcji} many {# zaimportowanych w miejsce posiadanych transakcji} other {# zaimportowanego w miejsce posiadanych transakcji}}.",
+    "unknownAccount": "Nieznane"
   },
   "multiAccountReview": {
     "heading": "Import QIF z wieloma kontami",
@@ -395,7 +401,8 @@
     "transactionCount": "{count, plural, one {# transakcja} few {# transakcje} many {# transakcji} other {# transakcji}}",
     "chooseAccountType": "Wybierz typ",
     "accountTypeFor": "Typ konta dla {name}",
-    "accountTypesNeeded": "Plik nie określa typu {count, plural, one {# konta} few {# kont} many {# kont} other {# kont}}. Przed importem wybierz typ dla każdego z nich."
+    "accountTypesNeeded": "Plik nie określa typu {count, plural, one {# konta} few {# kont} many {# kont} other {# kont}}. Przed importem wybierz typ dla każdego z nich.",
+    "dateRange": "{start} – {end}"
   },
   "navigation": {
     "back": "Wstecz",

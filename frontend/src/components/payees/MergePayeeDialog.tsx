@@ -126,7 +126,7 @@ export function MergePayeeDialog({
 
         <Combobox
           label={t('merge.mergeIntoLabel')}
-          placeholder="Select target payee..."
+          placeholder={t('merge.targetPlaceholder')}
           options={payeeOptions}
           value={targetPayeeId}
           onChange={setTargetPayeeId}

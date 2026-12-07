@@ -22,6 +22,9 @@ import {
   CreateRowInput,
   TransferRowInput,
   UpdateRowInput,
+  isUnsplitRequest,
+  unsplitLegAccount,
+  unsplitReconciledLegsNote,
 } from "../../transactions/transaction-tool-prep.service";
 import { AiRelayService } from "../../ai/relay/ai-relay.service";
 import {
@@ -38,6 +41,7 @@ import {
   UpdateTransferDescriptor,
   resolveApprovalMode,
   toSplitDtoRows,
+  DeleteCashLegSplitsDescriptor,
 } from "../../ai/actions/ai-action.types";
 import {
   updateTransactionCommitArgs,
@@ -962,6 +966,43 @@ export class McpTransactionsTools {
         message,
       });
     }
+    if (isUnsplitRequest(item)) {
+      const preview = await this.prepService.prepareUnsplit(userId, item);
+      return toolResult({
+        dryRun: true,
+        operation,
+        previews: [
+          {
+            status: "ok",
+            accountName: preview.accountName,
+            amount: preview.amount,
+            currencyCode: preview.currencyCode,
+            transactionDate: preview.transactionDate,
+            payeeName: preview.payeeName,
+            isReconciled: preview.isReconciled,
+            unsplit: true,
+            // What the commit's confirmation says, so a dry run is never the
+            // milder of the two: each transfer line's transaction in its
+            // other account is deleted with it.
+            removedSplits: preview.lines.map((line) => ({
+              categoryName: line.categoryName,
+              isTransfer: line.isTransfer,
+              transferAccountName: line.transferAccountName,
+              amount: line.amount,
+              memo: line.memo,
+              ...(line.isTransfer
+                ? {
+                    deletesTransactionIn: unsplitLegAccount(line),
+                    transferLegReconciled: line.transferLegReconciled,
+                  }
+                : {}),
+            })),
+          },
+        ],
+        skipped: [],
+        message,
+      });
+    }
     const result = await this.prepService.prepareUpdate(
       userId,
       this.toUpdateRow(item),
@@ -1641,6 +1682,52 @@ export class McpTransactionsTools {
     return toolResult({ ids, count: ids.length, skipped });
   }
 
+  /**
+   * Un-split an investment's cash side: the card lists every line the commit
+   * removes and the account each transfer line's leg sits in; the commit is
+   * the one service method every surface calls. A `delete_*` card, so a round
+   * with no human answer is refused (INV-MCP-005).
+   */
+  private async manageUnsplit(
+    server: McpServer,
+    ctx: ServerContext,
+    userId: string,
+    item: ManageItem,
+  ) {
+    const preview = await this.prepService.prepareUnsplit(userId, item);
+    const budget = await this.writeLimiter.reserve(userId, 1);
+    if (budget) return budget;
+    const action = this.actionBuilder.buildDeleteCashLegSplits(userId, preview);
+    const lines = preview.lines
+      .map((line) =>
+        line.isTransfer
+          ? `transfer with ${unsplitLegAccount(line)} ${line.amount} (its ${line.transferLegReconciled === true ? "reconciled " : ""}transaction in ${unsplitLegAccount(line)} is deleted too)`
+          : `${line.categoryName ?? "Uncategorized"} ${line.amount}`,
+      )
+      .join(", ");
+    const outcome = await this.emitOrConfirm(
+      server,
+      ctx,
+      userId,
+      action,
+      `Un-split the cash side of this investment transaction?\nAccount: ${preview.accountName}\nAmount: ${preview.amount} ${preview.currencyCode} (unchanged)\nDate: ${preview.transactionDate}\nLines removed: ${lines}${preview.isReconciled ? RECONCILED_CONFIRM_NOTE : ""}${unsplitReconciledLegsNote(preview.lines)}`,
+    );
+    if (isAsk(outcome)) return outcome.ask;
+    if (outcome === "relay") return toolResult(RELAY_PREVIEW_SHOWN);
+    if (outcome === "declined")
+      return toolError(
+        "Cancelled: the confirmation was declined, so the transaction was not changed.",
+      );
+    const descriptor = action.descriptor as DeleteCashLegSplitsDescriptor;
+    const tx = await this.transactionsService.unsplitInvestmentCashLeg(
+      userId,
+      descriptor.transactionId,
+      { expectedRevision: descriptor.expectedRevision },
+    );
+    await this.writeLimiter.record(userId, "delete_cash_leg_splits");
+    return toolResult({ id: tx.id, count: 1 });
+  }
+
   private async manageUpdate(
     server: McpServer,
     ctx: ServerContext,
@@ -1650,6 +1737,12 @@ export class McpTransactionsTools {
     attachmentDtos?: AttachmentDto[],
   ) {
     const single = items.length === 1;
+
+    // An empty list of splits is its own card; anything sent beside it,
+    // an attachment included, is refused by prepareUnsplit.
+    if (single && isUnsplitRequest(items[0])) {
+      return this.manageUnsplit(server, ctx, userId, items[0]);
+    }
 
     if (single) {
       const result = await this.prepService.prepareUpdate(

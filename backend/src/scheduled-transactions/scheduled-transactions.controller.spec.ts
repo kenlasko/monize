@@ -93,7 +93,10 @@ describe("ScheduledTransactionsController", () => {
       const result = await controller.create(mockReq, dto as any);
 
       expect(result).toEqual(expected);
-      expect(mockService.create).toHaveBeenCalledWith("user-1", dto);
+      // The owner's own write: not a delegate's (INV-RULE-001).
+      expect(mockService.create).toHaveBeenCalledWith("user-1", dto, {
+        actorIsDelegate: false,
+      });
     });
   });
 
@@ -109,9 +112,13 @@ describe("ScheduledTransactionsController", () => {
         amountIsEstimated: true,
       } as any);
 
-      expect(mockService.create).toHaveBeenCalledWith("owner-1", {
-        name: "Gas",
-      });
+      expect(mockService.create).toHaveBeenCalledWith(
+        "owner-1",
+        { name: "Gas" },
+        // Recorded as a delegate's write, so its automatic posting skips the
+        // owner's structural rules (INV-RULE-001).
+        { actorIsDelegate: true },
+      );
     });
   });
 
@@ -711,6 +718,22 @@ describe("ScheduledTransactionsController", () => {
         "user-1",
         "st-1",
         dto,
+        { actorIsDelegate: false },
+      );
+    });
+
+    it("marks an override an acting delegate writes (INV-RULE-001)", async () => {
+      mockService.createOverride.mockResolvedValue({ id: "ov-1" });
+      await controller.createOverride(
+        { user: { id: "owner-1", isActing: true, delegationId: "g1" } },
+        "st-1",
+        { amount: 1 } as any,
+      );
+      expect(mockService.createOverride).toHaveBeenCalledWith(
+        "owner-1",
+        "st-1",
+        { amount: 1 },
+        { actorIsDelegate: true },
       );
     });
   });
@@ -750,6 +773,24 @@ describe("ScheduledTransactionsController", () => {
         "st-1",
         "ov-1",
         dto,
+        { actorIsDelegate: false },
+      );
+    });
+
+    it("tells the service an acting delegate edits the occurrence, from the verified identity", async () => {
+      mockService.updateOverride.mockResolvedValue({ id: "ov-1" });
+      await controller.updateOverride(
+        { user: { id: "owner-1", isActing: true, delegationId: "g1" } },
+        "st-1",
+        "ov-1",
+        { amount: 1 } as any,
+      );
+      expect(mockService.updateOverride).toHaveBeenCalledWith(
+        "owner-1",
+        "st-1",
+        "ov-1",
+        { amount: 1 },
+        { actorIsDelegate: true },
       );
     });
   });

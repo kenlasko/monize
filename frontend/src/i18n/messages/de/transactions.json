@@ -191,14 +191,18 @@
       "filterByCategory": "Nach {name} filtern",
       "filterByTag": "Nach Tag {name} filtern",
       "transfer": "Überweisung",
-      "transferTitle": "Überweisung {direction} {name}",
+      "transferTitle": "{direction, select, to {Überweisung an {name}} other {Überweisung von {name}}}",
       "split": "Buchungsteil",
       "uncategorized": "Nicht kategorisiert",
       "splitMore": "+{count} weitere",
       "filteredAmountTitle": "Gefilterter Betrag (vollständige Buchung: {amount})",
       "viewButton": "Anzeigen",
       "editButton": "Bearbeiten",
-      "deleteButton": "Löschen"
+      "deleteButton": "Löschen",
+      "viewInAccountTitle": "Klicken, um in {name} anzuzeigen",
+      "splitWithCount": "Aufgeteilt ({count})",
+      "overBudgetTitle": "Budget überschritten: {percent} verbraucht ({spent} / {budgeted})",
+      "approachingLimitTitle": "Limit fast erreicht: {percent} verbraucht ({remaining} verbleibend)"
     },
     "itemNamePlural": "Buchungen",
     "folio": {
@@ -931,5 +935,32 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "Gelöschte Transaktionen anzeigen"
-  }
+  },
+  "unsplitCashLeg": {
+    "title": "Aufteilung der Geldbuchung aufheben",
+    "question": "Die Geldseite dieser Wertpapierbuchung ist in Zeilen aufgeteilt, daher kann die Wertpapierbuchung erst geändert oder gelöscht werden, wenn die Aufteilung aufgehoben ist. Diese Zeilen entfernen? Der Betrag bleibt der der Wertpapierbuchung.",
+    "account": "Konto",
+    "date": "Datum",
+    "payee": "Zahlungsempfänger",
+    "amount": "Betrag",
+    "amountUnchanged": "{amount} (unverändert)",
+    "linesRemoved": "Entfernte Zeilen",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "Überweisung mit {account}: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Nicht kategorisiert",
+    "transferNote": "Die Buchung einer Überweisungszeile im anderen Konto wird mit ihr gelöscht.",
+    "reconciledNote": "Diese Buchung ist abgeglichen. Das Aufheben der Aufteilung ändert einen abgeschlossenen Abgleich.",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "confirm": "Aufteilung aufheben",
+    "loadFailed": "Fehler beim Laden der Aufteilungszeilen",
+    "success": "Aufteilung der Geldbuchung aufgehoben. Nehmen Sie Ihre Änderung erneut vor.",
+    "failed": "Fehler beim Aufheben der Aufteilung der Geldbuchung",
+    "changedSincePreview": "Diese Buchung wurde geändert, nachdem ihre Zeilen angezeigt wurden, daher wurde nichts entfernt. Prüfen Sie die Zeilen in ihrem jetzigen Stand und wählen Sie erneut Aufteilung aufheben.",
+    "otherAccount": "einem anderen Konto",
+    "progress": "Geldbuchung {current} von {total}",
+    "reconciledLegNote": "Die Buchung in {account}, die mit einer Überweisungszeile gelöscht wird, ist abgeglichen. Ihr Löschen ändert dort einen abgeschlossenen Abgleich."
+  },
+  "unknownAccount": "Unbekannt"
 }

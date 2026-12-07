@@ -39,6 +39,11 @@
       "totalTooLarge": "अनुलग्नक कुल आकार सीमा ({maxMb} MB) से अधिक हैं।",
       "unsupportedType": "{filename} एक समर्थित फ़ाइल प्रकार नहीं है।",
       "readFailed": "{filename} को पढ़ा नहीं जा सका। पुनः प्रयास करें।"
+    },
+    "thinking": {
+      "analyzing": "आपके प्रश्न का विश्लेषण किया जा रहा है...",
+      "thinking": "सोच रहा है...",
+      "tool": "{tool} खोजा जा रहा है..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "इनपुट",
     "resultLabel": "परिणाम",
     "toolFailedAriaLabel": "टूल विफल हुआ",
-    "toolSucceededAriaLabel": "टूल सफल रहा"
+    "toolSucceededAriaLabel": "टूल सफल रहा",
+    "tools": {
+      "list_transactions": "लेन-देन",
+      "list_accounts": "खाते",
+      "list_investment_transactions": "निवेश लेन-देन",
+      "compare_periods": "अवधि तुलना",
+      "get_budget_status": "बजट स्थिति",
+      "calculate": "गणना",
+      "render_chart": "चार्ट",
+      "manage_transactions": "लेन-देन प्रबंधित करें",
+      "categorize_transaction": "लेन-देन वर्गीकृत करें",
+      "manage_payees": "भुगतानकर्ता प्रबंधित करें",
+      "manage_securities": "प्रतिभूतियाँ प्रबंधित करें",
+      "lookup_securities": "प्रतिभूतियाँ खोजें"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "यह लेन-देन बनाएं?",
@@ -192,8 +211,10 @@
     "deletedSecurities": "{count, plural, =0 {कोई प्रतिभूति नहीं हटाई गई} one {# प्रतिभूति हटाई गई} other {# प्रतिभूतियाँ हटाई गईं}}",
     "updateTransactionTitle": "यह लेन-देन संपादित करें?",
     "deleteTransactionTitle": "यह लेन-देन हटाएं?",
+    "unsplitCashLegTitle": "इस नकद लेन-देन का विभाजन हटाएँ?",
     "updatedTransaction": "लेन-देन अपडेट किया गया",
     "deletedTransaction": "लेन-देन हटाया गया",
+    "unsplitCashLeg": "नकद लेन-देन का विभाजन हटा दिया गया",
     "updateInvestmentTransactionTitle": "यह निवेश लेनदेन संपादित करें?",
     "deleteInvestmentTransactionTitle": "यह निवेश लेनदेन हटाएं?",
     "updatedInvestmentTransaction": "निवेश लेनदेन अपडेट किया गया",

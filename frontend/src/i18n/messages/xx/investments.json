@@ -151,9 +151,9 @@
     "noHoldings": "[XX-No holdings in your portfolio.-XX]",
     "accountIncomplete": "[XX-Partial: this account's totals leave out holdings that could not be valued in {currency}.-XX]",
     "gainPartialCaption": "[XX-Over priced holdings only-XX]",
-    "accountSummary": "[XX-{accounts} account{accountsPlural} with {positions} position{positionsPlural}-XX]",
-    "positionsWithCash": "[XX-{count} position{plural} + Cash-XX]",
-    "positions": "[XX-{count} position{plural}-XX]",
+    "accountSummary": "[XX-{accounts, plural, one {# account} other {# accounts}} with {positions, plural, one {# position} other {# positions}}-XX]",
+    "positionsWithCash": "[XX-{count, plural, one {# position} other {# positions}} + Cash-XX]",
+    "positions": "[XX-{count, plural, one {# position} other {# positions}}-XX]",
     "cashLabel": "[XX-Cash-XX]",
     "availableBalance": "[XX-Available Balance-XX]",
     "cashClickTitle": "[XX-Click to view cash account transactions-XX]",
@@ -257,7 +257,17 @@
     "chargeReviewNotice": "[XX-{count, plural, one {# distribution has a charge} other {# distributions have a charge}} recorded before charges came off a distribution's amount. Open each to choose what happened.-XX]",
     "chargeReviewShow": "[XX-Show them-XX]",
     "chargeReviewShowing": "[XX-{count, plural, =0 {No distribution is left to review.} one {Showing the # distribution whose charge needs review.} other {Showing the # distributions whose charge needs review.}}-XX]",
-    "chargeReviewShowAll": "[XX-Show all transactions-XX]"
+    "chargeReviewShowAll": "[XX-Show all transactions-XX]",
+    "inspector": {
+      "label": "[XX-Selected transaction-XX]",
+      "subtitle": "[XX-{action} · {date}-XX]",
+      "security": "[XX-Security-XX]",
+      "cashAccount": "[XX-Cash account-XX]",
+      "gross": "[XX-Gross-XX]",
+      "chargeLine": "[XX-{kind} · {detail}-XX]",
+      "accruedInterest": "[XX-Accrued interest-XX]",
+      "description": "[XX-Description-XX]"
+    }
   },
   "transactionForm": {
     "actionBuy": "[XX-Buy-XX]",

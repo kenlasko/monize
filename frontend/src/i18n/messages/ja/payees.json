@@ -132,7 +132,8 @@
       "aliasAdded": "エイリアスが追加されました",
       "sourceDeleted": "「{name}」が削除されました",
       "failed": "支払先のマージに失敗しました"
-    }
+    },
+    "targetPlaceholder": "統合先の支払先を選択..."
   },
   "categoryAutoAssign": {
     "title": "デフォルトカテゴリを自動割り当て",
@@ -170,7 +171,8 @@
       "backfilled": "{count, plural, one {# 件の取引を分類しました} other {# 件の取引を分類しました}}",
       "loadFailed": "提案の読み込みに失敗しました",
       "applyFailed": "カテゴリ割り当ての適用に失敗しました"
-    }
+    },
+    "transactionCount": "{count} 件の取引"
   },
   "autoMerge": {
     "title": "支払先を自動マージ",
@@ -263,7 +265,10 @@
       "deactivated": "{count, plural, one {# 件の支払先を無効化しました} other {# 件の支払先を無効化しました}}",
       "loadFailed": "プレビューの読み込みに失敗しました",
       "deactivateFailed": "支払先の無効化に失敗しました"
-    }
+    },
+    "rangeMin": "6か月",
+    "rangeMid": "5年",
+    "rangeMax": "10年"
   },
   "reactivate": {
     "title": "支払先を再有効化",

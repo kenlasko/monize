@@ -245,8 +245,8 @@ export function RealizedGainsReport() {
     >();
 
     entries.forEach((entry) => {
-      const symbol = entry.symbol || 'Unknown';
-      const name = entry.securityName || 'Unknown Security';
+      const symbol = entry.symbol || t('securityFallback.symbol');
+      const name = entry.securityName || t('securityFallback.name');
 
       let bucket = map.get(symbol);
       if (!bucket) {
@@ -314,7 +314,7 @@ export function RealizedGainsReport() {
         },
       };
     });
-  }, [entries, toDisplay, places, defaultCurrency]);
+  }, [entries, toDisplay, places, defaultCurrency, t]);
 
   // Lots securityGains had to drop because a side could not be converted
   // (mirrors its exclusion rule), so the per-symbol and grand totals are
@@ -553,9 +553,9 @@ export function RealizedGainsReport() {
           <div className="text-xl font-bold text-gray-900 dark:text-gray-100">
             {securityGains.length}
             <span className="text-sm font-normal text-gray-500 dark:text-gray-400 ml-2">
-              {totals.gainers > 0 && <span className="text-green-600 dark:text-green-400">{totals.gainers} gain</span>}
+              {totals.gainers > 0 && <span className="text-green-600 dark:text-green-400">{t('realizedGains.gainerCount', { count: totals.gainers })}</span>}
               {totals.gainers > 0 && totals.losers > 0 && ' / '}
-              {totals.losers > 0 && <span className="text-red-600 dark:text-red-400">{totals.losers} loss</span>}
+              {totals.losers > 0 && <span className="text-red-600 dark:text-red-400">{t('realizedGains.loserCount', { count: totals.losers })}</span>}
             </span>
           </div>
         </div>

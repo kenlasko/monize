@@ -39,6 +39,11 @@
       "totalTooLarge": "[XX-Attachments exceed the total size limit ({maxMb} MB).-XX]",
       "unsupportedType": "[XX-{filename} isn't a supported file type.-XX]",
       "readFailed": "[XX-Couldn't read {filename}. Try again.-XX]"
+    },
+    "thinking": {
+      "analyzing": "[XX-Analyzing your question...-XX]",
+      "thinking": "[XX-Thinking...-XX]",
+      "tool": "[XX-Looking up {tool}...-XX]"
     }
   },
   "notConfigured": {
@@ -65,12 +70,27 @@
     "inputLabel": "[XX-Input-XX]",
     "resultLabel": "[XX-Result-XX]",
     "toolFailedAriaLabel": "[XX-Tool failed-XX]",
-    "toolSucceededAriaLabel": "[XX-Tool succeeded-XX]"
+    "toolSucceededAriaLabel": "[XX-Tool succeeded-XX]",
+    "tools": {
+      "list_transactions": "[XX-Transactions-XX]",
+      "list_accounts": "[XX-Accounts-XX]",
+      "list_investment_transactions": "[XX-Investment Transactions-XX]",
+      "compare_periods": "[XX-Period Comparison-XX]",
+      "get_budget_status": "[XX-Budget Status-XX]",
+      "calculate": "[XX-Calculation-XX]",
+      "render_chart": "[XX-Chart-XX]",
+      "manage_transactions": "[XX-Manage Transactions-XX]",
+      "categorize_transaction": "[XX-Categorize Transaction-XX]",
+      "manage_payees": "[XX-Manage Payees-XX]",
+      "manage_securities": "[XX-Manage Securities-XX]",
+      "lookup_securities": "[XX-Look Up Securities-XX]"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "[XX-Create this transaction?-XX]",
     "updateTransactionTitle": "[XX-Apply this transaction edit?-XX]",
     "deleteTransactionTitle": "[XX-Delete this transaction?-XX]",
+    "unsplitCashLegTitle": "[XX-Un-split this cash transaction?-XX]",
     "categorizeTitle": "[XX-Update this category?-XX]",
     "createPayeeTitle": "[XX-Create this payee?-XX]",
     "account": "[XX-Account-XX]",
@@ -109,6 +129,7 @@
     "createdTransaction": "[XX-Transaction created-XX]",
     "updatedTransaction": "[XX-Transaction updated-XX]",
     "deletedTransaction": "[XX-Transaction deleted-XX]",
+    "unsplitCashLeg": "[XX-Cash transaction un-split-XX]",
     "categorized": "[XX-Category updated-XX]",
     "createdPayee": "[XX-Payee created-XX]",
     "viewTransaction": "[XX-View transaction-XX]",

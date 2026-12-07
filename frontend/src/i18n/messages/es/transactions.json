@@ -191,14 +191,18 @@
       "filterByCategory": "Filtrar por {name}",
       "filterByTag": "Filtrar por etiqueta {name}",
       "transfer": "Transferencia",
-      "transferTitle": "Transferencia {direction} {name}",
+      "transferTitle": "{direction, select, to {Transferencia a {name}} other {Transferencia desde {name}}}",
       "split": "Desglose",
       "uncategorized": "Sin categoría",
       "splitMore": "+{count} más",
       "filteredAmountTitle": "Cantidad filtrada (transacción completa: {amount})",
       "viewButton": "Ver",
       "editButton": "Editar",
-      "deleteButton": "Eliminar"
+      "deleteButton": "Eliminar",
+      "viewInAccountTitle": "Haz clic para ver en {name}",
+      "splitWithCount": "Dividida ({count})",
+      "overBudgetTitle": "Presupuesto excedido: {percent} usado ({spent} / {budgeted})",
+      "approachingLimitTitle": "Cerca del límite: {percent} usado ({remaining} restante)"
     },
     "itemNamePlural": "transacciones",
     "folio": {
@@ -931,5 +935,32 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "Ver transacciones eliminadas"
-  }
+  },
+  "unsplitCashLeg": {
+    "title": "Deshacer División de la Transacción de Efectivo",
+    "question": "El lado de efectivo de esta transacción de inversión está dividido en líneas, así que la transacción de inversión no se puede cambiar ni eliminar hasta deshacer la división. ¿Eliminar estas líneas? La cantidad sigue siendo la de la transacción de inversión.",
+    "account": "Cuenta",
+    "date": "Fecha",
+    "payee": "Beneficiario",
+    "amount": "Cantidad",
+    "amountUnchanged": "{amount} (sin cambios)",
+    "linesRemoved": "Líneas Eliminadas",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "Transferencia con {account}: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Sin categorizar",
+    "transferNote": "La transacción de una línea de transferencia en la otra cuenta se elimina con ella.",
+    "reconciledNote": "Esta transacción está conciliada. Deshacer la división cambia una conciliación completada.",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "confirm": "Deshacer División",
+    "loadFailed": "No se pudieron cargar las líneas de división",
+    "success": "División de la transacción de efectivo deshecha. Vuelve a hacer tu cambio.",
+    "failed": "No se pudo deshacer la división de la transacción de efectivo",
+    "changedSincePreview": "Esta transacción cambió después de que se mostraran sus líneas, así que no se eliminó nada. Revise las líneas tal como están ahora y elija Deshacer División de nuevo.",
+    "otherAccount": "otra cuenta",
+    "progress": "Transacción de efectivo {current} de {total}",
+    "reconciledLegNote": "La transacción en {account} que se elimina con una línea de transferencia está conciliada. Eliminarla cambia una conciliación completada allí."
+  },
+  "unknownAccount": "Desconocida"
 }

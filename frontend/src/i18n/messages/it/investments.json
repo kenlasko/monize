@@ -118,9 +118,9 @@
     "noHoldings": "Nessuna posizione nel portafoglio.",
     "accountIncomplete": "Parziale: i totali di questo conto escludono posizioni che non è stato possibile valorizzare in {currency}.",
     "gainPartialCaption": "Solo sulle posizioni con prezzo",
-    "accountSummary": "{accounts} conto{accountsPlural} con {positions} posizion{positionsPlural}",
-    "positionsWithCash": "{count} posizion{plural} + Liquidità",
-    "positions": "{count} posizion{plural}",
+    "accountSummary": "{accounts, plural, one {# conto} other {# conti}} con {positions, plural, one {# posizione} other {# posizioni}}",
+    "positionsWithCash": "{count, plural, one {# posizione} other {# posizioni}} + Liquidità",
+    "positions": "{count, plural, one {# posizione} other {# posizioni}}",
     "cashLabel": "Liquidità",
     "availableBalance": "Saldo disponibile",
     "cashClickTitle": "Fai clic per visualizzare le transazioni del conto liquidità",
@@ -224,7 +224,17 @@
     "chargeReviewNotice": "{count, plural, one {# distribuzione ha un addebito registrato} other {# distribuzioni hanno un addebito registrato}} prima che gli addebiti venissero detratti dall'importo di una distribuzione. Aprile una per una per scegliere cosa è successo.",
     "chargeReviewShow": "Mostrale",
     "chargeReviewShowing": "{count, plural, =0 {Non resta nessuna distribuzione da verificare.} one {Visualizzazione della # distribuzione il cui addebito va verificato.} other {Visualizzazione delle # distribuzioni il cui addebito va verificato.}}",
-    "chargeReviewShowAll": "Mostra tutte le transazioni"
+    "chargeReviewShowAll": "Mostra tutte le transazioni",
+    "inspector": {
+      "label": "Transazione selezionata",
+      "subtitle": "{action} · {date}",
+      "security": "Titolo",
+      "cashAccount": "Conto liquidità",
+      "gross": "Lordo",
+      "chargeLine": "{kind} · {detail}",
+      "accruedInterest": "Interessi maturati",
+      "description": "Descrizione"
+    }
   },
   "transactionForm": {
     "actionBuy": "Acquisto",

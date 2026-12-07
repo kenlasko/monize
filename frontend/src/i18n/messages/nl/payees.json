@@ -132,7 +132,8 @@
       "aliasAdded": "alias toegevoegd",
       "sourceDeleted": "\"{name}\" verwijderd",
       "failed": "Begunstigden samenvoegen mislukt"
-    }
+    },
+    "targetPlaceholder": "Doelbegunstigde selecteren..."
   },
   "categoryAutoAssign": {
     "title": "Standaardcategorieën automatisch toewijzen",
@@ -170,7 +171,8 @@
       "backfilled": "{count, plural, one {# transactie gecategoriseerd} other {# transacties gecategoriseerd}}",
       "loadFailed": "Suggesties laden mislukt",
       "applyFailed": "Categorietoewijzingen toepassen mislukt"
-    }
+    },
+    "transactionCount": "{count, plural, one {# transactie} other {# transacties}}"
   },
   "autoMerge": {
     "title": "Begunstigden automatisch samenvoegen",
@@ -263,7 +265,10 @@
       "deactivated": "{count, plural, one {# begunstigde gedeactiveerd} other {# begunstigden gedeactiveerd}}",
       "loadFailed": "Voorvertoning laden mislukt",
       "deactivateFailed": "Begunstigden deactiveren mislukt"
-    }
+    },
+    "rangeMin": "6 maanden",
+    "rangeMid": "5 jaar",
+    "rangeMax": "10 jaar"
   },
   "reactivate": {
     "title": "Begunstigde heractiveren",

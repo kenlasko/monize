@@ -292,7 +292,26 @@ describe("assertSplitInvestmentCashLeg", () => {
       response: {
         errorCode: "INVESTMENT_CASH_LEG_SPLIT",
         cashTransactionId: "split-leg",
+        cashTransactionIds: ["split-leg"],
       },
     });
+  });
+
+  it("names every split leg of a write that touches two, in the caller's order", async () => {
+    const query = jest.fn(async (sql: string) => {
+      // The refusal must not stop at the first split leg it finds.
+      expect(sql).not.toMatch(/LIMIT/i);
+      return [{ id: "leg-b" }, { id: "leg-a" }];
+    });
+    const m = { query } as unknown as EntityManager;
+    await expect(
+      assertInvestmentCashLegsNotSplit(m, ["leg-b", "plain", "leg-a"]),
+    ).rejects.toMatchObject({
+      response: {
+        cashTransactionId: "leg-b",
+        cashTransactionIds: ["leg-b", "leg-a"],
+      },
+    });
+    expect(query.mock.calls[0][0]).toMatch(/array_position/);
   });
 });

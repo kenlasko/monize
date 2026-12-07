@@ -22,6 +22,7 @@ export const AI_ACTION_CARD_KIND: Readonly<Record<AiActionType, AiActionCardKind
   delete_investment_transaction: 'single',
   update_transaction: 'single',
   delete_transaction: 'single',
+  delete_cash_leg_splits: 'single',
   create_transfer: 'single',
   update_transfer: 'single',
   create_transactions: 'bulk',

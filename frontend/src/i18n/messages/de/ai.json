@@ -39,6 +39,11 @@
       "totalTooLarge": "Die Anhänge überschreiten die Gesamtgrößenbeschränkung ({maxMb} MB).",
       "unsupportedType": "{filename} ist kein unterstützter Dateityp.",
       "readFailed": "{filename} konnte nicht gelesen werden. Bitte versuchen Sie es erneut."
+    },
+    "thinking": {
+      "analyzing": "Ihre Frage wird analysiert...",
+      "thinking": "Denke nach...",
+      "tool": "{tool} wird abgefragt..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "Eingabe",
     "resultLabel": "Ergebnis",
     "toolFailedAriaLabel": "Tool fehlgeschlagen",
-    "toolSucceededAriaLabel": "Tool erfolgreich"
+    "toolSucceededAriaLabel": "Tool erfolgreich",
+    "tools": {
+      "list_transactions": "Buchungen",
+      "list_accounts": "Konten",
+      "list_investment_transactions": "Anlagebuchungen",
+      "compare_periods": "Periodenvergleich",
+      "get_budget_status": "Budgetstatus",
+      "calculate": "Berechnung",
+      "render_chart": "Diagramm",
+      "manage_transactions": "Buchungen verwalten",
+      "categorize_transaction": "Buchung kategorisieren",
+      "manage_payees": "Zahlungsempfänger verwalten",
+      "manage_securities": "Wertpapiere verwalten",
+      "lookup_securities": "Wertpapiere suchen"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "Diese Transaktion erstellen?",
@@ -192,8 +211,10 @@
     "activeStateInactive": "Inaktiv",
     "updateTransactionTitle": "Diese Transaktion bearbeiten?",
     "deleteTransactionTitle": "Diese Transaktion löschen?",
+    "unsplitCashLegTitle": "Aufteilung dieser Geldbuchung aufheben?",
     "updatedTransaction": "Transaktion aktualisiert",
     "deletedTransaction": "Transaktion gelöscht",
+    "unsplitCashLeg": "Aufteilung der Geldbuchung aufgehoben",
     "updateInvestmentTransactionTitle": "Diese Anlagetransaktion bearbeiten?",
     "deleteInvestmentTransactionTitle": "Diese Anlagetransaktion löschen?",
     "updatedInvestmentTransaction": "Anlagetransaktion aktualisiert",

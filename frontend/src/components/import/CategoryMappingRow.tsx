@@ -223,7 +223,7 @@ export function CategoryMappingRow({
   const getMatchedLoanName = () => {
     if (mapping.loanAccountId) {
       const account = loanAccounts.find(a => a.id === mapping.loanAccountId);
-      return account?.name || 'Unknown';
+      return account?.name || t('mapCategories.unknownLoanAccount');
     }
     if (mapping.createNewLoan) {
       return `${mapping.createNewLoan} (new)`;

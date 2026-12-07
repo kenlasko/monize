@@ -211,7 +211,9 @@
       "under": "Onder budgettempo",
       "on_track": "Op koers",
       "over": "Boven budgettempo"
-    }
+    },
+    "perDay": "{amount}/dag",
+    "perDaySuffix": "/dag"
   },
   "wizard": {
     "steps": {
@@ -317,7 +319,13 @@
       "COMFORTABLE": "Comfortabel",
       "ON_TRACK": "Op koers",
       "AGGRESSIVE": "Ambitieus"
-    }
+    },
+    "groupShort": {
+      "NEED": "B",
+      "WANT": "W",
+      "SAVING": "S"
+    },
+    "fixedBadge": "Vast"
   },
   "wizardStrategy": {
     "title": "Jouw budget configureren",
@@ -420,7 +428,8 @@
     "toasts": {
       "created": "Budget succesvol aangemaakt",
       "failed": "Aanmaken van budget mislukt"
-    }
+    },
+    "perMonth": "{amount}/mnd"
   },
   "wizardBuckets": {
     "title": "Potjes",
@@ -582,7 +591,8 @@
         "deleteFailed": "Verwijderen van budget mislukt",
         "loadFailed": "Laden van budget mislukt",
         "periodFailed": "Laden van periode mislukt"
-      }
+      },
+      "subtitle": "{strategy}-budget - {currency}"
     },
     "edit": {
       "subtitlePrefix": "Bewerken: ",

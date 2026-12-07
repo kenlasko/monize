@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
+import { aiToolLabel } from './tool-labels';
 import toast from 'react-hot-toast';
 import { aiApi } from '@/lib/ai';
 import { SuggestedQueries } from './SuggestedQueries';
@@ -397,7 +398,13 @@ export function ChatInterface({
                           d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
                         />
                       </svg>
-                      {thinking.message}
+                      {thinking.phase === 'tool'
+                        ? t('chat.thinking.tool', {
+                            tool: aiToolLabel(t, thinking.tool ?? '', (thinking.tool ?? '').replace(/_/g, ' ')),
+                          })
+                        : thinking.phase === 'thinking'
+                          ? t('chat.thinking.thinking')
+                          : t('chat.thinking.analyzing')}
                     </div>
                     {thinking.liveText && (
                       <div className="mt-2 text-sm text-gray-600 dark:text-gray-300 italic whitespace-pre-wrap break-words">

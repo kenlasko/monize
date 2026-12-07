@@ -84,8 +84,9 @@
     "investmentLabel": "(Інвестиційний)",
     "total": "Підсумок:",
     "filesCount": "{count} файлів,",
-    "transactionCount": "{count} транзакцій{plural}",
-    "totalTransactionCount": "{count} транзакцій"
+    "transactionCount": "{count, plural, one {# транзакція} few {# транзакції} many {# транзакцій} other {# транзакції}}",
+    "totalTransactionCount": "{count} транзакцій",
+    "dateRange": "з {start} по {end}"
   },
   "csvMapping": {
     "heading": "Відображення стовпців CSV",
@@ -228,7 +229,9 @@
     "newParentCategoryName": "Назва нової батьківської категорії",
     "newParentCategoryPlaceholder": "наприклад Збори та платежі",
     "loanPrefix": "Кредит:",
-    "arrow": "→"
+    "arrow": "→",
+    "noParent": "Без батьківської категорії (верхній рівень)",
+    "unknownLoanAccount": "Невідомо"
   },
   "mapSecurities": {
     "heading": "Зіставити цінні папери",
@@ -311,7 +314,9 @@
     "unreadableDateFileRow": "{kind, select, qif {Рядок {line}: \"{rawDate}\"} other {Операція {line}: \"{rawDate}\"}}",
     "missingDateFileRow": "{kind, select, qif {Рядок {line}: немає дати} other {Операція {line}: немає дати}}",
     "unreadableDatesFileGoBack": "Виправте ці дати у файлі та імпортуйте його знову.",
-    "importButton": "Імпортувати транзакції"
+    "importButton": "Імпортувати транзакції",
+    "fileTransactions": "{count, plural, one {# транзакція} few {# транзакції} many {# транзакцій} other {# транзакції}}",
+    "filesTotal": "{files, plural, one {# файл} few {# файли} many {# файлів} other {# файлу}}, {transactions, plural, one {# транзакція} few {# транзакції} many {# транзакцій} other {# транзакції}}"
   },
   "complete": {
     "heading": "Імпорт завершено",
@@ -365,7 +370,7 @@
     "loanSetupHeading": "Налаштувати регулярні платежі",
     "loanSetupDescription": "Наступні кредитні/іпотечні рахунки були імпортовані без запланованих платежів. Налаштуйте регулярні платежі, щоб продовжити відстеження прогресу кредиту.",
     "setUpPayments": "Налаштувати платежі",
-    "scheduledPaymentsConfigured": "Заплановані платежі налаштовано для {count} рахунків{plural}.",
+    "scheduledPaymentsConfigured": "Заплановані платежі налаштовано для {count, plural, one {# рахунку} few {# рахунків} many {# рахунків} other {# рахунків}}.",
     "viewInvestments": "Переглянути інвестиції",
     "viewTransactions": "Переглянути транзакції",
     "importMoreFiles": "Імпортувати ще файли",
@@ -373,12 +378,13 @@
     "bondRowsWithoutSeries": "{count, plural, one {# купівлю облігацій імпортовано без серії. Виберіть серію в лотах облігацій папера.} few {# купівлі облігацій імпортовано без серії. Виберіть серії в лотах облігацій папера.} many {# купівель облігацій імпортовано без серії. Виберіть серії в лотах облігацій папера.} other {# купівлі облігацій імпортовано без серії. Виберіть серії в лотах облігацій папера.}}",
     "skipReasonKeptExisting": "Натомість залишено вашу наявну транзакцію",
     "skipReasonPossibleDuplicate": "Схоже на транзакцію, яка вже є на рахунку",
-    "duplicatesDecided": "Можливі дублікати: {merged, plural, one {# об'єднано з вашою наявною транзакцією} few {# об'єднано з вашими наявними транзакціями} many {# об'єднано з вашими наявними транзакціями} other {# об'єднано з вашими наявними транзакціями}}, {replaced, plural, one {# імпортовано замість наявної у вас} few {# імпортовано замість наявних у вас} many {# імпортовано замість наявних у вас} other {# імпортовано замість наявних у вас}}."
+    "duplicatesDecided": "Можливі дублікати: {merged, plural, one {# об'єднано з вашою наявною транзакцією} few {# об'єднано з вашими наявними транзакціями} many {# об'єднано з вашими наявними транзакціями} other {# об'єднано з вашими наявними транзакціями}}, {replaced, plural, one {# імпортовано замість наявної у вас} few {# імпортовано замість наявних у вас} many {# імпортовано замість наявних у вас} other {# імпортовано замість наявних у вас}}.",
+    "unknownAccount": "Невідомо"
   },
   "multiAccountReview": {
     "heading": "Імпорт QIF на кілька рахунків",
-    "description": "Цей файл містить {accounts} рахунків{accountsPlural}, {categories} категорій{categoriesPlural}{tagsSection} та {transactions} транзакцій{transactionsPlural}. Категорії, рахунки{tagsCreated} та транзакції будуть створені автоматично.",
-    "tagsSection": ", {count} тегів{tagsPlural}",
+    "description": "Цей файл містить {accounts, plural, one {# рахунок} few {# рахунки} many {# рахунків} other {# рахунки}}, {categories, plural, one {# категорію} few {# категорії} many {# категорій} other {# категорії}}{tagsSection} та {transactions, plural, one {# транзакцію} few {# транзакції} many {# транзакцій} other {# транзакції}}. Категорії, рахунки{tagsCreated} та транзакції будуть створені автоматично.",
+    "tagsSection": ", {count, plural, one {# тег} few {# теги} many {# тегів} other {# теги}}",
     "tagsCreated": ", теги,",
     "currencyForNewAccounts": "Валюта для нових рахунків",
     "dateFormat": "Формат дати",
@@ -389,13 +395,14 @@
     "incomeLabel": "Дохід ({count})",
     "tagsHeading": "Теги ({count})",
     "sampleDates": "Приклади дат: {dates} (виявлено як {format})",
-    "securitiesNotice": "Цей файл містить {count} цінних паперів{plural}, які потрібно зіставити перед імпортом.",
+    "securitiesNotice": "Цей файл містить {count, plural, one {# цінний папір} few {# цінні папери} many {# цінних паперів} other {# цінні папери}}, які потрібно зіставити перед імпортом.",
     "nextMapSecurities": "Далі: Зіставити цінні папери",
     "importAll": "Імпортувати всі",
-    "transactionCount": "{count} транзакцій{plural}",
+    "transactionCount": "{count, plural, one {# транзакція} few {# транзакції} many {# транзакцій} other {# транзакції}}",
     "chooseAccountType": "Виберіть тип",
     "accountTypeFor": "Тип рахунку для {name}",
-    "accountTypesNeeded": "У файлі не вказано тип {count, plural, one {# рахунку} few {# рахунків} many {# рахунків} other {# рахунків}}. Перед імпортом виберіть тип для кожного."
+    "accountTypesNeeded": "У файлі не вказано тип {count, plural, one {# рахунку} few {# рахунків} many {# рахунків} other {# рахунків}}. Перед імпортом виберіть тип для кожного.",
+    "dateRange": "з {start} по {end}"
   },
   "navigation": {
     "back": "Назад",

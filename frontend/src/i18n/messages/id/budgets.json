@@ -211,7 +211,9 @@
       "under": "Di bawah kecepatan anggaran",
       "on_track": "Sesuai rencana",
       "over": "Melebihi kecepatan anggaran"
-    }
+    },
+    "perDay": "{amount}/hari",
+    "perDaySuffix": "/hari"
   },
   "wizard": {
     "steps": {
@@ -317,7 +319,13 @@
       "COMFORTABLE": "Nyaman",
       "ON_TRACK": "Sesuai Rencana",
       "AGGRESSIVE": "Agresif"
-    }
+    },
+    "groupShort": {
+      "NEED": "K",
+      "WANT": "I",
+      "SAVING": "T"
+    },
+    "fixedBadge": "Tetap"
   },
   "wizardStrategy": {
     "title": "Konfigurasi Anggaran Anda",
@@ -420,7 +428,8 @@
     "toasts": {
       "created": "Anggaran berhasil dibuat",
       "failed": "Gagal membuat anggaran"
-    }
+    },
+    "perMonth": "{amount}/bln"
   },
   "wizardBuckets": {
     "title": "Kantong",
@@ -582,7 +591,8 @@
         "deleteFailed": "Gagal menghapus anggaran",
         "loadFailed": "Gagal memuat anggaran",
         "periodFailed": "Gagal memuat periode"
-      }
+      },
+      "subtitle": "Anggaran {strategy} - {currency}"
     },
     "edit": {
       "subtitlePrefix": "Edit: ",

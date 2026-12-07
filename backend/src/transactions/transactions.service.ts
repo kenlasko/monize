@@ -603,7 +603,21 @@ export interface UnsplitCashLegPreview {
   lines: {
     splitId: string;
     categoryName: string | null;
+    /**
+     * A transfer line, whose leg in another account the commit deletes. Read
+     * from the line itself, never from whether its account's name could be
+     * read: an account the reader cannot see still loses that leg.
+     */
+    isTransfer: boolean;
+    /** null when the account cannot be read; the line is still a transfer. */
     transferAccountName: string | null;
+    /**
+     * Whether the transaction this transfer line's commit deletes in the
+     * other account is reconciled: the un-split changes a completed
+     * reconciliation there. false for a category line; null when that
+     * transaction cannot be read.
+     */
+    transferLegReconciled: boolean | null;
     amount: number;
     memo: string | null;
   }[];
@@ -2070,9 +2084,29 @@ export class TransactionsService {
       readTransactionRevision(m, transactionId),
     );
     const existing = await this.findOne(userId, transactionId);
-    await withScopedDb(this.dataSource, (m) =>
-      assertSplitInvestmentCashLeg(m, transactionId, existing.isSplit),
-    );
+    const legIds = (existing.splits ?? [])
+      .map((line) => line.linkedTransactionId)
+      .filter((id): id is string => !!id);
+    const legStatuses = await withScopedDb(this.dataSource, async (m) => {
+      await assertSplitInvestmentCashLeg(m, transactionId, existing.isSplit);
+      // The status of each leg the commit deletes in another account, so the
+      // confirmation can say which of them is reconciled.
+      const rows: { id: string; status: string }[] =
+        legIds.length > 0
+          ? await m.query(
+              `SELECT id, status FROM transactions WHERE id = ANY($1)`,
+              [legIds],
+            )
+          : [];
+      return new Map(rows.map((row) => [row.id, row.status]));
+    });
+    const legReconciled = (legId: string | null): boolean | null => {
+      if (!legId) return null;
+      const status = legStatuses.get(legId);
+      return status === undefined
+        ? null
+        : status === TransactionStatus.RECONCILED;
+    };
     return {
       transactionId,
       accountName: existing.account?.name ?? "",
@@ -2085,7 +2119,13 @@ export class TransactionsService {
       lines: (existing.splits ?? []).map((line) => ({
         splitId: line.id,
         categoryName: line.category?.name ?? null,
+        isTransfer:
+          line.transferAccountId != null || line.linkedTransactionId != null,
         transferAccountName: line.transferAccount?.name ?? null,
+        transferLegReconciled:
+          line.transferAccountId != null || line.linkedTransactionId != null
+            ? legReconciled(line.linkedTransactionId)
+            : false,
         amount: Number(line.amount),
         memo: line.memo ?? null,
       })),

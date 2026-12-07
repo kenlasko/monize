@@ -132,7 +132,8 @@
       "aliasAdded": "alias ajouté",
       "sourceDeleted": "« {name} » supprimé",
       "failed": "Échec de la fusion des bénéficiaires"
-    }
+    },
+    "targetPlaceholder": "Sélectionner le bénéficiaire cible..."
   },
   "categoryAutoAssign": {
     "title": "Attribuer automatiquement les catégories par défaut",
@@ -170,7 +171,8 @@
       "backfilled": "{count, plural, one {# transaction catégorisée} other {# transactions catégorisées}}",
       "loadFailed": "Échec du chargement des suggestions",
       "applyFailed": "Échec de l'application des catégories"
-    }
+    },
+    "transactionCount": "{count, plural, one {# transaction} other {# transactions}}"
   },
   "autoMerge": {
     "title": "Fusionner automatiquement les bénéficiaires",
@@ -263,7 +265,10 @@
       "deactivated": "{count, plural, one {# bénéficiaire désactivé} other {# bénéficiaires désactivés}}",
       "loadFailed": "Échec du chargement de l'aperçu",
       "deactivateFailed": "Échec de la désactivation des bénéficiaires"
-    }
+    },
+    "rangeMin": "6 mois",
+    "rangeMid": "5 ans",
+    "rangeMax": "10 ans"
   },
   "reactivate": {
     "title": "Réactiver le bénéficiaire",

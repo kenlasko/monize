@@ -39,6 +39,11 @@
       "totalTooLarge": "添付ファイルが合計サイズ制限 ({maxMb} MB) を超えています。",
       "unsupportedType": "{filename} はサポートされていないファイル形式です。",
       "readFailed": "{filename} を読み込めませんでした。もう一度お試しください。"
+    },
+    "thinking": {
+      "analyzing": "質問を分析しています...",
+      "thinking": "考えています...",
+      "tool": "{tool}を検索しています..."
     }
   },
   "notConfigured": {
@@ -65,7 +70,21 @@
     "inputLabel": "入力",
     "resultLabel": "結果",
     "toolFailedAriaLabel": "ツールが失敗しました",
-    "toolSucceededAriaLabel": "ツールが成功しました"
+    "toolSucceededAriaLabel": "ツールが成功しました",
+    "tools": {
+      "list_transactions": "取引",
+      "list_accounts": "口座",
+      "list_investment_transactions": "投資取引",
+      "compare_periods": "期間比較",
+      "get_budget_status": "予算状況",
+      "calculate": "計算",
+      "render_chart": "チャート",
+      "manage_transactions": "取引の管理",
+      "categorize_transaction": "取引の分類",
+      "manage_payees": "支払先の管理",
+      "manage_securities": "証券の管理",
+      "lookup_securities": "証券の検索"
+    }
   },
   "confirmAction": {
     "createTransactionTitle": "この取引を作成しますか？",
@@ -192,8 +211,10 @@
     "deletedSecurities": "{count, plural, =0 {証券は削除されませんでした} other {# 件の証券を削除しました}}",
     "updateTransactionTitle": "この取引を編集しますか？",
     "deleteTransactionTitle": "この取引を削除しますか？",
+    "unsplitCashLegTitle": "この現金取引の分割を解除しますか？",
     "updatedTransaction": "取引を更新しました",
     "deletedTransaction": "取引を削除しました",
+    "unsplitCashLeg": "現金取引の分割を解除しました",
     "updateInvestmentTransactionTitle": "この投資取引を編集しますか？",
     "deleteInvestmentTransactionTitle": "この投資取引を削除しますか？",
     "updatedInvestmentTransaction": "投資取引を更新しました",

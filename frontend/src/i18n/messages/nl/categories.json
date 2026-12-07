@@ -73,7 +73,18 @@
     "descriptionLabel": "Beschrijving (optioneel)",
     "submitCreate": "Categorie aanmaken",
     "submitUpdate": "Categorie bijwerken",
-    "typeTransfer": "Overboeking"
+    "typeTransfer": "Overboeking",
+    "colours": {
+      "red": "Rood",
+      "orange": "Oranje",
+      "yellow": "Geel",
+      "green": "Groen",
+      "teal": "Blauwgroen",
+      "blue": "Blauw",
+      "purple": "Paars",
+      "pink": "Roze",
+      "grey": "Grijs"
+    }
   },
   "list": {
     "emptyHeading": "Geen categorieën gevonden",

@@ -164,12 +164,22 @@ below, with `structural_not_allowed_for_actor`; category, payee, description
 and tag actions still apply, and the row stays a plain row of the owner's
 account. The owner's own creates, imports and runs are unaffected.
 
-Accepted gap: the auto-post cron posts a schedule as its owner and passes no
-`actorIsNotOwner`, because a schedule does not record who wrote it. A schedule
-(or an occurrence override) that an acting delegate with the `bills` section
-created or edited therefore still runs the owner's structural rules when it
-auto-posts. The money stays between the owner's accounts, by the owner's rules;
-closing it needs a stored "written by a delegate" marker on the schedule.
+The auto-post cron has no actor of its own, so its posting is the write of
+whoever last changed what it posts. A schedule and an occurrence override record
+it in `written_by_delegate`, set from `req.user.isActing` on a create, and on an
+edit only when the edit changes what the row posts (true for an acting delegate
+with the `bills` section, false for the owner). The edit compares the row's
+posting content before and after its write, inside its transaction
+(`schedule-posting-content.ts`): a pause, a resume, a date or reminder change, an
+occurrence's auto-post toggle, an unchanged resend of the form and an internal
+write all leave the marker as it is, so a delegate pausing the owner's schedule
+does not switch the owner's rules off. `post()` reads both
+under the schedule and override row locks and, on an automatic post, passes
+`actorIsNotOwner` when either is set, so the delegate's schedule auto-posts
+exactly as the delegate's own post would. A schedule or override written before
+the column existed reads false, and nothing recorded who wrote it, so it cannot
+be backfilled; INV-RULE-001 lists it as its remaining gap. (This closed the gap the spec used to list as
+accepted, the maintainer approving the migration on issue #2846.)
 
 Refusals, checked in this order, each a skipped action:
 

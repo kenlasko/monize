@@ -1277,8 +1277,8 @@
     },
     "alreadyGranted": {
       "heading": "Acceso de emergencia ya otorgado",
-      "description": "tus contactos designados recibieron enlaces mágicos para tomar el control de la cuenta. Si esto fue involuntario, borra el estado otorgado a continuación para invalidar los enlaces pendientes.",
-      "clearButton": "Borrar estado otorgado"
+      "clearButton": "Borrar estado otorgado",
+      "descriptionWithDate": "El {date}, tus contactos designados recibieron enlaces mágicos para tomar el control de la cuenta. Si esto fue involuntario, borra el estado otorgado a continuación para invalidar los enlaces pendientes."
     },
     "loadError": "No se puede cargar la configuración de acceso de emergencia.",
     "settings": {

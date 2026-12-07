@@ -149,7 +149,9 @@
   },
   "combobox": {
     "createOption": "\"{value}\" oluştur",
-    "deleteOption": "\"{value}\" sil"
+    "deleteOption": "\"{value}\" sil",
+    "selectOrType": "Seçin veya yazın...",
+    "aliasMatch": "takma ad: {keyword}"
   },
   "iconSelect": {
     "filter": "Ara...",
@@ -174,7 +176,13 @@
     "openCalculator": "Hesap makinesi aç",
     "calculator": "Hesap Makinesi",
     "toggleSign": "İşareti değiştir",
-    "apply": "Uygula"
+    "apply": "Uygula",
+    "operators": {
+      "plus": "Toplama operatörü ekle",
+      "minus": "Çıkarma operatörü ekle",
+      "multiply": "Çarpma operatörü ekle",
+      "divide": "Bölme operatörü ekle"
+    }
   },
   "dateInput": {
     "shortcutsTitle": "Klavye kısayolları",
@@ -336,5 +344,11 @@
     },
     "title": "\"{name}\" silinemez",
     "close": "Kapat"
+  },
+  "notFoundPage": {
+    "title": "Sayfa bulunamadı",
+    "description": "Aradığınız sayfa mevcut değil veya taşınmış.",
+    "goToDashboard": "Gösterge Paneline Git",
+    "signIn": "Giriş Yap"
   }
 }

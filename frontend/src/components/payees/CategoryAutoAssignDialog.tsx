@@ -337,7 +337,7 @@ export function CategoryAutoAssignDialog({
                             </div>
                             <div className="flex items-center gap-2">
                               <span className="text-xs text-gray-500 dark:text-gray-400">
-                                {suggestion.transactionCount} transactions
+                                {t('categoryAutoAssign.transactionCount', { count: suggestion.transactionCount })}
                               </span>
                               {suggestion.uncategorizedCount > 0 && (
                                 <Badge

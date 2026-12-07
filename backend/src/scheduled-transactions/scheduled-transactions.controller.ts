@@ -131,6 +131,9 @@ export class ScheduledTransactionsController {
     return this.scheduledTransactionsService.create(
       req.user.id,
       withoutDelegateEstimateToggle(req, createDto),
+      // Who wrote it decides whether its automatic posting runs the owner's
+      // structural rules (INV-RULE-001); from the verified identity only.
+      { actorIsDelegate: req.user.isActing === true },
     );
   }
 
@@ -594,6 +597,7 @@ export class ScheduledTransactionsController {
       req.user.id,
       id,
       createDto,
+      { actorIsDelegate: req.user.isActing === true },
     );
   }
 
@@ -642,6 +646,7 @@ export class ScheduledTransactionsController {
       id,
       overrideId,
       updateDto,
+      { actorIsDelegate: req.user.isActing === true },
     );
   }
 

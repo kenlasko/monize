@@ -187,6 +187,7 @@ function CustomTooltip({ active, payload, formatCurrencyFull, defaultCurrency, l
   labelConverted: string;
 }) {
   const { formatPercent } = useNumberFormat();
+  const t = useTranslations('reports');
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
   return (
@@ -199,7 +200,7 @@ function CustomTooltip({ active, payload, formatCurrencyFull, defaultCurrency, l
         {labelConverted} {formatCurrencyFull(d.convertedValue, defaultCurrency)}
       </p>
       <p className="text-sm text-gray-500 dark:text-gray-400">
-        {formatPercent(d.percentage, 1)} of portfolio ({d.count} holding{d.count !== 1 ? 's' : ''})
+        {t('currencyExposure.tooltipShare', { percent: formatPercent(d.percentage, 1), count: d.count })}
       </p>
     </div>
   );

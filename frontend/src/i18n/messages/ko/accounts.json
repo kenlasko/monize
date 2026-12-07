@@ -298,7 +298,8 @@
       "yearly": "매년"
     },
     "toasts": {
-      "setupComplete": "{account}의 예약 납부가 설정되었습니다"
+      "setupComplete": "{account}의 예약 납부가 설정되었습니다",
+      "setupFailed": "상환 설정에 실패했습니다"
     },
     "firstInstallment": "첫 할부금",
     "firstInstallmentHelp": "이 모기지는 고정 납입금이 없습니다. 각 할부금은 잔액, 금리, 상환 기간으로 계산됩니다. {date}에 기일이 돌아오는 할부금이며 추가 원금을 포함합니다.",
@@ -308,6 +309,11 @@
     "paymentMatching": {
       "autoPostDisabled": "자동으로 해제되었습니다. 결제 일치는 은행 자체 출금으로 이 청구서를 정산하므로 청구서가 스스로도 게시되어서는 안 됩니다.",
       "payeePatternRequired": "* 와일드카드가 포함된 수취인 패턴을 입력하세요"
+    },
+    "confidenceLevels": {
+      "high": "높음",
+      "medium": "보통",
+      "low": "낮음"
     }
   },
   "mortgageFields": {

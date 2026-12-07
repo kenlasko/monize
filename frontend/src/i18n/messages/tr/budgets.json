@@ -211,7 +211,9 @@
       "under": "Bütçe hızının altında",
       "on_track": "Yolunda",
       "over": "Bütçe hızının üstünde"
-    }
+    },
+    "perDay": "{amount}/gün",
+    "perDaySuffix": "/gün"
   },
   "wizard": {
     "steps": {
@@ -317,7 +319,13 @@
       "COMFORTABLE": "Rahat",
       "ON_TRACK": "Yolunda",
       "AGGRESSIVE": "Agresif"
-    }
+    },
+    "groupShort": {
+      "NEED": "İh",
+      "WANT": "İs",
+      "SAVING": "T"
+    },
+    "fixedBadge": "Sabit"
   },
   "wizardStrategy": {
     "title": "Bütçenizi Yapılandırın",
@@ -420,7 +428,8 @@
     "toasts": {
       "created": "Bütçe başarıyla oluşturuldu",
       "failed": "Bütçe oluşturulamadı"
-    }
+    },
+    "perMonth": "{amount}/ay"
   },
   "wizardBuckets": {
     "title": "Zarflar",
@@ -582,7 +591,8 @@
         "deleteFailed": "Bütçe silinemedi",
         "loadFailed": "Bütçe yüklenemedi",
         "periodFailed": "Dönem yüklenemedi"
-      }
+      },
+      "subtitle": "{strategy} bütçe - {currency}"
     },
     "edit": {
       "subtitlePrefix": "Düzenle: ",

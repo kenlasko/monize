@@ -84,8 +84,9 @@
     "investmentLabel": "(Investition)",
     "total": "Gesamt:",
     "filesCount": "{count} Dateien,",
-    "transactionCount": "{count} Buchung{plural}",
-    "totalTransactionCount": "{count} Buchungen"
+    "transactionCount": "{count, plural, one {# Buchung} other {# Buchungen}}",
+    "totalTransactionCount": "{count} Buchungen",
+    "dateRange": "{start} bis {end}"
   },
   "csvMapping": {
     "heading": "CSV-Spaltenzuordnung",
@@ -228,7 +229,9 @@
     "newParentCategoryName": "Neuer Name für übergeordnete Kategorie",
     "newParentCategoryPlaceholder": "z. B. Gebühren & Kosten",
     "loanPrefix": "Darlehen:",
-    "arrow": "→"
+    "arrow": "→",
+    "noParent": "Keine übergeordnete (oberste Ebene)",
+    "unknownLoanAccount": "Unbekannt"
   },
   "mapSecurities": {
     "heading": "Wertpapiere zuordnen",
@@ -311,7 +314,9 @@
     "unreadableDateFileRow": "{kind, select, qif {Zeile {line}: \"{rawDate}\"} other {Buchung {line}: \"{rawDate}\"}}",
     "missingDateFileRow": "{kind, select, qif {Zeile {line}: kein Datum} other {Buchung {line}: kein Datum}}",
     "unreadableDatesFileGoBack": "Korrigieren Sie diese Daten in der Datei und importieren Sie sie erneut.",
-    "importButton": "Buchungen importieren"
+    "importButton": "Buchungen importieren",
+    "fileTransactions": "{count, plural, one {# Buchung} other {# Buchungen}}",
+    "filesTotal": "{files, plural, one {# Datei} other {# Dateien}}, {transactions, plural, one {# Buchung} other {# Buchungen}}"
   },
   "complete": {
     "heading": "Import abgeschlossen",
@@ -365,7 +370,7 @@
     "loanSetupHeading": "Wiederkehrende Zahlungen einrichten",
     "loanSetupDescription": "Die folgenden Darlehens-/Hypothekenkonten wurden ohne terminierte Zahlungen importiert. Richten Sie wiederkehrende Zahlungen ein, um Ihre Darlehensrückzahlung weiter zu verfolgen.",
     "setUpPayments": "Zahlungen einrichten",
-    "scheduledPaymentsConfigured": "Terminierte Zahlungen für {count} Konto{plural} konfiguriert.",
+    "scheduledPaymentsConfigured": "Terminierte Zahlungen für {count, plural, one {# Konto} other {# Konten}} konfiguriert.",
     "viewInvestments": "Investitionen anzeigen",
     "viewTransactions": "Buchungen anzeigen",
     "importMoreFiles": "Weitere Dateien importieren",
@@ -373,12 +378,13 @@
     "bondRowsWithoutSeries": "{count, plural, one {# Anleihekauf wurde ohne Serie importiert. Wählen Sie die Serie in den Anleihe-Tranchen des Wertpapiers.} other {# Anleihekäufe wurden ohne Serie importiert. Wählen Sie die Serien in den Anleihe-Tranchen des Wertpapiers.}}",
     "skipReasonKeptExisting": "Stattdessen wurde Ihre vorhandene Buchung beibehalten",
     "skipReasonPossibleDuplicate": "Ähnelt einer Buchung, die bereits im Konto ist",
-    "duplicatesDecided": "Mögliche Duplikate: {merged, plural, one {# mit Ihrer vorhandenen Buchung zusammengeführt} other {# mit Ihren vorhandenen Buchungen zusammengeführt}}, {replaced, plural, one {# anstelle Ihrer bisherigen Buchung importiert} other {# anstelle Ihrer bisherigen Buchungen importiert}}."
+    "duplicatesDecided": "Mögliche Duplikate: {merged, plural, one {# mit Ihrer vorhandenen Buchung zusammengeführt} other {# mit Ihren vorhandenen Buchungen zusammengeführt}}, {replaced, plural, one {# anstelle Ihrer bisherigen Buchung importiert} other {# anstelle Ihrer bisherigen Buchungen importiert}}.",
+    "unknownAccount": "Unbekannt"
   },
   "multiAccountReview": {
     "heading": "Multi-Konto-QIF-Import",
-    "description": "Diese Datei enthält {accounts} Konto{accountsPlural}, {categories} Kategorie{categoriesPlural}{tagsSection} und {transactions} Buchung{transactionsPlural}. Kategorien, Konten{tagsCreated} und Buchungen werden automatisch erstellt.",
-    "tagsSection": ", {count} Tag{tagsPlural}",
+    "description": "Diese Datei enthält {accounts, plural, one {# Konto} other {# Konten}}, {categories, plural, one {# Kategorie} other {# Kategorien}}{tagsSection} und {transactions, plural, one {# Buchung} other {# Buchungen}}. Kategorien, Konten{tagsCreated} und Buchungen werden automatisch erstellt.",
+    "tagsSection": ", {count, plural, one {# Tag} other {# Tags}}",
     "tagsCreated": ", Tags,",
     "currencyForNewAccounts": "Währung für neue Konten",
     "dateFormat": "Datumsformat",
@@ -389,13 +395,14 @@
     "incomeLabel": "Einnahmen ({count})",
     "tagsHeading": "Tags ({count})",
     "sampleDates": "Beispieldaten: {dates} (erkannt als {format})",
-    "securitiesNotice": "Diese Datei enthält {count} Wertpapier{plural}, die vor dem Import zugeordnet werden müssen.",
+    "securitiesNotice": "Diese Datei enthält {count, plural, one {# Wertpapier} other {# Wertpapiere}}, die vor dem Import zugeordnet werden müssen.",
     "nextMapSecurities": "Weiter: Wertpapiere zuordnen",
     "importAll": "Alle importieren",
-    "transactionCount": "{count} Buchung{plural}",
+    "transactionCount": "{count, plural, one {# Buchung} other {# Buchungen}}",
     "chooseAccountType": "Typ wählen",
     "accountTypeFor": "Kontoart für {name}",
-    "accountTypesNeeded": "Die Datei gibt nicht an, welche Art {count, plural, one {# Konto ist} other {# Konten sind}}. Wählen Sie vor dem Import für jedes eine Art."
+    "accountTypesNeeded": "Die Datei gibt nicht an, welche Art {count, plural, one {# Konto ist} other {# Konten sind}}. Wählen Sie vor dem Import für jedes eine Art.",
+    "dateRange": "{start} bis {end}"
   },
   "navigation": {
     "back": "Zurück",

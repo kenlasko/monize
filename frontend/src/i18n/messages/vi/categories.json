@@ -73,7 +73,18 @@
     "descriptionLabel": "Mô tả (tùy chọn)",
     "submitCreate": "Tạo danh mục",
     "submitUpdate": "Cập nhật danh mục",
-    "typeTransfer": "Chuyển khoản"
+    "typeTransfer": "Chuyển khoản",
+    "colours": {
+      "red": "Đỏ",
+      "orange": "Cam",
+      "yellow": "Vàng",
+      "green": "Xanh lá",
+      "teal": "Xanh mòng két",
+      "blue": "Xanh dương",
+      "purple": "Tím",
+      "pink": "Hồng",
+      "grey": "Xám"
+    }
   },
   "list": {
     "emptyHeading": "Không tìm thấy danh mục",

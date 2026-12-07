@@ -695,7 +695,10 @@ describe('BudgetWizardCategories', () => {
           onBack={mockOnBack}
         />,
       );
-      expect(screen.getByText('Savings')).toBeInTheDocument();
+      // The account is named "Savings" and its SAVINGS type badge is
+      // localized to the same word, not shown as the raw enum.
+      expect(screen.getAllByText('Savings')).toHaveLength(2);
+      expect(screen.queryByText('SAVINGS')).not.toBeInTheDocument();
     });
 
     it('toggles a transfer on/off', () => {

@@ -789,7 +789,7 @@ export const TransactionRow = memo(function TransactionRow({
                   onTransferClick(transaction.linkedTransaction!.account!.id, transaction.linkedTransactionId!);
                 }}
                 className={`inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 truncate max-w-[160px] hover:bg-blue-200 dark:hover:bg-blue-800 transition-colors ${density === 'dense' ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}
-                title={`Click to view in ${transaction.linkedTransaction.account.name}`}
+                title={t('list.row.viewInAccountTitle', { name: transaction.linkedTransaction.account.name })}
               >
                 {transferDirection(transaction.amount) === 'to'
                   ? `\u2192 ${transaction.linkedTransaction.account.name}`
@@ -813,7 +813,9 @@ export const TransactionRow = memo(function TransactionRow({
         ) : transaction.isSplit ? (
           <div>
             <span className={`inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 ${density === 'dense' ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}>
-              Split{transaction.splits ? ` (${transaction.splits.length})` : ''}
+              {transaction.splits
+                ? t('list.row.splitWithCount', { count: transaction.splits.length })
+                : t('list.row.split')}
             </span>
             {density === 'normal' && transaction.splits && transaction.splits.length > 0 && (
               <div className="mt-1 text-xs text-gray-500 dark:text-gray-400 space-y-0.5">
@@ -864,9 +866,16 @@ export const TransactionRow = memo(function TransactionRow({
                 }`}
                 title={
                   budgetStatus.percentUsed > 100
-                    ? `Over budget: ${formatPercent(budgetStatus.percentUsed, 0)} used (${formatCurrency(budgetStatus.spent, transaction.currencyCode)} / ${formatCurrency(budgetStatus.budgeted, transaction.currencyCode)})`
+                    ? t('list.row.overBudgetTitle', {
+                        percent: formatPercent(budgetStatus.percentUsed, 0),
+                        spent: formatCurrency(budgetStatus.spent, transaction.currencyCode),
+                        budgeted: formatCurrency(budgetStatus.budgeted, transaction.currencyCode),
+                      })
                     : budgetStatus.percentUsed >= 80
-                      ? `Approaching limit: ${formatPercent(budgetStatus.percentUsed, 0)} used (${formatCurrency(budgetStatus.remaining, transaction.currencyCode)} remaining)`
+                      ? t('list.row.approachingLimitTitle', {
+                          percent: formatPercent(budgetStatus.percentUsed, 0),
+                          remaining: formatCurrency(budgetStatus.remaining, transaction.currencyCode),
+                        })
                       : undefined
                 }
               />
