@@ -1,6 +1,7 @@
 import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 
+import { AccountsService } from "@/accounts/accounts.service";
 import { settlePendingHistoryWrites } from "@/action-history/action-history.service";
 import { withUserContext } from "@/common/db/with-context";
 import { CreateTransactionRuleDto } from "@/transaction-rules/dto/create-transaction-rule.dto";
@@ -39,6 +40,7 @@ describe("Transaction rule run: target account locks (integration)", () => {
   let transactions: TransactionsService;
   let rules: TransactionRulesService;
   let run: TransactionRulesRunService;
+  let accounts: AccountsService;
 
   let aliceId: string;
   let checkingId: string;
@@ -57,10 +59,15 @@ describe("Transaction rule run: target account locks (integration)", () => {
       } as unknown as CreateTransactionRuleDto),
     );
 
-  const create = (transactionDate: string, amount: number, payee: string) =>
+  const create = (
+    transactionDate: string,
+    amount: number,
+    payee: string,
+    accountId = checkingId,
+  ) =>
     asAlice(() =>
       transactions.create(aliceId, {
-        accountId: checkingId,
+        accountId,
         transactionDate,
         amount,
         currencyCode: "PLN",
@@ -106,6 +113,7 @@ describe("Transaction rule run: target account locks (integration)", () => {
     transactions = module.get(TransactionsService);
     rules = module.get(TransactionRulesService);
     run = module.get(TransactionRulesRunService);
+    accounts = module.get(AccountsService, { strict: false });
   });
 
   afterAll(async () => {
@@ -275,12 +283,23 @@ describe("Transaction rule run: target account locks (integration)", () => {
    * The run's account-lock order. Two runs split their rows into the same two
    * accounts in opposite part orders. Locking each target as its write ran
    * would take them in opposite orders (one deadlocks); the run locks every
-   * target in one ascending statement before its first write, so both runs
-   * queue on the lower id and both commit. The gate holds the lower id until
-   * both runs wait on it.
+   * target in one ascending statement before its first write, so the second
+   * run queues behind the first and both commit. Each run scans its own
+   * source account, so their candidate rows (which a run row-locks before its
+   * accounts) are disjoint and do not serialize them first. A rendezvous at
+   * each run's first balance write forces the interleaving that deadlocks
+   * when the targets are locked as the writes go.
    */
   describe("two runs crediting the same accounts in opposite orders", () => {
     it("both commit, with no deadlock", async () => {
+      const otherId = (
+        await createTestAccount(db, aliceId, {
+          name: "Checking two",
+          currencyCode: "PLN",
+          openingBalance: 5000,
+          currentBalance: 5000,
+        })
+      ).id;
       const [lowId, highId] = [
         (
           await createTestAccount(db, aliceId, {
@@ -300,7 +319,9 @@ describe("Transaction rule run: target account locks (integration)", () => {
         ).id,
       ].sort();
       await create(PAST, -300, "UP 100,00 200,00");
-      await create(PAST, -300, "DOWN 100,00 200,00");
+      await create(PAST, -300, "DOWN 100,00 200,00", otherId);
+      const upScan = { accountIds: [checkingId] };
+      const downScan = { accountIds: [otherId] };
       const splitInto = (first: string, second: string) => [
         {
           type: "split",
@@ -320,32 +341,56 @@ describe("Transaction rule run: target account locks (integration)", () => {
         "DOWN {first} {second}",
         splitInto(highId, lowId),
       );
-      const previewUp = await asAlice(() => run.previewRun(aliceId, up.id, {}));
+      const previewUp = await asAlice(() =>
+        run.previewRun(aliceId, up.id, upScan),
+      );
       const previewDown = await asAlice(() =>
-        run.previewRun(aliceId, down.id, {}),
+        run.previewRun(aliceId, down.id, downScan),
       );
       expect(previewUp.matched).toHaveLength(1);
       expect(previewDown.matched).toHaveLength(1);
 
+      // The first balance write of each run waits for the other's: each then
+      // holds the account its first part credits before either writes its
+      // second. The wait is bounded, because with the up-front locks the
+      // second run is still queued on them and never arrives.
+      let arrived = 0;
+      let meet!: () => void;
+      const met = new Promise<void>((resolve) => {
+        meet = resolve;
+      });
+      const original = accounts.updateBalance.bind(accounts);
+      const balanceWrites = jest
+        .spyOn(accounts, "updateBalance")
+        .mockImplementation(async (...args) => {
+          arrived += 1;
+          if (arrived <= 2) {
+            if (arrived === 2) meet();
+            await Promise.race([
+              met,
+              new Promise((resolve) => setTimeout(resolve, 1500)),
+            ]);
+          }
+          return original(...args);
+        });
       const outcome = await raceTwo(
         db,
         () =>
           asAlice(() =>
-            run.run(aliceId, up.id, { fingerprint: previewUp.fingerprint }),
+            run.run(aliceId, up.id, {
+              ...upScan,
+              fingerprint: previewUp.fingerprint,
+            }),
           ),
         () =>
           asAlice(() =>
             run.run(aliceId, down.id, {
+              ...downScan,
               fingerprint: previewDown.fingerprint,
             }),
           ),
-        {
-          gate: {
-            sql: `SELECT id FROM accounts WHERE id = $1 FOR UPDATE`,
-            params: [lowId],
-          },
-        },
       );
+      balanceWrites.mockRestore();
 
       expect(outcome.reasons).toEqual([]);
       expect(outcome.fulfilled).toBe(2);
