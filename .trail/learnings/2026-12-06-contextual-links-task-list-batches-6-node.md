@@ -27,6 +27,6 @@ touches:
 - A python exact-string insert into ConnectedAppsSection.test.tsx: the empty-state assertion line appears twice in the file, so the unique-match assert refused; used a targeted Edit with more context.
 
 ## Watch out
-- Bonds have no guide section, so their empty states were left without `help` (open item 9a in the task list). Loan settlements do have one, `accounts#payment-matching`: grep the guide for the feature's behaviour, not just its name, before declaring a section missing.
-- A component whose empty state renders for both first-run and filtered-empty (shared-expense overview and group page) needs `help` gated on "nothing narrows the list"; the review caught both. The first-run title still shows on a filtered-empty list: pre-existing copy, reported, not fixed.
+- Bonds had no guide section; the owner asked for it, so `investments.md` now has "Government Bonds" with "On Sale Now" / "Terms History" (h4s get ids too) and the two bond empty states link there. Loan settlements already had one, `accounts#payment-matching`: grep the guide for the feature's behaviour, not just its name, before declaring a section missing. When the plan says "where no section answers, add one", do it rather than leaving an open item: the owner's response to an open item was "do it".
+- A component whose empty state renders for both first-run and filtered-empty (shared-expense overview and group page) needs `help` gated on "nothing narrows the list"; the review caught both. The first-run title on a filtered-empty list was then fixed too (new `noMatchingGroups` / `noMatchingEntries` copy in every locale).
 - Plain `npx tsc --noEmit` in frontend aborted with a heap OOM; `NODE_OPTIONS=--max-old-space-size=4096` made it pass.

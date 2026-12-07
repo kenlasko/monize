@@ -71,7 +71,12 @@ merged. Check a box only when its gate passes and is quoted in the commit or PR.
   and `src/app/accounts/[id]/page.test.tsx` `26 passed`. No catalog string
   changed (`help.howThisWorks` already existed), so `i18n:check` was not
   run; `npm run lint` over the whole tree and `test:changed` were left to
-  CI.
+  CI. Round 3 (bonds section, shared-expense no-match copy): `npm run
+  docs:build` regenerated `investments.html` and `search-index.json`;
+  `npm run i18n:check` clean; `tsc --noEmit` clean; the bond card, terms
+  tab, `docs-links`, `website-docs` specs -- `Tests 280 passed (280)`;
+  both shared-expenses pages and `messages.parity.test.ts` -- `Tests 1943
+  passed (1943)`.
 - [x] Frontend gates green, quoted (batches 3-5, issue #2054): `npm run
   lint` -- `eslint .` clean; `tsc --noEmit` clean; `npm run i18n:check` --
   pseudo-locale up to date; `npm run docs:build` -- `0 written, 0 removed,
