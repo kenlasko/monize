@@ -40,6 +40,8 @@ jest.mock("./rule-facts", () => ({
 }));
 jest.mock("./rule-target-accounts", () => ({
   loadRuleTargetAccounts: jest.fn(),
+  // Every target open under the run's account locks.
+  lockRuleTargetsFindUnavailable: jest.fn().mockResolvedValue([]),
 }));
 jest.mock("./transaction-rule-view", () => ({ toRuleResponses: jest.fn() }));
 jest.mock("../transactions/reconciled-lock.util", () => ({

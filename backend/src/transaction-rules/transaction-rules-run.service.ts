@@ -16,10 +16,7 @@ import {
   MAX_JSONB_SIZE_BYTES,
 } from "../action-history/action-history.service";
 import { RULE_RUN_ENTITY_TYPE } from "../action-history/rule-run-undo";
-import {
-  lockAccountsForBalanceWrite,
-  lockCategoryOwnerShared,
-} from "../common/db/locks";
+import { lockCategoryOwnerShared } from "../common/db/locks";
 import { withScopedDb } from "../common/db/scoped-db";
 import { PriorSettlement } from "../loan-installments/loan-settlement.types";
 import { repriceSettledLoanTemplates } from "../loan-installments/reprice-template";
@@ -45,7 +42,10 @@ import { loadRuleApplications } from "./rule-run-applications";
 import { planFingerprint } from "./rule-run-fingerprint";
 import { PlannedUnit, buildRunSnapshots } from "./rule-run-snapshot";
 import { structureTargetAccountIds } from "./rule-structure";
-import { loadRuleTargetAccounts } from "./rule-target-accounts";
+import {
+  loadRuleTargetAccounts,
+  lockRuleTargetsFindUnavailable,
+} from "./rule-target-accounts";
 import { newLoanFactsSource } from "./rule-loan-facts";
 import {
   RuleApplicationRow,
@@ -349,15 +349,35 @@ export class TransactionRulesRunService {
       // before the first write. Without it each row's write locked its own
       // target as it went, so two runs (or a run and a create) converting in
       // opposite directions could take two accounts in opposite orders.
-      await lockAccountsForBalanceWrite(
+      //
+      // The plan read those accounts without a lock, so one closed (or
+      // deleted) since is seen only here: a close holds the row lock until it
+      // commits, and the read after the lock sees what it committed. The run
+      // commits only the plan that was previewed (INV-RULE-003), so it is not
+      // re-planned into a skip: it refuses, before any write, with the
+      // fingerprint a preview now returns (INV-RULE-001).
+      const unavailable = await lockRuleTargetsFindUnavailable(
         m,
+        userId,
         plan.writable.flatMap(({ effects }) =>
           effects.changes.structure
             ? structureTargetAccountIds(effects.changes.structure)
             : [],
         ),
-        userId,
       );
+      if (unavailable.length > 0) {
+        // The new fingerprint is a preview's: read without locks, so nothing
+        // is locked after the accounts out of the run's order.
+        const now = await this.plan(m, userId, rule, dto, false);
+        throw new ConflictException({
+          message: tr(
+            "errors.transactionRules.targetAccountChanged",
+            "An account this rule moves money into was closed or removed since the preview. Review the new preview and run again",
+          ),
+          errorCode: "PREVIEW_CHANGED",
+          fingerprint: now.preview.fingerprint,
+        });
+      }
       // A payee the rule creates is created once per row (both legs of a
       // transfer share it), inside this transaction, before the row is
       // written; the snapshots then hold its id.
