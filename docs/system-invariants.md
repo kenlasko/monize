@@ -1167,7 +1167,12 @@ Enforcement         The balance decision is made once per pair, keyed on VOID.
                     investmentCashLegLocked. A transfer line on the leg put
                     money in another account the trade never paid there, and
                     deleting the trade deleted the leg and left that line's
-                    counterpart unlinked with its amount still in the balance:
+                    counterpart unlinked with its amount still in the balance.
+                    A cash leg split before that refusal is held too: a new
+                    amount on its transfer line's leg (updateSplitTransferLeg,
+                    which re-totals the parent) and a single delete of that leg
+                    (remove(), which deletes a split line's leg with its parent)
+                    are refused the same way:
                     backend/test/integration/investment-cash-leg-direct-edit.integration.spec.ts.
 Concurrency scope   per transfer pair
 Failure response    consistent balances across the pair on every VOID transition.

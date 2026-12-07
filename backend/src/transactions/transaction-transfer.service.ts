@@ -3545,6 +3545,13 @@ export class TransactionTransferService {
         userId,
         writesParent ? [lockedParent, lockedLeg] : [lockedLeg],
       );
+      // A new amount re-totals the parent: when the parent is an
+      // investment's cash leg (a split set written on it before the split
+      // routes refused one), that would move the leg away from the trade's
+      // total. Refused before any write.
+      if (amountChanged && (await isInvestmentCashLeg(m, lockedParent.id))) {
+        throw investmentCashLegLockedError();
+      }
       if (
         updateDto.status !== undefined &&
         updateDto.status !== lockedLeg.status

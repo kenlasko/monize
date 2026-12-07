@@ -305,6 +305,85 @@ describe("an investment's cash leg through the ordinary transaction paths (integ
     expect(await state()).toEqual(asTrade());
   });
 
+  describe("a cash leg split before the split routes refused it", () => {
+    // The shape the open split routes could write: the trade's cash side is
+    // a split parent with a transfer line into Savings. Built as a split row
+    // through the create path and pointed at by the BUY, so it carries the
+    // columns the real writer gives it.
+    let legacyLegId: string;
+    let savingsLegId: string;
+
+    beforeEach(async () => {
+      legacyLegId = (
+        await asUser(() =>
+          transactions.create(userId, {
+            accountId: fundingId,
+            transactionDate: "2026-01-15",
+            amount: -1000,
+            currencyCode: "USD",
+            isSplit: true,
+            splits: splitLines(),
+          } as never),
+        )
+      ).id;
+      await dataSource.query(
+        `UPDATE investment_transactions SET transaction_id = $1 WHERE id = $2`,
+        [legacyLegId, buyId],
+      );
+      const [line]: { linked_transaction_id: string }[] =
+        await dataSource.query(
+          `SELECT linked_transaction_id FROM transaction_splits
+            WHERE transaction_id = $1 AND linked_transaction_id IS NOT NULL`,
+          [legacyLegId],
+        );
+      savingsLegId = line.linked_transaction_id;
+    });
+
+    /** Every row, line and balance the two refusals below must not touch. */
+    const snapshot = async () => ({
+      rows: await dataSource.query(
+        `SELECT id, account_id, amount::text AS amount, linked_transaction_id
+           FROM transactions ORDER BY id`,
+      ),
+      lines: await dataSource.query(
+        `SELECT id, transaction_id, amount::text AS amount,
+                linked_transaction_id
+           FROM transaction_splits ORDER BY id`,
+      ),
+      owner: await dataSource.query(
+        `SELECT transaction_id FROM investment_transactions WHERE id = $1`,
+        [buyId],
+      ),
+      balances: await dataSource.query(
+        `SELECT id, current_balance::text AS balance FROM accounts ORDER BY id`,
+      ),
+    });
+
+    it("refuses deleting its transfer line's leg, which would delete the trade's cash side", async () => {
+      const before = await snapshot();
+      // removeAny sends the leg to the pair delete, which refuses a pair
+      // holding a cash leg; remove() is the joint register's route and the
+      // safety net, which deletes a split line's leg with its parent.
+      await expect(
+        asUser(() => transactions.removeAny(userId, savingsLegId)),
+      ).rejects.toThrow(CASH_LEG_REFUSAL);
+      await expect(
+        asUser(() => transactions.remove(userId, savingsLegId)),
+      ).rejects.toThrow(CASH_LEG_REFUSAL);
+      expect(await snapshot()).toEqual(before);
+    });
+
+    it("refuses a new amount on its transfer line's leg, which would re-total the cash side", async () => {
+      const before = await snapshot();
+      await expect(
+        asUser(() =>
+          transactions.updateTransfer(userId, savingsLegId, { amount: 300 }),
+        ),
+      ).rejects.toThrow(CASH_LEG_REFUSAL);
+      expect(await snapshot()).toEqual(before);
+    });
+  });
+
   it("a register edit racing an edit of its trade serializes on the cash leg", async () => {
     // Both racers park on the leg's row lock: the investment edit after its
     // holdings and investment-row locks, the register edit at its own lock.

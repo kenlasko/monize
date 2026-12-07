@@ -4709,7 +4709,16 @@ export class TransactionsService {
       }
       // Strict reconciled lock, before the delete and any split cleanup.
       await assertReconciledRowsMutable(m, userId, [locked]);
-      if (await isInvestmentCashLeg(m, id)) {
+      // A split line's leg is deleted with its parent (removeParentTransaction),
+      // so a parent that is an investment's cash leg (a split set written on
+      // it before the split routes refused one) is refused like the leg
+      // itself, as the bulk delete does over its expanded set: deleting it
+      // would leave the trade with no cash side.
+      if (
+        (await isInvestmentCashLeg(m, id)) ||
+        (parentSplit &&
+          (await isInvestmentCashLeg(m, parentSplit.transactionId)))
+      ) {
         throw investmentCashLegLockedError();
       }
       // Safety net for removeAny's unlocked routing read: a transfer leg that
