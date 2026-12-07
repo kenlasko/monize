@@ -931,5 +931,27 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "Pokaż usunięte transakcje"
+  },
+  "unsplitCashLeg": {
+    "title": "Cofnij Podział Transakcji Gotówkowej",
+    "question": "Strona gotówkowa tej transakcji inwestycyjnej jest podzielona na pozycje, więc transakcji inwestycyjnej nie można zmienić ani usunąć, dopóki podział nie zostanie cofnięty. Usunąć te pozycje? Kwota pozostaje kwotą transakcji inwestycyjnej.",
+    "account": "Konto",
+    "date": "Data",
+    "payee": "Odbiorca",
+    "amount": "Kwota",
+    "amountUnchanged": "{amount} (bez zmian)",
+    "linesRemoved": "Usuwane Pozycje",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "Przelew z {account}: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Bez kategorii",
+    "transferNote": "Transakcja pozycji przelewu na drugim koncie jest usuwana razem z nią.",
+    "reconciledNote": "Ta transakcja jest uzgodniona. Cofnięcie podziału zmienia zakończone uzgodnienie.",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "confirm": "Cofnij Podział",
+    "loadFailed": "Nie udało się wczytać pozycji podziału",
+    "success": "Cofnięto podział transakcji gotówkowej. Wprowadź zmianę ponownie.",
+    "failed": "Nie udało się cofnąć podziału transakcji gotówkowej"
   }
 }

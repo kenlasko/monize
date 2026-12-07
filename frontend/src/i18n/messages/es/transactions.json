@@ -931,5 +931,27 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "Ver transacciones eliminadas"
+  },
+  "unsplitCashLeg": {
+    "title": "Deshacer División de la Transacción de Efectivo",
+    "question": "El lado de efectivo de esta transacción de inversión está dividido en líneas, así que la transacción de inversión no se puede cambiar ni eliminar hasta deshacer la división. ¿Eliminar estas líneas? La cantidad sigue siendo la de la transacción de inversión.",
+    "account": "Cuenta",
+    "date": "Fecha",
+    "payee": "Beneficiario",
+    "amount": "Cantidad",
+    "amountUnchanged": "{amount} (sin cambios)",
+    "linesRemoved": "Líneas Eliminadas",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "Transferencia con {account}: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Sin categorizar",
+    "transferNote": "La transacción de una línea de transferencia en la otra cuenta se elimina con ella.",
+    "reconciledNote": "Esta transacción está conciliada. Deshacer la división cambia una conciliación completada.",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "confirm": "Deshacer División",
+    "loadFailed": "No se pudieron cargar las líneas de división",
+    "success": "División de la transacción de efectivo deshecha. Vuelve a hacer tu cambio.",
+    "failed": "No se pudo deshacer la división de la transacción de efectivo"
   }
 }

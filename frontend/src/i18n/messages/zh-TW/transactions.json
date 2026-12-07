@@ -931,5 +931,27 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "檢視已刪除的交易"
+  },
+  "unsplitCashLeg": {
+    "title": "取消現金交易拆分",
+    "question": "此投資交易的現金一方被拆分成多行，因此在取消拆分之前無法變更或刪除該投資交易。要移除這些行嗎？金額仍為投資交易的金額。",
+    "account": "科目",
+    "date": "日期",
+    "payee": "收款人",
+    "amount": "金額",
+    "amountUnchanged": "{amount}（不變）",
+    "linesRemoved": "將移除的行",
+    "categoryLine": "{category}：{amount}",
+    "transferLine": "與 {account} 的轉帳：{amount}",
+    "lineWithMemo": "{line}（{memo}）",
+    "uncategorized": "未分類",
+    "transferNote": "轉帳行在另一個科目中的交易會一併刪除。",
+    "reconciledNote": "此交易已對帳。取消拆分會變更已完成的對帳。",
+    "cancel": "取消",
+    "close": "關閉",
+    "confirm": "取消拆分",
+    "loadFailed": "無法載入拆分行",
+    "success": "已取消現金交易的拆分。請重新進行您的變更。",
+    "failed": "無法取消現金交易的拆分"
   }
 }

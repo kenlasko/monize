@@ -931,5 +931,27 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "Lihat transaksi yang dihapus"
+  },
+  "unsplitCashLeg": {
+    "title": "Hapus Pecahan Transaksi Kas",
+    "question": "Sisi kas transaksi investasi ini dipecah menjadi beberapa baris, jadi transaksi investasinya tidak dapat diubah atau dihapus sebelum pecahannya dihapus. Hapus baris-baris ini? Jumlahnya tetap jumlah transaksi investasi.",
+    "account": "Akun",
+    "date": "Tanggal",
+    "payee": "Penerima",
+    "amount": "Jumlah",
+    "amountUnchanged": "{amount} (tidak berubah)",
+    "linesRemoved": "Baris yang Dihapus",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "Transfer dengan {account}: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Tidak berkategori",
+    "transferNote": "Transaksi baris transfer di akun lain ikut dihapus.",
+    "reconciledNote": "Transaksi ini telah direkonsiliasi. Menghapus pecahannya mengubah rekonsiliasi yang telah selesai.",
+    "cancel": "Batal",
+    "close": "Tutup",
+    "confirm": "Hapus Pecahan",
+    "loadFailed": "Gagal memuat baris pecahan",
+    "success": "Pecahan transaksi kas dihapus. Lakukan perubahan Anda lagi.",
+    "failed": "Gagal menghapus pecahan transaksi kas"
   }
 }

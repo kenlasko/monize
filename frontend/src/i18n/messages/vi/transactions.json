@@ -931,5 +931,27 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "Xem giao dịch đã xóa"
+  },
+  "unsplitCashLeg": {
+    "title": "Bỏ Chia Giao Dịch Tiền Mặt",
+    "question": "Phía tiền mặt của giao dịch đầu tư này bị chia thành nhiều dòng, nên không thể thay đổi hoặc xóa giao dịch đầu tư cho đến khi bỏ chia. Xóa các dòng này? Số tiền vẫn là số tiền của giao dịch đầu tư.",
+    "account": "Tài khoản",
+    "date": "Ngày",
+    "payee": "Người nhận",
+    "amount": "Số tiền",
+    "amountUnchanged": "{amount} (không đổi)",
+    "linesRemoved": "Các Dòng Bị Xóa",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "Chuyển khoản với {account}: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Chưa phân loại",
+    "transferNote": "Giao dịch của dòng chuyển khoản ở tài khoản kia cũng bị xóa cùng.",
+    "reconciledNote": "Giao dịch này đã được điều hoà. Việc bỏ chia sẽ thay đổi một lần điều hoà đã hoàn tất.",
+    "cancel": "Hủy",
+    "close": "Đóng",
+    "confirm": "Bỏ Chia",
+    "loadFailed": "Không tải được các dòng phân chia",
+    "success": "Đã bỏ chia giao dịch tiền mặt. Hãy thực hiện lại thay đổi của bạn.",
+    "failed": "Không bỏ chia được giao dịch tiền mặt"
   }
 }

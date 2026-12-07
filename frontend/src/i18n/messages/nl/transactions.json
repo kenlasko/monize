@@ -931,5 +931,27 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "Verwijderde transacties bekijken"
+  },
+  "unsplitCashLeg": {
+    "title": "Geldtransactie Ontsplitsen",
+    "question": "De geldkant van deze beleggingstransactie is in regels gesplitst, dus de beleggingstransactie kan pas worden gewijzigd of verwijderd als die is ontsplitst. Deze regels verwijderen? Het bedrag blijft dat van de beleggingstransactie.",
+    "account": "Rekening",
+    "date": "Datum",
+    "payee": "Begunstigde",
+    "amount": "Bedrag",
+    "amountUnchanged": "{amount} (ongewijzigd)",
+    "linesRemoved": "Verwijderde Regels",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "Overboeking met {account}: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Niet gecategoriseerd",
+    "transferNote": "De transactie van een overboekingsregel in de andere rekening wordt mee verwijderd.",
+    "reconciledNote": "Deze transactie is afgestemd. Ontsplitsen wijzigt een voltooide afstemming.",
+    "cancel": "Annuleren",
+    "close": "Sluiten",
+    "confirm": "Ontsplitsen",
+    "loadFailed": "Kan de splitsregels niet laden",
+    "success": "Geldtransactie ontsplitst. Voer je wijziging opnieuw uit.",
+    "failed": "Kan de geldtransactie niet ontsplitsen"
   }
 }

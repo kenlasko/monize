@@ -931,5 +931,27 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "削除済みの取引を表示"
+  },
+  "unsplitCashLeg": {
+    "title": "現金取引の分割を解除",
+    "question": "この投資取引の現金側は複数の行に分割されているため、分割を解除するまで投資取引を変更または削除できません。これらの行を削除しますか？金額は投資取引の金額のまま変わりません。",
+    "account": "口座",
+    "date": "日付",
+    "payee": "支払先",
+    "amount": "金額",
+    "amountUnchanged": "{amount}（変更なし）",
+    "linesRemoved": "削除される行",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "{account} との振替: {amount}",
+    "lineWithMemo": "{line}（{memo}）",
+    "uncategorized": "未分類",
+    "transferNote": "振替行の相手口座側の取引も一緒に削除されます。",
+    "reconciledNote": "この取引は照合済みです。分割を解除すると完了した照合が変わります。",
+    "cancel": "キャンセル",
+    "close": "閉じる",
+    "confirm": "分割を解除",
+    "loadFailed": "分割行を読み込めませんでした",
+    "success": "現金取引の分割を解除しました。変更をもう一度行ってください。",
+    "failed": "現金取引の分割を解除できませんでした"
   }
 }

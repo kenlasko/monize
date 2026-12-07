@@ -931,5 +931,27 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "Silinen işlemleri görüntüle"
+  },
+  "unsplitCashLeg": {
+    "title": "Nakit İşleminin Bölmesini Kaldır",
+    "question": "Bu yatırım işleminin nakit tarafı satırlara bölünmüş, bu yüzden bölme kaldırılana kadar yatırım işlemi değiştirilemez veya silinemez. Bu satırlar kaldırılsın mı? Tutar, yatırım işleminin tutarı olarak kalır.",
+    "account": "Hesap",
+    "date": "Tarih",
+    "payee": "Alacaklı",
+    "amount": "Miktar",
+    "amountUnchanged": "{amount} (değişmedi)",
+    "linesRemoved": "Kaldırılan Satırlar",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "{account} ile transfer: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Kategorisiz",
+    "transferNote": "Bir transfer satırının diğer hesaptaki işlemi de onunla birlikte silinir.",
+    "reconciledNote": "Bu işlemde mutabakat sağlandı. Bölmeyi kaldırmak tamamlanmış bir mutabakatı değiştirir.",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "confirm": "Bölmeyi Kaldır",
+    "loadFailed": "Bölme satırları yüklenemedi",
+    "success": "Nakit işleminin bölmesi kaldırıldı. Değişikliğinizi yeniden yapın.",
+    "failed": "Nakit işleminin bölmesi kaldırılamadı"
   }
 }

@@ -931,5 +931,27 @@
     "accountCategoryCaption": "{account} · {category}",
     "amountWithCode": "{amount} {code}",
     "viewLink": "Ver transações eliminadas"
+  },
+  "unsplitCashLeg": {
+    "title": "Desfazer Divisão da Transação de Dinheiro",
+    "question": "O lado de dinheiro desta transação de investimento está dividido em linhas, por isso a transação de investimento não pode ser alterada nem eliminada até a divisão ser desfeita. Remover estas linhas? O montante continua a ser o da transação de investimento.",
+    "account": "Conta",
+    "date": "Data",
+    "payee": "Beneficiário",
+    "amount": "Montante",
+    "amountUnchanged": "{amount} (inalterado)",
+    "linesRemoved": "Linhas Removidas",
+    "categoryLine": "{category}: {amount}",
+    "transferLine": "Transferência com {account}: {amount}",
+    "lineWithMemo": "{line} ({memo})",
+    "uncategorized": "Sem categoria",
+    "transferNote": "A transação de uma linha de transferência na outra conta é eliminada com ela.",
+    "reconciledNote": "Esta transação está reconciliada. Desfazer a divisão altera uma reconciliação concluída.",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "confirm": "Desfazer Divisão",
+    "loadFailed": "Falha ao carregar as linhas de divisão",
+    "success": "Divisão da transação de dinheiro desfeita. Faça a sua alteração novamente.",
+    "failed": "Falha ao desfazer a divisão da transação de dinheiro"
   }
 }
