@@ -3,9 +3,11 @@ import { BenchmarkData } from "../domain/benchmark";
 import { nthBusinessDayBefore } from "../domain/business-day-calendar";
 import {
   BenchmarkRule,
+  CompositeRule,
   ObservationRule,
+  PeriodBenchmarkRule,
   RateRule,
-  benchmarkRuleOf,
+  periodBenchmarkRuleOf,
 } from "../domain/bond-terms";
 import {
   compareYMD,
@@ -75,6 +77,46 @@ function addendOf(rule: BenchmarkRule): ExactDecimal {
   }
 }
 
+/**
+ * The rate of a composite rule for the benchmark value `i`
+ * (`docs/specs/us-savings-bonds.md` 3.3): `fixed + 2 x i + fixed x i`, rounded
+ * half up to the rule's decimals and never below zero.
+ */
+export function compositeRate(
+  rule: CompositeRule,
+  value: ExactDecimal,
+): ExactDecimal {
+  const fixed = parseDecimal(rule.fixedRate, "fixedRate");
+  const raw = fixed
+    .add(value.mul(ExactDecimal.fromInt(2)))
+    .add(fixed.mul(value));
+  return ExactDecimal.max(
+    ExactDecimal.ZERO,
+    raw.round(rule.rateDecimals, "HALF_UP"),
+  );
+}
+
+/** The addend a period shows beside its benchmark: the margin, the spread, or a composite's fixed rate. */
+function addendText(rule: PeriodBenchmarkRule): string {
+  return fraction(
+    rule.type === "FIXED_PLUS_INFLATION_COMPOSITE"
+      ? parseDecimal(rule.fixedRate, "fixedRate")
+      : addendOf(rule),
+  );
+}
+
+/** A period's rate from the benchmark value it read, and the value after the rule's floor (a composite has none). */
+function rateFrom(
+  rule: PeriodBenchmarkRule,
+  value: ExactDecimal,
+): { readonly rate: ExactDecimal; readonly base: ExactDecimal } {
+  if (rule.type === "FIXED_PLUS_INFLATION_COMPOSITE") {
+    return { rate: compositeRate(rule, value), base: value };
+  }
+  const base = floored(rule, value);
+  return { rate: base.add(addendOf(rule)), base };
+}
+
 /** max(floor, benchmark): the floor keeps a negative benchmark out of the rate. */
 function floored(rule: BenchmarkRule, benchmark: ExactDecimal): ExactDecimal {
   const floor =
@@ -112,13 +154,49 @@ interface Observation {
   readonly missing: MissingObservation;
 }
 
+/**
+ * The value of a `STEP` series in force on `day`; unknown when the series is
+ * absent, of another kind, not covered through `day` or has no value yet.
+ */
+function stepInForce(
+  benchmarkId: string,
+  data: BenchmarkData | undefined,
+  day: string,
+): Observation {
+  const missing = {
+    benchmarkId,
+    observation: day,
+    publisher: data ? data.publisher : null,
+  };
+  if (
+    !data ||
+    data.kind !== "STEP" ||
+    data.coveredThrough === null ||
+    compareYMD(day, data.coveredThrough) > 0
+  ) {
+    return { value: null, raw: null, missing };
+  }
+  const change = newestStep(data, day);
+  return {
+    raw: change ? change.value : null,
+    value: change
+      ? parseDecimal(change.value, `${benchmarkId}:${change.effectiveFrom}`)
+      : null,
+    missing,
+  };
+}
+
 /** What the rule observes for `period`; null when a calendar it needs is unknown. */
 function observe(
-  rule: BenchmarkRule,
+  rule: PeriodBenchmarkRule,
   period: SchedulePeriod,
   input: Omit<BondEngineInput, "asOf">,
 ): Observation | null {
   const data = input.benchmarks.get(rule.benchmarkId);
+  if (rule.type === "FIXED_PLUS_INFLATION_COMPOSITE") {
+    // The value in force on the first day of the period.
+    return stepInForce(rule.benchmarkId, data, period.start);
+  }
   const publisher = data ? data.publisher : null;
   const observation: ObservationRule = rule.observation;
   switch (observation.type) {
@@ -130,30 +208,7 @@ function observe(
         firstOfMonth(period.start),
         observation.businessDays,
       );
-      const missing = {
-        benchmarkId: rule.benchmarkId,
-        observation: day,
-        publisher,
-      };
-      if (
-        !data ||
-        data.kind !== "STEP" ||
-        data.coveredThrough === null ||
-        compareYMD(day, data.coveredThrough) > 0
-      ) {
-        return { value: null, raw: null, missing };
-      }
-      const change = newestStep(data, day);
-      return {
-        raw: change ? change.value : null,
-        value: change
-          ? parseDecimal(
-              change.value,
-              `${rule.benchmarkId}:${change.effectiveFrom}`,
-            )
-          : null,
-        missing,
-      };
+      return stepInForce(rule.benchmarkId, data, day);
     }
     case "MONTHLY_VALUE_MONTHS_BEFORE_START": {
       const key = monthKeyBefore(period.start, observation.months);
@@ -180,7 +235,7 @@ export interface Assumption {
 
 /** The supplied assumption, else the newest stored observation, else none. */
 function projectionAssumption(
-  rule: BenchmarkRule,
+  rule: PeriodBenchmarkRule,
   input: Omit<BondEngineInput, "asOf">,
 ): Assumption | null {
   const id = rule.benchmarkId;
@@ -287,7 +342,7 @@ export function planPeriodRates(
 ): RatePlan {
   assertStoredDates(input);
   const rule = input.terms.rateRule;
-  const benchmarkRule = benchmarkRuleOf(rule);
+  const benchmarkRule = periodBenchmarkRuleOf(rule);
   const assumption = benchmarkRule
     ? projectionAssumption(benchmarkRule, input)
     : null;
@@ -308,11 +363,24 @@ export function planPeriodRates(
         source,
         missing: null,
         benchmark,
-        addend:
-          benchmark && benchmarkRule ? fraction(addendOf(benchmarkRule)) : null,
+        addend: benchmark && benchmarkRule ? addendText(benchmarkRule) : null,
       });
-    const benchmarkPeriod = (rule: BenchmarkRule): PlannedRate => {
-      if (period.index === 1 && rule.firstPeriodRate !== null) {
+    /** A period whose rate the terms do not state and nothing announced: unknown, with no observation to wait for. */
+    const unstated = (): PlannedRate =>
+      final({
+        period,
+        rate: null,
+        source: null,
+        missing: null,
+        benchmark: null,
+        addend: null,
+      });
+    const benchmarkPeriod = (rule: PeriodBenchmarkRule): PlannedRate => {
+      if (
+        rule.type !== "FIXED_PLUS_INFLATION_COMPOSITE" &&
+        period.index === 1 &&
+        rule.firstPeriodRate !== null
+      ) {
         return known(
           parseDecimal(rule.firstPeriodRate, "firstPeriodRate"),
           "TERMS",
@@ -332,21 +400,12 @@ export function planPeriodRates(
         value: null,
         flooredValue: null,
       });
-      if (observation === null) {
-        // A calendar the observation needs is unknown: the terms are incomplete.
-        return final({
-          period,
-          rate: null,
-          source: null,
-          missing: null,
-          benchmark: null,
-          addend: null,
-        });
-      }
+      // A calendar the observation needs is unknown: the terms are incomplete.
+      if (observation === null) return unstated();
       const key = observation.missing.observation;
       if (observation.value !== null) {
-        const base = floored(rule, observation.value);
-        return known(base.add(addendOf(rule)), "DERIVED", {
+        const { rate, base } = rateFrom(rule, observation.value);
+        return known(rate, "DERIVED", {
           benchmarkId: rule.benchmarkId,
           observation: key,
           value: observation.raw,
@@ -364,14 +423,29 @@ export function planPeriodRates(
       };
     };
     switch (rule.type) {
-      case "FIXED":
-        return known(parseDecimal(rule.annualRate, "annualRate"), "TERMS");
+      case "FIXED": {
+        if (
+          rule.validPeriods === undefined ||
+          period.index <= rule.validPeriods
+        ) {
+          return known(parseDecimal(rule.annualRate, "annualRate"), "TERMS");
+        }
+        // Past the periods the rate is stated for: the announced rate, or none.
+        const announced = input.announcedRates.get(period.index);
+        return announced === undefined
+          ? unstated()
+          : known(
+              parseDecimal(announced, `announcedRate:${period.index}`),
+              "ANNOUNCED",
+            );
+      }
       case "ZERO_COUPON_DISCOUNT":
         // States no rate; zero is the placeholder that keeps the period known,
         // and the discount arithmetic never reads it.
         return known(ExactDecimal.ZERO, "TERMS");
       case "BENCHMARK_PLUS_SPREAD":
       case "INFLATION_PLUS_MARGIN_AS_RATE":
+      case "FIXED_PLUS_INFLATION_COMPOSITE":
         return benchmarkPeriod(rule);
       case "DAILY_INDEX_PLUS_SPREAD":
         // The days' rates are the lot's own (`floating-lot.ts`); a period has no
@@ -412,13 +486,13 @@ export function ratesWithStarted(
   started: number,
 ): RateResolution {
   const { rule, assumption } = plan;
-  const benchmarkRule = benchmarkRuleOf(rule);
+  const benchmarkRule = periodBenchmarkRuleOf(rule);
   let usedAssumption = false;
   let projectionNeeded = false;
   const rates = plan.planned.map((entry): PeriodRate => {
     if (entry.kind === "final") return entry.rate;
     const { period, missing, absent, key } = entry.pending;
-    const addend = benchmarkRule ? fraction(addendOf(benchmarkRule)) : null;
+    const addend = benchmarkRule ? addendText(benchmarkRule) : null;
     if (period.index <= started) {
       return {
         period,
@@ -441,10 +515,10 @@ export function ratesWithStarted(
       };
     }
     usedAssumption = true;
-    const base = floored(benchmarkRule, assumption.value);
+    const { rate, base } = rateFrom(benchmarkRule, assumption.value);
     return {
       period,
-      rate: base.add(addendOf(benchmarkRule)),
+      rate,
       source: "PROJECTED",
       missing: null,
       addend,

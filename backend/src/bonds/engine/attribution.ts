@@ -91,6 +91,21 @@ export function attributeInterest(
       const { benchmark, addend } = current;
       if (benchmark === null || benchmark.flooredValue === null || !addend)
         return { ...whole, fixedPart: text(interest) };
+      if (terms.rateRule.type === "FIXED_PLUS_INFLATION_COMPOSITE") {
+        // The fixed rate's share is exact; the benchmark's is the rest (the
+        // inflation, the cross term and the rounding of the rate), never above
+        // the interest when the rate was floored at zero.
+        const total = ExactDecimal.parse(whole.interest);
+        const stated = ExactDecimal.parse(
+          text(periodInterest(terms, base, period, ExactDecimal.parse(addend))),
+        );
+        const fixedPart = stated.cmp(total) > 0 ? total : stated;
+        return {
+          ...whole,
+          fixedPart: text(fixedPart),
+          benchmarkPart: text(total.sub(fixedPart)),
+        };
+      }
       const benchmarkPart = ExactDecimal.parse(
         text(
           periodInterest(

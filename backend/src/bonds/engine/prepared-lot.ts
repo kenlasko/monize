@@ -1,4 +1,5 @@
 import { assertNever } from "../domain/assert-never";
+import { lotStartOf } from "../domain/bond-schedule";
 import { compareYMD, isValidYMD } from "../domain/calendar-date";
 import { ExactDecimal } from "../domain/exact-decimal";
 import {
@@ -281,7 +282,7 @@ function scheduleOf(input: LotInput): readonly SchedulePeriod[] {
   switch (schedule.anchor) {
     case "LOT_PURCHASE_DATE":
       return buildSchedule(
-        input.lot.purchaseDate,
+        lotStartOf(schedule, input.lot.purchaseDate),
         schedule.periodCount,
         schedule.periodMonths,
       );
@@ -571,7 +572,15 @@ export function figuresOn(
         earlyLot =
           lotCost !== null && terms.redemption.type !== "ON_DEMAND"
             ? grossLot
-            : proceedsLot(terms, value, base, current.index, asOf, quantity);
+            : proceedsLot(
+                terms,
+                value,
+                base,
+                current.index,
+                asOf,
+                quantity,
+                inputs,
+              );
         early = text(earlyLot);
       }
     } else if (refusal === null) {

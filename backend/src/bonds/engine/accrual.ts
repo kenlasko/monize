@@ -1,11 +1,12 @@
 import { assertNever } from "../domain/assert-never";
-import { BondTerms } from "../domain/bond-terms";
+import { BondTerms, isMonthlyCompound } from "../domain/bond-terms";
 import { compareYMD, daysBetween } from "../domain/calendar-date";
 import { ExactDecimal } from "../domain/exact-decimal";
 import { roundingBasisOf } from "../domain/bond-rounding";
 import { CouponPeriodInfo } from "../domain/period-schedule";
 import { couponFigure, quasiFractions } from "./coupon-accrual";
 import { IndexLookup, indexFigureOn } from "./index-ratio";
+import { monthlyUnitBase, monthlyUnitValue } from "./monthly-compound";
 import { roundLot, toMoney, unitRound } from "./rounding";
 
 /**
@@ -155,6 +156,15 @@ export function yearFraction(
       // The rate changes inside a period: its interest is the sum of its days
       // (`floating-lot.ts`), not a share of a year.
       throw new RangeError("ACTUAL_360_DAILY_SUM has no year fraction");
+    case "WHOLE_MONTHS_COMPOUND":
+      // A whole period is 1 / F; inside one the value is a power, not a share
+      // of a year (`monthly-compound.ts`).
+      if (from === period.start && to === period.end) {
+        return ExactDecimal.ONE.div(periodsPerYear(terms));
+      }
+      throw new RangeError(
+        "WHOLE_MONTHS_COMPOUND has no year fraction inside a period",
+      );
     default:
       return assertNever(terms.accrual.type);
   }
@@ -179,6 +189,7 @@ function compoundedNominal(
   periods: readonly PricedPeriod[],
   ctx: PrincipalContext,
 ): ExactDecimal {
+  if (isMonthlyCompound(terms)) return monthlyUnitBase(terms, periods);
   return periods.reduce(
     (base, { period, rate }) =>
       base.mul(ExactDecimal.ONE.add(rate.mul(wholePeriod(terms, period)))),
@@ -198,6 +209,9 @@ export function baseAt(
       return principalAt(terms, ctx);
     case "COMPOUND_AT_PERIOD_END": {
       const base = compoundedNominal(terms, prior, ctx);
+      // A monthly base is the rounded value of a reference amount already; a
+      // unit of it is not a money figure to round again.
+      if (isMonthlyCompound(terms)) return base;
       return capitalization.baseRounding === "PER_PERIOD"
         ? roundMoney(terms, base)
         : base;
@@ -281,6 +295,9 @@ export function valueAt(
 ): ExactDecimal {
   if (isDiscount(terms)) {
     return discountValueAt(terms, current.period, asOf, unitBase);
+  }
+  if (isMonthlyCompound(terms)) {
+    return monthlyUnitValue(terms, prior, current, asOf);
   }
   const accrual = current.rate.mul(
     yearFraction(terms, current.period, current.period.start, asOf),

@@ -1,5 +1,5 @@
 import { assertNever } from "./assert-never";
-import { daysBetween, parseYMD } from "./calendar-date";
+import { daysBetween, firstOfMonth, parseYMD } from "./calendar-date";
 import {
   buildCouponSchedule,
   CouponScheduleError,
@@ -18,12 +18,16 @@ import {
   text,
 } from "./terms-readers";
 
-/** Periods counted from each lot's purchase date. */
+/**
+ * Periods counted from each lot's purchase date (`ANCHOR_DAY_CLAMPED`), or from
+ * the first day of the month it was bought in (`FIRST_OF_PURCHASE_MONTH`: a
+ * savings bond's issue date, `docs/specs/us-savings-bonds.md` 3.1).
+ */
 export interface LotAnchoredSchedule {
   readonly anchor: "LOT_PURCHASE_DATE";
   readonly periodMonths: number;
   readonly periodCount: number;
-  readonly rollDay: "ANCHOR_DAY_CLAMPED";
+  readonly rollDay: "ANCHOR_DAY_CLAMPED" | "FIRST_OF_PURCHASE_MONTH";
   readonly calendarId: string;
 }
 
@@ -58,6 +62,21 @@ export interface CouponDatesSchedule {
 
 export type BondSchedule =
   LotAnchoredSchedule | IssueDateSchedule | CouponDatesSchedule;
+
+/**
+ * The day the periods of a lot bought on `purchaseDate` are counted from: the
+ * purchase date, or the first day of its month under `FIRST_OF_PURCHASE_MONTH`.
+ * A schedule dated by the series does not start with the lot: the purchase date.
+ */
+export function lotStartOf(
+  schedule: BondSchedule,
+  purchaseDate: string,
+): string {
+  return schedule.anchor === "LOT_PURCHASE_DATE" &&
+    schedule.rollDay === "FIRST_OF_PURCHASE_MONTH"
+    ? firstOfMonth(purchaseDate)
+    : purchaseDate;
+}
 
 /**
  * The length of the schedule in whole months of `periodMonths` and a period
@@ -225,6 +244,7 @@ export function parseSchedule(value: unknown, path: string): BondSchedule {
     periodCount: integer(s.periodCount, `${path}.periodCount`, 1),
     rollDay: oneOf(s.rollDay, `${path}.rollDay`, [
       "ANCHOR_DAY_CLAMPED",
+      "FIRST_OF_PURCHASE_MONTH",
     ] as const),
     calendarId: text(s.calendarId, `${path}.calendarId`),
   };

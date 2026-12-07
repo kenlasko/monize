@@ -57,7 +57,7 @@ export function unitRound(
 }
 
 /** How many units of face make up one reference amount; whole by the parser. */
-function unitsPerReference(terms: BondTerms): ExactDecimal {
+export function unitsPerReference(terms: BondTerms): ExactDecimal {
   const { referenceAmount } = terms.rounding;
   if (referenceAmount === undefined) {
     throw new RangeError("A REFERENCE_AMOUNT basis has no reference amount");
