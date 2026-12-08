@@ -1043,6 +1043,7 @@ export class NetWorthService {
         assetsFxComplete: _assetsFxComplete,
         liabilitiesFxComplete: _liabilitiesFxComplete,
         netWorthChange: _netWorthChange,
+        netWorthChangePercent: _netWorthChangePercent,
         netWorthChangeFromStart: _netWorthChangeFromStart,
         assetsProvisionalCount: _assetsProvisionalCount,
         liabilitiesProvisionalCount: _liabilitiesProvisionalCount,
@@ -1097,6 +1098,13 @@ export class NetWorthService {
        * either month's `fxComplete` is false.
        */
       netWorthChange: number | null;
+      /**
+       * `netWorthChange` over the previous month's magnitude in percent,
+       * divided from the two months' unrounded aggregates rather than from
+       * their readings (rule 8, INV-REPORT-005); `null` for the first month or
+       * when the previous month nets to exactly zero.
+       */
+      netWorthChangePercent: number | null;
       /**
        * `netWorth` less the series' first month's, the difference of the two
        * months' aggregates read once at the reporting currency's places, so a
@@ -1507,13 +1515,19 @@ export class NetWorthService {
           data.assets,
           data.liabilities,
         );
-        const netWorthChange =
+        const change =
           previousNetWorth === null
             ? null
-            : FxAggregate.difference(
-                netWorthAggregate,
-                previousNetWorth,
-              ).knownSubtotalAt(places);
+            : FxAggregate.difference(netWorthAggregate, previousNetWorth);
+        const netWorthChange = change?.knownSubtotalAt(places) ?? null;
+        const netWorthChangePercent =
+          change === null ||
+          previousNetWorth === null ||
+          previousNetWorth.sign === 0
+            ? null
+            : (change.unroundedSubtotal /
+                Math.abs(previousNetWorth.unroundedSubtotal)) *
+              100;
         previousNetWorth = netWorthAggregate;
         firstNetWorth ??= netWorthAggregate;
         const netWorthChangeFromStart = FxAggregate.difference(
@@ -1543,6 +1557,7 @@ export class NetWorthService {
             ]),
           ),
           netWorthChange,
+          netWorthChangePercent,
           netWorthChangeFromStart,
           provisionalCount:
             data.assetsProvisionalCount + data.liabilitiesProvisionalCount,

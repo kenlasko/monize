@@ -82,6 +82,15 @@ describe('heroMonthChange', () => {
     expect(change?.amount).toBe(0.01);
   });
 
+  it("reads the server's percentage rather than dividing by last month's reading (INV-REPORT-005)", () => {
+    // 0.004 over 0.006 is 66.67%; the readings, 0.00 over 0.01, give 0%.
+    const change = heroMonthChange(
+      [month('2026-10', 0.01, 0), month('2026-11', 0.01, 0, { netWorthChange: 0, netWorthChangePercent: 66.6667 })],
+      4,
+    );
+    expect(change?.percent).toBe(66.6667);
+  });
+
   it('has no percentage over a zero month', () => {
     expect(heroMonthChange([month('2026-10', 0, 0), month('2026-11', 50, 0)], 4)?.percent).toBeNull();
   });

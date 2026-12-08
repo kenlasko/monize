@@ -34,6 +34,13 @@ export interface MonthlyNetWorth {
    */
   netWorthChange?: number | null;
   /**
+   * `netWorthChange` over the previous month's magnitude in percent, divided
+   * on the server from the two months' unrounded figures (INV-REPORT-005).
+   * `null` for the first month or over a month of exactly zero; absent from an
+   * older backend mid-deploy.
+   */
+  netWorthChangePercent?: number | null;
+  /**
    * `netWorth` less the series' first month's, worked out on the server from
    * the two months' unrounded figures and rounded once: the window's change.
    * `0` for the first month; absent from an older backend mid-deploy. Read it
