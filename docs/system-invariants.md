@@ -237,7 +237,7 @@ implied.
 | INV-CHARGE-001 | `commission` equals the sum of the row's charge lines, and only an action that takes lines owns any | partial |
 | INV-CHARGE-002 | A cash distribution's total and deposit are its gross less its charges; its reported income is the gross and a return counts the net | partial |
 | INV-CHARGE-003 | Charge lines and the income category are accepted or refused per action on every entry point, and a legacy `commission` never guesses between lines | partial |
-| INV-CHARGE-004 | A charge line holds an expense category and a distribution an income category | partial |
+| INV-CHARGE-004 | A charge line holds an expense category and a distribution an income category | enforced |
 | INV-CHARGE-005 | An investment row's categories reach a category figure through one shared query, and its linked cash row never does | enforced |
 | INV-CHARGE-006 | A trading charge is in its category and inside the gain; a category changes no investment figure, and both sides say so | partial |
 | INV-RULE-001 | A transaction rule never changes the matched row's amount, account, date or status; the only balance it moves is a structural action's counterpart | enforced |
@@ -10602,7 +10602,12 @@ Enforcement         assert_category_has_type, called by BEFORE row triggers
                     (scheduled-investment-charges.integration.spec.ts,
                     with the two-connection races of a template line's
                     category in both orders and of a schedule's and a split
-                    line's income category).
+                    line's income category). A type a category takes from
+                    its parent is held the same way: categories_cascade_type
+                    re-types the subtree through each descendant's
+                    categories_sync_type, so a parent's type change and a
+                    move under a parent of the other type are refused while
+                    any descendant is held.
 Concurrency scope   category owner: a line or income-category write takes
                     the owner's advisory lock shared, a type change takes it
                     exclusive.
@@ -10618,8 +10623,16 @@ Required tests      Unit for the fit helper; PG integration for each trigger
                     against a line write; the source scan of the constant.
                     (investment-charges.integration.spec.ts, the races
                     included, for a line and for a distribution, in both
-                    orders)
-Status              partial
+                    orders; scheduled-investment-charges.integration.spec.ts
+                    for a template line in both orders;
+                    investment-category-type-holders.integration.spec.ts for
+                    each of the five holders refusing a direct type change,
+                    its parent's type change and a move under a parent of
+                    the other type, a schedule's and a scheduled split
+                    line's Expense income category refused, and the
+                    remaining order of each scheduled income race;
+                    category-fit.spec.ts; investment-charges.guard.spec.ts)
+Status              enforced
 ```
 
 ### INV-CHARGE-005 -- an investment row's categories reach a category figure through one query, and its cash row never does
