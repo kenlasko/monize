@@ -3,7 +3,7 @@
 import { InvestmentGainNote } from '@/components/reports/TradingChargesNote';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { gainLossColor, getDecimalPlacesForCurrency } from '@/lib/format';
+import { gainLossColor, getDecimalPlacesForCurrency, roundToCurrencyPlaces } from '@/lib/format';
 import { isComplete, type ConvertedTotal } from '@/lib/currency-total';
 import { foldPageSums, pageSum, pageSumSign } from '@/lib/page-total';
 import { PartialTotal } from '@/components/ui/PartialTotal';
@@ -468,8 +468,15 @@ export function RealizedGainsReport() {
         costBasis !== null && gain !== null && costBasis !== 0
           ? formatPercent((gain / costBasis) * 100, 2)
           : '-';
+      // The server sends a sale's figures unrounded so the page's totals read
+      // once (INV-REPORT-005); a cell writes the screen's figure, rounded once
+      // at the display currency's places (the export precision).
       const money = (value: number | null) =>
-        value === null ? unknown : surface === 'pdf' ? fmtValue(value) : value;
+        value === null
+          ? unknown
+          : surface === 'pdf'
+            ? fmtValue(value)
+            : roundToCurrencyPlaces(value, displayCurrency);
       return [
         entry.symbol || 'N/A',
         format(parseLocalDate(entry.transactionDate), 'yyyy-MM-dd'),
@@ -481,7 +488,7 @@ export function RealizedGainsReport() {
       ];
     });
     return { headers, rows };
-  }, [sortedEntries, toDisplay, formatPercent, fmtValue, t]);
+  }, [sortedEntries, toDisplay, formatPercent, fmtValue, t, displayCurrency]);
 
   const handleExportCsv = useCallback(() => {
     const { headers, rows } = getExportData('csv');

@@ -245,6 +245,38 @@ describe('RealizedGainsReport', () => {
     });
   });
 
+  // INV-REPORT-005: the server sends a sale's figures unrounded so the page
+  // reads its totals once; the CSV writes the screen's figure, rounded once.
+  describe('unrounded sales (issue #2925)', () => {
+    const sales = () => [
+      gainEntry({ proceeds: 1.00249, costBasis: 0.5, realizedGain: 0.50249 }),
+      gainEntry({ transactionId: 'sell-2', proceeds: 1.00249, costBasis: 0.5, realizedGain: 0.50249 }),
+    ];
+
+    it('totals the sales once, where four-place rows would read a cent high', async () => {
+      mockGetRealizedGains.mockResolvedValue(sales());
+      mockGetInvestmentAccounts.mockResolvedValue([]);
+      render(<RealizedGainsReport />);
+      const card = (await screen.findByText('Total Proceeds')).parentElement as HTMLElement;
+      // 2.00498 reads $2.00; two four-place readings of 1.0025 read $2.01.
+      expect(within(card).getByText('$2.00')).toBeInTheDocument();
+    });
+
+    it("writes each sale's figure at the display currency's places", async () => {
+      mockGetRealizedGains.mockResolvedValue(sales());
+      mockGetInvestmentAccounts.mockResolvedValue([]);
+      render(<RealizedGainsReport />);
+      await waitFor(() => {
+        expect(screen.getByTestId('export-csv')).toBeEnabled();
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('export-csv'));
+      });
+      const rows = mockExportToCsv.mock.calls[0][2] as (string | number)[][];
+      expect(rows[0].slice(3, 6)).toEqual([1, 0.5, 0.5]);
+    });
+  });
+
   describe('totals the page builds (issue #2414)', () => {
     // Two sales of one security whose proceeds add to 2.0149999999999997 in
     // doubles: the float sum read $2.01 where the exact sum, 2.015, reads $2.02.

@@ -1,3 +1,4 @@
+import { FxAggregate } from "../common/fx-aggregate";
 import { Injectable } from "@nestjs/common";
 import { roundMoney, roundToDecimals, sumMoney } from "../common/round.util";
 import { Security } from "./entities/security.entity";
@@ -409,6 +410,7 @@ export class SecurityDetailService {
       entry.realizedGain === null ? [] : [entry.realizedGain],
     );
     const gainsComplete = knownGains.length === mine.length;
+    const knownGainsTotal = FxAggregate.sum(knownGains.map(FxAggregate.of));
 
     // The history lists a VOID row as a record, which the dates and the count
     // below still describe; it moved no money, so it joins no money total.
@@ -448,11 +450,13 @@ export class SecurityDetailService {
       fees: sumMoney(effects.map((tx) => Number(tx.commission) || 0)),
       // One currency, or nothing: gains realized in a PLN account and in a EUR
       // account are not addable, and their sum would be in no currency at all.
+      // The sales' unrounded gains folded exactly and read once, never each
+      // rounded first (INV-REPORT-005).
       realizedGain:
-        hasOneCurrency && gainsComplete ? sumMoney(knownGains) : null,
+        hasOneCurrency && gainsComplete ? knownGainsTotal.knownSubtotal : null,
       realizedGainComplete: gainsComplete,
       realizedGainKnownSubtotal:
-        hasOneCurrency && !gainsComplete ? sumMoney(knownGains) : null,
+        hasOneCurrency && !gainsComplete ? knownGainsTotal.knownSubtotal : null,
       realizedGainCurrency: hasOneCurrency ? currencies[0] : null,
       realizedGainCurrencies: currencies.filter((code) => code !== ""),
       realizedSaleCount: mine.length,
