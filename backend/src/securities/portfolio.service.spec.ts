@@ -6129,12 +6129,58 @@ describe("PortfolioService", () => {
         "2026-09-02T19:45:00.000Z",
         "2026-09-02T20:00:00.000Z",
       ]);
-      // The 15:45 bar is the last trade ...
-      expect(result.points[3].value).toBeCloseTo(qty * 38.575, 4);
-      // ... and the 16:00 point is the daily series' figure, to the cent.
-      expect(result.points[4].value).toBe(111541.4543);
-      expect(result.points[4].securitiesValue).toBe(111541.4543);
-      expect(result.points[1].value).toBe(111396.8957);
+      // The 15:45 bar is the last trade, read once at CAD's two places
+      // (INV-REPORT-005) ...
+      expect(result.points[3].value).toBe(111527);
+      // ... and the 16:00 point is the daily series' figure as the Portfolio
+      // Value report reads it, at the same places.
+      expect(result.points[4].value).toBe(111541.45);
+      expect(result.points[4].securitiesValue).toBe(111541.45);
+      expect(result.points[1].value).toBe(111396.9);
+    });
+
+    // INV-REPORT-005: a live bar is read once at the display currency's places
+    // from its exact sum. Two holdings of 1.00249 each are 2.00498, which reads
+    // 2.00; their four-place readings added to 2.0050, which reads 2.01. The
+    // breakdown's bands add up to the same total.
+    it("reads a live bar and its bands once from the exact sum", async () => {
+      netWorthService.getDailyInvestmentPositions.mockResolvedValue(
+        ledgerOf(
+          [
+            {
+              date: "2026-09-02",
+              quantities: { [xgro.id]: 1, [xcns.id]: 1 },
+              closes: { [xgro.id]: 1.00249, [xcns.id]: 1.00249 },
+              closeValues: { [xgro.id]: 1.00249, [xcns.id]: 1.00249 },
+              value: 2.00498,
+              securitiesValue: 2.00498,
+            },
+          ],
+          [xgro, xcns],
+        ),
+      );
+      seriesBySymbol({
+        "XGRO.TO": [bar("2026-09-02T19:45:00.000Z", 1.00249)],
+        "XCNS.TO": [bar("2026-09-02T19:45:00.000Z", 1.00249)],
+      });
+
+      const series = await service.getIntradayValueSeries(userId, {
+        range: "1m",
+      });
+      const breakdown = await service.getIntradayBreakdown(userId, {
+        range: "1m",
+      });
+
+      const at = (points: { timestamp: string }[]) =>
+        points.findIndex((p) => p.timestamp === "2026-09-02T19:45:00.000Z");
+      const live = series.points[at(series.points)];
+      expect(live.value).toBe(2);
+      expect(live.securitiesValue).toBe(2);
+      const band = breakdown.points[at(breakdown.points)];
+      expect(band.total).toBe(2);
+      expect(
+        Object.values(band.values).reduce((sum, v) => sum + v * 100, 0),
+      ).toBe(200);
     });
 
     it("marks a live bar pricesComplete false when a close-valued holding has no close", async () => {
@@ -7076,8 +7122,8 @@ describe("PortfolioService", () => {
       const contribution = privates().makeIntradayContribution(fxAt, unrated);
 
       // 100,000 JPY with no rate contributes nothing; it is not 100,000 CAD.
-      expect(contribution(100000, "JPY", ts)).toBe(0);
-      expect(contribution(100, "USD", ts)).toBe(1400000);
+      expect(contribution(100000, "JPY", ts)).toBeNull();
+      expect(contribution(100, "USD", ts)).toBe(140);
       expect([...unrated]).toEqual(["JPY"]);
     });
   });

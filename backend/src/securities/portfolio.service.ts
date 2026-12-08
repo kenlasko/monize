@@ -40,12 +40,7 @@ import {
   isPricedByQuoteProvider,
   isRefreshEligible,
 } from "./provider-priced.util";
-import {
-  FIAT_MONEY_DECIMALS,
-  moneyUnits,
-  roundMoney,
-  sumMoney,
-} from "../common/round.util";
+import { roundMoney } from "../common/round.util";
 import { collectTagKeys } from "../tags/tag-key-value.util";
 import {
   buildPortfolioSummaryMemoKey,
@@ -60,6 +55,7 @@ import {
 } from "../net-worth/portfolio-period-presets.util";
 import {
   NetWorthService,
+  type DailyInvestmentReading,
   type DailyInvestmentValue,
   type DailyPositions,
 } from "../net-worth/net-worth.service";
@@ -766,6 +762,8 @@ interface LedgerDay {
   date: string;
   positions: DailyPositions;
   daily: DailyInvestmentValue;
+  /** The aggregates `daily`'s figures are read from, for a reading at places. */
+  reading: DailyInvestmentReading;
 }
 
 /** Below this a replayed share count is zero, as the daily fold treats it. */
@@ -867,6 +865,11 @@ const RANGE_FALLBACKS: Record<
 };
 
 const INTRADAY_CACHE_TTL_MS = 60_000;
+
+/** Adds a converted contribution to `agg`; `null` (no rate) adds nothing. */
+function addContribution(agg: FxAggregate, value: number | null): void {
+  if (value !== null) agg.addConverted(value);
+}
 
 @Injectable()
 export class PortfolioService {
@@ -2290,6 +2293,10 @@ export class PortfolioService {
     const fxAt = this.makeIntradayFxAt(loaded);
     const cursors = loaded.sources.map(() => -1);
     const points: IntradayValuePoint[] = [];
+    // Each bar is read once at the display currency's places from its exact
+    // sum, as the daily series' days are (INV-REPORT-005), so a finished
+    // session's closing point and the daily figure are one reading.
+    const places = await reportPlacesOf(this.dataSource, loaded.currency);
 
     // Pairs no rate could be resolved for at any bar. A contribution with no
     // rate is omitted rather than valued at 1:1 (audit P5-009), and named once
@@ -2312,11 +2319,11 @@ export class PortfolioService {
       // the day: same closes, same rates, same cash (INV-INTRADAY-001).
       const closeDay = loaded.sessionCloses.get(ts);
       if (closeDay !== undefined && loaded.ledgerDays) {
-        const { daily } = loaded.ledgerDays[closeDay];
+        const { daily, reading } = loaded.ledgerDays[closeDay];
         points.push({
           timestamp: new Date(ts).toISOString(),
-          value: daily.value,
-          securitiesValue: daily.securitiesValue,
+          value: reading.value.knownSubtotalAt(places),
+          securitiesValue: reading.securitiesValue.knownSubtotalAt(places),
           fxComplete: daily.fxComplete,
           pricesComplete: daily.pricesComplete,
           cashComplete: daily.cashComplete,
@@ -2328,45 +2335,42 @@ export class PortfolioService {
       }
       barUnrated.clear();
       const at = positionsAt(ts);
-      let totalCents = 0; // integer arithmetic to avoid float drift
+      // Exact sums, read once below (INV-REPORT-005).
+      const cashValue = new FxAggregate();
       // The INVESTED part of the same bar: the securities, with the cash
       // beside them left out. The investment charts plot it, because cash held
       // in an investment account is not an investment (INV-PORTRESULT-002,
       // `docs/specs/portfolio-period-result.md` section 10.7), and the daily
       // and monthly series expose the same component under the same name.
-      let securitiesCents = 0;
+      const securitiesValue = new FxAggregate();
       // Cash contributions, valued at the FX rate prevailing at this bar.
       for (const [ccy, amount] of at.cash) {
-        totalCents += contribution(amount, ccy, ts);
+        addContribution(cashValue, contribution(amount, ccy, ts));
       }
-      // Holdings with no bars (daily close * quantity), grouped by currency so
-      // the per-currency rounding matches the historical total.
-      const closeValuedByCurrency = new Map<string, number>();
+      // Holdings with no bars (daily close * quantity).
       for (const h of at.closeValued) {
-        closeValuedByCurrency.set(
-          h.currencyCode,
-          (closeValuedByCurrency.get(h.currencyCode) ?? 0) + h.amount,
+        addContribution(
+          securitiesValue,
+          contribution(h.amount, h.currencyCode, ts),
         );
-      }
-      for (const [ccy, amount] of closeValuedByCurrency) {
-        const cents = contribution(amount, ccy, ts);
-        totalCents += cents;
-        securitiesCents += cents;
       }
       for (let i = 0; i < loaded.sources.length; i++) {
         const src = loaded.sources[i];
         cursors[i] = this.advanceIntradayCursor(src.times, cursors[i], ts);
         const price = this.intradayPriceAt(src, cursors[i], ts);
         const quantity = at.quantityOf(src.securityId, src.quantity);
-        const cents = contribution(quantity * price, src.currencyCode, ts);
-        totalCents += cents;
-        securitiesCents += cents;
+        addContribution(
+          securitiesValue,
+          contribution(quantity * price, src.currencyCode, ts),
+        );
       }
       at.unpricedSecurityIds.forEach((id) => unpricedIds.add(id));
       points.push({
         timestamp: new Date(ts).toISOString(),
-        value: totalCents / 10000,
-        securitiesValue: securitiesCents / 10000,
+        value: FxAggregate.sum([cashValue, securitiesValue]).knownSubtotalAt(
+          places,
+        ),
+        securitiesValue: securitiesValue.knownSubtotalAt(places),
         fxComplete: barUnrated.size === 0,
         pricesComplete: at.unpricedSecurityIds.length === 0,
         // A live bar's cash is the day's ledger balance or today's: it is
@@ -2465,10 +2469,12 @@ export class PortfolioService {
     const cursors = loaded.sources.map(() => -1);
     const n = loaded.timestamps.length;
 
-    // Per-security value arrays (display currency) plus the aggregate cash band.
-    const secValues = new Map<string, number[]>();
+    // Per-security value arrays (display currency) plus the cash band, each
+    // bar an exact sum that the grouping reads once (INV-REPORT-005).
+    const secValues = new Map<string, FxAggregate[]>();
     const secMeta = new Map<string, { symbol: string; name: string }>();
-    const cash = new Array<number>(n).fill(0);
+    const cash = Array.from({ length: n }, () => new FxAggregate());
+    const places = await reportPlacesOf(this.dataSource, loaded.currency);
     const unratedCurrencies = new Set<string>();
     // The bar being built, for each point's `fxComplete`.
     const barUnrated = new Set<string>();
@@ -2483,7 +2489,10 @@ export class PortfolioService {
 
     const ensureSec = (id: string, symbol: string, name: string) => {
       if (!secValues.has(id)) {
-        secValues.set(id, new Array<number>(n).fill(0));
+        secValues.set(
+          id,
+          Array.from({ length: n }, () => new FxAggregate()),
+        );
         secMeta.set(id, { symbol, name });
       }
     };
@@ -2504,12 +2513,21 @@ export class PortfolioService {
       // the daily series valued it at, and the day's cash (INV-INTRADAY-001).
       const closeDay = loaded.sessionCloses.get(ts);
       if (closeDay !== undefined && loaded.ledgerDays) {
-        const { daily, positions } = loaded.ledgerDays[closeDay];
-        cash[ti] = roundMoney(daily.value - daily.securitiesValue);
+        const { daily, positions, reading } = loaded.ledgerDays[closeDay];
+        const bands: FxAggregate[] = [];
         for (const [id, value] of positions.closeValues) {
           if (value === null || !secValues.has(id)) continue;
-          secValues.get(id)![ti] = value;
+          const band = new FxAggregate();
+          band.addConverted(value);
+          secValues.get(id)![ti] = band;
+          bands.push(band);
         }
+        // The day's value less its bands, so the point's total is the daily
+        // series' own reading (INV-INTRADAY-001).
+        cash[ti] = FxAggregate.difference(
+          reading.value,
+          FxAggregate.sum(bands),
+        );
         barFlags.push({
           fxComplete: daily.fxComplete,
           pricesComplete: daily.pricesComplete,
@@ -2521,25 +2539,27 @@ export class PortfolioService {
       }
       barUnrated.clear();
       const at = positionsAt(ts);
-      let cashCents = 0;
       for (const [ccy, amount] of at.cash) {
-        cashCents += contribution(amount, ccy, ts);
+        addContribution(cash[ti], contribution(amount, ccy, ts));
       }
-      cash[ti] = cashCents / 10000;
       // Holdings with no bars keep their own band, unlike the total series
       // which only needs a per-currency subtotal.
       for (const h of at.closeValued) {
         ensureSec(h.securityId, h.symbol, h.name);
-        secValues.get(h.securityId)![ti] =
-          contribution(h.amount, h.currencyCode, ts) / 10000;
+        addContribution(
+          secValues.get(h.securityId)![ti],
+          contribution(h.amount, h.currencyCode, ts),
+        );
       }
       for (let i = 0; i < loaded.sources.length; i++) {
         const src = loaded.sources[i];
         cursors[i] = this.advanceIntradayCursor(src.times, cursors[i], ts);
         const price = this.intradayPriceAt(src, cursors[i], ts);
         const quantity = at.quantityOf(src.securityId, src.quantity);
-        secValues.get(src.securityId)![ti] =
-          contribution(quantity * price, src.currencyCode, ts) / 10000;
+        addContribution(
+          secValues.get(src.securityId)![ti],
+          contribution(quantity * price, src.currencyCode, ts),
+        );
       }
       at.unpricedSecurityIds.forEach((id) => unpricedIds.add(id));
       barFlags.push({
@@ -2566,6 +2586,7 @@ export class PortfolioService {
       query.limit ?? 10,
       loaded.sessionCloses,
       barFlags,
+      places,
     );
     return {
       series,
@@ -2691,17 +2712,19 @@ export class PortfolioService {
     fxAt: (currency: string, ts: number) => number | null,
     unrated: Set<string>,
     barUnrated?: Set<string>,
-  ): (amount: number, currency: string, ts: number) => number {
-    return (amount: number, currency: string, ts: number): number => {
+  ): (amount: number, currency: string, ts: number) => number | null {
+    // The converted amount unrounded, or `null` with no rate: the caller folds
+    // it into an aggregate and reads the bar once (INV-REPORT-005).
+    return (amount: number, currency: string, ts: number): number | null => {
       const rate = fxAt(currency, ts);
       if (rate === null) {
         unrated.add(currency);
         // The caller clears this set at the start of each bar, so it says which
         // contributions of THIS bar were left out.
         barUnrated?.add(currency);
-        return 0;
+        return null;
       }
-      return moneyUnits(amount * rate, FIAT_MONEY_DECIMALS);
+      return amount * rate;
     };
   }
 
@@ -2774,27 +2797,38 @@ export class PortfolioService {
   /**
    * Rank securities by peak contribution, keep the top `limit` as their own
    * bands, roll the rest into a single "other" band, and append a cash band
-   * when any cash is present. Values are rounded to 4 decimals to match the
-   * intraday total series' precision.
+   * when any cash is present. Each point's total and its securities subtotal
+   * are read once at `places`, the display currency's own; the security and
+   * "other" bands are apportioned from the securities subtotal
+   * (`FxAggregate.apportionUnits`) and the cash band is the total less it, so
+   * the bands add up to the total and the total is the value series' figure
+   * (INV-REPORT-005), as the daily breakdown reads a day.
    */
   private groupIntradayBreakdown(
     timestamps: number[],
-    secValues: Map<string, number[]>,
+    secValues: Map<string, FxAggregate[]>,
     secMeta: Map<string, { symbol: string; name: string }>,
-    cash: number[],
+    cash: FxAggregate[],
     limit: number,
     sessionCloses: ReadonlyMap<number, number>,
     barFlags: ReadonlyArray<IntradayBarFlags>,
+    places: number,
   ): { series: IntradayBreakdownSeries[]; points: IntradayBreakdownPoint[] } {
     const peak = new Map<string, number>();
     for (const [id, arr] of secValues) {
       let p = 0;
-      for (const v of arr) if (Math.abs(v) > Math.abs(p)) p = v;
+      for (const agg of arr) {
+        const v = agg.unroundedSubtotal;
+        if (Math.abs(v) > Math.abs(p)) p = v;
+      }
       peak.set(id, p);
     }
 
+    // A band that reads as nothing at the currency's places all range long is
+    // not drawn.
+    const halfUnit = 0.5 * 10 ** -places;
     const ranked = [...peak.entries()]
-      .filter(([, v]) => Math.abs(v) >= 0.005)
+      .filter(([, v]) => Math.abs(v) >= halfUnit)
       .sort((a, b) => {
         const diff = Math.abs(b[1]) - Math.abs(a[1]);
         if (diff !== 0) return diff;
@@ -2807,7 +2841,9 @@ export class PortfolioService {
     const topIds = ranked.slice(0, limit);
     const otherIds = ranked.slice(limit);
     const hasOther = otherIds.length > 0;
-    const hasCash = cash.some((v) => Math.abs(v) >= 0.005);
+    const hasCash = cash.some(
+      (agg) => Math.abs(agg.unroundedSubtotal) >= halfUnit,
+    );
 
     const series: IntradayBreakdownSeries[] = topIds.map((id) => {
       const m = secMeta.get(id);
@@ -2823,31 +2859,39 @@ export class PortfolioService {
     if (hasCash)
       series.push({ key: "cash", type: "cash", symbol: null, name: "" });
 
-    const round4 = (v: number) => roundMoney(v, FIAT_MONEY_DECIMALS);
+    const unit = 10 ** places;
     const points: IntradayBreakdownPoint[] = timestamps.map((ts, ti) => {
-      const values: Record<string, number> = {};
-      const parts: number[] = [];
-      for (const id of topIds) {
-        const v = round4(secValues.get(id)![ti]);
-        values[id] = v;
-        parts.push(v);
-      }
+      const bands: Array<[string, FxAggregate]> = topIds.map((id) => [
+        id,
+        secValues.get(id)![ti],
+      ]);
       if (hasOther) {
-        const v = sumMoney(
-          otherIds.map((id) => secValues.get(id)![ti]),
-          FIAT_MONEY_DECIMALS,
-        );
-        values.other = v;
-        parts.push(v);
+        bands.push([
+          "other",
+          FxAggregate.sum(otherIds.map((id) => secValues.get(id)![ti])),
+        ]);
       }
+      const securities = FxAggregate.sum(bands.map(([, agg]) => agg));
+      const units = FxAggregate.apportionUnits(
+        bands.map(([, agg]) => agg),
+        places,
+      );
+      const securityUnits = securities.unitsAt(places);
+      // As the daily breakdown: the drawn bands, and the cash when it has one.
+      const totalUnits = hasCash
+        ? FxAggregate.sum([securities, cash[ti]]).unitsAt(places)
+        : securityUnits;
+      const values: Record<string, number> = {};
+      bands.forEach(([key], i) => {
+        values[key] = units[i] === 0 ? 0 : units[i] / unit;
+      });
       if (hasCash) {
-        const v = round4(cash[ti]);
-        values.cash = v;
-        parts.push(v);
+        const cashUnits = Number(totalUnits - securityUnits);
+        values.cash = cashUnits === 0 ? 0 : cashUnits / unit;
       }
       return {
         timestamp: new Date(ts).toISOString(),
-        total: sumMoney(parts, FIAT_MONEY_DECIMALS),
+        total: totalUnits === 0n ? 0 : Number(totalUnits) / unit,
         values,
         ...barFlags[ti],
         ...(sessionCloses.has(ts) ? { sessionClose: true as const } : {}),
@@ -3391,7 +3435,7 @@ export class PortfolioService {
     displayCurrency: string,
     today: string,
   ): Promise<{ days: LedgerDay[]; securities: Map<string, Security> } | null> {
-    const { series, positions, securities } =
+    const { series, positions, securities, readings } =
       await this.netWorth.getDailyInvestmentPositions(userId, {
         startDate,
         endDate: today,
@@ -3404,6 +3448,7 @@ export class PortfolioService {
         date: dayPositions.date,
         positions: dayPositions,
         daily: series[i],
+        reading: readings[i],
       })),
       securities,
     };
