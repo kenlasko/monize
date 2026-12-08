@@ -41,6 +41,11 @@ export interface WizardState {
 
   // Step 2: Categories
   selectedCategories: Map<string, ApplyBudgetCategoryData>;
+  /**
+   * The parents whose subcategories are folded into one line on them
+   * (`wizardCategoryRows`); absent or empty when none are.
+   */
+  foldedCategoryIds?: ReadonlySet<string>;
   selectedTransfers: Map<string, ApplyBudgetCategoryData>;
   /** Transfer income lines, keyed by source account (issue #2141). */
   selectedIncomeTransfers: Map<string, ApplyBudgetCategoryData>;
@@ -230,6 +235,8 @@ export function BudgetWizard({
       updateState({
         analysisResult: result,
         analysisSkipped: skipped,
+        // A new analysis starts with every subcategory on its own row.
+        foldedCategoryIds: new Set(),
         selectedCategories: categories,
         selectedTransfers: transfers,
         // None preselected: only the user knows which source is a reserve.

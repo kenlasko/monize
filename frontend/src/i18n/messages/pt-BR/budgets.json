@@ -12,6 +12,8 @@
   "categoryForm": {
     "editTitle": "Editar: {name}",
     "budgetAmount": "Valor do Orçamento",
+    "includeSubcategories": "Incluir subcategorias",
+    "includeSubcategoriesTooltip": "Conta também o gasto de cada subcategoria desta categoria que não tenha uma linha de orçamento própria. Uma subcategoria com linha própria mantém o seu gasto nessa linha, então nada é contado duas vezes.",
     "rolloverType": "Tipo de Transição",
     "rolloverTypeTooltip": "Uma sobra em uma categoria de despesas aumenta o orçamento do período seguinte. Os gastos acima do orçamento reduzem esse valor. O limite de transferência só se aplica às sobras.",
     "rolloverCap": "Limite de Transição (opcional)",
@@ -60,6 +62,7 @@
     "overPace": "Acima do ritmo",
     "underPace": "Abaixo do ritmo",
     "onPace": "No ritmo",
+    "includesSubcategories": "Incl. subcategorias",
     "rollover": "Transição: {type}",
     "remaining": "{amount} restante",
     "over": "{amount} excedido",
@@ -291,6 +294,15 @@
     "amount": "Valor previsto",
     "submit": "Adicionar"
   },
+  "addCategoryForm": {
+    "hint": "Escolha uma categoria para orçar. Uma categoria principal também pode contar o gasto das suas subcategorias.",
+    "category": "Categoria",
+    "categoryPlaceholder": "Escolha uma categoria",
+    "categoryRequired": "Escolha a categoria a orçar",
+    "amount": "Valor previsto",
+    "percentOfIncome": "Percentual da Receita",
+    "submit": "Adicionar"
+  },
   "transfersInAsIncome": {
     "label": "Contar como receita as transferências recebidas de contas excluídas",
     "hint": "O dinheiro transferido de uma conta excluída para as contas deste orçamento conta como receita, menos o que for devolvido a ela. Uma conta com sua própria linha de transferência é contada nessa linha.",
@@ -329,7 +341,10 @@
       "WANT": "D",
       "SAVING": "P"
     },
-    "fixedBadge": "Fixo"
+    "fixedBadge": "Fixo",
+    "includeSubcategories": "Incl. subcategorias",
+    "includeSubcategoriesOf": "Incluir as subcategorias de {name}",
+    "combineInto": "Combinar em {name}"
   },
   "wizardStrategy": {
     "title": "Configure Seu Orçamento",
@@ -607,6 +622,8 @@
       "income": "Receita",
       "addTransferIncome": "Adicionar receita de transferência",
       "addTransferIncomeTitle": "Adicionar receita de transferência",
+      "addCategory": "Adicionar categoria",
+      "addCategoryTitle": "Adicionar categoria",
       "outsideTransferIncome": "Transferências de contas fora deste orçamento",
       "outsideTransferIncomeHint": "Contado neste período porque o orçamento conta como receita as transferências recebidas de suas contas excluídas.",
       "expensesWithCount": "Despesas ({count})",
@@ -628,7 +645,9 @@
         "categoryRemoved": "Categoria removida do orçamento",
         "categoryRemoveFailed": "Falha ao remover a categoria",
         "transferIncomeAdded": "Receita de transferência adicionada",
-        "transferIncomeFailed": "Não foi possível adicionar a receita de transferência"
+        "transferIncomeFailed": "Não foi possível adicionar a receita de transferência",
+        "categoryAdded": "Categoria adicionada ao orçamento",
+        "categoryAddFailed": "Não foi possível adicionar a categoria"
       },
       "buckets": "Caixinhas",
       "unassignedBucket": "Sem atribuição"

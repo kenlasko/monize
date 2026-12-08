@@ -26,6 +26,14 @@ import {
 import { BudgetWizardTableHead, useWizardTableSort } from './BudgetWizardTableHead';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { transferCategoryIds, wizardDefaultGroup, wizardPlannedTotals } from './utils/wizard-totals';
+import {
+  foldCategory,
+  rollupsByParent,
+  unfoldCategory,
+  wizardCategoryRows,
+  type WizardCategoryRow,
+} from './utils/wizard-rollups';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 
 function BudgetAmountInput({
   categoryId,
@@ -139,40 +147,48 @@ export function BudgetWizardCategories({
     strategy,
     currencyCode,
     analysisSkipped,
+    foldedCategoryIds,
     defaultRolloverType,
   } = state;
   const showHistory = !analysisSkipped;
   const is503020 = strategy === 'FIFTY_THIRTY_TWENTY';
   const isBucket = strategy === 'BUCKET';
 
+  // The analysed categories with each folded parent as one row, its roll-up
+  // (docs/specs/budget-subcategory-rollup.md section 7).
+  const categoryRows = useMemo(
+    () => wizardCategoryRows(analysisResult, foldedCategoryIds),
+    [analysisResult, foldedCategoryIds],
+  );
+  const rollups = useMemo(() => rollupsByParent(analysisResult), [analysisResult]);
+
   const incomeCategories = useMemo(
-    () =>
-      analysisResult?.categories.filter((c) => c.isIncome) ?? [],
-    [analysisResult],
+    () => categoryRows.filter((c) => c.isIncome),
+    [categoryRows],
   );
 
   // A Transfer category's outgoing line is a transfer, listed with the
   // transfers and never with the expenses (docs/specs/transfer-categories.md
   // section 6.1).
   const transferCategoryIdSet = useMemo(
-    () => transferCategoryIds(analysisResult?.categories),
-    [analysisResult],
+    () => transferCategoryIds(categoryRows),
+    [categoryRows],
   );
 
   const expenseCategories = useMemo(
     () =>
-      analysisResult?.categories
+      categoryRows
         .filter((c) => !c.isIncome && !transferCategoryIdSet.has(c.categoryId))
-        .sort((a, b) => b.suggested - a.suggested) ?? [],
-    [analysisResult, transferCategoryIdSet],
+        .sort((a, b) => b.suggested - a.suggested),
+    [categoryRows, transferCategoryIdSet],
   );
 
   const transferTypeCategories = useMemo(
     () =>
-      analysisResult?.categories
+      categoryRows
         .filter((c) => !c.isIncome && transferCategoryIdSet.has(c.categoryId))
-        .sort((a, b) => b.suggested - a.suggested) ?? [],
-    [analysisResult, transferCategoryIdSet],
+        .sort((a, b) => b.suggested - a.suggested),
+    [categoryRows, transferCategoryIdSet],
   );
 
   const transferAnalysis = useMemo(
@@ -216,7 +232,7 @@ export function BudgetWizardCategories({
     if (!analysisResult) return;
 
     const updated = new Map(selectedCategories);
-    for (const cat of analysisResult.categories) {
+    for (const cat of categoryRows) {
       const existing = updated.get(cat.categoryId);
       if (!existing) continue;
 
@@ -293,9 +309,7 @@ export function BudgetWizardCategories({
   const handleToggleCategory = (categoryId: string, checked: boolean) => {
     const updated = new Map(selectedCategories);
     if (checked) {
-      const cat = analysisResult?.categories.find(
-        (c) => c.categoryId === categoryId,
-      );
+      const cat = categoryRows.find((c) => c.categoryId === categoryId);
       if (cat) {
         updated.set(categoryId, {
           categoryId: cat.categoryId,
@@ -303,12 +317,41 @@ export function BudgetWizardCategories({
           isIncome: cat.isIncome,
           rolloverType: defaultRolloverType,
           ...(is503020 && !cat.isIncome ? { categoryGroup: wizardDefaultGroup(cat) } : {}),
+          ...(cat.includesSubcategories ? { includeSubcategories: true } : {}),
         });
       }
     } else {
       updated.delete(categoryId);
     }
     updateState({ selectedCategories: updated });
+  };
+
+  // The line a fresh analysis selects for a row (`initCategoriesFromAnalysis`):
+  // none for an expense row with nothing suggested.
+  const freshLine = (cat: CategoryAnalysis): ApplyBudgetCategoryData | null =>
+    cat.suggested <= 0 && !cat.isIncome
+      ? null
+      : {
+          categoryId: cat.categoryId,
+          amount: cat.suggested,
+          isIncome: cat.isIncome,
+          rolloverType: defaultRolloverType,
+          ...(is503020 && !cat.isIncome ? { categoryGroup: wizardDefaultGroup(cat) } : {}),
+        };
+
+  const handleIncludeSubcategories = (parentId: string, include: boolean) => {
+    if (!analysisResult) return;
+    const folded = foldedCategoryIds ?? new Set<string>();
+    const next = include
+      ? foldCategory(analysisResult, folded, selectedCategories, parentId, (cat) => ({
+          categoryId: cat.categoryId,
+          amount: cat.suggested,
+          isIncome: cat.isIncome,
+          rolloverType: defaultRolloverType,
+          ...(is503020 && !cat.isIncome ? { categoryGroup: wizardDefaultGroup(cat) } : {}),
+        }))
+      : unfoldCategory(analysisResult, folded, selectedCategories, parentId, freshLine);
+    updateState(next);
   };
 
   const handleCategoryGroupChange = (categoryId: string, group: CategoryGroup) => {
@@ -498,9 +541,13 @@ export function BudgetWizardCategories({
     );
   };
 
-  const renderCategoryRow = (
-    cat: { categoryId: string; categoryName: string; isIncome: boolean; median: number; p25: number; p75: number; isFixed: boolean; monthlyAmounts: number[] },
-  ) => {
+  const renderCategoryRow = (cat: WizardCategoryRow) => {
+    // A row with a roll-up offers to include its subcategories; a row whose
+    // parent has one but no row of its own offers to join it.
+    const parentRollup =
+      cat.parentId && !categoryRows.some((r) => r.categoryId === cat.parentId)
+        ? rollups.get(cat.parentId)
+        : undefined;
     const isSelected = selectedCategories.has(cat.categoryId);
     const currentAmount = selectedCategories.get(cat.categoryId)?.amount ?? 0;
     const currentGroup = selectedCategories.get(cat.categoryId)?.categoryGroup ?? 'NEED';
@@ -531,6 +578,28 @@ export function BudgetWizardCategories({
                 </span>
               )}
             </label>
+            {(cat.includesSubcategories || rollups.has(cat.categoryId)) && (
+              <span className="flex flex-shrink-0 items-center gap-1">
+                <ToggleSwitch
+                  size="sm"
+                  checked={cat.includesSubcategories === true}
+                  label={t('wizardCategories.includeSubcategoriesOf', { name: cat.categoryName })}
+                  onChange={(next) => handleIncludeSubcategories(cat.categoryId, next)}
+                />
+                <span className="hidden sm:inline text-xs text-gray-500 dark:text-gray-400">
+                  {t('wizardCategories.includeSubcategories')}
+                </span>
+              </span>
+            )}
+            {parentRollup && (
+              <button
+                type="button"
+                onClick={() => handleIncludeSubcategories(parentRollup.categoryId, true)}
+                className="flex-shrink-0 text-xs text-blue-600 hover:underline dark:text-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+              >
+                {t('wizardCategories.combineInto', { name: parentRollup.categoryName })}
+              </button>
+            )}
             {is503020 && isSelected && !cat.isIncome && (
               <CategoryGroupPicker
                 value={currentGroup}

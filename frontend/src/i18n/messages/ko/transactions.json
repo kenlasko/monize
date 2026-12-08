@@ -36,6 +36,7 @@
     "income": "수입",
     "expense": "지출",
     "budgetThisMonth": "이번 달 예산",
+    "budgetThisMonthIncludedIn": "이번 달 예산, {name}에 집계",
     "budgetProgress": "{budgeted} 중 {spent}",
     "transactions": "거래",
     "averageAmount": "평균 금액",
@@ -202,7 +203,9 @@
       "viewInAccountTitle": "클릭하여 {name}에서 보기",
       "splitWithCount": "분할 ({count})",
       "overBudgetTitle": "예산 초과: {percent} 사용 ({spent} / {budgeted})",
-      "approachingLimitTitle": "한도 근접: {percent} 사용 ({remaining} 남음)"
+      "approachingLimitTitle": "한도 근접: {percent} 사용 ({remaining} 남음)",
+      "overBudgetTitleIn": "{name}: 예산 초과, {percent} 사용 ({spent} / {budgeted})",
+      "approachingLimitTitleIn": "{name}: 한도 근접, {percent} 사용 ({remaining} 남음)"
     },
     "itemNamePlural": "거래",
     "folio": {

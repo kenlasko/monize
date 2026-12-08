@@ -36,6 +36,7 @@
     "income": "Доход",
     "expense": "Расход",
     "budgetThisMonth": "Бюджет на этот месяц",
+    "budgetThisMonthIncludedIn": "Бюджет на этот месяц, учтено в {name}",
     "budgetProgress": "{spent} из {budgeted}",
     "transactions": "Проводки",
     "averageAmount": "Средняя сумма",
@@ -202,7 +203,9 @@
       "viewInAccountTitle": "Нажмите, чтобы открыть в {name}",
       "splitWithCount": "Разделённая ({count})",
       "overBudgetTitle": "Превышение бюджета: использовано {percent} ({spent} / {budgeted})",
-      "approachingLimitTitle": "Приближение к лимиту: использовано {percent} (осталось {remaining})"
+      "approachingLimitTitle": "Приближение к лимиту: использовано {percent} (осталось {remaining})",
+      "overBudgetTitleIn": "{name}: Превышение бюджета, использовано {percent} ({spent} / {budgeted})",
+      "approachingLimitTitleIn": "{name}: Приближение к лимиту, использовано {percent} (осталось {remaining})"
     },
     "itemNamePlural": "проводки",
     "folio": {

@@ -137,6 +137,75 @@ describe('BudgetCategoryForm', () => {
     });
   });
 
+  describe('include subcategories (issue #2910)', () => {
+    it('loads the line\'s switch and sends it changed', async () => {
+      const handleSave = vi.fn().mockResolvedValue(undefined);
+      render(
+        <BudgetCategoryForm
+          category={{ ...mockCategory, includeSubcategories: false }}
+          currencyCode="CAD"
+          onSave={handleSave}
+          onCancel={vi.fn()}
+        />,
+      );
+
+      const toggle = screen.getByRole('switch', { name: 'Include subcategories' });
+      expect(toggle).toHaveAttribute('aria-checked', 'false');
+      fireEvent.click(toggle);
+      fireEvent.click(screen.getByText('Save'));
+
+      await waitFor(() => {
+        expect(handleSave).toHaveBeenCalledWith(
+          expect.objectContaining({ includeSubcategories: true }),
+        );
+      });
+    });
+
+    it('sends back the loaded value on an unedited save', async () => {
+      const handleSave = vi.fn().mockResolvedValue(undefined);
+      render(
+        <BudgetCategoryForm
+          category={{ ...mockCategory, includeSubcategories: true }}
+          currencyCode="CAD"
+          onSave={handleSave}
+          onCancel={vi.fn()}
+        />,
+      );
+
+      fireEvent.click(screen.getByText('Save'));
+
+      await waitFor(() => {
+        expect(handleSave).toHaveBeenCalledWith(
+          expect.objectContaining({ includeSubcategories: true }),
+        );
+      });
+    });
+
+    it('is not offered on a transfer line, and not sent', async () => {
+      const handleSave = vi.fn().mockResolvedValue(undefined);
+      render(
+        <BudgetCategoryForm
+          category={{
+            ...mockCategory,
+            categoryId: null,
+            category: null,
+            isTransfer: true,
+            transferAccountId: 'acct-hisa',
+            transferAccount: { id: 'acct-hisa', name: 'HISA' } as BudgetCategory['transferAccount'],
+          }}
+          currencyCode="CAD"
+          onSave={handleSave}
+          onCancel={vi.fn()}
+        />,
+      );
+
+      expect(screen.queryByRole('switch', { name: 'Include subcategories' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByText('Save'));
+      await waitFor(() => expect(handleSave).toHaveBeenCalled());
+      expect(handleSave.mock.calls[0][0]).not.toHaveProperty('includeSubcategories');
+    });
+  });
+
   it('calls onCancel when cancel button is clicked', () => {
     const handleCancel = vi.fn();
     render(

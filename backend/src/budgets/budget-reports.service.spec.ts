@@ -146,6 +146,7 @@ describe("BudgetReportsService", () => {
     rolloverCap: null,
     flexGroup: "Essentials",
     bucketId: null,
+    includeSubcategories: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,
@@ -170,6 +171,7 @@ describe("BudgetReportsService", () => {
     rolloverCap: null,
     flexGroup: "Fun Money",
     bucketId: null,
+    includeSubcategories: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,
@@ -199,6 +201,7 @@ describe("BudgetReportsService", () => {
     rolloverCap: null,
     flexGroup: null,
     bucketId: null,
+    includeSubcategories: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,
@@ -2436,6 +2439,24 @@ describe("BudgetReportsService", () => {
       (
         service as unknown as { healthReports: { getHealthScore: jest.Mock } }
       ).healthReports.getHealthScore = jest.fn().mockResolvedValue(healthScore);
+    });
+
+    it("names the lines that include their subcategories (INV-BUDGET-004)", async () => {
+      budgetsService.getSummary.mockResolvedValue({
+        ...summary,
+        categoryBreakdown: summary.categoryBreakdown.map((c) =>
+          c.categoryId === "cat-3" ? { ...c, includeSubcategories: true } : c,
+        ),
+      });
+      const result = await service.getLlmBudgetStatus("user-1");
+      expect(result).toMatchObject({
+        categoriesIncludingSubcategories: ["Misc"],
+      });
+    });
+
+    it("leaves the list out when no line includes its subcategories", async () => {
+      const result = await service.getLlmBudgetStatus("user-1");
+      expect(result).not.toHaveProperty("categoriesIncludingSubcategories");
     });
 
     it("names the budget's currency on the live result", async () => {

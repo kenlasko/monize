@@ -156,6 +156,7 @@ describe("BudgetsService", () => {
     rolloverCap: null,
     flexGroup: null,
     bucketId: null,
+    includeSubcategories: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,
@@ -655,7 +656,9 @@ describe("BudgetsService", () => {
       expect(budgetsRepository.findOne).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: "budget-1", userId: "user-1" },
-          lock: { mode: "pessimistic_write" },
+          // Two adds still queue on it (NO KEY UPDATE conflicts with itself),
+          // while a close's foreign-key check (KEY SHARE) does not.
+          lock: { mode: "for_no_key_update" },
         }),
       );
       expect(accountsRepository.find).toHaveBeenCalledWith(
@@ -720,6 +723,7 @@ describe("BudgetsService", () => {
 
       expect(periodsRepository.findOne).toHaveBeenCalledWith({
         where: { budgetId: "budget-1", status: PeriodStatus.OPEN },
+        lock: { mode: "pessimistic_write" },
       });
       expect(periodCategoriesRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -802,6 +806,130 @@ describe("BudgetsService", () => {
         }),
       );
       expect(result.id).toBe("new-bc");
+      // The duplicate check is read under the budget row's lock, one a
+      // close's foreign-key check does not wait on (no deadlock).
+      expect(budgetsRepository.findOne).toHaveBeenCalledWith(
+        expect.objectContaining({ lock: { mode: "for_no_key_update" } }),
+      );
+    });
+
+    it("stores includeSubcategories, false when absent (issue #2910)", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      categoriesRepository.findOne.mockResolvedValue(mockCategory);
+      budgetCategoriesRepository.findOne.mockResolvedValue(null);
+      budgetCategoriesRepository.save.mockImplementation((d) => d);
+
+      await service.addCategory("user-1", "budget-1", {
+        categoryId: "cat-1",
+        amount: 300,
+        includeSubcategories: true,
+      });
+      await service.addCategory("user-1", "budget-1", {
+        categoryId: "cat-1",
+        amount: 300,
+      });
+
+      expect(budgetCategoriesRepository.create).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ includeSubcategories: true }),
+      );
+      expect(budgetCategoriesRepository.create).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ includeSubcategories: false }),
+      );
+    });
+
+    it("gives the line a row in the open period, so its close counts it", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      categoriesRepository.findOne.mockResolvedValue(mockCategory);
+      budgetCategoriesRepository.findOne.mockResolvedValue(null);
+      budgetCategoriesRepository.save.mockImplementation(async (d) => ({
+        ...d,
+        id: "new-bc",
+      }));
+      periodsRepository.findOne.mockResolvedValue({ id: "period-open" });
+
+      await service.addCategory("user-1", "budget-1", {
+        categoryId: "cat-1",
+        amount: 300,
+      });
+
+      expect(periodsRepository.findOne).toHaveBeenCalledWith({
+        where: { budgetId: "budget-1", status: PeriodStatus.OPEN },
+        lock: { mode: "pessimistic_write" },
+      });
+      expect(periodCategoriesRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          budgetPeriodId: "period-open",
+          budgetCategoryId: "new-bc",
+          categoryId: "cat-1",
+          budgetedAmount: 300,
+          effectiveBudget: 300,
+          rolloverIn: 0,
+          actualAmount: 0,
+        }),
+      );
+    });
+
+    it("writes the row into the period a close opened while it waited", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      categoriesRepository.findOne.mockResolvedValue(mockCategory);
+      budgetCategoriesRepository.findOne.mockResolvedValue(null);
+      budgetCategoriesRepository.save.mockImplementation(async (d) => ({
+        ...d,
+        id: "new-bc",
+      }));
+      // The locking read waited out a close: the period it found is CLOSED
+      // now, and its snapshot predates the next one. The second read sees it.
+      periodsRepository.findOne
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: "period-next" });
+
+      await service.addCategory("user-1", "budget-1", {
+        categoryId: "cat-1",
+        amount: 300,
+      });
+
+      expect(periodsRepository.findOne).toHaveBeenCalledTimes(2);
+      expect(periodCategoriesRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ budgetPeriodId: "period-next" }),
+      );
+    });
+
+    it("opens an income-linked budget's rolling expense line at zero, as a new period does", async () => {
+      budgetsRepository.findOne.mockResolvedValue({
+        ...mockBudget,
+        incomeLinked: true,
+      });
+      categoriesRepository.findOne.mockResolvedValue(mockCategory);
+      budgetCategoriesRepository.findOne.mockResolvedValue(null);
+      budgetCategoriesRepository.save.mockImplementation(async (d) => ({
+        ...d,
+        id: "new-bc",
+      }));
+      periodsRepository.findOne.mockResolvedValue({ id: "period-open" });
+
+      await service.addCategory("user-1", "budget-1", {
+        categoryId: "cat-1",
+        amount: 10,
+        rolloverType: RolloverType.MONTHLY,
+      });
+
+      expect(periodCategoriesRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ budgetedAmount: 0, effectiveBudget: 0 }),
+      );
+    });
+
+    it("throws NotFoundException for another person's budget, with nothing written", async () => {
+      budgetsRepository.findOne.mockResolvedValue(null);
+
+      await expect(
+        service.addCategory("user-1", "budget-1", {
+          categoryId: "cat-1",
+          amount: 100,
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(budgetCategoriesRepository.save).not.toHaveBeenCalled();
     });
 
     it("throws NotFoundException when category does not exist", async () => {
@@ -843,6 +971,45 @@ describe("BudgetsService", () => {
   });
 
   describe("updateCategory", () => {
+    it("sets includeSubcategories on a category line (issue #2910)", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      budgetCategoriesRepository.findOne.mockResolvedValue({
+        ...mockBudgetCategory,
+        includeSubcategories: false,
+      });
+      budgetCategoriesRepository.save.mockImplementation((data) => data);
+
+      const result = await service.updateCategory(
+        "user-1",
+        "budget-1",
+        "bc-1",
+        { includeSubcategories: true },
+      );
+
+      expect(result.includeSubcategories).toBe(true);
+    });
+
+    it("keeps includeSubcategories false on a transfer line", async () => {
+      budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
+      budgetCategoriesRepository.findOne.mockResolvedValue({
+        ...mockBudgetCategory,
+        categoryId: null,
+        transferAccountId: "acct-hisa",
+        isTransfer: true,
+        includeSubcategories: false,
+      });
+      budgetCategoriesRepository.save.mockImplementation((data) => data);
+
+      const result = await service.updateCategory(
+        "user-1",
+        "budget-1",
+        "bc-1",
+        { includeSubcategories: true },
+      );
+
+      expect(result.includeSubcategories).toBe(false);
+    });
+
     it("updates budget category fields", async () => {
       budgetsRepository.findOne.mockResolvedValue({ ...mockBudget });
       budgetCategoriesRepository.findOne.mockResolvedValue({
@@ -3661,6 +3828,89 @@ describe("BudgetsService", () => {
       expect(rent!.spent).toBe(900);
       expect(rent!.remaining).toBe(100);
       expect(rent!.percentUsed).toBe(90);
+    });
+
+    it("reports a subcategory's status from the line that includes it (INV-BUDGET-004)", async () => {
+      budgetsRepository.findOne.mockResolvedValue({
+        ...mockBudget,
+        categories: [
+          {
+            ...mockBudgetCategory,
+            id: "bc-gifts",
+            categoryId: "gifts",
+            amount: 300,
+            isIncome: false,
+            includeSubcategories: true,
+            category: { name: "Gifts and Donations" },
+          },
+          {
+            ...mockBudgetCategory,
+            id: "bc-birthdays",
+            categoryId: "birthdays",
+            amount: 150,
+            isIncome: false,
+            includeSubcategories: false,
+            category: { name: "Birthdays" },
+          },
+        ],
+      });
+      const tree = [
+        { id: "gifts", parentId: null },
+        { id: "charity", parentId: "gifts" },
+        { id: "birthdays", parentId: "gifts" },
+        { id: "other", parentId: null },
+      ];
+      const answer = async (sql: string) =>
+        sql.includes("FROM budgets")
+          ? [
+              {
+                currency_code: TEST_BUDGET_CURRENCY,
+                lined_category_ids: ["gifts", "birthdays"],
+                rollup_category_ids: ["gifts"],
+              },
+            ]
+          : sql.includes("FROM categories")
+            ? tree
+            : [];
+      (
+        transactionsRepository.manager as unknown as { query: jest.Mock }
+      ).query.mockImplementation(answer);
+      scopedManager.query.mockImplementation(answer);
+      transactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder({
+          getRawMany: jest
+            .fn()
+            .mockResolvedValue([
+              spendingRow("gifts", "-10"),
+              spendingRow("charity", "-50"),
+              spendingRow("birthdays", "-120"),
+            ]),
+        }),
+      );
+      splitsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder({ getRawMany: jest.fn().mockResolvedValue([]) }),
+      );
+
+      const result = await service.getCategoryBudgetStatus("user-1", [
+        "charity",
+        "birthdays",
+        "other",
+      ]);
+
+      // Charity has no line: it reads the Gifts line, which holds its rows.
+      expect(result.get("charity")).toMatchObject({
+        budgeted: 300,
+        spent: 60,
+        lineCategoryId: "gifts",
+        lineCategoryName: "Gifts and Donations",
+      });
+      // Birthdays has its own line, which keeps its rows.
+      expect(result.get("birthdays")).toMatchObject({
+        budgeted: 150,
+        spent: 120,
+        lineCategoryId: "birthdays",
+      });
+      expect(result.has("other")).toBe(false);
     });
 
     it("excludes income categories from the result", async () => {

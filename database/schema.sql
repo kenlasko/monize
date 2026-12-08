@@ -2635,7 +2635,10 @@ CREATE TABLE budget_categories (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     -- The bucket a non-income line belongs to; deleting the bucket unassigns it.
-    bucket_id UUID REFERENCES budget_buckets(id) ON DELETE SET NULL
+    bucket_id UUID REFERENCES budget_buckets(id) ON DELETE SET NULL,
+    -- A category line that also counts the rows of every descendant category
+    -- no closer line covers (docs/specs/budget-subcategory-rollup.md).
+    include_subcategories BOOLEAN NOT NULL DEFAULT false
 );
 
 CREATE INDEX idx_budget_categories_budget ON budget_categories(budget_id);

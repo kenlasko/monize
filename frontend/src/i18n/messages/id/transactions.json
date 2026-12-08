@@ -36,6 +36,7 @@
     "income": "Pemasukan",
     "expense": "Pengeluaran",
     "budgetThisMonth": "Anggaran Bulan Ini",
+    "budgetThisMonthIncludedIn": "Anggaran Bulan Ini, dihitung di {name}",
     "budgetProgress": "{spent} dari {budgeted}",
     "transactions": "Transaksi",
     "averageAmount": "Jumlah Rata-rata",
@@ -202,7 +203,9 @@
       "viewInAccountTitle": "Klik untuk melihat di {name}",
       "splitWithCount": "Terbagi ({count})",
       "overBudgetTitle": "Melebihi anggaran: {percent} terpakai ({spent} / {budgeted})",
-      "approachingLimitTitle": "Mendekati batas: {percent} terpakai ({remaining} tersisa)"
+      "approachingLimitTitle": "Mendekati batas: {percent} terpakai ({remaining} tersisa)",
+      "overBudgetTitleIn": "{name}: Melebihi anggaran, {percent} terpakai ({spent} / {budgeted})",
+      "approachingLimitTitleIn": "{name}: Mendekati batas, {percent} terpakai ({remaining} tersisa)"
     },
     "itemNamePlural": "transaksi",
     "folio": {

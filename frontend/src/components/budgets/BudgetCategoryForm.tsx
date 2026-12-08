@@ -13,6 +13,7 @@ import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { Select } from '@/components/ui/Select';
 import { getCurrencySymbol } from '@/lib/format';
 import { budgetLineName } from './utils/budget-line-name';
+import { IncludeSubcategoriesToggle } from './IncludeSubcategoriesToggle';
 import type {
   BudgetBucket,
   BudgetCategory,
@@ -34,6 +35,7 @@ const buildBudgetCategoryFormSchema = (t: (key: string) => string) => z.object({
   notes: z.string().max(1000).optional().or(z.literal('')),
   // '' is unassigned.
   bucketId: z.string(),
+  includeSubcategories: z.boolean(),
 });
 
 type BudgetCategoryFormData = z.infer<ReturnType<typeof buildBudgetCategoryFormSchema>>;
@@ -85,12 +87,15 @@ export function BudgetCategoryForm({
       alertCriticalPercent: String(category.alertCriticalPercent),
       notes: category.notes ?? '',
       bucketId: category.bucketId ?? '',
+      includeSubcategories: category.includeSubcategories ?? false,
     },
   });
 
   const isTransferIncome = category.isTransfer && category.isIncome;
   // An income line cannot belong to a bucket (design decision 7).
   const showBucketSelect = strategy === 'BUCKET' && !category.isIncome;
+  // Only a category line has subcategories to include; a transfer line has none.
+  const showIncludeSubcategories = category.categoryId !== null && !category.isTransfer;
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const watchedRolloverType = watch('rolloverType');
@@ -106,6 +111,7 @@ export function BudgetCategoryForm({
       alertCriticalPercent: parseInt(formData.alertCriticalPercent) || 95,
       notes: formData.notes || null,
       ...(showBucketSelect ? { bucketId: formData.bucketId || null } : {}),
+      ...(showIncludeSubcategories ? { includeSubcategories: formData.includeSubcategories } : {}),
     };
 
     await onSave(data);
@@ -139,6 +145,14 @@ export function BudgetCategoryForm({
           />
         )}
       />
+
+      {showIncludeSubcategories && (
+        <Controller
+          name="includeSubcategories"
+          control={control}
+          render={({ field }) => <IncludeSubcategoriesToggle checked={field.value} onChange={field.onChange} />}
+        />
+      )}
 
       <div>
         <div className="flex items-center mb-1">

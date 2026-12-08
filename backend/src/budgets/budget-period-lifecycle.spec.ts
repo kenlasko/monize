@@ -84,6 +84,7 @@ describe("Budget Period Lifecycle Integration", () => {
     rolloverCap: 200,
     flexGroup: null,
     bucketId: null,
+    includeSubcategories: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,

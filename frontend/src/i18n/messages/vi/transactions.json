@@ -36,6 +36,7 @@
     "income": "Thu nhập",
     "expense": "Chi tiêu",
     "budgetThisMonth": "Ngân sách tháng này",
+    "budgetThisMonthIncludedIn": "Ngân sách tháng này, tính trong {name}",
     "budgetProgress": "{spent} trên {budgeted}",
     "transactions": "Giao tác",
     "averageAmount": "Số tiền trung bình",
@@ -202,7 +203,9 @@
       "viewInAccountTitle": "Nhấp để xem trong {name}",
       "splitWithCount": "Chia tách ({count})",
       "overBudgetTitle": "Vượt ngân sách: đã dùng {percent} ({spent} / {budgeted})",
-      "approachingLimitTitle": "Sắp đạt giới hạn: đã dùng {percent} (còn lại {remaining})"
+      "approachingLimitTitle": "Sắp đạt giới hạn: đã dùng {percent} (còn lại {remaining})",
+      "overBudgetTitleIn": "{name}: Vượt ngân sách, đã dùng {percent} ({spent} / {budgeted})",
+      "approachingLimitTitleIn": "{name}: Sắp đạt giới hạn, đã dùng {percent} (còn lại {remaining})"
     },
     "itemNamePlural": "giao tác",
     "folio": {
