@@ -1,21 +1,5 @@
 import type { ParsedSearch } from "./transaction-search-query.util";
-import { parseTransactionSearch } from "./transaction-search-query.util";
-
-/**
- * Whether a register search narrows its rows at all: a search holding only
- * empty terms (`ref:`) adds no condition. Takes the raw string as the bulk
- * and analytics paths carry it, or the parsed terms as the listing does
- * (`searchNarrows` in apply-transaction-search.ts reads parsed terms only).
- */
-export function registerSearchNarrows(
-  search: string | ParsedSearch | undefined,
-): boolean {
-  if (search === undefined) return false;
-  if (typeof search === "string" && !search.trim()) return false;
-  const parsed =
-    typeof search === "string" ? parseTransactionSearch(search) : search;
-  return parsed.terms.some((term) => term.ignored !== "empty");
-}
+import { registerSearchNarrows } from "./transaction-search-query.util";
 
 /**
  * Whether the register draws a split by its matching lines rather than its

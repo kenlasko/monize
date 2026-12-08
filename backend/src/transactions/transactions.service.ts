@@ -164,7 +164,10 @@ import {
   searchInterpretation,
   searchNarrows,
 } from "./apply-transaction-search";
-import { ParsedSearch } from "./transaction-search-query.util";
+import {
+  ParsedSearch,
+  registerSearchNarrows,
+} from "./transaction-search-query.util";
 import {
   parseTagKeyFilter,
   tagFilterExistsSql,
@@ -224,10 +227,7 @@ import {
   type FxEntry,
   type FxEntryInput,
 } from "../common/fx-entry.util";
-import {
-  registerRangeReadsLines,
-  registerSearchNarrows,
-} from "./register-range.util";
+import { registerRangeReadsLines } from "./register-range.util";
 
 export interface CreateTransactionOptions {
   createPayeeIfMissing?: boolean;

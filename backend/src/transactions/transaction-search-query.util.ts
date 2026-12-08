@@ -605,6 +605,22 @@ export function parseInvestmentSearch(
 }
 
 /**
+ * Whether a register search narrows its rows at all: a search holding only
+ * empty terms (`ref:`) adds no condition. Takes the raw string as the bulk
+ * and analytics paths carry it, or the parsed terms as the listing does
+ * (`searchNarrows` in apply-transaction-search.ts reads parsed terms only).
+ */
+export function registerSearchNarrows(
+  search: string | ParsedSearch | undefined,
+): boolean {
+  if (search === undefined) return false;
+  if (typeof search === "string" && !search.trim()) return false;
+  const parsed =
+    typeof search === "string" ? parseTransactionSearch(search) : search;
+  return parsed.terms.some((term) => term.ignored !== "empty");
+}
+
+/**
  * Whether a register search lists only transfers: it holds an `is:transfer`
  * term, and terms are AND-ed, so every split it lists is listed by its
  * transfer line alone (INV-REPORT-006). A bulk recategorization through such

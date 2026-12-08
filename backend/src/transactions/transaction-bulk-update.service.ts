@@ -42,11 +42,11 @@ import {
 import { getAllCategoryIdsWithChildren } from "../common/category-tree.util";
 import { todayYMD } from "../common/date-utils";
 import { applyTransactionSearch } from "./apply-transaction-search";
-import { searchSelectsTransfersOnly } from "./transaction-search-query.util";
 import {
-  registerRangeReadsLines,
   registerSearchNarrows,
-} from "./register-range.util";
+  searchSelectsTransfersOnly,
+} from "./transaction-search-query.util";
+import { registerRangeReadsLines } from "./register-range.util";
 import { applyRegisterRowNarrowing } from "./register-row-narrowing";
 import { parseTagKeyFilter } from "./tag-key-filter.util";
 import { normalizeCurrencyCodes } from "../common/query-param-utils";
