@@ -30,19 +30,18 @@ describe('UI style palettes', () => {
 });
 
 describe('paletteAfterStyleChange', () => {
-  it('keeps a palette the style offers', () => {
-    expect(paletteAfterStyleChange('pebble', 'nord')).toBe('nord');
-    expect(paletteAfterStyleChange('folio', 'highcontrast')).toBe('highcontrast');
+  it('opens each style on its companion, whatever the route (#2928)', () => {
+    expect(paletteAfterStyleChange('pebble', 'default')).toBe('studio');
+    expect(paletteAfterStyleChange('pebble', 'nord')).toBe('studio');
+    expect(paletteAfterStyleChange('folio', 'studio')).toBe('ledger');
+    expect(paletteAfterStyleChange('standard', 'studio')).toBe('default');
+    expect(paletteAfterStyleChange('standard', 'ledger')).toBe('default');
   });
 
-  it('moves to the companion otherwise', () => {
-    expect(paletteAfterStyleChange('folio', 'nord')).toBe('ledger');
-    expect(paletteAfterStyleChange('pebble', 'latte')).toBe('studio');
-  });
-
-  it('never changes the palette for Standard', () => {
-    for (const palette of COLOR_THEMES) {
-      expect(paletteAfterStyleChange('standard', palette)).toBe(palette);
+  it('keeps an accessibility palette under every style', () => {
+    for (const style of ['standard', 'folio', 'pebble'] as const) {
+      expect(paletteAfterStyleChange(style, 'highcontrast')).toBe('highcontrast');
+      expect(paletteAfterStyleChange(style, 'colorblind')).toBe('colorblind');
     }
   });
 });
