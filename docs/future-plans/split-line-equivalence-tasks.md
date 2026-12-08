@@ -22,7 +22,9 @@ Spec: [`docs/specs/split-line-equivalence.md`](../specs/split-line-equivalence.m
   the same, by the line's parent account.
 - [x] Restate "reads the outgoing leg at 90 EUR" to 180; add the whole-vs-split
   parity case.
-- [ ] Follow-up: the breakdown's whole-row transfer branch has no investment
+- [x] Follow-up (done in issue #2925: both branches share the Sankey's
+  investment scope, `INVESTMENT_EXCLUSION_NO_SPLITS` on the whole-row branch):
+  the breakdown's whole-row transfer branch had no investment
   exclusion while its line branch must carry it (`investment-filter.guard.spec.ts`),
   so a transfer line on an investment-linked parent or in a brokerage sleeve is
   dropped while its counterpart counts. Import writes whole transfer rows in
@@ -46,6 +48,12 @@ Spec: [`docs/specs/split-line-equivalence.md`](../specs/split-line-equivalence.m
   `is:transfer` search rewrites none of the split's category lines
   (`resolveCategoryRestriction`, `docs/specs/split-bulk-update.md` truth
   table A; issue #2917).
+- [x] Issue #2925: a recategorization through the uncategorized pseudo-id
+  rewrites only the uncategorized lines (with any real category's, in the
+  range), a tag filter or a search only the lines it drew, and an amount
+  range beside any search compares the matched line in the listing, its sum,
+  the filtered totals, the export and the select-all
+  (`registerRangeReadsLines`, `resolveLineRestriction`).
 - [x] Follow-ups found in review (issue #2917): the `is:transfer` search term
   matches a split's transfer line at split grain; `amountFrom` / `amountTo`
   compare the shown line's amount under a category, transfer, tag or
@@ -61,8 +69,9 @@ Spec: [`docs/specs/split-line-equivalence.md`](../specs/split-line-equivalence.m
 - [x] `getTransactionBreakdownByTagKey` counted a row twice when two of its
   tags gave one value (`scope:home`, `Scope: home`); one tag per value joins
   now (issue #2917).
-- [ ] Follow-up, not fixed: the tag-key breakdown still attributes a row by its
-  parent's tags only, so a split line's own tags are not read.
+- [x] Follow-up (issue #2925): the tag-key breakdown attributed a row by its
+  parent's tags only; a posting now carries its row's tags and a line's own,
+  once per distinct value.
 - [x] Left on joins on purpose: the register list (`findAll`),
   `buildFilteredIdsSubquery` and the bulk-update selector pick or hydrate rows
   and never sum over the join, so a repeated row changes no figure; an

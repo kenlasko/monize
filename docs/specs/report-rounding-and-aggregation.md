@@ -288,10 +288,13 @@ the wire; stage 2 removes the one-cent double rounding.
   month and grand totals: read at two, three 2.50496 fees would total 7.50
   where they come to 7.51 (stage 3 moves those totals to the server).
 - **Residuals.** A budget line's actual is a four-place reading
-  (`CategorySpending`, INV-REPORT-005's known gap), so a budget figure is the
-  two-place reading of a four-place one, as the screen read it before. The
-  Monthly Comparison's investment figures come from
-  `PortfolioPeriodResultService` at four places and are read at two. A
+  (`CategorySpending`), so a line's own figure is the two-place reading of a
+  four-place one, as the screen read it before; every figure over several
+  lines, a bucket's spent included since issue #2925, folds their aggregates.
+  The Monthly Comparison's investment figures were read at two places from
+  `PortfolioPeriodResultService`'s four-place figures until issue #2925, which
+  reads each once from the daily fold's readings and the flow aggregates
+  (`reportPlaces`). A
   holding's own figures in the portfolio summary (its value, cost and gain in
   the security's currency) are left as they were, and the Portfolio Value
   report's intraday (1D) view sums four-place contributions per bar. An
