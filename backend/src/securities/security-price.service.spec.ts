@@ -1,4 +1,5 @@
 import { Logger, NotFoundException } from "@nestjs/common";
+import { In } from "typeorm";
 import {
   SecurityPriceService,
   settlePendingPriceWrites,
@@ -1444,6 +1445,54 @@ describe("SecurityPriceService", () => {
       const result = await service.backfillHistoricalPrices();
 
       expect(result.totalSecurities).toBe(0);
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    // #2931: an import backfills only the securities it named, and still
+    // reaches back to their first trade, which a one-year backfill would not.
+    it("scoped to securities, fetches only those and keeps the history back to their first trade", async () => {
+      securitiesRepository.find.mockResolvedValue([mockSecurity]);
+      dataSourceMock.query.mockResolvedValueOnce([
+        { security_id: "sec-1", earliest: "2015-03-02" },
+      ]);
+      const historicalData = makeYahooHistoricalResponse({
+        timestamps: [1748700000, 1748800000],
+        closes: [193.0, 194.0],
+      });
+      global.fetch = jest
+        .fn()
+        .mockResolvedValue(
+          createMockFetchResponse(historicalData),
+        ) as jest.Mock;
+      dataSourceMock.query.mockResolvedValue(undefined);
+
+      const result = await service.backfillHistoricalPrices(undefined, {
+        securityIds: new Set(["sec-1"]),
+      });
+
+      const [where] = securitiesRepository.find.mock.calls[0];
+      expect(where).toEqual({ where: { id: In(["sec-1"]) } });
+      const [earliestSql, earliestParams] = dataSourceMock.query.mock.calls[0];
+      expect(earliestSql).toContain("security_id = ANY($1)");
+      expect(earliestParams).toEqual([["sec-1"]]);
+      expect(result.totalSecurities).toBe(1);
+      const urls = (global.fetch as jest.Mock).mock.calls.map((c) =>
+        String(c[0]),
+      );
+      expect(urls.some((u) => u.includes("range=1y"))).toBe(true);
+      expect(urls.some((u) => u.includes("range=max"))).toBe(true);
+    });
+
+    it("scoped to no securities, reads and fetches nothing", async () => {
+      global.fetch = jest.fn() as jest.Mock;
+
+      const result = await service.backfillHistoricalPrices(undefined, {
+        securityIds: new Set(),
+      });
+
+      expect(result.totalSecurities).toBe(0);
+      expect(securitiesRepository.find).not.toHaveBeenCalled();
+      expect(dataSourceMock.query).not.toHaveBeenCalled();
       expect(global.fetch).not.toHaveBeenCalled();
     });
 
