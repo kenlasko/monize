@@ -405,10 +405,10 @@
         "waitIfLineHint": "Een e-mail met een van deze regels wordt vastgehouden en later opnieuw gelezen, zoals een gedeeltelijke uitvoering."
       },
       "fieldsHeading": "De transactie",
-      "fieldsHelp": "Het transactietype, de ticker en een totaal of een prijs zijn verplicht, en ook het aantal aandelen behalve bij een contant dividend. Het type wordt uit de tekst gelezen: Dividend of Distribution is een contant dividend, Reinvest of DRIP een herbelegd dividend, anders Buy of Sell. Elk veld neemt patronen, één per regel, op volgorde geprobeerd.",
+      "fieldsHelp": "Het transactietype, het waardepapier en een totaal of een prijs zijn verplicht, en ook het aantal aandelen behalve bij een contant dividend. Het type wordt uit de tekst gelezen: Dividend of Distribution is een contant dividend, Reinvest of DRIP een herbelegd dividend, anders Buy of Sell. Elk veld neemt patronen, één per regel, op volgorde geprobeerd.",
       "fields": {
         "tradeAction": "Patronen voor het transactietype",
-        "tradeSymbol": "Patronen voor de ticker",
+        "tradeSymbol": "Patronen voor het waardepapier",
         "tradeQuantity": "Patronen voor het aantal aandelen",
         "tradeTotal": "Patronen voor het transactietotaal",
         "tradePrice": "Patronen voor de prijs per aandeel",
@@ -420,7 +420,7 @@
       "amountsHelp": "Het totaal is het uitgevoerde bedrag, bij een aankoop of een herbelegd dividend inclusief commissie; bij een contant dividend is het het uitbetaalde bedrag. De prijs (bij een dividend het bedrag per aandeel) is een controle en geeft met het aantal aandelen het totaal als de e-mail er geen noemt. Een bedrag dat zijn valuta noemt (US$, C$, USD, €) bepaalt ook de valuta van de transactie.",
       "rulesHeading": "Rekeningregels",
       "rulesHelp": "Op welke rekening de transactie wordt geboekt. De regels worden op volgorde geprobeerd op de rekeningtekst die de rekeningpatronen lezen, en de eerste die van toepassing is wint; {star} is willekeurige tekst. Een regel met een valuta geldt alleen voor een transactie in die valuta, dus twee rekeningen die de broker hetzelfde schrijft, zoals een RRSP in CAD en een in USD die allebei als RRSP verschijnen, zijn twee regels met dezelfde tekst en verschillende valuta. Als de e-mail geen rekeningtekst toont, kan alleen een regel met de tekst {star} gelden. De standaardrekening neemt de rest.",
-      "currencyOrder": "De valuta van de transactie komt, op volgorde: uit het bedrag zelf als het er een noemt (US$, C$, USD, €), dan uit de eerste valutamarkering hieronder die bij een regel van de e-mail past, dan uit de valuta van je effect voor de ticker. Een regel met een valuta gokt nooit: als geen van de drie de valuta noemt, wacht de e-mail op jou in plaats van op een van de rekeningen te worden geboekt.",
+      "currencyOrder": "De valuta van de transactie komt, op volgorde: uit het bedrag zelf als het er een noemt (US$, C$, USD, €), dan uit de eerste valutamarkering hieronder die bij een regel van de e-mail past, dan uit de valuta van je waardepapier. Een regel met een valuta gokt nooit: als geen van de drie de valuta noemt, wacht de e-mail op jou in plaats van op een van de rekeningen te worden geboekt.",
       "ruleMatchLabel": "Rekeningtekst van regel {rule}",
       "ruleMatchPlaceholder": "Rekeningtekst, zoals RRSP",
       "ruleCurrencyLabel": "Valuta van regel {rule}",
@@ -477,6 +477,7 @@
       "viewText": "Tekst",
       "reading": "De e-mail wordt opnieuw gelezen...",
       "upToDate": "Up-to-date",
+      "upToDateUnfinished": "Up-to-date. Delen van het profiel die nog niet af zijn, worden niet gemarkeerd.",
       "legend": {
         "label": "Wat het profiel las. Kies er een om het in de e-mail te vinden.",
         "items": "{count, plural, one {# artikel} other {# artikelen}}",
@@ -493,6 +494,11 @@
       "noLines": "Deze e-mail heeft geen regels om te lezen.",
       "noHtmlLines": "Dit profiel leest het HTML-deel en deze e-mail heeft er geen.",
       "linesLabel": "De regels die het profiel leest, genummerd"
+    },
+    "invalidDialog": {
+      "title": "Dit profiel kan nog niet worden opgeslagen",
+      "body": "Iets wat het profiel nodig heeft, ontbreekt of is niet geldig. Het staat onder het formulier. Wat de afgeronde delen lezen, blijft gemarkeerd in de e-mail.",
+      "show": "Tonen wat er moet worden opgelost"
     }
   },
   "problems": {
@@ -557,7 +563,7 @@
       "aiCategories": "AI-categorieën",
       "trade": "Het transactiedeel",
       "tradeAction": "Patronen voor het transactietype",
-      "tradeSymbol": "Patronen voor de ticker",
+      "tradeSymbol": "Patronen voor het waardepapier",
       "tradeQuantity": "Patronen voor het aantal aandelen",
       "tradeTotal": "Patronen voor het transactietotaal",
       "tradePrice": "Patronen voor de prijs per aandeel",
@@ -675,7 +681,7 @@
         "reference": "Referentie",
         "linkKey": "Koppelsleutel",
         "action": "Transactietype",
-        "symbol": "Ticker",
+        "symbol": "Waardepapier",
         "quantity": "Aandelen",
         "price": "Prijs",
         "commission": "Commissie",
@@ -1054,7 +1060,7 @@
       "schema_org": "Er was geen profiel nodig: de bestelling is gelezen uit de gestructureerde gegevens (schema.org) in de e-mail.",
       "item_amount_missing": "Een artikel heeft geen bedrag en de e-mail heeft geen enkel totaal om het te geven.",
       "trade_no_action": "Het profiel vond geen aankoop, verkoop, dividend of herbelegging in deze e-mail.",
-      "trade_no_symbol": "Het profiel vond geen beurssymbool in deze e-mail.",
+      "trade_no_symbol": "Het profiel vond geen waardepapier in deze e-mail.",
       "trade_no_quantity": "Het profiel vond geen aantal aandelen in deze e-mail, dat een aankoop, een verkoop of een herbelegd dividend nodig heeft.",
       "trade_no_amount": "Het profiel vond in deze e-mail geen totaal en geen prijs.",
       "trade_no_account": "Het profiel kon niet bepalen voor welke rekening deze transactie is.",
@@ -1126,7 +1132,7 @@
     "tradeTransactionSummary": "{action, select, BUY {Gekocht: {quantity} {symbol} voor {total} op {date}.} SELL {Verkocht: {quantity} {symbol} voor {total} op {date}.} DIVIDEND {Dividend van {symbol}: {total} op {date}.} REINVEST {Dividend herbelegd in {quantity} {symbol} voor {total} op {date}.} other {{quantity} {symbol} voor {total} op {date}.}}",
     "noTradeTransaction": "Nog geen: de transactie wordt geboekt wanneer je het voorstel goedkeurt, of gekoppeld aan een transactie die al in je administratie staat.",
     "candidateShares": "{quantity} aandelen",
-    "tradeNoCandidates": "Geen beleggingstransactie van deze rekening, transactietype en ticker binnen een week van de transactiedag is vrij om te koppelen. Heb je de transactie zelf ingevoerd, controleer dan de rekening en de datum; keur anders het voorstel goed in de beoordelingsinbox.",
+    "tradeNoCandidates": "Geen beleggingstransactie van deze rekening, transactietype en waardepapier binnen een week van de transactiedag is vrij om te koppelen. Heb je de transactie zelf ingevoerd, controleer dan de rekening en de datum; keur anders het voorstel goed in de beoordelingsinbox.",
     "aiTradeHeading": "Transactie die de AI-agent voorstelt",
     "aiTradeReader": "Geen: de AI-agent leest het als een transactie",
     "noAiTradeTransaction": "Nog geen: de transactie wordt geboekt zodra je het voorstel van de AI-agent goedkeurt.",
@@ -1210,7 +1216,7 @@
   "recognize": {
     "title": "Herkennen met AI",
     "tradeTitle": "Herken als transactie met AI",
-    "tradeMessage": "De AI leest deze e-mail als handelsbevestiging van een broker en stelt de beleggingstransactie voor die erin staat (rekening, aankoop, verkoop, contant dividend of herbelegd dividend, symbool, aandelen en totaal). Er wordt niets opgeslagen tot je het goedkeurt.",
+    "tradeMessage": "De AI leest deze e-mail als handelsbevestiging van een broker en stelt de beleggingstransactie voor die erin staat (rekening, aankoop, verkoop, contant dividend of herbelegd dividend, waardepapier, aandelen en totaal). Er wordt niets opgeslagen tot je het goedkeurt.",
     "tradeConfirm": "Herken als transactie",
     "transactionSummary": "{date}, {amount}, {payee}",
     "noPayee": "geen begunstigde",
@@ -1505,7 +1511,7 @@
     "aiWaiting": "De AI-agent heeft de transactie nog niet voorgesteld. Het voorstel verschijnt hier en in de beoordelingsinbox.",
     "aiBooked": "Geboekt op basis van het voorstel van de AI-agent: zie de transactie hierboven.",
     "aiNoProposal": "Er wacht geen voorstel van de AI-agent voor deze e-mail.",
-    "currencyFrom": "Valuta: {currency}, {source, select, amount {genoemd door het bedrag} marker {uit een valutamarkering van het profiel} other {uit je effect voor de ticker}}",
+    "currencyFrom": "Valuta: {currency}, {source, select, amount {genoemd door het bedrag} marker {uit een valutamarkering van het profiel} other {uit je waardepapier}}",
     "bookTo": "Geboekt op: {account}",
     "bookToNotTradable": "Geboekt op {account}, dat geen open effectenrekening is, dus de transactie kan daar niet worden geboekt.",
     "bookToUnknown": "Geboekt op een rekening die niet in je lijst staat, dus de transactie kan daar niet worden geboekt."

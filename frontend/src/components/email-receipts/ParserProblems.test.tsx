@@ -203,7 +203,7 @@ describe('ParserProblems', () => {
     );
     const text = screen.getAllByRole('listitem').map((item) => item.textContent ?? '');
     expect(text).toEqual([
-      'Ticker patterns: must not be empty',
+      'Security patterns: must not be empty',
       'Share count patterns, line 2: is missing a capture this field needs',
       'Trade date patterns, entry 1, label: is too long (at most 200 characters)',
       'Trade total patterns: needs total or price patterns (at least one of the two)',

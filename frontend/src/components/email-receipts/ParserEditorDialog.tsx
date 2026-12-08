@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { ParserCategoryFields } from '@/components/email-receipts/ParserCategoryFields';
+import { ParserInvalidDialog } from '@/components/email-receipts/ParserInvalidDialog';
 import { ParserLivePreview } from '@/components/email-receipts/ParserLivePreview';
 import { ParserMatchFields } from '@/components/email-receipts/ParserMatchFields';
 import { ParserPatternFields, PatternArea } from '@/components/email-receipts/ParserPatternFields';
@@ -238,6 +239,9 @@ function ParserEditorForm({
   const [attempted, setAttempted] = useState(false);
   // The fields a DTO refusal named, until the next save.
   const [serverFields, setServerFields] = useState<ProfileFieldProblem[]>([]);
+  // Save found the profile invalid: a popup says so, then the field (or the list of problems) is brought into view.
+  const [invalidNotice, setInvalidNotice] = useState<{ field: ProfileField | null } | null>(null);
+  const afterNoticeRef = useRef<{ field: ProfileField | null } | null>(null);
   const saveErrorRef = useRef<HTMLDivElement>(null);
   // The email the profile is tried on: the preview shows it and the Test panel tests it.
   const { receipts: newest, loadFailed: receiptsFailed } = useStoredReceiptChoices();
@@ -336,6 +340,20 @@ function ParserEditorForm({
     dirtyRef.current = dirty;
   }, [dirty, dirtyRef]);
 
+  // The popup closed: go to the field, or to the list of problems. In an effect, so it runs after the
+  // popup's own cleanup has given the focus back to Save.
+  useEffect(() => {
+    const target = afterNoticeRef.current;
+    if (invalidNotice !== null || target === null) return;
+    afterNoticeRef.current = null;
+    if (target.field !== null) {
+      goToField(target.field);
+      return;
+    }
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    saveErrorRef.current?.scrollIntoView?.({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+  }, [invalidNotice]);
+
   // A refusal from the server is shown under the form, which may be out of view: bring it in.
   useEffect(() => {
     if (saveError === null && !conflict) return;
@@ -361,7 +379,7 @@ function ParserEditorForm({
     const problems = check();
     if (problems.length > 0 || definition === null) {
       setSaveError(null);
-      if (problems.length > 0) goToField(problems[0].field);
+      setInvalidNotice({ field: problems[0]?.field ?? null });
       return;
     }
     const payload = buildParserPayload(form, definition);
@@ -380,9 +398,11 @@ function ParserEditorForm({
       } else {
         const message = getErrorMessage(error, t('saveFailed'));
         const named = serverFieldProblems(message);
-        setSaveError({ message, problems: parseValidationProblems(message) });
+        const problems = parseValidationProblems(message);
+        setSaveError({ message, problems });
         setServerFields(named);
-        if (named.length > 0) goToField(named[0].field);
+        // A profile the server found invalid is said in a popup first; any other failure is only said under the form.
+        if (named.length > 0 || problems.length > 0) setInvalidNotice({ field: named[0]?.field ?? null });
       }
     } finally {
       setIsSaving(false);
@@ -652,6 +672,14 @@ function ParserEditorForm({
         </div>
       )}
       </div>
+
+      <ParserInvalidDialog
+        isOpen={invalidNotice !== null}
+        onClose={() => {
+          afterNoticeRef.current = invalidNotice;
+          setInvalidNotice(null);
+        }}
+      />
 
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 pt-4 dark:border-gray-700">
         <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>

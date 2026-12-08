@@ -875,12 +875,72 @@ describe("EmailReceiptParsersService.test", () => {
       });
     });
 
-    it("refuses a definition the validator refuses, before any read", async () => {
+    it("refuses a definition with nothing readable left, before any read", async () => {
       const { service, receiptRepo } = setup();
       await expect(
-        service.read(USER, testDto({ definition: { version: 2, total: "x" } })),
+        service.read(USER, testDto({ definition: { version: 1, total: [] } })),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(receiptRepo.findOne).not.toHaveBeenCalled();
+    });
+
+    it("reads the finished parts of a profile still being written and names what it set aside", async () => {
+      const { service, receiptRepo } = setup();
+      receiptRepo.findOne.mockResolvedValue(receipt);
+      const draft = {
+        version: 2,
+        orderId: ["Order number: {orderid}"],
+        total: ["Order total"],
+      };
+
+      const read = await service.read(USER, testDto({ definition: draft }));
+
+      expect(read.parsed.orderId).toBe("ABCD1234");
+      expect(read.trace.orderId?.value).toEqual({
+        line: 1,
+        start: 14,
+        end: 22,
+      });
+      expect(read.trace.total ?? null).toBeNull();
+      expect(read.setAside).toEqual([
+        { path: "total[0]", code: "capture_missing" },
+      ]);
+      // A test (and a save) of the same draft is still refused whole.
+      await expect(
+        service.test(USER, testDto({ definition: draft })),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it("reads a trade profile before its amount and account are entered", async () => {
+      const { service, manager, receiptRepo } = setup();
+      manager.query.mockResolvedValue([]);
+      receiptRepo.findOne.mockResolvedValue(
+        Object.assign(new EmailReceipt(), {
+          ...receipt,
+          bodyText: "Bought 3 shares of VFV\nTotal $300.00",
+        }),
+      );
+      const read = await service.read(
+        USER,
+        testDto({
+          definition: {
+            version: 2,
+            trade: { symbol: ["*shares of {symbol}"] },
+          },
+        }),
+      );
+      expect(read.trade?.trace.symbol?.value).toEqual({
+        line: 1,
+        start: 19,
+        end: 22,
+      });
+      expect(read).not.toHaveProperty("setAside");
+    });
+
+    it("names nothing set aside when the whole profile was read", async () => {
+      const { service, receiptRepo } = setup();
+      receiptRepo.findOne.mockResolvedValue(receipt);
+      const read = await service.read(USER, testDto());
+      expect(read).not.toHaveProperty("setAside");
     });
 
     it("reads a trade profile's trace with spans", async () => {

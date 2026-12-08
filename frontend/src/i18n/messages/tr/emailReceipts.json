@@ -405,10 +405,10 @@
         "waitIfLineHint": "Bu satırlardan birini içeren e-posta bekletilir ve daha sonra yeniden okunur, örneğin kısmi gerçekleşme."
       },
       "fieldsHeading": "İşlem",
-      "fieldsHelp": "İşlem türü, sembol ve bir toplam ya da fiyat zorunludur; nakit temettü dışında pay adedi de zorunludur. İşlem türü metninden okunur: Dividend veya Distribution nakit temettü, Reinvest veya DRIP yeniden yatırılan temettü, aksi halde Buy veya Sell demektir. Her alan desenleri satır başına bir tane alır ve sırayla dener.",
+      "fieldsHelp": "İşlem türü, menkul kıymet ve bir toplam ya da fiyat zorunludur; nakit temettü dışında pay adedi de zorunludur. İşlem türü metninden okunur: Dividend veya Distribution nakit temettü, Reinvest veya DRIP yeniden yatırılan temettü, aksi halde Buy veya Sell demektir. Her alan desenleri satır başına bir tane alır ve sırayla dener.",
       "fields": {
         "tradeAction": "İşlem türü desenleri",
-        "tradeSymbol": "Sembol desenleri",
+        "tradeSymbol": "Menkul kıymet desenleri",
         "tradeQuantity": "Pay adedi desenleri",
         "tradeTotal": "İşlem toplamı desenleri",
         "tradePrice": "Pay başına fiyat desenleri",
@@ -420,7 +420,7 @@
       "amountsHelp": "Toplam, gerçekleşen tutardır; alımda veya yeniden yatırılan temettüde komisyon dahildir, nakit temettüde ise ödenen tutardır. Fiyat (temettüde hisse başına tutar) bir çapraz kontroldür ve e-posta toplam belirtmediğinde adetle birlikte toplamı verir. Para birimini belirten bir tutar (US$, C$, USD, €) işlemin para birimini de belirler.",
       "rulesHeading": "Hesap kuralları",
       "rulesHelp": "İşlemin hangi hesaba kaydedileceği. Kurallar, hesap desenlerinin okuduğu hesap metnine karşı sırayla denenir ve uyan ilk kural kazanır; {star} herhangi bir metindir. Para birimi olan bir kural yalnızca o para birimindeki işleme uyar; bu yüzden aracı kurumun aynı yazdığı iki hesap, örneğin ikisi de RRSP olarak görünen CAD ve USD RRSP hesapları, aynı metinli ve farklı para birimli iki kuraldır. E-posta hesap metni göstermediğinde yalnızca metni {star} olan bir kural uyabilir. Gerisini varsayılan hesap alır.",
-      "currencyOrder": "İşlemin para birimi sırayla şuradan alınır: tutarın kendisi bir tane belirtiyorsa oradan (US$, C$, USD, €), sonra aşağıdaki, e-postanın bir satırına uyan ilk para birimi işaretinden, sonra o sembol için menkul kıymetinizin para biriminden. Para birimi olan bir kural asla tahmin etmez: üçünden hiçbiri para birimini söylemezse e-posta hesaplardan birine kaydedilmek yerine sizi bekler.",
+      "currencyOrder": "İşlemin para birimi sırayla şuradan alınır: tutarın kendisi bir tane belirtiyorsa oradan (US$, C$, USD, €), sonra aşağıdaki, e-postanın bir satırına uyan ilk para birimi işaretinden, sonra menkul kıymetinizin para biriminden. Para birimi olan bir kural asla tahmin etmez: üçünden hiçbiri para birimini söylemezse e-posta hesaplardan birine kaydedilmek yerine sizi bekler.",
       "ruleMatchLabel": "{rule}. kuralın hesap metni",
       "ruleMatchPlaceholder": "Hesap metni, örneğin RRSP",
       "ruleCurrencyLabel": "{rule}. kuralın para birimi",
@@ -477,6 +477,7 @@
       "viewText": "Metin",
       "reading": "E-posta yeniden okunuyor...",
       "upToDate": "Güncel",
+      "upToDateUnfinished": "Güncel. Profilin henüz bitmemiş kısımları işaretlenmez.",
       "legend": {
         "label": "Ayrıştırıcının okuduğu şey. E-postada bulmak için birini seçin.",
         "items": "{count, plural, one {# kalem} other {# kalem}}",
@@ -493,6 +494,11 @@
       "noLines": "Bu e-postada okunacak satır yok.",
       "noHtmlLines": "Bu ayrıştırıcı HTML kısmını okuyor ve bu e-postada HTML yok.",
       "linesLabel": "Ayrıştırıcının okuduğu satırlar, numaralı"
+    },
+    "invalidDialog": {
+      "title": "Bu profil henüz kaydedilemiyor",
+      "body": "Profilin ihtiyaç duyduğu bir şey eksik ya da geçerli değil. Formun altında listelenir. Bitmiş kısımların okudukları e-postada işaretli kalır.",
+      "show": "Düzeltilecekleri göster"
     }
   },
   "problems": {
@@ -557,7 +563,7 @@
       "aiCategories": "Yapay zekâ kategorileri",
       "trade": "İşlem bölümü",
       "tradeAction": "İşlem türü desenleri",
-      "tradeSymbol": "Sembol desenleri",
+      "tradeSymbol": "Menkul kıymet desenleri",
       "tradeQuantity": "Pay adedi desenleri",
       "tradeTotal": "İşlem toplamı desenleri",
       "tradePrice": "Pay başına fiyat desenleri",
@@ -675,7 +681,7 @@
         "reference": "Referans",
         "linkKey": "Bağlantı anahtarı",
         "action": "İşlem türü",
-        "symbol": "Sembol",
+        "symbol": "Menkul kıymet",
         "quantity": "Pay",
         "price": "Fiyat",
         "commission": "Komisyon",
@@ -1054,7 +1060,7 @@
       "schema_org": "Ayrıştırıcıya gerek kalmadı: sipariş, e-postadaki yapılandırılmış verilerden (schema.org) okundu.",
       "item_amount_missing": "Bir kalemin tutarı yok ve e-postada ona verilecek tek bir toplam yok.",
       "trade_no_action": "Ayrıştırıcı bu e-postada alım, satım, temettü veya yeniden yatırım bulamadı.",
-      "trade_no_symbol": "Ayrıştırıcı bu e-postada hisse kodu bulamadı.",
+      "trade_no_symbol": "Ayrıştırıcı bu e-postada menkul kıymet bulamadı.",
       "trade_no_quantity": "Ayrıştırıcı bu e-postada alım, satım veya yeniden yatırılan temettü için gereken adet bilgisini bulamadı.",
       "trade_no_amount": "Ayrıştırıcı bu e-postada ne toplam ne de fiyat buldu.",
       "trade_no_account": "Ayrıştırıcı bu işlemin hangi hesaba ait olduğunu belirleyemedi.",
@@ -1126,7 +1132,7 @@
     "tradeTransactionSummary": "{action, select, BUY {{date} tarihinde {total} karşılığında {quantity} {symbol} alındı.} SELL {{date} tarihinde {total} karşılığında {quantity} {symbol} satıldı.} DIVIDEND {{date} tarihinde {symbol} için {total} temettü.} REINVEST {{date} tarihinde temettü {total} karşılığında {quantity} {symbol} olarak yeniden yatırıldı.} other {{date} tarihinde {total} karşılığında {quantity} {symbol}.}}",
     "noTradeTransaction": "Henüz yok: işlem, önerisini onayladığınızda kaydedilir ya da defterinizde zaten olan bir işleme bağlanır.",
     "candidateShares": "{quantity} pay",
-    "tradeNoCandidates": "İşlem gününden bir hafta içinde bu hesap, işlem türü ve sembole ait bağlanabilecek bir yatırım işlemi yok. İşlemi kendiniz girdiyseniz hesabını ve tarihini kontrol edin; aksi halde öneriyi inceleme kutusunda onaylayın.",
+    "tradeNoCandidates": "İşlem gününden bir hafta içinde bu hesap, işlem türü ve menkul kıymete ait bağlanabilecek bir yatırım işlemi yok. İşlemi kendiniz girdiyseniz hesabını ve tarihini kontrol edin; aksi halde öneriyi inceleme kutusunda onaylayın.",
     "aiTradeHeading": "Yapay zekâ ajanının önerdiği işlem",
     "aiTradeReader": "Yok: yapay zekâ ajanı bunu bir işlem olarak okuyor",
     "noAiTradeTransaction": "Henüz yok: yapay zekâ ajanının önerisini onayladığınızda işlem kaydedilir.",
@@ -1210,7 +1216,7 @@
   "recognize": {
     "title": "Yapay zekâ ile tanı",
     "tradeTitle": "Yapay zekâ ile işlem olarak tanı",
-    "tradeMessage": "Yapay zekâ bu e-postayı aracı kurum işlem onayı olarak okuyacak ve bildirdiği yatırım işlemini önerecek (hesap, alım, satım, nakit temettü veya yeniden yatırılan temettü, hisse kodu, adet ve toplam). Siz onaylayana kadar hiçbir şey kaydedilmez.",
+    "tradeMessage": "Yapay zekâ bu e-postayı aracı kurum işlem onayı olarak okuyacak ve bildirdiği yatırım işlemini önerecek (hesap, alım, satım, nakit temettü veya yeniden yatırılan temettü, menkul kıymet, adet ve toplam). Siz onaylayana kadar hiçbir şey kaydedilmez.",
     "tradeConfirm": "İşlem olarak tanı",
     "transactionSummary": "{date}, {amount}, {payee}",
     "noPayee": "alıcı yok",
@@ -1505,7 +1511,7 @@
     "aiWaiting": "Yapay zekâ ajanı işlemi henüz önermedi. Önerisi burada ve inceleme gelen kutusunda görünür.",
     "aiBooked": "Yapay zekâ ajanının önerisinden kaydedildi: yukarıdaki işleme bakın.",
     "aiNoProposal": "Bu e-posta için bekleyen bir yapay zekâ ajanı önerisi yok.",
-    "currencyFrom": "Para birimi: {currency}, {source, select, amount {tutarda belirtilen} marker {profilin bir para birimi işaretinden} other {sembol için menkul kıymetinizden}}",
+    "currencyFrom": "Para birimi: {currency}, {source, select, amount {tutarda belirtilen} marker {profilin bir para birimi işaretinden} other {menkul kıymetinizden}}",
     "bookTo": "Kaydedileceği hesap: {account}",
     "bookToNotTradable": "{account} hesabına kaydedilir; bu açık bir aracı kurum hesabı olmadığından işlem oraya kaydedilemez.",
     "bookToUnknown": "Listenizde olmayan bir hesaba kaydedilir, bu yüzden işlem oraya kaydedilemez."

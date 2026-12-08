@@ -119,7 +119,7 @@ describe('TradeReadingView', () => {
     rerender(<TradeReadingView trade={trade({ currency: 'USD', currencySource: 'marker' })} fallbackDate={null} />);
     expect(screen.getByText('Currency: USD, from a currency marker of the profile')).toBeInTheDocument();
     rerender(<TradeReadingView trade={trade({ currency: 'CAD', currencySource: 'security' })} fallbackDate={null} />);
-    expect(screen.getByText('Currency: CAD, from your security for the ticker')).toBeInTheDocument();
+    expect(screen.getByText('Currency: CAD, from your security')).toBeInTheDocument();
     // A server that predates the source says no line.
     rerender(<TradeReadingView trade={trade({ currency: 'USD' })} fallbackDate={null} />);
     expect(screen.queryByText(/^Currency:/)).not.toBeInTheDocument();

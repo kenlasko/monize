@@ -405,10 +405,10 @@
         "waitIfLineHint": "Surel dengan salah satu baris ini ditahan dan dibaca lagi nanti, misalnya eksekusi sebagian."
       },
       "fieldsHeading": "Transaksinya",
-      "fieldsHelp": "Jenis transaksi, kode saham, dan total atau harga wajib ada, begitu juga jumlah saham kecuali untuk dividen tunai. Jenisnya dibaca dari teksnya: Dividend atau Distribution adalah dividen tunai, Reinvest atau DRIP dividen yang diinvestasikan kembali, selain itu Buy atau Sell. Setiap kolom menerima pola, satu per baris, dicoba berurutan.",
+      "fieldsHelp": "Jenis transaksi, sekuritas, dan total atau harga wajib ada, begitu juga jumlah saham kecuali untuk dividen tunai. Jenisnya dibaca dari teksnya: Dividend atau Distribution adalah dividen tunai, Reinvest atau DRIP dividen yang diinvestasikan kembali, selain itu Buy atau Sell. Setiap kolom menerima pola, satu per baris, dicoba berurutan.",
       "fields": {
         "tradeAction": "Pola jenis transaksi",
-        "tradeSymbol": "Pola kode saham",
+        "tradeSymbol": "Pola sekuritas",
         "tradeQuantity": "Pola jumlah saham",
         "tradeTotal": "Pola total transaksi",
         "tradePrice": "Pola harga per saham",
@@ -420,7 +420,7 @@
       "amountsHelp": "Total adalah jumlah yang dieksekusi, termasuk komisi untuk pembelian atau dividen yang diinvestasikan kembali; untuk dividen tunai, total adalah jumlah yang dibayarkan. Harga (untuk dividen, jumlah per saham) adalah pemeriksaan silang, dan bersama jumlah saham memberi total jika surel tidak menyebutkannya. Jumlah yang menyebut mata uangnya (US$, C$, USD, €) juga menetapkan mata uang transaksi.",
       "rulesHeading": "Aturan akun",
       "rulesHelp": "Ke akun mana transaksi dicatat. Aturan dicoba berurutan terhadap teks akun yang dibaca pola akun, dan aturan pertama yang berlaku menang; {star} adalah teks apa pun. Aturan dengan mata uang hanya berlaku untuk transaksi dalam mata uang itu, jadi dua akun yang ditulis pialang dengan cara sama, seperti RRSP CAD dan RRSP USD yang sama-sama tampil sebagai RRSP, adalah dua aturan dengan teks sama dan mata uang berbeda. Jika surel tidak mencantumkan teks akun, hanya aturan dengan teks {star} yang bisa berlaku. Akun bawaan menangani sisanya.",
-      "currencyOrder": "Mata uang transaksi diambil, berurutan: dari jumlahnya sendiri jika menyebut satu (US$, C$, USD, €), lalu dari penanda mata uang pertama di bawah yang cocok dengan baris surel, lalu dari mata uang sekuritas Anda untuk kode saham itu. Aturan dengan mata uang tidak pernah menebak: jika tidak satu pun dari ketiganya menyebut mata uang, surel menunggu Anda alih-alih dicatat ke salah satu akun.",
+      "currencyOrder": "Mata uang transaksi diambil, berurutan: dari jumlahnya sendiri jika menyebut satu (US$, C$, USD, €), lalu dari penanda mata uang pertama di bawah yang cocok dengan baris surel, lalu dari mata uang sekuritas Anda. Aturan dengan mata uang tidak pernah menebak: jika tidak satu pun dari ketiganya menyebut mata uang, surel menunggu Anda alih-alih dicatat ke salah satu akun.",
       "ruleMatchLabel": "Teks akun aturan {rule}",
       "ruleMatchPlaceholder": "Teks akun, misalnya RRSP",
       "ruleCurrencyLabel": "Mata uang aturan {rule}",
@@ -477,6 +477,7 @@
       "viewText": "Teks",
       "reading": "Membaca ulang surel...",
       "upToDate": "Terbaru",
+      "upToDateUnfinished": "Terbaru. Bagian profil yang belum selesai tidak ditandai.",
       "legend": {
         "label": "Apa yang dibaca profil. Pilih satu untuk menemukannya di surel.",
         "items": "{count, plural, one {# item} other {# item}}",
@@ -493,6 +494,11 @@
       "noLines": "Surel ini tidak memiliki baris untuk dibaca.",
       "noHtmlLines": "Profil ini membaca bagian HTML, dan surel ini tidak memilikinya.",
       "linesLabel": "Baris yang dibaca profil, bernomor"
+    },
+    "invalidDialog": {
+      "title": "Profil ini belum dapat disimpan",
+      "body": "Ada yang dibutuhkan profil yang belum ada atau tidak valid. Itu dicantumkan di bawah formulir. Apa yang dibaca bagian yang sudah selesai tetap ditandai di surel.",
+      "show": "Tampilkan yang perlu diperbaiki"
     }
   },
   "problems": {
@@ -557,7 +563,7 @@
       "aiCategories": "Kategori AI",
       "trade": "Bagian transaksi",
       "tradeAction": "Pola jenis transaksi",
-      "tradeSymbol": "Pola kode saham",
+      "tradeSymbol": "Pola sekuritas",
       "tradeQuantity": "Pola jumlah saham",
       "tradeTotal": "Pola total transaksi",
       "tradePrice": "Pola harga per saham",
@@ -675,7 +681,7 @@
         "reference": "Referensi",
         "linkKey": "Kunci tautan",
         "action": "Jenis transaksi",
-        "symbol": "Kode",
+        "symbol": "Sekuritas",
         "quantity": "Saham",
         "price": "Harga",
         "commission": "Komisi",
@@ -1054,7 +1060,7 @@
       "schema_org": "Tidak perlu profil: pesanan dibaca dari data terstruktur (schema.org) di surel.",
       "item_amount_missing": "Sebuah item tidak memiliki jumlah, dan surel tidak memiliki total tunggal untuk diberikan kepadanya.",
       "trade_no_action": "Profil tidak menemukan pembelian, penjualan, dividen, atau reinvestasi di surel ini.",
-      "trade_no_symbol": "Profil tidak menemukan simbol ticker di surel ini.",
+      "trade_no_symbol": "Profil tidak menemukan sekuritas di surel ini.",
       "trade_no_quantity": "Profil tidak menemukan jumlah saham di surel ini, yang diperlukan untuk pembelian, penjualan, atau dividen yang diinvestasikan kembali.",
       "trade_no_amount": "Profil tidak menemukan total maupun harga di surel ini.",
       "trade_no_account": "Profil tidak dapat menentukan akun mana yang dimaksud perdagangan ini.",
@@ -1126,7 +1132,7 @@
     "tradeTransactionSummary": "{action, select, BUY {Membeli {quantity} {symbol} seharga {total} pada {date}.} SELL {Menjual {quantity} {symbol} seharga {total} pada {date}.} DIVIDEND {Dividen dari {symbol} sebesar {total} pada {date}.} REINVEST {Menginvestasikan kembali dividen ke {quantity} {symbol} seharga {total} pada {date}.} other {{quantity} {symbol} seharga {total} pada {date}.}}",
     "noTradeTransaction": "Belum ada: transaksi dicatat saat Anda menyetujui usulannya, atau ditautkan ke transaksi yang sudah ada di buku besar Anda.",
     "candidateShares": "{quantity} saham",
-    "tradeNoCandidates": "Tidak ada transaksi investasi dengan akun, jenis transaksi, dan kode ini dalam seminggu dari hari transaksi yang bebas untuk ditautkan. Jika Anda mencatatnya sendiri, periksa akun dan tanggalnya; jika tidak, setujui usulannya di kotak tinjauan.",
+    "tradeNoCandidates": "Tidak ada transaksi investasi dengan akun, jenis transaksi, dan sekuritas ini dalam seminggu dari hari transaksi yang bebas untuk ditautkan. Jika Anda mencatatnya sendiri, periksa akun dan tanggalnya; jika tidak, setujui usulannya di kotak tinjauan.",
     "aiTradeHeading": "Transaksi yang diusulkan agen AI",
     "aiTradeReader": "Tidak ada: agen AI membacanya sebagai transaksi",
     "noAiTradeTransaction": "Belum ada: transaksi dicatat saat Anda menyetujui usulan agen AI.",
@@ -1210,7 +1216,7 @@
   "recognize": {
     "title": "Kenali dengan AI",
     "tradeTitle": "Kenali sebagai perdagangan dengan AI",
-    "tradeMessage": "AI akan membaca surel ini sebagai konfirmasi perdagangan pialang dan mengusulkan transaksi investasi yang dilaporkannya (akun, beli, jual, dividen tunai, atau dividen yang diinvestasikan kembali, ticker, saham, dan total). Tidak ada yang disimpan sampai Anda menyetujuinya.",
+    "tradeMessage": "AI akan membaca surel ini sebagai konfirmasi perdagangan pialang dan mengusulkan transaksi investasi yang dilaporkannya (akun, beli, jual, dividen tunai, atau dividen yang diinvestasikan kembali, sekuritas, saham, dan total). Tidak ada yang disimpan sampai Anda menyetujuinya.",
     "tradeConfirm": "Kenali sebagai perdagangan",
     "transactionSummary": "{date}, {amount}, {payee}",
     "noPayee": "tanpa penerima",
@@ -1505,7 +1511,7 @@
     "aiWaiting": "Agen AI belum mengusulkan transaksi ini. Usulannya akan muncul di sini dan di kotak masuk tinjauan.",
     "aiBooked": "Dicatat dari usulan agen AI: lihat transaksi di atas.",
     "aiNoProposal": "Tidak ada usulan agen AI yang menunggu untuk email ini.",
-    "currencyFrom": "Mata uang: {currency}, {source, select, amount {disebut oleh jumlahnya} marker {dari penanda mata uang profil} other {dari sekuritas Anda untuk kode saham itu}}",
+    "currencyFrom": "Mata uang: {currency}, {source, select, amount {disebut oleh jumlahnya} marker {dari penanda mata uang profil} other {dari sekuritas Anda}}",
     "bookTo": "Dicatat ke: {account}",
     "bookToNotTradable": "Dicatat ke {account}, yang bukan akun pialang yang terbuka, jadi transaksi tidak dapat dicatat di sana.",
     "bookToUnknown": "Dicatat ke akun yang tidak ada di daftar Anda, jadi transaksi tidak dapat dicatat di sana."

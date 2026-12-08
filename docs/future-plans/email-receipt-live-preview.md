@@ -126,9 +126,16 @@ map.
 last change, but only when an email is chosen and the definition is not null.
 Each response is kept with its request key (the serialized definition plus the
 receipt id) and adopted only if that key is still current
-(`docs/frontend/api-and-cache.md`). A refusal from the validator (400) keeps
-the last marks, dims them and says they are from an earlier version, and
-shows the problems with `ParserProblems`. Any other failure
+(`docs/frontend/api-and-cache.md`). The read route reads a profile still
+being written: `readableDefinition` (`backend/src/email-receipts/parsing/readable-definition.ts`)
+sets aside each part the validator refuses, skips the checks that a profile can
+book what it reads, and returns the parts it left out as `setAside`, so the
+chips of the finished parts appear one by one (issue #2918). The preview lists
+no problems while a profile is written (the status line only says that
+unfinished parts are not marked); Save names them, in a popup and then the
+red list under the form. A refusal from the validator (400), now only for a
+draft with nothing readable left, keeps the last marks, dims them and says
+they are from an earlier version. Any other failure
 is said as a failure with its message, and the last marks stay, dimmed. A
 429 is retried once after the server's `Retry-After` (10 s when it names
 none); only a second one is a failure. A reading keeps the `source` it read,

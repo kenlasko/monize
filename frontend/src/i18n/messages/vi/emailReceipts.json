@@ -405,10 +405,10 @@
         "waitIfLineHint": "Email có một trong các dòng này được giữ lại và đọc lại sau, chẳng hạn lệnh khớp một phần."
       },
       "fieldsHeading": "Giao dịch",
-      "fieldsHelp": "Loại giao dịch, mã chứng khoán và tổng tiền hoặc giá là bắt buộc, số cổ phiếu cũng vậy trừ khi là cổ tức tiền mặt. Loại giao dịch được đọc từ văn bản của nó: Dividend hoặc Distribution là cổ tức tiền mặt, Reinvest hoặc DRIP là cổ tức tái đầu tư, còn lại là Buy hoặc Sell. Mỗi trường nhận các mẫu, mỗi dòng một mẫu, được thử theo thứ tự.",
+      "fieldsHelp": "Loại giao dịch, chứng khoán và tổng tiền hoặc giá là bắt buộc, số cổ phiếu cũng vậy trừ khi là cổ tức tiền mặt. Loại giao dịch được đọc từ văn bản của nó: Dividend hoặc Distribution là cổ tức tiền mặt, Reinvest hoặc DRIP là cổ tức tái đầu tư, còn lại là Buy hoặc Sell. Mỗi trường nhận các mẫu, mỗi dòng một mẫu, được thử theo thứ tự.",
       "fields": {
         "tradeAction": "Mẫu loại giao dịch",
-        "tradeSymbol": "Mẫu mã chứng khoán",
+        "tradeSymbol": "Mẫu chứng khoán",
         "tradeQuantity": "Mẫu số cổ phiếu",
         "tradeTotal": "Mẫu tổng tiền giao dịch",
         "tradePrice": "Mẫu giá mỗi cổ phiếu",
@@ -420,7 +420,7 @@
       "amountsHelp": "Tổng tiền là số tiền đã khớp, với lệnh mua hoặc cổ tức tái đầu tư thì gồm cả phí hoa hồng; với cổ tức tiền mặt thì là số tiền được trả. Giá (với cổ tức là số tiền mỗi cổ phiếu) dùng để đối chiếu và cùng với số cổ phiếu cho ra tổng tiền khi email không nêu. Số tiền có nêu tiền tệ (US$, C$, USD, €) cũng xác định tiền tệ của giao dịch.",
       "rulesHeading": "Quy tắc tài khoản",
       "rulesHelp": "Giao dịch được ghi vào tài khoản nào. Các quy tắc được thử theo thứ tự với văn bản tài khoản mà mẫu tài khoản đọc được, và quy tắc đầu tiên áp dụng được sẽ thắng; {star} là văn bản bất kỳ. Quy tắc có tiền tệ chỉ áp dụng cho giao dịch bằng tiền tệ đó, nên hai tài khoản mà công ty chứng khoán ghi giống nhau, như một RRSP bằng CAD và một bằng USD đều hiện là RRSP, là hai quy tắc cùng văn bản nhưng khác tiền tệ. Khi email không có văn bản tài khoản, chỉ quy tắc có văn bản {star} mới áp dụng được. Tài khoản mặc định nhận phần còn lại.",
-      "currencyOrder": "Tiền tệ của giao dịch được lấy theo thứ tự: từ chính số tiền khi nó nêu một tiền tệ (US$, C$, USD, €), rồi từ dấu hiệu tiền tệ đầu tiên bên dưới khớp với một dòng của email, rồi từ tiền tệ của chứng khoán của bạn cho mã đó. Quy tắc có tiền tệ không bao giờ đoán: khi không cách nào trong ba cách cho biết tiền tệ, email sẽ chờ bạn thay vì được ghi vào một trong các tài khoản.",
+      "currencyOrder": "Tiền tệ của giao dịch được lấy theo thứ tự: từ chính số tiền khi nó nêu một tiền tệ (US$, C$, USD, €), rồi từ dấu hiệu tiền tệ đầu tiên bên dưới khớp với một dòng của email, rồi từ tiền tệ của chứng khoán của bạn. Quy tắc có tiền tệ không bao giờ đoán: khi không cách nào trong ba cách cho biết tiền tệ, email sẽ chờ bạn thay vì được ghi vào một trong các tài khoản.",
       "ruleMatchLabel": "Văn bản tài khoản của quy tắc {rule}",
       "ruleMatchPlaceholder": "Văn bản tài khoản, như RRSP",
       "ruleCurrencyLabel": "Tiền tệ của quy tắc {rule}",
@@ -477,6 +477,7 @@
       "viewText": "Văn bản",
       "reading": "Đang đọc lại email...",
       "upToDate": "Đã cập nhật",
+      "upToDateUnfinished": "Đã cập nhật. Các phần chưa hoàn thành của hồ sơ không được đánh dấu.",
       "legend": {
         "label": "Những gì trình phân tích đã đọc. Chọn một mục để tìm nó trong email.",
         "items": "{count, plural, one {# dòng mục hàng} other {# dòng mục hàng}}",
@@ -493,6 +494,11 @@
       "noLines": "Email này không có dòng nào để đọc.",
       "noHtmlLines": "Trình phân tích này đọc phần HTML, mà email này không có.",
       "linesLabel": "Các dòng trình phân tích đọc, có đánh số"
+    },
+    "invalidDialog": {
+      "title": "Chưa thể lưu hồ sơ này",
+      "body": "Thiếu một thứ hồ sơ cần, hoặc nó không hợp lệ. Điều đó được liệt kê bên dưới biểu mẫu. Những gì các phần đã hoàn thành đọc được vẫn được đánh dấu trong email.",
+      "show": "Hiện những gì cần sửa"
     }
   },
   "problems": {
@@ -557,7 +563,7 @@
       "aiCategories": "Danh mục do AI chọn",
       "trade": "Phần giao dịch",
       "tradeAction": "Mẫu loại giao dịch",
-      "tradeSymbol": "Mẫu mã chứng khoán",
+      "tradeSymbol": "Mẫu chứng khoán",
       "tradeQuantity": "Mẫu số cổ phiếu",
       "tradeTotal": "Mẫu tổng tiền giao dịch",
       "tradePrice": "Mẫu giá mỗi cổ phiếu",
@@ -675,7 +681,7 @@
         "reference": "Tham chiếu",
         "linkKey": "Khóa liên kết",
         "action": "Loại giao dịch",
-        "symbol": "Mã",
+        "symbol": "Chứng khoán",
         "quantity": "Cổ phiếu",
         "price": "Giá",
         "commission": "Phí hoa hồng",
@@ -1054,7 +1060,7 @@
       "schema_org": "Không cần trình phân tích: đơn hàng được đọc từ dữ liệu có cấu trúc (schema.org) trong email.",
       "item_amount_missing": "Một mục hàng không có số tiền, và email không có tổng duy nhất nào để gán cho nó.",
       "trade_no_action": "Trình phân tích không tìm thấy giao dịch mua, bán, cổ tức hay tái đầu tư nào trong email này.",
-      "trade_no_symbol": "Trình phân tích không tìm thấy mã chứng khoán trong email này.",
+      "trade_no_symbol": "Trình phân tích không tìm thấy chứng khoán trong email này.",
       "trade_no_quantity": "Trình phân tích không tìm thấy số lượng cổ phần trong email này, điều mà lệnh mua, lệnh bán hoặc cổ tức tái đầu tư cần có.",
       "trade_no_amount": "Trình phân tích không tìm thấy tổng cũng như giá trong email này.",
       "trade_no_account": "Trình phân tích không xác định được giao dịch này thuộc tài khoản nào.",
@@ -1126,7 +1132,7 @@
     "tradeTransactionSummary": "{action, select, BUY {Đã mua {quantity} {symbol} với giá {total} vào {date}.} SELL {Đã bán {quantity} {symbol} với giá {total} vào {date}.} DIVIDEND {Cổ tức từ {symbol} là {total} vào {date}.} REINVEST {Đã tái đầu tư cổ tức vào {quantity} {symbol} với giá {total} vào {date}.} other {{quantity} {symbol} với giá {total} vào {date}.}}",
     "noTradeTransaction": "Chưa có: giao dịch được ghi khi bạn duyệt đề xuất, hoặc được liên kết với giao dịch đã có trong sổ cái.",
     "candidateShares": "{quantity} cổ phiếu",
-    "tradeNoCandidates": "Không có giao dịch đầu tư nào của tài khoản, loại giao dịch và mã này trong vòng một tuần quanh ngày giao dịch còn trống để liên kết. Nếu bạn tự nhập giao dịch, hãy kiểm tra tài khoản và ngày; nếu không, hãy duyệt đề xuất trong hộp thư xem xét.",
+    "tradeNoCandidates": "Không có giao dịch đầu tư nào của tài khoản, loại giao dịch và chứng khoán này trong vòng một tuần quanh ngày giao dịch còn trống để liên kết. Nếu bạn tự nhập giao dịch, hãy kiểm tra tài khoản và ngày; nếu không, hãy duyệt đề xuất trong hộp thư xem xét.",
     "aiTradeHeading": "Giao dịch do tác tử AI đề xuất",
     "aiTradeReader": "Không có: tác tử AI đọc email này như một giao dịch",
     "noAiTradeTransaction": "Chưa có: giao dịch được ghi sổ khi bạn duyệt đề xuất của tác tử AI.",
@@ -1210,7 +1216,7 @@
   "recognize": {
     "title": "Nhận dạng bằng AI",
     "tradeTitle": "Nhận diện là giao dịch bằng AI",
-    "tradeMessage": "AI sẽ đọc email này như một xác nhận giao dịch của công ty môi giới và đề xuất giao dịch đầu tư mà nó báo cáo (tài khoản, mua, bán, cổ tức tiền mặt hoặc cổ tức tái đầu tư, mã, số lượng và tổng). Không có gì được lưu cho đến khi bạn phê duyệt.",
+    "tradeMessage": "AI sẽ đọc email này như một xác nhận giao dịch của công ty môi giới và đề xuất giao dịch đầu tư mà nó báo cáo (tài khoản, mua, bán, cổ tức tiền mặt hoặc cổ tức tái đầu tư, chứng khoán, số lượng và tổng). Không có gì được lưu cho đến khi bạn phê duyệt.",
     "tradeConfirm": "Nhận diện là giao dịch",
     "transactionSummary": "{date}, {amount}, {payee}",
     "noPayee": "không có người nhận",
@@ -1505,7 +1511,7 @@
     "aiWaiting": "Tác tử AI chưa đề xuất giao dịch. Đề xuất sẽ hiện ở đây và trong hộp thư xét duyệt.",
     "aiBooked": "Đã ghi sổ từ đề xuất của tác tử AI: xem giao dịch ở trên.",
     "aiNoProposal": "Không có đề xuất nào của tác tử AI đang chờ cho email này.",
-    "currencyFrom": "Tiền tệ: {currency}, {source, select, amount {do số tiền nêu} marker {từ một dấu hiệu tiền tệ của hồ sơ} other {từ chứng khoán của bạn cho mã đó}}",
+    "currencyFrom": "Tiền tệ: {currency}, {source, select, amount {do số tiền nêu} marker {từ một dấu hiệu tiền tệ của hồ sơ} other {từ chứng khoán của bạn}}",
     "bookTo": "Ghi vào: {account}",
     "bookToNotTradable": "Ghi vào {account}, vốn không phải tài khoản chứng khoán đang mở, nên không thể ghi giao dịch vào đó.",
     "bookToUnknown": "Ghi vào một tài khoản không có trong danh sách của bạn, nên không thể ghi giao dịch vào đó."

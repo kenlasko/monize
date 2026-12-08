@@ -405,10 +405,10 @@
         "waitIfLineHint": "[XX-An email with one of these lines is held and read again later, such as a partial fill.-XX]"
       },
       "fieldsHeading": "[XX-The trade-XX]",
-      "fieldsHelp": "[XX-The action, the ticker and a total or a price are required, and so is the share count except for a cash dividend. The action is read from its text: Dividend or Distribution is a cash dividend, Reinvest or DRIP a reinvested dividend, otherwise Buy or Sell. Each field takes patterns one per line, tried in order.-XX]",
+      "fieldsHelp": "[XX-The action, the security and a total or a price are required, and so is the share count except for a cash dividend. The action is read from its text: Dividend or Distribution is a cash dividend, Reinvest or DRIP a reinvested dividend, otherwise Buy or Sell. Each field takes patterns one per line, tried in order.-XX]",
       "fields": {
         "tradeAction": "[XX-Action patterns-XX]",
-        "tradeSymbol": "[XX-Ticker patterns-XX]",
+        "tradeSymbol": "[XX-Security patterns-XX]",
         "tradeQuantity": "[XX-Share count patterns-XX]",
         "tradeTotal": "[XX-Trade total patterns-XX]",
         "tradePrice": "[XX-Price per share patterns-XX]",
@@ -420,7 +420,7 @@
       "amountsHelp": "[XX-The total is the executed amount, commission included for a buy or a reinvested dividend; for a cash dividend it is the amount paid. The price (for a dividend, the amount per share) is a cross-check, and with the share count gives the total when the email states none. An amount that names its currency (US$, C$, USD, €) also sets the currency of the trade.-XX]",
       "rulesHeading": "[XX-Account rules-XX]",
       "rulesHelp": "[XX-Which account the trade is booked to. The rules are tried in order against the account text the Account patterns read, and the first that applies wins; {star} is any text. A rule with a currency applies only to a trade in that currency, so two accounts the broker prints the same way, such as a CAD and a USD RRSP both shown as RRSP, are two rules with the same text and different currencies. When the email prints no account text, only a rule whose text is {star} can apply. The default account takes the rest.-XX]",
-      "currencyOrder": "[XX-The currency of the trade is taken from, in order: the amount itself when it names one (US$, C$, USD, €), then the first currency marker below that matches a line of the email, then the currency of your security for the ticker. A rule with a currency never guesses: when none of the three tells the currency, the email waits for you instead of being booked to either account.-XX]",
+      "currencyOrder": "[XX-The currency of the trade is taken from, in order: the amount itself when it names one (US$, C$, USD, €), then the first currency marker below that matches a line of the email, then the currency of your security. A rule with a currency never guesses: when none of the three tells the currency, the email waits for you instead of being booked to either account.-XX]",
       "ruleMatchLabel": "[XX-Account text of rule {rule}-XX]",
       "ruleMatchPlaceholder": "[XX-Account text, such as RRSP-XX]",
       "ruleCurrencyLabel": "[XX-Currency of rule {rule}-XX]",
@@ -477,6 +477,7 @@
       "viewText": "[XX-Text-XX]",
       "reading": "[XX-Reading the email again...-XX]",
       "upToDate": "[XX-Up to date-XX]",
+      "upToDateUnfinished": "[XX-Up to date. Parts of the profile that are not finished yet are not marked.-XX]",
       "legend": {
         "label": "[XX-What the profile read. Choose one to find it in the email.-XX]",
         "items": "[XX-{count, plural, one {# item} other {# items}}-XX]",
@@ -493,6 +494,11 @@
       "noLines": "[XX-This email has no lines to read.-XX]",
       "noHtmlLines": "[XX-This profile reads the HTML part, and this email has none.-XX]",
       "linesLabel": "[XX-The lines the profile reads, numbered-XX]"
+    },
+    "invalidDialog": {
+      "title": "[XX-This profile cannot be saved yet-XX]",
+      "body": "[XX-Some of what the profile needs is missing or not valid. It is listed under the form. What the finished parts read is still marked in the email.-XX]",
+      "show": "[XX-Show what to fix-XX]"
     }
   },
   "problems": {
@@ -557,7 +563,7 @@
       "aiCategories": "[XX-AI categories-XX]",
       "trade": "[XX-The trade section-XX]",
       "tradeAction": "[XX-Action patterns-XX]",
-      "tradeSymbol": "[XX-Ticker patterns-XX]",
+      "tradeSymbol": "[XX-Security patterns-XX]",
       "tradeQuantity": "[XX-Share count patterns-XX]",
       "tradeTotal": "[XX-Trade total patterns-XX]",
       "tradePrice": "[XX-Price per share patterns-XX]",
@@ -675,7 +681,7 @@
         "reference": "[XX-Reference-XX]",
         "linkKey": "[XX-Link key-XX]",
         "action": "[XX-Action-XX]",
-        "symbol": "[XX-Ticker-XX]",
+        "symbol": "[XX-Security-XX]",
         "quantity": "[XX-Shares-XX]",
         "price": "[XX-Price-XX]",
         "commission": "[XX-Commission-XX]",
@@ -1054,7 +1060,7 @@
       "schema_org": "[XX-No profile was needed: the order was read from the structured data (schema.org) in the email.-XX]",
       "item_amount_missing": "[XX-An item has no amount, and the email has no single total to give it.-XX]",
       "trade_no_action": "[XX-The profile found no buy, sell, dividend or reinvestment in this email.-XX]",
-      "trade_no_symbol": "[XX-The profile found no ticker symbol in this email.-XX]",
+      "trade_no_symbol": "[XX-The profile found no security in this email.-XX]",
       "trade_no_quantity": "[XX-The profile found no number of shares in this email, which a buy, a sell or a reinvested dividend needs.-XX]",
       "trade_no_amount": "[XX-The profile found neither a total nor a price in this email.-XX]",
       "trade_no_account": "[XX-The profile could not tell which account this trade is for.-XX]",
@@ -1126,7 +1132,7 @@
     "tradeTransactionSummary": "[XX-{action, select, BUY {Bought {quantity} {symbol} for {total} on {date}.} SELL {Sold {quantity} {symbol} for {total} on {date}.} DIVIDEND {Dividend from {symbol} of {total} on {date}.} REINVEST {Reinvested a dividend in {quantity} {symbol} for {total} on {date}.} other {{quantity} {symbol} for {total} on {date}.}}-XX]",
     "noTradeTransaction": "[XX-None yet: the trade is booked when you approve its proposal, or linked to one already in your ledger.-XX]",
     "candidateShares": "[XX-{quantity} shares-XX]",
-    "tradeNoCandidates": "[XX-No investment transaction of this account, action and ticker within a week of the trade's day is free to link. If you entered the trade yourself, check its account and date; otherwise approve the proposal in the review inbox.-XX]",
+    "tradeNoCandidates": "[XX-No investment transaction of this account, action and security within a week of the trade's day is free to link. If you entered the trade yourself, check its account and date; otherwise approve the proposal in the review inbox.-XX]",
     "aiTradeHeading": "[XX-Trade the AI agent proposes-XX]",
     "aiTradeReader": "[XX-None: the AI agent reads it as a trade-XX]",
     "noAiTradeTransaction": "[XX-None yet: the trade is booked when you approve the AI agent's proposal.-XX]",
@@ -1210,7 +1216,7 @@
   "recognize": {
     "title": "[XX-Recognize with AI-XX]",
     "tradeTitle": "[XX-Recognize as a trade with AI-XX]",
-    "tradeMessage": "[XX-The AI will read this email as a brokerage trade confirmation and propose the investment transaction it reports (account, buy, sell, cash dividend or reinvested dividend, ticker, shares and total). Nothing is saved until you approve it.-XX]",
+    "tradeMessage": "[XX-The AI will read this email as a brokerage trade confirmation and propose the investment transaction it reports (account, buy, sell, cash dividend or reinvested dividend, security, shares and total). Nothing is saved until you approve it.-XX]",
     "tradeConfirm": "[XX-Recognize as a trade-XX]",
     "transactionSummary": "[XX-{date}, {amount}, {payee}-XX]",
     "noPayee": "[XX-no payee-XX]",
@@ -1505,7 +1511,7 @@
     "aiWaiting": "[XX-The AI agent has not proposed the trade yet. Its proposal appears here and in the review inbox.-XX]",
     "aiBooked": "[XX-Booked from the AI agent's proposal: see the transaction above.-XX]",
     "aiNoProposal": "[XX-No proposal from the AI agent is waiting for this email.-XX]",
-    "currencyFrom": "[XX-Currency: {currency}, {source, select, amount {named by the amount} marker {from a currency marker of the profile} other {from your security for the ticker}}-XX]",
+    "currencyFrom": "[XX-Currency: {currency}, {source, select, amount {named by the amount} marker {from a currency marker of the profile} other {from your security}}-XX]",
     "bookTo": "[XX-Books to: {account}-XX]",
     "bookToNotTradable": "[XX-Books to {account}, which is not an open brokerage account, so the trade cannot be booked there.-XX]",
     "bookToUnknown": "[XX-Books to an account that is not in your list, so the trade cannot be booked there.-XX]"

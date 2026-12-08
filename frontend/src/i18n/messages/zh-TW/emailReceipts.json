@@ -405,10 +405,10 @@
         "waitIfLineHint": "包含其中一行的郵件會被暫緩，稍後再讀取，例如部分成交。"
       },
       "fieldsHeading": "交易",
-      "fieldsHelp": "交易類型、代碼以及合計或價格為必填，除現金股利外股數也必填。交易類型從其文字讀取：Dividend 或 Distribution 為現金股利，Reinvest 或 DRIP 為股利再投資，否則為 Buy 或 Sell。每個欄位每行一個模式，依序嘗試。",
+      "fieldsHelp": "交易類型、證券以及合計或價格為必填，除現金股利外股數也必填。交易類型從其文字讀取：Dividend 或 Distribution 為現金股利，Reinvest 或 DRIP 為股利再投資，否則為 Buy 或 Sell。每個欄位每行一個模式，依序嘗試。",
       "fields": {
         "tradeAction": "交易類型模式",
-        "tradeSymbol": "代碼模式",
+        "tradeSymbol": "證券模式",
         "tradeQuantity": "股數模式",
         "tradeTotal": "交易合計模式",
         "tradePrice": "每股價格模式",
@@ -420,7 +420,7 @@
       "amountsHelp": "合計是成交金額，買進或股利再投資時含手續費；現金股利的合計是支付的金額。價格（股利為每股金額）用於核對，郵件未寫合計時由價格和股數算出合計。註明貨幣的金額（US$、C$、USD、€）也決定交易的貨幣。",
       "rulesHeading": "帳戶規則",
       "rulesHelp": "交易記入哪個帳戶。規則依序與帳戶模式讀取的帳戶文字比對，第一個適用的規則生效；{star} 表示任意文字。帶貨幣的規則只適用於該貨幣的交易，因此券商寫法相同的兩個帳戶，例如都顯示為 RRSP 的 CAD RRSP 和 USD RRSP，就是文字相同、貨幣不同的兩條規則。郵件未寫帳戶文字時，只有文字為 {star} 的規則可以適用。其餘的由預設帳戶處理。",
-      "currencyOrder": "交易的貨幣依下列順序決定：金額本身註明貨幣時取該貨幣（US$、C$、USD、€），其次是下方第一個與郵件某行相符的貨幣標記，再次是您該代碼證券的貨幣。帶貨幣的規則從不猜測：三者都無法說明貨幣時，郵件會等待您處理，而不會記入任何一個帳戶。",
+      "currencyOrder": "交易的貨幣依下列順序決定：金額本身註明貨幣時取該貨幣（US$、C$、USD、€），其次是下方第一個與郵件某行相符的貨幣標記，再次是您的證券的貨幣。帶貨幣的規則從不猜測：三者都無法說明貨幣時，郵件會等待您處理，而不會記入任何一個帳戶。",
       "ruleMatchLabel": "規則 {rule} 的帳戶文字",
       "ruleMatchPlaceholder": "帳戶文字，例如 RRSP",
       "ruleCurrencyLabel": "規則 {rule} 的貨幣",
@@ -477,6 +477,7 @@
       "viewText": "文字",
       "reading": "正在重新讀取郵件...",
       "upToDate": "已是最新",
+      "upToDateUnfinished": "已是最新。設定檔中尚未完成的部分不會被標記。",
       "legend": {
         "label": "解析器讀取的內容。選擇一項即可在郵件中找到它。",
         "items": "{count, plural, one {# 個明細行} other {# 個明細行}}",
@@ -493,6 +494,11 @@
       "noLines": "這封郵件沒有可讀取的行。",
       "noHtmlLines": "此解析器讀取 HTML 部分，而這封郵件沒有。",
       "linesLabel": "解析器讀取的行（已編號）"
+    },
+    "invalidDialog": {
+      "title": "此設定檔尚無法儲存",
+      "body": "設定檔所需的部分內容缺失或無效，已列在表單下方。已完成部分讀取的內容仍會在郵件中標記。",
+      "show": "顯示需要修正的內容"
     }
   },
   "problems": {
@@ -557,7 +563,7 @@
       "aiCategories": "AI 類別",
       "trade": "交易部分",
       "tradeAction": "交易類型模式",
-      "tradeSymbol": "代碼模式",
+      "tradeSymbol": "證券模式",
       "tradeQuantity": "股數模式",
       "tradeTotal": "交易合計模式",
       "tradePrice": "每股價格模式",
@@ -675,7 +681,7 @@
         "reference": "參考號碼",
         "linkKey": "連結鍵",
         "action": "交易類型",
-        "symbol": "代碼",
+        "symbol": "證券",
         "quantity": "股數",
         "price": "價格",
         "commission": "佣金",
@@ -1054,7 +1060,7 @@
       "schema_org": "無需解析器：訂單是從郵件中的結構化資料（schema.org）讀取的。",
       "item_amount_missing": "某個明細沒有金額，而郵件中也沒有可分配給它的單一合計。",
       "trade_no_action": "解析器在這封郵件中找不到買入、賣出、股利或再投資。",
-      "trade_no_symbol": "解析器在這封郵件中找不到股票代號。",
+      "trade_no_symbol": "解析器在這封郵件中找不到證券。",
       "trade_no_quantity": "解析器在這封郵件中找不到份數，而買入、賣出或股利再投資需要份數。",
       "trade_no_amount": "解析器在這封郵件中找不到合計，也找不到價格。",
       "trade_no_account": "解析器無法判斷這筆交易屬於哪個帳戶。",
@@ -1126,7 +1132,7 @@
     "tradeTransactionSummary": "{action, select, BUY {{date} 以 {total} 買入 {quantity} 股 {symbol}。} SELL {{date} 以 {total} 賣出 {quantity} 股 {symbol}。} DIVIDEND {{date} 收到 {symbol} 的股利 {total}。} REINVEST {{date} 以 {total} 將股利再投資於 {quantity} 股 {symbol}。} other {{date} {quantity} 股 {symbol}，{total}。}}",
     "noTradeTransaction": "尚無：核准提議後會記帳這筆交易，或將其連結到帳本中已有的交易。",
     "candidateShares": "{quantity} 股",
-    "tradeNoCandidates": "在交易日前後一週內，沒有此帳戶、交易類型和代碼的可連結投資交易。如果您自己輸入過這筆交易，請檢查其帳戶和日期；否則請在審核收件匣中核准提議。",
+    "tradeNoCandidates": "在交易日前後一週內，沒有此帳戶、交易類型和證券的可連結投資交易。如果您自己輸入過這筆交易，請檢查其帳戶和日期；否則請在審核收件匣中核准提議。",
     "aiTradeHeading": "AI 代理提議的交易",
     "aiTradeReader": "無：AI 代理將其視為交易讀取",
     "noAiTradeTransaction": "尚無：核准 AI 代理的提議後會記帳這筆交易。",
@@ -1210,7 +1216,7 @@
   "recognize": {
     "title": "用 AI 辨識",
     "tradeTitle": "用 AI 辨識為交易",
-    "tradeMessage": "AI 會把這封郵件當作券商的交易確認來讀取，並提出它所回報的投資交易（帳戶、買入、賣出、現金股利或股利再投資、股票代號、份數和合計）。在你核准之前不會儲存任何內容。",
+    "tradeMessage": "AI 會把這封郵件當作券商的交易確認來讀取，並提出它所回報的投資交易（帳戶、買入、賣出、現金股利或股利再投資、證券、份數和合計）。在你核准之前不會儲存任何內容。",
     "tradeConfirm": "辨識為交易",
     "transactionSummary": "{date}，{amount}，{payee}",
     "noPayee": "無收款人",
@@ -1505,7 +1511,7 @@
     "aiWaiting": "AI 代理尚未提議這筆交易。提議會顯示在這裡和審閱收件匣中。",
     "aiBooked": "已依 AI 代理的提議記帳：請查看上方的交易。",
     "aiNoProposal": "此郵件沒有等待處理的 AI 代理提議。",
-    "currencyFrom": "貨幣：{currency}，{source, select, amount {由金額註明} marker {來自設定檔的貨幣標記} other {來自您該代碼的證券}}",
+    "currencyFrom": "貨幣：{currency}，{source, select, amount {由金額註明} marker {來自設定檔的貨幣標記} other {來自您的證券}}",
     "bookTo": "記入：{account}",
     "bookToNotTradable": "記入 {account}，但它不是開放的證券帳戶，因此交易無法記入該帳戶。",
     "bookToUnknown": "記入不在您清單中的帳戶，因此交易無法記入該帳戶。"
