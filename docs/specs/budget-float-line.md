@@ -283,7 +283,11 @@ flag; none recomputes it.
   register rows, so a row such as Brokerage fees lists nothing for them; nor
   is a row in an investment brokerage account, which no register view lists
   (`brokerageExclusionForEntity`), though the float counts one. A
-  budget that is not the caller's, or has no float, is refused (404). The
+  budget that is not the caller's, or has no float, is refused (404). An
+  acting delegate may use the filter only when the owner shared the Budgets
+  section; otherwise it is refused (403) before the budget is read, since the
+  register's routes allow delegates and the section guard covers only the
+  budget routes. The
   register shows the filter as a banner with its own Clear. A bulk
   recategorization under it rewrites only the split lines the float counts
   (`floatFilter`, in either selection mode), and the edit form never opens on

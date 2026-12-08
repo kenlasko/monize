@@ -32,4 +32,5 @@ touches:
 - Positional `findAll` args: the controller spec asserts exact arity; a new trailing arg shifts `lastCall[length - n]` checks.
 - `src/**/*.spec.ts` is in the src `tsc`: `.at()` is not in its lib, and a jest mock passed as `Pick<EntityManager, "query">` needs a cast.
 - Investment charge postings and brokerage-sleeve rows count on the float but are never register rows; documented, not fixed.
+- The register routes allow delegates and `@DelegateRequiresSection` guards only the budget routes, so a filter that reads a budget needs its own section check (`assertFloatFilterAllowed` in the transactions controller), before the budget is read.
 - The docker daemon here crashes building two images at once; rebuild one at a time.

@@ -741,6 +741,70 @@ describe("TransactionsController", () => {
         );
       };
 
+      describe("for a delegate", () => {
+        const delegateReq = {
+          user: { id: "owner-1", isActing: true, delegationId: "del-1" },
+        };
+        const route = {
+          list: () => {
+            const args: unknown[] = [delegateReq, ...Array(26).fill(undefined)];
+            args[27] = budgetId;
+            return (
+              controller.findAll as (...a: unknown[]) => Promise<unknown>
+            )(...args);
+          },
+          export: () => {
+            const args: unknown[] = [delegateReq, ...Array(23).fill(undefined)];
+            args[24] = budgetId;
+            return (
+              controller.exportRegister as (...a: unknown[]) => Promise<unknown>
+            )(...args);
+          },
+          monthlyTotals: () => {
+            const args: unknown[] = [delegateReq, ...Array(11).fill(undefined)];
+            args[12] = budgetId;
+            return (
+              controller.getMonthlyTotals as (
+                ...a: unknown[]
+              ) => Promise<unknown>
+            )(...args);
+          },
+        };
+
+        it.each(Object.keys(route) as Array<keyof typeof route>)(
+          "refuses the float filter on the %s route without the Budgets section, before any budget read",
+          async (name) => {
+            mockDelegationService.hasSection = jest
+              .fn()
+              .mockResolvedValue(false);
+            mockDelegationService.readableAccountIds.mockResolvedValue([
+              "acc-1",
+            ]);
+
+            await expect(route[name]()).rejects.toThrow(ForbiddenException);
+            expect(mockDelegationService.hasSection).toHaveBeenCalledWith(
+              "del-1",
+              "budgets",
+            );
+            expect(mockService.findAll).not.toHaveBeenCalled();
+            expect(mockService.getMonthlyTotals).not.toHaveBeenCalled();
+            expect(mockService.findRegisterExportRows).not.toHaveBeenCalled();
+          },
+        );
+
+        it("lets a delegate with the Budgets section filter by the float", async () => {
+          mockDelegationService.hasSection = jest.fn().mockResolvedValue(true);
+          mockDelegationService.readableAccountIds.mockResolvedValue(["acc-1"]);
+          mockService.findAll.mockResolvedValue({ data: [], total: 0 });
+
+          await route.list();
+
+          const call = mockService.findAll.mock.calls[0] as unknown[];
+          expect(call[1]).toEqual(["acc-1"]);
+          expect(call[call.length - 1]).toEqual({ budgetId });
+        });
+      });
+
       it("passes the budget and the breakdown row, on the owner's own ledger", async () => {
         mockService.findAll.mockResolvedValue({ data: [], total: 0 });
 

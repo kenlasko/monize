@@ -21,6 +21,7 @@ import {
   ParseBoolPipe,
   ParseEnumPipe,
   BadRequestException,
+  ForbiddenException,
   HttpStatus,
   Res,
 } from "@nestjs/common";
@@ -465,6 +466,35 @@ export class TransactionsController {
     };
   }
 
+  /**
+   * A float filter reads the owner's budget (its lines, its exclusions), so a
+   * delegate may send one only when the owner shared the Budgets section:
+   * the register's routes allow delegates, and `@DelegateRequiresSection`
+   * guards the budget routes only. Refused before the budget is read, so a
+   * delegate without the section learns nothing about which budgets exist.
+   */
+  private async assertFloatFilterAllowed(
+    req: { user: { isActing?: boolean; delegationId?: string } },
+    budgetFloat: FloatRegisterFilter | undefined,
+  ): Promise<void> {
+    if (!budgetFloat || !req.user.isActing) return;
+    const granted =
+      req.user.delegationId !== undefined &&
+      (await this.delegationService.hasSection(
+        req.user.delegationId,
+        "budgets",
+      ));
+    if (!granted) {
+      throw new ForbiddenException(
+        tr(
+          "errors.delegation.sectionNotGranted",
+          "The account owner has not shared the Budgets section with you.",
+          { sectionLabel: "Budgets" },
+        ),
+      );
+    }
+  }
+
   @Post()
   @ApiOperation({ summary: "Create a new transaction" })
   @ApiResponse({ status: 201, description: "Transaction created successfully" })
@@ -824,6 +854,7 @@ export class TransactionsController {
       raw.floatBudgetId,
       raw.floatCategoryId,
     );
+    await this.assertFloatFilterAllowed(req, budgetFloat);
 
     let effectiveAccountIds = parseIds(raw.accountIds, raw.accountId);
     let registerUserId = req.user.id;
@@ -1496,6 +1527,7 @@ export class TransactionsController {
     validateDateParam(startDate, "startDate");
     validateDateParam(endDate, "endDate");
     const budgetFloat = parseFloatFilter(floatBudgetId, floatCategoryId);
+    await this.assertFloatFilterAllowed(req, budgetFloat);
 
     const parsedAmountFrom =
       amountFrom !== undefined ? parseFloat(amountFrom) : undefined;

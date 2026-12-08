@@ -23,7 +23,7 @@ touches:
 - Wizard suggestion: backend returns `uncategorizedOutflows` (monthly history); client `suggestedFloatAmount` sums unclaimed Expense categories' `average` + that average (selected roll-ups claim `rollup.subcategoryIds`).
 
 ## Tried and ruled out
-- Narrowing the float breakdown click with existing URL filters (accountIds, statuses, amountTo): cannot be exact. The category filter expands children (a lined child shows under its unlined parent), the amount filter reads the split parent's amount, and investment charge postings are not register rows. Left as a question for the maintainer (server-side filter like `reportSide` vs approximate).
+- Narrowing the float breakdown click with existing URL filters (accountIds, statuses, amountTo): cannot be exact. The category filter expands children (a lined child shows under its unlined parent), the amount filter reads the split parent's amount, and investment charge postings are not register rows. The maintainer then chose the server-side filter, which was built: see 2026-12-08-issue-2922-the-float-drill-down-node.md (`floatBudgetId`/`floatCategoryId`, `floatRegisterPostingSql`).
 
 ## Watch out
 - Docs screenshots on this host: Chromium lacks system libs; run Playwright in `mcr.microsoft.com/playwright:v<version>-noble` with `--network host`. Build the e2e images one at a time (`compose build backend`, then `frontend`): building both at once crashed the Docker daemon.
