@@ -85,7 +85,7 @@ Configure your budget settings, grouped into sections:
 | **Budget Details** | **Budget Name** (defaults to "*Month Year* Budget"), **Budget Type** (Monthly, Annual, or Pay Period), and **Start Date**. The strategy you chose in step 1 is shown here for reference |
 | **Income** | **Link budget to income** -- category amounts become percentages of your base income (see [Income-Linked Budgets](#income-linked-budgets)) -- and **Base Monthly Income**, prefilled with the income estimated by the analysis |
 | **Rollover Rules** | **Default Rollover Type** for every category: None, Monthly, Quarterly, or Annual. It defaults to Monthly for the Rollover strategy and None otherwise. You can change individual categories after the budget is created |
-| **Float** | **Add a float** -- one amount for everything you do not budget by category (see [The Float](#the-float)) -- with its amount and rollover type, Monthly by default |
+| **Float** | **Add a float** -- one amount for everything you do not budget by category (see [The Float](#the-float)) -- with its amount and rollover type, Monthly by default. The amount starts at the suggestion shown below it: your average monthly spending over the analysis in the expense categories you left unselected, plus spending with no category. **Use suggestion** puts it back after you change the amount or the categories |
 | **Alert Thresholds** | **Warning at (%)** (default 80) and **Critical at (%)** (default 95) |
 | **Flex Groups** | Click **Configure** to give expense categories a flex group name (for example "Fun Money") -- see [Flex Groups](#flex-groups) |
 | **Excluded Accounts** | Accounts whose transactions should not count toward the budget (for example an investment or business account), and **Count transfers in from excluded accounts as income** (see [Transfers as Income](#transfers-as-income)) |
@@ -353,7 +353,7 @@ The float counts the spending that no other line of the budget counts:
 - spending with no category
 - a fee or tax on an investment transaction filed under such a category
 
-It never counts transfers, income categories, void transactions, or transactions in excluded accounts. A refund in an unbudgeted category nets against the float, so the float's spending can go down. A deposit with no category is left out, because it may be income rather than a refund; the dashboard says how many were left out.
+It never counts transfers, income categories, void transactions, transactions in excluded accounts, or an asset's **Update Value** entry (a change in what the asset is worth is not spending, and no budget line counts it). A refund in an unbudgeted category nets against the float, so the float's spending can go down. A deposit with no category is left out, because it may be income rather than a refund; the dashboard says how many were left out.
 
 Overspending a budgeted category stays on that category: Groceries at $560 against $500 shows $60 over on Groceries and leaves the float untouched.
 
@@ -361,7 +361,13 @@ With rollover on, what is left of the float carries into the next period, and so
 
 On the dashboard, the float appears in **Category Budgets** as **Float**, and **Where the Float Went** lists its spending by category, largest first, with uncategorized spending on its own row. Click a row to open those transactions for the period. Alerts, the monthly summary email, the health score and the assistant treat the float as a budget line.
 
-Add a float in the wizard's **Configure** step, or later with **Add Float** on the edit page.
+![Where the Float Went: the float's spending this period by category, largest first](images/budget-float-breakdown.png)
+
+On the **Transactions** page, a category whose spending counts on the float shows the float's figures: the category panel reads "This Month's Budget, counted in Float", and the dot beside the category on a row says when the float is near or over its amount.
+
+Add a float in the wizard's **Configure** step, or later with **Add Float** on the edit page. In the wizard the amount starts at what the float would have counted over the analysis: your average monthly spending in the expense categories you left unselected, plus spending with no category.
+
+![The wizard's float: Add a float, its amount starting at the suggestion, and its rollover type](images/budget-wizard-float.png)
 
 ## Income-Linked Budgets
 
