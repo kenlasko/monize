@@ -409,7 +409,9 @@
     "nextButton": "Berikutnya: Tinjau",
     "addFloat": "Tambah dana fleksibel",
     "addFloatHint": "Satu jumlah untuk semua yang tidak Anda anggarkan per kategori: pengeluaran di setiap kategori yang tidak dipilih, dan pengeluaran tanpa kategori.",
-    "floatPercent": "Dana fleksibel (% dari pendapatan)"
+    "floatPercent": "Dana fleksibel (% dari pendapatan)",
+    "floatSuggested": "Saran: {amount}, rata-rata pengeluaran bulanan Anda selama analisis di kategori yang tidak dimasukkan anggaran ini dan tanpa kategori.",
+    "useFloatSuggestion": "Gunakan saran"
   },
   "wizardReview": {
     "title": "Tinjau Anggaran Anda",

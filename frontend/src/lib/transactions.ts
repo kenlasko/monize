@@ -1,3 +1,4 @@
+import { budgetFloatParams, type BudgetFloatFilter } from '@/lib/budget-float-filter';
 import apiClient from './api';
 import type { TransactionSortField } from './transaction-sort';
 import {
@@ -80,6 +81,7 @@ export type IncomeExpenseSide = 'income' | 'expense';
 
 export interface TransactionsGetAllParams {
   reportSide?: IncomeExpenseSide;
+  budgetFloat?: BudgetFloatFilter;
   accountId?: string;
   accountIds?: string[];
   startDate?: string;
@@ -126,6 +128,7 @@ function buildRegisterFilterParams(params?: TransactionsRegisterFilterParams) {
   return {
     ...buildFilterParams(params),
     reportSide: params?.reportSide,
+    ...budgetFloatParams(params?.budgetFloat),
     startDate: params?.startDate,
     endDate: params?.endDate,
     search: params?.search,
@@ -463,6 +466,7 @@ export const transactionsApi = {
   // Get monthly transaction totals (for category/payee bar chart)
   getMonthlyTotals: async (params?: {
     reportSide?: IncomeExpenseSide;
+    budgetFloat?: BudgetFloatFilter;
     accountIds?: string[];
     startDate?: string;
     endDate?: string;
@@ -478,6 +482,7 @@ export const transactionsApi = {
     const apiParams = {
       ...buildFilterParams(params),
       reportSide: params?.reportSide,
+      ...budgetFloatParams(params?.budgetFloat),
       startDate: params?.startDate,
       endDate: params?.endDate,
       search: params?.search,

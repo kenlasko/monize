@@ -360,7 +360,8 @@
     "bucketKeyUnknown": "Tidak ada kantong dalam permintaan ini dengan kunci \"{{ key }}\"",
     "transferLineDirectionFixed": "Arah baris transfer tidak dapat diubah. Hapus baris ini dan tambahkan baris baru.",
     "floatAlreadyInBudget": "Anggaran ini sudah memiliki dana fleksibel",
-    "floatCannotBeIncome": "Dana fleksibel adalah baris pengeluaran dan tidak dapat dijadikan baris pendapatan."
+    "floatCannotBeIncome": "Dana fleksibel adalah baris pengeluaran dan tidak dapat dijadikan baris pendapatan.",
+    "floatNotFound": "Anggaran dengan ID {{ id }} tidak memiliki dana fleksibel"
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Aturan potongan gaji melacak tagihan yang dibayar dalam mata uang fiat; akun tagihan ini menyimpan mata uang kripto {{ code }}. Pilih tagihan yang dibayar dari akun fiat.",

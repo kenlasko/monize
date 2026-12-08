@@ -2,6 +2,12 @@ import {
   IncomeExpenseSide,
   registerIncomeExpensePosting,
 } from "../common/income-expense-posting";
+import {
+  floatRegisterPostingSql,
+  resolveFloatRegisterScope,
+  type FloatRegisterFilter,
+  type FloatRegisterScope,
+} from "../budgets/budget-float-register";
 import { createBondWriteGuard } from "../bonds/bond-write-guard";
 import {
   attachRegisterReportingRates,
@@ -294,6 +300,11 @@ export interface TransactionWithInvestmentLink
  */
 export interface RegisterRowFilters extends RegisterRowNarrowing {
   reportSide: IncomeExpenseSide | undefined;
+  /**
+   * What one budget's float counts (`floatRegisterPostingSql`), resolved once
+   * by the caller: the Where the Float Went drill-down (issue #2922).
+   */
+  budgetFloat: FloatRegisterScope | undefined;
   startDate: string | undefined;
   endDate: string | undefined;
   categoryIds: string[] | undefined;
@@ -340,6 +351,7 @@ function hasRegisterContentFilters(
     filters?.hasAttachments !== undefined ||
     filters?.tagKeyFilter ||
     filters?.reportSide !== undefined ||
+    filters?.budgetFloat !== undefined ||
     filters?.externalId !== undefined
   );
 }
@@ -347,6 +359,7 @@ function hasRegisterContentFilters(
 /** The register's filters as the export reads them (the paged list's, unparsed). */
 export interface RegisterExportListing {
   reportSide?: IncomeExpenseSide;
+  budgetFloat?: FloatRegisterFilter;
   accountIds?: string[];
   startDate?: string;
   endDate?: string;
@@ -2329,6 +2342,7 @@ export class TransactionsService {
     jointAccountIds: string[] = [],
     externalId?: string,
     reportSide?: IncomeExpenseSide,
+    budgetFloat?: FloatRegisterFilter,
   ): Promise<PaginatedTransactions> {
     // A page number for one row is counted by comparing that row against the
     // register's order, and only the date order has a comparison to make here
@@ -2354,12 +2368,20 @@ export class TransactionsService {
     const parsedSearch = await withScopedDb(this.dataSource, (m) =>
       resolveTransactionSearch(m, userId, search),
     );
+    // The float filter names a budget: read once, refused when it is not the
+    // caller's or has no float, before any row is listed.
+    const floatScope = budgetFloat
+      ? await withScopedDb(this.dataSource, (m) =>
+          resolveFloatRegisterScope(m, userId, budgetFloat),
+        )
+      : undefined;
 
     // What the register is showing, in one object, so neither the page a deep
     // link lands on nor any of the three balance regimes can be handed a
     // narrower set of rows than the listing itself used.
     const rowFilters: RegisterRowFilters = {
       reportSide,
+      budgetFloat: floatScope,
       startDate,
       endDate,
       categoryIds,
@@ -2450,7 +2472,7 @@ export class TransactionsService {
         singleAccountSeed || multiAccountSeed || allAccountsSeed;
       const needsPlaces =
         (sortBy === "date" && needsSeed) ||
-        (reportSide && data.some((row) => row.isSplit));
+        ((reportSide || floatScope) && data.some((row) => row.isSplit));
       const places = await loadCurrencyPlacesForRead(
         m,
         needsPlaces ? data.map((row) => row.currencyCode) : [],
@@ -2513,7 +2535,10 @@ export class TransactionsService {
       // A page holding several currencies is totalled at each row's own
       // rate into the reporting currency, never at the client's latest one.
       await attachRegisterReportingRates(m, userId, enrichedData);
-      if (reportSide) {
+      // A split drawn with only some of its lines (a report bar's postings, a
+      // budget float's) carries what those lines add up to, which the
+      // calendar shows instead of the whole split.
+      if (reportSide || floatScope) {
         for (const row of enrichedData) {
           if (row.isSplit && row.splits?.length) {
             row.reportAmount = sumMoney(
@@ -2587,6 +2612,16 @@ export class TransactionsService {
         ),
         { incomeExpenseOwner: userId },
       );
+    }
+
+    if (filters.budgetFloat) {
+      const float = floatRegisterPostingSql(
+        "transaction",
+        "splits",
+        filters.budgetFloat,
+        "reg",
+      );
+      queryBuilder.andWhere(float.sql, float.params);
     }
 
     if (!includeInvestmentBrokerage) {
@@ -2709,6 +2744,9 @@ export class TransactionsService {
     const rowFilters: RegisterRowFilters = {
       startDate: listing.startDate,
       endDate: listing.endDate,
+      budgetFloat: listing.budgetFloat
+        ? await resolveFloatRegisterScope(m, userId, listing.budgetFloat)
+        : undefined,
       categoryIds: listing.categoryIds,
       payeeIds: listing.payeeIds,
       tagIds: listing.tagIds,
@@ -3341,6 +3379,7 @@ export class TransactionsService {
 
     if (
       !filters.reportSide &&
+      !filters.budgetFloat &&
       !hasRegularCategories &&
       !hasTags &&
       !hasUncategorized &&
@@ -3369,6 +3408,16 @@ export class TransactionsService {
     );
 
     sumQb.leftJoin("sa.splits", "saSplits");
+    if (filters.budgetFloat) {
+      // Only the lines the float counts, as the listing hydrates them.
+      const float = floatRegisterPostingSql(
+        "sa",
+        "saSplits",
+        filters.budgetFloat,
+        "sa",
+      );
+      sumQb.andWhere(float.sql, float.params);
+    }
     // The listing's range at line grain: the ids subquery keeps a split with
     // one line in range, and only that line is the register's to add.
     if (filters.amountFrom !== undefined) {
@@ -3389,7 +3438,7 @@ export class TransactionsService {
     }
     // The search at split grain, as the listing applies it, wherever the sum
     // reads lines under it: the lines it hydrates are the lines it adds.
-    if (filters.reportSide || transfersSearch) {
+    if (filters.reportSide || filters.budgetFloat || transfersSearch) {
       applyParsedSearch(sumQb, filters.search, {
         transaction: "sa",
         splits: "saSplits",
@@ -3552,6 +3601,7 @@ export class TransactionsService {
     // split parent's children).
     const needsSplitsJoin = !!(
       filters.reportSide ||
+      filters.budgetFloat ||
       searchNarrows(filters.search) ||
       (filters.categoryIds && filters.categoryIds.length > 0) ||
       (filters.tagIds && filters.tagIds.length > 0)
@@ -3579,6 +3629,15 @@ export class TransactionsService {
         registerIncomeExpensePosting("bf", "bfSplits", filters.reportSide),
         { incomeExpenseOwner: userId },
       );
+    }
+    if (filters.budgetFloat) {
+      const float = floatRegisterPostingSql(
+        "bf",
+        "bfSplits",
+        filters.budgetFloat,
+        "bf",
+      );
+      qb.andWhere(float.sql, float.params);
     }
 
     // The same terms and grain as the listing, under this subquery's own
@@ -5393,6 +5452,7 @@ export class TransactionsService {
     jointAccountIds?: string[],
     reportSide?: IncomeExpenseSide,
     withInvestmentPostings = false,
+    budgetFloat?: FloatRegisterFilter,
   ) {
     return this.analyticsService.getMonthlyTotals(
       userId,
@@ -5407,7 +5467,7 @@ export class TransactionsService {
       tagIds,
       jointAccountIds,
       reportSide,
-      { withInvestmentPostings },
+      { withInvestmentPostings, budgetFloat },
     );
   }
 

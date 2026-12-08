@@ -52,7 +52,9 @@ The **scope** is the scope every line of the budget already reads through
 period's dates, the budget's accounts less `config.excludedAccountIds`, VOID
 excluded, investment-linked rows excluded
 (`investmentLinkedTransactionExclusion`, `investmentLinkedSplitExclusion`),
-split parents replaced by their split lines.
+an asset's value change excluded (`assetValueChangeExclusionSql`,
+[Physical asset revaluations](physical-asset-revaluation.md)), split parents
+replaced by their split lines.
 
 Within the scope, a posting (a whole transaction, or a split line) is the
 float's when all of these hold:
@@ -105,6 +107,7 @@ line present. HISA is excluded.
 | Restaurants -80, VOID | nobody | 0 |
 | A split: Groceries -50, Restaurants -20 | Groceries 50 | 20 |
 | Buy shares (investment row) | nobody | 0 |
+| An asset's Update Value posting -5,000 in its value change category, whole or a split line | nobody, a line on that category included | 0 |
 | Brokerage fee posted to Brokerage fees (expense, no line) -4.95 | Float | 4.95 |
 
 Without a float line, every "Float" row above is counted by nobody, as today.
@@ -213,7 +216,8 @@ flag; none recomputes it.
 - More than one float per budget, or a float per bucket.
 - Moving an overage from a set category into the float (decision 2).
 - A transactions-list filter "spending not in this budget's categories"; the
-  summary's float breakdown answers where the float went.
+  summary's float breakdown answers where the float went. (Built later as the
+  breakdown's drill-down, issue #2922; section 12.)
 
 ## 11. Open questions
 
@@ -259,6 +263,46 @@ flag; none recomputes it.
 - **Seasonal patterns and the per-category trend leave the float out.** Both
   are keyed on a category's history, and the float has none of its own; the
   budget-level trend, the health score and the close include it.
-- **Deferred.** The transactions page's per-category budget status does not
-  say that a row is counted on the float; the wizard's suggested amount is
-  the person's to enter.
+- **The transactions page names the float (issue #2922).** The per-category
+  budget status (`POST /budgets/category-budget-status`) answers an Expense
+  category no line of the newest active budget claims with the float line's
+  figures, `isFloat: true` and `lineCategoryId: null`; the register's dot and
+  the category widget say "counted in Float" under the translated name. An
+  income line's category, an unlined Income or Transfer category and a budget
+  without a float answer nothing, as before.
+- **A breakdown row opens exactly what it counted (issue #2922).** The
+  register, its running balance, its CSV export, its monthly totals and a
+  select-all bulk command take `floatBudgetId` and `floatCategoryId` (a
+  category id or `uncategorized`; absent for the whole float) and apply
+  `floatRegisterPostingSql` (`backend/src/budgets/budget-float-register.ts`):
+  the float's own fragments and claimed set (`floatClaimedCategoryIds`), at
+  posting grain, so a split is listed with only the lines the float counted.
+  The category is matched exactly, never widened to its subcategories (each
+  has its own breakdown row), and the filter reads the owner's own ledger, as
+  the budget does. Investment charge postings count on the float but are not
+  register rows, so a row such as Brokerage fees lists nothing for them; nor
+  is a row in an investment brokerage account, which no register view lists
+  (`brokerageExclusionForEntity`), though the float counts one. A
+  budget that is not the caller's, or has no float, is refused (404). An
+  acting delegate may use the filter only when the owner shared the Budgets
+  section; otherwise it is refused (403) before the budget is read, since the
+  register's routes allow delegates and the section guard covers only the
+  budget routes. The
+  register shows the filter as a banner with its own Clear. A bulk
+  recategorization under it rewrites only the split lines the float counts
+  (`floatFilter`, in either selection mode), and the edit form never opens on
+  a split drawn with only those lines.
+- **The wizard suggests the float's amount (issue #2922).** The analysis
+  returns `uncategorizedOutflows`, the monthly outflows with no category read
+  as the float reads them (not a transfer, not an investment's cash row, not
+  VOID, outflows only, F1). The Configure step's suggestion
+  (`suggestedFloatAmount`, `frontend/src/components/budgets/utils/wizard-float.ts`)
+  is the mean of each Expense category no selected line claims, net of its
+  refunds (`netAverage`, outflows less inflows month by month, as the float
+  nets them; a selected roll-up claims its analysed subcategories), plus that
+  history's mean, never below zero, as a
+  percentage of the base income on an income-linked budget. Switching the
+  float on starts it there, and a "Use suggestion" button offers it again
+  once the amount or the selection changes. A skipped analysis suggests
+  nothing. Like every figure of the analysis, the history is summed in each
+  row's own currency, unconverted.

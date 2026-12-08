@@ -360,7 +360,8 @@
     "bucketKeyUnknown": "Ningún bolsillo de esta solicitud tiene la clave \"{{ key }}\"",
     "transferLineDirectionFixed": "No se puede cambiar la dirección de una línea de transferencia. Elimínela y añada una línea nueva.",
     "floatAlreadyInBudget": "Este presupuesto ya tiene un fondo flexible",
-    "floatCannotBeIncome": "El fondo flexible es una línea de gastos y no puede convertirse en una línea de ingresos."
+    "floatCannotBeIncome": "El fondo flexible es una línea de gastos y no puede convertirse en una línea de ingresos.",
+    "floatNotFound": "El presupuesto con ID {{ id }} no tiene fondo flexible"
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Una regla de deducción de nómina hace seguimiento de una factura pagada en una moneda fiduciaria; la cuenta de esta factura contiene la criptomoneda {{ code }}. Elige una factura pagada desde una cuenta en moneda fiduciaria.",

@@ -409,7 +409,9 @@
     "nextButton": "Avanti: Revisione",
     "addFloat": "Aggiungi un fondo flessibile",
     "addFloatHint": "Un importo per tutto ciò che non metti a budget per categoria: la spesa in ogni categoria non selezionata e la spesa senza categoria.",
-    "floatPercent": "Fondo flessibile (% delle entrate)"
+    "floatPercent": "Fondo flessibile (% delle entrate)",
+    "floatSuggested": "Suggerimento: {amount}, la tua spesa mensile media nel periodo analizzato nelle categorie che questo budget lascia fuori e senza categoria.",
+    "useFloatSuggestion": "Usa il suggerimento"
   },
   "wizardReview": {
     "title": "Revisione del budget",

@@ -9,6 +9,7 @@ import { BudgetCategory } from "./entities/budget-category.entity";
 import { readCategoryOwners } from "./budget-category-rollup.util";
 import {
   FLOAT_SPENDING_KEY,
+  floatClaimedCategoryIds,
   lineSpendingKey,
   readFloatRows,
 } from "./budget-float-spending.util";
@@ -32,6 +33,7 @@ import {
   investmentCategoryPostingsSql,
   postingFilterSql,
 } from "../common/investment-category-postings";
+import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
 
 /**
  * A transfer a budget (or a transfer analysis) counts arrives in one of two
@@ -685,7 +687,11 @@ export async function queryCategorySpendingBuckets(
       // whatever category an import stored on it: the investment row's own
       // categories reach a budget through the postings below
       // (docs/specs/investment-charges.md section 9.3, INV-REPORT-001).
-      .andWhere(investmentLinkedTransactionExclusion("t"));
+      .andWhere(investmentLinkedTransactionExclusion("t"))
+      // An asset's Update Value posting is a revaluation, never spending or
+      // income, whatever line holds its category
+      // (docs/specs/physical-asset-revaluation.md).
+      .andWhere(assetValueChangeExclusionSql("t"));
     if (paceThrough)
       directQb.addSelect("SUM(-LEAST(t.amount, 0))", "purchases");
     // The estimates among the transfer legs a Transfer category's line takes
@@ -722,7 +728,8 @@ export async function queryCategorySpendingBuckets(
       .andWhere("t.transaction_date >= :periodStart", { periodStart })
       .andWhere("t.transaction_date <= :periodEnd", { periodEnd })
       .andWhere("t.status != :void", { void: "VOID" })
-      .andWhere(investmentLinkedSplitExclusion("s"));
+      .andWhere(investmentLinkedSplitExclusion("s"))
+      .andWhere(assetValueChangeExclusionSql("t", "s"));
     if (paceThrough) splitQb.addSelect("SUM(-LEAST(s.amount, 0))", "purchases");
     excludeBudgetAccounts(splitQb, excludedAccountIds)
       .groupBy("s.category_id")
@@ -809,13 +816,10 @@ export async function queryCategorySpendingBuckets(
         periodStart,
         periodEnd,
         excludedAccountIds,
-        claimedCategoryIds: [
-          ...new Set([
-            ...(budgetRows[0]?.lined_category_ids ?? []),
-            ...categoryIds,
-            ...owners.keys(),
-          ]),
-        ],
+        claimedCategoryIds: floatClaimedCategoryIds(
+          [...(budgetRows[0]?.lined_category_ids ?? []), ...categoryIds],
+          owners,
+        ),
         currency,
         paceThrough,
       })

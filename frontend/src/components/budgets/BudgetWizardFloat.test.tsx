@@ -52,4 +52,78 @@ describe('BudgetWizardFloat', () => {
 
     expect(screen.getByLabelText('Float (% of income)')).toBeInTheDocument();
   });
+
+  it('starts the float at the suggested amount and names it', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <BudgetWizardFloat
+        float={null}
+        currencyCode="CAD"
+        incomeLinked={false}
+        suggestedAmount={280.75}
+        onChange={onChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Add a float/ }));
+    expect(onChange).toHaveBeenCalledWith({ amount: 280.75, rolloverType: 'MONTHLY' });
+
+    rerender(
+      <BudgetWizardFloat
+        float={{ amount: 280.75, rolloverType: 'MONTHLY' }}
+        currencyCode="CAD"
+        incomeLinked={false}
+        suggestedAmount={280.75}
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByText(/^Suggested: \$280\.75, your average monthly spending/)).toBeInTheDocument();
+    // Already the suggestion: nothing to apply.
+    expect(screen.queryByRole('button', { name: 'Use suggestion' })).not.toBeInTheDocument();
+  });
+
+  it('offers the suggestion again once the amount differs', () => {
+    const onChange = vi.fn();
+    render(
+      <BudgetWizardFloat
+        float={{ amount: 500, rolloverType: 'NONE' }}
+        currencyCode="CAD"
+        incomeLinked={false}
+        suggestedAmount={280.75}
+        onChange={onChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use suggestion' }));
+    expect(onChange).toHaveBeenCalledWith({ amount: 280.75, rolloverType: 'NONE' });
+  });
+
+  it('suggests a percentage on an income-linked budget', () => {
+    render(
+      <BudgetWizardFloat
+        float={{ amount: 5, rolloverType: 'MONTHLY' }}
+        currencyCode="CAD"
+        incomeLinked={true}
+        suggestedAmount={5.62}
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/^Suggested: 5\.62%/)).toBeInTheDocument();
+  });
+
+  it('suggests nothing without a history', () => {
+    render(
+      <BudgetWizardFloat
+        float={{ amount: 0, rolloverType: 'MONTHLY' }}
+        currencyCode="CAD"
+        incomeLinked={false}
+        suggestedAmount={null}
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText(/^Suggested:/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Use suggestion' })).not.toBeInTheDocument();
+  });
 });

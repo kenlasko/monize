@@ -19,6 +19,7 @@ import type { Account } from '@/types/account';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { wizardCategoryRows } from './utils/wizard-rollups';
 import { BudgetWizardFloat } from './BudgetWizardFloat';
+import { floatAmountAsPercent, suggestedFloatAmount } from './utils/wizard-float';
 
 interface BudgetWizardStrategyProps {
   state: WizardState;
@@ -64,6 +65,24 @@ export function BudgetWizardStrategy({
     }
     return result;
   }, [state.analysisResult, state.foldedCategoryIds, state.selectedCategories]);
+
+  // What the float would have counted over the analysis: the Expense
+  // categories left without a line and the uncategorized outflows.
+  const floatSuggestion = useMemo(() => {
+    const amount = suggestedFloatAmount(
+      state.analysisResult,
+      state.selectedCategories,
+      state.currencyCode,
+    );
+    if (amount === null || !state.incomeLinked) return amount;
+    return floatAmountAsPercent(amount, state.baseIncome);
+  }, [
+    state.analysisResult,
+    state.selectedCategories,
+    state.currencyCode,
+    state.incomeLinked,
+    state.baseIncome,
+  ]);
 
   const handleRolloverChange = (rolloverType: string) => {
     const newRollover = rolloverType as RolloverType;
@@ -278,6 +297,7 @@ export function BudgetWizardStrategy({
         float={state.float ?? null}
         currencyCode={state.currencyCode}
         incomeLinked={state.incomeLinked}
+        suggestedAmount={floatSuggestion}
         onChange={(float) => updateState({ float })}
       />
 

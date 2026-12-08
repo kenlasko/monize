@@ -409,7 +409,9 @@
     "nextButton": "Dalej: Przegląd",
     "addFloat": "Dodaj pulę swobodną",
     "addFloatHint": "Jedna kwota na wszystko, czego nie budżetujesz według kategorii: wydatki w każdej niewybranej kategorii oraz wydatki bez kategorii.",
-    "floatPercent": "Pula swobodna (% dochodu)"
+    "floatPercent": "Pula swobodna (% dochodu)",
+    "floatSuggested": "Sugestia: {amount}, Twoje średnie miesięczne wydatki w analizowanym okresie w kategoriach pominiętych w tym budżecie i bez kategorii.",
+    "useFloatSuggestion": "Użyj sugestii"
   },
   "wizardReview": {
     "title": "Przejrzyj swój budżet",

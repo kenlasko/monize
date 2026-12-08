@@ -445,18 +445,20 @@ describe('BudgetDetailPage', () => {
       }
     });
 
-    it('opens a breakdown row, uncategorized through its pseudo-id', async () => {
+    it('opens a breakdown row limited to what the float counted (issue #2922)', async () => {
       mockGetSummary.mockResolvedValue(withFloat);
       render(<BudgetDetailPage />);
       await screen.findByTestId('budget-dashboard');
 
+      // The float filter, never a category filter: that one takes in every
+      // subcategory, the excluded accounts, VOID rows and deposits.
       capturedOnFloatCategoryClick!('cat-rest');
       expect(mockPush).toHaveBeenLastCalledWith(
-        '/transactions?startDate=2026-02-01&endDate=2026-02-28&categoryIds=cat-rest',
+        `/transactions?accountStatus=all&startDate=2026-02-01&endDate=2026-02-28&floatBudgetId=${mockParamsId}&floatCategoryId=cat-rest`,
       );
       capturedOnFloatCategoryClick!(null);
       expect(mockPush).toHaveBeenLastCalledWith(
-        '/transactions?startDate=2026-02-01&endDate=2026-02-28&categoryIds=uncategorized',
+        `/transactions?accountStatus=all&startDate=2026-02-01&endDate=2026-02-28&floatBudgetId=${mockParamsId}&floatCategoryId=uncategorized`,
       );
     });
   });

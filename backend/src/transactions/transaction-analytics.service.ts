@@ -4,6 +4,11 @@ import {
   registerIncomeExpensePosting,
 } from "../common/income-expense-posting";
 import {
+  floatRegisterPostingSql,
+  resolveFloatRegisterScope,
+  type FloatRegisterFilter,
+} from "../budgets/budget-float-register";
+import {
   type CategoryHolder,
   categoryFits,
   transferCategoryRefusal,
@@ -1641,7 +1646,12 @@ export class TransactionAnalyticsService {
     /** As `getSummary`'s option of the same name (the category page). */
     {
       withInvestmentPostings = false,
-    }: { withInvestmentPostings?: boolean } = {},
+      budgetFloat,
+    }: {
+      withInvestmentPostings?: boolean;
+      /** As the register's: only what one budget's float counts. */
+      budgetFloat?: FloatRegisterFilter;
+    } = {},
   ): Promise<
     Array<{
       month: string;
@@ -1684,6 +1694,15 @@ export class TransactionAnalyticsService {
           { incomeExpenseOwner: userId },
         );
       }
+      if (budgetFloat) {
+        const float = floatRegisterPostingSql(
+          "transaction",
+          "splits",
+          await resolveFloatRegisterScope(m, userId, budgetFloat),
+          "monthly",
+        );
+        queryBuilder.andWhere(float.sql, float.params);
+      }
 
       // The splits join is always present, so use the split amount for split
       // transactions (COALESCE falls back to the transaction amount for
@@ -1722,7 +1741,9 @@ export class TransactionAnalyticsService {
       }
 
       const rows = await queryBuilder.getRawMany();
-      if (withInvestmentPostings && categoryIds?.length) {
+      // A budget float's chart is its register's rows: the investment
+      // postings are not register rows (budget-float-register.ts).
+      if (withInvestmentPostings && categoryIds?.length && !budgetFloat) {
         const month = "TO_CHAR(p.transaction_date, 'YYYY-MM')";
         rows.push(
           ...(await this.readPostingRows(

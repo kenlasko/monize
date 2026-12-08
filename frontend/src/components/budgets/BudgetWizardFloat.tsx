@@ -6,7 +6,9 @@ import { NumericInput } from '@/components/ui/NumericInput';
 import { Select } from '@/components/ui/Select';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
 import { getCurrencySymbol } from '@/lib/format';
+import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { RolloverType } from '@/types/budget';
 
 const ROLLOVER_VALUES: RolloverType[] = ['NONE', 'MONTHLY', 'QUARTERLY', 'ANNUAL'];
@@ -22,21 +24,35 @@ interface BudgetWizardFloatProps {
   currencyCode: string;
   /** Amounts are percentages of income (an income-linked budget). */
   incomeLinked: boolean;
+  /**
+   * The amount the analysis suggests, in the float's own unit (a percentage
+   * on an income-linked budget); `null` with no history to suggest from.
+   */
+  suggestedAmount?: number | null;
   onChange: (float: WizardFloat | null) => void;
 }
 
 /**
  * The Configure step's float: one amount for the spending no line of the new
  * budget counts (docs/specs/budget-float-line.md). Monthly rollover is
- * pre-selected when the float is switched on.
+ * pre-selected when the float is switched on, and the amount starts at the
+ * analysis's suggestion, which stays offered while the person types over it.
  */
 export function BudgetWizardFloat({
   float,
   currencyCode,
   incomeLinked,
+  suggestedAmount = null,
   onChange,
 }: BudgetWizardFloatProps) {
   const t = useTranslations('budgets');
+  const { formatCurrency, formatPercentTrimmed } = useNumberFormat();
+  const suggestionLabel =
+    suggestedAmount === null
+      ? null
+      : incomeLinked
+        ? formatPercentTrimmed(suggestedAmount)
+        : formatCurrency(suggestedAmount, currencyCode);
 
   return (
     <div className={`${CARD_CLASS} p-6 space-y-4`}>
@@ -50,7 +66,11 @@ export function BudgetWizardFloat({
           type="checkbox"
           checked={float !== null}
           onChange={(e) =>
-            onChange(e.target.checked ? { amount: 0, rolloverType: 'MONTHLY' } : null)
+            onChange(
+              e.target.checked
+                ? { amount: suggestedAmount ?? 0, rolloverType: 'MONTHLY' }
+                : null,
+            )
           }
           className="rounded border-gray-300 text-blue-600 focus-visible:ring-blue-500 dark:border-gray-500 dark:bg-gray-700"
         />
@@ -96,6 +116,23 @@ export function BudgetWizardFloat({
               label: t(`categoryForm.rolloverOptions.${value}`),
             }))}
           />
+          {suggestionLabel !== null && suggestedAmount !== null && (
+            <div className="sm:col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {t('wizardStrategy.floatSuggested', { amount: suggestionLabel })}
+              </p>
+              {float.amount !== suggestedAmount && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onChange({ ...float, amount: suggestedAmount })}
+                >
+                  {t('wizardStrategy.useFloatSuggestion')}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

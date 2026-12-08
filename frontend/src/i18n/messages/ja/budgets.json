@@ -409,7 +409,9 @@
     "nextButton": "次へ：確認",
     "addFloat": "自由枠を追加",
     "addFloatHint": "カテゴリ別に予算を立てないものすべてに充てる金額です。選択しなかった各カテゴリの支出と、カテゴリのない支出が対象です。",
-    "floatPercent": "自由枠（収入に対する %）"
+    "floatPercent": "自由枠（収入に対する %）",
+    "floatSuggested": "提案: {amount}。分析期間中、この予算に含めないカテゴリとカテゴリなしの支出の月平均です。",
+    "useFloatSuggestion": "提案を使う"
   },
   "wizardReview": {
     "title": "予算を確認する",

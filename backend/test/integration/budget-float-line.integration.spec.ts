@@ -29,6 +29,9 @@ import {
   TransactionStatus,
 } from "@/transactions/entities/transaction.entity";
 import { TransactionSplit } from "@/transactions/entities/transaction-split.entity";
+import { TransactionsService } from "@/transactions/transactions.service";
+import { TransactionBulkUpdateService } from "@/transactions/transaction-bulk-update.service";
+import { sumMoney } from "@/common/round.util";
 import {
   cleanTables,
   createIntegrationModule,
@@ -389,6 +392,268 @@ describe("the budget float line (integration)", () => {
         spentOf(carPayment, after) +
         spentOf(float, after),
     ).toBeCloseTo(spentOf(groceries, before) + spentOf(float, before), 8);
+  });
+
+  it("counts an asset's value change on no line and not on the float", async () => {
+    // docs/specs/physical-asset-revaluation.md: an Update Value posting is a
+    // revaluation, never spending, whether it is a whole row on the asset or
+    // a split line, and whatever line holds its category.
+    const house = await createTestAccount(dataSource, userId, {
+      name: "House",
+    });
+    cat["Home value"] = (
+      await createTestCategory(dataSource, userId, {
+        name: "Home value",
+        categoryType: "expense",
+      })
+    ).id;
+    await dataSource.manager.update(Account, house.id, {
+      accountType: AccountType.ASSET,
+      assetCategoryId: cat["Home value"],
+    });
+    await row({
+      accountId: house.id,
+      amount: -5000,
+      categoryId: cat["Home value"],
+    });
+    const split = await row({ amount: -75, isSplit: true, categoryId: null });
+    for (const [categoryId, amount] of [
+      [cat["Home value"], -50],
+      [cat.Restaurants, -25],
+    ] as const) {
+      await dataSource.manager.save(
+        dataSource.manager.create(TransactionSplit, {
+          transactionId: split.id,
+          categoryId,
+          amount,
+        } as Partial<TransactionSplit>),
+      );
+    }
+    const homeValue = await line({ categoryId: cat["Home value"], amount: 0 });
+    const float = await line({ isFloat: true, amount: 1000 });
+
+    // A line on the valuation category reads nothing.
+    const lined = await read([homeValue, float]);
+    expect(spentOf(homeValue, lined)).toBe(0);
+    expect(spentOf(float, lined)).toBe(25);
+
+    // Without that line the float still counts the Restaurants split line
+    // alone, never the revaluation.
+    await dataSource.manager.delete(BudgetCategory, homeValue.id);
+    const unlined = await read([float]);
+    expect(spentOf(float, unlined)).toBe(25);
+    expect(Object.fromEntries(unlined.floatBreakdown!)).toEqual({
+      [cat.Restaurants]: -25,
+    });
+  });
+
+  describe("the register limited to the float (issue #2922)", () => {
+    const lines = async () => {
+      await line({ categoryId: cat.Groceries, amount: 500 });
+      await line({
+        categoryId: cat.Auto,
+        amount: 200,
+        includeSubcategories: true,
+      });
+      await line({ categoryId: cat.Salary, amount: 3000, isIncome: true });
+      return line({ isFloat: true, amount: 1000 });
+    };
+    const register = (
+      filter: { budgetId: string; categoryId?: string },
+      userIdFor = userId,
+    ) =>
+      withUserContext(userIdFor, () =>
+        module
+          .get(TransactionsService, { strict: false })
+          .findAll(
+            userIdFor,
+            undefined,
+            START,
+            END,
+            undefined,
+            undefined,
+            1,
+            200,
+            false,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            "date",
+            "DESC",
+            undefined,
+            undefined,
+            undefined,
+            [],
+            undefined,
+            undefined,
+            filter,
+          ),
+      );
+    /** What a listed row adds: its hydrated split lines, or its own amount. */
+    const shown = (rows: Awaited<ReturnType<typeof register>>["data"]) =>
+      sumMoney(
+        rows.flatMap((row) =>
+          row.isSplit
+            ? (row.splits ?? []).map((split) => Number(split.amount))
+            : [Number(row.amount)],
+        ),
+      );
+
+    it("lists exactly the register rows the float counts, and their sum", async () => {
+      await truthTableLedger();
+      const float = await lines();
+      const spending = await read([float]);
+
+      const page = await register({ budgetId: budget.id });
+
+      // Restaurants -80, +30 and the split's -20, uncategorized -40, the
+      // Car payment transfer leg -300. The 4.95 fee is an investment
+      // posting, never a register row.
+      expect(
+        page.data.map((row) => (row.isSplit ? "split" : Number(row.amount))),
+      ).toEqual(expect.arrayContaining([-80, 30, "split", -40, -300]));
+      expect(page.data).toHaveLength(5);
+      const split = page.data.find((row) => row.isSplit)!;
+      expect(split.splits!.map((s) => Number(s.amount))).toEqual([-20]);
+      // The calendar shows what the listed lines add up to, not the split.
+      expect(split.reportAmount).toBe(-20);
+      expect(shown(page.data)).toBe(-410);
+      expect(page.startingBalance).toBe(-410);
+      expect(shown(page.data)).toBeCloseTo(
+        -(spentOf(float, spending) - 4.95),
+        8,
+      );
+    });
+
+    it("lists one breakdown row, and the uncategorized row without its inflows", async () => {
+      await truthTableLedger();
+      await lines();
+
+      const restaurants = await register({
+        budgetId: budget.id,
+        categoryId: cat.Restaurants,
+      });
+      expect(shown(restaurants.data)).toBe(-70);
+      expect(restaurants.data).toHaveLength(3);
+
+      const uncategorized = await register({
+        budgetId: budget.id,
+        categoryId: "uncategorized",
+      });
+      expect(uncategorized.data.map((row) => Number(row.amount))).toEqual([
+        -40,
+      ]);
+
+      // A lined category is no row of the float's.
+      const groceries = await register({
+        budgetId: budget.id,
+        categoryId: cat.Groceries,
+      });
+      expect(groceries.data).toHaveLength(0);
+    });
+
+    it.each([undefined, TransactionStatus.VOID])(
+      "recategorizes only the split lines the float counts (status %s)",
+      async (status) => {
+        await truthTableLedger();
+        await lines();
+        const misc = await createTestCategory(dataSource, userId, {
+          name: "Misc",
+          categoryType: "expense",
+        });
+        const page = await register({
+          budgetId: budget.id,
+          categoryId: cat.Restaurants,
+        });
+
+        await withUserContext(userId, () =>
+          module
+            .get(TransactionBulkUpdateService, { strict: false })
+            .bulkUpdate(userId, {
+              mode: "ids",
+              transactionIds: page.data.map((row) => row.id),
+              categoryId: misc.id,
+              ...(status ? { status } : {}),
+              floatFilter: {
+                floatBudgetId: budget.id,
+                floatCategoryId: cat.Restaurants,
+              },
+            } as never),
+        );
+
+        // The split's Groceries line, which the register never showed, keeps
+        // its category; its Restaurants line moves with the listed rows.
+        const lines_ = (await dataSource.query(
+          `SELECT s.category_id::text AS category, s.amount::float AS amount
+           FROM transaction_splits s JOIN transactions t ON t.id = s.transaction_id
+          WHERE t.user_id = $1 ORDER BY s.amount`,
+          [userId],
+        )) as Array<{ category: string; amount: number }>;
+        expect(lines_).toEqual([
+          { category: cat.Groceries, amount: -50 },
+          { category: misc.id, amount: -20 },
+        ]);
+      },
+    );
+
+    it("totals the month and selects for a bulk command as it lists", async () => {
+      await truthTableLedger();
+      await lines();
+
+      const months = await withUserContext(userId, () =>
+        module
+          .get(TransactionsService, { strict: false })
+          .getMonthlyTotals(
+            userId,
+            undefined,
+            START,
+            END,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            [],
+            undefined,
+            false,
+            { budgetId: budget.id },
+          ),
+      );
+      expect(months).toHaveLength(1);
+      expect(months[0]).toMatchObject({ month: "2026-01", total: -410 });
+
+      const count = await withUserContext(userId, () =>
+        module
+          .get(TransactionBulkUpdateService, { strict: false })
+          .countSelection(userId, {
+            mode: "filter",
+            filters: {
+              startDate: START,
+              endDate: END,
+              floatBudgetId: budget.id,
+              floatCategoryId: cat.Restaurants,
+            },
+          } as never),
+      );
+      expect(count).toBe(3);
+    });
+
+    it("refuses a budget with no float, or another person's", async () => {
+      await line({ categoryId: cat.Groceries, amount: 500 });
+      await expect(register({ budgetId: budget.id })).rejects.toThrow(
+        /has no float/,
+      );
+
+      await line({ isFloat: true, amount: 1000 });
+      const other = await createTestUserDirect(dataSource);
+      await expect(register({ budgetId: budget.id }, other.id)).rejects.toThrow(
+        /not found/,
+      );
+    });
   });
 
   it("refuses a second float for one budget (INV-BUDGET-006)", async () => {

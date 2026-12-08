@@ -360,7 +360,8 @@
     "bucketKeyUnknown": "Nessuna busta in questa richiesta ha la chiave \"{{ key }}\"",
     "transferLineDirectionFixed": "La direzione di una riga di trasferimento non può essere modificata. Rimuovila e aggiungi una nuova riga.",
     "floatAlreadyInBudget": "Questo budget ha già un fondo flessibile",
-    "floatCannotBeIncome": "Il fondo flessibile è una riga di spesa e non può diventare una riga di entrata."
+    "floatCannotBeIncome": "Il fondo flessibile è una riga di spesa e non può diventare una riga di entrata.",
+    "floatNotFound": "Il budget con ID {{ id }} non ha un fondo flessibile"
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Una regola di trattenuta sullo stipendio tiene traccia di una fattura pagata in una valuta fiat; il conto di questa fattura contiene la criptovaluta {{ code }}. Scegli una fattura pagata da un conto in valuta fiat.",
