@@ -867,6 +867,38 @@ describe("ScheduledTransactionsService", () => {
       expect(result[0].overrideCount).toBe(0);
       expect(result[0].nextOverride).toBeNull();
       expect(result[0].futureOverrides).toEqual([]);
+      expect(result[0].lastPaidDate).toBeNull();
+    });
+
+    it("attaches lastPaidDate from the newest posted occurrence, falling back to last_posted_date", async () => {
+      const paid = makeScheduled({ lastPostedDate: "2026-11-20" });
+      const legacy = makeScheduled({
+        id: "st-legacy",
+        lastPostedDate: "2024-03-01",
+      });
+      scheduledRepo.createQueryBuilder.mockReturnValue(
+        mockQueryBuilder([paid, legacy]),
+      );
+      const nextOverrideQb = mockQueryBuilder(null);
+      nextOverrideQb.getMany.mockResolvedValue([]);
+      const futureOverridesQb = mockQueryBuilder(null);
+      futureOverridesQb.getMany.mockResolvedValue([]);
+      overridesRepo.createQueryBuilder
+        .mockReturnValueOnce(nextOverrideQb)
+        .mockReturnValueOnce(futureOverridesQb);
+      (mockDataSource.query as jest.Mock).mockImplementation((sql: string) =>
+        Promise.resolve(
+          sql.includes("scheduled_transaction_postings")
+            ? [{ id: stId, last_paid: "2026-11-15" }]
+            : [],
+        ),
+      );
+
+      const result = await service.findAll(userId);
+
+      const byId = new Map(result.map((row) => [row.id, row]));
+      expect(byId.get(stId)!.lastPaidDate).toBe("2026-11-15");
+      expect(byId.get("st-legacy")!.lastPaidDate).toBe("2024-03-01");
     });
 
     it("should populate futureOverrides with overrides on or after nextDueDate", async () => {

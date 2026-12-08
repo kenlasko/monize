@@ -125,7 +125,25 @@ describe('ScheduledTransactionList', () => {
     expect(screen.getByText('Amount')).toBeInTheDocument();
     expect(screen.getByText('Schedule')).toBeInTheDocument();
     expect(screen.getByText('Auto-Post')).toBeInTheDocument();
+    expect(screen.getByText('Last Paid')).toBeInTheDocument();
     expect(screen.getByText('Actions')).toBeInTheDocument();
+  });
+
+  it('shows the server-sent last paid date, not the stored posting day', () => {
+    const { container } = render(
+      <ScheduledTransactionList
+        transactions={[createTransaction({ lastPaidDate: '2026-11-15', lastPostedDate: '2026-11-20' })]}
+      />,
+    );
+    const cell = container.querySelector('.ui-sched-last-paid')!;
+    expect(cell.textContent).toBe('2026-11-15');
+  });
+
+  it('shows a dash in Last Paid for a bill never paid', () => {
+    const { container } = render(
+      <ScheduledTransactionList transactions={[createTransaction({ lastPaidDate: null })]} />,
+    );
+    expect(container.querySelector('.ui-sched-last-paid')!.textContent).toBe('—');
   });
 
   it('renders multiple transactions', () => {

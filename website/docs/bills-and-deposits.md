@@ -145,6 +145,7 @@ Below the forecast, the list shows all scheduled transactions with:
 | **Category** | The category, the transfer's destination, or a **Split** badge |
 | **Amount** | The amount of the next occurrence |
 | **Schedule** | The next due date with an **Overdue**, **Due Today**, or **Due Soon** (within a week) badge, the frequency, and how many occurrences are left |
+| **Last Paid** | The date the bill was last paid or the deposit last received: the date of the most recent occurrence you posted (or that auto-posted, or a rule matched). A skipped occurrence does not count, nor does a payment you later voided. A dash means it has never been paid |
 | **Auto-Post** | **On** when the schedule posts itself. **Next on** marks a bill you post by hand whose next occurrence is set to post itself, and **Next off** an auto-posting bill whose next occurrence is left for you to post; the help icon beside either says which date it is |
 | **Actions** | **Post Transaction**, **Skip Occurrence**, **Edit Occurrence**, **Edit Schedule**, and **Delete** |
 

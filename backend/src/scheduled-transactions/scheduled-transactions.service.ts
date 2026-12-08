@@ -151,6 +151,7 @@ import {
   precisionCurrencyFor,
 } from "../common/currency-places.util";
 import { assertAmountPrecision } from "../common/amount-precision.util";
+import { lastPaidDateOf, loadLastPaidDates } from "./last-paid-date";
 import { PayrollDeductionRule } from "../payroll-deductions/entities/payroll-deduction-rule.entity";
 import {
   applyPayrollDeductionCaps,
@@ -344,6 +345,12 @@ export type ScheduledTransactionOverrideReadModel =
  * written.
  */
 export type ScheduledTransactionReadModel = ScheduledTransaction & {
+  /**
+   * The date (YYYY-MM-DD) this schedule was last paid or received: its newest
+   * non-void posted occurrence, or `lastPostedDate` for a schedule posted
+   * before occurrence claims existed. `null` when it has never been paid.
+   */
+  lastPaidDate: string | null;
   overrideCount?: number;
   nextOverride?: ScheduledTransactionOverrideReadModel | null;
   /**
@@ -2360,8 +2367,15 @@ export class ScheduledTransactionsService {
         todayYMD(),
       );
 
+      // The Bills & Deposits "Last Paid" column (last-paid-date.ts).
+      const lastPaidClaims = await loadLastPaidDates(m, txIds);
+
       return transactions.map((transaction) => ({
         ...transaction,
+        lastPaidDate: lastPaidDateOf(
+          lastPaidClaims.get(transaction.id),
+          transaction.lastPostedDate,
+        ),
         overrideCount: countMap.get(transaction.id) || 0,
         nextOverride: nextOverrideMap.get(transaction.id) || null,
         futureOverrides: futureOverridesMap.get(transaction.id) || [],

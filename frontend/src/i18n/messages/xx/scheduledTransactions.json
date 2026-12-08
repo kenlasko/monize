@@ -7,6 +7,7 @@
       "amount": "[XX-Amount-XX]",
       "schedule": "[XX-Schedule-XX]",
       "auto": "[XX-Auto-Post-XX]",
+      "lastPaid": "[XX-Last Paid-XX]",
       "actions": "[XX-Actions-XX]"
     },
     "empty": {

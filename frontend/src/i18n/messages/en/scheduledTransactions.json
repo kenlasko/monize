@@ -7,6 +7,7 @@
       "amount": "Amount",
       "schedule": "Schedule",
       "auto": "Auto-Post",
+      "lastPaid": "Last Paid",
       "actions": "Actions"
     },
     "empty": {

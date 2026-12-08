@@ -201,6 +201,10 @@ export interface ScheduledTransaction {
   amountEstimate?: ScheduleAmountEstimate | null;
   reminderDaysBefore: number;
   lastPostedDate: string | null;
+  // The date (YYYY-MM-DD) this schedule was last paid or received, from its
+  // newest non-void posted occurrence; `null` when never paid. Only the list
+  // read (`getAll`) carries it, so absent means "not known here".
+  lastPaidDate?: string | null;
   isSplit: boolean;
   isTransfer: boolean;
   transferAccountId: string | null;
