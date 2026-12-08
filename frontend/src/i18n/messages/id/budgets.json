@@ -12,6 +12,8 @@
   "categoryForm": {
     "editTitle": "Edit: {name}",
     "budgetAmount": "Jumlah Anggaran",
+    "includeSubcategories": "Sertakan subkategori",
+    "includeSubcategoriesTooltip": "Juga hitung pengeluaran setiap subkategori dari kategori ini yang tidak punya baris anggaran sendiri. Subkategori yang punya baris sendiri tetap mencatat pengeluarannya di baris itu, jadi tidak ada yang dihitung dua kali.",
     "rolloverType": "Jenis Rollover",
     "rolloverTypeTooltip": "Sisa anggaran dalam kategori pengeluaran menambah anggaran periode berikutnya. Pengeluaran yang melebihi anggaran akan menguranginya. Batas saldo yang diteruskan hanya berlaku untuk surplus.",
     "rolloverCap": "Batas Rollover (opsional)",
@@ -60,6 +62,7 @@
     "overPace": "Melebihi kecepatan",
     "underPace": "Di bawah kecepatan",
     "onPace": "Sesuai kecepatan",
+    "includesSubcategories": "Termasuk subkategori",
     "rollover": "Rollover: {type}",
     "remaining": "{amount} tersisa",
     "over": "{amount} melebihi",
@@ -231,6 +234,8 @@
     "analysisPeriodHint": "Berapa bulan riwayat transaksi yang harus kami analisis untuk menyarankan jumlah anggaran?",
     "budgetProfile": "Profil Anggaran",
     "analyzeButton": "Analisis Pengeluaran Saya",
+    "skipButton": "Lewati Analisis",
+    "skipHint": "Lebih suka memasukkan jumlah sendiri? Lewati analisis untuk menampilkan setiap kategori dan akun tanpa isian.",
     "analysisPeriods": {
       "3": "3 bulan",
       "6": "6 bulan",
@@ -273,7 +278,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Gagal menganalisis pengeluaran"
+      "analyzeFailed": "Gagal menganalisis pengeluaran",
+      "skipFailed": "Gagal memuat kategori dan akun Anda"
     }
   },
   "lineNames": {
@@ -288,6 +294,15 @@
     "amount": "Jumlah yang direncanakan",
     "submit": "Tambah"
   },
+  "addCategoryForm": {
+    "hint": "Pilih kategori untuk dianggarkan. Kategori induk juga dapat menghitung pengeluaran subkategorinya.",
+    "category": "Kategori",
+    "categoryPlaceholder": "Pilih kategori",
+    "categoryRequired": "Pilih kategori yang akan dianggarkan",
+    "amount": "Jumlah yang direncanakan",
+    "percentOfIncome": "Persen dari Pendapatan",
+    "submit": "Tambah"
+  },
   "transfersInAsIncome": {
     "label": "Hitung transfer masuk dari akun yang dikecualikan sebagai pendapatan",
     "hint": "Uang yang ditransfer dari akun yang dikecualikan ke akun-akun anggaran ini dihitung sebagai pendapatan, dikurangi apa pun yang dikembalikan ke akun itu. Akun yang punya baris transfer sendiri dihitung di baris itu.",
@@ -296,6 +311,7 @@
   "wizardCategories": {
     "title": "Tinjau Kategori",
     "noAnalysis": "Tidak ada data analisis. Kembali dan jalankan analisis terlebih dahulu.",
+    "skippedHint": "Tidak ada pengeluaran yang dianalisis. Centang setiap baris yang Anda inginkan dalam anggaran dan masukkan jumlahnya.",
     "tableHeaders": {
       "income": "Pendapatan",
       "expenses": "Pengeluaran",
@@ -325,7 +341,10 @@
       "WANT": "I",
       "SAVING": "T"
     },
-    "fixedBadge": "Tetap"
+    "fixedBadge": "Tetap",
+    "includeSubcategories": "Termasuk subkategori",
+    "includeSubcategoriesOf": "Sertakan subkategori dari {name}",
+    "combineInto": "Gabungkan ke {name}"
   },
   "wizardStrategy": {
     "title": "Konfigurasi Anggaran Anda",
@@ -603,6 +622,8 @@
       "income": "Pendapatan",
       "addTransferIncome": "Tambah pendapatan transfer",
       "addTransferIncomeTitle": "Tambah pendapatan transfer",
+      "addCategory": "Tambah kategori",
+      "addCategoryTitle": "Tambah kategori",
       "outsideTransferIncome": "Transfer dari akun di luar anggaran ini",
       "outsideTransferIncomeHint": "Dihitung pada periode ini karena anggaran menghitung transfer masuk dari akun yang dikecualikan sebagai pendapatan.",
       "expensesWithCount": "Pengeluaran ({count})",
@@ -624,7 +645,9 @@
         "categoryRemoved": "Kategori dihapus dari anggaran",
         "categoryRemoveFailed": "Gagal menghapus kategori",
         "transferIncomeAdded": "Pendapatan transfer ditambahkan",
-        "transferIncomeFailed": "Gagal menambahkan pendapatan transfer"
+        "transferIncomeFailed": "Gagal menambahkan pendapatan transfer",
+        "categoryAdded": "Kategori ditambahkan ke anggaran",
+        "categoryAddFailed": "Gagal menambahkan kategori"
       },
       "buckets": "Kantong",
       "unassignedBucket": "Belum ditetapkan"

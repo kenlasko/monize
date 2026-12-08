@@ -1480,6 +1480,7 @@ describe('SecurityBondCard: a program-linked security (spec bond-program-securit
     periodMonths: 12,
     periodCount: 3,
     lengthDays: null,
+    referenceAmount: null,
     rateRule: { type: 'FIXED', benchmarkId: null, annualRate: '0.0500', firstPeriodRate: null, addend: null, benchmarkFloor: null },
     capitalization: 'NONE',
     redemption: {

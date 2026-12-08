@@ -12,6 +12,8 @@
   "categoryForm": {
     "editTitle": "Chỉnh sửa: {name}",
     "budgetAmount": "Số tiền ngân sách",
+    "includeSubcategories": "Bao gồm danh mục con",
+    "includeSubcategoriesTooltip": "Tính cả chi tiêu của mọi danh mục con thuộc danh mục này mà không có dòng ngân sách riêng. Danh mục con có dòng riêng giữ chi tiêu trên dòng đó, nên không có khoản nào bị tính hai lần.",
     "rolloverType": "Loại chuyển tiếp",
     "rolloverTypeTooltip": "Số dư dương của một danh mục chi tiêu làm tăng ngân sách kỳ sau. Chi vượt mức làm giảm ngân sách kỳ sau. Hạn mức chuyển sang kỳ sau chỉ áp dụng cho phần dư.",
     "rolloverCap": "Giới hạn chuyển tiếp (tùy chọn)",
@@ -60,6 +62,7 @@
     "overPace": "Vượt tiến độ",
     "underPace": "Chậm tiến độ",
     "onPace": "Đúng tiến độ",
+    "includesSubcategories": "Gồm danh mục con",
     "rollover": "Chuyển tiếp: {type}",
     "remaining": "Còn {amount}",
     "over": "Vượt {amount}",
@@ -231,6 +234,8 @@
     "analysisPeriodHint": "Cần phân tích bao nhiêu tháng lịch sử giao dịch để đề xuất số tiền ngân sách?",
     "budgetProfile": "Hồ sơ ngân sách",
     "analyzeButton": "Phân tích chi tiêu của tôi",
+    "skipButton": "Bỏ qua phân tích",
+    "skipHint": "Bạn muốn tự nhập số tiền? Bỏ qua phân tích để liệt kê mọi danh mục và tài khoản mà chưa điền gì.",
     "analysisPeriods": {
       "3": "3 tháng",
       "6": "6 tháng",
@@ -273,7 +278,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Phân tích chi tiêu thất bại"
+      "analyzeFailed": "Phân tích chi tiêu thất bại",
+      "skipFailed": "Không thể tải danh mục và tài khoản của bạn"
     }
   },
   "lineNames": {
@@ -288,6 +294,15 @@
     "amount": "Số tiền dự kiến",
     "submit": "Thêm"
   },
+  "addCategoryForm": {
+    "hint": "Chọn một danh mục để lập ngân sách. Danh mục cha cũng có thể tính chi tiêu của các danh mục con.",
+    "category": "Danh mục",
+    "categoryPlaceholder": "Chọn danh mục",
+    "categoryRequired": "Chọn danh mục để lập ngân sách",
+    "amount": "Số tiền dự kiến",
+    "percentOfIncome": "Phần trăm thu nhập",
+    "submit": "Thêm"
+  },
   "transfersInAsIncome": {
     "label": "Tính các khoản chuyển vào từ tài khoản bị loại trừ là thu nhập",
     "hint": "Tiền chuyển từ một tài khoản bị loại trừ vào các tài khoản của ngân sách này được tính là thu nhập, trừ đi số tiền chuyển ngược lại. Tài khoản có dòng chuyển khoản riêng được tính ở dòng đó.",
@@ -296,6 +311,7 @@
   "wizardCategories": {
     "title": "Xem xét danh mục",
     "noAnalysis": "Không có dữ liệu phân tích. Quay lại và chạy phân tích trước.",
+    "skippedHint": "Chưa phân tích khoản chi nào. Đánh dấu từng dòng bạn muốn đưa vào ngân sách và nhập số tiền.",
     "tableHeaders": {
       "income": "Thu nhập",
       "expenses": "Chi tiêu",
@@ -325,7 +341,10 @@
       "WANT": "M",
       "SAVING": "T"
     },
-    "fixedBadge": "Cố định"
+    "fixedBadge": "Cố định",
+    "includeSubcategories": "Gồm danh mục con",
+    "includeSubcategoriesOf": "Bao gồm các danh mục con của {name}",
+    "combineInto": "Gộp vào {name}"
   },
   "wizardStrategy": {
     "title": "Cấu hình ngân sách của bạn",
@@ -603,6 +622,8 @@
       "income": "Thu nhập",
       "addTransferIncome": "Thêm thu nhập từ chuyển khoản",
       "addTransferIncomeTitle": "Thêm thu nhập từ chuyển khoản",
+      "addCategory": "Thêm danh mục",
+      "addCategoryTitle": "Thêm danh mục",
       "outsideTransferIncome": "Chuyển khoản từ tài khoản ngoài ngân sách này",
       "outsideTransferIncomeHint": "Được tính trong kỳ này vì ngân sách tính các khoản chuyển vào từ tài khoản bị loại trừ là thu nhập.",
       "expensesWithCount": "Chi tiêu ({count})",
@@ -624,7 +645,9 @@
         "categoryRemoved": "Đã xóa danh mục khỏi ngân sách",
         "categoryRemoveFailed": "Không thể xóa danh mục",
         "transferIncomeAdded": "Đã thêm thu nhập từ chuyển khoản",
-        "transferIncomeFailed": "Không thể thêm thu nhập từ chuyển khoản"
+        "transferIncomeFailed": "Không thể thêm thu nhập từ chuyển khoản",
+        "categoryAdded": "Đã thêm danh mục vào ngân sách",
+        "categoryAddFailed": "Không thể thêm danh mục"
       },
       "buckets": "Hũ",
       "unassignedBucket": "Chưa phân công"

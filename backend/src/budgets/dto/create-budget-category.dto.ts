@@ -48,6 +48,15 @@ export class CreateBudgetCategoryDto {
   isIncome?: boolean;
 
   @ApiPropertyOptional({
+    description:
+      "Also count every subcategory no closer line covers (a category line only)",
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  includeSubcategories?: boolean;
+
+  @ApiPropertyOptional({
     description: "Rollover setting (expense lines carry the signed balance)",
     enum: RolloverType,
     default: RolloverType.NONE,

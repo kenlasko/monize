@@ -12,6 +12,8 @@
   "categoryForm": {
     "editTitle": "編輯：{name}",
     "budgetAmount": "預算金額",
+    "includeSubcategories": "包含子類別",
+    "includeSubcategoriesTooltip": "同時計入此類別下所有沒有自己預算列的子類別的支出。有自己預算列的子類別，其支出仍計在自己的列上，因此不會重複計算。",
     "rolloverType": "結轉類型",
     "rolloverTypeTooltip": "支出類別的結餘會增加下期預算，超支則會減少下期預算。結轉上限僅適用於結餘。",
     "rolloverCap": "結轉上限（選填）",
@@ -60,6 +62,7 @@
     "overPace": "超前進度",
     "underPace": "落後進度",
     "onPace": "進度正常",
+    "includesSubcategories": "含子類別",
     "rollover": "結轉：{type}",
     "remaining": "剩餘 {amount}",
     "over": "超出 {amount}",
@@ -231,6 +234,8 @@
     "analysisPeriodHint": "應分析多少個月的交易記錄來建議預算金額？",
     "budgetProfile": "預算設定檔",
     "analyzeButton": "分析我的消費",
+    "skipButton": "略過分析",
+    "skipHint": "想自行輸入金額？略過分析即可列出所有類別和帳戶，且不預先填入任何金額。",
     "analysisPeriods": {
       "3": "3 個月",
       "6": "6 個月",
@@ -273,7 +278,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "消費分析失敗"
+      "analyzeFailed": "消費分析失敗",
+      "skipFailed": "無法載入您的類別和帳戶"
     }
   },
   "lineNames": {
@@ -288,6 +294,15 @@
     "amount": "計畫金額",
     "submit": "新增"
   },
+  "addCategoryForm": {
+    "hint": "選擇要編列預算的類別。父類別也可以計入其子類別的支出。",
+    "category": "類別",
+    "categoryPlaceholder": "選擇類別",
+    "categoryRequired": "請選擇要編列預算的類別",
+    "amount": "計畫金額",
+    "percentOfIncome": "收入百分比",
+    "submit": "新增"
+  },
   "transfersInAsIncome": {
     "label": "將從排除帳戶轉入的資金計為收入",
     "hint": "從排除帳戶轉入本預算帳戶的資金計為收入，扣除轉回該帳戶的部分。有自己轉帳項目的帳戶在該項目中計算。",
@@ -296,6 +311,7 @@
   "wizardCategories": {
     "title": "審查類別",
     "noAnalysis": "無分析資料。請返回並先執行分析。",
+    "skippedHint": "未分析任何支出。請勾選要納入預算的每一列並輸入金額。",
     "tableHeaders": {
       "income": "收入",
       "expenses": "支出",
@@ -325,7 +341,10 @@
       "WANT": "想",
       "SAVING": "儲"
     },
-    "fixedBadge": "固定"
+    "fixedBadge": "固定",
+    "includeSubcategories": "含子類別",
+    "includeSubcategoriesOf": "包含 {name} 的子類別",
+    "combineInto": "合併到 {name}"
   },
   "wizardStrategy": {
     "title": "設定您的預算",
@@ -603,6 +622,8 @@
       "income": "收入",
       "addTransferIncome": "新增轉帳收入",
       "addTransferIncomeTitle": "新增轉帳收入",
+      "addCategory": "新增類別",
+      "addCategoryTitle": "新增類別",
       "outsideTransferIncome": "來自本預算以外帳戶的轉帳",
       "outsideTransferIncomeHint": "因本預算將從排除帳戶轉入的資金計為收入，本期已計入。",
       "expensesWithCount": "支出 ({count})",
@@ -624,7 +645,9 @@
         "categoryRemoved": "已從預算中移除類別",
         "categoryRemoveFailed": "移除類別失敗",
         "transferIncomeAdded": "已新增轉帳收入",
-        "transferIncomeFailed": "新增轉帳收入失敗"
+        "transferIncomeFailed": "新增轉帳收入失敗",
+        "categoryAdded": "類別已新增至預算",
+        "categoryAddFailed": "新增類別失敗"
       },
       "buckets": "資金桶",
       "unassignedBucket": "未分配"

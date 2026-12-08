@@ -41,7 +41,9 @@
       "benchmark": "{benchmark} + {addend}",
       "floor": "Gösterge tabanı {floor}",
       "daily": "Günlük: {benchmark} + {addend}",
-      "discount": "Nominal değerden iskonto"
+      "discount": "Nominal değerden iskonto",
+      "fixedFor": "İlk {years, plural, one {# yıl} other {# yıl}} için",
+      "composite": "Sabit {fixedRate} ile {benchmark} birleşimi"
     },
     "capitalization": {
       "NONE": "Her dönem ödenir",
@@ -51,9 +53,13 @@
       "none": "Yalnızca vadede",
       "onDemand": "Talep üzerine",
       "fee": "Tahvil başına {amount} ücret",
-      "forfeit": "Dönem içinde birikmiş faiz kaybedilir"
+      "forfeit": "Dönem içinde birikmiş faiz kaybedilir",
+      "afterMonths": "{months, plural, one {# ay} other {# ay}} sonra",
+      "forfeitLastMonths": "{years, plural, one {# yıl} other {# yıl}} içinde son {months, plural, one {# ayın} other {# ayın}} faizi kaybedilir"
     },
-    "couponsNotReinvested": "Kuponlar yeniden yatırılmaz"
+    "couponsNotReinvested": "Kuponlar yeniden yatırılmaz",
+    "perReferenceAmount": "Alınan her {amount} için",
+    "rateNotAnnounced": "{years, plural, one {# yıl} other {# yıl}} sonrasının faizi henüz açıklanmadı"
   },
   "history": {
     "loading": "Geçmiş yükleniyor...",

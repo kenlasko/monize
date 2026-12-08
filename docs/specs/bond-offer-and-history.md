@@ -40,7 +40,11 @@ rateRule         the description of polish-retail-bonds.md 2.6 (type,
 capitalization   NONE | COMPOUND_AT_PERIOD_END
 redemption       the terms' redemption policy (window, penalties, floor) | null
 termsSource      { provider, url, document }
-projection       the valuation of one bond bought today, held to maturity:
+referenceAmount  the face the projection buys when the terms round on a
+                 REFERENCE_AMOUNT (a US savings bond: 25.00, or 12.50 for
+                 Series EE, since one unit is a cent) | null for one bond
+projection       the valuation of one bond (or one reference amount) bought
+                 today, held to maturity:
   maturityValue        per bond | null, plus every coupon of a coupon bond
                        (the total cash received, not reinvested)
   totalReturn          (cash received - price paid) / price paid | null
@@ -84,7 +88,8 @@ termsVersion, termsSource
 The history is as complete as the catalog: the response carries
 `coverage: { from: YYYY-MM | null, to: YYYY-MM | null, missingMonths: [YYYY-MM] }`
 for the program, so the view says which months are absent instead of drawing
-a line across them.
+a line across them. A month is covered when a stored series' sale window
+spans it, so a six-month savings bond window covers all six.
 
 ## 4. Backfill
 

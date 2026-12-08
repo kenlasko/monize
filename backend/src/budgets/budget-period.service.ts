@@ -15,7 +15,10 @@ import { Budget } from "./entities/budget.entity";
 import { RolloverType } from "./entities/budget-category.entity";
 import { BudgetPeriod, PeriodStatus } from "./entities/budget-period.entity";
 import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
-import { effectiveLineBudget } from "./budget-rollover.util";
+import {
+  effectiveLineBudget,
+  openingLineBudgeted,
+} from "./budget-rollover.util";
 import { BudgetBucket } from "./entities/budget-bucket.entity";
 import { BudgetPeriodBucket } from "./entities/budget-period-bucket.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
@@ -387,12 +390,7 @@ export class BudgetPeriodService {
 
       const periodCategories = budgetCategories.map((bc) => {
         const rolloverIn = rolloverMap?.get(bc.id) ?? 0;
-        const budgetedAmount =
-          budget.incomeLinked &&
-          !bc.isIncome &&
-          bc.rolloverType !== RolloverType.NONE
-            ? 0
-            : Number(bc.amount);
+        const budgetedAmount = openingLineBudgeted(budget, bc);
         const effectiveBudget = effectiveLineBudget(budgetedAmount, rolloverIn);
 
         return periodCatsRepo.create({

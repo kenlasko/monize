@@ -8,6 +8,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useBudgetPartialReason } from '@/hooks/useBudgetPartialReason';
 import { spentUnknown, budgetedUnknown, figuresUnknown, spentPairs, budgetedPairs, unknownPairs } from './utils/line-completeness';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
+import { Badge } from '@/components/ui/Badge';
 interface BudgetCategoryRowProps {
   category: CategoryBreakdown;
   formatCurrency: (amount: number) => string;
@@ -67,6 +68,9 @@ export function BudgetCategoryRow({
           <span className="font-medium text-gray-900 dark:text-gray-100 truncate">
             {category.categoryName}
           </span>
+          {category.includeSubcategories === true && (
+            <Badge variant="gray">{t('categoryRow.includesSubcategories')}</Badge>
+          )}
           {flexGroup && (
             <span className="px-1.5 py-0.5 bg-purple-50 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400 text-xs rounded font-medium whitespace-nowrap">
               {flexGroup}

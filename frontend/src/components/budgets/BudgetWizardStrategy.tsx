@@ -17,6 +17,7 @@ import type { WizardState } from './BudgetWizard';
 import type { RolloverType } from '@/types/budget';
 import type { Account } from '@/types/account';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { wizardCategoryRows } from './utils/wizard-rollups';
 
 interface BudgetWizardStrategyProps {
   state: WizardState;
@@ -50,7 +51,7 @@ export function BudgetWizardStrategy({
   const expenseCategories = useMemo(() => {
     const result: Array<{ id: string; name: string; flexGroup: string | null }> = [];
     if (!state.analysisResult) return result;
-    for (const cat of state.analysisResult.categories) {
+    for (const cat of wizardCategoryRows(state.analysisResult, state.foldedCategoryIds)) {
       if (cat.isIncome) continue;
       const selected = state.selectedCategories.get(cat.categoryId);
       if (!selected) continue;
@@ -61,7 +62,7 @@ export function BudgetWizardStrategy({
       });
     }
     return result;
-  }, [state.analysisResult, state.selectedCategories]);
+  }, [state.analysisResult, state.foldedCategoryIds, state.selectedCategories]);
 
   const handleRolloverChange = (rolloverType: string) => {
     const newRollover = rolloverType as RolloverType;

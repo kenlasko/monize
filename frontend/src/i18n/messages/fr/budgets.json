@@ -12,6 +12,8 @@
   "categoryForm": {
     "editTitle": "Modifier : {name}",
     "budgetAmount": "Montant du budget",
+    "includeSubcategories": "Inclure les sous-catégories",
+    "includeSubcategoriesTooltip": "Compte aussi les dépenses de chaque sous-catégorie de cette catégorie qui n'a pas sa propre ligne de budget. Une sous-catégorie qui a sa propre ligne garde ses dépenses sur cette ligne, donc rien n'est compté deux fois.",
     "rolloverType": "Type de report",
     "rolloverTypeTooltip": "Un excédent dans une catégorie de dépenses augmente le budget de la période suivante. Un dépassement le réduit. Le plafond de report s’applique uniquement à un excédent.",
     "rolloverCap": "Plafond de report (facultatif)",
@@ -60,6 +62,7 @@
     "overPace": "Au-dessus du rythme",
     "underPace": "En dessous du rythme",
     "onPace": "Dans le rythme",
+    "includesSubcategories": "Sous-catégories incl.",
     "rollover": "Report : {type}",
     "remaining": "{amount} restant",
     "over": "{amount} de dépassement",
@@ -231,6 +234,8 @@
     "analysisPeriodHint": "Combien de mois d'historique de transactions devons-nous analyser pour suggérer des montants budgétaires ?",
     "budgetProfile": "Profil budgétaire",
     "analyzeButton": "Analyser mes dépenses",
+    "skipButton": "Ignorer l'analyse",
+    "skipHint": "Vous préférez saisir vos propres montants ? Ignorez l'analyse pour afficher toutes vos catégories et tous vos comptes sans aucun montant renseigné.",
     "analysisPeriods": {
       "3": "3 mois",
       "6": "6 mois",
@@ -273,7 +278,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Échec de l'analyse des dépenses"
+      "analyzeFailed": "Échec de l'analyse des dépenses",
+      "skipFailed": "Impossible de charger vos catégories et vos comptes"
     }
   },
   "lineNames": {
@@ -288,6 +294,15 @@
     "amount": "Montant prévu",
     "submit": "Ajouter"
   },
+  "addCategoryForm": {
+    "hint": "Choisissez une catégorie à budgétiser. Une catégorie parente peut aussi compter les dépenses de ses sous-catégories.",
+    "category": "Catégorie",
+    "categoryPlaceholder": "Choisissez une catégorie",
+    "categoryRequired": "Choisissez la catégorie à budgétiser",
+    "amount": "Montant prévu",
+    "percentOfIncome": "Pourcentage des revenus",
+    "submit": "Ajouter"
+  },
   "transfersInAsIncome": {
     "label": "Compter comme revenu les virements reçus des comptes exclus",
     "hint": "L'argent viré d'un compte exclu vers les comptes de ce budget compte comme revenu, moins ce qui y est renvoyé. Un compte qui a sa propre ligne de virement est compté sur cette ligne.",
@@ -296,6 +311,7 @@
   "wizardCategories": {
     "title": "Réviser les catégories",
     "noAnalysis": "Aucune donnée d'analyse. Revenez en arrière et lancez l'analyse d'abord.",
+    "skippedHint": "Aucune dépense n'a été analysée. Cochez chaque ligne à inclure dans le budget et saisissez son montant.",
     "tableHeaders": {
       "income": "Revenus",
       "expenses": "Dépenses",
@@ -325,7 +341,10 @@
       "WANT": "E",
       "SAVING": "É"
     },
-    "fixedBadge": "Fixe"
+    "fixedBadge": "Fixe",
+    "includeSubcategories": "Sous-catégories incl.",
+    "includeSubcategoriesOf": "Inclure les sous-catégories de {name}",
+    "combineInto": "Regrouper dans {name}"
   },
   "wizardStrategy": {
     "title": "Configurez votre budget",
@@ -603,6 +622,8 @@
       "income": "Revenus",
       "addTransferIncome": "Ajouter un revenu de virement",
       "addTransferIncomeTitle": "Ajouter un revenu de virement",
+      "addCategory": "Ajouter une catégorie",
+      "addCategoryTitle": "Ajouter une catégorie",
       "outsideTransferIncome": "Virements depuis des comptes hors de ce budget",
       "outsideTransferIncomeHint": "Compté sur cette période parce que le budget compte comme revenu les virements reçus de ses comptes exclus.",
       "expensesWithCount": "Dépenses ({count})",
@@ -624,7 +645,9 @@
         "categoryRemoved": "Catégorie retirée du budget",
         "categoryRemoveFailed": "Impossible de retirer la catégorie",
         "transferIncomeAdded": "Revenu de virement ajouté",
-        "transferIncomeFailed": "Impossible d'ajouter le revenu de virement"
+        "transferIncomeFailed": "Impossible d'ajouter le revenu de virement",
+        "categoryAdded": "Catégorie ajoutée au budget",
+        "categoryAddFailed": "Impossible d'ajouter la catégorie"
       },
       "buckets": "Enveloppes",
       "unassignedBucket": "Non attribué"

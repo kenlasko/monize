@@ -122,7 +122,8 @@
       "PL_CPI_GUS_YOY": "Inflationsrate (VPI), 12 Monate (GUS)",
       "PL_NBP_REFERENCE": "NBP-Referenzzins",
       "US_CPI_U_NSA": "CPI-U, alle Waren und Dienstleistungen, nicht saisonbereinigt (BLS)",
-      "US_TBILL_13W_MMY": "Rendite der 13-wöchigen Treasury Bills"
+      "US_TBILL_13W_MMY": "Rendite der 13-wöchigen Treasury Bills",
+      "US_I_BOND_INFLATION": "Halbjährliche Inflationsrate für Series I (Treasury)"
     }
   },
   "portfolioMovement": {

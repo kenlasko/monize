@@ -463,6 +463,36 @@
       "ignoreHelp": "Cada e-mail que corresponde a este analisador é ignorado quando chega: não propõe nada. Para remetentes com cujos e-mails você nunca quer lidar.",
       "deleteHelp": "Cada e-mail que corresponde a este analisador é excluído do Monize quando chega (continua na sua caixa de entrada). Um e-mail excluído não pode ser recuperado.",
       "noReading": "Este analisador não lê nada, então não precisa de padrões, categorias nem correspondência. Os domínios dos remetentes e as palavras do assunto acima decidem quais e-mails ele recebe."
+    },
+    "preview": {
+      "label": "Prévia do e-mail",
+      "show": "Mostrar o e-mail",
+      "hide": "Ocultar o e-mail",
+      "heading": "O e-mail enquanto você escreve o analisador",
+      "help": "Escolha um e-mail armazenado. O que cada padrão lê é marcado no e-mail conforme você digita: o campo que você está editando em âmbar, os demais em azul. Nada é gravado.",
+      "from": "De",
+      "subject": "Assunto",
+      "viewLabel": "Mostrar o e-mail como",
+      "viewHtml": "HTML",
+      "viewText": "Texto",
+      "reading": "Lendo o e-mail novamente...",
+      "upToDate": "Atualizado",
+      "legend": {
+        "label": "O que o analisador leu. Escolha um para encontrá-lo no e-mail.",
+        "items": "{count, plural, one {# item} other {# itens}}",
+        "section": "Seção de itens",
+        "fees": "Taxas"
+      },
+      "refused": "As marcações são de uma versão anterior do analisador: o servidor não consegue lê-lo como está agora.",
+      "failed": "Não foi possível ler o e-mail novamente, então as marcações são de uma versão anterior do analisador.",
+      "refusedFirst": "O servidor não consegue ler o analisador como está agora, então nada está marcado ainda.",
+      "failedFirst": "Não foi possível ler o e-mail com o analisador, então nada está marcado ainda.",
+      "emailFailed": "Não foi possível carregar este e-mail.",
+      "frameTitle": "O e-mail com o que o analisador lê marcado",
+      "missingLines": "{count, plural, one {A linha {lines} está marcada} other {As linhas {lines} estão marcadas}} apenas na visualização Texto: o HTML deste e-mail não {count, plural, one {a contém} other {as contém}}.",
+      "noLines": "Este e-mail não tem linhas para ler.",
+      "noHtmlLines": "Este analisador lê a parte HTML e este e-mail não tem nenhuma.",
+      "linesLabel": "As linhas que o analisador lê, numeradas"
     }
   },
   "problems": {
@@ -592,7 +622,7 @@
   },
   "test": {
     "heading": "Testar com um e-mail armazenado",
-    "help": "Lê um e-mail armazenado com os padrões acima, salvos ou não, e mostra o que seria encontrado e com qual transação ele corresponderia. Nada é gravado.",
+    "help": "Lê o e-mail escolhido na prévia com o analisador como está agora, salvo ou não, e mostra o que seria encontrado e com qual transação corresponderia. Nada é gravado.",
     "loadFailed": "Não foi possível carregar os e-mails armazenados, então ainda não há nada com que testar.",
     "noReceipts": "Ainda não há e-mails armazenados. Verifique primeiro a caixa de e-mail.",
     "receiptLabel": "E-mail",
@@ -676,7 +706,9 @@
         "amount_payee": "Valor e beneficiário",
         "amount_date": "Valor e data"
       }
-    }
+    },
+    "testing": "Testando {subject} de {sender} ({date})",
+    "chooseInPreview": "Escolha um e-mail na prévia para testar o analisador com ele."
   },
   "parsed": {
     "notFound": "Não encontrado",

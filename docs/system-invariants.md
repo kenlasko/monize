@@ -268,6 +268,7 @@ implied.
 | INV-BUDGET-001 | Every bucket figure is produced by one pure function | enforced |
 | INV-BUDGET-002 | A line's bucket belongs to the line's own budget, and an income line has none | enforced |
 | INV-BUDGET-003 | A closed period's bucket figures are frozen, and the next period's carry_in equals the closed period's carry_out | enforced |
+| INV-BUDGET-004 | A row counts on at most one line of a budget: its own category's, else the nearest ancestor's that includes subcategories | enforced |
 | SE-001 | Accepted contributions and shares conserve both currency totals | enforced |
 | SE-002 | Joining preserves the existing participant's history | enforced |
 | SE-003 | Group membership grants no private finance access | enforced |
@@ -5549,6 +5550,15 @@ Enforcement         resolvePeriodRates (backend/src/bonds/engine/rate-resolution
                     such null also makes valuationComplete false); a future
                     period is PROJECTED from a named assumption, structured as
                     { benchmarkId, value, basis, observation }.
+                    One bounded exception, under WHOLE_MONTHS_COMPOUND only
+                    (US savings bonds, docs/specs/us-savings-bonds.md 7): in
+                    the first whole month (m = 0) of a started period with no
+                    rate, inputsOnDay (engine/prepared-lot.ts) passes 0 as that
+                    period's rate so the earlier periods can be valued. The
+                    value is PV(k-1) x (1 + r)^(0/n), so the placeholder cannot
+                    move it; the period's rate stays null in the rate schedule
+                    and in `missing`, valuationComplete stays false, and from
+                    the second month the value is null again.
 Concurrency scope   --
 Retry semantics     -- (computed on read)
 Crash semantics     -- (nothing stored)
@@ -5564,7 +5574,11 @@ Failure response    null with the missing observation named; a future cash
                     and lastFetchedAt are returned as benchmarkCoverage.
 Required tests      bond-engine.spec.ts truth-table rows (spec section 4), the
                     STEP coverage rule, the UNKNOWN cash flow and
-                    projectionMissing cases, and the NBP coverage cases.
+                    projectionMissing cases, and the NBP coverage cases; for
+                    the m = 0 exception, bond-engine-monthly.spec.ts ("the
+                    first month of a period with no rate", and the second
+                    month unknown) and the savings goldens S12b and S13
+                    (adapters/us/savings-cases.json).
 Status              enforced (engine, read by bond-valuation.service.ts and by
                     the bond_engine price sync in bond-price.service.ts, which
                     writes no price for a day whose lots lack a gross value)
@@ -8782,9 +8796,12 @@ Enforcement         resolveRestoreReferences (backup/restore-references.ts),
                     the restore -- except the two SEVERED_WHEN_UNRESOLVED
                     columns a genuine export can carry (a cross-owner transfer's
                     counterpart, a legacy backup's institution), which are set
-                    NULL. Every key is then remapped to a fresh id, and a UUID
-                    nested in a JSONB or array value that names no row of the
-                    file is replaced by one that names nothing (remapRestoreRow).
+                    NULL. The standard restore remaps keys to fresh IDs. The
+                    UUID-preserving restore keeps archived keys, refuses
+                    cross-table collisions, and uses strict inserts so an
+                    existing row cannot receive a restored reference. In both
+                    modes, an unresolved UUID nested in JSONB or an array is
+                    replaced by one that names nothing (remapRestoreRow).
                     The Phase-3 repair UPDATEs carry user_id = $3, or the owning
                     parent's (DeferredFkRepair.ownedThrough). The reference
                     columns are RESTORE_REFERENCE_COLUMNS, checked against every
@@ -12202,6 +12219,46 @@ No two-connection test of two concurrent closes exists; the matrix lists that
 kind as supporting only, and the serialising lock is the one the existing
 period close already holds.
 
+### INV-BUDGET-004 -- a row counts on one budget line
+
+```text
+Statement           A transaction, split line or investment posting with
+                    category c counts on at most one line of a budget: c's own
+                    line when the budget has one, otherwise the line of the
+                    nearest ancestor of c whose include_subcategories is true,
+                    otherwise none. The lines' actuals are therefore disjoint,
+                    and every total over them counts a row once.
+Source of truth     budget_categories.category_id, include_subcategories;
+                    categories.parent_id
+Enforcement         budgetCategoryOwners
+                    (backend/src/budgets/budget-category-rollup.util.ts) maps
+                    each covered descendant to its owner; the one actuals read,
+                    queryCategorySpendingBuckets
+                    (backend/src/budgets/budget-spending.util.ts), widens its
+                    category filter to the owned descendants and re-keys every
+                    row to its owner before folding. The owners are decided
+                    over the budget's whole set of lines, read from the
+                    database in the same statement as its currency, never over
+                    the subset of lines a caller passes.
+Concurrency scope   one read
+Retry semantics     --
+Crash semantics     --
+Failure response    --
+Required tests      budget-category-rollup.util.spec.ts (the truth table of
+                    docs/specs/budget-subcategory-rollup.md section 2, depth,
+                    a cycle) and budget-spending.util.spec.ts (re-keyed rows,
+                    a caller's subset, an incomplete descendant, a Transfer
+                    category's subtree off the per-account lines);
+                    backend/test/integration/
+                    budget-subcategory-rollup.integration.spec.ts on
+                    PostgreSQL (a split, an investment charge posting and a
+                    row on a subcategory reach the covering line, a child's
+                    own line keeps its rows, the switch is read from the
+                    budget's rows, a Transfer subcategory leaves the
+                    per-account line).
+Status              enforced
+```
+
 ## Shared expenses
 
 The `SE-*` identifiers are retained from the approved
@@ -12380,9 +12437,11 @@ Status              enforced for application changes; owner DELETE policy permit
 Statement           Restoring one's backup neither rewrites the live group nor
                     restores invitations, peer grants or another user's ledger.
 Source of truth     shared-backup.ts detached snapshot and restore ID map
-Enforcement         remapped group/participant/entry references; restoring owner
-                    only membership; cleared invitation/ownership-request state;
-                    private rows validated against the restoring user's file.
+Enforcement         references resolve within the file; the restoring user
+                    receives the sole owner membership; invitation and ownership
+                    requests are cleared. UUID preservation can replace a
+                    matching detached copy belonging solely to the restoring
+                    user, while collisions with live groups abort the restore.
 Concurrency scope   restoring user's existing backup transaction
 Retry semantics     existing restore replacement semantics, not rejoining live groups
 Crash semantics     database restore rollback; attachment bytes obey the existing

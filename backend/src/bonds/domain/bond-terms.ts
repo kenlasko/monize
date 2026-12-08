@@ -1,6 +1,13 @@
 import { assertNever } from "./assert-never";
 import { BondRounding, parseRounding } from "./bond-rounding";
 import { ExactDecimal } from "./exact-decimal";
+import {
+  assertMonthlyConsistent,
+  CompositeRule,
+  parseCompositeRule,
+  parseValueFloor,
+  ValueFloor,
+} from "./monthly-terms";
 import { parsePrincipalRule, PrincipalRule } from "./principal-rule";
 import {
   assertScheduleConsistent,
@@ -29,6 +36,8 @@ export type { BondRounding, RoundingBasis } from "./bond-rounding";
 export { roundingBasisOf } from "./bond-rounding";
 export { scheduleDaysOf, scheduleMonthsOf } from "./bond-schedule";
 export type { IndexRatioRule, PrincipalRule } from "./principal-rule";
+export type { CompositeRule, ValueFloor } from "./monthly-terms";
+export { isMonthlyCompound } from "./monthly-terms";
 export type {
   BondSchedule,
   CouponDatesSchedule,
@@ -77,7 +86,15 @@ export interface DailyIndexRule {
 }
 
 export type RateRule =
-  | { readonly type: "FIXED"; readonly annualRate: string }
+  | {
+      readonly type: "FIXED";
+      readonly annualRate: string;
+      /**
+       * The rate is stated for periods 1 to `validPeriods`; a later period has
+       * the rate announced for it or none (INV-BOND-002). Absent: every period.
+       */
+      readonly validPeriods?: number;
+    }
   /**
    * A discount instrument: bought below its face value, it pays the face value
    * at maturity and states no rate. Needs `instrument.issuePrice`.
@@ -91,7 +108,29 @@ export type RateRule =
       readonly type: "INFLATION_PLUS_MARGIN_AS_RATE";
       readonly margin: string;
     } & BenchmarkRuleFields)
-  | DailyIndexRule;
+  | DailyIndexRule
+  | CompositeRule;
+
+/** A rule whose rate of a period is worked out from one benchmark value: the two observation rules and the composite. */
+export type PeriodBenchmarkRule = BenchmarkRule | CompositeRule;
+
+/** The rule when one benchmark value decides each period's rate, null otherwise; exhaustive over the rule types. */
+export function periodBenchmarkRuleOf(
+  rule: RateRule,
+): PeriodBenchmarkRule | null {
+  switch (rule.type) {
+    case "FIXED":
+    case "ZERO_COUPON_DISCOUNT":
+    case "DAILY_INDEX_PLUS_SPREAD":
+      return null;
+    case "BENCHMARK_PLUS_SPREAD":
+    case "INFLATION_PLUS_MARGIN_AS_RATE":
+    case "FIXED_PLUS_INFLATION_COMPOSITE":
+      return rule;
+    default:
+      return assertNever(rule);
+  }
+}
 
 /** A rule that reads one observation per period (`observation`), as opposed to a daily one. */
 export type BenchmarkRule = Extract<
@@ -107,6 +146,7 @@ export function benchmarkRuleOf(rule: RateRule): BenchmarkRule | null {
     case "FIXED":
     case "ZERO_COUPON_DISCOUNT":
     case "DAILY_INDEX_PLUS_SPREAD":
+    case "FIXED_PLUS_INFLATION_COMPOSITE":
       return null;
     case "BENCHMARK_PLUS_SPREAD":
     case "INFLATION_PLUS_MARGIN_AS_RATE":
@@ -125,6 +165,7 @@ export function rateBenchmarkIdOf(rule: RateRule): string | null {
     case "BENCHMARK_PLUS_SPREAD":
     case "INFLATION_PLUS_MARGIN_AS_RATE":
     case "DAILY_INDEX_PLUS_SPREAD":
+    case "FIXED_PLUS_INFLATION_COMPOSITE":
       return rule.benchmarkId;
     default:
       return assertNever(rule);
@@ -157,6 +198,17 @@ export type Penalty =
   | {
       /** The interest accrued since the period start is not paid. */
       readonly type: "FORFEIT_ACCRUED_SINCE_LAST_PAYMENT";
+    }
+  | {
+      /**
+       * Redeemed fewer than `untilMonthsAfterPurchase` whole months after the
+       * lot's first period starts, the lot pays the value it had `months`
+       * months earlier, never earlier than that start
+       * (`docs/specs/us-savings-bonds.md` 3.6).
+       */
+      readonly type: "FORFEIT_LAST_MONTHS_INTEREST";
+      readonly months: number;
+      readonly untilMonthsAfterPurchase: number;
     };
 
 export type ProceedsFloor = {
@@ -174,15 +226,29 @@ export type Redemption =
        * with purchaseDate + N and the first request is on purchaseDate + N + 1.
        */
       readonly earliestDaysAfterPurchase: number;
+      /**
+       * Whole months after the start of the lot's first period before a
+       * request, checked beside the days; the first request is on that day.
+       * Absent: only the days.
+       */
+      readonly earliestMonthsAfterPurchase?: number;
       readonly latestDaysBeforeMaturity: number;
       readonly blackouts: readonly Blackout[];
       readonly penalties: readonly Penalty[];
       readonly proceedsFloor: ProceedsFloor | null;
     };
 
-/** `ACTUAL_360_DAILY_SUM`: a period's interest is the sum of its days' accruals (`DAILY_INDEX_PLUS_SPREAD` only). */
+/**
+ * `ACTUAL_360_DAILY_SUM`: a period's interest is the sum of its days' accruals
+ * (`DAILY_INDEX_PLUS_SPREAD` only). `WHOLE_MONTHS_COMPOUND`: interest is added
+ * on the first day of each month, `PV x (1 + r / F) ^ (m / periodMonths)` on a
+ * reference amount (`docs/specs/us-savings-bonds.md` 3.2).
+ */
 export type AccrualType =
-  "ACTUAL_DAYS_IN_PERIOD" | "ACTUAL_ACTUAL_ICMA" | "ACTUAL_360_DAILY_SUM";
+  | "ACTUAL_DAYS_IN_PERIOD"
+  | "ACTUAL_ACTUAL_ICMA"
+  | "ACTUAL_360_DAILY_SUM"
+  | "WHOLE_MONTHS_COMPOUND";
 
 export type Marketability = "RETAIL_REDEEMABLE" | "MARKETABLE";
 
@@ -216,6 +282,8 @@ export interface BondTerms {
   readonly capitalization: Capitalization;
   readonly redemption: Redemption;
   readonly rounding: BondRounding;
+  /** A value the lot is raised to at a period end; absent for none. */
+  readonly valueFloor?: ValueFloor;
   readonly source: {
     readonly provider: string;
     readonly url: string;
@@ -250,7 +318,11 @@ function parseRateRule(value: unknown, path: string): RateRule {
     "INFLATION_PLUS_MARGIN_AS_RATE",
     "ZERO_COUPON_DISCOUNT",
     "DAILY_INDEX_PLUS_SPREAD",
+    "FIXED_PLUS_INFLATION_COMPOSITE",
   ] as const);
+  if (type === "FIXED_PLUS_INFLATION_COMPOSITE") {
+    return parseCompositeRule(value, path);
+  }
   if (type === "DAILY_INDEX_PLUS_SPREAD") {
     const r = object(value, path, [
       "type",
@@ -287,8 +359,15 @@ function parseRateRule(value: unknown, path: string): RateRule {
     return { type };
   }
   if (type === "FIXED") {
-    const r = object(value, path, ["type", "annualRate"]);
-    return { type, annualRate: decimal(r.annualRate, `${path}.annualRate`) };
+    const r = object(value, path, ["type", "annualRate"], ["validPeriods"]);
+    const annualRate = decimal(r.annualRate, `${path}.annualRate`);
+    return r.validPeriods === undefined
+      ? { type, annualRate }
+      : {
+          type,
+          annualRate,
+          validPeriods: integer(r.validPeriods, `${path}.validPeriods`, 1),
+        };
   }
   const addend = type === "BENCHMARK_PLUS_SPREAD" ? "spread" : "margin";
   const r = object(value, path, [
@@ -339,14 +418,19 @@ function parseRedemption(value: unknown, path: string): Redemption {
     object(value, path, ["type"]);
     return { type };
   }
-  const r = object(value, path, [
-    "type",
-    "earliestDaysAfterPurchase",
-    "latestDaysBeforeMaturity",
-    "blackouts",
-    "penalties",
-    "proceedsFloor",
-  ]);
+  const r = object(
+    value,
+    path,
+    [
+      "type",
+      "earliestDaysAfterPurchase",
+      "latestDaysBeforeMaturity",
+      "blackouts",
+      "penalties",
+      "proceedsFloor",
+    ],
+    ["earliestMonthsAfterPurchase"],
+  );
   return {
     type,
     earliestDaysAfterPurchase: integer(
@@ -354,6 +438,15 @@ function parseRedemption(value: unknown, path: string): Redemption {
       `${path}.earliestDaysAfterPurchase`,
       0,
     ),
+    ...(r.earliestMonthsAfterPurchase === undefined
+      ? {}
+      : {
+          earliestMonthsAfterPurchase: integer(
+            r.earliestMonthsAfterPurchase,
+            `${path}.earliestMonthsAfterPurchase`,
+            0,
+          ),
+        }),
     latestDaysBeforeMaturity: integer(
       r.latestDaysBeforeMaturity,
       `${path}.latestDaysBeforeMaturity`,
@@ -372,10 +465,27 @@ function parseRedemption(value: unknown, path: string): Redemption {
       const t = primitive(item, at, [
         "FIXED_FEE_PER_UNIT",
         "FORFEIT_ACCRUED_SINCE_LAST_PAYMENT",
+        "FORFEIT_LAST_MONTHS_INTEREST",
       ] as const);
       if (t === "FORFEIT_ACCRUED_SINCE_LAST_PAYMENT") {
         object(item, at, ["type"]);
         return { type: t };
+      }
+      if (t === "FORFEIT_LAST_MONTHS_INTEREST") {
+        const f = object(item, at, [
+          "type",
+          "months",
+          "untilMonthsAfterPurchase",
+        ]);
+        return {
+          type: t,
+          months: integer(f.months, `${at}.months`, 1),
+          untilMonthsAfterPurchase: integer(
+            f.untilMonthsAfterPurchase,
+            `${at}.untilMonthsAfterPurchase`,
+            1,
+          ),
+        };
       }
       const p = object(item, at, ["type", "amount"]);
       return { type: t, amount: decimal(p.amount, `${at}.amount`) };
@@ -395,6 +505,8 @@ function parseRedemption(value: unknown, path: string): Redemption {
   };
 }
 
+const OPTIONAL_FIELDS = ["valueFloor"] as const;
+
 const FIELDS = [
   "schemaVersion",
   "instrument",
@@ -411,7 +523,7 @@ const FIELDS = [
 
 /** Strict validator for a stored terms document (spec 2.1, schemaVersion 1). */
 export function parseBondTerms(json: unknown): BondTerms {
-  const t = object(json, "terms", FIELDS);
+  const t = object(json, "terms", FIELDS, OPTIONAL_FIELDS);
   exact(t.schemaVersion, "terms.schemaVersion", 1);
 
   const i = object(
@@ -474,6 +586,7 @@ export function parseBondTerms(json: unknown): BondTerms {
         "ACTUAL_DAYS_IN_PERIOD",
         "ACTUAL_ACTUAL_ICMA",
         "ACTUAL_360_DAILY_SUM",
+        "WHOLE_MONTHS_COMPOUND",
       ] as const),
     },
     principalRule: parsePrincipalRule(t.principalRule, "terms.principalRule"),
@@ -484,6 +597,9 @@ export function parseBondTerms(json: unknown): BondTerms {
     ),
     redemption: parseRedemption(t.redemption, "terms.redemption"),
     rounding: parseRounding(t.rounding, "terms.rounding", faceValue),
+    ...(t.valueFloor === undefined
+      ? {}
+      : { valueFloor: parseValueFloor(t.valueFloor, "terms.valueFloor") }),
     source: {
       provider: text(source.provider, "terms.source.provider"),
       url: text(source.url, "terms.source.url"),
@@ -503,6 +619,7 @@ function assertConsistent(terms: BondTerms): void {
   assertPrincipalConsistent(terms);
   assertDailyConsistent(terms);
   assertDiscountConsistent(terms);
+  assertMonthlyConsistent(terms);
   if (
     redemption.type === "ON_DEMAND" &&
     capitalization.type !== "NONE" &&

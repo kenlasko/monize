@@ -36,6 +36,7 @@
     "income": "Дохід",
     "expense": "Витрата",
     "budgetThisMonth": "Бюджет на цей місяць",
+    "budgetThisMonthIncludedIn": "Бюджет на цей місяць, враховано в {name}",
     "budgetProgress": "{spent} із {budgeted}",
     "transactions": "Транзакції",
     "averageAmount": "Середня сума",
@@ -202,7 +203,9 @@
       "viewInAccountTitle": "Натисніть, щоб переглянути в {name}",
       "splitWithCount": "Розподіл ({count})",
       "overBudgetTitle": "Перевищення бюджету: використано {percent} ({spent} / {budgeted})",
-      "approachingLimitTitle": "Наближення до ліміту: використано {percent} (залишилось {remaining})"
+      "approachingLimitTitle": "Наближення до ліміту: використано {percent} (залишилось {remaining})",
+      "overBudgetTitleIn": "{name}: Перевищення бюджету, використано {percent} ({spent} / {budgeted})",
+      "approachingLimitTitleIn": "{name}: Наближення до ліміту, використано {percent} (залишилось {remaining})"
     },
     "itemNamePlural": "транзакцій",
     "folio": {

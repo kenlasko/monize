@@ -161,6 +161,11 @@ export interface HealthScoreHistoryPoint {
 }
 
 export interface LlmBudgetStatusResult {
+  /**
+   * The lines whose figures also count their subcategories' spending, by the
+   * name they carry below; absent when there are none.
+   */
+  categoriesIncludingSubcategories?: string[];
   budgetName: string;
   /** The budget's currency: every figure below is in it. */
   currencyCode: string;
@@ -581,9 +586,19 @@ export class BudgetReportsService {
         tradingCharges: c.tradingCharges as number | null,
       }));
 
+    // A line that includes its subcategories is named by its own category
+    // alone; the model is told which, so it never reads the figure as that
+    // category's rows only (INV-BUDGET-004).
+    const categoriesIncludingSubcategories = summary.categoryBreakdown
+      .filter((c) => c.includeSubcategories)
+      .map((c) => c.categoryName);
+
     const result: LlmBudgetStatusResult = {
       ...(tradingChargeCategories.length > 0
         ? { tradingChargeCategories }
+        : {}),
+      ...(categoriesIncludingSubcategories.length > 0
+        ? { categoriesIncludingSubcategories }
         : {}),
       budgetName: budget.name,
       currencyCode: budget.currencyCode,

@@ -100,6 +100,7 @@ describe('BudgetWizardCategories', () => {
     profile: 'ON_TRACK',
     strategy: 'FIXED',
     analysisResult: mockAnalysisResult,
+    analysisSkipped: false,
     selectedCategories: makeSelectedCategories(),
     selectedTransfers: new Map(),
     selectedIncomeTransfers: new Map(),
@@ -969,6 +970,155 @@ describe('BudgetWizardCategories', () => {
       expect(removed.buckets?.map((b) => b.key)).toEqual(['k-save']);
       expect(removed.selectedCategories?.get('cat-groceries')).not.toHaveProperty('bucketKey');
       expect((screen.getByRole('combobox', { name: 'Bucket for Groceries' }) as HTMLSelectElement).value).toBe('');
+    });
+  });
+
+  describe('lines that include their subcategories (issue #2910)', () => {
+    const child = (categoryId: string, categoryName: string, amount: number) => ({
+      ...mockAnalysisResult.categories[1],
+      categoryId,
+      categoryName,
+      parentId: 'cat-gifts',
+      median: amount,
+      suggested: amount,
+      monthlyAmounts: [amount],
+    });
+    const analysis: GenerateBudgetResponse = {
+      ...mockAnalysisResult,
+      categories: [
+        ...mockAnalysisResult.categories,
+        child('cat-charity', 'Gifts: Charity', 50),
+        child('cat-birthdays', 'Gifts: Birthdays', 120),
+      ],
+      rollups: [
+        {
+          ...child('cat-gifts', 'Gifts', 170),
+          parentId: null,
+          subcategoryIds: ['cat-charity', 'cat-birthdays'],
+        },
+      ],
+    };
+
+    function Harness({ onState }: { onState: (s: WizardState) => void }) {
+      const [state, setState] = useState<WizardState>(() => {
+        const selected = makeSelectedCategories();
+        selected.set('cat-charity', { categoryId: 'cat-charity', amount: 50, isIncome: false });
+        selected.set('cat-birthdays', { categoryId: 'cat-birthdays', amount: 120, isIncome: false });
+        return { ...defaultState, analysisResult: analysis, selectedCategories: selected };
+      });
+      onState(state);
+      return (
+        <BudgetWizardCategories
+          state={state}
+          updateState={(u) => setState((prev) => ({ ...prev, ...u }))}
+          onNext={mockOnNext}
+          onBack={mockOnBack}
+        />
+      );
+    }
+
+    it('folds the subcategories into one parent line, and back', async () => {
+      let current = defaultState;
+      render(<Harness onState={(s) => { current = s; }} />);
+
+      expect(screen.getAllByRole('button', { name: 'Combine into Gifts' })).toHaveLength(2);
+      await act(async () => {
+        fireEvent.click(screen.getAllByRole('button', { name: 'Combine into Gifts' })[0]);
+      });
+
+      expect(screen.queryByText('Gifts: Charity')).not.toBeInTheDocument();
+      expect(screen.queryByText('Gifts: Birthdays')).not.toBeInTheDocument();
+      expect(screen.getByText('Gifts')).toBeInTheDocument();
+      const toggle = screen.getByRole('switch', { name: 'Include the subcategories of Gifts' });
+      expect(toggle).toHaveAttribute('aria-checked', 'true');
+      expect(current.selectedCategories.get('cat-gifts')).toMatchObject({
+        amount: 170,
+        includeSubcategories: true,
+      });
+      expect(current.selectedCategories.has('cat-charity')).toBe(false);
+      expect(current.selectedCategories.has('cat-birthdays')).toBe(false);
+
+      await act(async () => {
+        fireEvent.click(toggle);
+      });
+
+      expect(screen.getByText('Gifts: Charity')).toBeInTheDocument();
+      expect(screen.queryByText('Gifts')).not.toBeInTheDocument();
+      expect(current.selectedCategories.has('cat-gifts')).toBe(false);
+      expect(current.selectedCategories.get('cat-birthdays')).toMatchObject({ amount: 120 });
+    });
+
+    it('reprices a folded line from its roll-up when the profile changes', async () => {
+      let current = defaultState;
+      render(<Harness onState={(s) => { current = s; }} />);
+      await act(async () => {
+        fireEvent.click(screen.getAllByRole('button', { name: 'Combine into Gifts' })[0]);
+      });
+
+      await act(async () => {
+        fireEvent.click(screen.getByText('Comfortable'));
+      });
+
+      // The roll-up's p75, never a subcategory's.
+      expect(current.selectedCategories.get('cat-gifts')).toMatchObject({
+        amount: analysis.rollups![0].p75,
+        includeSubcategories: true,
+      });
+    });
+  });
+
+  describe('without an analysis (issue #2911)', () => {
+    const blank: GenerateBudgetResponse = {
+      categories: [
+        { ...mockAnalysisResult.categories[1], categoryName: 'Groceries', isFixed: false, median: 0, p25: 0, p75: 0, average: 0, monthlyAmounts: [], suggested: 0 },
+      ],
+      transfers: [],
+      incomeTransfers: [],
+      estimatedMonthlyIncome: 0,
+      totalBudgeted: 0,
+      totalTransfers: 0,
+      projectedMonthlySavings: 0,
+      analysisWindow: { startDate: '2026-02-01', endDate: '2026-02-01', months: 0 },
+    };
+    const skippedState: WizardState = {
+      ...defaultState,
+      analysisResult: blank,
+      analysisSkipped: true,
+      selectedCategories: new Map(),
+    };
+
+    it('shows no history and no profile switch, only the lines to fill in', () => {
+      render(
+        <BudgetWizardCategories
+          state={skippedState}
+          updateState={mockUpdateState}
+          onNext={mockOnNext}
+          onBack={mockOnBack}
+        />,
+      );
+
+      expect(screen.getByText('Groceries')).toBeInTheDocument();
+      expect(screen.queryByText('Trend / Median')).not.toBeInTheDocument();
+      expect(screen.queryByText('On Track')).not.toBeInTheDocument();
+      expect(
+        screen.getByText('No spending was analyzed. Tick each line you want in the budget and enter its amount.'),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Next: Configure' })).toBeDisabled();
+    });
+
+    it('starts a ticked line at zero for the person to type over', () => {
+      render(
+        <BudgetWizardCategories
+          state={skippedState}
+          updateState={mockUpdateState}
+          onNext={mockOnNext}
+          onBack={mockOnBack}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('checkbox'));
+      const update = mockUpdateState.mock.calls.at(-1)?.[0] as Partial<WizardState>;
+      expect(update.selectedCategories?.get(blank.categories[0].categoryId)).toMatchObject({ amount: 0, isIncome: false });
     });
   });
 });

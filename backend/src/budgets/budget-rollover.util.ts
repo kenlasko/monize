@@ -2,6 +2,26 @@ import { EntityManager, In, Not } from "typeorm";
 import { MONEY_SCALE, sumMoney } from "../common/round.util";
 import { Budget } from "./entities/budget.entity";
 import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
+import {
+  BudgetCategory,
+  RolloverType,
+} from "./entities/budget-category.entity";
+
+/**
+ * The allocation a period records for a line when the period opens: the
+ * line's amount, except an income-linked budget's rolling expense line, whose
+ * allocation is derived from income at the close.
+ */
+export function openingLineBudgeted(
+  budget: Pick<Budget, "incomeLinked">,
+  line: Pick<BudgetCategory, "isIncome" | "rolloverType" | "amount">,
+): number {
+  return budget.incomeLinked &&
+    !line.isIncome &&
+    line.rolloverType !== RolloverType.NONE
+    ? 0
+    : Number(line.amount);
+}
 
 /** A period grants its line's allocation plus the signed carry received at opening. */
 export function effectiveLineBudget(

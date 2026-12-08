@@ -1,6 +1,7 @@
 import type { GlobCaptures } from "../../transaction-rules/rule-glob-capture";
 import { isStrictReceiptAmount, parseReceiptAmount } from "./receipt-amount";
 import {
+  captureSpan,
   capturePart,
   matchReceiptLines,
   matchReceiptPattern,
@@ -10,6 +11,7 @@ import { readItems, type RawItem } from "./receipt-items";
 import { normalizeLinkValue } from "./receipt-link";
 import { parseToleranceUnits } from "./receipt-match-config";
 import {
+  itemSectionRange,
   normalizeLine,
   normalizeReceiptLines,
   traceLine,
@@ -30,6 +32,8 @@ import {
   ReceiptParserDefinition,
   ReceiptTrace,
   ReceiptTraceHit,
+  ReceiptTraceSection,
+  ReceiptTraceSpan,
 } from "./receipt-parser.types";
 
 /**
@@ -140,17 +144,37 @@ function findEntry(
   return isLabelled(entry) ? findLabelled(entry, lines, accept) : null;
 }
 
+/**
+ * Where capture `capture` of a reading lies, as a trace gives it: `first` is
+ * the 1-based number of the line the reading's first part matched (0 for the
+ * subject, which is one line). Nothing when the reading could not place it.
+ */
+export function valueSpan(
+  captures: GlobCaptures,
+  capture: string | undefined,
+  first: number,
+): { value: ReceiptTraceSpan } | Record<string, never> {
+  const span =
+    capture === undefined ? undefined : captureSpan(captures, capture);
+  return span === undefined
+    ? {}
+    : { value: { line: first + span.part, start: span.start, end: span.end } };
+}
+
 function hitOf(
   entry: ReceiptFieldEntry,
   index: number,
   found: Found,
   lines: readonly string[],
+  capture?: string,
 ): ReceiptTraceHit {
+  const value = valueSpan(found.captures, capture, found.line + 1);
   if (typeof entry === "string") {
     return {
       entry: index,
       pattern: entry,
       ...traceMatch(lines, found.line, found.span),
+      ...value,
     };
   }
   return {
@@ -161,14 +185,20 @@ function hitOf(
       ? {}
       : { labelLine: traceLine(lines, found.labelLine) }),
     ...traceMatch(lines, found.line, found.span),
+    ...value,
   };
 }
 
-/** The first entry, in array order, that reads something, with what read it. */
+/**
+ * The first entry, in array order, that reads something, with what read it.
+ * `capture` names the capture the caller keeps, so the hit says where its
+ * value lies (`ReceiptTraceHit.value`).
+ */
 export function findField(
   entries: readonly ReceiptFieldEntry[] | undefined,
   lines: readonly string[],
   accept: (captures: GlobCaptures) => boolean,
+  capture?: string,
 ): { captures: GlobCaptures; hit: ReceiptTraceHit } | null {
   if (!Array.isArray(entries)) return null;
   for (let index = 0; index < entries.length; index++) {
@@ -176,7 +206,7 @@ export function findField(
     if (found !== null) {
       return {
         captures: found.captures,
-        hit: hitOf(entries[index], index, found, lines),
+        hit: hitOf(entries[index], index, found, lines, capture),
       };
     }
   }
@@ -221,7 +251,7 @@ export function readAmount(
   entries: readonly ReceiptFieldEntry[] | undefined,
   lines: readonly string[],
 ): Read<number> | null {
-  const found = findField(entries, lines, hasStrictAmount);
+  const found = findField(entries, lines, hasStrictAmount, "amount");
   if (found === null) return null;
   const value = parseReceiptAmount(found.captures.amount);
   return value === null ? null : { value, hit: found.hit };
@@ -252,7 +282,10 @@ function readFees(
     const value = parseReceiptAmount(found.captures.amount);
     if (value === null) continue;
     seen.add(amountLine);
-    out.push({ value, hit: hitOf(entries[index], index, found, lines) });
+    out.push({
+      value,
+      hit: hitOf(entries[index], index, found, lines, "amount"),
+    });
   }
   return out;
 }
@@ -261,7 +294,7 @@ function readPayee(
   entries: readonly ReceiptFieldEntry[] | undefined,
   lines: readonly string[],
 ): Read<string> | null {
-  const found = findField(entries, lines, hasPayee);
+  const found = findField(entries, lines, hasPayee, "payee");
   return found === null
     ? null
     : { value: found.captures.payee, hit: found.hit };
@@ -291,21 +324,53 @@ function readIdentifier(
     if (typeof entry === "string") {
       const fromSubject = matchReceiptPattern(entry, subject, accept);
       if (fromSubject !== null) {
+        const value = identifierToken(fromSubject, capture);
         return {
-          value: identifierToken(fromSubject, capture),
-          hit: { entry: index, pattern: entry, line: traceSubject(subject) },
+          value,
+          hit: keptToken(
+            {
+              entry: index,
+              pattern: entry,
+              line: traceSubject(subject),
+              ...valueSpan(fromSubject, capture, 0),
+            },
+            capture,
+            value,
+          ),
         };
       }
     }
     const found = findEntry(entry, lines, accept);
     if (found !== null) {
+      const value = identifierToken(found.captures, capture);
       return {
-        value: identifierToken(found.captures, capture),
-        hit: hitOf(entry, index, found, lines),
+        value,
+        hit: keptToken(
+          hitOf(entry, index, found, lines, capture),
+          capture,
+          value,
+        ),
       };
     }
   }
   return null;
+}
+
+/**
+ * An order number or a reference keeps the first token of its capture, which
+ * starts where the capture does: the span is narrowed to it. A link value is
+ * normalized, so its span stays the capture's.
+ */
+function keptToken(
+  hit: ReceiptTraceHit,
+  capture: "orderid" | "reference" | "link",
+  value: string,
+): ReceiptTraceHit {
+  if (capture === "link" || hit.value === undefined) return hit;
+  return {
+    ...hit,
+    value: { ...hit.value, end: hit.value.start + value.length },
+  };
 }
 
 /** The first glob (in list order) matching some line: for `requireLine`, `skipIfLine` and `waitIfLine`. */
@@ -504,6 +569,27 @@ export function completeness(
 
 // ---------------------------------------------------------------- reading
 
+/** The item section as a trace gives it (`ReceiptTraceSection`); null when `startAfter` is never found. */
+function traceItemSection(
+  items: { startAfter?: string; stopAt?: string },
+  lines: readonly string[],
+): ReceiptTraceSection | null {
+  const startAfter =
+    typeof items.startAfter === "string" ? items.startAfter : undefined;
+  const stopAt = typeof items.stopAt === "string" ? items.stopAt : undefined;
+  const { start, end } = itemSectionRange(lines, startAfter, stopAt);
+  // A start marker is always found before the first line, so a section
+  // starting at line 0 with a marker set means the marker is not there.
+  if (startAfter !== undefined && start === 0) return null;
+  return {
+    // The marker is on the line before the section: index start - 1, number start.
+    startLine: startAfter === undefined ? null : start,
+    stopLine: stopAt !== undefined && end < lines.length ? end + 1 : null,
+    first: start + 1,
+    last: end,
+  };
+}
+
 /** The profile's `balanceTolerance` in 1/10000 units, bounded; 0 when absent or malformed. */
 function balanceToleranceUnits(def: ReceiptParserDefinition): number {
   const units = parseToleranceUnits(def.balanceTolerance);
@@ -620,6 +706,9 @@ export function parseReceiptLinesTraced(
     skipIfLine: guards.skipIfLine,
     waitIfLine: guards.waitIfLine,
     items: kept.map((item) => item.trace),
+    ...(def.items === undefined || def.items === null
+      ? {}
+      : { itemSection: traceItemSection(def.items, lines) }),
   };
   return {
     parsed: { ...parsed, complete: reason === null, reason },

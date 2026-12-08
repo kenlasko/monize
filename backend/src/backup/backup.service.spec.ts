@@ -193,6 +193,7 @@ describe("BackupService", () => {
   let ownedAttachments: Array<{
     id: string;
     storage_provider: string;
+    storage_key?: string;
     byte_size: number;
     sha256: string | null;
   }>;
@@ -606,7 +607,9 @@ describe("BackupService", () => {
       // answers only for the ids the service asked about.
       const ids = Array.isArray(params) ? ((params[1] as string[]) ?? []) : [];
       return Promise.resolve(
-        ownedAttachments.filter((row) => ids.includes(row.id)),
+        ownedAttachments
+          .filter((row) => ids.includes(row.id))
+          .map((row) => ({ storage_key: row.id, ...row })),
       );
     }
     if (typeof sql === "string" && sql.includes("information_schema.columns")) {
@@ -3792,7 +3795,7 @@ describe("BackupService", () => {
              OR ${alias}.shared_group_id IN (${visibleGroups})
              OR ${alias}.shared_entry_id IN (SELECT id FROM shared_entries WHERE group_id IN (${visibleGroups}))`;
           expect(normalizeSql(ATTACHMENT_EXPORT_SQL.metadata)).toBe(
-            normalizeSql(`SELECT id, storage_provider, byte_size, sha256
+            normalizeSql(`SELECT id, storage_provider, byte_size, sha256, storage_key
               FROM transaction_attachments WHERE ${visibleAttachments("transaction_attachments")}
               ORDER BY id`),
           );

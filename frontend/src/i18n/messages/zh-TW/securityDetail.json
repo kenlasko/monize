@@ -376,7 +376,11 @@
         "dailyFloor": "每日利率（指數加利差）不會低於 {floor}",
         "discount": "相對面值的折價",
         "daily": "每天：{benchmark} + {addend}，按日累加",
-        "lockout": "計息期結束前 {days, plural, one {# 個營業日} other {# 個營業日}} 內的標售不用於該計息期"
+        "lockout": "計息期結束前 {days, plural, one {# 個營業日} other {# 個營業日}} 內的標售不用於該計息期",
+        "fixedFor": "前{periods, plural, one {#個期間} other {#個期間}}固定為{rate}",
+        "afterValidPeriods": "此後的利率由發行人日後決定；公布之前，價值未知",
+        "composite": "每期：固定利率{fixedRate}與{benchmark}的組合",
+        "compositeFloor": "低於0的綜合利率以0計"
       },
       "daily": "每日，{benchmark}",
       "dailyNoIndex": "每日，{benchmark}：尚未儲存指數",
@@ -403,7 +407,8 @@
     },
     "indexation": {
       "inflation": "與通膨連動：自 {date}（第 2 期）起，利率為 {benchmark} + {addend}，每期重新計算",
-      "floating": "浮動利率：自 {date}（第 2 期）起，利率為 {benchmark} + {addend}，每期重新計算"
+      "floating": "浮動利率：自 {date}（第 2 期）起，利率為 {benchmark} + {addend}，每期重新計算",
+      "composite": "通膨連結：每個期間（包括第一個期間）的利率由固定利率{fixedRate}與{benchmark}組合而成"
     },
     "interestParts": {
       "fixed": "固定利息（第 1 期）",
@@ -442,7 +447,8 @@
       "PL_CPI_GUS_YOY": "消費者物價指數，12 個月 (GUS)",
       "PL_NBP_REFERENCE": "NBP 基準利率",
       "US_CPI_U_NSA": "CPI-U，所有項目，未經季節性調整 (BLS)",
-      "US_TBILL_13W_MMY": "13 週美國國庫券殖利率"
+      "US_TBILL_13W_MMY": "13 週美國國庫券殖利率",
+      "US_I_BOND_INFLATION": "I系列半年通膨率（美國財政部）"
     },
     "valuationRefusal": {
       "PURCHASE_OUTSIDE_SALE_WINDOW": "此系列只能在 {from} 至 {to} 之間購買。此批次購於 {purchaseDate},因此不予估值。",
@@ -474,7 +480,9 @@
       "fixedFee": "提前贖回費用:每張債券 {amount}。",
       "forfeitAccrued": "提前贖回時,當期已累計的利息將被沒收。",
       "floorAllPeriods": "在任何期間,該費用都不會使贖回所得低於面值。",
-      "floorFirstPeriod": "僅在第一個期間,該費用不會使贖回所得低於面值;之後的期間沒有這項下限。"
+      "floorFirstPeriod": "僅在第一個期間,該費用不會使贖回所得低於面值;之後的期間沒有這項下限。",
+      "earliestMonths": "自發行日起{months, plural, one {#個月} other {#個月}}後可贖回。",
+      "forfeitLastMonths": "自發行日起{years, plural, one {#年} other {#年}}內贖回，將損失最後{months, plural, one {#個月} other {#個月}}的利息。"
     },
     "programs": {
       "OTS": "OTS: 3 個月固定利率儲蓄債券",
@@ -489,7 +497,9 @@
       "NOTE": "NOTE：中期公債，2 至 10 年，固定半年付息",
       "BOND": "BOND：長期公債，20 年和 30 年，固定半年付息",
       "TIPS": "TIPS：通膨連動公債，本金與 CPI-U 連動",
-      "FRN": "FRN：浮動利率公債，2 年，按季付息"
+      "FRN": "FRN：浮動利率公債，2 年，按季付息",
+      "I": "I：I系列儲蓄債券，30年，固定利率加半年通膨率",
+      "EE": "EE：EE系列儲蓄債券，30年，固定利率，20年翻倍"
     },
     "series": {
       "title": "您的系列",

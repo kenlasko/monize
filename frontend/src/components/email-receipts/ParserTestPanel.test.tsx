@@ -1,22 +1,50 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { useState } from 'react';
 import { render, screen, fireEvent, act, within } from '@/test/render';
+import type { EmailReceiptListItem } from '@/types/email-receipts';
 import { ParserTestPanel } from './ParserTestPanel';
 import { makeReceipt, PARSED_RECEIPT, PARSED_TRADE } from './email-receipts-fixtures';
 
-const api = vi.hoisted(() => ({ list: vi.fn(), test: vi.fn() }));
+const api = vi.hoisted(() => ({ test: vi.fn() }));
 vi.mock('@/lib/email-receipts-api', () => ({
-  emailReceiptsApi: { receipts: { list: api.list }, parsers: { test: api.test } },
-}));
-vi.mock('@/lib/logger', () => ({
-  createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
+  emailReceiptsApi: { parsers: { test: api.test } },
 }));
 
 const definition = { version: 2 as const, total: ['Total {amount}'] };
 const labels = new Map([['cat-1', 'Electronics']]);
 
-async function renderPanel(props: Partial<Parameters<typeof ParserTestPanel>[0]> = {}) {
+let receipts: EmailReceiptListItem[] = [];
+
+type PanelProps = Parameters<typeof ParserTestPanel>[0];
+
+/** The panel tests the email chosen elsewhere (the editor's preview): a stand-in picker chooses it here. */
+function Harness({ initial = '', ...props }: Partial<PanelProps> & { initial?: string }) {
+  const [receiptId, setReceiptId] = useState(initial);
+  return (
+    <>
+      <select aria-label="Email" value={receiptId} onChange={(e) => setReceiptId(e.target.value)}>
+        <option value="">None</option>
+        {receipts.map((receipt) => (
+          <option key={receipt.id} value={receipt.id}>
+            {receipt.subject}
+          </option>
+        ))}
+      </select>
+      <ParserTestPanel
+        definition={definition}
+        payeeId=""
+        categoryLabels={labels}
+        receiptId={receiptId}
+        receipt={receipts.find((receipt) => receipt.id === receiptId)}
+        {...props}
+      />
+    </>
+  );
+}
+
+async function renderPanel(props: Partial<PanelProps> & { initial?: string } = {}) {
   await act(async () => {
-    render(<ParserTestPanel definition={definition} payeeId="" categoryLabels={labels} {...props} />);
+    render(<Harness {...props} />);
   });
   await act(async () => {});
 }
@@ -37,10 +65,10 @@ async function runTest() {
 describe('ParserTestPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    api.list.mockResolvedValue([
+    receipts = [
       makeReceipt({ id: 'r-1', subject: 'Order 1', fromAddress: 'a@shop.example' }),
       makeReceipt({ id: 'r-2', subject: 'Order 2', fromAddress: 'b@shop.example' }),
-    ]);
+    ];
   });
 
   it('cannot test a definition that is not there (the JSON does not parse) and says why', async () => {
@@ -51,8 +79,8 @@ describe('ParserTestPanel', () => {
     expect(api.test).not.toHaveBeenCalled();
   });
 
-  it('dates each option by the effective date, not the forwarding date', async () => {
-    api.list.mockResolvedValue([
+  it('names the email it tests, dated by the effective date, not the forwarding date', async () => {
+    receipts = [
       makeReceipt({
         id: 'r-1',
         subject: 'Order 1',
@@ -60,17 +88,16 @@ describe('ParserTestPanel', () => {
         receivedAt: '2026-09-20T10:00:00.000Z',
         effectiveDate: '2026-08-05T10:00:00.000Z',
       }),
-    ]);
-    await renderPanel();
-    const option = screen.getByRole('option', { name: /Order 1 from a@shop\.example/ });
-    expect(option).toHaveTextContent(/2026-08-05|08\/05\/2026|05\/08\/2026|Aug/);
-    expect(option).not.toHaveTextContent(/2026-09-20|09\/20\/2026|20\/09\/2026|Sep 20/);
+    ];
+    await renderPanel({ initial: 'r-1' });
+    const named = screen.getByText(/Testing Order 1 from a@shop\.example/);
+    expect(named).toHaveTextContent(/2026-08-05|08\/05\/2026|05\/08\/2026|Aug/);
+    expect(named).not.toHaveTextContent(/2026-09-20|09\/20\/2026|20\/09\/2026|Sep 20/);
   });
 
-  it('offers the stored emails and cannot test until one is chosen', async () => {
+  it('asks for an email in the preview and cannot test until one is chosen', async () => {
     await renderPanel();
-    expect(api.list).toHaveBeenCalledWith(undefined, 50);
-    expect(screen.getByRole('option', { name: /Order 1 from a@shop\.example/ })).toBeInTheDocument();
+    expect(screen.getByText('Choose an email in the preview to test the profile on it.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Test' })).toBeDisabled();
   });
 
@@ -205,6 +232,48 @@ describe('ParserTestPanel', () => {
     expect(screen.queryByText('Transaction match')).not.toBeInTheDocument();
   });
 
+  it('does not bring back an old result when the same email is chosen again', async () => {
+    api.test.mockResolvedValue({ parsed: PARSED_RECEIPT, match: { kind: 'unmatched' }, candidateCount: 0, transaction: null });
+    await renderPanel();
+    await choose('r-1');
+    await runTest();
+    expect(screen.getByText('Transaction match')).toBeInTheDocument();
+    await choose('r-2');
+    await choose('r-1');
+    expect(screen.queryByText('Transaction match')).not.toBeInTheDocument();
+  });
+
+  it('shows the spinner only on the email being tested', async () => {
+    api.test.mockReturnValue(new Promise(() => {}));
+    await renderPanel();
+    await choose('r-1');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Test' }));
+    });
+    expect(screen.getByRole('button', { name: /Test/ })).toBeDisabled();
+    await choose('r-2');
+    expect(screen.getByRole('button', { name: 'Test' })).toBeEnabled();
+  });
+
+  it('keeps the result of the email chosen now when a slower test of another one answers later', async () => {
+    let answerA: (value: unknown) => void = () => {};
+    api.test
+      .mockReturnValueOnce(new Promise((resolve) => (answerA = resolve)))
+      .mockResolvedValueOnce({ parsed: PARSED_RECEIPT, match: { kind: 'unmatched' }, candidateCount: 3, transaction: null });
+    await renderPanel();
+    await choose('r-1');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Test' }));
+    });
+    await choose('r-2');
+    await runTest();
+    expect(screen.getByText('Transaction match')).toBeInTheDocument();
+    await act(async () => {
+      answerA({ parsed: PARSED_RECEIPT, match: { kind: 'unmatched' }, candidateCount: 0, transaction: null });
+    });
+    expect(screen.getByText('Transaction match')).toBeInTheDocument();
+  });
+
   it('shows the server refusal, such as a definition that is not valid, as an alert', async () => {
     api.test.mockRejectedValue({ response: { data: { message: 'The profile definition is not valid: total[0]: capture_missing' } } });
     await renderPanel();
@@ -214,23 +283,15 @@ describe('ParserTestPanel', () => {
     expect(screen.queryByText('Transaction match')).not.toBeInTheDocument();
   });
 
-  it('preselects the email the profile is being written for', async () => {
-    await renderPanel({ initialReceiptId: 'r-2' });
-    expect((screen.getByLabelText('Email') as HTMLSelectElement).value).toBe('r-2');
+  it('never asks for an email when one is chosen, even one it cannot name', async () => {
+    await renderPanel({ initial: 'r-unknown' });
+    expect(screen.queryByText(/Choose an email in the preview/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Test' })).toBeEnabled();
   });
 
-  it('says there is nothing to test against only when the list loaded empty', async () => {
-    api.list.mockResolvedValue([]);
-    await renderPanel();
-    expect(screen.getByText('No emails are stored yet. Poll the mailbox first.')).toBeInTheDocument();
-  });
-
-  it('says the list failed rather than that there are no emails', async () => {
-    api.list.mockRejectedValue(new Error('boom'));
-    await renderPanel();
-    expect(screen.getByRole('alert')).toHaveTextContent('could not be loaded');
-    expect(screen.queryByText(/No emails are stored yet/)).not.toBeInTheDocument();
+  it('tests the email it is given as soon as it has one', async () => {
+    await renderPanel({ initial: 'r-2' });
+    expect(screen.getByRole('button', { name: 'Test' })).toBeEnabled();
   });
 
   it('says why a trade read is incomplete and which line read each value', async () => {

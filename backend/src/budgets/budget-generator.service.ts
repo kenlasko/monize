@@ -74,6 +74,19 @@ export interface CategoryAnalysis {
   isFixed: boolean;
   seasonalMonths: number[];
   suggested: number;
+  /** The category's parent; `null` for a top-level category. */
+  parentId?: string | null;
+}
+
+/**
+ * A category with analysed subcategories, as one line that includes them
+ * (docs/specs/budget-subcategory-rollup.md section 7): its own history and
+ * every analysed descendant's, summed month by month, with the statistics and
+ * suggestion recomputed over the sums.
+ */
+export interface CategoryRollupAnalysis extends CategoryAnalysis {
+  /** The analysed descendants the line folds in, at any depth. */
+  subcategoryIds: string[];
 }
 
 export interface TransferAnalysis {
@@ -96,6 +109,8 @@ export interface TransferAnalysis {
 
 export interface GenerateBudgetResult {
   categories: CategoryAnalysis[];
+  /** One per category with analysed subcategories (issue #2910). */
+  rollups: CategoryRollupAnalysis[];
   transfers: TransferAnalysis[];
   /**
    * Per source account, the monthly net of the transfers in from it, for a
@@ -176,7 +191,13 @@ export class BudgetGeneratorService {
         categoryMap.set(cat.categoryId, cat);
       }
     }
-    const allCategories = Array.from(categoryMap.values());
+    const tree = await this.readCategoryTree(userId);
+    const parentOf = new Map(tree.map((node) => [node.id, node.parentId]));
+    const allCategories = Array.from(categoryMap.values()).map((cat) => ({
+      ...cat,
+      parentId: parentOf.get(cat.categoryId) ?? null,
+    }));
+    const rollups = this.buildRollups(allCategories, tree, profile);
 
     const transferAnalysisRaw = await this.getTransfersByDestination(
       userId,
@@ -228,6 +249,7 @@ export class BudgetGeneratorService {
 
     return {
       categories: allCategories,
+      rollups,
       transfers,
       incomeTransfers,
       estimatedMonthlyIncome,
@@ -362,6 +384,9 @@ export class BudgetGeneratorService {
               isTransfer: !!line.transferAccountId,
               amount: line.amount,
               isIncome: line.isIncome ?? false,
+              // A transfer line has no category to roll up (spec section 1).
+              includeSubcategories:
+                !line.transferAccountId && (line.includeSubcategories ?? false),
               categoryGroup: line.categoryGroup ?? null,
               rolloverType: line.rolloverType,
               rolloverCap: line.rolloverCap ?? null,
@@ -605,31 +630,132 @@ export class BudgetGeneratorService {
         analysisMonths,
       );
 
-      const nonZeroMonths = monthlyAmounts.filter((m) => m > 0).length;
-
-      const sortedForPercentiles = [...monthlyAmounts].sort((a, b) => a - b);
-      const sortedAll = sortedForPercentiles;
-
       results.push({
         categoryId: entry.categoryId,
         categoryName: entry.categoryName,
         isIncome: isIncomeCategory(entry),
         categoryType: entry.categoryType,
-        average: roundMoney(this.mean(monthlyAmounts)),
-        median: roundMoney(this.percentile(sortedForPercentiles, 50)),
-        p25: roundMoney(this.percentile(sortedForPercentiles, 25)),
-        p75: roundMoney(this.percentile(sortedForPercentiles, 75)),
-        min: roundMoney(sortedAll[0] ?? 0),
-        max: roundMoney(sortedAll[sortedAll.length - 1] ?? 0),
-        stdDev: roundMoney(this.standardDeviation(monthlyAmounts)),
-        monthlyAmounts,
-        monthlyOccurrences: nonZeroMonths,
-        isFixed: this.isFixedExpense(monthlyAmounts),
-        seasonalMonths: this.detectSeasonalPeaks(monthlyAmounts),
+        ...this.monthlyStatistics(monthlyAmounts),
       });
     }
 
     return results.sort((a, b) => b.median - a.median);
+  }
+
+  /** The statistics of one history of monthly amounts. */
+  private monthlyStatistics(
+    monthlyAmounts: number[],
+  ): Pick<
+    CategoryAnalysis,
+    | "average"
+    | "median"
+    | "p25"
+    | "p75"
+    | "min"
+    | "max"
+    | "stdDev"
+    | "monthlyAmounts"
+    | "monthlyOccurrences"
+    | "isFixed"
+    | "seasonalMonths"
+  > {
+    const sorted = [...monthlyAmounts].sort((a, b) => a - b);
+    return {
+      average: roundMoney(this.mean(monthlyAmounts)),
+      median: roundMoney(this.percentile(sorted, 50)),
+      p25: roundMoney(this.percentile(sorted, 25)),
+      p75: roundMoney(this.percentile(sorted, 75)),
+      min: roundMoney(sorted[0] ?? 0),
+      max: roundMoney(sorted[sorted.length - 1] ?? 0),
+      stdDev: roundMoney(this.standardDeviation(monthlyAmounts)),
+      monthlyAmounts,
+      monthlyOccurrences: monthlyAmounts.filter((m) => m > 0).length,
+      isFixed: this.isFixedExpense(monthlyAmounts),
+      seasonalMonths: this.detectSeasonalPeaks(monthlyAmounts),
+    };
+  }
+
+  /** The person's categories, for the parents of the analysed ones. */
+  private readCategoryTree(userId: string): Promise<
+    Array<{
+      id: string;
+      parentId: string | null;
+      categoryName: string;
+      categoryType: CategoryType;
+    }>
+  > {
+    return withScopedDb(this.dataSource, (m) =>
+      m.query(
+        `SELECT c.id::text AS id, c.parent_id::text AS "parentId",
+                CASE WHEN p.name IS NOT NULL THEN p.name || ': ' || c.name ELSE c.name END AS "categoryName",
+                c.category_type AS "categoryType"
+           FROM categories c
+           LEFT JOIN categories p ON p.id = c.parent_id
+          WHERE c.user_id = $1`,
+        [userId],
+      ),
+    );
+  }
+
+  /**
+   * For every category with an analysed descendant, the line that includes
+   * its subcategories: its own monthly amounts and each analysed
+   * descendant's, summed month by month (each is one history over the same
+   * window), with the statistics and the suggestion recomputed over the sums.
+   */
+  buildRollups(
+    analysed: readonly Omit<CategoryAnalysis, "suggested">[],
+    tree: ReadonlyArray<{
+      id: string;
+      parentId: string | null;
+      categoryName: string;
+      categoryType: CategoryType;
+    }>,
+    profile: BudgetProfile,
+  ): CategoryRollupAnalysis[] {
+    const nodes = new Map(tree.map((node) => [node.id, node]));
+    const byId = new Map(analysed.map((cat) => [cat.categoryId, cat]));
+    const descendants = new Map<string, string[]>();
+    for (const cat of analysed) {
+      const seen = new Set<string>([cat.categoryId]);
+      let ancestor = nodes.get(cat.categoryId)?.parentId ?? null;
+      while (ancestor !== null && !seen.has(ancestor)) {
+        seen.add(ancestor);
+        descendants.set(ancestor, [
+          ...(descendants.get(ancestor) ?? []),
+          cat.categoryId,
+        ]);
+        ancestor = nodes.get(ancestor)?.parentId ?? null;
+      }
+    }
+
+    const rollups: CategoryRollupAnalysis[] = [];
+    for (const [parentId, subcategoryIds] of descendants) {
+      const parent = nodes.get(parentId);
+      if (!parent) continue;
+      const histories = [parentId, ...subcategoryIds]
+        .map((id) => byId.get(id)?.monthlyAmounts)
+        .filter((amounts): amounts is number[] => amounts !== undefined);
+      const months = Math.max(...histories.map((h) => h.length));
+      const monthlyAmounts = Array.from({ length: months }, (_, i) =>
+        sumMoney(histories.map((h) => h[i] ?? 0)),
+      );
+      const stats = this.monthlyStatistics(monthlyAmounts);
+      const base = {
+        categoryId: parentId,
+        categoryName: parent.categoryName,
+        isIncome: isIncomeCategory(parent),
+        categoryType: parent.categoryType,
+        parentId: parent.parentId,
+        ...stats,
+      };
+      rollups.push({
+        ...base,
+        suggested: this.getSuggestedAmount(base, profile),
+        subcategoryIds,
+      });
+    }
+    return rollups.sort((a, b) => b.median - a.median);
   }
 
   private buildMonthlyArray(

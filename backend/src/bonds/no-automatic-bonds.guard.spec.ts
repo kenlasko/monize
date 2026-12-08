@@ -170,6 +170,7 @@ describe("no bond data without a person's action (INV-BOND-008)", () => {
       "seriesCode",
       "firstPeriodRate",
       "annualRate",
+      "fixedRate",
       "margin",
       "spread",
       "baseReference",

@@ -58,6 +58,7 @@ const baseState: WizardState = {
   profile: 'ON_TRACK',
   strategy: 'FIXED',
   analysisResult: result,
+  analysisSkipped: false,
   selectedCategories: new Map([
     ['cat-salary', { categoryId: 'cat-salary', amount: 3000, isIncome: true }],
   ]),
@@ -123,6 +124,7 @@ describe('BudgetWizardCategories: transfers in', () => {
       isTransfer: true,
       isIncome: true,
       amount: 2000,
+      rolloverType: 'NONE',
     });
     expect(update.selectedTransfers.has('acc-hisa')).toBe(false);
   });

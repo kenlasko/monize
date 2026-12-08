@@ -275,7 +275,7 @@ describe("the 13-week bill fetcher (TreasuryDirect)", () => {
 });
 
 describe("the adapter's benchmarks", () => {
-  it("declares both with their kind, unit, publisher, host and provider", () => {
+  it("declares each with its kind, unit, publisher, host and provider", () => {
     expect(
       UNITED_STATES_BOND_ADAPTER.benchmarks.map((b) => [
         b.code,
@@ -294,6 +294,14 @@ describe("the adapter's benchmarks", () => {
         "Treasury",
         ["www.treasurydirect.gov"],
         "treasurydirect",
+      ],
+      [
+        "US_I_BOND_INFLATION",
+        "STEP",
+        "RATE_FRACTION",
+        "Treasury",
+        ["api.fiscaldata.treasury.gov"],
+        "fiscaldata",
       ],
     ]);
   });

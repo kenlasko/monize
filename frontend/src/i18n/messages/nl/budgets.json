@@ -12,6 +12,8 @@
   "categoryForm": {
     "editTitle": "Bewerken: {name}",
     "budgetAmount": "Budgetbedrag",
+    "includeSubcategories": "Subcategorieën meetellen",
+    "includeSubcategoriesTooltip": "Telt ook de uitgaven van elke subcategorie van deze categorie die geen eigen budgetregel heeft. Een subcategorie met een eigen regel houdt haar uitgaven op die regel, zodat niets dubbel wordt geteld.",
     "rolloverType": "Overdrachttype",
     "rolloverTypeTooltip": "Een overschot in een uitgavencategorie verhoogt het budget van de volgende periode. Een overschrijding verlaagt het. De overdrachtslimiet geldt alleen voor overschotten.",
     "rolloverCap": "Overdrachtsmaximum (optioneel)",
@@ -60,6 +62,7 @@
     "overPace": "Boven tempo",
     "underPace": "Onder tempo",
     "onPace": "Op tempo",
+    "includesSubcategories": "Incl. subcategorieën",
     "rollover": "Overdracht: {type}",
     "remaining": "{amount} over",
     "over": "{amount} te veel",
@@ -231,6 +234,8 @@
     "analysisPeriodHint": "Hoeveel maanden transactiegeschiedenis moeten we analyseren om budgetbedragen voor te stellen?",
     "budgetProfile": "Budgetprofiel",
     "analyzeButton": "Mijn uitgaven analyseren",
+    "skipButton": "Analyse overslaan",
+    "skipHint": "Liever zelf bedragen invoeren? Sla de analyse over om elke categorie en rekening zonder ingevulde bedragen te tonen.",
     "analysisPeriods": {
       "3": "3 maanden",
       "6": "6 maanden",
@@ -273,7 +278,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Analyseren van uitgaven mislukt"
+      "analyzeFailed": "Analyseren van uitgaven mislukt",
+      "skipFailed": "Je categorieën en rekeningen konden niet worden geladen"
     }
   },
   "lineNames": {
@@ -288,6 +294,15 @@
     "amount": "Gepland bedrag",
     "submit": "Toevoegen"
   },
+  "addCategoryForm": {
+    "hint": "Kies een categorie om te budgetteren. Een hoofdcategorie kan ook de uitgaven van haar subcategorieën meetellen.",
+    "category": "Categorie",
+    "categoryPlaceholder": "Kies een categorie",
+    "categoryRequired": "Kies de categorie om te budgetteren",
+    "amount": "Gepland bedrag",
+    "percentOfIncome": "Percentage van de inkomsten",
+    "submit": "Toevoegen"
+  },
   "transfersInAsIncome": {
     "label": "Inkomende overboekingen van uitgesloten rekeningen als inkomen tellen",
     "hint": "Geld dat van een uitgesloten rekening naar de rekeningen van dit budget wordt overgeboekt, telt als inkomen, min wat ernaar wordt teruggeboekt. Een rekening met een eigen overboekingsregel wordt op die regel geteld.",
@@ -296,6 +311,7 @@
   "wizardCategories": {
     "title": "Categorieën beoordelen",
     "noAnalysis": "Geen analysegegevens. Ga terug en voer eerst de analyse uit.",
+    "skippedHint": "Er zijn geen uitgaven geanalyseerd. Vink elke regel aan die je in het budget wilt en vul het bedrag in.",
     "tableHeaders": {
       "income": "Inkomsten",
       "expenses": "Uitgaven",
@@ -325,7 +341,10 @@
       "WANT": "W",
       "SAVING": "S"
     },
-    "fixedBadge": "Vast"
+    "fixedBadge": "Vast",
+    "includeSubcategories": "Incl. subcategorieën",
+    "includeSubcategoriesOf": "Subcategorieën van {name} meetellen",
+    "combineInto": "Samenvoegen in {name}"
   },
   "wizardStrategy": {
     "title": "Jouw budget configureren",
@@ -603,6 +622,8 @@
       "income": "Inkomsten",
       "addTransferIncome": "Overboekingsinkomen toevoegen",
       "addTransferIncomeTitle": "Overboekingsinkomen toevoegen",
+      "addCategory": "Categorie toevoegen",
+      "addCategoryTitle": "Categorie toevoegen",
       "outsideTransferIncome": "Overboekingen van rekeningen buiten dit budget",
       "outsideTransferIncomeHint": "Deze periode geteld omdat het budget inkomende overboekingen van zijn uitgesloten rekeningen als inkomen telt.",
       "expensesWithCount": "Uitgaven ({count})",
@@ -624,7 +645,9 @@
         "categoryRemoved": "Categorie uit budget verwijderd",
         "categoryRemoveFailed": "Categorie verwijderen mislukt",
         "transferIncomeAdded": "Overboekingsinkomen toegevoegd",
-        "transferIncomeFailed": "Overboekingsinkomen kon niet worden toegevoegd"
+        "transferIncomeFailed": "Overboekingsinkomen kon niet worden toegevoegd",
+        "categoryAdded": "Categorie aan budget toegevoegd",
+        "categoryAddFailed": "Categorie toevoegen mislukt"
       },
       "buckets": "Potjes",
       "unassignedBucket": "Niet toegewezen"

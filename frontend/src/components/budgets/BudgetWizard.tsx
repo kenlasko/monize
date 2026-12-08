@@ -32,9 +32,20 @@ export interface WizardState {
   profile: BudgetProfile;
   strategy: BudgetStrategy | null;
   analysisResult: GenerateBudgetResponse | null;
+  /**
+   * The person skipped the spending analysis (issue #2911): `analysisResult`
+   * lists every category and account with no history, nothing is ticked, and
+   * the Categories step hides the history column and the profile switch.
+   */
+  analysisSkipped: boolean;
 
   // Step 2: Categories
   selectedCategories: Map<string, ApplyBudgetCategoryData>;
+  /**
+   * The parents whose subcategories are folded into one line on them
+   * (`wizardCategoryRows`); absent or empty when none are.
+   */
+  foldedCategoryIds?: ReadonlySet<string>;
   selectedTransfers: Map<string, ApplyBudgetCategoryData>;
   /** Transfer income lines, keyed by source account (issue #2141). */
   selectedIncomeTransfers: Map<string, ApplyBudgetCategoryData>;
@@ -96,6 +107,7 @@ export function BudgetWizard({
       ? 'FIXED'
       : null,
     analysisResult: null,
+    analysisSkipped: false,
     selectedCategories: new Map(),
     selectedTransfers: new Map(),
     selectedIncomeTransfers: new Map(),
@@ -158,13 +170,14 @@ export function BudgetWizard({
   }, []);
 
   const initCategoriesFromAnalysis = useCallback(
-    (result: GenerateBudgetResponse) => {
+    (result: GenerateBudgetResponse, { skipped = false }: { skipped?: boolean } = {}) => {
       const is503020 = state.strategy === 'FIFTY_THIRTY_TWENTY';
       const isBucket = state.strategy === 'BUCKET';
       const isRollover = state.strategy === 'ROLLOVER';
       const defaultRollover: RolloverType = isRollover ? 'MONTHLY' : 'NONE';
       const categories = new Map<string, ApplyBudgetCategoryData>();
-      for (const cat of result.categories) {
+      // Without an analysis nothing is suggested, so nothing is ticked.
+      for (const cat of skipped ? [] : result.categories) {
         // Skip expense categories with zero suggested amount (sporadic spending)
         if (cat.suggested <= 0 && !cat.isIncome) continue;
         categories.set(cat.categoryId, {
@@ -177,7 +190,7 @@ export function BudgetWizard({
       }
 
       const transfers = new Map<string, ApplyBudgetCategoryData>();
-      for (const t of result.transfers ?? []) {
+      for (const t of skipped ? [] : result.transfers ?? []) {
         if (t.suggested <= 0) continue;
         transfers.set(t.accountId, {
           transferAccountId: t.accountId,
@@ -221,6 +234,9 @@ export function BudgetWizard({
 
       updateState({
         analysisResult: result,
+        analysisSkipped: skipped,
+        // A new analysis starts with every subcategory on its own row.
+        foldedCategoryIds: new Set(),
         selectedCategories: categories,
         selectedTransfers: transfers,
         // None preselected: only the user knows which source is a reserve.

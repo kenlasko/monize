@@ -72,7 +72,7 @@ export interface AttachmentAudit {
 }
 
 /** Every attachment metadata row for the user, in id order. */
-const ATTACHMENT_METADATA_SQL = `SELECT id, storage_provider, byte_size, sha256
+const ATTACHMENT_METADATA_SQL = `SELECT id, storage_provider, byte_size, sha256, storage_key
          FROM transaction_attachments
         WHERE ${exportedAttachment()}
         ORDER BY id`;

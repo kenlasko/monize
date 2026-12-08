@@ -41,7 +41,9 @@
       "benchmark": "{benchmark} + {addend}",
       "floor": "Benchmark floor {floor}",
       "daily": "Daily: {benchmark} + {addend}",
-      "discount": "Discount to face value"
+      "discount": "Discount to face value",
+      "fixedFor": "For the first {years, plural, one {# year} other {# years}}",
+      "composite": "Fixed {fixedRate} combined with {benchmark}"
     },
     "capitalization": {
       "NONE": "Paid out each period",
@@ -51,9 +53,13 @@
       "none": "At maturity only",
       "onDemand": "On demand",
       "fee": "Fee {amount} per bond",
-      "forfeit": "Interest accrued in the period is forfeited"
+      "forfeit": "Interest accrued in the period is forfeited",
+      "afterMonths": "After {months, plural, one {# month} other {# months}}",
+      "forfeitLastMonths": "Last {months, plural, one {# month} other {# months}} of interest forfeited within {years, plural, one {# year} other {# years}}"
     },
-    "couponsNotReinvested": "Coupons not reinvested"
+    "couponsNotReinvested": "Coupons not reinvested",
+    "perReferenceAmount": "Per {amount} bought",
+    "rateNotAnnounced": "The rate after {years, plural, one {# year} other {# years}} is not announced yet"
   },
   "history": {
     "loading": "Loading the history...",

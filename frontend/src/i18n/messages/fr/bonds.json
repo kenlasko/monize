@@ -41,7 +41,9 @@
       "benchmark": "{benchmark} + {addend}",
       "floor": "Plancher de la référence {floor}",
       "daily": "Quotidien : {benchmark} + {addend}",
-      "discount": "Décote par rapport à la valeur nominale"
+      "discount": "Décote par rapport à la valeur nominale",
+      "fixedFor": "{years, plural, one {Pendant la première année} other {Pendant les # premières années}}",
+      "composite": "Fixe {fixedRate} combiné avec {benchmark}"
     },
     "capitalization": {
       "NONE": "Versés à chaque période",
@@ -51,9 +53,13 @@
       "none": "À l'échéance uniquement",
       "onDemand": "À la demande",
       "fee": "Frais de {amount} par obligation",
-      "forfeit": "Les intérêts courus de la période sont perdus"
+      "forfeit": "Les intérêts courus de la période sont perdus",
+      "afterMonths": "Après {months, plural, one {# mois} other {# mois}}",
+      "forfeitLastMonths": "Intérêts {months, plural, one {du dernier mois} other {des # derniers mois}} perdus dans les {years, plural, one {# an} other {# ans}}"
     },
-    "couponsNotReinvested": "Coupons non réinvestis"
+    "couponsNotReinvested": "Coupons non réinvestis",
+    "perReferenceAmount": "Pour {amount} acheté",
+    "rateNotAnnounced": "Le taux après {years, plural, one {# an} other {# ans}} n'est pas encore annoncé"
   },
   "history": {
     "loading": "Chargement de l'historique...",

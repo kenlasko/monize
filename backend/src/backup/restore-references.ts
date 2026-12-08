@@ -22,8 +22,9 @@ import { RESTORE_PLAN } from "./restore-plan";
  *
  * The rule now: every UUID the file uses as a primary key or a reference is
  * canonicalised first, and every reference must name a row of the referenced
- * table in the same file. Every such row is then remapped to a fresh id, so the
- * whole restored graph is closed over rows this restore inserted. The only
+ * table in the same file. The restored graph stays closed over rows this
+ * restore inserted by remapping to fresh IDs or by requiring strict inserts
+ * when keeping the UUIDs. The only
  * references the restore will not refuse over are the two in
  * `SEVERED_WHEN_UNRESOLVED`, which a genuine export can produce and which are
  * dropped (set NULL) rather than followed.

@@ -12,6 +12,8 @@
   "categoryForm": {
     "editTitle": "Düzenle: {name}",
     "budgetAmount": "Bütçe Tutarı",
+    "includeSubcategories": "Alt kategorileri dahil et",
+    "includeSubcategoriesTooltip": "Bu kategorinin kendi bütçe satırı olmayan her alt kategorisinin harcamasını da sayar. Kendi satırı olan bir alt kategori harcamasını o satırda tutar, böylece hiçbir şey iki kez sayılmaz.",
     "rolloverType": "Devir Türü",
     "rolloverTypeTooltip": "Bir gider kategorisinde artan tutar sonraki dönemin bütçesini artırır. Bütçe aşımı bu tutarı azaltır. Devir sınırı yalnızca artan tutara uygulanır.",
     "rolloverCap": "Devir Üst Sınırı (isteğe bağlı)",
@@ -60,6 +62,7 @@
     "overPace": "Hız üstünde",
     "underPace": "Hız altında",
     "onPace": "Hızda",
+    "includesSubcategories": "Alt kategoriler dahil",
     "rollover": "Devir: {type}",
     "remaining": "{amount} kaldı",
     "over": "{amount} aşıldı",
@@ -231,6 +234,8 @@
     "analysisPeriodHint": "Bütçe tutarları önermek için kaç aylık işlem geçmişini analiz edelim?",
     "budgetProfile": "Bütçe Profili",
     "analyzeButton": "Harcamalarımı Analiz Et",
+    "skipButton": "Analizi Atla",
+    "skipHint": "Tutarları kendiniz mi girmek istersiniz? Tüm kategorileri ve hesapları boş olarak listelemek için analizi atlayın.",
     "analysisPeriods": {
       "3": "3 ay",
       "6": "6 ay",
@@ -273,7 +278,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Harcamalar analiz edilemedi"
+      "analyzeFailed": "Harcamalar analiz edilemedi",
+      "skipFailed": "Kategorileriniz ve hesaplarınız yüklenemedi"
     }
   },
   "lineNames": {
@@ -288,6 +294,15 @@
     "amount": "Planlanan tutar",
     "submit": "Ekle"
   },
+  "addCategoryForm": {
+    "hint": "Bütçelenecek bir kategori seçin. Bir üst kategori, alt kategorilerinin harcamasını da sayabilir.",
+    "category": "Kategori",
+    "categoryPlaceholder": "Bir kategori seçin",
+    "categoryRequired": "Bütçelenecek kategoriyi seçin",
+    "amount": "Planlanan tutar",
+    "percentOfIncome": "Gelirin Yüzdesi",
+    "submit": "Ekle"
+  },
   "transfersInAsIncome": {
     "label": "Hariç tutulan hesaplardan gelen transferleri gelir say",
     "hint": "Hariç tutulan bir hesaptan bu bütçenin hesaplarına aktarılan para, ona geri gönderilenler düşülerek gelir sayılır. Kendi transfer satırı olan bir hesap o satırda sayılır.",
@@ -296,6 +311,7 @@
   "wizardCategories": {
     "title": "Kategorileri İncele",
     "noAnalysis": "Analiz verisi yok. Geri dönün ve önce analizi çalıştırın.",
+    "skippedHint": "Harcama analiz edilmedi. Bütçede istediğiniz her satırı işaretleyin ve tutarını girin.",
     "tableHeaders": {
       "income": "Gelir",
       "expenses": "Giderler",
@@ -325,7 +341,10 @@
       "WANT": "İs",
       "SAVING": "T"
     },
-    "fixedBadge": "Sabit"
+    "fixedBadge": "Sabit",
+    "includeSubcategories": "Alt kategoriler dahil",
+    "includeSubcategoriesOf": "{name} alt kategorilerini dahil et",
+    "combineInto": "{name} içinde birleştir"
   },
   "wizardStrategy": {
     "title": "Bütçenizi Yapılandırın",
@@ -603,6 +622,8 @@
       "income": "Gelir",
       "addTransferIncome": "Transfer geliri ekle",
       "addTransferIncomeTitle": "Transfer geliri ekle",
+      "addCategory": "Kategori ekle",
+      "addCategoryTitle": "Kategori ekle",
       "outsideTransferIncome": "Bu bütçenin dışındaki hesaplardan transferler",
       "outsideTransferIncomeHint": "Bütçe, hariç tuttuğu hesaplardan gelen transferleri gelir saydığı için bu dönemde sayıldı.",
       "expensesWithCount": "Giderler ({count})",
@@ -624,7 +645,9 @@
         "categoryRemoved": "Kategori bütçeden kaldırıldı",
         "categoryRemoveFailed": "Kategori kaldırılamadı",
         "transferIncomeAdded": "Transfer geliri eklendi",
-        "transferIncomeFailed": "Transfer geliri eklenemedi"
+        "transferIncomeFailed": "Transfer geliri eklenemedi",
+        "categoryAdded": "Kategori bütçeye eklendi",
+        "categoryAddFailed": "Kategori eklenemedi"
       },
       "buckets": "Zarflar",
       "unassignedBucket": "Atanmamış"

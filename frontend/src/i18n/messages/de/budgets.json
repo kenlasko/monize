@@ -12,6 +12,8 @@
   "categoryForm": {
     "editTitle": "Bearbeiten: {name}",
     "budgetAmount": "Budget-Betrag",
+    "includeSubcategories": "Unterkategorien einbeziehen",
+    "includeSubcategoriesTooltip": "Zählt auch die Ausgaben jeder Unterkategorie dieser Kategorie, die keine eigene Budgetzeile hat. Eine Unterkategorie mit eigener Zeile behält ihre Ausgaben auf dieser Zeile, sodass nichts doppelt gezählt wird.",
     "rolloverType": "Übertragungsart",
     "rolloverTypeTooltip": "Ein Überschuss in einer Ausgabenkategorie erhöht das Budget der nächsten Periode. Mehrausgaben verringern es. Die Übertragsgrenze gilt nur für Überschüsse.",
     "rolloverCap": "Übertragungsgrenze (optional)",
@@ -60,6 +62,7 @@
     "overPace": "Über dem Tempo",
     "underPace": "Unter dem Tempo",
     "onPace": "Im Tempo",
+    "includesSubcategories": "Inkl. Unterkategorien",
     "rollover": "Übertrag: {type}",
     "remaining": "{amount} verbleibend",
     "over": "{amount} überschritten",
@@ -231,6 +234,8 @@
     "analysisPeriodHint": "Wie viele Monate der Buchungshistorie sollen analysiert werden, um Budget-Beträge vorzuschlagen?",
     "budgetProfile": "Budget-Profil",
     "analyzeButton": "Meine Ausgaben analysieren",
+    "skipButton": "Analyse überspringen",
+    "skipHint": "Möchten Sie Ihre eigenen Beträge eingeben? Überspringen Sie die Analyse, um alle Kategorien und Konten ohne ausgefüllte Werte aufzulisten.",
     "analysisPeriods": {
       "3": "3 Monate",
       "6": "6 Monate",
@@ -273,7 +278,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Ausgabenanalyse fehlgeschlagen"
+      "analyzeFailed": "Ausgabenanalyse fehlgeschlagen",
+      "skipFailed": "Ihre Kategorien und Konten konnten nicht geladen werden"
     }
   },
   "lineNames": {
@@ -288,6 +294,15 @@
     "amount": "Geplanter Betrag",
     "submit": "Hinzufügen"
   },
+  "addCategoryForm": {
+    "hint": "Wählen Sie eine Kategorie für das Budget. Eine übergeordnete Kategorie kann auch die Ausgaben ihrer Unterkategorien zählen.",
+    "category": "Kategorie",
+    "categoryPlaceholder": "Kategorie wählen",
+    "categoryRequired": "Wählen Sie die Kategorie für das Budget",
+    "amount": "Geplanter Betrag",
+    "percentOfIncome": "Prozent des Einkommens",
+    "submit": "Hinzufügen"
+  },
   "transfersInAsIncome": {
     "label": "Eingehende Überweisungen von ausgeschlossenen Konten als Einkommen zählen",
     "hint": "Geld, das von einem ausgeschlossenen Konto auf die Konten dieses Budgets überwiesen wird, zählt als Einkommen, abzüglich dessen, was zurücküberwiesen wird. Ein Konto mit eigener Überweisungszeile wird stattdessen in dieser Zeile gezählt.",
@@ -296,6 +311,7 @@
   "wizardCategories": {
     "title": "Kategorien überprüfen",
     "noAnalysis": "Keine Analysedaten. Gehen Sie zurück und führen Sie zuerst die Analyse durch.",
+    "skippedHint": "Es wurden keine Ausgaben analysiert. Haken Sie jede Zeile an, die Sie im Budget möchten, und geben Sie ihren Betrag ein.",
     "tableHeaders": {
       "income": "Einnahmen",
       "expenses": "Ausgaben",
@@ -325,7 +341,10 @@
       "WANT": "W",
       "SAVING": "E"
     },
-    "fixedBadge": "Fix"
+    "fixedBadge": "Fix",
+    "includeSubcategories": "Inkl. Unterkategorien",
+    "includeSubcategoriesOf": "Unterkategorien von {name} einbeziehen",
+    "combineInto": "In {name} zusammenfassen"
   },
   "wizardStrategy": {
     "title": "Ihr Budget konfigurieren",
@@ -603,6 +622,8 @@
       "income": "Einnahmen",
       "addTransferIncome": "Überweisungseinkommen hinzufügen",
       "addTransferIncomeTitle": "Überweisungseinkommen hinzufügen",
+      "addCategory": "Kategorie hinzufügen",
+      "addCategoryTitle": "Kategorie hinzufügen",
       "outsideTransferIncome": "Überweisungen von Konten außerhalb dieses Budgets",
       "outsideTransferIncomeHint": "In diesem Zeitraum gezählt, weil das Budget eingehende Überweisungen von seinen ausgeschlossenen Konten als Einkommen zählt.",
       "expensesWithCount": "Ausgaben ({count})",
@@ -624,7 +645,9 @@
         "categoryRemoved": "Kategorie aus dem Budget entfernt",
         "categoryRemoveFailed": "Kategorie konnte nicht entfernt werden",
         "transferIncomeAdded": "Überweisungseinkommen hinzugefügt",
-        "transferIncomeFailed": "Überweisungseinkommen konnte nicht hinzugefügt werden"
+        "transferIncomeFailed": "Überweisungseinkommen konnte nicht hinzugefügt werden",
+        "categoryAdded": "Kategorie zum Budget hinzugefügt",
+        "categoryAddFailed": "Kategorie konnte nicht hinzugefügt werden"
       },
       "buckets": "Töpfe",
       "unassignedBucket": "Nicht zugeordnet"

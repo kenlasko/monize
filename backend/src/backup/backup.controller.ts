@@ -244,6 +244,28 @@ export class BackupController {
       "The caller disconnected while queued for a processing slot, so the restore was never started. Nothing reads this response by construction; it exists so the access log distinguishes an abandoned wait from a fault. A disconnect after the slot is granted does NOT cancel the restore.",
   })
   async restoreBackup(@Request() req) {
+    return this.restoreUpload(req, false);
+  }
+
+  @Post("restore/keep-original-uuids")
+  @DemoRestricted()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Restore user data while keeping the backup's UUIDs",
+  })
+  async restoreBackupKeepingOriginalUuids(@Request() req) {
+    return this.restoreUpload(req, true);
+  }
+
+  private async restoreUpload(
+    req: {
+      body: unknown;
+      headers: Record<string, unknown>;
+      user: { id: string };
+      res?: Response;
+    },
+    keepOriginalUuids: boolean,
+  ) {
     const body: unknown = req.body;
     // CodeQL js/type-confusion-through-parameter-tampering doesn't model
     // Buffer.isBuffer as a type guard. Explicit typeof / Array.isArray
@@ -292,6 +314,7 @@ export class BackupController {
         oidcIdToken,
         backupPassword,
         queueAbortSignal: abandoned.signal,
+        ...(keepOriginalUuids ? { keepOriginalUuids: true } : {}),
       });
     } catch (error) {
       // A Nest exception cannot set a header, and the difference between the two

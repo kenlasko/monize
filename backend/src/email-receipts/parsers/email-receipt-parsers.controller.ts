@@ -22,6 +22,7 @@ import {
   DraftParserWithAiDto,
   GenerateParserWithAiDto,
   PreviewEmailReceiptParserDto,
+  ReadEmailReceiptParserDto,
   TestEmailReceiptParserDto,
   UpdateEmailReceiptParserDto,
 } from "./dto/email-receipt-parser.dto";
@@ -71,6 +72,24 @@ export class EmailReceiptParsersController {
     @Body() dto: TestEmailReceiptParserDto,
   ) {
     return this.parsers.test(req.user.id, dto);
+  }
+
+  @Post("read")
+  @HttpCode(HttpStatus.OK)
+  // Asked for as a profile is typed (the editor waits 400 ms after the last
+  // change), so it allows more than `test`; it skips the transaction search.
+  // Not `@PatScope("read")`: the editor signs in with its session, and a
+  // token's read scope stays the reviewed list in pat-access.routes.guard.spec.ts.
+  @Throttle({ default: { ttl: 60000, limit: 120 } })
+  @ApiOperation({
+    summary:
+      "Read a stored email with a definition that is not saved, without the match (writes nothing)",
+  })
+  read(
+    @Request() req: { user: { id: string } },
+    @Body() dto: ReadEmailReceiptParserDto,
+  ) {
+    return this.parsers.read(req.user.id, dto);
   }
 
   @Post("draft-with-ai")

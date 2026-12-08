@@ -27,7 +27,7 @@ describe("US adapter", () => {
   });
 
   it("offers BILL, NOTE, BOND, TIPS and FRN, each of 100 USD face, with the issuer's page", () => {
-    expect(adapter.programs).toEqual([
+    expect(adapter.programs.filter((p) => !p.soldInWindows)).toEqual([
       {
         issuerCountryCode: "US",
         issuerCode: "US_TREASURY",
@@ -36,6 +36,7 @@ describe("US adapter", () => {
         faceValue: "100",
         cashPriced: false,
         indexedPrincipal: false,
+        soldInWindows: false,
         infoUrl:
           "https://www.treasurydirect.gov/marketable-securities/treasury-bills/",
       },
@@ -47,6 +48,7 @@ describe("US adapter", () => {
         faceValue: "100",
         cashPriced: true,
         indexedPrincipal: false,
+        soldInWindows: false,
         infoUrl:
           "https://www.treasurydirect.gov/marketable-securities/treasury-notes/",
       },
@@ -58,6 +60,7 @@ describe("US adapter", () => {
         faceValue: "100",
         cashPriced: true,
         indexedPrincipal: false,
+        soldInWindows: false,
         infoUrl:
           "https://www.treasurydirect.gov/marketable-securities/treasury-bonds/",
       },
@@ -69,6 +72,7 @@ describe("US adapter", () => {
         faceValue: "100",
         cashPriced: true,
         indexedPrincipal: true,
+        soldInWindows: false,
         infoUrl: "https://www.treasurydirect.gov/marketable-securities/tips/",
       },
       {
@@ -79,9 +83,20 @@ describe("US adapter", () => {
         faceValue: "100",
         cashPriced: true,
         indexedPrincipal: false,
+        soldInWindows: false,
         infoUrl:
           "https://www.treasurydirect.gov/marketable-securities/floating-rate-notes/",
       },
+    ]);
+    // The savings programs follow: savings/savings-code.spec.ts.
+    expect(adapter.programs.map((p) => p.programCode)).toEqual([
+      "BILL",
+      "NOTE",
+      "BOND",
+      "TIPS",
+      "FRN",
+      "I",
+      "EE",
     ]);
     expect(
       templateFaceValueOf({
@@ -92,14 +107,14 @@ describe("US adapter", () => {
     ).toBe("100");
   });
 
-  it("fetches series under the TreasuryDirect provider and offers nothing else of the series members", () => {
+  it("fetches series under the TreasuryDirect provider and names only a savings series from its date", () => {
     expect(adapter.seriesProviderId).toBe("treasurydirect");
     expect(Object.keys(TRACKED_PROVIDERS)).toContain("treasurydirect");
     expect(adapter.fetchSeries).toEqual(expect.any(Function));
     expect(adapter.manualSeries).toBeUndefined();
     expect(adapter.currentSeries).toBeUndefined();
     expect(adapter.backfillCodes).toBeUndefined();
-    expect(adapter.seriesCodeFor).toBeUndefined();
+    expect(adapter.seriesCodeFor?.("NOTE", "2026-12-07")).toBeNull();
     expect(adapter.seriesValidFrom).toBeUndefined();
   });
 

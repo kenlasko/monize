@@ -17,6 +17,9 @@ import { BudgetCategoryForm } from '@/components/budgets/BudgetCategoryForm';
 import { BudgetProgressBar } from '@/components/budgets/BudgetProgressBar';
 import { BudgetBackLink } from '@/components/budgets/BudgetBackLink';
 import { TransferIncomeLineForm } from '@/components/budgets/TransferIncomeLineForm';
+import { AddCategoryLineForm } from '@/components/budgets/AddCategoryLineForm';
+import { categoriesApi } from '@/lib/categories';
+import type { Category } from '@/types/category';
 import { BudgetFundingFigures } from '@/components/budgets/BudgetFundingFigures';
 import { budgetLineName } from '@/components/budgets/utils/budget-line-name';
 import { Button } from '@/components/ui/Button';
@@ -37,6 +40,7 @@ import type {
   BudgetSummary,
   UpdateBudgetData,
   UpdateBudgetCategoryData,
+  CreateBudgetCategoryData,
   CreateTransferIncomeLineData,
 } from '@/types/budget';
 
@@ -71,6 +75,9 @@ function BudgetEditContent() {
   // `null` until loaded or when the load failed: the add dialog is not offered
   // on a list that never arrived.
   const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [addingCategory, setAddingCategory] = useState(false);
+  // `null` until loaded or when the load failed, as `accounts`.
+  const [categories, setCategories] = useState<Category[] | null>(null);
 
   const getCategoryDisplayName = (cat: BudgetCategory): string =>
     budgetLineName(cat, {
@@ -125,6 +132,10 @@ function BudgetEditContent() {
 
   useEffect(() => {
     accountsApi.getAll().then(setAccounts).catch(() => setAccounts(null));
+  }, []);
+
+  useEffect(() => {
+    categoriesApi.getAll().then(setCategories).catch(() => setCategories(null));
   }, []);
   // After a bucket write: re-read in place, keeping the page (and the editor) mounted,
   // so the category list and the line form see the new buckets.
@@ -199,6 +210,20 @@ function BudgetEditContent() {
     }
   };
 
+  const handleAddCategory = async (data: CreateBudgetCategoryData) => {
+    setIsSaving(true);
+    try {
+      await budgetsApi.addCategory(budgetId, data);
+      toast.success(t('pages.edit.toasts.categoryAdded'));
+      setAddingCategory(false);
+      loadData();
+    } catch (err) {
+      toast.error(getErrorMessage(err, t('pages.edit.toasts.categoryAddFailed')));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleRemoveCategory = async () => {
     if (!removingCategory) return;
     const target = removingCategory;
@@ -237,6 +262,10 @@ function BudgetEditContent() {
     (a) => !a.isClosed && a.userId === budget.userId && !namedTransferAccounts.has(a.id),
   );
   const transfersInAsIncome = budget.config?.transfersInAsIncome === true;
+  // One line per category: a category already lined is not offered again.
+  const linedCategoryIds = new Set(
+    budget.categories.filter((c) => c.categoryId !== null).map((c) => c.categoryId as string),
+  );
   // The saved strategy decides, so the section appears once a strategy change is saved.
   const isBucketBudget = budget.strategy === 'BUCKET';
   const buckets = budget.buckets ?? [];
@@ -293,9 +322,16 @@ function BudgetEditContent() {
 
           {/* Category List */}
           <div className={`${CARD_CLASS} p-6`}>
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-              {t('pages.edit.categoryAllocations')}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                {t('pages.edit.categoryAllocations')}
+              </h2>
+              {categories !== null && (
+                <Button variant="outline" size="sm" onClick={() => setAddingCategory(true)}>
+                  {t('pages.edit.addCategory')}
+                </Button>
+              )}
+            </div>
 
             <div className="mb-6">
               <div className="flex items-center justify-between mb-2">
@@ -322,8 +358,13 @@ function BudgetEditContent() {
                       type="button"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-medium text-gray-900 dark:text-gray-100">
-                          {getCategoryDisplayName(cat)}
+                        <span className="flex items-center gap-2">
+                          <span className="font-medium text-gray-900 dark:text-gray-100">
+                            {getCategoryDisplayName(cat)}
+                          </span>
+                          {cat.includeSubcategories === true && (
+                            <Badge variant="gray">{t('categoryRow.includesSubcategories')}</Badge>
+                          )}
                         </span>
                         <span className="text-sm text-green-600 dark:text-green-400">
                           {formatCurrency(cat.amount, budget.currencyCode)}
@@ -387,6 +428,9 @@ function BudgetEditContent() {
                         <span className="font-medium text-gray-900 dark:text-gray-100">
                           {getCategoryDisplayName(cat)}
                         </span>
+                        {cat.includeSubcategories === true && (
+                          <Badge variant="gray">{t('categoryRow.includesSubcategories')}</Badge>
+                        )}
                         {cat.flexGroup && (
                           <span className="px-1.5 py-0.5 bg-purple-50 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400 text-xs rounded font-medium">
                             {cat.flexGroup}
@@ -444,6 +488,25 @@ function BudgetEditContent() {
               isSaving={isSaving}
               strategy={budget.strategy}
               buckets={buckets}
+            />
+          </Modal>
+        )}
+
+        {addingCategory && categories !== null && (
+          <Modal
+            isOpen={true}
+            onClose={() => setAddingCategory(false)}
+            title={t('pages.edit.addCategoryTitle')}
+            className="p-6"
+          >
+            <AddCategoryLineForm
+              categories={categories}
+              linedCategoryIds={linedCategoryIds}
+              currencyCode={budget.currencyCode}
+              incomeLinked={budget.incomeLinked}
+              onSave={handleAddCategory}
+              onCancel={() => setAddingCategory(false)}
+              isSaving={isSaving}
             />
           </Modal>
         )}

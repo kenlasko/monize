@@ -12,6 +12,8 @@
   "categoryForm": {
     "editTitle": "編集：{name}",
     "budgetAmount": "予算額",
+    "includeSubcategories": "サブカテゴリを含める",
+    "includeSubcategoriesTooltip": "このカテゴリのサブカテゴリのうち、独自の予算行がないものの支出も集計します。独自の行があるサブカテゴリの支出はその行に計上されるため、二重に集計されることはありません。",
     "rolloverType": "繰越タイプ",
     "rolloverTypeTooltip": "支出カテゴリの予算が余った場合は、翌期の予算に加算されます。予算を超過した場合は、その分が翌期の予算から差し引かれます。繰越上限は余剰額にのみ適用されます。",
     "rolloverCap": "繰越上限（任意）",
@@ -60,6 +62,7 @@
     "overPace": "ペース超過",
     "underPace": "ペース以下",
     "onPace": "ペース通り",
+    "includesSubcategories": "サブカテゴリを含む",
     "rollover": "繰越：{type}",
     "remaining": "{amount} 残",
     "over": "{amount} 超過",
@@ -231,6 +234,8 @@
     "analysisPeriodHint": "予算額を提案するために何ヶ月分の取引履歴を分析しますか？",
     "budgetProfile": "予算プロファイル",
     "analyzeButton": "支出を分析する",
+    "skipButton": "分析をスキップ",
+    "skipHint": "金額を自分で入力したい場合は、分析をスキップすると、すべてのカテゴリと口座が未入力の状態で一覧表示されます。",
     "analysisPeriods": {
       "3": "3ヶ月",
       "6": "6ヶ月",
@@ -273,7 +278,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "支出の分析に失敗しました"
+      "analyzeFailed": "支出の分析に失敗しました",
+      "skipFailed": "カテゴリと口座を読み込めませんでした"
     }
   },
   "lineNames": {
@@ -288,6 +294,15 @@
     "amount": "予定額",
     "submit": "追加"
   },
+  "addCategoryForm": {
+    "hint": "予算を立てるカテゴリを選択してください。親カテゴリでは、サブカテゴリの支出も集計できます。",
+    "category": "カテゴリ",
+    "categoryPlaceholder": "カテゴリを選択",
+    "categoryRequired": "予算を立てるカテゴリを選択してください",
+    "amount": "予定額",
+    "percentOfIncome": "収入の割合",
+    "submit": "追加"
+  },
   "transfersInAsIncome": {
     "label": "除外した口座からの入金振替を収入として数える",
     "hint": "除外した口座からこの予算の口座へ振り替えたお金は、その口座へ戻した分を差し引いて収入として数えます。独自の振替行がある口座は、その行で数えます。",
@@ -296,6 +311,7 @@
   "wizardCategories": {
     "title": "カテゴリを確認",
     "noAnalysis": "分析データがありません。戻って先に分析を実行してください。",
+    "skippedHint": "支出は分析されていません。予算に含める行にチェックを入れ、金額を入力してください。",
     "tableHeaders": {
       "income": "収入",
       "expenses": "支出",
@@ -325,7 +341,10 @@
       "WANT": "欲",
       "SAVING": "貯"
     },
-    "fixedBadge": "固定"
+    "fixedBadge": "固定",
+    "includeSubcategories": "サブカテゴリを含む",
+    "includeSubcategoriesOf": "{name}のサブカテゴリを含める",
+    "combineInto": "{name}にまとめる"
   },
   "wizardStrategy": {
     "title": "予算を設定する",
@@ -603,6 +622,8 @@
       "income": "収入",
       "addTransferIncome": "振替収入を追加",
       "addTransferIncomeTitle": "振替収入を追加",
+      "addCategory": "カテゴリを追加",
+      "addCategoryTitle": "カテゴリを追加",
       "outsideTransferIncome": "この予算外の口座からの振替",
       "outsideTransferIncomeHint": "この予算は除外した口座からの入金振替を収入として数えるため、この期間に計上されています。",
       "expensesWithCount": "支出（{count}）",
@@ -624,7 +645,9 @@
         "categoryRemoved": "カテゴリを予算から削除しました",
         "categoryRemoveFailed": "カテゴリを削除できませんでした",
         "transferIncomeAdded": "振替収入を追加しました",
-        "transferIncomeFailed": "振替収入を追加できませんでした"
+        "transferIncomeFailed": "振替収入を追加できませんでした",
+        "categoryAdded": "カテゴリを予算に追加しました",
+        "categoryAddFailed": "カテゴリを追加できませんでした"
       },
       "buckets": "バケット",
       "unassignedBucket": "未割り当て"

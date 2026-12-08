@@ -5,7 +5,7 @@ import {
   BadRequestException,
 } from "@nestjs/common";
 import { tr } from "../i18n/translate";
-import { DataSource, In } from "typeorm";
+import { DataSource, EntityManager, In } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { Budget } from "./entities/budget.entity";
 import {
@@ -40,6 +40,7 @@ import { UpdateBudgetCategoryDto } from "./dto/update-budget-category.dto";
 import { BulkCategoryAmountDto } from "./dto/bulk-update-budget-categories.dto";
 import {
   effectiveLineBudget,
+  openingLineBudgeted,
   loadExpenseRolloverIn,
 } from "./budget-rollover.util";
 import {
@@ -61,6 +62,7 @@ import {
   budgetExcludedAccountIds,
   transferCountsAgainstBudget,
 } from "./budget-spending.util";
+import { readCategoryOwners } from "./budget-category-rollup.util";
 import {
   budgetPaceWindow,
   projectBudgetSpending,
@@ -126,6 +128,11 @@ export interface CategoryActualRow {
   budgetCategoryId: string;
   categoryId: string | null;
   categoryName: string;
+  /**
+   * The line also counts the subcategories no closer line covers
+   * (INV-BUDGET-004), so `spent` is more than its own category's rows.
+   */
+  includeSubcategories: boolean;
   budgeted: number;
   spent: number;
   remaining: number;
@@ -315,6 +322,31 @@ function expenseSpentTotals(
   };
 }
 
+/**
+ * The budget's OPEN period, locked (`FOR UPDATE`) for a write that gives a new
+ * line its row there. A close holds the same lock while it freezes the period
+ * and opens the next, so the row lands in the period that is open once the
+ * close has committed, never in one it just closed. Read twice: under READ
+ * COMMITTED a locking read that waited out a close re-checks only the row it
+ * found (now CLOSED), and its snapshot predates the period the close opened.
+ *
+ * The caller holds the budget row FOR NO KEY UPDATE, never FOR UPDATE: the
+ * close inserts the next period while holding this lock, and that insert's
+ * foreign-key check takes FOR KEY SHARE on the budget row, which FOR UPDATE
+ * would block (a deadlock) and FOR NO KEY UPDATE does not.
+ */
+async function lockOpenPeriod(
+  m: EntityManager,
+  budgetId: string,
+): Promise<BudgetPeriod | null> {
+  const find = () =>
+    m.getRepository(BudgetPeriod).findOne({
+      where: { budgetId, status: PeriodStatus.OPEN },
+      lock: { mode: "pessimistic_write" },
+    });
+  return (await find()) ?? (await find());
+}
+
 @Injectable()
 export class BudgetsService {
   // Short-lived cache to dedup concurrent computeCategoryActuals calls
@@ -480,45 +512,64 @@ export class BudgetsService {
     });
   }
 
+  /**
+   * Adds a category line. The budget, the category, the one-line-per-category
+   * rule and the bucket rule are checked in the write's own transaction, under
+   * the budget row's lock, so two concurrent adds of one category cannot both
+   * pass the duplicate check and a refusal has written nothing.
+   */
   async addCategory(
     userId: string,
     budgetId: string,
     dto: CreateBudgetCategoryDto,
   ): Promise<BudgetCategory> {
-    const budget = await this.findOne(userId, budgetId);
-
-    const category = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Category).findOne({
-        where: { id: dto.categoryId, userId },
-      }),
-    );
-
-    if (!category) {
-      throw new NotFoundException(
-        tr(
-          "errors.budgets.categoryNotFound",
-          `Category with ID ${dto.categoryId} not found`,
-          { id: dto.categoryId },
-        ),
-      );
-    }
-
-    const existing = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(BudgetCategory).findOne({
-        where: { budgetId: budget.id, categoryId: dto.categoryId },
-      }),
-    );
-
-    if (existing) {
-      throw new BadRequestException(
-        tr(
-          "errors.budgets.categoryAlreadyInBudget",
-          "This category is already in the budget",
-        ),
-      );
-    }
-
     const saved = await withScopedDb(this.dataSource, async (m) => {
+      // FOR NO KEY UPDATE: two adds to one budget still queue on it, but a
+      // close's foreign-key checks (FOR KEY SHARE, when it opens the next
+      // period) do not, so holding it while `lockOpenPeriod` waits on the
+      // period a close holds cannot deadlock.
+      const budget = await m.getRepository(Budget).findOne({
+        where: { id: budgetId, userId },
+        lock: { mode: "for_no_key_update" },
+      });
+      if (!budget) {
+        throw new NotFoundException(
+          tr(
+            "errors.budgets.notFound",
+            `Budget with ID ${budgetId} not found`,
+            {
+              id: budgetId,
+            },
+          ),
+        );
+      }
+
+      const category = await m.getRepository(Category).findOne({
+        where: { id: dto.categoryId, userId },
+      });
+      if (!category) {
+        throw new NotFoundException(
+          tr(
+            "errors.budgets.categoryNotFound",
+            `Category with ID ${dto.categoryId} not found`,
+            { id: dto.categoryId },
+          ),
+        );
+      }
+
+      const repo = m.getRepository(BudgetCategory);
+      const existing = await repo.findOne({
+        where: { budgetId: budget.id, categoryId: dto.categoryId },
+      });
+      if (existing) {
+        throw new BadRequestException(
+          tr(
+            "errors.budgets.categoryAlreadyInBudget",
+            "This category is already in the budget",
+          ),
+        );
+      }
+
       // INV-BUDGET-002: the membership check shares the write's transaction.
       await assertBucketAssignable(
         m,
@@ -526,17 +577,38 @@ export class BudgetsService {
         dto.bucketId ?? null,
         dto.isIncome ?? false,
       );
-      const repo = m.getRepository(BudgetCategory);
-      return repo.save(
+      const line = await repo.save(
         repo.create({
           ...dto,
+          includeSubcategories: dto.includeSubcategories ?? false,
           bucketId: dto.bucketId ?? null,
           budgetId: budget.id,
         }),
       );
+      // The open period's close freezes only the lines it has a row for, so
+      // a line added mid-period gets its row here, as a transfer income line
+      // does, or this period's actuals on it would be left out of the close.
+      const openPeriod = await lockOpenPeriod(m, budget.id);
+      if (openPeriod) {
+        const budgeted = openingLineBudgeted(budget, line);
+        const periodCats = m.getRepository(BudgetPeriodCategory);
+        await periodCats.save(
+          periodCats.create({
+            budgetPeriodId: openPeriod.id,
+            budgetCategoryId: line.id,
+            categoryId: line.categoryId,
+            budgetedAmount: budgeted,
+            rolloverIn: 0,
+            effectiveBudget: effectiveLineBudget(budgeted, 0),
+            actualAmount: 0,
+            rolloverOut: 0,
+          }),
+        );
+      }
+      return line;
     });
     // After the commit: the cached actuals were computed from the old lines.
-    this.invalidateCategoryActuals(budget.id);
+    this.invalidateCategoryActuals(budgetId);
     return saved;
   }
 
@@ -552,9 +624,13 @@ export class BudgetsService {
     dto: CreateTransferIncomeLineDto,
   ): Promise<BudgetCategory> {
     const saved = await withScopedDb(this.dataSource, async (m) => {
+      // FOR NO KEY UPDATE: two adds to one budget still queue on it, but a
+      // close's foreign-key checks (FOR KEY SHARE, when it opens the next
+      // period) do not, so holding it while `lockOpenPeriod` waits on the
+      // period a close holds cannot deadlock.
       const budget = await m.getRepository(Budget).findOne({
         where: { id: budgetId, userId },
-        lock: { mode: "pessimistic_write" },
+        lock: { mode: "for_no_key_update" },
       });
       if (!budget) {
         throw new NotFoundException(
@@ -595,9 +671,7 @@ export class BudgetsService {
       // The open period's close freezes only the lines it has a row for, so a
       // line added mid-period gets its row here, or this period's income from
       // it would be left out of `actual_income`.
-      const openPeriod = await m.getRepository(BudgetPeriod).findOne({
-        where: { budgetId, status: PeriodStatus.OPEN },
-      });
+      const openPeriod = await lockOpenPeriod(m, budgetId);
       if (openPeriod) {
         const periodCats = m.getRepository(BudgetPeriodCategory);
         await periodCats.save(
@@ -695,6 +769,10 @@ export class BudgetsService {
       budgetCategory.alertCriticalPercent = dto.alertCriticalPercent;
     if (dto.notes !== undefined) budgetCategory.notes = dto.notes;
     if (dto.sortOrder !== undefined) budgetCategory.sortOrder = dto.sortOrder;
+    // A transfer line has no category to roll up (spec section 1).
+    if (dto.includeSubcategories !== undefined)
+      budgetCategory.includeSubcategories =
+        budgetCategory.categoryId !== null && dto.includeSubcategories;
 
     // Truth table D: absent = unchanged, null = cleared, a bucket id = set. The
     // check runs on the row as it would become (`updateCategory`), so flipping
@@ -1473,6 +1551,13 @@ export class BudgetsService {
         budgetedComplete: boolean;
         missingRatePairs: string[];
         budgetedMissingRatePairs: string[];
+        /**
+         * The category of the line the figures are, and its name: the asked
+         * category's own, or the ancestor's whose line includes it
+         * (INV-BUDGET-004).
+         */
+        lineCategoryId: string;
+        lineCategoryName: string;
       }
     >
   > {
@@ -1487,6 +1572,8 @@ export class BudgetsService {
         budgetedComplete: boolean;
         missingRatePairs: string[];
         budgetedMissingRatePairs: string[];
+        lineCategoryId: string;
+        lineCategoryName: string;
       }
     >();
 
@@ -1503,23 +1590,48 @@ export class BudgetsService {
       periodEnd,
     );
 
-    for (const breakdown of categoryBreakdown) {
-      if (
-        breakdown.categoryId &&
-        categoryIds.includes(breakdown.categoryId) &&
-        !breakdown.isIncome
-      ) {
-        result.set(breakdown.categoryId, {
-          budgeted: breakdown.budgeted,
-          spent: breakdown.spent,
-          remaining: breakdown.remaining,
-          percentUsed: breakdown.percentUsed,
-          valuationComplete: breakdown.valuationComplete,
-          budgetedComplete: breakdown.budgetedComplete,
-          missingRatePairs: breakdown.missingRatePairs,
-          budgetedMissingRatePairs: breakdown.budgetedMissingRatePairs,
-        });
-      }
+    // A subcategory a line includes reports that line's figures, the line its
+    // rows count on (INV-BUDGET-004), over the budget's whole set of lines.
+    const lines = budget.categories ?? [];
+    const lineCategoryIds = (filter: (bc: BudgetCategory) => boolean) =>
+      lines
+        .filter((bc) => bc.categoryId !== null && filter(bc))
+        .map((bc) => bc.categoryId as string);
+    const owners = await withScopedDb(this.dataSource, (m) =>
+      readCategoryOwners(
+        m,
+        userId,
+        lineCategoryIds(() => true),
+        lineCategoryIds((bc) => bc.includeSubcategories),
+      ),
+    );
+    const expenseLines = new Map(
+      categoryBreakdown
+        .filter((b) => b.categoryId !== null && !b.isIncome)
+        .map((b) => [b.categoryId as string, b]),
+    );
+
+    for (const categoryId of new Set(categoryIds)) {
+      const lineCategoryId = expenseLines.has(categoryId)
+        ? categoryId
+        : owners.get(categoryId);
+      const breakdown =
+        lineCategoryId === undefined
+          ? undefined
+          : expenseLines.get(lineCategoryId);
+      if (lineCategoryId === undefined || breakdown === undefined) continue;
+      result.set(categoryId, {
+        budgeted: breakdown.budgeted,
+        spent: breakdown.spent,
+        remaining: breakdown.remaining,
+        percentUsed: breakdown.percentUsed,
+        valuationComplete: breakdown.valuationComplete,
+        budgetedComplete: breakdown.budgetedComplete,
+        missingRatePairs: breakdown.missingRatePairs,
+        budgetedMissingRatePairs: breakdown.budgetedMissingRatePairs,
+        lineCategoryId,
+        lineCategoryName: breakdown.categoryName,
+      });
     }
 
     return result;
@@ -1674,6 +1786,7 @@ export class BudgetsService {
         budgetCategoryId: bc.id,
         categoryId: bc.categoryId,
         categoryName,
+        includeSubcategories: bc.includeSubcategories === true,
         planned,
         budgeted,
         spent,

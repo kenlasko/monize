@@ -36,6 +36,7 @@
     "income": "Receita",
     "expense": "Despesa",
     "budgetThisMonth": "Orçamento deste mês",
+    "budgetThisMonthIncludedIn": "Orçamento deste mês, contado em {name}",
     "budgetProgress": "{spent} de {budgeted}",
     "transactions": "Transações",
     "averageAmount": "Valor Médio",
@@ -202,7 +203,9 @@
       "viewInAccountTitle": "Clique para ver em {name}",
       "splitWithCount": "Divisão ({count})",
       "overBudgetTitle": "Orçamento excedido: {percent} usado ({spent} / {budgeted})",
-      "approachingLimitTitle": "Próximo do limite: {percent} usado ({remaining} restante)"
+      "approachingLimitTitle": "Próximo do limite: {percent} usado ({remaining} restante)",
+      "overBudgetTitleIn": "{name}: Orçamento excedido, {percent} usado ({spent} / {budgeted})",
+      "approachingLimitTitleIn": "{name}: Próximo do limite, {percent} usado ({remaining} restante)"
     },
     "itemNamePlural": "transações",
     "folio": {

@@ -6,6 +6,8 @@ import {
 } from "../../../bond-adapter";
 import { assertNever } from "../../../domain/assert-never";
 import { parseSeriesCode, ParsedSeriesCode } from "../cusip";
+import { fetchSavingsSeries } from "../savings/fetch-savings";
+import { readSavingsCode } from "../savings/savings-code";
 import {
   Auction,
   inconsistent,
@@ -99,13 +101,16 @@ function readAuction(code: ParsedSeriesCode, record: AuctionRecord): Auction {
  * when the record names one, the results file of that auction, cross-checked
  * field by field, filled into the program's template and passed through the
  * strict terms parser. Nothing is returned unless every check holds
- * (INV-BOND-006: refuse before writing).
+ * (INV-BOND-006: refuse before writing). A savings bond code (`I202611`,
+ * `EE202611`) is read from its program's rate page instead (`fetchSavingsSeries`).
  */
 export async function fetchSeries(
   seriesCode: string,
   get: BondFetch,
   now: () => Date = () => new Date(),
 ): Promise<FetchedSeries> {
+  const savings = readSavingsCode(seriesCode);
+  if (savings !== null) return fetchSavingsSeries(savings, get, now);
   const code = parseSeriesCode(seriesCode);
   const url = auctionSearchUrl(code.cusip);
   const retrievedAt = now().toISOString();

@@ -893,6 +893,8 @@
         "interrupted": "Die Wiederherstellung wurde unterbrochen, bevor der Server geantwortet hat. Eine Wiederherstellung erfolgt ganz oder gar nicht, Ihre Daten sind also entweder vollständig wiederhergestellt oder unverändert. Laden Sie die Seite neu, um zu prüfen, welcher Fall vorliegt, bevor Sie es erneut versuchen.",
         "reauthRedirect": "Sie werden zu Ihrem Identitätsanbieter weitergeleitet, um Ihre Identität zu bestätigen. Wählen Sie die Backup-Datei nach Ihrer Rückkehr erneut aus."
       },
+      "keepOriginalUuids": "Ursprüngliche UUIDs beibehalten",
+      "keepOriginalUuidsHelp": "Behält die UUIDs wiederhergestellter Datensätze bei. Ein Konflikt mit vorhandenen Daten stoppt die Wiederherstellung.",
       "selectedFile": "Ausgewählt: {filename}"
     },
     "restoreResult": {

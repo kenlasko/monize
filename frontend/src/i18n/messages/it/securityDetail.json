@@ -376,7 +376,11 @@
         "dailyFloor": "Il tasso giornaliero (indice più spread) non scende mai sotto {floor}",
         "discount": "Sconto sul valore nominale",
         "daily": "Ogni giorno: {benchmark} + {addend}, sommato giorno per giorno",
-        "lockout": "Un'asta nei {days, plural, one {# giorno lavorativo} other {# giorni lavorativi}} precedenti la fine di un periodo non viene usata per quel periodo"
+        "lockout": "Un'asta nei {days, plural, one {# giorno lavorativo} other {# giorni lavorativi}} precedenti la fine di un periodo non viene usata per quel periodo",
+        "fixedFor": "Fisso {rate} per {periods, plural, one {il primo periodo} other {i primi # periodi}}",
+        "afterValidPeriods": "Il tasso successivo è fissato in seguito dall'emittente; finché non è annunciato, il valore non è noto",
+        "composite": "Ogni periodo: il tasso fisso {fixedRate} combinato con {benchmark}",
+        "compositeFloor": "Un tasso combinato inferiore a 0 vale 0"
       },
       "daily": "Giornaliero, {benchmark}",
       "dailyNoIndex": "Giornaliero, {benchmark}: nessun indice ancora salvato",
@@ -403,7 +407,8 @@
     },
     "indexation": {
       "inflation": "Indicizzata all'inflazione: dal {date} (periodo 2) il tasso è {benchmark} + {addend}, ricalcolato a ogni periodo",
-      "floating": "Tasso variabile: dal {date} (periodo 2) il tasso è {benchmark} + {addend}, ricalcolato a ogni periodo"
+      "floating": "Tasso variabile: dal {date} (periodo 2) il tasso è {benchmark} + {addend}, ricalcolato a ogni periodo",
+      "composite": "Indicizzato all'inflazione: in ogni periodo il tasso combina il tasso fisso {fixedRate} con {benchmark}, primo periodo compreso"
     },
     "interestParts": {
       "fixed": "Interessi fissi (1º periodo)",
@@ -442,7 +447,8 @@
       "PL_CPI_GUS_YOY": "Inflazione IPC, 12 mesi (GUS)",
       "PL_NBP_REFERENCE": "Tasso di riferimento NBP",
       "US_CPI_U_NSA": "CPI-U, tutte le voci, non destagionalizzato (BLS)",
-      "US_TBILL_13W_MMY": "Rendimento dei Treasury bill a 13 settimane"
+      "US_TBILL_13W_MMY": "Rendimento dei Treasury bill a 13 settimane",
+      "US_I_BOND_INFLATION": "Tasso di inflazione semestrale della Serie I (Tesoro)"
     },
     "valuationRefusal": {
       "PURCHASE_OUTSIDE_SALE_WINDOW": "Questa serie può essere acquistata solo dal {from} al {to}. Questo lotto è stato acquistato il {purchaseDate}, quindi non viene valutato.",
@@ -474,7 +480,9 @@
       "fixedFee": "Commissione di rimborso anticipato: {amount} per obbligazione.",
       "forfeitAccrued": "In caso di rimborso anticipato, gli interessi maturati nel periodo corrente vengono persi.",
       "floorAllPeriods": "La commissione non riduce mai il rimborso al di sotto del valore nominale, in nessun periodo.",
-      "floorFirstPeriod": "Solo nel primo periodo la commissione non può ridurre il rimborso al di sotto del valore nominale; nei periodi successivi non c'è questo minimo."
+      "floorFirstPeriod": "Solo nel primo periodo la commissione non può ridurre il rimborso al di sotto del valore nominale; nei periodi successivi non c'è questo minimo.",
+      "earliestMonths": "Rimborsabile da {months, plural, one {# mese} other {# mesi}} dopo la data di emissione.",
+      "forfeitLastMonths": "Se rimborsato entro {years, plural, one {# anno} other {# anni}} dalla data di emissione, si perdono gli interessi {months, plural, one {dell'ultimo mese} other {degli ultimi # mesi}}."
     },
     "programs": {
       "OTS": "OTS: obbligazioni di risparmio a 3 mesi a tasso fisso",
@@ -489,7 +497,9 @@
       "NOTE": "NOTE: Treasury note, da 2 a 10 anni, cedola fissa semestrale",
       "BOND": "BOND: Treasury bond, 20 e 30 anni, cedola fissa semestrale",
       "TIPS": "TIPS: titoli del Tesoro protetti dall'inflazione, capitale indicizzato al CPI-U",
-      "FRN": "FRN: Treasury note a tasso variabile, 2 anni, interessi trimestrali"
+      "FRN": "FRN: Treasury note a tasso variabile, 2 anni, interessi trimestrali",
+      "I": "I: buoni di risparmio Serie I, 30 anni, tasso fisso più inflazione semestrale",
+      "EE": "EE: buoni di risparmio Serie EE, 30 anni, tasso fisso, raddoppiati a 20 anni"
     },
     "series": {
       "title": "Le tue serie",

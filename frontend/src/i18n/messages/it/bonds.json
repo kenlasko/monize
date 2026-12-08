@@ -41,7 +41,9 @@
       "benchmark": "{benchmark} + {addend}",
       "floor": "Minimo del parametro {floor}",
       "daily": "Giornaliero: {benchmark} + {addend}",
-      "discount": "Sconto sul valore nominale"
+      "discount": "Sconto sul valore nominale",
+      "fixedFor": "{years, plural, one {Per il primo anno} other {Per i primi # anni}}",
+      "composite": "Fisso {fixedRate} combinato con {benchmark}"
     },
     "capitalization": {
       "NONE": "Pagati a ogni periodo",
@@ -51,9 +53,13 @@
       "none": "Solo a scadenza",
       "onDemand": "A richiesta",
       "fee": "Commissione di {amount} per obbligazione",
-      "forfeit": "Gli interessi maturati nel periodo vengono persi"
+      "forfeit": "Gli interessi maturati nel periodo vengono persi",
+      "afterMonths": "Dopo {months, plural, one {# mese} other {# mesi}}",
+      "forfeitLastMonths": "Interessi {months, plural, one {dell'ultimo mese} other {degli ultimi # mesi}} persi entro {years, plural, one {# anno} other {# anni}}"
     },
-    "couponsNotReinvested": "Cedole non reinvestite"
+    "couponsNotReinvested": "Cedole non reinvestite",
+    "perReferenceAmount": "Per {amount} acquistati",
+    "rateNotAnnounced": "Il tasso dopo {years, plural, one {# anno} other {# anni}} non è ancora annunciato"
   },
   "history": {
     "loading": "Caricamento dello storico...",

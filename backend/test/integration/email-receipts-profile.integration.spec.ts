@@ -424,6 +424,32 @@ describe("email receipts: what a profile configures (integration)", () => {
       expect((await receiptRow(id)).status).toBe("pending");
     });
 
+    it("the editor's read (no match) reads what test reads, writes nothing, and cannot reach another user's email", async () => {
+      await createTx({ description: "CARD PAYU*998877" });
+      const id = await insertEmail();
+      const definition = profile({
+        match: { by: ["reference", "amount_date"] },
+      });
+
+      const read = await asAlice(() =>
+        parsers.read(aliceId, { definition, receiptId: id } as never),
+      );
+      const tested = await asAlice(() =>
+        parsers.test(aliceId, { definition, receiptId: id } as never),
+      );
+      expect(read.parsed).toEqual(tested.parsed);
+      expect(read.trace).toEqual(tested.trace);
+      expect(read).not.toHaveProperty("match");
+      expect(read).not.toHaveProperty("transaction");
+      expect((await receiptRow(id)).status).toBe("pending");
+
+      await expect(
+        asBob(() =>
+          parsers.read(bobId, { definition, receiptId: id } as never),
+        ),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
     it("accepts the new match kinds in the table's CHECK as entities build it (reads of an old amount_only row too)", async () => {
       const id = await insertEmail();
       await db.query(

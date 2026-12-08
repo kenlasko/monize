@@ -893,6 +893,8 @@
         "interrupted": "還原在伺服器回應之前遭到中斷。還原要麼全部生效，要麼完全不生效，因此您的資料要麼已完全還原，要麼維持不變。請先重新載入頁面確認，再重試。",
         "reauthRedirect": "正在前往身分提供者以確認你的身分。返回後請重新選擇備份檔案。"
       },
+      "keepOriginalUuids": "保留原始 UUID",
+      "keepOriginalUuidsHelp": "保留還原記錄的 UUID。若與現有資料衝突，還原將停止。",
       "selectedFile": "已選取：{filename}"
     },
     "restoreResult": {

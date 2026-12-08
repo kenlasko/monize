@@ -525,6 +525,33 @@ export interface ReceiptTraceHit {
   line: ReceiptTraceLine;
   /** A multi-line pattern: every line it matched, first to last (absent for a one-line match). */
   lines?: ReceiptTraceLine[];
+  /**
+   * Where the value the field kept lies: its line (0 is the subject) and the
+   * `[start, end)` character offsets in that line's full text, as the email's
+   * lines give it (`line.text` here may be cut shorter). Absent when it could
+   * not be placed exactly; a client then marks the whole line.
+   */
+  value?: ReceiptTraceSpan;
+}
+
+/** A value's place in a line: for an editor that marks it in the email. */
+export interface ReceiptTraceSpan {
+  line: number;
+  start: number;
+  end: number;
+}
+
+/**
+ * The item section the item patterns read (`startAfter` / `stopAt`), as
+ * 1-based line numbers: `first` to `last` inclusive (`last < first` when it is
+ * empty), and the lines holding the markers, null for a marker the definition
+ * does not set or the email does not hold.
+ */
+export interface ReceiptTraceSection {
+  startLine: number | null;
+  stopLine: number | null;
+  first: number;
+  last: number;
 }
 
 /** What read one item: the glob(s) and the line(s) that produced it. */
@@ -553,6 +580,11 @@ export interface ReceiptTrace {
   skipIfLine: ReceiptTraceHit | null;
   waitIfLine: ReceiptTraceHit | null;
   items: ReceiptTraceItem[];
+  /**
+   * The item section, when the definition reads items. Null when `startAfter`
+   * is set and no line holds it (no item is read at all).
+   */
+  itemSection?: ReceiptTraceSection | null;
 }
 
 /**

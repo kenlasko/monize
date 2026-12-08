@@ -3,6 +3,8 @@ import {
   NotFoundException,
   BadRequestException,
 } from "@nestjs/common";
+import { budgetCategoryOwners } from "../budgets/budget-category-rollup.util";
+import { foldOwnedCategoryRows } from "./budget-variance-rollup";
 import { categoryTypeOfOrUndefined } from "../categories/category-type.util";
 import { tr } from "../i18n/translate";
 import { localDateForColumn, todayYMD } from "../common/date-utils";
@@ -1879,7 +1881,7 @@ export class ReportsService {
 
   private async enrichWithBudgetVariance(
     userId: string,
-    data: ReportRow[],
+    rows: ReportRow[],
     startDate: string,
     endDate: string,
     categoryMap: Map<string, Category>,
@@ -1889,9 +1891,20 @@ export class ReportsService {
     try {
       const budgets = await this.budgetsService.findAll(userId);
       const activeBudget = budgets.find((b) => b.isActive) || budgets[0];
-      if (!activeBudget) return data;
+      if (!activeBudget) return rows;
 
       const budget = await this.budgetsService.findOne(userId, activeBudget.id);
+      // A line that includes its subcategories is set against the rows of
+      // the descendants it owns as well (INV-BUDGET-004): fold them into its
+      // row first, as the budget page counts them.
+      const inScope = new Set(filters?.categoryIds ?? []);
+      const { rows: data, uncovered } = this.foldBudgetLineRows(
+        rows,
+        budget,
+        categoryMap,
+        conv,
+        inScope,
+      );
       // Linked allocations already use income for the whole report window.
       const linked = budget.incomeLinked
         ? await this.budgetIncomeForWindow(userId, budget, startDate, endDate)
@@ -1926,7 +1939,6 @@ export class ReportsService {
         (filters?.payeeIds?.length ?? 0) > 0 ||
         !!filters?.searchText ||
         (filters?.filterGroups?.length ?? 0) > 0;
-      const inScope = new Set(filters?.categoryIds ?? []);
       const seen = new Set(data.map((row) => row.point.id));
       let includesLinkedIncome = false;
       for (const bc of budget.categories || []) {
@@ -1936,7 +1948,10 @@ export class ReportsService {
           config.categoryType !== ReportCategoryType.INCOME &&
           config.categoryType !== ReportCategoryType.UNCATEGORIZED &&
           (!narrowed || seen.has(bc.categoryId)) &&
-          (!inScope.size || inScope.has(bc.categoryId))
+          (!inScope.size || inScope.has(bc.categoryId)) &&
+          // A category filter that leaves out part of what the line counts
+          // would set its whole plan against part of its actual.
+          !uncovered.has(bc.categoryId)
         ) {
           if (linked && !linked.complete && Number(bc.amount) !== 0) {
             budgetMap.set(bc.categoryId, null);
@@ -2051,8 +2066,72 @@ export class ReportsService {
       }
       return enriched;
     } catch {
-      return data;
+      return rows;
     }
+  }
+
+  /**
+   * `foldOwnedCategoryRows` for the expense lines of `budget`. Under a
+   * category filter (`inScope`, not widened to descendants) a line is folded
+   * only when the filter holds it and every descendant it owns; the lines it
+   * does not cover whole come back in `uncovered`, to be left unbudgeted, and
+   * their subcategories' rows stay their own.
+   */
+  private foldBudgetLineRows(
+    rows: ReportRow[],
+    budget: Budget,
+    categoryMap: Map<string, Category>,
+    conv: RowConverter,
+    inScope: ReadonlySet<string>,
+  ): { rows: ReportRow[]; uncovered: Set<string> } {
+    const lines = (budget.categories ?? []).filter(
+      (bc) => bc.categoryId !== null,
+    );
+    const expenseLineIds = new Set(
+      lines.filter((bc) => !bc.isIncome).map((bc) => bc.categoryId as string),
+    );
+    const owners = budgetCategoryOwners(
+      lines.map((bc) => bc.categoryId as string),
+      lines
+        .filter((bc) => bc.includeSubcategories)
+        .map((bc) => bc.categoryId as string),
+      [...categoryMap.values()].map((c) => ({
+        id: c.id,
+        parentId: c.parentId,
+      })),
+    );
+    const uncovered = new Set<string>();
+    if (inScope.size > 0) {
+      for (const [id, owner] of owners) {
+        if (!inScope.has(id) || !inScope.has(owner)) uncovered.add(owner);
+      }
+    }
+    const expenseOwners = new Map(
+      [...owners].filter(
+        ([, owner]) => expenseLineIds.has(owner) && !uncovered.has(owner),
+      ),
+    );
+    const folded = foldOwnedCategoryRows(
+      rows,
+      expenseOwners,
+      conv.places,
+      (id) => {
+        const category = categoryMap.get(id);
+        if (!category) return { label: id };
+        return {
+          label: this.formatCategoryLabel(
+            category.parentId
+              ? {
+                  ...category,
+                  parent: categoryMap.get(category.parentId) ?? null,
+                }
+              : category,
+          ) as string,
+          color: category.color || undefined,
+        };
+      },
+    );
+    return { rows: folded, uncovered };
   }
 
   /** The headline figures (`summarizeRows`), complete unless a row was left out. */

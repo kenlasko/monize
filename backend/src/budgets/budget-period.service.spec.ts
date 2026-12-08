@@ -90,6 +90,7 @@ describe("BudgetPeriodService", () => {
     rolloverCap: null,
     flexGroup: null,
     bucketId: null,
+    includeSubcategories: false,
     alertWarnPercent: 80,
     alertCriticalPercent: 95,
     notes: null,

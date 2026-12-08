@@ -32,6 +32,8 @@ interface SecurityBondScenarioPanelProps {
   benchmarkId: string;
   /** True when the rule reads a price index, so the wording says inflation. */
   inflation: boolean;
+  /** True when the fixed part is earned every period (a composite's fixed rate), not the first period's alone. */
+  fixedThroughout?: boolean;
   currency: string;
   /** The card's valuation date: the scenarios value the lots held on this day. */
   asOf: string;
@@ -60,6 +62,7 @@ export function SecurityBondScenarioPanel({
   securityId,
   benchmarkId,
   inflation,
+  fixedThroughout = false,
   currency,
   asOf,
   selected,
@@ -121,7 +124,13 @@ export function SecurityBondScenarioPanel({
             <Th>{t('bond.scenarios.columns.assumed', { benchmark })}</Th>
             <Th>{t('bond.scenarios.columns.maturityValue')}</Th>
             <Th>{t('bond.scenarios.columns.totalInterest')}</Th>
-            <Th>{t('bond.interestParts.fixed')}</Th>
+            <Th>
+              {t(
+                fixedThroughout
+                  ? 'bond.interestParts.fixedTerm'
+                  : 'bond.interestParts.fixed',
+              )}
+            </Th>
             <Th>{t('bond.interestParts.margin')}</Th>
             <Th>
               {t(

@@ -135,6 +135,14 @@ export class BudgetCategory {
   @JoinColumn({ name: "bucket_id" })
   bucket?: BudgetBucket | null;
 
+  /**
+   * A category line that also counts the rows of every descendant category no
+   * closer line covers (INV-BUDGET-004, `budgetCategoryOwners`). Always false
+   * on a transfer line.
+   */
+  @Column({ name: "include_subcategories", default: false })
+  includeSubcategories: boolean;
+
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;
 

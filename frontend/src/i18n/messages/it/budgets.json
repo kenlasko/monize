@@ -12,6 +12,8 @@
   "categoryForm": {
     "editTitle": "Modifica: {name}",
     "budgetAmount": "Importo budget",
+    "includeSubcategories": "Includi sottocategorie",
+    "includeSubcategoriesTooltip": "Conta anche la spesa di ogni sottocategoria di questa categoria che non ha una propria riga di budget. Una sottocategoria con una propria riga mantiene la sua spesa su quella riga, quindi nulla viene contato due volte.",
     "rolloverType": "Tipo di riporto",
     "rolloverTypeTooltip": "Un avanzo in una categoria di spesa aumenta il budget del periodo successivo. Uno sforamento lo riduce. Il limite di riporto si applica solo agli avanzi.",
     "rolloverCap": "Limite riporto (facoltativo)",
@@ -60,6 +62,7 @@
     "overPace": "Oltre il ritmo",
     "underPace": "Sotto il ritmo",
     "onPace": "In ritmo",
+    "includesSubcategories": "Incl. sottocategorie",
     "rollover": "Riporto: {type}",
     "remaining": "{amount} rimanente",
     "over": "{amount} in eccesso",
@@ -231,6 +234,8 @@
     "analysisPeriodHint": "Quanti mesi di cronologia delle transazioni analizzare per suggerire gli importi del budget?",
     "budgetProfile": "Profilo budget",
     "analyzeButton": "Analizza le mie spese",
+    "skipButton": "Salta l'analisi",
+    "skipHint": "Preferisci inserire i tuoi importi? Salta l'analisi per elencare tutte le categorie e tutti i conti senza nulla compilato.",
     "analysisPeriods": {
       "3": "3 mesi",
       "6": "6 mesi",
@@ -273,7 +278,8 @@
       }
     },
     "toasts": {
-      "analyzeFailed": "Analisi delle spese non riuscita"
+      "analyzeFailed": "Analisi delle spese non riuscita",
+      "skipFailed": "Impossibile caricare categorie e conti"
     }
   },
   "lineNames": {
@@ -288,6 +294,15 @@
     "amount": "Importo previsto",
     "submit": "Aggiungi"
   },
+  "addCategoryForm": {
+    "hint": "Scegli una categoria da mettere a budget. Una categoria principale può contare anche la spesa delle sue sottocategorie.",
+    "category": "Categoria",
+    "categoryPlaceholder": "Scegli una categoria",
+    "categoryRequired": "Scegli la categoria da mettere a budget",
+    "amount": "Importo previsto",
+    "percentOfIncome": "Percentuale delle entrate",
+    "submit": "Aggiungi"
+  },
   "transfersInAsIncome": {
     "label": "Conta come reddito i trasferimenti in entrata dai conti esclusi",
     "hint": "Il denaro trasferito da un conto escluso ai conti di questo budget conta come reddito, meno quanto vi viene restituito. Un conto con una propria riga di trasferimento viene contato su quella riga.",
@@ -296,6 +311,7 @@
   "wizardCategories": {
     "title": "Revisione categorie",
     "noAnalysis": "Nessun dato di analisi. Torna indietro ed esegui prima l'analisi.",
+    "skippedHint": "Nessuna spesa è stata analizzata. Spunta ogni riga che vuoi nel budget e inserisci il relativo importo.",
     "tableHeaders": {
       "income": "Entrate",
       "expenses": "Uscite",
@@ -325,7 +341,10 @@
       "WANT": "D",
       "SAVING": "R"
     },
-    "fixedBadge": "Fisso"
+    "fixedBadge": "Fisso",
+    "includeSubcategories": "Incl. sottocategorie",
+    "includeSubcategoriesOf": "Includi le sottocategorie di {name}",
+    "combineInto": "Unisci in {name}"
   },
   "wizardStrategy": {
     "title": "Configura il tuo budget",
@@ -603,6 +622,8 @@
       "income": "Entrate",
       "addTransferIncome": "Aggiungi reddito da trasferimento",
       "addTransferIncomeTitle": "Aggiungi reddito da trasferimento",
+      "addCategory": "Aggiungi categoria",
+      "addCategoryTitle": "Aggiungi categoria",
       "outsideTransferIncome": "Trasferimenti da conti esterni a questo budget",
       "outsideTransferIncomeHint": "Contato in questo periodo perché il budget conta come reddito i trasferimenti in entrata dai suoi conti esclusi.",
       "expensesWithCount": "Uscite ({count})",
@@ -624,7 +645,9 @@
         "categoryRemoved": "Categoria rimossa dal budget",
         "categoryRemoveFailed": "Impossibile rimuovere la categoria",
         "transferIncomeAdded": "Reddito da trasferimento aggiunto",
-        "transferIncomeFailed": "Impossibile aggiungere il reddito da trasferimento"
+        "transferIncomeFailed": "Impossibile aggiungere il reddito da trasferimento",
+        "categoryAdded": "Categoria aggiunta al budget",
+        "categoryAddFailed": "Impossibile aggiungere la categoria"
       },
       "buckets": "Buste",
       "unassignedBucket": "Non assegnato"

@@ -157,16 +157,19 @@ export interface BondRateRule {
     | 'BENCHMARK_PLUS_SPREAD'
     | 'INFLATION_PLUS_MARGIN_AS_RATE'
     | 'ZERO_COUPON_DISCOUNT'
-    | 'DAILY_INDEX_PLUS_SPREAD';
+    | 'DAILY_INDEX_PLUS_SPREAD'
+    | 'FIXED_PLUS_INFLATION_COMPOSITE';
   benchmarkId: string | null;
   /** FIXED only. */
   annualRate: string | null;
   firstPeriodRate: string | null;
-  /** The margin or spread. */
+  /** The margin or spread; the fixed rate of a FIXED_PLUS_INFLATION_COMPOSITE rule. */
   addend: string | null;
   benchmarkFloor: string | null;
   /** DAILY_INDEX_PLUS_SPREAD only: business days before a period end whose auctions are not used. */
   lockoutBusinessDays?: number;
+  /** FIXED only, when the rate is stated for the first periods alone: how many. */
+  validPeriods?: number;
 }
 
 export interface BondRateScheduleBenchmark {
@@ -336,7 +339,13 @@ export interface BondBenchmarkCoverage {
 
 export type BondRedemptionPenalty =
   | { type: 'FIXED_FEE_PER_UNIT'; /** Per bond, a decimal string. */ amount: string }
-  | { type: 'FORFEIT_ACCRUED_SINCE_LAST_PAYMENT' };
+  | { type: 'FORFEIT_ACCRUED_SINCE_LAST_PAYMENT' }
+  | {
+      /** Redeemed before `untilMonthsAfterPurchase` months, the lot pays its value of `months` months earlier. */
+      type: 'FORFEIT_LAST_MONTHS_INTEREST';
+      months: number;
+      untilMonthsAfterPurchase: number;
+    };
 
 export interface BondRedemptionBlackout {
   type: 'RECORD_DAY_BEFORE_COUPON';
@@ -348,6 +357,8 @@ export interface BondRedemptionBlackout {
 export interface BondRedemptionTerms {
   type: 'ON_DEMAND';
   earliestDaysAfterPurchase: number;
+  /** Months from the start of the lot's first period before it can be redeemed; absent when only days apply. */
+  earliestMonthsAfterPurchase?: number;
   latestDaysBeforeMaturity: number;
   blackouts: BondRedemptionBlackout[];
   penalties: BondRedemptionPenalty[];
@@ -516,6 +527,8 @@ export interface OfferSeries {
   capitalization: 'NONE' | 'COMPOUND_AT_PERIOD_END';
   redemption: BondRedemptionTerms | null;
   termsSource: BondTermsSource;
+  /** The face the projection buys when it is one reference amount (a savings bond's 25.00) rather than one bond; null for one bond. */
+  referenceAmount: string | null;
   projection: BondOfferProjection;
 }
 

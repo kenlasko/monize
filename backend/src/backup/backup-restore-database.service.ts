@@ -379,6 +379,7 @@ export class BackupRestoreDatabaseService {
     table: string,
     rows: Record<string, unknown>[] | undefined,
     userId: string | null,
+    requireInsert = false,
   ): Promise<number> {
     if (!rows || rows.length === 0) {
       return 0;
@@ -473,7 +474,7 @@ export class BackupRestoreDatabaseService {
                 : { ...row };
 
       // Override user_id to ensure data stays scoped to the restoring user
-      if (userId !== null && "user_id" in filteredRow) {
+      if (userId !== null && (requireInsert || "user_id" in filteredRow)) {
         filteredRow.user_id = userId;
       }
 
@@ -525,9 +526,11 @@ export class BackupRestoreDatabaseService {
         )
         .join(", ");
 
+      const conflictClause = requireInsert
+        ? ""
+        : ` ON CONFLICT ${conflictTarget}DO NOTHING`;
       await manager.query(
-        `INSERT INTO "${table}" (${columnList}) VALUES (${placeholders})
-         ON CONFLICT ${conflictTarget}DO NOTHING`,
+        `INSERT INTO "${table}" (${columnList}) VALUES (${placeholders})${conflictClause}`,
         values,
       );
       count++;

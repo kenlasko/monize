@@ -67,6 +67,7 @@ export const BUDGET_RULES: Record<string, TableRules> = {
     notes: drop,
     sort_order: keep,
     bucket_id: keep,
+    include_subcategories: keep,
     created_at: keep,
     updated_at: keep,
   },
