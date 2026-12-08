@@ -82,7 +82,7 @@ category filter, category lines included (INV-REPORT-006).
 | `categoryId=X` only | F non-empty (either selection mode) | lines with category in F → X | updated if at least one line changed, else skipped with reason |
 | `categoryId=X` only, P has only transfer/investment lines | any | none | skipped with reason |
 | `categoryId=X` only | the Transfers filter (with no real category) or an `is:transfer` search term (INV-REPORT-006) | none: P was listed by its transfer line | skipped with reason |
-| `categoryId=X` only | F non-empty (or a tag filter) with an amount range (`amountFilterFrom` / `amountFilterTo`, or the filter's own range) | lines with category in F whose own amount is in the range | as the F row; a line the register hid is never rewritten |
+| `categoryId=X` only | F non-empty (or a tag filter, `tagFilterIds`) with an amount range (`amountFilterFrom` / `amountFilterTo`, or the filter's own range) | lines with category in F whose own amount is in the range | as the F row; a line the register hid is never rewritten |
 | `categoryId=X` plus any parent field | any | as above | always updated (parent fields applied); no skip reason |
 | parent fields only, no `categoryId` | any | none | unchanged from previous behavior |
 | `categoryId=null` | any | matching lines → NULL | uniform treatment (decision 3) |

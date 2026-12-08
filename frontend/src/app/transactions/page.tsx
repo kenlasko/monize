@@ -1534,9 +1534,11 @@ function TransactionsContent() {
       : {};
     // And the amount range: under a category or tag filter the register
     // shows only a split's in-range lines, and only those are recategorized.
+    // The tag filter rides with it: it too draws a split by its lines.
     const amountFilter = {
       ...(bulkUpdateFilters.amountFrom !== undefined ? { amountFilterFrom: bulkUpdateFilters.amountFrom } : {}),
       ...(bulkUpdateFilters.amountTo !== undefined ? { amountFilterTo: bulkUpdateFilters.amountTo } : {}),
+      ...(bulkUpdateFilters.tagIds && bulkUpdateFilters.tagIds.length > 0 ? { tagFilterIds: bulkUpdateFilters.tagIds } : {}),
     };
     const scope = reportCategoryScope
       ? { reportCategoryScope, filters: bulkUpdateFilters }

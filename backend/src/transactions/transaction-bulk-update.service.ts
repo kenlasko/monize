@@ -1438,7 +1438,8 @@ export class TransactionBulkUpdateService {
    * amount range wherever the register draws a split by its lines
    * (`registerRangeReadsLines`): there it shows only the in-range lines, and a
    * line it hid is never rewritten (docs/specs/split-bulk-update.md I2,
-   * INV-REPORT-006).
+   * INV-REPORT-006). An income/expense view never comes here: its scope
+   * rewrites the postings the register listed (`reportPostings`).
    */
   private async resolveLineRestriction(
     m: EntityManager,
@@ -1456,7 +1457,8 @@ export class TransactionBulkUpdateService {
     const categoryIds =
       dto.categoryFilterIds ??
       (inFilterMode ? dto.filters?.categoryIds : undefined);
-    const tagIds = inFilterMode ? dto.filters?.tagIds : undefined;
+    const tagIds =
+      dto.tagFilterIds ?? (inFilterMode ? dto.filters?.tagIds : undefined);
     if (
       (from === undefined && to === undefined) ||
       !registerRangeReadsLines({ categoryIds, tagIds }) ||

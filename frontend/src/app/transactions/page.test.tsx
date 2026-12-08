@@ -3226,6 +3226,7 @@ describe('TransactionsPage', () => {
             // lines of a split are recategorized.
             amountFilterFrom: 10,
             amountFilterTo: 100,
+            tagFilterIds: ['tag-1'],
           }),
         );
       });

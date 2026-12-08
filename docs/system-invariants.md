@@ -4312,10 +4312,14 @@ Enforcement         The Cash Flow Sankey (wholeTransferLegsQuery /
                     income/expense filter the amount range compares each
                     line's own amount in the listing, its balance subquery and
                     sum, the export rows and the select-all
-                    (registerRangeReadsLines), and a recategorization there
-                    rewrites only the in-range lines the register showed
-                    (resolveLineRestriction; the client sends the range as
-                    amountFilterFrom / amountFilterTo). The tag-key breakdown
+                    (registerRangeReadsLines; a positive is:transfer term
+                    reads lines as the Transfers filter does, in the sum
+                    too), and a recategorization under a category or tag
+                    filter rewrites only the in-range lines the register
+                    showed (resolveLineRestriction; the client sends the
+                    range and the tag filter as amountFilterFrom /
+                    amountFilterTo / tagFilterIds in both modes; an
+                    income/expense view rewrites the postings it listed). The tag-key breakdown
                     (getTransactionBreakdownByTagKey) joins one tag per
                     distinct value. externalFlowSubtotalsSql reads a split at
                     line grain and drops a transfer line into the boundary as
@@ -4349,7 +4353,13 @@ Required tests      report-transfer-fx-surfaces.integration.spec.ts: the
                     budget-health-split-transfer.integration.spec.ts: transfer
                     and investment lines are not income. e2e/tests/split-line-equivalence.spec.ts: the four
                     figures on screen.
-Known gap           The tag-key breakdown attributes a row by its parent's
+Known gap           Under the uncategorized pseudo-id alone a
+                    recategorization is not restricted to the uncategorized
+                    lines (truth table A's pseudo-id row); with a range it
+                    keeps the in-range lines of any category. An amount range
+                    under a search other than is:transfer still compares the
+                    parent's amount while the search shows its matching lines.
+                    The tag-key breakdown attributes a row by its parent's
                     tags only, so a split line's own tag is not read there
                     (docs/future-plans/split-line-equivalence-tasks.md T3).
                     The Monthly Category Breakdown's whole-row transfer branch

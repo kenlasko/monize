@@ -314,6 +314,51 @@ describe("a split's transfer line in the register and its bulk commands (integra
       ]);
     });
 
+    // A hand-picked split under a tag filter and a range: the register shows
+    // its tagged line in range only, and only that line is rewritten.
+    it("recategorizes only the in-range lines a tag filter shows, in ids mode", async () => {
+      const parent = await asUser(() =>
+        service.create(userId, {
+          accountId: chequing,
+          transactionDate: "2026-11-05",
+          amount: -100,
+          currencyCode: "EUR",
+          isSplit: true,
+          splits: [
+            { categoryId: groceries, amount: -30 },
+            { categoryId: groceries, amount: -70 },
+          ],
+        }),
+      );
+      const [{ id: tagId }] = await db.query(
+        "INSERT INTO tags (user_id, name) VALUES ($1, 'trip') RETURNING id",
+        [userId],
+      );
+      await db.query(
+        "INSERT INTO transaction_tags (transaction_id, tag_id) VALUES ($1, $2)",
+        [parent.id, tagId],
+      );
+
+      await asUser(() =>
+        service.bulkUpdate(userId, {
+          mode: "ids",
+          transactionIds: [parent.id],
+          tagFilterIds: [tagId],
+          amountFilterTo: -50,
+          categoryId: dining,
+        }),
+      );
+
+      const lines = await db.getRepository(TransactionSplit).find({
+        where: { transactionId: parent.id },
+        order: { amount: "ASC" },
+      });
+      expect(lines.map((l) => [Number(l.amount), l.categoryId])).toEqual([
+        [-70, dining],
+        [-30, groceries],
+      ]);
+    });
+
     it("reads the shown category line, not the parent, under a category filter", async () => {
       const lineInRange = await listing({
         categoryIds: [groceries],

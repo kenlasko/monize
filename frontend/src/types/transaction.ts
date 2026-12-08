@@ -663,6 +663,8 @@ export interface BulkUpdateData {
   /** The amount range active in the UI; like `searchFilter`, it selects nothing. */
   amountFilterFrom?: number;
   amountFilterTo?: number;
+  /** The tag filter active in the UI; with a range it narrows the lines too. */
+  tagFilterIds?: string[];
 }
 
 export interface BulkUpdateResult {

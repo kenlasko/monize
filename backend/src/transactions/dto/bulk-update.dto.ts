@@ -310,6 +310,19 @@ export class BulkUpdateDto extends BulkSelectionDto {
   @Min(-999999999999)
   @Max(999999999999)
   amountFilterTo?: number;
+
+  @ApiPropertyOptional({
+    description:
+      "Tag filter active in the UI, in either selection mode. It selects " +
+      "nothing: with an amount range it makes the register show a split's " +
+      "in-range lines only, and only those are recategorized.",
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_FILTER_IDS)
+  @IsUUID("4", { each: true })
+  tagFilterIds?: string[];
 }
 
 export class BulkDeleteDto extends BulkSelectionDto {}
