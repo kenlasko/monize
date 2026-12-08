@@ -282,7 +282,10 @@ flag; none recomputes it.
   the budget does. Investment charge postings count on the float but are not
   register rows, so a row such as Brokerage fees lists nothing for them. A
   budget that is not the caller's, or has no float, is refused (404). The
-  register shows the filter as a banner with its own Clear.
+  register shows the filter as a banner with its own Clear. A bulk
+  recategorization under it rewrites only the split lines the float counts
+  (`floatFilter`, in either selection mode), and the edit form never opens on
+  a split drawn with only those lines.
 - **The wizard suggests the float's amount (issue #2922).** The analysis
   returns `uncategorizedOutflows`, the monthly outflows with no category read
   as the float reads them (not a transfer, not an investment's cash row, not
