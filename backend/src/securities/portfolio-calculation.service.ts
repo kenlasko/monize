@@ -15,7 +15,12 @@ import {
   AccountHoldings,
   AllocationItem,
 } from "./portfolio.service";
-import { MONEY_SCALE, roundMoney, sumMoney } from "../common/round.util";
+import {
+  MONEY_SCALE,
+  moneyDecimalsFor,
+  roundMoney,
+  sumMoney,
+} from "../common/round.util";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
 import { investmentRowRateInto } from "./investment-row-fx.util";
 import {
@@ -2670,13 +2675,18 @@ export class PortfolioCalculationService {
    * nested figure has no way to know from the global flag.
    *
    * Each figure is read once at `places`, the account currency's display
-   * places, and the gain's percentage divides the unrounded figures (rule 8).
+   * places, except the market value, read at `marketValuePlaces` (the
+   * currency's money precision): the Accounts page and the dashboard still
+   * add it across accounts, and a sum of display readings would be coarser
+   * than the one they took before. The gain's percentage divides the
+   * unrounded figures (rule 8).
    */
   private async accountTotals(
     accountHoldings: HoldingWithMarketValue[],
     accountCurrency: string,
     rateCache: FxRateCache,
     places: number,
+    marketValuePlaces: number,
   ): Promise<{
     totalCostBasis: number;
     totalMarketValue: number;
@@ -2762,7 +2772,7 @@ export class PortfolioCalculationService {
     }
 
     const totalCostBasis = costBasisAgg.knownSubtotalAt(places);
-    const totalMarketValue = marketValueAgg.knownSubtotalAt(places);
+    const totalMarketValue = marketValueAgg.knownSubtotalAt(marketValuePlaces);
     // Value less cost of the SAME holdings (A26-M38): the unpriced holdings' cost
     // is not charged against a value that never included them.
     const gainCostBasis = gainCostAgg.knownSubtotalAt(places);
@@ -2831,6 +2841,9 @@ export class PortfolioCalculationService {
       ),
     );
     const placesOf = (code: string): number => placesByCurrency.get(code) ?? 2;
+    // The market value alone keeps the money precision other pages fold it at.
+    const moneyPlacesOf = (code: string): number =>
+      moneyDecimalsFor(placesByCurrency.get(code));
     const withCash = (
       accountId: string,
       cashBalance: number,
@@ -2877,6 +2890,7 @@ export class PortfolioCalculationService {
         brokerageAccount.currencyCode,
         rateCache,
         placesOf(brokerageAccount.currencyCode),
+        moneyPlacesOf(brokerageAccount.currencyCode),
       );
 
       // Get display name (remove the localized " - Brokerage" suffix if present)
@@ -2933,6 +2947,7 @@ export class PortfolioCalculationService {
         standaloneAccount.currencyCode,
         rateCache,
         placesOf(standaloneAccount.currencyCode),
+        moneyPlacesOf(standaloneAccount.currencyCode),
       );
 
       const standaloneCashBalance =

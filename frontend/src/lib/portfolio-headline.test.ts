@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  accountsValueWithCash,
   accountValueWithCash,
   portfolioHeadline,
   portfolioValueForShare,
@@ -239,5 +240,23 @@ describe('accountValueWithCash', () => {
 
   it("adds an older backend's readings exactly", () => {
     expect(accountValueWithCash(account({ cashBalance: 0.1, totalMarketValue: 0.2 }))).toBe(0.3);
+  });
+});
+
+describe('accountsValueWithCash', () => {
+  it("is one account's own valueWithCash", () => {
+    expect(accountsValueWithCash([account({ valueWithCash: 1, cashBalance: 0.0035, totalMarketValue: 1.0025 })], 'USD')).toBe(1);
+  });
+
+  // Several accounts add their money-precision components, never their
+  // display readings: two of 1.0025 add to 2.005, which reads 2.01, where two
+  // display readings of 1.00 would add to 2.00.
+  it("adds several accounts' components at money precision", () => {
+    expect(
+      accountsValueWithCash(
+        [account({ totalMarketValue: 1.0025, valueWithCash: 1 }), account({ accountId: 'b', totalMarketValue: 1.0025, valueWithCash: 1 })],
+        'USD',
+      ),
+    ).toBe(2.005);
   });
 });

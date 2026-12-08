@@ -4159,7 +4159,9 @@ Enforcement         FxAggregate.merge / mergeNegated fold a part exactly;
                     each month's netWorthChangePercent from the two months'
                     aggregates, which the dashboard's month change reads.
                     The portfolio summary reads an account's totals once at
-                    its currency's places and sends what the client added:
+                    its currency's places -- its market value at its money
+                    precision, because the Accounts page and the dashboard
+                    add it across accounts -- and sends what the client added:
                     each account's valueWithCash and costBasisWithCash,
                     and accountCurrencyTotals, the accounts folded in their
                     shared currency as known* figures beside its
@@ -4263,9 +4265,9 @@ Known gap           Kept by decision (issue #2917, option B): the Monthly
                     the server sends (a sale's figures at four places, a
                     holding's unrounded value) or the page converts, so each
                     is the single rounding of those rows' sum rather than of
-                    the server's unrounded figures; the Accounts page's total
-                    adds each brokerage account's market value read at its
-                    currency's places. A
+                    the server's unrounded figures; the Accounts page's and
+                    the dashboard's totals add each brokerage account's
+                    market value at its money precision. A
                     converted component whose exact value needs
                     more than fifteen significant digits, or that divides by
                     a row's own rate, is held at the double's own digits, so

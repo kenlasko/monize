@@ -18,11 +18,11 @@ import {
   hasIncompleteData,
   type IncompleteDataCauses,
 } from '@/lib/incomplete-data-ranges';
-import { gainLossColor, moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
+import { gainLossColor, moneyDecimalsForCurrency, roundMoney, sumMoney } from '@/lib/format';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { isPortfolioPartial, partialTotalFor, totalOrSubtotal } from '@/lib/net-worth-completeness';
 import { isComplete } from '@/lib/currency-total';
-import { accountValueWithCash, portfolioHeadline, summaryFigure, type SummaryFigure } from '@/lib/portfolio-headline';
+import { portfolioHeadline, summaryFigure, type SummaryFigure } from '@/lib/portfolio-headline';
 import { PortfolioHeadline } from './variants/PortfolioHeadline';
 
 interface PortfolioSummaryCardProps {
@@ -137,7 +137,8 @@ export function PortfolioSummaryCard({
     for (const acct of summary.holdingsByAccount) {
       const rate = getRate(acct.currencyCode, defaultCurrency);
       if (rate === null) return null;
-      total += accountValueWithCash(acct) * rate;
+      // The components at the money precision the server keeps them at.
+      total += sumMoney([acct.cashBalance, acct.totalMarketValue], moneyDecimalsForCurrency(acct.currencyCode)) * rate;
     }
     return total;
   }, [summary, getRate, defaultCurrency, foreignCurrency]);

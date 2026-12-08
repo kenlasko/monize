@@ -207,6 +207,26 @@ export function accountValueWithCash(
 }
 
 /**
+ * Several accounts' value with their cash in their shared currency: one
+ * account's own `valueWithCash`, or for several the components added exactly
+ * at the money precision the server keeps them at (a sum of display
+ * readings would be coarser). The summary's `accountCurrencyTotals` is the
+ * server's own fold of the same, where a caller has it.
+ */
+export function accountsValueWithCash(
+  accounts: ReadonlyArray<
+    Pick<AccountHoldings, 'valueWithCash' | 'cashBalance' | 'totalMarketValue' | 'currencyCode'>
+  >,
+  currency: string,
+): number {
+  if (accounts.length === 1) return accountValueWithCash(accounts[0]);
+  return sumMoney(
+    accounts.flatMap((a) => [a.cashBalance, a.totalMarketValue]),
+    moneyDecimalsForCurrency(currency),
+  );
+}
+
+/**
  * The Total Portfolio Value the Portfolio Summary card leads with, worked out
  * once so every surface that repeats it (the desktop's pinned accounts bar)
  * shows the same figure under the same completeness.
@@ -230,7 +250,7 @@ export function portfolioHeadline(
       value:
         own && own.currencyCode === foreignCurrency
           ? own.knownPortfolioValue
-          : sumMoney(accounts.map(accountValueWithCash), moneyDecimalsForCurrency(foreignCurrency)),
+          : accountsValueWithCash(accounts, foreignCurrency),
       currencyCode: foreignCurrency,
       completeness: {
         valuationComplete: accounts.every((a) => a.valuationComplete !== false),
