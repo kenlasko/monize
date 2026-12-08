@@ -28,14 +28,16 @@ const scrollTo = (locator: Locator, gap = 16) => scrollUnderHeader(page, locator
 
 test('dashboard', async () => {
   await open(page, '/dashboard');
-  await expect(page.getByText('Car Insurance').first()).toBeVisible();
+  await expect(page.getByText(/net worth/i).first()).toBeVisible();
   await shoot(page, 'mobile-dashboard');
 });
 
 test('transactions, as cards with their tags', async () => {
   await open(page, '/transactions');
   await expect(page.getByText('Coffee run').first()).toBeVisible();
-  await scrollTo(page.getByText('2026-09-28').first(), 4);
+  // Scroll to the first card that carries a tag, whatever date the seed put it
+  // on. The tag is the card's last line, so leave the card's top room to show.
+  await scrollTo(page.getByText('Coffee run').first(), 72);
   await shoot(page, 'mobile-transactions');
 });
 
@@ -44,6 +46,8 @@ test('transactions, calendar view', async () => {
   await page.getByRole('button', { name: 'Calendar', exact: true }).click();
   const grid = page.getByRole('grid');
   await expect(grid).toBeVisible();
+  // The calendar opens on a month the register's page covers, not always this one.
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
   for (let i = 0; i < showcaseMonth().monthsBack; i++) {
     await page.getByRole('button', { name: 'Previous month' }).click();
   }

@@ -1,6 +1,10 @@
 import type { ApiClient } from '../helpers/api';
 import { has, indexByName, type Named } from './seed-lookup';
 import { monthName, type ShowcaseMonth } from './settings';
+import {
+  dashboardWidgetConfig as demoDashboardWidgetConfig,
+  dashboardWidgets as demoDashboardWidgets,
+} from '../../backend/src/database/demo-seed-data/preferences';
 
 // The budget, the calendar day notes and the user's preferences.
 
@@ -107,24 +111,18 @@ interface Preferences {
 }
 
 /**
- * The widgets the dashboard shows, in order. The "Spending Insights" widget is
- * left out on purpose: it fills in only when an AI provider is configured, and
- * an empty card is no picture of the product.
+ * The demo's own dashboard, which sizes each widget to fill a 12-column row,
+ * read from the demo seed itself so the two cannot drift, less the "Spending
+ * Insights" widget: it fills in only when an AI provider is configured, and an
+ * empty card is no picture of the product. Insights sits in the last row, so
+ * leaving it out shifts nothing above it. Restoring the order and the sizes
+ * (not keeping the current ones) repairs a demo user an older seed rearranged.
  */
-const DASHBOARD_WIDGETS = [
-  'favourite-accounts',
-  'upcoming-bills',
-  'top-movers',
-  'portfolio-value',
-  'expenses-pie',
-  'income-expenses',
-  'budget-status',
-  'net-worth',
-  'assets-liabilities',
-];
+const LEFT_OUT_WIDGETS = ['insights'];
+const DASHBOARD_WIDGETS = demoDashboardWidgets.filter((id) => !LEFT_OUT_WIDGETS.includes(id));
 
 /**
- * Dark mode with the default palette, the dashboard layout above with upcoming
+ * Dark mode with the default palette, the demo's dashboard layout with upcoming
  * bills listing everything that is coming (not only what is inside its reminder
  * window), and the two first-run prompts the app itself lets a user switch off
  * (the getting-started card and the "What's new" dialog), so neither covers a
@@ -140,7 +138,9 @@ export async function seedPreferences(api: ApiClient): Promise<Preferences> {
     dashboardWidgets: DASHBOARD_WIDGETS,
     dashboardWidgetConfig: {
       ...current.dashboardWidgetConfig,
-      'upcoming-bills': { scope: 'all', view: 'list' },
+      ...demoDashboardWidgetConfig,
+      // The demo's size, listing everything that is coming.
+      'upcoming-bills': { ...demoDashboardWidgetConfig['upcoming-bills'], scope: 'all', view: 'list' },
     },
   };
   const differs = (Object.keys(wanted) as (keyof typeof wanted)[]).some(

@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { apiFor, open, openSession, scrollUnderHeader, shoot, waitForReady } from './session';
 import { loadIds, type Ids } from './ids';
-import { DESKTOP_CONTEXT, showcaseMonth, todayYmd } from './settings';
+import { DESKTOP_CONTEXT, DOCS_IMAGE_DIR, showcaseMonth, todayYmd } from './settings';
 import { firstOfMonth } from './seed-finance';
 
 // Desktop pictures that need a click or two first: a calendar on another month,
@@ -149,7 +149,7 @@ test('Monte Carlo simulation', async () => {
 
 test('a receipt attached to a transaction', async () => {
   await open(page, '/transactions');
-  await page.getByPlaceholder(/Search payee/).fill('Avenida');
+  await page.getByRole('textbox', { name: 'Search', exact: true }).fill('Avenida');
   const row = page.getByRole('row', { name: /Hotel Avenida Palace/ });
   await expect(row).toBeVisible();
   await row.getByRole('cell').nth(2).click();
@@ -181,7 +181,7 @@ test('the MS Money palette', async () => {
     await page.reload();
     await waitForReady(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'msmoney');
-    await expect(page.getByText('Car Insurance').first()).toBeVisible();
+    await expect(page.getByText(/net worth/i).first()).toBeVisible();
     await chartDrawn(page);
     await shoot(page, 'theme-msmoney');
   } finally {
@@ -190,3 +190,49 @@ test('the MS Money palette', async () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
   }
 });
+
+/**
+ * Put the demo user in `uiStyle` with that style's own palette, the pair the
+ * Preferences picker sets together, and reload so the page boots in it.
+ */
+async function useStyle(uiStyle: 'standard' | 'folio' | 'pebble', colorTheme: string): Promise<void> {
+  await apiFor(page).patch('/users/preferences', { uiStyle, colorTheme });
+  await page.reload();
+  await waitForReady(page);
+}
+
+// The Folio and Pebble pictures land in the user guide's images, where the
+// guide's Theme and Colour Theme section and the website's home page show
+// them; the README links to the same files.
+for (const [style, palette] of [
+  ['folio', 'ledger'],
+  ['pebble', 'studio'],
+] as const) {
+  test(`the ${style} UI style`, async () => {
+    try {
+      await open(page, '/dashboard');
+      await useStyle(style, palette);
+      await expect(page.locator('html')).toHaveAttribute('data-ui-style', style);
+      await expect(page.getByText(/net worth/i).first()).toBeVisible();
+      await chartDrawn(page);
+      await shoot(page, `ui-style-${style}`, { dir: DOCS_IMAGE_DIR });
+
+      await open(page, '/transactions');
+      // The register remembers its search in this browser, and the receipt
+      // picture above leaves one behind: show the whole register.
+      const clear = page.getByRole('button', { name: 'Clear', exact: true });
+      if (await clear.isVisible()) await clear.click();
+      const showing = page.getByText(/Showing 1 - \d+ of/).first();
+      await expect(showing).toBeVisible();
+      await expect(showing).not.toHaveText(/of 1 transaction/);
+      // Pebble shows the selected transaction beside the list: pick one.
+      if (style === 'pebble') await page.getByTestId('pebble-row').first().click();
+      await waitForReady(page);
+      await scrollTo(showing);
+      await shoot(page, `ui-style-${style}-register`, { dir: DOCS_IMAGE_DIR });
+    } finally {
+      await useStyle('standard', 'default');
+      await expect(page.locator('html')).not.toHaveAttribute('data-ui-style', /.+/);
+    }
+  });
+}

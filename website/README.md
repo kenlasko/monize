@@ -66,23 +66,25 @@ assets/js/docs.js              documentation search, page list, on-this-page, co
 assets/js/theme-boot.js        documentation theme before first paint (blocking, in <head>)
 docs/*.md                      documentation source, one file per page
 docs/nav.json                  documentation page order and groups
-docs/images/                   documentation screenshots
+docs/images/                   documentation screenshots, also the home page's
 docs/*.html, search-index.json, sitemap.xml   GENERATED from docs/*.md -- never edit by hand
 assets/img/monize-logo.svg     favicon + header mark
-assets/img/screenshots/        optional local copies of the wiki screenshots
-scripts/fetch-screenshots.sh   downloads them (macOS/Linux)
-scripts/fetch-screenshots.ps1  downloads them (Windows)
 ```
 
 ## Screenshots
 
-`dashboard-overview.png` is checked in here so the hero image follows the app; copy it from
-`docs/images/` after retaking the dashboard. Every screenshot is loaded from `assets/img/screenshots/<name>.png` **first**, and falls back to
-`https://raw.githubusercontent.com/wiki/kenlasko/monize/images/<name>.png` if that file is not there.
-So the site looks complete out of the box, and gets faster the moment you run the fetch script.
+The home page shows the user guide's own screenshots: every `data-shot` name loads
+`docs/images/<name>.png`, so retaking the guide's pictures (`npm run docs:screenshots` in `e2e/`)
+updates the home page too, with no copy to keep in step. A name the guide does not have falls back to
+`https://raw.githubusercontent.com/wiki/kenlasko/monize/images/<name>.png`, the old wiki copy.
+
+The UI style pictures (`ui-style-folio`, `ui-style-pebble` and their `-register` pairs) are taken
+by the README capture (`npm run readme:screenshots`, `e2e/readme/03-desktop-features.spec.ts`) and
+shown in the guide's Theme and Colour Theme section, which keeps them past the docs build's
+unused-image check.
 
 If an image exists in neither place, a tidy "Screenshot pending - <name>.png" placeholder appears
-instead of a broken image. Dropping the PNG into `assets/img/screenshots/` fixes it with no code change.
+instead of a broken image.
 
 ## Editing
 

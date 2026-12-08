@@ -151,7 +151,15 @@ Appearance is three independent settings.
 | **Folio** | A ledger book: serif headings and figures, the dashboard set out as a statement under ruled headings, the register with Payment and Deposit columns grouped by day and banded on every other row, and the transaction form drawn as a ruled slip |
 | **Pebble** | Colour blocks: bold headings, a dark net-worth block beside a "next up" card for the coming bill, rounded panels and pill buttons, and a register that shows the selected transaction in a side panel |
 
-Each style offers the colour themes made for it. Standard offers all of them; Folio starts with **Ledger** and keeps the paper and print palettes; Pebble starts with **Studio** and keeps the clean and dark ones. **High contrast** and **Colour-blind safe** are offered with every style. Choosing a style that does not offer your current colour theme switches you to the style's own.
+![The dashboard in the Folio style, set out as a statement](images/ui-style-folio.png)
+
+![The transactions register in the Folio style, grouped by day like a ledger](images/ui-style-folio-register.png)
+
+![The dashboard in the Pebble style, built from colour blocks](images/ui-style-pebble.png)
+
+![The transactions register in the Pebble style, with the selected transaction in a side panel](images/ui-style-pebble-register.png)
+
+Each style offers the colour themes made for it. Standard offers all of them; Folio starts with **Ledger** and keeps the paper and print palettes; Pebble starts with **Studio** and keeps the clean and dark ones. **High contrast** and **Colour-blind safe** are offered with every style. Choosing a style switches you to its own colour theme (Default for Standard, Ledger for Folio, Studio for Pebble), unless you use High contrast or Colour-blind safe, which stay.
 
 **Colour theme** decides the palette used *within* that light or dark mode. The picker shows a swatch preview of each palette rendered in your current mode rather than only naming it.
 
