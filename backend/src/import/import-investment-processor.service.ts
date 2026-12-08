@@ -1,4 +1,5 @@
 import {
+  actionTakesIncomeCategory,
   assertChargesWithinGross,
   isCashDistribution,
   resolveImportedCharges,
@@ -7,6 +8,7 @@ import { InvestmentChargeKind } from "../securities/entities/investment-transact
 import { writeImportedChargeLines } from "../securities/investment-charge-lines";
 import {
   categoryIdForCategoryRow,
+  categoryIdForInvestmentHolder,
   categoryRowFit,
 } from "../categories/category-row-gate";
 import { statusFromQifFlags } from "./qif-status.util";
@@ -48,17 +50,8 @@ import {
 } from "../securities/investment-cash-payee.util";
 import { isDescriptionCashPayeeEnabled } from "../securities/investment-cash-payee-preference";
 import { isQifCashTransfer } from "./qif-cash-transfer-action";
+import { qifCashOnlySign, qifInvestmentAction } from "./qif-investment-actions";
 import { assertSecuritiesActiveIn } from "../securities/inactive-security.util";
-
-/** Sign of the cash leg per Quicken cash-only action; 0 keeps the file's sign. */
-const CASH_ONLY_SIGN: Record<string, -1 | 0 | 1> = {
-  miscexp: -1,
-  margint: -1,
-  withdrw: -1,
-  miscinc: 1,
-  contrib: 1,
-  cash: 0,
-};
 
 /** Actions whose direction the action itself names (each has an opposite). */
 const DIRECTED_QUANTITY_ACTIONS: ReadonlySet<string> = new Set([
@@ -159,8 +152,7 @@ export class ImportInvestmentProcessorService {
     // Quicken's cash-only actions have no Monize investment action: they are
     // plain cash transactions in the cash account and write no investment row.
     // (Withdrw/Contrib naming a mapped account were routed above as transfers.)
-    const cashOnlyBase = qifActionRaw.replace(/x$/, "");
-    const cashOnlySign = CASH_ONLY_SIGN[cashOnlyBase];
+    const cashOnlySign = qifCashOnlySign(qifActionRaw);
     if (cashOnlySign !== undefined) {
       const amount = qifTx.amount || 0;
       await this.processCashTransfer(
@@ -178,46 +170,8 @@ export class ImportInvestmentProcessorService {
       return;
     }
 
-    const actionMap: Record<string, InvestmentAction> = {
-      buy: InvestmentAction.BUY,
-      sell: InvestmentAction.SELL,
-      div: InvestmentAction.DIVIDEND,
-      intinc: InvestmentAction.INTEREST,
-      // Quicken/Money distinguish the term of a capital-gain distribution and
-      // whether it was reinvested; Monize carries the full vocabulary (issue
-      // #1149), so nothing is collapsed. CGMid/ReinvMd have no Monize term
-      // refinement and keep the base action.
-      cglong: InvestmentAction.CAPITAL_GAIN_LONG,
-      cgshort: InvestmentAction.CAPITAL_GAIN_SHORT,
-      cgmid: InvestmentAction.CAPITAL_GAIN,
-      stksplit: InvestmentAction.SPLIT,
-      shrsin: InvestmentAction.TRANSFER_IN,
-      shrsout: InvestmentAction.TRANSFER_OUT,
-      reinvdiv: InvestmentAction.REINVEST,
-      reinvint: InvestmentAction.REINVEST_INTEREST,
-      reinvlg: InvestmentAction.REINVEST_CAPITAL_GAIN_LONG,
-      reinvsh: InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT,
-      reinvmd: InvestmentAction.REINVEST,
-      // Quicken-specific actions (cash-only ones are CASH_ONLY_SIGN above)
-      // Return of capital is not a dividend: it comes off the basis (#1800).
-      rtrncap: InvestmentAction.RETURN_OF_CAPITAL,
-      shtsell: InvestmentAction.SELL,
-      cvrshrt: InvestmentAction.BUY,
-      xin: InvestmentAction.TRANSFER_IN,
-      xout: InvestmentAction.TRANSFER_OUT,
-      exercise: InvestmentAction.BUY,
-      expire: InvestmentAction.REMOVE_SHARES,
-      grant: InvestmentAction.ADD_SHARES,
-      vest: InvestmentAction.ADD_SHARES,
-      // Emitted by the CSV parser (CANONICAL_TO_QIF_ACTION in csv-parser.ts)
-      // for uncosted share adjustments; not part of the QIF vocabulary.
-      addshares: InvestmentAction.ADD_SHARES,
-      removeshares: InvestmentAction.REMOVE_SHARES,
-    };
-
     const qifAction = (qifTx.action || "").toLowerCase();
-    const baseAction = qifAction.replace(/x$/, "");
-    const mapped = actionMap[baseAction] || actionMap[qifAction];
+    const mapped = qifInvestmentAction(qifAction);
     // A named action the map does not know (NReprice, NStkDiv, a typo) is
     // refused, not stored as a BUY that spends cash. The row's savepoint rolls
     // back and the file's errorMessages name it. An empty action (no N line)
@@ -250,14 +204,29 @@ export class ImportInvestmentProcessorService {
       ? Math.abs(rawQuantity)
       : rawQuantity;
     let price = qifTx.price || 0;
+    // A distribution's income category is the file's `L` category, mapped as
+    // every other row's is, when it is the person's Income category
+    // (INV-CHARGE-004). One of another type, or one that did not map, is left
+    // off as before: the row imports uncategorized and nothing is created.
+    // Any other action takes none (`actionTakesIncomeCategory`).
+    const incomeCategoryId =
+      actionTakesIncomeCategory(action) && qifTx.category && !qifTx.isTransfer
+        ? await categoryIdForInvestmentHolder(
+            ctx.manager,
+            ctx.userId,
+            ctx.categoryMap.get(qifTx.category),
+            "investmentIncome",
+          )
+        : null;
     // The file's charges under the same-action rules every importer applies
     // (resolveImportedCharges, INV-CHARGE-003): a CSV's commission and tax
     // columns as a FEE and a TAX line, else the one commission (QIF `O`) as
     // one FEE line, none on an action that takes none. A file names no
-    // category for either, and no income category.
+    // category for either.
     const charges = resolveImportedCharges({
       action,
       commission: qifTx.commission || 0,
+      incomeCategoryId,
       ...(Array.isArray(qifTx.charges)
         ? {
             charges: (
@@ -365,6 +334,7 @@ export class ImportInvestmentProcessorService {
     investmentTx.totalAmount = totalAmount;
     investmentTx.description = qifTx.memo || qifTx.payee || null;
     investmentTx.status = status;
+    investmentTx.incomeCategoryId = charges.incomeCategoryId;
 
     await ctx.manager.save(investmentTx);
     // The lines `charges` decided, whose sum is the commission stored above

@@ -1970,6 +1970,123 @@ describe("ImportInvestmentProcessorService", () => {
   // transfer action books to it; on any other action the cash stays in the
   // investment account, because the other account's own export carries the
   // matching transfer, and writing it here as well would count it twice.
+  describe("a distribution's income category is the file's L category (#2932)", () => {
+    const contextWithCategories = () => {
+      const ctx = makeContext({
+        securityMap: new Map([["Test Security", "sec-1"]]),
+        categoryMap: new Map<string, string | null>([
+          ["Dividends", "cat-div"],
+          ["Bank Fees", "cat-fees"],
+          ["Moved", "cat-xfer"],
+          ["Deleted", "cat-gone"],
+          ["Skipped", null],
+        ]),
+      });
+      managerOf(ctx).findOne.mockImplementation(
+        answerCategoryFindOne(
+          categoryFitRepoMock(
+            {
+              "cat-div": "income",
+              "cat-fees": "expense",
+              "cat-xfer": "transfer",
+            },
+            ["cat-gone"],
+          ),
+        ),
+      );
+      return ctx;
+    };
+    const investmentRowOf = (ctx: ImportContext): InvestmentTransaction => {
+      const row: unknown = managerOf(ctx)
+        .save.mock.calls.map(([e]) => e)
+        .find((e) => e instanceof InvestmentTransaction);
+      expect(row).toBeInstanceOf(InvestmentTransaction);
+      return row as InvestmentTransaction;
+    };
+
+    it.each([
+      ["Div", InvestmentAction.DIVIDEND],
+      ["DivX", InvestmentAction.DIVIDEND],
+      ["IntInc", InvestmentAction.INTEREST],
+      ["CGLong", InvestmentAction.CAPITAL_GAIN_LONG],
+      ["CGShort", InvestmentAction.CAPITAL_GAIN_SHORT],
+      ["CGMid", InvestmentAction.CAPITAL_GAIN],
+      ["ReinvDiv", InvestmentAction.REINVEST],
+      ["ReinvInt", InvestmentAction.REINVEST_INTEREST],
+      ["ReinvLg", InvestmentAction.REINVEST_CAPITAL_GAIN_LONG],
+      ["ReinvSh", InvestmentAction.REINVEST_CAPITAL_GAIN_SHORT],
+    ])(
+      "%s stores the person's Income category as its income category",
+      async (action, expected) => {
+        const ctx = contextWithCategories();
+        await service.processTransaction(ctx, {
+          action,
+          security: "Test Security",
+          quantity: 2,
+          price: 50,
+          date: "2025-01-15",
+          amount: 100,
+          category: "Dividends",
+        });
+
+        const row = investmentRowOf(ctx);
+        expect(row.action).toBe(expected);
+        expect(row.incomeCategoryId).toBe("cat-div");
+        expect(ctx.importResult.imported).toBe(1);
+      },
+    );
+
+    it.each([
+      ["an Expense category", "Bank Fees"],
+      ["a Transfer category", "Moved"],
+      ["a category that is not the person's", "Deleted"],
+      ["a category the wizard skipped", "Skipped"],
+      ["a category the wizard never mapped", "Unmapped"],
+      ["no category", ""],
+    ])(
+      "leaves the income category empty for %s, and imports the row",
+      async (_label, category) => {
+        const ctx = contextWithCategories();
+        await service.processTransaction(ctx, {
+          action: "Div",
+          security: "Test Security",
+          date: "2025-01-15",
+          amount: 100,
+          category,
+        });
+
+        expect(investmentRowOf(ctx).incomeCategoryId).toBeNull();
+        expect(ctx.importResult.imported).toBe(1);
+        expect(ctx.importResult.errors).toBe(0);
+      },
+    );
+
+    it.each([
+      ["Buy", InvestmentAction.BUY],
+      ["Sell", InvestmentAction.SELL],
+      ["RtrnCap", InvestmentAction.RETURN_OF_CAPITAL],
+      ["ShrsIn", InvestmentAction.TRANSFER_IN],
+    ])(
+      "%s takes no income category even when the file names an Income one",
+      async (action, expected) => {
+        const ctx = contextWithCategories();
+        await service.processTransaction(ctx, {
+          action,
+          security: "Test Security",
+          quantity: 2,
+          price: 50,
+          date: "2025-01-15",
+          amount: 100,
+          category: "Dividends",
+        });
+
+        const row = investmentRowOf(ctx);
+        expect(row.action).toBe(expected);
+        expect(row.incomeCategoryId).toBeNull();
+      },
+    );
+  });
+
   describe("a named account on an action that is not a cash transfer", () => {
     it.each([
       ["DivX", InvestmentAction.DIVIDEND, 130],

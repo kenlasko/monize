@@ -1,6 +1,11 @@
 import { EntityManager } from "typeorm";
 import { Category } from "./entities/category.entity";
-import { isTransferCategory } from "./category-type.util";
+import { categoryFits, type InvestmentCategoryHolder } from "./category-fit";
+import {
+  type CategoryType,
+  categoryTypeOf,
+  isTransferCategory,
+} from "./category-type.util";
 
 /**
  * Where a stored setting is applied to a category row, a Transfer category is
@@ -14,7 +19,7 @@ import { isTransferCategory } from "./category-type.util";
  */
 const gates = new WeakMap<
   EntityManager,
-  Map<string, Promise<CategoryRowFit>>
+  Map<string, Promise<CategoryType | null>>
 >();
 
 /**
@@ -25,29 +30,62 @@ const gates = new WeakMap<
  */
 export type CategoryRowFit = "fits" | "transfer" | "none";
 
+/**
+ * The type of the person's category `categoryId`, or `null` when it is not
+ * theirs or is gone. Cached per manager and category.
+ */
+function categoryTypeIn(
+  manager: EntityManager,
+  userId: string,
+  categoryId: string,
+): Promise<CategoryType | null> {
+  let cache = gates.get(manager);
+  if (!cache) {
+    cache = new Map();
+    gates.set(manager, cache);
+  }
+  let type = cache.get(categoryId);
+  if (type === undefined) {
+    type = (async () => {
+      const category = await manager.findOne(Category, {
+        where: { id: categoryId, userId },
+      });
+      return category == null ? null : categoryTypeOf(category);
+    })();
+    cache.set(categoryId, type);
+  }
+  return type;
+}
+
 export async function categoryRowFit(
   manager: EntityManager,
   userId: string,
   categoryId: string | null | undefined,
 ): Promise<CategoryRowFit> {
   if (!categoryId) return "none";
-  let cache = gates.get(manager);
-  if (!cache) {
-    cache = new Map();
-    gates.set(manager, cache);
-  }
-  let fit = cache.get(categoryId);
-  if (fit === undefined) {
-    fit = (async () => {
-      const category = await manager.findOne(Category, {
-        where: { id: categoryId, userId },
-      });
-      if (category == null) return "none";
-      return isTransferCategory(category) ? "transfer" : "fits";
-    })();
-    cache.set(categoryId, fit);
-  }
-  return fit;
+  const type = await categoryTypeIn(manager, userId, categoryId);
+  if (type === null) return "none";
+  return isTransferCategory({ categoryType: type }) ? "transfer" : "fits";
+}
+
+/**
+ * `categoryId` when an investment row's `holder` may hold it: the person's
+ * category of the one type that holder takes (an Income category for a
+ * distribution's income category, an Expense one for a charge line,
+ * INV-CHARGE-004). Otherwise `null`, never a refusal: an import leaves a
+ * category of another type off rather than failing the row.
+ */
+export async function categoryIdForInvestmentHolder(
+  manager: EntityManager,
+  userId: string,
+  categoryId: string | null | undefined,
+  holder: InvestmentCategoryHolder,
+): Promise<string | null> {
+  if (!categoryId) return null;
+  const type = await categoryTypeIn(manager, userId, categoryId);
+  return type !== null && categoryFits({ categoryType: type }, holder)
+    ? categoryId
+    : null;
 }
 
 /**

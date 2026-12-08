@@ -33,6 +33,7 @@ import {
 } from "./amount-separators.util";
 import { QifRecordTracker } from "./qif-record-tracker";
 import { isQifCashTransfer } from "./qif-cash-transfer-action";
+import { qifActionUsesCategory } from "./qif-investment-actions";
 import { isCalendarDate } from "../common/validators/is-calendar-date.validator";
 import type { InvestmentChargeKind } from "../securities/entities/investment-transaction-charge.entity";
 import type {
@@ -412,7 +413,10 @@ export function parseQif(
         const moneyField =
           accountType === "INVESTMENT" ? parseMoneyActivityField(value) : null;
         if (moneyField) {
-          currentTransaction.category = "";
+          currentTransaction.category = truncate(
+            moneyField.category,
+            FIELD_LIMITS.CATEGORY,
+          );
           currentTransaction.tagNames = moneyField.tagNames;
           currentTransaction.isTransfer = false;
           currentTransaction.transferAccount = "";
@@ -530,6 +534,7 @@ export function parseQif(
           currentTransaction,
           currentMoneyAccount,
           rec.transfers,
+          rec.categories,
         );
 
         if (!currentTransaction.date) {
@@ -589,6 +594,7 @@ export function parseQif(
       currentTransaction,
       currentMoneyAccount,
       rec.transfers,
+      rec.categories,
     );
     rec.keepNames(categoriesSet, transferAccountsSet, securitiesSet);
     if (currentSplit && currentSplit.category !== undefined) {
@@ -946,15 +952,16 @@ function parseCategoryOrTransfer(value: string): {
 /**
  * Microsoft Money writes an investment activity's income or expense category
  * and the account its cash moved through as one field:
- * "Investment Income:Dividends|[Checking]". Returns the account and any tags
- * written on either side, or `null` when the field is not of that form. The
- * category half is dropped: nothing the import writes for an investment row
- * carries one. Read only in an investment section; whether the account is used
- * waits for the record's action (`settleMoneyActivityAccount`).
+ * "Investment Income:Dividends|[Checking]". Returns the category, the account
+ * and any tags written on either side, or `null` when the field is not of that
+ * form. The category is what a Quicken `L` line names: a distribution's income
+ * category, a cash-only row's category. Read only in an investment section;
+ * whether the account is used waits for the record's action
+ * (`settleMoneyActivityAccount`).
  */
 function parseMoneyActivityField(
   value: string,
-): { account: string; tagNames: string[] } | null {
+): { category: string; account: string; tagNames: string[] } | null {
   const pipeIndex = value.indexOf("|");
   if (pipeIndex === -1) return null;
   const transferMatch = value
@@ -962,12 +969,11 @@ function parseMoneyActivityField(
     .trim()
     .match(/^\[([^\]]+)\](.*)$/);
   if (!transferMatch) return null;
+  const categoryHalf = extractCategoryAndTags(value.slice(0, pipeIndex).trim());
   return {
+    category: categoryHalf.category,
     account: transferMatch[1],
-    tagNames: [
-      ...extractCategoryAndTags(value.slice(0, pipeIndex)).tagNames,
-      ...extractTagNames(transferMatch[2]),
-    ],
+    tagNames: [...categoryHalf.tagNames, ...extractTagNames(transferMatch[2])],
   };
 }
 
@@ -978,15 +984,25 @@ function parseMoneyActivityField(
  * writes the row as a cash transfer (`isQifCashTransfer`). On any other
  * activity (DivX, SellX, MiscInc, ...) the import ignores the account, so
  * listing it would only have the wizard create an account nothing uses.
+ *
+ * The category half is kept, and joins the file's categories for mapping,
+ * only where the import writes the row with it (`qifActionUsesCategory`): a
+ * distribution's income category, a cash-only row's category. A transfer, a
+ * SellX or a BuyX ignores it, so it is dropped there for the same reason.
  */
 function settleMoneyActivityAccount(
   tx: Partial<QifTransaction>,
   account: string | null,
   transferAccounts: Set<string>,
+  categories: Set<string>,
 ): void {
-  if (account === null || !isQifCashTransfer(tx.action ?? "", account)) {
+  if (account === null) return;
+  if (!isQifCashTransfer(tx.action ?? "", account)) {
+    if (!qifActionUsesCategory(tx.action ?? "")) tx.category = "";
+    if (tx.category) categories.add(tx.category);
     return;
   }
+  tx.category = "";
   tx.isTransfer = true;
   tx.transferAccount = account;
   transferAccounts.add(account);
@@ -1225,6 +1241,7 @@ export function parseQifFull(
         currentTransaction,
         currentMoneyAccount,
         rec.transfers,
+        rec.categories,
       );
       rec.keepNames(
         blockCategoriesSet,
@@ -1573,7 +1590,10 @@ export function parseQifFull(
             ? parseMoneyActivityField(value)
             : null;
         if (moneyField) {
-          currentTransaction.category = "";
+          currentTransaction.category = truncate(
+            moneyField.category,
+            FIELD_LIMITS.CATEGORY,
+          );
           currentTransaction.tagNames = moneyField.tagNames;
           currentTransaction.isTransfer = false;
           currentTransaction.transferAccount = "";
@@ -1685,6 +1705,7 @@ export function parseQifFull(
           currentTransaction,
           currentMoneyAccount,
           rec.transfers,
+          rec.categories,
         );
 
         if (!currentTransaction.date) {
