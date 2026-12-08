@@ -32,7 +32,7 @@ import {
 import { parseTag } from "../tags/tag-key-value.util";
 import { formatDateYMD, todayYMD } from "../common/date-utils";
 import { mapWithConcurrency } from "../common/concurrency.util";
-import { FxAggregate } from "../common/fx-aggregate";
+import { FxAggregate, unroundedFigure } from "../common/fx-aggregate";
 import { reportFigure, reportPlacesOfCodes } from "../common/report-figure";
 import {
   BondValuationService,
@@ -300,11 +300,12 @@ export interface CapitalGainFiguresInReporting {
 
 /** One currency's running flows of a period of the capital-gains fold. */
 interface PeriodFlows {
-  buys: number;
-  sells: number;
-  realized: number;
+  /** Folded exactly, never `+=` in floats (INV-REPORT-005). */
+  buys: FxAggregate;
+  sells: FxAggregate;
+  realized: FxAggregate;
   /** What the period's disposals realized on a known basis. */
-  knownRealized: number;
+  knownRealized: FxAggregate;
   /** Every flow stated its amount, and no share moved without one. */
   flowsComplete: boolean;
   /** No disposal drew on an unknown basis or lacked a rate. */
@@ -312,10 +313,10 @@ interface PeriodFlows {
 }
 
 const emptyFlows = (): PeriodFlows => ({
-  buys: 0,
-  sells: 0,
-  realized: 0,
-  knownRealized: 0,
+  buys: new FxAggregate(),
+  sells: new FxAggregate(),
+  realized: new FxAggregate(),
+  knownRealized: new FxAggregate(),
   flowsComplete: true,
   realizedKnown: true,
 });
@@ -1484,11 +1485,15 @@ export class PortfolioCalculationService {
         price: isReturnOfCapital ? 0 : Number(tx.price) || 0,
         commission: Number(tx.commission) || 0,
         // Unconverted proceeds stay as the row settled them; the gain is null.
-        proceeds: roundMoney(disposal.proceeds ?? disposal.settledProceeds),
-        costBasis: known ? roundMoney(disposal.basisRelieved) : null,
+        // Each figure leaves unrounded: the page sums a security's sales and
+        // reads the sum once (INV-REPORT-005).
+        proceeds: unroundedFigure(
+          disposal.proceeds ?? disposal.settledProceeds,
+        ),
+        costBasis: known ? unroundedFigure(disposal.basisRelieved) : null,
         realizedGain:
           known && disposal.realizedGain !== null
-            ? roundMoney(disposal.realizedGain)
+            ? unroundedFigure(disposal.realizedGain)
             : null,
         basisGap: disposal.gap,
         inReportingCurrency: this.realizedInReporting(
@@ -1965,7 +1970,7 @@ export class PortfolioCalculationService {
           cost: number | null | undefined,
         ) => {
           if (cost === null || cost === undefined) into.flowsComplete = false;
-          else into.buys += cost;
+          else into.buys.addConverted(cost);
         };
 
         while (txIdx < txs.length && txs[txIdx].transactionDate <= periodEnd) {
@@ -2028,8 +2033,9 @@ export class PortfolioCalculationService {
                   }
                   continue;
                 }
-                if (inbound) into.buys += units * price * fx;
-                else into.sells += units * price * fx;
+                const flow = FxConversion.multiply(units * price, fx);
+                if (inbound) into.buys.addConverted(flow);
+                else into.sells.addConverted(flow);
               }
               break;
             }
@@ -2041,12 +2047,12 @@ export class PortfolioCalculationService {
               const disposal = step.disposal;
               if (!disposal) break;
               if (disposal.proceeds === null) flows.flowsComplete = false;
-              else flows.sells += disposal.proceeds;
+              else flows.sells.addConverted(disposal.proceeds);
               if (disposal.realizedGain === null) {
                 flows.realizedKnown = false;
               } else {
-                flows.realized += disposal.realizedGain;
-                flows.knownRealized += disposal.realizedGain;
+                flows.realized.addConverted(disposal.realizedGain);
+                flows.knownRealized.addConverted(disposal.realizedGain);
               }
 
               const reported = stepRep?.disposal;
@@ -2054,7 +2060,7 @@ export class PortfolioCalculationService {
                 flowsRep.flowsComplete = false;
                 if (disposal.proceeds !== null) lacksReplayRate();
               } else {
-                flowsRep.sells += reported.proceeds;
+                flowsRep.sells.addConverted(reported.proceeds);
               }
               // The sale's gain as Realized Gains states it; a return of
               // capital the basis absorbed realized nothing, and is not one of
@@ -2076,8 +2082,8 @@ export class PortfolioCalculationService {
                 flowsRep.realizedKnown = false;
                 if (disposal.realizedGain !== null) lacksReplayRate();
               } else {
-                flowsRep.realized += gain;
-                flowsRep.knownRealized += gain;
+                flowsRep.realized.addConverted(gain);
+                flowsRep.knownRealized.addConverted(gain);
               }
               break;
             }
@@ -2130,37 +2136,51 @@ export class PortfolioCalculationService {
 
         // Unknown boundary values -- or an incomplete `buys` -- make the
         // capital gain unknown rather than equal to the known cash movements.
+        // Each figure the exact difference of its parts, sent unrounded: the
+        // page sums them and reads the sum once (INV-REPORT-005). A part that
+        // is float residue rather than money (`FxAggregate.sign`) is zero.
+        const figure = (agg: FxAggregate): number =>
+          agg.sign === 0 ? 0 : agg.unroundedSubtotal;
+        const figureOrNull = (agg: FxAggregate | null): number | null =>
+          agg === null ? null : figure(agg);
+        const valueOrNull = (n: number | null): number | null => {
+          if (n === null) return null;
+          const agg = new FxAggregate();
+          agg.addConverted(n);
+          return figure(agg);
+        };
         const gains = (
           start: number | null,
           end: number | null,
           period: PeriodFlows,
         ) => {
-          const total =
-            start === null || end === null || !period.flowsComplete
-              ? null
-              : end - start + period.sells - period.buys;
+          let total: FxAggregate | null = null;
+          if (start !== null && end !== null && period.flowsComplete) {
+            total = new FxAggregate();
+            total.addConverted(end);
+            total.addConverted(-start);
+            total.merge(period.sells);
+            total.mergeNegated(period.buys);
+          }
           const realized = period.realizedKnown ? period.realized : null;
           const unrealized =
-            total === null || realized === null ? null : total - realized;
+            total === null || realized === null
+              ? null
+              : FxAggregate.difference(total, realized);
           return { total, realized, unrealized };
         };
         const account = gains(startValue, endValue, flows);
         const inRep = gains(startValueRep, endValueRep, flowsRep);
 
         const hasActivity =
-          flows.buys !== 0 ||
-          flows.sells !== 0 ||
-          flows.realized !== 0 ||
+          flows.buys.sign !== 0 ||
+          flows.sells.sign !== 0 ||
+          flows.realized.sign !== 0 ||
           !flows.flowsComplete ||
           !flows.realizedKnown ||
           startQuantity !== 0 ||
           endQuantity !== 0;
         if (!hasActivity) continue;
-
-        // Suppress vanishingly small float drift to keep the chart clean.
-        const round = (n: number) => (Math.abs(n) < 0.005 ? 0 : roundMoney(n));
-        const roundOrNull = (n: number | null) =>
-          n === null ? null : round(n);
 
         results.push({
           month: periodKey,
@@ -2173,25 +2193,25 @@ export class PortfolioCalculationService {
           securityCurrencyCode: group.securityCurrencyCode,
           startQuantity,
           endQuantity,
-          startValue: roundOrNull(startValue),
-          endValue: roundOrNull(endValue),
-          buys: round(flows.buys),
-          sells: round(flows.sells),
-          realizedGain: roundOrNull(account.realized),
+          startValue: valueOrNull(startValue),
+          endValue: valueOrNull(endValue),
+          buys: figure(flows.buys),
+          sells: figure(flows.sells),
+          realizedGain: figureOrNull(account.realized),
           realizedGainComplete: flows.realizedKnown,
           realizedGainKnownSubtotal: flows.realizedKnown
             ? null
-            : round(flows.knownRealized),
-          unrealizedGain: roundOrNull(account.unrealized),
-          totalCapitalGain: roundOrNull(account.total),
+            : figure(flows.knownRealized),
+          unrealizedGain: figureOrNull(account.unrealized),
+          totalCapitalGain: figureOrNull(account.total),
           inReportingCurrency: {
             currency: reporting,
-            startValue: roundOrNull(startValueRep),
-            endValue: roundOrNull(endValueRep),
-            realizedGain: roundOrNull(inRep.realized),
-            realizedGainKnownSubtotal: round(flowsRep.knownRealized),
-            unrealizedGain: roundOrNull(inRep.unrealized),
-            totalCapitalGain: roundOrNull(inRep.total),
+            startValue: valueOrNull(startValueRep),
+            endValue: valueOrNull(endValueRep),
+            realizedGain: figureOrNull(inRep.realized),
+            realizedGainKnownSubtotal: figure(flowsRep.knownRealized),
+            unrealizedGain: figureOrNull(inRep.unrealized),
+            totalCapitalGain: figureOrNull(inRep.total),
             missingRatePairs: [...missingRep].sort(),
           },
         });

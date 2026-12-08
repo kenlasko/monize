@@ -505,6 +505,19 @@ export class FxAggregate {
 }
 
 /**
+ * A worked-out figure that leaves the server unrounded, so a page that sums it
+ * reads the sum once (INV-REPORT-005): held at its fifteen significant digits,
+ * as `FxAggregate` holds a component, so a replay's float noise
+ * (2025.0000000000002) is dropped and a figure's own digits
+ * (9.5824999999996) are kept. Never money precision: that is a rounding.
+ */
+export function unroundedFigure(value: number): number {
+  const aggregate = new FxAggregate();
+  aggregate.addConverted(value);
+  return aggregate.unroundedSubtotal;
+}
+
+/**
  * `part`'s share of `whole` in percent, divided from the two unrounded
  * aggregates before either is rounded; 0 unless the whole is positive. A share
  * is not additive, so it is never a reading over a reading: two equal parts of

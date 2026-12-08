@@ -1,4 +1,4 @@
-import { FxAggregate } from "./fx-aggregate";
+import { FxAggregate, unroundedFigure } from "./fx-aggregate";
 import { FxConversion, decimalOf } from "./fx-conversion";
 
 describe("FxConversion (INV-REPORT-005)", () => {
@@ -107,6 +107,23 @@ describe("FxConversion (INV-REPORT-005)", () => {
       agg.add(FxConversion.divide(1, 0), "EUR", "USD");
       expect(agg.missingPairs).toEqual(["EUR->USD"]);
       expect(agg.knownSubtotal).toBe(Infinity);
+    });
+  });
+
+  // INV-REPORT-005: a figure a page sums leaves the server unrounded, at its
+  // fifteen significant digits: the replay's noise goes, its digits stay.
+  describe("unroundedFigure", () => {
+    it("drops a double's noise and keeps a figure's own digits", () => {
+      expect(unroundedFigure(1500 * 1.35)).toBe(2025);
+      expect(unroundedFigure(9.5824999999996)).toBe(9.5824999999996);
+      expect(unroundedFigure(1.00004)).toBe(1.00004);
+    });
+
+    it("lets two sales of 1.00004 total 2.0001 where their readings say 2.0000", () => {
+      const sum = new FxAggregate();
+      sum.addConverted(unroundedFigure(1.00004));
+      sum.addConverted(unroundedFigure(1.00004));
+      expect(sum.knownSubtotalAt(4)).toBe(2.0001);
     });
   });
 });
