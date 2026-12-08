@@ -22,6 +22,11 @@
  * (`toExponential`), which are the stored `NUMERIC` values they were read
  * from: an amount has at most eight places and a stored rate ten.
  */
+/** The most places a stored amount has (`NUMERIC(24,8)`, `MONEY_SCALE`). */
+const STORED_AMOUNT_PLACES = 8;
+/** The most places a stored rate has (`NUMERIC(20,10)`, `FX_RATE_DECIMALS`). */
+const STORED_RATE_PLACES = 10;
+
 export class FxConversion {
   private constructor(
     private readonly amount: number,
@@ -70,6 +75,21 @@ export class FxConversion {
       Number.isFinite(this.multiplier) &&
       Number.isFinite(this.divisor) &&
       this.divisor !== 0
+    );
+  }
+
+  /**
+   * True when a part was computed in floats rather than read from a stored
+   * decimal: an amount with more places than any stored amount (eight), or
+   * a rate with more than a stored rate (ten). Its last digits may be noise
+   * (41919.852249999996 for .85225), so an aggregate holding it is read with
+   * `roundMoney`'s nudge rather than in integers.
+   */
+  get hasComputedParts(): boolean {
+    return (
+      decimalOf(this.amount).scale > STORED_AMOUNT_PLACES ||
+      decimalOf(this.multiplier).scale > STORED_RATE_PLACES ||
+      decimalOf(this.divisor).scale > STORED_RATE_PLACES
     );
   }
 

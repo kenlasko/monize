@@ -236,6 +236,7 @@ export class FxAggregate {
         this.nonFiniteSum += amount.value;
         return;
       }
+      if (amount.hasComputedParts) this.floatComponents = true;
       this.addUnits(amount.unitsAt(ACCUMULATION_DECIMALS));
       return;
     }

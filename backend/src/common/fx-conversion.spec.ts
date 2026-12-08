@@ -82,6 +82,19 @@ describe("FxConversion (INV-REPORT-005)", () => {
       expect(exact.knownSubtotalAt(2)).toBe(8750831.63);
     });
 
+    it("reads a conversion of a computed double with the nudge too", () => {
+      // A same-currency holding's quantity x price, wrapped as a conversion.
+      const agg = new FxAggregate();
+      agg.add(FxConversion.identity(41919.852249999996), "USD", "USD");
+      expect(agg.knownSubtotalAt(4)).toBe(41919.8523);
+      expect(FxConversion.identity(41919.852249999996).hasComputedParts).toBe(
+        true,
+      );
+      expect(
+        FxConversion.divide(22349822.5976, 2.9432616628).hasComputedParts,
+      ).toBe(false);
+    });
+
     it("keeps reading a computed double with the nudge", () => {
       // 41919.852249999996 is the float artefact of 41919.85225.
       const agg = new FxAggregate();

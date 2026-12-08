@@ -615,6 +615,11 @@ export class PortfolioCalculationService {
         );
         if (rate !== null && rate > 0) {
           rateCache.set(`${currency}->${defaultCurrency}`, rate);
+          // A live rate replaces any stored inverse observation the pair was
+          // resolved from before, which a conversion would otherwise divide by.
+          rateCache.delete(
+            inverseRateCacheKey(`${currency}->${defaultCurrency}`),
+          );
         }
       },
     );
@@ -2600,9 +2605,12 @@ export class PortfolioCalculationService {
               defaultCurrency,
               rateCache,
             );
-      // The row's figure leaves unrounded; the totals fold the conversion.
+      // The row's figure leaves unrounded, read from the same exact
+      // conversion the totals fold.
       const marketValueDefaultCurrency =
-        marketValueDefaultConversion?.value ?? null;
+        marketValueDefaultConversion === null
+          ? null
+          : FxAggregate.of(marketValueDefaultConversion).unroundedSubtotal;
       if (marketValue !== null) {
         holdingsValueTotal.add(
           marketValueDefaultConversion,
