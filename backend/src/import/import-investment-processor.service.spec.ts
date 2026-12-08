@@ -2062,6 +2062,63 @@ describe("ImportInvestmentProcessorService", () => {
     );
 
     it.each([
+      ["an Expense category", "Bank Fees", 1],
+      ["a Transfer category", "Moved", 1],
+      ["a category that is not the person's", "Deleted", 1],
+      ["a category the wizard skipped", "Skipped", undefined],
+      ["a category the wizard never mapped", "Unmapped", undefined],
+      ["no category", "", undefined],
+      ["an Income category", "Dividends", undefined],
+    ])(
+      "counts a distribution left without the %s it mapped to",
+      async (_label, category, counted) => {
+        const ctx = contextWithCategories();
+        await service.processTransaction(ctx, {
+          action: "Div",
+          security: "Test Security",
+          date: "2025-01-15",
+          amount: 100,
+          category,
+        });
+
+        expect(ctx.importResult.incomeCategoriesNotFitting).toBe(counted);
+      },
+    );
+
+    it("does not count a Buy whose category it ignores", async () => {
+      const ctx = contextWithCategories();
+      await service.processTransaction(ctx, {
+        action: "Buy",
+        security: "Test Security",
+        quantity: 2,
+        price: 50,
+        date: "2025-01-15",
+        amount: 100,
+        category: "Bank Fees",
+      });
+
+      expect(ctx.importResult.incomeCategoriesNotFitting).toBeUndefined();
+    });
+
+    it("does not count a row that fails before it is written whole", async () => {
+      const ctx = contextWithCategories();
+      // The cash leg's write fails: the caller rolls the row back, so the
+      // count must not stay behind for it.
+      managerOf(ctx).query.mockRejectedValueOnce(new Error("boom"));
+      await expect(
+        service.processTransaction(ctx, {
+          action: "Div",
+          security: "Test Security",
+          date: "2025-01-15",
+          amount: 100,
+          category: "Bank Fees",
+        }),
+      ).rejects.toThrow("boom");
+
+      expect(ctx.importResult.incomeCategoriesNotFitting).toBeUndefined();
+    });
+
+    it.each([
       ["Buy", InvestmentAction.BUY],
       ["Sell", InvestmentAction.SELL],
       ["RtrnCap", InvestmentAction.RETURN_OF_CAPITAL],

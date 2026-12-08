@@ -607,6 +607,12 @@ export class ImportResultDto {
 
   @ApiPropertyOptional({
     description:
+      "Dividend, interest, capital-gain and reinvestment rows imported without an income category because the category the file named maps to one that is not an Income category. Absent when zero.",
+  })
+  incomeCategoriesNotFitting?: number;
+
+  @ApiPropertyOptional({
+    description:
       "Possible duplicates merged into the existing transaction they pair with. Absent when zero.",
   })
   duplicatesMerged?: number;

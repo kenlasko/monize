@@ -2361,6 +2361,20 @@ describe("ImportService", () => {
       ).toBeLessThan(
         mockQueryRunner.query.mock.invocationCallOrder[balanceWrite],
       );
+
+      // The category owner's lock, shared, after the holdings lock and before
+      // any row lock: a distribution's income category is read once and must
+      // not change type before the row is written (INV-CHARGE-004).
+      const categoryLock = calls.findIndex(([sql]) =>
+        String(sql).includes("pg_advisory_xact_lock_shared"),
+      );
+      expect(categoryLock).toBeGreaterThan(advisory);
+      expect((calls[categoryLock][1] as unknown[])[1]).toBe(userId);
+      expect(
+        mockQueryRunner.query.mock.invocationCallOrder[categoryLock],
+      ).toBeLessThan(
+        mockQueryRunner.query.mock.invocationCallOrder[balanceWrite],
+      );
     });
 
     describe("security handling", () => {

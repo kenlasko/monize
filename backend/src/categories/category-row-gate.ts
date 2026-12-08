@@ -74,6 +74,10 @@ export async function categoryRowFit(
  * distribution's income category, an Expense one for a charge line,
  * INV-CHARGE-004). Otherwise `null`, never a refusal: an import leaves a
  * category of another type off rather than failing the row.
+ *
+ * The caller holds the category owner's shared lock (`lockCategoryOwnerShared`)
+ * from before its first row lock, as the import does when its transaction
+ * opens, so a type change cannot slip between this read and the write.
  */
 export async function categoryIdForInvestmentHolder(
   manager: EntityManager,

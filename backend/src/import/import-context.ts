@@ -278,6 +278,7 @@ const ROW_COUNTERS = [
   "payeesCreated",
   "securitiesCreated",
   "bondRowsWithoutSeries",
+  "incomeCategoriesNotFitting",
   "transactionsChangedByRules",
 ] as const;
 

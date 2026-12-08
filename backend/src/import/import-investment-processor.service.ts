@@ -206,20 +206,23 @@ export class ImportInvestmentProcessorService {
     let price = qifTx.price || 0;
     // A distribution's income category is the file's `L` category, mapped as
     // every other row's is, when it is the person's Income category
-    // (INV-CHARGE-004). One of another type, or one that did not map, is left
-    // off as before and the row imports with none; this never refuses the row.
-    // A category the wizard created for the file is Expense unless its parent
-    // is Income, so only then is it left off. Any other action takes none
+    // (INV-CHARGE-004). A mapped category of another type is left off, the row
+    // imports with none and is counted in `incomeCategoriesNotFitting` so the
+    // summary says why; a category the wizard created for the file is Expense
+    // unless its parent is Income, so it is left off unless created under an
+    // Income parent. One the person left unmapped is left off as before. This
+    // never refuses the row. Any other action takes none
     // (`actionTakesIncomeCategory`).
-    const incomeCategoryId =
+    const mappedIncomeCategoryId =
       actionTakesIncomeCategory(action) && qifTx.category && !qifTx.isTransfer
-        ? await categoryIdForInvestmentHolder(
-            ctx.manager,
-            ctx.userId,
-            ctx.categoryMap.get(qifTx.category),
-            "investmentIncome",
-          )
+        ? (ctx.categoryMap.get(qifTx.category) ?? null)
         : null;
+    const incomeCategoryId = await categoryIdForInvestmentHolder(
+      ctx.manager,
+      ctx.userId,
+      mappedIncomeCategoryId,
+      "investmentIncome",
+    );
     // The file's charges under the same-action rules every importer applies
     // (resolveImportedCharges, INV-CHARGE-003): a CSV's commission and tax
     // columns as a FEE and a TAX line, else the one commission (QIF `O`) as
@@ -367,6 +370,10 @@ export class ImportInvestmentProcessorService {
     if (series.unresolved) {
       ctx.importResult.bondRowsWithoutSeries =
         (ctx.importResult.bondRowsWithoutSeries ?? 0) + 1;
+    }
+    if (mappedIncomeCategoryId !== null && incomeCategoryId === null) {
+      ctx.importResult.incomeCategoriesNotFitting =
+        (ctx.importResult.incomeCategoriesNotFitting ?? 0) + 1;
     }
 
     // Holdings are NOT written per row. An import arrives in file order, which
