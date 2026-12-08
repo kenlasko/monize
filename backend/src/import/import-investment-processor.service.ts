@@ -207,8 +207,10 @@ export class ImportInvestmentProcessorService {
     // A distribution's income category is the file's `L` category, mapped as
     // every other row's is, when it is the person's Income category
     // (INV-CHARGE-004). One of another type, or one that did not map, is left
-    // off as before: the row imports uncategorized and nothing is created.
-    // Any other action takes none (`actionTakesIncomeCategory`).
+    // off as before and the row imports with none; this never refuses the row.
+    // A category the wizard created for the file is Expense unless its parent
+    // is Income, so only then is it left off. Any other action takes none
+    // (`actionTakesIncomeCategory`).
     const incomeCategoryId =
       actionTakesIncomeCategory(action) && qifTx.category && !qifTx.isTransfer
         ? await categoryIdForInvestmentHolder(
