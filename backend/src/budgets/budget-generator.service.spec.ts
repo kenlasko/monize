@@ -722,6 +722,66 @@ describe("BudgetGeneratorService", () => {
       }
     });
 
+    it("gives each Expense category its spending net of refunds, as the float counts it", async () => {
+      const now = new Date();
+      const monthBack = (n: number) => {
+        const d = new Date(now.getFullYear(), now.getMonth() - n, 1);
+        return { year: d.getFullYear(), month: d.getMonth() + 1 };
+      };
+      const row = (
+        categoryId: string,
+        categoryType: string,
+        total: string,
+        n: number,
+      ) => ({
+        categoryId,
+        categoryName: categoryId,
+        categoryType,
+        ...monthBack(n),
+        total,
+      });
+      transactionsRepository.createQueryBuilder.mockImplementation(() => {
+        const qb = createMockQueryBuilder();
+        const clauses: string[] = [];
+        qb.andWhere = jest.fn().mockImplementation((clause: unknown) => {
+          if (typeof clause === "string") clauses.push(clause);
+          return qb;
+        });
+        qb.getRawMany = jest.fn().mockImplementation(async () => {
+          if (!clauses.includes("t.category_id IS NOT NULL")) return [];
+          // Clothing: 300 out and 100 refunded a month; Returns: refunds only.
+          return clauses.includes("t.amount > 0")
+            ? [
+                row("clothing", "expense", "100", 1),
+                row("clothing", "expense", "100", 2),
+                row("returns", "expense", "60", 1),
+                row("salary", "income", "5000", 1),
+              ]
+            : [
+                row("clothing", "expense", "300", 1),
+                row("clothing", "expense", "300", 2),
+              ];
+        });
+        return qb;
+      });
+      splitsRepository.createQueryBuilder.mockImplementation(() =>
+        createMockQueryBuilder({ getRawMany: jest.fn().mockResolvedValue([]) }),
+      );
+
+      const result = await service.generate("user-1", {
+        analysisMonths: 3,
+        profile: BudgetProfile.ON_TRACK,
+      });
+      const byId = new Map(result.categories.map((c) => [c.categoryId, c]));
+
+      // Clothing: outflows average 200 (0, 300, 300), net of refunds 133.33.
+      expect(byId.get("clothing")!.average).toBe(200);
+      expect(byId.get("clothing")!.netAverage).toBe(133.3333);
+      // Returns came from the income query: its refunds lower a float.
+      expect(byId.get("returns")!.netAverage).toBe(-20);
+      expect(byId.get("salary")!.netAverage).toBeUndefined();
+    });
+
     it("returns the uncategorized outflows' monthly history for the float suggestion", async () => {
       const now = new Date();
       // The two full months before the current one, oldest first.

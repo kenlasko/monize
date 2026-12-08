@@ -259,6 +259,10 @@ describe("BulkUpdateDto categoryFilterIds", () => {
       "a row that is no category",
       { floatBudgetId: uuid, floatCategoryId: "Dining" },
     ],
+    [
+      "the uncategorized row in another case",
+      { floatBudgetId: uuid, floatCategoryId: "UNCATEGORIZED" },
+    ],
   ])("refuses %s in the selection's filters", async (_label, filters) => {
     const dto = buildDto({ mode: "filter", categoryId: uuid, filters });
 

@@ -78,6 +78,27 @@ describe('suggestedFloatAmount', () => {
     ).toBe(30);
   });
 
+  it("nets a category's refunds, as the float does, and never suggests below zero", () => {
+    const netted = analysis({
+      categories: [
+        row('clothing', 300, { netAverage: 200 }),
+        row('returns', 60, { netAverage: -60 }),
+      ],
+      rollups: [],
+    });
+    expect(suggestedFloatAmount(netted, selected(), 'USD')).toBe(170);
+    expect(
+      suggestedFloatAmount(
+        analysis({
+          categories: [row('returns', 500, { netAverage: -500 })],
+          rollups: [],
+        }),
+        selected(),
+        'USD',
+      ),
+    ).toBe(0);
+  });
+
   it('rounds to the currency places', () => {
     expect(
       suggestedFloatAmount(

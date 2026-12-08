@@ -175,7 +175,7 @@ export class BulkUpdateFilterDto extends RegisterNarrowingFiltersDto {
   @ValidateIf((o) => o.floatCategoryId !== undefined)
   @IsString()
   @Matches(
-    /^(uncategorized|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i,
+    /^(uncategorized|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/,
   )
   floatCategoryId?: string;
 }
@@ -254,7 +254,7 @@ export class BulkFloatFilterDto {
   @ValidateIf((o) => o.floatCategoryId !== undefined)
   @IsString()
   @Matches(
-    /^(uncategorized|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i,
+    /^(uncategorized|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/,
   )
   floatCategoryId?: string;
 }

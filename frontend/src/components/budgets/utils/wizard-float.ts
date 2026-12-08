@@ -6,8 +6,9 @@ type Analysis = Pick<GenerateBudgetResponse, 'categories' | 'rollups' | 'uncateg
 /**
  * The wizard's suggested float amount (docs/specs/budget-float-line.md
  * section 8): the mean monthly spending over the analysis window in the
- * Expense categories no selected line claims, plus the uncategorized
- * outflows. A selected line that includes its subcategories claims every
+ * Expense categories no selected line claims, net of their refunds as the
+ * float nets them (`netAverage`), plus the uncategorized outflows; never
+ * below zero. A selected line that includes its subcategories claims every
  * analysed category below it, as the budget will count them on it.
  *
  * `null` when there is no history to suggest from: no analysis, or one the
@@ -27,9 +28,9 @@ export function suggestedFloatAmount(
   }
   const unclaimed = analysis.categories
     .filter((c) => c.categoryType === 'expense' && !c.isIncome && !claimed.has(c.categoryId))
-    .map((c) => c.average);
+    .map((c) => c.netAverage ?? c.average);
   const places = entryDecimalPlaces(currencyCode);
-  return roundMoney(sumMoney([...unclaimed, uncategorized.average]), places);
+  return Math.max(0, roundMoney(sumMoney([...unclaimed, uncategorized.average]), places));
 }
 
 /**

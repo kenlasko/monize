@@ -1723,7 +1723,9 @@ export class TransactionAnalyticsService {
       }
 
       const rows = await queryBuilder.getRawMany();
-      if (withInvestmentPostings && categoryIds?.length) {
+      // A budget float's chart is its register's rows: the investment
+      // postings are not register rows (budget-float-register.ts).
+      if (withInvestmentPostings && categoryIds?.length && !budgetFloat) {
         const month = "TO_CHAR(p.transaction_date, 'YYYY-MM')";
         rows.push(
           ...(await this.readPostingRows(

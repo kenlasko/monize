@@ -85,6 +85,12 @@ export interface CategoryAnalysis {
   suggested: number;
   /** The category's parent; `null` for a top-level category. */
   parentId?: string | null;
+  /**
+   * Expense categories only: the mean monthly spending net of the category's
+   * refunds, as the float counts an unclaimed category (signed, so a month
+   * of refunds lowers it). `average` is outflows only.
+   */
+  netAverage?: number;
 }
 
 /**
@@ -217,9 +223,22 @@ export class BudgetGeneratorService {
     }
     const tree = await this.readCategoryTree(userId);
     const parentOf = new Map(tree.map((node) => [node.id, node.parentId]));
+    // Each analysis reads one direction: the expense query an Expense
+    // category's outflows, the income query its refunds. The float nets them.
+    const outflows = new Map(spending.map((c) => [c.categoryId, c]));
+    const inflows = new Map(income.map((c) => [c.categoryId, c]));
     const allCategories = Array.from(categoryMap.values()).map((cat) => ({
       ...cat,
       parentId: parentOf.get(cat.categoryId) ?? null,
+      ...(cat.categoryType === "expense"
+        ? {
+            netAverage: this.netMonthlyAverage(
+              outflows.get(cat.categoryId)?.monthlyAmounts,
+              inflows.get(cat.categoryId)?.monthlyAmounts,
+              analysisMonths,
+            ),
+          }
+        : {}),
     }));
     const rollups = this.buildRollups(allCategories, tree, profile);
 
@@ -771,6 +790,21 @@ export class BudgetGeneratorService {
     );
     const { average, median } = this.monthlyStatistics(monthlyAmounts);
     return { average, median, monthlyAmounts };
+  }
+
+  /**
+   * The mean of the monthly outflows less the monthly inflows of one
+   * category, each history one figure per month of the same window.
+   */
+  private netMonthlyAverage(
+    outflows: readonly number[] | undefined,
+    inflows: readonly number[] | undefined,
+    analysisMonths: number,
+  ): number {
+    const net = Array.from({ length: analysisMonths }, (_unused, i) =>
+      roundMoney((outflows?.[i] ?? 0) - (inflows?.[i] ?? 0)),
+    );
+    return roundMoney(this.mean(net));
   }
 
   /** The statistics of one history of monthly amounts. */

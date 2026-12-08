@@ -238,6 +238,11 @@ export interface CategoryAnalysis {
   suggested: number;
   /** The category's parent; `null` for a top-level category. */
   parentId?: string | null;
+  /**
+   * Expense categories only: the mean monthly spending net of refunds, as the
+   * float counts it. `average` is outflows only.
+   */
+  netAverage?: number;
 }
 
 /**

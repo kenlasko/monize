@@ -365,7 +365,7 @@ On the dashboard, the float appears in **Category Budgets** as **Float**, and **
 
 On the **Transactions** page, a category whose spending counts on the float shows the float's figures: the category panel reads "This Month's Budget, counted in Float", and the dot beside the category on a row says when the float is near or over its amount.
 
-Add a float in the wizard's **Configure** step, or later with **Add Float** on the edit page. In the wizard the amount starts at what the float would have counted over the analysis: your average monthly spending in the expense categories you left unselected, plus spending with no category.
+Add a float in the wizard's **Configure** step, or later with **Add Float** on the edit page. In the wizard the amount starts at what the float would have counted over the analysis: your average monthly spending in the expense categories you left unselected, less their refunds, plus spending with no category.
 
 ![The wizard's float: Add a float, its amount starting at the suggestion, and its rollover type](images/budget-wizard-float.png)
 

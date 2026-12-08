@@ -293,11 +293,12 @@ flag; none recomputes it.
   as the float reads them (not a transfer, not an investment's cash row, not
   VOID, outflows only, F1). The Configure step's suggestion
   (`suggestedFloatAmount`, `frontend/src/components/budgets/utils/wizard-float.ts`)
-  is the mean of each Expense category no selected line claims (a selected
-  roll-up claims its analysed subcategories) plus that history's mean, as a
+  is the mean of each Expense category no selected line claims, net of its
+  refunds (`netAverage`, outflows less inflows month by month, as the float
+  nets them; a selected roll-up claims its analysed subcategories), plus that
+  history's mean, never below zero, as a
   percentage of the base income on an income-linked budget. Switching the
   float on starts it there, and a "Use suggestion" button offers it again
   once the amount or the selection changes. A skipped analysis suggests
   nothing. Like every figure of the analysis, the history is summed in each
-  row's own currency, unconverted, and from outflows only, so a category's
-  refunds do not lower its part of the suggestion as they lower the float.
+  row's own currency, unconverted.
