@@ -58,6 +58,34 @@ const inReduce = (node: ts.Node): boolean => {
   );
 };
 
+/**
+ * `true` when a sum is stored as a running figure: the right side of an
+ * assignment (`s = s + x`) or an argument of a map's `.set` / a list's
+ * `.push` (`totals.set(id, (totals.get(id) ?? 0) + x)`).
+ */
+const accumulates = (node: ts.Node): boolean => {
+  let child: ts.Node = node;
+  let parent = node.parent;
+  while (parent && ts.isParenthesizedExpression(parent)) {
+    child = parent;
+    parent = parent.parent;
+  }
+  if (!parent) return false;
+  if (
+    ts.isBinaryExpression(parent) &&
+    parent.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+    parent.right === child
+  ) {
+    return true;
+  }
+  return (
+    ts.isCallExpression(parent) &&
+    ts.isPropertyAccessExpression(parent.expression) &&
+    ['set', 'push'].includes(parent.expression.name.text) &&
+    parent.arguments.some((arg) => arg === child)
+  );
+};
+
 /** Every per-row absolute value summed into a figure in `source`. */
 export function rowMagnitudeSumFindings(fileName: string, source: string): string[] {
   const kind = fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
@@ -78,9 +106,9 @@ export function rowMagnitudeSumFindings(fileName: string, source: string): strin
       ) {
         flag(node);
       } else if (
-        op === ts.SyntaxKind.PlusToken &&
+        (op === ts.SyntaxKind.PlusToken || op === ts.SyntaxKind.MinusToken) &&
         (isMathAbs(node.left) || isMathAbs(node.right)) &&
-        inReduce(node)
+        (inReduce(node) || accumulates(node))
       ) {
         flag(node);
       }
@@ -119,6 +147,8 @@ describe('a category nets its signed rows (INV-REPORT-004)', () => {
     it.each([
       ['an accumulator', 'let s = 0; for (const r of rows) s += Math.abs(r.amount);'],
       ['a reduce', 'rows.reduce((s, r) => s + Math.abs(r.amount), 0);'],
+      ['a map bucket', 'totals.set(id, (totals.get(id) ?? 0) + Math.abs(r.amount));'],
+      ['a reassignment', 'let s = 0; for (const r of rows) s = s + Math.abs(r.amount);'],
       ['a sumMoney', 'sumMoney(rows.map((r) => Math.abs(r.amount)), 4);'],
       ['a sumConverted', 'sumConverted(rows.map((r) => ({ ...r, amount: Math.abs(r.amount) })), cur, rate);'],
     ])('fails a planted per-row magnitude in %s', (_kind, source) => {
@@ -128,6 +158,7 @@ describe('a category nets its signed rows (INV-REPORT-004)', () => {
     it.each([
       ['a signed sum', 'rows.reduce((s, r) => s + r.amount, 0);'],
       ['a net\'s magnitude', 'const shown = Math.abs(sumMoney(values, 4));'],
+      ['a one-off distance', 'const gap = Math.abs(a) + 1;'],
       ['a comment naming it', '// s += Math.abs(r.amount)\nconst a = 1;'],
     ])('passes %s', (_kind, source) => {
       expect(scan(source)).toEqual([]);

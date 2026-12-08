@@ -4030,8 +4030,9 @@ Enforcement         Spending by Category sums NET_SPEND_AMOUNT within each
                     frontend/src/lib/category-net.guard.test.ts (lib/, the
                     reports, dashboard and budget components, app/) fail a
                     per-row Math.abs summed into a figure (an accumulator, a
-                    reduce, sumMoney / sumConverted / pageSum / an
-                    aggregate's add) and SUM(ABS( in server SQL. An absolute
+                    reduce, a reassignment, a map bucket's .set or a .push,
+                    sumMoney / sumConverted / pageSum / an aggregate's add)
+                    and SUM(ABS( in server SQL. An absolute
                     value taken after the net (a ranking key, a slice size,
                     a category's net) or over rows of one sign carries its
                     reason on the line as `abs-after-net:`; the tag-key
