@@ -1,18 +1,20 @@
 ---
 title: "The profile editor's live read sets aside unfinished parts instead of refusing the draft; problems are named only on Save"
-author: Claude
-date: 2026-12-07
+author: Node
+date: 2026-12-08
 branch: claude/issue-2918
-scope: repo
-status: active
-src: agent
+cost: { minutes: 25, tokens: 253024 }
 touches:
-  - backend/src/email-receipts/parsing/readable-definition.ts
-  - backend/src/email-receipts/parsing/receipt-parser.validation.ts
-  - backend/src/email-receipts/parsers/email-receipt-parsers.service.ts
-  - frontend/src/components/email-receipts/ParserLivePreview.tsx
-  - frontend/src/components/email-receipts/ParserEditorDialog.tsx
-  - frontend/src/components/email-receipts/ParserInvalidDialog.tsx
+  - frontend/src/i18n/messages/de/emailReceipts.json
+  - frontend/src/i18n/messages/es/emailReceipts.json
+  - frontend/src/i18n/messages/fr/emailReceipts.json
+  - frontend/src/i18n/messages/hi/emailReceipts.json
+  - frontend/src/i18n/messages/id/emailReceipts.json
+  - frontend/src/i18n/messages/it/emailReceipts.json
+  - frontend/src/i18n/messages/ja/emailReceipts.json
+  - frontend/src/i18n/messages/ko/emailReceipts.json
+  - frontend/src/i18n/messages/nl/emailReceipts.json
+  - frontend/src/i18n/messages/pl/emailReceipts.json
 ---
 
 ## Decided
