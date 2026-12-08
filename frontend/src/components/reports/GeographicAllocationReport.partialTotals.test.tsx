@@ -50,12 +50,16 @@ vi.mock('@/hooks/useNumberFormat', async () => {
 
 // JPY has no rate to CAD, so the Tokyo holding is excluded from every converted
 // total: `null`, never a zero standing in for an unknown.
-vi.mock('@/hooks/useExchangeRates', () => ({
-  useExchangeRates: () => ({
+vi.mock('@/hooks/useExchangeRates', async () => {
+  const { withExactConversion } = await import('@/test/exact-conversion');
+  return {
+  useExchangeRates: () =>
+    withExactConversion({
     defaultCurrency: 'CAD',
     convertToDefault: (amount: number, from: string) => (from === 'JPY' ? null : amount),
   }),
-}));
+};
+});
 
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: any) => <div>{children}</div>,

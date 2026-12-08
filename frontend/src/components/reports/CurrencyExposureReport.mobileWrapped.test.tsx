@@ -44,14 +44,18 @@ vi.mock('@/hooks/useNumberFormat', async () => {
 // Three rate states, because the rate cell renders three different things:
 // the home currency's fixed unity string, a resolved rate at six decimals, and
 // the '-' marker where no rate could be resolved.
-vi.mock('@/hooks/useExchangeRates', () => ({
-  useExchangeRates: () => ({
+vi.mock('@/hooks/useExchangeRates', async () => {
+  const { withExactConversion } = await import('@/test/exact-conversion');
+  return {
+  useExchangeRates: () =>
+    withExactConversion({
     defaultCurrency: 'CAD',
     convertToDefault: (amount: number) => amount,
     getRate: (currency: string) =>
       currency === 'CAD' ? 1 : currency === 'JPY' ? null : 1.365,
   }),
-}));
+};
+});
 
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: any) => <div>{children}</div>,

@@ -35,12 +35,16 @@ vi.mock('@/hooks/useNumberFormat', async () => {
     useNumberFormat: () => ({ ...numberFormatMockDefaults(), formatCurrency: (n: number) => `$${n}` }),
   };
 });const { rateless } = vi.hoisted(() => ({ rateless: { currencies: [] as string[] } }));
-vi.mock('@/hooks/useExchangeRates', () => ({
-  useExchangeRates: () => ({
+vi.mock('@/hooks/useExchangeRates', async () => {
+  const { withExactConversion } = await import('@/test/exact-conversion');
+  return {
+  useExchangeRates: () =>
+    withExactConversion({
     defaultCurrency: 'USD',
     convertToDefault: (n: number, cur: string) => (rateless.currencies.includes(cur) ? null : n),
   }),
-}));
+};
+});
 
 const getPortfolioValuation = vi.fn();
 const getAssetClassWeightings = vi.fn();

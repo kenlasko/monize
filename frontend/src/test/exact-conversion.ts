@@ -14,3 +14,13 @@ export function exactly(
     return value === null ? null : FxConversion.identity(value);
   };
 }
+
+/**
+ * A `useExchangeRates` mock with `conversionToDefault` derived from its own
+ * `convertToDefault`, so a suite's rate table reaches the exact totals too.
+ */
+export function withExactConversion<
+  T extends { convertToDefault: (amount: number, currency: string) => number | null },
+>(api: T): T & { conversionToDefault: (amount: number, currency: string) => FxConversion | null } {
+  return { ...api, conversionToDefault: exactly(api.convertToDefault) };
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { FxConversion } from '@/lib/fx-conversion';
 import { InvestmentGainNote } from '@/components/reports/TradingChargesNote';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
@@ -24,7 +25,7 @@ import { InvestmentTransaction, CapitalGainEntry } from '@/types/investment';
 import { Account } from '@/types/account';
 import { parseLocalDate } from '@/lib/utils';
 import { incomeBaseKind, investmentIncomeAmount, investmentRowHasEffect } from '@/lib/investment-actions';
-import { convertRowAmount } from '@/lib/investment-row-currency';
+import { conversionOfRowAmount } from '@/lib/investment-row-currency';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
@@ -99,7 +100,10 @@ interface DailyIncome extends IncomeFigures {
 type IncomeSeries = 'dividends' | 'interest' | 'capitalGains';
 
 /** One bucket's components, unrounded until the bucket is read. */
-type IncomeParts = Record<IncomeSeries | 'startValue' | 'endValue', (number | null)[]>;
+type IncomeParts = Record<
+  IncomeSeries | 'startValue' | 'endValue',
+  (number | FxConversion | null)[]
+>;
 
 /** A bucket's figures: each series' exact sum, and the readings shown. */
 interface IncomeFigures {
@@ -462,9 +466,11 @@ export function DividendIncomeReport() {
   // has one, the rate its cash leg was booked at, and the market rate beyond.
   // A reinvest created in the app stores no total; its income is the cost its
   // shares were bought at.
+  // Held as the amount and the row's factor, so a page total folds it
+  // exactly (INV-REPORT-005).
   const getTxAmount = useCallback(
-    (tx: InvestmentTransaction): number | null =>
-      convertRowAmount(
+    (tx: InvestmentTransaction): FxConversion | null =>
+      conversionOfRowAmount(
         tx,
         investmentIncomeAmount(tx),
         accountCurrencyMap.get(tx.accountId),

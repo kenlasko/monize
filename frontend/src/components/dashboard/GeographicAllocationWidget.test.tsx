@@ -23,13 +23,17 @@ vi.mock('@/hooks/useNumberFormat', async () => {
 });// A currency listed here converts to null (no rate), so its holdings are
 // dropped from the region/exchange aggregation the way the real hook does.
 const unconvertible = { current: new Set<string>() };
-vi.mock('@/hooks/useExchangeRates', () => ({
-  useExchangeRates: () => ({
+vi.mock('@/hooks/useExchangeRates', async () => {
+  const { withExactConversion } = await import('@/test/exact-conversion');
+  return {
+  useExchangeRates: () =>
+    withExactConversion({
     convertToDefault: (n: number, currency: string) =>
       unconvertible.current.has(currency) ? null : n,
     defaultCurrency: 'USD',
   }),
-}));
+};
+});
 
 const getPortfolioValuation = vi.fn();
 const getSecurities = vi.fn();

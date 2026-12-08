@@ -1,5 +1,6 @@
 'use client';
 
+import { FxConversion } from '@/lib/fx-conversion';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useReportData } from '@/hooks/useReportData';
@@ -18,7 +19,7 @@ import { subYears } from 'date-fns';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { investmentsApi } from '@/lib/investments';
 import { investmentIncomeAmount, investmentRowHasEffect } from '@/lib/investment-actions';
-import { convertRowAmount, rowAmountCurrency } from '@/lib/investment-row-currency';
+import { conversionOfRowAmount, rowAmountCurrency } from '@/lib/investment-row-currency';
 import { InvestmentTransaction, HoldingWithMarketValue } from '@/types/investment';
 import { Account } from '@/types/account';
 import { parseLocalDate } from '@/lib/utils';
@@ -120,7 +121,7 @@ const ACCOUNTS_STORAGE_KEY = 'monize-reports-dividend-yield-growth-accounts';
 export function DividendYieldGrowthReport() {
   const t = useTranslations('reports');
   const { formatCurrency: formatCurrencyFull, formatCurrencyAxis, formatSignedPercent, formatPercent } = useNumberFormat();
-  const { defaultCurrency, convert } = useExchangeRates();
+  const { defaultCurrency, conversion } = useExchangeRates();
   const chartRef = useRef<HTMLDivElement>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   // Persisted so the report opens on the accounts the user last chose.
@@ -163,9 +164,11 @@ export function DividendYieldGrowthReport() {
    * reinvest created in the app stores no total; the dividend it records is the
    * cost of the shares it bought.
    */
+  // Held as the amount and the row's factor, so a page total folds it
+  // exactly (INV-REPORT-005).
   const getTxAmount = useCallback(
-    (tx: InvestmentTransaction): number | null =>
-      convertRowAmount(
+    (tx: InvestmentTransaction): FxConversion | null =>
+      conversionOfRowAmount(
         tx,
         investmentIncomeAmount(tx),
         accountCurrencyMap.get(tx.accountId),
@@ -179,8 +182,9 @@ export function DividendYieldGrowthReport() {
    * the yield divides one currency by itself.
    */
   const toDisplay = useCallback(
-    (amount: number, currency: string): number | null => convert(amount, currency, displayCurrency),
-    [convert, displayCurrency],
+    (amount: number, currency: string): FxConversion | null =>
+      conversion(amount, currency, displayCurrency),
+    [conversion, displayCurrency],
   );
 
   const fmtValue = useCallback((value: number): string => {
@@ -278,7 +282,7 @@ export function DividendYieldGrowthReport() {
     const amounts = transactions
       .filter((tx) => parseLocalDate(tx.transactionDate) >= cutoff)
       .map(getTxAmount)
-      .filter((amount): amount is number => amount !== null);
+      .filter((amount): amount is FxConversion => amount !== null);
     return pageSum(amounts, places);
   }, [transactions, getTxAmount, places, today]);
 
@@ -291,7 +295,7 @@ export function DividendYieldGrowthReport() {
           ? null
           : toDisplay(h.marketValue, h.currencyCode),
       )
-      .filter((value): value is number => value !== null);
+      .filter((value): value is FxConversion => value !== null);
     return pageSum(values, places);
   }, [holdings, toDisplay, places]);
 
@@ -336,7 +340,7 @@ export function DividendYieldGrowthReport() {
     const recentTx = transactions.filter((tx) => parseLocalDate(tx.transactionDate) >= cutoff);
 
     // Aggregate dividends by security (skip transactions without a security)
-    const dividendMap = new Map<string, { amounts: number[]; dates: Date[] }>();
+    const dividendMap = new Map<string, { amounts: FxConversion[]; dates: Date[] }>();
     recentTx.forEach((tx) => {
       if (!tx.securityId) return;
       let existing = dividendMap.get(tx.securityId);
@@ -351,7 +355,7 @@ export function DividendYieldGrowthReport() {
     });
 
     // Aggregate market value across all accounts holding each security
-    const holdingMap = new Map<string, { symbol: string; name: string; values: number[] }>();
+    const holdingMap = new Map<string, { symbol: string; name: string; values: FxConversion[] }>();
     holdings.forEach((h) => {
       if (h.marketValue === null || h.marketValue === undefined) return;
       const mv = toDisplay(h.marketValue, h.currencyCode);
@@ -428,7 +432,7 @@ export function DividendYieldGrowthReport() {
 
   // Year-over-year growth
   const annualData = useMemo((): AnnualDividend[] => {
-    const yearMap = new Map<string, number[]>();
+    const yearMap = new Map<string, FxConversion[]>();
     transactions.forEach((tx) => {
       const year = tx.transactionDate.substring(0, 4);
       const amount = getTxAmount(tx);

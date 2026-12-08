@@ -58,7 +58,9 @@ vi.mock('@/hooks/useNumberFormat', async () => {
   };
 });
 
-vi.mock('@/hooks/useExchangeRates', () => ({
+vi.mock('@/hooks/useExchangeRates', async () => {
+  const { FxConversion } = await import('@/lib/fx-conversion');
+  return {
   useExchangeRates: () => ({
     defaultCurrency: 'USD',
     // Identity conversion: this report's card layout is the subject, not FX, so
@@ -66,8 +68,10 @@ vi.mock('@/hooks/useExchangeRates', () => ({
     // produce the same figures.
     convertToDefault: (value: number) => value,
     convert: (value: number) => value,
+    conversion: (amount: number) => FxConversion.identity(amount),
   }),
-}));
+};
+});
 
 vi.mock('@/lib/logger', () => ({
   createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),

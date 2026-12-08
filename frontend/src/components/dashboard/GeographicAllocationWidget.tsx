@@ -60,7 +60,7 @@ export function GeographicAllocationWidget({
   const t = useTranslations('dashboard');
   const tCommon = useTranslations('common');
   const { formatCurrency, formatCurrencyAxis, formatPercent } = useNumberFormat();
-  const { convertToDefault, defaultCurrency } = useExchangeRates();
+  const { conversionToDefault, defaultCurrency } = useExchangeRates();
   const { config, updateConfig } = useWidgetConfig<GeographicConfig>(
     WIDGET_ID,
     GEOGRAPHIC_ALLOCATION_DEFAULT,
@@ -111,10 +111,10 @@ export function GeographicAllocationWidget({
     () => computeGeographicAllocation(
         holdings,
         securityExchangeMap,
-        convertToDefault,
+        conversionToDefault,
         getDecimalPlacesForCurrency(defaultCurrency),
       ),
-    [holdings, securityExchangeMap, convertToDefault, defaultCurrency],
+    [holdings, securityExchangeMap, conversionToDefault, defaultCurrency],
   );
 
   const regionSlices = useMemo<SimpleSlice[]>(

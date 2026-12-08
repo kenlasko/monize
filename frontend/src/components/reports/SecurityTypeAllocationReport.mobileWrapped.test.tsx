@@ -41,12 +41,16 @@ vi.mock('@/hooks/useNumberFormat', async () => {
 
 // `JPY` is the currency with no rate: `convertToDefault` answers null for it,
 // which is how the allocation's exclusion rule is exercised below.
-vi.mock('@/hooks/useExchangeRates', () => ({
-  useExchangeRates: () => ({
+vi.mock('@/hooks/useExchangeRates', async () => {
+  const { withExactConversion } = await import('@/test/exact-conversion');
+  return {
+  useExchangeRates: () =>
+    withExactConversion({
     defaultCurrency: 'CAD',
     convertToDefault: (amount: number, code: string) => (code === 'JPY' ? null : amount),
   }),
-}));
+};
+});
 
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: any) => <div>{children}</div>,

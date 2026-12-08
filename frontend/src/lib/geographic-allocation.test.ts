@@ -1,3 +1,4 @@
+import { FxConversion } from '@/lib/fx-conversion';
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,7 +20,7 @@ const holding = (
     currencyCode: "USD",
   }) as HoldingWithMarketValue;
 
-const noConvert = (v: number) => v;
+const noConvert = (v: number) => FxConversion.identity(v);
 
 describe("EXCHANGE_TO_REGION", () => {
   it("maps known exchanges to their region", () => {
@@ -100,7 +101,7 @@ describe("computeGeographicAllocation", () => {
     const result = computeGeographicAllocation(
       [holding("s-nyse", 100), eur],
       exchangeMap,
-      (v, currency) => (currency === "EUR" ? null : v),
+      (v, currency) => (currency === "EUR" ? null : FxConversion.identity(v)),
       2,
     );
     expect(result.totalValue).toBe(100);

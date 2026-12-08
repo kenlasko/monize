@@ -1,3 +1,4 @@
+import type { FxConversion } from '@/lib/fx-conversion';
 import { canonicalExchangeName } from '@/lib/exchange-aliases';
 import { HoldingWithMarketValue } from '@/types/investment';
 import { chartColors, CHART_SERIES } from '@/lib/chart-colors';
@@ -169,7 +170,7 @@ export const COUNTRY_COLOURS = CHART_SERIES;
 
 /**
  * Roll holdings up into per-exchange and per-region allocations, all converted
- * into the user's display currency via `convertToDefault`. `securityExchangeMap`
+ * into the user's display currency via `conversionToDefault`. `securityExchangeMap`
  * maps securityId -> exchange code (from the securities list).
  *
  * The groupings exist only on the page, so each exchange's value is the exact
@@ -181,7 +182,7 @@ export const COUNTRY_COLOURS = CHART_SERIES;
 export function computeGeographicAllocation(
   holdings: HoldingWithMarketValue[],
   securityExchangeMap: Map<string, string>,
-  convertToDefault: (value: number, currency: string) => number | null,
+  conversionToDefault: (value: number, currency: string) => FxConversion | null,
   places: number,
 ): {
   exchangeData: ExchangeAllocation[];
@@ -194,7 +195,7 @@ export function computeGeographicAllocation(
 } {
   const exchangeMap = new Map<
     string,
-    { country: string; region: string; values: number[] }
+    { country: string; region: string; values: FxConversion[] }
   >();
   // A missing price or rate leaves a holding out of every figure below, so
   // `totalValue` is a subtotal whenever either happens -- tracked here so the
@@ -212,7 +213,8 @@ export function computeGeographicAllocation(
       excludedCount += 1;
       return;
     }
-    const marketValue = convertToDefault(h.marketValue, h.currencyCode);
+    // Folded exactly from the value and its rate (INV-REPORT-005).
+    const marketValue = conversionToDefault(h.marketValue, h.currencyCode);
     if (marketValue === null) {
       missing.add(h.currencyCode);
       excludedCount += 1;
