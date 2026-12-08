@@ -2556,6 +2556,45 @@ describe("BudgetReportsService", () => {
       });
     });
 
+    it("flags the float in the over-budget list, apart from a category named alike", async () => {
+      budgetsService.getSummary.mockResolvedValue({
+        ...summary,
+        categoryBreakdown: [
+          {
+            ...summary.categoryBreakdown[0],
+            budgetCategoryId: "bc-boat",
+            categoryName: "Float",
+            budgeted: 100,
+            spent: 150,
+            remaining: -50,
+            percentUsed: 150,
+            valuationComplete: true,
+          },
+          {
+            ...summary.categoryBreakdown[0],
+            budgetCategoryId: "bc-float",
+            categoryId: null,
+            categoryName: "Float",
+            isFloat: true,
+            budgeted: 1000,
+            spent: 1200,
+            remaining: -200,
+            percentUsed: 120,
+            valuationComplete: true,
+          },
+        ],
+      });
+
+      const result = (await service.getLlmBudgetStatus("user-1")) as {
+        overBudgetCategories: Array<{ category: string; isFloat?: true }>;
+      };
+
+      expect(result.overBudgetCategories).toEqual([
+        expect.not.objectContaining({ isFloat: true }),
+        expect.objectContaining({ category: "Float", isFloat: true }),
+      ]);
+    });
+
     it("leaves the float block out when the budget has no float", async () => {
       const result = await service.getLlmBudgetStatus("user-1");
       expect(result).not.toHaveProperty("floatLine");

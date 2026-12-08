@@ -547,6 +547,7 @@ function BudgetEditContent() {
           >
             <FloatLineForm
               currencyCode={budget.currencyCode}
+              incomeLinked={budget.incomeLinked}
               onSave={handleAddFloat}
               onCancel={() => setAddingFloat(false)}
               isSaving={isSaving}

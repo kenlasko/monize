@@ -128,9 +128,11 @@ vi.mock('@/components/ui/ConfirmDialog', () => ({
 
 // Mock components
 let capturedOnCategoryClick: ((budgetCategoryId: string) => void) | undefined;
+let capturedOnFloatCategoryClick: ((categoryId: string | null) => void) | undefined;
 vi.mock('@/components/budgets/BudgetDashboard', () => ({
   BudgetDashboard: (props: any) => {
     capturedOnCategoryClick = props.onCategoryClick;
+    capturedOnFloatCategoryClick = props.onFloatCategoryClick;
     return (
       <div data-testid="budget-dashboard">
         Dashboard{props.dailyFailed ? ' daily-failed' : ''}
@@ -403,6 +405,60 @@ describe('BudgetDetailPage', () => {
     expect(mockPush).toHaveBeenCalledWith(
       '/transactions?startDate=2026-02-01&endDate=2026-02-28&categoryIds=cat-groceries',
     );
+  });
+
+  describe('the float line', () => {
+    const withFloat = {
+      ...mockSummary,
+      categoryBreakdown: [
+        ...mockSummary.categoryBreakdown,
+        {
+          budgetCategoryId: 'bc-float',
+          categoryId: null,
+          categoryName: 'Float',
+          isFloat: true,
+          budgeted: 1000,
+          spent: 780,
+          remaining: 220,
+          percentUsed: 78,
+          isIncome: false,
+        },
+      ],
+    };
+
+    it('scrolls to where the float went rather than navigating', async () => {
+      mockGetSummary.mockResolvedValue(withFloat);
+      const heading = document.createElement('h2');
+      heading.id = 'budget-float-breakdown-heading';
+      heading.scrollIntoView = vi.fn();
+      document.body.appendChild(heading);
+      try {
+        render(<BudgetDetailPage />);
+        await screen.findByTestId('budget-dashboard');
+
+        capturedOnCategoryClick!('bc-float');
+
+        expect(heading.scrollIntoView).toHaveBeenCalled();
+        expect(mockPush).not.toHaveBeenCalled();
+      } finally {
+        heading.remove();
+      }
+    });
+
+    it('opens a breakdown row, uncategorized through its pseudo-id', async () => {
+      mockGetSummary.mockResolvedValue(withFloat);
+      render(<BudgetDetailPage />);
+      await screen.findByTestId('budget-dashboard');
+
+      capturedOnFloatCategoryClick!('cat-rest');
+      expect(mockPush).toHaveBeenLastCalledWith(
+        '/transactions?startDate=2026-02-01&endDate=2026-02-28&categoryIds=cat-rest',
+      );
+      capturedOnFloatCategoryClick!(null);
+      expect(mockPush).toHaveBeenLastCalledWith(
+        '/transactions?startDate=2026-02-01&endDate=2026-02-28&categoryIds=uncategorized',
+      );
+    });
   });
 
   it('does not navigate when category is not found', async () => {

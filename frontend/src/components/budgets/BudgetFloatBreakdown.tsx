@@ -10,6 +10,9 @@ import { useBudgetPartialReason } from '@/hooks/useBudgetPartialReason';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import type { CategoryBreakdown, FloatBreakdownRow } from '@/types/budget';
 
+/** The card's heading, which the float's row in Category Budgets scrolls to. */
+export const FLOAT_BREAKDOWN_HEADING_ID = 'budget-float-breakdown-heading';
+
 interface BudgetFloatBreakdownProps {
   /** The summary's float line; nothing renders without one. */
   floatLine: CategoryBreakdown | undefined;
@@ -42,10 +45,10 @@ export function BudgetFloatBreakdown({
   const clickable = onCategoryClick !== undefined;
 
   return (
-    <Card as="section" padding="md" aria-labelledby="budget-float-breakdown-heading">
+    <Card as="section" padding="md" aria-labelledby={FLOAT_BREAKDOWN_HEADING_ID}>
       <div className="flex items-center gap-1 mb-4">
         <h2
-          id="budget-float-breakdown-heading"
+          id={FLOAT_BREAKDOWN_HEADING_ID}
           className="text-lg font-semibold text-gray-900 dark:text-gray-100"
         >
           {t('floatBreakdown.title')}

@@ -236,12 +236,16 @@ export interface LlmBudgetStatusResult {
   percentUsed: number | null;
   overBudgetCategories: Array<{
     category: string;
+    /** The float line, whatever category name a reader may share with it. */
+    isFloat?: true;
     budgeted: number;
     spent: number;
     percentUsed: number;
   }>;
   nearLimitCategories: Array<{
     category: string;
+    /** The float line, whatever category name a reader may share with it. */
+    isFloat?: true;
     budgeted: number;
     spent: number;
     remaining: number;
@@ -254,6 +258,8 @@ export interface LlmBudgetStatusResult {
    */
   incompleteCategories: Array<{
     category: string;
+    /** The float line, whatever category name a reader may share with it. */
+    isFloat?: true;
     budgeted: number;
     knownSpent: number;
     missingRatePairs: string[];
@@ -266,6 +272,8 @@ export interface LlmBudgetStatusResult {
    */
   tradingChargeCategories?: Array<{
     category: string;
+    /** The float line, whatever category name a reader may share with it. */
+    isFloat?: true;
     tradingCharges: number | null;
   }>;
   velocity?: {
@@ -573,6 +581,7 @@ export class BudgetReportsService {
       .filter((c) => !c.isIncome && !lineFiguresKnown(c))
       .map((c) => ({
         category: c.categoryName,
+        ...(c.isFloat ? { isFloat: true as const } : {}),
         budgeted: c.budgeted,
         knownSpent: c.spent,
         missingRatePairs: lineUnknownPairs(c),
@@ -582,6 +591,7 @@ export class BudgetReportsService {
       .filter((c) => !c.isIncome && lineFiguresKnown(c) && c.remaining < 0)
       .map((c) => ({
         category: c.categoryName,
+        ...(c.isFloat ? { isFloat: true as const } : {}),
         budgeted: c.budgeted,
         spent: c.spent,
         percentUsed: c.percentUsed,
@@ -598,6 +608,7 @@ export class BudgetReportsService {
       )
       .map((c) => ({
         category: c.categoryName,
+        ...(c.isFloat ? { isFloat: true as const } : {}),
         budgeted: c.budgeted,
         spent: c.spent,
         remaining: c.remaining,
@@ -611,6 +622,7 @@ export class BudgetReportsService {
       .filter((c) => c.tradingCharges !== undefined)
       .map((c) => ({
         category: c.categoryName,
+        ...(c.isFloat ? { isFloat: true as const } : {}),
         tradingCharges: c.tradingCharges as number | null,
       }));
 

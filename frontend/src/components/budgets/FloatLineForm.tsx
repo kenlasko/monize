@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { FormActions } from '@/components/ui/FormActions';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
+import { NumericInput } from '@/components/ui/NumericInput';
 import { Select } from '@/components/ui/Select';
 import { entryDecimalPlaces, getCurrencySymbol } from '@/lib/format';
 import type { CreateFloatLineData, RolloverType } from '@/types/budget';
@@ -23,6 +24,11 @@ type FloatLineFormData = z.infer<ReturnType<typeof buildSchema>>;
 
 interface FloatLineFormProps {
   currencyCode: string;
+  /**
+   * The budget is income-linked: the float's amount is a percentage of income,
+   * as every expense line's is (docs/specs/budget-float-line.md decision 7).
+   */
+  incomeLinked?: boolean;
   onSave: (data: CreateFloatLineData) => Promise<void>;
   onCancel: () => void;
   isSaving?: boolean;
@@ -36,6 +42,7 @@ interface FloatLineFormProps {
  */
 export function FloatLineForm({
   currencyCode,
+  incomeLinked = false,
   onSave,
   onCancel,
   isSaving = false,
@@ -60,18 +67,31 @@ export function FloatLineForm({
       <Controller
         name="amount"
         control={control}
-        render={({ field }) => (
-          <CurrencyInput
-            label={t('floatForm.amount')}
-            value={field.value}
-            onChange={(value) => field.onChange(value ?? 0)}
-            onBlur={field.onBlur}
-            allowNegative={false}
-            decimalPlaces={entryDecimalPlaces(currencyCode)}
-            prefix={getCurrencySymbol(currencyCode)}
-            error={errors.amount?.message}
-          />
-        )}
+        render={({ field }) =>
+          incomeLinked ? (
+            <NumericInput
+              label={t('wizardStrategy.floatPercent')}
+              value={field.value}
+              onChange={(value) => field.onChange(value ?? 0)}
+              onBlur={field.onBlur}
+              decimalPlaces={2}
+              max={100}
+              suffix="%"
+              error={errors.amount?.message}
+            />
+          ) : (
+            <CurrencyInput
+              label={t('floatForm.amount')}
+              value={field.value}
+              onChange={(value) => field.onChange(value ?? 0)}
+              onBlur={field.onBlur}
+              allowNegative={false}
+              decimalPlaces={entryDecimalPlaces(currencyCode)}
+              prefix={getCurrencySymbol(currencyCode)}
+              error={errors.amount?.message}
+            />
+          )
+        }
       />
       <div>
         <Select

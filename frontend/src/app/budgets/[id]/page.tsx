@@ -23,6 +23,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { getErrorMessage } from '@/lib/errors';
 import { strategyLabel } from '@/components/budgets/utils/budget-labels';
 import { figuresUnknown } from '@/components/budgets/utils/line-completeness';
+import { FLOAT_BREAKDOWN_HEADING_ID } from '@/components/budgets/BudgetFloatBreakdown';
 import type { SpecialCategoryFilterId } from '@/lib/categoryUtils';
 import type {
   Budget,
@@ -274,6 +275,13 @@ function BudgetDetailContent() {
       const cat = summary?.categoryBreakdown.find(
         (c) => c.budgetCategoryId === budgetCategoryId,
       );
+      // The float spans many categories: its row leads to where it went.
+      if (cat?.isFloat === true) {
+        document
+          .getElementById(FLOAT_BREAKDOWN_HEADING_ID)
+          ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+        return;
+      }
       if (!cat?.categoryId) return;
       openPeriodTransactions(cat.categoryId);
     },

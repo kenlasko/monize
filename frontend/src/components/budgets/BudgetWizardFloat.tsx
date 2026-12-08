@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
+import { NumericInput } from '@/components/ui/NumericInput';
 import { Select } from '@/components/ui/Select';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { CARD_CLASS } from '@/components/ui/Card';
@@ -65,13 +66,24 @@ export function BudgetWizardFloat({
 
       {float !== null && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <CurrencyInput
-            label={incomeLinked ? t('wizardStrategy.floatPercent') : t('floatForm.amount')}
-            prefix={incomeLinked ? undefined : getCurrencySymbol(currencyCode)}
-            value={float.amount}
-            onChange={(value) => onChange({ ...float, amount: value ?? 0 })}
-            allowNegative={false}
-          />
+          {incomeLinked ? (
+            <NumericInput
+              label={t('wizardStrategy.floatPercent')}
+              value={float.amount}
+              onChange={(value) => onChange({ ...float, amount: value ?? 0 })}
+              decimalPlaces={2}
+              max={100}
+              suffix="%"
+            />
+          ) : (
+            <CurrencyInput
+              label={t('floatForm.amount')}
+              prefix={getCurrencySymbol(currencyCode)}
+              value={float.amount}
+              onChange={(value) => onChange({ ...float, amount: value ?? 0 })}
+              allowNegative={false}
+            />
+          )}
           <Select
             id="wizard-float-rollover"
             label={t('categoryForm.rolloverType')}

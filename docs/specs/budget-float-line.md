@@ -100,6 +100,7 @@ line present. HISA is excluded.
 | Gifts received (income category, no line) +100 | nobody | 0 |
 | Transfer Chequing -> HISA 500 | Transfers to HISA | 0 |
 | Transfer Chequing -> Credit card 800, no category | nobody (both in the budget) | 0 |
+| Transfer leg -300 holding Car payment (expense, no line) | Float (section 12) | 300 |
 | Restaurants -80 in an excluded account | nobody | 0 |
 | Restaurants -80, VOID | nobody | 0 |
 | A split: Groceries -50, Restaurants -20 | Groceries 50 | 20 |
@@ -249,6 +250,12 @@ flag; none recomputes it.
   that carries a line's name (the summary, the dashboard widget's lines, the
   health score's) flags the float with `isFloat`, and the client replaces the
   server's English name.
+- **A transfer leg with an Expense category is counted where a line would
+  count it.** A category line counts every posting in its category, transfer
+  legs included, so the float counts a transfer leg holding an unclaimed
+  Expense category; otherwise adding a line on that category would change the
+  budget's total. An uncategorized transfer is still nobody's (F3), and a
+  Transfer category's legs are still never the float's (rule 1).
 - **Seasonal patterns and the per-category trend leave the float out.** Both
   are keyed on a category's history, and the float has none of its own; the
   budget-level trend, the health score and the close include it.

@@ -108,9 +108,12 @@ export async function readFloatRows(
   };
 
   // An uncategorized posting is read for its count even when it is an inflow;
-  // the FILTER keeps the inflow out of the figure.
+  // the FILTER keeps the inflow out of the figure. An uncategorized transfer
+  // is money moving, never spending. A transfer leg holding an unclaimed
+  // Expense category is the float's, as a line on that category would count
+  // it (INV-BUDGET-005): attribution never depends on whether a line exists.
   const wholeUncategorized =
-    "t.category_id IS NULL AND t.parent_transaction_id IS NULL";
+    "t.category_id IS NULL AND t.parent_transaction_id IS NULL AND t.is_transfer = false";
   const wholeQb = transactionsRepository
     .createQueryBuilder("t")
     .leftJoin("t.category", "fc")
@@ -130,7 +133,6 @@ export async function readFloatRows(
     .andWhere("t.transaction_date <= :periodEnd", { periodEnd })
     .andWhere("t.status != :void", { void: "VOID" })
     .andWhere("t.is_split = false")
-    .andWhere("t.is_transfer = false")
     .andWhere(investmentLinkedTransactionExclusion("t"))
     .andWhere(
       `((${wholeUncategorized}) OR (${categoryTypeIs("fc", "expense")} AND NOT (t.category_id = ANY(CAST(:floatClaimed AS uuid[])))))`,
@@ -142,7 +144,8 @@ export async function readFloatRows(
   if (paceThrough) wholeQb.addSelect("SUM(-LEAST(t.amount, 0))", "purchases");
   rows.push(...(await scoped(wholeQb).getRawMany()));
 
-  const splitUncategorized = "s.category_id IS NULL AND t.is_transfer = false";
+  const splitUncategorized =
+    "s.category_id IS NULL AND t.is_transfer = false AND s.transfer_account_id IS NULL";
   const splitQb = splitsRepository
     .createQueryBuilder("s")
     .innerJoin("s.transaction", "t")
@@ -162,7 +165,6 @@ export async function readFloatRows(
     .andWhere("t.transaction_date >= :periodStart", { periodStart })
     .andWhere("t.transaction_date <= :periodEnd", { periodEnd })
     .andWhere("t.status != :void", { void: "VOID" })
-    .andWhere("s.transfer_account_id IS NULL")
     .andWhere(investmentLinkedSplitExclusion("s"))
     .andWhere(
       `((${splitUncategorized}) OR (${categoryTypeIs("fc", "expense")} AND NOT (s.category_id = ANY(CAST(:floatClaimed AS uuid[])))))`,

@@ -12268,10 +12268,14 @@ Statement           A budget's float line counts every posting in the budget's
                     scope that no other line of the budget counts and that is
                     spending: an expense-category posting whose category is
                     outside the claimed set, an uncategorized outflow, an
-                    investment charge posting in such a category. Transfers,
-                    income categories and uncategorized inflows are never the
-                    float's; the inflows left out are counted. With the float,
-                    every expense posting in scope counts on exactly one line.
+                    investment charge posting in such a category, a transfer
+                    leg holding such a category (as a line on it would count
+                    it). Uncategorized transfers, income categories and
+                    uncategorized inflows are never the float's; the inflows
+                    left out are counted. With the float, every expense
+                    posting in scope counts on exactly one line, and adding a
+                    line moves its category's postings off the float without
+                    changing the total.
 Source of truth     budget_categories.is_float; the claimed set of
                     INV-BUDGET-004 (every lined category and its owned
                     descendants)

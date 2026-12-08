@@ -32,6 +32,24 @@ describe('FloatLineForm', () => {
     );
   });
 
+  it('takes a percentage of income on an income-linked budget', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <FloatLineForm currencyCode="CAD" incomeLinked onSave={onSave} onCancel={vi.fn()} />,
+    );
+
+    expect(screen.queryByLabelText('Float Amount')).not.toBeInTheDocument();
+    const percent = screen.getByLabelText('Float (% of income)');
+    fireEvent.focus(percent);
+    fireEvent.change(percent, { target: { value: '15' } });
+    fireEvent.blur(percent);
+    fireEvent.click(screen.getByText('Add'));
+
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({ amount: 15, rolloverType: 'MONTHLY' }),
+    );
+  });
+
   it('cancels without saving', () => {
     const onSave = vi.fn();
     const onCancel = vi.fn();
