@@ -1,4 +1,5 @@
 import { Test, TestingModule } from "@nestjs/testing";
+import { Tag } from "../tags/entities/tag.entity";
 import { Brackets, DataSource } from "typeorm";
 import { TransactionAnalyticsService } from "./transaction-analytics.service";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
@@ -5962,10 +5963,12 @@ describe("TransactionAnalyticsService", () => {
         "COUNT(DISTINCT transaction.id) FILTER (WHERE splits.id IS NULL AND transaction.amountIsProvisional = true)",
         "provisionalCount",
       );
-      // Joins the transaction's tags and groups by value + currency.
+      // Joins the posting's tags -- its row's and a split line's own -- and
+      // groups by value + currency (INV-REPORT-006).
       expect(mockQueryBuilder.innerJoin).toHaveBeenCalledWith(
-        "transaction.tags",
+        Tag,
         "brkTag",
+        expect.stringContaining("transaction_split_tags"),
       );
       expect(mockQueryBuilder.addGroupBy).toHaveBeenCalledWith(
         "transaction.currencyCode",
