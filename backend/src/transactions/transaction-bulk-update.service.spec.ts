@@ -791,40 +791,64 @@ describe("TransactionBulkUpdateService", () => {
       return splitService.bulkRecategorizeCategorySplits.mock.calls[0][3];
     }
 
-    it("passes no restriction when the category filter holds only the uncategorized pseudo-id", async () => {
-      const tx2 = makeTransaction({ id: "tx-2", isSplit: true });
-
-      categoriesRepository.findOne.mockResolvedValue({ id: "cat-1", userId });
-
-      const resolveQb = createMockQueryBuilder({
-        getMany: jest.fn().mockResolvedValue([{ id: "tx-2" }]),
-      });
-      const classifyQb = createMockQueryBuilder({
-        getMany: jest.fn().mockResolvedValue([tx2]),
-      });
-      transactionsRepository.createQueryBuilder
-        .mockReturnValueOnce(resolveQb)
-        .mockReturnValueOnce(classifyQb);
-
-      splitService.bulkRecategorizeCategorySplits.mockResolvedValue([
-        { splitId: "split-1", transactionId: "tx-2", previousCategoryId: null },
-      ]);
-
-      await service.bulkUpdate(userId, {
-        mode: "ids",
-        transactionIds: ["tx-2"],
-        categoryFilterIds: ["uncategorized"],
-        categoryId: "cat-1",
-      });
-
-      // "uncategorized" is a pseudo-id, not a real category: after stripping
-      // it the restriction set is empty, which means unrestricted.
-      expect(splitService.bulkRecategorizeCategorySplits).toHaveBeenCalledWith(
-        userId,
-        ["tx-2"],
-        "cat-1",
-        undefined,
+    // INV-REPORT-006: the register lists a split under the uncategorized
+    // pseudo-id by its uncategorized lines alone, so only those are rewritten;
+    // a categorized sibling keeps its category (split-bulk-update.md I2).
+    it("restricts to the uncategorized lines when the category filter holds only the uncategorized pseudo-id", async () => {
+      mockManagerQuery.mockImplementation(async (sql: string) =>
+        sql.includes("s.category_id IS NULL") ? [{ id: "line-unc" }] : [],
       );
+
+      expect(
+        await restrictionFor({
+          mode: "ids",
+          transactionIds: ["tx-2"],
+          categoryFilterIds: ["uncategorized"],
+          categoryId: "cat-1",
+        }),
+      ).toEqual({ splitIds: ["line-unc"] });
+      const [sql, params] = mockManagerQuery.mock.calls.find(([q]) =>
+        String(q).includes("s.category_id IS NULL"),
+      ) as [string, unknown[]];
+      expect(sql).toContain("s.transfer_account_id IS NULL");
+      // No real category: the real arm matches nothing; no range.
+      expect(params.slice(2)).toEqual([[], null, null, true]);
+    });
+
+    it("widens the real categories by the uncategorized lines, inside the range", async () => {
+      categoriesRepository.find.mockResolvedValue([
+        { id: "cat-a", parentId: null },
+      ]);
+      mockManagerQuery.mockImplementation(async (sql: string) =>
+        sql.includes("s.category_id IS NULL") ? [{ id: "line-a" }] : [],
+      );
+
+      expect(
+        await restrictionFor({
+          mode: "ids",
+          transactionIds: ["tx-2"],
+          categoryFilterIds: ["uncategorized", "cat-a"],
+          amountFilterFrom: -50,
+          amountFilterTo: -10,
+          categoryId: "cat-1",
+        }),
+      ).toEqual({ splitIds: ["line-a"] });
+      const [, params] = mockManagerQuery.mock.calls.find(([q]) =>
+        String(q).includes("s.category_id IS NULL"),
+      ) as [string, unknown[]];
+      expect(params.slice(2)).toEqual([["cat-a"], -50, -10, true]);
+    });
+
+    it("rewrites no uncategorized line of a split an is:transfer search listed", async () => {
+      expect(
+        await restrictionFor({
+          mode: "ids",
+          transactionIds: ["tx-2"],
+          categoryFilterIds: ["uncategorized"],
+          searchFilter: "is:transfer",
+          categoryId: "cat-1",
+        }),
+      ).toEqual([]);
     });
 
     // INV-REPORT-006: the Transfers filter and is:transfer list a split by its
@@ -836,15 +860,6 @@ describe("TransactionBulkUpdateService", () => {
         {
           mode: "filter",
           filters: { categoryIds: ["transfer"] },
-          categoryId: "cat-1",
-        },
-      ],
-      [
-        "the Transfers filter with uncategorized, ids mode",
-        {
-          mode: "ids",
-          transactionIds: ["tx-2"],
-          categoryFilterIds: ["uncategorized", "transfer"],
           categoryId: "cat-1",
         },
       ],

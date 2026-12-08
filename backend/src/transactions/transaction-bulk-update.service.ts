@@ -1399,7 +1399,9 @@ export class TransactionBulkUpdateService {
    * category UUIDs in the filter yields the descendant-expanded set (matching
    * the selection's own expansion); everything else -- ids mode, no category
    * filter, pseudo-ids only -- is unrestricted (`undefined` = all category
-   * lines), per Truth table A in docs/specs/split-bulk-update.md.
+   * lines), per Truth table A in docs/specs/split-bulk-update.md. The
+   * "uncategorized" pseudo-id then widens or narrows this to the
+   * uncategorized lines in `resolveLineRestriction`, which every write reads.
    *
    * Except where the view matched a split by its transfer line (the Transfers
    * filter without a real category, or an `is:transfer` search term): the
@@ -1427,19 +1429,23 @@ export class TransactionBulkUpdateService {
     // expansion of real ids restricts to no line at all.
     const realIds = await this.expandRealCategoryIds(m, userId, categoryIds);
     // Pseudo-ids only, and one is the transfer filter: a split reached it by
-    // its transfer line alone (the bulk uncategorized arm takes no split).
+    // its transfer line, or by an uncategorized line, which
+    // resolveLineRestriction adds back.
     if (realIds === undefined && categoryIds.includes("transfer")) return [];
     return realIds;
   }
 
   /**
    * The split lines a recategorization may rewrite: the category restriction
-   * (`resolveCategoryRestriction`), narrowed to the lines inside the active
-   * amount range wherever the register draws a split by its lines
-   * (`registerRangeReadsLines`): there it shows only the in-range lines, and a
-   * line it hid is never rewritten (docs/specs/split-bulk-update.md I2,
-   * INV-REPORT-006). An income/expense view never comes here: its scope
-   * rewrites the postings the register listed (`reportPostings`).
+   * (`resolveCategoryRestriction`), widened by the uncategorized lines where
+   * the "uncategorized" pseudo-id is in the filter, and narrowed to the lines
+   * inside the active amount range wherever the register draws a split by its
+   * lines (`registerRangeReadsLines`). Under either the register shows only
+   * the matching lines, and a line it hid is never rewritten: a categorized
+   * sibling of an uncategorized line keeps its category
+   * (docs/specs/split-bulk-update.md I2, INV-REPORT-006). An income/expense
+   * view never comes here: its scope rewrites the postings the register
+   * listed (`reportPostings`).
    */
   private async resolveLineRestriction(
     m: EntityManager,
@@ -1459,13 +1465,31 @@ export class TransactionBulkUpdateService {
       (inFilterMode ? dto.filters?.categoryIds : undefined);
     const tagIds =
       dto.tagFilterIds ?? (inFilterMode ? dto.filters?.tagIds : undefined);
+    const search =
+      dto.searchFilter ?? (inFilterMode ? dto.filters?.search : "");
+    // The register's uncategorized arm lists a split by its lines with no
+    // category (transactions.service.ts applyCategoryFilters); a positive
+    // is:transfer term still lists it by its transfer line alone.
+    const uncategorizedLines =
+      !!categoryIds?.includes("uncategorized") &&
+      !searchSelectsTransfersOnly(search);
+    const rangeOnLines =
+      (from !== undefined || to !== undefined) &&
+      registerRangeReadsLines({ categoryIds, tagIds });
     if (
-      (from === undefined && to === undefined) ||
-      !registerRangeReadsLines({ categoryIds, tagIds }) ||
-      (Array.isArray(byCategory) && byCategory.length === 0)
+      !uncategorizedLines &&
+      (!rangeOnLines || (Array.isArray(byCategory) && byCategory.length === 0))
     ) {
       return byCategory;
     }
+    // Under the pseudo-id the real arm is the restriction's own ids, or none
+    // (an empty array, which matches no line) when the filter names no real
+    // category; otherwise NULL leaves the category unrestricted.
+    const realIds = Array.isArray(byCategory)
+      ? byCategory
+      : uncategorizedLines
+        ? []
+        : null;
     const rows: { id: string }[] = await m.query(
       `SELECT s.id
          FROM transaction_splits s
@@ -1473,15 +1497,22 @@ export class TransactionBulkUpdateService {
         WHERE t.user_id = $1
           AND s.transaction_id = ANY($2)
           AND s.kind = 'category'
-          AND ($3::uuid[] IS NULL OR s.category_id = ANY($3::uuid[]))
+          AND ($3::uuid[] IS NULL
+               OR s.category_id = ANY($3::uuid[])
+               OR ($6::boolean
+                   AND s.category_id IS NULL
+                   AND s.transfer_account_id IS NULL
+                   AND NOT EXISTS (SELECT 1 FROM investment_transactions its
+                                    WHERE its.transaction_split_id = s.id)))
           AND ($4::numeric IS NULL OR s.amount >= $4::numeric)
           AND ($5::numeric IS NULL OR s.amount <= $5::numeric)`,
       [
         userId,
         parentIds,
-        Array.isArray(byCategory) ? byCategory : null,
-        from ?? null,
-        to ?? null,
+        realIds,
+        rangeOnLines ? (from ?? null) : null,
+        rangeOnLines ? (to ?? null) : null,
+        uncategorizedLines,
       ],
     );
     return { splitIds: rows.map((row) => row.id) };
