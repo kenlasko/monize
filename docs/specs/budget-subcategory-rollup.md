@@ -151,3 +151,9 @@ periods keep what was recorded.
   month closes both finish (no 40P01) with their row in the period the close
   opened. Holding the budget row FOR UPDATE, or reading the OPEN period once,
   fails the close cases.
+- `test/integration/budget-subcategory-rollup.integration.spec.ts` (real
+  PostgreSQL, VER-001): section 4's example with Charity spent through a
+  split and Donation fees through an investment charge posting; Birthdays on
+  its own line; a stale in-memory line with the switch off still rolls up
+  (the budget's rows decide); a Transfer subcategory's legs off the
+  per-account line.

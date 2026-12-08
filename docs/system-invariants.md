@@ -12232,7 +12232,14 @@ Required tests      budget-category-rollup.util.spec.ts (the truth table of
                     docs/specs/budget-subcategory-rollup.md section 2, depth,
                     a cycle) and budget-spending.util.spec.ts (re-keyed rows,
                     a caller's subset, an incomplete descendant, a Transfer
-                    category's subtree off the per-account lines).
+                    category's subtree off the per-account lines);
+                    backend/test/integration/
+                    budget-subcategory-rollup.integration.spec.ts on
+                    PostgreSQL (a split, an investment charge posting and a
+                    row on a subcategory reach the covering line, a child's
+                    own line keeps its rows, the switch is read from the
+                    budget's rows, a Transfer subcategory leaves the
+                    per-account line).
 Status              enforced
 ```
 
