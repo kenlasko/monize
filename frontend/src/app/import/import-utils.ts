@@ -47,6 +47,8 @@ export interface BulkImportResult {
   securitiesCreated: number;
   /** Rows and split lines left without a Transfer category, every file's. */
   categoriesNotFitting?: number;
+  /** Distributions left without the non-Income category they mapped to, every file's. */
+  incomeCategoriesNotFitting?: number;
   fileResults: Array<{
     fileName: string;
     accountName: string;
@@ -58,6 +60,7 @@ export interface BulkImportResult {
     warnings?: string[];
     mergedTransfersDeleted?: number;
     categoriesNotFitting?: number;
+    incomeCategoriesNotFitting?: number;
     loanAccountsNeedingSetup?: Array<{
       accountId: string;
       accountName: string;

@@ -375,6 +375,7 @@
     "viewTransactions": "Xem Giao Dịch",
     "importMoreFiles": "Nhập Khẩu Thêm Tệp",
     "categoriesNotFitting": "{count, plural, one {# transaction was} other {# transactions were}} imported without a category: the category in the file is a Transfer category, which goes only on a transfer.",
+    "incomeCategoriesNotFitting": "{count, plural, other {# khoản cổ tức, tiền lãi hoặc lãi vốn đã được nhập mà không có danh mục thu nhập: danh mục trong tệp không phải là danh mục thu nhập ở đây. Hãy chọn một danh mục thu nhập cho từng khoản để tính vào báo cáo theo danh mục.}}",
     "bondRowsWithoutSeries": "{count, plural, other {# giao dịch mua trái phiếu đã được nhập mà không có sê-ri. Hãy chọn sê-ri trong các lô trái phiếu của chứng khoán.}}",
     "skipReasonKeptExisting": "Đã giữ giao dịch hiện có của bạn thay vào đó",
     "skipReasonPossibleDuplicate": "Trông giống một giao dịch đã có trong tài khoản",

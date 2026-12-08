@@ -530,6 +530,12 @@ export interface ImportResult {
    * named maps to a Transfer category, which goes only on a transfer. Absent when zero.
    */
   categoriesNotFitting?: number;
+  /**
+   * Dividend, interest, capital-gain and reinvestment rows imported without an
+   * income category: the category the file named maps to one that is not an
+   * Income category. Absent when zero.
+   */
+  incomeCategoriesNotFitting?: number;
   /** Quicken merged split transfers the import removed; they are counted in `imported`. Absent when zero. */
   mergedTransfersDeleted?: number;
   /** Server texts for rows the import took but not whole (e.g. a trade whose cash leg was not posted). */

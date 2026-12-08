@@ -375,6 +375,7 @@
     "viewTransactions": "Ver Transações",
     "importMoreFiles": "Importar Mais Ficheiros",
     "categoriesNotFitting": "{count, plural, one {# transaction was} other {# transactions were}} imported without a category: the category in the file is a Transfer category, which goes only on a transfer.",
+    "incomeCategoriesNotFitting": "{count, plural, one {# pagamento de dividendos, juros ou mais-valias foi importado sem categoria de rendimento: a categoria do ficheiro não é aqui uma categoria de rendimento. Escolha uma categoria de rendimento para que conte nos seus relatórios por categoria.} other {# pagamentos de dividendos, juros ou mais-valias foram importados sem categoria de rendimento: a categoria do ficheiro não é aqui uma categoria de rendimento. Escolha uma categoria de rendimento em cada um para que contem nos seus relatórios por categoria.}}",
     "bondRowsWithoutSeries": "{count, plural, one {# compra de obrigações foi importada sem série. Escolha a série nos lotes de obrigações do título.} other {# compras de obrigações foram importadas sem série. Escolha as séries nos lotes de obrigações do título.}}",
     "skipReasonKeptExisting": "manteve-se a sua transação existente",
     "skipReasonPossibleDuplicate": "parece uma transação que já está na conta",

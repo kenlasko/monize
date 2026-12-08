@@ -1798,10 +1798,15 @@ Pvoid where prohibited
   // Microsoft Money writes an investment activity's category and the account
   // its cash moved through as one field (discussion #2184, issue #2209).
   describe("parseQif - Microsoft Money Category|[Account] field", () => {
-    it("offers neither the piped category nor an account no row will use", () => {
+    it("offers the piped category a row uses, and no account no row will use", () => {
       const result = parseQif(MONEY_INVESTMENT_ACTIVITIES);
       expect(result.accountType).toBe("INVESTMENT");
-      expect(result.categories).toEqual([]);
+      // DivX's is its income category and MiscInc's its cash row's category
+      // (#2932); SellX takes none, so its category is not offered.
+      expect(result.categories).toEqual([
+        "Investment Income:Dividends",
+        "Investment Income:Interest",
+      ]);
       // DivX, MiscInc and SellX keep their cash in the investment account, so
       // listing Cash Rs or the ICICI account would only have the wizard
       // create an account nothing books to.
@@ -1818,7 +1823,7 @@ Pvoid where prohibited
         amount: 130,
         action: "DivX",
         security: "xStocks - Welspun India",
-        category: "",
+        category: "Investment Income:Dividends",
         isTransfer: false,
         transferAccount: "",
         splits: [],
@@ -1828,7 +1833,7 @@ Pvoid where prohibited
         amount: 3,
         action: "MiscInc",
         security: "Stocks - TCS",
-        category: "",
+        category: "Investment Income:Interest",
         isTransfer: false,
         transferAccount: "",
       });
@@ -1896,12 +1901,61 @@ LTaxes:TDS/Withheld|[ICICI Bank]/FY2026
 ^`;
       const result = parseQif(qif);
       const tx = result.transactions[0];
-      expect(tx.category).toBe("");
+      expect(tx.category).toBe("Taxes:TDS");
       expect(tx.isTransfer).toBe(false);
       expect(tx.tagNames).toEqual(["Withheld", "FY2026"]);
-      expect(result.categories).toEqual([]);
+      expect(result.categories).toEqual(["Taxes:TDS"]);
       expect(result.transferAccounts).toEqual([]);
     });
+
+    it.each([
+      "Div",
+      "DivX",
+      "IntIncX",
+      "CGLongX",
+      "CGShortX",
+      "CGMidX",
+      "ReinvDiv",
+      "ReinvInt",
+      "ReinvLg",
+      "ReinvSh",
+      "MiscIncX",
+      "MiscExpX",
+      "MargIntX",
+    ])(
+      "keeps the piped category of a %s row, which the import uses",
+      (action) => {
+        // The L line precedes N, as Money writes it (#2932).
+        const qif = `!Type:Invst
+D01/15/2026
+T50.00
+LInvestment Income:Dividends|[ICICI Bank]
+N${action}
+^`;
+        const result = parseQif(qif);
+        expect(result.transactions[0]).toMatchObject({
+          category: "Investment Income:Dividends",
+          isTransfer: false,
+          transferAccount: "",
+        });
+        expect(result.categories).toEqual(["Investment Income:Dividends"]);
+        expect(result.transferAccounts).toEqual([]);
+      },
+    );
+
+    it.each(["BuyX", "SellX", "RtrnCapX", "ShrsIn", "StkSplit", ""])(
+      "drops the piped category of a %s row, which takes none",
+      (action) => {
+        const qif = `!Type:Invst
+D01/15/2026
+T50.00
+LInvestment Income:Dividends|[ICICI Bank]
+${action ? `N${action}\n` : ""}^`;
+        const result = parseQif(qif);
+        expect(result.transactions[0].category).toBe("");
+        expect(result.categories).toEqual([]);
+      },
+    );
 
     it("does not carry a piped account into the next record", () => {
       const qif = `!Type:Invst
@@ -2449,7 +2503,10 @@ T-50.00
       const qif = `!Account\nNShares\nTInvst\n^\n${MONEY_INVESTMENT_ACTIVITIES}\nD01/11/2010\nT500.00\nLTransfers:Out|[ICICI Bank]\nNXOut\n^\n!Account\nNICICI Bank\nTBank\n^\n!Type:Bank\nD01/11/2010\nT-12.00\nLFood|[Checking]\n^\n`;
       const result = parseQifFull(qif);
       const [shares, bank] = result.accountBlocks;
-      expect(shares.categories).toEqual([]);
+      expect(shares.categories).toEqual([
+        "Investment Income:Dividends",
+        "Investment Income:Interest",
+      ]);
       expect(shares.transferAccounts).toEqual(["ICICI Bank"]);
       expect(
         shares.transactions.map((tx: QifTransaction) => [
@@ -2460,8 +2517,8 @@ T-50.00
           tx.transferAccount,
         ]),
       ).toEqual([
-        ["1994-11-02", "DivX", "", false, ""],
-        ["2005-03-03", "MiscInc", "", false, ""],
+        ["1994-11-02", "DivX", "Investment Income:Dividends", false, ""],
+        ["2005-03-03", "MiscInc", "Investment Income:Interest", false, ""],
         ["2010-10-21", "SellX", "", false, ""],
         ["2010-11-01", "XOut", "", true, "ICICI Bank"],
       ]);

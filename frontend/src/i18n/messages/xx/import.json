@@ -375,6 +375,7 @@
     "viewTransactions": "[XX-View Transactions-XX]",
     "importMoreFiles": "[XX-Import More Files-XX]",
     "categoriesNotFitting": "[XX-{count, plural, one {# transaction or split line was} other {# transactions or split lines were}} imported without a category: the file's category is a Transfer category here, which goes only on a transfer.-XX]",
+    "incomeCategoriesNotFitting": "[XX-{count, plural, one {# dividend, interest or capital gain payment was imported without an income category: the file's category is not an Income category here. Choose an Income category on it to count it in your category reports.} other {# dividend, interest or capital gain payments were imported without an income category: the file's category is not an Income category here. Choose an Income category on each to count them in your category reports.}}-XX]",
     "bondRowsWithoutSeries": "[XX-{count, plural, one {# bond purchase was imported without a series. Choose its series in the security's bond lots.} other {# bond purchases were imported without a series. Choose their series in the security's bond lots.}}-XX]",
     "skipReasonKeptExisting": "[XX-Kept your existing transaction instead-XX]",
     "skipReasonPossibleDuplicate": "[XX-Looks like a transaction already in the account-XX]",

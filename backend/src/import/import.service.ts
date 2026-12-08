@@ -10,7 +10,7 @@ import {
 import { markSuperseded } from "../common/db/delete-audit";
 import { DataSource, EntityManager, In, IsNull } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
-import { lockHoldingScope } from "../common/db/locks";
+import { lockCategoryOwnerShared, lockHoldingScope } from "../common/db/locks";
 import {
   Account,
   AccountType,
@@ -393,8 +393,12 @@ export class ImportService {
     // bad row roll back without discarding the rest of the file.
     try {
       await withScopedDb(this.dataSource, async (manager) => {
-        // First lock of the transaction: advisory before row locks.
+        // First locks of the transaction: advisory before row locks, the
+        // holdings scope before the category owner's
+        // (`docs/specs/investment-charges.md` section 7.5). The shared
+        // category lock holds a type change off every category the rows take.
         await this.lockImportedHoldingScopes(manager, userId);
+        await lockCategoryOwnerShared(manager, userId);
 
         // The user's import-trigger rules, once for the whole file (design 6.3).
         const importRules = await this.rulesApplier.loadRulesFor(
@@ -1625,8 +1629,12 @@ export class ImportService {
     // back without discarding the rest of the file.
     try {
       await withScopedDb(this.dataSource, async (manager) => {
-        // First lock of the transaction: advisory before row locks.
+        // First locks of the transaction: advisory before row locks, the
+        // holdings scope before the category owner's
+        // (`docs/specs/investment-charges.md` section 7.5). The shared
+        // category lock holds a type change off every category the rows take.
         await this.lockImportedHoldingScopes(manager, userId);
+        await lockCategoryOwnerShared(manager, userId);
 
         const ctx: ImportContext = {
           manager,

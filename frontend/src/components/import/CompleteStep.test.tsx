@@ -625,6 +625,40 @@ describe('CompleteStep', () => {
     expect(screen.getByText(/4 transactions or split lines were imported without a category/)).toBeInTheDocument();
   });
 
+  it('says how many distributions were imported without the non-Income category they mapped to, and nothing when none were', () => {
+    const { unmount } = render(<CompleteStep {...defaultProps} />);
+    expect(screen.queryByText(/without an income category/)).not.toBeInTheDocument();
+    unmount();
+    render(
+      <CompleteStep
+        {...defaultProps}
+        importResult={{ ...defaultProps.importResult!, incomeCategoriesNotFitting: 1 }}
+      />,
+    );
+    expect(
+      screen.getByText(/1 dividend, interest or capital gain payment was imported without an income category.*Choose an Income category on it/),
+    ).toBeInTheDocument();
+  });
+
+  it('totals the distributions left without an income category across the files of a bulk import', () => {
+    render(
+      <CompleteStep
+        {...defaultProps}
+        importResult={null}
+        isBulkImport
+        bulkImportResult={{
+          totalImported: 5, totalSkipped: 0, totalErrors: 0,
+          categoriesCreated: 0, accountsCreated: 0, payeesCreated: 0, securitiesCreated: 0,
+          incomeCategoriesNotFitting: 6,
+          fileResults: [],
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(/6 dividend, interest or capital gain payments were imported without an income category/),
+    ).toBeInTheDocument();
+  });
+
   it('shows how many bond purchases were imported without a series', () => {
     render(
       <CompleteStep
