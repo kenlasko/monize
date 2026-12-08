@@ -1524,7 +1524,8 @@ export class TransactionAnalyticsService {
    * total correctly; brokerage side-transactions are excluded by the shared
    * base query, and a transfer counts on each tagged side, a split's transfer
    * line under its parent's tags. Attribution is transaction-level -- split-level tags
-   * are not considered here. Rows are per-currency (like `getGroupedTotals`) so
+   * are not considered here -- and a row counts once under each distinct value,
+   * however many of its tags give that value. Rows are per-currency (like `getGroupedTotals`) so
    * the caller converts to a single display currency.
    */
   async getTransactionBreakdownByTagKey(
@@ -1575,6 +1576,19 @@ export class TransactionAnalyticsService {
           },
         )
         .andWhere(`${valueExpr} <> ''`)
+        // One join row per value, not per tag: a row tagged `scope:home` and
+        // `Scope: home` gives one value, and the inner join would otherwise
+        // add the row to it twice (INV-REPORT-006). The tag with the lowest
+        // id stands for its value.
+        .andWhere(
+          `NOT EXISTS (SELECT 1 FROM transaction_tags brk_tt2
+             JOIN tags brk_tg2 ON brk_tg2.id = brk_tt2.tag_id
+            WHERE brk_tt2.transaction_id = transaction.id
+              AND (brk_tg2.id < brkTag.id)
+              AND POSITION(':' IN brk_tg2.name) > 1
+              AND LOWER(TRIM(SPLIT_PART(brk_tg2.name, ':', 1))) = LOWER(:brkKey)
+              AND TRIM(SUBSTRING(brk_tg2.name FROM POSITION(':' IN brk_tg2.name) + 1)) = ${valueExpr})`,
+        )
         .select(valueExpr, "value")
         .addSelect("transaction.currencyCode", "currencyCode")
         .addSelect(`SUM(ABS(${amountExpr}))`, "total")

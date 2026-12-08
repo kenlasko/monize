@@ -244,4 +244,61 @@ describe("a tag filter sums a line once (integration)", () => {
     // Groceries (60) once plus the transfer line (100), not 60 twice.
     expect(rows[0].total).toBe(160);
   });
+
+  // INV-REPORT-006: two tags giving one value attribute a row to it once;
+  // two tags giving two values attribute it to each.
+  describe("tag-key breakdown over a row's several tags", () => {
+    const breakdown = () =>
+      asUser(() =>
+        analytics.getTransactionBreakdownByTagKey(userId, "trip", {
+          startDate: START,
+          endDate: END,
+        }),
+      );
+
+    it("counts a row once under a value two of its tags give", async () => {
+      const row = await insertRow({ amount: -40 });
+      await link(
+        "transaction_tags",
+        "transaction_id",
+        row.id,
+        await makeTag("trip:rome"),
+      );
+      await link(
+        "transaction_tags",
+        "transaction_id",
+        row.id,
+        await makeTag("Trip: rome"),
+      );
+
+      const rows = await breakdown();
+      expect(rows.map((r) => [r.name, r.total, r.count])).toEqual([
+        ["rome", 40, 1],
+      ]);
+    });
+
+    it("counts a row under each of two distinct values", async () => {
+      const row = await insertRow({ amount: -40 });
+      const other = await insertRow({ amount: -15 });
+      await link(
+        "transaction_tags",
+        "transaction_id",
+        row.id,
+        await makeTag("trip:rome"),
+      );
+      const paris = await makeTag("trip:paris");
+      await link("transaction_tags", "transaction_id", row.id, paris);
+      await link("transaction_tags", "transaction_id", other.id, paris);
+
+      const rows = await breakdown();
+      expect(
+        rows
+          .map((r) => [r.name, r.total, r.count])
+          .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+      ).toEqual([
+        ["paris", 55, 2],
+        ["rome", 40, 1],
+      ]);
+    });
+  });
 });
