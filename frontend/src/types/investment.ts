@@ -150,6 +150,8 @@ export interface SectorWeightingResult extends WeightingCompleteness {
   totalDirectValue: number;
   totalEtfValue: number;
   unclassifiedValue: number;
+  /** `unclassifiedValue`'s share, divided on the server from the unrounded sums. */
+  unclassifiedPercentage?: number;
 }
 
 export interface CountryWeightingItem {
@@ -167,6 +169,8 @@ export interface CountryWeightingResult extends WeightingCompleteness {
   totalDirectValue: number;
   totalEtfValue: number;
   unclassifiedValue: number;
+  /** `unclassifiedValue`'s share, divided on the server from the unrounded sums. */
+  unclassifiedPercentage?: number;
 }
 
 export interface AssetClassWeightingItem {
@@ -192,6 +196,8 @@ export interface AssetClassWeightingResult extends WeightingCompleteness {
    * the "Other" slice.
    */
   unclassifiedValue: number;
+  /** `unclassifiedValue`'s share, divided on the server from the unrounded sums. */
+  unclassifiedPercentage?: number;
 }
 
 export interface Holding {

@@ -124,6 +124,7 @@ export function SecurityTypeAllocationWidget({
         })),
         totalPortfolioValue: assetClasses.totalPortfolioValue,
         unclassifiedValue: assetClasses.unclassifiedValue,
+        unclassifiedPercentage: assetClasses.unclassifiedPercentage,
       },
       t('securityTypeAllocation.otherAssetClasses'),
     ).map((slice, index) => ({
