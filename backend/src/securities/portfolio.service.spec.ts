@@ -498,7 +498,7 @@ describe("PortfolioService", () => {
       gainCost: exactOf(0.5),
     });
     const acct = (accountId: string, currencyCode = "USD") =>
-      ({ accountId, currencyCode }) as never;
+      ({ accountId, currencyCode, valuationComplete: true }) as never;
     const totals = (accounts: never[]) =>
       (service as any).accountCurrencyTotals(
         accounts,
@@ -511,15 +511,16 @@ describe("PortfolioService", () => {
     it("folds every account in the shared currency and reads each figure once", async () => {
       expect(await totals([acct("a"), acct("b")])).toEqual({
         currencyCode: "USD",
-        cashValue: 0.01,
-        holdingsValue: 2,
-        costBasis: 1,
-        netInvested: 1,
-        portfolioValue: 2.01,
-        gainLoss: 1,
+        valuationComplete: true,
+        knownCashValue: 0.01,
+        knownHoldingsValue: 2,
+        knownCostBasis: 1,
+        knownNetInvested: 1,
+        knownPortfolioValue: 2.01,
+        knownGainLoss: 1,
         gainCostBasis: 1,
-        gainLossPercent: expect.closeTo((1.00498 / 1) * 100, 8),
-        gainOverNetInvested: 1.01,
+        knownGainLossPercent: expect.closeTo((1.00498 / 1) * 100, 8),
+        knownGainOverNetInvested: 1.01,
       });
     });
 
@@ -2559,8 +2560,8 @@ describe("PortfolioService", () => {
             gainCostBasis: 1500.1234,
             unpricedCostBasis: 0,
             netInvested: 1500,
-            totalValue: 2050.69,
-            totalCostBasisWithCash: 1750.25,
+            valueWithCash: 2050.69,
+            costBasisWithCash: 1750.25,
             // The real producer always sets these; a fixture without them is a row
             // the service could not have built.
             fxComplete: true,

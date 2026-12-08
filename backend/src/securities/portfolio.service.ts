@@ -218,12 +218,13 @@ export interface AccountHoldings {
   /**
    * `cashBalance` plus `totalMarketValue`, the single rounding of their exact
    * sum at the account currency's places (INV-REPORT-005): the account's value
-   * the Investments page shows, never the two readings added on the client. A
-   * subtotal whenever `valuationComplete` is false.
+   * the Investments page shows, never the two readings added on the client.
+   * Like `totalMarketValue`, the known part whenever `valuationComplete` is
+   * false.
    */
-  totalValue: number;
+  valueWithCash: number;
   /** `cashBalance` plus `totalCostBasis`, read once the same way. */
-  totalCostBasisWithCash: number;
+  costBasisWithCash: number;
   /**
    * Completeness of *this account's* totals, which is a different question from
    * the summary's.
@@ -394,22 +395,28 @@ export interface PortfolioSummary {
   allocation: AllocationItem[]; // Include allocation to avoid duplicate API call
 }
 
-/** The summary's figures in the accounts' own shared currency. */
+/**
+ * The summary's figures in the accounts' own shared currency. Each `known*`
+ * figure is the part that was priced and converted; it is the whole figure
+ * only while `valuationComplete` is true (a subtotal is not a total).
+ */
 export interface AccountCurrencyTotals {
   currencyCode: string;
-  cashValue: number;
-  holdingsValue: number;
-  costBasis: number;
-  netInvested: number;
+  /** Every account's own valuation was complete. */
+  valuationComplete: boolean;
+  knownCashValue: number;
+  knownHoldingsValue: number;
+  knownCostBasis: number;
+  knownNetInvested: number;
   /** Cash plus holdings, read once. */
-  portfolioValue: number;
+  knownPortfolioValue: number;
   /** Value less cost over the holdings with a value, read once. */
-  gainLoss: number;
+  knownGainLoss: number;
   gainCostBasis: number;
   /** Over `gainCostBasis`, from the unrounded figures; 0 when that is 0. */
-  gainLossPercent: number;
-  /** `portfolioValue` less `netInvested`, read once. */
-  gainOverNetInvested: number;
+  knownGainLossPercent: number;
+  /** `knownPortfolioValue` less `knownNetInvested`, read once. */
+  knownGainOverNetInvested: number;
 }
 
 /**
@@ -1548,22 +1555,24 @@ export class PortfolioService {
     const places = await reportPlacesOf(this.dataSource, currencyCode);
     return {
       currencyCode,
-      cashValue: cash.knownSubtotalAt(places),
-      holdingsValue: holdings.knownSubtotalAt(places),
-      costBasis: fold("costBasis").knownSubtotalAt(places),
-      netInvested: netInvested.knownSubtotalAt(places),
-      portfolioValue: portfolio.knownSubtotalAt(places),
-      gainLoss: FxAggregate.difference(gainValue, gainCost).knownSubtotalAt(
-        places,
-      ),
+      valuationComplete: accounts.every((a) => a.valuationComplete),
+      knownCashValue: cash.knownSubtotalAt(places),
+      knownHoldingsValue: holdings.knownSubtotalAt(places),
+      knownCostBasis: fold("costBasis").knownSubtotalAt(places),
+      knownNetInvested: netInvested.knownSubtotalAt(places),
+      knownPortfolioValue: portfolio.knownSubtotalAt(places),
+      knownGainLoss: FxAggregate.difference(
+        gainValue,
+        gainCost,
+      ).knownSubtotalAt(places),
       gainCostBasis: gainCost.knownSubtotalAt(places),
-      gainLossPercent:
+      knownGainLossPercent:
         gainCost.sign > 0
           ? (FxAggregate.difference(gainValue, gainCost).unroundedSubtotal /
               gainCost.unroundedSubtotal) *
             100
           : 0,
-      gainOverNetInvested: FxAggregate.difference(
+      knownGainOverNetInvested: FxAggregate.difference(
         portfolio,
         netInvested,
       ).knownSubtotalAt(places),
@@ -2606,20 +2615,18 @@ export class PortfolioService {
       const closeDay = loaded.sessionCloses.get(ts);
       if (closeDay !== undefined && loaded.ledgerDays) {
         const { daily, positions, reading } = loaded.ledgerDays[closeDay];
-        const bands: FxAggregate[] = [];
+        // The day's cash alone: its value less its securities, as aggregates.
+        // A security with no band of its own is dropped, never read as cash.
+        cash[ti] = FxAggregate.difference(
+          reading.value,
+          reading.securitiesValue,
+        );
         for (const [id, value] of positions.closeValues) {
           if (value === null || !secValues.has(id)) continue;
           const band = new FxAggregate();
           band.addConverted(value);
           secValues.get(id)![ti] = band;
-          bands.push(band);
         }
-        // The day's value less its bands, so the point's total is the daily
-        // series' own reading (INV-INTRADAY-001).
-        cash[ti] = FxAggregate.difference(
-          reading.value,
-          FxAggregate.sum(bands),
-        );
         barFlags.push({
           fxComplete: daily.fxComplete,
           pricesComplete: daily.pricesComplete,

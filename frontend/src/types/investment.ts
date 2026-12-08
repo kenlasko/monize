@@ -299,11 +299,13 @@ export interface AccountHoldings {
   netInvested: number;
   /**
    * `cashBalance` plus `totalMarketValue`, read once on the server from their
-   * exact sum (INV-REPORT-005); absent from an older backend mid-deploy.
+   * exact sum (INV-REPORT-005); like `totalMarketValue`, the known part while
+   * `valuationComplete` is false. Absent from an older backend mid-deploy:
+   * read it through `accountValueWithCash`.
    */
-  totalValue?: number;
+  valueWithCash?: number;
   /** `cashBalance` plus `totalCostBasis`, read once the same way. */
-  totalCostBasisWithCash?: number;
+  costBasisWithCash?: number;
   /**
    * Whether every component of *this account's* totals is known. The totals above
    * are in the account's own currency, which is a different conversion from the
@@ -373,25 +375,30 @@ export interface ReturnDiagnostics {
 }
 
 /**
+ * The summary's figures in the accounts' own shared currency. Each `known*`
+ * figure is the part that was priced and converted, the whole figure only
+ * while `valuationComplete` is true.
+ */
+export interface AccountCurrencyTotals {
+  currencyCode: string;
+  valuationComplete: boolean;
+  knownCashValue: number;
+  knownHoldingsValue: number;
+  knownCostBasis: number;
+  knownNetInvested: number;
+  knownPortfolioValue: number;
+  knownGainLoss: number;
+  gainCostBasis: number;
+  knownGainLossPercent: number;
+  knownGainOverNetInvested: number;
+}
+
+/**
  * Each `total*` is `null` unless every component of it is known; the sum of
  * what is known is the `known*Subtotal` beside it. The subtotals are optional:
  * an older backend mid-deploy sends neither them nor a null total, and absent
  * is no information. Read a figure with `totalOrSubtotal` and label it partial.
  */
-/** The summary's figures in the accounts' own shared currency. */
-export interface AccountCurrencyTotals {
-  currencyCode: string;
-  cashValue: number;
-  holdingsValue: number;
-  costBasis: number;
-  netInvested: number;
-  portfolioValue: number;
-  gainLoss: number;
-  gainCostBasis: number;
-  gainLossPercent: number;
-  gainOverNetInvested: number;
-}
-
 export interface PortfolioSummary {
   totalCashValue: number | null;
   knownCashValueSubtotal?: number;

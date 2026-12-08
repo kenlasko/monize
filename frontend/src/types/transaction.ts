@@ -660,6 +660,9 @@ export interface BulkUpdateData {
    * transfer line, so none of its category lines is recategorized.
    */
   searchFilter?: string;
+  /** The amount range active in the UI; like `searchFilter`, it selects nothing. */
+  amountFilterFrom?: number;
+  amountFilterTo?: number;
 }
 
 export interface BulkUpdateResult {

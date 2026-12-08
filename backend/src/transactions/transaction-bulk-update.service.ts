@@ -643,7 +643,7 @@ export class TransactionBulkUpdateService {
                 row.splitId ? [row.splitId] : [],
               ),
             }
-          : await this.resolveCategoryRestriction(m, userId, dto);
+          : await this.resolveLineRestriction(m, userId, dto, splitParentIds);
         changedLines = await this.splitService.bulkRecategorizeCategorySplits(
           userId,
           splitParentIds,
@@ -1430,6 +1430,59 @@ export class TransactionBulkUpdateService {
     // its transfer line alone (the bulk uncategorized arm takes no split).
     if (realIds === undefined && categoryIds.includes("transfer")) return [];
     return realIds;
+  }
+
+  /**
+   * The split lines a recategorization may rewrite: the category restriction
+   * (`resolveCategoryRestriction`), narrowed to the lines inside the active
+   * amount range wherever the register draws a split by its lines
+   * (`registerRangeReadsLines`): there it shows only the in-range lines, and a
+   * line it hid is never rewritten (docs/specs/split-bulk-update.md I2,
+   * INV-REPORT-006).
+   */
+  private async resolveLineRestriction(
+    m: EntityManager,
+    userId: string,
+    dto: BulkUpdateDto,
+    parentIds: string[],
+  ): Promise<string[] | { splitIds: string[] } | undefined> {
+    const byCategory = await this.resolveCategoryRestriction(m, userId, dto);
+    const inFilterMode = dto.mode === "filter";
+    const from =
+      dto.amountFilterFrom ??
+      (inFilterMode ? dto.filters?.amountFrom : undefined);
+    const to =
+      dto.amountFilterTo ?? (inFilterMode ? dto.filters?.amountTo : undefined);
+    const categoryIds =
+      dto.categoryFilterIds ??
+      (inFilterMode ? dto.filters?.categoryIds : undefined);
+    const tagIds = inFilterMode ? dto.filters?.tagIds : undefined;
+    if (
+      (from === undefined && to === undefined) ||
+      !registerRangeReadsLines({ categoryIds, tagIds }) ||
+      (Array.isArray(byCategory) && byCategory.length === 0)
+    ) {
+      return byCategory;
+    }
+    const rows: { id: string }[] = await m.query(
+      `SELECT s.id
+         FROM transaction_splits s
+         JOIN transactions t ON t.id = s.transaction_id
+        WHERE t.user_id = $1
+          AND s.transaction_id = ANY($2)
+          AND s.kind = 'category'
+          AND ($3::uuid[] IS NULL OR s.category_id = ANY($3::uuid[]))
+          AND ($4::numeric IS NULL OR s.amount >= $4::numeric)
+          AND ($5::numeric IS NULL OR s.amount <= $5::numeric)`,
+      [
+        userId,
+        parentIds,
+        Array.isArray(byCategory) ? byCategory : null,
+        from ?? null,
+        to ?? null,
+      ],
+    );
+    return { splitIds: rows.map((row) => row.id) };
   }
 
   /**

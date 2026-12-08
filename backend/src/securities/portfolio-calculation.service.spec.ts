@@ -3802,8 +3802,8 @@ describe("PortfolioCalculationService.buildHoldingsByAccount", () => {
     );
 
     expect(result.totalMarketValue).toBe(1);
-    expect(result.totalValue).toBe(1);
-    expect(result.totalCostBasisWithCash).toBe(1);
+    expect(result.valueWithCash).toBe(1);
+    expect(result.costBasisWithCash).toBe(1);
     expect(exact.get("solo-1")!.cash.unroundedSubtotal).toBe(0.0025);
     expect(exact.get("solo-1")!.marketValue.unroundedSubtotal).toBe(1.00249);
   });

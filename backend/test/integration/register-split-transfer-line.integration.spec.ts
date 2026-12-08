@@ -227,6 +227,66 @@ describe("a split's transfer line in the register and its bulk commands (integra
   });
 
   describe("amount range", () => {
+    // Under a category filter the register draws a split by its in-range
+    // lines, so a recategorization rewrites those and no line it hid
+    // (split-bulk-update.md I2): of a split's two Groceries lines, -30 and
+    // -70, a range up to -50 shows and rewrites only the -70.
+    it("recategorizes only the in-range lines the register shows", async () => {
+      const twoLines = await asUser(() =>
+        service.create(userId, {
+          accountId: chequing,
+          transactionDate: "2026-11-04",
+          amount: -100,
+          currencyCode: "EUR",
+          isSplit: true,
+          splits: [
+            { categoryId: groceries, amount: -30 },
+            { categoryId: groceries, amount: -70 },
+          ],
+        }),
+      );
+      const shownLines = async (mode: "filter" | "ids") => {
+        await asUser(() =>
+          service.bulkUpdate(userId, {
+            ...(mode === "filter"
+              ? {
+                  mode,
+                  filters: {
+                    accountIds: [chequing],
+                    categoryIds: [groceries],
+                    amountTo: -50,
+                  },
+                }
+              : {
+                  mode,
+                  transactionIds: [twoLines.id],
+                  categoryFilterIds: [groceries],
+                  amountFilterTo: -50,
+                }),
+            categoryId: dining,
+          }),
+        );
+        const lines = await db.getRepository(TransactionSplit).find({
+          where: { transactionId: twoLines.id },
+          order: { amount: "ASC" },
+        });
+        return lines.map((line) => [Number(line.amount), line.categoryId]);
+      };
+
+      expect(await shownLines("ids")).toEqual([
+        [-70, dining],
+        [-30, groceries],
+      ]);
+      await db.query(
+        "UPDATE transaction_splits SET category_id = $1 WHERE transaction_id = $2",
+        [groceries, twoLines.id],
+      );
+      expect(await shownLines("filter")).toEqual([
+        [-70, dining],
+        [-30, groceries],
+      ]);
+    });
+
     it("reads the shown category line, not the parent, under a category filter", async () => {
       const lineInRange = await listing({
         categoryIds: [groceries],

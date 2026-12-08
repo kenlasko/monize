@@ -1,4 +1,4 @@
-import type { AssetAllocation, PortfolioSummary } from '@/types/investment';
+import type { AccountHoldings, AssetAllocation, PortfolioSummary } from '@/types/investment';
 import { moneyDecimalsForCurrency, sumMoney } from '@/lib/format';
 import { isComplete, type ConvertedTotal } from '@/lib/currency-total';
 import {
@@ -192,6 +192,21 @@ export function summaryAllocation(summary: PortfolioSummary): AssetAllocation {
 }
 
 /**
+ * An account's value with its cash: the server's one rounding of the two
+ * (`valueWithCash`, INV-REPORT-005), or, from an older backend, its two
+ * readings added exactly at the account currency's money precision. Every
+ * surface showing an account's value reads it here.
+ */
+export function accountValueWithCash(
+  account: Pick<AccountHoldings, 'valueWithCash' | 'cashBalance' | 'totalMarketValue' | 'currencyCode'>,
+): number {
+  return (
+    account.valueWithCash ??
+    sumMoney([account.cashBalance, account.totalMarketValue], moneyDecimalsForCurrency(account.currencyCode))
+  );
+}
+
+/**
  * The Total Portfolio Value the Portfolio Summary card leads with, worked out
  * once so every surface that repeats it (the desktop's pinned accounts bar)
  * shows the same figure under the same completeness.
@@ -214,11 +229,8 @@ export function portfolioHeadline(
     return {
       value:
         own && own.currencyCode === foreignCurrency
-          ? own.portfolioValue
-          : sumMoney(
-              accounts.flatMap((a) => [a.cashBalance, a.totalMarketValue]),
-              moneyDecimalsForCurrency(foreignCurrency),
-            ),
+          ? own.knownPortfolioValue
+          : sumMoney(accounts.map(accountValueWithCash), moneyDecimalsForCurrency(foreignCurrency)),
       currencyCode: foreignCurrency,
       completeness: {
         valuationComplete: accounts.every((a) => a.valuationComplete !== false),

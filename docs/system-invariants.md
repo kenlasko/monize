@@ -4160,12 +4160,15 @@ Enforcement         FxAggregate.merge / mergeNegated fold a part exactly;
                     aggregates, which the dashboard's month change reads.
                     The portfolio summary reads an account's totals once at
                     its currency's places and sends what the client added:
-                    each account's totalValue and totalCostBasisWithCash,
+                    each account's valueWithCash and costBasisWithCash,
                     and accountCurrencyTotals, the accounts folded in their
-                    shared currency (accountCurrencyTotals in
+                    shared currency as known* figures beside its
+                    valuationComplete (accountCurrencyTotals in
                     portfolio.service.ts), which the Investments page, the
-                    Portfolio Summary card's foreign view and its headline
-                    read; a holding's own value, cost and gain leave
+                    Portfolio Value report, the asset allocation chart, the
+                    Investment Performance report, the Portfolio Summary
+                    card's foreign view and its headline read
+                    (accountValueWithCash, frontend/src/lib/portfolio-headline.ts); a holding's own value, cost and gain leave
                     unrounded, the exact components a page total folds. The
                     Portfolio Value report's intraday bars are aggregates of
                     their unrounded contributions read once at the display
@@ -4307,7 +4310,10 @@ Enforcement         The Cash Flow Sankey (wholeTransferLegsQuery /
                     income/expense filter the amount range compares each
                     line's own amount in the listing, its balance subquery and
                     sum, the export rows and the select-all
-                    (registerRangeReadsLines). The tag-key breakdown
+                    (registerRangeReadsLines), and a recategorization there
+                    rewrites only the in-range lines the register showed
+                    (resolveLineRestriction; the client sends the range as
+                    amountFilterFrom / amountFilterTo). The tag-key breakdown
                     (getTransactionBreakdownByTagKey) joins one tag per
                     distinct value. externalFlowSubtotalsSql reads a split at
                     line grain and drops a transfer line into the boundary as

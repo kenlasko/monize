@@ -22,7 +22,7 @@ import { gainLossColor, moneyDecimalsForCurrency, roundMoney } from '@/lib/forma
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { isPortfolioPartial, partialTotalFor, totalOrSubtotal } from '@/lib/net-worth-completeness';
 import { isComplete } from '@/lib/currency-total';
-import { portfolioHeadline, summaryFigure, type SummaryFigure } from '@/lib/portfolio-headline';
+import { accountValueWithCash, portfolioHeadline, summaryFigure, type SummaryFigure } from '@/lib/portfolio-headline';
 import { PortfolioHeadline } from './variants/PortfolioHeadline';
 
 interface PortfolioSummaryCardProps {
@@ -71,14 +71,14 @@ export function PortfolioSummaryCard({
       const own = summary.accountCurrencyTotals;
       if (own && own.currencyCode === foreignCurrency) {
         return {
-          cash: own.cashValue,
-          holdings: own.holdingsValue,
-          costBasis: own.costBasis,
-          netInvested: own.netInvested,
-          portfolio: own.portfolioValue,
-          gainLoss: own.gainLoss,
-          gainLossPercent: own.gainLossPercent,
-          gainOverNetInvested: own.gainOverNetInvested,
+          cash: own.knownCashValue,
+          holdings: own.knownHoldingsValue,
+          costBasis: own.knownCostBasis,
+          netInvested: own.knownNetInvested,
+          portfolio: own.knownPortfolioValue,
+          gainLoss: own.knownGainLoss,
+          gainLossPercent: own.knownGainLossPercent,
+          gainOverNetInvested: own.knownGainOverNetInvested,
         };
       }
       // An older backend: the accounts' readings added here.
@@ -137,7 +137,7 @@ export function PortfolioSummaryCard({
     for (const acct of summary.holdingsByAccount) {
       const rate = getRate(acct.currencyCode, defaultCurrency);
       if (rate === null) return null;
-      total += (acct.cashBalance + acct.totalMarketValue) * rate;
+      total += accountValueWithCash(acct) * rate;
     }
     return total;
   }, [summary, getRate, defaultCurrency, foreignCurrency]);

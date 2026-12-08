@@ -260,7 +260,12 @@ export function InvestmentPerformanceReport() {
         totalCostBasis += acct.totalCostBasis;
         unpricedHoldingsCount += acct.unpricedHoldingsCount ?? 0;
       }
-      const totalPortfolioValue = totalMarketValue + totalCashBalance;
+      // The server's one rounding of the accounts' exact sums where it sent
+      // one; an older backend's readings are added here (INV-REPORT-005).
+      const own = portfolio.accountCurrencyTotals;
+      const sharedCurrency = own && portfolio.holdingsByAccount.every((a) => a.currencyCode === own.currencyCode);
+      const totalPortfolioValue = sharedCurrency ? own.knownPortfolioValue : totalMarketValue + totalCashBalance;
+      if (sharedCurrency) totalCostBasis = own.knownCostBasis;
       // Completeness from the SAME accounts that supplied the figures: their
       // totals are in the account's own currency, a different conversion from
       // the summary's.

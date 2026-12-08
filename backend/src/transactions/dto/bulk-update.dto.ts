@@ -288,6 +288,28 @@ export class BulkUpdateDto extends BulkSelectionDto {
   @IsString()
   @MaxLength(200)
   searchFilter?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Amount range active in the UI when the bulk update was issued, in " +
+      "either selection mode. It selects nothing: under a category or tag " +
+      "filter the register shows a split's in-range lines only, and only " +
+      "those are recategorized.",
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(-999999999999)
+  @Max(999999999999)
+  amountFilterFrom?: number;
+
+  @ApiPropertyOptional({
+    description: "Upper bound of amountFilterFrom's range.",
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(-999999999999)
+  @Max(999999999999)
+  amountFilterTo?: number;
 }
 
 export class BulkDeleteDto extends BulkSelectionDto {}

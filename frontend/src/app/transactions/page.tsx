@@ -1532,9 +1532,15 @@ function TransactionsContent() {
     const searchFilter = bulkUpdateFilters.search?.trim()
       ? { searchFilter: bulkUpdateFilters.search }
       : {};
+    // And the amount range: under a category or tag filter the register
+    // shows only a split's in-range lines, and only those are recategorized.
+    const amountFilter = {
+      ...(bulkUpdateFilters.amountFrom !== undefined ? { amountFilterFrom: bulkUpdateFilters.amountFrom } : {}),
+      ...(bulkUpdateFilters.amountTo !== undefined ? { amountFilterTo: bulkUpdateFilters.amountTo } : {}),
+    };
     const scope = reportCategoryScope
       ? { reportCategoryScope, filters: bulkUpdateFilters }
-      : { ...categoryFilterIds, ...searchFilter };
+      : { ...categoryFilterIds, ...searchFilter, ...amountFilter };
     const data = { ...payload, ...scope, ...updateFields };
     if (reportCategoryScope && Object.keys(updateFields).some(key => key !== 'categoryId')) {
       setShowBulkUpdate(false);

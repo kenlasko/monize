@@ -2821,7 +2821,7 @@ export class PortfolioCalculationService {
     // Each account's figures are read once at its own currency's display
     // places (INV-REPORT-005). What the client used to add -- the account's
     // value with its cash, its cost with its cash -- is sent as figures of
-    // its own (`totalValue`, `totalCostBasisWithCash`), each the single
+    // its own (`valueWithCash`, `costBasisWithCash`), each the single
     // rounding of its exact parts, and the summary folds several accounts of
     // one currency from `exact` (`accountCurrencyTotals`).
     const placesByCurrency = await reportPlacesOfCodes(
@@ -2842,11 +2842,11 @@ export class PortfolioCalculationService {
       const netInvested = exactOf(netInvestedParts(cashBalance, flows));
       exact?.set(accountId, { cash, netInvested, ...totals.aggregates });
       return {
-        totalValue: FxAggregate.sum([
+        valueWithCash: FxAggregate.sum([
           cash,
           totals.aggregates.marketValue,
         ]).knownSubtotalAt(places),
-        totalCostBasisWithCash: FxAggregate.sum([
+        costBasisWithCash: FxAggregate.sum([
           cash,
           totals.aggregates.costBasis,
         ]).knownSubtotalAt(places),

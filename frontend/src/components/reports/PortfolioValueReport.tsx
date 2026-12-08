@@ -1,5 +1,6 @@
 'use client';
 
+import { accountValueWithCash } from '@/lib/portfolio-headline';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useTranslations } from 'next-intl';
@@ -1157,8 +1158,8 @@ export function PortfolioValueReport() {
       cellFor(fmtFull(acct.totalMarketValue), accountPartial(acct, acct.totalMarketValue)),
       fmtFull(acct.cashBalance),
       cellFor(
-        fmtFull(acct.totalMarketValue + acct.cashBalance),
-        accountPartial(acct, acct.totalMarketValue + acct.cashBalance),
+        fmtFull(accountValueWithCash(acct)),
+        accountPartial(acct, accountValueWithCash(acct)),
       ),
       cellFor(
         `${acct.totalGainLoss >= 0 ? '+' : ''}${fmtFull(acct.totalGainLoss)}`,
@@ -1813,8 +1814,8 @@ export function PortfolioValueReport() {
               break;
             case 'total':
               comparison = compareValues(
-                a.totalMarketValue + a.cashBalance,
-                b.totalMarketValue + b.cashBalance,
+                accountValueWithCash(a),
+                accountValueWithCash(b),
               );
               break;
             case 'gainLoss':
@@ -1907,8 +1908,8 @@ export function PortfolioValueReport() {
                     {/* Total: the headline figure, beside the account. */}
                     <td role="cell" className={`col-start-3 row-start-1 font-medium text-gray-900 dark:text-gray-100 ${MONEY_CELL}`}>
                       <CellLabel className={CAPTION_CLASS}>{breakdownColumns.total.label}</CellLabel>
-                      <PartialTotal total={accountPartial(acct, acct.totalMarketValue + acct.cashBalance)} displayCurrency={acct.currencyCode}>
-                        {fmtFull(acct.totalMarketValue + acct.cashBalance)}
+                      <PartialTotal total={accountPartial(acct, accountValueWithCash(acct))} displayCurrency={acct.currencyCode}>
+                        {fmtFull(accountValueWithCash(acct))}
                       </PartialTotal>
                     </td>
                     <td role="cell" className={`col-start-3 row-start-2 font-medium ${gainLossColor(acct.totalGainLoss)} ${MONEY_CELL}`}>

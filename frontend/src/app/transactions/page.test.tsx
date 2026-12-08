@@ -3222,6 +3222,10 @@ describe('TransactionsPage', () => {
               tagKeyOp: 'contains',
               tagKeyValue: 'can',
             }),
+            // INV-REPORT-006: the range rides along so only the in-range
+            // lines of a split are recategorized.
+            amountFilterFrom: 10,
+            amountFilterTo: 100,
           }),
         );
       });
