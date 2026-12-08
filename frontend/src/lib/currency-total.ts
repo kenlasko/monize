@@ -174,6 +174,7 @@ export function sumConverted<T>(
         continue;
       }
       // Folded exactly from its amount and rate (INV-REPORT-005).
+      if (value.hasComputedParts) exactComponents = false;
       units += value.unitsAt(accumulation);
       continue;
     }

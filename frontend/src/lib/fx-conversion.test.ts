@@ -54,6 +54,21 @@ describe('FxConversion', () => {
     expect(sum.exact?.exactComponents).toBe(true);
   });
 
+  it('reads a conversion of a computed double with the nudge, as the server does', () => {
+    // A same-currency holding's quantity x price, wrapped as a conversion.
+    const sum = sumConverted(
+      [FxConversion.identity(41919.852249999996)],
+      (c) => c.value,
+      () => 'USD',
+      (_amount, _from, c) => c,
+      4,
+    );
+    expect(sum.value).toBe(41919.8523);
+    expect(sum.exact?.exactComponents).toBe(false);
+    expect(FxConversion.identity(41919.852249999996).hasComputedParts).toBe(true);
+    expect(FxConversion.divide(22349822.5976, 2.9432616628).hasComputedParts).toBe(false);
+  });
+
   it('converts through a rate map exactly: direct multiplies, inverse divides', () => {
     const rates = new Map([['CAD->EUR', 2.9432616628]]);
     expect(conversionWithRateMap(10, 'USD', 'USD', rates)?.value).toBe(10);
