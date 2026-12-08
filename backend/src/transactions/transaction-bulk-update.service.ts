@@ -1444,7 +1444,8 @@ export class TransactionBulkUpdateService {
    * (`resolveCategoryRestriction`), widened by the uncategorized lines where
    * the "uncategorized" pseudo-id is in the filter, and narrowed to the lines
    * inside the active amount range wherever the register draws a split by its
-   * lines (`registerRangeReadsLines`). Under either the register shows only
+   * lines (`registerRangeReadsLines`), and to the lines a search or a tag
+   * filter shows. Under each the register shows only
    * the matching lines, and a line it hid is never rewritten: a categorized
    * sibling of an uncategorized line keeps its category
    * (docs/specs/split-bulk-update.md I2, INV-REPORT-006). An income/expense
@@ -1483,10 +1484,13 @@ export class TransactionBulkUpdateService {
     // A search draws a split by the lines it matches at split grain, as the
     // listing applies it; a line it hid is not rewritten.
     const searchLines = registerSearchNarrows(search);
+    // A tag filter draws a split by the lines that carry a selected tag, or
+    // by every line when its parent does (tagFilterExistsSql's two arms).
+    const tagLines = tagIds && tagIds.length > 0 ? tagIds : null;
     const noCategoryLine = Array.isArray(byCategory) && byCategory.length === 0;
     if (
       !uncategorizedLines &&
-      (noCategoryLine || (!rangeOnLines && !searchLines))
+      (noCategoryLine || (!rangeOnLines && !searchLines && !tagLines))
     ) {
       return byCategory;
     }
@@ -1516,7 +1520,14 @@ export class TransactionBulkUpdateService {
                    AND ${investmentLinkedSplitExclusion("s")}))
           AND ($4::numeric IS NULL OR s.amount >= $4::numeric)
           AND ($5::numeric IS NULL OR s.amount <= $5::numeric)
-          AND ($7::uuid[] IS NULL OR s.id = ANY($7::uuid[]))`,
+          AND ($7::uuid[] IS NULL OR s.id = ANY($7::uuid[]))
+          AND ($8::uuid[] IS NULL
+               OR EXISTS (SELECT 1 FROM transaction_tags lr_tt
+                           WHERE lr_tt.transaction_id = s.transaction_id
+                             AND lr_tt.tag_id = ANY($8::uuid[]))
+               OR EXISTS (SELECT 1 FROM transaction_split_tags lr_stt
+                           WHERE lr_stt.transaction_split_id = s.id
+                             AND lr_stt.tag_id = ANY($8::uuid[])))`,
       [
         userId,
         parentIds,
@@ -1525,6 +1536,7 @@ export class TransactionBulkUpdateService {
         rangeOnLines ? (to ?? null) : null,
         uncategorizedLines,
         matchedLineIds,
+        tagLines,
       ],
     );
     return { splitIds: rows.map((row) => row.id) };

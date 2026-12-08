@@ -819,7 +819,7 @@ describe("TransactionBulkUpdateService", () => {
       ) as [string, unknown[]];
       expect(sql).toContain("s.transfer_account_id IS NULL");
       // No real category: the real arm matches nothing; no range.
-      expect(params.slice(2)).toEqual([[], null, null, true, null]);
+      expect(params.slice(2)).toEqual([[], null, null, true, null, null]);
     });
 
     it("widens the real categories by the uncategorized lines, inside the range", async () => {
@@ -843,7 +843,7 @@ describe("TransactionBulkUpdateService", () => {
       const [, params] = mockManagerQuery.mock.calls.find(([q]) =>
         String(q).includes("s.category_id IS NULL"),
       ) as [string, unknown[]];
-      expect(params.slice(2)).toEqual([["cat-a"], -50, -10, true, null]);
+      expect(params.slice(2)).toEqual([["cat-a"], -50, -10, true, null, null]);
     });
 
     it("rewrites no uncategorized line of a split an is:transfer search listed", async () => {
@@ -923,7 +923,14 @@ describe("TransactionBulkUpdateService", () => {
       const [, params] = mockManagerQuery.mock.calls.find(([q]) =>
         String(q).includes("s.id = ANY($7::uuid[])"),
       ) as [string, unknown[]];
-      expect(params.slice(2)).toEqual([null, null, -10, false, ["line-1"]]);
+      expect(params.slice(2)).toEqual([
+        null,
+        null,
+        -10,
+        false,
+        ["line-1"],
+        null,
+      ]);
     });
 
     it("restricts to the real categories when the Transfers filter names one too", async () => {

@@ -359,6 +359,60 @@ describe("a split's transfer line in the register and its bulk commands (integra
       ]);
     });
 
+    // With no range the tag filter alone draws a split whose parent carries
+    // no tag by its tagged lines: only the tagged line is rewritten, in both
+    // selection modes (INV-REPORT-006, split-bulk-update.md I2).
+    it.each(["ids", "filter"] as const)(
+      "recategorizes only the line carrying the tag, %s mode",
+      async (mode) => {
+        const parent = await asUser(() =>
+          service.create(userId, {
+            accountId: chequing,
+            transactionDate: "2026-11-06",
+            amount: -100,
+            currencyCode: "EUR",
+            isSplit: true,
+            splits: [
+              { categoryId: groceries, amount: -30 },
+              { categoryId: groceries, amount: -70 },
+            ],
+          }),
+        );
+        const [{ id: tagId }] = await db.query(
+          "INSERT INTO tags (user_id, name) VALUES ($1, 'trip') RETURNING id",
+          [userId],
+        );
+        const tagged = await db.getRepository(TransactionSplit).findOneOrFail({
+          where: { transactionId: parent.id, amount: -30 },
+        });
+        await db.query(
+          "INSERT INTO transaction_split_tags (transaction_split_id, tag_id) VALUES ($1, $2)",
+          [tagged.id, tagId],
+        );
+
+        await asUser(() =>
+          service.bulkUpdate(userId, {
+            ...(mode === "ids"
+              ? { mode, transactionIds: [parent.id], tagFilterIds: [tagId] }
+              : {
+                  mode,
+                  filters: { accountIds: [chequing], tagIds: [tagId] },
+                }),
+            categoryId: dining,
+          }),
+        );
+
+        const lines = await db.getRepository(TransactionSplit).find({
+          where: { transactionId: parent.id },
+          order: { amount: "ASC" },
+        });
+        expect(lines.map((l) => [Number(l.amount), l.categoryId])).toEqual([
+          [-70, groceries],
+          [-30, dining],
+        ]);
+      },
+    );
+
     it("reads the shown category line, not the parent, under a category filter", async () => {
       const lineInRange = await listing({
         categoryIds: [groceries],
