@@ -164,6 +164,7 @@ describe("TransactionBulkUpdateService", () => {
     where: jest.fn().mockReturnThis(),
     andWhere: jest.fn().mockReturnThis(),
     leftJoin: jest.fn().mockReturnThis(),
+    innerJoin: jest.fn().mockReturnThis(),
     groupBy: jest.fn().mockReturnThis(),
     setParameter: jest.fn().mockReturnThis(),
     update: jest.fn().mockReturnThis(),
@@ -772,7 +773,10 @@ describe("TransactionBulkUpdateService", () => {
 
     // Rows resolved, classified and recategorized for one split parent tx-2;
     // returns the restriction the split service was handed.
-    async function restrictionFor(dto: BulkUpdateDto): Promise<unknown> {
+    async function restrictionFor(
+      dto: BulkUpdateDto,
+      ...laterQbs: ReturnType<typeof createMockQueryBuilder>[]
+    ): Promise<unknown> {
       const tx2 = makeTransaction({ id: "tx-2", isSplit: true });
       categoriesRepository.findOne.mockResolvedValue({ id: "cat-1", userId });
       const resolveQb = createMockQueryBuilder({
@@ -784,6 +788,9 @@ describe("TransactionBulkUpdateService", () => {
       transactionsRepository.createQueryBuilder
         .mockReturnValueOnce(resolveQb)
         .mockReturnValueOnce(classifyQb);
+      for (const qb of laterQbs) {
+        transactionsRepository.createQueryBuilder.mockReturnValueOnce(qb);
+      }
       splitService.bulkRecategorizeCategorySplits.mockResolvedValue([]);
       await service.bulkUpdate(userId, dto);
       const call = splitService.bulkRecategorizeCategorySplits.mock.calls[0];
@@ -812,7 +819,7 @@ describe("TransactionBulkUpdateService", () => {
       ) as [string, unknown[]];
       expect(sql).toContain("s.transfer_account_id IS NULL");
       // No real category: the real arm matches nothing; no range.
-      expect(params.slice(2)).toEqual([[], null, null, true]);
+      expect(params.slice(2)).toEqual([[], null, null, true, null]);
     });
 
     it("widens the real categories by the uncategorized lines, inside the range", async () => {
@@ -836,7 +843,7 @@ describe("TransactionBulkUpdateService", () => {
       const [, params] = mockManagerQuery.mock.calls.find(([q]) =>
         String(q).includes("s.category_id IS NULL"),
       ) as [string, unknown[]];
-      expect(params.slice(2)).toEqual([["cat-a"], -50, -10, true]);
+      expect(params.slice(2)).toEqual([["cat-a"], -50, -10, true, null]);
     });
 
     it("rewrites no uncategorized line of a split an is:transfer search listed", async () => {
@@ -887,15 +894,36 @@ describe("TransactionBulkUpdateService", () => {
       },
     );
 
-    it("leaves the lines unrestricted under a negated is:transfer search", async () => {
+    // INV-REPORT-006: a search draws a split by the lines it matches at
+    // split grain, so only those are rewritten, inside the range.
+    it("restricts to the lines a search matched, inside the range", async () => {
+      const searchQb = createMockQueryBuilder({
+        getRawMany: jest.fn().mockResolvedValue([{ id: "line-1" }]),
+      });
+      mockManagerQuery.mockImplementation(async (sql: string) =>
+        sql.includes("s.id = ANY($7::uuid[])") ? [{ id: "line-1" }] : [],
+      );
+
       expect(
-        await restrictionFor({
-          mode: "ids",
-          transactionIds: ["tx-2"],
-          searchFilter: "-is:transfer",
-          categoryId: "cat-1",
-        }),
-      ).toBeUndefined();
+        await restrictionFor(
+          {
+            mode: "ids",
+            transactionIds: ["tx-2"],
+            searchFilter: "-is:transfer",
+            amountFilterTo: -10,
+            categoryId: "cat-1",
+          },
+          searchQb,
+        ),
+      ).toEqual({ splitIds: ["line-1"] });
+      expect(searchQb.innerJoin).toHaveBeenCalledWith(
+        "transaction.splits",
+        "lineSplits",
+      );
+      const [, params] = mockManagerQuery.mock.calls.find(([q]) =>
+        String(q).includes("s.id = ANY($7::uuid[])"),
+      ) as [string, unknown[]];
+      expect(params.slice(2)).toEqual([null, null, -10, false, ["line-1"]]);
     });
 
     it("restricts to the real categories when the Transfers filter names one too", async () => {

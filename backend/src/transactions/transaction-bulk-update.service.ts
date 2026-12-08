@@ -42,7 +42,10 @@ import { getAllCategoryIdsWithChildren } from "../common/category-tree.util";
 import { todayYMD } from "../common/date-utils";
 import { applyTransactionSearch } from "./apply-transaction-search";
 import { searchSelectsTransfersOnly } from "./transaction-search-query.util";
-import { registerRangeReadsLines } from "./register-range.util";
+import {
+  registerRangeReadsLines,
+  registerSearchNarrows,
+} from "./register-range.util";
 import { applyRegisterRowNarrowing } from "./register-row-narrowing";
 import { parseTagKeyFilter } from "./tag-key-filter.util";
 import { normalizeCurrencyCodes } from "../common/query-param-utils";
@@ -1475,10 +1478,14 @@ export class TransactionBulkUpdateService {
       !searchSelectsTransfersOnly(search);
     const rangeOnLines =
       (from !== undefined || to !== undefined) &&
-      registerRangeReadsLines({ categoryIds, tagIds });
+      registerRangeReadsLines({ categoryIds, tagIds, search });
+    // A search draws a split by the lines it matches at split grain, as the
+    // listing applies it; a line it hid is not rewritten.
+    const searchLines = registerSearchNarrows(search);
+    const noCategoryLine = Array.isArray(byCategory) && byCategory.length === 0;
     if (
       !uncategorizedLines &&
-      (!rangeOnLines || (Array.isArray(byCategory) && byCategory.length === 0))
+      (noCategoryLine || (!rangeOnLines && !searchLines))
     ) {
       return byCategory;
     }
@@ -1490,6 +1497,9 @@ export class TransactionBulkUpdateService {
       : uncategorizedLines
         ? []
         : null;
+    const matchedLineIds = searchLines
+      ? await this.linesMatchingSearch(m, userId, parentIds, search ?? "")
+      : null;
     const rows: { id: string }[] = await m.query(
       `SELECT s.id
          FROM transaction_splits s
@@ -1505,7 +1515,8 @@ export class TransactionBulkUpdateService {
                    AND NOT EXISTS (SELECT 1 FROM investment_transactions its
                                     WHERE its.transaction_split_id = s.id)))
           AND ($4::numeric IS NULL OR s.amount >= $4::numeric)
-          AND ($5::numeric IS NULL OR s.amount <= $5::numeric)`,
+          AND ($5::numeric IS NULL OR s.amount <= $5::numeric)
+          AND ($7::uuid[] IS NULL OR s.id = ANY($7::uuid[]))`,
       [
         userId,
         parentIds,
@@ -1513,9 +1524,40 @@ export class TransactionBulkUpdateService {
         rangeOnLines ? (from ?? null) : null,
         rangeOnLines ? (to ?? null) : null,
         uncategorizedLines,
+        matchedLineIds,
       ],
     );
     return { splitIds: rows.map((row) => row.id) };
+  }
+
+  /**
+   * The lines of these parents a register search matches at split grain, the
+   * lines the listing hydrates under it (`buildRegisterListingQuery`).
+   */
+  private async linesMatchingSearch(
+    m: EntityManager,
+    userId: string,
+    parentIds: string[],
+    search: string,
+  ): Promise<string[]> {
+    const qb = m
+      .getRepository(Transaction)
+      .createQueryBuilder("transaction")
+      .innerJoin("transaction.splits", "lineSplits")
+      .select("lineSplits.id", "id")
+      .where("transaction.userId = :lineUserId", { lineUserId: userId })
+      .andWhere("transaction.id = ANY(:lineParentIds)", {
+        lineParentIds: parentIds,
+      });
+    await applyTransactionSearch(m, qb, search, {
+      userId,
+      transaction: "transaction",
+      splits: "lineSplits",
+      grain: "split",
+      paramPrefix: "lineSrch",
+    });
+    const rows: { id: string }[] = (await qb.getRawMany()) ?? [];
+    return rows.map((row) => row.id);
   }
 
   /**

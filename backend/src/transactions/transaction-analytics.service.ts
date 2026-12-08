@@ -42,6 +42,7 @@ import {
   SPLIT_CATEGORY_ID,
 } from "../common/transaction-split-query.util";
 import { applyTransactionSearch } from "./apply-transaction-search";
+import { registerRangeReadsLines } from "./register-range.util";
 import { onlyBalanceAffecting } from "./balance-affecting.util";
 import { tagFilterExistsSql } from "./tag-key-filter.util";
 import { RecurringCharge, detectFrequency } from "./recurring-charges.util";
@@ -1238,9 +1239,15 @@ export class TransactionAnalyticsService {
       paramPrefix: "srch",
     });
 
-    const rangeAmount = filters.filterPostingAmounts
-      ? "COALESCE(splits.amount, transaction.amount)"
-      : "transaction.amount";
+    // Every line counts at its own amount here, so wherever the register
+    // draws a split by its matching lines (a category, tag or search filter,
+    // registerRangeReadsLines) the range compares the line it shows, and the
+    // totals hold the postings the listing lists (INV-REPORT-006).
+    const rangeAmount =
+      filters.filterPostingAmounts ||
+      registerRangeReadsLines({ categoryIds, tagIds, search })
+        ? "COALESCE(splits.amount, transaction.amount)"
+        : "transaction.amount";
     if (amountFrom !== undefined) {
       queryBuilder.andWhere(`${rangeAmount} >= :amountFrom`, { amountFrom });
     }

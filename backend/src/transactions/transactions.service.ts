@@ -224,8 +224,10 @@ import {
   type FxEntry,
   type FxEntryInput,
 } from "../common/fx-entry.util";
-import { registerRangeReadsLines } from "./register-range.util";
-import { searchSelectsTransfersOnly } from "./transaction-search-query.util";
+import {
+  registerRangeReadsLines,
+  registerSearchNarrows,
+} from "./register-range.util";
 
 export interface CreateTransactionOptions {
   createPayeeIfMissing?: boolean;
@@ -3335,18 +3337,12 @@ export class TransactionsService {
     // shows, not the parent's whole amount.
     const hasUncategorized = !!filters.categoryIds?.includes("uncategorized");
     const hasTransferCategory = !!filters.categoryIds?.includes("transfer");
-    // An `is:transfer` term lists a split by its transfer line, as the
-    // Transfers filter does, so the sum reads that line (INV-REPORT-006).
-    const transfersSearch = searchSelectsTransfersOnly(filters.search);
 
-    if (
-      !filters.reportSide &&
-      !hasRegularCategories &&
-      !hasTags &&
-      !hasUncategorized &&
-      !hasTransferCategory &&
-      !transfersSearch
-    ) {
+    // Wherever the listing draws a split by its matching lines -- a category
+    // (pseudo-ids included), tag or income/expense filter, or a search, an
+    // `is:transfer` term among them -- the sum reads those lines
+    // (registerRangeReadsLines, INV-REPORT-006); otherwise the whole rows.
+    if (!registerRangeReadsLines(filters)) {
       const result = await onlyBalanceAffecting(
         m
           .getRepository(Transaction)
@@ -3387,9 +3383,9 @@ export class TransactionsService {
         { incomeExpenseOwner: userId },
       );
     }
-    // The search at split grain, as the listing applies it, wherever the sum
-    // reads lines under it: the lines it hydrates are the lines it adds.
-    if (filters.reportSide || transfersSearch) {
+    // The search at split grain, as the listing applies it: the lines it
+    // hydrates are the lines the sum adds.
+    if (registerSearchNarrows(filters.search)) {
       applyParsedSearch(sumQb, filters.search, {
         transaction: "sa",
         splits: "saSplits",

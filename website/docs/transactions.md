@@ -287,7 +287,7 @@ The filter panel provides powerful options for finding specific transactions. **
 
 Choosing **Transfers** in the category filter, or searching `is:transfer`, lists every transfer, including a split's transfer line: the split shows only that line and its amount, as a split filtered by category shows only its matching lines. A bulk edit through either view reaches such a split, but changing the category there leaves the split's category lines as they are; filter by their category to change them.
 
-While a category, transfer or tag filter shows only some lines of a split, **Amount From** and **Amount To** compare the amounts of the lines shown, and the export writes those lines and their total.
+While a category, transfer or tag filter, or a search, shows only some lines of a split, **Amount From** and **Amount To** compare the amounts of the lines shown, and the totals, the export and a bulk change read those lines: a split of −60 and −40 searched for a word in the −60 line's memo is listed under a range of −70 to −50, and not under one of −105 to −95.
 
 > [!NOTE]
 > When the filter panel is collapsed, each active filter appears as a removable chip -- click the **x** on a chip to clear just that filter. If any of your accounts are marked as favourites, a **Favourites** row of quick-select buttons appears above the panel so you can limit the list to a favourite account in one tap.
@@ -479,7 +479,7 @@ Bulk Update allows you to modify multiple transactions at once, such as changing
 
 Transfers have their linked counterpart updated as well.
 
-The number on the **Update N Transactions** button, and in the bulk delete confirmation, is the number of transactions the change will actually reach, so it can be smaller than the number the banner shows as selected. A bulk change never touches transactions another member of a joint account entered. Under the **Uncategorized** or **Transfer** category filter, it changes whole transactions only, so it leaves out a split transaction that the register lists because one of its lines is uncategorized or is a transfer. Edit such a split on its own.
+The number on the **Update N Transactions** button, and in the bulk delete confirmation, is the number of transactions the change will actually reach, so it can be smaller than the number the banner shows as selected. A bulk change never touches transactions another member of a joint account entered. Under the **Uncategorized** or **Transfer** category filter, selecting all matching transactions changes whole transactions only, so it leaves out a split transaction that the register lists because one of its lines is uncategorized or is a transfer. Pick such a split by hand instead: changing its category then changes only its uncategorized lines (and, with an amount range, only those in range), never a line that already has a category.
 
 ### Bulk actions from Income vs Expenses
 
