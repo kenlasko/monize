@@ -658,6 +658,9 @@ export function SpendingByCategoryReport() {
             <TradingChargesNote
               amount={response?.tradingCharges}
               currency={reportingCurrency}
+              // The report's own formatter, so the note reads in the units of
+              // the figures beside it (whole units here).
+              format={formatAmount}
               className="mt-4"
             />
           </>
