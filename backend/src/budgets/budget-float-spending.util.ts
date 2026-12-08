@@ -12,6 +12,7 @@ import {
   investmentCategoryPostingsSql,
   postingFilterSql,
 } from "../common/investment-category-postings";
+import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
 import {
   excludeBudgetAccounts,
   OWN_RATE_COLUMNS,
@@ -69,7 +70,8 @@ export interface FloatReadInput {
  * line's rows, so the caller converts and folds them the same way.
  *
  * A posting is the float's when it is in the budget's scope (dates, accounts
- * less the excluded ones, not VOID, not investment-linked) and:
+ * less the excluded ones, not VOID, not investment-linked, not an asset's
+ * value change) and:
  *
  * 1. it is not a transfer: a whole row with `is_transfer = false`, a split line
  *    with no `transfer_account_id`, and no Transfer category;
@@ -134,6 +136,7 @@ export async function readFloatRows(
     .andWhere("t.status != :void", { void: "VOID" })
     .andWhere("t.is_split = false")
     .andWhere(investmentLinkedTransactionExclusion("t"))
+    .andWhere(assetValueChangeExclusionSql("t"))
     .andWhere(
       `((${wholeUncategorized}) OR (${categoryTypeIs("fc", "expense")} AND NOT (t.category_id = ANY(CAST(:floatClaimed AS uuid[])))))`,
       { floatClaimed: claimed },
@@ -166,6 +169,7 @@ export async function readFloatRows(
     .andWhere("t.transaction_date <= :periodEnd", { periodEnd })
     .andWhere("t.status != :void", { void: "VOID" })
     .andWhere(investmentLinkedSplitExclusion("s"))
+    .andWhere(assetValueChangeExclusionSql("t", "s"))
     .andWhere(
       `((${splitUncategorized}) OR (${categoryTypeIs("fc", "expense")} AND NOT (s.category_id = ANY(CAST(:floatClaimed AS uuid[])))))`,
       { floatClaimed: claimed },

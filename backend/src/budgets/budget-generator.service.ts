@@ -3,6 +3,7 @@ import {
   investmentLinkedTransactionExclusion,
 } from "../common/investment-filter.util";
 import { addMonthsClamped } from "../common/recurrence";
+import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
 import {
   investmentCategoryPostingsSql,
   postingFilterSql,
@@ -540,6 +541,9 @@ export class BudgetGeneratorService {
         // A generated investment cash row is no category's row; the
         // investment row's own categories are the postings below (spec 9.3).
         .andWhere(investmentLinkedTransactionExclusion("t"))
+        // An asset's Update Value posting is no spending or income to
+        // suggest a line from, as the budget will not count it.
+        .andWhere(assetValueChangeExclusionSql("t"))
         .groupBy("t.category_id")
         .addGroupBy("c.name")
         .addGroupBy("p.name")
@@ -583,6 +587,7 @@ export class BudgetGeneratorService {
         .andWhere("s.category_id IS NOT NULL")
         .andWhere(isIncome ? "s.amount > 0" : "s.amount < 0")
         .andWhere(investmentLinkedSplitExclusion("s"))
+        .andWhere(assetValueChangeExclusionSql("t", "s"))
         .groupBy("s.category_id")
         .addGroupBy("c.name")
         .addGroupBy("p.name")

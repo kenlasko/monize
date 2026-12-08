@@ -391,6 +391,59 @@ describe("the budget float line (integration)", () => {
     ).toBeCloseTo(spentOf(groceries, before) + spentOf(float, before), 8);
   });
 
+  it("counts an asset's value change on no line and not on the float", async () => {
+    // docs/specs/physical-asset-revaluation.md: an Update Value posting is a
+    // revaluation, never spending, whether it is a whole row on the asset or
+    // a split line, and whatever line holds its category.
+    const house = await createTestAccount(dataSource, userId, {
+      name: "House",
+    });
+    cat["Home value"] = (
+      await createTestCategory(dataSource, userId, {
+        name: "Home value",
+        categoryType: "expense",
+      })
+    ).id;
+    await dataSource.manager.update(Account, house.id, {
+      accountType: AccountType.ASSET,
+      assetCategoryId: cat["Home value"],
+    });
+    await row({
+      accountId: house.id,
+      amount: -5000,
+      categoryId: cat["Home value"],
+    });
+    const split = await row({ amount: -75, isSplit: true, categoryId: null });
+    for (const [categoryId, amount] of [
+      [cat["Home value"], -50],
+      [cat.Restaurants, -25],
+    ] as const) {
+      await dataSource.manager.save(
+        dataSource.manager.create(TransactionSplit, {
+          transactionId: split.id,
+          categoryId,
+          amount,
+        } as Partial<TransactionSplit>),
+      );
+    }
+    const homeValue = await line({ categoryId: cat["Home value"], amount: 0 });
+    const float = await line({ isFloat: true, amount: 1000 });
+
+    // A line on the valuation category reads nothing.
+    const lined = await read([homeValue, float]);
+    expect(spentOf(homeValue, lined)).toBe(0);
+    expect(spentOf(float, lined)).toBe(25);
+
+    // Without that line the float still counts the Restaurants split line
+    // alone, never the revaluation.
+    await dataSource.manager.delete(BudgetCategory, homeValue.id);
+    const unlined = await read([float]);
+    expect(spentOf(float, unlined)).toBe(25);
+    expect(Object.fromEntries(unlined.floatBreakdown!)).toEqual({
+      [cat.Restaurants]: -25,
+    });
+  });
+
   it("refuses a second float for one budget (INV-BUDGET-006)", async () => {
     await line({ isFloat: true, amount: 1000 });
 

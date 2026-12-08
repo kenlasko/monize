@@ -52,7 +52,9 @@ The **scope** is the scope every line of the budget already reads through
 period's dates, the budget's accounts less `config.excludedAccountIds`, VOID
 excluded, investment-linked rows excluded
 (`investmentLinkedTransactionExclusion`, `investmentLinkedSplitExclusion`),
-split parents replaced by their split lines.
+an asset's value change excluded (`assetValueChangeExclusionSql`,
+[Physical asset revaluations](physical-asset-revaluation.md)), split parents
+replaced by their split lines.
 
 Within the scope, a posting (a whole transaction, or a split line) is the
 float's when all of these hold:
@@ -105,6 +107,7 @@ line present. HISA is excluded.
 | Restaurants -80, VOID | nobody | 0 |
 | A split: Groceries -50, Restaurants -20 | Groceries 50 | 20 |
 | Buy shares (investment row) | nobody | 0 |
+| An asset's Update Value posting -5,000 in its value change category, whole or a split line | nobody, a line on that category included | 0 |
 | Brokerage fee posted to Brokerage fees (expense, no line) -4.95 | Float | 4.95 |
 
 Without a float line, every "Float" row above is counted by nobody, as today.
