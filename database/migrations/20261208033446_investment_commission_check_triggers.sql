@@ -23,13 +23,150 @@
 -- A re-apply finds nothing to settle; the triggers are dropped before they
 -- are created.
 
+-- The backfill's investment-row step as a function of its own, and the
+-- backfill redefined to call it, so the settlement below runs that step and
+-- never the backfill's scheduled-line step (5b), which clears a scheduled
+-- split distribution's commission: written for schedules from before
+-- template lines, it would now clear the sum of a schedule's template lines.
+-- Step 5a of the backfill below, on its own: one FEE line per commission on
+-- an investment row that owns none (spec 11.2 and 11.3), and nothing about a
+-- schedule. The settlement that installs the commit check runs this alone
+-- (settle_investment_charge_lines): a scheduled split line's commission is by
+-- then the sum of its template lines, which step 5b would clear.
+CREATE OR REPLACE FUNCTION backfill_investment_row_charge_lines(p_user_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $fn$
+BEGIN
+    -- 5a. One FEE line per commission (spec 11.2 and 11.3). Each rule reads a
+    -- column; none guesses a row's source. Rows that already own a line are
+    -- skipped, so a second run writes nothing.
+    WITH legacy AS (
+        SELECT it.id,
+               it.user_id,
+               it.commission,
+               it.total_amount,
+               it.action::text IN ('DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'CAPITAL_GAIN_SHORT',
+                                   'CAPITAL_GAIN_LONG', 'RETURN_OF_CAPITAL') AS is_cash_distribution,
+               EXISTS (
+                   SELECT 1
+                     FROM email_receipts r
+                     JOIN ai_review_requests q ON q.email_receipt_id = r.id
+                    WHERE r.investment_transaction_id = it.id
+                      AND r.user_id = it.user_id
+                      AND q.kind = 'email_trade'
+                      AND q.status = 'applied'
+               ) AS email_booked,
+               -- The KMyMoney shape: the cash row is the net and the total the gross.
+               (t.id IS NOT NULL
+                AND t.amount = ROUND((it.total_amount - it.commission) * it.exchange_rate,
+                                     GREATEST(4, LEAST(8, COALESCE(cur.decimal_places, 2))))
+                AND t.amount <> ROUND(it.total_amount * it.exchange_rate,
+                                      GREATEST(4, LEAST(8, COALESCE(cur.decimal_places, 2))))
+               ) AS cash_is_net
+          FROM investment_transactions it
+          LEFT JOIN transactions t ON t.id = it.transaction_id
+          LEFT JOIN currencies cur ON cur.code = t.currency_code
+         WHERE COALESCE(it.commission, 0) > 0
+           AND (p_user_id IS NULL OR it.user_id = p_user_id)
+           AND investment_action_takes_charges(it.action::text)
+           AND NOT EXISTS (
+               SELECT 1 FROM investment_transaction_charges c
+                WHERE c.investment_transaction_id = it.id)
+    ), netted AS (
+        UPDATE investment_transactions it
+           SET total_amount = it.total_amount - it.commission
+          FROM legacy
+         WHERE it.id = legacy.id
+           AND legacy.is_cash_distribution
+           AND NOT legacy.email_booked
+           AND legacy.cash_is_net
+        RETURNING it.id
+    )
+    INSERT INTO investment_transaction_charges
+        (user_id, investment_transaction_id, kind, amount, sort_order, needs_review)
+    SELECT legacy.user_id,
+           legacy.id,
+           'FEE',
+           legacy.commission,
+           0,
+           legacy.is_cash_distribution AND NOT legacy.email_booked AND NOT legacy.cash_is_net
+      FROM legacy
+    -- Idempotent by the NOT EXISTS in `legacy` (a row that owns a line is
+    -- skipped). The clause below guards nothing by itself: the migration lint
+    -- asks every INSERT for one and cannot see a guard inside a CTE.
+    ON CONFLICT DO NOTHING;
+END $fn$;
+
+-- The backfill of the rows written before charge lines existed (spec sections
+-- 11.2 to 11.4). Migration 20261201213205_investment_charges.sql ran it over
+-- every row once; a restore of an older backup runs it for the rows it
+-- inserted (backend/src/backup/restore-legacy-normalizations.ts).
+CREATE OR REPLACE FUNCTION backfill_investment_charge_lines(p_user_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $fn$
+BEGIN
+    -- 5a. One FEE line per commission (spec 11.2 and 11.3), on the investment
+    -- rows: backfill_investment_row_charge_lines.
+    PERFORM backfill_investment_row_charge_lines(p_user_id);
+
+    -- 5b. A commission on a scheduled split line that is a cash distribution
+    -- (spec 11.5). Posting never applied it: the line's amount was its gross.
+    -- A distribution's cash is now its gross less its commission, so a
+    -- commission left on such a line (one typed for a trade before the line's
+    -- action changed) would lower every future deposit. It is cleared, on the
+    -- schedule's own lines and in an occurrence override's lines, so a schedule
+    -- posts what it posted before. A single (non-split) distribution schedule
+    -- never passes its commission to the posted row and is left as it is.
+    UPDATE scheduled_transaction_splits s
+       SET investment_commission = 0
+      FROM scheduled_transactions st
+     WHERE st.id = s.scheduled_transaction_id
+       AND (p_user_id IS NULL OR st.user_id = p_user_id)
+       AND s.kind = 'investment'
+       AND COALESCE(s.investment_commission, 0) <> 0
+       AND s.investment_action IN ('DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'CAPITAL_GAIN_SHORT',
+                                   'CAPITAL_GAIN_LONG', 'RETURN_OF_CAPITAL');
+
+    UPDATE scheduled_transaction_overrides o
+       SET splits = (
+               SELECT jsonb_agg(
+                          CASE WHEN line.value #>> '{investment,action}' IN (
+                                        'DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'CAPITAL_GAIN_SHORT',
+                                        'CAPITAL_GAIN_LONG', 'RETURN_OF_CAPITAL')
+                                    AND jsonb_typeof(line.value #> '{investment,commission}') = 'number'
+                                    AND (line.value #>> '{investment,commission}')::numeric <> 0
+                               THEN jsonb_set(line.value, '{investment,commission}', '0'::jsonb)
+                               ELSE line.value
+                          END
+                          ORDER BY line.ordinality)
+                 FROM jsonb_array_elements(o.splits) WITH ORDINALITY AS line(value, ordinality))
+      FROM scheduled_transactions st
+     WHERE st.id = o.scheduled_transaction_id
+       AND (p_user_id IS NULL OR st.user_id = p_user_id)
+       AND jsonb_typeof(o.splits) = 'array'
+       AND EXISTS (
+               SELECT 1
+                 FROM jsonb_array_elements(o.splits) AS line(value)
+                WHERE line.value #>> '{investment,action}' IN (
+                          'DIVIDEND', 'INTEREST', 'CAPITAL_GAIN', 'CAPITAL_GAIN_SHORT',
+                          'CAPITAL_GAIN_LONG', 'RETURN_OF_CAPITAL')
+                  AND jsonb_typeof(line.value #> '{investment,commission}') = 'number'
+                  AND (line.value #>> '{investment,commission}')::numeric <> 0);
+END $fn$;
+
 -- Settle what a pod of the release before the charge lines wrote (INV-CHARGE-001,
 -- #2916), for one user's rows or (NULL) every row. The commission is the
 -- figure every cost basis, proceeds and gain reads, so it is kept and the
 -- lines are brought to it; no total, no cash row and no balance moves, except
 -- the backfill's own netting of a distribution whose cash row is already the
 -- net. In order:
--- 1. a commission with no line gets its one FEE line, by the backfill;
+-- 1. a commission with no line gets its one FEE line, by the backfill's
+--    investment-row step (backfill_investment_row_charge_lines), never its
+--    scheduled-line step;
 -- 2. a line on a row whose action takes none (an edit that changed the action)
 --    is removed, the commission kept as the legacy figure spec 11.2 keeps;
 -- 3. a row whose commission its lines do not come to:
@@ -54,8 +191,10 @@ LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $fn$
 BEGIN
-    -- 1. A commission with no line.
-    PERFORM backfill_investment_charge_lines(p_user_id);
+    -- 1. A commission with no line, on the investment rows alone: the full
+    -- backfill would also clear a scheduled split line's commission, which is
+    -- by now the sum of its template lines.
+    PERFORM backfill_investment_row_charge_lines(p_user_id);
 
     -- 2. Lines on an action that takes none.
     DELETE FROM investment_transaction_charges c

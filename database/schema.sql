@@ -4512,11 +4512,12 @@ BEGIN
               AND c.scheduled_transaction_split_id IS NULL);
 END $fn$;
 
--- The backfill of the rows written before charge lines existed (spec sections
--- 11.2 to 11.4). Migration 20261201213205_investment_charges.sql ran it over
--- every row once; a restore of an older backup runs it for the rows it
--- inserted (backend/src/backup/restore-legacy-normalizations.ts).
-CREATE OR REPLACE FUNCTION backfill_investment_charge_lines(p_user_id uuid)
+-- Step 5a of the backfill below, on its own: one FEE line per commission on
+-- an investment row that owns none (spec 11.2 and 11.3), and nothing about a
+-- schedule. The settlement that installs the commit check runs this alone
+-- (settle_investment_charge_lines): a scheduled split line's commission is by
+-- then the sum of its template lines, which step 5b would clear.
+CREATE OR REPLACE FUNCTION backfill_investment_row_charge_lines(p_user_id uuid)
 RETURNS void
 LANGUAGE plpgsql
 SET search_path = public, pg_temp
@@ -4580,6 +4581,21 @@ BEGIN
     -- skipped). The clause below guards nothing by itself: the migration lint
     -- asks every INSERT for one and cannot see a guard inside a CTE.
     ON CONFLICT DO NOTHING;
+END $fn$;
+
+-- The backfill of the rows written before charge lines existed (spec sections
+-- 11.2 to 11.4). Migration 20261201213205_investment_charges.sql ran it over
+-- every row once; a restore of an older backup runs it for the rows it
+-- inserted (backend/src/backup/restore-legacy-normalizations.ts).
+CREATE OR REPLACE FUNCTION backfill_investment_charge_lines(p_user_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $fn$
+BEGIN
+    -- 5a. One FEE line per commission (spec 11.2 and 11.3), on the investment
+    -- rows: backfill_investment_row_charge_lines.
+    PERFORM backfill_investment_row_charge_lines(p_user_id);
 
     -- 5b. A commission on a scheduled split line that is a cash distribution
     -- (spec 11.5). Posting never applied it: the line's amount was its gross.
@@ -4632,7 +4648,9 @@ END $fn$;
 -- lines are brought to it; no total, no cash row and no balance moves, except
 -- the backfill's own netting of a distribution whose cash row is already the
 -- net. In order:
--- 1. a commission with no line gets its one FEE line, by the backfill;
+-- 1. a commission with no line gets its one FEE line, by the backfill's
+--    investment-row step (backfill_investment_row_charge_lines), never its
+--    scheduled-line step;
 -- 2. a line on a row whose action takes none (an edit that changed the action)
 --    is removed, the commission kept as the legacy figure spec 11.2 keeps;
 -- 3. a row whose commission its lines do not come to:
@@ -4657,8 +4675,10 @@ LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $fn$
 BEGIN
-    -- 1. A commission with no line.
-    PERFORM backfill_investment_charge_lines(p_user_id);
+    -- 1. A commission with no line, on the investment rows alone: the full
+    -- backfill would also clear a scheduled split line's commission, which is
+    -- by now the sum of its template lines.
+    PERFORM backfill_investment_row_charge_lines(p_user_id);
 
     -- 2. Lines on an action that takes none.
     DELETE FROM investment_transaction_charges c

@@ -55,6 +55,10 @@ describe("the commission check migration (integration, INV-CHARGE-001)", () => {
     await removeInvestmentCommissionCheck(db);
     await cleanTables(db, [
       "action_history",
+      "scheduled_investment_charges",
+      "scheduled_transaction_overrides",
+      "scheduled_transaction_splits",
+      "scheduled_transactions",
       "holdings",
       "investment_transaction_charges",
       "investment_transactions",
@@ -240,6 +244,88 @@ describe("the commission check migration (integration, INV-CHARGE-001)", () => {
         WHERE user_id = $1`,
       [userId],
     );
+  });
+
+  it("leaves a scheduled split distribution's commission, the sum of its template lines, as it is", async () => {
+    // The shape scheduled-investment-charges.integration.spec.ts writes: a
+    // DIVIDEND split line whose commission is its 1.50 + 0.50 TAX lines, and
+    // an occurrence override whose distribution line states that commission.
+    const securityId = (
+      await db.query(
+        `INSERT INTO securities (user_id, symbol, name, security_type, currency_code)
+         VALUES ($1, 'GEV', 'GE Vernova', 'STOCK', 'USD') RETURNING id`,
+        [userId],
+      )
+    )[0].id;
+    const scheduleId = (
+      await db.query(
+        `INSERT INTO scheduled_transactions
+           (user_id, account_id, name, amount, currency_code, frequency,
+            next_due_date, start_date, is_split)
+         VALUES ($1, $2, 'GEV dividend', 8, 'USD', 'QUARTERLY',
+                 '2026-03-16', '2026-03-16', true)
+         RETURNING id`,
+        [userId, accountId],
+      )
+    )[0].id;
+    const splitId = (
+      await db.query(
+        `INSERT INTO scheduled_transaction_splits
+           (scheduled_transaction_id, kind, amount, investment_action,
+            investment_security_id, investment_commission)
+         VALUES ($1, 'investment', 8, 'DIVIDEND', $2, 2) RETURNING id`,
+        [scheduleId, securityId],
+      )
+    )[0].id;
+    for (const [amount, order] of [
+      [1.5, 0],
+      [0.5, 1],
+    ]) {
+      await db.query(
+        `INSERT INTO scheduled_investment_charges
+           (user_id, scheduled_transaction_id, scheduled_transaction_split_id,
+            kind, amount, sort_order)
+         VALUES ($1, $2, $3, 'TAX', $4, $5)`,
+        [userId, scheduleId, splitId, amount, order],
+      );
+    }
+    const overrideSplits = [
+      {
+        amount: 8,
+        investment: { action: "DIVIDEND", securityId, commission: 2 },
+      },
+    ];
+    await db.query(
+      `INSERT INTO scheduled_transaction_overrides
+         (scheduled_transaction_id, original_date, override_date, splits)
+       VALUES ($1, '2026-03-16', '2026-03-16', $2::jsonb)`,
+      [scheduleId, JSON.stringify(overrideSplits)],
+    );
+
+    await db.query(MIGRATION);
+    // And as a restore runs it, for the restoring user's rows
+    // (restore-legacy-normalizations.ts).
+    await db.query(`SELECT settle_investment_charge_lines($1::uuid)`, [userId]);
+
+    const [split] = await db.query(
+      `SELECT investment_commission::text AS commission
+         FROM scheduled_transaction_splits WHERE id = $1`,
+      [splitId],
+    );
+    expect(split.commission).toBe("2.00000000");
+    const [override] = await db.query(
+      `SELECT splits FROM scheduled_transaction_overrides
+        WHERE scheduled_transaction_id = $1`,
+      [scheduleId],
+    );
+    expect(override.splits).toEqual(overrideSplits);
+    await expect(
+      db.query(
+        `SELECT amount::text AS amount FROM scheduled_investment_charges
+          WHERE scheduled_transaction_split_id = $1 ORDER BY sort_order`,
+        [splitId],
+      ),
+    ).resolves.toEqual([{ amount: "1.50000000" }, { amount: "0.50000000" }]);
   });
 
   describe("once installed", () => {

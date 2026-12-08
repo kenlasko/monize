@@ -10393,7 +10393,11 @@ Enforcement         In the service, writeInvestmentCharges
                     release before the lines wrote during its rollout,
                     through the SQL function settle_investment_charge_lines
                     (a commission with no line gets its line by the
-                    backfill; a line on an action that takes none is
+                    backfill's investment-row step,
+                    backfill_investment_row_charge_lines, never its
+                    scheduled-line step, which would clear the commission a
+                    scheduled split distribution holds as the sum of its
+                    template lines; a line on an action that takes none is
                     removed; a commission its lines do not come to keeps its
                     figure and the lines are brought to it: none for zero or
                     a rebate, the first line resized when there is one line
@@ -10404,7 +10408,11 @@ Enforcement         In the service, writeInvestmentCharges
                     database/schema.sql does. A restore of a backup whose
                     rows show it was taken before the check runs the same
                     function for the rows it inserts
-                    (restore-legacy-normalizations.ts). A legacy
+                    (restore-legacy-normalizations.ts). The check takes
+                    effect in the first release after v1.22.0, the release
+                    that ships the lines: merged before that tag, a 1.21.x
+                    pod still serving during a rolling update would have its
+                    investment writes refused at commit. A legacy
                     commission on an action that takes no lines owns no line
                     and is outside the equality.
 Concurrency scope   holding: the write holds lockHoldingScope and the row
@@ -10423,7 +10431,10 @@ Required tests      Unit for the action list and for the plan over a row a
                     each previous-release shape and installing the check
                     (a scalar-only write refused after it, a replacement of
                     the lines judged at commit, a mismatched sum and a line
-                    on an ineligible action refused, a re-apply a no-op);
+                    on an ineligible action refused, a re-apply a no-op,
+                    and a scheduled split distribution's commission and an
+                    override's left as they are, by the migration and by
+                    the restore's per-user call);
                     the source scan of the SQL function against the
                     constant; the restore normalization's evidence and
                     call. (investment-charges.util.spec.ts,
