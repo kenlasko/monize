@@ -82,7 +82,7 @@ interface AccountBalancesBarChartProps {
   isLoading: boolean;
   currencyCode?: string;
   onAccountClick?: (accountId: string) => void;
-  /** Offer the header button that folds the chart away (the Transactions page). */
+  /** Offer the header button that folds the chart away (the Accounts page). */
   onCollapse?: () => void;
 }
 

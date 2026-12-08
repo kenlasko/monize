@@ -81,8 +81,8 @@ const SORT_FIELD_LABEL_KEYS = [
 // LocalStorage keys for filter persistence
 const STORAGE_KEYS = {
   filtersExpanded: 'accounts.filter.expanded',
-  // Written only when the reader picks a status, so a browser that never
-  // chose gets the default (Active).
+  // Kept in sessionStorage, not localStorage: a status the reader picks holds
+  // while they move around the app, and every new session opens on Active.
   status: 'accounts.filter.statusChoice',
   netWorth: 'accounts.filter.netWorth',
   joint: 'accounts.filter.joint',
@@ -95,19 +95,26 @@ const STORAGE_KEYS = {
 };
 
 /**
- * Superseded keys, removed on mount. `accounts.filter.status` was written on
- * every mount, so it cannot tell "chose All" from "never chose", and keeping it
- * would hold every existing browser on All instead of the Active default.
+ * Superseded localStorage keys, removed on mount. `accounts.filter.status` was
+ * written on every mount, so it cannot tell "chose All" from "never chose", and
+ * keeping it would hold every existing browser on All instead of the Active
+ * default. `accounts.filter.statusChoice` remembered a picked status across
+ * sessions, which kept a browser on All for good after one click; the status
+ * now lives in sessionStorage under the same name.
  */
-const LEGACY_KEYS = ['accounts.filter.showFilters', 'accounts.filter.status'];
+const LEGACY_KEYS = [
+  'accounts.filter.showFilters',
+  'accounts.filter.status',
+  'accounts.filter.statusChoice',
+];
 
 /** The status the list opens on: closed accounts stay out of the way. */
 export const DEFAULT_ACCOUNT_STATUS_FILTER = 'active' as const;
 
 // Helper to get stored value
-function getStoredValue<T>(key: string, defaultValue: T): T {
+function getStoredValue<T>(key: string, defaultValue: T, storage: 'local' | 'session' = 'local'): T {
   if (typeof window === 'undefined') return defaultValue;
-  const stored = localStorage.getItem(key);
+  const stored = (storage === 'session' ? sessionStorage : localStorage).getItem(key);
   if (!stored) return defaultValue;
   try {
     return JSON.parse(stored) as T;
@@ -282,13 +289,14 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
     for (const key of LEGACY_KEYS) localStorage.removeItem(key);
   }, []);
 
-  // Filter state - initialize from localStorage
+  // Filter state - initialize from storage. The status opens on Active in
+  // every new session; a pick lasts for this session only.
   const [filterStatus, setFilterStatus] = useState<AccountStatusFilter>(() =>
-    getStoredValue<AccountStatusFilter>(STORAGE_KEYS.status, DEFAULT_ACCOUNT_STATUS_FILTER)
+    getStoredValue<AccountStatusFilter>(STORAGE_KEYS.status, DEFAULT_ACCOUNT_STATUS_FILTER, 'session')
   );
   const chooseStatus = useCallback((status: AccountStatusFilter) => {
     setFilterStatus(status);
-    localStorage.setItem(STORAGE_KEYS.status, JSON.stringify(status));
+    sessionStorage.setItem(STORAGE_KEYS.status, JSON.stringify(status));
   }, []);
   const [filterNetWorth, setFilterNetWorth] = useState<AccountNetWorthFilter>(() =>
     getStoredValue<AccountNetWorthFilter>(STORAGE_KEYS.netWorth, '')

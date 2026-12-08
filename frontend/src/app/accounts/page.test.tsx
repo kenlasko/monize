@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, act, fireEvent } from '@/test/render';
 import AccountsPage from './page';
 import { notifyUndoRedo } from '@/lib/undoRedoSignal';
+import { useRouter } from 'next/navigation';
 
 // Module-level state for controlling form modal in tests
 const formModalState = {
@@ -21,6 +22,19 @@ vi.mock('next/image', () => ({
 // Mock next/dynamic - expose onSubmit/onCancel for form testing
 vi.mock('next/dynamic', () => ({
   default: () => (props: any) => {
+    // The Account Balances chart: its bars, each a button that clicks through.
+    if (props.onAccountClick !== undefined) {
+      return (
+        <div data-testid="chart-account-balances" data-currency={props.currencyCode}>
+          {props.data.map((b: any) => (
+            <button key={b.accountId} data-testid={`bar-${b.accountId}`} onClick={() => props.onAccountClick(b.accountId)}>
+              {b.accountName}:{b.balance}
+            </button>
+          ))}
+          <button onClick={props.onCollapse}>Hide chart</button>
+        </div>
+      );
+    }
     capturedOnSubmit = props.onSubmit ?? null;
     return (
       <div data-testid="account-form">
@@ -386,6 +400,69 @@ describe('AccountsPage', () => {
     fireEvent.click(toggle);
     expect(screen.getByTestId('summary-Total Active Accounts')).toBeInTheDocument();
     localStorage.removeItem('accounts.summary.collapsed');
+  });
+
+  describe('the Account Balances chart', () => {
+    beforeEach(() => localStorage.removeItem('accounts.chart.collapsed'));
+
+    it('draws a bar per open account with a balance, largest first, in the reporting currency', async () => {
+      mockGetAll.mockResolvedValue(mockAccounts);
+      mockGetPortfolioSummary.mockResolvedValue({
+        holdingsByAccount: [{ accountId: 'acc-5', totalMarketValue: 7000 }],
+      });
+      render(<AccountsPage />);
+      await waitFor(() => {
+        expect(screen.getByTestId('bar-acc-5')).toBeInTheDocument();
+      });
+      const chart = screen.getByTestId('chart-account-balances');
+      expect(chart).toHaveAttribute('data-currency', 'USD');
+      expect(Array.from(chart.querySelectorAll('[data-testid^="bar-"]')).map((b) => b.textContent)).toEqual([
+        'Savings:10000',
+        'Brokerage:7000',
+        'Checking:5000',
+        'Credit Card:-2000',
+      ]);
+      // A closed account is not drawn.
+      expect(screen.queryByTestId('bar-acc-4')).not.toBeInTheDocument();
+    });
+
+    it('opens an account from its bar the way its row does', async () => {
+      mockGetAll.mockResolvedValue(mockAccounts);
+      render(<AccountsPage />);
+      await waitFor(() => {
+        expect(screen.getByTestId('bar-acc-1')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByTestId('bar-acc-1'));
+      expect(useRouter().push).toHaveBeenCalledWith('/transactions?accountId=acc-1');
+    });
+
+    it('folds the chart and remembers the fold in this browser', async () => {
+      mockGetAll.mockResolvedValue(mockAccounts);
+      const { unmount } = render(<AccountsPage />);
+      await waitFor(() => {
+        expect(screen.getByTestId('chart-account-balances')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Hide chart' }));
+      expect(screen.queryByTestId('chart-account-balances')).not.toBeInTheDocument();
+      expect(localStorage.getItem('accounts.chart.collapsed')).toBe('true');
+
+      unmount();
+      render(<AccountsPage />);
+      await waitFor(() => {
+        expect(screen.getByTestId('chart-collapsed-strip')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByTestId('chart-collapsed-strip'));
+      expect(screen.getByTestId('chart-account-balances')).toBeInTheDocument();
+    });
+
+    it('draws no chart when no open account holds a balance', async () => {
+      mockGetAll.mockResolvedValue([mockAccounts[3]]);
+      render(<AccountsPage />);
+      await waitFor(() => {
+        expect(screen.getByTestId('account-list')).toBeInTheDocument();
+      });
+      expect(screen.queryByTestId('chart-account-balances')).not.toBeInTheDocument();
+    });
   });
 
   it('renders account list after data loads', async () => {

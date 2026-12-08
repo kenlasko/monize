@@ -235,11 +235,15 @@ In the Folio and Pebble [UI styles](settings-and-security.md#theme-and-colour-th
 
 Click **Hide summary** above the cards to fold them away, leaving more of the screen for the list; **Show summary** brings them back. The choice is remembered in this browser.
 
+### Account Balances Chart
+
+Below the summary, a bar chart shows the current balance of each open account, in your home currency, largest first, with the average and total. An investment account is one bar, its investments and cash together. An account with a zero balance is left out, and so is one whose balance cannot be worked out yet (a missing price or exchange rate), rather than being drawn as zero. The **Auto**, **Linear**, and **Log** buttons set the scale, and clicking a bar opens that account the same way clicking its row does. The chart can be downloaded as a PNG. **Hide chart** folds it to a thin strip and **Show chart** brings it back; the choice is remembered in this browser.
+
 ### Filtering
 
 The filters above the list narrow down which accounts are shown. On a phone, each filter takes the full width of the screen, and the panel can be folded away: tap **Hide** in its header to fold it to one line, and **Show filters** to open it again; the choice is remembered in this browser. While it is folded, the header counts the filters that apply, offers **Clear**, and shows each one as a chip you can remove with its **X**. On a wider screen the filters are always shown.
 
-- **Status** -- Switch between **All**, **Active**, and **Closed** accounts. The list opens on **Active**, so closed accounts stay out of the way until you ask for them; a status you pick is remembered, and **Clear** returns to **Active**.
+- **Status** -- Switch between **All**, **Active**, and **Closed** accounts. The list opens on **Active** every time you start the app or open it in a new tab, so closed accounts stay out of the way until you ask for them. A status you pick holds while you move around the app, and **Clear** returns to **Active**.
 - **Account Type** -- Show only selected account types (e.g. only chequing and savings). It lists just the types you actually have; leaving it empty shows all types.
 - **Search** -- A text box that filters accounts by name as you type. Click the **X** inside the box to clear the search.
 - **Net Worth** -- Show the accounts included in or excluded from net worth (shown when you have excluded an account).
@@ -248,7 +252,7 @@ The filters above the list narrow down which accounts are shown. On a phone, eac
 A counter beside the filters shows how many accounts match, in the form **"X of Y accounts"**. When the filters match nothing, a **Clear Filters** action resets them all at once.
 
 > [!NOTE]
-> Your filter and row density choices are remembered between visits.
+> Your filter and row density choices, apart from **Status**, are remembered between visits.
 
 When you leave the Accounts page and come back, by **Back** or by its tab, the list is drawn at once from what it last showed and refreshed underneath, and the page returns to where you had scrolled. The same is true of Transactions, Bills & Deposits, Investments, Reports and Budgets.
 

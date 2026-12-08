@@ -146,8 +146,9 @@ describe('the accounts list on a phone', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    sessionStorage.clear();
     // The closed-row cases were written when the list opened on All.
-    localStorage.setItem('accounts.filter.statusChoice', JSON.stringify(''));
+    sessionStorage.setItem('accounts.filter.statusChoice', JSON.stringify(''));
     useDensityStore.setState({ densities: {} });
   });
 

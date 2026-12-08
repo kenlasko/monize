@@ -94,15 +94,18 @@ test.describe('Microsoft Money (.mny) import', () => {
     // stored with their " - Brokerage" / " - Cash" suffixes, but the accounts
     // list folds a linked pair into the one account the user thinks they
     // imported, so what is on screen is the Money account's own name.
+    // Scoped to the list: the Account Balances chart above it also names
+    // accounts on its axis.
     await page.goto('/accounts');
+    const list = page.getByRole('table');
     await expect(
-      page.getByText('Investments to Watch', { exact: true }),
+      list.getByText('Investments to Watch', { exact: true }),
     ).toBeVisible({ timeout: 15000 });
     await expect(
-      page.getByText('Investments to Watch - Brokerage', { exact: true }),
+      list.getByText('Investments to Watch - Brokerage', { exact: true }),
     ).toHaveCount(0);
     await expect(
-      page.getByText('Investments to Watch - Cash', { exact: true }),
+      list.getByText('Investments to Watch - Cash', { exact: true }),
     ).toHaveCount(0);
   });
 

@@ -83,8 +83,6 @@ const BASELINE: readonly string[] = [
   "frontend/src/app/securities/[id]/page.tsx#tabFromQuery",
   "frontend/src/app/categories/loading.tsx#CategoriesLoading",
   "frontend/src/app/payees/loading.tsx#PayeesLoading",
-  "frontend/src/components/accounts/AccountList.tsx#getStoredValue",
-  "frontend/src/hooks/useTransactionFilters.ts#getStoredValue",
   "frontend/src/components/accounts/asset-detail/AssetSummaryCards.tsx#toLocalDate",
   "frontend/src/components/accounts/credit-card-detail/PayoffCalculator.tsx#toLocalDate",
   "frontend/src/components/accounts/credit-card-detail/StatementPanel.tsx#toLocalDate",

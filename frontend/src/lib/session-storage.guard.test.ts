@@ -38,6 +38,8 @@ const SESSION_STORAGE_WRITERS: Record<string, string> = {
     'identity-neutral: the swipe direction of the next page transition.',
   'src/components/layout/WeakJwtSecretBanner.tsx':
     'identity-neutral: a dismissal flag for a server-wide notice.',
+  'src/components/accounts/AccountList.tsx':
+    'identity-neutral: the Accounts list status filter (All, Active or Closed), a view choice with no account data.',
 };
 
 const sources = import.meta.glob('/src/**/*.{ts,tsx}', {

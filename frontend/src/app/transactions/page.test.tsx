@@ -177,6 +177,11 @@ vi.mock('next/dynamic', () => ({
             <span data-testid="chart-balance-history-account-name">
               {props.accountName ?? ''}
             </span>
+            {Array.isArray(props.data) && props.data.map((d: any) => (
+              <span key={d.date} data-testid={`chart-balance-${d.date}`}>
+                {String(d.balance)}
+              </span>
+            ))}
             {hideButton}
           </div>
         );
@@ -1278,7 +1283,7 @@ describe('TransactionsPage', () => {
       window.localStorage.clear();
     });
 
-    it('renders Account Balances chart when no category/payee/tag filter is active and multiple accounts have transactions', async () => {
+    it('draws the combined Balance History, not per-account bars, when several accounts are in view', async () => {
       mockGetAllAccounts.mockResolvedValue(mockAccounts);
       mockGetDailyBalances.mockResolvedValue([
         { date: '2026-02-01', balance: 1000, accountId: 'acc-1', currencyCode: 'USD' },
@@ -1289,10 +1294,13 @@ describe('TransactionsPage', () => {
 
       render(<TransactionsPage />);
 
+      // The per-account bar chart moved to the Accounts page.
       await waitFor(() => {
-        expect(screen.getByTestId('chart-account-balances')).toBeInTheDocument();
+        expect(screen.getByTestId('chart-balance-history')).toBeInTheDocument();
       });
-      expect(screen.queryByTestId('chart-balance-history')).not.toBeInTheDocument();
+      expect(screen.getByTestId('chart-balance-2026-02-01')).toHaveTextContent('6000');
+      expect(screen.getByTestId('chart-balance-2026-02-15')).toHaveTextContent('6700');
+      expect(screen.queryByTestId('chart-account-balances')).not.toBeInTheDocument();
       expect(screen.queryByTestId('chart-monthly-totals')).not.toBeInTheDocument();
     });
 
@@ -1308,32 +1316,9 @@ describe('TransactionsPage', () => {
       render(<TransactionsPage />);
 
       await waitFor(() => {
-        expect(screen.getByTestId('chart-account-acc-2')).toHaveTextContent('Savings:3700');
+        expect(screen.getByTestId('chart-balance-2026-02-15')).toHaveTextContent('5200');
       });
-      expect(screen.getByTestId('chart-account-acc-1')).toHaveTextContent('Checking:1500');
-    });
-
-    it('excludes zero-balance accounts from the Account Balances chart', async () => {
-      mockGetAllAccounts.mockResolvedValue(mockAccounts);
-      mockGetDailyBalances.mockResolvedValue([
-        { date: '2026-02-01', balance: 1000, accountId: 'acc-1', currencyCode: 'USD' },
-        { date: '2026-02-15', balance: 1500, accountId: 'acc-1', currencyCode: 'USD' },
-        { date: '2026-02-01', balance: 5000, accountId: 'acc-2', currencyCode: 'USD' },
-        { date: '2026-02-15', balance: 5200, accountId: 'acc-2', currencyCode: 'USD' },
-        // acc-3's latest balance rounds to 0 at 4-decimal precision -- it must
-        // be hidden even though it had an earlier non-zero balance.
-        { date: '2026-02-01', balance: 800, accountId: 'acc-3', currencyCode: 'USD' },
-        { date: '2026-02-15', balance: 0, accountId: 'acc-3', currencyCode: 'USD' },
-      ]);
-
-      render(<TransactionsPage />);
-
-      await waitFor(() => {
-        expect(screen.getByTestId('chart-account-balances')).toBeInTheDocument();
-      });
-      expect(screen.getByTestId('chart-account-acc-1')).toBeInTheDocument();
-      expect(screen.getByTestId('chart-account-acc-2')).toBeInTheDocument();
-      expect(screen.queryByTestId('chart-account-acc-3')).not.toBeInTheDocument();
+      expect(screen.getByTestId('chart-balance-2026-02-01')).toHaveTextContent('4600');
     });
 
     it('falls back to Balance History when filtering zeros leaves only one account', async () => {
@@ -1368,29 +1353,11 @@ describe('TransactionsPage', () => {
 
       render(<TransactionsPage />);
 
+      // A balance at the smallest stored unit is not zero, so no zero banner.
       await waitFor(() => {
-        expect(screen.getByTestId('chart-account-balances')).toBeInTheDocument();
+        expect(screen.getByTestId('chart-balance-history')).toBeInTheDocument();
       });
-      expect(screen.getByTestId('chart-account-acc-2')).toBeInTheDocument();
-    });
-
-    it('passes the latest-per-account balance and the account name to the Account Balances chart', async () => {
-      mockGetAllAccounts.mockResolvedValue(mockAccounts);
-      mockGetDailyBalances.mockResolvedValue([
-        { date: '2026-02-01', balance: 1000, accountId: 'acc-1', currencyCode: 'USD' },
-        { date: '2026-02-15', balance: 1500, accountId: 'acc-1', currencyCode: 'USD' },
-        { date: '2026-02-01', balance: 5000, accountId: 'acc-2', currencyCode: 'USD' },
-        { date: '2026-02-15', balance: 5200, accountId: 'acc-2', currencyCode: 'USD' },
-      ]);
-
-      render(<TransactionsPage />);
-
-      await waitFor(() => {
-        expect(screen.getByTestId('chart-account-balances')).toBeInTheDocument();
-      });
-      // Latest date per account wins, and the account name comes from the accounts state.
-      expect(screen.getByTestId('chart-account-acc-1')).toHaveTextContent('Checking:1500');
-      expect(screen.getByTestId('chart-account-acc-2')).toHaveTextContent('Savings:5200');
+      expect(screen.queryByTestId('chart-zero-balances')).not.toBeInTheDocument();
     });
 
     it('renders Balance History chart when only one account has transactions', async () => {
@@ -1829,14 +1796,13 @@ describe('TransactionsPage', () => {
       const widgetColumn = screen.getByText('Current Balance').closest('[aria-hidden]');
       expect(widgetColumn).toHaveAttribute('aria-hidden', 'false');
 
-      // Widen to two accounts: the bar chart takes over and the widget stays
-      // mounted but hidden, so its column can animate out of view.
+      // Widen to two accounts: the widget stays mounted but hidden, so its
+      // column can animate out of view.
       fireEvent.click(screen.getByTestId('set-two-account-filter'));
       await waitFor(() => {
-        expect(screen.getByTestId('chart-account-balances')).toBeInTheDocument();
+        expect(widgetColumn).toHaveAttribute('aria-hidden', 'true');
       });
       expect(screen.getByText('Current Balance')).toBeInTheDocument();
-      expect(widgetColumn).toHaveAttribute('aria-hidden', 'true');
       expect(widgetColumn?.className).toContain('opacity-0');
       expect(widgetColumn?.className).toContain('pointer-events-none');
 

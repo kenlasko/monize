@@ -82,8 +82,12 @@ test.describe("KMyMoney (.kmy) import", () => {
     ).toBeVisible();
 
     // The accounts really landed, not just the report.
+    // Scoped to the list: the Account Balances chart above it also names
+    // the account on its axis.
     await page.goto("/accounts");
-    await expect(page.getByText("Checking", { exact: true })).toBeVisible({
+    await expect(
+      page.getByRole("table").getByText("Checking", { exact: true }),
+    ).toBeVisible({
       timeout: 15000,
     });
   });

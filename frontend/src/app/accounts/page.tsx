@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useTranslations } from 'next-intl';
+import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useOnAiAction } from '@/hooks/useOnAiAction';
 import { useRereadOnVisible } from '@/hooks/useRereadOnVisible';
@@ -45,11 +47,28 @@ import { showErrorToast } from '@/lib/errors';
 import { useMobileAddAction } from '@/store/mobileAddActionStore';
 import { forgetPageSnapshot, readPageSnapshot, writePageSnapshot } from '@/lib/page-snapshot';
 import { useRetainScrollPosition } from '@/hooks/useRetainScrollPosition';
+import { useMainAccountName } from '@/hooks/useMainAccountName';
+import { useViewDefault } from '@/hooks/useViewDefault';
+import { opensAccountDashboard } from '@/lib/account-detail-views';
+import { BUILT_IN_VIEW_DEFAULTS } from '@/lib/view-defaults';
+import { accountBalanceBars } from '@/components/accounts/account-balance-bars';
+import { CollapsedChartStrip } from '@/components/transactions/ChartCollapseControls';
+
+const ChartLoadingPlaceholder = () => (
+  <div className={`${CARD_CLASS} p-3 sm:p-6 mb-6 min-h-[420px]`} />
+);
+const AccountBalancesBarChart = dynamic(
+  () => import('@/components/transactions/AccountBalancesBarChart').then((m) => m.AccountBalancesBarChart),
+  { ssr: false, loading: ChartLoadingPlaceholder },
+);
 
 const logger = createLogger('Accounts');
 
 /** Where this browser remembers whether the summary cards are folded. */
 const SUMMARY_COLLAPSED_KEY = 'accounts.summary.collapsed';
+
+/** Where this browser remembers whether the Account Balances chart is folded. */
+const CHART_COLLAPSED_KEY = 'accounts.chart.collapsed';
 
 /** What the page last drew, so a return draws it at once (`page-snapshot.ts`). */
 const ACCOUNTS_SNAPSHOT_KEY = 'accounts';
@@ -93,6 +112,14 @@ function AccountsContent() {
     SUMMARY_COLLAPSED_KEY,
     false,
   );
+  const [chartCollapsed, setChartCollapsed] = useLocalStorage<boolean>(
+    CHART_COLLAPSED_KEY,
+    false,
+  );
+  const router = useRouter();
+  const stripAccountName = useMainAccountName();
+  const accountOpenTarget =
+    useViewDefault('accountOpenTarget') ?? BUILT_IN_VIEW_DEFAULTS.accountOpenTarget;
   const formModal = useFormModal<Account>();
   const { openCreate, openEdit } = formModal;
   const { convertToDefault, defaultCurrency } = useExchangeRates();
@@ -344,6 +371,31 @@ function AccountsContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accounts, brokerageMarketValues, unpricedHoldingCounts, incompleteHoldingAccountIds, portfolioFailed, convertToDefault, defaultCurrency]);
 
+  // The Account Balances chart: each open account's balance as its row shows
+  // it, in the reporting currency.
+  const balanceBars = useMemo(
+    () => accountBalanceBars(accounts, stripAccountName, contributedBalance, convertToDefault, defaultCurrency),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- contributedBalance reads the deps listed
+    [accounts, stripAccountName, brokerageMarketValues, unpricedHoldingCounts, incompleteHoldingAccountIds, portfolioFailed, convertToDefault, defaultCurrency],
+  );
+
+  // A bar opens its account the way a click on its row does.
+  const openBarAccount = useCallback(
+    (accountId: string) => {
+      const account = balanceBars.find((b) => b.accountId === accountId)?.account;
+      if (!account) return;
+      if (
+        account.accountSubType === 'INVESTMENT_BROKERAGE' ||
+        opensAccountDashboard(account.accountType, accountOpenTarget)
+      ) {
+        router.push(`/accounts/${account.id}`);
+      } else {
+        router.push(`/transactions?accountId=${account.id}`);
+      }
+    },
+    [balanceBars, accountOpenTarget, router],
+  );
+
   // Back to the list puts the reader where they left it.
   useRetainScrollPosition(!isLoading);
 
@@ -452,6 +504,20 @@ function AccountsContent() {
             </div>
           </AccountsSummary>
         </CollapsibleSummary>
+
+        {/* Account Balances chart, foldable; this browser remembers the choice */}
+        {(isLoading || balanceBars.length > 0) &&
+          (chartCollapsed ? (
+            <CollapsedChartStrip onExpand={() => setChartCollapsed(false)} />
+          ) : (
+            <AccountBalancesBarChart
+              data={balanceBars}
+              isLoading={isLoading}
+              currencyCode={defaultCurrency}
+              onAccountClick={openBarAccount}
+              onCollapse={() => setChartCollapsed(true)}
+            />
+          ))}
 
         {/* Form Modal */}
         <AccountFormModal formModal={formModal} onSaved={loadAccounts} />

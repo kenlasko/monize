@@ -114,9 +114,10 @@ describe('AccountList', () => {
     exchangeMocks.convertToDefault.mockImplementation((n: number) => n);
     // Clear localStorage to reset persisted filter/sort/density state
     localStorage.clear();
+    sessionStorage.clear();
     // Most cases here are about closed rows, written when the list opened on
     // All; they choose All. The Active default has its own cases.
-    localStorage.setItem(STATUS_KEY, JSON.stringify(''));
+    sessionStorage.setItem(STATUS_KEY, JSON.stringify(''));
   });
 
   it('renders empty state when no accounts', () => {
@@ -1601,7 +1602,7 @@ describe('AccountList', () => {
     });
 
     it('keeps each active filter on screen as a removable chip while folded', () => {
-      localStorage.setItem(STATUS_KEY, JSON.stringify('closed'));
+      sessionStorage.setItem(STATUS_KEY, JSON.stringify('closed'));
       localStorage.setItem('accounts.filter.search', JSON.stringify('Sh'));
       localStorage.setItem('accounts.filter.expanded', JSON.stringify(false));
       renderList();
@@ -1618,7 +1619,7 @@ describe('AccountList', () => {
     });
 
     it('clears every filter from the folded header, back to the Active default', () => {
-      localStorage.setItem(STATUS_KEY, JSON.stringify('closed'));
+      sessionStorage.setItem(STATUS_KEY, JSON.stringify('closed'));
       localStorage.setItem('accounts.filter.expanded', JSON.stringify(false));
       renderList();
 
@@ -1630,14 +1631,14 @@ describe('AccountList', () => {
     });
 
     it('needs no chip or count for the default Active view, but marks All', () => {
-      localStorage.removeItem(STATUS_KEY);
+      sessionStorage.removeItem(STATUS_KEY);
       localStorage.setItem('accounts.filter.expanded', JSON.stringify(false));
       const { unmount } = renderList();
       expect(screen.queryByRole('button', { name: /Remove filter/ })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
       unmount();
 
-      localStorage.setItem(STATUS_KEY, JSON.stringify(''));
+      sessionStorage.setItem(STATUS_KEY, JSON.stringify(''));
       renderList();
       expect(screen.getByRole('button', { name: 'Remove filter: All' })).toBeInTheDocument();
     });
@@ -1662,7 +1663,7 @@ describe('AccountList', () => {
       );
 
     it('shows only the active accounts in a browser that never chose', () => {
-      localStorage.removeItem(STATUS_KEY);
+      sessionStorage.removeItem(STATUS_KEY);
       renderList();
       const group = screen.getByRole('group', { name: 'Status' });
       expect(within(group).getByRole('button', { name: 'Active (1)' })).toHaveAttribute('aria-pressed', 'true');
@@ -1671,26 +1672,47 @@ describe('AccountList', () => {
     });
 
     it('ignores the old status key, which every browser held whether or not the reader chose', () => {
-      localStorage.removeItem(STATUS_KEY);
+      sessionStorage.removeItem(STATUS_KEY);
       localStorage.setItem('accounts.filter.status', JSON.stringify(''));
       renderList();
       expect(screen.queryByText('Shut One')).not.toBeInTheDocument();
       expect(localStorage.getItem('accounts.filter.status')).toBeNull();
     });
 
-    it('remembers a status the reader picks', () => {
-      localStorage.removeItem(STATUS_KEY);
+    it('remembers a status the reader picks for the rest of the session', () => {
+      sessionStorage.removeItem(STATUS_KEY);
       const { unmount } = renderList();
-      expect(localStorage.getItem(STATUS_KEY)).toBeNull();
+      expect(sessionStorage.getItem(STATUS_KEY)).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'All (2)' }));
-      expect(localStorage.getItem(STATUS_KEY)).toBe(JSON.stringify(''));
+      expect(sessionStorage.getItem(STATUS_KEY)).toBe(JSON.stringify(''));
+      expect(localStorage.getItem(STATUS_KEY)).toBeNull();
       unmount();
       renderList();
       expect(screen.getByText('Shut One')).toBeInTheDocument();
     });
 
+    it('opens on Active again in a new session, whatever was picked before', () => {
+      const { unmount } = renderList();
+      fireEvent.click(screen.getByRole('button', { name: 'All (2)' }));
+      unmount();
+      // A new session starts with empty sessionStorage.
+      sessionStorage.clear();
+      renderList();
+      expect(screen.queryByText('Shut One')).not.toBeInTheDocument();
+      const group = screen.getByRole('group', { name: 'Status' });
+      expect(within(group).getByRole('button', { name: 'Active (1)' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('drops a status remembered across sessions by an earlier version', () => {
+      sessionStorage.removeItem(STATUS_KEY);
+      localStorage.setItem(STATUS_KEY, JSON.stringify(''));
+      renderList();
+      expect(screen.queryByText('Shut One')).not.toBeInTheDocument();
+      expect(localStorage.getItem(STATUS_KEY)).toBeNull();
+    });
+
     it('goes back to Active on Clear Filters', () => {
-      localStorage.setItem(STATUS_KEY, JSON.stringify('closed'));
+      sessionStorage.setItem(STATUS_KEY, JSON.stringify('closed'));
       localStorage.setItem('accounts.filter.search', JSON.stringify('nothing matches'));
       renderList();
       fireEvent.click(screen.getByRole('button', { name: 'Clear Filters' }));
@@ -3430,7 +3452,7 @@ describe('AccountList', () => {
 
     it('initializes from localStorage when stored values exist', () => {
       // Pre-populate localStorage with filter state
-      localStorage.setItem(STATUS_KEY, JSON.stringify('active'));
+      sessionStorage.setItem(STATUS_KEY, JSON.stringify('active'));
       localStorage.setItem('accounts.filter.sortField', JSON.stringify('balance'));
       localStorage.setItem('accounts.filter.sortDirection', JSON.stringify('desc'));
       // Density is no longer one of this list's own filter keys -- it is the
