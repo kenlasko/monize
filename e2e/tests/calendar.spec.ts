@@ -365,6 +365,7 @@ test.describe('Transactions calendar and register pages', () => {
 
     // Calendar to table: the page holding the turned-to month's first row,
     // with no date filter written.
+    await showPreviousMonth(page, `${middle}-15`);
     await showPreviousMonth(page, `${oldest}-15`);
     await page.getByRole('button', { name: 'Table', exact: true }).click();
     await expect(page.locator('tr', { hasText: firstOfOldest })).toBeVisible();
