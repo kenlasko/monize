@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
+import { DurationSequencer } from './test-sharding/sequencer';
+
 export default defineConfig({
   plugins: [react()],
   test: {
@@ -35,6 +37,11 @@ export default defineConfig({
       },
     },
     css: false,
+    // `--shard` splits by recorded duration rather than by file count
+    // (test-sharding/duration-shard.ts).
+    sequence: {
+      sequencer: DurationSequencer,
+    },
   },
   resolve: {
     alias: {

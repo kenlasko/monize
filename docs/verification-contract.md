@@ -415,19 +415,30 @@ Every required test must be reachable by a named job. The jobs that exist in
 | Job | Runs | Owns |
 | --- | --- | --- |
 | `Backend Lint & Type Check` | eslint, tsc, `npm run build` | the RLS lint bans, ban lists, the production build |
-| `Backend Unit Tests` | `npm run test:unit -- --coverage` | unit, source scans in `backend/src` |
-| `Backend Integration Tests (shard N/3)` | `npm run test:integration -- --shard=N/3`, 3 shards, each with its own postgres | PG integration, two-connection, two-instance, failpoint, provider round trip |
-| `Frontend Unit Tests (shard N/3)` | `vitest run --coverage --shard=N/3`, thresholds off | unit, source scans in `frontend/src` |
-| `Frontend Unit Tests` | `vitest run --merge-reports --coverage` over the three shards | the frontend coverage thresholds |
+| `Backend Unit Tests (shard N/2)` | `npm run test:unit -- --coverage --shard=N/2`, thresholds off | unit, source scans in `backend/src` |
+| `Backend Unit Tests` | `node scripts/merge-coverage.cjs` over the two shards | the backend coverage thresholds |
+| `Backend Integration Tests (shard N/4)` | `npm run test:integration -- --shard=N/4`, 4 shards, each with its own postgres | PG integration, two-connection, two-instance, failpoint, provider round trip |
+| `Frontend Unit Tests (shard N/4)` | `vitest run --coverage --shard=N/4`, thresholds off | unit, source scans in `frontend/src` |
+| `Frontend Unit Tests` | `vitest run --merge-reports --coverage` over the four shards | the frontend coverage thresholds |
 | `Frontend Lint & Type Check` | eslint, tsc | frontend conventions |
 | `Schema vs Migrations Drift` | `scripts/verify-schema.sh` | migration replay is a no-op on `schema.sql` |
 | `E2E Tests (shard N/4)` | Playwright, 4 shards | user-visible outcomes, browser cache state |
 | `Lighthouse audit` | Lighthouse CI on applicable pull requests, using the shared `test-images` artifact | accessibility and performance budgets |
 | `Frontend Bundle Size` | Reads metrics from the shared frontend image on pull requests | sizes of the original Next.js static and standalone output |
 
+The Jest and Vitest shards split by recorded duration, not by file count:
+`backend/test/sharding/sequencer.cjs` and `frontend/test-sharding/sequencer.ts`
+pack files longest first onto the lightest shard, from the timing tables
+committed beside them, so every shard computes the same partition.
+`backend/src/common/test-sharding.guard.spec.ts` fails a workflow whose matrix
+does not run every shard index it partitions into, and a partition that drops
+or repeats a file. Stale timings cost balance, never coverage; refresh them
+with `node scripts/update-test-timings.mjs`, which takes each file's median
+over the last five successful runs' `shard-timings-*` artifacts.
+
 Two structural points about this table:
 
-**One job owns six test kinds.** `Backend Integration Tests` (all three shards) is where
+**One job owns six test kinds.** `Backend Integration Tests` (all four shards) is where
 two-connection, two-instance, failpoint and provider round-trip tests all live,
 because they all need a real database. That makes it the single most important
 job in the pipeline and the one whose silent failure is most costly -- which
