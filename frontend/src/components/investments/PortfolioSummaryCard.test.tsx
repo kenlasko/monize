@@ -28,12 +28,20 @@ vi.mock('@/hooks/useNumberFormat', async () => {
     }),
   };
 });
-vi.mock('@/hooks/useExchangeRates', () => ({
-  useExchangeRates: () => ({
-    getRate: mockGetRate,
-    defaultCurrency: mockDefaultCurrency,
-  }),
-}));
+// `conversion` as the real hook answers it: the amount and rate held exactly,
+// a direct rate multiplying, `null` for an unresolved pair.
+vi.mock('@/hooks/useExchangeRates', async () => {
+  const { FxConversion } = await import('@/lib/fx-conversion');
+  return {
+    useExchangeRates: () => ({
+      conversion: (amount: number, from: string, to?: string) => {
+        const rate = mockGetRate(from, to);
+        return rate === null ? null : FxConversion.multiply(amount, rate);
+      },
+      defaultCurrency: mockDefaultCurrency,
+    }),
+  };
+});
 
 beforeEach(() => {
   mockGetRate.mockImplementation((from: string, to?: string) =>
@@ -546,6 +554,37 @@ describe('PortfolioSummaryCard', () => {
     expect(screen.getAllByText(/USD/).length).toBeGreaterThan(0);
     // The approx default-currency line should appear
     expect(screen.getByText(/≈/)).toBeInTheDocument();
+  });
+
+  // INV-REPORT-005: 1.001 and 1.299 USD at 1.25 are 2.875 CAD exactly; added
+  // as doubles they were 2.8749999999999996, which read $2.87.
+  it('folds the approx default-currency total exactly across accounts', () => {
+    mockDefaultCurrency = 'CAD';
+    mockGetRate.mockImplementation((from: string, to?: string) =>
+      from === (to || mockDefaultCurrency) ? 1 : 1.25,
+    );
+    const account = (accountId: string, totalMarketValue: number) => ({
+      accountId,
+      currencyCode: 'USD',
+      totalMarketValue,
+      totalCostBasis: 0,
+      cashBalance: 0,
+      totalGainLoss: 0,
+      totalGainLossPercent: 0,
+      netInvested: 0,
+      holdings: [],
+    });
+    const summary = makeSummary({
+      holdingsByAccount: [account('a1', 1.001), account('a2', 1.299)],
+    });
+    render(
+      <PortfolioSummaryCard
+        summary={summary}
+        isLoading={false}
+        singleAccountCurrency="USD"
+      />,
+    );
+    expect(screen.getByText(/≈ \$2\.88 CAD/)).toBeInTheDocument();
   });
 
   it('does not show foreign currency line when singleAccountCurrency matches default', () => {

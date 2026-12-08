@@ -7,7 +7,8 @@ import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { accountsApi } from '@/lib/accounts';
 import { investmentsApi } from '@/lib/investments';
-import { roundToCents, sumMoney } from '@/lib/format';
+import { getDecimalPlacesForCurrency, roundToCents, sumMoney } from '@/lib/format';
+import { pageSum } from '@/lib/page-total';
 import { createLogger } from '@/lib/logger';
 import {
   INCOME_ACTIONS,
@@ -221,7 +222,13 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
       // A VOID row is listed by the endpoint as a record; it paid nothing.
       setIncomeTx(fetchedIncome.filter(investmentRowHasEffect));
       const knownGains = realized.flatMap((r) => (r.realizedGain === null ? [] : [Number(r.realizedGain) || 0]));
-      const knownTotal = roundToCents(sumMoney(knownGains));
+      // The exact sum of the server's unrounded gains, read once at the
+      // account currency's places, as the Realized Gains report reads it
+      // (INV-REPORT-005); never a sum of four-place readings.
+      const knownTotal = pageSum(
+        knownGains,
+        getDecimalPlacesForCurrency(resolvedBrokerage.currencyCode),
+      ).value;
       setRealizedGainsKnownYtd(knownTotal);
       setRealizedGainsYtd(knownGains.length === realized.length ? knownTotal : null);
       setLoadedForId(account.id);
