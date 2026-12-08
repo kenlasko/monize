@@ -303,6 +303,26 @@ export async function readFloatCategoryNames(
 }
 
 /**
+ * Of `categoryIds`, the person's Expense categories: the only categories whose
+ * rows the float can count (spec section 3, rule 2). `manager` is the caller's
+ * scoped transaction's.
+ */
+export async function readExpenseCategoryIds(
+  manager: { query: (sql: string, params: unknown[]) => Promise<unknown> },
+  userId: string,
+  categoryIds: readonly string[],
+): Promise<Set<string>> {
+  if (categoryIds.length === 0) return new Set();
+  const rows = (await manager.query(
+    `SELECT c.id::text AS id FROM categories c
+      WHERE c.user_id = $1 AND c.id = ANY($2::uuid[])
+        AND ${categoryTypeIs("c", "expense")}`,
+    [userId, [...categoryIds]],
+  )) as Array<{ id: string }>;
+  return new Set(rows.map((row) => row.id));
+}
+
+/**
  * The alert thresholds a new float line is written with: the request's, or
  * the column defaults when it names none. One place for both writers (the
  * add route and the wizard's apply).

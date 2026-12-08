@@ -262,6 +262,11 @@ flag; none recomputes it.
 - **Seasonal patterns and the per-category trend leave the float out.** Both
   are keyed on a category's history, and the float has none of its own; the
   budget-level trend, the health score and the close include it.
-- **Deferred.** The transactions page's per-category budget status does not
-  say that a row is counted on the float; the wizard's suggested amount is
-  the person's to enter.
+- **The transactions page names the float (issue #2922).** The per-category
+  budget status (`POST /budgets/category-budget-status`) answers an Expense
+  category no line of the newest active budget claims with the float line's
+  figures, `isFloat: true` and `lineCategoryId: null`; the register's dot and
+  the category widget say "counted in Float" under the translated name. An
+  income line's category, an unlined Income or Transfer category and a budget
+  without a float answer nothing, as before.
+- **Deferred.** The wizard's suggested amount is the person's to enter.

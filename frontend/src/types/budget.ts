@@ -768,10 +768,17 @@ export interface CategoryBudgetStatus {
   budgetedMissingRatePairs?: string[];
   /**
    * The category of the line these figures are, and its name: the asked
-   * category's own, or the parent's whose line includes it.
+   * category's own, or the parent's whose line includes it; `null` on the
+   * float line, which has none.
    */
-  lineCategoryId?: string;
+  lineCategoryId?: string | null;
   lineCategoryName?: string;
+  /**
+   * The figures are the float line's: no line claims the category, so its
+   * rows count on the float. `lineCategoryName` is the server's English name;
+   * show the translated one.
+   */
+  isFloat?: boolean;
 }
 
 // Savings Rate report types
