@@ -47,6 +47,25 @@ describe('bulkSelectionFilters', () => {
     });
   });
 
+  it('sends a float filter as the server names it, so a select-all reaches only what was listed', () => {
+    expect(
+      bulkSelectionFilters(
+        { budgetFloat: { budgetId: 'b-1', categoryId: 'cat-1' }, accountIds: ['acc-1'] },
+        '2026-01-01',
+        '2026-01-31',
+      ),
+    ).toEqual({
+      accountIds: ['acc-1'],
+      floatBudgetId: 'b-1',
+      floatCategoryId: 'cat-1',
+      startDate: '2026-01-01',
+      endDate: '2026-01-31',
+    });
+    expect(bulkSelectionFilters({ budgetFloat: { budgetId: 'b-1' } }, '', '')).toEqual({
+      floatBudgetId: 'b-1',
+    });
+  });
+
   it('sends the tag-key operator only with a key', () => {
     expect(bulkSelectionFilters({ tagKeyOp: 'hasValue' }, '', '')).toEqual({});
   });

@@ -360,7 +360,8 @@
     "bucketKeyUnknown": "Żadna koperta w tym żądaniu nie ma klucza \"{{ key }}\"",
     "transferLineDirectionFixed": "Nie można zmienić kierunku linii przelewu. Usuń ją i dodaj nową linię.",
     "floatAlreadyInBudget": "Ten budżet ma już pulę swobodną",
-    "floatCannotBeIncome": "Pula swobodna jest pozycją wydatków i nie może stać się pozycją dochodów."
+    "floatCannotBeIncome": "Pula swobodna jest pozycją wydatków i nie może stać się pozycją dochodów.",
+    "floatNotFound": "Budżet o ID {{ id }} nie ma puli swobodnej"
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "Reguła potrącenia z wynagrodzenia śledzi rachunek opłacany w walucie fiducjarnej; konto tego rachunku zawiera kryptowalutę {{ code }}. Wybierz rachunek opłacany z konta w walucie fiducjarnej.",

@@ -243,6 +243,18 @@ describe('transactionsApi', () => {
     expect(params.search).toBe('test');
   });
 
+  it('sends a budget float filter to the list and the monthly totals as the server names it', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: [] });
+    await transactionsApi.getAll({ budgetFloat: { budgetId: 'b-1', categoryId: 'cat-1' } });
+    await transactionsApi.getMonthlyTotals({ budgetFloat: { budgetId: 'b-1' } });
+    const list = vi.mocked(apiClient.get).mock.calls[0][1]!.params as Record<string, unknown>;
+    const months = vi.mocked(apiClient.get).mock.calls[1][1]!.params as Record<string, unknown>;
+    expect(list).toMatchObject({ floatBudgetId: 'b-1', floatCategoryId: 'cat-1' });
+    expect(list).not.toHaveProperty('budgetFloat');
+    expect(months.floatBudgetId).toBe('b-1');
+    expect(months).not.toHaveProperty('floatCategoryId');
+  });
+
   it('getMonthlyTotals omits empty arrays from params', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: [] });
     await transactionsApi.getMonthlyTotals({});

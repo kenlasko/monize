@@ -1,3 +1,4 @@
+import type { BudgetFloatFields } from '@/lib/budget-float-filter';
 import { Payee } from './payee';
 import { Category } from './category';
 import { Account } from './account';
@@ -624,10 +625,18 @@ export interface BulkUpdateFilters {
   tagKey?: string;
   tagKeyOp?: TagKeyOp;
   tagKeyValue?: string;
+  /** Only what one budget's float counts (`BudgetFloatFilter`). */
+  floatBudgetId?: string;
+  floatCategoryId?: string;
 }
 
 export interface BulkUpdateData {
   previewDigest?: string;
+  /**
+   * The budget float filter the register was showing: a split's lines are
+   * recategorized only where the float counts them.
+   */
+  floatFilter?: BudgetFloatFields;
   reportCategoryScope?: {
     reportSide: 'income' | 'expense';
     statuses?: TransactionStatus[];

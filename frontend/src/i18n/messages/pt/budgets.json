@@ -409,7 +409,9 @@
     "nextButton": "Seguinte: Rever",
     "addFloat": "Adicionar um fundo flexível",
     "addFloatHint": "Um montante para tudo o que não orçamenta por categoria: a despesa em cada categoria não selecionada e a despesa sem categoria.",
-    "floatPercent": "Fundo flexível (% do rendimento)"
+    "floatPercent": "Fundo flexível (% do rendimento)",
+    "floatSuggested": "Sugestão: {amount}, a sua despesa mensal média durante a análise nas categorias que este orçamento deixa de fora e sem categoria.",
+    "useFloatSuggestion": "Usar sugestão"
   },
   "wizardReview": {
     "title": "Rever o Seu Orçamento",

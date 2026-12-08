@@ -409,7 +409,9 @@
     "nextButton": "下一步：审核",
     "addFloat": "添加机动额度",
     "addFloatHint": "一个金额，用于您未按类别编制预算的所有支出：每个未选类别中的支出，以及没有类别的支出。",
-    "floatPercent": "机动额度（收入的 %）"
+    "floatPercent": "机动额度（收入的 %）",
+    "floatSuggested": "建议：{amount}，即分析期内本预算未包含的类别及无类别支出的月平均值。",
+    "useFloatSuggestion": "使用建议"
   },
   "wizardReview": {
     "title": "审核您的预算",

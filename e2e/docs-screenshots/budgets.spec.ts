@@ -20,14 +20,23 @@ let context: BrowserContext;
 let page: Page;
 let ids: Ids;
 
-/** Day of the month, payee, category, account, amount (negative is spending). */
-const THIS_MONTH: [number, string, string, string, number][] = [
+/**
+ * Day of the month, payee, category, account, amount (negative is spending).
+ * The budget has no line on Entertainment, Shopping or Games, and the
+ * farmers' market row has no category (and no saved payee, whose default
+ * category would fill it in): those are what the float counts.
+ */
+const THIS_MONTH: [number, string, string | null, string, number][] = [
   [1, "GoodLife Fitness", "Gym", "Primary Chequing", -49.99],
+  [2, "Cineplex", "Entertainment", "Visa Rewards", -32.5],
   [3, "Metro", "Groceries", "Visa Rewards", -112.4],
   [4, "Tim Hortons", "Coffee Shops", "Visa Rewards", -3.2],
+  [4, "Winners", "Shopping", "Visa Rewards", -86.4],
   [5, "Aviva Insurance", "Car Insurance", "Primary Chequing", -185],
   [5, "Spotify", "Streaming Services", "Visa Rewards", -11.99],
   [6, "Uber Eats", "Restaurants", "Visa Rewards", -33.1],
+  [6, "Farmers' Market", null, "Primary Chequing", -45.18],
+  [7, "Best Buy", "Games", "Visa Rewards", -79.99],
   [8, "Esso", "Fuel", "Visa Rewards", -72.3],
   [9, "Amazon.ca", "Electronics", "Visa Rewards", -58.4],
   [10, "The Keg Steakhouse", "Restaurants", "Mastercard", -118.6],
@@ -74,13 +83,33 @@ async function seedThisMonth(api: ApiClient): Promise<void> {
     await api.post("/transactions", {
       accountId: account.id,
       transactionDate: date,
-      payeeId: need(lookups.payees, payee, "payee").id,
+      ...(category === null
+        ? {}
+        : { payeeId: need(lookups.payees, payee, "payee").id }),
       payeeName: payee,
-      categoryId: need(lookups.categories, category, "category").id,
+      categoryId:
+        category === null
+          ? null
+          : need(lookups.categories, category, "category").id,
       amount,
       currencyCode: account.currencyCode,
     });
   }
+}
+
+/**
+ * The demo budget's float (website/docs/budgets.md, "The Float"): added once,
+ * so the dashboard pictures show its row and where it went.
+ */
+async function seedFloat(api: ApiClient, budgetId: string): Promise<void> {
+  const budget = await api.get<{ categories?: { isFloat?: boolean }[] }>(
+    `/budgets/${budgetId}`,
+  );
+  if ((budget.categories ?? []).some((line) => line.isFloat === true)) return;
+  await api.post(`/budgets/${budgetId}/categories/float`, {
+    amount: 400,
+    rolloverType: "MONTHLY",
+  });
 }
 
 /** Open `path` and wait for it; the development build compiles a route on its first visit. */
@@ -102,6 +131,7 @@ test.beforeAll(async ({ browser }) => {
   const api = apiFor(page);
   ids = await loadIds(api);
   await seedThisMonth(api);
+  await seedFloat(api, ids.budget);
 });
 
 test.afterAll(async () => {
@@ -171,9 +201,20 @@ test.describe("the budget wizard", () => {
     await expect(
       page.getByRole("heading", { name: "Configure Your Budget" }),
     ).toBeVisible();
+    // The float starts at the amount the analysis suggests.
+    await page.getByRole("checkbox", { name: /Add a float/ }).check();
+    await expect(page.getByText(/^Suggested: /)).toBeVisible();
     await waitForReady(page);
     await top();
     await docShot(page, "budget-wizard-step3");
+  });
+
+  test("budget-wizard-float", async () => {
+    const card = cardOf(
+      page.getByRole("heading", { level: 4, name: /^Float/ }),
+    );
+    await scrollUnderHeader(page, card);
+    await docShot(page, "budget-wizard-float", card);
   });
 
   test("budget-wizard-step4", async () => {
@@ -207,6 +248,15 @@ test("budget-category-list", async () => {
   const list = cardOf(page.getByRole("heading", { name: "Category Budgets" }));
   await expect(list).toBeVisible();
   await docShot(page, "budget-category-list", list);
+});
+
+test("budget-float-breakdown", async () => {
+  await openBudget();
+  const heading = page.getByRole("heading", { name: "Where the Float Went" });
+  const card = cardOf(heading);
+  await scrollUnderHeader(page, card);
+  await expect(card.getByRole("table")).toBeVisible();
+  await docShot(page, "budget-float-breakdown", card);
 });
 
 test("budget-heatmap", async () => {

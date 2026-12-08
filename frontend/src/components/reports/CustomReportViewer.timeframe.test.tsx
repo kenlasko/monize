@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@/test/render';
 import { customReportsApi } from '@/lib/custom-reports';
 import { GroupByType, ReportViewType, type ReportResult } from '@/types/custom-report';
@@ -57,9 +57,9 @@ function pendingMonth() {
   return { promise, resolve, reject };
 }
 
-async function selectPeriod(value: string) {
+async function selectPeriod(name: string) {
   await act(async () => {
-    fireEvent.change(screen.getByRole('combobox'), { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name }));
   });
 }
 
@@ -72,9 +72,13 @@ async function switchPeriods() {
     .mockReturnValueOnce(latest.promise);
   await act(async () => { render(<CustomReportViewer reportId="monthly" />); });
   expect(screen.getByRole('table')).toHaveTextContent('December 2025');
-  await selectPeriod('LAST_YEAR');
-  await selectPeriod('YEAR_TO_DATE');
-  expect(customReportsApi.execute).toHaveBeenLastCalledWith('monthly', { timeframeType: 'YEAR_TO_DATE' });
+  await selectPeriod('2Y');
+  await selectPeriod('YTD');
+  expect(customReportsApi.execute).toHaveBeenLastCalledWith('monthly', {
+    timeframeType: 'CUSTOM',
+    startDate: expect.stringMatching(/^\d{4}-01-01$/),
+    endDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+  });
   return { older, latest };
 }
 
@@ -113,4 +117,47 @@ it('keeps the previous period out of exports after the selected request fails', 
   expect(screen.getByText('Could not load January')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Export' })).toBeNull();
   expect(screen.queryByRole('table')).toBeNull();
+});
+
+describe('period navigation', () => {
+  beforeEach(async () => {
+    vi.mocked(customReportsApi.execute).mockResolvedValue(december);
+    await act(async () => { render(<CustomReportViewer reportId="monthly" />); });
+    vi.mocked(customReportsApi.execute).mockClear();
+  });
+
+  it('steps a picked period back with the chevron and runs the earlier period', async () => {
+    await selectPeriod('1M');
+    const [, first] = vi.mocked(customReportsApi.execute).mock.lastCall!;
+    expect(first).toMatchObject({ timeframeType: 'CUSTOM' });
+    expect(screen.getByLabelText('Next period')).toBeDisabled();
+
+    await selectPeriod('Previous period');
+    const [, earlier] = vi.mocked(customReportsApi.execute).mock.lastCall!;
+    expect(earlier).toMatchObject({ timeframeType: 'CUSTOM' });
+    expect(earlier!.startDate! < first!.startDate!).toBe(true);
+    expect(earlier!.endDate!.slice(0, 7)).toBe(earlier!.startDate!.slice(0, 7));
+    expect(screen.getByLabelText('Next period')).toBeEnabled();
+  });
+
+  it('opens All Time from the earliest date the server accepts', async () => {
+    await selectPeriod('All Time');
+    expect(customReportsApi.execute).toHaveBeenLastCalledWith('monthly', {
+      timeframeType: 'CUSTOM',
+      startDate: '1900-01-01',
+      endDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    });
+    expect(screen.queryByTestId('report-period-navigator')).toBeNull();
+  });
+
+  it('asks for nothing until both Custom dates are entered', async () => {
+    await selectPeriod('Custom');
+    expect(customReportsApi.execute).not.toHaveBeenCalled();
+  });
+
+  it('returns to the saved timeframe', async () => {
+    await selectPeriod('1M');
+    await selectPeriod('Use saved timeframe');
+    expect(customReportsApi.execute).toHaveBeenLastCalledWith('monthly', {});
+  });
 });

@@ -1,12 +1,15 @@
 import type { BulkUpdateFilters } from '@/types/transaction';
+import { budgetFloatParams, type BudgetFloatFilter } from '@/lib/budget-float-filter';
 
 /**
  * The filters the register's own list request sends, less the date range
  * (the page's `calendarFilters` memo). `reportSide` is the report scope and
  * travels separately as `reportCategoryScope`.
  */
-export type RegisterListFilters = BulkUpdateFilters & {
+export type RegisterListFilters = Omit<BulkUpdateFilters, 'floatBudgetId' | 'floatCategoryId'> & {
   reportSide?: 'income' | 'expense';
+  /** Sent as the server's `floatBudgetId` and `floatCategoryId`. */
+  budgetFloat?: BudgetFloatFilter;
 };
 
 /**
@@ -29,9 +32,10 @@ export function bulkSelectionFilters(
   startDate: string,
   endDate: string,
 ): BulkUpdateFilters {
-  const { reportSide, tagKeyOp, ...rest } = registerFilters;
+  const { reportSide, budgetFloat, tagKeyOp, ...rest } = registerFilters;
   const filters: BulkUpdateFilters = {
     ...rest,
+    ...budgetFloatParams(budgetFloat),
     tagKeyOp: rest.tagKey ? tagKeyOp : undefined,
     startDate: startDate || undefined,
     endDate: endDate || undefined,

@@ -24,7 +24,7 @@ import { getErrorMessage } from '@/lib/errors';
 import { strategyLabel } from '@/components/budgets/utils/budget-labels';
 import { figuresUnknown } from '@/components/budgets/utils/line-completeness';
 import { FLOAT_BREAKDOWN_HEADING_ID } from '@/components/budgets/BudgetFloatBreakdown';
-import type { SpecialCategoryFilterId } from '@/lib/categoryUtils';
+import { buildTransactionsHref } from '@/lib/transactions-href';
 import type {
   Budget,
   BudgetSummary,
@@ -254,8 +254,7 @@ function BudgetDetailContent() {
     }
   };
 
-  // The period's transactions in one category filter (a category id or a
-  // pseudo-id such as `uncategorized`).
+  // The period's transactions in one category.
   const openPeriodTransactions = useCallback(
     (categoryFilterId: string) => {
       if (!summary) return;
@@ -288,12 +287,24 @@ function BudgetDetailContent() {
     [summary, openPeriodTransactions],
   );
 
+  // A row of Where the Float Went opens exactly what the float counted in
+  // that category this period (issue #2922): the budget's accounts, no VOID
+  // row, no uncategorized deposit, no subcategory and no split line of
+  // another category. `accountStatus: 'all'` keeps a closed account's rows,
+  // which the float counted too.
   const handleFloatCategoryClick = useCallback(
     (categoryId: string | null) => {
-      const uncategorized: SpecialCategoryFilterId = 'uncategorized';
-      openPeriodTransactions(categoryId ?? uncategorized);
+      if (!summary) return;
+      router.push(
+        buildTransactionsHref({
+          startDate: summary.periodStart,
+          endDate: summary.periodEnd,
+          budgetFloat: { budgetId, categoryId: categoryId ?? 'uncategorized' },
+          accountStatus: 'all',
+        }),
+      );
     },
-    [openPeriodTransactions],
+    [summary, router, budgetId],
   );
 
   if (isLoading) {

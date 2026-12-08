@@ -3,6 +3,7 @@ import {
   investmentLinkedTransactionExclusion,
 } from "../common/investment-filter.util";
 import { addMonthsClamped } from "../common/recurrence";
+import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
 import {
   investmentCategoryPostingsSql,
   postingFilterSql,
@@ -50,7 +51,11 @@ import {
   assertOneTransferLinePerAccount,
   assertTransferAccountsOwned,
 } from "./budget-transfer-lines.util";
-import { floatAlertThresholds } from "./budget-float-spending.util";
+import {
+  floatAlertThresholds,
+  floatSplitUncategorizedSql,
+  floatWholeUncategorizedSql,
+} from "./budget-float-spending.util";
 
 /** No Transfer category on the leg or line whose category column is named. */
 const NOT_TRANSFER_CATEGORY = (column: string): string =>
@@ -80,6 +85,12 @@ export interface CategoryAnalysis {
   suggested: number;
   /** The category's parent; `null` for a top-level category. */
   parentId?: string | null;
+  /**
+   * Expense categories only: the mean monthly spending net of the category's
+   * refunds, as the float counts an unclaimed category (signed, so a month
+   * of refunds lowers it). `average` is outflows only.
+   */
+  netAverage?: number;
 }
 
 /**
@@ -111,8 +122,23 @@ export interface TransferAnalysis {
   suggested: number;
 }
 
+/**
+ * The monthly history of the outflows with no category: what a float line
+ * would count beside the Expense categories left without a line
+ * (docs/specs/budget-float-line.md section 8).
+ */
+export type UncategorizedOutflowAnalysis = Pick<
+  CategoryAnalysis,
+  "average" | "median" | "monthlyAmounts"
+>;
+
 export interface GenerateBudgetResult {
   categories: CategoryAnalysis[];
+  /**
+   * Outflows with no category, neither a transfer nor an investment's cash
+   * row, for the wizard's suggested float amount.
+   */
+  uncategorizedOutflows: UncategorizedOutflowAnalysis;
   /** One per category with analysed subcategories (issue #2910). */
   rollups: CategoryRollupAnalysis[];
   transfers: TransferAnalysis[];
@@ -197,9 +223,22 @@ export class BudgetGeneratorService {
     }
     const tree = await this.readCategoryTree(userId);
     const parentOf = new Map(tree.map((node) => [node.id, node.parentId]));
+    // Each analysis reads one direction: the expense query an Expense
+    // category's outflows, the income query its refunds. The float nets them.
+    const outflows = new Map(spending.map((c) => [c.categoryId, c]));
+    const inflows = new Map(income.map((c) => [c.categoryId, c]));
     const allCategories = Array.from(categoryMap.values()).map((cat) => ({
       ...cat,
       parentId: parentOf.get(cat.categoryId) ?? null,
+      ...(cat.categoryType === "expense"
+        ? {
+            netAverage: this.netMonthlyAverage(
+              outflows.get(cat.categoryId)?.monthlyAmounts,
+              inflows.get(cat.categoryId)?.monthlyAmounts,
+              analysisMonths,
+            ),
+          }
+        : {}),
     }));
     const rollups = this.buildRollups(allCategories, tree, profile);
 
@@ -251,8 +290,16 @@ export class BudgetGeneratorService {
       ...expenseAnalysis.filter(isTransferLine).map((c) => c.suggested),
     ]);
 
+    const uncategorizedOutflows = await this.getUncategorizedOutflows(
+      userId,
+      startDateStr,
+      endDateStr,
+      analysisMonths,
+    );
+
     return {
       categories: allCategories,
+      uncategorizedOutflows,
       rollups,
       transfers,
       incomeTransfers,
@@ -540,6 +587,9 @@ export class BudgetGeneratorService {
         // A generated investment cash row is no category's row; the
         // investment row's own categories are the postings below (spec 9.3).
         .andWhere(investmentLinkedTransactionExclusion("t"))
+        // An asset's Update Value posting is no spending or income to
+        // suggest a line from, as the budget will not count it.
+        .andWhere(assetValueChangeExclusionSql("t"))
         .groupBy("t.category_id")
         .addGroupBy("c.name")
         .addGroupBy("p.name")
@@ -583,6 +633,7 @@ export class BudgetGeneratorService {
         .andWhere("s.category_id IS NOT NULL")
         .andWhere(isIncome ? "s.amount > 0" : "s.amount < 0")
         .andWhere(investmentLinkedSplitExclusion("s"))
+        .andWhere(assetValueChangeExclusionSql("t", "s"))
         .groupBy("s.category_id")
         .addGroupBy("c.name")
         .addGroupBy("p.name")
@@ -668,6 +719,92 @@ export class BudgetGeneratorService {
     }
 
     return results.sort((a, b) => b.median - a.median);
+  }
+
+  /**
+   * The monthly outflows with no category, read as the float counts them
+   * (docs/specs/budget-float-line.md section 3): a whole row or a split line
+   * with no category, not a transfer, not an investment's cash row, not VOID,
+   * outflows only (an uncategorized inflow is left out, F1).
+   */
+  private async getUncategorizedOutflows(
+    userId: string,
+    startDate: string,
+    endDate: string,
+    analysisMonths: number,
+  ): Promise<UncategorizedOutflowAnalysis> {
+    const rows = await withScopedDb(this.dataSource, async (m) => {
+      const whole = await m
+        .getRepository(Transaction)
+        .createQueryBuilder("t")
+        .select("EXTRACT(YEAR FROM t.transaction_date)::int", "year")
+        .addSelect("EXTRACT(MONTH FROM t.transaction_date)::int", "month")
+        .addSelect("ABS(SUM(t.amount))", "total")
+        .where("t.user_id = :userId", { userId })
+        .andWhere("t.transaction_date >= :startDate", { startDate })
+        .andWhere("t.transaction_date <= :endDate", { endDate })
+        .andWhere("t.status != :void", { void: "VOID" })
+        .andWhere("t.is_split = false")
+        .andWhere(floatWholeUncategorizedSql("t"))
+        .andWhere("t.amount < 0")
+        .andWhere(investmentLinkedTransactionExclusion("t"))
+        .groupBy("EXTRACT(YEAR FROM t.transaction_date)")
+        .addGroupBy("EXTRACT(MONTH FROM t.transaction_date)")
+        .getRawMany();
+      const split = await m
+        .getRepository(TransactionSplit)
+        .createQueryBuilder("s")
+        .innerJoin("s.transaction", "t")
+        .select("EXTRACT(YEAR FROM t.transaction_date)::int", "year")
+        .addSelect("EXTRACT(MONTH FROM t.transaction_date)::int", "month")
+        .addSelect("ABS(SUM(s.amount))", "total")
+        .where("t.user_id = :userId", { userId })
+        .andWhere("t.transaction_date >= :startDate", { startDate })
+        .andWhere("t.transaction_date <= :endDate", { endDate })
+        .andWhere("t.status != :void", { void: "VOID" })
+        .andWhere(floatSplitUncategorizedSql("t", "s"))
+        .andWhere("s.amount < 0")
+        .andWhere(investmentLinkedSplitExclusion("s"))
+        .groupBy("EXTRACT(YEAR FROM t.transaction_date)")
+        .addGroupBy("EXTRACT(MONTH FROM t.transaction_date)")
+        .getRawMany();
+      return [...whole, ...split] as Array<{
+        year: number;
+        month: number;
+        total: string | null;
+      }>;
+    });
+    const monthlyTotals = new Map<string, number>();
+    for (const row of rows) {
+      const monthKey = `${row.year}-${String(row.month).padStart(2, "0")}`;
+      monthlyTotals.set(
+        monthKey,
+        roundMoney(
+          (monthlyTotals.get(monthKey) ?? 0) + parseFloat(row.total || "0"),
+        ),
+      );
+    }
+    const monthlyAmounts = this.buildMonthlyArray(
+      monthlyTotals,
+      analysisMonths,
+    );
+    const { average, median } = this.monthlyStatistics(monthlyAmounts);
+    return { average, median, monthlyAmounts };
+  }
+
+  /**
+   * The mean of the monthly outflows less the monthly inflows of one
+   * category, each history one figure per month of the same window.
+   */
+  private netMonthlyAverage(
+    outflows: readonly number[] | undefined,
+    inflows: readonly number[] | undefined,
+    analysisMonths: number,
+  ): number {
+    const net = Array.from({ length: analysisMonths }, (_unused, i) =>
+      roundMoney((outflows?.[i] ?? 0) - (inflows?.[i] ?? 0)),
+    );
+    return roundMoney(this.mean(net));
   }
 
   /** The statistics of one history of monthly amounts. */

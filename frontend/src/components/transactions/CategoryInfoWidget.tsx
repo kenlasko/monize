@@ -99,6 +99,7 @@ export function CategoryInfoWidget({
         ? t('categoryWidget.totalTransferred')
         : t('categoryWidget.totalSpent');
   const tCommon = useTranslations('common');
+  const tb = useTranslations('budgets');
   const partialReasonOf = useBudgetPartialReason();
   const router = useRouter();
   const { formatCurrency, formatPercentTrimmed } = useNumberFormat();
@@ -242,11 +243,14 @@ export function CategoryInfoWidget({
   const glyphIcon = category.effectiveIcon ?? category.icon;
   // A row with no exchange rate is left out of `spent`: the percent is unknown.
   const budgetPartial = budgetStatus !== null && figuresUnknown(budgetStatus);
-  // A subcategory a parent's line includes reads that line's figures; say whose.
+  // A subcategory a parent's line includes reads that line's figures, and a
+  // category no line claims reads the float's; say whose.
   const budgetIncludedIn =
-    budgetStatus?.lineCategoryId !== undefined && budgetStatus.lineCategoryId !== category.id
-      ? (budgetStatus.lineCategoryName ?? null)
-      : null;
+    budgetStatus?.isFloat === true
+      ? tb('lineNames.float')
+      : budgetStatus?.lineCategoryId !== undefined && budgetStatus.lineCategoryId !== category.id
+        ? (budgetStatus.lineCategoryName ?? null)
+        : null;
   const budgetPercent = budgetStatus ? clamp(budgetStatus.percentUsed, 0, 100) : 0;
   const budgetBarColor = budgetStatus
     ? budgetStatus.percentUsed >= 100

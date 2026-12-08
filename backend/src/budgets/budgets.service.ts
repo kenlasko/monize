@@ -68,7 +68,9 @@ import {
 import {
   floatBreakdownRows,
   floatAlertThresholds,
+  floatClaimedCategoryIds,
   lineSpendingKey,
+  readExpenseCategoryIds,
   readFloatCategoryNames,
   type FloatBreakdownRow,
 } from "./budget-float-spending.util";
@@ -1728,10 +1730,16 @@ export class BudgetsService {
         /**
          * The category of the line the figures are, and its name: the asked
          * category's own, or the ancestor's whose line includes it
-         * (INV-BUDGET-004).
+         * (INV-BUDGET-004); `null` on the float line, which has none.
          */
-        lineCategoryId: string;
+        lineCategoryId: string | null;
         lineCategoryName: string;
+        /**
+         * The figures are the float line's: no line claims the asked Expense
+         * category, so its rows count on the float
+         * (docs/specs/budget-float-line.md section 3).
+         */
+        isFloat?: true;
       }
     >
   > {
@@ -1746,8 +1754,9 @@ export class BudgetsService {
         budgetedComplete: boolean;
         missingRatePairs: string[];
         budgetedMissingRatePairs: string[];
-        lineCategoryId: string;
+        lineCategoryId: string | null;
         lineCategoryName: string;
+        isFloat?: true;
       }
     >();
 
@@ -1771,21 +1780,51 @@ export class BudgetsService {
       lines
         .filter((bc) => bc.categoryId !== null && filter(bc))
         .map((bc) => bc.categoryId as string);
-    const owners = await withScopedDb(this.dataSource, (m) =>
-      readCategoryOwners(
-        m,
-        userId,
-        lineCategoryIds(() => true),
-        lineCategoryIds((bc) => bc.includeSubcategories),
-      ),
+    const floatLine = categoryBreakdown.find((b) => b.isFloat);
+    const requested = [...new Set(categoryIds)];
+    const { owners, expenseCategoryIds } = await withScopedDb(
+      this.dataSource,
+      async (m) => ({
+        owners: await readCategoryOwners(
+          m,
+          userId,
+          lineCategoryIds(() => true),
+          lineCategoryIds((bc) => bc.includeSubcategories),
+        ),
+        // Only an Expense category's rows can be the float's (spec section
+        // 3, rule 2); read only when there is a float to report.
+        expenseCategoryIds:
+          floatLine === undefined
+            ? new Set<string>()
+            : await readExpenseCategoryIds(m, userId, requested),
+      }),
     );
     const expenseLines = new Map(
       categoryBreakdown
         .filter((b) => b.categoryId !== null && !b.isIncome)
         .map((b) => [b.categoryId as string, b]),
     );
+    // Every category a line of the budget claims, income lines included: the
+    // float counts what none of them does (INV-BUDGET-005).
+    const claimed = new Set(
+      floatClaimedCategoryIds(
+        lineCategoryIds(() => true),
+        owners,
+      ),
+    );
+    const figuresOf = (breakdown: CategoryActualRow) => ({
+      budgeted: breakdown.budgeted,
+      spent: breakdown.spent,
+      remaining: breakdown.remaining,
+      percentUsed: breakdown.percentUsed,
+      valuationComplete: breakdown.valuationComplete,
+      budgetedComplete: breakdown.budgetedComplete,
+      missingRatePairs: breakdown.missingRatePairs,
+      budgetedMissingRatePairs: breakdown.budgetedMissingRatePairs,
+      lineCategoryName: breakdown.categoryName,
+    });
 
-    for (const categoryId of new Set(categoryIds)) {
+    for (const categoryId of requested) {
       const lineCategoryId = expenseLines.has(categoryId)
         ? categoryId
         : owners.get(categoryId);
@@ -1793,19 +1832,21 @@ export class BudgetsService {
         lineCategoryId === undefined
           ? undefined
           : expenseLines.get(lineCategoryId);
-      if (lineCategoryId === undefined || breakdown === undefined) continue;
-      result.set(categoryId, {
-        budgeted: breakdown.budgeted,
-        spent: breakdown.spent,
-        remaining: breakdown.remaining,
-        percentUsed: breakdown.percentUsed,
-        valuationComplete: breakdown.valuationComplete,
-        budgetedComplete: breakdown.budgetedComplete,
-        missingRatePairs: breakdown.missingRatePairs,
-        budgetedMissingRatePairs: breakdown.budgetedMissingRatePairs,
-        lineCategoryId,
-        lineCategoryName: breakdown.categoryName,
-      });
+      if (lineCategoryId !== undefined && breakdown !== undefined) {
+        result.set(categoryId, { ...figuresOf(breakdown), lineCategoryId });
+        continue;
+      }
+      if (
+        floatLine !== undefined &&
+        !claimed.has(categoryId) &&
+        expenseCategoryIds.has(categoryId)
+      ) {
+        result.set(categoryId, {
+          ...figuresOf(floatLine),
+          lineCategoryId: null,
+          isFloat: true,
+        });
+      }
     }
 
     return result;

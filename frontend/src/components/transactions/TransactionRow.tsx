@@ -336,6 +336,7 @@ export const TransactionRow = memo(function TransactionRow({
   const payeeLayout = registerPayeeLayout(density);
   const t = useTranslations('transactions');
   const tc = useTranslations('common');
+  const tb = useTranslations('budgets');
   const partialReasonOf = useBudgetPartialReason();
   const { formatCurrency, formatPercent } = useNumberFormat();
   // Read-only amounts, grouped in the user's number locale (en-US unchanged).
@@ -849,12 +850,15 @@ export const TransactionRow = memo(function TransactionRow({
           (() => {
             const budgetStatus = budgetStatusMap?.[transaction.category!.id];
             // A subcategory a parent's line includes reads that line's
-            // figures; the tooltip names the line they belong to.
+            // figures, and a category no line claims reads the float's; the
+            // tooltip names the line they belong to.
             const budgetLineName =
-              budgetStatus?.lineCategoryId !== undefined &&
-              budgetStatus.lineCategoryId !== transaction.category!.id
-                ? (budgetStatus.lineCategoryName ?? null)
-                : null;
+              budgetStatus?.isFloat === true
+                ? tb('lineNames.float')
+                : budgetStatus?.lineCategoryId !== undefined &&
+                    budgetStatus.lineCategoryId !== transaction.category!.id
+                  ? (budgetStatus.lineCategoryName ?? null)
+                  : null;
             // A partial figure (a row with no exchange rate) must not light an
             // over-budget or approaching-limit dot: a neutral dot says why.
             const budgetIndicator = budgetStatus && figuresUnknown(budgetStatus) && budgetStatus.budgeted > 0 ? (

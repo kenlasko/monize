@@ -409,7 +409,9 @@
     "nextButton": "Next: Review",
     "addFloat": "Add a float",
     "addFloatHint": "One amount for everything you do not budget by category: spending in every unselected category, and spending with no category.",
-    "floatPercent": "Float (% of income)"
+    "floatPercent": "Float (% of income)",
+    "floatSuggested": "Suggested: {amount}, your average monthly spending over the analysis in the categories this budget leaves out and with no category.",
+    "useFloatSuggestion": "Use suggestion"
   },
   "wizardReview": {
     "title": "Review Your Budget",

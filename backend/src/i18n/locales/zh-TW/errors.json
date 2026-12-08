@@ -360,7 +360,8 @@
     "bucketKeyUnknown": "此請求中沒有鍵為「{{ key }}」的資金桶",
     "transferLineDirectionFixed": "轉帳項目的方向無法變更。請刪除該項目並新增項目。",
     "floatAlreadyInBudget": "此預算已有機動額度",
-    "floatCannotBeIncome": "機動額度是支出列，無法改為收入列。"
+    "floatCannotBeIncome": "機動額度是支出列，無法改為收入列。",
+    "floatNotFound": "ID 為 {{ id }} 的預算沒有機動額度"
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "薪資扣款規則會追蹤以法定貨幣支付的帳單；此帳單的科目持有加密貨幣 {{ code }}。請選擇從法定貨幣科目支付的帳單。",

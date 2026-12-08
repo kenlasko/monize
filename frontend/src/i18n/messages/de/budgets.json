@@ -409,7 +409,9 @@
     "nextButton": "Weiter: Überprüfen",
     "addFloat": "Puffer hinzufügen",
     "addFloatHint": "Ein Betrag für alles, was Sie nicht nach Kategorie budgetieren: Ausgaben in jeder nicht ausgewählten Kategorie und Ausgaben ohne Kategorie.",
-    "floatPercent": "Puffer (% des Einkommens)"
+    "floatPercent": "Puffer (% des Einkommens)",
+    "floatSuggested": "Vorschlag: {amount}, Ihre durchschnittlichen monatlichen Ausgaben im Analysezeitraum in den Kategorien, die dieses Budget auslässt, und ohne Kategorie.",
+    "useFloatSuggestion": "Vorschlag übernehmen"
   },
   "wizardReview": {
     "title": "Ihr Budget überprüfen",

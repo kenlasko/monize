@@ -155,6 +155,29 @@ export class BulkUpdateFilterDto extends RegisterNarrowingFiltersDto {
   @ArrayMaxSize(MAX_FILTER_IDS)
   @IsUUID("4", { each: true })
   tagIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      "Only what this budget's float counts, as the register's floatBudgetId",
+  })
+  // Required with floatCategoryId: a breakdown row with no budget is refused,
+  // as the register refuses it, never read as no filter.
+  @ValidateIf(
+    (o) => o.floatBudgetId !== undefined || o.floatCategoryId !== undefined,
+  )
+  @IsUUID()
+  floatBudgetId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "With floatBudgetId: one row of the float's breakdown, a category ID or `uncategorized`",
+  })
+  @ValidateIf((o) => o.floatCategoryId !== undefined)
+  @IsString()
+  @Matches(
+    /^(uncategorized|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/,
+  )
+  floatCategoryId?: string;
 }
 
 // The register already accepts at most 10 MiB of JSON. Each UUID in an
@@ -216,6 +239,24 @@ export class BulkSelectionDto {
   @ArrayMaxSize(MAX_SELECTION_IDS)
   @IsUUID("4", { each: true })
   excludedIds?: string[];
+}
+
+/** The register's budget float filter, as a bulk update carries it. */
+export class BulkFloatFilterDto {
+  @ApiProperty({ description: "The budget whose float the register showed" })
+  @IsUUID()
+  floatBudgetId: string;
+
+  @ApiPropertyOptional({
+    description:
+      "One row of the float's breakdown: a category ID or `uncategorized`",
+  })
+  @ValidateIf((o) => o.floatCategoryId !== undefined)
+  @IsString()
+  @Matches(
+    /^(uncategorized|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/,
+  )
+  floatCategoryId?: string;
 }
 
 export class BulkUpdateDto extends BulkSelectionDto {
@@ -323,6 +364,20 @@ export class BulkUpdateDto extends BulkSelectionDto {
   @ArrayMaxSize(MAX_FILTER_IDS)
   @IsUUID("4", { each: true })
   tagFilterIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      "The budget float filter active in the UI (Where the Float Went): " +
+      "restricts split-line recategorization to the lines the float counts, " +
+      "regardless of selection mode; does not affect which transactions are " +
+      "selected.",
+    type: BulkFloatFilterDto,
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => BulkFloatFilterDto)
+  floatFilter?: BulkFloatFilterDto;
 }
 
 export class BulkDeleteDto extends BulkSelectionDto {}

@@ -18,12 +18,12 @@ export function isUiStyle(value: unknown): value is UiStyle {
 }
 
 /**
- * The palette each style was designed in: Folio on the green-bar `ledger`,
- * Pebble on `studio`. Picking the style switches to it when the palette in
- * use is not one of the style's own.
+ * The palette each style was designed in: Standard on `default`, Folio on the
+ * green-bar `ledger`, Pebble on `studio`. Picking a style switches to it, so
+ * the palette a style opens with never depends on the route taken to it.
  */
-export const UI_STYLE_COMPANION_PALETTE: Readonly<Record<UiStyle, ColorTheme | null>> = {
-  standard: null,
+export const UI_STYLE_COMPANION_PALETTE: Readonly<Record<UiStyle, ColorTheme>> = {
+  standard: 'default',
   folio: 'ledger',
   pebble: 'studio',
 };
@@ -72,10 +72,11 @@ export function isPaletteForStyle(style: UiStyle, palette: ColorTheme): boolean 
 }
 
 /**
- * The palette to use after switching to `style`: the current one when the
- * style offers it, otherwise the style's companion (or its first palette).
+ * The palette to use after switching to `style`: always the style's
+ * companion, except that an accessibility palette is kept (every style offers
+ * it, and a style change must never cost a reader one).
  */
 export function paletteAfterStyleChange(style: UiStyle, current: ColorTheme): ColorTheme {
-  if (isPaletteForStyle(style, current)) return current;
-  return UI_STYLE_COMPANION_PALETTE[style] ?? UI_STYLE_PALETTES[style][0];
+  if (ACCESSIBILITY_PALETTES.includes(current)) return current;
+  return UI_STYLE_COMPANION_PALETTE[style];
 }

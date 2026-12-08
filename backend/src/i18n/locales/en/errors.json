@@ -360,7 +360,8 @@
     "bucketKeyUnknown": "No bucket in this request has the key \"{{ key }}\"",
     "transferLineDirectionFixed": "A transfer line's direction cannot be changed. Remove it and add a new line instead.",
     "floatAlreadyInBudget": "This budget already has a float",
-    "floatCannotBeIncome": "The float is an expense line and cannot be made an income line."
+    "floatCannotBeIncome": "The float is an expense line and cannot be made an income line.",
+    "floatNotFound": "Budget with ID {{ id }} has no float"
   },
   "payrollDeductions": {
     "billAccountMustBeFiat": "A payroll deduction rule tracks a bill paid in a fiat currency; this bill's account holds the cryptocurrency {{ code }}. Choose a bill paid from a fiat account.",

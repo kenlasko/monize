@@ -2,6 +2,7 @@ import {
   FLOAT_SPENDING_KEY,
   floatBreakdownRows,
   lineSpendingKey,
+  readExpenseCategoryIds,
   readFloatCategoryNames,
   UNCATEGORIZED_FLOAT_KEY,
 } from "./budget-float-spending.util";
@@ -138,6 +139,33 @@ describe("readFloatCategoryNames", () => {
     expect(names.get("K")).toBe("Shopping: Clothing");
     expect(names.get("R")).toBe("Restaurants");
     expect(manager.query.mock.calls[0][1]).toEqual(["user-1", ["K", "R"]]);
+  });
+});
+
+describe("readExpenseCategoryIds", () => {
+  it("reads nothing for no ids", async () => {
+    const manager = { query: jest.fn() };
+
+    expect((await readExpenseCategoryIds(manager, "user-1", [])).size).toBe(0);
+    expect(manager.query).not.toHaveBeenCalled();
+  });
+
+  it("keeps the person's Expense categories among the ids", async () => {
+    const manager = {
+      query: jest.fn().mockResolvedValue([{ id: "R" }]),
+    };
+
+    const ids = await readExpenseCategoryIds(manager, "user-1", ["R", "S"]);
+
+    expect([...ids]).toEqual(["R"]);
+    expect(manager.query.mock.calls[0][0]).toContain(
+      "c.category_type = 'expense'",
+    );
+    // An asset's valuation category is never the float's.
+    expect(manager.query.mock.calls[0][0]).toContain(
+      "ax.asset_category_id = c.id",
+    );
+    expect(manager.query.mock.calls[0][1]).toEqual(["user-1", ["R", "S"]]);
   });
 });
 

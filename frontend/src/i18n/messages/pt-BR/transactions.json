@@ -351,6 +351,11 @@
       "yearToDate": "Ano até Hoje",
       "lastYear": "Ano Passado",
       "custom": "Personalizado"
+    },
+    "budgetFloat": {
+      "all": "O que o fundo flexível do orçamento conta",
+      "row": "O que o fundo flexível do orçamento conta: {name}",
+      "oneRow": "Uma categoria do que o fundo flexível do orçamento conta"
     }
   },
   "bulk": {

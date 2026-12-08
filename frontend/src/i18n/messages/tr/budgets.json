@@ -409,7 +409,9 @@
     "nextButton": "İleri: İncele",
     "addFloat": "Serbest bütçe ekle",
     "addFloatHint": "Kategoriye göre bütçelemediğiniz her şey için tek bir tutar: seçilmeyen her kategorideki harcamalar ve kategorisiz harcamalar.",
-    "floatPercent": "Serbest bütçe (gelirin %'si)"
+    "floatPercent": "Serbest bütçe (gelirin %'si)",
+    "floatSuggested": "Öneri: {amount}, analiz süresince bu bütçenin dışında bıraktığı kategorilerdeki ve kategorisiz ortalama aylık harcamanız.",
+    "useFloatSuggestion": "Öneriyi kullan"
   },
   "wizardReview": {
     "title": "Bütçenizi İnceleyin",

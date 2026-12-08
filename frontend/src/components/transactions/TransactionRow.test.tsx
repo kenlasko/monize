@@ -467,6 +467,24 @@ describe('TransactionRow', () => {
     expect(document.querySelector('[title^="Gifts and Donations is over budget"]')).not.toBeNull();
   });
 
+  it('names the float when no line claims the category (budget float)', () => {
+    renderRow({
+      budgetStatusMap: {
+        c1: {
+          budgeted: 1000,
+          spent: 1050,
+          remaining: -50,
+          percentUsed: 105,
+          lineCategoryId: null,
+          lineCategoryName: 'Float (server English)',
+          isFloat: true,
+        },
+      },
+    });
+    expect(document.querySelector('[title^="Float is over budget"]')).not.toBeNull();
+    expect(document.querySelector('[title*="server English"]')).toBeNull();
+  });
+
   it('keeps the plain title for the category\'s own line', () => {
     renderRow({
       budgetStatusMap: {

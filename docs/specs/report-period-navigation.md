@@ -84,7 +84,11 @@ One list per family, in `report-period.ts`; Custom is the selector's own button.
 Reports that already had a selector keep their own presets and gain the
 chevrons: Net Worth, Monthly Category Breakdown, Cash Flow Sankey,
 Uncategorized Transactions, Duplicate Transactions, Bill Payment History,
-Weekend vs Weekday.
+Weekend vs Weekday, and the
+custom report viewer, which offers `REPORT_RANGES_SPENDING` beside its own
+"Use saved timeframe" button (the default, with no stepper). A picked period is
+sent as a `CUSTOM` timeframe with the resolved dates, All Time from
+`REPORT_PERIOD_MIN_DATE`.
 
 ## 4. Year Over Year
 

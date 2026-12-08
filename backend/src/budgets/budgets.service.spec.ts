@@ -4232,6 +4232,126 @@ describe("BudgetsService", () => {
       expect(result.has("other")).toBe(false);
     });
 
+    it("reports an unlined Expense category's status from the float line (budget float)", async () => {
+      budgetsRepository.findOne.mockResolvedValue({
+        ...mockBudget,
+        categories: [
+          {
+            ...mockBudgetCategory,
+            id: "bc-1",
+            categoryId: "cat-1",
+            amount: 500,
+            category: { name: "Groceries" },
+          },
+          {
+            ...mockBudgetCategory,
+            id: "bc-salary",
+            categoryId: "salary",
+            amount: 3000,
+            isIncome: true,
+            category: { name: "Salary" },
+          },
+          {
+            ...mockBudgetCategory,
+            id: "bc-float",
+            categoryId: null,
+            category: null,
+            isFloat: true,
+            amount: 1000,
+          },
+        ],
+      });
+      transactionsRepository.createQueryBuilder
+        .mockReturnValueOnce(
+          createMockQueryBuilder({
+            getRawMany: jest
+              .fn()
+              .mockResolvedValue([spendingRow("cat-1", "-560")]),
+          }),
+        )
+        .mockReturnValueOnce(
+          createMockQueryBuilder({
+            getRawMany: jest
+              .fn()
+              .mockResolvedValue([spendingRow("cat-r", "-850")]),
+          }),
+        );
+      const typeQueries: unknown[][] = [];
+      scopedManager.query.mockImplementation(
+        async (sql: string, params: unknown[]) => {
+          if (sql.includes("category_type = 'expense'")) {
+            typeQueries.push(params);
+            // Of the asked ids, the person's Expense categories.
+            return [{ id: "cat-1" }, { id: "cat-r" }];
+          }
+          return sql.includes("FROM categories c")
+            ? [{ id: "cat-r", name: "Restaurants", parentName: null }]
+            : [];
+        },
+      );
+
+      const result = await service.getCategoryBudgetStatus("user-1", [
+        "cat-1",
+        "cat-r",
+        "salary",
+        "gifts-received",
+      ]);
+
+      // A lined category keeps its own line, never the float.
+      expect(result.get("cat-1")).toMatchObject({
+        spent: 560,
+        lineCategoryId: "cat-1",
+      });
+      expect(result.get("cat-1")!.isFloat).toBeUndefined();
+      // Restaurants has no line: its rows are the float's, and so is its
+      // status.
+      expect(result.get("cat-r")).toEqual({
+        budgeted: 1000,
+        spent: 850,
+        remaining: 150,
+        percentUsed: 85,
+        valuationComplete: true,
+        budgetedComplete: true,
+        missingRatePairs: [],
+        budgetedMissingRatePairs: [],
+        lineCategoryId: null,
+        lineCategoryName: "Float",
+        isFloat: true,
+      });
+      // An income line's category and an unlined Income category are never
+      // the float's.
+      expect(result.has("salary")).toBe(false);
+      expect(result.has("gifts-received")).toBe(false);
+      expect(typeQueries).toEqual([
+        ["user-1", ["cat-1", "cat-r", "salary", "gifts-received"]],
+      ]);
+    });
+
+    it("reports no float status for a budget without a float line", async () => {
+      budgetsRepository.findOne.mockResolvedValue({
+        ...mockBudget,
+        categories: [
+          {
+            ...mockBudgetCategory,
+            id: "bc-1",
+            categoryId: "cat-1",
+            amount: 500,
+            category: { name: "Groceries" },
+          },
+        ],
+      });
+      const typeQuery = jest.fn();
+      scopedManager.query.mockImplementation(async (sql: string) => {
+        if (sql.includes("category_type = 'expense'")) typeQuery();
+        return [];
+      });
+
+      const result = await service.getCategoryBudgetStatus("user-1", ["cat-r"]);
+
+      expect(result.size).toBe(0);
+      expect(typeQuery).not.toHaveBeenCalled();
+    });
+
     it("excludes income categories from the result", async () => {
       const budgetWithIncomeAndExpense = {
         ...mockBudget,

@@ -8,7 +8,8 @@ import { useOnAiAction } from '@/hooks/useOnAiAction';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
-import { isSpecialCategoryFilterId } from '@/lib/categoryUtils';
+import { buildCategoryLabelMap, isSpecialCategoryFilterId } from '@/lib/categoryUtils';
+import { budgetFloatParams } from '@/lib/budget-float-filter';
 import { TransactionFilterPanel } from '@/components/transactions/TransactionFilterPanel';
 import { TagKeyBreakdownChart } from '@/components/transactions/TagKeyBreakdownChart';
 import { ListBottomPager } from '@/components/ui/ListBottomPager';
@@ -164,6 +165,7 @@ function TransactionsContent() {
   const tc = useTranslations('common');
   const tr = useTranslations('reports');
   const ta = useTranslations('accountDetail');
+  const tb = useTranslations('budgets');
   const router = useRouter();
   const { formatDate } = useDateFormat();
   const weekStartsOn = (usePreferencesStore((s) => s.preferences?.weekStartsOn) ?? 1) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -273,6 +275,19 @@ function TransactionsContent() {
   });
 
   const filters = useTransactionFilters({ accounts, categories, payees, tags, weekStartsOn });
+  // The float filter's banner: which row of Where the Float Went the register
+  // was opened on, or the whole float.
+  const budgetFloatLabel = useMemo(() => {
+    const categoryId = filters.budgetFloat?.categoryId;
+    if (!categoryId) return t('filter.budgetFloat.all');
+    const name =
+      categoryId === 'uncategorized'
+        ? tb('floatBreakdown.uncategorized')
+        : buildCategoryLabelMap(categories).get(categoryId);
+    // A row whose name is not known yet still says it is one row, never the
+    // whole float.
+    return name ? t('filter.budgetFloat.row', { name }) : t('filter.budgetFloat.oneRow');
+  }, [filters.budgetFloat, categories, t, tb]);
   // The hook's refs under local names, so they are written as refs rather than
   // as fields of the hook's return value, which must not be modified.
   const {
@@ -305,6 +320,7 @@ function TransactionsContent() {
     () => ({
       accountIds: accountIdsForQuery,
       reportSide: filters.reportSide,
+      budgetFloat: filters.budgetFloat,
       categoryIds: filters.filterCategoryIds.length > 0 ? filters.filterCategoryIds : undefined,
       payeeIds: filters.filterPayeeIds.length > 0 ? filters.filterPayeeIds : undefined,
       tagIds: filters.filterTagIds.length > 0 ? filters.filterTagIds : undefined,
@@ -327,6 +343,7 @@ function TransactionsContent() {
     [
       accountIdsForQuery,
       filters.reportSide,
+      filters.budgetFloat,
       filters.filterCategoryIds,
       filters.filterPayeeIds,
       filters.filterTagIds,
@@ -562,7 +579,7 @@ function TransactionsContent() {
           setSort(effectiveSort);
         }
 
-        const hasCategoryOrPayeeFilter = !!filters.reportSide || filters.filterCategoryIds.length > 0 || filters.filterPayeeIds.length > 0 || filters.filterTagIds.length > 0 || filters.filterSearch.length > 0;
+        const hasCategoryOrPayeeFilter = !!filters.reportSide || !!filters.budgetFloat || filters.filterCategoryIds.length > 0 || filters.filterPayeeIds.length > 0 || filters.filterTagIds.length > 0 || filters.filterSearch.length > 0;
 
         const chartParams: { startDate?: string; endDate?: string; accountIds?: string; allTime?: boolean } = {};
         if (filters.filterStartDate) chartParams.startDate = filters.filterStartDate;
@@ -585,6 +602,7 @@ function TransactionsContent() {
         const chartPromise = hasCategoryOrPayeeFilter
           ? transactionsApi.getMonthlyTotals({
               reportSide: filters.reportSide,
+              budgetFloat: filters.budgetFloat,
               accountIds: accountIdsForQuery,
               startDate: filters.filterStartDate || undefined,
               endDate: filters.filterEndDate || undefined,
@@ -937,14 +955,15 @@ function TransactionsContent() {
     openCreate();
   };
 
-  // A bar lists just the contributing split lines. Forms need the whole split.
+  // A bar, or a row of a budget's float, lists just the contributing split
+  // lines. Forms need the whole split.
   const transactionForForm = async (row: Transaction): Promise<Transaction | null> => {
     if (!row.isSplit && !row.isTransfer) return row;
     try {
       return await transactionsApi.getById(row.id);
     } catch (error) {
       logger.error('Failed to load transaction details:', error);
-      if (filters.reportSide && row.isSplit) {
+      if ((filters.reportSide || filters.budgetFloat) && row.isSplit) {
         showErrorToast(error, t('toasts.loadFormDataFailed'));
         return null;
       }
@@ -1540,9 +1559,14 @@ function TransactionsContent() {
       ...(bulkUpdateFilters.amountTo !== undefined ? { amountFilterTo: bulkUpdateFilters.amountTo } : {}),
       ...(bulkUpdateFilters.tagIds && bulkUpdateFilters.tagIds.length > 0 ? { tagFilterIds: bulkUpdateFilters.tagIds } : {}),
     };
+    // Under a budget's float, a split shows only the lines the float counts,
+    // and only those lines are recategorized, in either selection mode.
+    const floatFilter = filters.budgetFloat
+      ? { floatFilter: budgetFloatParams(filters.budgetFloat) }
+      : {};
     const scope = reportCategoryScope
       ? { reportCategoryScope, filters: bulkUpdateFilters }
-      : { ...categoryFilterIds, ...searchFilter, ...amountFilter };
+      : { ...categoryFilterIds, ...searchFilter, ...amountFilter, ...floatFilter };
     const data = { ...payload, ...scope, ...updateFields };
     if (reportCategoryScope && Object.keys(updateFields).some(key => key !== 'categoryId')) {
       setShowBulkUpdate(false);
@@ -1778,7 +1802,7 @@ function TransactionsContent() {
           // the strip in the chart's place.
           if (chartCollapsed && retainedWidget?.kind !== 'account') return strip;
           const chartKind =
-            filters.reportSide || filters.filterCategoryIds.length > 0 || filters.filterPayeeIds.length > 0 || filters.filterTagIds.length > 0 || filters.filterSearch.length > 0
+            filters.reportSide || filters.budgetFloat || filters.filterCategoryIds.length > 0 || filters.filterPayeeIds.length > 0 || filters.filterTagIds.length > 0 || filters.filterSearch.length > 0
               ? 'monthlyTotals'
               : accountBalances.length > 1
                 ? 'accountBalances'
@@ -2049,6 +2073,14 @@ function TransactionsContent() {
           </Modal>
         )}
 
+        {filters.budgetFloat && (
+          <div className="mb-2 flex items-center gap-2 text-sm">
+            <span>{budgetFloatLabel}</span>
+            <button type="button" className="underline" onClick={() => { filters.setCurrentPage(1); filters.setBudgetFloat(undefined); }}>
+              {tc('multiSelect.clear')}
+            </button>
+          </div>
+        )}
         {filters.reportSide && (
           <div className="mb-2 flex items-center gap-2 text-sm">
             <span>{tr('page.names.income-vs-expenses')} · {tr(filters.reportSide === 'income' ? 'incomeVsExpenses.colIncome' : 'incomeVsExpenses.colExpenses')}</span>

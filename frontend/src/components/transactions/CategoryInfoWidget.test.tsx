@@ -248,6 +248,24 @@ describe('CategoryInfoWidget', () => {
     expect(screen.getByText('CAD 210.00 of CAD 300.00')).toBeInTheDocument();
   });
 
+  it('says a category no line claims is counted on the float (budget float)', async () => {
+    mockedBudgets.getCategoryBudgetStatus.mockResolvedValue({
+      'c-1': {
+        budgeted: 1000,
+        spent: 850,
+        remaining: 150,
+        percentUsed: 85,
+        lineCategoryId: null,
+        lineCategoryName: 'Float (server English)',
+        isFloat: true,
+      },
+    });
+    await renderWidget();
+
+    expect(screen.getByText("This Month's Budget, counted in Float")).toBeInTheDocument();
+    expect(screen.getByText('CAD 850.00 of CAD 1000.00')).toBeInTheDocument();
+  });
+
   it('keeps the plain caption for the category\'s own line', async () => {
     mockedBudgets.getCategoryBudgetStatus.mockResolvedValue({
       'c-1': { budgeted: 100, spent: 10, remaining: 90, percentUsed: 10, lineCategoryId: 'c-1', lineCategoryName: 'Food' },

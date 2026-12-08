@@ -1,4 +1,5 @@
 import type { SpecialCategoryFilterId } from '@/lib/categoryUtils';
+import type { BudgetFloatFilter } from '@/lib/budget-float-filter';
 import type { IncomeExpenseSide } from '@/lib/transactions';
 
 /**
@@ -19,6 +20,8 @@ export interface TransactionsHrefOptions {
   endDate?: string;
   categoryType?: 'income' | 'expense';
   reportSide?: IncomeExpenseSide;
+  /** Only what one budget's float counts (Where the Float Went). */
+  budgetFloat?: BudgetFloatFilter;
   targetTransactionId?: string;
   /** Overrides the stored Show Accounts toggle so a named closed account is not pruned. */
   accountStatus?: 'all';
@@ -28,7 +31,8 @@ export interface TransactionsHrefOptions {
  * The Transactions URL a report links to, in the parameters
  * `useTransactionFilters` reads: `categoryId`, `categoryType`, `categoryIds`,
  * `accountIds`, `payeeIds`, `tagIds` (lists comma-separated), `search`,
- * `startDate`, `endDate`, `reportSide`, `targetTransactionId`, `accountStatus`. An absent or
+ * `startDate`, `endDate`, `reportSide`, `floatBudgetId`, `floatCategoryId`,
+ * `targetTransactionId`, `accountStatus`. An absent or
  * empty value is left out, since any parameter at all replaces the reader's
  * stored filters.
  */
@@ -48,6 +52,12 @@ export function buildTransactionsHref(options: TransactionsHrefOptions): string 
   if (options.startDate) params.set('startDate', options.startDate);
   if (options.endDate) params.set('endDate', options.endDate);
   if (options.reportSide) params.set('reportSide', options.reportSide);
+  if (options.budgetFloat) {
+    params.set('floatBudgetId', options.budgetFloat.budgetId);
+    if (options.budgetFloat.categoryId) {
+      params.set('floatCategoryId', options.budgetFloat.categoryId);
+    }
+  }
   if (options.targetTransactionId) params.set('targetTransactionId', options.targetTransactionId);
   const query = params.toString();
   return query ? `/transactions?${query}` : '/transactions';

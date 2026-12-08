@@ -1004,4 +1004,39 @@ describe('BudgetWizardStrategy', () => {
     const subtitle = screen.getByText('CHECKING');
     expect(subtitle.textContent).not.toContain(' - ');
   });
+
+  it('starts the float at what the unselected categories and uncategorized spending averaged', () => {
+    const analysis: GenerateBudgetResponse = {
+      ...mockAnalysisResult,
+      categories: [
+        ...mockAnalysisResult.categories.map((c) => ({
+          ...c,
+          categoryType: c.isIncome ? ('income' as const) : ('expense' as const),
+        })),
+        {
+          ...mockAnalysisResult.categories[1],
+          categoryId: 'cat-dining',
+          categoryName: 'Dining',
+          categoryType: 'expense',
+          average: 150.5,
+        },
+      ],
+      uncategorizedOutflows: { average: 49.5, median: 40, monthlyAmounts: [40, 59] },
+    };
+    render(
+      <BudgetWizardStrategy
+        state={{ ...defaultState, analysisResult: analysis }}
+        updateState={mockUpdateState}
+        onNext={mockOnNext}
+        onBack={mockOnBack}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Add a float/ }));
+
+    // Dining 150.50 is left out; Groceries has a line. Plus 49.50 uncategorized.
+    expect(mockUpdateState).toHaveBeenCalledWith({
+      float: { amount: 200, rolloverType: 'MONTHLY' },
+    });
+  });
 });

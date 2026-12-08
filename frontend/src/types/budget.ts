@@ -238,6 +238,11 @@ export interface CategoryAnalysis {
   suggested: number;
   /** The category's parent; `null` for a top-level category. */
   parentId?: string | null;
+  /**
+   * Expense categories only: the mean monthly spending net of refunds, as the
+   * float counts it. `average` is outflows only.
+   */
+  netAverage?: number;
 }
 
 /**
@@ -275,6 +280,11 @@ export interface GenerateBudgetRequest {
 
 export interface GenerateBudgetResponse {
   categories: CategoryAnalysis[];
+  /**
+   * The monthly outflows with no category, for the suggested float amount;
+   * absent when the analysis was skipped.
+   */
+  uncategorizedOutflows?: Pick<CategoryAnalysis, 'average' | 'median' | 'monthlyAmounts'>;
   /** One per category with analysed subcategories (issue #2910). */
   rollups?: CategoryRollupAnalysis[];
   transfers: TransferAnalysis[];
@@ -768,10 +778,17 @@ export interface CategoryBudgetStatus {
   budgetedMissingRatePairs?: string[];
   /**
    * The category of the line these figures are, and its name: the asked
-   * category's own, or the parent's whose line includes it.
+   * category's own, or the parent's whose line includes it; `null` on the
+   * float line, which has none.
    */
-  lineCategoryId?: string;
+  lineCategoryId?: string | null;
   lineCategoryName?: string;
+  /**
+   * The figures are the float line's: no line claims the category, so its
+   * rows count on the float. `lineCategoryName` is the server's English name;
+   * show the translated one.
+   */
+  isFloat?: boolean;
 }
 
 // Savings Rate report types

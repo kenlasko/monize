@@ -30,21 +30,6 @@ vi.mock("@/components/ui/Button", () => ({
   ),
 }));
 
-vi.mock("@/components/ui/Select", () => ({
-  Select: ({ label, options, ...props }: any) => (
-    <div>
-      <label>{label}</label>
-      <select {...props}>
-        {options?.map((o: any) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  ),
-}));
-
 vi.mock("@/components/reports/ReportChart", () => ({
   ReportChart: ({
     data,
@@ -169,7 +154,7 @@ describe("CustomReportViewer", () => {
     expect(screen.getByText("Edit")).toBeInTheDocument();
   });
 
-  it("renders timeframe selector", async () => {
+  it("renders the period selector with the saved timeframe selected", async () => {
     mockGetById.mockResolvedValue({
       id: "rpt-1",
       name: "Test Report",
@@ -192,8 +177,13 @@ describe("CustomReportViewer", () => {
     });
     render(<CustomReportViewer reportId="rpt-1" />);
     await waitFor(() => {
-      expect(screen.getByText("Timeframe")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Use saved timeframe" })).toBeInTheDocument();
     });
+    expect(screen.getByRole("button", { name: "YTD" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Custom" })).toBeInTheDocument();
+    expect(mockExecute).toHaveBeenCalledWith("rpt-1", {});
+    // The saved timeframe has no neighbouring period to step to.
+    expect(screen.queryByTestId("report-period-navigator")).toBeNull();
   });
 
   it("renders no data message when result has empty data", async () => {

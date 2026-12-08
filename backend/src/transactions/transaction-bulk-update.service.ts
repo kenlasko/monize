@@ -1,4 +1,9 @@
 import {
+  floatRegisterPostingSql,
+  resolveFloatRegisterScope,
+  type FloatRegisterFilter,
+} from "../budgets/budget-float-register";
+import {
   Injectable,
   BadRequestException,
   ConflictException,
@@ -483,6 +488,24 @@ export class TransactionBulkUpdateService {
         isUpdatingTags,
       );
 
+      // Under a budget float filter, the split lines a recategorization may
+      // rewrite are the ones the register showed, read before any write: a
+      // status set to VOID in this same run would hide them from the float's
+      // own predicate (it reads no VOID row).
+      const floatFilter = reportPostings
+        ? undefined
+        : this.resolveFloatFilter(dto);
+      const floatLineRestriction =
+        floatFilter && isUpdatingCategory && splitParentIds.length > 0
+          ? await this.floatSplitRestriction(
+              m,
+              userId,
+              splitParentIds,
+              floatFilter,
+              await this.resolveCategoryRestriction(m, userId, dto),
+            )
+          : undefined;
+
       // Step 3: Handle balance adjustments for VOID status changes
       if (isUpdatingStatus) {
         await this.handleStatusBalanceChanges(
@@ -647,7 +670,10 @@ export class TransactionBulkUpdateService {
                 row.splitId ? [row.splitId] : [],
               ),
             }
-          : await this.resolveLineRestriction(m, userId, dto, splitParentIds);
+          : this.withinFloatLines(
+              await this.resolveLineRestriction(m, userId, dto, splitParentIds),
+              floatLineRestriction,
+            );
         changedLines = await this.splitService.bulkRecategorizeCategorySplits(
           userId,
           splitParentIds,
@@ -1396,6 +1422,84 @@ export class TransactionBulkUpdateService {
       skipped: splitLegVoidCount + investmentLegVoidCount,
       skippedReasons,
     };
+  }
+
+  /**
+   * The budget float filter the register was showing, in either selection
+   * mode: the request's own `floatFilter`, or a filter-mode selection's.
+   */
+  private resolveFloatFilter(
+    dto: BulkUpdateDto,
+  ): FloatRegisterFilter | undefined {
+    const source =
+      dto.floatFilter ??
+      (dto.mode === "filter" && dto.filters?.floatBudgetId !== undefined
+        ? {
+            floatBudgetId: dto.filters.floatBudgetId,
+            floatCategoryId: dto.filters.floatCategoryId,
+          }
+        : undefined);
+    if (!source) return undefined;
+    return {
+      budgetId: source.floatBudgetId,
+      ...(source.floatCategoryId !== undefined
+        ? { categoryId: source.floatCategoryId }
+        : {}),
+    };
+  }
+
+  /**
+   * Under a budget float filter the register drew each split with only the
+   * lines the float counts (issue #2922), so a recategorization rewrites
+   * those lines and no other: the selected parents' lines that pass the
+   * float's own predicate, and the category filter's restriction too when one
+   * was active.
+   */
+  private async floatSplitRestriction(
+    m: EntityManager,
+    userId: string,
+    parentIds: string[],
+    filter: FloatRegisterFilter,
+    categoryRestriction: string[] | undefined,
+  ): Promise<{ splitIds: string[] }> {
+    const float = floatRegisterPostingSql(
+      "t",
+      "s",
+      await resolveFloatRegisterScope(m, userId, filter),
+      "bulkLine",
+    );
+    const qb = m
+      .getRepository(TransactionSplit)
+      .createQueryBuilder("s")
+      .innerJoin("s.transaction", "t")
+      .select("s.id", "id")
+      .where("t.id = ANY(:floatParentIds)", { floatParentIds: parentIds })
+      .andWhere(float.sql, float.params);
+    if (categoryRestriction !== undefined) {
+      qb.andWhere("s.category_id = ANY(:floatLineCategoryIds)", {
+        floatLineCategoryIds: categoryRestriction,
+      });
+    }
+    const rows: Array<{ id: string }> = await qb.getRawMany();
+    return { splitIds: rows.map((row) => row.id) };
+  }
+
+  /**
+   * The line restriction narrowed to the split lines the float counts, when a
+   * float filter was active. The float's lines are already read under the
+   * category restriction (`floatSplitRestriction`), so only a restriction to
+   * named lines (an amount range's) narrows them further.
+   */
+  private withinFloatLines(
+    restriction: string[] | { splitIds: string[] } | undefined,
+    floatLines: { splitIds: string[] } | undefined,
+  ): string[] | { splitIds: string[] } | undefined {
+    if (!floatLines) return restriction;
+    if (restriction === undefined || Array.isArray(restriction)) {
+      return floatLines;
+    }
+    const named = new Set(restriction.splitIds);
+    return { splitIds: floatLines.splitIds.filter((id) => named.has(id)) };
   }
 
   /**
@@ -2350,21 +2454,43 @@ export class TransactionBulkUpdateService {
       });
     }
 
+    if (filters.floatBudgetId !== undefined) {
+      // The float's postings (issue #2922), on the line alias the category,
+      // search and tag arms share, so one line has to satisfy all of them.
+      if (lineAlias === undefined) {
+        queryBuilder.leftJoin("transaction.splits", "floatSplits");
+        lineAlias = "floatSplits";
+      }
+      const float = floatRegisterPostingSql(
+        "transaction",
+        lineAlias,
+        await resolveFloatRegisterScope(m, userId, {
+          budgetId: filters.floatBudgetId,
+          ...(filters.floatCategoryId !== undefined
+            ? { categoryId: filters.floatCategoryId }
+            : {}),
+        }),
+        "bulk",
+      );
+      queryBuilder.andWhere(float.sql, float.params);
+    }
+
     if (filters.search && filters.search.trim()) {
       // Split grain, so the selection is the transactions the register lists.
       // Which lines of a selected split a category change rewrites is still
       // `resolveCategoryRestriction`'s decision, read from the category filter
       // and the search (resolveCategoryRestriction). The category filter
       // joins `filterSplits` for real category ids and for the transfer
-      // pseudo-id; otherwise the search joins its own alias.
-      if (!categorySplitsJoined) {
+      // pseudo-id; otherwise the search joins its own alias, unless the float
+      // filter already joined one.
+      if (lineAlias === undefined) {
         queryBuilder.leftJoin("transaction.splits", "searchSplits");
         lineAlias = "searchSplits";
       }
       await applyTransactionSearch(m, queryBuilder, filters.search, {
         userId,
         transaction: "transaction",
-        splits: categorySplitsJoined ? "filterSplits" : "searchSplits",
+        splits: lineAlias,
         grain: "split",
         paramPrefix: "srch",
       });
